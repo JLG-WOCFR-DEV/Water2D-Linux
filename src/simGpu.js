@@ -42,6 +42,8 @@ export class SimGPU {
     this.tap = { on: false, x: 0.3, rate: 240, acc: 0 };
     this.lamScale = 1e-6;
     this.curlScale = 1e-6;
+    this.iters = 3;
+    this._errStreak = 0;
     this.bodies = [];
     this.maxN = 3200;
     this.lastErr = null;
@@ -361,7 +363,7 @@ export class SimGPU {
     this._pass(enc, 'gridScan', this.kGridScan, 1);
     this._pass(enc, 'gridScatter', this.kGridScatter, nSim);
     this._pass(enc, 'predict', this.kPredict, nSim);
-    for (let it = 0; it < 3; it++){
+    for (let it = 0; it < this.iters; it++){
       this._pass(enc, 'lambda', this.kLambda, nSim);
       this._pass(enc, 'deltaCalc', this.kDeltaCalc, nSim);
       this._pass(enc, 'deltaApply', this.kDeltaApply, nSim);
@@ -445,6 +447,15 @@ export class SimGPU {
       const mLam = bitsToF(u[2]), mCurl = bitsToF(u[3]);
       if (mLam > 0) this.lamScale = Math.min(Math.max(this.lamScale * 0.98, mLam), 1e9);
       if (mCurl > 0) this.curlScale = Math.min(Math.max(this.curlScale * 0.98, mCurl), 1e9);
+      // solveur adaptatif : réduit les itérations quand la densité converge
+      const dErr = bitsToF(u[4]) || 0;
+      this.densityErr = dErr;
+      if (dErr < 0.06){
+        if (++this._errStreak > 40 && this.iters > 1){ this.iters--; this._errStreak = 0; }
+      } else {
+        this._errStreak = 0;
+        if (dErr > 0.5 && this.iters < 3) this.iters = 3;
+      }
       const bf = new Float32Array(view, 64, 32);
       for (let i = 0; i < this.bodies.length && i < MAX_BODIES; i++){
         const b = this.bodies[i], o = i * 8;

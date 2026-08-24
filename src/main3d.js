@@ -62,13 +62,13 @@ export async function boot3D(dbg){
       if (s && s.textContent.trim().startsWith(title)) det.style.display = 'none';
     }
   }
-  // section robinet : on garde la case + le débit, la position est ignorée
+  // section robinet : case + débit + position X
   {
     const det = [...document.querySelectorAll('#pbody details')]
       .find(d => d.querySelector('summary')?.textContent.trim().startsWith('Robinet'));
     if (det){
       const posLabel = det.querySelectorAll('.grp label')[1];
-      if (posLabel) posLabel.style.display = 'none';
+      if (posLabel) posLabel.querySelector('span').textContent = 'Position X ';
     }
   }
   document.getElementById('v_water').closest('label').style.display = '';
@@ -98,6 +98,7 @@ export async function boot3D(dbg){
     tapCk.addEventListener('change', e => { sim.tap.on = e.target.checked; });
   }
   bindOpt('o_tapR', 'v_tapR', v => { sim.tap.rate = v; }, v => v + ' p/s');
+  bindOpt('o_tapX', 'v_tapX', v => { sim.tap.x = v / 100; });
 
   let autoQ = false;
   let baseDpr = Math.min(devicePixelRatio || 1, 1.5);
@@ -268,7 +269,7 @@ export async function boot3D(dbg){
     fpsAcc += dtms; fpsN++;
     if (fpsEl && fpsAcc >= 500){
       const fps = Math.round(1000 * fpsN / Math.max(fpsAcc, 1));
-      fpsEl.textContent = fps + ' fps • ' + (sim.aliveN || sim.N) + ' part.';
+      fpsEl.textContent = fps + ' fps • ' + (sim.aliveN || sim.N) + ' part.' + (sim.iters < 3 ? ' • ' + sim.iters + 'it' : '');
       if (autoQ && !paused){
         let changed = false;
         if (fps < 48 && autoScale > 0.4){ autoScale = Math.max(0.4, autoScale * 0.88); changed = true; }

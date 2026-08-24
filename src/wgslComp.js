@@ -299,6 +299,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   s2 += sgx * sgx + sgy * sgy;
   lam[i] = -((rho / RHO0) - 1.0) / (s2 + LAMBDA_EPS);
   atomicMax(&counters[2], bitcast<u32>(abs(lam[i])));
+  atomicMax(&counters[4], bitcast<u32>(abs((rho / RHO0) - 1.0)));
 }`;
 
 // ---- delta de position : calcul puis application (2 passes, sans race) ----

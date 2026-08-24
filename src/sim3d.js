@@ -69,6 +69,9 @@ export class Sim3D {
     this.rocks = new Float32Array(64);
     this.rockN = 0;
     this.floorOn = 1.0;
+    this.iters = 3;
+    this._errStreak = 0;
+    this.densityErr = 0;
     this.indirectBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.INDIRECT | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
 
     device.queue.writeBuffer(this.indirectBuf, 0, new Uint32Array([6, 0, 0, 0]));
@@ -347,7 +350,11 @@ export class Sim3D {
       this.gw, this.gh, this.gz,
       TUNE3.grav, TUNE3.vortEps, TUNE3.cohK,
       this.boxMin[0], this.boxMax[0], this.boxMin[1], this.boxMax[1], this.boxMin[2], this.boxMax[2],
-      0, this.boxMax[1] + 60, 0, this.bodies.length, this.rockN, this.floorOn
+      this.boxMin[0] + (this.boxMax[0] - this.boxMin[0]) * tp.x,
+      this.boxMax[1] + 60,
+      0,
+      this.bodies.length, this.rockN, this.floorOn,
+      this.iters
     ]);
     q.writeBuffer(this.paramsBuf, 0, prm);
     q.writeBuffer(this.statsBuf, 0, new Uint32Array(16));
@@ -359,7 +366,7 @@ export class Sim3D {
     this._pass(enc, 'gridScan', this.kGridScan, 1);
     this._pass(enc, 'gridScatter', this.kGridScatter, nSim);
     this._pass(enc, 'predict', this.kPredict, nSim);
-    for (let it = 0; it < 3; it++){
+    for (let it = 0; it < this.iters; it++){
       this._pass(enc, 'lambda', this.kLambda, nSim);
       this._pass(enc, 'deltaCalc', this.kDeltaCalc, nSim);
       this._pass(enc, 'deltaApply', this.kDeltaApply, nSim);
@@ -401,6 +408,15 @@ export class Sim3D {
       await this._stageB.mapAsync(GPUMapMode.READ);
       const u = new Uint32Array(this._stageB.getMappedRange());
       this.aliveN = Math.min(u[0] || this.aliveN, CAP);
+      const bitsToF = b => { const a = new Uint32Array(1); a[0] = b; return new Float32Array(a.buffer)[0]; };
+      const dErr = bitsToF(u[4]) || 0;
+      this.densityErr = dErr;
+      if (dErr < 0.06){
+        if (++this._errStreak > 40 && this.iters > 1){ this.iters--; this._errStreak = 0; }
+      } else {
+        this._errStreak = 0;
+        if (dErr > 0.5 && this.iters < 3) this.iters = 3;
+      }
       if (this.bodies.length > 0){
         const bf = new Float32Array(this._stageB.getMappedRange(), 64);
         for (let i = 0; i < this.bodies.length && i < MAX_BODIES_3; i++){
