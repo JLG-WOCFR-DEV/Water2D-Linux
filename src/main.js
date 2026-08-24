@@ -1,4 +1,5 @@
 import { Sim, TUNE } from './sim.js';
+import { SimGPU } from './simGpu.js';
 import { Renderer } from './renderer.js';
 
 let __log = '';
@@ -50,8 +51,20 @@ async function boot(){
     return;
   }
 
-  sim = new Sim(W, H);
+  const useCpuSim = qs.has('cpu');
+  if (useCpuSim){
+    sim = new Sim(W, H);
+  } else {
+    try {
+      sim = new SimGPU(W, H, ren.device);
+      ren.attachSimBuffers({ particles: sim.outBuf, bodies: sim.bodyBuf, indirect: sim.indirectBuf });
+    } catch (e){
+      dbg('SIM_GPU_FAIL: ' + e.message + ' — bascule CPU');
+      sim = new Sim(W, H);
+    }
+  }
   window.__simRef = () => sim;
+  window.__simIsGpu = !!sim.gpu;
   if (qs.has('duck')) sim.dropBody(1, W * 0.5, 80);
   if (qs.has('ball')) sim.dropBody(0, W * 0.6, 80);
   if (qs.has('tap')){
@@ -234,8 +247,10 @@ async function boot(){
     fx[10] = sim.W * sim.tap.x;
     if (sim.mouse.active && !placeMode){ sim.mouse.vx *= 0.82; sim.mouse.vy *= 0.82; }
     for (let ss = 0; ss < substeps; ss++){ sim.step(sdt); time += sdt; }
-    sim.packInto(pack, viewMode);
-    ren.frame(pack, sim.N, time, isoV, sim.mouse, maxPass, sim.obst, sim.obstN, fx, sim.geoPack(), sim.bodyPack(), sim.bodies.length);
+    let data = null;
+    if (sim.gpu) sim.setViewMode(viewMode);
+    else { sim.packInto(pack, viewMode); data = pack; }
+    ren.frame(data, sim.N, time, isoV, sim.mouse, maxPass, sim.obst, sim.obstN, fx, sim.geoPack(), sim.bodyPack(), sim.bodies.length);
   }
 
   if (selftest !== null){
@@ -260,14 +275,14 @@ async function boot(){
     } else {
       for (let f = 0; f < nFrames; f++){
         frameOnce(stage);
-        if (f % 300 === 299){
+        if (!sim.gpu && f % 300 === 299){
           let s = 0;
           for (let i = 0; i < sim.N; i++) s += Math.hypot(sim.vx[i], sim.vy[i]);
           dbg('F' + (f + 1) + ' avg=' + (s / sim.N).toFixed(1));
         }
       }
     }
-    dbg('FRAMES ' + (ren.lastErr || 'noErr'));
+    dbg('FRAMES ' + (ren.lastErr || 'noErr') + (sim.lastErr ? ' SIM:' + sim.lastErr : ''));
     const gpuStats = sp.has('scopes')
       ? await Promise.race([
           ren.debugReadback(m => dbg('MARK ' + m)),
@@ -302,10 +317,19 @@ async function boot(){
         brightPct: +(100 * br / n).toFixed(2)
       };
     } catch (e){ window.__shot = 'ERR:' + e.message; }
-    let avgSpd = 0;
-    for (let i = 0; i < sim.N; i++) avgSpd += Math.hypot(sim.vx[i], sim.vy[i]);
+    let avgSpd = -1;
+    if (sim.gpu){
+      avgSpd = await Promise.race([
+        sim.getAvgSpeed(),
+        new Promise(r => setTimeout(() => r(-1), 4000))
+      ]);
+    } else {
+      for (let i = 0; i < sim.N; i++) avgSpd += Math.hypot(sim.vx[i], sim.vy[i]);
+      avgSpd /= sim.N;
+    }
     const result = {
       ok: true,
+      simGpu: !!sim.gpu,
       webgpu: !!navigator.gpu,
       N: sim.N,
       bw: ren.bw, bh: ren.bh,

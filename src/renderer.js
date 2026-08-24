@@ -215,7 +215,30 @@ export class Renderer {
         { binding: 2, resource: { buffer: this.paramsBuf } },
         { binding: 3, resource: { buffer: this.dirBufs.bv } }
       ]});
-    this.bgShade = d.createBindGroup({ layout: this.pipeShade.getBindGroupLayout(0),
+    this._rebuildShadeBg();
+  }
+  attachSimBuffers({ particles, bodies, indirect }){
+    this.extParticles = particles || null;
+    this.extBodies = bodies || null;
+    this.indirectBuf = indirect || null;
+    const d = this.device;
+    if (this.extParticles){
+      this.bgParticles = d.createBindGroup({
+        layout: this.pipeParticles.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: this.extParticles } },
+          { binding: 1, resource: { buffer: this.paramsBuf } }
+        ]
+      });
+    }
+    if (this.extBodies && this.bgShade){
+      this._rebuildShadeBg();
+    }
+  }
+
+  _rebuildShadeBg(){
+    const view = t => t.createView();
+    this.bgShade = this.device.createBindGroup({ layout: this.pipeShade.getBindGroupLayout(0),
       entries: [
         { binding: 0, resource: this.sampler },
         { binding: 1, resource: view(this.fieldA) },
@@ -224,15 +247,16 @@ export class Renderer {
         { binding: 4, resource: view(this.bloomA) },
         { binding: 5, resource: { buffer: this.obstacleBuf } },
         { binding: 6, resource: { buffer: this.fxBuf } },
-        { binding: 7, resource: { buffer: this.bodyBuf } }
+        { binding: 7, resource: { buffer: this.extBodies || this.bodyBuf } }
       ]});
   }
+
   frame(data, count, time, iso, mouse, maxPass = 99, obst = null, obstN = 0, fx = null, geo = null, bodies = null, bodyN = 0){
     const d = this.device;
-    d.queue.writeBuffer(this.particleBuf, 0, data, 0, count * 4);
+    if (!this.extParticles && data) d.queue.writeBuffer(this.particleBuf, 0, data, 0, count * 4);
     if (obst) d.queue.writeBuffer(this.obstacleBuf, 0, obst);
     if (fx) d.queue.writeBuffer(this.fxBuf, 0, fx);
-    if (bodies) d.queue.writeBuffer(this.bodyBuf, 0, bodies);
+    if (bodies && !this.extBodies) d.queue.writeBuffer(this.bodyBuf, 0, bodies);
     const g = geo || new Float32Array(8);
     const u = new Float32Array([
       this.cssW, this.cssH,
@@ -262,7 +286,18 @@ export class Renderer {
     };
 
     let pi = 0;
-    if (++pi <= maxPass) pass(this.fieldA.createView(), { r:0,g:0,b:0,a:0 }, this.pipeParticles, this.bgParticles, [6, count]);
+    if (++pi <= maxPass){
+      const pView = this.fieldA.createView();
+      const pClear = { r:0,g:0,b:0,a:0 };
+      const p = enc.beginRenderPass({
+        colorAttachments: [{ view: pView, clearValue: pClear, loadOp: 'clear', storeOp: 'store' }]
+      });
+      p.setPipeline(this.pipeParticles);
+      p.setBindGroup(0, this.bgParticles);
+      if (this.indirectBuf) p.drawIndirect(this.indirectBuf, 0);
+      else p.draw(6, count);
+      p.end();
+    }
     for (let it = 0; it < this.blurIterations; it++){
       if (++pi <= maxPass) pass(this.fieldB.createView(), { r:0,g:0,b:0,a:0 }, this.pipeBlur, this.bgFieldBlurAB_H, [4]);
       if (++pi <= maxPass) pass(this.fieldA.createView(), { r:0,g:0,b:0,a:0 }, this.pipeBlur, this.bgFieldBlurBA_V, [4]);
