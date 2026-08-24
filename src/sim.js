@@ -518,7 +518,7 @@ export class Sim {
       buf[i*4]   = this.px[i];
       buf[i*4+1] = this.py[i];
       buf[i*4+2] = val;
-      buf[i*4+3] = 0;
+      buf[i*4+3] = mode === 0 ? Math.atan2(this.vy[i], this.vx[i]) : 0;
     }
   }
 }

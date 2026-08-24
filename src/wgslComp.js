@@ -727,7 +727,8 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
       }
       val = f32(min(nCount, 40u)) / 27.0;
     }
-    outBuf[i] = vec4f(p, val, 1.0);
+    let wOut = select(0.0, atan2(pv[i].w, pv[i].z), P.mode == 0u);
+    outBuf[i] = vec4f(p, val, wOut);
   } else {
     outBuf[i] = vec4f(0.0, 0.0, 0.0, 0.0);
   }

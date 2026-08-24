@@ -316,6 +316,9 @@ export class SimGPU {
 
   setViewMode(mode){ this._viewMode = mode; }
 
+  // pack rendu : w = angle de vitesse (pour l'étirement anisotrope)
+  get stretchAngle(){ return this._viewMode === 0; }
+
   step(dt){
     const q = this.device.queue;
     let emitK = 0;

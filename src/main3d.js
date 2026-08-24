@@ -26,19 +26,22 @@ export async function boot3D(dbg){
 
   sim = new Sim3D(ren.device);
   ren.attachParticles(sim.outBuf);
+  ren.attachBodies(sim.bOutBuf);
   ren.indirectBuf = sim.indirectBuf;
   ren.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 1.5));
   sim.spawn();
+  if (qs.has('duck')) sim.dropBody(1);
+  if (qs.has('ball')) sim.dropBody(0);
 
   // panneau : masquer les sections sans effet en 3D
-  for (const title of ['Bac', 'Trou', 'Robinet', 'Rendu eau', 'Champ / sprites', 'Vues & objets']){
+  for (const title of ['Bac', 'Trou', 'Robinet', 'Rendu eau', 'Champ / sprites']){
     for (const det of document.querySelectorAll('#pbody details')){
       const s = det.querySelector('summary');
       if (s && s.textContent.trim().startsWith(title)) det.style.display = 'none';
     }
   }
   document.getElementById('hud').textContent =
-    'Mode 3D — Glisser : orbite • Molette : zoom • Espace : reset eau';
+    'Mode 3D — Glisser : orbite • Molette : zoom • D/B : canard/balle • Clic sur un objet : saisir';
   const pc = document.getElementById('o_pcount');
   if (pc){ pc.max = 60000; pc.step = 1000; }
   document.getElementById('v_water').closest('label').style.display = 'none';
@@ -64,16 +67,88 @@ export async function boot3D(dbg){
     paused = !paused;
     pauseBtn.textContent = paused ? 'Reprendre' : 'Pause';
   });
+  document.getElementById('o_duck')?.addEventListener('click', () => sim.dropBody(1));
+  document.getElementById('o_ball')?.addEventListener('click', () => sim.dropBody(0));
+  addEventListener('keydown', e => {
+    if (e.code === 'KeyD') sim.dropBody(1);
+    if (e.code === 'KeyB') sim.dropBody(0);
+  });
 
-  // caméra orbitale
-  let dragging = false, lastX = 0, lastY = 0;
-  canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
-  addEventListener('pointerup', () => { dragging = false; });
+  // caméra orbitale + souris fluide + grab corps
+  let dragging = false, lastX = 0, lastY = 0, lastMX = null, lastMY = null;
+  let grabbed = -1, grabDist = 0;
+  const rayFromEvent = e => {
+    const cam = ren._camBasis();
+    const tanF = Math.tan(50 * Math.PI / 360);
+    const aspect = ren.bw / ren.bh;
+    const nx = (e.clientX / innerWidth) * 2 - 1;
+    const ny = 1 - (e.clientY / innerHeight) * 2;
+    const rd = norm3(add3(
+      cam.fwd,
+      add3(scale3(cam.right, nx * tanF * aspect), scale3(cam.up, ny * tanF))
+    ));
+    return { eye: cam.eye, rd };
+  };
+  canvas.addEventListener('pointerdown', e => {
+    const { eye, rd } = rayFromEvent(e);
+    // saisie d'un corps : plus proche intersection rayon-sphère
+    let best = -1, bestT = 1e9;
+    sim.bodies.forEach((b, i) => {
+      const oc = sub3([b.x, b.y, b.z], eye);
+      const t = dot3(oc, rd);
+      if (t < 0) return;
+      const d2 = dot3(oc, oc) - t * t;
+      if (d2 < b.r * b.r && t < bestT){ best = i; bestT = t; }
+    });
+    if (best >= 0){
+      grabbed = best; grabDist = bestT;
+      const b = sim.bodies[best];
+      b.tx = eye[0] + rd[0] * bestT;
+      b.ty = eye[1] + rd[1] * bestT;
+      b.tz = eye[2] + rd[2] * bestT;
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      return;
+    }
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+  });
+  addEventListener('pointerup', () => {
+    dragging = false;
+    if (grabbed >= 0){
+      const b = sim.bodies[grabbed];
+      b.tx = b.ty = b.tz = null;
+      grabbed = -1;
+    }
+    lastMX = lastMY = null;
+    sim.mouse.on = false;
+  });
+  function norm3(a){ const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l,a[1]/l,a[2]/l]; }
+  function add3(a,b){ return [a[0]+b[0], a[1]+b[1], a[2]+b[2]]; }
+  function sub3(a,b){ return [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; }
+  function dot3(a,b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+  function scale3(a,s){ return [a[0]*s, a[1]*s, a[2]*s]; }
   addEventListener('pointermove', e => {
-    if (!dragging) return;
-    ren.yaw -= (e.clientX - lastX) * 0.008;
-    ren.pitch = Math.max(-1.4, Math.min(-0.05, ren.pitch - (e.clientY - lastY) * 0.006));
-    lastX = e.clientX; lastY = e.clientY;
+    // force de stir le long du ray
+    const { eye, rd } = rayFromEvent(e);
+    sim.mouse.on = true && grabbed < 0;
+    sim.mouse.ro = eye;
+    sim.mouse.rd = rd;
+    if (lastMX !== null){
+      const k = 6.0;
+      sim.mouse.mv = add3(scale3(ren._camBasis().right, (e.clientX - lastMX) * k),
+                          scale3(ren._camBasis().up, -(e.clientY - lastMY) * k));
+    }
+    lastMX = e.clientX; lastMY = e.clientY;
+    if (dragging){
+      ren.yaw -= (e.clientX - lastX) * 0.008;
+      ren.pitch = Math.max(-1.4, Math.min(-0.05, ren.pitch - (e.clientY - lastY) * 0.006));
+      lastX = e.clientX; lastY = e.clientY;
+    }
+    if (grabbed >= 0){
+      const b = sim.bodies[grabbed];
+      b.tx = eye[0] + rd[0] * grabDist;
+      b.ty = eye[1] + rd[1] * grabDist;
+      b.tz = eye[2] + rd[2] * grabDist;
+    }
   });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();

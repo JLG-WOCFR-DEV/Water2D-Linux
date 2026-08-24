@@ -4,7 +4,7 @@ import {
   kPredict, kLambda, kDeltaCalc, kDeltaApply,
   kFinalize, kVelSave, kCurl, kVCCCalc, kVCCApply,
   kAliveScan, kCompactA, kCompactVelA, kCompactB, kCompactVelB,
-  kRenderPack, kFillIndirect
+  kRenderPack, kFillIndirect, kBodyInt, kBodyPush, kBodyPack, MAX_BODIES_3
 } from './wgsl3d.js';
 
 const HRAD = 28;
@@ -28,6 +28,9 @@ export class Sim3D {
     this.aliveN = 0;
     this.maxN = 20000;
     this.tap = { on: false, rate: 600, acc: 0 };
+    this.bodies = [];
+    this._bodyDirty = true;
+    this.mouse = { on:false, ro:[0,0,0], rd:[0,1,0], mv:[0,0,0], rad:90 };
     this.lastErr = null;
 
     // bac : 440 x 300 x 440
@@ -57,6 +60,10 @@ export class Sim3D {
     this.sidxBuf     = B(CAP * 4);
     this.statsBuf    = B(64);
     this.paramsBuf   = device.createBuffer({ size: SIMPARAMS3_SIZE, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    this.mouseBuf    = device.createBuffer({ size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    this.bStateBuf   = B(MAX_BODIES_3 * 2 * 16);
+    this.bCtlBuf     = B(MAX_BODIES_3 * 4 * 4);
+    this.bOutBuf     = B(MAX_BODIES_3 * 16);
     this.indirectBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.INDIRECT | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
 
     device.queue.writeBuffer(this.indirectBuf, 0, new Uint32Array([6, 0, 0, 0]));
@@ -67,7 +74,7 @@ export class Sim3D {
     this._nc = 0;
     this.regrid();
     this._stageA = device.createBuffer({ size: CAP * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
-    this._stageB = device.createBuffer({ size: 64, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    this._stageB = device.createBuffer({ size: 256, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
     this._pollBusy = false;
     this._pendingResize = null;
   }
@@ -104,7 +111,7 @@ export class Sim3D {
     this.kGridCount   = mkPipe(kGridCount,   ro(3));
     this.kGridScan    = mkPipe(kGridScan,    ['u','r','w','w','w']);
     this.kGridScatter = mkPipe(kGridScatter, ro(4));
-    this.kPredict     = mkPipe(kPredict,     ['u','r','r','w','w','r']);
+    this.kPredict     = mkPipe(kPredict,     ['u','r','r','w','w','r','u']);
     this.kLambda      = mkPipe(kLambda,      ['u','r','r','r','r','w','w']);
     this.kDeltaCalc   = mkPipe(kDeltaCalc,   ['u','r','r','r','r','r','w']);
     this.kDeltaApply  = mkPipe(kDeltaApply,   ['u','w','r','r']);
@@ -120,6 +127,9 @@ export class Sim3D {
     this.kCompactVelB = mkPipe(kCompactVelB, ['u','w','r','w','r']);
     this.kRenderPack  = mkPipe(kRenderPack,  ['u','r','r','w']);
     this.kFillIndirect= mkPipe(kFillIndirect,['u','r','w']);
+    this.kBodyInt     = mkPipe(kBodyInt,     ['u','r','r','r','w','r']);
+    this.kBodyPush    = mkPipe(kBodyPush,    ['u','w','w','r','r']);
+    this.kBodyPack    = mkPipe(kBodyPack,    ['u','r','w']);
 
     this._bgCache = new Map();
     this._buildEntries();
@@ -145,8 +155,13 @@ export class Sim3D {
       compactB:   [this.paramsBuf, this.pvBuf, this.tmpBuf, this.aliveBuf, this.statsBuf],
       compactVelB:[this.paramsBuf, this.velBuf, this.tmp2Buf, this.aliveBuf, this.statsBuf],
       renderPack: [this.paramsBuf, this.pvBuf, this.aliveBuf, this.outBuf],
-      fillIndirect:[this.paramsBuf, this.statsBuf, this.indirectBuf]
+      fillIndirect:[this.paramsBuf, this.statsBuf, this.indirectBuf],
+      bodyInt:    [this.paramsBuf, this.pvBuf, this.velBuf, this.aliveBuf, this.bStateBuf, this.bCtlBuf],
+      bodyPush:   [this.paramsBuf, this.pvBuf, this.velBuf, this.aliveBuf, this.bStateBuf],
+      bodyPack:   [this.paramsBuf, this.bStateBuf, this.bOutBuf]
     };
+    // predict gagne le binding mouse uniform
+    e.predict = [this.paramsBuf, this.pvBuf, this.velBuf, this.qqBuf, this.qvBuf, this.aliveBuf, this.mouseBuf];
     this._entries = e;
     this._bgCache.clear();
   }
@@ -222,6 +237,50 @@ export class Sim3D {
     q.writeBuffer(this.aliveBuf, 0, alive);
   }
 
+  dropBody(type){
+    if (this.bodies.length >= MAX_BODIES_3) this.bodies.shift();
+    const r = type === 1 ? 30 : 22;
+    const b = {
+      type,
+      r,
+      x: (Math.random() - 0.5) * 200,
+      y: this.boxMax[1] - 40,
+      z: (Math.random() - 0.5) * 200,
+      vx: 0, vy: 0, vz: 0,
+      ratio: type === 1 ? 0.45 : 0.65,
+      tx: null, ty: null, tz: null
+    };
+    this.bodies.push(b);
+    this._bodyDirty = true;
+    return b;
+  }
+
+  _writeBodies(){
+    const q = this.device.queue;
+    const bd = new Float32Array(MAX_BODIES_3 * 2 * 4);
+    for (let i = 0; i < this.bodies.length && i < MAX_BODIES_3; i++){
+      const b = this.bodies[i], o = i * 8;
+      bd[o]   = b.x; bd[o+1] = b.y; bd[o+2] = b.z; bd[o+3] = b.r;
+      bd[o+4] = b.vx; bd[o+5] = b.vy; bd[o+6] = b.vz; bd[o+7] = b.ratio;
+    }
+    q.writeBuffer(this.bStateBuf, 0, bd);
+    q.writeBuffer(this.bCtlBuf, 0, this._ctlSnapshot());
+    this._bodyDirty = false;
+  }
+
+  _ctlSnapshot(){
+    const ctl = new Float32Array(MAX_BODIES_3 * 4);
+    for (let i = 0; i < this.bodies.length && i < MAX_BODIES_3; i++){
+      const b = this.bodies[i];
+      const grab = b.tx !== null && b.tx !== undefined;
+      ctl[i*4]   = grab ? b.tx : 0;
+      ctl[i*4+1] = grab ? b.ty : 0;
+      ctl[i*4+2] = grab ? b.tz : 0;
+      ctl[i*4+3] = grab ? 1 : 0;
+    }
+    return ctl;
+  }
+
   step(dt){
     const q = this.device.queue;
     let emitK = 0;
@@ -235,6 +294,18 @@ export class Sim3D {
     }
     this.N = Math.min(this.N + emitK, CAP);
 
+    if (this._bodyDirty) this._writeBodies();
+    else q.writeBuffer(this.bCtlBuf, 0, this._ctlSnapshot());
+
+    const m = this.mouse;
+    q.writeBuffer(this.mouseBuf, 0, new Float32Array([
+      m.on ? 1 : 0,
+      m.ro[0], m.ro[1], m.ro[2],
+      m.rd[0], m.rd[1], m.rd[2],
+      m.mv[0], m.mv[1], m.mv[2],
+      m.rad, 0
+    ]));
+
     const prm = this._prm || (this._prm = new Float32Array(SIMPARAMS3_SIZE / 4));
     prm.fill(0);
     prm.set([
@@ -243,7 +314,7 @@ export class Sim3D {
       this.gw, this.gh, this.gz,
       TUNE3.grav, TUNE3.vortEps, TUNE3.cohK,
       this.boxMin[0], this.boxMax[0], this.boxMin[1], this.boxMax[1], this.boxMin[2], this.boxMax[2],
-      0, this.boxMax[1] + 60, 0, 0, 0, 0
+      0, this.boxMax[1] + 60, 0, this.bodies.length, 0, 0
     ]);
     q.writeBuffer(this.paramsBuf, 0, prm);
     q.writeBuffer(this.statsBuf, 0, new Uint32Array(16));
@@ -264,6 +335,11 @@ export class Sim3D {
     this._pass(enc, 'curl', this.kCurl);
     this._pass(enc, 'vccCalc', this.kVCCCalc);
     this._pass(enc, 'vccApply', this.kVCCApply);
+    if (this.bodies.length > 0){
+      this._pass(enc, 'bodyInt', this.kBodyInt, 1);
+      this._pass(enc, 'bodyPush', this.kBodyPush);
+      this._pass(enc, 'bodyPack', this.kBodyPack, MAX_BODIES_3);
+    }
     this._pass(enc, 'aliveScan', this.kAliveScan, 256);
     this._pass(enc, 'compactA', this.kCompactA);
     this._pass(enc, 'compactVelA', this.kCompactVelA);
@@ -286,10 +362,21 @@ export class Sim3D {
     const run = async () => {
       const enc = this.device.createCommandEncoder();
       enc.copyBufferToBuffer(this.statsBuf, 0, this._stageB, 0, 64);
+      if (this.bodies.length > 0) enc.copyBufferToBuffer(this.bStateBuf, 0, this._stageB, 64, 128);
       this.device.queue.submit([enc.finish()]);
       await this._stageB.mapAsync(GPUMapMode.READ);
       const u = new Uint32Array(this._stageB.getMappedRange());
       this.aliveN = Math.min(u[0] || this.aliveN, CAP);
+      if (this.bodies.length > 0){
+        const bf = new Float32Array(this._stageB.getMappedRange(), 64);
+        for (let i = 0; i < this.bodies.length && i < MAX_BODIES_3; i++){
+          const b = this.bodies[i], o = i * 8;
+          if (b.tx === null){
+            b.x = bf[o]; b.y = bf[o+1]; b.z = bf[o+2];
+            b.vx = bf[o+4]; b.vy = bf[o+5]; b.vz = bf[o+6];
+          }
+        }
+      }
       this._stageB.unmap();
     };
     run().catch(() => {}).finally(() => { this._pollBusy = false; });

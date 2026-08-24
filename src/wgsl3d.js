@@ -85,7 +85,7 @@ struct SimParams {
   tapX      : f32,
   tapY      : f32,
   tapZ      : f32,
-  pad0      : f32,
+  bodyN3    : u32,
   pad1      : f32,
   pad2      : f32,
 };
@@ -183,19 +183,52 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   sidx[slot] = i;
 }`;
 
-// ---- prédiction ----
+// ---- prédiction (+ force souris le long du ray caméra) ----
 export const kPredict = HEAD + `
 @group(0) @binding(1) var<storage, read>       pv     : array<vec4f>;
 @group(0) @binding(2) var<storage, read>       velBuf : array<vec4f>;
 @group(0) @binding(3) var<storage, read_write> qq     : array<vec4f>;
 @group(0) @binding(4) var<storage, read_write> qv     : array<vec4f>;
 @group(0) @binding(5) var<storage, read>       alive  : array<u32>;
+@group(0) @binding(6) var<uniform> Mouse : MouseU;
+struct MouseU {
+  on   : f32,
+  roX  : f32, roY : f32, roZ : f32,
+  dX   : f32, dY  : f32, dZ  : f32,
+  mvX  : f32, mvY : f32, mvZ : f32,
+  rad  : f32,
+};
+fn projectBox(xIn : vec3f) -> vec3f {
+  var x = xIn;
+  x.x = clamp(x.x, P.minX + MARGIN, P.maxX - MARGIN);
+  x.z = clamp(x.z, P.minZ + MARGIN, P.maxZ - MARGIN);
+  if (x.y < P.minY + MARGIN) { x.y = P.minY + MARGIN; }
+  return x;
+}
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
   let i = gid.x;
   if (i >= P.N || alive[i] == 0u) { return; }
   var vel = velBuf[i].xyz;
   vel.y -= P.grav * P.dt;
+  if (Mouse.on > 0.5) {
+    let ro = vec3f(Mouse.roX, Mouse.roY, Mouse.roZ);
+    let rd = normalize(vec3f(Mouse.dX, Mouse.dY, Mouse.dZ));
+    let t = dot(pv[i].xyz - ro, rd);
+    let cp = ro + rd * max(t, 0.0);
+    let dxy = pv[i].xyz - cp;
+    let r2 = dot(dxy, dxy);
+    let rr = Mouse.rad * Mouse.rad;
+    if (r2 < rr && t > 0.0) {
+      let fall = 1.0 - r2 / rr;
+      vel += vec3f(Mouse.mvX, Mouse.mvY, Mouse.mvZ) * fall * P.dt * 14.0;
+      // légère répulsion hors du rayon pour "pousser" l'eau
+      let l = sqrt(r2);
+      if (l > 1e-4 && l < Mouse.rad * 0.45) {
+        vel += (dxy / l) * fall * P.dt * 260.0;
+      }
+    }
+  }
   let sp = length(vel);
   if (sp > MAXSPD) { vel *= MAXSPD / sp; }
   qv[i] = vec4f(vel, 0.0);
@@ -547,6 +580,110 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   outBuf[i] = select(vec4f(0.0), vec4f(pv[i].xyz, 1.0), alive[i] != 0u && i < P.N);
 }`;
 
+// ---- corps flottants 3D ----
+// bState[b*2]=[x,y,z,r], bState[b*2+1]=[vx,vy,vz,ratio] ; bCtl[b]=[tx,ty,tz,grabbed]
+export const MAX_BODIES_3 = 4;
+
+export const kBodyInt = HEAD + `
+@group(0) @binding(1) var<storage, read>       pv     : array<vec4f>;
+@group(0) @binding(2) var<storage, read>       velBuf : array<vec4f>;
+@group(0) @binding(3) var<storage, read>       alive  : array<u32>;
+@group(0) @binding(4) var<storage, read_write> bState : array<vec4f>;
+@group(0) @binding(5) var<storage, read>       bCtl   : array<vec4f>;
+const S3C : f32 = ${F(S3)};
+@compute @workgroup_size(1)
+fn main(@builtin(global_invocation_id) gid : vec3u) {
+  void gid;
+  for (var b = 0u; b < ${MAX_BODIES_3}u; b++) {
+    if (b >= P.bodyN3) { break; }
+    let ctl = bCtl[b];
+    var bd = bState[b * 2u];
+    var bm = bState[b * 2u + 1u];
+    let r = max(bd.w, 8.0);
+    let ratio = bm.w;
+    if (ctl.w > 0.5) {
+      bm.xyz = clamp((ctl.xyz - bd.xyz) * 10.0, vec3f(-2600.0), vec3f(2600.0));
+    } else {
+      bm.y -= P.grav * P.dt;
+    }
+    var cnt = 0u; var fv = vec3f(0.0);
+    let R = r * 1.25;
+    for (var i = 0u; i < P.N; i++) {
+      if (alive[i] == 0u) { continue; }
+      let dxyz = pv[i].xyz - bd.xyz;
+      if (dot(dxyz, dxyz) < R * R) {
+        cnt++;
+        fv += velBuf[i].xyz;
+      }
+    }
+    var sub = 0.0;
+    if (cnt > 0u) {
+      let fc = f32(cnt);
+      fv /= fc;
+      sub = min(fc * S3C * S3C / (4.0 * 3.14159265 * r * r), 1.3);
+      let dr = min(1.0, 5.0 * sub * P.dt);
+      bm += (fv - bm) * dr;
+    }
+    if (ctl.w < 0.5) {
+      bm.y -= P.grav * (sub / ratio - 1.0) * 0.55 * P.dt;
+    }
+    bd.xyz += bm.xyz * P.dt;
+    // rebonds boîte
+    var rest = 0.3;
+    if (bd.x - r < P.minX) { bd.x = P.minX + r; bm.x = abs(bm.x) * rest; }
+    if (bd.x + r > P.maxX) { bd.x = P.maxX - r; bm.x = -abs(bm.x) * rest; }
+    if (bd.z - r < P.minZ) { bd.z = P.minZ + r; bm.z = abs(bm.z) * rest; }
+    if (bd.z + r > P.maxZ) { bd.z = P.maxZ - r; bm.z = -abs(bm.z) * rest; }
+    if (bd.y - r < P.minY) { bd.y = P.minY + r; bm.y = abs(bm.y) * rest; }
+    bState[b * 2u] = bd;
+    bState[b * 2u + 1u] = bm;
+  }
+}`;
+
+// ---- répulsion particules par les corps ----
+export const kBodyPush = HEAD + `
+@group(0) @binding(1) var<storage, read_write> pv     : array<vec4f>;
+@group(0) @binding(2) var<storage, read_write> velBuf : array<vec4f>;
+@group(0) @binding(3) var<storage, read>       alive  : array<u32>;
+@group(0) @binding(4) var<storage, read>       bState : array<vec4f>;
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) gid : vec3u) {
+  let i = gid.x;
+  if (i >= P.N || alive[i] == 0u) { return; }
+  var pos = pv[i].xyz;
+  var vel = velBuf[i].xyz;
+  for (var b = 0u; b < ${MAX_BODIES_3}u; b++) {
+    if (b >= P.bodyN3) { break; }
+    let bd = bState[b * 2u];
+    let rr = max(bd.w, 8.0) + 3.0;
+    let dxyz = pos - bd.xyz;
+    let d2 = dot(dxyz, dxyz);
+    if (d2 < rr * rr && d2 > 1e-9) {
+      let f = rr / sqrt(d2);
+      pos = bd.xyz + dxyz * f;
+      vel = mix(vel, bState[b * 2u + 1u].xyz, vec3f(0.25));
+    }
+  }
+  pv[i] = vec4f(pos, 0.0);
+  velBuf[i] = vec4f(vel, 0.0);
+}`;
+
+// ---- pack corps pour le rendu : [x,y,z,r] ----
+export const kBodyPack = HEAD + `
+@group(0) @binding(1) var<storage, read>       bState : array<vec4f>;
+@group(0) @binding(2) var<storage, read_write> outB   : array<vec4f>;
+@compute @workgroup_size(4)
+fn main(@builtin(global_invocation_id) gid : vec3u) {
+  let b = gid.x;
+  if (b >= ${MAX_BODIES_3}u) { return; }
+  if (b < P.bodyN3) {
+    outB[b] = bState[b * 2u];
+  } else {
+    outB[b] = vec4f(vec3f(0.0), -1.0);
+  }
+}`;
+
+
 // ---- rendu : sphères instanciées (icosphère dans un storage buffer) ----
 export const CORNERS_PER_PARTICLE = 240;
 
@@ -571,7 +708,7 @@ struct R3P {
 };
 struct SphParams {
   ptR  : f32,
-  pad0 : f32,
+  mode : f32,
   pad1 : f32,
   pad2 : f32,
 };
@@ -590,8 +727,14 @@ fn vs(@builtin(vertex_index) vi: u32) -> VSOut {
   let pi  = vi / ${CORNERS_PER_PARTICLE}u;
   let ci  = vi % ${CORNERS_PER_PARTICLE}u;
   let c   = parts[pi].xyz;
+  let rad = select(Sph.ptR, parts[pi].w, Sph.mode > 0.5);
+  if (rad <= 0.0 || c.y < -9000.0) {
+    var skip : VSOut;
+    skip.pos = vec4f(2.0, 2.0, 2.0, 1.0);
+    return skip;
+  }
   let uN  = ico[ci].xyz;
-  let wp  = c + uN * Sph.ptR;
+  let wp  = c + uN * rad;
   var o : VSOut;
   o.pos    = R.vp * vec4f(wp, 1.0);
   o.world  = wp;

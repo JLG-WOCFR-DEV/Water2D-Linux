@@ -125,6 +125,7 @@ async function boot(){
     fx[5] = cfg[0] > 0 ? 1 : 0;
     fx[6] = cfg[1];
     ren.blurIterations = e.target.value === 'part' ? 0 : 2;
+    ren.stretch = e.target.value === 'liq';
   });
   bindOpt('o_tankW', 'v_tankW', v => { sim.tankCfg.w = v / 100; sim.applyTank(); }, v => v + '%');
   bindOpt('o_tankH', 'v_tankH', v => { sim.tankCfg.h = v / 100; sim.applyTank(); }, v => v + '%');

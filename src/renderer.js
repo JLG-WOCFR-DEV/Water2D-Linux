@@ -29,6 +29,7 @@ export class Renderer {
     this.viewCx = 0.0;
     this.viewCy = 0.0;
     this.blurIterations = 2;
+    this.stretch = true;
     this.onLost = null;
     device.lost?.then(info => { if (this.onLost) this.onLost(info.reason || 'unknown'); });
     device.addEventListener?.('uncapturederror', e => { if (!this.lastErr) this.lastErr = e.error.message; });
@@ -262,7 +263,7 @@ export class Renderer {
       this.cssW, this.cssH,
       1 / this.bw, 1 / this.bh,
       iso, time, this.ptR, this.blurRange,
-      obstN, 0,
+      obstN, this.stretch ? 1 : 0,
       g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7],
       this.viewZoom, this.viewCx, this.viewCy, bodyN
     ]);

@@ -160,6 +160,10 @@ export class Render3D {
     });
 
     this.L_cam = L_cam; this.L_blur = L_blur; this.L_shade = L_shade;
+    // uniform sphères : eau (mode 0) et corps (mode 1, rayon absolu)
+    this.sphBufBody = d.createBuffer({ size: 16, usage: U });
+    d.queue.writeBuffer(this.sphBuf, 0, new Float32Array([this.ptR, 0, 0, 0]));
+    d.queue.writeBuffer(this.sphBufBody, 0, new Float32Array([this.ptR, 1, 0, 0]));
     this.sampler = d.createSampler({
       magFilter: 'linear', minFilter: 'linear',
       addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge'
@@ -204,6 +208,24 @@ export class Render3D {
   attachParticles(buf){
     this.particleBuf = buf;
     if (this.bgSph) this._rebuildSphBg();
+  }
+
+  attachBodies(buf){
+    this.bodyBuf = buf;
+    this._rebuildBodyBg();
+  }
+
+  _rebuildBodyBg(){
+    if (!this.bodyBuf) return;
+    this.bgSphBody = this.device.createBindGroup({
+      layout: this.L_cam,
+      entries: [
+        { binding: 0, resource: { buffer: this.r3pBuf } },
+        { binding: 1, resource: { buffer: this.sphBufBody } },
+        { binding: 2, resource: { buffer: this.bodyBuf } },
+        { binding: 3, resource: { buffer: this.icoBuf } }
+      ]
+    });
   }
 
   _rebuildSphBg(){
@@ -277,6 +299,10 @@ export class Render3D {
       p.setBindGroup(0, this.bgSph);
       if (this.indirectBuf) p.drawIndirect(this.indirectBuf, 0);
       else p.draw(CORNERS_PER_PARTICLE * count);
+      if (this.bgSphBody){
+        p.setBindGroup(0, this.bgSphBody);
+        p.draw(CORNERS_PER_PARTICLE * 4);
+      }
       p.end();
     }
 

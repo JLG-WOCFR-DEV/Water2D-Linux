@@ -61,7 +61,15 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VSOut
   let p    = particles[ii].xy;
   let spd  = particles[ii].z;
   let q    = corner(vi);
-  let w    = p + q * P.ptR;
+  var off  = q * P.ptR;
+  // étirement anisotrope selon la vitesse (mode liquide uniquement)
+  if (P.pad1 > 0.5 && spd > 40.0) {
+    let ang = particles[ii].w;
+    let dv  = vec2f(cos(ang), sin(ang));
+    let st  = clamp(1.0 + spd / 700.0, 1.0, 2.8);
+    off = dv * P.ptR * st * q.x + vec2f(-dv.y, dv.x) * P.ptR / sqrt(st) * q.y;
+  }
+  let w    = p + off;
   let zw   = vec2f((w.x - P.viewCx) * P.viewZoom + P.viewCx,
                    (w.y - P.viewCy) * P.viewZoom + P.viewCy);
   let clip = vec2f(zw.x / P.cssSize.x * 2.0 - 1.0, zw.y / P.cssSize.y * 2.0 - 1.0);
