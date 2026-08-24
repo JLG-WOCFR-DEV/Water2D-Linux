@@ -101,14 +101,6 @@ fn cellId(p : vec3f) -> u32 {
   cy = clamp(cy, 0, i32(P.gh) - 1);
   cz = clamp(cz, 0, i32(P.gz) - 1);
   return u32(cx + (cy + cz * i32(P.gh)) * i32(P.gw));
-}
-
-fn projectBox(xIn : vec3f) -> vec3f {
-  var x = xIn;
-  x.x = clamp(x.x, P.minX + MARGIN, P.maxX - MARGIN);
-  x.z = clamp(x.z, P.minZ + MARGIN, P.maxZ - MARGIN);
-  if (x.y < P.minY + MARGIN) { x.y = P.minY + MARGIN; }
-  return x;
 }`;
 
 // itère les voisins de la particule i (positions dans POS_SRC)
@@ -126,7 +118,7 @@ const NBR_BODY = `
 export const kGridCount = HEAD + `
 @group(0) @binding(1) var<storage, read>       pv     : array<vec4f>;
 @group(0) @binding(2) var<storage, read>       alive  : array<u32>;
-@group(0) @binding(3) var<storage, read_write> gcount : array<u32>;
+@group(0) @binding(3) var<storage, read_write> gcount : array<atomic<u32>>;
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
   let i = gid.x;
@@ -174,7 +166,7 @@ fn main(@builtin(local_invocation_id) lid : vec3u) {
 export const kGridScatter = HEAD + `
 @group(0) @binding(1) var<storage, read>       pv    : array<vec4f>;
 @group(0) @binding(2) var<storage, read>       alive : array<u32>;
-@group(0) @binding(3) var<storage, read_write> gcur  : array<u32>;
+@group(0) @binding(3) var<storage, read_write> gcur  : array<atomic<u32>>;
 @group(0) @binding(4) var<storage, read_write> sidx  : array<u32>;
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
@@ -186,13 +178,6 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
 
 // ---- prédiction (+ force souris le long du ray caméra) ----
 export const kPredict = HEAD + `
-@group(0) @binding(1) var<storage, read>       pv     : array<vec4f>;
-@group(0) @binding(2) var<storage, read>       velBuf : array<vec4f>;
-@group(0) @binding(3) var<storage, read_write> qq     : array<vec4f>;
-@group(0) @binding(4) var<storage, read_write> qv     : array<vec4f>;
-@group(0) @binding(5) var<storage, read>       alive  : array<u32>;
-@group(0) @binding(6) var<uniform> Mouse : MouseU;
-@group(0) @binding(7) var<storage, read> obst  : array<vec4f>;
 struct MouseU {
   on   : f32,
   roX  : f32, roY : f32, roZ : f32,
@@ -200,22 +185,31 @@ struct MouseU {
   mvX  : f32, mvY : f32, mvZ : f32,
   rad  : f32,
 };
+@group(0) @binding(1) var<storage, read>       pv     : array<vec4f>;
+@group(0) @binding(2) var<storage, read>       velBuf : array<vec4f>;
+@group(0) @binding(3) var<storage, read_write> qq     : array<vec4f>;
+@group(0) @binding(4) var<storage, read_write> qv     : array<vec4f>;
+@group(0) @binding(5) var<storage, read>       alive  : array<u32>;
+@group(0) @binding(6) var<uniform> Mouse : MouseU;
+@group(0) @binding(7) var<storage, read> obst  : array<vec4f>;
+
 fn projectBox(xIn : vec3f) -> vec3f {
   var x = xIn;
   x.x = clamp(x.x, P.minX + MARGIN, P.maxX - MARGIN);
   x.z = clamp(x.z, P.minZ + MARGIN, P.maxZ - MARGIN);
   if (P.floorOn > 0.5 && x.y < P.minY + MARGIN) { x.y = P.minY + MARGIN; }
+  for (var k = 0u; k < P.obstN; k++) {
     let o = obst[k];
     let rr = o.w + 3.0;
     let dxy = x - o.xyz;
     let d2 = dot(dxy, dxy);
     if (d2 < rr * rr && d2 > 1e-9) {
-      x = o.xyz + dxyz_norm(dxy) * rr;
+      x = o.xyz + normalize(dxy) * rr;
     }
   }
   return x;
 }
-fn dxyz_norm(d : vec3f) -> vec3f { return normalize(d); }
+
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
   let i = gid.x;
@@ -233,7 +227,6 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
     if (r2 < rr && t > 0.0) {
       let fall = 1.0 - r2 / rr;
       vel += vec3f(Mouse.mvX, Mouse.mvY, Mouse.mvZ) * fall * P.dt * 14.0;
-      // légère répulsion hors du rayon pour "pousser" l'eau
       let l = sqrt(r2);
       if (l > 1e-4 && l < Mouse.rad * 0.45) {
         vel += (dxy / l) * fall * P.dt * 260.0;
@@ -258,7 +251,7 @@ export const kLambda = HEAD + `
 fn main(@builtin(global_invocation_id) gid : vec3u) {
   let i = gid.x;
   if (i >= P.N || alive[i] == 0u) { return; }
-` + NBR_BODY + `
+` + NBR_BODY.replace('POS_SRC', 'qq') + `
   var rho = poly6(0.0);
   var sgx = 0.0; var sgy = 0.0; var sgz = 0.0; var s2 = 0.0;
   for (var dz = max(czi - 1, 0); dz <= min(czi + 1, i32(P.gz) - 1); dz++) {
@@ -316,7 +309,7 @@ fn projectBoxD(xIn : vec3f) -> vec3f {
 fn main(@builtin(global_invocation_id) gid : vec3u) {
   let i = gid.x;
   if (i >= P.N || alive[i] == 0u) { return; }
-` + NBR_BODY + `
+` + NBR_BODY.replace('POS_SRC', 'qq') + `
   var dl = vec3f(0.0);
   for (var dz = max(czi - 1, 0); dz <= min(czi + 1, i32(P.gz) - 1); dz++) {
     for (var dy = max(cyi - 1, 0); dy <= min(cyi + 1, gy - 1); dy++) {
@@ -457,7 +450,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let vi = velBuf[i].xyz;
   var ax = vec3f(0.0);
   let wi = curlV[i].xyz;
-  var gx = vec3f(0.0);
+  var grad = vec3f(0.0);
   var coh = vec3f(0.0);
   for (var dz = max(czi - 1, 0); dz <= min(czi + 1, i32(P.gz) - 1); dz++) {
     for (var dy = max(cyi - 1, 0); dy <= min(cyi + 1, gy - 1); dy++) {
@@ -475,7 +468,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
             let r = sqrt(r2);
             let dwj = curlV[j].xyz - wi;
             let gl = K_SPKY * (HRAD - r) * (HRAD - r) / r;
-            gx -= gl * dwj * length(dxyz);
+            grad -= gl * dwj * dxyz;
             if (P.cohK > 0.0) {
               let cc = P.cohK * cohesionC(r, HRAD) * P.dt;
               coh -= cc * dxyz / r;
@@ -487,10 +480,10 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   }
   var acc = XSPH / RHO0 * ax + coh;
   // vorticité : f = eps * h * (normalize(grad |w|) × w_i)
-  let gln = length(gx);
+  let gln = length(grad);
   let wlen = length(wi);
   if (gln > 1e-9 && wlen > 1e-9 && P.vortEps > 0.0) {
-    acc += cross(gx / gln, wi) * P.vortEps * HRAD;
+    acc += cross(grad / gln, wi) * P.vortEps * HRAD;
   }
   accOut[i] = vec4f(acc, 0.0);
 }`;
@@ -567,7 +560,7 @@ export const kCompactB = HEAD + `
 @group(0) @binding(1) var<storage, read_write> pv       : array<vec4f>;
 @group(0) @binding(2) var<storage, read>       tmp      : array<vec4f>;
 @group(0) @binding(3) var<storage, read_write> alive    : array<u32>;
-@group(0) @binding(4) var<storage, read>       counters : array<atomic<u32>>;
+@group(0) @binding(4) var<storage, read_write> counters : array<atomic<u32>>;
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
   let i = gid.x;
@@ -594,7 +587,7 @@ export const kCompactVelB = HEAD + `
 @group(0) @binding(1) var<storage, read_write> velBuf   : array<vec4f>;
 @group(0) @binding(2) var<storage, read>       tmp      : array<vec4f>;
 @group(0) @binding(3) var<storage, read>       alive    : array<u32>;
-@group(0) @binding(4) var<storage, read>       counters : array<atomic<u32>>;
+@group(0) @binding(4) var<storage, read_write> counters : array<atomic<u32>>;
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
   let i = gid.x;
@@ -634,8 +627,7 @@ export const kBodyInt = HEAD + `
 @group(0) @binding(5) var<storage, read>       bCtl   : array<vec4f>;
 const S3C : f32 = ${F(S3)};
 @compute @workgroup_size(1)
-fn main(@builtin(global_invocation_id) gid : vec3u) {
-  void gid;
+fn main() {
   for (var b = 0u; b < ${MAX_BODIES_3}u; b++) {
     if (b >= P.bodyN3) { break; }
     let ctl = bCtl[b];
@@ -664,7 +656,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
       fv /= fc;
       sub = min(fc * S3C * S3C / (4.0 * 3.14159265 * r * r), 1.3);
       let dr = min(1.0, 5.0 * sub * P.dt);
-      bm += (fv - bm) * dr;
+      bm.xyz += (fv - bm.xyz) * dr;
     }
     if (ctl.w < 0.5) {
       bm.y -= P.grav * (sub / ratio - 1.0) * 0.55 * P.dt;
@@ -730,11 +722,10 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
 export const CORNERS_PER_PARTICLE = 240;
 
 export const kFillIndirect = HEAD + `
-@group(0) @binding(1) var<storage, read>       counters : array<atomic<u32>>;
+@group(0) @binding(1) var<storage, read_write>  counters : array<atomic<u32>>;
 @group(0) @binding(2) var<storage, read_write> ind      : array<u32>;
 @compute @workgroup_size(1)
-fn main(@builtin(global_invocation_id) gid : vec3u) {
-  void gid;
+fn main() {
   let t = atomicLoad(&counters[0]);
   ind[0] = ${CORNERS_PER_PARTICLE}u * t;
   ind[1] = t;

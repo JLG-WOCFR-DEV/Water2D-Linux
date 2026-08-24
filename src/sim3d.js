@@ -16,7 +16,9 @@ const WG = 64;
 // Bac 3D : boîte centrée en x/z, sol y=0
 export class Sim3D {
   static async create(device){
-    return new Sim3D(device);
+    const sim = new Sim3D(device);
+    await sim._init();
+    return sim;
   }
 
   constructor(device){
@@ -77,25 +79,35 @@ export class Sim3D {
     device.queue.writeBuffer(this.indirectBuf, 0, new Uint32Array([6, 0, 0, 0]));
     device.queue.writeBuffer(this.statsBuf, 0, new Uint32Array(16));
 
-    this._mkPipelines();
     this.gw = 1; this.gh = 1; this.gz = 1;
     this._nc = 0;
-    this.regrid();
-    this._stageA = device.createBuffer({ size: CAP * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
-    this._stageB = device.createBuffer({ size: 256, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
     this._pollBusy = false;
     this._pendingResize = null;
   }
 
-  _mkPipelines(){
+  async _init(){
+    const device = this.device;
+    await this._mkPipelines();
+    this.regrid();
+    this._stageA = device.createBuffer({ size: CAP * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    this._stageB = device.createBuffer({ size: 256, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+  }
+
+  async _mkPipelines(){
     const d = this.device;
-    const mkPipe = (code, kinds) => {
+    const mkPipe = async (code, kinds) => {
       const mod = d.createShaderModule({ code });
-      mod.getCompilationInfo?.().then(info => {
+      const info = await Promise.race([
+        mod.getCompilationInfo(),
+        new Promise(r => setTimeout(() => r(null), 2500))
+      ]);
+      if (info){
         for (const m of info.messages){
-          if (m.type === 'error') this.lastErr = 'WGSL3D: ligne ' + m.lineNum + ': ' + m.message;
+          if (m.type === 'error'){
+            throw new Error('WGSL3D ' + m.lineNum + ':' + m.linePos + ' ' + m.message);
+          }
         }
-      }).catch(() => {});
+      }
       const layout = d.createBindGroupLayout({
         entries: kinds.map((t, i) => ({
           binding: i,
@@ -113,31 +125,28 @@ export class Sim3D {
         })
       };
     };
-    const ro = n => ['u', ...Array(n).fill('r')];
-    const rw = n => ['u', ...Array(n).fill('w')];
-
-    this.kGridCount   = mkPipe(kGridCount,   ro(3));
-    this.kGridScan    = mkPipe(kGridScan,    ['u','r','w','w','w']);
-    this.kGridScatter = mkPipe(kGridScatter, ro(4));
-    this.kPredict     = mkPipe(kPredict,     ['u','r','r','w','w','r','u','r']);
-    this.kLambda      = mkPipe(kLambda,      ['u','r','r','r','r','w','w']);
-    this.kDeltaCalc   = mkPipe(kDeltaCalc,   ['u','r','r','r','r','r','w','r']);
-    this.kDeltaApply  = mkPipe(kDeltaApply,   ['u','w','r','r']);
-    this.kFinalize    = mkPipe(kFinalize,    ['u','w','w','r','r','w','r']);
-    this.kVelSave     = mkPipe(kVelSave,     rw(2));
-    this.kCurl        = mkPipe(kCurl,        ['u','r','r','r','r','r','w','w']);
-    this.kVCCCalc     = mkPipe(kVCCCalc,     ['u','r','r','r','r','r','r','r','w']);
-    this.kVCCApply    = mkPipe(kVCCApply,    ['u','w','r','r']);
-    this.kAliveScan   = mkPipe(kAliveScan,   ['u','r','w','w']);
-    this.kCompactA    = mkPipe(kCompactA,    ro(4));
-    this.kCompactVelA = mkPipe(kCompactVelA, ro(4));
-    this.kCompactB    = mkPipe(kCompactB,    ['u','w','r','w','r']);
-    this.kCompactVelB = mkPipe(kCompactVelB, ['u','w','r','w','r']);
-    this.kRenderPack  = mkPipe(kRenderPack,  ['u','r','r','w']);
-    this.kFillIndirect= mkPipe(kFillIndirect,['u','r','w']);
-    this.kBodyInt     = mkPipe(kBodyInt,     ['u','r','r','r','w','r']);
-    this.kBodyPush    = mkPipe(kBodyPush,    ['u','w','w','r','r']);
-    this.kBodyPack    = mkPipe(kBodyPack,    ['u','r','w']);
+    this.kGridCount   = await mkPipe(kGridCount,   ['u','r','r','w']);
+    this.kGridScan    = await mkPipe(kGridScan,    ['u','r','w','w','w']);
+    this.kGridScatter = await mkPipe(kGridScatter, ['u','r','r','w','w']);
+    this.kPredict     = await mkPipe(kPredict,     ['u','r','r','w','w','r','u','r']);
+    this.kLambda      = await mkPipe(kLambda,      ['u','r','r','r','r','w','w']);
+    this.kDeltaCalc   = await mkPipe(kDeltaCalc,   ['u','r','r','r','r','r','w','r']);
+    this.kDeltaApply  = await mkPipe(kDeltaApply,   ['u','w','r','r']);
+    this.kFinalize    = await mkPipe(kFinalize,    ['u','w','w','r','r','w','r']);
+    this.kVelSave     = await mkPipe(kVelSave,     ['u','r','w']);
+    this.kCurl        = await mkPipe(kCurl,        ['u','r','r','r','r','r','w','w']);
+    this.kVCCCalc     = await mkPipe(kVCCCalc,     ['u','r','r','r','r','r','r','r','w']);
+    this.kVCCApply    = await mkPipe(kVCCApply,    ['u','w','r','r']);
+    this.kAliveScan   = await mkPipe(kAliveScan,   ['u','r','w','w']);
+    this.kCompactA    = await mkPipe(kCompactA,    ['u','r','r','r','w']);
+    this.kCompactVelA = await mkPipe(kCompactVelA, ['u','r','r','r','w']);
+    this.kCompactB    = await mkPipe(kCompactB,    ['u','w','r','w','w']);
+    this.kCompactVelB = await mkPipe(kCompactVelB, ['u','w','r','w','w']);
+    this.kRenderPack  = await mkPipe(kRenderPack,  ['u','r','r','w']);
+    this.kFillIndirect= await mkPipe(kFillIndirect,['u','w','w']);
+    this.kBodyInt     = await mkPipe(kBodyInt,     ['u','r','r','r','w','r']);
+    this.kBodyPush    = await mkPipe(kBodyPush,    ['u','w','w','r','r']);
+    this.kBodyPack    = await mkPipe(kBodyPack,    ['u','r','w']);
 
     this._bgCache = new Map();
     this._buildEntries();
@@ -219,7 +228,9 @@ export class Sim3D {
     const nx = Math.floor(((this.boxMax[0] - this.boxMin[0]) - 2 * M) / s);
     const nz = Math.floor(((this.boxMax[2] - this.boxMin[2]) - 2 * M) / s);
     const perLayer = nx * nz;
-    const layers = Math.max(1, Math.min(Math.ceil(target / perLayer), 14));
+    const maxLayers = Math.max(1, Math.floor(((this.boxMax[1] - this.boxMin[1]) - 2 * M) / s));
+    this.spawnMax = perLayer * maxLayers;
+    const layers = Math.max(1, Math.min(Math.ceil(target / perLayer), maxLayers));
     const data = new Float32Array(CAP * 4);
     let i = 0;
     outer:
@@ -313,6 +324,10 @@ export class Sim3D {
     return ctl;
   }
 
+  holeCenter3(){
+    return [this.boxMin[0] + (this.boxMax[0] - this.boxMin[0]) * this.tap.x, this.boxMax[1] + 60, 0];
+  }
+
   step(dt){
     const q = this.device.queue;
     let emitK = 0;
@@ -350,9 +365,7 @@ export class Sim3D {
       this.gw, this.gh, this.gz,
       TUNE3.grav, TUNE3.vortEps, TUNE3.cohK,
       this.boxMin[0], this.boxMax[0], this.boxMin[1], this.boxMax[1], this.boxMin[2], this.boxMax[2],
-      this.boxMin[0] + (this.boxMax[0] - this.boxMin[0]) * tp.x,
-      this.boxMax[1] + 60,
-      0,
+      ...this.holeCenter3(),
       this.bodies.length, this.rockN, this.floorOn,
       this.iters
     ]);

@@ -64,6 +64,7 @@ export class Render3D {
     this.device = device;
     this.ctx = canvas.getContext('webgpu');
     this.format = navigator.gpu.getPreferredCanvasFormat();
+    this.ctx.configure({ device, format: this.format, alphaMode: 'opaque' });
     this.lastErr = null;
     this.ptR = 15.0;
     this.blurRange = 0.0004;
@@ -86,7 +87,11 @@ export class Render3D {
       shade: d.createShaderModule({ code: shade3Program })
     };
     for (const [name, mod] of Object.entries(mods)){
-      const info = await mod.getCompilationInfo();
+      const info = await Promise.race([
+        mod.getCompilationInfo(),
+        new Promise(r => setTimeout(() => r(null), 2500))
+      ]);
+      if (!info) continue;
       for (const msg of info.messages){
         if (msg.type === 'error') throw new Error(name + ' ' + msg.lineNum + ':' + msg.linePos + ' ' + msg.message);
       }
@@ -393,7 +398,7 @@ export class Render3D {
       (f[0]*e[0]+f[1]*e[1]+f[2]*e[2]),
       1
     ]);
-    const Pm = persp(tanF * 2, aspect, 5, 6000);
+    const Pm = persp(2 * Math.atan(tanF), aspect, 5, 6000);
     // multiplication colonne-major : out[col*4+row] = sum_k Pm[row + k*4] * V[k + col*4]
     const out = new Float32Array(16);
     for (let col = 0; col < 4; col++){

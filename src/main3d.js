@@ -25,13 +25,19 @@ export async function boot3D(dbg){
     return;
   }
 
-  sim = new Sim3D(ren.device);
-  ren.attachParticles(sim.outBuf);
-  ren.attachBodies(sim.bOutBuf);
-  ren.attachRocks(sim.obstBuf);
-  ren.indirectBuf = sim.indirectBuf;
-  ren.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 1.5));
-  sim.spawn();
+  try {
+    sim = await Sim3D.create(ren.device);
+    ren.attachParticles(sim.outBuf);
+    ren.attachBodies(sim.bOutBuf);
+    ren.attachRocks(sim.obstBuf);
+    ren.indirectBuf = sim.indirectBuf;
+    ren.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 1.5));
+    sim.spawn();
+  } catch (e){
+    dbg('SIM3D_FAIL: ' + e.message);
+    document.getElementById('hud').textContent = 'Erreur sim 3D : ' + e.message;
+    return;
+  }
   if (qs.has('duck')) sim.dropBody(1);
   if (qs.has('ball')) sim.dropBody(0);
   if (qs.has('tap')) sim.tap.on = true;
@@ -75,7 +81,7 @@ export async function boot3D(dbg){
   document.getElementById('hud').textContent =
     'Mode 3D — Glisser : orbite • Molette : zoom • D/B : canard/balle • Clic sur un objet : saisir';
   const pc = document.getElementById('o_pcount');
-  if (pc){ pc.max = 60000; pc.step = 1000; }
+  if (pc){ pc.max = sim.spawnMax; pc.step = 100; }
 
   // bindings panneau communs
   const bindOpt = (id, vid, fn, fmt) => {
@@ -146,6 +152,7 @@ export async function boot3D(dbg){
     return { eye: cam.eye, rd };
   };
   canvas.addEventListener('pointerdown', e => {
+    sim.mouse.mv = [0, 0, 0];
     const { eye, rd } = rayFromEvent(e);
     // pose de rocher : intersection rayon / sol y=0
     if (rockMode && rd[1] < -0.01){
@@ -228,7 +235,7 @@ export async function boot3D(dbg){
     const sdt = FRAME_DT / substeps;
     for (let ss = 0; ss < substeps; ss++) sim.step(sdt);
     const env = new Float32Array([
-      0, sim.boxMax[1] + 130, 0,
+      ...sim.holeCenter3(),
       (sim.tap.on && sim.tap.rate > 0) ? 1 : 0
     ]);
     ren.frame(sim.aliveN || sim.N, performance.now() / 1000, env);

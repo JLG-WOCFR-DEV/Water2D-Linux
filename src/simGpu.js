@@ -19,12 +19,17 @@ const WG = 64;
 
 export class SimGPU {
   static async create(W, H, existingDevice){
-    if (existingDevice) return new SimGPU(W, H, existingDevice);
+    const mk = async device => {
+      const s = new SimGPU(W, H, device);
+      await s._init();
+      return s;
+    };
+    if (existingDevice) return await mk(existingDevice);
     if (!navigator.gpu) throw new Error('WebGPU requis pour la sim GPU');
     const adapter = await navigator.gpu.requestAdapter();
     if (!adapter) throw new Error('pas d\'adaptateur GPU');
     const device = await adapter.requestDevice();
-    return new SimGPU(W, H, device);
+    return await mk(device);
   }
 
   constructor(W, H, device){
@@ -75,31 +80,39 @@ export class SimGPU {
     device.queue.writeBuffer(this.indirectBuf, 0, new Uint32Array([6, 0, 0, 0]));
     device.queue.writeBuffer(this.statsBuf, 0, new Uint32Array(16));
 
-    this._mkPipelines();
     this.gw = 1; this.gh = 1;
     this._nc = 0;
-    this.regrid();
-    this.applyTank();
     this._bodyDirty = true;
     this._viewMode = 0;
-    this._stageA = device.createBuffer({ size: CAP * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
-    this._stageB = device.createBuffer({ size: 256, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
-    this._stageC = device.createBuffer({ size: 128, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
     this._pollBusy = false;
     this._pendingResize = null;
   }
 
-  _mkPipelines(){
+  async _init(){
+    const device = this.device;
+    await this._mkPipelines();
+    this.regrid();
+    this.applyTank();
+    this._stageA = device.createBuffer({ size: CAP * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    this._stageB = device.createBuffer({ size: 256, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    this._stageC = device.createBuffer({ size: 128, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+  }
+
+  async _mkPipelines(){
     const d = this.device;
-    const mkPipe = (code, kinds) => {
+    const mkPipe = async (code, kinds) => {
       const mod = d.createShaderModule({ code });
-      mod.getCompilationInfo?.().then(info => {
+      const info = await Promise.race([
+        mod.getCompilationInfo(),
+        new Promise(r => setTimeout(() => r(null), 2500))
+      ]);
+      if (info){
         for (const m of info.messages){
           if (m.type === 'error'){
-            this.lastErr = 'WGSL: ligne ' + m.lineNum + ': ' + m.message;
+            throw new Error('WGSL ' + m.lineNum + ':' + m.linePos + ' ' + m.message);
           }
         }
-      }).catch(() => {});
+      }
       const layout = d.createBindGroupLayout({
         entries: kinds.map((t, i) => ({
           binding: i,
@@ -117,27 +130,24 @@ export class SimGPU {
         })
       };
     };
-    const ro = n => ['u', ...Array(n).fill('r')];
-    const rw = n => ['u', ...Array(n).fill('w')];
-
-    this.kGridCount   = mkPipe(kGridCount,   ro(3));
-    this.kGridScan    = mkPipe(kGridScan,    ['u','r','w','w','w']);
-    this.kGridScatter = mkPipe(kGridScatter, ro(4));
-    this.kPredict     = mkPipe(kPredict,     ['u','r','w','r','r','r']);
-    this.kLambda      = mkPipe(kLambda,      ['u','r','r','r','r','w','w']);
-    this.kDeltaCalc   = mkPipe(kDeltaCalc,   ['u','r','r','r','r','r','w']);
-    this.kDeltaApply  = mkPipe(kDeltaApply,  ['u','w','r','r']);
-    this.kFinalize    = mkPipe(kFinalize,    ['u','w','r','w','r']);
-    this.kVelSave     = mkPipe(kVelSave,     rw(2));
-    this.kCurl        = mkPipe(kCurl,        ['u','r','r','r','r','w','w']);
-    this.kVCCCalc     = mkPipe(kVCCCalc,     ['u','r','r','r','r','r','r','w']);
-    this.kVCCApply    = mkPipe(kVCCApply,    ['u','w','r','r']);
-    this.kBodiesInt   = mkPipe(kBodiesInt,   ['u','r','r','w','r']);
-    this.kBodyPush    = mkPipe(kBodyPush,    ['u','w','r']);
-    this.kAliveScan   = mkPipe(kAliveScan,   ['u','r','w','w']);
-    this.kCompactA    = mkPipe(kCompactA,    ro(4));
-    this.kCompactB    = mkPipe(kCompactB,    ['u','w','r','w','r']);
-    this.kRenderPack  = mkPipe(kRenderPack,  ['u','r','r','r','r','w','r']);
+    this.kGridCount   = await mkPipe(kGridCount,   ['u','r','r','w']);
+    this.kGridScan    = await mkPipe(kGridScan,    ['u','w','w','w','w']);
+    this.kGridScatter = await mkPipe(kGridScatter, ['u','r','r','w','w']);
+    this.kPredict     = await mkPipe(kPredict,     ['u','r','w','r','r','r']);
+    this.kLambda      = await mkPipe(kLambda,      ['u','r','r','r','r','w','w']);
+    this.kDeltaCalc   = await mkPipe(kDeltaCalc,   ['u','r','r','r','r','r','w']);
+    this.kDeltaApply  = await mkPipe(kDeltaApply,  ['u','w','r','r']);
+    this.kFinalize    = await mkPipe(kFinalize,    ['u','w','r','w','r']);
+    this.kVelSave     = await mkPipe(kVelSave,     ['u','r','w']);
+    this.kCurl        = await mkPipe(kCurl,        ['u','r','r','r','r','w','w']);
+    this.kVCCCalc     = await mkPipe(kVCCCalc,     ['u','r','r','r','r','r','r','w']);
+    this.kVCCApply    = await mkPipe(kVCCApply,    ['u','w','r','r']);
+    this.kBodiesInt   = await mkPipe(kBodiesInt,   ['u','r','r','w','r']);
+    this.kBodyPush    = await mkPipe(kBodyPush,    ['u','w','r']);
+    this.kAliveScan   = await mkPipe(kAliveScan,   ['u','r','w','w']);
+    this.kCompactA    = await mkPipe(kCompactA,    ['u','r','r','r','w']);
+    this.kCompactB    = await mkPipe(kCompactB,    ['u','w','r','w','w']);
+    this.kRenderPack  = await mkPipe(kRenderPack,  ['u','r','r','r','r','w','r']);
     this._bgCache = new Map();
   }
 

@@ -115,7 +115,7 @@ fn cellId(x : f32, y : f32) -> u32 {
 export const kGridCount = HEAD + NBRS + `
 @group(0) @binding(1) var<storage, read>       pv     : array<vec4f>;
 @group(0) @binding(2) var<storage, read>       alive  : array<u32>;
-@group(0) @binding(3) var<storage, read_write> gcount : array<u32>;
+@group(0) @binding(3) var<storage, read_write> gcount : array<atomic<u32>>;
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
   let i = gid.x;
@@ -127,7 +127,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
 
 // scan exclusif sur un seul workgroup (nc <= 16383)
 export const kGridScan = HEAD + `
-@group(0) @binding(1) var<storage, read>       gcount : array<u32>;
+@group(0) @binding(1) var<storage, read_write> gcount : array<atomic<u32>>;
 @group(0) @binding(2) var<storage, read_write> gstart : array<u32>;
 @group(0) @binding(3) var<storage, read_write> gcur   : array<u32>;
 @group(0) @binding(4) var<storage, read_write> counters : array<atomic<u32>>;
@@ -141,10 +141,9 @@ fn main(@builtin(global_invocation_id) gid : vec3u,
   let beg = tid * chunk;
   let end = min(beg + chunk, nc);
   var sum = 0u;
-  for (var c = beg; c < end; c++) { sum += gcount[c]; }
+  for (var c = beg; c < end; c++) { sum += atomicLoad(&gcount[c]); }
   part[tid] = sum;
   workgroupBarrier();
-  var off = 0u;
   for (var d = 1u; d < 256u; d <<= 1u) {
     var addend = 0u;
     if (tid >= d) { addend = part[tid - d]; }
@@ -159,16 +158,17 @@ fn main(@builtin(global_invocation_id) gid : vec3u,
   let off = select(0u, part[tid - 1u], tid > 0u);
   var run = 0u;
   for (var c = beg; c < end; c++) {
+    let gc = atomicLoad(&gcount[c]);
     gstart[c] = off + run;
     gcur[c]   = off + run;
-    run += gcount[c];
+    run += gc;
   }
 }`;
 
 export const kGridScatter = HEAD + NBRS + `
 @group(0) @binding(1) var<storage, read>       pv    : array<vec4f>;
 @group(0) @binding(2) var<storage, read>       alive : array<u32>;
-@group(0) @binding(3) var<storage, read_write> gcur  : array<u32>;
+@group(0) @binding(3) var<storage, read_write> gcur  : array<atomic<u32>>;
 @group(0) @binding(4) var<storage, read_write> sidx  : array<u32>;
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
@@ -435,7 +435,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let cb = cellId(xi.x, xi.y);
   let cy0 = i32(cb) / i32(P.gw);
   let cx0 = i32(cb) % i32(P.gw);
-  var curl = 0.0;
+  var cs = 0.0;
   for (var yy = max(cy0 - 1, 0); yy <= min(cy0 + 1, i32(P.gh) - 1); yy++) {
     for (var xx = max(cx0 - 1, 0); xx <= min(cx0 + 1, i32(P.gw) - 1); xx++) {
       let c = u32(xx + yy * i32(P.gw));
@@ -447,12 +447,12 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
         if (r2 >= HR2 || r2 < 1e-12) { continue; }
         let r = sqrt(r2);
         let g = K_SPKY * (HRAD - r) * (HRAD - r) / r;
-        curl += (pv[j].z - vi.x) * g * dxy.y - (pv[j].w - vi.y) * g * dxy.x;
+        cs += (pv[j].z - vi.x) * g * dxy.y - (pv[j].w - vi.y) * g * dxy.x;
       }
     }
   }
-  curl[i] = curl;
-  atomicMax(&counters[3], bitcast<u32>(abs(curl)));
+  curl[i] = cs;
+  atomicMax(&counters[3], bitcast<u32>(abs(cs)));
 }`;
 
 // ---- XSPH + vorticité + cohésion : calcul puis application (2 passes) ----
@@ -537,8 +537,7 @@ export const kBodiesInt = HEAD + `
 @group(0) @binding(4) var<storage, read>       bodyCtl : array<vec4f>;
 
 @compute @workgroup_size(1)
-fn main(@builtin(global_invocation_id) gid : vec3u) {
-  void gid;
+fn main() {
   let S2 = S * S;
   for (var b = 0u; b < P.bodyN; b++) {
     let ctl = bodyCtl[b];
@@ -667,7 +666,7 @@ export const kCompactB = HEAD + `
 @group(0) @binding(1) var<storage, read_write> pv       : array<vec4f>;
 @group(0) @binding(2) var<storage, read>       tmp      : array<vec4f>;
 @group(0) @binding(3) var<storage, read_write> alive    : array<u32>;
-@group(0) @binding(4) var<storage, read>       counters : array<atomic<u32>>;
+@group(0) @binding(4) var<storage, read_write> counters : array<atomic<u32>>;
 
 fn hash11(n : f32) -> f32 { return fract(sin(n) * 43758.5453123); }
 

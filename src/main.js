@@ -52,21 +52,21 @@ async function boot(){
     if (selftest !== null) dbg('RENDERER_OK');
   } catch (e){
     dbg('INIT_FAIL: ' + e.message);
-    document.getElementById('hud').textContent = 'WebGPU requis (Chrome/Edge récents)';
+    document.getElementById('hud').textContent = 'WebGPU indisponible : ' + e.message;
     return;
   }
 
-  const useCpuSim = qs.has('cpu');
-  if (useCpuSim){
-    sim = new Sim(W, H);
-  } else {
-    try {
-      sim = new SimGPU(W, H, ren.device);
-      ren.attachSimBuffers({ particles: sim.outBuf, bodies: sim.bodyBuf, indirect: sim.indirectBuf });
-    } catch (e){
-      dbg('SIM_GPU_FAIL: ' + e.message + ' — bascule CPU');
+  try {
+    if (qs.has('cpu')){
       sim = new Sim(W, H);
+    } else {
+      sim = await SimGPU.create(W, H, ren.device);
+      ren.attachSimBuffers({ particles: sim.outBuf, bodies: sim.bodyBuf, indirect: sim.indirectBuf });
     }
+  } catch (e){
+    dbg('SIM_FAIL: ' + e.message);
+    document.getElementById('hud').textContent = 'Erreur sim : ' + e.message + ' (?cpu pour forcer le CPU)';
+    return;
   }
   window.__simRef = () => sim;
   window.__simIsGpu = !!sim.gpu;
@@ -301,7 +301,8 @@ async function boot(){
         }
       }
     }
-    dbg('FRAMES ' + (ren.lastErr || 'noErr') + (sim.lastErr ? ' SIM:' + sim.lastErr : ''));
+    await new Promise(r => setTimeout(r, 800));
+    dbg('FRAMES ' + ((ren.lastErr || sim.lastErr) ? (ren.lastErr || '') + (sim.lastErr || '') : 'noErr'));
     const gpuStats = sp.has('scopes')
       ? await Promise.race([
           ren.debugReadback(m => dbg('MARK ' + m)),
