@@ -356,26 +356,27 @@ export class SimGPU {
     q.writeBuffer(this._gcount, 0, new Uint32Array(this._nc));
 
     const enc = this.device.createCommandEncoder();
-    this._pass(enc, 'gridCount', this.kGridCount);
-    this._pass(enc, 'gridScan', this.kGridScan, 256);
-    this._pass(enc, 'gridScatter', this.kGridScatter);
-    this._pass(enc, 'predict', this.kPredict);
+    const nSim = Math.max(this.N, 1);
+    this._pass(enc, 'gridCount', this.kGridCount, nSim);
+    this._pass(enc, 'gridScan', this.kGridScan, 1);
+    this._pass(enc, 'gridScatter', this.kGridScatter, nSim);
+    this._pass(enc, 'predict', this.kPredict, nSim);
     for (let it = 0; it < 3; it++){
-      this._pass(enc, 'lambda', this.kLambda);
-      this._pass(enc, 'deltaCalc', this.kDeltaCalc);
-      this._pass(enc, 'deltaApply', this.kDeltaApply);
+      this._pass(enc, 'lambda', this.kLambda, nSim);
+      this._pass(enc, 'deltaCalc', this.kDeltaCalc, nSim);
+      this._pass(enc, 'deltaApply', this.kDeltaApply, nSim);
     }
-    this._pass(enc, 'finalize', this.kFinalize);
-    this._pass(enc, 'velSave', this.kVelSave);
-    this._pass(enc, 'curl', this.kCurl);
-    this._pass(enc, 'vccCalc', this.kVCCCalc);
-    this._pass(enc, 'vccApply', this.kVCCApply);
+    this._pass(enc, 'finalize', this.kFinalize, nSim);
+    this._pass(enc, 'velSave', this.kVelSave, nSim);
+    this._pass(enc, 'curl', this.kCurl, nSim);
+    this._pass(enc, 'vccCalc', this.kVCCCalc, nSim);
+    this._pass(enc, 'vccApply', this.kVCCApply, nSim);
     this._pass(enc, 'bodiesInt', this.kBodiesInt, 1);
-    this._pass(enc, 'bodyPush', this.kBodyPush);
-    this._pass(enc, 'aliveScan', this.kAliveScan, 256);
-    this._pass(enc, 'compactA', this.kCompactA);
-    this._pass(enc, 'compactB', this.kCompactB);
-    this._pass(enc, 'renderPack', this.kRenderPack);
+    this._pass(enc, 'bodyPush', this.kBodyPush, nSim);
+    this._pass(enc, 'aliveScan', this.kAliveScan, 1);
+    this._pass(enc, 'compactA', this.kCompactA, nSim);
+    this._pass(enc, 'compactB', this.kCompactB, nSim);
+    this._pass(enc, 'renderPack', this.kRenderPack, nSim);
     enc.copyBufferToBuffer(this.statsBuf, 0, this.indirectBuf, 4, 4);
     q.submit([enc.finish()]);
 

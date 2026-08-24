@@ -87,7 +87,7 @@ struct SimParams {
   tapZ      : f32,
   bodyN3    : u32,
   obstN     : u32,
-  pad2      : f32,
+  floorOn   : f32,
 };
 `;
 
@@ -203,8 +203,7 @@ fn projectBox(xIn : vec3f) -> vec3f {
   var x = xIn;
   x.x = clamp(x.x, P.minX + MARGIN, P.maxX - MARGIN);
   x.z = clamp(x.z, P.minZ + MARGIN, P.maxZ - MARGIN);
-  if (x.y < P.minY + MARGIN) { x.y = P.minY + MARGIN; }
-  for (var k = 0u; k < P.obstN; k++) {
+  if (P.floorOn > 0.5 && x.y < P.minY + MARGIN) { x.y = P.minY + MARGIN; }
     let o = obst[k];
     let rr = o.w + 3.0;
     let dxy = x - o.xyz;
@@ -299,7 +298,7 @@ fn projectBoxD(xIn : vec3f) -> vec3f {
   var x = xIn;
   x.x = clamp(x.x, P.minX + MARGIN, P.maxX - MARGIN);
   x.z = clamp(x.z, P.minZ + MARGIN, P.maxZ - MARGIN);
-  if (x.y < P.minY + MARGIN) { x.y = P.minY + MARGIN; }
+  if (P.floorOn > 0.5 && x.y < P.minY + MARGIN) { x.y = P.minY + MARGIN; }
   for (var k = 0u; k < P.obstN; k++) {
     let o = obst[k];
     let rr = o.w + 3.0;
@@ -675,7 +674,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
     if (bd.x + r > P.maxX) { bd.x = P.maxX - r; bm.x = -abs(bm.x) * rest; }
     if (bd.z - r < P.minZ) { bd.z = P.minZ + r; bm.z = abs(bm.z) * rest; }
     if (bd.z + r > P.maxZ) { bd.z = P.maxZ - r; bm.z = -abs(bm.z) * rest; }
-    if (bd.y - r < P.minY) { bd.y = P.minY + r; bm.y = abs(bm.y) * rest; }
+    if (P.floorOn > 0.5 && bd.y - r < P.minY) { bd.y = P.minY + r; bm.y = abs(bm.y) * rest; }
     bState[b * 2u] = bd;
     bState[b * 2u + 1u] = bm;
   }

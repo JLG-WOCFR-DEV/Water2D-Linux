@@ -49,6 +49,10 @@ export async function boot3D(dbg){
         : baseHud;
     }
     if (e.code === 'KeyC'){ sim.clearRocks(); }
+    if (e.code === 'KeyV'){
+      sim.floorOn = sim.floorOn > 0.5 ? 0.0 : 1.0;
+      hud.textContent = sim.floorOn > 0.5 ? baseHud : 'Vidange ! Le sol est ouvert — V pour refermer';
+    }
   });
 
   // panneau : masquer les sections sans effet en 3D
@@ -116,6 +120,10 @@ export async function boot3D(dbg){
       : baseHud;
   });
   document.getElementById('o_clearRocks')?.addEventListener('click', () => sim.clearRocks());
+  document.getElementById('o_drain')?.addEventListener('click', () => {
+    sim.floorOn = sim.floorOn > 0.5 ? 0.0 : 1.0;
+    hud.textContent = sim.floorOn > 0.5 ? baseHud : 'Vidange ! Le sol est ouvert — V pour refermer';
+  });
   addEventListener('keydown', e => {
     if (e.code === 'KeyD') sim.dropBody(1);
     if (e.code === 'KeyB') sim.dropBody(0);
@@ -227,7 +235,10 @@ export async function boot3D(dbg){
 
   if (selftest !== null){
     const nFrames = parseInt(selftest, 10) || 60;
-    for (let f = 0; f < nFrames; f++) frameOnce();
+    dbg('N0=' + sim.N);
+    for (let f = 0; f < nFrames; f++){
+      frameOnce();
+    }
     dbg('FRAMES ' + ((ren.lastErr || sim.lastErr) ? (ren.lastErr || '') + (sim.lastErr || '') : 'noErr'));
     window.__result = {
       ok: true,
