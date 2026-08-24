@@ -71,6 +71,8 @@ async function boot(){
     sim.tap.on = true;
     const cb = document.getElementById('o_tapOn');
     if (cb) cb.checked = true;
+    const sec = document.getElementById('sec_tap');
+    if (sec) sec.open = true;
   }
   ren.resize(W, H, dpr);
   if (new URLSearchParams(location.search).has('rock')){
@@ -123,9 +125,17 @@ async function boot(){
   bindOpt('o_tankW', 'v_tankW', v => { sim.tankCfg.w = v / 100; sim.applyTank(); }, v => v + '%');
   bindOpt('o_tankH', 'v_tankH', v => { sim.tankCfg.h = v / 100; sim.applyTank(); }, v => v + '%');
   bindOpt('o_tankX', 'v_tankX', v => { sim.tankCfg.cx = v / 100; sim.applyTank(); }, v => v + '%');
-  bindOpt('o_holeW', 'v_holeW', v => { sim.hole.w = v; }, v => v ? v + ' px' : 'aucun');
+  const secTap = document.getElementById('sec_tap');
+  const secHole = document.getElementById('sec_hole');
+  bindOpt('o_holeW', 'v_holeW', v => {
+    sim.hole.w = v;
+    if (v > 0) secHole.open = true;
+  }, v => v ? v + ' px' : 'aucun');
   bindOpt('o_holeX', 'v_holeX', v => { sim.hole.x = v / 100; });
-  document.getElementById('o_tapOn').addEventListener('change', e => { sim.tap.on = e.target.checked; });
+  document.getElementById('o_tapOn').addEventListener('change', e => {
+    sim.tap.on = e.target.checked;
+    if (e.target.checked) secTap.open = true;
+  });
   bindOpt('o_tapR', 'v_tapR', v => { sim.tap.rate = v; }, v => v + ' p/s');
   bindOpt('o_tapX', 'v_tapX', v => { sim.tap.x = v / 100; });
   bindOpt('o_iso', 'v_iso', v => { isoV = v; }, v => v.toFixed(2));
@@ -331,6 +341,9 @@ async function boot(){
       ok: true,
       simGpu: !!sim.gpu,
       webgpu: !!navigator.gpu,
+      bodiesY: sim.gpu
+        ? await Promise.race([sim.readBodies(), new Promise(r => setTimeout(() => r('timeout'), 3000))])
+        : sim.bodies.map(b => [b.x|0, b.y|0, b.type]),
       N: sim.N,
       bw: ren.bw, bh: ren.bh,
       devErr: ren.lastErr,
