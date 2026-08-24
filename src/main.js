@@ -1,6 +1,7 @@
 import { Sim, TUNE } from './sim.js';
 import { SimGPU } from './simGpu.js';
 import { Renderer } from './renderer.js';
+import { boot3D } from './main3d.js';
 
 let __log = '';
 const dbg = (t) => {
@@ -19,6 +20,9 @@ let substeps = 2;
 let resScale = 1.0;
 
 async function boot(){
+  if (new URLSearchParams(location.search).get('mode') === '3d'){
+    return boot3D(dbg);
+  }
   let sim = null, ren = null;
   let W = innerWidth, H = innerHeight;
   let dpr = Math.min(devicePixelRatio || 1, DPR_CAP);

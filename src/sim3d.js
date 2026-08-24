@@ -1,0 +1,297 @@
+import {
+  SIMPARAMS3_SIZE, CAP3_MAX,
+  kGridCount, kGridScan, kGridScatter,
+  kPredict, kLambda, kDeltaCalc, kDeltaApply,
+  kFinalize, kVelSave, kCurl, kVCCCalc, kVCCApply,
+  kAliveScan, kCompactA, kCompactVelA, kCompactB, kCompactVelB,
+  kRenderPack, kFillIndirect
+} from './wgsl3d.js';
+
+const HRAD = 28;
+const CAP = CAP3_MAX;
+export const TUNE3 = { vortEps: 8, cohK: 20, grav: 1400 };
+
+const WG = 64;
+
+// Bac 3D : boîte centrée en x/z, sol y=0
+export class Sim3D {
+  static async create(device){
+    return new Sim3D(device);
+  }
+
+  constructor(device){
+    this.device = device;
+    this.gpu = true;
+    this.dim = 3;
+    this.CAP = CAP;
+    this.N = 0;
+    this.aliveN = 0;
+    this.maxN = 20000;
+    this.tap = { on: false, rate: 600, acc: 0 };
+    this.lastErr = null;
+
+    // bac : 440 x 300 x 440
+    this.boxMin = [-220, 0, -220];
+    this.boxMax = [220, 300, 220];
+
+    device.lost?.then(info => { this.lastErr = 'lost: ' + (info.reason || ''); });
+    device.addEventListener?.('uncapturederror', e => {
+      this.lastErr = (e.error && e.error.message) || String(e.error || e);
+    });
+
+    const U = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
+    const B = size => device.createBuffer({ size, usage: U });
+    this.pvBuf       = B(CAP * 16);
+    this.velBuf      = B(CAP * 16);
+    this.qqBuf       = B(CAP * 16);
+    this.qvBuf       = B(CAP * 16);
+    this.tmpBuf      = B(CAP * 16);
+    this.tmp2Buf     = B(CAP * 16);
+    this.velOldBuf   = B(CAP * 16);
+    this.accBuf      = B(CAP * 16);
+    this.outBuf      = B(CAP * 16);
+    this.curlVBuf    = B(CAP * 16);
+    this.lamBuf      = B(CAP * 4);
+    this.aliveBuf    = B(CAP * 4);
+    this.aliveDstBuf = B(CAP * 4);
+    this.sidxBuf     = B(CAP * 4);
+    this.statsBuf    = B(64);
+    this.paramsBuf   = device.createBuffer({ size: SIMPARAMS3_SIZE, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    this.indirectBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.INDIRECT | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+
+    device.queue.writeBuffer(this.indirectBuf, 0, new Uint32Array([6, 0, 0, 0]));
+    device.queue.writeBuffer(this.statsBuf, 0, new Uint32Array(16));
+
+    this._mkPipelines();
+    this.gw = 1; this.gh = 1; this.gz = 1;
+    this._nc = 0;
+    this.regrid();
+    this._stageA = device.createBuffer({ size: CAP * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    this._stageB = device.createBuffer({ size: 64, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    this._pollBusy = false;
+    this._pendingResize = null;
+  }
+
+  _mkPipelines(){
+    const d = this.device;
+    const mkPipe = (code, kinds) => {
+      const mod = d.createShaderModule({ code });
+      mod.getCompilationInfo?.().then(info => {
+        for (const m of info.messages){
+          if (m.type === 'error') this.lastErr = 'WGSL3D: ligne ' + m.lineNum + ': ' + m.message;
+        }
+      }).catch(() => {});
+      const layout = d.createBindGroupLayout({
+        entries: kinds.map((t, i) => ({
+          binding: i,
+          visibility: GPUShaderStage.COMPUTE,
+          buffer: t === 'u' ? { type: 'uniform' }
+            : t === 'w' ? { type: 'storage' }
+            : { type: 'read-only-storage' }
+        }))
+      });
+      return {
+        layout,
+        pipe: d.createComputePipeline({
+          layout: d.createPipelineLayout({ bindGroupLayouts: [layout] }),
+          compute: { module: mod, entryPoint: 'main' }
+        })
+      };
+    };
+    const ro = n => ['u', ...Array(n).fill('r')];
+    const rw = n => ['u', ...Array(n).fill('w')];
+
+    this.kGridCount   = mkPipe(kGridCount,   ro(3));
+    this.kGridScan    = mkPipe(kGridScan,    ['u','r','w','w','w']);
+    this.kGridScatter = mkPipe(kGridScatter, ro(4));
+    this.kPredict     = mkPipe(kPredict,     ['u','r','r','w','w','r']);
+    this.kLambda      = mkPipe(kLambda,      ['u','r','r','r','r','w','w']);
+    this.kDeltaCalc   = mkPipe(kDeltaCalc,   ['u','r','r','r','r','r','w']);
+    this.kDeltaApply  = mkPipe(kDeltaApply,   ['u','w','r','r']);
+    this.kFinalize    = mkPipe(kFinalize,    ['u','w','w','r','r','w']);
+    this.kVelSave     = mkPipe(kVelSave,     rw(2));
+    this.kCurl        = mkPipe(kCurl,        ['u','r','r','r','r','r','w','w']);
+    this.kVCCCalc     = mkPipe(kVCCCalc,     ['u','r','r','r','r','r','r','r','w']);
+    this.kVCCApply    = mkPipe(kVCCApply,    ['u','w','r','r']);
+    this.kAliveScan   = mkPipe(kAliveScan,   ['u','r','w','w']);
+    this.kCompactA    = mkPipe(kCompactA,    ro(4));
+    this.kCompactVelA = mkPipe(kCompactVelA, ro(4));
+    this.kCompactB    = mkPipe(kCompactB,    ['u','w','r','w','r']);
+    this.kCompactVelB = mkPipe(kCompactVelB, ['u','w','r','w','r']);
+    this.kRenderPack  = mkPipe(kRenderPack,  ['u','r','r','w']);
+    this.kFillIndirect= mkPipe(kFillIndirect,['u','r','w']);
+
+    this._bgCache = new Map();
+    this._buildEntries();
+  }
+
+  _buildEntries(){
+    const e = {
+      gridCount:  [this.paramsBuf, this.pvBuf, this.aliveBuf, this._gcount],
+      gridScan:   [this.paramsBuf, this._gcount, this._gstart, this._gcur, this.statsBuf],
+      gridScatter:[this.paramsBuf, this.pvBuf, this.aliveBuf, this._gcur, this.sidxBuf],
+      predict:    [this.paramsBuf, this.pvBuf, this.velBuf, this.qqBuf, this.qvBuf, this.aliveBuf],
+      lambda:     [this.paramsBuf, this.qqBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.lamBuf, this.statsBuf],
+      deltaCalc:  [this.paramsBuf, this.qqBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.lamBuf, this.tmpBuf],
+      deltaApply: [this.paramsBuf, this.qqBuf, this.aliveBuf, this.tmpBuf],
+      finalize:   [this.paramsBuf, this.pvBuf, this.velBuf, this.qqBuf, this.qvBuf, this.aliveBuf],
+      velSave:    [this.paramsBuf, this.velBuf, this.velOldBuf],
+      curl:       [this.paramsBuf, this.pvBuf, this.velBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.curlVBuf, this.statsBuf],
+      vccCalc:    [this.paramsBuf, this.pvBuf, this.velBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.velOldBuf, this.curlVBuf, this.accBuf],
+      vccApply:   [this.paramsBuf, this.velBuf, this.aliveBuf, this.accBuf],
+      aliveScan:  [this.paramsBuf, this.aliveBuf, this.aliveDstBuf, this.statsBuf],
+      compactA:   [this.paramsBuf, this.pvBuf, this.aliveBuf, this.aliveDstBuf, this.tmpBuf],
+      compactVelA:[this.paramsBuf, this.velBuf, this.aliveBuf, this.aliveDstBuf, this.tmp2Buf],
+      compactB:   [this.paramsBuf, this.pvBuf, this.tmpBuf, this.aliveBuf, this.statsBuf],
+      compactVelB:[this.paramsBuf, this.velBuf, this.tmp2Buf, this.aliveBuf, this.statsBuf],
+      renderPack: [this.paramsBuf, this.pvBuf, this.aliveBuf, this.outBuf],
+      fillIndirect:[this.paramsBuf, this.statsBuf, this.indirectBuf]
+    };
+    this._entries = e;
+    this._bgCache.clear();
+  }
+
+  _bg(name, k){
+    let bg = this._bgCache.get(name);
+    if (!bg){
+      bg = this.device.createBindGroup({
+        layout: k.layout,
+        entries: this._entries[name].map((buf, i) => ({ binding: i, resource: { buffer: buf } }))
+      });
+      this._bgCache.set(name, bg);
+    }
+    return bg;
+  }
+
+  _pass(enc, name, k, n = CAP){
+    const p = enc.beginComputePass();
+    p.setPipeline(k.pipe);
+    p.setBindGroup(0, this._bg(name, k));
+    p.dispatchWorkgroups(Math.ceil(n / WG));
+    p.end();
+  }
+
+  regrid(){
+    const [mnx, , mnz] = this.boxMin, [mxx, , mxz] = this.boxMax;
+    this.gw = Math.ceil((mxx - mnx) / HRAD) + 1;
+    this.gh = Math.ceil(320 / HRAD) + 1;
+    this.gz = Math.ceil((mxz - mnz) / HRAD) + 1;
+    const nc = this.gw * this.gh * this.gz;
+    if (this._nc !== nc){
+      if (nc > 16383){ this.lastErr = 'grille 3D trop grande'; return; }
+      this._nc = nc;
+      this._gcount?.destroy(); this._gstart?.destroy(); this._gcur?.destroy();
+      const U = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST;
+      this._gcount = this.device.createBuffer({ size: nc * 4, usage: U });
+      this._gstart = this.device.createBuffer({ size: (nc + 1) * 4, usage: U });
+      this._gcur   = this.device.createBuffer({ size: nc * 4, usage: U });
+      this._buildEntries();
+    }
+  }
+
+  spawn(frac = 1){
+    const f = Math.min(Math.max(frac, 0.02), 1);
+    const target = Math.min(Math.round(this.maxN * f), CAP);
+    const s = 16, M = 10;
+    const nx = Math.floor(((this.boxMax[0] - this.boxMin[0]) - 2 * M) / s);
+    const nz = Math.floor(((this.boxMax[2] - this.boxMin[2]) - 2 * M) / s);
+    const perLayer = nx * nz;
+    const layers = Math.max(1, Math.min(Math.ceil(target / perLayer), 14));
+    const data = new Float32Array(CAP * 4);
+    let i = 0;
+    outer:
+    for (let ly = 0; ly < layers; ly++){
+      for (let z = 0; z < nz; z++){
+        for (let x = 0; x < nx; x++){
+          if (i >= target) break outer;
+          data[i*4]   = this.boxMin[0] + M + s/2 + x * s + (Math.random() - 0.5) * 2;
+          data[i*4+1] = M + s/2 + ly * s + (Math.random() - 0.5) * 2;
+          data[i*4+2] = this.boxMin[2] + M + s/2 + z * s + (Math.random() - 0.5) * 2;
+          i++;
+        }
+      }
+    }
+    this.N = i;
+    this.aliveN = i;
+    this.tap.acc = 0;
+    const alive = new Uint32Array(CAP);
+    alive.fill(1, 0, i);
+    const q = this.device.queue;
+    q.writeBuffer(this.pvBuf, 0, data);
+    q.writeBuffer(this.velBuf, 0, new Float32Array(CAP * 4));
+    q.writeBuffer(this.aliveBuf, 0, alive);
+  }
+
+  step(dt){
+    const q = this.device.queue;
+    let emitK = 0;
+    const tp = this.tap;
+    if (tp.on && tp.rate > 0){
+      tp.acc += tp.rate * dt;
+      while (tp.acc >= 1 && this.N + emitK < CAP){ tp.acc -= 1; emitK++; }
+      if (tp.acc > 60) tp.acc = 0;
+    } else {
+      tp.acc = 0;
+    }
+    this.N = Math.min(this.N + emitK, CAP);
+
+    const prm = this._prm || (this._prm = new Float32Array(SIMPARAMS3_SIZE / 4));
+    prm.fill(0);
+    prm.set([
+      dt, this.N, emitK, performance.now() % 1000, 0,
+      1e-6, 1e-6,
+      this.gw, this.gh, this.gz,
+      TUNE3.grav, TUNE3.vortEps, TUNE3.cohK,
+      this.boxMin[0], this.boxMax[0], this.boxMin[1], this.boxMax[1], this.boxMin[2], this.boxMax[2],
+      0, this.boxMax[1] + 60, 0, 0, 0, 0
+    ]);
+    q.writeBuffer(this.paramsBuf, 0, prm);
+    q.writeBuffer(this.statsBuf, 0, new Uint32Array(16));
+    q.writeBuffer(this._gcount, 0, new Uint32Array(this._nc));
+
+    const enc = this.device.createCommandEncoder();
+    this._pass(enc, 'gridCount', this.kGridCount);
+    this._pass(enc, 'gridScan', this.kGridScan, 256);
+    this._pass(enc, 'gridScatter', this.kGridScatter);
+    this._pass(enc, 'predict', this.kPredict);
+    for (let it = 0; it < 3; it++){
+      this._pass(enc, 'lambda', this.kLambda);
+      this._pass(enc, 'deltaCalc', this.kDeltaCalc);
+      this._pass(enc, 'deltaApply', this.kDeltaApply);
+    }
+    this._pass(enc, 'finalize', this.kFinalize);
+    this._pass(enc, 'velSave', this.kVelSave);
+    this._pass(enc, 'curl', this.kCurl);
+    this._pass(enc, 'vccCalc', this.kVCCCalc);
+    this._pass(enc, 'vccApply', this.kVCCApply);
+    this._pass(enc, 'aliveScan', this.kAliveScan, 256);
+    this._pass(enc, 'compactA', this.kCompactA);
+    this._pass(enc, 'compactVelA', this.kCompactVelA);
+    this._pass(enc, 'compactB', this.kCompactB);
+    this._pass(enc, 'compactVelB', this.kCompactVelB);
+    this._pass(enc, 'renderPack', this.kRenderPack);
+    this._pass(enc, 'fillIndirect', this.kFillIndirect, 1);
+    q.submit([enc.finish()]);
+
+    this._poll();
+
+    if (this._pendingResize){
+      this._pendingResize = null;
+    }
+  }
+
+  _poll(){
+    if (this._pollBusy) return;
+    this._pollBusy = true;
+    const run = async () => {
+      const enc = this.device.createCommandEncoder();
+      enc.copyBufferToBuffer(this.statsBuf, 0, this._stageB, 0, 64);
+      this.device.queue.submit([enc.finish()]);
+      await this._stageB.mapAsync(GPUMapMode.READ);
+      const u = new Uint32Array(this._stageB.getMappedRange());
+      this.aliveN = Math.min(u[0] || this.aliveN, CAP);
+      this._stageB.unmap();
+    };
+    run().catch(() => {}).finally(() => { this._pollBusy = false; });
+  }
+}

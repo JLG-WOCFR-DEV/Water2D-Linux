@@ -1,0 +1,358 @@
+import { sphereProgram, blurDProgram, shade3Program, CORNERS_PER_PARTICLE } from './wgsl3d.js';
+
+const FIELD_FORMAT = 'rgba16float';
+
+function icosphereCorners(){
+  const t = (1 + Math.sqrt(5)) / 2;
+  const nrm = a => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0]/l, a[1]/l, a[2]/l]; };
+  let verts = [[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(nrm);
+  const faces = [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+  const cache = new Map();
+  const mid = (a, b) => {
+    const key = a < b ? a * 100 + b : b * 100 + a;
+    if (cache.has(key)) return cache.get(key);
+    verts.push(nrm([(verts[a][0]+verts[b][0])/2, (verts[a][1]+verts[b][1])/2, (verts[a][2]+verts[b][2])/2]));
+    cache.set(key, verts.length - 1);
+    return verts.length - 1;
+  };
+  const out = [];
+  for (let sub = 0; sub < 1; sub++){
+    const nf = [];
+    for (const [a,b,c] of faces){
+      const ab = mid(a,b), bc = mid(b,c), ca = mid(c,a);
+      nf.push([a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca]);
+    }
+    faces.length = 0;
+    faces.push(...nf);
+  }
+  for (const [a,b,c] of faces){
+    for (const v of [verts[a], verts[b], verts[c]]) out.push(v[0], v[1], v[2], 0);
+  }
+  return new Float32Array(out);
+}
+
+function lookAt(eye, center, up){
+  const z = norm(sub(eye, center));
+  const x = norm(cross(up, z));
+  const y = cross(z, x);
+  return [x, y, z];
+}
+const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = a => { const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+
+function persp(fovy, aspect, near, far){
+  const f = 1 / Math.tan(fovy / 2);
+  // WebGPU : z NDC dans [0,1]
+  return new Float32Array([
+    f/aspect, 0, 0, 0,
+    0, f, 0, 0,
+    0, 0, far/(near-far), -1,
+    0, 0, far*near/(near-far), 0
+  ]);
+}
+
+export class Render3D {
+  static async create(canvas, device){
+    const r = new Render3D(canvas, device);
+    await r.init();
+    return r;
+  }
+
+  constructor(canvas, device){
+    this.canvas = canvas;
+    this.device = device;
+    this.ctx = canvas.getContext('webgpu');
+    this.format = navigator.gpu.getPreferredCanvasFormat();
+    this.lastErr = null;
+    this.ptR = 15.0;
+    this.blurRange = 0.0004;
+    this.blurIterations = 2;
+    // caméra orbitale
+    this.yaw = 0.7;
+    this.pitch = -0.45;
+    this.dist = 900;
+    this.target = [0, 110, 0];
+    device.addEventListener?.('uncapturederror', e => {
+      this.lastErr = (e.error && e.error.message) || String(e.error || e);
+    });
+  }
+
+  async init(){
+    const d = this.device;
+    const mods = {
+      sph: d.createShaderModule({ code: sphereProgram }),
+      blur: d.createShaderModule({ code: blurDProgram(6) }),
+      shade: d.createShaderModule({ code: shade3Program })
+    };
+    for (const [name, mod] of Object.entries(mods)){
+      const info = await mod.getCompilationInfo();
+      for (const msg of info.messages){
+        if (msg.type === 'error') throw new Error(name + ' ' + msg.lineNum + ':' + msg.linePos + ' ' + msg.message);
+      }
+    }
+    const U = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST;
+    this.r3pBuf = d.createBuffer({ size: 128, usage: U });
+    this.sphBuf = d.createBuffer({ size: 16, usage: U });
+    this.dirBufH = d.createBuffer({ size: 16, usage: U });
+    this.dirBufV = d.createBuffer({ size: 16, usage: U });
+
+    const corners = icosphereCorners();
+    if (corners.length / 4 !== CORNERS_PER_PARTICLE){
+      throw new Error('icosphère: ' + corners.length / 4 + ' coins != ' + CORNERS_PER_PARTICLE);
+    }
+    this.icoBuf = d.createBuffer({
+      size: corners.byteLength,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+    });
+    d.queue.writeBuffer(this.icoBuf, 0, corners);
+
+    const L_cam = d.createBindGroupLayout({
+      entries: [
+        { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+        { binding: 1, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+        { binding: 2, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
+        { binding: 3, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } }
+      ]
+    });
+    this.pipeSph = d.createRenderPipeline({
+      layout: d.createPipelineLayout({ bindGroupLayouts: [L_cam] }),
+      vertex: { module: mods.sph, entryPoint: 'vs' },
+      fragment: {
+        module: mods.sph, entryPoint: 'fs',
+        targets: [{ format: FIELD_FORMAT }]
+      },
+      primitive: { topology: 'triangle-list' },
+      depthStencil: {
+        format: 'depth24plus',
+        depthWriteEnabled: true,
+        depthCompare: 'less'
+      }
+    });
+
+    const L_blur = d.createBindGroupLayout({
+      entries: [
+        { binding: 0, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+        { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 2, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } }
+      ]
+    });
+    this.pipeBlur = d.createRenderPipeline({
+      layout: d.createPipelineLayout({ bindGroupLayouts: [L_blur] }),
+      vertex: { module: mods.blur, entryPoint: 'vs' },
+      fragment: { module: mods.blur, entryPoint: 'fs', targets: [{ format: FIELD_FORMAT }] },
+      primitive: { topology: 'triangle-strip' }
+    });
+
+    const L_shade = d.createBindGroupLayout({
+      entries: [
+        { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+        { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+        { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: {} }
+      ]
+    });
+    this.pipeShade = d.createRenderPipeline({
+      layout: d.createPipelineLayout({ bindGroupLayouts: [L_shade] }),
+      vertex: { module: mods.shade, entryPoint: 'vs' },
+      fragment: { module: mods.shade, entryPoint: 'fs', targets: [{ format: this.format }] },
+      primitive: { topology: 'triangle-strip' }
+    });
+
+    this.L_cam = L_cam; this.L_blur = L_blur; this.L_shade = L_shade;
+    this.sampler = d.createSampler({
+      magFilter: 'linear', minFilter: 'linear',
+      addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge'
+    });
+    if (!this.headlessSet) this.resize(this.cssW || 1280, this.cssH || 800, Math.min(devicePixelRatio || 1, 1.5));
+  }
+
+  resize(cssW, cssH, dpr){
+    this.cssW = cssW; this.cssH = cssH;
+    const bw = Math.max(8, Math.round(cssW * dpr));
+    const bh = Math.max(8, Math.round(cssH * dpr));
+    this.bw = bw; this.bh = bh;
+    this.canvas.width = bw; this.canvas.height = bh;
+    const d = this.device;
+    for (const t of [this.fieldA, this.fieldB, this.depthTex]) t?.destroy();
+    this.fieldA = d.createTexture({ size: [bw, bh], format: FIELD_FORMAT, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
+    this.fieldB = d.createTexture({ size: [bw, bh], format: FIELD_FORMAT, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
+    this.depthTex = d.createTexture({ size: [bw, bh], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
+
+    d.queue.writeBuffer(this.dirBufH, 0, new Float32Array([1/bw, 0, this.blurRange, 0]));
+    d.queue.writeBuffer(this.dirBufV, 0, new Float32Array([0, 1/bh, this.blurRange, 0]));
+
+    const view = t => t.createView();
+    if (this.particleBuf) this._rebuildSphBg();
+    this.bgBlurAH = d.createBindGroup({ layout: this.L_blur, entries: [
+      { binding: 0, resource: this.sampler },
+      { binding: 1, resource: view(this.fieldA) },
+      { binding: 2, resource: { buffer: this.dirBufH } }
+    ]});
+    this.bgBlurBV = d.createBindGroup({ layout: this.L_blur, entries: [
+      { binding: 0, resource: this.sampler },
+      { binding: 1, resource: view(this.fieldB) },
+      { binding: 2, resource: { buffer: this.dirBufV } }
+    ]});
+    this._rebuildShadeBg();
+    if (this.offscreen){
+      this.offTex?.destroy();
+      this.offTex = d.createTexture({ size: [bw, bh], format: this.format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
+    }
+  }
+
+  attachParticles(buf){
+    this.particleBuf = buf;
+    if (this.bgSph) this._rebuildSphBg();
+  }
+
+  _rebuildSphBg(){
+    this.bgSph = this.device.createBindGroup({
+      layout: this.L_cam,
+      entries: [
+        { binding: 0, resource: { buffer: this.r3pBuf } },
+        { binding: 1, resource: { buffer: this.sphBuf } },
+        { binding: 2, resource: { buffer: this.particleBuf } },
+        { binding: 3, resource: { buffer: this.icoBuf } }
+      ]
+    });
+  }
+
+  _rebuildShadeBg(){
+    const view = t => t.createView();
+    this.bgShade = this.device.createBindGroup({
+      layout: this.L_shade,
+      entries: [
+        { binding: 0, resource: { buffer: this.r3pBuf } },
+        { binding: 1, resource: this.sampler },
+        { binding: 2, resource: view(this.fieldA) },
+        { binding: 3, resource: view(this.fieldB) }
+      ]
+    });
+  }
+
+  setHeadless(){
+    this.offscreen = true;
+    this.offTex?.destroy();
+    this.offTex = this.device.createTexture({
+      size: [this.bw, this.bh], format: this.format,
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC
+    });
+  }
+
+  frame(count, time){
+    const d = this.device;
+    const cam = this._camBasis();
+    const tanF = Math.tan(50 * Math.PI / 360);
+    const aspect = this.bw / this.bh;
+    const vp = this._viewProj(cam, aspect, tanF);
+    const r3p = new Float32Array(32);
+    r3p.set(vp, 0);
+    r3p.set([...cam.eye, tanF], 4);
+    r3p.set([...cam.right, aspect], 8);
+    r3p.set([...cam.up, 0], 12);
+    r3p.set([...cam.fwd, 0], 16);
+    void time;
+    d.queue.writeBuffer(this.r3pBuf, 0, r3p);
+    d.queue.writeBuffer(this.sphBuf, 0, new Float32Array([this.ptR, 0, 0, 0]));
+
+    const enc = d.createCommandEncoder();
+
+    // 1) profondeur sphérique
+    {
+      const p = enc.beginRenderPass({
+        colorAttachments: [{
+          view: this.fieldA.createView(),
+          clearValue: { r: 0, g: 0, b: 0, a: 0 },
+          loadOp: 'clear', storeOp: 'store'
+        }],
+        depthStencilAttachment: {
+          view: this.depthTex.createView(),
+          depthClearValue: 1.0,
+          depthLoadOp: 'clear',
+          depthStoreOp: 'store'
+        }
+      });
+      p.setPipeline(this.pipeSph);
+      p.setBindGroup(0, this.bgSph);
+      if (this.indirectBuf) p.drawIndirect(this.indirectBuf, 0);
+      else p.draw(CORNERS_PER_PARTICLE * count);
+      p.end();
+    }
+
+    // 2) lissage bilatéral H/V
+    for (let it = 0; it < this.blurIterations; it++){
+      const p1 = enc.beginRenderPass({
+        colorAttachments: [{ view: this.fieldB.createView(), clearValue: { r:0,g:0,b:0,a:0 }, loadOp: 'clear', storeOp: 'store' }]
+      });
+      p1.setPipeline(this.pipeBlur);
+      p1.setBindGroup(0, this.bgBlurAH);
+      p1.draw(4);
+      p1.end();
+      const p2 = enc.beginRenderPass({
+        colorAttachments: [{ view: this.fieldA.createView(), clearValue: { r:0,g:0,b:0,a:0 }, loadOp: 'clear', storeOp: 'store' }]
+      });
+      p2.setPipeline(this.pipeBlur);
+      p2.setBindGroup(0, this.bgBlurBV);
+      p2.draw(4);
+      p2.end();
+    }
+
+    // 3) shade final
+    {
+      const cv = this.offscreen ? this.offTex.createView() : this.ctx.getCurrentTexture().createView();
+      const p = enc.beginRenderPass({
+        colorAttachments: [{
+          view: cv,
+          clearValue: { r: 0.02, g: 0.03, b: 0.05, a: 1 },
+          loadOp: 'clear', storeOp: 'store'
+        }]
+      });
+      p.setPipeline(this.pipeShade);
+      p.setBindGroup(0, this.bgShade);
+      p.draw(4);
+      p.end();
+    }
+
+    d.queue.submit([enc.finish()]);
+  }
+
+  _camBasis(){
+    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+    const eye = [
+      this.target[0] + this.dist * cp * sy,
+      this.target[1] + this.dist * -sp,
+      this.target[2] + this.dist * cp * cy
+    ];
+    const fwd = norm(sub(this.target, eye));
+    const right = norm(cross(fwd, [0, 1, 0]));
+    const up = cross(right, fwd);
+    return { eye, fwd, right, up };
+  }
+
+  _viewProj(cam, aspect, tanF){
+    const e = cam.eye, r = cam.right, u = cam.up, f = cam.fwd;
+    // view matrix (lookAt)
+    const V = new Float32Array([
+      r[0], u[0], -f[0], 0,
+      r[1], u[1], -f[1], 0,
+      r[2], u[2], -f[2], 0,
+      -(r[0]*e[0]+r[1]*e[1]+r[2]*e[2]),
+      -(u[0]*e[0]+u[1]*e[1]+u[2]*e[2]),
+      (f[0]*e[0]+f[1]*e[1]+f[2]*e[2]),
+      1
+    ]);
+    const Pm = persp(tanF * 2, aspect, 5, 6000);
+    // multiplication colonne-major : out[col*4+row] = sum_k Pm[row + k*4] * V[k + col*4]
+    const out = new Float32Array(16);
+    for (let col = 0; col < 4; col++){
+      for (let row = 0; row < 4; row++){
+        let s = 0;
+        for (let k = 0; k < 4; k++) s += Pm[row + k*4] * V[k + col*4];
+        out[col*4+row] = s;
+      }
+    }
+    return out;
+  }
+}
