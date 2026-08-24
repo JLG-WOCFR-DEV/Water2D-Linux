@@ -2,6 +2,7 @@ import { Sim, TUNE } from './sim.js';
 import { SimGPU } from './simGpu.js';
 import { Renderer } from './renderer.js';
 import { boot3D } from './main3d.js';
+import { attachPersist } from './persist.js';
 
 let __log = '';
 const dbg = (t) => {
@@ -368,6 +369,7 @@ async function boot(){
 
   let acc = 0, lastT = performance.now();
   let fpsAcc = 0, fpsN = 0;
+  attachPersist('pbody', '2d');
   function loop(now){
     const dtms = now - lastT;
     lastT = now;

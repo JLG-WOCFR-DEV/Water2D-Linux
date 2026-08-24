@@ -1,5 +1,6 @@
 import { Sim3D, TUNE3 } from './sim3d.js';
 import { Render3D } from './render3d.js';
+import { attachPersist } from './persist.js';
 
 const FRAME_DT = 1 / 60;
 
@@ -35,17 +36,26 @@ export async function boot3D(dbg){
   if (qs.has('tap')) sim.tap.on = true;
 
   // panneau : masquer les sections sans effet en 3D
-  for (const title of ['Bac', 'Trou', 'Robinet', 'Rendu eau', 'Champ / sprites']){
+  for (const title of ['Bac', 'Trou', 'Champ / sprites']){
     for (const det of document.querySelectorAll('#pbody details')){
       const s = det.querySelector('summary');
       if (s && s.textContent.trim().startsWith(title)) det.style.display = 'none';
     }
   }
+  // section robinet : on garde la case + le débit, la position est ignorée
+  {
+    const det = [...document.querySelectorAll('#pbody details')]
+      .find(d => d.querySelector('summary')?.textContent.trim().startsWith('Robinet'));
+    if (det){
+      const posLabel = det.querySelectorAll('.grp label')[1];
+      if (posLabel) posLabel.style.display = 'none';
+    }
+  }
+  document.getElementById('v_water').closest('label').style.display = '';
   document.getElementById('hud').textContent =
     'Mode 3D — Glisser : orbite • Molette : zoom • D/B : canard/balle • Clic sur un objet : saisir';
   const pc = document.getElementById('o_pcount');
   if (pc){ pc.max = 60000; pc.step = 1000; }
-  document.getElementById('v_water').closest('label').style.display = 'none';
 
   // bindings panneau communs
   const bindOpt = (id, vid, fn, fmt) => {
@@ -61,6 +71,13 @@ export async function boot3D(dbg){
   bindOpt('o_vort', 'v_vort', v => { TUNE3.vortEps = v; });
   bindOpt('o_coh', 'v_coh', v => { TUNE3.cohK = v; });
   bindOpt('o_ptR', 'v_ptR', v => { ren.ptR = v * 0.6; });
+  bindOpt('o_water', 'v_water', v => { sim.spawn(v / 100); }, v => v + '%');
+  const tapCk = document.getElementById('o_tapOn');
+  if (tapCk){
+    tapCk.checked = sim.tap.on;
+    tapCk.addEventListener('change', e => { sim.tap.on = e.target.checked; });
+  }
+  bindOpt('o_tapR', 'v_tapR', v => { sim.tap.rate = v; }, v => v + ' p/s');
 
   let autoQ = false;
   let baseDpr = Math.min(devicePixelRatio || 1, 1.5);
@@ -195,6 +212,7 @@ export async function boot3D(dbg){
 
   let acc = 0, lastT = performance.now();
   let fpsAcc = 0, fpsN = 0;
+  attachPersist('pbody', '3d');
   const fpsEl = document.getElementById('pfps');
   function loop(now){
     const dtms = now - lastT;
