@@ -218,6 +218,21 @@ export class Render3D {
     this._rebuildBodyBg();
   }
 
+  attachRocks(buf){
+    this.rockGpuBuf = buf;
+    if (this.L_cam){
+      this.bgSphRock = this.device.createBindGroup({
+        layout: this.L_cam,
+        entries: [
+          { binding: 0, resource: { buffer: this.r3pBuf } },
+          { binding: 1, resource: { buffer: this.sphBufBody } },
+          { binding: 2, resource: { buffer: this.rockGpuBuf } },
+          { binding: 3, resource: { buffer: this.icoBuf } }
+        ]
+      });
+    }
+  }
+
   _rebuildBodyBg(){
     if (!this.bodyBuf) return;
     this.bgSphBody = this.device.createBindGroup({
@@ -307,6 +322,10 @@ export class Render3D {
       if (this.bgSphBody){
         p.setBindGroup(0, this.bgSphBody);
         p.draw(CORNERS_PER_PARTICLE * 4);
+      }
+      if (this.bgSphRock){
+        p.setBindGroup(0, this.bgSphRock);
+        p.draw(CORNERS_PER_PARTICLE * 16);
       }
       p.end();
     }

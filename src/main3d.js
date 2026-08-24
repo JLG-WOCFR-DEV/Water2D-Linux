@@ -28,12 +28,28 @@ export async function boot3D(dbg){
   sim = new Sim3D(ren.device);
   ren.attachParticles(sim.outBuf);
   ren.attachBodies(sim.bOutBuf);
+  ren.attachRocks(sim.obstBuf);
   ren.indirectBuf = sim.indirectBuf;
   ren.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 1.5));
   sim.spawn();
   if (qs.has('duck')) sim.dropBody(1);
   if (qs.has('ball')) sim.dropBody(0);
   if (qs.has('tap')) sim.tap.on = true;
+  if (qs.has('rock')) sim.randomRocks(6);
+
+  // mode rochers : O active/désactive, clic au sol pour poser, C efface
+  let rockMode = false;
+  const hud = document.getElementById('hud');
+  const baseHud = 'Mode 3D — Glisser : orbite • Molette : zoom • D/B : canard/balle • Clic sur un objet : saisir';
+  addEventListener('keydown', e => {
+    if (e.code === 'KeyO'){
+      rockMode = !rockMode;
+      hud.textContent = rockMode
+        ? 'Rochers : cliquez au sol pour poser • C : tout effacer • O pour quitter'
+        : baseHud;
+    }
+    if (e.code === 'KeyC'){ sim.clearRocks(); }
+  });
 
   // panneau : masquer les sections sans effet en 3D
   for (const title of ['Bac', 'Trou', 'Champ / sprites']){
@@ -93,6 +109,13 @@ export async function boot3D(dbg){
   });
   document.getElementById('o_duck')?.addEventListener('click', () => sim.dropBody(1));
   document.getElementById('o_ball')?.addEventListener('click', () => sim.dropBody(0));
+  document.getElementById('o_rocks')?.addEventListener('click', () => {
+    rockMode = !rockMode;
+    hud.textContent = rockMode
+      ? 'Rochers : cliquez au sol pour poser • C : tout effacer • O pour quitter'
+      : baseHud;
+  });
+  document.getElementById('o_clearRocks')?.addEventListener('click', () => sim.clearRocks());
   addEventListener('keydown', e => {
     if (e.code === 'KeyD') sim.dropBody(1);
     if (e.code === 'KeyB') sim.dropBody(0);
@@ -115,15 +138,25 @@ export async function boot3D(dbg){
   };
   canvas.addEventListener('pointerdown', e => {
     const { eye, rd } = rayFromEvent(e);
+    // pose de rocher : intersection rayon / sol y=0
+    if (rockMode && rd[1] < -0.01){
+      const t = -eye[1] / rd[1];
+      if (t > 0 && t < 3000){
+        const hx = eye[0] + rd[0] * t, hz = eye[2] + rd[2] * t;
+        sim.addRock(hx, hz, 18 + Math.random() * 26);
+        return;
+      }
+    }
     // saisie d'un corps : plus proche intersection rayon-sphère
     let best = -1, bestT = 1e9;
-    sim.bodies.forEach((b, i) => {
+    for (let i = 0; i < sim.bodies.length; i++){
+      const b = sim.bodies[i];
       const oc = sub3([b.x, b.y, b.z], eye);
       const t = dot3(oc, rd);
-      if (t < 0) return;
+      if (t < 0) continue;
       const d2 = dot3(oc, oc) - t * t;
       if (d2 < b.r * b.r && t < bestT){ best = i; bestT = t; }
-    });
+    }
     if (best >= 0){
       grabbed = best; grabDist = bestT;
       const b = sim.bodies[best];

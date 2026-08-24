@@ -30,6 +30,7 @@ export class Sim3D {
     this.tap = { on: false, rate: 600, acc: 0 };
     this.bodies = [];
     this._bodyDirty = true;
+    this._rockDirty = true;
     this.mouse = { on:false, ro:[0,0,0], rd:[0,1,0], mv:[0,0,0], rad:90 };
     this.lastErr = null;
 
@@ -64,6 +65,9 @@ export class Sim3D {
     this.bStateBuf   = B(MAX_BODIES_3 * 2 * 16);
     this.bCtlBuf     = B(MAX_BODIES_3 * 4 * 4);
     this.bOutBuf     = B(MAX_BODIES_3 * 16);
+    this.obstBuf     = B(16 * 16);
+    this.rocks = new Float32Array(64);
+    this.rockN = 0;
     this.indirectBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.INDIRECT | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
 
     device.queue.writeBuffer(this.indirectBuf, 0, new Uint32Array([6, 0, 0, 0]));
@@ -111,11 +115,11 @@ export class Sim3D {
     this.kGridCount   = mkPipe(kGridCount,   ro(3));
     this.kGridScan    = mkPipe(kGridScan,    ['u','r','w','w','w']);
     this.kGridScatter = mkPipe(kGridScatter, ro(4));
-    this.kPredict     = mkPipe(kPredict,     ['u','r','r','w','w','r','u']);
+    this.kPredict     = mkPipe(kPredict,     ['u','r','r','w','w','r','u','r']);
     this.kLambda      = mkPipe(kLambda,      ['u','r','r','r','r','w','w']);
-    this.kDeltaCalc   = mkPipe(kDeltaCalc,   ['u','r','r','r','r','r','w']);
+    this.kDeltaCalc   = mkPipe(kDeltaCalc,   ['u','r','r','r','r','r','w','r']);
     this.kDeltaApply  = mkPipe(kDeltaApply,   ['u','w','r','r']);
-    this.kFinalize    = mkPipe(kFinalize,    ['u','w','w','r','r','w']);
+    this.kFinalize    = mkPipe(kFinalize,    ['u','w','w','r','r','w','r']);
     this.kVelSave     = mkPipe(kVelSave,     rw(2));
     this.kCurl        = mkPipe(kCurl,        ['u','r','r','r','r','r','w','w']);
     this.kVCCCalc     = mkPipe(kVCCCalc,     ['u','r','r','r','r','r','r','r','w']);
@@ -142,9 +146,9 @@ export class Sim3D {
       gridScatter:[this.paramsBuf, this.pvBuf, this.aliveBuf, this._gcur, this.sidxBuf],
       predict:    [this.paramsBuf, this.pvBuf, this.velBuf, this.qqBuf, this.qvBuf, this.aliveBuf],
       lambda:     [this.paramsBuf, this.qqBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.lamBuf, this.statsBuf],
-      deltaCalc:  [this.paramsBuf, this.qqBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.lamBuf, this.tmpBuf],
+      deltaCalc:  [this.paramsBuf, this.qqBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.lamBuf, this.tmpBuf, this.obstBuf],
       deltaApply: [this.paramsBuf, this.qqBuf, this.aliveBuf, this.tmpBuf],
-      finalize:   [this.paramsBuf, this.pvBuf, this.velBuf, this.qqBuf, this.qvBuf, this.aliveBuf],
+      finalize:   [this.paramsBuf, this.pvBuf, this.velBuf, this.qqBuf, this.qvBuf, this.aliveBuf, this.obstBuf],
       velSave:    [this.paramsBuf, this.velBuf, this.velOldBuf],
       curl:       [this.paramsBuf, this.pvBuf, this.velBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.curlVBuf, this.statsBuf],
       vccCalc:    [this.paramsBuf, this.pvBuf, this.velBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.velOldBuf, this.curlVBuf, this.accBuf],
@@ -160,8 +164,8 @@ export class Sim3D {
       bodyPush:   [this.paramsBuf, this.pvBuf, this.velBuf, this.aliveBuf, this.bStateBuf],
       bodyPack:   [this.paramsBuf, this.bStateBuf, this.bOutBuf]
     };
-    // predict gagne le binding mouse uniform
-    e.predict = [this.paramsBuf, this.pvBuf, this.velBuf, this.qqBuf, this.qvBuf, this.aliveBuf, this.mouseBuf];
+    // predict gagne le binding mouse uniform + obstacles
+    e.predict = [this.paramsBuf, this.pvBuf, this.velBuf, this.qqBuf, this.qvBuf, this.aliveBuf, this.mouseBuf, this.obstBuf];
     this._entries = e;
     this._bgCache.clear();
   }
@@ -255,6 +259,30 @@ export class Sim3D {
     return b;
   }
 
+  addRock(x, z, r){
+    if (this.rockN >= 16) return;
+    this.rocks[this.rockN * 4]     = x;
+    this.rocks[this.rockN * 4 + 1] = r * 0.55;
+    this.rocks[this.rockN * 4 + 2] = z;
+    this.rocks[this.rockN * 4 + 3] = r;
+    this.rockN++;
+    this._rockDirty = true;
+  }
+
+  clearRocks(){
+    this.rockN = 0;
+    this._rockDirty = true;
+  }
+
+  randomRocks(n = 6){
+    this.clearRocks();
+    for (let i = 0; i < n; i++){
+      const a = Math.random() * Math.PI * 2;
+      const d = 60 + Math.random() * 130;
+      this.addRock(Math.cos(a) * d, Math.sin(a) * d, 18 + Math.random() * 26);
+    }
+  }
+
   _writeBodies(){
     const q = this.device.queue;
     const bd = new Float32Array(MAX_BODIES_3 * 2 * 4);
@@ -296,6 +324,10 @@ export class Sim3D {
 
     if (this._bodyDirty) this._writeBodies();
     else q.writeBuffer(this.bCtlBuf, 0, this._ctlSnapshot());
+    if (this._rockDirty){
+      q.writeBuffer(this.obstBuf, 0, this.rocks);
+      this._rockDirty = false;
+    }
 
     const m = this.mouse;
     q.writeBuffer(this.mouseBuf, 0, new Float32Array([
@@ -314,7 +346,7 @@ export class Sim3D {
       this.gw, this.gh, this.gz,
       TUNE3.grav, TUNE3.vortEps, TUNE3.cohK,
       this.boxMin[0], this.boxMax[0], this.boxMin[1], this.boxMax[1], this.boxMin[2], this.boxMax[2],
-      0, this.boxMax[1] + 60, 0, this.bodies.length, 0, 0
+      0, this.boxMax[1] + 60, 0, this.bodies.length, this.rockN, 0
     ]);
     q.writeBuffer(this.paramsBuf, 0, prm);
     q.writeBuffer(this.statsBuf, 0, new Uint32Array(16));

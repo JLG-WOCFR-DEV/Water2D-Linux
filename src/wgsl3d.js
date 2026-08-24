@@ -86,7 +86,7 @@ struct SimParams {
   tapY      : f32,
   tapZ      : f32,
   bodyN3    : u32,
-  pad1      : f32,
+  obstN     : u32,
   pad2      : f32,
 };
 `;
@@ -191,6 +191,7 @@ export const kPredict = HEAD + `
 @group(0) @binding(4) var<storage, read_write> qv     : array<vec4f>;
 @group(0) @binding(5) var<storage, read>       alive  : array<u32>;
 @group(0) @binding(6) var<uniform> Mouse : MouseU;
+@group(0) @binding(7) var<storage, read> obst  : array<vec4f>;
 struct MouseU {
   on   : f32,
   roX  : f32, roY : f32, roZ : f32,
@@ -203,8 +204,18 @@ fn projectBox(xIn : vec3f) -> vec3f {
   x.x = clamp(x.x, P.minX + MARGIN, P.maxX - MARGIN);
   x.z = clamp(x.z, P.minZ + MARGIN, P.maxZ - MARGIN);
   if (x.y < P.minY + MARGIN) { x.y = P.minY + MARGIN; }
+  for (var k = 0u; k < P.obstN; k++) {
+    let o = obst[k];
+    let rr = o.w + 3.0;
+    let dxy = x - o.xyz;
+    let d2 = dot(dxy, dxy);
+    if (d2 < rr * rr && d2 > 1e-9) {
+      x = o.xyz + dxyz_norm(dxy) * rr;
+    }
+  }
   return x;
 }
+fn dxyz_norm(d : vec3f) -> vec3f { return normalize(d); }
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
   let i = gid.x;
@@ -283,6 +294,23 @@ export const kDeltaCalc = HEAD + `
 @group(0) @binding(4) var<storage, read>       sidx   : array<u32>;
 @group(0) @binding(5) var<storage, read>       lam    : array<f32>;
 @group(0) @binding(6) var<storage, read_write> dOut   : array<vec4f>;
+@group(0) @binding(7) var<storage, read>       obst   : array<vec4f>;
+fn projectBoxD(xIn : vec3f) -> vec3f {
+  var x = xIn;
+  x.x = clamp(x.x, P.minX + MARGIN, P.maxX - MARGIN);
+  x.z = clamp(x.z, P.minZ + MARGIN, P.maxZ - MARGIN);
+  if (x.y < P.minY + MARGIN) { x.y = P.minY + MARGIN; }
+  for (var k = 0u; k < P.obstN; k++) {
+    let o = obst[k];
+    let rr = o.w + 3.0;
+    let dxy = x - o.xyz;
+    let d2 = dot(dxy, dxy);
+    if (d2 < rr * rr && d2 > 1e-9) {
+      x = o.xyz + normalize(dxy) * rr;
+    }
+  }
+  return x;
+}
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
   let i = gid.x;
@@ -313,7 +341,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   }
   let cl = length(dl);
   if (cl > S * 0.45) { dl *= S * 0.45 / cl; }
-  dOut[i] = vec4f(projectBox(xi + dl), 0.0);
+  dOut[i] = vec4f(projectBoxD(xi + dl), 0.0);
 }`;
 
 export const kDeltaApply = HEAD + `
@@ -334,6 +362,7 @@ export const kFinalize = HEAD + `
 @group(0) @binding(3) var<storage, read>       qq     : array<vec4f>;
 @group(0) @binding(4) var<storage, read>       qv     : array<vec4f>;
 @group(0) @binding(5) var<storage, read_write> alive  : array<u32>;
+@group(0) @binding(6) var<storage, read>       obst   : array<vec4f>;
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
   let i = gid.x;
@@ -342,6 +371,18 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   var vel = (qq[i].xyz - pv[i].xyz) * inv;
   let sp2 = dot(vel, vel);
   if (sp2 > MAXSPD * MAXSPD) { vel *= MAXSPD / sqrt(sp2); }
+  for (var k = 0u; k < P.obstN; k++) {
+    let o = obst[k];
+    let rr = o.w + 2.5;
+    let dxy = qq[i].xyz - o.xyz;
+    let d2 = dot(dxy, dxy);
+    if (d2 < rr * rr && d2 > 1e-9) {
+      let n = normalize(dxy);
+      let vn = dot(vel, n);
+      if (vn < 0.0) { vel -= vn * n; }
+      vel *= 0.96;
+    }
+  }
   let pos = qq[i].xyz;
   if (pos.y < P.minY - 400.0 || abs(pos.x) > abs(P.maxX) + 500.0 || abs(pos.z) > abs(P.maxZ) + 500.0) {
     alive[i] = 0u;
