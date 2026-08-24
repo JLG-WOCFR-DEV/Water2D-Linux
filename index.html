@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Water2D — fluide WebGPU</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000}
+canvas{display:block;width:100vw;height:100vh;cursor:crosshair}
+#hud{position:fixed;left:14px;top:12px;font:13px system-ui,sans-serif;color:#cfeef7;opacity:.75;text-shadow:0 1px 3px #000;pointer-events:none;user-select:none}
+#debug{position:fixed;left:14px;bottom:10px;font:11px monospace;color:#8fd;opacity:.7;white-space:pre-wrap;pointer-events:none;max-width:90vw}
+#panel{position:fixed;right:12px;top:12px;width:216px;background:rgba(4,18,26,.78);backdrop-filter:blur(10px);border:1px solid rgba(120,220,255,.18);border-radius:12px;color:#cfeef7;font:12px system-ui,sans-serif;user-select:none}
+#ptitle{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;cursor:pointer;font-weight:600;letter-spacing:.08em;font-size:11px;color:#8fe3ff}
+#pchev{transition:transform .15s;display:inline-block}
+#panel.closed #pchev{transform:rotate(-90deg)}
+#pbody{padding:2px 12px 12px;display:flex;flex-direction:column;gap:7px;max-height:calc(100vh - 90px);overflow-y:auto}
+#panel.closed #pbody{display:none}
+#pbody label{display:flex;flex-direction:column;gap:3px;opacity:.92}
+#pbody label.row{flex-direction:row;align-items:center;justify-content:space-between}
+#pbody label.row input[type=checkbox]{width:auto;accent-color:#37c6f0}
+#pbody label span b{float:right;font-weight:400;color:#8fe3ff;font-variant-numeric:tabular-nums}
+#pbody input[type=range]{width:100%;accent-color:#37c6f0;height:14px;margin:0}
+#prow{display:flex;gap:6px}
+#prow button,#prow select{flex:1;background:rgba(55,198,240,.14);border:1px solid rgba(120,220,255,.25);color:#cfeef7;border-radius:7px;padding:5px 0;font:12px system-ui;cursor:pointer}
+#prow button:hover{background:rgba(55,198,240,.28)}
+#pfps{opacity:.6;text-align:right;font-variant-numeric:tabular-nums;font-size:11px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">Glissez pour agiter • Molette : zoom (Z : reset) • O : rochers • Espace : reset eau</div>
+<div id="panel">
+  <div id="ptitle">OPTIONS GRAPHIQUES <span id="pchev">▾</span></div>
+  <div id="pbody">
+    <label><span>Qualité — preset</span>
+      <select id="o_preset">
+        <option value="low">Basse (rapide)</option>
+        <option value="med" selected>Moyenne</option>
+        <option value="high">Haute</option>
+        <option value="ultra">Ultra</option>
+      </select>
+    </label>
+    <label><span>Particules <b id="v_pcount"></b></span><input id="o_pcount" type="range" min="400" max="4000" step="200" value="3200"></label>
+    <label><span>Sous-pas physique <b id="v_sub"></b></span><input id="o_sub" type="range" min="1" max="4" step="1" value="2"></label>
+    <label><span>Lissage champ — passes <b id="v_blur"></b></span><input id="o_blur" type="range" min="0" max="4" step="1" value="2"></label>
+    <label><span>Résolution interne <b id="v_res"></b></span><input id="o_res" type="range" min="40" max="150" step="10" value="100"></label>
+    <label><span>Vorticité <b id="v_vort"></b></span><input id="o_vort" type="range" min="0" max="12" step="0.5" value="4"></label>
+    <label><span>Cohésion <b id="v_coh"></b></span><input id="o_coh" type="range" min="0" max="120" step="5" value="45"></label>
+    <label><span>Caustiques <b id="v_caustics"></b></span><input id="o_caustics" type="range" min="0" max="3" step="0.1" value="1"></label>
+    <label><span>Bloom <b id="v_bloom"></b></span><input id="o_bloom" type="range" min="0" max="3" step="0.1" value="1.1"></label>
+    <label><span>Réfraction <b id="v_refr"></b></span><input id="o_refr" type="range" min="0" max="40" step="1" value="16"></label>
+    <label><span>Écume — seuil <b id="v_foamT"></b></span><input id="o_foamT" type="range" min="40" max="400" step="10" value="140"></label>
+    <label><span>Écume — intensité <b id="v_foamG"></b></span><input id="o_foamG" type="range" min="0" max="1.5" step="0.05" value="0.85"></label>
+    <label><span>Eau <b id="v_water"></b></span><input id="o_water" type="range" min="10" max="100" step="5" value="100"></label>
+    <label><span>Bac — largeur <b id="v_tankW"></b></span><input id="o_tankW" type="range" min="25" max="98" step="1" value="94"></label>
+    <label><span>Bac — hauteur <b id="v_tankH"></b></span><input id="o_tankH" type="range" min="15" max="85" step="1" value="62"></label>
+    <label><span>Bac — centre X <b id="v_tankX"></b></span><input id="o_tankX" type="range" min="10" max="90" step="1" value="50"></label>
+    <label><span>Trou — largeur <b id="v_holeW"></b></span><input id="o_holeW" type="range" min="0" max="260" step="10" value="0"></label>
+    <label><span>Trou — position <b id="v_holeX"></b></span><input id="o_holeX" type="range" min="5" max="95" step="1" value="50"></label>
+    <label class="row"><span>Robinet</span><input id="o_tapOn" type="checkbox"></label>
+    <label><span>Robinet — débit <b id="v_tapR"></b></span><input id="o_tapR" type="range" min="20" max="800" step="20" value="240"></label>
+    <label><span>Robinet — position <b id="v_tapX"></b></span><input id="o_tapX" type="range" min="5" max="95" step="1" value="30"></label>
+    <label><span>Champ — seuil surface <b id="v_iso"></b></span><input id="o_iso" type="range" min="0.6" max="2.4" step="0.05" value="1.05"></label>
+    <label><span>Champ — rayon sprite <b id="v_ptR"></b></span><input id="o_ptR" type="range" min="14" max="40" step="1" value="27"></label>
+    <label><span>Champ — lissage bilatéral <b id="v_smooth"></b></span><input id="o_smth" type="range" min="0.4" max="8" step="0.2" value="2.0"></label>
+    <label><span>Gravité <b id="v_grav"></b></span><input id="o_grav" type="range" min="300" max="3000" step="50" value="1500"></label>
+    <label><span>Souris — rayon <b id="v_mR"></b></span><input id="o_mR" type="range" min="25" max="160" step="5" value="62"></label>
+    <label><span>Vue debug</span>
+      <select id="o_view">
+        <option value="liq" selected>Liquide (rendu final)</option>
+        <option value="part">Particules (boules)</option>
+        <option value="spd">Vitesse</option>
+        <option value="press">Pression λ</option>
+        <option value="vort">Vorticité</option>
+        <option value="nbr">Voisins / particule</option>
+      </select>
+    </label>
+    <label><span>Voile d'eau (laitance) <b id="v_scatt"></b></span><input id="o_scatt" type="range" min="0" max="2" step="0.05" value="1"></label>
+    <label><span>Écume en profondeur <b id="v_foamD"></b></span><input id="o_foamD" type="range" min="0" max="1" step="0.05" value="0"></label>
+    <div id="prow">
+      <button id="o_duck">Canard (D)</button>
+      <button id="o_ball">Balle (B)</button>
+    </div>
+    <div id="prow">
+      <select id="o_qual">
+        <option value="0.6">Qualité : basse</option>
+        <option value="1" selected>Qualité : moyenne</option>
+        <option value="1.5">Qualité : haute</option>
+      </select>
+      <button id="o_pause">Pause</button>
+    </div>
+    <div id="pfps">— fps</div>
+  </div>
+</div>
+<pre id="debug"></pre>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
