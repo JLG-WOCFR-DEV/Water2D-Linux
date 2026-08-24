@@ -96,6 +96,8 @@ export class Render3D {
     this.sphBuf = d.createBuffer({ size: 16, usage: U });
     this.dirBufH = d.createBuffer({ size: 16, usage: U });
     this.dirBufV = d.createBuffer({ size: 16, usage: U });
+    this.envBuf = d.createBuffer({ size: 16, usage: U });
+    d.queue.writeBuffer(this.envBuf, 0, new Float32Array([0, 0, 0, 0]));
 
     const corners = icosphereCorners();
     if (corners.length / 4 !== CORNERS_PER_PARTICLE){
@@ -149,7 +151,8 @@ export class Render3D {
         { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
         { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
         { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: {} },
-        { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: {} }
+        { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 4, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } }
       ]
     });
     this.pipeShade = d.createRenderPipeline({
@@ -248,7 +251,8 @@ export class Render3D {
         { binding: 0, resource: { buffer: this.r3pBuf } },
         { binding: 1, resource: this.sampler },
         { binding: 2, resource: view(this.fieldA) },
-        { binding: 3, resource: view(this.fieldB) }
+        { binding: 3, resource: view(this.fieldB) },
+        { binding: 4, resource: { buffer: this.envBuf } }
       ]
     });
   }
@@ -262,8 +266,9 @@ export class Render3D {
     });
   }
 
-  frame(count, time){
+  frame(count, time, env){
     const d = this.device;
+    if (env) d.queue.writeBuffer(this.envBuf, 0, env);
     const cam = this._camBasis();
     const tanF = Math.tan(50 * Math.PI / 360);
     const aspect = this.bw / this.bh;

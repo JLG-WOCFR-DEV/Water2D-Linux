@@ -801,10 +801,14 @@ struct R3P {
   up     : vec4f,
   fwd    : vec4f,
 };
+struct Env {
+  tapX : f32, tapY : f32, tapZ : f32, tapOn : f32,
+};
 @group(0) @binding(0) var<uniform> R   : R3P;
 @group(0) @binding(1) var samp    : sampler;
 @group(0) @binding(2) var texSm   : texture_2d<f32>;
 @group(0) @binding(3) var texRaw  : texture_2d<f32>;
+@group(0) @binding(4) var<uniform> ENV : Env;
 
 struct VSOut {
   @builtin(position) pos : vec4f,
@@ -822,6 +826,10 @@ fn vs(@builtin(vertex_index) vi: u32) -> VSOut {
 
 const SUN = vec3f(-0.45, 0.75, 0.35);
 
+fn hash21(p : vec2f) -> f32 {
+  return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453);
+}
+
 fn sky(d : vec3f) -> vec3f {
   let t = smoothstep(-0.1, 0.6, d.y);
   var c = mix(vec3f(0.36, 0.44, 0.55), vec3f(0.12, 0.22, 0.42), t);
@@ -836,6 +844,35 @@ fn floorCol(p : vec3f) -> vec3f {
   let chk = select(0.72, 0.82, (i32(floor(p.x / 90.0)) + i32(floor(p.z / 90.0))) % 2 == 0);
   let fade = exp(-length(p.xz) * 0.0016);
   return mix(vec3f(0.05, 0.08, 0.11), vec3f(chk * 0.30, chk * 0.42, chk * 0.48), grout) * (0.25 + 0.75 * fade);
+}
+
+// ray vs AABB analytique ; renvoie t (>0) ou -1
+fn rayBox(ro : vec3f, rd : vec3f, cmin : vec3f, cmax : vec3f) -> f32 {
+  let inv = 1.0 / max(abs(rd), vec3f(1e-6)) * sign(rd + vec3f(1e-9));
+  let t0 = (cmin - ro) * inv;
+  let t1 = (cmax - ro) * inv;
+  let tmin = max(max(min(t0.x, t1.x), min(t0.y, t1.y)), min(t0.z, t1.z));
+  let tmax = min(min(max(t0.x, t1.x), max(t0.y, t1.y)), max(t0.z, t1.z));
+  if (tmax < 0.0 || tmin > tmax) { return -1.0; }
+  return select(tmin, tmax, tmin < 0.0);
+}
+
+fn boxNormal(p : vec3f, cmin : vec3f, cmax : vec3f) -> vec3f {
+  let c = (cmin + cmax) * 0.5;
+  let h = (cmax - cmin) * 0.5;
+  let d = abs((p - c) / h);
+  if (d.x >= d.y && d.x >= d.z) { return vec3f(sign(p.x - c.x), 0.0, 0.0); }
+  if (d.y >= d.z)               { return vec3f(0.0, sign(p.y - c.y), 0.0); }
+  return vec3f(0.0, 0.0, sign(p.z - c.z));
+}
+
+fn metalCol(p : vec3f, n : vec3f) -> vec3f {
+  var m = vec3f(0.38, 0.42, 0.47);
+  m *= 0.85 + 0.15 * hash21(floor(vec2f(p.y, atan2(p.z, p.x)) * 0.25));
+  let L = normalize(SUN);
+  m += vec3f(0.22) * pow(max(dot(n, L), 0.0), 40.0);
+  m += vec3f(0.10) * pow(max(dot(reflect(-L, n), normalize(R.camPos.xyz - p)), 0.0), 60.0);
+  return m;
 }
 
 struct FOut { @location(0) col : vec4f };
@@ -856,7 +893,29 @@ fn fs(in: VSOut) -> FOut {
   }
 
   let sRaw = textureSampleLevel(texRaw, samp, in.uv, 0.0);
-  if (sRaw.r <= 0.0) {
+  var surfDist = sRaw.r;
+  var isWater = sRaw.r > 0.0;
+
+  // robinet : tube vertical + bec, occlusion correcte de l'eau derrière
+  if (ENV.tapOn > 0.5) {
+    let tc = vec3f(ENV.tapX, ENV.tapY, ENV.tapZ);
+    let tp = rayBox(R.camPos.xyz, rd, tc - vec3f(15.0, 30.0, 15.0), tc + vec3f(15.0, 130.0, 15.0));
+    let ts = rayBox(R.camPos.xyz, rd, tc - vec3f(26.0, 44.0, 26.0), tc + vec3f(26.0, 28.0, 26.0));
+    var tf = -1.0;
+    var which = 0u;
+    if (tp > 0.0) { tf = tp; which = 1u; }
+    if (ts > 0.0 && (tf < 0.0 || ts < tf)) { tf = ts; which = 2u; }
+    if (tf > 0.0 && (!isWater || tf < surfDist)) {
+      let hp = R.camPos.xyz + rd * tf;
+      var cmin = tc - vec3f(15.0, 30.0, 15.0);
+      var cmax = tc + vec3f(15.0, 130.0, 15.0);
+      if (which == 2u) { cmin = tc - vec3f(26.0, 44.0, 26.0); cmax = tc + vec3f(26.0, 28.0, 26.0); }
+      let mc = metalCol(hp, boxNormal(hp, cmin, cmax));
+      return FOut(vec4f(mc, 1.0));
+    }
+  }
+
+  if (!isWater) {
     return FOut(vec4f(bg, 1.0));
   }
   let sSm = textureSampleLevel(texSm, samp, in.uv, 0.0);

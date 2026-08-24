@@ -32,6 +32,7 @@ export async function boot3D(dbg){
   sim.spawn();
   if (qs.has('duck')) sim.dropBody(1);
   if (qs.has('ball')) sim.dropBody(0);
+  if (qs.has('tap')) sim.tap.on = true;
 
   // panneau : masquer les sections sans effet en 3D
   for (const title of ['Bac', 'Trou', 'Robinet', 'Rendu eau', 'Champ / sprites']){
@@ -60,6 +61,12 @@ export async function boot3D(dbg){
   bindOpt('o_vort', 'v_vort', v => { TUNE3.vortEps = v; });
   bindOpt('o_coh', 'v_coh', v => { TUNE3.cohK = v; });
   bindOpt('o_ptR', 'v_ptR', v => { ren.ptR = v * 0.6; });
+
+  let autoQ = false;
+  let baseDpr = Math.min(devicePixelRatio || 1, 1.5);
+  let autoScale = 1.0;
+  document.getElementById('o_auto')?.addEventListener('change', e => { autoQ = e.target.checked; });
+  const applyRes3 = () => ren.resize(innerWidth, innerHeight, baseDpr * autoScale);
 
   let paused = false;
   const pauseBtn = document.getElementById('o_pause');
@@ -161,7 +168,11 @@ export async function boot3D(dbg){
   function frameOnce(){
     const sdt = FRAME_DT / substeps;
     for (let ss = 0; ss < substeps; ss++) sim.step(sdt);
-    ren.frame(sim.aliveN || sim.N, performance.now() / 1000);
+    const env = new Float32Array([
+      0, sim.boxMax[1] + 130, 0,
+      (sim.tap.on && sim.tap.rate > 0) ? 1 : 0
+    ]);
+    ren.frame(sim.aliveN || sim.N, performance.now() / 1000, env);
   }
 
   if (selftest !== null){
@@ -194,7 +205,14 @@ export async function boot3D(dbg){
     }
     fpsAcc += dtms; fpsN++;
     if (fpsEl && fpsAcc >= 500){
-      fpsEl.textContent = Math.round(1000 * fpsN / Math.max(fpsAcc, 1)) + ' fps • ' + (sim.aliveN || sim.N) + ' part.';
+      const fps = Math.round(1000 * fpsN / Math.max(fpsAcc, 1));
+      fpsEl.textContent = fps + ' fps • ' + (sim.aliveN || sim.N) + ' part.';
+      if (autoQ && !paused){
+        let changed = false;
+        if (fps < 48 && autoScale > 0.4){ autoScale = Math.max(0.4, autoScale * 0.88); changed = true; }
+        else if (fps > 74 && autoScale < 1){ autoScale = Math.min(1, autoScale * 1.06); changed = true; }
+        if (changed) applyRes3();
+      }
       fpsAcc = 0; fpsN = 0;
     }
     requestAnimationFrame(loop);

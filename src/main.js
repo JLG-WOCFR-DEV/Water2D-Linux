@@ -90,6 +90,9 @@ async function boot(){
     }
   }
 
+  let autoQ = false;
+  document.getElementById('o_auto')?.addEventListener('change', e => { autoQ = e.target.checked; });
+
   const applyRes = () => ren.resize(W, H, Math.min(devicePixelRatio || 1, dprCap) * resScale);
   addEventListener('resize', () => {
     const ow = W, oh = H;
@@ -374,7 +377,17 @@ async function boot(){
     }
     fpsAcc += dtms; fpsN++;
     if (fpsEl && fpsAcc >= 500){
-      fpsEl.textContent = Math.round(1000 * fpsN / Math.max(fpsAcc, 1)) + ' fps';
+      const fps = Math.round(1000 * fpsN / Math.max(fpsAcc, 1));
+      fpsEl.textContent = fps + ' fps';
+      if (autoQ && !paused){
+        if (fps < 48 && resScale > 0.4){
+          resScale = Math.max(0.4, resScale * 0.88);
+          applyRes();
+        } else if (fps > 74 && resScale < 1){
+          resScale = Math.min(1, resScale * 1.06);
+          applyRes();
+        }
+      }
       fpsAcc = 0; fpsN = 0;
     }
     requestAnimationFrame(loop);
