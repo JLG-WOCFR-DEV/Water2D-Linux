@@ -35,15 +35,14 @@ const sub = (a: number[], b: number[]): number[] => [a[0]-b[0], a[1]-b[1], a[2]-
 const cross = (a: number[], b: number[]): number[] => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
 const norm = (a: number[]) => { const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
 
-function persp(fovy: number, aspect: number, near: number, far: number): Float32Array<ArrayBuffer> {
+function persp(fovy: number, aspect: number, near: number, far: number, out: Float32Array<ArrayBuffer>): Float32Array<ArrayBuffer> {
   const f = 1 / Math.tan(fovy / 2);
   // WebGPU : z NDC dans [0,1]
-  return new Float32Array([
-    f/aspect, 0, 0, 0,
-    0, f, 0, 0,
-    0, 0, far/(near-far), -1,
-    0, 0, far*near/(near-far), 0
-  ]);
+  out[0] = f/aspect; out[1] = 0; out[2] = 0; out[3] = 0;
+  out[4] = 0; out[5] = f; out[6] = 0; out[7] = 0;
+  out[8] = 0; out[9] = 0; out[10] = far/(near-far); out[11] = -1;
+  out[12] = 0; out[13] = 0; out[14] = far*near/(near-far); out[15] = 0;
+  return out;
 }
 
 export class Render3D {
@@ -324,10 +323,11 @@ export class Render3D {
     this._r3p ||= new Float32Array(32);
     const r3p = this._r3p;
     r3p.set(vp, 0);
-    r3p.set([...cam.eye, tanF], 4);
-    r3p.set([...cam.right, aspect], 8);
-    r3p.set([...cam.up, 0], 12);
-    r3p.set([...cam.fwd, 0], 16);
+    const e2 = cam.eye, rt2 = cam.right, up2 = cam.up, fw2 = cam.fwd;
+    r3p[4] = e2[0]; r3p[5] = e2[1]; r3p[6] = e2[2]; r3p[7] = tanF;
+    r3p[8] = rt2[0]; r3p[9] = rt2[1]; r3p[10] = rt2[2]; r3p[11] = aspect;
+    r3p[12] = up2[0]; r3p[13] = up2[1]; r3p[14] = up2[2]; r3p[15] = 0;
+    r3p[16] = fw2[0]; r3p[17] = fw2[1]; r3p[18] = fw2[2]; r3p[19] = 0;
     d.queue.writeBuffer(this.r3pBuf, 0, r3p);
     this._sph4 ||= new Float32Array(4);
     this._sph4[0] = this.ptR;
@@ -422,21 +422,24 @@ export class Render3D {
     return { eye, fwd, right, up };
   }
 
+  _vpV?: Float32Array<ArrayBuffer>;
+  _vpP?: Float32Array<ArrayBuffer>;
+  _vpO?: Float32Array<ArrayBuffer>;
+
   _viewProj(cam: { eye: number[]; fwd: number[]; right: number[]; up: number[] }, aspect: number, tanF: number): Float32Array<ArrayBuffer> {
     const e = cam.eye, r = cam.right, u = cam.up, f = cam.fwd;
-    // view matrix (lookAt)
-    const V = new Float32Array([
-      r[0], u[0], -f[0], 0,
-      r[1], u[1], -f[1], 0,
-      r[2], u[2], -f[2], 0,
-      -(r[0]*e[0]+r[1]*e[1]+r[2]*e[2]),
-      -(u[0]*e[0]+u[1]*e[1]+u[2]*e[2]),
-      (f[0]*e[0]+f[1]*e[1]+f[2]*e[2]),
-      1
-    ]);
-    const Pm = persp(2 * Math.atan(tanF), aspect, 5, 6000);
+    // view matrix (lookAt) — buffers réutilisés
+    const V = this._vpV || (this._vpV = new Float32Array(16));
+    V[0] = r[0]; V[1] = u[0]; V[2] = -f[0]; V[3] = 0;
+    V[4] = r[1]; V[5] = u[1]; V[6] = -f[1]; V[7] = 0;
+    V[8] = r[2]; V[9] = u[2]; V[10] = -f[2]; V[11] = 0;
+    V[12] = -(r[0]*e[0]+r[1]*e[1]+r[2]*e[2]);
+    V[13] = -(u[0]*e[0]+u[1]*e[1]+u[2]*e[2]);
+    V[14] = (f[0]*e[0]+f[1]*e[1]+f[2]*e[2]);
+    V[15] = 1;
+    const Pm = persp(2 * Math.atan(tanF), aspect, 5, 6000, this._vpP || (this._vpP = new Float32Array(16)));
     // multiplication colonne-major : out[col*4+row] = sum_k Pm[row + k*4] * V[k + col*4]
-    const out = new Float32Array(16);
+    const out = this._vpO || (this._vpO = new Float32Array(16));
     for (let col = 0; col < 4; col++){
       for (let row = 0; row < 4; row++){
         let s = 0;

@@ -276,14 +276,15 @@ export async function boot3D(dbg: (t: string) => void){
     if (e.code === 'Space'){ e.preventDefault(); sim.spawn(); }
   });
 
+  // tampon env réutilisé : [trouX, trouY, trouZ, robinet]
+  const env = new Float32Array(4);
+
   function frameOnce(maxPass = 99, rmax = 99){
     const sdt = FRAME_DT / substeps;
     sim._maxPass = maxPass;
     for (let ss = 0; ss < substeps; ss++) sim.step(sdt);
-    const env = new Float32Array([
-      ...sim.holeCenter3(),
-      (sim.tap.on && sim.tap.rate > 0) ? 1 : 0
-    ]);
+    sim.holeCenter3(env);
+    env[3] = (sim.tap.on && sim.tap.rate > 0) ? 1 : 0;
     ren.frame(sim.aliveN || sim.N, performance.now() / 1000, env, rmax);
   }
 

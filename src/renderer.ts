@@ -33,6 +33,7 @@ export class Renderer {
   extBodies: GPUBuffer | null = null;
   indirectBuf: GPUBuffer | null = null;
   cssW = 0; cssH = 0; bw = 0; bh = 0; qw = 0; qh = 0;
+  _u?: Float32Array<ArrayBuffer>;
   fieldA!: GPUTexture; fieldB!: GPUTexture; bloomA!: GPUTexture; bloomB!: GPUTexture;
   offTex: GPUTexture | null = null;
 
@@ -288,14 +289,14 @@ export class Renderer {
     if (fx) d.queue.writeBuffer(this.fxBuf, 0, fx);
     if (bodies && !this.extBodies) d.queue.writeBuffer(this.bodyBuf, 0, bodies);
     const g = geo || new Float32Array(8);
-    const u = new Float32Array([
-      this.cssW, this.cssH,
-      1 / this.bw, 1 / this.bh,
-      iso, time, this.ptR, this.blurRange,
-      obstN, this.stretch ? 1 : 0,
-      g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7],
-      this.viewZoom, this.viewCx, this.viewCy, bodyN
-    ]);
+    // uniforms réécrits en place — aucune allocation par frame
+    const u = this._u || (this._u = new Float32Array(PARAMS_SIZE / 4));
+    u[0] = this.cssW; u[1] = this.cssH;
+    u[2] = 1 / this.bw; u[3] = 1 / this.bh;
+    u[4] = iso; u[5] = time; u[6] = this.ptR; u[7] = this.blurRange;
+    u[8] = obstN; u[9] = this.stretch ? 1 : 0;
+    for (let k = 0; k < 8; k++) u[10 + k] = g[k];
+    u[18] = this.viewZoom; u[19] = this.viewCx; u[20] = this.viewCy; u[21] = bodyN;
     d.queue.writeBuffer(this.paramsBuf, 0, u);
 
     const enc = d.createCommandEncoder();

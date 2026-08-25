@@ -423,18 +423,19 @@ export class SimGPU {
     const m = this.mouse, t = this.tank;
     const prm = this._prm || (this._prm = new Float32Array(SIMPARAMS_SIZE / 4));
     prm.fill(0);
-    prm.set([
-      dt, this.N, emitK, performance.now() % 1000, this._viewMode,
-      this.lamScale, this.curlScale,
-      this.gw, this.gh,
-      m.active ? 1 : 0, m.x, m.y, m.vx, m.vy, this.mR,
-      TUNE.grav, TUNE.vortEps, TUNE.cohK,
-      this.W, this.H,
-      this.W * tp.x, this.H * 0.08,
-      t.L, t.R, t.top, t.floor,
-      this.holeCenter(), this.hole.w > 0 ? this.hole.w / 2 : 0, this.hole.w > 0 ? 1 : 0,
-      this.obstN, this.bodies.length
-    ]);
+    // ordre strict du struct SimParams (wgslComp) — aucune allocation
+    prm[0] = dt; prm[1] = this.N; prm[2] = emitK; prm[3] = performance.now() % 1000; prm[4] = this._viewMode;
+    prm[5] = this.lamScale; prm[6] = this.curlScale;
+    prm[7] = this.gw; prm[8] = this.gh;
+    prm[9] = m.active ? 1 : 0; prm[10] = m.x; prm[11] = m.y; prm[12] = m.vx; prm[13] = m.vy; prm[14] = this.mR;
+    prm[15] = TUNE.grav; prm[16] = TUNE.vortEps; prm[17] = TUNE.cohK;
+    prm[18] = this.W; prm[19] = this.H;
+    prm[20] = this.W * tp.x; prm[21] = this.H * 0.08;
+    prm[22] = t.L; prm[23] = t.R; prm[24] = t.top; prm[25] = t.floor;
+    prm[26] = this.holeCenter();
+    prm[27] = this.hole.w > 0 ? this.hole.w / 2 : 0;
+    prm[28] = this.hole.w > 0 ? 1 : 0;
+    prm[29] = this.obstN; prm[30] = this.bodies.length;
     q.writeBuffer(this.paramsBuf, 0, prm);
     q.writeBuffer(this.statsBuf, 0, this._zeroStats);
     q.writeBuffer(this.bAccBuf, 0, this._zeroBAcc);

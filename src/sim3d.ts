@@ -71,6 +71,7 @@ export class Sim3D {
   _bgCache!: Map<string, GPUBindGroup>;
   _entries!: Record<string, GPUBuffer[]>;
   _prm?: F32;
+  _hc?: [number, number, number];
   _maxPass?: number;
   _passCount = 0;
 
@@ -408,8 +409,12 @@ export class Sim3D {
     return ctl;
   }
 
-  holeCenter3(): [number, number, number] {
-    return [this.boxMin[0] + (this.boxMax[0] - this.boxMin[0]) * this.tap.x, this.boxMax[1] + 60, 0];
+  holeCenter3(out?: number[] | Float32Array): [number, number, number] {
+    const o = out ?? [];
+    o[0] = this.boxMin[0] + (this.boxMax[0] - this.boxMin[0]) * this.tap.x;
+    o[1] = this.boxMax[1] + 60;
+    o[2] = 0;
+    return o as [number, number, number];
   }
 
   step(dt: number): void {
@@ -442,16 +447,18 @@ export class Sim3D {
 
     const prm = this._prm || (this._prm = new Float32Array(SIMPARAMS3_SIZE / 4));
     prm.fill(0);
-    prm.set([
-      dt, this.N, emitK, performance.now() % 1000, 0,
-      1e-6, 1e-6,
-      this.gw, this.gh, this.gz,
-      TUNE3.grav, TUNE3.vortEps, TUNE3.cohK,
-      this.boxMin[0], this.boxMax[0], this.boxMin[1], this.boxMax[1], this.boxMin[2], this.boxMax[2],
-      ...this.holeCenter3(),
-      this.bodies.length, this.rockN, this.floorOn,
-      this.iters
-    ]);
+    // ordre strict du struct SimParams (wgsl3d) — aucune allocation
+    prm[0] = dt; prm[1] = this.N; prm[2] = emitK; prm[3] = performance.now() % 1000; prm[4] = 0;
+    prm[5] = 1e-6; prm[6] = 1e-6;
+    prm[7] = this.gw; prm[8] = this.gh; prm[9] = this.gz;
+    prm[10] = TUNE3.grav; prm[11] = TUNE3.vortEps; prm[12] = TUNE3.cohK;
+    prm[13] = this.boxMin[0]; prm[14] = this.boxMax[0];
+    prm[15] = this.boxMin[1]; prm[16] = this.boxMax[1];
+    prm[17] = this.boxMin[2]; prm[18] = this.boxMax[2];
+    const hc = this.holeCenter3(this._hc || (this._hc = [0, 0, 0]));
+    prm[19] = hc[0]; prm[20] = hc[1]; prm[21] = hc[2];
+    prm[22] = this.bodies.length; prm[23] = this.rockN; prm[24] = this.floorOn;
+    prm[25] = this.iters;
     q.writeBuffer(this.paramsBuf, 0, prm);
     this._zeroStats ||= new Uint32Array(16);
     this._zeroBAcc ||= new Uint32Array(MAX_BODIES_3 * 4);
