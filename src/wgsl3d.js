@@ -617,16 +617,46 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
 }`;
 
 // ---- corps flottants 3D ----
-// bState[b*2]=[x,y,z,r], bState[b*2+1]=[vx,vy,vz,ratio] ; bCtl[b]=[tx,ty,tz,grabbed]
 export const MAX_BODIES_3 = 4;
 
-export const kBodyInt = HEAD + `
+// ---- accumulation flotte/particules (parallèle, atomique, somme bornée) ----
+// bacc par corps = [cnt, vxFXP, vyFXP, vzFXP] ; virgule fixe 1/256, ≤2048 contributeurs
+export const kBodyAccum = HEAD + `
 @group(0) @binding(1) var<storage, read>       pv     : array<vec4f>;
 @group(0) @binding(2) var<storage, read>       velBuf : array<vec4f>;
 @group(0) @binding(3) var<storage, read>       alive  : array<u32>;
-@group(0) @binding(4) var<storage, read_write> bState : array<vec4f>;
-@group(0) @binding(5) var<storage, read>       bCtl   : array<vec4f>;
+@group(0) @binding(4) var<storage, read>       bState : array<vec4f>;
+@group(0) @binding(5) var<storage, read_write> bacc   : array<atomic<i32>>;
+const FXP : f32 = 256.0;
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) gid : vec3u) {
+  let i = gid.x;
+  if (i >= P.N || alive[i] == 0u) { return; }
+  let p = pv[i].xyz;
+  let v = velBuf[i].xyz;
+  for (var b = 0u; b < P.bodyN3; b++) {
+    let bd = bState[b * 2u];
+    let R = max(bd.w, 8.0) * 1.25;
+    let dxyz = p - bd.xyz;
+    if (dot(dxyz, dxyz) < R * R) {
+      let slot = atomicAdd(&bacc[b * 4u], 1i);
+      if (slot < 2048) {
+        atomicAdd(&bacc[b * 4u + 1u], i32(clamp(v.x, -2600.0, 2600.0) * FXP));
+        atomicAdd(&bacc[b * 4u + 2u], i32(clamp(v.y, -2600.0, 2600.0) * FXP));
+        atomicAdd(&bacc[b * 4u + 3u], i32(clamp(v.z, -2600.0, 2600.0) * FXP));
+      }
+    }
+  }
+}`;
+
+// ---- intégration des corps flottants (4 corps max : 1 thread suffit) ----
+// bState[b*2]=[x,y,z,r], bState[b*2+1]=[vx,vy,vz,ratio] ; bCtl[b]=[tx,ty,tz,grabbed]
+export const kBodyInt = HEAD + `
+@group(0) @binding(1) var<storage, read>       bAcc   : array<vec4u>;
+@group(0) @binding(2) var<storage, read_write> bState : array<vec4f>;
+@group(0) @binding(3) var<storage, read>       bCtl   : array<vec4f>;
 const S3C : f32 = ${F(S3)};
+const FXP : f32 = 256.0;
 @compute @workgroup_size(1)
 fn main() {
   for (var b = 0u; b < ${MAX_BODIES_3}u; b++) {
@@ -641,20 +671,15 @@ fn main() {
     } else {
       bm.y -= P.grav * P.dt;
     }
-    var cnt = 0u; var fv = vec3f(0.0);
-    let R = r * 1.25;
-    for (var i = 0u; i < P.N; i++) {
-      if (alive[i] == 0u) { continue; }
-      let dxyz = pv[i].xyz - bd.xyz;
-      if (dot(dxyz, dxyz) < R * R) {
-        cnt++;
-        fv += velBuf[i].xyz;
-      }
-    }
+    let a = bAcc[b];
+    let cnt = a.x;
     var sub = 0.0;
     if (cnt > 0u) {
       let fc = f32(cnt);
-      fv /= fc;
+      let fv = vec3f(
+        f32(bitcast<i32>(a.y)) / FXP / fc,
+        f32(bitcast<i32>(a.z)) / FXP / fc,
+        f32(bitcast<i32>(a.w)) / FXP / fc);
       sub = min(fc * S3C * S3C / (4.0 * 3.14159265 * r * r), 1.3);
       let dr = min(1.0, 5.0 * sub * P.dt);
       bm = vec4f(bm.xyz + (fv - bm.xyz) * dr, bm.w);

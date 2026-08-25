@@ -3,7 +3,7 @@ import {
   kGridCount, kGridScan, kGridScatter,
   kPredict, kLambda, kDeltaCalc, kDeltaApply, kFinalize,
   kVelSave, kCurl, kVCCCalc, kVCCApply,
-  kBodiesInt, kBodyPush,
+  kBodyAccum, kBodiesInt, kBodyPush,
   kAliveScan, kCompactA, kCompactB,
   kRenderPack
 } from './wgslComp.js';
@@ -72,10 +72,17 @@ export class SimGPU {
     this.sidxBuf     = B(CAP * 4);
     this.bodyBuf     = B(MAX_BODIES * 8 * 4);
     this.bodyCtlBuf  = B(MAX_BODIES * 4 * 4);
+    this.bAccBuf     = B(MAX_BODIES * 4 * 4);
     this.obstBuf     = B(MAX_OBST * 4 * 4);
     this.statsBuf    = B(64);
     this.paramsBuf   = device.createBuffer({ size: SIMPARAMS_SIZE, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.indirectBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST });
+
+    // tampons réutilisés (aucune allocation par frame)
+    this._zeroStats = new Uint32Array(16);
+    this._zeroBAcc  = new Uint32Array(MAX_BODIES * 4);
+    this._spawnData = new Float32Array(CAP * 4);
+    this._spawnAlive = new Uint32Array(CAP);
 
     device.queue.writeBuffer(this.indirectBuf, 0, new Uint32Array([6, 0, 0, 0]));
     device.queue.writeBuffer(this.statsBuf, 0, new Uint32Array(16));
@@ -144,7 +151,8 @@ export class SimGPU {
     this.kCurl        = await mkPipe(kCurl,        ['u','r','r','r','r','w','w']);
     this.kVCCCalc     = await mkPipe(kVCCCalc,     ['u','r','r','r','r','r','r','w']);
     this.kVCCApply    = await mkPipe(kVCCApply,    ['u','w','r','r']);
-    this.kBodiesInt   = await mkPipe(kBodiesInt,   ['u','r','r','w','r']);
+    this.kBodiesInt   = await mkPipe(kBodiesInt,   ['u','r','w','r']);
+    this.kBodyAccum   = await mkPipe(kBodyAccum,   ['u','r','r','r','w']);
     this.kBodyPush    = await mkPipe(kBodyPush,    ['u','w','r']);
     this.kAliveScan   = await mkPipe(kAliveScan,   ['u','r','w','w']);
     this.kCompactA    = await mkPipe(kCompactA,    ['u','r','r','r','w']);
@@ -167,7 +175,8 @@ export class SimGPU {
       curl:       [this.paramsBuf, this.pvBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.curlBuf, this.statsBuf],
       vccCalc:    [this.paramsBuf, this.pvBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.velOldBuf, this.curlBuf, this.tmpBuf],
       vccApply:   [this.paramsBuf, this.pvBuf, this.aliveBuf, this.tmpBuf],
-      bodiesInt:  [this.paramsBuf, this.pvBuf, this.aliveBuf, this.bodyBuf, this.bodyCtlBuf],
+      bodiesInt:  [this.paramsBuf, this.bAccBuf, this.bodyBuf, this.bodyCtlBuf],
+      bodyAccum:  [this.paramsBuf, this.pvBuf, this.aliveBuf, this.bodyBuf, this.bAccBuf],
       bodyPush:   [this.paramsBuf, this.pvBuf, this.bodyBuf],
       aliveScan:  [this.paramsBuf, this.aliveBuf, this.aliveDstBuf, this.statsBuf],
       compactA:   [this.paramsBuf, this.pvBuf, this.aliveBuf, this.aliveDstBuf, this.tmpBuf],
@@ -203,6 +212,7 @@ export class SimGPU {
     const nc = this.gw * this.gh;
     if (this._nc !== nc){
       this._nc = nc;
+      this._zeroG = new Uint32Array(nc);
       this._gcount?.destroy(); this._gstart?.destroy(); this._gcur?.destroy();
       const U = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST;
       this._gcount = this.device.createBuffer({ size: nc * 4, usage: U });
@@ -240,7 +250,8 @@ export class SimGPU {
     const target = Math.min(Math.round(this.maxN * f), CAP);
     const rows = Math.max(1, Math.min(rowsMax, Math.ceil(target / cols)));
     const n = Math.min(cols * rows, target, CAP);
-    const data = new Float32Array(CAP * 4);
+    const data = this._spawnData, alive = this._spawnAlive;
+    data.fill(0); alive.fill(0);
     const ox = t.L + M + S / 2, oy = t.floor - MARGIN - S / 2;
     let i = 0;
     for (let r = 0; r < rows; r++)
@@ -252,7 +263,6 @@ export class SimGPU {
     this.lamScale = 1e-6; this.curlScale = 1e-6;
     this.tap.acc = 0;
     this._gen++;
-    const alive = new Uint32Array(CAP);
     alive.fill(1, 0, n);
     const q = this.device.queue;
     q.writeBuffer(this.pvBuf, 0, data);
@@ -284,7 +294,8 @@ export class SimGPU {
 
   _writeBodies(){
     const q = this.device.queue;
-    const bd = new Float32Array(MAX_BODIES * 8);
+    const bd = this._bdArr || (this._bdArr = new Float32Array(MAX_BODIES * 8));
+    bd.fill(0);
     for (let i = 0; i < this.bodies.length && i < MAX_BODIES; i++){
       const b = this.bodies[i], o = i * 8;
       bd[o]   = b.x; bd[o+1] = b.y; bd[o+2] = b.r; bd[o+3] = b.type;
@@ -296,7 +307,8 @@ export class SimGPU {
   }
 
   _ctlSnapshot(){
-    const ctl = new Float32Array(MAX_BODIES * 4);
+    const ctl = this._ctlArr || (this._ctlArr = new Float32Array(MAX_BODIES * 4));
+    ctl.fill(0);
     for (let i = 0; i < this.bodies.length && i < MAX_BODIES; i++){
       const b = this.bodies[i];
       const grab = b.tx !== null && b.tx !== undefined;
@@ -367,8 +379,9 @@ export class SimGPU {
       this.obstN, this.bodies.length
     ]);
     q.writeBuffer(this.paramsBuf, 0, prm);
-    q.writeBuffer(this.statsBuf, 0, new Uint32Array(16));
-    q.writeBuffer(this._gcount, 0, new Uint32Array(this._nc));
+    q.writeBuffer(this.statsBuf, 0, this._zeroStats);
+    q.writeBuffer(this.bAccBuf, 0, this._zeroBAcc);
+    if (this._zeroG) q.writeBuffer(this._gcount, 0, this._zeroG);
 
     const enc = this.device.createCommandEncoder();
     const nSim = Math.max(this.N, 1);
@@ -386,6 +399,7 @@ export class SimGPU {
     this._pass(enc, 'curl', this.kCurl, nSim);
     this._pass(enc, 'vccCalc', this.kVCCCalc, nSim);
     this._pass(enc, 'vccApply', this.kVCCApply, nSim);
+    this._pass(enc, 'bodyAccum', this.kBodyAccum, nSim);
     this._pass(enc, 'bodiesInt', this.kBodiesInt, 1);
     this._pass(enc, 'bodyPush', this.kBodyPush, nSim);
     this._pass(enc, 'aliveScan', this.kAliveScan, 1);
@@ -407,13 +421,15 @@ export class SimGPU {
   async getAvgSpeed(){
     try {
       await this.device.queue.onSubmittedWorkDone();
+      const bytes = Math.min(this.N || 0, CAP) * 16;
+      if (bytes === 0) return 0;
       const enc = this.device.createCommandEncoder();
-      enc.copyBufferToBuffer(this.pvBuf, 0, this._stageA, 0, CAP * 16);
+      enc.copyBufferToBuffer(this.pvBuf, 0, this._stageA, 0, bytes);
       this.device.queue.submit([enc.finish()]);
-      await this._stageA.mapAsync(GPUMapMode.READ);
+      await this._stageA.mapAsync(GPUMapMode.READ, 0, bytes);
       const d = new Float32Array(this._stageA.getMappedRange());
       let s = 0;
-      const n = Math.min(this.N, CAP);
+      const n = bytes / 16;
       for (let i = 0; i < n; i++) s += Math.hypot(d[i*4+2], d[i*4+3]);
       this._stageA.unmap();
       return n > 0 ? s / n : 0;
