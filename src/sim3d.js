@@ -212,6 +212,7 @@ export class Sim3D {
     if (this._nc !== nc){
       if (nc > 16383){ this.lastErr = 'grille 3D trop grande'; return; }
       this._nc = nc;
+      this._zeroG = new Uint32Array(nc);
       this._gcount?.destroy(); this._gstart?.destroy(); this._gcur?.destroy();
       const U = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST;
       this._gcount = this.device.createBuffer({ size: nc * 4, usage: U });
@@ -329,6 +330,7 @@ export class Sim3D {
   }
 
   step(dt){
+    this._maxPass = this._maxPass ?? 99;
     const q = this.device.queue;
     let emitK = 0;
     const tp = this.tap;
@@ -370,37 +372,41 @@ export class Sim3D {
       this.iters
     ]);
     q.writeBuffer(this.paramsBuf, 0, prm);
-    q.writeBuffer(this.statsBuf, 0, new Uint32Array(16));
-    q.writeBuffer(this._gcount, 0, new Uint32Array(this._nc));
+    this._zeroStats ||= new Uint32Array(16);
+    q.writeBuffer(this.statsBuf, 0, this._zeroStats);
+    q.writeBuffer(this._gcount, 0, this._zeroG);
 
     const enc = this.device.createCommandEncoder();
     const nSim = Math.max(this.N, 1);
-    this._pass(enc, 'gridCount', this.kGridCount, nSim);
-    this._pass(enc, 'gridScan', this.kGridScan, 1);
-    this._pass(enc, 'gridScatter', this.kGridScatter, nSim);
-    this._pass(enc, 'predict', this.kPredict, nSim);
+    let pi = 0;
+    const pass = (name, k, n) => { if (++pi <= this._maxPass) this._pass(enc, name, k, n); };
+    pass('gridCount', this.kGridCount, nSim);
+    pass('gridScan', this.kGridScan, 1);
+    pass('gridScatter', this.kGridScatter, nSim);
+    pass('predict', this.kPredict, nSim);
     for (let it = 0; it < this.iters; it++){
-      this._pass(enc, 'lambda', this.kLambda, nSim);
-      this._pass(enc, 'deltaCalc', this.kDeltaCalc, nSim);
-      this._pass(enc, 'deltaApply', this.kDeltaApply, nSim);
+      pass('lambda', this.kLambda, nSim);
+      pass('deltaCalc', this.kDeltaCalc, nSim);
+      pass('deltaApply', this.kDeltaApply, nSim);
     }
-    this._pass(enc, 'finalize', this.kFinalize, nSim);
-    this._pass(enc, 'velSave', this.kVelSave, nSim);
-    this._pass(enc, 'curl', this.kCurl, nSim);
-    this._pass(enc, 'vccCalc', this.kVCCCalc, nSim);
-    this._pass(enc, 'vccApply', this.kVCCApply, nSim);
+    pass('finalize', this.kFinalize, nSim);
+    pass('velSave', this.kVelSave, nSim);
+    pass('curl', this.kCurl, nSim);
+    pass('vccCalc', this.kVCCCalc, nSim);
+    pass('vccApply', this.kVCCApply, nSim);
     if (this.bodies.length > 0){
-      this._pass(enc, 'bodyInt', this.kBodyInt, 1);
-      this._pass(enc, 'bodyPush', this.kBodyPush, nSim);
-      this._pass(enc, 'bodyPack', this.kBodyPack, MAX_BODIES_3);
+      pass('bodyInt', this.kBodyInt, 1);
+      pass('bodyPush', this.kBodyPush, nSim);
+      pass('bodyPack', this.kBodyPack, MAX_BODIES_3);
     }
-    this._pass(enc, 'aliveScan', this.kAliveScan, 1);
-    this._pass(enc, 'compactA', this.kCompactA, nSim);
-    this._pass(enc, 'compactVelA', this.kCompactVelA, nSim);
-    this._pass(enc, 'compactB', this.kCompactB, nSim);
-    this._pass(enc, 'compactVelB', this.kCompactVelB, nSim);
-    this._pass(enc, 'renderPack', this.kRenderPack, nSim);
-    this._pass(enc, 'fillIndirect', this.kFillIndirect, 1);
+    pass('aliveScan', this.kAliveScan, 1);
+    pass('compactA', this.kCompactA, nSim);
+    pass('compactVelA', this.kCompactVelA, nSim);
+    pass('compactB', this.kCompactB, nSim);
+    pass('compactVelB', this.kCompactVelB, nSim);
+    pass('renderPack', this.kRenderPack, nSim);
+    pass('fillIndirect', this.kFillIndirect, 1);
+    this._passCount = pi;
     q.submit([enc.finish()]);
 
     this._poll();

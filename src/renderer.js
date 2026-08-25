@@ -10,6 +10,7 @@ export class Renderer {
     const adapter = await navigator.gpu.requestAdapter();
     if (!adapter) throw new Error('pas d\'adaptateur GPU');
     const device = await adapter.requestDevice();
+    self.__gpuAdapter = adapter;
     const r = new Renderer(canvas, device);
     r.headless = !!opts.headless;
     await r.initPipelines();

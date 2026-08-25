@@ -99,8 +99,8 @@ export class Render3D {
     const U = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST;
     this.r3pBuf = d.createBuffer({ size: 128, usage: U });
     this.sphBuf = d.createBuffer({ size: 16, usage: U });
-    this.dirBufH = d.createBuffer({ size: 16, usage: U });
-    this.dirBufV = d.createBuffer({ size: 16, usage: U });
+    this.dirBufH = d.createBuffer({ size: 32, usage: U });
+    this.dirBufV = d.createBuffer({ size: 32, usage: U });
     this.envBuf = d.createBuffer({ size: 16, usage: U });
     d.queue.writeBuffer(this.envBuf, 0, new Float32Array([0, 0, 0, 0]));
 
@@ -190,9 +190,12 @@ export class Render3D {
     this.fieldA = d.createTexture({ size: [bw, bh], format: FIELD_FORMAT, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
     this.fieldB = d.createTexture({ size: [bw, bh], format: FIELD_FORMAT, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
     this.depthTex = d.createTexture({ size: [bw, bh], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
+    this.viewA = this.fieldA.createView();
+    this.viewB = this.fieldB.createView();
+    this.viewDepth = this.depthTex.createView();
 
-    d.queue.writeBuffer(this.dirBufH, 0, new Float32Array([1/bw, 0, this.blurRange, 0]));
-    d.queue.writeBuffer(this.dirBufV, 0, new Float32Array([0, 1/bh, this.blurRange, 0]));
+    d.queue.writeBuffer(this.dirBufH, 0, new Float32Array([1/bw, 0, this.blurRange, 0, 0, 0]));
+    d.queue.writeBuffer(this.dirBufV, 0, new Float32Array([0, 1/bh, this.blurRange, 0, 0, 0]));
 
     const view = t => t.createView();
     if (this.particleBuf) this._rebuildSphBg();
@@ -286,14 +289,16 @@ export class Render3D {
     });
   }
 
-  frame(count, time, env){
+  frame(count, time, env, maxPass = 99){
+    this._maxPass = maxPass;
     const d = this.device;
     if (env) d.queue.writeBuffer(this.envBuf, 0, env);
     const cam = this._camBasis();
     const tanF = Math.tan(50 * Math.PI / 360);
     const aspect = this.bw / this.bh;
     const vp = this._viewProj(cam, aspect, tanF);
-    const r3p = new Float32Array(32);
+    this._r3p ||= new Float32Array(32);
+    const r3p = this._r3p;
     r3p.set(vp, 0);
     r3p.set([...cam.eye, tanF], 4);
     r3p.set([...cam.right, aspect], 8);
@@ -301,20 +306,23 @@ export class Render3D {
     r3p.set([...cam.fwd, 0], 16);
     void time;
     d.queue.writeBuffer(this.r3pBuf, 0, r3p);
-    d.queue.writeBuffer(this.sphBuf, 0, new Float32Array([this.ptR, 0, 0, 0]));
+    this._sph4 ||= new Float32Array(4);
+    this._sph4[0] = this.ptR;
+    d.queue.writeBuffer(this.sphBuf, 0, this._sph4);
 
     const enc = d.createCommandEncoder();
 
     // 1) profondeur sphérique
-    {
+    let pi = 0;
+    if (++pi <= maxPass){
       const p = enc.beginRenderPass({
         colorAttachments: [{
-          view: this.fieldA.createView(),
+          view: this.viewA,
           clearValue: { r: 0, g: 0, b: 0, a: 0 },
           loadOp: 'clear', storeOp: 'store'
         }],
         depthStencilAttachment: {
-          view: this.depthTex.createView(),
+          view: this.viewDepth,
           depthClearValue: 1.0,
           depthLoadOp: 'clear',
           depthStoreOp: 'store'
@@ -337,24 +345,28 @@ export class Render3D {
 
     // 2) lissage bilatéral H/V
     for (let it = 0; it < this.blurIterations; it++){
-      const p1 = enc.beginRenderPass({
-        colorAttachments: [{ view: this.fieldB.createView(), clearValue: { r:0,g:0,b:0,a:0 }, loadOp: 'clear', storeOp: 'store' }]
-      });
-      p1.setPipeline(this.pipeBlur);
-      p1.setBindGroup(0, this.bgBlurAH);
-      p1.draw(4);
-      p1.end();
-      const p2 = enc.beginRenderPass({
-        colorAttachments: [{ view: this.fieldA.createView(), clearValue: { r:0,g:0,b:0,a:0 }, loadOp: 'clear', storeOp: 'store' }]
-      });
-      p2.setPipeline(this.pipeBlur);
-      p2.setBindGroup(0, this.bgBlurBV);
-      p2.draw(4);
-      p2.end();
+      if (++pi <= maxPass){
+        const p1 = enc.beginRenderPass({
+          colorAttachments: [{ view: this.viewB, clearValue: { r:0,g:0,b:0,a:0 }, loadOp: 'clear', storeOp: 'store' }]
+        });
+        p1.setPipeline(this.pipeBlur);
+        p1.setBindGroup(0, this.bgBlurAH);
+        p1.draw(4);
+        p1.end();
+      }
+      if (++pi <= maxPass){
+        const p2 = enc.beginRenderPass({
+          colorAttachments: [{ view: this.viewA, clearValue: { r:0,g:0,b:0,a:0 }, loadOp: 'clear', storeOp: 'store' }]
+        });
+        p2.setPipeline(this.pipeBlur);
+        p2.setBindGroup(0, this.bgBlurBV);
+        p2.draw(4);
+        p2.end();
+      }
     }
 
     // 3) shade final
-    {
+    if (++pi <= maxPass){
       const cv = this.offscreen ? this.offTex.createView() : this.ctx.getCurrentTexture().createView();
       const p = enc.beginRenderPass({
         colorAttachments: [{
@@ -368,6 +380,7 @@ export class Render3D {
       p.draw(4);
       p.end();
     }
+    this._renderPassCount = pi;
 
     d.queue.submit([enc.finish()]);
   }

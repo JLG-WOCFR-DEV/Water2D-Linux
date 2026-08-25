@@ -45,6 +45,16 @@ async function boot(){
   try {
     if (!navigator.gpu) throw new Error('navigator.gpu absent — navigateur sans WebGPU');
     ren = await Renderer.create(canvas, { headless: selftest !== null });
+    ren.device.lost?.then(info => dbg('DEV_LOST@' + performance.now().toFixed(0) + 'ms ' + info.reason));
+    const pi = ren.device.adapterInfo || {};
+    const infoStr = [pi.vendor, pi.architecture, pi.device, pi.description].join(' ');
+    // adaptateur non identifié = traité comme logiciel (sécurité machine)
+    const soft = !infoStr.trim() || /swiftshader|llvmpipe|softwar|lavapipe|cpu/i.test(infoStr);
+    if (soft){
+      dbg('SOFT_ADAPTER — sim CPU forcée');
+      document.getElementById('hud').textContent = 'GPU non identifié ou logiciel — simulation sur CPU. ?force pour la sim GPU.';
+      var softAdapter = true;
+    }
     ren.onLost = r => { lostReason = String(r); };
     if (qs.has('zoom')) ren.viewZoom = parseFloat(qs.get('zoom')) || 1;
     if (qs.has('zx')) ren.viewCx = parseFloat(qs.get('zx')) || 0;
@@ -57,7 +67,7 @@ async function boot(){
   }
 
   try {
-    if (qs.has('cpu')){
+    if (qs.has('cpu') || (!qs.has('force') && softAdapter)){
       sim = new Sim(W, H);
     } else {
       sim = await SimGPU.create(W, H, ren.device);
@@ -375,13 +385,25 @@ async function boot(){
     const dtms = now - lastT;
     lastT = now;
     if (!paused){
-      acc += Math.min(dtms / 1000, 3 * FRAME_DT);
-      while (acc >= FRAME_DT){ frameOnce(); acc -= FRAME_DT; }
+      const t0 = performance.now();
+      acc += Math.min(dtms / 1000, 2 * FRAME_DT);
+      let n = 0;
+      while (acc >= FRAME_DT && n < 2){ frameOnce(); acc -= FRAME_DT; n++; }
+      if (acc > FRAME_DT) acc = 0;
+      const busy = performance.now() - t0;
+      if (busy > 4000 && !paused){
+        paused = true;
+        const pb = document.getElementById('o_pause');
+        if (pb) pb.textContent = 'Reprendre';
+        document.getElementById('hud').textContent = '⚠ Frame de ' + (busy / 1000).toFixed(1) + 's — pause auto (machine saturée). Réduisez la charge.';
+      }
     }
     fpsAcc += dtms; fpsN++;
-    if (fpsEl && fpsAcc >= 500){
+    if (fpsAcc >= 500){
       const fps = Math.round(1000 * fpsN / Math.max(fpsAcc, 1));
       fpsEl.textContent = fps + ' fps';
+      const devErr = sim.lastErr || ren.lastErr || (lostReason ? 'lost: ' + lostReason : null);
+      if (devErr) document.getElementById('hud').textContent = '⚠ GPU : ' + devErr;
       if (autoQ && !paused){
         if (fps < 48 && resScale > 0.4){
           resScale = Math.max(0.4, resScale * 0.88);

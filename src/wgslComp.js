@@ -546,7 +546,7 @@ fn main() {
     let r = bd.z;
     let ratio = select(0.65, 0.45, bd.w > 0.5);
     if (ctl.z > 0.5) {
-      bm.xy = clamp((ctl.xy - bd.xy) * 12.0, vec2f(-3000.0), vec2f(3000.0));
+      bm = vec4f(clamp((ctl.xy - bd.xy) * 12.0, vec2f(-3000.0), vec2f(3000.0)), bm.z, bm.w);
     } else {
       bm.y += P.grav * P.dt;
     }
@@ -575,7 +575,7 @@ fn main() {
     }
     bm.w *= max(0.0, 1.0 - 1.2 * P.dt);
     bm.z += bm.w * P.dt;
-    bd.xy += bm.xy * P.dt;
+    bd = vec4f(bd.xy + bm.xy * P.dt, bd.z, bd.w);
     var rest = 0.3;
     if (bd.x - r < P.tankL) { bd.x = P.tankL + r; bm.x = abs(bm.x) * rest; }
     if (bd.x + r > P.tankR) { bd.x = P.tankR - r; bm.x = -abs(bm.x) * rest; }

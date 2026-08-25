@@ -11,14 +11,27 @@ export async function boot3D(dbg){
   let substeps = qs.has('fast') ? 1 : 2;
   let sim = null, ren = null;
 
+  const isSoft = a => {
+    const i = a?.info || {};
+    const s = [i.vendor, i.architecture, i.device, i.description].join(' ');
+    // adaptateur non identifié = traité comme logiciel (sécurité machine)
+    return !s.trim() || /swiftshader|llvmpipe|softwar|lavapipe|cpu/i.test(s);
+  };
+  let soft = false;
   try {
     if (!navigator.gpu) throw new Error('navigator.gpu absent');
     const adapter = await navigator.gpu.requestAdapter();
     if (!adapter) throw new Error("pas d'adaptateur GPU");
+    soft = isSoft(adapter);
+    if (soft && !qs.has('force')){
+      dbg('SOFT_ADAPTER');
+      document.getElementById('hud').textContent = 'GPU non identifié ou logiciel — mode 3D désactivé (risque de blocage machine). ?force pour passer outre.';
+      return;
+    }
     const device = await adapter.requestDevice();
     ren = await Render3D.create(canvas, device);
     if (selftest !== null) ren.setHeadless();
-    dbg('R3D_OK');
+    dbg('R3D_OK' + (soft ? ' (soft)' : ''));
   } catch (e){
     dbg('INIT3D_FAIL: ' + e.message);
     document.getElementById('hud').textContent = 'WebGPU requis pour le mode 3D';
@@ -32,6 +45,11 @@ export async function boot3D(dbg){
     ren.attachRocks(sim.obstBuf);
     ren.indirectBuf = sim.indirectBuf;
     ren.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 1.5));
+    if (soft){
+      sim.maxN = Math.min(sim.maxN, 800);
+      const pcEl = document.getElementById('o_pcount');
+      if (pcEl){ pcEl.max = 800; pcEl.value = Math.min(+pcEl.value || 800, 800); }
+    }
     sim.spawn();
   } catch (e){
     dbg('SIM3D_FAIL: ' + e.message);
@@ -92,6 +110,15 @@ export async function boot3D(dbg){
     upd();
   };
   bindOpt('o_pcount', 'v_pcount', v => { sim.maxN = v; sim.spawn(); });
+  {
+    const pcq = parseInt(qs.get('pcount'));
+    if (pcq > 0){
+      sim.maxN = Math.min(pcq, 60000);
+      const pcEl = document.getElementById('o_pcount');
+      if (pcEl) pcEl.value = sim.maxN;
+      sim.spawn();
+    }
+  }
   bindOpt('o_sub', 'v_sub', v => { substeps = v | 0; });
   bindOpt('o_grav', 'v_grav', v => { TUNE3.grav = v; });
   bindOpt('o_vort', 'v_vort', v => { TUNE3.vortEps = v; });
@@ -202,7 +229,7 @@ export async function boot3D(dbg){
   addEventListener('pointermove', e => {
     // force de stir le long du ray
     const { eye, rd } = rayFromEvent(e);
-    sim.mouse.on = true && grabbed < 0;
+    sim.mouse.on = dragging && grabbed < 0;
     sim.mouse.ro = eye;
     sim.mouse.rd = rd;
     if (lastMX !== null){
@@ -231,14 +258,60 @@ export async function boot3D(dbg){
     if (e.code === 'Space'){ e.preventDefault(); sim.spawn(); }
   });
 
-  function frameOnce(){
+  function frameOnce(maxPass = 99, rmax = 99){
     const sdt = FRAME_DT / substeps;
+    sim._maxPass = maxPass;
     for (let ss = 0; ss < substeps; ss++) sim.step(sdt);
     const env = new Float32Array([
       ...sim.holeCenter3(),
       (sim.tap.on && sim.tap.rate > 0) ? 1 : 0
     ]);
-    ren.frame(sim.aliveN || sim.N, performance.now() / 1000, env);
+    ren.frame(sim.aliveN || sim.N, performance.now() / 1000, env, rmax);
+  }
+
+  // bissecteur : isole la passe compute/rendu qui invalide le command buffer
+  if (qs.has('bisect')){
+    (async () => {
+      const dev = ren.device;
+      let culprit = null;
+      for (let k = 1; k <= (sim._passCount || 22) && !culprit; k++){
+        sim.lastErr = null; ren.lastErr = null;
+        try {
+          frameOnce(k, 0);
+          await Promise.race([
+            dev.queue.onSubmittedWorkDone(),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000)),
+          ]);
+          await new Promise(r => setTimeout(r, 120));
+        } catch (e){ dbg('compute k=' + k + ' → abandon (' + e.message + ')'); break; }
+        const err = sim.lastErr || ren.lastErr;
+        dbg('compute k=' + k + (err ? ' → ERREUR' : ' ok'));
+        if (err) culprit = { phase: 'compute #' + k, err };
+      }
+      for (let k = 1; k <= (ren._renderPassCount || 6) && !culprit; k++){
+        sim.lastErr = null; ren.lastErr = null;
+        try {
+          frameOnce(0, k);
+          await Promise.race([
+            dev.queue.onSubmittedWorkDone(),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000)),
+          ]);
+          await new Promise(r => setTimeout(r, 120));
+        } catch (e){ dbg('rendu k=' + k + ' → abandon (' + e.message + ')'); break; }
+        const err = ren.lastErr || sim.lastErr;
+        dbg('rendu k=' + k + (err ? ' → ERREUR' : ' ok'));
+        if (err) culprit = { phase: 'rendu #' + k, err };
+      }
+      if (culprit){
+        hud.textContent = '⚠ Passe fautive — ' + culprit.phase + ' : ' + culprit.err;
+        dbg('CULPRIT ' + culprit.phase + ' :: ' + culprit.err);
+      } else {
+        hud.textContent = 'Bissecteur : aucune erreur détectée (' + ((sim._passCount || 22)) + ' passes compute + ' + (ren._renderPassCount || 6) + ' rendu)';
+        dbg('BISECT clean');
+      }
+      window.__bisectDone = true;
+    })();
+    return;
   }
 
   if (selftest !== null){
@@ -264,19 +337,48 @@ export async function boot3D(dbg){
 
   let acc = 0, lastT = performance.now();
   let fpsAcc = 0, fpsN = 0;
+  const fpsCap = soft ? Math.min(parseFloat(qs.get('fps')) || 15, 15) : (parseFloat(qs.get('fps')) || 0);
+  const prof = window.__prof = { dt: [], tSim: 0, tRen: 0, n: 0 };
+  const wantProf = qs.has('prof');
+  let lastRun = 0;
   attachPersist('pbody', '3d');
   const fpsEl = document.getElementById('pfps');
   function loop(now){
     const dtms = now - lastT;
     lastT = now;
-    if (!paused){
-      acc += Math.min(dtms / 1000, 3 * FRAME_DT);
-      while (acc >= FRAME_DT){ frameOnce(); acc -= FRAME_DT; }
+    prof.dt.push(dtms);
+    if (prof.dt.length > 120) prof.dt.shift();
+    if (!paused && (!fpsCap || now - lastRun >= 1000 / fpsCap)){
+      lastRun = now;
+      acc += Math.min(dtms / 1000, 2 * FRAME_DT);
+      let n = 0;
+      const t0 = performance.now();
+      while (acc >= FRAME_DT && n < 2){ frameOnce(); acc -= FRAME_DT; n++; }
+      if (acc > FRAME_DT) acc = 0;
+      prof.tSim += performance.now() - t0;
+      prof.n += n;
+      const busy = performance.now() - t0;
+      if (busy > 4000 && !paused){
+        paused = true;
+        const pb = document.getElementById('o_pause');
+        if (pb) pb.textContent = 'Reprendre';
+        hud.textContent = '⚠ Frame de ' + (busy / 1000).toFixed(1) + 's — pause auto (GPU saturé). Réduisez la charge : ?pcount=, ?fps=';
+      }
     }
     fpsAcc += dtms; fpsN++;
-    if (fpsEl && fpsAcc >= 500){
+    if (fpsAcc >= 500){
       const fps = Math.round(1000 * fpsN / Math.max(fpsAcc, 1));
-      fpsEl.textContent = fps + ' fps • ' + (sim.aliveN || sim.N) + ' part.' + (sim.iters < 3 ? ' • ' + sim.iters + 'it' : '');
+      if (fpsEl) fpsEl.textContent = fps + ' fps • ' + (sim.aliveN || sim.N) + ' part.' + (sim.iters < 3 ? ' • ' + sim.iters + 'it' : '');
+      if (wantProf && prof.dt.length > 10){
+        const ds = [...prof.dt].sort((a, b) => a - b);
+        const p50 = ds[ds.length >> 1].toFixed(1), p95 = ds[Math.min(ds.length - 1, (ds.length * 0.95) | 0)].toFixed(1), mx = ds[ds.length - 1].toFixed(1);
+        const mem = performance.memory ? (performance.memory.usedJSHeapSize / 1048576).toFixed(0) + 'Mo' : 'n/d';
+        const perFrame = prof.n ? (prof.tSim / prof.n).toFixed(1) : '?';
+        fpsEl.textContent += `\n⏱ p50 ${p50}ms • p95 ${p95}ms • max ${mx}ms • sim ${perFrame}ms/frame • heap ${mem}`;
+        prof.tSim = 0; prof.n = 0;
+      }
+      const devErr = sim.lastErr || ren.lastErr;
+      if (devErr) hud.textContent = '⚠ GPU : ' + devErr;
       if (autoQ && !paused){
         let changed = false;
         if (fps < 48 && autoScale > 0.4){ autoScale = Math.max(0.4, autoScale * 0.88); changed = true; }

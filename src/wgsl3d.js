@@ -636,7 +636,7 @@ fn main() {
     let r = max(bd.w, 8.0);
     let ratio = bm.w;
     if (ctl.w > 0.5) {
-      bm.xyz = clamp((ctl.xyz - bd.xyz) * 10.0, vec3f(-2600.0), vec3f(2600.0));
+      bm = vec4f(clamp((ctl.xyz - bd.xyz) * 10.0, vec3f(-2600.0), vec3f(2600.0)), bm.w);
     } else {
       bm.y -= P.grav * P.dt;
     }
@@ -656,12 +656,12 @@ fn main() {
       fv /= fc;
       sub = min(fc * S3C * S3C / (4.0 * 3.14159265 * r * r), 1.3);
       let dr = min(1.0, 5.0 * sub * P.dt);
-      bm.xyz += (fv - bm.xyz) * dr;
+      bm = vec4f(bm.xyz + (fv - bm.xyz) * dr, bm.w);
     }
     if (ctl.w < 0.5) {
       bm.y -= P.grav * (sub / ratio - 1.0) * 0.55 * P.dt;
     }
-    bd.xyz += bm.xyz * P.dt;
+    bd = vec4f(bd.xyz + bm.xyz * P.dt, bd.w);
     // rebonds boîte
     var rest = 0.3;
     if (bd.x - r < P.minX) { bd.x = P.minX + r; bm.x = abs(bm.x) * rest; }
