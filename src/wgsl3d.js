@@ -378,7 +378,8 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
     }
   }
   let pos = qq[i].xyz;
-  if (pos.y < P.minY - 400.0 || abs(pos.x) > abs(P.maxX) + 500.0 || abs(pos.z) > abs(P.maxZ) + 500.0) {
+  if (pos.y < P.minY - 400.0 || pos.x < P.minX - 200.0 || pos.x > P.maxX + 200.0
+   || pos.z < P.minZ - 200.0 || pos.z > P.maxZ + 200.0) {
     alive[i] = 0u;
   }
   pv[i] = vec4f(pos, 0.0);

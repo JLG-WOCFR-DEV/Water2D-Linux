@@ -85,6 +85,8 @@ export class SimGPU {
     this._bodyDirty = true;
     this._viewMode = 0;
     this._pollBusy = false;
+    // compteur de génération : ignore les polls périmés après spawn()
+    this._gen = 0;
     this._pendingResize = null;
   }
 
@@ -147,7 +149,7 @@ export class SimGPU {
     this.kAliveScan   = await mkPipe(kAliveScan,   ['u','r','w','w']);
     this.kCompactA    = await mkPipe(kCompactA,    ['u','r','r','r','w']);
     this.kCompactB    = await mkPipe(kCompactB,    ['u','w','r','w','w']);
-    this.kRenderPack  = await mkPipe(kRenderPack,  ['u','r','r','r','r','w','r']);
+    this.kRenderPack  = await mkPipe(kRenderPack,  ['u','r','r','r','r','w','r','r']);
     this._bgCache = new Map();
   }
 
@@ -170,7 +172,7 @@ export class SimGPU {
       aliveScan:  [this.paramsBuf, this.aliveBuf, this.aliveDstBuf, this.statsBuf],
       compactA:   [this.paramsBuf, this.pvBuf, this.aliveBuf, this.aliveDstBuf, this.tmpBuf],
       compactB:   [this.paramsBuf, this.pvBuf, this.tmpBuf, this.aliveBuf, this.statsBuf],
-      renderPack: [this.paramsBuf, this.pvBuf, this.aliveBuf, this.lamBuf, this.curlBuf, this.outBuf, this._gstart]
+      renderPack: [this.paramsBuf, this.pvBuf, this.aliveBuf, this.lamBuf, this.curlBuf, this.outBuf, this._gstart, this.sidxBuf]
     };
     this._bgCache.clear();
   }
@@ -249,6 +251,7 @@ export class SimGPU {
     this.N = n;
     this.lamScale = 1e-6; this.curlScale = 1e-6;
     this.tap.acc = 0;
+    this._gen++;
     const alive = new Uint32Array(CAP);
     alive.fill(1, 0, n);
     const q = this.device.queue;
@@ -361,7 +364,7 @@ export class SimGPU {
       this.W * tp.x, this.H * 0.08,
       t.L, t.R, t.top, t.floor,
       this.holeCenter(), this.hole.w > 0 ? this.hole.w / 2 : 0, this.hole.w > 0 ? 1 : 0,
-      this.obstN, this.bodies.length, 0
+      this.obstN, this.bodies.length
     ]);
     q.writeBuffer(this.paramsBuf, 0, prm);
     q.writeBuffer(this.statsBuf, 0, new Uint32Array(16));
@@ -443,12 +446,15 @@ export class SimGPU {
   _poll(){
     if (this._pollBusy) return;
     this._pollBusy = true;
+    const gen = this._gen;
     const run = async () => {
       const enc = this.device.createCommandEncoder();
       enc.copyBufferToBuffer(this.statsBuf, 0, this._stageB, 0, 64);
       enc.copyBufferToBuffer(this.bodyBuf, 0, this._stageB, 64, 128);
       this.device.queue.submit([enc.finish()]);
       await this._stageB.mapAsync(GPUMapMode.READ);
+      // spawn() entre-temps : lecture périmée, on n'écrase pas l'état
+      if (gen !== this._gen){ this._stageB.unmap(); return; }
       const view = this._stageB.getMappedRange();
       const u = new Uint32Array(view, 0, 16);
       const f = new Float32Array(view);
@@ -476,7 +482,8 @@ export class SimGPU {
       }
       this._stageB.unmap();
     };
-    run().catch(() => {}).finally(() => { this._pollBusy = false; });
+    run().catch(e => { if (!this.lastErr) this.lastErr = 'poll: ' + (e && e.message || e); })
+         .finally(() => { this._pollBusy = false; });
   }
 
   async _doGpuResize(fx, fy){

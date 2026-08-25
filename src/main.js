@@ -347,15 +347,16 @@ async function boot(){
         brightPct: +(100 * br / n).toFixed(2)
       };
     } catch (e){ window.__shot = 'ERR:' + e.message; }
-    let avgSpd = -1;
+    let avgSpd = 0;
     if (sim.gpu){
+      // getAvgSpeed() renvoie déjà la moyenne
       avgSpd = await Promise.race([
         sim.getAvgSpeed(),
         new Promise(r => setTimeout(() => r(-1), 4000))
       ]);
     } else {
       for (let i = 0; i < sim.N; i++) avgSpd += Math.hypot(sim.vx[i], sim.vy[i]);
-      avgSpd /= sim.N;
+      if (sim.N > 0) avgSpd /= sim.N;
     }
     const result = {
       ok: true,
@@ -368,7 +369,7 @@ async function boot(){
       bw: ren.bw, bh: ren.bh,
       devErr: ren.lastErr,
       lost: lostReason,
-      avgSpeed: +(avgSpd / sim.N).toFixed(1),
+      avgSpeed: +avgSpd.toFixed(1),
       gpuStats,
       pixelStats
     };
@@ -418,25 +419,6 @@ async function boot(){
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(t => { lastT = t; loop(t); });
-}
-
-async function sampleStats(){
-  try {
-    const cv = document.getElementById('c');
-    const t = document.createElement('canvas');
-    t.width = 256; t.height = 160;
-    const c2 = t.getContext('2d', { willReadFrequently: true });
-    c2.drawImage(cv, 0, 0, 256, 160);
-    const d = c2.getImageData(0, 0, 256, 160).data;
-    let waterPx = 0, specPx = 0;
-    for (let i = 0; i < d.length; i += 4){
-      if (d[i+2] > 90 && d[i+2] > d[i]) waterPx++;
-      if (d[i] > 150) specPx++;
-    }
-    window.__stats = { waterPx, specPx };
-  } catch (e){
-    window.__stats = { err: String(e) };
-  }
 }
 
 boot();

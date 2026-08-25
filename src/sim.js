@@ -343,7 +343,6 @@ export class Sim {
       qx[i] = px[i] + vx[i] * dt; qy[i] = py[i] + vy[i] * dt;
       this.project(i);
     }
-    void N;
     const maxCorr = S * 0.45;
     for (let it = 0; it < 3; it++){
       for (let i = 0; i < this.N; i++){

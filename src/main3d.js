@@ -79,11 +79,22 @@ export async function boot3D(dbg){
     }
   });
 
-  // panneau : masquer les sections sans effet en 3D
-  for (const title of ['Bac', 'Trou', 'Champ / sprites']){
+  // panneau : masquer les contrôles sans effet en 3D
+  for (const title of ['Trou', 'Champ / sprites']){
     for (const det of document.querySelectorAll('#pbody details')){
       const s = det.querySelector('summary');
       if (s && s.textContent.trim().startsWith(title)) det.style.display = 'none';
+    }
+  }
+  // Bac : garder le niveau d'eau, masquer la géométrie (boîte fixe en 3D)
+  {
+    const bac = [...document.querySelectorAll('#pbody details')]
+      .find(d => d.querySelector('summary')?.textContent.trim().startsWith('Bac'));
+    if (bac){
+      for (const id of ['o_tankW', 'o_tankH', 'o_tankX']){
+        const lbl = document.getElementById(id)?.closest('label');
+        if (lbl) lbl.style.display = 'none';
+      }
     }
   }
   // section robinet : case + débit + position X
@@ -95,7 +106,6 @@ export async function boot3D(dbg){
       if (posLabel) posLabel.querySelector('span').textContent = 'Position X ';
     }
   }
-  document.getElementById('v_water').closest('label').style.display = '';
   document.getElementById('hud').textContent =
     'Mode 3D — Glisser : orbite • Molette : zoom • D/B : canard/balle • Clic sur un objet : saisir';
   const pc = document.getElementById('o_pcount');

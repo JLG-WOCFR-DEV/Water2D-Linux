@@ -289,7 +289,7 @@ export class Render3D {
     });
   }
 
-  frame(count, time, env, maxPass = 99){
+  frame(count, _time, env, maxPass = 99){
     this._maxPass = maxPass;
     const d = this.device;
     if (env) d.queue.writeBuffer(this.envBuf, 0, env);
@@ -304,7 +304,6 @@ export class Render3D {
     r3p.set([...cam.right, aspect], 8);
     r3p.set([...cam.up, 0], 12);
     r3p.set([...cam.fwd, 0], 16);
-    void time;
     d.queue.writeBuffer(this.r3pBuf, 0, r3p);
     this._sph4 ||= new Float32Array(4);
     this._sph4[0] = this.ptR;

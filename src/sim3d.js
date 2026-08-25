@@ -82,7 +82,8 @@ export class Sim3D {
     this.gw = 1; this.gh = 1; this.gz = 1;
     this._nc = 0;
     this._pollBusy = false;
-    this._pendingResize = null;
+    // compteur de génération : ignore les polls périmés après spawn()
+    this._gen = 0;
   }
 
   async _init(){
@@ -205,12 +206,14 @@ export class Sim3D {
 
   regrid(){
     const [mnx, , mnz] = this.boxMin, [mxx, , mxz] = this.boxMax;
-    this.gw = Math.ceil((mxx - mnx) / HRAD) + 1;
-    this.gh = Math.ceil(320 / HRAD) + 1;
-    this.gz = Math.ceil((mxz - mnz) / HRAD) + 1;
-    const nc = this.gw * this.gh * this.gz;
+    const gw = Math.ceil((mxx - mnx) / HRAD) + 1;
+    const gh = Math.ceil((this.boxMax[1] - this.boxMin[1]) / HRAD) + 1;
+    const gz = Math.ceil((mxz - mnz) / HRAD) + 1;
+    const nc = gw * gh * gz;
+    // vérifier AVANT de toucher gw/gh/gz : sinon les kernels indexent hors bornes
+    if (nc > 16383){ this.lastErr = 'grille 3D trop grande (' + nc + ' cellules)'; return; }
+    this.gw = gw; this.gh = gh; this.gz = gz;
     if (this._nc !== nc){
-      if (nc > 16383){ this.lastErr = 'grille 3D trop grande'; return; }
       this._nc = nc;
       this._zeroG = new Uint32Array(nc);
       this._gcount?.destroy(); this._gstart?.destroy(); this._gcur?.destroy();
@@ -249,6 +252,7 @@ export class Sim3D {
     this.N = i;
     this.aliveN = i;
     this.tap.acc = 0;
+    this._gen++;
     const alive = new Uint32Array(CAP);
     alive.fill(1, 0, i);
     const q = this.device.queue;
@@ -410,21 +414,20 @@ export class Sim3D {
     q.submit([enc.finish()]);
 
     this._poll();
-
-    if (this._pendingResize){
-      this._pendingResize = null;
-    }
   }
 
   _poll(){
     if (this._pollBusy) return;
     this._pollBusy = true;
+    const gen = this._gen;
     const run = async () => {
       const enc = this.device.createCommandEncoder();
       enc.copyBufferToBuffer(this.statsBuf, 0, this._stageB, 0, 64);
       if (this.bodies.length > 0) enc.copyBufferToBuffer(this.bStateBuf, 0, this._stageB, 64, 128);
       this.device.queue.submit([enc.finish()]);
       await this._stageB.mapAsync(GPUMapMode.READ);
+      // spawn() entre-temps : lecture périmée, on n'écrase pas l'état
+      if (gen !== this._gen){ this._stageB.unmap(); return; }
       const u = new Uint32Array(this._stageB.getMappedRange());
       this.aliveN = Math.min(u[0] || this.aliveN, CAP);
       const bitsToF = b => { const a = new Uint32Array(1); a[0] = b; return new Float32Array(a.buffer)[0]; };
@@ -448,6 +451,7 @@ export class Sim3D {
       }
       this._stageB.unmap();
     };
-    run().catch(() => {}).finally(() => { this._pollBusy = false; });
+    run().catch(e => { if (!this.lastErr) this.lastErr = 'poll: ' + (e && e.message || e); })
+         .finally(() => { this._pollBusy = false; });
   }
 }

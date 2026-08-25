@@ -42,7 +42,6 @@ const SCORR_W : f32 = ${F(SCORR_W)};
 const XSPH    : f32 = ${F(XSPH)};
 const MAXSPD  : f32 = ${F(MAXSPD)};
 const COH_NORM : f32 = ${F(COH_NORM)};
-const MAXN_F  : f32 = 27.0;
 
 fn poly6(r2 : f32) -> f32 {
   if (r2 >= HR2) { return 0.0; }
@@ -94,7 +93,6 @@ struct SimParams {
   holeOn    : f32,
   obstN     : u32,
   bodyN     : u32,
-  iter      : u32,
 };
 `;
 
@@ -701,6 +699,7 @@ export const kRenderPack = HEAD + NBRS + `
 @group(0) @binding(4) var<storage, read>       curl   : array<f32>;
 @group(0) @binding(5) var<storage, read_write> outBuf : array<vec4f>;
 @group(0) @binding(6) var<storage, read>       gstart : array<u32>;
+@group(0) @binding(7) var<storage, read>       sidx   : array<u32>;
 
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
@@ -715,6 +714,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
     else if (P.mode == 2u) { val = clamp(lam[i] / max(P.lamScale, 1e-6), -1.0, 1.0); }
     else if (P.mode == 3u) { val = clamp(curl[i] / max(P.curlScale, 1e-6), -1.0, 1.0); }
     else if (P.mode == 4u) {
+      // vraie densité de voisinage (même définition que le CPU : voisins à distance < HRAD, plafonnés à 40)
       let cb = cellId(p.x, p.y);
       let cy0 = i32(cb) / i32(P.gw);
       let cx0 = i32(cb) % i32(P.gw);
@@ -722,10 +722,15 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
       for (var yy = max(cy0 - 1, 0); yy <= min(cy0 + 1, i32(P.gh) - 1); yy++) {
         for (var xx = max(cx0 - 1, 0); xx <= min(cx0 + 1, i32(P.gw) - 1); xx++) {
           let c = u32(xx + yy * i32(P.gw));
-          nCount += gstart[c + 1u] - gstart[c];
+          for (var s = gstart[c]; s < gstart[c + 1u]; s++) {
+            let j = sidx[s];
+            if (j == i) { continue; }
+            let d = pv[j].xy - p;
+            if (dot(d, d) < HR2) { nCount++; }
+          }
         }
       }
-      val = f32(min(nCount, 40u)) / 27.0;
+      val = f32(min(nCount, 40u)) / 40.0;
     }
     let wOut = select(0.0, atan2(pv[i].w, pv[i].z), P.mode == 0u);
     outBuf[i] = vec4f(p, val, wOut);

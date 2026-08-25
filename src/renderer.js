@@ -33,7 +33,6 @@ export class Renderer {
     this.stretch = true;
     this.onLost = null;
     device.lost?.then(info => { if (this.onLost) this.onLost(info.reason || 'unknown'); });
-    device.addEventListener?.('uncapturederror', e => { if (!this.lastErr) this.lastErr = e.error.message; });
 
     this.particleBuf = device.createBuffer({
       size: MAX_PARTICLES * 16,
@@ -125,12 +124,11 @@ export class Renderer {
       ]
     });
 
-    const mkPipe = (mod, layout, targets, topology, blend) => d.createRenderPipeline({
+    const mkPipe = (mod, layout, targets, topology) => d.createRenderPipeline({
       layout: d.createPipelineLayout({ bindGroupLayouts: [layout] }),
       vertex: { module: mod, entryPoint: 'vs' },
       fragment: { module: mod, entryPoint: 'fs', targets },
-      primitive: { topology },
-      ...(blend ? { } : {})
+      primitive: { topology }
     });
     const blendAdd = {
       color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
@@ -253,7 +251,7 @@ export class Renderer {
       ]});
   }
 
-  frame(data, count, time, iso, mouse, maxPass = 99, obst = null, obstN = 0, fx = null, geo = null, bodies = null, bodyN = 0){
+  frame(data, count, time, iso, _mouse, maxPass = 99, obst = null, obstN = 0, fx = null, geo = null, bodies = null, bodyN = 0){
     const d = this.device;
     if (!this.extParticles && data) d.queue.writeBuffer(this.particleBuf, 0, data, 0, count * 4);
     if (obst) d.queue.writeBuffer(this.obstacleBuf, 0, obst);
@@ -325,7 +323,6 @@ export class Renderer {
       p.end();
     }
 
-    void mouse;
     if (this.debug) d.pushErrorScope('validation');
     d.queue.submit([enc.finish()]);
     if (this.debug){
@@ -437,9 +434,8 @@ export class Renderer {
 
   async snapshotDataUrl(scale = 0.5){
     const d = this.device;
-    if (!this.headless){
-      const cv = this.ctx.getCurrentTexture();
-      void cv;
+    if (!this.headless || !this.offTex){
+      throw new Error('snapshotDataUrl nécessite le mode headless (?selftest)');
     }
     const src = this.offTex;
     const w = this.bw, h = this.bh;
