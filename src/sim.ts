@@ -7,7 +7,7 @@ const MARGIN = 4;
 
 const K_POLY = 315 / (64 * Math.PI * Math.pow(HRAD, 9));
 const K_SPKY = 45 / (Math.PI * Math.pow(HRAD, 6));
-function poly6(r2){ return r2 >= HR2 ? 0 : K_POLY * (HR2 - r2) * (HR2 - r2) * (HR2 - r2); }
+function poly6(r2: number): number { return r2 >= HR2 ? 0 : K_POLY * (HR2 - r2) * (HR2 - r2) * (HR2 - r2); }
 
 let RHO0 = 0;
 for (let dy = -HRAD; dy <= HRAD; dy += S)
@@ -28,7 +28,7 @@ const COH_NORM = (function(){
   return Math.pow(HRAD - r, 3) * Math.pow(r, 3);
 })();
 
-function cohesionC(r, h){
+function cohesionC(r: number, h: number): number {
   if (r > h || r < 1e-6) return 0;
   const q = r / h;
   if (q > 0.5) return Math.pow(h - r, 3) * Math.pow(r, 3) / COH_NORM;
@@ -36,8 +36,36 @@ function cohesionC(r, h){
   return 2 * v * v * v - 1;
 }
 
+export interface Body2D {
+  type: number; r: number; x: number; y: number;
+  vx: number; vy: number; ang: number; angV: number;
+  ratio: number; tx: number | null; ty: number | null;
+}
+
 export class Sim {
-  constructor(W, H){
+  gpu = false;
+  lastErr: string | null = null;
+  W: number; H: number; N = 0;
+  mouse: { x: number; y: number; vx: number; vy: number; active: boolean };
+  mR = 62;
+  obst: Float32Array<ArrayBuffer>; obstN = 0;
+  tankCfg: { w: number; h: number; cx: number };
+  hole: { w: number; x: number };
+  tap: { on: boolean; x: number; rate: number; acc: number };
+  lamScale = 1e-6; curlScale = 1e-6;
+  bodies: Body2D[] = [];
+  maxN = 3200;
+  px!: Float32Array; py!: Float32Array; vx!: Float32Array; vy!: Float32Array;
+  qx!: Float32Array; qy!: Float32Array; lam!: Float32Array;
+  tvx!: Float32Array; tvy!: Float32Array; curl!: Float32Array;
+  nbr!: Int32Array; nbrC!: Uint8Array;
+  gw = 1; gh = 1;
+  cnt!: Int32Array; start!: Int32Array; cur!: Int32Array; ord!: Int32Array;
+  tank!: { L: number; R: number; top: number; floor: number };
+  _bp?: Float32Array<ArrayBuffer>;
+  _geo?: Float32Array<ArrayBuffer>;
+
+  constructor(W: number, H: number){
     this.W = W; this.H = H; this.N = 0;
     this.mouse = { x:-1e4, y:-1e4, vx:0, vy:0, active:false };
     this.mR = 62;
@@ -90,7 +118,7 @@ export class Sim {
       this.cur = new Int32Array(nc);
     }
   }
-  resize(fx, fy){
+  resize(fx: number, fy: number){
     this.W *= fx; this.H *= fy;
     for (let i = 0; i < this.N; i++){
       this.px[i] *= fx; this.py[i] *= fy;
@@ -118,7 +146,7 @@ export class Sim {
     }
     this.lamScale = 1e-6; this.curlScale = 1e-6;
   }
-  cellOf(x, y){
+  cellOf(x: number, y: number){
     let cx = x / HRAD | 0, cy = y / HRAD | 0;
     if (cx < 0) cx = 0; else if (cx >= this.gw) cx = this.gw - 1;
     if (cy < 0) cy = 0; else if (cy >= this.gh) cy = this.gh - 1;
@@ -161,7 +189,7 @@ export class Sim {
     const t = this.tank;
     return t.L + (t.R - t.L) * this.hole.x;
   }
-  dropBody(type, x, y, r){
+  dropBody(type: number, x?: number, y?: number, r?: number){
     if (this.bodies.length >= MAX_BODIES) this.bodies.shift();
     const t = this.tank;
     const b = {
@@ -176,10 +204,10 @@ export class Sim {
     this.bodies.push(b);
     return b;
   }
-  stepBodies(dt){
+  stepBodies(dt: number){
     const t = this.tank;
     for (const b of this.bodies){
-      if (b.tx !== null){
+      if (b.tx !== null && b.ty !== null){
         b.vx = Math.max(-3000, Math.min(3000, (b.tx - b.x) * 12));
         b.vy = Math.max(-3000, Math.min(3000, (b.ty - b.y) * 12));
       } else {
@@ -240,7 +268,7 @@ export class Sim {
     }
     return out;
   }
-  project(i){
+  project(i: number){
     let x = this.qx[i], y = this.qy[i];
     const t = this.tank, M = MARGIN;
     if (y > t.top){
@@ -285,7 +313,7 @@ export class Sim {
     }
     this.qx[i] = x; this.qy[i] = y;
   }
-  emitTap(dt){
+  emitTap(dt: number){
     const tp = this.tap;
     if (!tp.on || tp.rate <= 0) { tp.acc = 0; return; }
     tp.acc += tp.rate * dt;
@@ -319,8 +347,8 @@ export class Sim {
     }
     this.N = n;
   }
-  step(dt){
-    const N = this.N, px = this.px, py = this.py, vx = this.vx, vy = this.vy;
+  step(dt: number){
+    const px = this.px, py = this.py, vx = this.vx, vy = this.vy;
     const qx = this.qx, qy = this.qy, lam = this.lam;
     const nbr = this.nbr, nbrC = this.nbrC;
     this.emitTap(dt);
@@ -446,7 +474,8 @@ export class Sim {
       }
       if (TUNE.vortEps > 0){
         for (let i = 0; i < this.N; i++){
-          let gx = 0, gy = 0, wi = Math.abs(cw[i]);
+          let gx = 0, gy = 0;
+          const wi = Math.abs(cw[i]);
           const base = i * MAXN, k = nbrC[i];
           for (let mm = 0; mm < k; mm++){
             const j = nbr[base + mm];
@@ -505,8 +534,8 @@ export class Sim {
     out[7] = h.w > 0 ? 1 : 0;
     return out;
   }
-  packInto(buf, mode = 0){
-    const cl = v => Math.min(Math.max(v, -1), 1);
+  packInto(buf: Float32Array<ArrayBuffer>, mode = 0){
+    const cl = (v: number) => Math.min(Math.max(v, -1), 1);
     for (let i = 0; i < this.N; i++){
       const spd = Math.min(Math.sqrt(this.vx[i]*this.vx[i] + this.vy[i]*this.vy[i]), 1000);
       let val = spd;

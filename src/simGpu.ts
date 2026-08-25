@@ -6,7 +6,8 @@ import {
   kBodyAccum, kBodiesInt, kBodyPush,
   kAliveScan, kCompactA, kCompactB,
   kRenderPack
-} from './wgslComp.js';
+} from './wgslComp';
+import type { Body2D } from './sim';
 
 export const S = 11;
 const HRAD = 26;
@@ -17,9 +18,65 @@ export const TUNE = { vortEps: 4, cohK: 45, grav: 1500 };
 
 const WG = 64;
 
+export interface GPPipe { layout: GPUBindGroupLayout; pipe: GPUComputePipeline; }
+type F32 = Float32Array<ArrayBuffer>;
+type U32 = Uint32Array<ArrayBuffer>;
+
 export class SimGPU {
-  static async create(W, H, existingDevice){
-    const mk = async device => {
+  device: GPUDevice;
+  W: number; H: number; N = 0;
+  CAP = CAP;
+  gpu = true;
+  mouse: { x: number; y: number; vx: number; vy: number; active: boolean };
+  mR = 62;
+  obst: F32; obstN = 0;
+  tankCfg: { w: number; h: number; cx: number };
+  hole: { w: number; x: number };
+  tap: { on: boolean; x: number; rate: number; acc: number };
+  lamScale = 1e-6; curlScale = 1e-6;
+  iters = 3;
+  _errStreak = 0;
+  densityErr?: number;
+  bodies: Body2D[] = [];
+  maxN = 3200;
+  lastErr: string | null = null;
+
+  pvBuf!: GPUBuffer; qqBuf!: GPUBuffer; tmpBuf!: GPUBuffer; velOldBuf!: GPUBuffer;
+  outBuf!: GPUBuffer; lamBuf!: GPUBuffer; curlBuf!: GPUBuffer; aliveBuf!: GPUBuffer;
+  aliveDstBuf!: GPUBuffer; sidxBuf!: GPUBuffer; bodyBuf!: GPUBuffer; bodyCtlBuf!: GPUBuffer;
+  bAccBuf!: GPUBuffer; obstBuf!: GPUBuffer; statsBuf!: GPUBuffer; paramsBuf!: GPUBuffer;
+  indirectBuf!: GPUBuffer;
+
+  _zeroStats: U32; _zeroBAcc: U32;
+  _spawnData: F32; _spawnAlive: U32;
+
+  tank!: { L: number; R: number; top: number; floor: number };
+
+  gw = 1; gh = 1; _nc = 0;
+  _gcount!: GPUBuffer; _gstart!: GPUBuffer; _gcur!: GPUBuffer;
+  _zeroG?: U32;
+  _bodyDirty = true;
+  _viewMode = 0;
+  _pollBusy = false;
+  _gen = 0;
+  _pendingResize: [number, number] | null = null;
+  _stageA!: GPUBuffer; _stageB!: GPUBuffer; _stageC!: GPUBuffer;
+  _bgCache!: Map<string, GPUBindGroup>;
+  _entries!: Record<string, GPUBuffer[]>;
+  _prm?: F32;
+  _geo?: F32;
+  _bp?: F32;
+  _bdArr?: F32;
+  _ctlArr?: F32;
+  kGridCount!: GPPipe; kGridScan!: GPPipe; kGridScatter!: GPPipe;
+  kPredict!: GPPipe; kLambda!: GPPipe; kDeltaCalc!: GPPipe; kDeltaApply!: GPPipe;
+  kFinalize!: GPPipe; kVelSave!: GPPipe; kCurl!: GPPipe; kVCCCalc!: GPPipe; kVCCApply!: GPPipe;
+  kBodyAccum!: GPPipe; kBodiesInt!: GPPipe; kBodyPush!: GPPipe;
+  kAliveScan!: GPPipe; kCompactA!: GPPipe; kCompactB!: GPPipe;
+  kRenderPack!: GPPipe;
+
+  static async create(W: number, H: number, existingDevice?: GPUDevice){
+    const mk = async (device: GPUDevice) => {
       const s = new SimGPU(W, H, device);
       await s._init();
       return s;
@@ -32,7 +89,7 @@ export class SimGPU {
     return await mk(device);
   }
 
-  constructor(W, H, device){
+  constructor(W: number, H: number, device: GPUDevice){
     this.device = device;
     this.W = W; this.H = H;
     this.N = 0;
@@ -59,7 +116,7 @@ export class SimGPU {
     });
 
     const U = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
-    const B = size => device.createBuffer({ size, usage: U });
+    const B = (size: number) => device.createBuffer({ size, usage: U });
     this.pvBuf       = B(CAP * 16);
     this.qqBuf       = B(CAP * 16);
     this.tmpBuf      = B(CAP * 16);
@@ -109,9 +166,9 @@ export class SimGPU {
 
   async _mkPipelines(){
     const d = this.device;
-    const mkPipe = async (code, kinds) => {
+    const mkPipe = async (code: string, kinds: string[]): Promise<GPPipe> => {
       const mod = d.createShaderModule({ code });
-      const info = await Promise.race([
+      const info = await Promise.race<GPUCompilationInfo | null>([
         mod.getCompilationInfo(),
         new Promise(r => setTimeout(() => r(null), 2500))
       ]);
@@ -123,7 +180,7 @@ export class SimGPU {
         }
       }
       const layout = d.createBindGroupLayout({
-        entries: kinds.map((t, i) => ({
+        entries: kinds.map((t: string, i: number) => ({
           binding: i,
           visibility: GPUShaderStage.COMPUTE,
           buffer: t === 'u' ? { type: 'uniform' }
@@ -161,7 +218,7 @@ export class SimGPU {
     this._bgCache = new Map();
   }
 
-  _buildEntries(){
+  _buildEntries(): void {
     this._entries = {
       gridCount:  [this.paramsBuf, this.pvBuf, this.aliveBuf, this._gcount],
       gridScan:   [this.paramsBuf, this._gcount, this._gstart, this._gcur, this.statsBuf],
@@ -186,7 +243,7 @@ export class SimGPU {
     this._bgCache.clear();
   }
 
-  _bg(name, k){
+  _bg(name: string, k: GPPipe){
     let bg = this._bgCache.get(name);
     if (!bg){
       bg = this.device.createBindGroup({
@@ -198,7 +255,7 @@ export class SimGPU {
     return bg;
   }
 
-  _pass(enc, name, k, n = CAP){
+  _pass(enc: GPUCommandEncoder, name: string, k: GPPipe, n = CAP): void {
     const p = enc.beginComputePass();
     p.setPipeline(k.pipe);
     p.setBindGroup(0, this._bg(name, k));
@@ -206,7 +263,7 @@ export class SimGPU {
     p.end();
   }
 
-  regrid(){
+  regrid(): void {
     this.gw = Math.ceil(this.W / HRAD) + 1;
     this.gh = Math.ceil(this.H / HRAD) + 1;
     const nc = this.gw * this.gh;
@@ -222,7 +279,7 @@ export class SimGPU {
     }
   }
 
-  applyTank(){
+  applyTank(): void {
     const W = this.W, H = this.H, c = this.tankCfg;
     const w = Math.max(140, W * c.w), h = Math.max(100, H * c.h);
     const cx = W * c.cx;
@@ -236,13 +293,13 @@ export class SimGPU {
     this.regrid();
   }
 
-  resize(fx, fy){
+  resize(fx: number, fy: number): void {
     this.W *= fx; this.H *= fy;
     this.applyTank();
     this._pendingResize = [fx, fy];
   }
 
-  spawn(frac = 1){
+  spawn(frac = 1): void {
     const t = this.tank, M = MARGIN + S;
     const cols = Math.max(4, Math.floor((t.R - t.L - 2 * M) / S));
     const rowsMax = Math.max(2, Math.floor((t.floor - t.top - M) / S));
@@ -270,12 +327,12 @@ export class SimGPU {
     this._bodyDirty = true;
   }
 
-  holeCenter(){
+  holeCenter(): number {
     const t = this.tank;
     return t.L + (t.R - t.L) * this.hole.x;
   }
 
-  dropBody(type, x, y, r){
+  dropBody(type: number, x?: number, y?: number, r?: number): Body2D {
     if (this.bodies.length >= MAX_BODIES) this.bodies.shift();
     const t = this.tank;
     const b = {
@@ -312,14 +369,14 @@ export class SimGPU {
     for (let i = 0; i < this.bodies.length && i < MAX_BODIES; i++){
       const b = this.bodies[i];
       const grab = b.tx !== null && b.tx !== undefined;
-      ctl[i*4]   = grab ? b.tx : 0;
-      ctl[i*4+1] = grab ? b.ty : 0;
+      ctl[i*4]   = grab ? b.tx ?? 0 : 0;
+      ctl[i*4+1] = grab ? b.ty ?? 0 : 0;
       ctl[i*4+2] = grab ? 1 : 0;
     }
     return ctl;
   }
 
-  geoPack(){
+  geoPack(): Float32Array<ArrayBuffer> {
     const t = this.tank, h = this.hole;
     const out = this._geo || (this._geo = new Float32Array(8));
     out[0] = 1;
@@ -330,7 +387,7 @@ export class SimGPU {
     return out;
   }
 
-  bodyPack(){
+  bodyPack(): Float32Array<ArrayBuffer> {
     const out = this._bp || (this._bp = new Float32Array(32));
     out.fill(0);
     for (let i = 0; i < this.bodies.length && i < MAX_BODIES; i++){
@@ -341,12 +398,12 @@ export class SimGPU {
     return out;
   }
 
-  setViewMode(mode){ this._viewMode = mode; }
+  setViewMode(mode: number): void { this._viewMode = mode; }
 
   // pack rendu : w = angle de vitesse (pour l'étirement anisotrope)
   get stretchAngle(){ return this._viewMode === 0; }
 
-  step(dt){
+  step(dt: number): void {
     const q = this.device.queue;
     let emitK = 0;
     const tp = this.tap;
@@ -433,7 +490,7 @@ export class SimGPU {
       for (let i = 0; i < n; i++) s += Math.hypot(d[i*4+2], d[i*4+3]);
       this._stageA.unmap();
       return n > 0 ? s / n : 0;
-    } catch (e){
+    } catch {
       try { this._stageA.unmap(); } catch {}
       return 0;
     }
@@ -473,8 +530,7 @@ export class SimGPU {
       if (gen !== this._gen){ this._stageB.unmap(); return; }
       const view = this._stageB.getMappedRange();
       const u = new Uint32Array(view, 0, 16);
-      const f = new Float32Array(view);
-      const bitsToF = b => { const a = new Uint32Array(1); a[0] = b; return new Float32Array(a.buffer)[0]; };
+      const bitsToF = (b: number) => { const a = new Uint32Array(1); a[0] = b; return new Float32Array(a.buffer)[0]; };
       this.N = Math.min(u[0] || this.N, CAP);
       const mLam = bitsToF(u[2]), mCurl = bitsToF(u[3]);
       if (mLam > 0) this.lamScale = Math.min(Math.max(this.lamScale * 0.98, mLam), 1e9);
@@ -502,7 +558,7 @@ export class SimGPU {
          .finally(() => { this._pollBusy = false; });
   }
 
-  async _doGpuResize(fx, fy){
+  async _doGpuResize(fx: number, fy: number){
     try {
       await this.device.queue.onSubmittedWorkDone();
       const down = this.device.createBuffer({ size: CAP * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });

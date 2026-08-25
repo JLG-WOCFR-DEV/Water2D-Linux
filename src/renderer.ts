@@ -1,25 +1,56 @@
-import { PARAMS_SIZE, FX_SIZE, particlesProgram, blurProgram, brightProgram, shadeProgram } from './wgsl.js';
+import { PARAMS_SIZE, FX_SIZE, particlesProgram, blurProgram, brightProgram, shadeProgram } from './wgsl';
 
 const MAX_PARTICLES = 4000;
 const MAX_OBST = 16;
 const FIELD_FORMAT = 'rgba16float';
 
 export class Renderer {
-  static async create(canvas, opts = {}){
+  canvas: HTMLCanvasElement;
+  device: GPUDevice;
+  ctx: GPUCanvasContext;
+  format: GPUTextureFormat;
+  lastErr: string | null = null;
+  debug = false;
+  ptR = 27.0;
+  blurRange = 2.0;
+  viewZoom = 1.0; viewCx = 0.0; viewCy = 0.0;
+  blurIterations = 2;
+  stretch = true;
+  onLost: ((reason: string) => void) | null = null;
+  headless = false;
+  skipShadeDbg = false;
+
+  particleBuf!: GPUBuffer; paramsBuf!: GPUBuffer; obstacleBuf!: GPUBuffer;
+  fxBuf!: GPUBuffer; bodyBuf!: GPUBuffer; sampler!: GPUSampler;
+  dirBufs!: Record<string, GPUBuffer>;
+
+  pipeParticles!: GPURenderPipeline; pipeBlur!: GPURenderPipeline;
+  pipeBright!: GPURenderPipeline; pipeShade!: GPURenderPipeline;
+  bgParticles!: GPUBindGroup; bgShade!: GPUBindGroup;
+  bgFieldBlurAB_H!: GPUBindGroup; bgFieldBlurBA_V!: GPUBindGroup;
+  bgBright!: GPUBindGroup; bgBloomBlurAB_H!: GPUBindGroup; bgBloomBlurBA_V!: GPUBindGroup;
+  extParticles: GPUBuffer | null = null;
+  extBodies: GPUBuffer | null = null;
+  indirectBuf: GPUBuffer | null = null;
+  cssW = 0; cssH = 0; bw = 0; bh = 0; qw = 0; qh = 0;
+  fieldA!: GPUTexture; fieldB!: GPUTexture; bloomA!: GPUTexture; bloomB!: GPUTexture;
+  offTex: GPUTexture | null = null;
+
+  static async create(canvas: HTMLCanvasElement, opts: { headless?: boolean } = {}){
     if (!navigator.gpu) throw new Error('WebGPU non disponible');
     const adapter = await navigator.gpu.requestAdapter();
     if (!adapter) throw new Error('pas d\'adaptateur GPU');
     const device = await adapter.requestDevice();
-    self.__gpuAdapter = adapter;
+    (self as unknown as { __gpuAdapter?: GPUAdapter }).__gpuAdapter = adapter;
     const r = new Renderer(canvas, device);
     r.headless = !!opts.headless;
     await r.initPipelines();
     return r;
   }
-  constructor(canvas, device){
+  constructor(canvas: HTMLCanvasElement, device: GPUDevice){
     this.canvas = canvas;
     this.device = device;
-    this.ctx = canvas.getContext('webgpu');
+    this.ctx = canvas.getContext('webgpu') as GPUCanvasContext;
     this.format = navigator.gpu.getPreferredCanvasFormat();
     this.ctx.configure({ device, format: this.format, alphaMode: 'opaque' });
     this.lastErr = null;
@@ -69,11 +100,10 @@ export class Renderer {
       addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge'
     });
   }
-  mkModule(code){
-    const m = this.device.createShaderModule({ code });
-    return m;
+  mkModule(code: string): GPUShaderModule {
+    return this.device.createShaderModule({ code });
   }
-  async initPipelines(){
+  async initPipelines(): Promise<void> {
     const d = this.device;
     const mods = {
       particles: this.mkModule(particlesProgram),
@@ -124,13 +154,13 @@ export class Renderer {
       ]
     });
 
-    const mkPipe = (mod, layout, targets, topology) => d.createRenderPipeline({
+    const mkPipe = (mod: GPUShaderModule, layout: GPUBindGroupLayout, targets: Iterable<GPUColorTargetState>, topology: GPUPrimitiveTopology) => d.createRenderPipeline({
       layout: d.createPipelineLayout({ bindGroupLayouts: [layout] }),
       vertex: { module: mod, entryPoint: 'vs' },
       fragment: { module: mod, entryPoint: 'fs', targets },
       primitive: { topology }
     });
-    const blendAdd = {
+    const blendAdd: GPUBlendState = {
       color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
       alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' }
     };
@@ -151,14 +181,14 @@ export class Renderer {
       ]
     });
   }
-  mkTex(w, h){
+  mkTex(w: number, h: number): GPUTexture {
     return this.device.createTexture({
       size: [w, h],
       format: FIELD_FORMAT,
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC
     });
   }
-  resize(cssW, cssH, dpr){
+  resize(cssW: number, cssH: number, dpr: number): void {
     const bw = Math.max(8, Math.round(cssW * dpr));
     const bh = Math.max(8, Math.round(cssH * dpr));
     this.cssW = cssW; this.cssH = cssH; this.bw = bw; this.bh = bh;
@@ -177,10 +207,10 @@ export class Renderer {
     this.bloomA = this.mkTex(qw, qh);
     this.bloomB = this.mkTex(qw, qh);
     const d = this.device;
-    const wbuf = (name, x, y) => d.queue.writeBuffer(this.dirBufs[name], 0, new Float32Array([x, y, 0, 0]));
+    const wbuf = (name: string, x: number, y: number) => d.queue.writeBuffer(this.dirBufs[name], 0, new Float32Array([x, y, 0, 0]));
     wbuf('fh', 1/bw, 0); wbuf('fv', 0, 1/bh);
     wbuf('bh', 1/qw, 0); wbuf('bv', 0, 1/qh);
-    const view = t => t.createView();
+    const view = (t: GPUTexture) => t.createView();
     this.bgFieldBlurAB_H = d.createBindGroup({ layout: this.pipeBlur.getBindGroupLayout(0),
       entries: [
         { binding: 0, resource: this.sampler },
@@ -217,7 +247,7 @@ export class Renderer {
       ]});
     this._rebuildShadeBg();
   }
-  attachSimBuffers({ particles, bodies, indirect }){
+  attachSimBuffers({ particles, bodies, indirect }: { particles?: GPUBuffer; bodies?: GPUBuffer; indirect?: GPUBuffer }): void {
     this.extParticles = particles || null;
     this.extBodies = bodies || null;
     this.indirectBuf = indirect || null;
@@ -236,8 +266,8 @@ export class Renderer {
     }
   }
 
-  _rebuildShadeBg(){
-    const view = t => t.createView();
+  _rebuildShadeBg(): void {
+    const view = (t: GPUTexture) => t.createView();
     this.bgShade = this.device.createBindGroup({ layout: this.pipeShade.getBindGroupLayout(0),
       entries: [
         { binding: 0, resource: this.sampler },
@@ -251,7 +281,7 @@ export class Renderer {
       ]});
   }
 
-  frame(data, count, time, iso, _mouse, maxPass = 99, obst = null, obstN = 0, fx = null, geo = null, bodies = null, bodyN = 0){
+  frame(data: Float32Array<ArrayBuffer> | null, count: number, time: number, iso: number, _mouse: unknown, maxPass = 99, obst: Float32Array<ArrayBuffer> | null = null, obstN = 0, fx: Float32Array<ArrayBuffer> | null = null, geo: Float32Array<ArrayBuffer> | null = null, bodies: Float32Array<ArrayBuffer> | null = null, bodyN = 0): void {
     const d = this.device;
     if (!this.extParticles && data) d.queue.writeBuffer(this.particleBuf, 0, data, 0, count * 4);
     if (obst) d.queue.writeBuffer(this.obstacleBuf, 0, obst);
@@ -269,7 +299,7 @@ export class Renderer {
     d.queue.writeBuffer(this.paramsBuf, 0, u);
 
     const enc = d.createCommandEncoder();
-    const pass = (colorView, loadValue, pipe, bg, drawArgs) => {
+    const pass = (colorView: GPUTextureView, loadValue: GPUColor, pipe: GPURenderPipeline, bg: GPUBindGroup, drawArgs: number[]) => {
       const p = enc.beginRenderPass({
         colorAttachments: [{
           view: colorView,
@@ -308,7 +338,7 @@ export class Renderer {
 
     pi++;
     if (pi <= maxPass){
-      const cv = this.headless ? this.offTex.createView() : this.ctx.getCurrentTexture().createView();
+      const cv = this.headless ? this.offTex!.createView() : this.ctx.getCurrentTexture().createView();
       const p = enc.beginRenderPass({
         colorAttachments: [{
           view: cv,
@@ -327,15 +357,15 @@ export class Renderer {
     d.queue.submit([enc.finish()]);
     if (this.debug){
       d.popErrorScope().then(info => {
-        if (info && info.error && !this.lastErr) this.lastErr = 'scope: ' + info.error.message;
+        if (info && !this.lastErr) this.lastErr = 'scope: ' + info.message;
       }).catch(()=>{});
     }
   }
 
-  async debugReadback(mark){
+  async debugReadback(mark?: (m: string) => void){
     const d = this.device;
     const w = 64, h = 40;
-    mark && mark('RB0');
+    if (mark) mark('RB0');
     const tex = d.createTexture({
       size: [w, h], format: this.format,
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC
@@ -370,31 +400,31 @@ export class Renderer {
       [1, this.bh]
     );
     d.queue.submit([enc2.finish()]);
-    mark && mark('RB1');
+    if (mark) mark('RB1');
     let wdOk = false;
     try {
-      wdOk = await Promise.race([
+      wdOk = await Promise.race<boolean>([
         d.queue.onSubmittedWorkDone().then(() => true),
         new Promise(r => setTimeout(() => r(false), 4000))
       ]);
-    } catch (e){ wdOk = false; }
-    mark && mark('RB1b:' + (wdOk ? 'workDone' : 'wd-TIMEOUT'));
+    } catch { wdOk = false; }
+    if (mark) mark('RB1b:' + (wdOk ? 'workDone' : 'wd-TIMEOUT'));
     if (!wdOk){
       tex.destroy(); outBuf.destroy(); fldBuf.destroy();
       return { err: 'workdone-timeout', lastErr: this.lastErr || null };
     }
 
-    const mapT = (buf, tag) => Promise.race([
+    const mapT = (buf: GPUBuffer, tag: string) => Promise.race<string | undefined>([
       buf.mapAsync(GPUMapMode.READ),
       new Promise((_, rej) => setTimeout(() => rej(new Error(tag + ' map-timeout')), 6000))
-    ]).catch(e => { mark && mark('MAPFAIL ' + (e && e.message || e)); return 'fail'; });
+    ]).catch((e: unknown) => { if (mark) mark('MAPFAIL ' + (e instanceof Error ? e.message : String(e))); return 'fail'; });
     const m1 = await mapT(outBuf, 'out');
     const m2 = await mapT(fldBuf, 'fld');
     if (m1 === 'fail' && m2 === 'fail'){
       tex.destroy(); outBuf.destroy(); fldBuf.destroy();
       return { err: 'map-timeout', lastErr: this.lastErr || null };
     }
-    mark && mark('RB2');
+    if (mark) mark('RB2');
     const odat = (m1 === 'fail') ? null : new Uint8Array(outBuf.getMappedRange());
     let nonBlack = 0, rS = 0, gS = 0, bS = 0, maxC = 0;
     if (odat){
@@ -409,7 +439,7 @@ export class Renderer {
       }
     }
     const fdat = (m2 === 'fail') ? null : new DataView(fldBuf.getMappedRange());
-    const h2f = u => {
+    const h2f = (u: number) => {
       const s = (u & 0x8000) ? -1 : 1, e = (u >> 10) & 31, m = u & 1023;
       if (e === 0) return s * Math.pow(2, -14) * (m / 1024);
       if (e === 31) return s * Infinity;
@@ -432,7 +462,7 @@ export class Renderer {
     };
   }
 
-  async snapshotDataUrl(scale = 0.5){
+  async snapshotDataUrl(scale = 0.5): Promise<string> {
     const d = this.device;
     if (!this.headless || !this.offTex){
       throw new Error('snapshotDataUrl nécessite le mode headless (?selftest)');
@@ -450,7 +480,7 @@ export class Renderer {
     const tw = Math.max(1, Math.round(w * scale)), th = Math.max(1, Math.round(h * scale));
     const cnv = document.createElement('canvas');
     cnv.width = tw; cnv.height = th;
-    const c2 = cnv.getContext('2d');
+    const c2 = cnv.getContext('2d')!;
     const img = c2.createImageData(tw, th);
     const isBGRA = this.format === 'bgra8unorm';
     for (let y = 0; y < th; y++){

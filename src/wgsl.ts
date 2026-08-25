@@ -105,7 +105,7 @@ fn vs(@builtin(vertex_index) vi: u32) -> FSQOut {
   return o;
 }`;
 
-export const blurProgram = (taps) => /* wgsl */`
+export const blurProgram = (taps: number) => /* wgsl */`
 ${PARAMS}
 ${FSQ}
 struct Dir { off : vec2f };
@@ -404,4 +404,4 @@ fn fs(in: FSQOut) -> FOut {
   o.col = vec4f(fin, 1.0);
   return o;
 }`;
-window.__wgslVer='shade-v7-bodies-air';
+(window as unknown as { __wgslVer?: string }).__wgslVer='shade-v7-bodies-air';

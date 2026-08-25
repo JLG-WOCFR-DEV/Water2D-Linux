@@ -1,18 +1,19 @@
-import { Sim3D, TUNE3 } from './sim3d.js';
-import { Render3D } from './render3d.js';
-import { attachPersist } from './persist.js';
+import { Sim3D, TUNE3 } from './sim3d';
+import { Render3D } from './render3d';
+import { attachPersist } from './persist';
 
 const FRAME_DT = 1 / 60;
 
-export async function boot3D(dbg){
-  const canvas = document.getElementById('c');
+export async function boot3D(dbg: (t: string) => void){
+  const canvas = (document.getElementById('c') as HTMLCanvasElement);
   const qs = new URLSearchParams(location.search);
   const selftest = qs.get('selftest');
   let substeps = qs.has('fast') ? 1 : 2;
-  let sim = null, ren = null;
+  let _sim: Sim3D | null = null;
+  let _ren: Render3D | null = null;
 
-  const isSoft = a => {
-    const i = a?.info || {};
+  const isSoft = (a: GPUAdapter | null) => {
+    const i: GPUAdapterInfo = (a?.info ?? {}) as GPUAdapterInfo;
     const s = [i.vendor, i.architecture, i.device, i.description].join(' ');
     // adaptateur non identifié = traité comme logiciel (sécurité machine)
     return !s.trim() || /swiftshader|llvmpipe|softwar|lavapipe|cpu/i.test(s);
@@ -25,37 +26,43 @@ export async function boot3D(dbg){
     soft = isSoft(adapter);
     if (soft && !qs.has('force')){
       dbg('SOFT_ADAPTER');
-      document.getElementById('hud').textContent = 'GPU non identifié ou logiciel — mode 3D désactivé (risque de blocage machine). ?force pour passer outre.';
+      (document.getElementById('hud') as HTMLElement).textContent = 'GPU non identifié ou logiciel — mode 3D désactivé (risque de blocage machine). ?force pour passer outre.';
       return;
     }
     const device = await adapter.requestDevice();
-    ren = await Render3D.create(canvas, device);
-    if (selftest !== null) ren.setHeadless();
+    _ren = await Render3D.create(canvas, device);
+    if (selftest !== null) _ren.setHeadless();
     dbg('R3D_OK' + (soft ? ' (soft)' : ''));
   } catch (e){
-    dbg('INIT3D_FAIL: ' + e.message);
-    document.getElementById('hud').textContent = 'WebGPU requis pour le mode 3D';
+    dbg('INIT3D_FAIL: ' + (e instanceof Error ? e.message : String(e)));
+    (document.getElementById('hud') as HTMLElement).textContent = 'WebGPU requis pour le mode 3D';
     return;
   }
 
   try {
-    sim = await Sim3D.create(ren.device);
-    ren.attachParticles(sim.outBuf);
-    ren.attachBodies(sim.bOutBuf);
-    ren.attachRocks(sim.obstBuf);
-    ren.indirectBuf = sim.indirectBuf;
-    ren.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 1.5));
+    const rr = await Sim3D.create(_ren.device);
+    _sim = rr;
+    _ren.attachParticles(rr.outBuf);
+    _ren.attachBodies(rr.bOutBuf);
+    _ren.attachRocks(rr.obstBuf);
+    _ren.indirectBuf = rr.indirectBuf;
+    _ren.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 1.5));
     if (soft){
-      sim.maxN = Math.min(sim.maxN, 800);
-      const pcEl = document.getElementById('o_pcount');
-      if (pcEl){ pcEl.max = 800; pcEl.value = Math.min(+pcEl.value || 800, 800); }
+      _sim.maxN = Math.min(_sim.maxN, 800);
+      const pcEl = document.getElementById('o_pcount') as HTMLInputElement | null;
+      if (pcEl){ pcEl.max = '800'; pcEl.value = String(Math.min(+pcEl.value || 800, 800)); }
     }
-    sim.spawn();
+    _sim.spawn();
   } catch (e){
-    dbg('SIM3D_FAIL: ' + e.message);
-    document.getElementById('hud').textContent = 'Erreur sim 3D : ' + e.message;
+    const msg = e instanceof Error ? e.message : String(e);
+    dbg('SIM3D_FAIL: ' + msg);
+    (document.getElementById('hud') as HTMLElement).textContent = 'Erreur sim 3D : ' + msg;
     return;
   }
+  // références runtime non-null
+  const sim = _sim!;
+  const ren = _ren!;
+
   if (qs.has('duck')) sim.dropBody(1);
   if (qs.has('ball')) sim.dropBody(0);
   if (qs.has('tap')) sim.tap.on = true;
@@ -63,7 +70,7 @@ export async function boot3D(dbg){
 
   // mode rochers : O active/désactive, clic au sol pour poser, C efface
   let rockMode = false;
-  const hud = document.getElementById('hud');
+  const hud = (document.getElementById('hud') as HTMLElement);
   const baseHud = 'Mode 3D — Glisser : orbite • Molette : zoom • D/B : canard/balle • Clic sur un objet : saisir';
   addEventListener('keydown', e => {
     if (e.code === 'KeyO'){
@@ -83,7 +90,7 @@ export async function boot3D(dbg){
   for (const title of ['Trou', 'Champ / sprites']){
     for (const det of document.querySelectorAll('#pbody details')){
       const s = det.querySelector('summary');
-      if (s && s.textContent.trim().startsWith(title)) det.style.display = 'none';
+      if (s && s.textContent.trim().startsWith(title)) (det as HTMLElement).style.display = 'none';
     }
   }
   // Bac : garder le niveau d'eau, masquer la géométrie (boîte fixe en 3D)
@@ -92,7 +99,7 @@ export async function boot3D(dbg){
       .find(d => d.querySelector('summary')?.textContent.trim().startsWith('Bac'));
     if (bac){
       for (const id of ['o_tankW', 'o_tankH', 'o_tankX']){
-        const lbl = document.getElementById(id)?.closest('label');
+        const lbl = document.getElementById(id)?.closest('label') as HTMLLabelElement | null;
         if (lbl) lbl.style.display = 'none';
       }
     }
@@ -103,29 +110,30 @@ export async function boot3D(dbg){
       .find(d => d.querySelector('summary')?.textContent.trim().startsWith('Robinet'));
     if (det){
       const posLabel = det.querySelectorAll('.grp label')[1];
-      if (posLabel) posLabel.querySelector('span').textContent = 'Position X ';
+      if (posLabel){ const sp = posLabel.querySelector('span'); if (sp) sp.textContent = 'Position X '; }
     }
   }
-  document.getElementById('hud').textContent =
+  (document.getElementById('hud') as HTMLElement).textContent =
     'Mode 3D — Glisser : orbite • Molette : zoom • D/B : canard/balle • Clic sur un objet : saisir';
-  const pc = document.getElementById('o_pcount');
-  if (pc){ pc.max = sim.spawnMax; pc.step = 100; }
+  const pc = (document.getElementById('o_pcount') as HTMLInputElement);
+  if (pc){ pc.max = String(sim.spawnMax); pc.step = '100'; }
 
   // bindings panneau communs
-  const bindOpt = (id, vid, fn, fmt) => {
-    const el = document.getElementById(id), lab = document.getElementById(vid);
+  const bindOpt = (id: string, vid: string, fn: (v: number) => void, fmt?: (v: number) => string) => {
+    const el = document.getElementById(id) as HTMLInputElement | null;
     if (!el) return;
-    const upd = () => { const v = parseFloat(el.value); fn(v); if (lab) lab.textContent = fmt ? fmt(v) : v; };
+    const lab = document.getElementById(vid);
+    const upd = () => { const v = parseFloat(el.value); fn(v); if (lab) lab.textContent = fmt ? fmt(v) : String(v); };
     el.addEventListener('input', upd);
     upd();
   };
   bindOpt('o_pcount', 'v_pcount', v => { sim.maxN = v; sim.spawn(); });
   {
-    const pcq = parseInt(qs.get('pcount'));
+    const pcq = parseInt(qs.get('pcount') ?? '');
     if (pcq > 0){
       sim.maxN = Math.min(pcq, 60000);
-      const pcEl = document.getElementById('o_pcount');
-      if (pcEl) pcEl.value = sim.maxN;
+      const pcEl = document.getElementById('o_pcount') as HTMLInputElement | null;
+      if (pcEl) pcEl.value = String(sim.maxN);
       sim.spawn();
     }
   }
@@ -135,36 +143,36 @@ export async function boot3D(dbg){
   bindOpt('o_coh', 'v_coh', v => { TUNE3.cohK = v; });
   bindOpt('o_ptR', 'v_ptR', v => { ren.ptR = v * 0.6; });
   bindOpt('o_water', 'v_water', v => { sim.spawn(v / 100); }, v => v + '%');
-  const tapCk = document.getElementById('o_tapOn');
+  const tapCk = (document.getElementById('o_tapOn') as HTMLInputElement);
   if (tapCk){
     tapCk.checked = sim.tap.on;
-    tapCk.addEventListener('change', e => { sim.tap.on = e.target.checked; });
+    tapCk.addEventListener('change', e => { sim.tap.on = (e.target as HTMLInputElement).checked; });
   }
   bindOpt('o_tapR', 'v_tapR', v => { sim.tap.rate = v; }, v => v + ' p/s');
   bindOpt('o_tapX', 'v_tapX', v => { sim.tap.x = v / 100; });
 
   let autoQ = false;
-  let baseDpr = Math.min(devicePixelRatio || 1, 1.5);
+  const baseDpr = Math.min(devicePixelRatio || 1, 1.5);
   let autoScale = 1.0;
-  document.getElementById('o_auto')?.addEventListener('change', e => { autoQ = e.target.checked; });
+  (document.getElementById('o_auto') as HTMLInputElement)?.addEventListener('change', e => { autoQ = (e.target as HTMLInputElement).checked; });
   const applyRes3 = () => ren.resize(innerWidth, innerHeight, baseDpr * autoScale);
 
   let paused = false;
-  const pauseBtn = document.getElementById('o_pause');
+  const pauseBtn = (document.getElementById('o_pause') as HTMLButtonElement);
   pauseBtn?.addEventListener('click', () => {
     paused = !paused;
     pauseBtn.textContent = paused ? 'Reprendre' : 'Pause';
   });
-  document.getElementById('o_duck')?.addEventListener('click', () => sim.dropBody(1));
-  document.getElementById('o_ball')?.addEventListener('click', () => sim.dropBody(0));
-  document.getElementById('o_rocks')?.addEventListener('click', () => {
+  (document.getElementById('o_duck') as HTMLButtonElement)?.addEventListener('click', () => sim.dropBody(1));
+  (document.getElementById('o_ball') as HTMLButtonElement)?.addEventListener('click', () => sim.dropBody(0));
+  (document.getElementById('o_rocks') as HTMLButtonElement)?.addEventListener('click', () => {
     rockMode = !rockMode;
     hud.textContent = rockMode
       ? 'Rochers : cliquez au sol pour poser • C : tout effacer • O pour quitter'
       : baseHud;
   });
-  document.getElementById('o_clearRocks')?.addEventListener('click', () => sim.clearRocks());
-  document.getElementById('o_drain')?.addEventListener('click', () => {
+  (document.getElementById('o_clearRocks') as HTMLButtonElement)?.addEventListener('click', () => sim.clearRocks());
+  (document.getElementById('o_drain') as HTMLButtonElement)?.addEventListener('click', () => {
     sim.floorOn = sim.floorOn > 0.5 ? 0.0 : 1.0;
     hud.textContent = sim.floorOn > 0.5 ? baseHud : 'Vidange ! Le sol est ouvert — V pour refermer';
   });
@@ -174,9 +182,9 @@ export async function boot3D(dbg){
   });
 
   // caméra orbitale + souris fluide + grab corps
-  let dragging = false, lastX = 0, lastY = 0, lastMX = null, lastMY = null;
+  let dragging = false, lastX = 0, lastY = 0, lastMX: number | null = null, lastMY: number | null = null;
   let grabbed = -1, grabDist = 0;
-  const rayFromEvent = e => {
+  const rayFromEvent = (e: PointerEvent) => {
     const cam = ren._camBasis();
     const tanF = Math.tan(50 * Math.PI / 360);
     const aspect = ren.bw / ren.bh;
@@ -231,21 +239,21 @@ export async function boot3D(dbg){
     lastMX = lastMY = null;
     sim.mouse.on = false;
   });
-  function norm3(a){ const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l,a[1]/l,a[2]/l]; }
-  function add3(a,b){ return [a[0]+b[0], a[1]+b[1], a[2]+b[2]]; }
-  function sub3(a,b){ return [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; }
-  function dot3(a,b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
-  function scale3(a,s){ return [a[0]*s, a[1]*s, a[2]*s]; }
+  function norm3(a: number[]){ const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l,a[1]/l,a[2]/l]; }
+  function add3(a: number[], b: number[]): number[] { return [a[0]+b[0], a[1]+b[1], a[2]+b[2]]; }
+  function sub3(a: number[], b: number[]): number[] { return [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; }
+  function dot3(a: number[], b: number[]): number { return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+  function scale3(a: number[], s: number): number[] { return [a[0]*s, a[1]*s, a[2]*s]; }
   addEventListener('pointermove', e => {
     // force de stir le long du ray
     const { eye, rd } = rayFromEvent(e);
     sim.mouse.on = dragging && grabbed < 0;
-    sim.mouse.ro = eye;
-    sim.mouse.rd = rd;
+    sim.mouse.ro = eye as [number, number, number];
+    sim.mouse.rd = rd as [number, number, number];
     if (lastMX !== null){
       const k = 6.0;
-      sim.mouse.mv = add3(scale3(ren._camBasis().right, (e.clientX - lastMX) * k),
-                          scale3(ren._camBasis().up, -(e.clientY - lastMY) * k));
+      sim.mouse.mv = add3(scale3(ren._camBasis().right, (e.clientX - (lastMX ?? 0)) * k),
+                          scale3(ren._camBasis().up, -(e.clientY - (lastMY ?? 0)) * k)) as [number, number, number];
     }
     lastMX = e.clientX; lastMY = e.clientY;
     if (dragging){
@@ -293,7 +301,7 @@ export async function boot3D(dbg){
             new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000)),
           ]);
           await new Promise(r => setTimeout(r, 120));
-        } catch (e){ dbg('compute k=' + k + ' → abandon (' + e.message + ')'); break; }
+        } catch (e){ dbg('compute k=' + k + ' → abandon (' + (e instanceof Error ? e.message : String(e)) + ')'); break; }
         const err = sim.lastErr || ren.lastErr;
         dbg('compute k=' + k + (err ? ' → ERREUR' : ' ok'));
         if (err) culprit = { phase: 'compute #' + k, err };
@@ -307,7 +315,7 @@ export async function boot3D(dbg){
             new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000)),
           ]);
           await new Promise(r => setTimeout(r, 120));
-        } catch (e){ dbg('rendu k=' + k + ' → abandon (' + e.message + ')'); break; }
+        } catch (e){ dbg('rendu k=' + k + ' → abandon (' + (e instanceof Error ? e.message : String(e)) + ')'); break; }
         const err = ren.lastErr || sim.lastErr;
         dbg('rendu k=' + k + (err ? ' → ERREUR' : ' ok'));
         if (err) culprit = { phase: 'rendu #' + k, err };
@@ -347,13 +355,13 @@ export async function boot3D(dbg){
 
   let acc = 0, lastT = performance.now();
   let fpsAcc = 0, fpsN = 0;
-  const fpsCap = soft ? Math.min(parseFloat(qs.get('fps')) || 15, 15) : (parseFloat(qs.get('fps')) || 0);
-  const prof = window.__prof = { dt: [], tSim: 0, tRen: 0, n: 0 };
+  const fpsCap = soft ? Math.min(parseFloat(qs.get('fps') ?? '') || 15, 15) : (parseFloat(qs.get('fps') ?? '') || 0);
+  const prof: NonNullable<Window['__prof']> = window.__prof = { dt: [], tSim: 0, tRen: 0, n: 0 };
   const wantProf = qs.has('prof');
   let lastRun = 0;
   attachPersist('pbody', '3d');
-  const fpsEl = document.getElementById('pfps');
-  function loop(now){
+  const fpsEl = (document.getElementById('pfps') as HTMLElement);
+  function loop(now: number){
     const dtms = now - lastT;
     lastT = now;
     prof.dt.push(dtms);
@@ -370,7 +378,7 @@ export async function boot3D(dbg){
       const busy = performance.now() - t0;
       if (busy > 4000 && !paused){
         paused = true;
-        const pb = document.getElementById('o_pause');
+        const pb = (document.getElementById('o_pause') as HTMLButtonElement);
         if (pb) pb.textContent = 'Reprendre';
         hud.textContent = '⚠ Frame de ' + (busy / 1000).toFixed(1) + 's — pause auto (GPU saturé). Réduisez la charge : ?pcount=, ?fps=';
       }
@@ -382,7 +390,8 @@ export async function boot3D(dbg){
       if (wantProf && prof.dt.length > 10){
         const ds = [...prof.dt].sort((a, b) => a - b);
         const p50 = ds[ds.length >> 1].toFixed(1), p95 = ds[Math.min(ds.length - 1, (ds.length * 0.95) | 0)].toFixed(1), mx = ds[ds.length - 1].toFixed(1);
-        const mem = performance.memory ? (performance.memory.usedJSHeapSize / 1048576).toFixed(0) + 'Mo' : 'n/d';
+        const perfMem = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory;
+        const mem = perfMem ? (perfMem.usedJSHeapSize / 1048576).toFixed(0) + 'Mo' : 'n/d';
         const perFrame = prof.n ? (prof.tSim / prof.n).toFixed(1) : '?';
         fpsEl.textContent += `\n⏱ p50 ${p50}ms • p95 ${p95}ms • max ${mx}ms • sim ${perFrame}ms/frame • heap ${mem}`;
         prof.tSim = 0; prof.n = 0;

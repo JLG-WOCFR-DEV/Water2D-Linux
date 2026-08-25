@@ -4,7 +4,7 @@ const HR2_3 = HRAD3 * HRAD3;
 
 const K_POLY3 = 315 / (64 * Math.PI * Math.pow(HRAD3, 9));
 const K_SPKY3 = 45 / (Math.PI * Math.pow(HRAD3, 6));
-function poly6(r2){ return r2 >= HR2_3 ? 0 : K_POLY3 * Math.pow(HR2_3 - r2, 3); }
+function poly6(r2: number): number { return r2 >= HR2_3 ? 0 : K_POLY3 * Math.pow(HR2_3 - r2, 3); }
 
 let RHO0_3 = 0;
 for (let dy = -HRAD3; dy <= HRAD3; dy += S3)
@@ -23,7 +23,7 @@ const COH_NORM3 = Math.pow(HRAD3 - HRAD3 / 2, 3) * Math.pow(HRAD3 / 2, 3) * 4;
 export const SIMPARAMS3_SIZE = 128;
 export const CAP3_MAX = 60000;
 
-const F = v => {
+const F = (v: number) => {
   const s = String(v);
   return s.includes('.') || s.includes('e') ? s : s + '.0';
 };
@@ -813,7 +813,7 @@ fn fs(in: VSOut) -> FSOut {
 }`;
 
 // ---- lissage bilatéral H/V (distance + normales encodées) ----
-export const blurDProgram = (taps) => /* wgsl */`
+export const blurDProgram = (taps: number) => /* wgsl */`
 struct Dir { off : vec2f, range : f32, pad0 : f32, pad1 : f32 };
 @group(0) @binding(0) var samp : sampler;
 @group(0) @binding(1) var tex  : texture_2d<f32>;

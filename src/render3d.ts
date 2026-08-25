@@ -1,21 +1,21 @@
-import { sphereProgram, blurDProgram, shade3Program, CORNERS_PER_PARTICLE } from './wgsl3d.js';
+import { sphereProgram, blurDProgram, shade3Program, CORNERS_PER_PARTICLE } from './wgsl3d';
 
 const FIELD_FORMAT = 'rgba16float';
 
 function icosphereCorners(){
   const t = (1 + Math.sqrt(5)) / 2;
-  const nrm = a => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0]/l, a[1]/l, a[2]/l]; };
-  let verts = [[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(nrm);
+  const nrm = (a: number[]) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+  const verts = [[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(nrm);
   const faces = [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
-  const cache = new Map();
-  const mid = (a, b) => {
+  const cache = new Map<number, number>();
+  const mid = (a: number, b: number) => {
     const key = a < b ? a * 100 + b : b * 100 + a;
-    if (cache.has(key)) return cache.get(key);
+    if (cache.has(key)) return cache.get(key)!;
     verts.push(nrm([(verts[a][0]+verts[b][0])/2, (verts[a][1]+verts[b][1])/2, (verts[a][2]+verts[b][2])/2]));
     cache.set(key, verts.length - 1);
     return verts.length - 1;
   };
-  const out = [];
+  const out: number[] = [];
   for (let sub = 0; sub < 1; sub++){
     const nf = [];
     for (const [a,b,c] of faces){
@@ -31,17 +31,11 @@ function icosphereCorners(){
   return new Float32Array(out);
 }
 
-function lookAt(eye, center, up){
-  const z = norm(sub(eye, center));
-  const x = norm(cross(up, z));
-  const y = cross(z, x);
-  return [x, y, z];
-}
-const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
-const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
-const norm = a => { const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+const sub = (a: number[], b: number[]): number[] => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+const cross = (a: number[], b: number[]): number[] => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = (a: number[]) => { const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
 
-function persp(fovy, aspect, near, far){
+function persp(fovy: number, aspect: number, near: number, far: number): Float32Array<ArrayBuffer> {
   const f = 1 / Math.tan(fovy / 2);
   // WebGPU : z NDC dans [0,1]
   return new Float32Array([
@@ -53,16 +47,45 @@ function persp(fovy, aspect, near, far){
 }
 
 export class Render3D {
-  static async create(canvas, device){
+  canvas: HTMLCanvasElement;
+  device: GPUDevice;
+  ctx: GPUCanvasContext;
+  format: GPUTextureFormat;
+  lastErr: string | null = null;
+  ptR = 15.0;
+  blurRange = 0.0004;
+  blurIterations = 2;
+  yaw = 0.7; pitch = -0.45; dist = 900;
+  target: [number, number, number] = [0, 110, 0];
+
+  r3pBuf!: GPUBuffer; sphBuf!: GPUBuffer; dirBufH!: GPUBuffer; dirBufV!: GPUBuffer;
+  envBuf!: GPUBuffer; icoBuf!: GPUBuffer; sphBufBody!: GPUBuffer;
+  pipeSph!: GPURenderPipeline; pipeBlur!: GPURenderPipeline; pipeShade!: GPURenderPipeline;
+  L_cam!: GPUBindGroupLayout; L_blur!: GPUBindGroupLayout; L_shade!: GPUBindGroupLayout;
+  sampler!: GPUSampler;
+  particleBuf?: GPUBuffer; bodyBuf?: GPUBuffer; rockGpuBuf?: GPUBuffer;
+  bgSph?: GPUBindGroup; bgSphBody?: GPUBindGroup; bgSphRock?: GPUBindGroup;
+  bgBlurAH?: GPUBindGroup; bgBlurBV?: GPUBindGroup; bgShade?: GPUBindGroup;
+  cssW = 0; cssH = 0; bw = 0; bh = 0;
+  fieldA!: GPUTexture; fieldB!: GPUTexture; depthTex!: GPUTexture;
+  viewA!: GPUTextureView; viewB!: GPUTextureView; viewDepth!: GPUTextureView;
+  offscreen = false; offTex: GPUTexture | null = null; headlessSet = false;
+  indirectBuf: GPUBuffer | null = null;
+  _r3p?: Float32Array<ArrayBuffer>;
+  _sph4?: Float32Array<ArrayBuffer>;
+  _maxPass = 99;
+  _renderPassCount = 0;
+
+  static async create(canvas: HTMLCanvasElement, device: GPUDevice){
     const r = new Render3D(canvas, device);
     await r.init();
     return r;
   }
 
-  constructor(canvas, device){
+  constructor(canvas: HTMLCanvasElement, device: GPUDevice){
     this.canvas = canvas;
     this.device = device;
-    this.ctx = canvas.getContext('webgpu');
+    this.ctx = canvas.getContext('webgpu') as GPUCanvasContext;
     this.format = navigator.gpu.getPreferredCanvasFormat();
     this.ctx.configure({ device, format: this.format, alphaMode: 'opaque' });
     this.lastErr = null;
@@ -79,7 +102,7 @@ export class Render3D {
     });
   }
 
-  async init(){
+  async init(): Promise<void> {
     const d = this.device;
     const mods = {
       sph: d.createShaderModule({ code: sphereProgram }),
@@ -87,7 +110,7 @@ export class Render3D {
       shade: d.createShaderModule({ code: shade3Program })
     };
     for (const [name, mod] of Object.entries(mods)){
-      const info = await Promise.race([
+      const info = await Promise.race<GPUCompilationInfo | null>([
         mod.getCompilationInfo(),
         new Promise(r => setTimeout(() => r(null), 2500))
       ]);
@@ -179,7 +202,7 @@ export class Render3D {
     if (!this.headlessSet) this.resize(this.cssW || 1280, this.cssH || 800, Math.min(devicePixelRatio || 1, 1.5));
   }
 
-  resize(cssW, cssH, dpr){
+  resize(cssW: number, cssH: number, dpr: number): void {
     this.cssW = cssW; this.cssH = cssH;
     const bw = Math.max(8, Math.round(cssW * dpr));
     const bh = Math.max(8, Math.round(cssH * dpr));
@@ -197,7 +220,7 @@ export class Render3D {
     d.queue.writeBuffer(this.dirBufH, 0, new Float32Array([1/bw, 0, this.blurRange, 0, 0, 0]));
     d.queue.writeBuffer(this.dirBufV, 0, new Float32Array([0, 1/bh, this.blurRange, 0, 0, 0]));
 
-    const view = t => t.createView();
+    const view = (t: GPUTexture) => t.createView();
     if (this.particleBuf) this._rebuildSphBg();
     this.bgBlurAH = d.createBindGroup({ layout: this.L_blur, entries: [
       { binding: 0, resource: this.sampler },
@@ -216,17 +239,17 @@ export class Render3D {
     }
   }
 
-  attachParticles(buf){
+  attachParticles(buf: GPUBuffer): void {
     this.particleBuf = buf;
     if (this.bgSph) this._rebuildSphBg();
   }
 
-  attachBodies(buf){
+  attachBodies(buf: GPUBuffer): void {
     this.bodyBuf = buf;
     this._rebuildBodyBg();
   }
 
-  attachRocks(buf){
+  attachRocks(buf: GPUBuffer): void {
     this.rockGpuBuf = buf;
     if (this.L_cam){
       this.bgSphRock = this.device.createBindGroup({
@@ -248,7 +271,7 @@ export class Render3D {
       entries: [
         { binding: 0, resource: { buffer: this.r3pBuf } },
         { binding: 1, resource: { buffer: this.sphBufBody } },
-        { binding: 2, resource: { buffer: this.bodyBuf } },
+        { binding: 2, resource: { buffer: this.bodyBuf! } },
         { binding: 3, resource: { buffer: this.icoBuf } }
       ]
     });
@@ -260,14 +283,14 @@ export class Render3D {
       entries: [
         { binding: 0, resource: { buffer: this.r3pBuf } },
         { binding: 1, resource: { buffer: this.sphBuf } },
-        { binding: 2, resource: { buffer: this.particleBuf } },
+        { binding: 2, resource: { buffer: this.particleBuf! } },
         { binding: 3, resource: { buffer: this.icoBuf } }
       ]
     });
   }
 
   _rebuildShadeBg(){
-    const view = t => t.createView();
+    const view = (t: GPUTexture) => t.createView();
     this.bgShade = this.device.createBindGroup({
       layout: this.L_shade,
       entries: [
@@ -280,8 +303,9 @@ export class Render3D {
     });
   }
 
-  setHeadless(){
+  setHeadless(): void {
     this.offscreen = true;
+    this.headlessSet = true;
     this.offTex?.destroy();
     this.offTex = this.device.createTexture({
       size: [this.bw, this.bh], format: this.format,
@@ -289,7 +313,7 @@ export class Render3D {
     });
   }
 
-  frame(count, _time, env, maxPass = 99){
+  frame(count: number, _time: number, env: Float32Array<ArrayBuffer> | null, maxPass = 99): void {
     this._maxPass = maxPass;
     const d = this.device;
     if (env) d.queue.writeBuffer(this.envBuf, 0, env);
@@ -366,7 +390,7 @@ export class Render3D {
 
     // 3) shade final
     if (++pi <= maxPass){
-      const cv = this.offscreen ? this.offTex.createView() : this.ctx.getCurrentTexture().createView();
+      const cv = this.offscreen ? this.offTex!.createView() : this.ctx.getCurrentTexture().createView();
       const p = enc.beginRenderPass({
         colorAttachments: [{
           view: cv,
@@ -384,7 +408,7 @@ export class Render3D {
     d.queue.submit([enc.finish()]);
   }
 
-  _camBasis(){
+  _camBasis(): { eye: number[]; fwd: number[]; right: number[]; up: number[] } {
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
     const eye = [
@@ -398,7 +422,7 @@ export class Render3D {
     return { eye, fwd, right, up };
   }
 
-  _viewProj(cam, aspect, tanF){
+  _viewProj(cam: { eye: number[]; fwd: number[]; right: number[]; up: number[] }, aspect: number, tanF: number): Float32Array<ArrayBuffer> {
     const e = cam.eye, r = cam.right, u = cam.up, f = cam.fwd;
     // view matrix (lookAt)
     const V = new Float32Array([

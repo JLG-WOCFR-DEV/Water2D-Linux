@@ -5,7 +5,7 @@ import {
   kFinalize, kVelSave, kCurl, kVCCCalc, kVCCApply,
   kAliveScan, kCompactA, kCompactVelA, kCompactB, kCompactVelB,
   kRenderPack, kFillIndirect, kBodyAccum, kBodyInt, kBodyPush, kBodyPack, MAX_BODIES_3
-} from './wgsl3d.js';
+} from './wgsl3d';
 
 const HRAD = 28;
 const CAP = CAP3_MAX;
@@ -13,15 +13,81 @@ export const TUNE3 = { vortEps: 8, cohK: 20, grav: 1400 };
 
 const WG = 64;
 
+type F32 = Float32Array<ArrayBuffer>;
+type U32 = Uint32Array<ArrayBuffer>;
+
+export interface GPPipe { layout: GPUBindGroupLayout; pipe: GPUComputePipeline; }
+
+export interface Body3D {
+  type: number; r: number; x: number; y: number; z: number;
+  vx: number; vy: number; vz: number; ratio: number;
+  tx: number | null; ty: number | null; tz: number | null;
+}
+
 // Bac 3D : boîte centrée en x/z, sol y=0
 export class Sim3D {
-  static async create(device){
+  device: GPUDevice;
+  gpu = true;
+  dim = 3;
+  CAP = CAP;
+  N = 0;
+  aliveN = 0;
+  maxN = 20000;
+  tap: { on: boolean; rate: number; acc: number; x: number };
+  bodies: Body3D[] = [];
+  _bodyDirty = true;
+  _rockDirty = true;
+  mouse: { on: boolean; ro: [number, number, number]; rd: [number, number, number]; mv: [number, number, number]; rad: number };
+  lastErr: string | null = null;
+
+  boxMin: [number, number, number];
+  boxMax: [number, number, number];
+
+  pvBuf!: GPUBuffer; velBuf!: GPUBuffer; qqBuf!: GPUBuffer; qvBuf!: GPUBuffer;
+  tmpBuf!: GPUBuffer; tmp2Buf!: GPUBuffer; velOldBuf!: GPUBuffer; accBuf!: GPUBuffer;
+  outBuf!: GPUBuffer; curlVBuf!: GPUBuffer; lamBuf!: GPUBuffer; aliveBuf!: GPUBuffer;
+  aliveDstBuf!: GPUBuffer; sidxBuf!: GPUBuffer; statsBuf!: GPUBuffer; paramsBuf!: GPUBuffer;
+  mouseBuf!: GPUBuffer; bStateBuf!: GPUBuffer; bCtlBuf!: GPUBuffer; bOutBuf!: GPUBuffer;
+  bAccBuf!: GPUBuffer; obstBuf!: GPUBuffer; indirectBuf!: GPUBuffer;
+
+  rocks: F32; rockN = 0;
+  floorOn = 1.0;
+  iters = 3;
+  _errStreak = 0;
+  densityErr?: number;
+  spawnMax = 0;
+
+  gw = 1; gh = 1; gz = 1; _nc = 0;
+  _gcount!: GPUBuffer; _gstart!: GPUBuffer; _gcur!: GPUBuffer;
+  _zeroG?: U32;
+  _pollBusy = false;
+  _gen = 0;
+  _zeroStats?: U32; _zeroBAcc?: U32;
+
+  _spawnData: F32; _spawnAlive: U32; _zeroVel: F32;
+  _bdArr: F32; _ctlArr: F32; _mouseArr: F32;
+
+  _stageA!: GPUBuffer; _stageB!: GPUBuffer;
+  _bgCache!: Map<string, GPUBindGroup>;
+  _entries!: Record<string, GPUBuffer[]>;
+  _prm?: F32;
+  _maxPass?: number;
+  _passCount = 0;
+
+  kGridCount!: GPPipe; kGridScan!: GPPipe; kGridScatter!: GPPipe;
+  kPredict!: GPPipe; kLambda!: GPPipe; kDeltaCalc!: GPPipe; kDeltaApply!: GPPipe;
+  kFinalize!: GPPipe; kVelSave!: GPPipe; kCurl!: GPPipe; kVCCCalc!: GPPipe; kVCCApply!: GPPipe;
+  kAliveScan!: GPPipe; kCompactA!: GPPipe; kCompactVelA!: GPPipe; kCompactB!: GPPipe; kCompactVelB!: GPPipe;
+  kRenderPack!: GPPipe; kFillIndirect!: GPPipe;
+  kBodyAccum!: GPPipe; kBodyInt!: GPPipe; kBodyPush!: GPPipe; kBodyPack!: GPPipe;
+
+  static async create(device: GPUDevice){
     const sim = new Sim3D(device);
     await sim._init();
     return sim;
   }
 
-  constructor(device){
+  constructor(device: GPUDevice){
     this.device = device;
     this.gpu = true;
     this.dim = 3;
@@ -29,7 +95,7 @@ export class Sim3D {
     this.N = 0;
     this.aliveN = 0;
     this.maxN = 20000;
-    this.tap = { on: false, rate: 600, acc: 0 };
+    this.tap = { on: false, rate: 600, acc: 0, x: 0.3 };
     this.bodies = [];
     this._bodyDirty = true;
     this._rockDirty = true;
@@ -46,7 +112,7 @@ export class Sim3D {
     });
 
     const U = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
-    const B = size => device.createBuffer({ size, usage: U });
+    const B = (size: number) => device.createBuffer({ size, usage: U });
     this.pvBuf       = B(CAP * 16);
     this.velBuf      = B(CAP * 16);
     this.qqBuf       = B(CAP * 16);
@@ -105,9 +171,9 @@ export class Sim3D {
 
   async _mkPipelines(){
     const d = this.device;
-    const mkPipe = async (code, kinds) => {
+    const mkPipe = async (code: string, kinds: string[]): Promise<GPPipe> => {
       const mod = d.createShaderModule({ code });
-      const info = await Promise.race([
+      const info = await Promise.race<GPUCompilationInfo | null>([
         mod.getCompilationInfo(),
         new Promise(r => setTimeout(() => r(null), 2500))
       ]);
@@ -119,7 +185,7 @@ export class Sim3D {
         }
       }
       const layout = d.createBindGroupLayout({
-        entries: kinds.map((t, i) => ({
+        entries: kinds.map((t: string, i: number) => ({
           binding: i,
           visibility: GPUShaderStage.COMPUTE,
           buffer: t === 'u' ? { type: 'uniform' }
@@ -163,7 +229,7 @@ export class Sim3D {
     this._buildEntries();
   }
 
-  _buildEntries(){
+  _buildEntries(): void {
     const e = {
       gridCount:  [this.paramsBuf, this.pvBuf, this.aliveBuf, this._gcount],
       gridScan:   [this.paramsBuf, this._gcount, this._gstart, this._gcur, this.statsBuf],
@@ -195,7 +261,7 @@ export class Sim3D {
     this._bgCache.clear();
   }
 
-  _bg(name, k){
+  _bg(name: string, k: GPPipe){
     let bg = this._bgCache.get(name);
     if (!bg){
       bg = this.device.createBindGroup({
@@ -207,7 +273,7 @@ export class Sim3D {
     return bg;
   }
 
-  _pass(enc, name, k, n = CAP){
+  _pass(enc: GPUCommandEncoder, name: string, k: GPPipe, n = CAP): void {
     const p = enc.beginComputePass();
     p.setPipeline(k.pipe);
     p.setBindGroup(0, this._bg(name, k));
@@ -215,7 +281,7 @@ export class Sim3D {
     p.end();
   }
 
-  regrid(){
+  regrid(): void {
     const [mnx, , mnz] = this.boxMin, [mxx, , mxz] = this.boxMax;
     const gw = Math.ceil((mxx - mnx) / HRAD) + 1;
     const gh = Math.ceil((this.boxMax[1] - this.boxMin[1]) / HRAD) + 1;
@@ -236,7 +302,7 @@ export class Sim3D {
     }
   }
 
-  spawn(frac = 1){
+  spawn(frac = 1): void {
     const f = Math.min(Math.max(frac, 0.02), 1);
     const target = Math.min(Math.round(this.maxN * f), CAP);
     const s = 16, M = 10;
@@ -272,7 +338,7 @@ export class Sim3D {
     q.writeBuffer(this.aliveBuf, 0, alive);
   }
 
-  dropBody(type){
+  dropBody(type: number): Body3D {
     if (this.bodies.length >= MAX_BODIES_3) this.bodies.shift();
     const r = type === 1 ? 30 : 22;
     const b = {
@@ -290,7 +356,7 @@ export class Sim3D {
     return b;
   }
 
-  addRock(x, z, r){
+  addRock(x: number, z: number, r: number): void {
     if (this.rockN >= 16) return;
     this.rocks[this.rockN * 4]     = x;
     this.rocks[this.rockN * 4 + 1] = r * 0.55;
@@ -300,12 +366,12 @@ export class Sim3D {
     this._rockDirty = true;
   }
 
-  clearRocks(){
+  clearRocks(): void {
     this.rockN = 0;
     this._rockDirty = true;
   }
 
-  randomRocks(n = 6){
+  randomRocks(n = 6): void {
     this.clearRocks();
     for (let i = 0; i < n; i++){
       const a = Math.random() * Math.PI * 2;
@@ -334,19 +400,19 @@ export class Sim3D {
     for (let i = 0; i < this.bodies.length && i < MAX_BODIES_3; i++){
       const b = this.bodies[i];
       const grab = b.tx !== null && b.tx !== undefined;
-      ctl[i*4]   = grab ? b.tx : 0;
-      ctl[i*4+1] = grab ? b.ty : 0;
-      ctl[i*4+2] = grab ? b.tz : 0;
+      ctl[i*4]   = grab ? b.tx ?? 0 : 0;
+      ctl[i*4+1] = grab ? b.ty ?? 0 : 0;
+      ctl[i*4+2] = grab ? b.tz ?? 0 : 0;
       ctl[i*4+3] = grab ? 1 : 0;
     }
     return ctl;
   }
 
-  holeCenter3(){
+  holeCenter3(): [number, number, number] {
     return [this.boxMin[0] + (this.boxMax[0] - this.boxMin[0]) * this.tap.x, this.boxMax[1] + 60, 0];
   }
 
-  step(dt){
+  step(dt: number): void {
     this._maxPass = this._maxPass ?? 99;
     const q = this.device.queue;
     let emitK = 0;
@@ -396,7 +462,7 @@ export class Sim3D {
     const enc = this.device.createCommandEncoder();
     const nSim = Math.max(this.N, 1);
     let pi = 0;
-    const pass = (name, k, n) => { if (++pi <= this._maxPass) this._pass(enc, name, k, n); };
+    const pass = (name: string, k: GPPipe, n: number) => { if (++pi <= (this._maxPass ?? 99)) this._pass(enc, name, k, n); };
     pass('gridCount', this.kGridCount, nSim);
     pass('gridScan', this.kGridScan, 1);
     pass('gridScatter', this.kGridScatter, nSim);
@@ -444,7 +510,7 @@ export class Sim3D {
       if (gen !== this._gen){ this._stageB.unmap(); return; }
       const u = new Uint32Array(this._stageB.getMappedRange());
       this.aliveN = Math.min(u[0] || this.aliveN, CAP);
-      const bitsToF = b => { const a = new Uint32Array(1); a[0] = b; return new Float32Array(a.buffer)[0]; };
+      const bitsToF = (b: number) => { const a = new Uint32Array(1); a[0] = b; return new Float32Array(a.buffer)[0]; };
       const dErr = bitsToF(u[4]) || 0;
       this.densityErr = dErr;
       if (dErr < 0.06){

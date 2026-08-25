@@ -4,7 +4,7 @@ const HR2 = HRAD * HRAD;
 
 const K_POLY = 315 / (64 * Math.PI * Math.pow(HRAD, 9));
 const K_SPKY = 45 / (Math.PI * Math.pow(HRAD, 6));
-function poly6(r2){ return r2 >= HR2 ? 0 : K_POLY * (HR2 - r2) * (HR2 - r2) * (HR2 - r2); }
+function poly6(r2: number): number { return r2 >= HR2 ? 0 : K_POLY * (HR2 - r2) * (HR2 - r2) * (HR2 - r2); }
 
 let RHO0 = 0;
 for (let dy = -HRAD; dy <= HRAD; dy += S)
@@ -23,7 +23,7 @@ export const SIMPARAMS_SIZE = 128;
 export const MAX_OBST = 16;
 export const MAX_BODIES = 4;
 
-const F = v => {
+const F = (v: number) => {
   const s = String(v);
   return s.includes('.') || s.includes('e') ? s : s + '.0';
 };
