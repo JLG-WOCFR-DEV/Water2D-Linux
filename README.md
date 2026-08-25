@@ -19,6 +19,7 @@ npm run dev        # http://localhost:8000
 | `npm run preview` | sert le build |
 | `npm test` | tests Vitest (invariants physiques CPU + garde-fous WGSL) |
 | `npm run lint` / `npm run typecheck` | ESLint / TypeScript strict |
+| `npm run format` | formatage Prettier |
 
 Prérequis : Node ≥ 20.19 et un navigateur WebGPU (Chrome/Edge 113+, Safari 26+). Sans GPU matériel identifié, la 2D bascule automatiquement sur la sim CPU (ou `?force`) et la 3D se désactive (sécurité machine) sauf `?force`.
 
