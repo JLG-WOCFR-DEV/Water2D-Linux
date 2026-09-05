@@ -1,0 +1,185 @@
+import { BillboardRenderer3D } from './billboardRender3d';
+import { HeightfieldRenderer3D } from './heightfieldRender3d';
+import type { HeightfieldRenderSource3D } from './heightfieldSurface3d';
+import { Render3D, type SsfrParticleLod } from './render3d';
+import type { GpuPassTiming } from './gpuProfiler';
+import type { SsfrTerms } from './ssfr';
+
+export const FLUID_RENDERER_KINDS_3D = ['ssfr', 'billboard', 'heightfield', 'hybrid'] as const;
+export type FluidRendererKind3D = typeof FLUID_RENDERER_KINDS_3D[number];
+
+/** Accepte aussi le nom `particles` utilisé par le dashboard de Jean Timex. */
+export function fluidRendererKind3D(value: unknown): FluidRendererKind3D {
+  const normalized = String(value ?? '').trim().toLowerCase();
+  if (normalized === 'heightfield' || normalized === 'waves' || normalized === 'water') return 'heightfield';
+  if (normalized === 'hybrid' || normalized === 'compose') return 'hybrid';
+  return normalized === 'billboard' || normalized === 'particles' ? 'billboard' : 'ssfr';
+}
+
+/**
+ * Contrat volontairement limité au rendu. Le solveur et son cycle de vie
+ * restent dans Sim3D : changer d'implémentation ne peut donc pas le recréer.
+ */
+export interface FluidRenderer3D {
+  readonly kind: FluidRendererKind3D;
+  readonly canvas: HTMLCanvasElement;
+  readonly device: GPUDevice;
+  lastErr: string | null;
+  ptR: number;
+  wallAdhesion: number;
+  blurIterations: number;
+  cfIterations: number;
+  ssfr: SsfrTerms;
+  yaw: number;
+  pitch: number;
+  dist: number;
+  target: [number, number, number];
+  flyEye: [number, number, number] | null;
+  cssW: number;
+  cssH: number;
+  bw: number;
+  bh: number;
+  resolutionLimited: boolean;
+  ssfrFullResolutionPixelBudget: number;
+  particleLodStrideOverride: number;
+  lastParticleLod: SsfrParticleLod;
+  bloomAmt: number;
+  temporalWeight?: number;
+  bloomOk: boolean;
+  indirectBuf: GPUBuffer | null;
+  headlessSet: boolean;
+  _renderPassCount: number;
+  readonly gpuTimestampSupported: boolean;
+  resize(cssW: number, cssH: number, dpr: number): void;
+  attachParticles(buffer: GPUBuffer): void;
+  attachBodies(buffer: GPUBuffer): void;
+  attachWhitewater(buffer: GPUBuffer): void;
+  attachSolids(buffer: GPUBuffer): void;
+  attachRocks(buffer: GPUBuffer): void;
+  attachAniso(buffer: GPUBuffer): void;
+  attachSurfaceSelection(indexBuffer: GPUBuffer, indirectBuffer: GPUBuffer): void;
+  attachHeightfield?(source: HeightfieldRenderSource3D): void;
+  setSurfaceSelectionCounts(selectedCount: number, surfaceCount: number, interiorStride: number): void;
+  setHeadless(): void;
+  setLights(data: Float32Array, count: number): void;
+  frame(count: number, time: number, env: Float32Array<ArrayBuffer> | null, maxPass?: number): void;
+  readGpuProfile(): Promise<GpuPassTiming[] | null>;
+  _camBasis(): { eye: number[]; fwd: number[]; right: number[]; up: number[] };
+  destroy(): void;
+}
+
+export interface FluidRendererBindings3D {
+  particles: GPUBuffer;
+  bodies?: GPUBuffer;
+  whitewater?: GPUBuffer;
+  solids?: GPUBuffer;
+  rocks?: GPUBuffer;
+  anisotropy?: GPUBuffer;
+  surfaceIndices?: GPUBuffer;
+  surfaceIndirect?: GPUBuffer;
+  indirect?: GPUBuffer | null;
+  heightfield?: HeightfieldRenderSource3D;
+}
+
+export interface FluidRendererState3D {
+  yaw: number;
+  pitch: number;
+  dist: number;
+  target: [number, number, number];
+  flyEye: [number, number, number] | null;
+  ptR: number;
+  wallAdhesion: number;
+  blurIterations: number;
+  cfIterations: number;
+  bloomAmt: number;
+  temporalWeight: number;
+  ssfr: SsfrTerms;
+  ssfrFullResolutionPixelBudget: number;
+  particleLodStrideOverride: number;
+}
+
+export function snapshotFluidRendererState3D(renderer: FluidRenderer3D): FluidRendererState3D {
+  return {
+    yaw: renderer.yaw,
+    pitch: renderer.pitch,
+    dist: renderer.dist,
+    target: [...renderer.target],
+    flyEye: renderer.flyEye ? [...renderer.flyEye] : null,
+    ptR: renderer.ptR,
+    wallAdhesion: renderer.wallAdhesion,
+    blurIterations: renderer.blurIterations,
+    cfIterations: renderer.cfIterations,
+    bloomAmt: renderer.bloomAmt,
+    temporalWeight: renderer.temporalWeight ?? 0.68,
+    ssfr: { ...renderer.ssfr },
+    ssfrFullResolutionPixelBudget: renderer.ssfrFullResolutionPixelBudget,
+    particleLodStrideOverride: renderer.particleLodStrideOverride,
+  };
+}
+
+export function applyFluidRendererState3D(renderer: FluidRenderer3D, state: FluidRendererState3D): void {
+  renderer.yaw = state.yaw;
+  renderer.pitch = state.pitch;
+  renderer.dist = state.dist;
+  renderer.target = [...state.target];
+  renderer.flyEye = state.flyEye ? [...state.flyEye] : null;
+  renderer.ptR = state.ptR;
+  renderer.wallAdhesion = state.wallAdhesion;
+  renderer.blurIterations = state.blurIterations;
+  renderer.cfIterations = state.cfIterations;
+  renderer.bloomAmt = state.bloomAmt;
+  renderer.temporalWeight = state.temporalWeight;
+  renderer.ssfr = { ...state.ssfr };
+  renderer.ssfrFullResolutionPixelBudget = state.ssfrFullResolutionPixelBudget;
+  renderer.particleLodStrideOverride = state.particleLodStrideOverride;
+}
+
+export function bindFluidRenderer3D(renderer: FluidRenderer3D, bindings: FluidRendererBindings3D): void {
+  renderer.attachParticles(bindings.particles);
+  if (bindings.anisotropy) renderer.attachAniso(bindings.anisotropy);
+  if (bindings.surfaceIndices && bindings.surfaceIndirect){
+    renderer.attachSurfaceSelection(bindings.surfaceIndices, bindings.surfaceIndirect);
+  }
+  if (bindings.bodies) renderer.attachBodies(bindings.bodies);
+  if (bindings.solids) renderer.attachSolids(bindings.solids);
+  if (bindings.rocks) renderer.attachRocks(bindings.rocks);
+  if (bindings.whitewater) renderer.attachWhitewater(bindings.whitewater);
+  if (bindings.heightfield) renderer.attachHeightfield?.(bindings.heightfield);
+  renderer.indirectBuf = bindings.indirect ?? null;
+}
+
+export async function createFluidRenderer3D(
+  kind: FluidRendererKind3D,
+  canvas: HTMLCanvasElement,
+  device: GPUDevice,
+): Promise<FluidRenderer3D> {
+  if (kind === 'billboard') return BillboardRenderer3D.create(canvas, device);
+  if (kind === 'heightfield') return HeightfieldRenderer3D.create(canvas, device);
+  return Render3D.create(canvas, device, { aniso: true, hybrid: kind === 'hybrid' });
+}
+
+export interface FluidRendererViewport3D {
+  cssWidth: number;
+  cssHeight: number;
+  dpr: number;
+  headless: boolean;
+}
+
+/** Attend la dernière soumission avant de libérer les seules ressources du renderer sortant. */
+export async function replaceFluidRenderer3D(
+  current: FluidRenderer3D,
+  kind: FluidRendererKind3D,
+  bindings: FluidRendererBindings3D,
+  viewport: FluidRendererViewport3D,
+): Promise<FluidRenderer3D> {
+  if (current.kind === kind) return current;
+  const state = snapshotFluidRendererState3D(current);
+  await current.device.queue.onSubmittedWorkDone();
+  const next = await createFluidRenderer3D(kind, current.canvas, current.device);
+  applyFluidRendererState3D(next, state);
+  bindFluidRenderer3D(next, bindings);
+  next.resize(viewport.cssWidth, viewport.cssHeight, viewport.dpr);
+  if (viewport.headless) next.setHeadless();
+  current.destroy();
+  return next;
+}

@@ -1,62 +1,100 @@
 import { Sim, TUNE } from './sim';
 import { SimGPU } from './simGpu';
-import { Renderer } from './renderer';
-import { boot3D } from './main3d';
-import { attachPersist } from './persist';
-
-let __log = '';
-const dbg = (t: string) => {
-  __log += t + '\n';
-  const el = (document.getElementById('debug') as HTMLElement);
-  if (el) el.textContent = __log.slice(-4000);
-};
-  window.__getLog = () => __log;
-window.onerror = (m, s, l, c) => { dbg('ERR ' + m + ' @' + (l||'?') + ':' + (c||'?')); return false; };
-window.onunhandledrejection = (e) => { dbg('REJ ' + (e.reason && e.reason.message || e.reason)); };
+import { Renderer, screenToSim2D, simToScreen2D } from './renderer';
+import {
+  gizmoEl, gizmoSize2D, hideGizmo, isDeleteKey, parseSceneItemKey, placeGizmo,
+  shiftSelection, syncSceneSelect, type Selection
+} from './gizmo';
+import {
+  AIM_LEN, LIGHT_SLOT, LIGHT_STRIDE, aimHandlePos, coneWings, hexToRgb,
+  lightAimOf, lightDirDeg, lightKindOf, resolveLightLevels, rgbToHex,
+  setLightDirDeg, writeLight
+} from './light2d';
+import { attachPersist, attachScenePersist, attachView2Persist, type SceneState } from './persist';
+import { setInspectorSelection } from './panel';
+import { CAP2D_MAX, MAX_BLUR_PASSES, MAX_BODIES, MAX_LIGHTS, MAX_ROCKS } from './renderSafety';
+import { FX_SLOT, GI_QUALITY } from './wgsl';
+import { measurePhysicalDrift, summarizeTimings, type PhysicalState } from './benchmark';
+import { MAX_CONSTRAINT_ITERATIONS } from './gpuParams';
+import {
+  QUALITY_PRESETS_2D,
+  qualityPresetId,
+  readPresetControls,
+  type QualityPresetId,
+} from './presets';
 
 const FRAME_DT = 1 / 60;
-const DPR_CAP = 1.5;
+/** Rattrapage maximal : au-delà, on accepte le ralenti plutôt qu'une spirale. */
+const MAX_STEPS_PER_FRAME = 2;
+const DPR_CAP = 1.0;
 let isoV = 1.05;
 let substeps = 2;
 let resScale = 1.0;
 
-async function boot(){
-  if (new URLSearchParams(location.search).get('mode') === '3d'){
-    return boot3D(dbg);
-  }
+export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
   let _sim: Sim | SimGPU | null = null;
   let _ren: Renderer | null = null;
+  let raf = 0;
+  let dead = false;
+  const so: AddEventListenerOptions | undefined = signal ? { signal } : undefined;
+  const teardown = () => {
+    if (dead) return;
+    dead = true;
+    window.__benchmark2D = undefined;
+    if (raf) cancelAnimationFrame(raf);
+    try { _ren?.device.destroy(); } catch { /* déjà détruit */ }
+    hideGizmo(gizmoEl());
+    const inspEl = document.getElementById('insp');
+    const lampEl = document.getElementById('lampgizmo');
+    if (inspEl) inspEl.hidden = true;
+    if (lampEl) lampEl.hidden = true;
+  };
+  signal?.addEventListener('abort', teardown);
+  if (signal?.aborted){ teardown(); return; }
   let W = innerWidth, H = innerHeight;
   let dpr = Math.min(devicePixelRatio || 1, DPR_CAP);
   const canvas = (document.getElementById('c') as HTMLCanvasElement);
   const qs = new URLSearchParams(location.search);
   const selftest = qs.get('selftest');
+  const requestedParticleCount = parseInt(qs.get('pcount') ?? '', 10);
+  const requestedIterations = parseInt(qs.get('iterations') ?? '', 10);
   if (selftest !== null) dbg('BOOT');
   if (qs.has('novort')) TUNE.vortEps = 0;
   if (qs.has('nocoh')) TUNE.cohK = 0;
   if (qs.has('vort')) TUNE.vortEps = parseFloat(qs.get('vort') ?? '') || 0;
 
   let dprCap = DPR_CAP;
-  const fx = new Float32Array([1.0, 1.1, 16.0, 140.0, 0.85, 0.0, 0.0, 1.0, 0.0, 0, 0, 0]);
+  const fx = new Float32Array([
+    1.0, 0.6, 16.0, 140.0, 0.85,
+    0.0, 0.0, 1.0, 0.0, 0,
+    0, 0, 0, 0, 240,
+    46, 1.0, 0, 0, 0,
+    0, 6, 6, 0,
+    32, 1, 0, 1,
+    1, 1, 1, 0,
+    0.014, 0, 0, 0
+  ]);
   let waterFrac = 1.0;
   let viewMode = 0;
 
   let lostReason: string | null = null;
-  let softAdapter = false;
+  let gpuFramePending = false;
+  let resizeDeferred = false;
   const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
   try {
     if (!navigator.gpu) throw new Error('navigator.gpu absent — navigateur sans WebGPU');
-    _ren = await Renderer.create(canvas, { headless: selftest !== null });
+    if (signal?.aborted){ teardown(); return; }
+    _ren = await Renderer.create(canvas, {
+      headless: selftest !== null,
+      allowSoftware: qs.has('force'),
+      profileGpu: qs.has('benchmark') || qs.has('prof'),
+    });
+    if (signal?.aborted){ teardown(); return; }
     _ren.device.lost?.then(info => dbg('DEV_LOST@' + performance.now().toFixed(0) + 'ms ' + info.reason));
-    const pi = _ren.device.adapterInfo || {};
-    const infoStr = [pi.vendor, pi.architecture, pi.device, pi.description].join(' ');
-    // adaptateur non identifié = traité comme logiciel (sécurité machine)
-    const soft = !infoStr.trim() || /swiftshader|llvmpipe|softwar|lavapipe|cpu/i.test(infoStr);
-    if (soft){
-      dbg('SOFT_ADAPTER — sim CPU forcée');
-      (document.getElementById('hud') as HTMLElement).textContent = 'GPU non identifié ou logiciel — simulation sur CPU. ?force pour la sim GPU.';
-      softAdapter = true;
+    if (_ren.softwareAdapter){
+      dbg('SOFT_ADAPTER — exécution explicitement forcée');
+      (document.getElementById('hud') as HTMLElement).textContent = 'GPU logiciel/non identifié — exécution forcée par ?force.';
     }
     _ren.onLost = r => { lostReason = String(r); };
     const fq = (k: string) => parseFloat(qs.get(k) ?? '') || 0;
@@ -65,27 +103,45 @@ async function boot(){
     if (qs.has('zy')) _ren.viewCy = fq('zy');
     if (selftest !== null) dbg('RENDERER_OK');
   } catch (e){
-    dbg('INIT_FAIL: ' + errMsg(e));
-    (document.getElementById('hud') as HTMLElement).textContent = 'WebGPU indisponible : ' + errMsg(e);
+    const error = errMsg(e);
+    dbg('INIT_FAIL: ' + error);
+    (document.getElementById('hud') as HTMLElement).textContent = 'WebGPU indisponible : ' + error;
+    if (selftest !== null){ window.__result = { ok: false, error }; window.__done = true; }
     return;
   }
 
   try {
-    if (qs.has('cpu') || (!qs.has('force') && softAdapter)){
-      _sim = new Sim(W, H);
+    if (qs.has('cpu')){
+      const c = new Sim(W, H);
+      if (Number.isSafeInteger(requestedIterations)
+          && requestedIterations >= 1 && requestedIterations <= MAX_CONSTRAINT_ITERATIONS){
+        c.iters = requestedIterations;
+      }
+      _sim = c;
     } else {
       const g = await SimGPU.create(W, H, _ren!.device);
+      g.optimizeInactivePasses = !qs.has('legacy2dpasses');
+      g.optimizeJacobiPingPong = qs.has('pingpongjacobi') && !qs.has('legacyjacobiapply');
+      g.adaptiveIterations = qs.has('adaptiveiters');
+      if (Number.isSafeInteger(requestedIterations)
+          && requestedIterations >= 1 && requestedIterations <= MAX_CONSTRAINT_ITERATIONS){
+        g.iters = requestedIterations;
+        g.adaptiveIterations = false;
+      }
       _sim = g;
-      _ren.attachSimBuffers({ particles: g.outBuf, bodies: g.bodyBuf, indirect: g.indirectBuf });
+      _ren.attachSimBuffers({ particles: g.outBuf, bodies: g.bodyBuf, indirect: g.indirectBuf, ww: g.wwBuf, solids: g.solid2Buf });
     }
   } catch (e){
-    dbg('SIM_FAIL: ' + errMsg(e));
-    (document.getElementById('hud') as HTMLElement).textContent = 'Erreur sim : ' + errMsg(e) + ' (?cpu pour forcer le CPU)';
+    const error = errMsg(e);
+    dbg('SIM_FAIL: ' + error);
+    (document.getElementById('hud') as HTMLElement).textContent = 'Erreur sim : ' + error + ' (?cpu pour forcer le CPU)';
+    if (selftest !== null){ window.__result = { ok: false, error }; window.__done = true; }
     return;
   }
   // après initialisation : références non-null pour tout le runtime
   const sim = _sim!;
   const ren = _ren;
+  let scheduleView = () => {};
 
   window.__simRef = () => sim;
   window.__simIsGpu = !!sim.gpu;
@@ -98,60 +154,96 @@ async function boot(){
     const sec = document.getElementById('sec_tap') as HTMLDetailsElement | null;
     if (sec) sec.open = true;
   }
-  ren.resize(W, H, dpr);
+  await ren.resize(W, H, dpr);
   if (new URLSearchParams(location.search).has('rock')){
     sim.obst[0] = W * 0.32; sim.obst[1] = H * 0.30;
     sim.obst[2] = Math.min(W, H) * 0.10; sim.obst[3] = 0;
     sim.obstN = 1;
-    if (sim.obstN < 16){
+    if (sim.obstN < MAX_ROCKS){
       sim.obst[4] = W * 0.68; sim.obst[5] = H * 0.86;
       sim.obst[6] = Math.min(W, H) * 0.13; sim.obst[7] = 0;
       sim.obstN = 2;
     }
+    sim._rockDirty = true;
   }
 
-  let autoQ = false;
-  (document.getElementById('o_auto') as HTMLInputElement)?.addEventListener('change', e => { autoQ = (e.target as HTMLInputElement).checked; });
+  const autoEl = document.getElementById('o_auto') as HTMLInputElement | null;
+  let autoQ = autoEl?.checked ?? true;
+  autoEl?.addEventListener('change', e => { autoQ = (e.target as HTMLInputElement).checked; }, so);
 
-  const applyRes = () => ren.resize(W, H, Math.min(devicePixelRatio || 1, dprCap) * resScale);
-  addEventListener('resize', () => {
-    const ow = W, oh = H;
-    W = innerWidth; H = innerHeight;
-    dpr = Math.min(devicePixelRatio || 1, dprCap);
-    sim.resize(W / ow, H / oh);
-    applyRes();
-  });
+  let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+  let viewportDirty = false;
+  const scheduleResize = (viewport = false) => {
+    viewportDirty ||= viewport;
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(async () => {
+      resizeTimer = null;
+      if (gpuFramePending){
+        resizeDeferred = true;
+        return;
+      }
+      resizeDeferred = false;
+      gpuFramePending = true;
+      let completed = false;
+      try {
+        if (viewportDirty){
+          viewportDirty = false;
+          const ow = W, oh = H;
+          W = Math.max(innerWidth, 1); H = Math.max(innerHeight, 1);
+          await sim.resize(W / Math.max(ow, 1), H / Math.max(oh, 1));
+        }
+        dpr = Math.min(devicePixelRatio || 1, dprCap);
+        await ren.resize(W, H, dpr * resScale);
+        completed = true;
+      } catch (e){
+        lostReason = 'resize: ' + errMsg(e);
+      } finally {
+        gpuFramePending = false;
+        if (completed) flushDeferredResize();
+      }
+    }, 100);
+  };
+  const flushDeferredResize = () => {
+    if (!resizeDeferred) return;
+    resizeDeferred = false;
+    scheduleResize(false);
+  };
+  const applyRes = () => scheduleResize(false);
+  addEventListener('resize', () => scheduleResize(true), so);
 
-  const panel = (document.getElementById('panel') as HTMLElement);
-  (document.getElementById('ptitle') as HTMLElement).addEventListener('click', () => panel.classList.toggle('closed'));
   const bindOpt = (id: string, vid: string, fn: (v: number) => void, fmt?: (v: number) => string) => {
     const el = document.getElementById(id) as HTMLInputElement | null;
     if (!el) return;
     const lab = document.getElementById(vid);
     const upd = () => { const v = parseFloat(el.value); fn(v); if (lab) lab.textContent = fmt ? fmt(v) : String(v); };
-    el.addEventListener('input', upd);
+    el.addEventListener('input', upd, so);
     upd();
   };
   bindOpt('o_vort', 'v_vort', v => { TUNE.vortEps = v; }, v => v.toFixed(1));
   bindOpt('o_coh', 'v_coh', v => { TUNE.cohK = v; });
-  bindOpt('o_caustics', 'v_caustics', v => { fx[0] = v; }, v => v.toFixed(1));
-  bindOpt('o_bloom', 'v_bloom', v => { fx[1] = v; }, v => v.toFixed(1));
-  bindOpt('o_refr', 'v_refr', v => { fx[2] = v; });
-  bindOpt('o_foamT', 'v_foamT', v => { fx[3] = v; });
-  bindOpt('o_foamG', 'v_foamG', v => { fx[4] = v; }, v => v.toFixed(2));
+  bindOpt('o_caustics', 'v_caustics', v => { fx[FX_SLOT.caustics] = v; }, v => v.toFixed(1));
+  bindOpt('o_bloom', 'v_bloom', v => { fx[FX_SLOT.bloom] = v; }, v => v.toFixed(1));
+  bindOpt('o_refr', 'v_refr', v => { fx[FX_SLOT.refr] = v; });
+  bindOpt('o_foamT', 'v_foamT', v => { fx[FX_SLOT.foamT] = v; });
+  bindOpt('o_foamG', 'v_foamG', v => { fx[FX_SLOT.foamGain] = v; }, v => v.toFixed(2));
   bindOpt('o_water', 'v_water', v => {
     waterFrac = v / 100;
     sim.spawn(waterFrac);
   }, v => v + '%');
   const VIEWS: Record<string, number[]> = { liq: [0, 0], spd: [1, 0], press: [2, 1], vort: [3, 1], nbr: [4, 0], part: [1, 0] };
-  (document.getElementById('o_view') as HTMLSelectElement).addEventListener('change', e => {
+  const viewEl2d = document.getElementById('o_view') as HTMLSelectElement;
+  const requestedBlurPasses = () => {
+    const value = parseInt((document.getElementById('o_blur') as HTMLInputElement | null)?.value || '0', 10);
+    return Math.min(Math.max(value || 0, 0), MAX_BLUR_PASSES);
+  };
+  viewEl2d.addEventListener('change', e => {
     const cfg = VIEWS[(e.target as HTMLInputElement).value] || VIEWS.liq;
     viewMode = cfg[0];
-    fx[5] = cfg[0] > 0 ? 1 : 0;
-    fx[6] = cfg[1];
-    ren.blurIterations = (e.target as HTMLInputElement).value === 'part' ? 0 : 2;
+    fx[FX_SLOT.dbgOn] = cfg[0] > 0 ? 1 : 0;
+    fx[FX_SLOT.dbgSigned] = cfg[1];
+    ren.blurIterations = (e.target as HTMLInputElement).value === 'part' ? 0 : requestedBlurPasses();
     ren.stretch = (e.target as HTMLInputElement).value === 'liq';
-  });
+  }, so);
   bindOpt('o_tankW', 'v_tankW', v => { sim.tankCfg.w = v / 100; sim.applyTank(); }, v => v + '%');
   bindOpt('o_tankH', 'v_tankH', v => { sim.tankCfg.h = v / 100; sim.applyTank(); }, v => v + '%');
   bindOpt('o_tankX', 'v_tankX', v => { sim.tankCfg.cx = v / 100; sim.applyTank(); }, v => v + '%');
@@ -162,160 +254,1081 @@ async function boot(){
     if (v > 0) secHole.open = true;
   }, v => v ? v + ' px' : 'aucun');
   bindOpt('o_holeX', 'v_holeX', v => { sim.hole.x = v / 100; });
-  (document.getElementById('o_tapOn') as HTMLInputElement).addEventListener('change', e => {
+  const tapCk = document.getElementById('o_tapOn') as HTMLInputElement;
+  tapCk.checked = sim.tap.on;
+  tapCk.addEventListener('change', e => {
     sim.tap.on = (e.target as HTMLInputElement).checked;
     if ((e.target as HTMLInputElement).checked) secTap.open = true;
-  });
+  }, so);
   bindOpt('o_tapR', 'v_tapR', v => { sim.tap.rate = v; }, v => v + ' p/s');
   bindOpt('o_tapX', 'v_tapX', v => { sim.tap.x = v / 100; });
+  bindOpt('o_shapeK', 'v_shapeK', v => {
+    sim.shapeK = Math.min(1, Math.max(0.15, v));
+  }, v => v.toFixed(2));
+  const solidPtsEl = document.getElementById('o_solidPts') as HTMLInputElement | null;
+  if (solidPtsEl){
+    fx[FX_SLOT.solidPts] = solidPtsEl.checked ? 1 : 0;
+    solidPtsEl.addEventListener('change', () => { fx[FX_SLOT.solidPts] = solidPtsEl.checked ? 1 : 0; }, so);
+  }
   bindOpt('o_iso', 'v_iso', v => { isoV = v; }, v => v.toFixed(2));
   bindOpt('o_ptR', 'v_ptR', v => { ren.ptR = v; });
   bindOpt('o_smth', 'v_smooth', v => { ren.blurRange = v; }, v => v.toFixed(1));
   bindOpt('o_grav', 'v_grav', v => { TUNE.grav = v; });
   bindOpt('o_mR', 'v_mR', v => { sim.mR = v; });
-  bindOpt('o_scatt', 'v_scatt', v => { fx[7] = v; }, v => v.toFixed(2));
-  bindOpt('o_foamD', 'v_foamD', v => { fx[8] = v; }, v => v.toFixed(2));
+  bindOpt('o_scatt', 'v_scatt', v => { fx[FX_SLOT.scatter] = v; }, v => v.toFixed(2));
+  bindOpt('o_depthAbs', 'v_depthAbs', v => { fx[FX_SLOT.depthAbs] = v; }, v => v.toFixed(3));
+  bindOpt('o_foamD', 'v_foamD', v => { fx[FX_SLOT.foamDepth] = v; }, v => v.toFixed(2));
+  bindOpt('o_ww', 'v_ww', v => {
+    fx[FX_SLOT.wwAmt] = v;
+    if (sim.gpu) (sim as SimGPU).wwScale = v;
+  }, v => v.toFixed(2));
+  bindOpt('o_spec', 'v_spec', v => { fx[FX_SLOT.spec] = v; }, v => v.toFixed(2));
+  bindOpt('o_sun', 'v_sun', v => { fx[FX_SLOT.sun] = v; }, v => v.toFixed(2));
+  bindOpt('o_glitter', 'v_glitter', v => { fx[FX_SLOT.glitter] = v; }, v => v.toFixed(2));
+  let globalLightOn = true;
+  let localLightIntensity = 1;
+  const lightOnBtn = document.getElementById('lightOn') as HTMLButtonElement | null;
+  const lightOffBtn = document.getElementById('lightOff') as HTMLButtonElement | null;
+  const applyGlobalLight = () => {
+    const el = document.getElementById('o_lightI') as HTMLInputElement | null;
+    const skyEl = document.getElementById('o_skyI') as HTMLInputElement | null;
+    const intensity = parseFloat(el?.value || '1');
+    const skyIntensity = parseFloat(skyEl?.value || '1');
+    const [globalLevel, localLevel] = resolveLightLevels(globalLightOn, intensity, localLightIntensity);
+    fx[FX_SLOT.lightInt] = globalLevel;
+    fx[FX_SLOT.spotInt] = localLevel;
+    fx[FX_SLOT.skyIntensity] = globalLightOn && Number.isFinite(skyIntensity)
+      ? Math.max(0, skyIntensity)
+      : 0;
+    lightOnBtn?.setAttribute('aria-pressed', globalLightOn ? 'true' : 'false');
+    lightOffBtn?.setAttribute('aria-pressed', globalLightOn ? 'false' : 'true');
+  };
+  bindOpt('o_lightI', 'v_lightI', () => { applyGlobalLight(); }, v => v.toFixed(2));
+  bindOpt('o_skyI', 'v_skyI', () => { applyGlobalLight(); }, v => v.toFixed(2));
+  bindOpt('o_skyDay', 'v_skyDay', v => { fx[FX_SLOT.skyDay] = v; }, v => v.toFixed(2));
+  bindOpt('o_skyWarm', 'v_skyWarm', v => { fx[FX_SLOT.skyWarmth] = v; }, v => v.toFixed(2));
+  bindOpt('o_spotI', 'v_spotI', v => { localLightIntensity = v; applyGlobalLight(); }, v => v.toFixed(2));
+  const setGlobalLight = (on: boolean) => {
+    globalLightOn = on;
+    applyGlobalLight();
+  };
+  lightOnBtn?.addEventListener('click', () => setGlobalLight(true), so);
+  lightOffBtn?.addEventListener('click', () => setGlobalLight(false), so);
+  setGlobalLight(true);
+  bindOpt('o_lightAz', 'v_lightAz', v => { fx[FX_SLOT.lightAz] = v; }, v => v + '°');
+  bindOpt('o_lightEl', 'v_lightEl', v => { fx[FX_SLOT.lightEl] = v; }, v => v + '°');
+  const lightKind = document.getElementById('o_lightKind') as HTMLSelectElement | null;
+  const lightSoloEl = document.getElementById('o_lightSolo') as HTMLInputElement | null;
+  const labAz = document.getElementById('lab_lightAz');
+  const labEl = document.getElementById('lab_lightEl');
+  const labCone = document.getElementById('lab_spotCone');
+  const labElSpan = labEl?.querySelector('span');
+  // Le select « Type » ne pilote plus FX.spotMode : la lampe unique héritée
+  // (spotX/spotY) créait une lampe fantôme au centre-haut dès qu'on choisissait
+  // l'outil lumière, et survivait à la suppression de toutes les lampes.
+  // Les sources locales sont uniquement la liste `lights` (voir syncLights).
+  const syncLightUi = () => {
+    const kind = lightKind?.value || 'dir';
+    const local = kind !== 'dir';
+    if (labAz) labAz.style.display = kind === 'dir' ? '' : 'none';
+    if (labCone) labCone.style.display = kind === 'spot' ? '' : 'none';
+    if (labElSpan){
+      const b = labElSpan.querySelector('b');
+      if (labElSpan.firstChild) labElSpan.firstChild.textContent = local ? 'Hauteur ' : 'Élévation ';
+      if (b) labElSpan.appendChild(b);
+    }
+  };
+  lightKind?.addEventListener('change', syncLightUi, so);
+  bindOpt('o_spotCone', 'v_spotCone', v => { fx[FX_SLOT.spotCone] = v; }, v => v + '°');
+  syncLightUi();
+  const lightModel = document.getElementById('o_lightModel') as HTMLSelectElement | null;
+  const giQualEl = document.getElementById('o_giQual') as HTMLSelectElement | null;
+  const giQualLab = document.getElementById('lab_giQual') as HTMLElement | null;
+  const applyGi = () => {
+    const gi = lightModel?.value === 'gi';
+    const q = Math.min(Math.max(parseInt(giQualEl?.value || '1', 10) || 1, 0), 2);
+    const spec = GI_QUALITY[q];
+    fx[FX_SLOT.giMode] = gi ? 1 : 0;
+    fx[FX_SLOT.giDirs] = spec.dirs;
+    fx[FX_SLOT.giSteps] = spec.steps;
+    if (giQualLab) giQualLab.style.opacity = gi ? '1' : '0.4';
+    if (giQualEl) giQualEl.disabled = !gi;
+    ren.setGi(gi, q);
+  };
+  lightModel?.addEventListener('change', applyGi, so);
+  giQualEl?.addEventListener('change', applyGi, so);
+  applyGi();
   (document.getElementById('o_qual') as HTMLSelectElement).addEventListener('change', e => {
     dprCap = parseFloat((e.target as HTMLInputElement).value) || 1;
     dpr = Math.min(devicePixelRatio || 1, dprCap);
     applyRes();
+  }, so);
+  const pc = document.getElementById('o_pcount') as HTMLInputElement | null;
+  if (pc){
+    pc.max = String(CAP2D_MAX);
+    pc.step = '200';
+  }
+  bindOpt('o_pcount', 'v_pcount', v => {
+    sim.maxN = Math.min(Math.max(Math.trunc(v) || 1, 1), CAP2D_MAX);
+    sim.spawn(waterFrac);
   });
-  bindOpt('o_pcount', 'v_pcount', v => { sim.maxN = v; sim.spawn(waterFrac); });
-  bindOpt('o_sub', 'v_sub', v => { substeps = v | 0; });
-  bindOpt('o_blur', 'v_blur', v => { ren.blurIterations = v | 0; });
+  bindOpt('o_sub', 'v_sub', v => { substeps = Math.min(Math.max(v | 0, 1), 4); });
+  bindOpt('o_blur', 'v_blur', v => {
+    ren.blurIterations = viewEl2d.value === 'part'
+      ? 0
+      : Math.min(Math.max(v | 0, 0), MAX_BLUR_PASSES);
+  });
+  const liquidSurfaceEl = document.getElementById('o_liquidSurface') as HTMLInputElement | null;
+  const applyLiquidSurface = () => { ren.liquidFusion = liquidSurfaceEl?.checked === false ? 0 : 1; };
+  liquidSurfaceEl?.addEventListener('change', applyLiquidSurface, so);
+  applyLiquidSurface();
   bindOpt('o_res', 'v_res', v => { resScale = v / 100; applyRes(); }, v => v + '%');
   const setOpt = (id: string, v: string | number) => {
     const el = document.getElementById(id) as HTMLInputElement | null;
     if (!el) return;
     el.value = String(v);
     el.dispatchEvent(new Event('input'));
+    el.dispatchEvent(new Event('change'));
   };
-  const PRESETS: Record<string, Record<string, string | number>> = {
-    low:   { o_pcount: 1200, o_sub: 1, o_blur: 1, o_res: 60,  o_qual: '0.6', o_vort: 2,   o_caustics: 0.5, o_bloom: 0.6 },
-    med:   { o_pcount: 3200, o_sub: 2, o_blur: 2, o_res: 100, o_qual: '1',   o_vort: 4,   o_caustics: 1,   o_bloom: 1.1 },
-    high:  { o_pcount: 4000, o_sub: 2, o_blur: 3, o_res: 100, o_qual: '1.5', o_vort: 4,   o_caustics: 1.5, o_bloom: 1.3 },
-    ultra: { o_pcount: 4000, o_sub: 4, o_blur: 4, o_res: 150, o_qual: '1.5', o_vort: 6,   o_caustics: 2,   o_bloom: 1.5 }
+  const presetEl = document.getElementById('o_preset') as HTMLSelectElement;
+  const applyPreset = (id: QualityPresetId) => {
+    const p = QUALITY_PRESETS_2D[id];
+    presetEl.value = id;
+    for (const k in p) setOpt(k, p[k]);
   };
-  (document.getElementById('o_preset') as HTMLSelectElement).addEventListener('change', e => {
-    const p = PRESETS[(e.target as HTMLInputElement).value];
+  presetEl.addEventListener('change', e => {
+    const id = qualityPresetId((e.target as HTMLInputElement).value);
+    const p = id ? QUALITY_PRESETS_2D[id] : null;
     if (!p) return;
     for (const k in p) setOpt(k, p[k]);
-  });
-  (document.getElementById('o_duck') as HTMLButtonElement).addEventListener('click', () => sim.dropBody(1));
-  (document.getElementById('o_ball') as HTMLButtonElement).addEventListener('click', () => sim.dropBody(0));
+  }, so);
+  const requestedPreset = qualityPresetId(qs.get('preset'));
+  if (requestedPreset) applyPreset(requestedPreset);
+  else if (!Number.isSafeInteger(requestedParticleCount) || requestedParticleCount <= 0) applyPreset('med');
+  if (Number.isSafeInteger(requestedParticleCount) && requestedParticleCount > 0) {
+    setOpt('o_pcount', Math.min(requestedParticleCount, CAP2D_MAX));
+  }
+  // En self-test, le debounce ne doit pas recréer la cible offscreen après la
+  // dernière frame : sinon un changement de résolution (preset low) est capturé noir.
+  if (selftest !== null && resizeTimer) {
+    clearTimeout(resizeTimer);
+    resizeTimer = null;
+    dpr = Math.min(devicePixelRatio || 1, dprCap);
+    await ren.resize(W, H, dpr * resScale);
+  }
+  (document.getElementById('o_duck') as HTMLButtonElement).addEventListener('click', () => {
+    sim.dropBody(1);
+    selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+    scheduleScene();
+  }, so);
+  (document.getElementById('o_ball') as HTMLButtonElement).addEventListener('click', () => {
+    sim.dropBody(0);
+    selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+    scheduleScene();
+  }, so);
   let paused = false;
   const pauseBtn = (document.getElementById('o_pause') as HTMLButtonElement);
-  pauseBtn.addEventListener('click', () => { paused = !paused; pauseBtn.textContent = paused ? 'Reprendre' : 'Pause'; });
+  const setPaused = (value: boolean) => {
+    paused = value;
+    pauseBtn.textContent = paused ? 'Reprendre' : 'Pause';
+  };
+  pauseBtn.addEventListener('click', () => { setPaused(!paused); }, so);
+  document.getElementById('o_resetWater')?.addEventListener('click', () => {
+    sim.spawn(waterFrac);
+    if (hudEl) hudEl.textContent = 'Eau réinitialisée';
+  }, so);
   const fpsEl = (document.getElementById('pfps') as HTMLElement);
 
   let lastMX: number | null = null, lastMY: number | null = null;
   let placeMode = false;
-  const toSimX = (sx: number) => ren!.viewCx + (sx - ren!.viewCx) / ren!.viewZoom;
-  const toSimY = (sy: number) => ren!.viewCy + (sy - ren!.viewCy) / ren!.viewZoom;
+  let handMode = false;
+  let spaceHeld = false;
+  let panning = false;
+  let lastPanX = 0, lastPanY = 0;
+  type Tool = 'select' | 'interact' | 'light' | 'rock' | 'duck' | 'ball' | 'erase';
+  // Outil par défaut : agiter l'eau (c'est ce que promet le HUD). L'ancien
+  // défaut « select » ignorait la souris dans l'eau : le geste principal ne
+  // faisait rien tant qu'on n'avait pas trouvé l'icône « vagues ».
+  let tool: Tool = 'interact';
+  const lights = new Float32Array(MAX_LIGHTS * LIGHT_STRIDE);
+  let lightN = 0;
+  let grabLight = -1;
+  let grabLightMode: 'move' | 'aim' = 'move';
+  let fillInsp: (i: number | null) => void = () => {};
+  let fillObjInsp: () => void = () => {};
+  let hideInsp: () => void = () => {};
+  let refreshSceneList: () => void = () => {};
+  let sel: Selection | null = null;
+  let scheduleScene = () => {};
+  let grabRock = -1;
+  ren.lightData = lights;
+  const baseHud = "Glissez pour agiter • outils en haut • clic objet : inspecteur • H/Espace : déplacer • Pause • Eau : réinit.";
+  const hudEl = document.getElementById('hud');
+  if (hudEl) hudEl.textContent = baseHud;
+  const toolHud: Record<Tool, string> = {
+    select: 'Flèche : cliquer un objet • liste à gauche • inspecteur pour densité / taille',
+    interact: baseHud,
+    light: 'Lumières : clic pour poser • pastille cyan : viser • inspecteur : type / intensité / couleur / cône',
+    rock: 'Rochers : cliquez pour poser • Suppr : retirer • O pour quitter • C pour tout effacer',
+    duck: 'Canard : cliquez pour le poser dans l’eau • Suppr : retirer la sélection',
+    ball: 'Balle : cliquez pour la poser dans l’eau • Suppr : retirer la sélection',
+    erase: 'Gomme : cliquez une lumière, un rocher ou un objet'
+  };
+  const lightXY = (i: number): [number, number] => [lights[i * LIGHT_STRIDE], lights[i * LIGHT_STRIDE + 1]];
+  const setLightAim = (i: number, x: number, y: number) => {
+    const [lx, ly] = lightXY(i);
+    const dx = x - lx, dy = y - ly;
+    const l = Math.hypot(dx, dy);
+    if (l < 8) return;
+    lights[i * LIGHT_STRIDE + LIGHT_SLOT.ax] = dx / l;
+    lights[i * LIGHT_STRIDE + LIGHT_SLOT.ay] = dy / l;
+    lights[i * LIGHT_STRIDE + LIGHT_SLOT.kind] = 1;
+    syncLights();
+    fillInsp(i);
+    scheduleScene();
+  };
+  const rotateLight = (i: number, da: number) => {
+    setLightDirDeg(lights, i, lightDirDeg(lights, i) + da * (180 / Math.PI));
+    syncLights();
+    fillInsp(i);
+  };
+  const syncLights = () => {
+    fx[FX_SLOT.lightN] = lightN;
+    if (lightN > 0){
+      fx[FX_SLOT.spotX] = lights[0];
+      fx[FX_SLOT.spotY] = lights[1];
+      fx[FX_SLOT.spotMode] = lights[2];
+    } else {
+      // Plus aucune lampe : pas de source locale résiduelle.
+      fx[FX_SLOT.spotMode] = 0;
+    }
+    // « Seule source » sans lampe donnerait une scène noire (et le réglage est
+    // persisté) : il n'a de sens qu'avec au moins une lampe.
+    fx[FX_SLOT.lightSolo] = (lightSoloEl?.checked && lightN > 0) ? 1 : 0;
+  };
+  lightSoloEl?.addEventListener('change', syncLights, so);
+  const addLight = (x: number, y: number) => {
+    if (lightN >= MAX_LIGHTS){
+      lights.copyWithin(0, LIGHT_STRIDE);
+      lightN = MAX_LIGHTS - 1;
+    }
+    const src = (sel?.kind === 'light' && sel.index >= 0 && sel.index < lightN) ? sel.index : -1;
+    const kind = src >= 0 ? lightKindOf(lights, src) : (lightKind?.value === 'point' ? 'point' : 'spot');
+    const oSrc = src >= 0 ? src * LIGHT_STRIDE : -1;
+    writeLight(lights, lightN, {
+      x, y, kind,
+      intensity: oSrc >= 0 ? lights[oSrc + LIGHT_SLOT.intensity] : 1,
+      ax: oSrc >= 0 ? lights[oSrc + LIGHT_SLOT.ax] : 0,
+      ay: oSrc >= 0 ? lights[oSrc + LIGHT_SLOT.ay] : 1,
+      cone: oSrc >= 0 ? lights[oSrc + LIGHT_SLOT.cone] : 32,
+      r: oSrc >= 0 ? lights[oSrc + LIGHT_SLOT.r] : 1,
+      g: oSrc >= 0 ? lights[oSrc + LIGHT_SLOT.g] : 0.96,
+      b: oSrc >= 0 ? lights[oSrc + LIGHT_SLOT.b] : 0.82
+    });
+    lightN++;
+    syncLights();
+    scheduleScene();
+    return lightN - 1;
+  };
+  const nearestLight = (x: number, y: number, maxD = 36) => {
+    let best = -1, bestD = maxD * maxD;
+    for (let i = 0; i < lightN; i++){
+      const dx = lights[i * LIGHT_STRIDE] - x, dy = lights[i * LIGHT_STRIDE + 1] - y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < bestD){ best = i; bestD = d2; }
+    }
+    return best;
+  };
+  const nearestHandle = (x: number, y: number, maxD = 26) => {
+    let best = -1, bestD = maxD * maxD;
+    for (let i = 0; i < lightN; i++){
+      if (lightKindOf(lights, i) === 'point') continue;
+      const [hx, hy] = aimHandlePos(lights, i);
+      const d2 = (hx - x) * (hx - x) + (hy - y) * (hy - y);
+      if (d2 < bestD){ best = i; bestD = d2; }
+    }
+    return best;
+  };
+  const removeLight = (i: number) => {
+    if (i < 0 || i >= lightN) return;
+    lights.copyWithin(i * LIGHT_STRIDE, (i + 1) * LIGHT_STRIDE);
+    lightN--;
+    lights.fill(0, lightN * LIGHT_STRIDE);
+    sel = shiftSelection(sel, 'light', i);
+    if (grabLight === i) grabLight = -1;
+    else if (grabLight > i) grabLight--;
+    syncLights();
+    scheduleScene();
+  };
+  const pick2D = (sx: number, sy: number): Selection | null => {
+    for (let i = sim.bodies.length - 1; i >= 0; i--){
+      const b = sim.bodies[i];
+      const dx = sx - b.x, dy = sy - b.y;
+      if (dx * dx + dy * dy < (b.r * 1.8) * (b.r * 1.8)) return { kind: 'body', index: i };
+    }
+    const li = nearestLight(sx, sy, 36);
+    if (li >= 0) return { kind: 'light', index: li };
+    let rock = -1, rockD = Infinity;
+    for (let i = 0; i < sim.obstN; i++){
+      const dx = sim.obst[i * 4] - sx, dy = sim.obst[i * 4 + 1] - sy;
+      const rr = Math.max(sim.obst[i * 4 + 2], 16);
+      const d2 = dx * dx + dy * dy;
+      if (d2 < rr * rr && d2 < rockD){ rock = i; rockD = d2; }
+    }
+    if (rock >= 0) return { kind: 'rock', index: rock };
+    return null;
+  };
+  const selectObj = (next: Selection | null) => {
+    sel = next;
+    if (!next){
+      hideGizmo(gizmoEl());
+      hideInsp();
+      const hud = document.getElementById('hud');
+      if (hud && !handMode) hud.textContent = toolHud[tool];
+      return;
+    }
+    const hud = document.getElementById('hud');
+    if (next.kind === 'light'){
+      fillInsp(next.index);
+      if (hud) hud.textContent = 'Lampe • pastille cyan : viser • inspecteur : réglages • Suppr : retirer';
+      return;
+    }
+    fillObjInsp();
+    if (!hud) return;
+    const name = next.kind === 'rock' ? 'Rocher'
+      : (sim.bodies[next.index]?.type === 1 ? 'Canard' : 'Balle');
+    hud.textContent = name + ' sélectionné • glisser pour déplacer • inspecteur • Suppr pour retirer';
+  };
+  const deleteSel = () => {
+    if (!sel) return;
+    if (sel.kind === 'light'){
+      removeLight(sel.index);
+      selectObj(sel);
+      return;
+    }
+    if (sel.kind === 'rock'){
+      const i = sel.index;
+      sim.removeRock(i);
+      if (grabRock === i) grabRock = -1;
+      else if (grabRock > i) grabRock--;
+      selectObj(shiftSelection(sel, 'rock', i));
+      scheduleScene();
+      return;
+    }
+    const i = sel.index;
+    const b = sim.bodies[i];
+    if (grabBody && b && grabBody === b){
+      grabBody.tx = null; grabBody.ty = null; grabBody = null;
+    }
+    sim.removeBody(i);
+    selectObj(shiftSelection(sel, 'body', i));
+    scheduleScene();
+  };
+  {
+    const insp = document.getElementById('insp');
+    const lampG = document.getElementById('lampgizmo');
+    const lampHandle = document.getElementById('lamp-handle') as HTMLButtonElement | null;
+    const lampBox = document.getElementById('insp_lamp');
+    const objBox = document.getElementById('insp_obj');
+    const title = document.getElementById('insp_title');
+    const hint = document.getElementById('insp_hint');
+    const empty = document.getElementById('insp_empty');
+    const pick = document.getElementById('insp_pick') as HTMLSelectElement | null;
+    const delBtn = document.getElementById('insp_del') as HTMLButtonElement | null;
+    const iKind = document.getElementById('insp_kind') as HTMLSelectElement | null;
+    const iInt = document.getElementById('insp_int') as HTMLInputElement | null;
+    const iCol = document.getElementById('insp_col') as HTMLInputElement | null;
+    const iDir = document.getElementById('insp_dir') as HTMLInputElement | null;
+    const iCone = document.getElementById('insp_cone') as HTMLInputElement | null;
+    const labDir = document.getElementById('insp_dirLab');
+    const labCone = document.getElementById('insp_coneLab');
+    const vInt = document.getElementById('v_inspInt');
+    const vDir = document.getElementById('v_inspDir');
+    const vCone = document.getElementById('v_inspCone');
+    const ratioLab = document.getElementById('insp_ratioLab');
+    const ratioHint = document.getElementById('insp_ratioHint');
+    const sizeLab = document.getElementById('insp_sizeLab');
+    const tapLab = document.getElementById('insp_tapLab');
+    const iRatio = document.getElementById('insp_ratio') as HTMLInputElement | null;
+    const iSize = document.getElementById('insp_size') as HTMLInputElement | null;
+    const vRatio = document.getElementById('v_inspRatio');
+    const vSize = document.getElementById('v_inspSize');
+    let inspLock = false;
+    const selectedLight = () => (sel?.kind === 'light' && sel.index >= 0 && sel.index < lightN) ? sel.index : -1;
+    const sceneItems = () => {
+      const items: { sel: Selection; label: string }[] = [];
+      for (let i = 0; i < sim.bodies.length; i++){
+        items.push({ sel: { kind: 'body', index: i }, label: (sim.bodies[i].type === 1 ? 'Canard ' : 'Balle ') + (i + 1) });
+      }
+      for (let i = 0; i < sim.obstN; i++) items.push({ sel: { kind: 'rock', index: i }, label: 'Rocher ' + (i + 1) });
+      for (let i = 0; i < lightN; i++) items.push({ sel: { kind: 'light', index: i }, label: 'Lampe ' + (i + 1) });
+      return items;
+    };
+    const paintPick = () => {
+      if (insp) insp.hidden = false;
+      syncSceneSelect(pick, sceneItems(), sel);
+    };
+    refreshSceneList = paintPick;
+    hideInsp = () => {
+      if (lampG) lampG.hidden = true;
+      if (lampBox) lampBox.hidden = true;
+      if (objBox) objBox.hidden = true;
+      if (empty) empty.hidden = false;
+      if (hint) hint.hidden = true;
+      if (delBtn) delBtn.hidden = true;
+      if (title) title.textContent = 'Objets';
+      paintPick();
+      setInspectorSelection(false);
+    };
+    fillInsp = (i: number | null) => {
+      if (i === null || i < 0 || i >= lightN){ hideInsp(); return; }
+      setInspectorSelection(true);
+      if (insp) insp.hidden = false;
+      if (empty) empty.hidden = true;
+      if (hint) hint.hidden = false;
+      if (delBtn) delBtn.hidden = false;
+      if (lampBox) lampBox.hidden = false;
+      if (objBox) objBox.hidden = true;
+      if (title) title.textContent = 'Objets';
+      if (hint) hint.textContent = 'Glissez la pastille cyan pour viser. Molette : tourner.';
+      inspLock = true;
+      const o = i * LIGHT_STRIDE;
+      const kind = lightKindOf(lights, i);
+      if (iKind) iKind.value = kind;
+      if (iInt) iInt.value = String(lights[o + LIGHT_SLOT.intensity]);
+      if (vInt) vInt.textContent = Number(iInt?.value || 0).toFixed(2);
+      if (iCol) iCol.value = rgbToHex(lights[o + LIGHT_SLOT.r], lights[o + LIGHT_SLOT.g], lights[o + LIGHT_SLOT.b]);
+      if (iDir) iDir.value = String(Math.round(lightDirDeg(lights, i)));
+      if (vDir) vDir.textContent = Math.round(lightDirDeg(lights, i)) + '°';
+      if (iCone) iCone.value = String(lights[o + LIGHT_SLOT.cone] || 32);
+      if (vCone) vCone.textContent = Math.round(Number(iCone?.value || 32)) + '°';
+      if (labDir) labDir.style.display = kind === 'spot' ? '' : 'none';
+      if (labCone) labCone.style.display = kind === 'spot' ? '' : 'none';
+      if (lampG) lampG.hidden = kind !== 'spot';
+      paintPick();
+      inspLock = false;
+    };
+    const applyInsp = () => {
+      const i = selectedLight();
+      if (inspLock || i < 0) return;
+      const o = i * LIGHT_STRIDE;
+      const kind = (iKind?.value === 'point' ? 'point' : 'spot') as 'spot' | 'point';
+      writeLight(lights, i, {
+        x: lights[o], y: lights[o + 1], kind,
+        intensity: parseFloat(iInt?.value || '1'),
+        ax: lights[o + LIGHT_SLOT.ax], ay: lights[o + LIGHT_SLOT.ay],
+        cone: parseFloat(iCone?.value || '32'),
+        r: hexToRgb(iCol?.value || '#fff4d0')[0],
+        g: hexToRgb(iCol?.value || '#fff4d0')[1],
+        b: hexToRgb(iCol?.value || '#fff4d0')[2]
+      });
+      if (iDir && kind === 'spot') setLightDirDeg(lights, i, parseFloat(iDir.value));
+      if (vInt) vInt.textContent = Number(iInt?.value || 0).toFixed(2);
+      if (vDir) vDir.textContent = Math.round(parseFloat(iDir?.value || '90')) + '°';
+      if (vCone) vCone.textContent = Math.round(parseFloat(iCone?.value || '32')) + '°';
+      if (labDir) labDir.style.display = kind === 'spot' ? '' : 'none';
+      if (labCone) labCone.style.display = kind === 'spot' ? '' : 'none';
+      if (lampG) lampG.hidden = kind !== 'spot';
+      syncLights();
+      scheduleScene();
+    };
+    iKind?.addEventListener('change', applyInsp, so);
+    iInt?.addEventListener('input', applyInsp, so);
+    iCol?.addEventListener('input', applyInsp, so);
+    iDir?.addEventListener('input', applyInsp, so);
+    iCone?.addEventListener('input', applyInsp, so);
+    fillObjInsp = () => {
+      if (!sel || sel.kind === 'light'){ hideInsp(); return; }
+      setInspectorSelection(true);
+      if (insp) insp.hidden = false;
+      if (empty) empty.hidden = true;
+      if (hint) hint.hidden = false;
+      if (delBtn) delBtn.hidden = false;
+      if (lampBox) lampBox.hidden = true;
+      if (objBox) objBox.hidden = false;
+      if (lampG) lampG.hidden = true;
+      const isBody = sel.kind === 'body';
+      const isRock = sel.kind === 'rock';
+      if (title) title.textContent = 'Objets';
+      if (hint) hint.textContent = isRock
+        ? 'Glisser pour déplacer. Taille : rayon.'
+        : 'Glisser pour déplacer. Densité plus basse = ça flotte plus.';
+      if (ratioLab) ratioLab.style.display = isBody ? '' : 'none';
+      if (ratioHint) ratioHint.style.display = isBody ? '' : 'none';
+      if (sizeLab) sizeLab.style.display = (isBody || isRock) ? '' : 'none';
+      if (tapLab) tapLab.style.display = 'none';
+      inspLock = true;
+      if (isBody){
+        const b = sim.bodies[sel.index];
+        if (b){
+          if (iRatio) iRatio.value = String(b.ratio);
+          if (vRatio) vRatio.textContent = b.ratio.toFixed(2);
+          if (iSize) iSize.value = String(Math.round(b.r));
+          if (vSize) vSize.textContent = String(Math.round(b.r));
+        }
+      } else if (isRock){
+        const r = sim.obst[sel.index * 4 + 2];
+        if (iSize) iSize.value = String(Math.round(r));
+        if (vSize) vSize.textContent = String(Math.round(r));
+      }
+      paintPick();
+      inspLock = false;
+    };
+    const applyObjInsp = () => {
+      if (inspLock || !sel || sel.kind === 'light') return;
+      if (sel.kind === 'body'){
+        const b = sim.bodies[sel.index];
+        if (!b) return;
+        if (iRatio){
+          b.ratio = Math.min(1.15, Math.max(0.35, parseFloat(iRatio.value) || b.ratio));
+          if (vRatio) vRatio.textContent = b.ratio.toFixed(2);
+        }
+        if (iSize){
+          b.r = Math.min(56, Math.max(10, parseFloat(iSize.value) || b.r));
+          if (vSize) vSize.textContent = String(Math.round(b.r));
+        }
+        const gpu = sim as { _bodyDirty?: boolean };
+        if ('_bodyDirty' in gpu) gpu._bodyDirty = true;
+      } else if (sel.kind === 'rock' && iSize){
+        const i = sel.index;
+        if (i < 0 || i >= sim.obstN) return;
+        const r = Math.min(56, Math.max(10, parseFloat(iSize.value) || sim.obst[i * 4 + 2]));
+        sim.obst[i * 4 + 2] = r;
+        sim._rockDirty = true;
+        if (vSize) vSize.textContent = String(Math.round(r));
+      }
+      scheduleScene();
+    };
+    iRatio?.addEventListener('input', applyObjInsp, so);
+    iSize?.addEventListener('input', applyObjInsp, so);
+    pick?.addEventListener('change', () => {
+      if (inspLock) return;
+      selectObj(parseSceneItemKey(pick.value));
+    }, so);
+    document.getElementById('insp_del')?.addEventListener('click', () => { if (sel) deleteSel(); }, so);
+    hideInsp();
+    lampHandle?.addEventListener('pointerdown', ev => {
+      const i = selectedLight();
+      if (i < 0) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      grabLight = i;
+      grabLightMode = 'aim';
+      lampHandle.setPointerCapture(ev.pointerId);
+    }, so);
+    lampG?.addEventListener('wheel', ev => {
+      if (selectedLight() < 0) return;
+      ev.preventDefault();
+      rotateLight(selectedLight(), ev.deltaY * 0.0035);
+    }, { passive: false, signal });
+  }
+  const updateLampOverlay = () => {
+    const lampG = document.getElementById('lampgizmo');
+    const lampSvg = document.getElementById('lampgizmoSvg') as unknown as SVGElement | null;
+    const lampHandle = document.getElementById('lamp-handle') as HTMLButtonElement | null;
+    if (!lampG || !lampSvg || !lampHandle) return;
+    if (sel?.kind !== 'light' || sel.index < 0 || sel.index >= lightN || lightKindOf(lights, sel.index) !== 'spot'){
+      lampG.hidden = true;
+      return;
+    }
+    const i = sel.index;
+    const [lx, ly] = lightXY(i);
+    const [hx, hy] = aimHandlePos(lights, i);
+    const [sx, sy] = simToScreen2D(lx, ly, ren.viewCx, ren.viewCy, ren.viewZoom, ren.viewPanX, ren.viewPanY);
+    const [shx, shy] = simToScreen2D(hx, hy, ren.viewCx, ren.viewCy, ren.viewZoom, ren.viewPanX, ren.viewPanY);
+    const [ax, ay] = lightAimOf(lights, i);
+    const cone = lights[i * LIGHT_STRIDE + LIGHT_SLOT.cone] || 32;
+    const wings = coneWings(ax, ay, cone, AIM_LEN);
+    const w1 = simToScreen2D(lx + wings[0][0], ly + wings[0][1], ren.viewCx, ren.viewCy, ren.viewZoom, ren.viewPanX, ren.viewPanY);
+    const w2 = simToScreen2D(lx + wings[1][0], ly + wings[1][1], ren.viewCx, ren.viewCy, ren.viewZoom, ren.viewPanX, ren.viewPanY);
+    lampG.hidden = false;
+    lampHandle.style.left = shx + 'px';
+    lampHandle.style.top = shy + 'px';
+    lampSvg.setAttribute('width', '1');
+    lampSvg.setAttribute('height', '1');
+    lampSvg.innerHTML =
+      `<line x1="${sx}" y1="${sy}" x2="${shx}" y2="${shy}" stroke="#8fe3ff" stroke-width="2.2" stroke-linecap="round"/>` +
+      `<line x1="${sx}" y1="${sy}" x2="${w1[0]}" y2="${w1[1]}" stroke="#8fe3ff" stroke-width="1.2" stroke-dasharray="5 4" opacity=".7"/>` +
+      `<line x1="${sx}" y1="${sy}" x2="${w2[0]}" y2="${w2[1]}" stroke="#8fe3ff" stroke-width="1.2" stroke-dasharray="5 4" opacity=".7"/>`;
+  };
+  const updateGizmo = () => {
+    refreshSceneList();
+    const el = gizmoEl();
+    if (!sel){ hideGizmo(el); updateLampOverlay(); return; }
+    let wx = 0, wy = 0, r = 18;
+    if (sel.kind === 'light'){
+      if (sel.index < 0 || sel.index >= lightN){ selectObj(null); return; }
+      wx = lights[sel.index * LIGHT_STRIDE];
+      wy = lights[sel.index * LIGHT_STRIDE + 1];
+      r = 18;
+    } else if (sel.kind === 'rock'){
+      if (sel.index < 0 || sel.index >= sim.obstN){ selectObj(null); return; }
+      wx = sim.obst[sel.index * 4];
+      wy = sim.obst[sel.index * 4 + 1];
+      r = sim.obst[sel.index * 4 + 2];
+    } else {
+      const b = sim.bodies[sel.index];
+      if (!b){ selectObj(null); return; }
+      wx = b.x; wy = b.y; r = b.r;
+    }
+    const [sx, sy] = simToScreen2D(wx, wy, ren.viewCx, ren.viewCy, ren.viewZoom, ren.viewPanX, ren.viewPanY);
+    placeGizmo(el, sx, sy, gizmoSize2D(r, ren.viewZoom), { axes: 2 });
+    updateLampOverlay();
+  };
+  const setTool = (next: Tool) => {
+    tool = next;
+    placeMode = next === 'rock';
+    if (next !== 'light') grabLight = -1;
+    if (next === 'light' && lightKind && lightKind.value === 'dir'){
+      lightKind.value = 'spot';
+      syncLightUi();
+    }
+    document.querySelectorAll('#tools [data-tool]').forEach(b => {
+      const active = (b as HTMLElement).dataset.tool === next;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    const hud = document.getElementById('hud');
+    if (hud) hud.textContent = toolHud[next];
+    syncCursor();
+  };
+  document.getElementById('tools')?.addEventListener('click', e => {
+    const btn = (e.target as HTMLElement).closest('button[data-tool]') as HTMLButtonElement | null;
+    if (!btn?.dataset.tool) return;
+    if (btn.dataset.dim === '3d') return;
+    setTool(btn.dataset.tool as Tool);
+  }, so);
+  lightKind?.addEventListener('change', () => {
+    if (lightKind.value === 'dir'){
+      if (tool === 'light') setTool('interact');
+      return;
+    }
+    setTool('light');
+  }, so);
+  const isHand = () => handMode || spaceHeld;
+  const isFieldTarget = (t: EventTarget | null) => {
+    const tag = (t as HTMLElement | null)?.tagName;
+    return tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON';
+  };
+  const syncCursor = () => {
+    canvas.style.cursor = panning ? 'grabbing' : (isHand() ? 'grab' : tool === 'select' ? 'default' : 'crosshair');
+  };
+  const toSimX = (sx: number) => screenToSim2D(sx, 0, ren.viewCx, ren.viewCy, ren.viewZoom, ren.viewPanX, ren.viewPanY)[0];
+  const toSimY = (sy: number) => screenToSim2D(0, sy, ren.viewCx, ren.viewCy, ren.viewZoom, ren.viewPanX, ren.viewPanY)[1];
+  canvas.addEventListener('contextmenu', e => { e.preventDefault(); }, so);
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
+    if (sel?.kind === 'light' && sel.index >= 0 && sel.index < lightN){
+      rotateLight(sel.index, e.deltaY * 0.0035);
+      return;
+    }
+    if (tool === 'light'){
+      const wx = toSimX(e.clientX), wy = toSimY(e.clientY);
+      const i = nearestLight(wx, wy, 80);
+      if (i >= 0){
+        rotateLight(i, e.deltaY * 0.0035);
+        return;
+      }
+    }
     const z0 = ren.viewZoom;
     const z1 = Math.min(4, Math.max(0.5, z0 * Math.exp(-e.deltaY * 0.0015)));
     if (z1 === z0) return;
     const wx = toSimX(e.clientX), wy = toSimY(e.clientY);
     ren.viewZoom = z1;
-    if (Math.abs(z1 - 1) < 1e-3){ ren.viewCx = 0; ren.viewCy = 0; return; }
+    if (Math.abs(z1 - 1) < 1e-3){ ren.viewCx = 0; ren.viewCy = 0; scheduleView(); return; }
     ren.viewCx = (wx * z1 - e.clientX) / (z1 - 1);
     ren.viewCy = (wy * z1 - e.clientY) / (z1 - 1);
-  }, { passive: false });
+    scheduleView();
+  }, { passive: false, signal });
+  addEventListener('pointermove', ev => {
+    if (grabLight >= 0 && grabLightMode === 'aim' && (ev.buttons & 1)){
+      setLightAim(grabLight, toSimX(ev.clientX), toSimY(ev.clientY));
+    }
+  }, so);
   canvas.addEventListener('pointermove', ev => {
+    if (panning){
+      ren.viewPanX += ev.clientX - lastPanX;
+      ren.viewPanY += ev.clientY - lastPanY;
+      lastPanX = ev.clientX;
+      lastPanY = ev.clientY;
+      scheduleView();
+
+      sim.mouse.active = false;
+      return;
+    }
     const nx = toSimX(ev.clientX), ny = toSimY(ev.clientY);
     if (grabBody){ grabBody.tx = nx - grabDX; grabBody.ty = ny - grabDY; }
+    if (grabRock >= 0 && grabRock < sim.obstN && (ev.buttons & 1)){
+      sim.obst[grabRock * 4] = nx;
+      sim.obst[grabRock * 4 + 1] = ny;
+      sim.rockHeld = grabRock;
+      sim._rockDirty = true;
+    }
     if (lastMX !== null && lastMY !== null){ sim.mouse.vx = (nx - lastMX) / FRAME_DT; sim.mouse.vy = (ny - lastMY) / FRAME_DT; }
-    sim.mouse.x = nx; sim.mouse.y = ny; sim.mouse.active = true;
+    sim.mouse.x = nx; sim.mouse.y = ny;
+    // Pas d'agitation pendant qu'on déplace un objet, une lampe ou un rocher.
+    sim.mouse.active = tool === 'interact' && !isHand() && !grabBody && grabLight < 0 && grabRock < 0;
+    if (grabLight >= 0 && (ev.buttons & 1)){
+      if (grabLightMode === 'aim') setLightAim(grabLight, nx, ny);
+      else {
+        lights[grabLight * LIGHT_STRIDE] = nx;
+        lights[grabLight * LIGHT_STRIDE + 1] = ny;
+        syncLights();
+      }
+    }
     lastMX = nx; lastMY = ny;
     if (placeMode && lastDown){
       const k = Math.max(0, sim.obstN - 1);
       if (sim.obstN > 0 && ev.buttons & 1){
         sim.obst[k*4] = nx; sim.obst[k*4+1] = ny;
+        sim.rockHeld = k;
+        sim._rockDirty = true;
       }
     }
-  });
+  }, so);
   let lastDown = false;
   let grabBody: import('./sim').Body2D | null = null, grabDX = 0, grabDY = 0;
   canvas.addEventListener('pointerdown', ev => {
     lastDown = true;
+    if (isHand() || ev.button === 1){
+      panning = true;
+      lastPanX = ev.clientX;
+      lastPanY = ev.clientY;
+
+      sim.mouse.active = false;
+      canvas.setPointerCapture(ev.pointerId);
+      syncCursor();
+      ev.preventDefault();
+      return;
+    }
     const sx = toSimX(ev.clientX), sy = toSimY(ev.clientY);
-    if (!placeMode){
-      for (const b of sim.bodies){
-        const dx = sx - b.x, dy = sy - b.y;
-        if (dx*dx + dy*dy < (b.r*1.8)*(b.r*1.8)){
-          grabBody = b; grabDX = dx; grabDY = dy;
-          b.tx = sx - grabDX; b.ty = sy - grabDY;
-          return;
-        }
+    if (sel?.kind === 'light' && tool !== 'erase'){
+      const h = nearestHandle(sx, sy, 32);
+      if (h === sel.index){
+        grabLight = h;
+        grabLightMode = 'aim';
+        setLightAim(h, sx, sy);
+        return;
       }
     }
-    if (placeMode && sim.obstN < 16){
+    if (tool === 'light'){
+      if (ev.button === 2){
+        const i = nearestLight(sx, sy, 48);
+        removeLight(i);
+        if (i >= 0) selectObj(sel);
+        return;
+      }
+      const handle = nearestHandle(sx, sy, 20);
+      if (handle >= 0){
+        grabLight = handle;
+        grabLightMode = 'aim';
+        setLightAim(handle, sx, sy);
+        selectObj({ kind: 'light', index: handle });
+        return;
+      }
+      const near = nearestLight(sx, sy, 28);
+      if (near >= 0){
+        grabLight = near;
+        grabLightMode = 'move';
+        selectObj({ kind: 'light', index: near });
+        return;
+      }
+      grabLight = addLight(sx, sy);
+      grabLightMode = 'aim';
+      selectObj({ kind: 'light', index: grabLight });
+      return;
+    }
+    if (tool === 'duck'){
+      sim.dropBody(1, sx, sy);
+      selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+      scheduleScene();
+      return;
+    }
+    if (tool === 'ball'){
+      sim.dropBody(0, sx, sy);
+      selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+      scheduleScene();
+      return;
+    }
+    if (tool === 'erase'){
+      const hit = pick2D(sx, sy);
+      if (hit){
+        selectObj(hit);
+        deleteSel();
+      }
+      return;
+    }
+    if (tool === 'select' || tool === 'interact'){
+      // En mode « agiter », cliquer un objet le sélectionne et le saisit aussi
+      // (« clic objet : gizmo » dans le HUD) ; le vide agite l'eau.
+      const hit = pick2D(sx, sy);
+      if (hit){
+        selectObj(hit);
+        if (hit.kind === 'body'){
+          const b = sim.bodies[hit.index];
+          grabBody = b; grabDX = sx - b.x; grabDY = sy - b.y;
+          b.tx = sx - grabDX; b.ty = sy - grabDY;
+        } else if (hit.kind === 'light'){
+          grabLight = hit.index;
+          grabLightMode = 'move';
+        } else {
+          grabRock = hit.index;
+          sim.rockHeld = hit.index;
+        }
+        sim.mouse.active = false;
+        return;
+      }
+      selectObj(null);
+      return;
+    }
+    if (placeMode && sim.obstN < MAX_ROCKS){
+      const existing = pick2D(sx, sy);
+      if (existing?.kind === 'rock'){
+        selectObj(existing);
+        grabRock = existing.index;
+        sim.rockHeld = existing.index;
+        return;
+      }
       const r = ev.clientY < H * 0.5 ? 34 : 48;
       sim.obst[sim.obstN*4] = sx;
       sim.obst[sim.obstN*4+1] = sy;
       sim.obst[sim.obstN*4+2] = r + (Math.random()*14|0);
       sim.obst[sim.obstN*4+3] = 0;
+      sim.obstVel[sim.obstN * 2] = 0;
+      sim.obstVel[sim.obstN * 2 + 1] = 0;
       sim.obstN++;
+      sim._rockDirty = true;
+      selectObj({ kind: 'rock', index: sim.obstN - 1 });
+      scheduleScene();
     }
-  });
+  }, so);
   addEventListener('pointerup', () => {
     lastDown = false;
+    panning = false;
+    grabLight = -1;
+    grabRock = -1;
+    sim.rockHeld = -1;
     if (grabBody){ grabBody.tx = null; grabBody.ty = null; grabBody = null; }
-  });
-  canvas.addEventListener('pointerleave', () => { sim.mouse.active = false; lastMX = null; });
+    syncCursor();
+    scheduleScene();
+  }, so);
+  canvas.addEventListener('pointerleave', () => { sim.mouse.active = false; lastMX = null; }, so);
   addEventListener('keydown', e => {
-    if (e.code === 'Space'){ e.preventDefault(); sim.spawn(waterFrac); }
-    if (e.code === 'KeyO'){
-      placeMode = !placeMode;
-      (document.getElementById('hud') as HTMLElement).textContent = placeMode
-        ? 'Mode rochers : cliquez pour poser • O pour quitter • C pour tout effacer'
-        : "Glissez pour agiter l'eau \u00A0•\u00A0 O : rochers \u00A0•\u00A0 Espace : réinitialiser";
+    if (isFieldTarget(e.target)) return;
+    if (e.code === 'Space'){
+      e.preventDefault();
+      if (!e.repeat){ spaceHeld = true; syncCursor(); }
+      return;
     }
-    if (e.code === 'KeyC'){ sim.obstN = 0; }
-    if (e.code === 'KeyZ'){ ren.viewZoom = 1; ren.viewCx = 0; ren.viewCy = 0; }
-    if (e.code === 'KeyD'){ sim.dropBody(1, sim.mouse.x, Math.max(40, sim.tank.top - 30)); }
-    if (e.code === 'KeyB'){ sim.dropBody(0, sim.mouse.x, Math.max(40, sim.tank.top - 30)); }
-  });
+    if (e.code === 'KeyH'){
+      handMode = !handMode;
+      (document.getElementById('hud') as HTMLElement).textContent = handMode
+        ? 'Main : glissez pour déplacer la vue • H pour quitter • Z : reset vue'
+        : toolHud[tool];
+      syncCursor();
+    }
+    if (e.code === 'ArrowLeft'){ e.preventDefault(); ren.viewPanX -= 48; }
+    if (e.code === 'ArrowRight'){ e.preventDefault(); ren.viewPanX += 48; }
+    if (e.code === 'ArrowUp'){ e.preventDefault(); ren.viewPanY -= 48; }
+    if (e.code === 'ArrowDown'){ e.preventDefault(); ren.viewPanY += 48; }
+    if (e.code === 'KeyO'){
+      setTool(tool === 'rock' ? 'interact' : 'rock');
+    }
+    if (e.code === 'KeyL'){
+      setTool(tool === 'light' ? 'interact' : 'light');
+    }
+    if (e.code === 'KeyC'){
+      sim.obstN = 0;
+      sim.obst.fill(0);
+      sim.obstVel.fill(0);
+      sim._rockDirty = true;
+      if (sel?.kind === 'rock') selectObj(null);
+      scheduleScene();
+    }
+    if (e.code === 'KeyZ'){
+      ren.viewZoom = 1; ren.viewCx = 0; ren.viewCy = 0; ren.viewPanX = 0; ren.viewPanY = 0;
+      scheduleView();
+    }
+    if (e.code === 'KeyD'){
+      sim.dropBody(1, sim.mouse.x, Math.max(40, sim.tank.top - 30));
+      selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+      scheduleScene();
+    }
+    if (e.code === 'KeyB'){
+      sim.dropBody(0, sim.mouse.x, Math.max(40, sim.tank.top - 30));
+      selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+      scheduleScene();
+    }
+    if (e.code === 'Escape'){ e.preventDefault(); selectObj(null); }
+    if (isDeleteKey(e) && sel){
+      e.preventDefault();
+      deleteSel();
+    }
+  }, so);
+  addEventListener('keyup', e => {
+    if (e.code !== 'Space') return;
+    if (isFieldTarget(e.target)) return;
+    e.preventDefault();
+    spaceHeld = false;
+    if (panning && !handMode) panning = false;
+    syncCursor();
+  }, so);
 
-  const pack: Float32Array<ArrayBuffer> = new Float32Array(4000 * 4);
+  const pack: Float32Array<ArrayBuffer> = new Float32Array(CAP2D_MAX * 4);
   let time = 0;
+  let lastCpuSolveMs = 0;
 
-  function frameOnce(maxPass = 99){
-    const sdt = FRAME_DT / substeps;
-    fx[9] = sim.tap.on ? 1 : 0;
-    fx[10] = sim.W * sim.tap.x;
-    if (sim.mouse.active && !placeMode){ sim.mouse.vx *= 0.82; sim.mouse.vy *= 0.82; }
-    for (let ss = 0; ss < substeps; ss++){ sim.step(sdt); time += sdt; }
+  function renderCurrent(maxPass = 99){
+    fx[FX_SLOT.tapOn] = sim.tap.on ? 1 : 0;
+    fx[FX_SLOT.tapX] = sim.W * sim.tap.x;
     let data = null;
     if (sim.gpu) (sim as SimGPU).setViewMode(viewMode);
     else { (sim as Sim).packInto(pack, viewMode); data = pack as Float32Array<ArrayBuffer>; }
-    ren.frame(data, sim.N, time, isoV, sim.mouse, maxPass, sim.obst, sim.obstN, fx, sim.geoPack(), sim.bodyPack(), sim.bodies.length);
+    const solids = sim.gpu ? null : (sim as Sim).solidPack();
+    ren.frame(data, sim.N, time, isoV, sim.mouse, maxPass, sim.obst, sim.obstN, fx, sim.geoPack(), sim.bodyPack(), sim.bodies.length, solids);
+    updateGizmo();
   }
+
+  /** Avance `steps` pas physiques fixes (FRAME_DT chacun) puis rend une image.
+   *  Plusieurs pas par image permettent de rester en temps réel quand l'affichage
+   *  tourne sous 60 Hz, au lieu de ralentir la simulation d'autant. */
+  function frameOnce(maxPass = 99, steps = 1){
+    const sdt = FRAME_DT / substeps;
+    const total = Math.max(1, Math.min(steps | 0, MAX_STEPS_PER_FRAME)) * substeps;
+    if (sim.mouse.active && tool === 'interact'){ sim.mouse.vx *= 0.82; sim.mouse.vy *= 0.82; }
+    const solveStarted = performance.now();
+    for (let ss = 0; ss < total; ss++){
+      if (sim.gpu) (sim as SimGPU).step(sdt, ss === total - 1);
+      else sim.step(sdt);
+      time += sdt;
+    }
+    lastCpuSolveMs = sim.gpu ? 0 : performance.now() - solveStarted;
+    renderCurrent(maxPass);
+  }
+
+  const gpuFrameTimeoutMs = ren.softwareAdapter ? 30_000 : 5_000;
+  const waitForGpu = (timeoutMs = gpuFrameTimeoutMs) => new Promise<void>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error('GPU timeout')), timeoutMs);
+    ren.device.queue.onSubmittedWorkDone().then(
+      () => { window.clearTimeout(timer); resolve(); },
+      error => { window.clearTimeout(timer); reject(error); },
+    );
+  });
+  const runFrameAndWait = async (run: () => void, timeoutMs = gpuFrameTimeoutMs) => {
+    if (gpuFramePending) throw new Error('une frame GPU est déjà en cours');
+    gpuFramePending = true;
+    let completed = false;
+    try {
+      run();
+      await waitForGpu(timeoutMs);
+      if (lostReason || ren.lastErr || sim.lastErr) {
+        throw new Error(lostReason || ren.lastErr || sim.lastErr || 'GPU error');
+      }
+      completed = true;
+    } finally {
+      gpuFramePending = false;
+      if (completed) flushDeferredResize();
+    }
+  };
+
+  // Contrôle explicite réservé aux benchmarks Playwright : il permet de
+  // séparer strictement les pas solveur du rendu et de la cadence rAF.
+  window.__benchmark2D = {
+    setPaused,
+    async solveExact(dt: number, steps: number) {
+      if (!sim.gpu) throw new Error('solveExact requiert le solveur WebGPU');
+      if (!Number.isFinite(dt) || dt <= 0) throw new Error('dt benchmark invalide');
+      if (!Number.isSafeInteger(steps) || steps < 0 || steps > 100_000) throw new Error('nombre de pas benchmark invalide');
+      setPaused(true);
+      const started = performance.now();
+      await runFrameAndWait(() => {
+        for (let i = 0; i < steps; i++) {
+          (sim as SimGPU).step(dt, false, i === steps - 1);
+          time += dt;
+        }
+      }, Math.max(gpuFrameTimeoutMs, 60_000));
+      const wallMs = performance.now() - started;
+      const simulation = sim as SimGPU;
+      const gpuPassTimings = steps > 0 ? await simulation.readGpuProfile() : null;
+      return {
+        dt,
+        steps,
+        simulatedSeconds: dt * steps,
+        wallMs,
+        gpuTimestampSupported: simulation.gpuTimestampSupported,
+        gpuPassTimings: gpuPassTimings ?? [],
+      };
+    },
+    async renderCurrent() {
+      setPaused(true);
+      await runFrameAndWait(() => renderCurrent(), Math.max(gpuFrameTimeoutMs, 30_000));
+    },
+  };
 
   if (selftest !== null){
     const sp = new URLSearchParams(location.search);
     ren.debug = sp.has('scopes');
     ren.skipShadeDbg = sp.has('noshade');
     ren.onLost = r => { lostReason = String(r); dbg('DEVICE_LOST ' + r); };
-    const nFrames = parseInt(selftest, 10) || 120;
+    const nFrames = Math.min(Math.max(parseInt(selftest, 10) || 120, 1), 300);
     const stage = parseInt(sp.get('stage') || '99', 10);
+    const warmupFrames = Math.min(Math.max(parseInt(sp.get('warmup') || '0', 10) || 0, 0), 300);
+    const frameTimes: number[] = [];
+    const cpuSolveTimes: number[] = [];
+    const gpuPassSamples = new Map<string, number[]>();
+    const recordGpuTimings = (prefix: string, timings: Awaited<ReturnType<Renderer['readGpuProfile']>>) => {
+      for (const timing of timings ?? []){
+        const name = `${prefix}.${timing.name}`;
+        const samples = gpuPassSamples.get(name) ?? [];
+        samples.push(timing.ms);
+        gpuPassSamples.set(name, samples);
+      }
+    };
+    const collectGpuProfile = async () => {
+      if (sim.gpu) recordGpuTimings('sim', await (sim as SimGPU).readGpuProfile());
+      recordGpuTimings('render', await ren.readGpuProfile());
+    };
+    const timedFrame = async (run: () => void) => {
+      const started = performance.now();
+      await runFrameAndWait(run);
+      frameTimes.push(performance.now() - started);
+      if (!sim.gpu) cpuSolveTimes.push(lastCpuSolveMs);
+      await collectGpuProfile();
+    };
+    const readPhysical = async (): Promise<PhysicalState | null> => {
+      try {
+        return await Promise.race<PhysicalState | null>([
+          Promise.resolve(sim.getPhysicalState()),
+          new Promise(resolve => setTimeout(() => resolve(null), 5000)),
+        ]);
+      } catch {
+        return null;
+      }
+    };
+    for (let f = 0; f < warmupFrames; f++) await runFrameAndWait(() => frameOnce(stage));
+    if (warmupFrames > 0) await collectGpuProfile();
+    const initialPhysical = await readPhysical();
     if (sp.has('splash')){
-      for (let f = 0; f < 90; f++) frameOnce(stage);
+      for (let f = 0; f < 90; f++){
+        await timedFrame(() => frameOnce(stage));
+      }
       const pts: number[][] = [];
       for (let k = 0; k <= 14; k++) pts.push([0.30 + 0.032 * k, 0.52 - 0.012 * k]);
       for (const p of pts){
         sim.mouse.x = p[0] * sim.W; sim.mouse.y = p[1] * sim.H;
         sim.mouse.vx = 900; sim.mouse.vy = -260;
         sim.mouse.active = true;
-        for (let r = 0; r < 5; r++) frameOnce(stage);
+        for (let r = 0; r < 5; r++){
+          await timedFrame(() => frameOnce(stage));
+        }
       }
       sim.mouse.active = false;
-      for (let f = 0; f < 18; f++) frameOnce(stage);
+      for (let f = 0; f < 18; f++){
+        await timedFrame(() => frameOnce(stage));
+      }
     } else {
       for (let f = 0; f < nFrames; f++){
-        frameOnce(stage);
+        await timedFrame(() => frameOnce(stage));
         if (!sim.gpu && f % 300 === 299){
           let s = 0;
           for (let i = 0; i < sim.N; i++) s += Math.hypot((sim as Sim).vx[i], (sim as Sim).vy[i]);
@@ -370,20 +1383,63 @@ async function boot(){
       for (let i = 0; i < sim.N; i++) avgSpd += Math.hypot((sim as Sim).vx[i], (sim as Sim).vy[i]);
       if (sim.N > 0) avgSpd /= sim.N;
     }
+    const finalPhysical = await readPhysical();
+    const bodiesY = sim.gpu
+      ? await Promise.race([
+          (sim as SimGPU).readBodies(),
+          new Promise(r => setTimeout(() => r('timeout'), ren.softwareAdapter ? 30_000 : 3_000)),
+        ])
+      : sim.bodies.map(b => [b.x|0, b.y|0, b.type]);
+    const bodyReadError = bodiesY === 'timeout'
+      ? 'body readback timeout'
+      : !Array.isArray(bodiesY) && bodiesY && typeof bodiesY === 'object' && 'err' in bodiesY
+        ? 'body readback: ' + String(bodiesY.err)
+        : null;
+    const finalError = ren.lastErr || sim.lastErr || lostReason || bodyReadError;
     const result = {
-      ok: true,
+      ok: !finalError,
+      error: finalError,
       simGpu: !!sim.gpu,
+      constraintIterations: sim.iters,
+      adaptiveIterations: sim.gpu ? (sim as SimGPU).adaptiveIterations : false,
+      jacobiPingPong: sim.gpu ? (sim as SimGPU).optimizeJacobiPingPong : false,
       webgpu: !!navigator.gpu,
-      bodiesY: sim.gpu
-        ? await Promise.race([(sim as SimGPU).readBodies(), new Promise(r => setTimeout(() => r('timeout'), 3000))])
-        : sim.bodies.map(b => [b.x|0, b.y|0, b.type]),
+      bodiesY,
       N: sim.N,
       bw: ren.bw, bh: ren.bh,
       devErr: ren.lastErr,
       lost: lostReason,
       avgSpeed: +avgSpd.toFixed(1),
+      frameTiming: summarizeTimings(frameTimes),
+      frameTimes: frameTimes.map(value => +value.toFixed(3)),
+      cpuSolveTiming: sim.gpu ? null : summarizeTimings(cpuSolveTimes),
+      cpuSolveTimes: sim.gpu ? [] : cpuSolveTimes.map(value => +value.toFixed(3)),
+      gpuTimestampSupported: ren.gpuTimestampSupported,
+      gpuPassTiming: Object.fromEntries(
+        [...gpuPassSamples].map(([name, samples]) => [name, summarizeTimings(samples)]),
+      ),
+      physical: {
+        initial: initialPhysical,
+        final: finalPhysical,
+        drift: initialPhysical && finalPhysical
+          ? measurePhysicalDrift(initialPhysical, finalPhysical)
+          : null,
+        densityError: 'densityErr' in sim ? sim.densityErr ?? null : null,
+      },
       gpuStats,
-      pixelStats
+      pixelStats,
+      preset: {
+        id: presetEl.value,
+        controls: readPresetControls(QUALITY_PRESETS_2D[qualityPresetId(presetEl.value) ?? 'med']),
+        effective: {
+          particleCount: sim.N,
+          maximumParticleCount: sim.maxN,
+          substeps,
+          blurIterations: ren.blurIterations,
+          resolutionScale: resScale,
+          dprCap,
+        },
+      },
     };
     dbg(JSON.stringify(result));
     window.__result = result;
@@ -393,16 +1449,123 @@ async function boot(){
 
   let acc = 0, lastT = performance.now();
   let fpsAcc = 0, fpsN = 0;
-  attachPersist('pbody', '2d');
+  const requestedFps = parseFloat(qs.get('fps') ?? '');
+  // 60 fps sur GPU matériel : la trame 2D coûte ~3 ms GPU (voir ?prof), un
+  // plafond à 30 rendait la scène au ralenti (un pas fixe par image affichée).
+  const fpsCap = ren.softwareAdapter
+    ? Math.min(Number.isFinite(requestedFps) && requestedFps > 0 ? requestedFps : 15, 15)
+    : Math.min(Number.isFinite(requestedFps) && requestedFps > 0 ? requestedFps : 60, 60);
+  let lastRun = 0;
+  attachPersist('pbody', '2d', undefined, signal);
+  const captureScene2 = (): SceneState => {
+    const rocks: SceneState['rocks'] = [];
+    for (let i = 0; i < sim.obstN; i++){
+      rocks.push({ x: sim.obst[i * 4], y: sim.obst[i * 4 + 1], r: sim.obst[i * 4 + 2] });
+    }
+    const savedLights: NonNullable<SceneState['lights']> = [];
+    for (let i = 0; i < lightN; i++){
+      const o = i * LIGHT_STRIDE;
+      savedLights.push({
+        x: lights[o], y: lights[o + 1], kind: lightKindOf(lights, i),
+        intensity: lights[o + LIGHT_SLOT.intensity],
+        ax: lights[o + LIGHT_SLOT.ax], ay: lights[o + LIGHT_SLOT.ay],
+        cone: lights[o + LIGHT_SLOT.cone],
+        r: lights[o + LIGHT_SLOT.r], g: lights[o + LIGHT_SLOT.g], b: lights[o + LIGHT_SLOT.b]
+      });
+    }
+    return {
+      bodies: sim.bodies.map(b => ({ type: b.type, r: b.r, x: b.x, y: b.y, ratio: b.ratio })),
+      rocks,
+      lights: savedLights
+    };
+  };
+  const restoreScene2 = (s: SceneState) => {
+    sim.bodies.length = 0;
+    for (const b of s.bodies){
+      const nb = sim.dropBody(b.type, b.x, b.y, b.r);
+      nb.ratio = b.ratio;
+    }
+    sim.obst.fill(0);
+    sim.obstVel.fill(0);
+    sim.obstN = 0;
+    for (const r of s.rocks){
+      if (sim.obstN >= MAX_ROCKS) break;
+      const o = sim.obstN * 4;
+      sim.obst[o] = r.x;
+      sim.obst[o + 1] = r.y;
+      sim.obst[o + 2] = r.r;
+      sim.obst[o + 3] = 0;
+      sim.obstN++;
+    }
+    lights.fill(0);
+    lightN = 0;
+    for (const L of s.lights ?? []){
+      if (lightN >= MAX_LIGHTS) break;
+      writeLight(lights, lightN, {
+        x: L.x, y: L.y, kind: L.kind,
+        intensity: L.intensity, ax: L.ax, ay: L.ay, cone: L.cone,
+        r: L.r, g: L.g, b: L.b
+      });
+      lightN++;
+    }
+    syncLights();
+    const gpu = sim as { _bodyDirty?: boolean };
+    if ('_bodyDirty' in gpu) gpu._bodyDirty = true;
+    sim._rockDirty = true;
+  };
+  scheduleScene = attachScenePersist('2d', captureScene2, restoreScene2, {
+    bodies: MAX_BODIES, rocks: MAX_ROCKS, lights: MAX_LIGHTS
+  }, signal);
+  const qsView = qs.has('zoom') || qs.has('zx') || qs.has('zy');
+  scheduleView = attachView2Persist(
+    () => ({ zoom: ren.viewZoom, cx: ren.viewCx, cy: ren.viewCy, panX: ren.viewPanX, panY: ren.viewPanY }),
+    v => {
+      if (qsView) return;
+      ren.viewZoom = v.zoom;
+      ren.viewCx = v.cx;
+      ren.viewCy = v.cy;
+      ren.viewPanX = v.panX;
+      ren.viewPanY = v.panY;
+    },
+    signal
+  );
   function loop(now: number){
+    if (dead || signal?.aborted) return;
     const dtms = now - lastT;
     lastT = now;
-    if (!paused){
+    const devErr = sim.lastErr || ren.lastErr || (lostReason ? 'lost: ' + lostReason : null);
+    if (devErr && !paused){
+      paused = true;
+      pauseBtn.textContent = 'Reprendre';
+      (document.getElementById('hud') as HTMLElement).textContent = '⚠ GPU arrêté : ' + devErr;
+    }
+    if (!paused && !document.hidden){
+      // dt réel borné à 1/15 s : un onglet remis au premier plan ne rejoue pas
+      // des secondes de physique, mais un affichage à 30 Hz reste en temps réel.
+      acc = Math.min(MAX_STEPS_PER_FRAME * FRAME_DT, acc + Math.min(dtms / 1000, 1 / 15));
+    }
+    // Tolérance : les horodatages rAF à 60 Hz oscillent autour de 16,67 ms
+    // (16,6 / 16,7). Sans marge, une image sur deux ratait le test « acc ≥ 1/60 »
+    // et la cadence alternait 30/60 (≈ 40 fps mesurés, physique au ralenti).
+    const stepEps = FRAME_DT * 0.08;
+    if (!paused && !document.hidden && !gpuFramePending && !resizeDeferred && !resizeTimer
+        && acc >= FRAME_DT - stepEps && now - lastRun >= 1000 / fpsCap - 1.5){
       const t0 = performance.now();
-      acc += Math.min(dtms / 1000, 2 * FRAME_DT);
-      let n = 0;
-      while (acc >= FRAME_DT && n < 2){ frameOnce(); acc -= FRAME_DT; n++; }
-      if (acc > FRAME_DT) acc = 0;
+      let submitted = false;
+      gpuFramePending = true;
+      const steps = ren.softwareAdapter ? 1 : Math.max(1, Math.min(MAX_STEPS_PER_FRAME, Math.floor((acc + stepEps) / FRAME_DT)));
+      try {
+        frameOnce(99, steps);
+        submitted = true;
+      } catch (e){
+        lostReason = e instanceof Error ? e.message : String(e);
+        paused = true;
+        pauseBtn.textContent = 'Reprendre';
+        (document.getElementById('hud') as HTMLElement).textContent = '⚠ GPU arrêté : ' + lostReason;
+      }
+      acc = Math.max(0, acc - steps * FRAME_DT);
+      lastRun = now;
+      if (submitted) fpsN++;
       const busy = performance.now() - t0;
       if (busy > 4000 && !paused){
         paused = true;
@@ -410,27 +1573,37 @@ async function boot(){
         if (pb) pb.textContent = 'Reprendre';
         (document.getElementById('hud') as HTMLElement).textContent = '⚠ Frame de ' + (busy / 1000).toFixed(1) + 's — pause auto (machine saturée). Réduisez la charge.';
       }
+      void ren.device.queue.onSubmittedWorkDone().then(
+        () => {
+          gpuFramePending = false;
+          flushDeferredResize();
+        },
+        e => {
+          lostReason = e instanceof Error ? e.message : String(e);
+          gpuFramePending = false;
+        }
+      );
     }
-    fpsAcc += dtms; fpsN++;
+    fpsAcc += dtms;
     if (fpsAcc >= 500){
       const fps = Math.round(1000 * fpsN / Math.max(fpsAcc, 1));
-      fpsEl.textContent = fps + ' fps';
-      const devErr = sim.lastErr || ren.lastErr || (lostReason ? 'lost: ' + lostReason : null);
-      if (devErr) (document.getElementById('hud') as HTMLElement).textContent = '⚠ GPU : ' + devErr;
+      fpsEl.textContent = fps + ' fps • ' + ren.bw + '×' + ren.bh
+        + (ren.resolutionLimited ? ' • résolution bornée' : '');
       if (autoQ && !paused){
-        if (fps < 48 && resScale > 0.4){
+        // Seuils relatifs au plafond : avec ?fps=30, un seuil fixe à 48 fps
+        // ferait spiraler la résolution vers le minimum.
+        if (fps < fpsCap * 0.8 && resScale > 0.4){
           resScale = Math.max(0.4, resScale * 0.88);
           applyRes();
-        } else if (fps > 74 && resScale < 1){
+        } else if (fps > fpsCap * 0.95 && resScale < 1){
           resScale = Math.min(1, resScale * 1.06);
           applyRes();
         }
       }
       fpsAcc = 0; fpsN = 0;
     }
-    requestAnimationFrame(loop);
+    updateGizmo();
+    raf = requestAnimationFrame(loop);
   }
-  requestAnimationFrame(t => { lastT = t; loop(t); });
+  raf = requestAnimationFrame(t => { lastT = t; loop(t); });
 }
-
-boot();

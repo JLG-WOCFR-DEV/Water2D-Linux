@@ -2,19 +2,27 @@ import {
   SIMPARAMS_SIZE, MAX_OBST,
   kGridCount, kGridScan, kGridScatter,
   kPredict, kLambda, kDeltaCalc, kDeltaApply, kFinalize,
-  kVelSave, kCurl, kVCCCalc, kVCCApply,
+  kVelSave, kCurl, kVCCCalc, kXsphCalc, kVCCApply,
   kBodyAccum, kBodiesInt, kBodyPush,
+  kRockAccum2, kRockInt2,
   kAliveScan, kCompactA, kCompactB,
-  kRenderPack
+  kRenderPack, kWwEmit, kWwStep, kWwBody2, kWwRock2, kWwCluster2,
+  kSolid2Predict, kSolid2Collide, kShapeMatch2, kSolid2Push
 } from './wgslComp';
-import type { Body2D } from './sim';
+import { TUNE, type Body2D } from './sim';
+import { MAX_SOLID2, SHAPE_STIFF, SOLID2_PER, restOffsets2 } from './shapeMatch';
+import { createUniformViews, writeSim2DU32, type UniformViews } from './gpuParams';
+import { CAP2D_MAX, CAP_WW_MAX, MAX_BODIES, MAX_ROCKS, fitGrid2D, gpuDeviceDescriptor } from './renderSafety';
+import { mappedFloat32, type PhysicalState } from './benchmark';
+import { GpuPassProfiler, type GpuPassTiming } from './gpuProfiler';
+import { planJacobiProjection, planSim2DPasses } from './simPassPlan';
 
 export const S = 11;
 const HRAD = 26;
 const MARGIN = 4;
-const CAP = 4000;
-const MAX_BODIES = 4;
-export const TUNE = { vortEps: 4, cohK: 45, grav: 1500 };
+const CAP = CAP2D_MAX;
+const BODY_BYTES = MAX_BODIES * 8 * 4;
+export { TUNE };
 
 const WG = 64;
 
@@ -30,11 +38,18 @@ export class SimGPU {
   mouse: { x: number; y: number; vx: number; vy: number; active: boolean };
   mR = 62;
   obst: F32; obstN = 0;
+  obstVel: F32;
+  rockHeld = -1;
+  _rockDirty = true;
   tankCfg: { w: number; h: number; cx: number };
   hole: { w: number; x: number };
   tap: { on: boolean; x: number; rate: number; acc: number };
   lamScale = 1e-6; curlScale = 1e-6;
   iters = 3;
+  /** Expérimental : V7 rejette 2 itérations sur la qualité, donc 3 reste le défaut produit. */
+  adaptiveIterations = false;
+  /** V8 expérimental : le gate GTX 1070 rejette le gain, le graphe legacy reste produit. */
+  optimizeJacobiPingPong = false;
   _errStreak = 0;
   densityErr?: number;
   bodies: Body2D[] = [];
@@ -45,9 +60,10 @@ export class SimGPU {
   outBuf!: GPUBuffer; lamBuf!: GPUBuffer; curlBuf!: GPUBuffer; aliveBuf!: GPUBuffer;
   aliveDstBuf!: GPUBuffer; sidxBuf!: GPUBuffer; bodyBuf!: GPUBuffer; bodyCtlBuf!: GPUBuffer;
   bAccBuf!: GPUBuffer; obstBuf!: GPUBuffer; statsBuf!: GPUBuffer; paramsBuf!: GPUBuffer;
+  rockVelBuf!: GPUBuffer; rAccBuf!: GPUBuffer; rCtlBuf!: GPUBuffer;
   indirectBuf!: GPUBuffer;
 
-  _zeroStats: U32; _zeroBAcc: U32;
+  _zeroStats: U32; _zeroBAcc: U32; _zeroRAcc!: U32; _rCtlArr!: F32;
   _spawnData: F32; _spawnAlive: U32;
 
   tank!: { L: number; R: number; top: number; floor: number };
@@ -59,21 +75,35 @@ export class SimGPU {
   _viewMode = 0;
   _pollBusy = false;
   _gen = 0;
-  _pendingResize: [number, number] | null = null;
   _stageA!: GPUBuffer; _stageB!: GPUBuffer; _stageC!: GPUBuffer;
+  _gpuProfiler: GpuPassProfiler;
   _bgCache!: Map<string, GPUBindGroup>;
   _entries!: Record<string, GPUBuffer[]>;
-  _prm?: F32;
+  _prm?: UniformViews;
   _geo?: F32;
   _bp?: F32;
   _bdArr?: F32;
   _ctlArr?: F32;
   kGridCount!: GPPipe; kGridScan!: GPPipe; kGridScatter!: GPPipe;
   kPredict!: GPPipe; kLambda!: GPPipe; kDeltaCalc!: GPPipe; kDeltaApply!: GPPipe;
-  kFinalize!: GPPipe; kVelSave!: GPPipe; kCurl!: GPPipe; kVCCCalc!: GPPipe; kVCCApply!: GPPipe;
+  kFinalize!: GPPipe; kVelSave!: GPPipe; kCurl!: GPPipe; kVCCCalc!: GPPipe; kXsphCalc!: GPPipe; kVCCApply!: GPPipe;
   kBodyAccum!: GPPipe; kBodiesInt!: GPPipe; kBodyPush!: GPPipe;
+  kRockAccum2!: GPPipe; kRockInt2!: GPPipe;
   kAliveScan!: GPPipe; kCompactA!: GPPipe; kCompactB!: GPPipe;
   kRenderPack!: GPPipe;
+  kWwEmit!: GPPipe; kWwStep!: GPPipe; kWwBody2!: GPPipe; kWwRock2!: GPPipe; kWwCluster2!: GPPipe;
+  kSolid2Predict!: GPPipe; kSolid2Collide!: GPPipe; kShapeMatch2!: GPPipe; kSolid2Push!: GPPipe;
+  solid2Buf!: GPUBuffer; solid2VelBuf!: GPUBuffer; solid2RestBuf!: GPUBuffer;
+  _solid2Dirty = true;
+  _s2Pos!: F32; _s2Vel!: F32; _s2Rest!: F32;
+  shapeK = SHAPE_STIFF;
+  wwBuf!: GPUBuffer; wwPrmBuf!: GPUBuffer;
+  wwScale = 1;
+  wwN = 0;
+  optimizeInactivePasses = true;
+  _zeroWw?: F32;
+  _wwPrm?: Float32Array<ArrayBuffer>;
+  _wwZero!: U32;
 
   static async create(W: number, H: number, existingDevice?: GPUDevice){
     const mk = async (device: GPUDevice) => {
@@ -85,12 +115,13 @@ export class SimGPU {
     if (!navigator.gpu) throw new Error('WebGPU requis pour la sim GPU');
     const adapter = await navigator.gpu.requestAdapter();
     if (!adapter) throw new Error('pas d\'adaptateur GPU');
-    const device = await adapter.requestDevice();
+    const device = await adapter.requestDevice(gpuDeviceDescriptor(adapter));
     return await mk(device);
   }
 
   constructor(W: number, H: number, device: GPUDevice){
     this.device = device;
+    this._gpuProfiler = new GpuPassProfiler(device);
     this.W = W; this.H = H;
     this.N = 0;
     this.CAP = CAP;
@@ -98,6 +129,7 @@ export class SimGPU {
     this.mouse = { x:-1e4, y:-1e4, vx:0, vy:0, active:false };
     this.mR = 62;
     this.obst = new Float32Array(MAX_OBST * 4);
+    this.obstVel = new Float32Array(MAX_OBST * 2);
     this.obstN = 0;
     this.tankCfg = { w: 0.94, h: 0.62, cx: 0.5 };
     this.hole = { w: 0, x: 0.5 };
@@ -131,13 +163,31 @@ export class SimGPU {
     this.bodyCtlBuf  = B(MAX_BODIES * 4 * 4);
     this.bAccBuf     = B(MAX_BODIES * 4 * 4);
     this.obstBuf     = B(MAX_OBST * 4 * 4);
+    this.rockVelBuf  = B(MAX_OBST * 16);
+    this.rAccBuf     = B(MAX_OBST * 4 * 4);
+    this.rCtlBuf     = B(MAX_OBST * 16);
+    this.solid2Buf     = B(MAX_SOLID2 * 16);
+    this.solid2VelBuf  = B(MAX_SOLID2 * 16);
+    this.solid2RestBuf = B(MAX_SOLID2 * 16);
+    this._s2Pos = new Float32Array(MAX_SOLID2 * 4);
+    this._s2Vel = new Float32Array(MAX_SOLID2 * 4);
+    this._s2Rest = new Float32Array(MAX_SOLID2 * 4);
+    this._solid2Dirty = true;
     this.statsBuf    = B(64);
     this.paramsBuf   = device.createBuffer({ size: SIMPARAMS_SIZE, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    this.wwBuf        = B(CAP_WW_MAX * 32);
+    this.wwPrmBuf     = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    this.wwScale = 1;
+    this.wwN = 0;
+    this._zeroWw = new Float32Array(CAP_WW_MAX * 8);
+    this._wwZero = new Uint32Array([0]);
     this.indirectBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST });
 
     // tampons réutilisés (aucune allocation par frame)
     this._zeroStats = new Uint32Array(16);
     this._zeroBAcc  = new Uint32Array(MAX_BODIES * 4);
+    this._zeroRAcc  = new Uint32Array(MAX_OBST * 4);
+    this._rCtlArr   = new Float32Array(MAX_OBST * 4);
     this._spawnData = new Float32Array(CAP * 4);
     this._spawnAlive = new Uint32Array(CAP);
 
@@ -151,7 +201,6 @@ export class SimGPU {
     this._pollBusy = false;
     // compteur de génération : ignore les polls périmés après spawn()
     this._gen = 0;
-    this._pendingResize = null;
   }
 
   async _init(){
@@ -160,8 +209,8 @@ export class SimGPU {
     this.regrid();
     this.applyTank();
     this._stageA = device.createBuffer({ size: CAP * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
-    this._stageB = device.createBuffer({ size: 256, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
-    this._stageC = device.createBuffer({ size: 128, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    this._stageB = device.createBuffer({ size: 64 + 128 + MAX_ROCKS * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    this._stageC = device.createBuffer({ size: BODY_BYTES, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
   }
 
   async _mkPipelines(){
@@ -201,20 +250,32 @@ export class SimGPU {
     this.kGridScatter = await mkPipe(kGridScatter, ['u','r','r','w','w']);
     this.kPredict     = await mkPipe(kPredict,     ['u','r','w','r','r','r']);
     this.kLambda      = await mkPipe(kLambda,      ['u','r','r','r','r','w','w']);
-    this.kDeltaCalc   = await mkPipe(kDeltaCalc,   ['u','r','r','r','r','r','w']);
-    this.kDeltaApply  = await mkPipe(kDeltaApply,  ['u','w','r','r']);
+    this.kDeltaCalc   = await mkPipe(kDeltaCalc,   ['u','r','r','r','r','r','w','w']);
+    this.kDeltaApply  = await mkPipe(kDeltaApply,  ['u','w','r','r','w']);
     this.kFinalize    = await mkPipe(kFinalize,    ['u','w','r','w','r']);
     this.kVelSave     = await mkPipe(kVelSave,     ['u','r','w']);
     this.kCurl        = await mkPipe(kCurl,        ['u','r','r','r','r','w','w']);
     this.kVCCCalc     = await mkPipe(kVCCCalc,     ['u','r','r','r','r','r','r','w']);
+    this.kXsphCalc    = await mkPipe(kXsphCalc,    ['u','r','r','r','r','r','w']);
     this.kVCCApply    = await mkPipe(kVCCApply,    ['u','w','r','r']);
     this.kBodiesInt   = await mkPipe(kBodiesInt,   ['u','r','w','r']);
     this.kBodyAccum   = await mkPipe(kBodyAccum,   ['u','r','r','r','w']);
     this.kBodyPush    = await mkPipe(kBodyPush,    ['u','w','r']);
+    this.kRockAccum2  = await mkPipe(kRockAccum2,  ['u','r','r','r','w']);
+    this.kRockInt2    = await mkPipe(kRockInt2,    ['u','r','w','w','r','r']);
     this.kAliveScan   = await mkPipe(kAliveScan,   ['u','r','w','w']);
     this.kCompactA    = await mkPipe(kCompactA,    ['u','r','r','r','w']);
     this.kCompactB    = await mkPipe(kCompactB,    ['u','w','r','w','w']);
     this.kRenderPack  = await mkPipe(kRenderPack,  ['u','r','r','r','r','w','r','r']);
+    this.kWwEmit      = await mkPipe(kWwEmit,      ['u','r','r','r','r','r','w','w','u']);
+    this.kWwStep      = await mkPipe(kWwStep,      ['u','r','r','r','r','w','w','u']);
+    this.kWwBody2     = await mkPipe(kWwBody2,     ['u','r','w','w','u']);
+    this.kWwRock2     = await mkPipe(kWwRock2,     ['u','r','w','w','u']);
+    this.kWwCluster2  = await mkPipe(kWwCluster2,  ['u','r','r','r','r','w','w','u']);
+    this.kSolid2Predict = await mkPipe(kSolid2Predict, ['u','w','w','r']);
+    this.kSolid2Collide = await mkPipe(kSolid2Collide, ['u','w','r','r','r','r']);
+    this.kShapeMatch2   = await mkPipe(kShapeMatch2,   ['u','w','r','w','r']);
+    this.kSolid2Push    = await mkPipe(kSolid2Push,    ['u','w','r','r']);
     this._bgCache = new Map();
   }
 
@@ -225,20 +286,35 @@ export class SimGPU {
       gridScatter:[this.paramsBuf, this.pvBuf, this.aliveBuf, this._gcur, this.sidxBuf],
       predict:    [this.paramsBuf, this.pvBuf, this.qqBuf, this.aliveBuf, this.obstBuf, this.bodyBuf],
       lambda:     [this.paramsBuf, this.qqBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.lamBuf, this.statsBuf],
-      deltaCalc:  [this.paramsBuf, this.qqBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.lamBuf, this.tmpBuf],
-      deltaApply: [this.paramsBuf, this.qqBuf, this.aliveBuf, this.tmpBuf],
+      lambdaAlt:  [this.paramsBuf, this.tmpBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.lamBuf, this.statsBuf],
+      deltaCalc:  [this.paramsBuf, this.qqBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.lamBuf, this.tmpBuf, this.velOldBuf],
+      deltaCalcAlt:[this.paramsBuf, this.tmpBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.lamBuf, this.qqBuf, this.velOldBuf],
+      deltaApply: [this.paramsBuf, this.qqBuf, this.aliveBuf, this.tmpBuf, this.velOldBuf],
       finalize:   [this.paramsBuf, this.pvBuf, this.qqBuf, this.aliveBuf, this.obstBuf],
+      finalizeAlt:[this.paramsBuf, this.pvBuf, this.tmpBuf, this.aliveBuf, this.obstBuf],
       velSave:    [this.paramsBuf, this.pvBuf, this.velOldBuf],
       curl:       [this.paramsBuf, this.pvBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.curlBuf, this.statsBuf],
       vccCalc:    [this.paramsBuf, this.pvBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.velOldBuf, this.curlBuf, this.tmpBuf],
+      xsphCalc:   [this.paramsBuf, this.pvBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.velOldBuf, this.tmpBuf],
       vccApply:   [this.paramsBuf, this.pvBuf, this.aliveBuf, this.tmpBuf],
       bodiesInt:  [this.paramsBuf, this.bAccBuf, this.bodyBuf, this.bodyCtlBuf],
       bodyAccum:  [this.paramsBuf, this.pvBuf, this.aliveBuf, this.bodyBuf, this.bAccBuf],
       bodyPush:   [this.paramsBuf, this.pvBuf, this.bodyBuf],
+      rockAccum:  [this.paramsBuf, this.pvBuf, this.aliveBuf, this.obstBuf, this.rAccBuf],
+      rockInt:    [this.paramsBuf, this.rAccBuf, this.obstBuf, this.rockVelBuf, this.rCtlBuf, this.bodyBuf],
       aliveScan:  [this.paramsBuf, this.aliveBuf, this.aliveDstBuf, this.statsBuf],
       compactA:   [this.paramsBuf, this.pvBuf, this.aliveBuf, this.aliveDstBuf, this.tmpBuf],
       compactB:   [this.paramsBuf, this.pvBuf, this.tmpBuf, this.aliveBuf, this.statsBuf],
-      renderPack: [this.paramsBuf, this.pvBuf, this.aliveBuf, this.lamBuf, this.curlBuf, this.outBuf, this._gstart, this.sidxBuf]
+      renderPack: [this.paramsBuf, this.pvBuf, this.aliveBuf, this.lamBuf, this.curlBuf, this.outBuf, this._gstart, this.sidxBuf],
+      wwEmit: [this.paramsBuf, this.pvBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.curlBuf, this.wwBuf, this.statsBuf, this.wwPrmBuf],
+      wwStep: [this.paramsBuf, this.pvBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.wwBuf, this.statsBuf, this.wwPrmBuf],
+      wwBody: [this.paramsBuf, this.bodyBuf, this.wwBuf, this.statsBuf, this.wwPrmBuf],
+      wwRock: [this.paramsBuf, this.obstBuf, this.wwBuf, this.statsBuf, this.wwPrmBuf],
+      wwCluster: [this.paramsBuf, this.solid2Buf, this.solid2VelBuf, this.solid2RestBuf, this.bodyBuf, this.wwBuf, this.statsBuf, this.wwPrmBuf],
+      solid2Predict: [this.paramsBuf, this.solid2Buf, this.solid2VelBuf, this.bodyBuf],
+      solid2Collide: [this.paramsBuf, this.solid2Buf, this.pvBuf, this.aliveBuf, this._gstart, this.sidxBuf],
+      shapeMatch2: [this.paramsBuf, this.solid2Buf, this.solid2RestBuf, this.bodyBuf, this.bodyCtlBuf],
+      solid2Push: [this.paramsBuf, this.pvBuf, this.aliveBuf, this.solid2Buf]
     };
     this._bgCache.clear();
   }
@@ -255,18 +331,28 @@ export class SimGPU {
     return bg;
   }
 
-  _pass(enc: GPUCommandEncoder, name: string, k: GPPipe, n = CAP): void {
-    const p = enc.beginComputePass();
+  _pass(enc: GPUCommandEncoder, name: string, k: GPPipe, n = CAP, bindingName = name): void {
+    const p = enc.beginComputePass(this._gpuProfiler.computePassDescriptor(name));
+    p.setPipeline(k.pipe);
+    p.setBindGroup(0, this._bg(bindingName, k));
+    const threads = Math.max(0, Math.min(Math.trunc(n) || 0, CAP));
+    p.dispatchWorkgroups(threads === 0 ? 0 : Math.ceil(threads / WG));
+    p.end();
+  }
+
+  _pass1(enc: GPUCommandEncoder, name: string, k: GPPipe): void {
+    const p = enc.beginComputePass(this._gpuProfiler.computePassDescriptor(name));
     p.setPipeline(k.pipe);
     p.setBindGroup(0, this._bg(name, k));
-    p.dispatchWorkgroups(Math.ceil(n / WG));
+    p.dispatchWorkgroups(1);
     p.end();
   }
 
   regrid(): void {
-    this.gw = Math.ceil(this.W / HRAD) + 1;
-    this.gh = Math.ceil(this.H / HRAD) + 1;
-    const nc = this.gw * this.gh;
+    const fitted = fitGrid2D(this.W, this.H, HRAD);
+    this.gw = fitted.gw;
+    this.gh = fitted.gh;
+    const nc = fitted.nc;
     if (this._nc !== nc){
       this._nc = nc;
       this._zeroG = new Uint32Array(nc);
@@ -293,10 +379,10 @@ export class SimGPU {
     this.regrid();
   }
 
-  resize(fx: number, fy: number): void {
+  async resize(fx: number, fy: number): Promise<void> {
     this.W *= fx; this.H *= fy;
     this.applyTank();
-    this._pendingResize = [fx, fy];
+    await this._doGpuResize(fx, fy);
   }
 
   spawn(frac = 1): void {
@@ -324,7 +410,13 @@ export class SimGPU {
     const q = this.device.queue;
     q.writeBuffer(this.pvBuf, 0, data);
     q.writeBuffer(this.aliveBuf, 0, alive);
+    this.clearWhitewater();
     this._bodyDirty = true;
+  }
+
+  clearWhitewater(): void {
+    if (this._zeroWw) this.device.queue.writeBuffer(this.wwBuf, 0, this._zeroWw);
+    this.wwN = 0;
   }
 
   holeCenter(): number {
@@ -341,12 +433,46 @@ export class SimGPU {
       x: x !== undefined ? x : t.L + (t.R - t.L) * (0.3 + 0.4 * Math.random()),
       y: y !== undefined ? y : Math.max(40, t.top - 30),
       vx: 0, vy: 0, ang: 0, angV: 0,
-      ratio: type === 1 ? 0.45 : 0.65,
+      ratio: type === 1 ? 0.68 : 0.82,
       tx: null, ty: null
     };
     this.bodies.push(b);
     this._bodyDirty = true;
+    this._solid2Dirty = true;
     return b;
+  }
+  removeBody(i: number): void {
+    if (i < 0 || i >= this.bodies.length) return;
+    this.bodies.splice(i, 1);
+    this._gen++;
+    this._bodyDirty = true;
+    this._solid2Dirty = true;
+    // Nettoie immédiatement les slots supprimés, même si la simulation est en pause.
+    this._writeBodies();
+    this._writeSolids2();
+  }
+  removeRock(i: number): void {
+    if (i < 0 || i >= this.obstN) return;
+    this.obst.copyWithin(i * 4, (i + 1) * 4);
+    this.obstVel.copyWithin(i * 2, (i + 1) * 2);
+    this.obstN--;
+    this.obst.fill(0, this.obstN * 4);
+    this.obstVel.fill(0, this.obstN * 2);
+    this._rockDirty = true;
+    if (this.rockHeld === i) this.rockHeld = -1;
+    else if (this.rockHeld > i) this.rockHeld--;
+  }
+
+  _rockCtlSnapshot(){
+    const ctl = this._rCtlArr;
+    ctl.fill(0);
+    const h = this.rockHeld;
+    if (h >= 0 && h < this.obstN){
+      ctl[h * 4] = this.obst[h * 4];
+      ctl[h * 4 + 1] = this.obst[h * 4 + 1];
+      ctl[h * 4 + 2] = 1;
+    }
+    return ctl;
   }
 
   _writeBodies(){
@@ -363,6 +489,31 @@ export class SimGPU {
     this._bodyDirty = false;
   }
 
+  _writeSolids2(): void {
+    const pos = this._s2Pos, vel = this._s2Vel, rest = this._s2Rest;
+    pos.fill(0); vel.fill(0); rest.fill(0);
+    for (let i = 0; i < this.bodies.length && i < MAX_BODIES; i++){
+      const b = this.bodies[i];
+      const offs = restOffsets2(b.r);
+      const cth = Math.cos(b.ang), sth = Math.sin(b.ang);
+      for (let k = 0; k < SOLID2_PER; k++){
+        const o = (i * SOLID2_PER + k) * 4;
+        const qx = offs[k][0], qy = offs[k][1];
+        rest[o] = qx; rest[o + 1] = qy; rest[o + 3] = 1;
+        pos[o]     = b.x + cth * qx - sth * qy;
+        pos[o + 1] = b.y + sth * qx + cth * qy;
+        pos[o + 3] = i + 1;
+        vel[o] = b.vx - b.angV * (pos[o + 1] - b.y);
+        vel[o + 1] = b.vy + b.angV * (pos[o] - b.x);
+      }
+    }
+    const q = this.device.queue;
+    q.writeBuffer(this.solid2Buf, 0, pos);
+    q.writeBuffer(this.solid2RestBuf, 0, rest);
+    q.writeBuffer(this.solid2VelBuf, 0, vel);
+    this._solid2Dirty = false;
+  }
+
   _ctlSnapshot(){
     const ctl = this._ctlArr || (this._ctlArr = new Float32Array(MAX_BODIES * 4));
     ctl.fill(0);
@@ -372,6 +523,7 @@ export class SimGPU {
       ctl[i*4]   = grab ? b.tx ?? 0 : 0;
       ctl[i*4+1] = grab ? b.ty ?? 0 : 0;
       ctl[i*4+2] = grab ? 1 : 0;
+      ctl[i*4+3] = b.ratio;
     }
     return ctl;
   }
@@ -403,7 +555,7 @@ export class SimGPU {
   // pack rendu : w = angle de vitesse (pour l'étirement anisotrope)
   get stretchAngle(){ return this._viewMode === 0; }
 
-  step(dt: number): void {
+  step(dt: number, poll = true, profileGpu = true): void {
     const q = this.device.queue;
     let emitK = 0;
     const tp = this.tap;
@@ -416,17 +568,26 @@ export class SimGPU {
     }
     this.N = Math.min(this.N + emitK, CAP);
 
-    if (this._bodyDirty) this._writeBodies();
-    else q.writeBuffer(this.bodyCtlBuf, 0, this._ctlSnapshot());
-    q.writeBuffer(this.obstBuf, 0, this.obst);
+    const bodyDirty = this._bodyDirty;
+    if (bodyDirty) this._writeBodies();
+    else if (this.bodies.length > 0) q.writeBuffer(this.bodyCtlBuf, 0, this._ctlSnapshot());
+    if (this._solid2Dirty || bodyDirty) this._writeSolids2();
+    if (this._rockDirty){
+      q.writeBuffer(this.obstBuf, 0, this.obst);
+      this._rockDirty = false;
+    }
+    q.writeBuffer(this.rCtlBuf, 0, this._rockCtlSnapshot());
 
     const m = this.mouse, t = this.tank;
-    const prm = this._prm || (this._prm = new Float32Array(SIMPARAMS_SIZE / 4));
+    const prmViews = this._prm || (this._prm = createUniformViews(SIMPARAMS_SIZE));
+    const prm = prmViews.f32;
     prm.fill(0);
-    // ordre strict du struct SimParams (wgslComp) — aucune allocation
-    prm[0] = dt; prm[1] = this.N; prm[2] = emitK; prm[3] = performance.now() % 1000; prm[4] = this._viewMode;
+    // Ordre strict du struct SimParams (wgslComp). Les u32 doivent être
+    // écrits via la vue entière : écrire 3200.0 comme f32 produit sinon les
+    // bits 0x45480000, soit 1 162 346 496 itérations vues par le shader.
+    prm[0] = dt;
+    prm[3] = performance.now() % 1000;
     prm[5] = this.lamScale; prm[6] = this.curlScale;
-    prm[7] = this.gw; prm[8] = this.gh;
     prm[9] = m.active ? 1 : 0; prm[10] = m.x; prm[11] = m.y; prm[12] = m.vx; prm[13] = m.vy; prm[14] = this.mR;
     prm[15] = TUNE.grav; prm[16] = TUNE.vortEps; prm[17] = TUNE.cohK;
     prm[18] = this.W; prm[19] = this.H;
@@ -435,45 +596,102 @@ export class SimGPU {
     prm[26] = this.holeCenter();
     prm[27] = this.hole.w > 0 ? this.hole.w / 2 : 0;
     prm[28] = this.hole.w > 0 ? 1 : 0;
-    prm[29] = this.obstN; prm[30] = this.bodies.length;
+    writeSim2DU32(
+      prmViews.u32,
+      Math.min(this.N, CAP),
+      Math.min(emitK, CAP),
+      Math.min(Math.max(this._viewMode, 0), 4),
+      this.gw,
+      this.gh,
+      Math.min(this.obstN, MAX_OBST),
+      Math.min(this.bodies.length, MAX_BODIES)
+    );
+    prm[31] = this.shapeK;
+    const passPlan = planSim2DPasses({
+      optimizeInactivePasses: this.optimizeInactivePasses,
+      vorticity: TUNE.vortEps,
+      cohesion: TUNE.cohK,
+      whitewaterScale: this.wwScale,
+      whitewaterCount: this.wwN,
+      viewMode: this._viewMode,
+      bodyCount: this.bodies.length,
+    });
     q.writeBuffer(this.paramsBuf, 0, prm);
-    q.writeBuffer(this.statsBuf, 0, this._zeroStats);
-    q.writeBuffer(this.bAccBuf, 0, this._zeroBAcc);
+    q.writeBuffer(this.statsBuf, 0, this._zeroStats.subarray(0, 8));
+    q.writeBuffer(this.statsBuf, 32, this._wwZero);
+    q.writeBuffer(this.statsBuf, 40, this._wwZero);
+    if (passPlan.bodyCoupling) q.writeBuffer(this.bAccBuf, 0, this._zeroBAcc);
     if (this._zeroG) q.writeBuffer(this._gcount, 0, this._zeroG);
 
     const enc = this.device.createCommandEncoder();
-    const nSim = Math.max(this.N, 1);
+    if (profileGpu) this._gpuProfiler.beginFrame();
+    const nSim = Math.min(Math.max(this.N, 1), CAP);
     this._pass(enc, 'gridCount', this.kGridCount, nSim);
-    this._pass(enc, 'gridScan', this.kGridScan, 1);
+    this._pass1(enc, 'gridScan', this.kGridScan);
     this._pass(enc, 'gridScatter', this.kGridScatter, nSim);
     this._pass(enc, 'predict', this.kPredict, nSim);
-    for (let it = 0; it < this.iters; it++){
-      this._pass(enc, 'lambda', this.kLambda, nSim);
-      this._pass(enc, 'deltaCalc', this.kDeltaCalc, nSim);
-      this._pass(enc, 'deltaApply', this.kDeltaApply, nSim);
+    enc.copyBufferToBuffer(this.qqBuf, 0, this.velOldBuf, 0, Math.min(nSim, CAP) * 16);
+    const jacobiPlan = planJacobiProjection(this.iters, this.optimizeJacobiPingPong);
+    for (const correction of jacobiPlan.steps){
+      const alternateSource = correction.source === 'alternate';
+      this._pass(enc, 'lambda', this.kLambda, nSim, alternateSource ? 'lambdaAlt' : 'lambda');
+      this._pass(enc, 'deltaCalc', this.kDeltaCalc, nSim, alternateSource ? 'deltaCalcAlt' : 'deltaCalc');
+      if (correction.apply) this._pass(enc, 'deltaApply', this.kDeltaApply, nSim);
     }
-    this._pass(enc, 'finalize', this.kFinalize, nSim);
+    this._pass(enc, 'finalize', this.kFinalize, nSim,
+      jacobiPlan.finalBuffer === 'alternate' ? 'finalizeAlt' : 'finalize');
     this._pass(enc, 'velSave', this.kVelSave, nSim);
-    this._pass(enc, 'curl', this.kCurl, nSim);
-    this._pass(enc, 'vccCalc', this.kVCCCalc, nSim);
+    if (passPlan.curl) this._pass(enc, 'curl', this.kCurl, nSim);
+    if (passPlan.velocityModifier === 'xsph') this._pass(enc, 'xsphCalc', this.kXsphCalc, nSim);
+    else this._pass(enc, 'vccCalc', this.kVCCCalc, nSim);
     this._pass(enc, 'vccApply', this.kVCCApply, nSim);
-    this._pass(enc, 'bodyAccum', this.kBodyAccum, nSim);
-    this._pass(enc, 'bodiesInt', this.kBodiesInt, 1);
-    this._pass(enc, 'bodyPush', this.kBodyPush, nSim);
-    this._pass(enc, 'aliveScan', this.kAliveScan, 1);
+    const wwP = this._wwPrm || (this._wwPrm = new Float32Array(4));
+    wwP[0] = this.wwScale;
+    wwP[1] = dt;
+    wwP[2] = 0;
+    wwP[3] = performance.now() % 1000;
+    const wwPu = new Uint32Array(wwP.buffer);
+    wwPu[2] = CAP_WW_MAX;
+    if (passPlan.whitewaterEmit || passPlan.whitewaterStep) q.writeBuffer(this.wwPrmBuf, 0, wwP);
+    if (passPlan.whitewaterEmit) {
+      this._pass(enc, 'wwEmit', this.kWwEmit, nSim);
+      if (this.bodies.length > 0) this._pass(enc, 'wwBody', this.kWwBody2, MAX_BODIES);
+      if (this.bodies.length > 0) this._pass(enc, 'wwCluster', this.kWwCluster2, MAX_SOLID2);
+      if (this.obstN > 0) this._pass(enc, 'wwRock', this.kWwRock2, MAX_ROCKS);
+    }
+    if (passPlan.whitewaterStep) this._pass(enc, 'wwStep', this.kWwStep, CAP_WW_MAX);
+    if (passPlan.bodyCoupling){
+      this._pass(enc, 'bodyAccum', this.kBodyAccum, nSim);
+      this._pass1(enc, 'bodiesInt', this.kBodiesInt);
+      if (this.bodies.length > 0){
+        this._pass(enc, 'solid2Predict', this.kSolid2Predict, MAX_SOLID2);
+        this._pass(enc, 'solid2Collide', this.kSolid2Collide, MAX_SOLID2);
+        this._pass1(enc, 'shapeMatch2', this.kShapeMatch2);
+        this._pass(enc, 'solid2Push', this.kSolid2Push, nSim);
+      }
+      this._pass(enc, 'bodyPush', this.kBodyPush, nSim);
+    }
+    if (this.obstN > 0){
+      q.writeBuffer(this.rAccBuf, 0, this._zeroRAcc);
+      this._pass(enc, 'rockAccum', this.kRockAccum2, nSim);
+      this._pass1(enc, 'rockInt', this.kRockInt2);
+    }
+    this._pass1(enc, 'aliveScan', this.kAliveScan);
     this._pass(enc, 'compactA', this.kCompactA, nSim);
     this._pass(enc, 'compactB', this.kCompactB, nSim);
     this._pass(enc, 'renderPack', this.kRenderPack, nSim);
     enc.copyBufferToBuffer(this.statsBuf, 0, this.indirectBuf, 4, 4);
+    this._gpuProfiler.resolve(enc);
     q.submit([enc.finish()]);
 
-    this._poll();
+    if (poll) this._poll();
 
-    if (this._pendingResize){
-      const [fx, fy] = this._pendingResize;
-      this._pendingResize = null;
-      this._doGpuResize(fx, fy);
-    }
+  }
+
+  get gpuTimestampSupported(): boolean { return this._gpuProfiler.supported; }
+
+  readGpuProfile(): Promise<GpuPassTiming[] | null> {
+    return this._gpuProfiler.read();
   }
 
   async getAvgSpeed(){
@@ -485,7 +703,7 @@ export class SimGPU {
       enc.copyBufferToBuffer(this.pvBuf, 0, this._stageA, 0, bytes);
       this.device.queue.submit([enc.finish()]);
       await this._stageA.mapAsync(GPUMapMode.READ, 0, bytes);
-      const d = new Float32Array(this._stageA.getMappedRange());
+      const d = mappedFloat32(this._stageA, bytes);
       let s = 0;
       const n = bytes / 16;
       for (let i = 0; i < n; i++) s += Math.hypot(d[i*4+2], d[i*4+3]);
@@ -497,18 +715,46 @@ export class SimGPU {
     }
   }
 
+  /** Snapshot physique lu après achèvement de la queue GPU. */
+  async getPhysicalState(): Promise<PhysicalState> {
+    try {
+      await this.device.queue.onSubmittedWorkDone();
+      const n = Math.min(this.N || 0, CAP);
+      const bytes = n * 16;
+      if (bytes === 0) return { particleCount: 0, totalVolume: 0, kineticEnergy: 0 };
+      const enc = this.device.createCommandEncoder();
+      enc.copyBufferToBuffer(this.pvBuf, 0, this._stageA, 0, bytes);
+      this.device.queue.submit([enc.finish()]);
+      await this._stageA.mapAsync(GPUMapMode.READ, 0, bytes);
+      const d = mappedFloat32(this._stageA, bytes);
+      let kineticEnergy = 0;
+      for (let i = 0; i < n; i++){
+        const vx = d[i * 4 + 2], vy = d[i * 4 + 3];
+        kineticEnergy += 0.5 * (vx * vx + vy * vy);
+      }
+      this._stageA.unmap();
+      return { particleCount: n, totalVolume: n * S * S, kineticEnergy };
+    } catch (error) {
+      try { this._stageA.unmap(); } catch {}
+      return {
+        particleCount: Math.min(this.N || 0, CAP),
+        readError: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+
   async readBodies(){
     try {
       const enc = this.device.createCommandEncoder();
-      enc.copyBufferToBuffer(this.bodyBuf, 0, this._stageC, 0, 128);
+      enc.copyBufferToBuffer(this.bodyBuf, 0, this._stageC, 0, BODY_BYTES);
       this.device.queue.submit([enc.finish()]);
-      await this._stageC.mapAsync(GPUMapMode.READ);
-      const f = new Float32Array(this._stageC.getMappedRange().slice(0));
-      this._stageC.unmap();
+      await this._stageC.mapAsync(GPUMapMode.READ, 0, BODY_BYTES);
+      const f = mappedFloat32(this._stageC, BODY_BYTES);
       const out = [];
-      for (let i = 0; i < MAX_BODIES * 2; i++){
+      for (let i = 0; i < MAX_BODIES; i++){
         out.push([+(f[i*8]).toFixed(1), +(f[i*8+1]).toFixed(1), +f[i*8+3]]);
       }
+      this._stageC.unmap();
       return out;
     } catch (e){
       try { this._stageC.unmap(); } catch {}
@@ -525,64 +771,86 @@ export class SimGPU {
       const enc = this.device.createCommandEncoder();
       enc.copyBufferToBuffer(this.statsBuf, 0, this._stageB, 0, 64);
       enc.copyBufferToBuffer(this.bodyBuf, 0, this._stageB, 64, 128);
+      if (this.obstN > 0) enc.copyBufferToBuffer(this.obstBuf, 0, this._stageB, 192, MAX_ROCKS * 16);
       this.device.queue.submit([enc.finish()]);
       await this._stageB.mapAsync(GPUMapMode.READ);
-      // spawn() entre-temps : lecture périmée, on n'écrase pas l'état
-      if (gen !== this._gen){ this._stageB.unmap(); return; }
-      const view = this._stageB.getMappedRange();
-      const u = new Uint32Array(view, 0, 16);
-      const bitsToF = (b: number) => { const a = new Uint32Array(1); a[0] = b; return new Float32Array(a.buffer)[0]; };
-      this.N = Math.min(u[0] || this.N, CAP);
-      const mLam = bitsToF(u[2]), mCurl = bitsToF(u[3]);
-      if (mLam > 0) this.lamScale = Math.min(Math.max(this.lamScale * 0.98, mLam), 1e9);
-      if (mCurl > 0) this.curlScale = Math.min(Math.max(this.curlScale * 0.98, mCurl), 1e9);
-      // solveur adaptatif : réduit les itérations quand la densité converge
-      const dErr = bitsToF(u[4]) || 0;
-      this.densityErr = dErr;
-      if (dErr < 0.06){
-        if (++this._errStreak > 40 && this.iters > 1){ this.iters--; this._errStreak = 0; }
-      } else {
-        this._errStreak = 0;
-        if (dErr > 0.5 && this.iters < 3) this.iters = 3;
-      }
-      const bf = new Float32Array(view, 64, 32);
-      for (let i = 0; i < this.bodies.length && i < MAX_BODIES; i++){
-        const b = this.bodies[i], o = i * 8;
-        if (b.tx === null){
-          b.x = bf[o]; b.y = bf[o+1];
-          b.vx = bf[o+4]; b.vy = bf[o+5]; b.ang = bf[o+6]; b.angV = bf[o+7];
+      try {
+        // spawn() entre-temps : lecture périmée, on n'écrase pas l'état
+        if (gen !== this._gen) return;
+        const view = this._stageB.getMappedRange();
+        const u = new Uint32Array(view, 0, 16);
+        const bitsToF = (b: number) => { const a = new Uint32Array(1); a[0] = b; return new Float32Array(a.buffer)[0]; };
+        this.N = Math.min(u[0], CAP);
+        this.wwN = Math.min(u[10], CAP_WW_MAX);
+        const mLam = bitsToF(u[2]), mCurl = bitsToF(u[3]);
+        if (mLam > 0) this.lamScale = Math.min(Math.max(this.lamScale * 0.98, mLam), 1e9);
+        if (mCurl > 0) this.curlScale = Math.min(Math.max(this.curlScale * 0.98, mCurl), 1e9);
+        // solveur adaptatif : réduit les itérations quand la densité converge
+        const dErr = bitsToF(u[4]) || 0;
+        this.densityErr = dErr;
+        if (this.adaptiveIterations){
+          if (dErr < 0.06){
+            if (++this._errStreak > 40 && this.iters > 1){ this.iters--; this._errStreak = 0; }
+          } else {
+            this._errStreak = 0;
+            if (dErr > 0.5 && this.iters < 3) this.iters = 3;
+          }
         }
+        const bf = new Float32Array(view, 64, 32);
+        for (let i = 0; i < this.bodies.length && i < MAX_BODIES; i++){
+          const b = this.bodies[i], o = i * 8;
+          if (b.tx === null){
+            b.x = bf[o]; b.y = bf[o+1];
+            b.vx = bf[o+4]; b.vy = bf[o+5]; b.ang = bf[o+6]; b.angV = bf[o+7];
+          }
+        }
+        if (this.obstN > 0){
+          const rf = new Float32Array(view, 192, MAX_ROCKS * 4);
+          for (let i = 0; i < this.obstN && i < MAX_ROCKS; i++){
+            if (i === this.rockHeld) continue;
+            const o = i * 4;
+            this.obst[o] = rf[o];
+            this.obst[o + 1] = rf[o + 1];
+            this.obst[o + 2] = rf[o + 2];
+            this.obst[o + 3] = rf[o + 3];
+          }
+        }
+      } finally {
+        this._stageB.unmap();
       }
-      this._stageB.unmap();
     };
     run().catch(e => { if (!this.lastErr) this.lastErr = 'poll: ' + (e && e.message || e); })
          .finally(() => { this._pollBusy = false; });
   }
 
   async _doGpuResize(fx: number, fy: number){
+    let down: GPUBuffer | null = null;
+    const generation = this._gen;
     try {
       await this.device.queue.onSubmittedWorkDone();
-      const down = this.device.createBuffer({ size: CAP * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
-      const up   = this.device.createBuffer({ size: CAP * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC });
+      down = this.device.createBuffer({ size: CAP * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
       const enc = this.device.createCommandEncoder();
       enc.copyBufferToBuffer(this.pvBuf, 0, down, 0, CAP * 16);
       this.device.queue.submit([enc.finish()]);
       await down.mapAsync(GPUMapMode.READ);
       const d = new Float32Array(down.getMappedRange().slice(0));
       down.unmap();
-      down.destroy();
+      // spawn() during the async readback already wrote positions using the
+      // new viewport. Never overwrite that newer generation with stale data.
+      if (generation !== this._gen) return;
       const n = Math.min(this.N, CAP);
       for (let i = 0; i < n; i++){
         d[i*4] *= fx; d[i*4+1] *= fy;
         d[i*4+2] *= fx; d[i*4+3] *= fy;
       }
-      this.device.queue.writeBuffer(up, 0, d);
-      const enc2 = this.device.createCommandEncoder();
-      enc2.copyBufferToBuffer(up, 0, this.pvBuf, 0, CAP * 16);
-      this.device.queue.submit([enc2.finish()]);
-      up.destroy();
+      this.device.queue.writeBuffer(this.pvBuf, 0, d);
+      await this.device.queue.onSubmittedWorkDone();
     } catch (e){
       this.lastErr = String(e);
+      throw e;
+    } finally {
+      try { down?.unmap(); } catch {}
+      down?.destroy();
     }
   }
 }

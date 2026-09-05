@@ -1,3 +1,12 @@
+import { CAP2D_MAX, MAX_BODIES, MAX_ROCKS, fitGrid2D } from './renderSafety';
+import { clampStep, jacobiMomentumCorrect } from './jacobiMomentum';
+import { FLEX_MU, resolveDisks2 } from './flex';
+import { MAX_SOLID2, SHAPE_STIFF, SOLID2_PER, restOffsets2, shapeMatch2 } from './shapeMatch';
+import type { PhysicalState } from './benchmark';
+import {
+  BODY_CONTACT_MARGIN_2D, BODY_GRAVITY_SCALE, buoyancySampleRadius, submergedShellFraction2D
+} from './buoyancy';
+
 export const S = 11;
 export const HRAD = 26;
 const HR2 = HRAD * HRAD;
@@ -18,10 +27,10 @@ const SCORR_K = 50;
 const SCORR_DQ2 = Math.pow(0.2 * HRAD, 2);
 const SCORR_W = poly6(SCORR_DQ2);
 const XSPH = 0.05;
-export const TUNE = { vortEps: 4, cohK: 45, grav: 1500 };
-export const MAX_OBSTACLES = 16;
-export const CAP = 4000;
-export const MAX_BODIES = 4;
+export const TUNE = { vortEps: 4, cohK: 45, grav: 1500, bodyGravMul: BODY_GRAVITY_SCALE };
+export const MAX_OBSTACLES = MAX_ROCKS;
+export const CAP = CAP2D_MAX;
+export { MAX_BODIES };
 
 const COH_NORM = (function(){
   const r = HRAD / 2;
@@ -32,8 +41,12 @@ function cohesionC(r: number, h: number): number {
   if (r > h || r < 1e-6) return 0;
   const q = r / h;
   if (q > 0.5) return Math.pow(h - r, 3) * Math.pow(r, 3) / COH_NORM;
+  // Akinci 2013 : 2(h−r)³r³ − h⁶/64 pour r ≤ h/2, normalisé par COH_NORM
+  // (= (h/2)⁶ ici, d'où v − 1) ; continu en r = h/2. L'ancien « 2v³ − 1 »
+  // valait ≈ 13 pour les voisins directs (r ≈ S) au lieu de ≈ 0,9 : une colle
+  // 14× trop forte, discontinue en r = h/2.
   const v = (2 * Math.pow(h - r, 3) * Math.pow(r, 3)) / COH_NORM;
-  return 2 * v * v * v - 1;
+  return v - Math.pow(h / 2, 6) / COH_NORM;
 }
 
 export interface Body2D {
@@ -49,14 +62,18 @@ export class Sim {
   mouse: { x: number; y: number; vx: number; vy: number; active: boolean };
   mR = 62;
   obst: Float32Array<ArrayBuffer>; obstN = 0;
+  obstVel: Float32Array<ArrayBuffer>;
+  rockHeld = -1;
+  _rockDirty = true;
   tankCfg: { w: number; h: number; cx: number };
   hole: { w: number; x: number };
   tap: { on: boolean; x: number; rate: number; acc: number };
   lamScale = 1e-6; curlScale = 1e-6;
+  iters = 3;
   bodies: Body2D[] = [];
   maxN = 3200;
   px!: Float32Array; py!: Float32Array; vx!: Float32Array; vy!: Float32Array;
-  qx!: Float32Array; qy!: Float32Array; lam!: Float32Array;
+  qx!: Float32Array; qy!: Float32Array; qpx!: Float32Array; qpy!: Float32Array; lam!: Float32Array;
   tvx!: Float32Array; tvy!: Float32Array; curl!: Float32Array;
   nbr!: Int32Array; nbrC!: Uint8Array;
   gw = 1; gh = 1;
@@ -64,12 +81,18 @@ export class Sim {
   tank!: { L: number; R: number; top: number; floor: number };
   _bp?: Float32Array<ArrayBuffer>;
   _geo?: Float32Array<ArrayBuffer>;
+  s2x!: Float32Array; s2y!: Float32Array; s2vx!: Float32Array; s2vy!: Float32Array;
+  s2rx!: Float32Array; s2ry!: Float32Array;
+  _solid2Dirty = true;
+  shapeK = SHAPE_STIFF;
+  _sp?: Float32Array<ArrayBuffer>;
 
   constructor(W: number, H: number){
     this.W = W; this.H = H; this.N = 0;
     this.mouse = { x:-1e4, y:-1e4, vx:0, vy:0, active:false };
     this.mR = 62;
     this.obst = new Float32Array(MAX_OBSTACLES * 4);
+    this.obstVel = new Float32Array(MAX_OBSTACLES * 2);
     this.obstN = 0;
     this.tankCfg = { w: 0.94, h: 0.62, cx: 0.5 };
     this.hole = { w: 0, x: 0.5 };
@@ -87,6 +110,7 @@ export class Sim {
     this.px = new Float32Array(n); this.py = new Float32Array(n);
     this.vx = new Float32Array(n); this.vy = new Float32Array(n);
     this.qx = new Float32Array(n); this.qy = new Float32Array(n);
+    this.qpx = new Float32Array(n); this.qpy = new Float32Array(n);
     this.lam = new Float32Array(n);
     this.tvx = new Float32Array(n); this.tvy = new Float32Array(n);
     this.curl = new Float32Array(n);
@@ -94,6 +118,10 @@ export class Sim {
     this.gw = 1; this.gh = 1;
     this.cnt = new Int32Array(1); this.start = new Int32Array(2);
     this.cur = new Int32Array(1); this.ord = new Int32Array(n);
+    this.s2x = new Float32Array(MAX_SOLID2); this.s2y = new Float32Array(MAX_SOLID2);
+    this.s2vx = new Float32Array(MAX_SOLID2); this.s2vy = new Float32Array(MAX_SOLID2);
+    this.s2rx = new Float32Array(MAX_SOLID2); this.s2ry = new Float32Array(MAX_SOLID2);
+    this._solid2Dirty = true;
   }
   applyTank(){
     const W = this.W, H = this.H, c = this.tankCfg;
@@ -109,9 +137,10 @@ export class Sim {
     this.regrid();
   }
   regrid(){
-    this.gw = Math.ceil(this.W / HRAD) + 1;
-    this.gh = Math.ceil(this.H / HRAD) + 1;
-    const nc = this.gw * this.gh;
+    const fitted = fitGrid2D(this.W, this.H, HRAD);
+    this.gw = fitted.gw;
+    this.gh = fitted.gh;
+    const nc = fitted.nc;
     if (this.cnt.length !== nc){
       this.cnt = new Int32Array(nc);
       this.start = new Int32Array(nc + 1);
@@ -185,6 +214,31 @@ export class Sim {
       this.nbrC[i] = k;
     }
   }
+  /** Snapshot déterministe pour les benchmarks CPU (masse particulaire unitaire). */
+  getPhysicalState(): PhysicalState {
+    if (this.N <= 0) return { particleCount: 0, totalVolume: 0, meanDensity: 0, kineticEnergy: 0 };
+    this.buildGrid();
+    this.findNeighbors();
+    let density = 0;
+    let kineticEnergy = 0;
+    for (let i = 0; i < this.N; i++){
+      let rho = poly6(0);
+      const base = i * MAXN;
+      for (let k = 0; k < this.nbrC[i]; k++){
+        const j = this.nbr[base + k];
+        const dx = this.px[i] - this.px[j], dy = this.py[i] - this.py[j];
+        rho += poly6(dx * dx + dy * dy);
+      }
+      density += rho / Math.max(RHO0, 1e-12) * 1000;
+      kineticEnergy += 0.5 * (this.vx[i] * this.vx[i] + this.vy[i] * this.vy[i]);
+    }
+    return {
+      particleCount: this.N,
+      totalVolume: this.N * S * S,
+      meanDensity: density / this.N,
+      kineticEnergy,
+    };
+  }
   holeCenter(){
     const t = this.tank;
     return t.L + (t.R - t.L) * this.hole.x;
@@ -198,48 +252,156 @@ export class Sim {
       x: x !== undefined ? x : t.L + (t.R - t.L) * (0.3 + 0.4 * Math.random()),
       y: y !== undefined ? y : Math.max(40, t.top - 30),
       vx: 0, vy: 0, ang: 0, angV: 0,
-      ratio: type === 1 ? 0.45 : 0.65,
+      ratio: type === 1 ? 0.68 : 0.82,
       tx: null, ty: null
     };
     this.bodies.push(b);
+    this._solid2Dirty = true;
     return b;
+  }
+  removeBody(i: number): void {
+    if (i < 0 || i >= this.bodies.length) return;
+    this.bodies.splice(i, 1);
+    this._solid2Dirty = true;
+  }
+  removeRock(i: number): void {
+    if (i < 0 || i >= this.obstN) return;
+    this.obst.copyWithin(i * 4, (i + 1) * 4);
+    this.obstVel.copyWithin(i * 2, (i + 1) * 2);
+    this.obstN--;
+    this.obst.fill(0, this.obstN * 4);
+    this.obstVel.fill(0, this.obstN * 2);
+    this._rockDirty = true;
+    if (this.rockHeld === i) this.rockHeld = -1;
+    else if (this.rockHeld > i) this.rockHeld--;
+  }
+
+  stepRocks(dt: number): void {
+    const t = this.tank;
+    const g = TUNE.grav * 1.15;
+    for (let k = 0; k < this.obstN; k++){
+      const o = k * 4, v = k * 2;
+      const r = Math.max(this.obst[o + 2], 6);
+      if (k === this.rockHeld){
+        this.obstVel[v] = 0; this.obstVel[v + 1] = 0;
+        continue;
+      }
+      let vx = this.obstVel[v], vy = this.obstVel[v + 1] + g * dt;
+      let x = this.obst[o], y = this.obst[o + 1];
+      let cnt = 0, fvx = 0, fvy = 0;
+      const Racc = r + S, R2 = Racc * Racc;
+      for (let i = 0; i < this.N; i++){
+        const dx = this.px[i] - x, dy = this.py[i] - y;
+        if (dx * dx + dy * dy < R2){ cnt++; fvx += this.vx[i]; fvy += this.vy[i]; }
+      }
+      if (cnt > 0){
+        fvx /= cnt; fvy /= cnt;
+        const sub = Math.min(cnt * S * S / Math.max(Math.PI * r * r, 1), 1.15);
+        const dr = Math.min(1, 2.4 * sub * dt);
+        vx += (fvx - vx) * dr;
+        vy += (fvy - vy) * dr;
+        vy -= g * (sub / 2.15) * dt;
+      }
+      x += vx * dt; y += vy * dt;
+      const rest = 0.22;
+      if (x - r < t.L){ x = t.L + r; vx = Math.abs(vx) * rest; }
+      if (x + r > t.R){ x = t.R - r; vx = -Math.abs(vx) * rest; }
+      if (y + r > t.floor - 2){ y = t.floor - 2 - r; vy = -Math.abs(vy) * rest; }
+      if (y - r < 0){ y = r; vy = Math.abs(vy) * rest; vx *= (1 - FLEX_MU); }
+      this.obst[o] = x; this.obst[o + 1] = y;
+      this.obst[o + 3] = Math.hypot(vx, vy);
+      this.obstVel[v] = vx; this.obstVel[v + 1] = vy;
+    }
+    for (let i = 0; i < this.obstN; i++){
+      if (i === this.rockHeld) continue;
+      const a = i * 4, av = i * 2;
+      for (let j = i + 1; j < this.obstN; j++){
+        const b = j * 4, bv = j * 2;
+        const hit = resolveDisks2(
+          this.obst[a], this.obst[a + 1], this.obstVel[av], this.obstVel[av + 1], this.obst[a + 2],
+          this.obst[b], this.obst[b + 1], this.obstVel[bv], this.obstVel[bv + 1], this.obst[b + 2]
+        );
+        this.obst[a] = hit.ax; this.obst[a + 1] = hit.ay;
+        this.obstVel[av] = hit.avx; this.obstVel[av + 1] = hit.avy;
+        this.obst[b] = hit.bx; this.obst[b + 1] = hit.by;
+        this.obstVel[bv] = hit.bvx; this.obstVel[bv + 1] = hit.bvy;
+      }
+      for (const body of this.bodies){
+        const dx = this.obst[a] - body.x, dy = this.obst[a + 1] - body.y;
+        const dist = Math.hypot(dx, dy);
+        const minD = Math.max(this.obst[a + 2], 6) + body.r + 2;
+        if (dist < minD && dist > 1e-3){
+          const nx = dx / dist, ny = dy / dist;
+          this.obst[a] += nx * (minD - dist);
+          this.obst[a + 1] += ny * (minD - dist);
+          const vn = (this.obstVel[av] - body.vx) * nx + (this.obstVel[av + 1] - body.vy) * ny;
+          if (vn < 0){
+            this.obstVel[av] -= nx * vn * 0.62;
+            this.obstVel[av + 1] -= ny * vn * 0.62;
+          }
+        }
+      }
+    }
   }
   stepBodies(dt: number){
     const t = this.tank;
     for (const b of this.bodies){
+      const gB = TUNE.grav * TUNE.bodyGravMul;
       if (b.tx !== null && b.ty !== null){
         b.vx = Math.max(-3000, Math.min(3000, (b.tx - b.x) * 12));
         b.vy = Math.max(-3000, Math.min(3000, (b.ty - b.y) * 12));
       } else {
-        b.vy += TUNE.grav * dt;
+        b.vy += gB * dt;
       }
       let cnt = 0, fvx = 0, fvy = 0;
-      const R = b.r * 1.1, R2 = R * R;
+      const R = buoyancySampleRadius(b.r, S), R2 = R * R;
+      const innerR = b.r + BODY_CONTACT_MARGIN_2D, innerR2 = innerR * innerR;
       for (let i = 0; i < this.N; i++){
         const dx = this.px[i] - b.x, dy = this.py[i] - b.y;
-        if (dx*dx + dy*dy < R2){ cnt++; fvx += this.vx[i]; fvy += this.vy[i]; }
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= innerR2 && d2 < R2){ cnt++; fvx += this.vx[i]; fvy += this.vy[i]; }
       }
       let sub = 0;
       if (cnt > 0){
         fvx /= cnt; fvy /= cnt;
-        sub = Math.min(cnt * S * S / (Math.PI * b.r * b.r), 1.2);
-        const dr = Math.min(1, 5 * sub * dt);
-        b.vx += (fvx - b.vx) * dr;
-        b.vy += (fvy - b.vy) * dr;
-        b.angV += ((fvx - b.vx) * 0.004 - b.angV) * dr;
+        sub = submergedShellFraction2D(cnt, b.r, S);
+        // Le suivi horizontal conserve les vagues. Verticalement, la traînée
+        // d'entrée dans l'eau est plus forte et le courant transmis est borné
+        // pour éviter une boucle corps → eau → corps qui injecte de l'énergie.
+        if (sub > 0.08){
+          const dr = 1 - Math.exp(-2.8 * sub * dt);
+          b.vx += (fvx - b.vx) * dr;
+          const flowVy = Math.min(b.vy + 360, Math.max(b.vy - 360, fvy));
+          b.vy += (flowVy - b.vy) * (1 - Math.exp(-1.4 * sub * dt));
+          b.angV += ((fvx - b.vx) * 0.004 - b.angV) * dr;
+        }
       }
       if (b.tx === null){
-        b.vy -= TUNE.grav * (sub / b.ratio) * dt;
+        b.vy -= gB * (sub / b.ratio) * dt;
+        b.vy *= Math.exp(-8 * sub * dt);
       }
       b.angV *= Math.max(0, 1 - 1.2 * dt);
       b.ang += b.angV * dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       const rest = 0.3;
-      if (b.x - b.r < t.L){ b.x = t.L + b.r; b.vx = Math.abs(b.vx) * rest; }
-      if (b.x + b.r > t.R){ b.x = t.R - b.r; b.vx = -Math.abs(b.vx) * rest; }
+      if (b.x - b.r < t.L){ b.x = t.L + b.r; b.vx = Math.abs(b.vx) * rest; b.angV *= 0.6; }
+      if (b.x + b.r > t.R){ b.x = t.R - b.r; b.vx = -Math.abs(b.vx) * rest; b.angV *= 0.6; }
       if (b.y + b.r > t.floor - 2){ b.y = t.floor - 2 - b.r; b.vy = -Math.abs(b.vy) * rest; }
-      if (b.y - b.r < 0){ b.y = b.r; b.vy = Math.abs(b.vy) * rest; }
+      if (b.y - b.r < 0){
+        b.y = b.r; b.vy = Math.abs(b.vy) * rest;
+        b.vx *= (1 - FLEX_MU);
+        b.angV *= (1 - FLEX_MU * 0.6);
+      }
+    }
+    for (let i = 0; i < this.bodies.length; i++){
+      const a = this.bodies[i];
+      for (let j = i + 1; j < this.bodies.length; j++){
+        const c = this.bodies[j];
+        const hit = resolveDisks2(a.x, a.y, a.vx, a.vy, a.r, c.x, c.y, c.vx, c.vy, c.r);
+        a.x = hit.ax; a.y = hit.ay; a.vx = hit.avx; a.vy = hit.avy;
+        c.x = hit.bx; c.y = hit.by; c.vx = hit.bvx; c.vy = hit.bvy;
+      }
     }
     for (const b of this.bodies){
       const rr = b.r + 2, rr2 = rr * rr;
@@ -247,13 +409,139 @@ export class Sim {
         const dx = this.px[i] - b.x, dy = this.py[i] - b.y;
         const d2 = dx*dx + dy*dy;
         if (d2 < rr2 && d2 > 1e-9){
-          const d = Math.sqrt(d2), f = rr / d;
-          const nx = b.x + dx * f, ny = b.y + dy * f;
-          const svx = b.vx - b.angV * (ny - b.y);
-          const svy = b.vy + b.angV * (nx - b.x);
-          this.vx[i] += (svx - this.vx[i]) * 0.25;
-          this.vy[i] += (svy - this.vy[i]) * 0.25;
-          this.px[i] = nx; this.py[i] = ny;
+          const d = Math.sqrt(d2);
+          const nx = dx / d, ny = dy / d;
+          const px = b.x + dx * (rr / d), py = b.y + dy * (rr / d);
+          const svx = b.vx - b.angV * (py - b.y);
+          const svy = b.vy + b.angV * (px - b.x);
+          const rvx = this.vx[i] - svx, rvy = this.vy[i] - svy;
+          const vn = rvx * nx + rvy * ny;
+          let vtx = rvx - nx * vn, vty = rvy - ny * vn;
+          vtx *= (1 - FLEX_MU); vty *= (1 - FLEX_MU);
+          this.vx[i] = svx + nx * Math.max(vn, 0) * 0.22 + vtx;
+          this.vy[i] = svy + ny * Math.max(vn, 0) * 0.22 + vty;
+          this.vx[i] = this.vx[i] * 0.82 + svx * 0.18;
+          this.vy[i] = this.vy[i] * 0.82 + svy * 0.18;
+          this.px[i] = px; this.py[i] = py;
+        }
+      }
+    }
+  }
+  _initSolids2(): void {
+    this.s2x.fill(0); this.s2y.fill(0);
+    this.s2vx.fill(0); this.s2vy.fill(0);
+    this.s2rx.fill(0); this.s2ry.fill(0);
+    for (let i = 0; i < this.bodies.length; i++){
+      const b = this.bodies[i];
+      const rest = restOffsets2(b.r);
+      const cth = Math.cos(b.ang), sth = Math.sin(b.ang);
+      for (let k = 0; k < SOLID2_PER; k++){
+        const idx = i * SOLID2_PER + k;
+        const qx = rest[k][0], qy = rest[k][1];
+        this.s2rx[idx] = qx; this.s2ry[idx] = qy;
+        this.s2x[idx] = b.x + cth * qx - sth * qy;
+        this.s2y[idx] = b.y + sth * qx + cth * qy;
+        this.s2vx[idx] = b.vx - b.angV * (this.s2y[idx] - b.y);
+        this.s2vy[idx] = b.vy + b.angV * (this.s2x[idx] - b.x);
+      }
+    }
+    this._solid2Dirty = false;
+  }
+  stepShape2(dt: number): void {
+    if (this.bodies.length === 0) return;
+    if (this._solid2Dirty) this._initSolids2();
+    const t = this.tank;
+    const rs = 8, rs2 = rs * rs;
+    const kS = Math.min(Math.max(this.shapeK > 0.01 ? this.shapeK : SHAPE_STIFF, 0.15), 1);
+    for (let bi = 0; bi < this.bodies.length; bi++){
+      const b = this.bodies[bi];
+      const base = bi * SOLID2_PER;
+      const rest = restOffsets2(b.r);
+      for (let k = 0; k < SOLID2_PER; k++){
+        this.s2rx[base + k] = rest[k][0];
+        this.s2ry[base + k] = rest[k][1];
+      }
+      if (b.tx !== null && b.ty !== null){
+        const cth = Math.cos(b.ang), sth = Math.sin(b.ang);
+        for (let k = 0; k < SOLID2_PER; k++){
+          const qx = this.s2rx[base + k], qy = this.s2ry[base + k];
+          this.s2x[base + k] = b.x + cth * qx - sth * qy;
+          this.s2y[base + k] = b.y + sth * qx + cth * qy;
+          this.s2vx[base + k] = b.vx; this.s2vy[base + k] = b.vy;
+        }
+        continue;
+      }
+      for (let k = 0; k < SOLID2_PER; k++){
+        const relX = this.s2x[base + k] - b.x, relY = this.s2y[base + k] - b.y;
+        const vx = b.vx - b.angV * relY;
+        const vy = b.vy + b.angV * relX;
+        let x = this.s2x[base + k] + vx * dt;
+        let y = this.s2y[base + k] + vy * dt;
+        x = Math.min(Math.max(x, t.L + MARGIN), t.R - MARGIN);
+        y = Math.min(Math.max(y, MARGIN), t.floor - MARGIN);
+        this.s2vx[base + k] = vx; this.s2vy[base + k] = vy;
+        this.s2x[base + k] = x; this.s2y[base + k] = y;
+      }
+      for (let k = 0; k < SOLID2_PER; k++){
+        const xi = this.s2x[base + k], yi = this.s2y[base + k];
+        let cx = xi / HRAD | 0, cy = yi / HRAD | 0;
+        if (cx < 0) cx = 0; else if (cx >= this.gw) cx = this.gw - 1;
+        if (cy < 0) cy = 0; else if (cy >= this.gh) cy = this.gh - 1;
+        const y0 = cy > 0 ? cy - 1 : 0, y1 = cy < this.gh - 1 ? cy + 1 : this.gh - 1;
+        const x0 = cx > 0 ? cx - 1 : 0, x1 = cx < this.gw - 1 ? cx + 1 : this.gw - 1;
+        let px = 0, py = 0, nHit = 0;
+        for (let yy = y0; yy <= y1; yy++)
+        for (let xx = x0; xx <= x1; xx++){
+          const cell = xx + yy * this.gw;
+          for (let e = this.start[cell], en = this.start[cell + 1]; e < en; e++){
+            const j = this.ord[e];
+            const dx = xi - this.px[j], dy = yi - this.py[j];
+            const d2 = dx * dx + dy * dy;
+            if (d2 < rs2 && d2 > 1e-8){
+              const dist = Math.sqrt(d2);
+              px += dx / dist * (rs - dist);
+              py += dy / dist * (rs - dist);
+              nHit++;
+            }
+          }
+        }
+        if (nHit > 0){
+          this.s2x[base + k] += px / nHit * 0.45;
+          this.s2y[base + k] += py / nHit * 0.45;
+        }
+      }
+      const pos: [number, number][] = [];
+      const qrest: [number, number][] = [];
+      for (let k = 0; k < SOLID2_PER; k++){
+        pos.push([this.s2x[base + k], this.s2y[base + k]]);
+        qrest.push([this.s2rx[base + k], this.s2ry[base + k]]);
+      }
+      const { com, theta } = shapeMatch2(pos, qrest);
+      const cth = Math.cos(theta), sth = Math.sin(theta);
+      for (let k = 0; k < SOLID2_PER; k++){
+        const qx = this.s2rx[base + k], qy = this.s2ry[base + k];
+        const centeredX = this.s2x[base + k] + b.x - com[0];
+        const centeredY = this.s2y[base + k] + b.y - com[1];
+        const gx = b.x + cth * qx - sth * qy;
+        const gy = b.y + sth * qx + cth * qy;
+        this.s2x[base + k] = centeredX + (gx - centeredX) * kS;
+        this.s2y[base + k] = centeredY + (gy - centeredY) * kS;
+      }
+      b.ang = theta;
+    }
+    const nS = this.bodies.length * SOLID2_PER;
+    for (let i = 0; i < this.N; i++){
+      for (let s = 0; s < nS; s++){
+        const dx = this.px[i] - this.s2x[s], dy = this.py[i] - this.s2y[s];
+        const d2 = dx * dx + dy * dy;
+        if (d2 < rs2 && d2 > 1e-8){
+          const dist = Math.sqrt(d2);
+          const nx = dx / dist, ny = dy / dist;
+          this.px[i] += nx * (rs - dist);
+          this.py[i] += ny * (rs - dist);
+          const vn = this.vx[i] * nx + this.vy[i] * ny;
+          this.vx[i] -= nx * Math.min(vn, 0) * 0.52;
+          this.vy[i] -= ny * Math.min(vn, 0) * 0.52;
         }
       }
     }
@@ -268,12 +556,25 @@ export class Sim {
     }
     return out;
   }
+  solidPack(): Float32Array<ArrayBuffer> {
+    const out = this._sp || (this._sp = new Float32Array(MAX_SOLID2 * 4));
+    out.fill(0);
+    const nB = Math.min(this.bodies.length, MAX_BODIES);
+    for (let i = 0; i < nB; i++){
+      for (let k = 0; k < SOLID2_PER; k++){
+        const src = i * SOLID2_PER + k;
+        const o = src * 4;
+        out[o] = this.s2x[src]; out[o + 1] = this.s2y[src];
+        out[o + 3] = i + 1;
+      }
+    }
+    return out;
+  }
   project(i: number){
     let x = this.qx[i], y = this.qy[i];
     const t = this.tank, M = MARGIN;
     if (y > t.top){
-      if (x >= t.L - M && x < t.L + M) x = t.L + M;
-      else if (x <= t.R + M && x > t.R - M) x = t.R - M;
+      x = Math.min(Math.max(x, t.L + M), t.R - M);
     }
     if (y > t.floor - M){
       const hw = this.hole.w;
@@ -337,6 +638,7 @@ export class Sim {
           this.px[i] = this.px[n]; this.py[i] = this.py[n];
           this.vx[i] = this.vx[n]; this.vy[i] = this.vy[n];
           this.qx[i] = this.qx[n]; this.qy[i] = this.qy[n];
+          this.qpx[i] = this.qpx[n]; this.qpy[i] = this.qpy[n];
           this.lam[i] = this.lam[n];
           this.tvx[i] = this.tvx[n]; this.tvy[i] = this.tvy[n];
           this.curl[i] = this.curl[n]; this.nbrC[i] = this.nbrC[n];
@@ -372,7 +674,9 @@ export class Sim {
       this.project(i);
     }
     const maxCorr = S * 0.45;
-    for (let it = 0; it < 3; it++){
+    this.qpx.set(qx.subarray(0, this.N));
+    this.qpy.set(qy.subarray(0, this.N));
+    for (let it = 0; it < this.iters; it++){
       for (let i = 0; i < this.N; i++){
         let rho = poly6(0), sgx = 0, sgy = 0, s2 = 0;
         const base = i * MAXN, k = nbrC[i];
@@ -391,6 +695,7 @@ export class Sim {
         s2 += sgx*sgx + sgy*sgy;
         lam[i] = -((rho / RHO0) - 1) / (s2 + LAMBDA_EPS);
       }
+      const dxs = this.tvx, dys = this.tvy;
       for (let i = 0; i < this.N; i++){
         let dlx = 0, dly = 0;
         const base = i * MAXN, k = nbrC[i];
@@ -400,15 +705,25 @@ export class Sim {
           const r2 = dx*dx + dy*dy;
           if (r2 >= HR2 || r2 < 1e-12) continue;
           const r = Math.sqrt(r2);
+          // ∇W_spiky(d) = K_SPKY (h−r)² d/r : le /r normalise d. Un second /r
+          // (ancienne version) divisait Δp par r (5–26 px) : λ était juste mais
+          // la correction 10× trop faible, d'où une colonne comprimée de 27 %.
           const g = K_SPKY * (HRAD - r) * (HRAD - r) / r;
           let sc = 0;
           if (SCORR_W > 0){ const t = poly6(r2) / SCORR_W; sc = -SCORR_K * t*t*t*t; }
-          const c = -(lam[i] + lam[j] + sc) / RHO0 * g / r;
+          const c = -(lam[i] + lam[j] + sc) / RHO0 * g;
           dlx += c * dx; dly += c * dy;
         }
         const cl = Math.sqrt(dlx*dlx + dly*dly);
         if (cl > maxCorr){ const f = maxCorr / cl; dlx *= f; dly *= f; }
-        qx[i] += dlx; qy[i] += dly;
+        dxs[i] = dlx; dys[i] = dly;
+      }
+      for (let i = 0; i < this.N; i++){
+        const nx = jacobiMomentumCorrect(qx[i], this.qpx[i], dxs[i]);
+        const ny = jacobiMomentumCorrect(qy[i], this.qpy[i], dys[i]);
+        const [sx, sy] = clampStep(nx - qx[i], ny - qy[i], 0, S * 0.50);
+        this.qpx[i] = qx[i]; this.qpy[i] = qy[i];
+        qx[i] += sx; qy[i] += sy;
         this.project(i);
       }
     }
@@ -436,6 +751,9 @@ export class Sim {
               vx[i] -= ex*nx; vy[i] -= ex*ny;
             }
             vx[i] *= 0.96; vy[i] *= 0.96;
+            const vn2 = vx[i] * nx + vy[i] * ny;
+            vx[i] -= (vx[i] - vn2 * nx) * FLEX_MU;
+            vy[i] -= (vy[i] - vn2 * ny) * FLEX_MU;
           }
         }
       }
@@ -517,6 +835,8 @@ export class Sim {
     }
     this.cull();
     this.stepBodies(dt);
+    this.stepShape2(dt);
+    this.stepRocks(dt);
     let mLam = 1e-6;
     for (let i = 0; i < this.N; i++) mLam = Math.max(mLam, Math.abs(this.lam[i]));
     this.lamScale = Math.min(Math.max(this.lamScale * 0.98, mLam), 1e9);

@@ -1,7 +1,42 @@
-import { PARAMS_SIZE, FX_SIZE, particlesProgram, blurProgram, brightProgram, shadeProgram } from './wgsl';
+import { PARAMS_SIZE, FX_SIZE, particlesProgram, blurProgram, brightProgram, shadeProgram, giProgram, wwProgram } from './wgsl';
+import { CAP2D_MAX, CAP_WW_MAX, fitRenderSize, gpuDeviceDescriptor, isSoftwareAdapterInfo, MAX_BLUR_PASSES, MAX_LIGHTS, MAX_ROCKS, RENDER_PIXEL_BUDGET_2D } from './renderSafety';
+import { MAX_SOLID2 } from './shapeMatch';
+import { LIGHT_BYTES, LIGHT_STRIDE } from './light2d';
+import { generateTileMaps, uploadTileTexture } from './tileTex';
+import { GpuPassProfiler, type GpuPassTiming } from './gpuProfiler';
 
-const MAX_PARTICLES = 4000;
-const MAX_OBST = 16;
+export function simToScreen2D(
+  wx: number, wy: number, cx: number, cy: number, zoom: number, panX: number, panY: number
+): [number, number] {
+  return [(wx - cx) * zoom + cx + panX, (wy - cy) * zoom + cy + panY];
+}
+
+export function screenToSim2D(
+  sx: number, sy: number, cx: number, cy: number, zoom: number, panX: number, panY: number
+): [number, number] {
+  const z = Math.max(zoom, 0.001);
+  return [(sx - cx - panX) / z + cx, (sy - cy - panY) / z + cy];
+}
+
+/**
+ * Le mode liquide relâche le rejet bilatéral entre noyaux de densité voisins.
+ * À zéro, le rendu historique conserve le détail de chaque particule.
+ */
+export function liquidBlurRange2D(baseRange: number, fusion: number): number {
+  const base = Number.isFinite(baseRange) ? Math.max(baseRange, 0) : 0;
+  const f = Number.isFinite(fusion) ? Math.min(1, Math.max(0, fusion)) : 0;
+  return base * (1 - 0.88 * f);
+}
+
+/** Un léger recouvrement supplémentaire ferme les interstices entre splats. */
+export function liquidPointRadius2D(baseRadius: number, fusion: number): number {
+  const base = Number.isFinite(baseRadius) ? Math.max(baseRadius, 0) : 0;
+  const f = Number.isFinite(fusion) ? Math.min(1, Math.max(0, fusion)) : 0;
+  return base * (1 + 0.12 * f);
+}
+
+const MAX_PARTICLES = CAP2D_MAX;
+const MAX_OBST = MAX_ROCKS;
 const FIELD_FORMAT = 'rgba16float';
 
 export class Renderer {
@@ -13,44 +48,74 @@ export class Renderer {
   debug = false;
   ptR = 27.0;
   blurRange = 2.0;
+  liquidFusion = 1.0;
   viewZoom = 1.0; viewCx = 0.0; viewCy = 0.0;
+  viewPanX = 0.0; viewPanY = 0.0;
   blurIterations = 2;
   stretch = true;
   onLost: ((reason: string) => void) | null = null;
   headless = false;
   skipShadeDbg = false;
+  _gpuProfiler: GpuPassProfiler;
 
   particleBuf!: GPUBuffer; paramsBuf!: GPUBuffer; obstacleBuf!: GPUBuffer;
-  fxBuf!: GPUBuffer; bodyBuf!: GPUBuffer; sampler!: GPUSampler;
+  fxBuf!: GPUBuffer; bodyBuf!: GPUBuffer; lightBuf!: GPUBuffer; sampler!: GPUSampler;
+  tileSamp!: GPUSampler; tileAlbedoTex!: GPUTexture; tileNormalTex!: GPUTexture;
   dirBufs!: Record<string, GPUBuffer>;
 
   pipeParticles!: GPURenderPipeline; pipeBlur!: GPURenderPipeline;
-  pipeBright!: GPURenderPipeline; pipeShade!: GPURenderPipeline;
-  bgParticles!: GPUBindGroup; bgShade!: GPUBindGroup;
+  pipeBright!: GPURenderPipeline; pipeShade!: GPURenderPipeline; pipeGi!: GPURenderPipeline;
+  pipeWw!: GPURenderPipeline;
+  bgParticles!: GPUBindGroup; bgShade!: GPUBindGroup; bgGi!: GPUBindGroup; bgWw!: GPUBindGroup;
   bgFieldBlurAB_H!: GPUBindGroup; bgFieldBlurBA_V!: GPUBindGroup;
   bgBright!: GPUBindGroup; bgBloomBlurAB_H!: GPUBindGroup; bgBloomBlurBA_V!: GPUBindGroup;
   extParticles: GPUBuffer | null = null;
   extBodies: GPUBuffer | null = null;
+  extWw: GPUBuffer | null = null;
+  extSolids: GPUBuffer | null = null;
+  dummyWw!: GPUBuffer;
+  solidBuf!: GPUBuffer;
+  lightData: Float32Array<ArrayBuffer> | null = null;
   indirectBuf: GPUBuffer | null = null;
+  softwareAdapter = false;
+  giEnabled = false;
+  giShift = 2;
   cssW = 0; cssH = 0; bw = 0; bh = 0; qw = 0; qh = 0;
+  resolutionLimited = false;
+  _allocating = false;
+  _allocGen = 0;
   _u?: Float32Array<ArrayBuffer>;
-  fieldA!: GPUTexture; fieldB!: GPUTexture; bloomA!: GPUTexture; bloomB!: GPUTexture;
+  fieldA!: GPUTexture; fieldB!: GPUTexture; bloomA!: GPUTexture; bloomB!: GPUTexture; giTex!: GPUTexture;
+  wwTex!: GPUTexture;
+  fieldAView!: GPUTextureView; fieldBView!: GPUTextureView;
+  bloomAView!: GPUTextureView; bloomBView!: GPUTextureView; giView!: GPUTextureView; wwView!: GPUTextureView;
   offTex: GPUTexture | null = null;
 
-  static async create(canvas: HTMLCanvasElement, opts: { headless?: boolean } = {}){
+  static async create(canvas: HTMLCanvasElement, opts: {
+    headless?: boolean;
+    allowSoftware?: boolean;
+    profileGpu?: boolean;
+  } = {}){
     if (!navigator.gpu) throw new Error('WebGPU non disponible');
     const adapter = await navigator.gpu.requestAdapter();
     if (!adapter) throw new Error('pas d\'adaptateur GPU');
-    const device = await adapter.requestDevice();
+    const info: GPUAdapterInfo = (adapter.info ?? {}) as GPUAdapterInfo;
+    const softwareAdapter = isSoftwareAdapterInfo(info);
+    if (softwareAdapter && !opts.allowSoftware) {
+      throw new Error('adaptateur GPU logiciel ou non identifié bloqué par sécurité (?force pour passer outre)');
+    }
+    const device = await adapter.requestDevice(gpuDeviceDescriptor(adapter, { timestampQuery: opts.profileGpu }));
     (self as unknown as { __gpuAdapter?: GPUAdapter }).__gpuAdapter = adapter;
     const r = new Renderer(canvas, device);
     r.headless = !!opts.headless;
+    r.softwareAdapter = softwareAdapter;
     await r.initPipelines();
     return r;
   }
   constructor(canvas: HTMLCanvasElement, device: GPUDevice){
     this.canvas = canvas;
     this.device = device;
+    this._gpuProfiler = new GpuPassProfiler(device, 32);
     this.ctx = canvas.getContext('webgpu') as GPUCanvasContext;
     this.format = navigator.gpu.getPreferredCanvasFormat();
     this.ctx.configure({ device, format: this.format, alphaMode: 'opaque' });
@@ -58,9 +123,12 @@ export class Renderer {
     this.debug = false;
     this.ptR = 27.0;
     this.blurRange = 2.0;
+    this.liquidFusion = 1.0;
     this.viewZoom = 1.0;
     this.viewCx = 0.0;
     this.viewCy = 0.0;
+    this.viewPanX = 0.0;
+    this.viewPanY = 0.0;
     this.blurIterations = 2;
     this.stretch = true;
     this.onLost = null;
@@ -86,9 +154,25 @@ export class Renderer {
       size: 4 * 8 * 16,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
     });
+    this.solidBuf = device.createBuffer({
+      size: MAX_SOLID2 * 16,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+    });
+    this.dummyWw = device.createBuffer({
+      size: 16,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+    });
+    device.queue.writeBuffer(this.dummyWw, 0, new Float32Array(4));
+    this.lightBuf = device.createBuffer({
+      size: MAX_LIGHTS * LIGHT_BYTES,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+    });
+    device.queue.writeBuffer(this.lightBuf, 0, new Float32Array(MAX_LIGHTS * LIGHT_STRIDE));
     this.dirBufs = {};
     device.addEventListener('uncapturederror', e => {
-      this.lastErr = (e.error && e.error.message) || String(e.error || e);
+      const msg = (e.error && e.error.message) || String(e.error || e);
+      if (this._allocating && /out of (device )?memory|VK_ERROR_OUT_OF_DEVICE_MEMORY/i.test(msg)) return;
+      this.lastErr = msg;
     });
     for (const name of ['fh','fv','bh','bv']){
       this.dirBufs[name] = device.createBuffer({
@@ -100,6 +184,14 @@ export class Renderer {
       magFilter: 'linear', minFilter: 'linear',
       addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge'
     });
+    this.tileSamp = device.createSampler({
+      magFilter: 'linear', minFilter: 'linear',
+      mipmapFilter: 'linear',
+      addressModeU: 'repeat', addressModeV: 'repeat'
+    });
+    const maps = generateTileMaps();
+    this.tileAlbedoTex = uploadTileTexture(device, maps.albedo, maps.size);
+    this.tileNormalTex = uploadTileTexture(device, maps.normal, maps.size, 'rgba8unorm', true);
   }
   mkModule(code: string): GPUShaderModule {
     return this.device.createShaderModule({ code });
@@ -108,9 +200,11 @@ export class Renderer {
     const d = this.device;
     const mods = {
       particles: this.mkModule(particlesProgram),
+      ww: this.mkModule(wwProgram),
       blur: this.mkModule(blurProgram(4)),
       bright: this.mkModule(brightProgram),
-      shade: this.mkModule(shadeProgram)
+      shade: this.mkModule(shadeProgram),
+      gi: this.mkModule(giProgram)
     };
     const errs = [];
     for (const [name, mod] of Object.entries(mods)){
@@ -151,7 +245,23 @@ export class Renderer {
         { binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: {} },
         { binding: 5, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
         { binding: 6, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-        { binding: 7, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } }
+        { binding: 7, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
+        { binding: 8, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 9, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 10, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
+        { binding: 11, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+        { binding: 12, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 13, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 14, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } }
+      ]
+    });
+    const L_gi = d.createBindGroupLayout({
+      entries: [
+        { binding: 0, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+        { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 2, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+        { binding: 3, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+        { binding: 4, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } }
       ]
     });
 
@@ -167,12 +277,16 @@ export class Renderer {
     };
     this.pipeParticles = mkPipe(mods.particles, L_particles,
       [{ format: FIELD_FORMAT, blend: blendAdd }], 'triangle-list');
+    this.pipeWw = mkPipe(mods.ww, L_particles,
+      [{ format: FIELD_FORMAT, blend: blendAdd }], 'triangle-list');
     this.pipeBlur = mkPipe(mods.blur, L_blur,
       [{ format: FIELD_FORMAT }], 'triangle-strip');
     this.pipeBright = mkPipe(mods.bright, L_tex,
       [{ format: FIELD_FORMAT }], 'triangle-strip');
     this.pipeShade = mkPipe(mods.shade, L_shade,
       [{ format: this.format }], 'triangle-strip');
+    this.pipeGi = mkPipe(mods.gi, L_gi,
+      [{ format: FIELD_FORMAT }], 'triangle-strip');
 
     this.bgParticles = d.createBindGroup({
       layout: L_particles,
@@ -181,76 +295,197 @@ export class Renderer {
         { binding: 1, resource: { buffer: this.paramsBuf } }
       ]
     });
+    this.bgWw = d.createBindGroup({
+      layout: L_particles,
+      entries: [
+        { binding: 0, resource: { buffer: this.dummyWw } },
+        { binding: 1, resource: { buffer: this.paramsBuf } }
+      ]
+    });
   }
-  mkTex(w: number, h: number): GPUTexture {
+  mkTex(w: number, h: number, copySrc = false): GPUTexture {
+    let usage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
+    if (copySrc) usage |= GPUTextureUsage.COPY_SRC;
     return this.device.createTexture({
       size: [w, h],
       format: FIELD_FORMAT,
-      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC
+      usage
     });
   }
-  resize(cssW: number, cssH: number, dpr: number): void {
-    const bw = Math.max(8, Math.round(cssW * dpr));
-    const bh = Math.max(8, Math.round(cssH * dpr));
-    this.cssW = cssW; this.cssH = cssH; this.bw = bw; this.bh = bh;
-    this.canvas.width = bw; this.canvas.height = bh;
-    for (const t of [this.fieldA, this.fieldB, this.bloomA, this.bloomB, this.offTex]) t?.destroy();
-    if (this.headless){
-      this.offTex = this.device.createTexture({
-        size: [bw, bh], format: this.format,
-        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC
-      });
+
+  _destroyFieldTextures(): void {
+    for (const t of [this.fieldA, this.fieldB, this.bloomA, this.bloomB, this.giTex, this.wwTex, this.offTex]) {
+      try { t?.destroy(); } catch { /* already invalid */ }
     }
-    this.fieldA = this.mkTex(bw, bh);
-    this.fieldB = this.mkTex(bw, bh);
-    const qw = Math.max(4, bw >> 2), qh = Math.max(4, bh >> 2);
-    this.qw = qw; this.qh = qh;
-    this.bloomA = this.mkTex(qw, qh);
-    this.bloomB = this.mkTex(qw, qh);
+    this.fieldA = undefined as unknown as GPUTexture;
+    this.fieldB = undefined as unknown as GPUTexture;
+    this.bloomA = undefined as unknown as GPUTexture;
+    this.bloomB = undefined as unknown as GPUTexture;
+    this.giTex = undefined as unknown as GPUTexture;
+    this.wwTex = undefined as unknown as GPUTexture;
+    this.offTex = null;
+  }
+
+  _bindFieldTargets(bw: number, bh: number, qw: number, qh: number): void {
     const d = this.device;
     const wbuf = (name: string, x: number, y: number) => d.queue.writeBuffer(this.dirBufs[name], 0, new Float32Array([x, y, 0, 0]));
-    wbuf('fh', 1/bw, 0); wbuf('fv', 0, 1/bh);
-    wbuf('bh', 1/qw, 0); wbuf('bv', 0, 1/qh);
-    const view = (t: GPUTexture) => t.createView();
+    wbuf('fh', 1 / bw, 0); wbuf('fv', 0, 1 / bh);
+    wbuf('bh', 1 / qw, 0); wbuf('bv', 0, 1 / qh);
     this.bgFieldBlurAB_H = d.createBindGroup({ layout: this.pipeBlur.getBindGroupLayout(0),
       entries: [
         { binding: 0, resource: this.sampler },
-        { binding: 1, resource: view(this.fieldA) },
+        { binding: 1, resource: this.fieldAView },
         { binding: 2, resource: { buffer: this.paramsBuf } },
         { binding: 3, resource: { buffer: this.dirBufs.fh } }
       ]});
     this.bgFieldBlurBA_V = d.createBindGroup({ layout: this.pipeBlur.getBindGroupLayout(0),
       entries: [
         { binding: 0, resource: this.sampler },
-        { binding: 1, resource: view(this.fieldB) },
+        { binding: 1, resource: this.fieldBView },
         { binding: 2, resource: { buffer: this.paramsBuf } },
         { binding: 3, resource: { buffer: this.dirBufs.fv } }
       ]});
     this.bgBright = d.createBindGroup({ layout: this.pipeBright.getBindGroupLayout(0),
       entries: [
         { binding: 0, resource: this.sampler },
-        { binding: 1, resource: view(this.fieldA) },
+        { binding: 1, resource: this.fieldAView },
         { binding: 2, resource: { buffer: this.paramsBuf } }
       ]});
     this.bgBloomBlurAB_H = d.createBindGroup({ layout: this.pipeBlur.getBindGroupLayout(0),
       entries: [
         { binding: 0, resource: this.sampler },
-        { binding: 1, resource: view(this.bloomA) },
+        { binding: 1, resource: this.bloomAView },
         { binding: 2, resource: { buffer: this.paramsBuf } },
         { binding: 3, resource: { buffer: this.dirBufs.bh } }
       ]});
     this.bgBloomBlurBA_V = d.createBindGroup({ layout: this.pipeBlur.getBindGroupLayout(0),
       entries: [
         { binding: 0, resource: this.sampler },
-        { binding: 1, resource: view(this.bloomB) },
+        { binding: 1, resource: this.bloomBView },
         { binding: 2, resource: { buffer: this.paramsBuf } },
         { binding: 3, resource: { buffer: this.dirBufs.bv } }
       ]});
     this._rebuildShadeBg();
+    this._rebuildGiBg();
   }
-  attachSimBuffers({ particles, bodies, indirect }: { particles?: GPUBuffer; bodies?: GPUBuffer; indirect?: GPUBuffer }): void {
+
+  async _tryAllocTargets(bw: number, bh: number): Promise<boolean> {
+    this._destroyFieldTextures();
+    const qw = Math.max(4, bw >> 2), qh = Math.max(4, bh >> 2);
+    const gw = Math.max(4, bw >> this.giShift), gh = Math.max(4, bh >> this.giShift);
+    this._allocating = true;
+    this.device.pushErrorScope('out-of-memory');
+    this.device.pushErrorScope('validation');
+    try {
+      this.fieldA = this.mkTex(bw, bh, true);
+      this.fieldB = this.mkTex(bw, bh, false);
+      this.wwTex = this.mkTex(qw, qh, false);
+      this.bloomA = this.mkTex(qw, qh, false);
+      this.bloomB = this.mkTex(qw, qh, false);
+      this.giTex = this.mkTex(gw, gh, false);
+      if (this.headless){
+        this.offTex = this.device.createTexture({
+          size: [bw, bh], format: this.format,
+          usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC
+        });
+      }
+      this.fieldAView = this.fieldA.createView();
+      this.fieldBView = this.fieldB.createView();
+      this.wwView = this.wwTex.createView();
+      this.bloomAView = this.bloomA.createView();
+      this.bloomBView = this.bloomB.createView();
+      this.giView = this.giTex.createView();
+    } catch {
+      this._destroyFieldTextures();
+    }
+    const val = await this.device.popErrorScope();
+    const oom = await this.device.popErrorScope();
+    this._allocating = false;
+    if (val || oom || !this.fieldA || !this.wwTex) {
+      this._destroyFieldTextures();
+      this.lastErr = (oom || val)?.message || 'GPU: mémoire insuffisante (textures 2D)';
+      return false;
+    }
+    this.qw = qw; this.qh = qh;
+    return true;
+  }
+
+  async resize(cssW: number, cssH: number, dpr: number): Promise<void> {
+    const fitted = fitRenderSize(
+      cssW,
+      cssH,
+      dpr,
+      this.device.limits.maxTextureDimension2D,
+      RENDER_PIXEL_BUDGET_2D
+    );
+    if (this.bw === fitted.width && this.bh === fitted.height && this.fieldA) {
+      this.cssW = fitted.cssWidth; this.cssH = fitted.cssHeight;
+      this.resolutionLimited = fitted.limited;
+      return;
+    }
+    const gen = ++this._allocGen;
+    try { await this.device.queue.onSubmittedWorkDone(); } catch { /* device lost */ }
+    if (gen !== this._allocGen) return;
+
+    let w = fitted.width, h = fitted.height;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const ok = await this._tryAllocTargets(w, h);
+      if (gen !== this._allocGen) return;
+      if (ok) {
+        this.cssW = fitted.cssWidth; this.cssH = fitted.cssHeight;
+        this.bw = w; this.bh = h;
+        this.canvas.width = w; this.canvas.height = h;
+        this.resolutionLimited = fitted.limited || attempt > 0;
+        if (this.lastErr && /out of (device )?memory|VK_ERROR_OUT_OF_DEVICE_MEMORY|textures 2D/i.test(this.lastErr)) {
+          this.lastErr = null;
+        }
+        this._bindFieldTargets(w, h, this.qw, this.qh);
+        return;
+      }
+      w = Math.max(8, Math.floor(w * 0.65));
+      h = Math.max(8, Math.floor(h * 0.65));
+    }
+  }
+
+  rebuildGiTarget(): void {
+    if (this.bw < 8 || this.bh < 8 || !this.fieldA) return;
+    const gw = Math.max(4, this.bw >> this.giShift);
+    const gh = Math.max(4, this.bh >> this.giShift);
+    this.giTex?.destroy();
+    this.giTex = this.mkTex(gw, gh, false);
+    this.giView = this.giTex.createView();
+    if (this.pipeGi) this._rebuildGiBg();
+    if (this.pipeShade && this.fieldAView) this._rebuildShadeBg();
+  }
+
+  setGi(enabled: boolean, quality = 1): void {
+    this.giEnabled = enabled;
+    const q = quality <= 0 ? 0 : quality >= 2 ? 2 : 1;
+    const shift = q === 0 ? 3 : q === 2 ? 1 : 2;
+    if (shift !== this.giShift){
+      this.giShift = shift;
+      this.rebuildGiTarget();
+    }
+  }
+
+  _rebuildGiBg(): void {
+    if (!this.pipeGi || !this.fieldAView || !this.giTex) return;
+    this.bgGi = this.device.createBindGroup({
+      layout: this.pipeGi.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: this.sampler },
+        { binding: 1, resource: this.fieldAView },
+        { binding: 2, resource: { buffer: this.paramsBuf } },
+        { binding: 3, resource: { buffer: this.fxBuf } },
+        { binding: 4, resource: { buffer: this.obstacleBuf } }
+      ]
+    });
+  }
+  attachSimBuffers({ particles, bodies, indirect, ww, solids }: { particles?: GPUBuffer; bodies?: GPUBuffer; indirect?: GPUBuffer; ww?: GPUBuffer; solids?: GPUBuffer }): void {
     this.extParticles = particles || null;
     this.extBodies = bodies || null;
+    this.extWw = ww || null;
+    this.extSolids = solids || null;
     this.indirectBuf = indirect || null;
     const d = this.device;
     if (this.extParticles){
@@ -262,53 +497,72 @@ export class Renderer {
         ]
       });
     }
-    if (this.extBodies && this.bgShade){
-      this._rebuildShadeBg();
-    }
+    this.bgWw = d.createBindGroup({
+      layout: this.pipeWw.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: this.extWw || this.dummyWw } },
+        { binding: 1, resource: { buffer: this.paramsBuf } }
+      ]
+    });
+    if (this.bgShade) this._rebuildShadeBg();
   }
 
   _rebuildShadeBg(): void {
-    const view = (t: GPUTexture) => t.createView();
+    if (!this.fieldAView || !this.wwView || !this.giView) return;
     this.bgShade = this.device.createBindGroup({ layout: this.pipeShade.getBindGroupLayout(0),
       entries: [
         { binding: 0, resource: this.sampler },
-        { binding: 1, resource: view(this.fieldA) },
+        { binding: 1, resource: this.fieldAView },
         { binding: 2, resource: { buffer: this.paramsBuf } },
         { binding: 3, resource: this.sampler },
-        { binding: 4, resource: view(this.bloomA) },
+        { binding: 4, resource: this.bloomAView },
         { binding: 5, resource: { buffer: this.obstacleBuf } },
         { binding: 6, resource: { buffer: this.fxBuf } },
-        { binding: 7, resource: { buffer: this.extBodies || this.bodyBuf } }
+        { binding: 7, resource: { buffer: this.extBodies || this.bodyBuf } },
+        { binding: 8, resource: this.giView },
+        { binding: 9, resource: this.wwView },
+        { binding: 10, resource: { buffer: this.lightBuf } },
+        { binding: 11, resource: this.tileSamp },
+        { binding: 12, resource: this.tileAlbedoTex.createView() },
+        { binding: 13, resource: this.tileNormalTex.createView() },
+        { binding: 14, resource: { buffer: this.extSolids || this.solidBuf } }
       ]});
   }
 
-  frame(data: Float32Array<ArrayBuffer> | null, count: number, time: number, iso: number, _mouse: unknown, maxPass = 99, obst: Float32Array<ArrayBuffer> | null = null, obstN = 0, fx: Float32Array<ArrayBuffer> | null = null, geo: Float32Array<ArrayBuffer> | null = null, bodies: Float32Array<ArrayBuffer> | null = null, bodyN = 0): void {
+  frame(data: Float32Array<ArrayBuffer> | null, count: number, time: number, iso: number, _mouse: unknown, maxPass = 99, obst: Float32Array<ArrayBuffer> | null = null, obstN = 0, fx: Float32Array<ArrayBuffer> | null = null, geo: Float32Array<ArrayBuffer> | null = null, bodies: Float32Array<ArrayBuffer> | null = null, bodyN = 0, solids: Float32Array<ArrayBuffer> | null = null): void {
+    if (!this.fieldA || !this.fieldAView || !this.wwView) return;
     const d = this.device;
-    if (!this.extParticles && data) d.queue.writeBuffer(this.particleBuf, 0, data, 0, count * 4);
-    if (obst) d.queue.writeBuffer(this.obstacleBuf, 0, obst);
+    const nDraw = Math.min(Math.max(count | 0, 0), MAX_PARTICLES);
+    if (!this.extParticles && data) d.queue.writeBuffer(this.particleBuf, 0, data, 0, nDraw * 4);
+    if (obst) d.queue.writeBuffer(this.obstacleBuf, 0, obst.subarray(0, MAX_OBST * 4));
     if (fx) d.queue.writeBuffer(this.fxBuf, 0, fx);
+    if (this.lightData) d.queue.writeBuffer(this.lightBuf, 0, this.lightData);
     if (bodies && !this.extBodies) d.queue.writeBuffer(this.bodyBuf, 0, bodies);
+    if (solids && !this.extSolids) d.queue.writeBuffer(this.solidBuf, 0, solids);
     const g = geo || new Float32Array(8);
     // uniforms réécrits en place — aucune allocation par frame
     const u = this._u || (this._u = new Float32Array(PARAMS_SIZE / 4));
     u[0] = this.cssW; u[1] = this.cssH;
     u[2] = 1 / this.bw; u[3] = 1 / this.bh;
-    u[4] = iso; u[5] = time; u[6] = this.ptR; u[7] = this.blurRange;
+    u[4] = iso; u[5] = time; u[6] = liquidPointRadius2D(this.ptR, this.liquidFusion);
+    u[7] = liquidBlurRange2D(this.blurRange, this.liquidFusion);
     u[8] = obstN; u[9] = this.stretch ? 1 : 0;
     for (let k = 0; k < 8; k++) u[10 + k] = g[k];
     u[18] = this.viewZoom; u[19] = this.viewCx; u[20] = this.viewCy; u[21] = bodyN;
+    u[22] = this.viewPanX; u[23] = this.viewPanY;
     d.queue.writeBuffer(this.paramsBuf, 0, u);
 
     const enc = d.createCommandEncoder();
-    const pass = (colorView: GPUTextureView, loadValue: GPUColor, pipe: GPURenderPipeline, bg: GPUBindGroup, drawArgs: number[]) => {
-      const p = enc.beginRenderPass({
+    this._gpuProfiler.beginFrame();
+    const pass = (name: string, colorView: GPUTextureView, loadValue: GPUColor, pipe: GPURenderPipeline, bg: GPUBindGroup, drawArgs: number[]) => {
+      const p = enc.beginRenderPass(this._gpuProfiler.renderPassDescriptor(name, {
         colorAttachments: [{
           view: colorView,
           clearValue: loadValue,
           loadOp: 'clear',
           storeOp: 'store'
         }]
-      });
+      }));
       p.setPipeline(pipe);
       p.setBindGroup(0, bg);
       if (drawArgs.length === 2) p.draw(drawArgs[0], drawArgs[1]);
@@ -318,42 +572,58 @@ export class Renderer {
 
     let pi = 0;
     if (++pi <= maxPass){
-      const pView = this.fieldA.createView();
+      const pView = this.fieldAView;
       const pClear = { r:0,g:0,b:0,a:0 };
-      const p = enc.beginRenderPass({
+      const p = enc.beginRenderPass(this._gpuProfiler.renderPassDescriptor('particles', {
         colorAttachments: [{ view: pView, clearValue: pClear, loadOp: 'clear', storeOp: 'store' }]
-      });
+      }));
       p.setPipeline(this.pipeParticles);
       p.setBindGroup(0, this.bgParticles);
       if (this.indirectBuf) p.drawIndirect(this.indirectBuf, 0);
-      else p.draw(6, count);
+      else p.draw(6, nDraw);
       p.end();
     }
-    for (let it = 0; it < this.blurIterations; it++){
-      if (++pi <= maxPass) pass(this.fieldB.createView(), { r:0,g:0,b:0,a:0 }, this.pipeBlur, this.bgFieldBlurAB_H, [4]);
-      if (++pi <= maxPass) pass(this.fieldA.createView(), { r:0,g:0,b:0,a:0 }, this.pipeBlur, this.bgFieldBlurBA_V, [4]);
+    if (++pi <= maxPass && this.bgWw && this.wwView){
+      const p = enc.beginRenderPass(this._gpuProfiler.renderPassDescriptor('whitewater', {
+        colorAttachments: [{
+          view: this.wwView,
+          clearValue: { r:0, g:0, b:0, a:0 },
+          loadOp: 'clear', storeOp: 'store'
+        }]
+      }));
+      p.setPipeline(this.pipeWw);
+      p.setBindGroup(0, this.bgWw);
+      if (this.extWw) p.draw(6, CAP_WW_MAX);
+      p.end();
     }
-    if (++pi <= maxPass) pass(this.bloomA.createView(), { r:0,g:0,b:0,a:0 }, this.pipeBright, this.bgBright, [4]);
-    if (++pi <= maxPass) pass(this.bloomB.createView(), { r:0,g:0,b:0,a:0 }, this.pipeBlur, this.bgBloomBlurAB_H, [4]);
-    if (++pi <= maxPass) pass(this.bloomA.createView(), { r:0,g:0,b:0,a:0 }, this.pipeBlur, this.bgBloomBlurBA_V, [4]);
+    const blurN = Math.min(Math.max(this.blurIterations | 0, 0), MAX_BLUR_PASSES);
+    for (let it = 0; it < blurN; it++){
+      if (++pi <= maxPass) pass('fieldBlurH', this.fieldBView, { r:0,g:0,b:0,a:0 }, this.pipeBlur, this.bgFieldBlurAB_H, [4]);
+      if (++pi <= maxPass) pass('fieldBlurV', this.fieldAView, { r:0,g:0,b:0,a:0 }, this.pipeBlur, this.bgFieldBlurBA_V, [4]);
+    }
+    if (this.giEnabled && this.bgGi && ++pi <= maxPass) pass('gi', this.giView, { r:0,g:0,b:0,a:0 }, this.pipeGi, this.bgGi, [4]);
+    if (++pi <= maxPass) pass('bloomBright', this.bloomAView, { r:0,g:0,b:0,a:0 }, this.pipeBright, this.bgBright, [4]);
+    if (++pi <= maxPass) pass('bloomBlurH', this.bloomBView, { r:0,g:0,b:0,a:0 }, this.pipeBlur, this.bgBloomBlurAB_H, [4]);
+    if (++pi <= maxPass) pass('bloomBlurV', this.bloomAView, { r:0,g:0,b:0,a:0 }, this.pipeBlur, this.bgBloomBlurBA_V, [4]);
 
     pi++;
     if (pi <= maxPass){
       const cv = this.headless ? this.offTex!.createView() : this.ctx.getCurrentTexture().createView();
-      const p = enc.beginRenderPass({
+      const p = enc.beginRenderPass(this._gpuProfiler.renderPassDescriptor('shade', {
         colorAttachments: [{
           view: cv,
           clearValue: { r: 0.02, g: 0.04, b: 0.06, a: 1 },
           loadOp: 'clear',
           storeOp: 'store'
         }]
-      });
+      }));
       p.setPipeline(this.pipeShade);
       p.setBindGroup(0, this.bgShade);
       p.draw(4);
       p.end();
     }
 
+    this._gpuProfiler.resolve(enc);
     if (this.debug) d.pushErrorScope('validation');
     d.queue.submit([enc.finish()]);
     if (this.debug){
@@ -361,6 +631,12 @@ export class Renderer {
         if (info && !this.lastErr) this.lastErr = 'scope: ' + info.message;
       }).catch(()=>{});
     }
+  }
+
+  get gpuTimestampSupported(): boolean { return this._gpuProfiler.supported; }
+
+  readGpuProfile(): Promise<GpuPassTiming[] | null> {
+    return this._gpuProfiler.read();
   }
 
   async debugReadback(mark?: (m: string) => void){

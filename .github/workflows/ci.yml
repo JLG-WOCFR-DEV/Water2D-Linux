@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+
+  webgpu-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Verify injected GPU failures set a non-zero exit code
+        run: |
+          set +e
+          node scripts/gpu-selftest.mjs --validate-json '{"ok":false}'
+          false_status=$?
+          node scripts/gpu-selftest.mjs --validate-json '{"ok":true,"lost":"injected"}'
+          lost_status=$?
+          set -e
+          test "$false_status" -eq 1
+          test "$lost_status" -eq 1
+      - name: Smoke-test 2D, PBF 3D and PBF plus solids
+        run: |
+          npm run dev -- --host 127.0.0.1 --port 8001 >/tmp/water2d-vite.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          for attempt in $(seq 1 100); do
+            curl --fail --silent http://127.0.0.1:8001/ >/dev/null && break
+            sleep 0.1
+          done
+          npm run selftest:gpu

@@ -1,0 +1,7 @@
+{
+  "imports": {
+    "./wgslComp": "./src/wgslComp.ts",
+    "./wgsl3d": "./src/wgsl3d.ts",
+    "./sim": "./src/sim.ts"
+  }
+}

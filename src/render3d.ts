@@ -1,39 +1,103 @@
-import { sphereProgram, blurDProgram, shade3Program, CORNERS_PER_PARTICLE } from './wgsl3d';
+import {
+  sphereProgram,
+  blurDProgram,
+  gaussProgram,
+  curvatureFlowProgram,
+  thickProgram,
+  shade3Program,
+  wwBillboardProgram,
+  ellipsoidProgram,
+  bloomBright3Program,
+  bloomBlur3Program,
+  bloomComp3Program,
+  temporalResolve3Program,
+  CORNERS_PER_PARTICLE,
+  CAP3_MAX
+} from './wgsl3d';
+import { CAP_WW_MAX, fitRenderSize, MAX_BLUR_PASSES, MAX_BODIES, MAX_LIGHTS } from './renderSafety';
+import { MAX_SOLID } from './shapeMatch';
+import { LIGHT3_BYTES } from './light3d';
+import { createUniformViews } from './gpuParams';
+import { SSFR_DEFAULTS, SSFR_SIZE, SSFR_VIEW, writeSsfr, type SsfrTerms } from './ssfr';
+import { ENV3_SLOT, writeEnv3Heightfield } from './envUniform3d';
+import { generateTileMaps, uploadTileTexture } from './tileTex';
+import {
+  bakeIblIrr,
+  bakeIblSpec,
+  bakeIblSpecMipChain,
+  encodeRgba16Float,
+  encodeRgba16FloatRows,
+  IBL_IRR_H,
+  IBL_IRR_W,
+  IBL_SPEC_H,
+  IBL_SPEC_MIP_COUNT,
+  IBL_SPEC_W,
+} from './ibl';
+import type { HeightfieldRenderSource3D } from './heightfieldSurface3d';
+import { GpuPassProfiler, type GpuPassTiming } from './gpuProfiler';
+import { camBasis } from './camera3d';
+export { camBasis, cameraPointerMode3D, clampFlyEye, flyStep, FLY_BOUNDS, type CameraPointerMode3D } from './camera3d';
 
 const FIELD_FORMAT = 'rgba16float';
 
-function icosphereCorners(){
-  const t = (1 + Math.sqrt(5)) / 2;
-  const nrm = (a: number[]) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
-  const verts = [[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(nrm);
-  const faces = [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
-  const cache = new Map<number, number>();
-  const mid = (a: number, b: number) => {
-    const key = a < b ? a * 100 + b : b * 100 + a;
-    if (cache.has(key)) return cache.get(key)!;
-    verts.push(nrm([(verts[a][0]+verts[b][0])/2, (verts[a][1]+verts[b][1])/2, (verts[a][2]+verts[b][2])/2]));
-    cache.set(key, verts.length - 1);
-    return verts.length - 1;
-  };
-  const out: number[] = [];
-  for (let sub = 0; sub < 1; sub++){
-    const nf = [];
-    for (const [a,b,c] of faces){
-      const ab = mid(a,b), bc = mid(b,c), ca = mid(c,a);
-      nf.push([a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca]);
-    }
-    faces.length = 0;
-    faces.push(...nf);
-  }
-  for (const [a,b,c] of faces){
-    for (const v of [verts[a], verts[b], verts[c]]) out.push(v[0], v[1], v[2], 0);
-  }
-  return new Float32Array(out);
+export function ssfrOffscreenTextureUsage3D(flags: Readonly<{
+  RENDER_ATTACHMENT: number;
+  COPY_SRC: number;
+  TEXTURE_BINDING: number;
+}>): number {
+  return flags.RENDER_ATTACHMENT | flags.COPY_SRC | flags.TEXTURE_BINDING;
 }
 
-const sub = (a: number[], b: number[]): number[] => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
-const cross = (a: number[], b: number[]): number[] => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
-const norm = (a: number[]) => { const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+function halton(index: number, base: number): number {
+  let result = 0;
+  let fraction = 1 / base;
+  let i = Math.max(1, Math.trunc(index));
+  while (i > 0) {
+    result += fraction * (i % base);
+    i = Math.floor(i / base);
+    fraction /= base;
+  }
+  return result;
+}
+
+/** Séquence sous-pixel 8 phases centrée, déterministe pour les captures. */
+export function taaJitterPx(frame: number): [number, number] {
+  const phase = (Math.max(0, Math.trunc(frame)) % 8) + 1;
+  return [halton(phase, 2) - 0.5, halton(phase, 3) - 0.5];
+}
+
+/** Décale le clip en NDC sans modifier la caméra physique. */
+export function applyProjectionJitter(
+  vp: Float32Array<ArrayBuffer>,
+  jitterPx: readonly [number, number],
+  width: number,
+  height: number,
+): Float32Array<ArrayBuffer> {
+  const jx = 2 * jitterPx[0] / Math.max(1, width);
+  const jy = 2 * jitterPx[1] / Math.max(1, height);
+  for (let col = 0; col < 4; col++) {
+    vp[col * 4] += jx * vp[col * 4 + 3];
+    vp[col * 4 + 1] += jy * vp[col * 4 + 3];
+  }
+  return vp;
+}
+
+/** Rejette uniquement un saut/NaN ; les mouvements normaux sont reprojetés. */
+export function temporalReprojectionUsable(
+  current: ArrayLike<number>,
+  previous: ArrayLike<number> | null | undefined,
+  maxEyeDelta = 250,
+): boolean {
+  if (!previous || current.length < 32 || previous.length < 32) return false;
+  for (let i = 0; i < 32; i++) {
+    if (!Number.isFinite(current[i]) || !Number.isFinite(previous[i])) return false;
+  }
+  return Math.hypot(
+    current[16] - previous[16],
+    current[17] - previous[17],
+    current[18] - previous[18],
+  ) <= maxEyeDelta;
+}
 
 function persp(fovy: number, aspect: number, near: number, far: number, out: Float32Array<ArrayBuffer>): Float32Array<ArrayBuffer> {
   const f = 1 / Math.tan(fovy / 2);
@@ -45,68 +109,312 @@ function persp(fovy: number, aspect: number, near: number, far: number, out: Flo
   return out;
 }
 
+/**
+ * Pas du filtre NR en pixels. Suit le rayon projeté pour rester net en 4K,
+ * mais un pas trop grand (caméra proche, gros sprite) dessine un quadrillage.
+ */
+/** Quart de résolution pour le bloom 3D (passe réelle, pas le glow ACES). */
+export function bloomFieldSize(width: number, height: number): { bw: number; bh: number } {
+  const w = Math.max(8, Math.floor(Number.isFinite(width) ? width : 8));
+  const h = Math.max(8, Math.floor(Number.isFinite(height) ? height : 8));
+  return { bw: Math.max(8, Math.floor(w / 4)), bh: Math.max(8, Math.floor(h / 4)) };
+}
+
+/** Full-resolution SSFR is reserved for small canvases; shading remains full-res. */
+export const SSFR_FULL_RES_PIXEL_BUDGET = 500_000;
+
+/** Champs SSFR à demi-résolution au-delà du budget (lisse les boules, allège le GPU). */
+export function ssfrFieldSize(
+  width: number,
+  height: number,
+  fullResolutionPixelBudget = SSFR_FULL_RES_PIXEL_BUDGET,
+): { fw: number; fh: number; half: boolean } {
+  const bw = Math.max(8, Math.floor(Number.isFinite(width) ? width : 8));
+  const bh = Math.max(8, Math.floor(Number.isFinite(height) ? height : 8));
+  const budget = Number.isFinite(fullResolutionPixelBudget)
+    ? Math.max(64, fullResolutionPixelBudget)
+    : Number.POSITIVE_INFINITY;
+  const half = bw * bh > budget;
+  return {
+    fw: Math.max(8, half ? Math.floor(bw / 2) : bw),
+    fh: Math.max(8, half ? Math.floor(bh / 2) : bh),
+    half
+  };
+}
+
+export interface SsfrParticleLod {
+  sourceCount: number;
+  renderedCount: number;
+  stride: number;
+  radiusScale: number;
+  thicknessScale: number;
+  mode: 'uniform' | 'surface';
+  surfaceCount: number;
+}
+
+export interface SsfrSurfaceSelection {
+  selectedCount: number;
+  surfaceCount: number;
+  interiorStride: number;
+}
+
+/**
+ * Réduit seulement les billboards SSFR, jamais les particules simulées.
+ * Le rayon reste proche de la taille physique pour ne pas recréer les fragments
+ * économisés; l'épaisseur compense exactement le volume échantillonné.
+ */
+export function ssfrParticleLod(
+  count: number,
+  strideOverride = 0,
+  surfaceSelection?: SsfrSurfaceSelection | null,
+): SsfrParticleLod {
+  const sourceCount = Math.min(CAP3_MAX, Math.max(0, Math.trunc(Number.isFinite(count) ? count : 0)));
+  const requested = Math.trunc(Number.isFinite(strideOverride) ? strideOverride : 0);
+  if (requested === 0 && sourceCount > 32_000 && surfaceSelection){
+    const stride = [8, 16, 32].includes(Math.trunc(surfaceSelection.interiorStride))
+      ? Math.trunc(surfaceSelection.interiorStride)
+      : sourceCount > 80_000 ? 32 : 8;
+    const selected = Math.min(sourceCount, Math.max(0, Math.trunc(surfaceSelection.selectedCount) || 0));
+    const surfaceCount = Math.min(selected, Math.max(0, Math.trunc(surfaceSelection.surfaceCount) || 0));
+    const radiusScale = 1.15;
+    return {
+      sourceCount,
+      renderedCount: selected,
+      stride,
+      radiusScale,
+      thicknessScale: stride / (radiusScale ** 3),
+      mode: 'surface',
+      surfaceCount,
+    };
+  }
+  const stride = [1, 2, 4, 8].includes(requested)
+    ? requested
+    : sourceCount > 80_000 ? 4
+      : sourceCount > 32_000 ? 2
+        : 1;
+  const radiusScale = Math.min(Math.cbrt(stride), 1.15);
+  return {
+    sourceCount,
+    renderedCount: Math.ceil(sourceCount / stride),
+    stride,
+    radiusScale,
+    thicknessScale: stride / (radiusScale ** 3),
+    mode: 'uniform',
+    surfaceCount: 0,
+  };
+}
+
+export { writeRenderSceneCounts, ENV3_SLOT, ENV3_BYTES } from './envUniform3d';
+
+/** Adhérence paroi SSFR : 1 collait des nappes ; 0.45 laisse voir le carrelage. */
+export const WALL_ADHESION_DEFAULT = 0.45;
+
+export function ssfrFilterStepPx(
+  ptR: number,
+  dist: number,
+  height: number,
+  tanF: number,
+  taps = 12
+): number {
+  const r = Number.isFinite(ptR) && ptR > 0 ? ptR : 1;
+  const d = Number.isFinite(dist) && dist > 0 ? dist : 1;
+  const h = Number.isFinite(height) && height > 0 ? height : 1;
+  const tf = Number.isFinite(tanF) && tanF > 0.05 ? tanF : 0.4;
+  const n = Number.isFinite(taps) && taps > 0 ? taps : 12;
+  const rPx = (r / d) / tf * (h * 0.5);
+  const kernel = Math.min(72, Math.max(16, rPx * 1.05));
+  return Math.min(7.0, Math.max(1.15, kernel / n));
+}
+
+/** Pas du curvature flow : à l'échelle du rayon projeté (1 texel ne fait rien). */
+export function ssfrCfStepPx(
+  ptR: number,
+  dist: number,
+  height: number,
+  tanF: number
+): number {
+  const r = Number.isFinite(ptR) && ptR > 0 ? ptR : 1;
+  const d = Number.isFinite(dist) && dist > 0 ? dist : 1;
+  const h = Number.isFinite(height) && height > 0 ? height : 1;
+  const tf = Number.isFinite(tanF) && tanF > 0.05 ? tanF : 0.4;
+  const rPx = (r / d) / tf * (h * 0.5);
+  return Math.min(10, Math.max(2.2, rPx * 0.28));
+}
+
+export function writeR3P(
+  out: Float32Array<ArrayBuffer>,
+  vp: Float32Array<ArrayBuffer>,
+  cam: { eye: number[]; right: number[]; up: number[]; fwd: number[] },
+  tanF: number,
+  aspect: number,
+  canvasW = 0,
+  canvasH = 0,
+  jitterPx: readonly [number, number] = [0, 0],
+): void {
+  if (out.length < 32 || vp.length < 16) throw new RangeError('R3P buffer too small');
+  out.fill(0);
+  out.set(vp.subarray(0, 16), 0);
+  // WGSL layout: mat4x4f occupies 16 floats, then four aligned vec4f.
+  // up.w / fwd.w = taille framebuffer (whitewater vs depth demi-rés.).
+  out.set(cam.eye, 16); out[19] = tanF;
+  out.set(cam.right, 20); out[23] = aspect;
+  const jw = Number.isFinite(jitterPx[0]) ? Math.max(-0.49, Math.min(0.49, jitterPx[0])) : 0;
+  const jh = Number.isFinite(jitterPx[1]) ? Math.max(-0.49, Math.min(0.49, jitterPx[1])) : 0;
+  out.set(cam.up, 24); out[27] = (Number.isFinite(canvasW) ? canvasW : 0) + jw;
+  out.set(cam.fwd, 28); out[31] = (Number.isFinite(canvasH) ? canvasH : 0) + jh;
+}
+
 export class Render3D {
+  readonly kind: 'ssfr' | 'hybrid';
   canvas: HTMLCanvasElement;
   device: GPUDevice;
   ctx: GPUCanvasContext;
   format: GPUTextureFormat;
   lastErr: string | null = null;
   ptR = 15.0;
-  blurRange = 0.0004;
+  wallAdhesion = WALL_ADHESION_DEFAULT;
   blurIterations = 2;
+  cfIterations = 3;
+  ssfr: SsfrTerms = { ...SSFR_DEFAULTS };
   yaw = 0.7; pitch = -0.45; dist = 900;
   target: [number, number, number] = [0, 110, 0];
+  flyEye: [number, number, number] | null = null;
 
-  r3pBuf!: GPUBuffer; sphBuf!: GPUBuffer; dirBufH!: GPUBuffer; dirBufV!: GPUBuffer;
-  envBuf!: GPUBuffer; icoBuf!: GPUBuffer; sphBufBody!: GPUBuffer;
-  pipeSph!: GPURenderPipeline; pipeBlur!: GPURenderPipeline; pipeShade!: GPURenderPipeline;
-  L_cam!: GPUBindGroupLayout; L_blur!: GPUBindGroupLayout; L_shade!: GPUBindGroupLayout;
+  r3pBuf!: GPUBuffer; sphBuf!: GPUBuffer; dirBufH!: GPUBuffer; dirBufV!: GPUBuffer; dirBufCf!: GPUBuffer;
+  envBuf!: GPUBuffer; ssfrBuf!: GPUBuffer; icoBuf!: GPUBuffer; sphBufBody!: GPUBuffer;
+  dummySolidBuf!: GPUBuffer;
+  dummyClusterBuf!: GPUBuffer;
+  lightBuf!: GPUBuffer;
+  pipeSph!: GPURenderPipeline; pipeBack!: GPURenderPipeline; pipeThick!: GPURenderPipeline;
+  pipeBlur!: GPURenderPipeline; pipeGauss!: GPURenderPipeline; pipeCf!: GPURenderPipeline;
+  pipeShade!: GPURenderPipeline; pipeWw!: GPURenderPipeline; pipeTemporal!: GPURenderPipeline;
+  L_cam!: GPUBindGroupLayout; L_blur!: GPUBindGroupLayout; L_shade!: GPUBindGroupLayout; L_ww!: GPUBindGroupLayout; L_temporal!: GPUBindGroupLayout;
+  bgWw?: GPUBindGroup;
+  wwBuf?: GPUBuffer;
+  dummyWw!: GPUBuffer;
   sampler!: GPUSampler;
-  particleBuf?: GPUBuffer; bodyBuf?: GPUBuffer; rockGpuBuf?: GPUBuffer;
+  tileSamp!: GPUSampler;
+  tileAlbedoTex!: GPUTexture;
+  tileNormalTex!: GPUTexture;
+  particleBuf?: GPUBuffer; bodyBuf?: GPUBuffer; rockGpuBuf?: GPUBuffer; solidGpuBuf?: GPUBuffer;
   bgSph?: GPUBindGroup; bgSphBody?: GPUBindGroup; bgSphRock?: GPUBindGroup;
-  bgBlurAH?: GPUBindGroup; bgBlurBV?: GPUBindGroup; bgShade?: GPUBindGroup;
+  bgBlurAH?: GPUBindGroup; bgBlurBV?: GPUBindGroup; bgGaussThH?: GPUBindGroup;
+  bgCfA?: GPUBindGroup; bgCfB?: GPUBindGroup; bgShade?: GPUBindGroup;
   cssW = 0; cssH = 0; bw = 0; bh = 0;
-  fieldA!: GPUTexture; fieldB!: GPUTexture; depthTex!: GPUTexture;
-  viewA!: GPUTextureView; viewB!: GPUTextureView; viewDepth!: GPUTextureView;
+  fw = 0; fh = 0;
+  resolutionLimited = false;
+  ssfrFullResolutionPixelBudget = SSFR_FULL_RES_PIXEL_BUDGET;
+  particleLodStrideOverride = 0;
+  lastParticleLod: SsfrParticleLod = ssfrParticleLod(0);
+  surfaceIndexBuf?: GPUBuffer;
+  surfaceIndirectBuf?: GPUBuffer;
+  surfaceSelectedCount = 0;
+  surfaceParticleCount = 0;
+  surfaceInteriorStride = 1;
+  fieldA!: GPUTexture; fieldB!: GPUTexture; fieldRaw!: GPUTexture; fieldBack!: GPUTexture;
+  fieldThick!: GPUTexture; depthTex!: GPUTexture;
+  viewA!: GPUTextureView; viewB!: GPUTextureView; viewRaw!: GPUTextureView; viewBack!: GPUTextureView;
+  viewThick!: GPUTextureView; viewDepth!: GPUTextureView;
   offscreen = false; offTex: GPUTexture | null = null; headlessSet = false;
   indirectBuf: GPUBuffer | null = null;
   _r3p?: Float32Array<ArrayBuffer>;
-  _sph4?: Float32Array<ArrayBuffer>;
+  _sph16?: Float32Array<ArrayBuffer>;
+  _ssfrViews = createUniformViews(SSFR_SIZE);
   _maxPass = 99;
   _renderPassCount = 0;
+  _gpuProfiler: GpuPassProfiler;
+  aniso = false;
+  gBuf?: GPUBuffer;
+  bloomAmt = 0.6;
+  bloomOk = true;
+  bloomA?: GPUTexture; bloomB?: GPUTexture;
+  viewBloomA?: GPUTextureView; viewBloomB?: GPUTextureView;
+  pipeBright3?: GPURenderPipeline;
+  pipeBloomBlur?: GPURenderPipeline;
+  pipeBloomComp?: GPURenderPipeline;
+  L_bright?: GPUBindGroupLayout;
+  dirBufBloomH?: GPUBuffer;
+  dirBufBloomV?: GPUBuffer;
+  bloomW = 0; bloomH = 0;
+  sceneTex!: GPUTexture; viewScene!: GPUTextureView;
+  historyColor!: [GPUTexture, GPUTexture];
+  historyDepth!: [GPUTexture, GPUTexture];
+  temporalBuf!: GPUBuffer;
+  previousBodyBuf!: GPUBuffer;
+  temporalIndex = 0;
+  temporalFrame = 0;
+  temporalValid = false;
+  temporalWeight = 0.68;
+  _prevTemporalCamera?: Float32Array<ArrayBuffer>;
+  _temporalParams?: Float32Array<ArrayBuffer>;
+  _prevTemporalView = -1;
+  _prevTemporalBodyCount = 0;
+  iblSamp!: GPUSampler;
+  iblSpecTex!: GPUTexture;
+  iblIrrTex!: GPUTexture;
+  _iblKey = '';
+  heightfieldSource?: HeightfieldRenderSource3D;
+  dummyHfBuf!: GPUBuffer;
+  private readonly _deviceErrorHandler: (event: GPUUncapturedErrorEvent) => void;
 
-  static async create(canvas: HTMLCanvasElement, device: GPUDevice){
-    const r = new Render3D(canvas, device);
+  static async create(canvas: HTMLCanvasElement, device: GPUDevice, opts?: { aniso?: boolean; hybrid?: boolean }){
+    const r = new Render3D(canvas, device, opts?.hybrid ? 'hybrid' : 'ssfr');
+    r.aniso = opts?.aniso !== false;
+    r.ssfr.range = r.aniso ? 40 : 36;
     await r.init();
     return r;
   }
 
-  constructor(canvas: HTMLCanvasElement, device: GPUDevice){
+  constructor(canvas: HTMLCanvasElement, device: GPUDevice, kind: 'ssfr' | 'hybrid' = 'ssfr'){
+    this.kind = kind;
     this.canvas = canvas;
     this.device = device;
+    this._gpuProfiler = new GpuPassProfiler(device, 48);
     this.ctx = canvas.getContext('webgpu') as GPUCanvasContext;
     this.format = navigator.gpu.getPreferredCanvasFormat();
-    this.ctx.configure({ device, format: this.format, alphaMode: 'opaque' });
+    try {
+      this.ctx.configure({
+        device,
+        format: this.format,
+        alphaMode: 'opaque',
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
+      });
+    } catch {
+      this.ctx.configure({ device, format: this.format, alphaMode: 'opaque' });
+      this.bloomOk = false;
+    }
     this.lastErr = null;
     this.ptR = 15.0;
-    this.blurRange = 0.0004;
+    this.wallAdhesion = WALL_ADHESION_DEFAULT;
     this.blurIterations = 2;
-    // caméra orbitale
-    this.yaw = 0.7;
-    this.pitch = -0.45;
-    this.dist = 900;
-    this.target = [0, 110, 0];
-    device.addEventListener?.('uncapturederror', e => {
-      this.lastErr = (e.error && e.error.message) || String(e.error || e);
-    });
+    this.cfIterations = 3;
+    this.ssfr = { ...SSFR_DEFAULTS };
+    this._deviceErrorHandler = event => {
+      this.lastErr = (event.error && event.error.message) || String(event.error || event);
+    };
+    // caméra orbitale ; flyEye non-null = vol libre dans le bac
+    this.yaw = 0.62;
+    this.pitch = -0.36;
+    this.dist = 820;
+    this.target = [0, 118, 0];
+    this.flyEye = null;
+    device.addEventListener?.('uncapturederror', this._deviceErrorHandler);
   }
 
   async init(): Promise<void> {
     const d = this.device;
     const mods = {
-      sph: d.createShaderModule({ code: sphereProgram }),
-      blur: d.createShaderModule({ code: blurDProgram(6) }),
-      shade: d.createShaderModule({ code: shade3Program })
+      sph: d.createShaderModule({ label: 'ssfr.sph', code: this.aniso ? ellipsoidProgram : sphereProgram }),
+      thick: d.createShaderModule({ label: 'ssfr.thick', code: thickProgram }),
+      blur: d.createShaderModule({ label: 'ssfr.blur', code: blurDProgram(this.aniso ? 16 : 12) }),
+      gauss: d.createShaderModule({ label: 'ssfr.gauss', code: gaussProgram(8) }),
+      cf: d.createShaderModule({ label: 'ssfr.curvatureFlow', code: curvatureFlowProgram }),
+      shade: d.createShaderModule({ label: 'ssfr.shade', code: shade3Program }),
+      ww: d.createShaderModule({ label: 'ssfr.whitewater', code: wwBillboardProgram }),
+      bloomBright: d.createShaderModule({ label: 'ssfr.bloomBright', code: bloomBright3Program }),
+      bloomBlur: d.createShaderModule({ label: 'ssfr.bloomBlur', code: bloomBlur3Program }),
+      bloomComp: d.createShaderModule({ label: 'ssfr.bloomComp', code: bloomComp3Program }),
+      temporal: d.createShaderModule({ label: 'ssfr.temporal', code: temporalResolve3Program })
     };
     for (const [name, mod] of Object.entries(mods)){
       const info = await Promise.race<GPUCompilationInfo | null>([
@@ -119,32 +427,61 @@ export class Render3D {
       }
     }
     const U = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST;
-    this.r3pBuf = d.createBuffer({ size: 128, usage: U });
-    this.sphBuf = d.createBuffer({ size: 16, usage: U });
-    this.dirBufH = d.createBuffer({ size: 32, usage: U });
-    this.dirBufV = d.createBuffer({ size: 32, usage: U });
-    this.envBuf = d.createBuffer({ size: 16, usage: U });
-    d.queue.writeBuffer(this.envBuf, 0, new Float32Array([0, 0, 0, 0]));
-
-    const corners = icosphereCorners();
-    if (corners.length / 4 !== CORNERS_PER_PARTICLE){
-      throw new Error('icosphère: ' + corners.length / 4 + ' coins != ' + CORNERS_PER_PARTICLE);
-    }
-    this.icoBuf = d.createBuffer({
-      size: corners.byteLength,
+    this.r3pBuf = d.createBuffer({ label: 'ssfr.r3p', size: 128, usage: U });
+    this.sphBuf = d.createBuffer({ label: 'ssfr.sph', size: 64, usage: U });
+    this.dirBufH = d.createBuffer({ label: 'ssfr.nrH', size: 32, usage: U });
+    this.dirBufV = d.createBuffer({ label: 'ssfr.nrV', size: 32, usage: U });
+    this.dirBufCf = d.createBuffer({ label: 'ssfr.cfDir', size: 32, usage: U });
+    this.envBuf = d.createBuffer({ label: 'ssfr.env', size: 128, usage: U });
+    const env0 = new Float32Array(32);
+    env0[ENV3_SLOT.keyI] = 1;
+    env0[ENV3_SLOT.fillI] = 0.42;
+    d.queue.writeBuffer(this.envBuf, 0, env0);
+    this.dummyHfBuf = d.createBuffer({
+      size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    });
+    d.queue.writeBuffer(this.dummyHfBuf, 0, new Float32Array(4));
+    this.lightBuf = d.createBuffer({
+      size: MAX_LIGHTS * LIGHT3_BYTES,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
     });
-    d.queue.writeBuffer(this.icoBuf, 0, corners);
+    d.queue.writeBuffer(this.lightBuf, 0, new Float32Array(MAX_LIGHTS * 12));
+    this.ssfrBuf = d.createBuffer({ size: SSFR_SIZE, usage: U });
+    writeSsfr(this._ssfrViews, this.ssfr);
+    d.queue.writeBuffer(this.ssfrBuf, 0, this._ssfrViews.f32);
+    this.dummySolidBuf = d.createBuffer({
+      size: MAX_BODIES * 64,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+    });
+    d.queue.writeBuffer(this.dummySolidBuf, 0, new Float32Array(MAX_BODIES * 16));
+    this.dummyClusterBuf = d.createBuffer({
+      size: MAX_SOLID * 16,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+    });
+    d.queue.writeBuffer(this.dummyClusterBuf, 0, new Float32Array(MAX_SOLID * 4));
+    this.dummyWw = d.createBuffer({
+      size: 16,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+    });
+    d.queue.writeBuffer(this.dummyWw, 0, new Float32Array(4));
+
+    this.icoBuf = d.createBuffer({
+      size: 16,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+    });
+    d.queue.writeBuffer(this.icoBuf, 0, new Float32Array(4));
 
     const L_cam = d.createBindGroupLayout({
       entries: [
         { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
         { binding: 1, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
         { binding: 2, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-        { binding: 3, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } }
+        { binding: 3, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
+        { binding: 4, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } }
       ]
     });
     this.pipeSph = d.createRenderPipeline({
+      label: 'ssfr.depth',
       layout: d.createPipelineLayout({ bindGroupLayouts: [L_cam] }),
       vertex: { module: mods.sph, entryPoint: 'vs' },
       fragment: {
@@ -159,6 +496,40 @@ export class Render3D {
       }
     });
 
+    this.pipeBack = d.createRenderPipeline({
+      label: 'ssfr.backDepth',
+      layout: d.createPipelineLayout({ bindGroupLayouts: [L_cam] }),
+      vertex: { module: mods.sph, entryPoint: 'vs' },
+      fragment: {
+        module: mods.sph, entryPoint: 'fsBack',
+        targets: [{
+          format: FIELD_FORMAT,
+          blend: {
+            color: { srcFactor: 'one', dstFactor: 'one', operation: 'max' },
+            alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'max' }
+          }
+        }]
+      },
+      primitive: { topology: 'triangle-list' }
+    });
+
+    this.pipeThick = d.createRenderPipeline({
+      label: 'ssfr.thick',
+      layout: d.createPipelineLayout({ bindGroupLayouts: [L_cam] }),
+      vertex: { module: mods.thick, entryPoint: 'vs' },
+      fragment: {
+        module: mods.thick, entryPoint: 'fs',
+        targets: [{
+          format: FIELD_FORMAT,
+          blend: {
+            color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
+            alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' }
+          }
+        }]
+      },
+      primitive: { topology: 'triangle-list' }
+    });
+
     const L_blur = d.createBindGroupLayout({
       entries: [
         { binding: 0, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
@@ -167,9 +538,24 @@ export class Render3D {
       ]
     });
     this.pipeBlur = d.createRenderPipeline({
+      label: 'ssfr.blur',
       layout: d.createPipelineLayout({ bindGroupLayouts: [L_blur] }),
       vertex: { module: mods.blur, entryPoint: 'vs' },
       fragment: { module: mods.blur, entryPoint: 'fs', targets: [{ format: FIELD_FORMAT }] },
+      primitive: { topology: 'triangle-strip' }
+    });
+    this.pipeGauss = d.createRenderPipeline({
+      label: 'ssfr.gauss',
+      layout: d.createPipelineLayout({ bindGroupLayouts: [L_blur] }),
+      vertex: { module: mods.gauss, entryPoint: 'vs' },
+      fragment: { module: mods.gauss, entryPoint: 'fs', targets: [{ format: FIELD_FORMAT }] },
+      primitive: { topology: 'triangle-strip' }
+    });
+    this.pipeCf = d.createRenderPipeline({
+      label: 'ssfr.curvatureFlow',
+      layout: d.createPipelineLayout({ bindGroupLayouts: [L_blur] }),
+      vertex: { module: mods.cf, entryPoint: 'vs' },
+      fragment: { module: mods.cf, entryPoint: 'fs', targets: [{ format: FIELD_FORMAT }] },
       primitive: { topology: 'triangle-strip' }
     });
 
@@ -179,45 +565,243 @@ export class Render3D {
         { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
         { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: {} },
         { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: {} },
-        { binding: 4, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } }
+        { binding: 4, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+        { binding: 5, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
+        { binding: 6, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
+        { binding: 7, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 8, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+        { binding: 9, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+        { binding: 10, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 11, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 12, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
+        { binding: 13, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
+        { binding: 14, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+        { binding: 15, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 16, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 17, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
+        { binding: 18, visibility: GPUShaderStage.FRAGMENT, texture: {} }
       ]
     });
     this.pipeShade = d.createRenderPipeline({
+      label: 'ssfr.shade',
       layout: d.createPipelineLayout({ bindGroupLayouts: [L_shade] }),
       vertex: { module: mods.shade, entryPoint: 'vs' },
-      fragment: { module: mods.shade, entryPoint: 'fs', targets: [{ format: this.format }] },
+      fragment: { module: mods.shade, entryPoint: 'fs', targets: [{ format: FIELD_FORMAT }] },
       primitive: { topology: 'triangle-strip' }
     });
 
-    this.L_cam = L_cam; this.L_blur = L_blur; this.L_shade = L_shade;
+    const L_ww = d.createBindGroupLayout({
+      entries: [
+        { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+        { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
+        { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+        { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: {} }
+      ]
+    });
+    this.pipeWw = d.createRenderPipeline({
+      label: 'ssfr.whitewater',
+      layout: d.createPipelineLayout({ bindGroupLayouts: [L_ww] }),
+      vertex: { module: mods.ww, entryPoint: 'vs' },
+      fragment: {
+        module: mods.ww, entryPoint: 'fs',
+        targets: [{
+          format: FIELD_FORMAT,
+          blend: {
+            color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+            alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' }
+          }
+        }]
+      },
+      primitive: { topology: 'triangle-list' }
+    });
+
+    const L_bright = d.createBindGroupLayout({
+      entries: [
+        { binding: 0, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+        { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {} }
+      ]
+    });
+    this.pipeBright3 = d.createRenderPipeline({
+      label: 'ssfr.bloomBright',
+      layout: d.createPipelineLayout({ bindGroupLayouts: [L_bright] }),
+      vertex: { module: mods.bloomBright, entryPoint: 'vs' },
+      fragment: { module: mods.bloomBright, entryPoint: 'fs', targets: [{ format: FIELD_FORMAT }] },
+      primitive: { topology: 'triangle-strip' }
+    });
+    this.pipeBloomBlur = d.createRenderPipeline({
+      label: 'ssfr.bloomBlur',
+      layout: d.createPipelineLayout({ bindGroupLayouts: [L_blur] }),
+      vertex: { module: mods.bloomBlur, entryPoint: 'vs' },
+      fragment: { module: mods.bloomBlur, entryPoint: 'fs', targets: [{ format: FIELD_FORMAT }] },
+      primitive: { topology: 'triangle-strip' }
+    });
+    this.pipeBloomComp = d.createRenderPipeline({
+      label: 'ssfr.bloomComp',
+      layout: d.createPipelineLayout({ bindGroupLayouts: [L_blur] }),
+      vertex: { module: mods.bloomComp, entryPoint: 'vs' },
+      fragment: {
+        module: mods.bloomComp, entryPoint: 'fs',
+        targets: [{
+          format: FIELD_FORMAT,
+          blend: {
+            color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
+            alpha: { srcFactor: 'zero', dstFactor: 'one', operation: 'add' }
+          }
+        }]
+      },
+      primitive: { topology: 'triangle-strip' }
+    });
+    const L_temporal = d.createBindGroupLayout({
+      entries: [
+        { binding: 0, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+        { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 5, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+        { binding: 6, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+        { binding: 7, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
+        { binding: 8, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } }
+      ]
+    });
+    this.pipeTemporal = d.createRenderPipeline({
+      label: 'ssfr.temporalResolve',
+      layout: d.createPipelineLayout({ bindGroupLayouts: [L_temporal] }),
+      vertex: { module: mods.temporal, entryPoint: 'vs' },
+      fragment: {
+        module: mods.temporal,
+        entryPoint: 'fs',
+        targets: [{ format: this.format }, { format: FIELD_FORMAT }]
+      },
+      primitive: { topology: 'triangle-strip' }
+    });
+    this.dirBufBloomH = d.createBuffer({ size: 32, usage: U });
+    this.dirBufBloomV = d.createBuffer({ size: 32, usage: U });
+    // vec4 paramètres + matrice VP précédente + position caméra précédente.
+    this.temporalBuf = d.createBuffer({ size: 96, usage: U });
+    this.previousBodyBuf = d.createBuffer({
+      label: 'ssfr.temporalPreviousBodies',
+      size: MAX_BODIES * 64,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    });
+    d.queue.writeBuffer(this.previousBodyBuf, 0, new Float32Array(MAX_BODIES * 16));
+    this.L_bright = L_bright;
+    this.L_cam = L_cam; this.L_blur = L_blur; this.L_shade = L_shade; this.L_ww = L_ww; this.L_temporal = L_temporal;
     // uniform sphères : eau (mode 0) et corps (mode 1, rayon absolu)
-    this.sphBufBody = d.createBuffer({ size: 16, usage: U });
-    d.queue.writeBuffer(this.sphBuf, 0, new Float32Array([this.ptR, 0, 0, 0]));
-    d.queue.writeBuffer(this.sphBufBody, 0, new Float32Array([this.ptR, 1, 0, 0]));
+    this.sphBufBody = d.createBuffer({ size: 64, usage: U });
+    const sph0 = new Float32Array(16);
+    sph0[0] = this.ptR;
+    sph0[12] = this.wallAdhesion;
+    d.queue.writeBuffer(this.sphBuf, 0, sph0);
+    const sphB = new Float32Array(16);
+    sphB[0] = this.ptR; sphB[1] = 1;
+    d.queue.writeBuffer(this.sphBufBody, 0, sphB);
     this.sampler = d.createSampler({
       magFilter: 'linear', minFilter: 'linear',
       addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge'
     });
-    if (!this.headlessSet) this.resize(this.cssW || 1280, this.cssH || 800, Math.min(devicePixelRatio || 1, 1.5));
+    this.tileSamp = d.createSampler({
+      magFilter: 'linear', minFilter: 'linear',
+      mipmapFilter: 'linear',
+      addressModeU: 'repeat', addressModeV: 'repeat'
+    });
+    const maps = generateTileMaps();
+    this.tileAlbedoTex = uploadTileTexture(d, maps.albedo, maps.size);
+    this.tileNormalTex = uploadTileTexture(d, maps.normal, maps.size, 'rgba8unorm', true);
+    this.iblSamp = d.createSampler({
+      magFilter: 'linear', minFilter: 'linear',
+      mipmapFilter: 'linear',
+      addressModeU: 'repeat', addressModeV: 'clamp-to-edge'
+    });
+    const iblUsage = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST;
+    this.iblSpecTex = d.createTexture({
+      size: [IBL_SPEC_W, IBL_SPEC_H], format: 'rgba16float',
+      mipLevelCount: IBL_SPEC_MIP_COUNT, usage: iblUsage,
+    });
+    this.iblIrrTex = d.createTexture({ size: [IBL_IRR_W, IBL_IRR_H], format: 'rgba16float', usage: iblUsage });
+    this.setIbl(129, 59, 1, 0.42);
   }
 
   resize(cssW: number, cssH: number, dpr: number): void {
-    this.cssW = cssW; this.cssH = cssH;
-    const bw = Math.max(8, Math.round(cssW * dpr));
-    const bh = Math.max(8, Math.round(cssH * dpr));
+    const fitted = fitRenderSize(
+      cssW,
+      cssH,
+      dpr,
+      this.device.limits.maxTextureDimension2D
+    );
+    this.cssW = fitted.cssWidth; this.cssH = fitted.cssHeight;
+    this.resolutionLimited = fitted.limited;
+    const bw = fitted.width;
+    const bh = fitted.height;
+    const { fw, fh } = ssfrFieldSize(bw, bh, this.ssfrFullResolutionPixelBudget);
+    if (this.bw === bw && this.bh === bh && this.fw === fw && this.fh === fh) return;
     this.bw = bw; this.bh = bh;
+    this.fw = fw; this.fh = fh;
     this.canvas.width = bw; this.canvas.height = bh;
     const d = this.device;
-    for (const t of [this.fieldA, this.fieldB, this.depthTex]) t?.destroy();
-    this.fieldA = d.createTexture({ size: [bw, bh], format: FIELD_FORMAT, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
-    this.fieldB = d.createTexture({ size: [bw, bh], format: FIELD_FORMAT, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
-    this.depthTex = d.createTexture({ size: [bw, bh], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
+    for (const t of [
+      this.fieldA, this.fieldB, this.fieldRaw, this.fieldBack, this.fieldThick, this.depthTex,
+      this.sceneTex, ...(this.historyColor ?? []), ...(this.historyDepth ?? []),
+      this.bloomA, this.bloomB,
+    ]) t?.destroy();
+    const fieldUsage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST;
+    this.fieldA = d.createTexture({ size: [fw, fh], format: FIELD_FORMAT, usage: fieldUsage });
+    this.fieldB = d.createTexture({ size: [fw, fh], format: FIELD_FORMAT, usage: fieldUsage });
+    this.fieldRaw = d.createTexture({
+      size: [fw, fh],
+      format: FIELD_FORMAT,
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST
+    });
+    this.fieldBack = d.createTexture({
+      size: [fw, fh],
+      format: FIELD_FORMAT,
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
+    });
+    this.fieldThick = d.createTexture({
+      size: [fw, fh],
+      format: FIELD_FORMAT,
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
+    });
+    this.depthTex = d.createTexture({ size: [fw, fh], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
     this.viewA = this.fieldA.createView();
     this.viewB = this.fieldB.createView();
+    this.viewRaw = this.fieldRaw.createView();
+    this.viewBack = this.fieldBack.createView();
+    this.viewThick = this.fieldThick.createView();
     this.viewDepth = this.depthTex.createView();
-
-    d.queue.writeBuffer(this.dirBufH, 0, new Float32Array([1/bw, 0, this.blurRange, 0, 0, 0]));
-    d.queue.writeBuffer(this.dirBufV, 0, new Float32Array([0, 1/bh, this.blurRange, 0, 0, 0]));
+    const temporalColorUsage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
+    this.sceneTex = d.createTexture({ size: [bw, bh], format: FIELD_FORMAT, usage: temporalColorUsage });
+    this.viewScene = this.sceneTex.createView();
+    this.historyColor = [0, 1].map(() => d.createTexture({
+      size: [bw, bh], format: FIELD_FORMAT, usage: temporalColorUsage,
+    })) as [GPUTexture, GPUTexture];
+    this.historyDepth = [0, 1].map(() => d.createTexture({
+      size: [fw, fh], format: FIELD_FORMAT,
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+    })) as [GPUTexture, GPUTexture];
+    this.temporalIndex = 0;
+    this.temporalFrame = 0;
+    this.temporalValid = false;
+    this._prevTemporalCamera = undefined;
+    const bsz = bloomFieldSize(bw, bh);
+    this.bloomW = bsz.bw; this.bloomH = bsz.bh;
+    this.bloomA = d.createTexture({
+      size: [this.bloomW, this.bloomH],
+      format: FIELD_FORMAT,
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
+    });
+    this.bloomB = d.createTexture({
+      size: [this.bloomW, this.bloomH],
+      format: FIELD_FORMAT,
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
+    });
+    this.viewBloomA = this.bloomA.createView();
+    this.viewBloomB = this.bloomB.createView();
+    if (this.dirBufBloomH && this.dirBufBloomV){
+      d.queue.writeBuffer(this.dirBufBloomH, 0, new Float32Array([1 / this.bloomW, 0, 0, this.bloomAmt]));
+      d.queue.writeBuffer(this.dirBufBloomV, 0, new Float32Array([0, 1 / this.bloomH, 0, this.bloomAmt]));
+    }
+    this._writeNrDir();
 
     const view = (t: GPUTexture) => t.createView();
     if (this.particleBuf) this._rebuildSphBg();
@@ -231,10 +815,30 @@ export class Render3D {
       { binding: 1, resource: view(this.fieldB) },
       { binding: 2, resource: { buffer: this.dirBufV } }
     ]});
+    this.bgGaussThH = d.createBindGroup({ layout: this.L_blur, entries: [
+      { binding: 0, resource: this.sampler },
+      { binding: 1, resource: view(this.fieldThick) },
+      { binding: 2, resource: { buffer: this.dirBufH } }
+    ]});
+    this.bgCfA = d.createBindGroup({ layout: this.L_blur, entries: [
+      { binding: 0, resource: this.sampler },
+      { binding: 1, resource: view(this.fieldA) },
+      { binding: 2, resource: { buffer: this.dirBufCf } }
+    ]});
+    this.bgCfB = d.createBindGroup({ layout: this.L_blur, entries: [
+      { binding: 0, resource: this.sampler },
+      { binding: 1, resource: view(this.fieldB) },
+      { binding: 2, resource: { buffer: this.dirBufCf } }
+    ]});
     this._rebuildShadeBg();
+    this._rebuildWwBg();
     if (this.offscreen){
       this.offTex?.destroy();
-      this.offTex = d.createTexture({ size: [bw, bh], format: this.format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
+      this.offTex = d.createTexture({
+        size: [bw, bh],
+        format: this.format,
+        usage: ssfrOffscreenTextureUsage3D(GPUTextureUsage),
+      });
     }
   }
 
@@ -245,7 +849,36 @@ export class Render3D {
 
   attachBodies(buf: GPUBuffer): void {
     this.bodyBuf = buf;
+    this._prevTemporalBodyCount = 0;
+    this.temporalValid = false;
+    if (this.previousBodyBuf) {
+      this.device.queue.writeBuffer(this.previousBodyBuf, 0, new Float32Array(MAX_BODIES * 16));
+    }
     this._rebuildBodyBg();
+    if (this.L_shade && this.fieldA && this.fieldThick) this._rebuildShadeBg();
+  }
+
+  attachWhitewater(buf: GPUBuffer): void {
+    this.wwBuf = buf;
+    this._rebuildWwBg();
+  }
+
+  _rebuildWwBg(){
+    if (!this.L_ww || !this.fieldA) return;
+    this.bgWw = this.device.createBindGroup({
+      layout: this.L_ww,
+      entries: [
+        { binding: 0, resource: { buffer: this.r3pBuf } },
+        { binding: 1, resource: { buffer: this.wwBuf ?? this.dummyWw } },
+        { binding: 2, resource: this.sampler },
+        { binding: 3, resource: this.fieldA.createView() }
+      ]
+    });
+  }
+
+  attachSolids(buf: GPUBuffer): void {
+    this.solidGpuBuf = buf;
+    if (this.L_shade && this.fieldA && this.fieldThick) this._rebuildShadeBg();
   }
 
   attachRocks(buf: GPUBuffer): void {
@@ -257,10 +890,12 @@ export class Render3D {
           { binding: 0, resource: { buffer: this.r3pBuf } },
           { binding: 1, resource: { buffer: this.sphBufBody } },
           { binding: 2, resource: { buffer: this.rockGpuBuf } },
-          { binding: 3, resource: { buffer: this.icoBuf } }
+          { binding: 3, resource: { buffer: this.icoBuf } },
+          { binding: 4, resource: { buffer: this.icoBuf } }
         ]
       });
     }
+    if (this.L_shade && this.fieldA && this.fieldThick) this._rebuildShadeBg();
   }
 
   _rebuildBodyBg(){
@@ -271,7 +906,8 @@ export class Render3D {
         { binding: 0, resource: { buffer: this.r3pBuf } },
         { binding: 1, resource: { buffer: this.sphBufBody } },
         { binding: 2, resource: { buffer: this.bodyBuf! } },
-        { binding: 3, resource: { buffer: this.icoBuf } }
+        { binding: 3, resource: { buffer: this.icoBuf } },
+        { binding: 4, resource: { buffer: this.icoBuf } }
       ]
     });
   }
@@ -283,9 +919,29 @@ export class Render3D {
         { binding: 0, resource: { buffer: this.r3pBuf } },
         { binding: 1, resource: { buffer: this.sphBuf } },
         { binding: 2, resource: { buffer: this.particleBuf! } },
-        { binding: 3, resource: { buffer: this.icoBuf } }
+        { binding: 3, resource: { buffer: this.gBuf ?? this.icoBuf } },
+        { binding: 4, resource: { buffer: this.surfaceIndexBuf ?? this.icoBuf } }
       ]
     });
+  }
+
+  attachAniso(buf: GPUBuffer): void {
+    this.gBuf = buf;
+    if (this.particleBuf) this._rebuildSphBg();
+  }
+
+  attachSurfaceSelection(indexBuf: GPUBuffer, indirectBuf: GPUBuffer): void {
+    this.surfaceIndexBuf = indexBuf;
+    this.surfaceIndirectBuf = indirectBuf;
+    if (this.particleBuf) this._rebuildSphBg();
+  }
+
+  setSurfaceSelectionCounts(selectedCount: number, surfaceCount: number, interiorStride: number): void {
+    this.surfaceSelectedCount = Math.max(0, Math.trunc(selectedCount) || 0);
+    this.surfaceParticleCount = Math.max(0, Math.trunc(surfaceCount) || 0);
+    this.surfaceInteriorStride = [8, 16, 32].includes(Math.trunc(interiorStride))
+      ? Math.trunc(interiorStride)
+      : 1;
   }
 
   _rebuildShadeBg(){
@@ -296,49 +952,190 @@ export class Render3D {
         { binding: 0, resource: { buffer: this.r3pBuf } },
         { binding: 1, resource: this.sampler },
         { binding: 2, resource: view(this.fieldA) },
-        { binding: 3, resource: view(this.fieldB) },
-        { binding: 4, resource: { buffer: this.envBuf } }
+        { binding: 3, resource: view(this.fieldRaw) },
+        { binding: 4, resource: { buffer: this.envBuf } },
+        { binding: 5, resource: { buffer: this.bodyBuf ?? this.dummySolidBuf } },
+        { binding: 6, resource: { buffer: this.rockGpuBuf ?? this.dummySolidBuf } },
+        { binding: 7, resource: view(this.fieldThick) },
+        { binding: 8, resource: { buffer: this.ssfrBuf } },
+        { binding: 9, resource: this.tileSamp },
+        { binding: 10, resource: this.tileAlbedoTex.createView() },
+        { binding: 11, resource: this.tileNormalTex.createView() },
+        { binding: 12, resource: { buffer: this.lightBuf } },
+        { binding: 13, resource: { buffer: this.solidGpuBuf ?? this.dummyClusterBuf } },
+        { binding: 14, resource: this.iblSamp },
+        { binding: 15, resource: this.iblSpecTex.createView() },
+        { binding: 16, resource: this.iblIrrTex.createView() },
+        { binding: 17, resource: { buffer: this.heightfieldSource?.stateBuffer ?? this.dummyHfBuf } },
+        { binding: 18, resource: view(this.fieldBack) }
       ]
     });
   }
 
+  attachHeightfield(source: HeightfieldRenderSource3D): void {
+    this.heightfieldSource = source;
+    if (this.L_shade && this.fieldA && this.fieldThick) this._rebuildShadeBg();
+  }
+
+  setIbl(az: number, el: number, keyI: number, fillI: number): void {
+    const key = az.toFixed(1) + ',' + el.toFixed(1) + ',' + keyI.toFixed(2) + ',' + fillI.toFixed(2);
+    if (key === this._iblKey && this.iblSpecTex) return;
+    this._iblKey = key;
+    const specF = bakeIblSpec(az, el, keyI, fillI);
+    const specMips = bakeIblSpecMipChain(specF);
+    const irr = encodeRgba16Float(bakeIblIrr(specF, IBL_SPEC_W, IBL_SPEC_H));
+    const q = this.device.queue;
+    for (let level = 0; level < specMips.length; level++) {
+      const mip = specMips[level];
+      const encoded = encodeRgba16FloatRows(mip.data, mip.width, mip.height);
+      q.writeTexture(
+        { texture: this.iblSpecTex, mipLevel: level },
+        encoded.data,
+        { bytesPerRow: encoded.bytesPerRow },
+        [mip.width, mip.height],
+      );
+    }
+    q.writeTexture({ texture: this.iblIrrTex }, irr, { bytesPerRow: IBL_IRR_W * 8 }, [IBL_IRR_W, IBL_IRR_H]);
+  }
+
+  _writeNrDir(ptR = this.ptR): void {
+    if (!this.fw || !this.fh) return;
+    const tanF = Math.tan(50 * Math.PI / 360);
+    const cam = this._camBasis();
+    // En vol, l'œil est dans le bac : la distance au pivot orbital devient
+    // minuscule et gonflerait le rayon projeté ; on la plafonne par le bas.
+    const dist = Math.max(this.flyEye ? 200 : 36, Math.hypot(
+      cam.eye[0] - this.target[0],
+      cam.eye[1] - this.target[1],
+      cam.eye[2] - this.target[2]
+    ));
+    const radius = Number.isFinite(ptR) && ptR > 0 ? ptR : this.ptR;
+    // Peigne à 12 taps : au-delà de ~2 texels d'écart il replie le spectre
+    // (ondulations « ribbing ») ; le stencil du curvature flow au-delà de
+    // 4 texels découple des sous-réseaux entrelacés (stries).
+    const step = Math.min(2.0, ssfrFilterStepPx(radius, dist, this.fh, tanF));
+    const cf = Math.min(4.0, ssfrCfStepPx(radius, dist, this.fh, tanF));
+    const range = Math.max(this.ssfr.range, radius * 1.2);
+    this.device.queue.writeBuffer(this.dirBufH, 0, new Float32Array([step / this.fw, 0, range, radius]));
+    this.device.queue.writeBuffer(this.dirBufV, 0, new Float32Array([0, step / this.fh, range, radius]));
+    this.device.queue.writeBuffer(this.dirBufCf, 0, new Float32Array([cf / this.fw, cf / this.fh, range, radius]));
+  }
+
   setHeadless(): void {
+    if (this.bw < 8 || this.bh < 8) {
+      throw new Error('setHeadless doit être appelé après resize');
+    }
     this.offscreen = true;
     this.headlessSet = true;
     this.offTex?.destroy();
     this.offTex = this.device.createTexture({
       size: [this.bw, this.bh], format: this.format,
-      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC
+      usage: ssfrOffscreenTextureUsage3D(GPUTextureUsage),
     });
+  }
+
+  setLights(data: Float32Array, count: number): void {
+    const n = Math.max(0, Math.min(MAX_LIGHTS, count | 0));
+    const packed = new Float32Array(MAX_LIGHTS * 12);
+    if (n > 0) packed.set(data.subarray(0, n * 12));
+    this.device.queue.writeBuffer(this.lightBuf, 0, packed);
   }
 
   frame(count: number, _time: number, env: Float32Array<ArrayBuffer> | null, maxPass = 99): void {
     this._maxPass = maxPass;
     const d = this.device;
-    if (env) d.queue.writeBuffer(this.envBuf, 0, env);
+    if (env){
+      if (env.length >= 28 && this.heightfieldSource){
+        writeEnv3Heightfield(
+          env,
+          this.heightfieldSource.resolution,
+          this.heightfieldSource.waterLevel,
+          this.kind === 'hybrid'
+        );
+      }
+      d.queue.writeBuffer(this.envBuf, 0, env);
+      this.setIbl(env[ENV3_SLOT.sunAz], env[ENV3_SLOT.sunEl], env[ENV3_SLOT.keyI], env[ENV3_SLOT.fillI]);
+    }
     const cam = this._camBasis();
     const tanF = Math.tan(50 * Math.PI / 360);
     const aspect = this.bw / this.bh;
     const vp = this._viewProj(cam, aspect, tanF);
+    const temporalEnabled = this.ssfr.view === SSFR_VIEW.final && this.temporalWeight > 0.001;
+    const jitterPx = temporalEnabled ? taaJitterPx(this.temporalFrame) : [0, 0] as [number, number];
+    if (temporalEnabled) applyProjectionJitter(vp, jitterPx, this.bw, this.bh);
     this._r3p ||= new Float32Array(32);
     const r3p = this._r3p;
-    r3p.set(vp, 0);
-    const e2 = cam.eye, rt2 = cam.right, up2 = cam.up, fw2 = cam.fwd;
-    r3p[4] = e2[0]; r3p[5] = e2[1]; r3p[6] = e2[2]; r3p[7] = tanF;
-    r3p[8] = rt2[0]; r3p[9] = rt2[1]; r3p[10] = rt2[2]; r3p[11] = aspect;
-    r3p[12] = up2[0]; r3p[13] = up2[1]; r3p[14] = up2[2]; r3p[15] = 0;
-    r3p[16] = fw2[0]; r3p[17] = fw2[1]; r3p[18] = fw2[2]; r3p[19] = 0;
+    writeR3P(r3p, vp, cam, tanF, aspect, this.bw, this.bh, jitterPx);
+    const previousCamera = this._prevTemporalCamera;
+    const reprojectionUsable = temporalReprojectionUsable(r3p, previousCamera);
+    const temporalBlend = this.temporalValid
+      && reprojectionUsable
+      && this._prevTemporalView === this.ssfr.view
+      && this.ssfr.view === SSFR_VIEW.final
+      ? Math.min(0.82, Math.max(0, this.temporalWeight))
+      : 0;
+    this._temporalParams ||= new Float32Array(24);
+    const temporalParams = this._temporalParams;
+    temporalParams.fill(0);
+    temporalParams[0] = temporalBlend;
+    temporalParams[1] = 3.0;
+    const currentBodyCount = env
+      ? Math.min(MAX_BODIES, Math.max(0, Math.trunc(env[ENV3_SLOT.bodies] || 0)))
+      : 0;
+    temporalParams[2] = currentBodyCount;
+    temporalParams[3] = this._prevTemporalBodyCount;
+    if (previousCamera) {
+      temporalParams.set(previousCamera.subarray(0, 16), 4);
+      temporalParams.set(previousCamera.subarray(16, 19), 20);
+      temporalParams[23] = 1;
+    }
+    d.queue.writeBuffer(this.temporalBuf, 0, temporalParams);
+    this._prevTemporalCamera ||= new Float32Array(32);
+    this._prevTemporalCamera.set(r3p);
+    this._prevTemporalView = this.ssfr.view;
     d.queue.writeBuffer(this.r3pBuf, 0, r3p);
-    this._sph4 ||= new Float32Array(4);
-    this._sph4[0] = this.ptR;
-    d.queue.writeBuffer(this.sphBuf, 0, this._sph4);
+    const useSurfaceSelection = this.particleLodStrideOverride === 0
+      && count > 32_000
+      && !!this.surfaceIndexBuf
+      && !!this.surfaceIndirectBuf;
+    const particleLod = ssfrParticleLod(
+      count,
+      this.particleLodStrideOverride,
+      useSurfaceSelection ? {
+        selectedCount: this.surfaceSelectedCount,
+        surfaceCount: this.surfaceParticleCount,
+        interiorStride: this.surfaceInteriorStride,
+      } : null,
+    );
+    this.lastParticleLod = particleLod;
+    const effectivePtR = this.ptR * particleLod.radiusScale;
+    this._sph16 ||= new Float32Array(16);
+    const sph = this._sph16;
+    sph[0] = this.ptR;
+    sph[1] = 0;
+    sph[2] = 80;
+    sph[3] = particleLod.mode === 'surface' ? -particleLod.stride : particleLod.stride;
+    if (env){
+      sph[4] = env[ENV3_SLOT.minX]; sph[5] = env[ENV3_SLOT.minY]; sph[6] = env[ENV3_SLOT.minZ]; sph[7] = env[ENV3_SLOT.tapX];
+      sph[8] = env[ENV3_SLOT.maxX]; sph[9] = env[ENV3_SLOT.maxY]; sph[10] = env[ENV3_SLOT.maxZ]; sph[11] = env[ENV3_SLOT.tapZ] - 38;
+    }
+    sph[12] = Math.min(1, Math.max(0, this.wallAdhesion));
+    d.queue.writeBuffer(this.sphBuf, 0, sph);
+    this.ssfr.ptR = effectivePtR;
+    this.ssfr.renderLod = particleLod.mode === 'surface' ? 1 : 0;
+    writeSsfr(this._ssfrViews, this.ssfr);
+    d.queue.writeBuffer(this.ssfrBuf, 0, this._ssfrViews.f32);
+    this._writeNrDir(effectivePtR);
 
     const enc = d.createCommandEncoder();
+    this._gpuProfiler.beginFrame();
+    const beginPass = (name: string, descriptor: GPURenderPassDescriptor) =>
+      enc.beginRenderPass(this._gpuProfiler.renderPassDescriptor(name, descriptor));
 
-    // 1) profondeur sphérique
+    // SSFR-1 profondeur sphérique
     let pi = 0;
     if (++pi <= maxPass){
-      const p = enc.beginRenderPass({
+      const p = beginPass('depth', {
         colorAttachments: [{
           view: this.viewA,
           clearValue: { r: 0, g: 0, b: 0, a: 0 },
@@ -353,23 +1150,80 @@ export class Render3D {
       });
       p.setPipeline(this.pipeSph);
       p.setBindGroup(0, this.bgSph);
-      if (this.indirectBuf) p.drawIndirect(this.indirectBuf, 0);
-      else p.draw(CORNERS_PER_PARTICLE * count);
-      if (this.bgSphBody){
-        p.setBindGroup(0, this.bgSphBody);
-        p.draw(CORNERS_PER_PARTICLE * 4);
-      }
-      if (this.bgSphRock){
-        p.setBindGroup(0, this.bgSphRock);
-        p.draw(CORNERS_PER_PARTICLE * 16);
-      }
+      if (particleLod.mode === 'surface' && this.surfaceIndirectBuf) p.drawIndirect(this.surfaceIndirectBuf, 0);
+      else if (this.indirectBuf && particleLod.stride === 1) p.drawIndirect(this.indirectBuf, 0);
+      else p.draw(CORNERS_PER_PARTICLE, particleLod.renderedCount);
+      p.end();
+      enc.copyTextureToTexture(
+        { texture: this.fieldA },
+        { texture: this.fieldRaw },
+        [this.fw, this.fh]
+      );
+    }
+
+    // SSFR-2 profondeur arrière : max des sorties analytiques. Couplée à la
+    // profondeur avant, elle donne une longueur de trajet géométrique stable
+    // dans les volumes continus, sans dépendre du nombre de noyaux superposés.
+    if (++pi <= maxPass){
+      const p = beginPass('backDepth', {
+        colorAttachments: [{
+          view: this.viewBack,
+          clearValue: { r: 0, g: 0, b: 0, a: 0 },
+          loadOp: 'clear', storeOp: 'store'
+        }]
+      });
+      p.setPipeline(this.pipeBack);
+      p.setBindGroup(0, this.bgSph);
+      if (particleLod.mode === 'surface' && this.surfaceIndirectBuf) p.drawIndirect(this.surfaceIndirectBuf, 0);
+      else if (this.indirectBuf && particleLod.stride === 1) p.drawIndirect(this.indirectBuf, 0);
+      else p.draw(CORNERS_PER_PARTICLE, particleLod.renderedCount);
       p.end();
     }
 
-    // 2) lissage bilatéral H/V
-    for (let it = 0; it < this.blurIterations; it++){
+    // SSFR-3 épaisseur additive (corde des sphères), conservée en secours pour
+    // les gouttes et nappes disjointes où un intervalle global avant/arrière
+    // inclurait de l'air.
+    if (++pi <= maxPass){
+      const p = beginPass('thickness', {
+        colorAttachments: [{
+          view: this.viewThick,
+          clearValue: { r: 0, g: 0, b: 0, a: 0 },
+          loadOp: 'clear', storeOp: 'store'
+        }]
+      });
+      p.setPipeline(this.pipeThick);
+      p.setBindGroup(0, this.bgSph);
+      if (particleLod.mode === 'surface' && this.surfaceIndirectBuf) p.drawIndirect(this.surfaceIndirectBuf, 0);
+      else if (this.indirectBuf && particleLod.stride === 1) p.drawIndirect(this.indirectBuf, 0);
+      else p.draw(CORNERS_PER_PARTICLE, particleLod.renderedCount);
+      p.end();
+    }
+
+    // SSFR-3b lissage gaussien de l'épaisseur (fieldThick → B → fieldThick)
+    if (++pi <= maxPass){
+      const p1 = beginPass('thicknessBlurH', {
+        colorAttachments: [{ view: this.viewB, clearValue: { r:0,g:0,b:0,a:0 }, loadOp: 'clear', storeOp: 'store' }]
+      });
+      p1.setPipeline(this.pipeGauss);
+      p1.setBindGroup(0, this.bgGaussThH);
+      p1.draw(4);
+      p1.end();
+    }
+    if (++pi <= maxPass){
+      const p2 = beginPass('thicknessBlurV', {
+        colorAttachments: [{ view: this.viewThick, clearValue: { r:0,g:0,b:0,a:0 }, loadOp: 'clear', storeOp: 'store' }]
+      });
+      p2.setPipeline(this.pipeGauss);
+      p2.setBindGroup(0, this.bgBlurBV);
+      p2.draw(4);
+      p2.end();
+    }
+
+    // SSFR-4 filtre narrow-range H/V
+    const blurN = Math.min(Math.max(this.blurIterations | 0, 0), MAX_BLUR_PASSES);
+    for (let it = 0; it < blurN; it++){
       if (++pi <= maxPass){
-        const p1 = enc.beginRenderPass({
+        const p1 = beginPass('narrowRangeH', {
           colorAttachments: [{ view: this.viewB, clearValue: { r:0,g:0,b:0,a:0 }, loadOp: 'clear', storeOp: 'store' }]
         });
         p1.setPipeline(this.pipeBlur);
@@ -378,7 +1232,7 @@ export class Render3D {
         p1.end();
       }
       if (++pi <= maxPass){
-        const p2 = enc.beginRenderPass({
+        const p2 = beginPass('narrowRangeV', {
           colorAttachments: [{ view: this.viewA, clearValue: { r:0,g:0,b:0,a:0 }, loadOp: 'clear', storeOp: 'store' }]
         });
         p2.setPipeline(this.pipeBlur);
@@ -388,10 +1242,35 @@ export class Render3D {
       }
     }
 
-    // 3) shade final
+    // SSFR-4b curvature flow (calottes → nappe)
+    const cfN = Math.min(Math.max(this.cfIterations | 0, 0), 4);
+    for (let it = 0; it < cfN; it++){
+      if (++pi <= maxPass){
+        const p1 = beginPass('curvatureH', {
+          colorAttachments: [{ view: this.viewB, clearValue: { r:0,g:0,b:0,a:0 }, loadOp: 'clear', storeOp: 'store' }]
+        });
+        p1.setPipeline(this.pipeCf);
+        p1.setBindGroup(0, this.bgCfA);
+        p1.draw(4);
+        p1.end();
+      }
+      if (++pi <= maxPass){
+        const p2 = beginPass('curvatureV', {
+          colorAttachments: [{ view: this.viewA, clearValue: { r:0,g:0,b:0,a:0 }, loadOp: 'clear', storeOp: 'store' }]
+        });
+        p2.setPipeline(this.pipeCf);
+        p2.setBindGroup(0, this.bgCfB);
+        p2.draw(4);
+        p2.end();
+      }
+    }
+
+    // SSFR-5 shade (termes isolables via S.view / S.w*)
     if (++pi <= maxPass){
-      const cv = this.offscreen ? this.offTex!.createView() : this.ctx.getCurrentTexture().createView();
-      const p = enc.beginRenderPass({
+      const outputTex = this.offscreen ? this.offTex! : this.ctx.getCurrentTexture();
+      const outputView = outputTex.createView();
+      const cv = this.viewScene;
+      const p = beginPass('shade', {
         colorAttachments: [{
           view: cv,
           clearValue: { r: 0.02, g: 0.03, b: 0.05, a: 1 },
@@ -402,24 +1281,193 @@ export class Render3D {
       p.setBindGroup(0, this.bgShade);
       p.draw(4);
       p.end();
+      // SSFR-6 whitewater : uniquement le composite final
+      if (this.bgWw && this.wwBuf && this.ssfr.view === SSFR_VIEW.final){
+        const pw = beginPass('whitewater', {
+          colorAttachments: [{
+            view: cv,
+            loadOp: 'load', storeOp: 'store'
+          }]
+        });
+        pw.setPipeline(this.pipeWw);
+        pw.setBindGroup(0, this.bgWw);
+        pw.draw(6, CAP_WW_MAX);
+        pw.end();
+      }
+      const doBloom = this.bloomOk && this.bloomAmt > 0.02 && this.ssfr.view === SSFR_VIEW.final
+        && this.pipeBright3 && this.pipeBloomBlur && this.pipeBloomComp
+        && this.viewBloomA && this.viewBloomB && this.L_bright && this.L_blur
+        && this.dirBufBloomH && this.dirBufBloomV;
+      if (doBloom){
+        this.device.queue.writeBuffer(this.dirBufBloomH!, 0, new Float32Array([1 / this.bloomW, 0, 0, this.bloomAmt]));
+        this.device.queue.writeBuffer(this.dirBufBloomV!, 0, new Float32Array([0, 1 / this.bloomH, 0, this.bloomAmt]));
+        const bgBright = this.device.createBindGroup({
+          layout: this.L_bright!,
+          entries: [
+            { binding: 0, resource: this.sampler },
+            { binding: 1, resource: cv }
+          ]
+        });
+        if (++pi <= maxPass){
+          const pb = beginPass('bloomBright', {
+            colorAttachments: [{
+              view: this.viewBloomA!,
+              clearValue: { r: 0, g: 0, b: 0, a: 0 },
+              loadOp: 'clear', storeOp: 'store'
+            }]
+          });
+          pb.setPipeline(this.pipeBright3!);
+          pb.setBindGroup(0, bgBright);
+          pb.draw(4);
+          pb.end();
+        }
+        const bgH = this.device.createBindGroup({
+          layout: this.L_blur,
+          entries: [
+            { binding: 0, resource: this.sampler },
+            { binding: 1, resource: this.viewBloomA! },
+            { binding: 2, resource: { buffer: this.dirBufBloomH! } }
+          ]
+        });
+        const bgV = this.device.createBindGroup({
+          layout: this.L_blur,
+          entries: [
+            { binding: 0, resource: this.sampler },
+            { binding: 1, resource: this.viewBloomB! },
+            { binding: 2, resource: { buffer: this.dirBufBloomV! } }
+          ]
+        });
+        if (++pi <= maxPass){
+          const ph = beginPass('bloomBlurH', {
+            colorAttachments: [{
+              view: this.viewBloomB!,
+              clearValue: { r: 0, g: 0, b: 0, a: 0 },
+              loadOp: 'clear', storeOp: 'store'
+            }]
+          });
+          ph.setPipeline(this.pipeBloomBlur!);
+          ph.setBindGroup(0, bgH);
+          ph.draw(4);
+          ph.end();
+        }
+        if (++pi <= maxPass){
+          const pv = beginPass('bloomBlurV', {
+            colorAttachments: [{
+              view: this.viewBloomA!,
+              clearValue: { r: 0, g: 0, b: 0, a: 0 },
+              loadOp: 'clear', storeOp: 'store'
+            }]
+          });
+          pv.setPipeline(this.pipeBloomBlur!);
+          pv.setBindGroup(0, bgV);
+          pv.draw(4);
+          pv.end();
+        }
+        const bgC = this.device.createBindGroup({
+          layout: this.L_blur,
+          entries: [
+            { binding: 0, resource: this.sampler },
+            { binding: 1, resource: this.viewBloomA! },
+            { binding: 2, resource: { buffer: this.dirBufBloomV! } }
+          ]
+        });
+        if (++pi <= maxPass){
+          const pc = beginPass('bloomComposite', {
+            colorAttachments: [{
+              view: cv,
+              loadOp: 'load', storeOp: 'store'
+            }]
+          });
+          pc.setPipeline(this.pipeBloomComp!);
+          pc.setBindGroup(0, bgC);
+          pc.draw(4);
+          pc.end();
+        }
+      }
+      if (++pi <= maxPass) {
+        const src = this.temporalIndex;
+        const dst = 1 - src;
+        const bgTemporal = d.createBindGroup({
+          layout: this.L_temporal,
+          entries: [
+            { binding: 0, resource: this.sampler },
+            { binding: 1, resource: this.viewScene },
+            { binding: 2, resource: this.historyColor[src].createView() },
+            { binding: 3, resource: this.viewA },
+            { binding: 4, resource: this.historyDepth[src].createView() },
+            { binding: 5, resource: { buffer: this.temporalBuf } },
+            { binding: 6, resource: { buffer: this.r3pBuf } },
+            { binding: 7, resource: { buffer: this.bodyBuf ?? this.dummySolidBuf } },
+            { binding: 8, resource: { buffer: this.previousBodyBuf } },
+          ],
+        });
+        const pt = beginPass('temporalResolve', {
+          colorAttachments: [
+            {
+              view: outputView,
+              clearValue: { r: 0.02, g: 0.03, b: 0.05, a: 1 },
+              loadOp: 'clear', storeOp: 'store',
+            },
+            {
+              view: this.historyColor[dst].createView(),
+              clearValue: { r: 0, g: 0, b: 0, a: 0 },
+              loadOp: 'clear', storeOp: 'store',
+            },
+          ],
+        });
+        pt.setPipeline(this.pipeTemporal);
+        pt.setBindGroup(0, bgTemporal);
+        pt.draw(4);
+        pt.end();
+        enc.copyTextureToTexture(
+          { texture: this.fieldA },
+          { texture: this.historyDepth[dst] },
+          [this.fw, this.fh],
+        );
+        this.temporalIndex = dst;
+        this.temporalValid = true;
+        this.temporalFrame = (this.temporalFrame + 1) % 8;
+      }
     }
+    if (this.bodyBuf) {
+      enc.copyBufferToBuffer(this.bodyBuf, 0, this.previousBodyBuf, 0, MAX_BODIES * 64);
+    }
+    this._prevTemporalBodyCount = currentBodyCount;
     this._renderPassCount = pi;
 
+    this._gpuProfiler.resolve(enc);
     d.queue.submit([enc.finish()]);
   }
 
+  get gpuTimestampSupported(): boolean { return this._gpuProfiler.supported; }
+
+  readGpuProfile(): Promise<GpuPassTiming[] | null> {
+    return this._gpuProfiler.read();
+  }
+
+  /** Libère uniquement les ressources propres au renderer, jamais les buffers de Sim3D. */
+  destroy(): void {
+    this.device.removeEventListener?.('uncapturederror', this._deviceErrorHandler);
+    this._gpuProfiler.destroy();
+    for (const buffer of [
+      this.r3pBuf, this.sphBuf, this.dirBufH, this.dirBufV, this.dirBufCf,
+      this.envBuf, this.ssfrBuf, this.icoBuf, this.sphBufBody,
+      this.dummySolidBuf, this.dummyClusterBuf, this.lightBuf, this.dummyWw, this.dummyHfBuf,
+      this.dirBufBloomH, this.dirBufBloomV, this.temporalBuf, this.previousBodyBuf,
+    ]) buffer?.destroy();
+    for (const texture of [
+      this.fieldA, this.fieldB, this.fieldRaw, this.fieldBack, this.fieldThick, this.depthTex,
+      this.sceneTex, ...(this.historyColor ?? []), ...(this.historyDepth ?? []),
+      this.offTex, this.bloomA, this.bloomB, this.tileAlbedoTex, this.tileNormalTex,
+      this.iblSpecTex, this.iblIrrTex,
+    ]) texture?.destroy();
+    this.bgSph = undefined;
+    this.bgShade = undefined;
+    this.bgWw = undefined;
+  }
+
   _camBasis(): { eye: number[]; fwd: number[]; right: number[]; up: number[] } {
-    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
-    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
-    const eye = [
-      this.target[0] + this.dist * cp * sy,
-      this.target[1] + this.dist * -sp,
-      this.target[2] + this.dist * cp * cy
-    ];
-    const fwd = norm(sub(this.target, eye));
-    const right = norm(cross(fwd, [0, 1, 0]));
-    const up = cross(right, fwd);
-    return { eye, fwd, right, up };
+    return camBasis(this.yaw, this.pitch, this.dist, this.target, this.flyEye);
   }
 
   _vpV?: Float32Array<ArrayBuffer>;

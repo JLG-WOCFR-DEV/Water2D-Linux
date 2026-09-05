@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "date": "2026-09-05",
+  "server": "http://127.0.0.1:4188",
+  "chromium": "/usr/bin/chromium",
+  "gpu": "NVIDIA GeForce GTX 1070",
+  "viewport": "1280x720",
+  "notes": [
+    "Nager depuis outside conserve œil/regard (égalité stricte des vecteurs).",
+    "20× F depuis l’orbite revient en orbite sans saut.",
+    "WASD déplace ; Recentrer cadre le bac.",
+    "En pause, 27 frames caméra, simulationElapsedTime inchangé.",
+    "Pas de collision caméra/flotteurs/rochers : hors contrat.",
+    "Rendu sous-marin inchangé (R3/R5)."
+  ],
+  "reports": [
+    {
+      "id": "pbf-ssfr",
+      "mode": "3d-pbf",
+      "renderer": "ssfr",
+      "screenshot": "benchmarks/grok-r1-nav-001/nav-pbf-ssfr.png",
+      "simulationElapsedTime": 0.9014666666666666,
+      "pausedFrames": 27
+    },
+    {
+      "id": "pbf-heightfield",
+      "mode": "3d-pbf",
+      "renderer": "heightfield",
+      "screenshot": "benchmarks/grok-r1-nav-001/nav-pbf-heightfield.png",
+      "simulationElapsedTime": 0.8846333333333337,
+      "pausedFrames": 27
+    },
+    {
+      "id": "flex-ssfr",
+      "mode": "3d-flex",
+      "renderer": "ssfr",
+      "screenshot": "benchmarks/grok-r1-nav-001/nav-flex-ssfr.png",
+      "simulationElapsedTime": 0.8847666666666683,
+      "pausedFrames": 27
+    }
+  ]
+}

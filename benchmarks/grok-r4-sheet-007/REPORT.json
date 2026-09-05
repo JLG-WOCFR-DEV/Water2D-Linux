@@ -1,0 +1,171 @@
+{
+  "base": "http://127.0.0.1:4188",
+  "pageErrors": [],
+  "reports": [
+    {
+      "id": "ssfr-outside",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside&renderer=ssfr",
+      "shot": "benchmarks/grok-r4-sheet-007/ssfr-outside.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4000,
+      "temporal": null
+    },
+    {
+      "id": "hybrid-outside",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside&renderer=hybrid",
+      "shot": "benchmarks/grok-r4-sheet-007/hybrid-outside.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4000,
+      "temporal": {
+        "frameCount": [
+          67,
+          97
+        ],
+        "simTime": [
+          1.1683333333333334,
+          1.7193666666666658
+        ],
+        "shot2": "benchmarks/grok-r4-sheet-007/hybrid-outside-t1.png"
+      }
+    },
+    {
+      "id": "hybrid-mask",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside&renderer=hybrid&ssfrview=hybridMask&debug",
+      "shot": "benchmarks/grok-r4-sheet-007/hybrid-mask.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4000,
+      "temporal": null
+    },
+    {
+      "id": "hybrid-foamMeniscus",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside&renderer=hybrid&ssfrview=foamMeniscus&debug",
+      "shot": "benchmarks/grok-r4-sheet-007/hybrid-foamMeniscus.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4000,
+      "temporal": null
+    },
+    {
+      "id": "ssfr-front",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=front&renderer=ssfr",
+      "shot": "benchmarks/grok-r4-sheet-007/ssfr-front.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 66,
+      "particleCount": 4000,
+      "temporal": null
+    },
+    {
+      "id": "hybrid-front",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=front&renderer=hybrid",
+      "shot": "benchmarks/grok-r4-sheet-007/hybrid-front.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4000,
+      "temporal": null
+    },
+    {
+      "id": "ssfr-close",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=close&renderer=ssfr",
+      "shot": "benchmarks/grok-r4-sheet-007/ssfr-close.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4000,
+      "temporal": null
+    },
+    {
+      "id": "hybrid-close",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=close&renderer=hybrid",
+      "shot": "benchmarks/grok-r4-sheet-007/hybrid-close.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4000,
+      "temporal": null
+    },
+    {
+      "id": "ssfr-far",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=far&renderer=ssfr",
+      "shot": "benchmarks/grok-r4-sheet-007/ssfr-far.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4000,
+      "temporal": null
+    },
+    {
+      "id": "hybrid-far",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=far&renderer=hybrid",
+      "shot": "benchmarks/grok-r4-sheet-007/hybrid-far.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4000,
+      "temporal": null
+    },
+    {
+      "id": "ssfr-duck",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=oblique&duck&renderer=ssfr",
+      "shot": "benchmarks/grok-r4-sheet-007/ssfr-duck.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4000,
+      "temporal": null
+    },
+    {
+      "id": "hybrid-duck",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=oblique&duck&renderer=hybrid",
+      "shot": "benchmarks/grok-r4-sheet-007/hybrid-duck.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4000,
+      "temporal": null
+    },
+    {
+      "id": "heightfield-outside",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside&renderer=heightfield",
+      "shot": "benchmarks/grok-r4-sheet-007/heightfield-outside.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4000,
+      "temporal": null
+    },
+    {
+      "id": "hybrid-tap",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside&renderer=hybrid&tap",
+      "shot": "benchmarks/grok-r4-sheet-007/hybrid-tap.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4268,
+      "temporal": null
+    }
+  ],
+  "ok": true
+}

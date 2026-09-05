@@ -1,3 +1,11 @@
 node_modules/
 dist/
 *.log
+playwright-report/
+test-results/
+coverage/
+
+# Dumps locaux (408 Mo). Les preuves grok-r* restent suivies.
+benchmarks/*
+!benchmarks/grok-r*/
+!benchmarks/grok-r*/**

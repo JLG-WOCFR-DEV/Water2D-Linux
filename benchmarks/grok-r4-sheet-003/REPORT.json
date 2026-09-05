@@ -1,0 +1,72 @@
+{
+  "base": "http://127.0.0.1:4188",
+  "pageErrors": [],
+  "reports": [
+    {
+      "id": "ssfr-outside",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside",
+      "shot": "benchmarks/grok-r4-sheet-003/ssfr-outside.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4000,
+      "temporal": null
+    },
+    {
+      "id": "hybrid-outside",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside&renderer=hybrid",
+      "shot": "benchmarks/grok-r4-sheet-003/hybrid-outside.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4000,
+      "temporal": {
+        "frameCount": [
+          67,
+          97
+        ],
+        "simTime": [
+          1.1683666666666692,
+          1.7359333333333349
+        ],
+        "shot2": "benchmarks/grok-r4-sheet-003/hybrid-outside-t1.png"
+      }
+    },
+    {
+      "id": "hybrid-mask",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside&renderer=hybrid&ssfrview=hybridMask&debug",
+      "shot": "benchmarks/grok-r4-sheet-003/hybrid-mask.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4000,
+      "temporal": null
+    },
+    {
+      "id": "heightfield-outside",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside&renderer=heightfield",
+      "shot": "benchmarks/grok-r4-sheet-003/heightfield-outside.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4000,
+      "temporal": null
+    },
+    {
+      "id": "hybrid-tap",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside&renderer=hybrid&tap",
+      "shot": "benchmarks/grok-r4-sheet-003/hybrid-tap.png",
+      "ready": true,
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 67,
+      "particleCount": 4268,
+      "temporal": null
+    }
+  ],
+  "ok": true
+}

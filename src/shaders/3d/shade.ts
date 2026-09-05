@@ -1,0 +1,1833 @@
+import { MAX_BODIES, MAX_LIGHTS, MAX_ROCKS } from '../../renderSafety';
+import { MAX_SOLID, SOLID_PER_BODY } from '../../shapeMatch';
+import { ENV_SKY_WGSL } from '../../env3d';
+import { ENV3_WGSL } from '../../envUniform3d';
+import { BODY_SDF_WGSL } from './bodySdf';
+import { WATER_CONTACT_WGSL } from '../../waterContact3d';
+import { WATER_MEDIUM_WGSL } from '../../waterMedium3d';
+import { HYBRID_SHEET_WGSL } from '../../hybridSheet3d';
+
+export const shade3Program = /* wgsl */`
+// src/shaders/3d/shade.wgsl
+struct R3P {
+  vp     : mat4x4f,
+  camPos : vec4f,
+  right  : vec4f,
+  up     : vec4f,
+  fwd    : vec4f,
+};
+${ENV3_WGSL}
+${WATER_MEDIUM_WGSL}
+${HYBRID_SHEET_WGSL}
+// Un uniforme = un terme. view isole ; w* pondère. Voir src/ssfr.ts.
+struct Ssfr {
+  view     : u32,
+  pad0     : f32,
+  range    : f32,
+  ptR      : f32,
+  wFresnel : f32,
+  wBeer    : f32,
+  wSpec    : f32,
+  wRefr    : f32,
+  wAbsorb  : f32,
+  wFoam    : f32,
+  wThick   : f32,
+  sigmaR   : f32,
+  sigmaG   : f32,
+  sigmaB   : f32,
+  ior      : f32,
+  renderLod: f32,
+};
+@group(0) @binding(0) var<uniform> R   : R3P;
+@group(0) @binding(1) var samp    : sampler;
+@group(0) @binding(2) var texSm   : texture_2d<f32>;
+@group(0) @binding(3) var texRaw  : texture_2d<f32>;
+@group(0) @binding(4) var<uniform> ENV : Env;
+@group(0) @binding(5) var<storage, read> bodies : array<vec4f>;
+@group(0) @binding(6) var<storage, read> rocks  : array<vec4f>;
+@group(0) @binding(7) var texTh   : texture_2d<f32>;
+@group(0) @binding(8) var<uniform> S : Ssfr;
+@group(0) @binding(9) var tileSamp : sampler;
+@group(0) @binding(10) var tileAlbedo : texture_2d<f32>;
+@group(0) @binding(11) var tileNormal : texture_2d<f32>;
+@group(0) @binding(12) var<storage, read> lamps : array<vec4f>;
+@group(0) @binding(13) var<storage, read> solids : array<vec4f>;
+@group(0) @binding(14) var iblSamp : sampler;
+@group(0) @binding(15) var iblSpec : texture_2d<f32>;
+@group(0) @binding(16) var iblIrr  : texture_2d<f32>;
+@group(0) @binding(17) var<storage, read> waveState : array<vec2f>;
+@group(0) @binding(18) var texBack : texture_2d<f32>;
+${ENV_SKY_WGSL}
+${BODY_SDF_WGSL}
+${WATER_CONTACT_WGSL}
+
+struct VSOut {
+  @builtin(position) pos : vec4f,
+  @location(0) uv : vec2f,
+};
+@vertex
+fn vs(@builtin(vertex_index) vi: u32) -> VSOut {
+  var x : f32 = -1.0; if (vi == 1u || vi == 3u) { x = 1.0; }
+  var y : f32 = -1.0; if (vi >= 2u)             { y = 1.0; }
+  var o : VSOut;
+  o.pos = vec4f(x, y, 0.0, 1.0);
+  o.uv  = vec2f((x + 1.0) * 0.5, (y + 1.0) * 0.5);
+  return o;
+}
+
+const WALL = 8.0;
+
+fn sunDir() -> vec3f {
+  let az = ENV.sun.x * 0.01745329252;
+  let el = ENV.sun.y * 0.01745329252;
+  let ce = cos(el);
+  return normalize(vec3f(ce * cos(az), sin(el), ce * sin(az)));
+}
+fn fillDir() -> vec3f {
+  let s = sunDir();
+  return normalize(vec3f(-s.x * 0.88, max(0.22, 0.58 - s.y * 0.38), -s.z * 0.88));
+}
+fn keyI() -> f32 { return max(ENV.light.x, 0.0); }
+fn fillI() -> f32 { return max(ENV.light.y, 0.0); }
+fn bodyCount() -> u32 { return min(${MAX_BODIES}u, u32(max(ENV.counts.x, 0.0))); }
+fn rockCount() -> u32 { return min(${MAX_ROCKS}u, u32(max(ENV.counts.y, 0.0))); }
+fn lampN() -> u32 { return min(${MAX_LIGHTS}u, u32(max(ENV.counts.z, 0.0))); }
+fn solidCount() -> u32 { return min(${MAX_SOLID}u, u32(max(ENV.counts.w, 0.0))); }
+fn lampDiffuse(p : vec3f, n : vec3f) -> vec3f {
+  var c = vec3f(1.00, 0.96, 0.88) * max(dot(n, sunDir()), 0.0) * keyI();
+  c += vec3f(0.50, 0.60, 0.78) * max(dot(n, fillDir()), 0.0) * fillI();
+  let nL = lampN();
+  for (var i = 0u; i < nL; i++) {
+    let a = lamps[i * 3u];
+    let b = lamps[i * 3u + 1u];
+    let col = lamps[i * 3u + 2u];
+    let toL = a.xyz - p;
+    let dist = length(toL);
+    if (dist < 2.0) { continue; }
+    let Ldir = toL / dist;
+    let att = b.x / (1.0 + (dist / 140.0) * (dist / 140.0));
+    var spot = 1.0;
+    if (a.w < 1.5) {
+      let aim = normalize(b.yzw);
+      let ang = degrees(acos(clamp(dot(-Ldir, aim), -1.0, 1.0)));
+      spot = 1.0 - smoothstep(col.x * 0.55, col.x, ang);
+    }
+    c += col.yzw * max(dot(n, Ldir), 0.0) * att * spot * (1.0 - lampBlocked(p, Ldir) * 0.70);
+  }
+  return c;
+}
+fn lampBlocked(p : vec3f, Ldir : vec3f) -> f32 {
+  var sh = 0.0;
+  let nBody = bodyCount();
+  for (var i = 0u; i < nBody; i++) {
+    let b = bodyPos(i);
+    if (abs(b.w) > 0.01) { sh = max(sh, diskShadow(p, b.xyz, abs(b.w), Ldir)); }
+  }
+  let nRock = min(8u, rockCount());
+  for (var i = 0u; i < nRock; i++) {
+    let rk = rocks[i];
+    if (rk.w > 0.0) { sh = max(sh, diskShadow(p, rk.xyz, rk.w, Ldir)); }
+  }
+  return clamp(sh, 0.0, 1.0);
+}
+fn lampSpec(p : vec3f, n : vec3f, rd : vec3f) -> vec3f {
+  var s = vec3f(0.0);
+  let nL = lampN();
+  for (var i = 0u; i < nL; i++) {
+    let a = lamps[i * 3u];
+    let b = lamps[i * 3u + 1u];
+    let col = lamps[i * 3u + 2u];
+    let toL = a.xyz - p;
+    let dist = length(toL);
+    if (dist < 2.0) { continue; }
+    let Ldir = toL / dist;
+    let att = b.x / (1.0 + (dist / 140.0) * (dist / 140.0));
+    var spot = 1.0;
+    if (a.w < 1.5) {
+      let aim = normalize(b.yzw);
+      let ang = degrees(acos(clamp(dot(-Ldir, aim), -1.0, 1.0)));
+      spot = 1.0 - smoothstep(col.x * 0.55, col.x, ang);
+    }
+    s += col.yzw * pow(max(dot(reflect(rd, n), Ldir), 0.0), 48.0) * att * spot * 0.55 * (1.0 - lampBlocked(p, Ldir) * 0.55);
+  }
+  return s;
+}
+
+fn hash21(p : vec2f) -> f32 {
+  return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453);
+}
+fn vnoise(p : vec2f) -> f32 {
+  let i = floor(p);
+  let f = fract(p);
+  let u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash21(i), hash21(i + vec2f(1.0, 0.0)), u.x),
+             mix(hash21(i + vec2f(0.0, 1.0)), hash21(i + vec2f(1.0, 1.0)), u.x), u.y);
+}
+
+fn sky(d : vec3f) -> vec3f { return envSky(d); }
+fn hdrEnv(d : vec3f) -> vec3f { return envIrr(d); }
+fn envMap(d : vec3f) -> vec3f { return envSkyRough(d, 0.055); }
+fn hfAvailable() -> bool { return ENV.hf.x > 1.5; }
+fn hfEnabled() -> bool { return hfAvailable() && ENV.hf.z > 0.5; }
+fn hfHeightAt(xz : vec2f) -> f32 {
+  let n = u32(ENV.hf.x);
+  if (n < 2u) { return 0.0; }
+  let spanX = max(ENV.bmax.x - ENV.bmin.x, 1.0);
+  let spanZ = max(ENV.bmax.z - ENV.bmin.z, 1.0);
+  let u = clamp((xz.x - ENV.bmin.x) / spanX, 0.0, 1.0);
+  let v = clamp((xz.y - ENV.bmin.z) / spanZ, 0.0, 1.0);
+  // Bilinéaire : la cellule (≈1,7 u) fait ~1,6 px à distance d'orbite ; au
+  // plus-proche-voisin les normales étaient facettées pixel à pixel (speckle).
+  let fx = u * f32(n - 1u);
+  let fz = v * f32(n - 1u);
+  let x0 = min(u32(fx), n - 2u);
+  let z0 = min(u32(fz), n - 2u);
+  let tx = clamp(fx - f32(x0), 0.0, 1.0);
+  let tz = clamp(fz - f32(z0), 0.0, 1.0);
+  let h00 = waveState[z0 * n + x0].x;
+  let h10 = waveState[z0 * n + x0 + 1u].x;
+  let h01 = waveState[(z0 + 1u) * n + x0].x;
+  let h11 = waveState[(z0 + 1u) * n + x0 + 1u].x;
+  return mix(mix(h00, h10, tx), mix(h01, h11, tx), tz);
+}
+fn hfNormalAt(xz : vec2f) -> vec3f {
+  // Différences centrées au pas de la grille (pas plus fin : rien à y lire).
+  let n = max(ENV.hf.x, 2.0);
+  let e = max((ENV.bmax.x - ENV.bmin.x) / (n - 1.0), 1.0);
+  let hL = hfHeightAt(xz - vec2f(e, 0.0));
+  let hR = hfHeightAt(xz + vec2f(e, 0.0));
+  let hD = hfHeightAt(xz - vec2f(0.0, e));
+  let hU = hfHeightAt(xz + vec2f(0.0, e));
+  return normalize(vec3f(hL - hR, 2.0 * e, hD - hU));
+}
+fn hfRayHit(ro : vec3f, rd : vec3f) -> vec4f {
+  if (abs(rd.y) <= 1e-4) { return vec4f(0.0, 0.0, 0.0, -1.0); }
+  let tPlane = (ENV.hf.y - ro.y) / rd.y;
+  let hp = ro + rd * tPlane;
+  let ySheet = ENV.hf.y + hfHeightAt(hp.xz);
+  let tH = (ySheet - ro.y) / rd.y;
+  return vec4f(ro + rd * tH, tH);
+}
+fn ggxD(NoH : f32, r : f32) -> f32 {
+  let a = r * r;
+  let a2 = a * a;
+  let d = NoH * NoH * (a2 - 1.0) + 1.0;
+  return a2 / max(3.14159265 * d * d, 1e-6);
+}
+fn ggxG(NoV : f32, NoL : f32, r : f32) -> f32 {
+  let k = (r + 1.0) * (r + 1.0) * 0.125;
+  return (NoV / max(NoV * (1.0 - k) + k, 1e-4)) * (NoL / max(NoL * (1.0 - k) + k, 1e-4));
+}
+fn tileMaps(p : vec2f) -> vec4f {
+  let TILE = 64.0;
+  let id = floor(p / TILE);
+  let uv = p / TILE - id;
+  let edge = min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y));
+  let grout = smoothstep(0.016, 0.042, edge);
+  let tint = hash21(id);
+  let speckle = 0.96 + 0.04 * hash21(floor(p * 0.35));
+  var alb = mix(vec3f(0.76, 0.78, 0.77), vec3f(0.68, 0.76, 0.80), tint);
+  alb *= speckle * (0.92 + 0.08 * vnoise(p * 0.07));
+  alb = mix(vec3f(0.16, 0.15, 0.145), alb, grout);
+  let rough = mix(0.82, 0.20 + 0.08 * vnoise(p * 0.13), grout);
+  return vec4f(alb, rough);
+}
+fn tileN(p : vec2f) -> vec3f {
+  let e = 1.1;
+  let TILE = 64.0;
+  let h = smoothstep(0.016, 0.042, min(min(fract(p.x / TILE), fract(p.y / TILE)), min(1.0 - fract(p.x / TILE), 1.0 - fract(p.y / TILE))));
+  let hx = smoothstep(0.016, 0.042, min(min(fract((p.x + e) / TILE), fract(p.y / TILE)), min(1.0 - fract((p.x + e) / TILE), 1.0 - fract(p.y / TILE))));
+  let hz = smoothstep(0.016, 0.042, min(min(fract(p.x / TILE), fract((p.y + e) / TILE)), min(1.0 - fract(p.x / TILE), 1.0 - fract((p.y + e) / TILE))));
+  let bump = (vnoise(p * 0.31) - 0.5) * 0.12;
+  return normalize(vec3f((h - hx) * 2.4, 1.0, (h - hz) * 2.4 + bump));
+}
+fn tileLod(p : vec3f) -> f32 {
+  // Approximation du footprint écran sans dérivées implicites (floorCol est
+  // appelé depuis des branches de ray tracing non uniformes). 512 texels pour
+  // 96 unités monde, FOV 50° : le niveau croît avec la distance à l'œil.
+  return clamp(log2(max(length(p - R.camPos.xyz) * 0.011, 1.0)), 0.0, 8.5);
+}
+fn tankContactAo(p : vec3f) -> f32 {
+  let bmin = ENV.bmin.xyz;
+  let bmax = ENV.bmax.xyz;
+  let dx = max(max(bmin.x - p.x, 0.0), p.x - bmax.x);
+  let dz = max(max(bmin.z - p.z, 0.0), p.z - bmax.z);
+  let outsideDistance = length(vec2f(dx, dz));
+  let insideFootprint = dx < 0.001 && dz < 0.001;
+  let contact = mix(0.54, 1.0, smoothstep(4.0, 78.0, outsideDistance));
+  return select(contact, 1.0, insideFootprint);
+}
+fn floorCol(p : vec3f) -> vec3f {
+  let uv = p.xz / 96.0;
+  let lod = tileLod(p);
+  let albS = textureSampleLevel(tileAlbedo, tileSamp, uv, lod);
+  let nS = textureSampleLevel(tileNormal, tileSamp, uv, lod).xyz * 2.0 - 1.0;
+  var N = normalize(vec3f(nS.x, max(nS.z, 0.2), nS.y));
+  let V = normalize(R.camPos.xyz - p);
+  let L = sunDir();
+  if (dot(N, V) < 0.0) { N = -N; }
+  let H = normalize(L + V);
+  let NoL = max(dot(N, L), 0.0) * keyI();
+  let NoV = max(dot(N, V), 0.0);
+  let NoH = max(dot(N, H), 0.0);
+  let VoH = max(dot(V, H), 0.0);
+  let r = clamp(albS.a, 0.08, 0.95);
+  let F0 = vec3f(0.045);
+  let F = F0 + (vec3f(1.0) - F0) * pow(1.0 - VoH, 5.0);
+  let spec = ggxD(NoH, r) * ggxG(NoV, NoL, r) * F / max(4.0 * NoV * NoL, 1e-4);
+  let diff = albS.rgb * (vec3f(1.0) - F) * (1.0 / 3.14159265);
+  let amb = albS.rgb * (0.16 + 0.22 * hdrEnv(N));
+  let fade = exp(-length(p.xz) * 0.0014);
+  let ld = lampDiffuse(p, N);
+  var lit = (amb + diff * (ld * 1.15) + spec * NoL * 2.2 + lampSpec(p, N, -V)) * (0.35 + 0.65 * fade);
+  lit *= objectCaustic(p);
+  lit *= tankContactAo(p);
+  let outsideTank = p.x < ENV.bmin.x || p.x > ENV.bmax.x || p.z < ENV.bmin.z || p.z > ENV.bmax.z;
+  if (outsideTank) {
+    let toFloor = p - R.camPos.xyz;
+    let horizonDir = normalize(vec3f(toFloor.x, max(toFloor.y, -0.03 * length(toFloor.xz)), toFloor.z));
+    let fog = (1.0 - exp(-length(toFloor) * 0.00125)) * 0.62;
+    lit = mix(lit, envSkyRough(horizonDir, 0.72), clamp(fog, 0.0, 0.68));
+  }
+  return lit;
+}
+
+fn objectCaustic(hp : vec3f) -> f32 {
+  let block = occluderShadow(hp);
+  var ring = 0.0;
+  let nBody = bodyCount();
+  for (var i = 0u; i < nBody; i++) {
+    let b = bodyPos(i);
+    let rw = abs(b.w);
+    if (rw < 0.01) { continue; }
+    let land = projectToFloor(b.xyz, hp.y);
+    let d = length(land - hp.xz);
+    let inner = 1.0 - smoothstep(rw * 0.75, rw * 1.35, d);
+    let outer = 1.0 - smoothstep(rw * 1.15, rw * 2.1, d);
+    ring = max(ring, max(outer - inner * 0.65, 0.0));
+  }
+  let nS = solidCount();
+  for (var s = 0u; s < nS; s++) {
+    let sp = solids[s];
+    if (sp.w < 0.5) { continue; }
+    let land = projectToFloor(sp.xyz, hp.y);
+    let d = length(land - hp.xz);
+    let inner = 1.0 - smoothstep(5.0, 11.0, d);
+    let outer = 1.0 - smoothstep(8.0, 18.0, d);
+    ring = max(ring, max(outer - inner * 0.65, 0.0) * 0.55);
+  }
+  return clamp((1.0 - block * 0.58) * (1.0 + ring * 0.70), 0.32, 1.9);
+}
+
+fn projectToFloor(wpos : vec3f, floorY : f32) -> vec2f {
+  let L = sunDir();
+  let t = (wpos.y - floorY) / max(L.y, 0.08);
+  let land = wpos - L * t;
+  return land.xz;
+}
+
+fn projectedCaustics(hp : vec3f, uv : vec2f) -> f32 {
+  let dim = vec2f(textureDimensions(texSm));
+  let step = 4.2 / max(dim, vec2f(1.0));
+  let radius = select(2, 1, S.renderLod > 0.5);
+  var acc = 0.10;
+  var wsum = 0.10;
+  for (var iy = -2; iy <= 2; iy++) {
+    for (var ix = -2; ix <= 2; ix++) {
+      if (abs(ix) > radius || abs(iy) > radius) { continue; }
+      let u = uv + vec2f(f32(ix), f32(iy)) * step;
+      let d = textureSampleLevel(texSm, samp, u, 0.0).r;
+      if (d < 0.4) { continue; }
+      let wpos = posFromDepth(u, d);
+      let land = projectToFloor(wpos, hp.y);
+      let dist2 = dot(land - hp.xz, land - hp.xz);
+      let w = exp(-dist2 * 0.00038);
+      let ny = textureSampleLevel(texSm, samp, u + vec2f(step.x, 0.0), 0.0).r
+             + textureSampleLevel(texSm, samp, u - vec2f(step.x, 0.0), 0.0).r
+             + textureSampleLevel(texSm, samp, u + vec2f(0.0, step.y), 0.0).r
+             + textureSampleLevel(texSm, samp, u - vec2f(0.0, step.y), 0.0).r
+             - 4.0 * d;
+      let focus = 0.48 + 1.15 * clamp(-ny * 0.09, 0.0, 1.35);
+      acc += w * focus;
+      wsum += w;
+    }
+  }
+  return clamp(acc / max(wsum, 1e-4), 0.22, 2.6);
+}
+fn termCaustics(hp : vec3f, n : vec3f) -> f32 {
+  let t = ENV.bmax.w;
+  let w = n.xz * 14.0;
+  let g = vnoise(hp.xz * 0.038 + w + vec2f(t * 0.11, t * 0.07)) * 0.50
+        + vnoise(hp.xz * 0.11 - w * 0.65 + vec2f(-t * 0.08, t * 0.13)) * 0.32
+        + vnoise(hp.xz * 0.21 + vec2f(t * 0.19, -t * 0.11)) * 0.18;
+  let noisy = 0.50 + 1.12 * pow(clamp(g * 1.18, 0.0, 1.0), 1.45);
+  return mix(1.0, noisy, 0.42);
+}
+
+fn rayBox(ro : vec3f, rd : vec3f, cmin : vec3f, cmax : vec3f) -> f32 {
+  let inv = 1.0 / max(abs(rd), vec3f(1e-6)) * sign(rd + vec3f(1e-9));
+  let t0 = (cmin - ro) * inv;
+  let t1 = (cmax - ro) * inv;
+  let tmin = max(max(min(t0.x, t1.x), min(t0.y, t1.y)), min(t0.z, t1.z));
+  let tmax = min(min(max(t0.x, t1.x), max(t0.y, t1.y)), max(t0.z, t1.z));
+  if (tmax < 0.0 || tmin > tmax) { return -1.0; }
+  return select(tmin, tmax, tmin < 0.0);
+}
+
+fn boxNormal(p : vec3f, cmin : vec3f, cmax : vec3f) -> vec3f {
+  let c = (cmin + cmax) * 0.5;
+  let h = (cmax - cmin) * 0.5;
+  let d = abs((p - c) / h);
+  if (d.x >= d.y && d.x >= d.z) { return vec3f(sign(p.x - c.x), 0.0, 0.0); }
+  if (d.y >= d.z)               { return vec3f(0.0, sign(p.y - c.y), 0.0); }
+  return vec3f(0.0, 0.0, sign(p.z - c.z));
+}
+
+fn pbrMaterialView(p : vec3f, normal : vec3f, albedo : vec3f, roughness : f32, metallic : f32, V : vec3f) -> vec3f {
+  var n = normalize(normal);
+  if (dot(n, V) < 0.0) { n = -n; }
+  let NoV = max(dot(n, V), 0.001);
+  let r = clamp(roughness, 0.045, 1.0);
+  let metal = clamp(metallic, 0.0, 1.0);
+  let F0 = mix(vec3f(0.04), albedo, metal);
+  let Fenv = F0 + (vec3f(1.0) - F0) * pow(1.0 - NoV, 5.0);
+  let diffuseIbl = hdrEnv(n) * albedo * (1.0 - metal) * 0.34;
+  let specularIbl = envSkyRough(reflect(-V, n), r) * Fenv * (0.55 + 0.45 * (1.0 - r));
+  let directDiffuse = lampDiffuse(p, n) * albedo * (1.0 - metal) * 0.42;
+
+  let L = sunDir();
+  let H = normalize(L + V);
+  let NoL = max(dot(n, L), 0.0);
+  let NoH = max(dot(n, H), 0.0);
+  let VoH = max(dot(V, H), 0.0);
+  let Fsun = F0 + (vec3f(1.0) - F0) * pow(1.0 - VoH, 5.0);
+  let directSpec = ggxD(NoH, r) * ggxG(NoV, NoL, r) * Fsun
+    / max(4.0 * NoV * NoL, 1e-4) * NoL * keyI();
+  return diffuseIbl + specularIbl + directDiffuse + directSpec + lampSpec(p, n, -V) * Fenv;
+}
+fn pbrMaterial(p : vec3f, normal : vec3f, albedo : vec3f, roughness : f32, metallic : f32) -> vec3f {
+  return pbrMaterialView(p, normal, albedo, roughness, metallic, normalize(R.camPos.xyz - p));
+}
+
+fn metalCol(p : vec3f, n : vec3f) -> vec3f {
+  let brushed = 0.94 + 0.06 * vnoise(vec2f(p.y, atan2(p.z, p.x) * 18.0) * 0.035);
+  return pbrMaterial(p, n, vec3f(0.42, 0.46, 0.52) * brushed, 0.24, 0.88);
+}
+
+fn frameCol(p : vec3f, n : vec3f) -> vec3f {
+  let finish = 0.97 + 0.03 * vnoise(p.xz * 0.018);
+  return pbrMaterial(p, n, vec3f(0.075, 0.080, 0.088) * finish, 0.31, 0.72);
+}
+
+fn plasterCol(hp : vec3f, n : vec3f) -> vec3f {
+  var alb = select(vec3f(0.78, 0.76, 0.72), vec3f(0.88, 0.88, 0.86), abs(n.y) > 0.7);
+  alb *= 0.98 + 0.02 * vnoise(hp.xz * 0.012 + hp.y * 0.008);
+  return pbrMaterial(hp, n, alb, 0.92, 0.0);
+}
+
+fn apronCol(hp : vec3f, n : vec3f) -> vec3f {
+  let alb = vec3f(0.16, 0.145, 0.13) * (0.96 + 0.04 * vnoise(hp.xz * 0.025));
+  return pbrMaterial(hp, n, alb, 0.68, 0.05);
+}
+
+/** Murs / plafond du studio : plans loin derrière le bac, ignorés si la caméra est à l'extérieur. */
+fn studioHit(ro : vec3f, rd : vec3f) -> f32 {
+  let W = 580.0;
+  let H = 420.0;
+  let cam = R.camPos.xyz;
+  var t = -1.0;
+  if (cam.x < W - 10.0 && abs(rd.x) > 1e-4) {
+    let tt = (W - ro.x) / rd.x;
+    if (tt > 0.02 && (t < 0.0 || tt < t)) { t = tt; }
+  }
+  if (cam.x > -W + 10.0 && abs(rd.x) > 1e-4) {
+    let tt = (-W - ro.x) / rd.x;
+    if (tt > 0.02 && (t < 0.0 || tt < t)) { t = tt; }
+  }
+  if (cam.z < W - 10.0 && abs(rd.z) > 1e-4) {
+    let tt = (W - ro.z) / rd.z;
+    if (tt > 0.02 && (t < 0.0 || tt < t)) { t = tt; }
+  }
+  if (cam.z > -W + 10.0 && abs(rd.z) > 1e-4) {
+    let tt = (-W - ro.z) / rd.z;
+    if (tt > 0.02 && (t < 0.0 || tt < t)) { t = tt; }
+  }
+  if (cam.y < H - 10.0 && abs(rd.y) > 1e-4) {
+    let tt = (H - ro.y) / rd.y;
+    if (tt > 0.02 && (t < 0.0 || tt < t)) { t = tt; }
+  }
+  return t;
+}
+
+fn studioNormal(hp : vec3f) -> vec3f {
+  let W = 580.0;
+  let H = 420.0;
+  let dxp = abs(hp.x - W);
+  let dxm = abs(hp.x + W);
+  let dzp = abs(hp.z - W);
+  let dzm = abs(hp.z + W);
+  let dy = abs(hp.y - H);
+  let m = min(min(dxp, dxm), min(min(dzp, dzm), dy));
+  if (dy <= m + 0.01) { return vec3f(0.0, -1.0, 0.0); }
+  if (dxp <= m + 0.01) { return vec3f(-1.0, 0.0, 0.0); }
+  if (dxm <= m + 0.01) { return vec3f(1.0, 0.0, 0.0); }
+  if (dzp <= m + 0.01) { return vec3f(0.0, 0.0, -1.0); }
+  return vec3f(0.0, 0.0, 1.0);
+}
+
+fn raySphere(ro : vec3f, rd : vec3f, c : vec3f, r : f32) -> f32 {
+  let oc = ro - c;
+  let b = dot(oc, rd);
+  let disc = b * b - dot(oc, oc) + r * r;
+  if (disc < 0.0) { return -1.0; }
+  let t = -b - sqrt(disc);
+  return select(-1.0, t, t > 0.002);
+}
+
+fn rayEllipsoid(ro : vec3f, rd : vec3f, c : vec3f, ax : vec3f, ay : vec3f, az : vec3f, rx : f32, ry : f32, rz : f32) -> f32 {
+  let oc = ro - c;
+  let o = vec3f(dot(oc, ax) / rx, dot(oc, ay) / ry, dot(oc, az) / rz);
+  let d = vec3f(dot(rd, ax) / rx, dot(rd, ay) / ry, dot(rd, az) / rz);
+  let A = dot(d, d);
+  let B = 2.0 * dot(o, d);
+  let Cq = dot(o, o) - 1.0;
+  let disc = B * B - 4.0 * A * Cq;
+  if (disc < 0.0 || A < 1e-12) { return -1.0; }
+  let t = (-B - sqrt(disc)) / (2.0 * A);
+  return select(-1.0, t, t > 0.002);
+}
+fn ellNormal(hp : vec3f, c : vec3f, ax : vec3f, ay : vec3f, az : vec3f, rx : f32, ry : f32, rz : f32) -> vec3f {
+  let q = hp - c;
+  return normalize(ax * (dot(q, ax) / (rx * rx)) + ay * (dot(q, ay) / (ry * ry)) + az * (dot(q, az) / (rz * rz)));
+}
+
+/** Ombre douce d'une sphère projetée vers le soleil. */
+fn diskShadow(p : vec3f, c : vec3f, r : f32, L : vec3f) -> f32 {
+  let toC = c - p;
+  if (dot(toC, L) < 1.0) { return 0.0; }
+  let t = dot(toC, L);
+  let closest = p + L * t;
+  let d = length(c - closest);
+  return 1.0 - smoothstep(r * 0.72, r * 1.55, d);
+}
+fn bodyPos(i : u32) -> vec4f { return bodies[i * 4u]; }
+fn bodyVel(i : u32) -> vec4f { return bodies[i * 4u + 1u]; }
+fn bodyOm(i : u32) -> vec4f { return bodies[i * 4u + 2u]; }
+fn bodyQuat(i : u32) -> vec4f { return bodies[i * 4u + 3u]; }
+fn qRotate(q : vec4f, v : vec3f) -> vec3f {
+  let u = q.xyz;
+  return v + 2.0 * cross(u, cross(u, v) + q.w * v);
+}
+fn clusterScale(i : u32) -> f32 {
+  let b = bodyPos(i);
+  let r = max(abs(b.w), 8.0);
+  var acc = 0.0;
+  var nC = 0.0;
+  let base = i * ${SOLID_PER_BODY}u;
+  if (solidCount() < base + ${SOLID_PER_BODY}u) { return 1.0; }
+  for (var k = 0u; k < ${SOLID_PER_BODY}u; k++) {
+    let sp = solids[base + k];
+    if (sp.w < 0.5) { continue; }
+    acc += length(sp.xyz - b.xyz);
+    nC += 1.0;
+  }
+  if (nC < 4.0) { return 1.0; }
+  return clamp((acc / nC) / (r * 0.92), 0.68, 1.32);
+}
+fn bodyAxes(i : u32) -> mat3x3f {
+  var q = bodyQuat(i);
+  let qn2 = dot(q, q);
+  if (!(qn2 > 1.0e-10) || qn2 > 1.0e10) { q = vec4f(0.0, 0.0, 0.0, 1.0); }
+  else { q *= inverseSqrt(qn2); }
+  var up = qRotate(q, vec3f(0.0, 1.0, 0.0));
+  if (dot(up, up) < 1e-6) { up = vec3f(0.0, 1.0, 0.0); } else { up = normalize(up); }
+  var fwd = qRotate(q, vec3f(0.0, 0.0, 1.0));
+  if (dot(fwd, fwd) < 1e-6) { fwd = vec3f(0.0, 0.0, 1.0); } else { fwd = normalize(fwd); }
+  var right = cross(up, fwd);
+  if (dot(right, right) < 1e-6) { right = vec3f(1.0, 0.0, 0.0); } else { right = normalize(right); }
+  fwd = normalize(cross(right, up));
+  return mat3x3f(right, up, fwd);
+}
+fn bodySurfaceWorld(ro: vec3f, rd: vec3f, index: u32, r: f32) -> BodySurfaceHit {
+  let b = bodyPos(index);
+  let axes = bodyAxes(index);
+  let delta = ro - b.xyz;
+  let localRo = vec3f(dot(delta, axes[0]), dot(delta, axes[1]), dot(delta, axes[2]));
+  let localRd = normalize(vec3f(dot(rd, axes[0]), dot(rd, axes[1]), dot(rd, axes[2])));
+  let surface = bodySurfaceLocal(localRo, localRd, r, b.w > 0.0);
+  let n = surface.normal;
+  return BodySurfaceHit(surface.distance, normalize(axes[0] * n.x + axes[1] * n.y + axes[2] * n.z), surface.albedo);
+}
+fn occluderShadow(p : vec3f) -> f32 {
+  let L = sunDir();
+  var sh = 0.0;
+  let nBody = bodyCount();
+  for (var i = 0u; i < nBody; i++) {
+    let b = bodyPos(i);
+    if (abs(b.w) > 0.01) { sh = max(sh, diskShadow(p, b.xyz, abs(b.w), L)); }
+  }
+  let nRock = rockCount();
+  for (var i = 0u; i < nRock; i++) {
+    let rk = rocks[i];
+    if (rk.w > 0.0) { sh = max(sh, diskShadow(p, rk.xyz, rk.w, L)); }
+  }
+  if (ENV.light.z > 0.5) {
+    let nS = solidCount();
+    for (var s = 0u; s < nS; s++) {
+      let sp = solids[s];
+      if (sp.w > 0.5) { sh = max(sh, diskShadow(p, sp.xyz, 6.0, L) * 0.45); }
+    }
+  }
+  return clamp(sh, 0.0, 1.0);
+}
+/** Godrays bornés : 10 échantillons, occluders corps+rochers (pas le cluster). */
+fn sunShafts(ro : vec3f, rd : vec3f, tmax : f32) -> vec3f {
+  let L = sunDir();
+  let align = pow(max(dot(rd, L), 0.0), 8.0) * smoothstep(0.0, 0.38, rd.y);
+  if (align < 0.010) { return vec3f(0.0); }
+  var acc = 0.0;
+  let nS = 10.0;
+  for (var i = 1; i <= 10; i++) {
+    let t = max(tmax, 8.0) * (f32(i) - 0.28) / nS;
+    let p = ro + rd * t;
+    var sh = 0.0;
+    let nBody = bodyCount();
+    for (var b = 0u; b < nBody; b++) {
+      let bd = bodyPos(b);
+      if (abs(bd.w) > 0.01) { sh = max(sh, diskShadow(p, bd.xyz, abs(bd.w), L)); }
+    }
+    let nRock = rockCount();
+    for (var k = 0u; k < nRock; k++) {
+      let rk = rocks[k];
+      if (rk.w > 0.0) { sh = max(sh, diskShadow(p, rk.xyz, rk.w, L)); }
+    }
+    acc += 1.0 - clamp(sh, 0.0, 1.0) * 0.82;
+  }
+  return vec3f(0.62, 0.84, 0.70) * align * (acc / nS) * 0.48 * keyI();
+}
+/** Godrays de lampes : 2 lampes × 5 échantillons, diskShadow (pas une shadow map). */
+fn lampShafts(ro : vec3f, rd : vec3f, tmax : f32) -> vec3f {
+  var outC = vec3f(0.0);
+  let nL = min(lampN(), 2u);
+  for (var i = 0u; i < nL; i++) {
+    let a = lamps[i * 3u];
+    let b = lamps[i * 3u + 1u];
+    let colL = lamps[i * 3u + 2u];
+    let toL = a.xyz - ro;
+    let dist = length(toL);
+    if (dist < 6.0 || b.x < 0.04) { continue; }
+    let Ldir = toL / dist;
+    let align = pow(max(dot(rd, Ldir), 0.0), 11.0);
+    if (align < 0.014) { continue; }
+    var spot = 1.0;
+    if (a.w < 1.5) {
+      let aim = normalize(b.yzw);
+      let ang = degrees(acos(clamp(dot(-Ldir, aim), -1.0, 1.0)));
+      spot = 1.0 - smoothstep(colL.x * 0.55, colL.x, ang);
+    }
+    if (spot < 0.02) { continue; }
+    var acc = 0.0;
+    let nS = 5.0;
+    for (var s = 1; s <= 5; s++) {
+      let t = max(tmax, 8.0) * (f32(s) - 0.32) / nS;
+      let p = ro + rd * t;
+      acc += 1.0 - lampBlocked(p, normalize(a.xyz - p)) * 0.82;
+    }
+    let att = b.x / (1.0 + (dist / 180.0) * (dist / 180.0));
+    outC += colL.yzw * align * (acc / nS) * 0.24 * att * spot;
+  }
+  return outC;
+}
+fn bodyWaterY(world : vec3f) -> f32 {
+  var waterY = waterLevelY(ENV.bmin.xyz, ENV.bmax.xyz);
+  if (hfAvailable()) { waterY += hfHeightAt(world.xz); }
+  return waterY;
+}
+fn bodyWaterContact(world : vec3f) -> f32 {
+  var contact = 0.0;
+  let waterY = bodyWaterY(world);
+  let pixelWorld = 2.0 * length(world - R.camPos.xyz) * R.camPos.w / max(round(R.fwd.w), 1.0);
+  let nBody = bodyCount();
+  for (var i = 0u; i < nBody; i++) {
+    let b = bodyPos(i);
+    let r = abs(b.w) * clusterScale(i);
+    if (r <= 0.01) { continue; }
+    let delta = world - b.xyz;
+    if (dot(delta, delta) > r * r * 3.24) { continue; }
+    let axes = bodyAxes(i);
+    let local = vec3f(dot(delta, axes[0]), dot(delta, axes[1]), dot(delta, axes[2]));
+    let distance = bodyVisualSdLocal(local, r, b.w > 0.0);
+    let sdfWidth = max(max(1.0, r * 0.055), pixelWorld * 0.65);
+    let contour = 1.0 - smoothstep(sdfWidth, sdfWidth * 2.6, abs(distance));
+    if (contour <= 0.001) { continue; }
+    // La bande SDF dépasse la géométrie visible : sans ce test une surface
+    // arrière cachée dessine un halo détaché au-delà de la silhouette du corps.
+    var localNormal = normalize(local);
+    if (b.w > 0.0) { localNormal = duckNormalLocal(local, r); }
+    let normal = axes[0] * localNormal.x + axes[1] * localNormal.y + axes[2] * localNormal.z;
+    let facing = smoothstep(0.0, 0.20, dot(normal, normalize(R.camPos.xyz - world)));
+    if (facing <= 0.001) { continue; }
+    if (R.camPos.y < waterY) {
+      contact = max(contact, contour * facing * bodyWaterlineBand(world.y, waterY, r));
+      continue;
+    }
+    // La hauteur médiane seule dessine des bandes détachées derrière une aile
+    // ou près du bec. Projeter le point proche sur la géométrie visible permet
+    // de partager le vrai franchissement corps/eau, avec auto-occlusion.
+    let closest = world - normal * distance;
+    let toClosest = closest - R.camPos.xyz;
+    let closestDepth = length(toClosest);
+    let closestRay = toClosest / max(closestDepth, 0.001);
+    let originDelta = R.camPos.xyz - b.xyz;
+    let localOrigin = vec3f(dot(originDelta, axes[0]), dot(originDelta, axes[1]), dot(originDelta, axes[2]));
+    let localRay = vec3f(dot(closestRay, axes[0]), dot(closestRay, axes[1]), dot(closestRay, axes[2]));
+    var visibleDepth = raySphere(R.camPos.xyz, closestRay, b.xyz, r);
+    if (b.w > 0.0) { visibleDepth = duckTraceLocal(localOrigin, localRay, r); }
+    if (visibleDepth <= 0.02 || abs(visibleDepth - closestDepth) > sdfWidth * 2.0) { continue; }
+    let visible = R.camPos.xyz + closestRay * visibleDepth;
+    let forward = dot(toClosest, R.fwd.xyz);
+    if (forward <= 0.02) { continue; }
+    let ndc = vec2f(dot(toClosest, R.right.xyz) / R.right.w, dot(toClosest, R.up.xyz))
+      / (forward * R.camPos.w) + taaJitterNdc();
+    let closestUv = vec2f(ndc.x + 1.0, 1.0 - ndc.y) * 0.5;
+    if (any(closestUv < vec2f(0.0)) || any(closestUv > vec2f(1.0))) { continue; }
+    let visibleLocal = localOrigin + localRay * visibleDepth;
+    var visibleNormal = normalize(visibleLocal);
+    if (b.w > 0.0) { visibleNormal = duckNormalLocal(visibleLocal, r); }
+    let worldNormal = axes[0] * visibleNormal.x + axes[1] * visibleNormal.y + axes[2] * visibleNormal.z;
+    let surfaceContact = bodyScreenContact(visible, worldNormal, closestUv, closestRay, r, i, false).y;
+    contact = max(contact, contour * facing * surfaceContact);
+  }
+  return contact;
+}
+
+/** The same front-depth crossing shades both the opaque body and the liquid.
+ * A tangent-plane precheck rejects distant samples; exact neighbor-ray hits
+ * retain the projected interface across the displaced-volume depth jump. */
+fn bodyScreenContact(hp: vec3f, normal: vec3f, uv: vec2f, rd: vec3f, r: f32, index: u32, under: bool) -> vec2f {
+  let waterY = bodyWaterY(hp);
+  let fallback = vec2f(bodyWetMask(hp.y, waterY, r), bodyWaterlineBand(hp.y, waterY, r));
+  if (under) { return fallback; }
+  let depth = sampleBilateralR(texSm, uv, 0.4, max(S.range, 0.5));
+  if (depth <= 0.4 || !inTankLiquid(posFromDepth(uv, depth), ENV.bmin.xyz, ENV.bmax.xyz)) { return fallback; }
+  let bodyDepth = length(hp - R.camPos.xyz);
+  let gap = depth - bodyDepth;
+  let slope = max(abs(rd.y), 0.20);
+  let width = max(0.8, r * 0.045) / slope;
+  var contact = 1.0 - smoothstep(width, width * 2.8, abs(gap));
+  let planeDistance = dot(normal, hp - R.camPos.xyz);
+  let body = bodyPos(index);
+  let axes = bodyAxes(index);
+  let localOriginDelta = R.camPos.xyz - body.xyz;
+  let localOrigin = vec3f(dot(localOriginDelta, axes[0]), dot(localOriginDelta, axes[1]), dot(localOriginDelta, axes[2]));
+  let pixel = 1.5 / max(round(vec2f(R.up.w, R.fwd.w)), vec2f(1.0));
+  let diagonal = pixel * 0.70710678;
+  let offsets = array<vec2f, 8>(
+    vec2f(pixel.x, 0.0), vec2f(-pixel.x, 0.0), vec2f(0.0, pixel.y), vec2f(0.0, -pixel.y),
+    diagonal, -diagonal, vec2f(diagonal.x, -diagonal.y), vec2f(-diagonal.x, diagonal.y)
+  );
+  for (var i = 0u; i < 8u; i++) {
+    let neighborUv = uv + offsets[i];
+    let neighborRay = rdOf(ndcOf(neighborUv));
+    let denominator = dot(normal, neighborRay);
+    if (abs(denominator) < 0.12) { continue; }
+    let neighborBody = planeDistance / denominator;
+    let neighborWater = sampleBilateralR(texSm, neighborUv, 0.4, max(S.range, 0.5));
+    if (neighborWater <= 0.4 || neighborBody <= 0.02) { continue; }
+    if (gap * (neighborWater - neighborBody) > 0.0) { continue; }
+    // Le plan tangent peut sortir de la silhouette (tête, aile, bord d'une
+    // sphère). Seuls les candidats au franchissement nécessitent une trace
+    // exacte, qui évite de fabriquer un second contour sur ces silhouettes.
+    var exactBody = raySphere(R.camPos.xyz, neighborRay, body.xyz, r);
+    if (body.w > 0.0) {
+      let localRay = vec3f(dot(neighborRay, axes[0]), dot(neighborRay, axes[1]), dot(neighborRay, axes[2]));
+      exactBody = duckTraceLocal(localOrigin, localRay, r);
+    }
+    if (exactBody <= 0.02) { continue; }
+    contact = max(contact, waterContactCrossing(gap, neighborWater - exactBody));
+  }
+  let wet = 1.0 - smoothstep(-r * 0.23, r * 0.36, gap * slope);
+  return vec2f(wet, contact);
+}
+
+fn bodyWakeFoam(world : vec3f) -> f32 {
+  var f = 0.0;
+  let waterY = bodyWaterY(world);
+  let nBody = bodyCount();
+  for (var i = 0u; i < nBody; i++) {
+    let b = bodyPos(i);
+    let r = abs(b.w) * clusterScale(i);
+    if (r <= 0.01) { continue; }
+    let axes = bodyAxes(i);
+    f = max(f, bodyDirectedWake(world, b.xyz, r, bodyVel(i).xyz, axes[2], waterY));
+  }
+  return f;
+}
+fn wallMeniscus(world : vec3f, bmin : vec3f, bmax : vec3f) -> f32 {
+  let dx = min(world.x - bmin.x, bmax.x - world.x);
+  let dz = min(world.z - bmin.z, bmax.z - world.z);
+  let wall = 1.0 - smoothstep(0.6, 8.5, min(dx, dz));
+  let yBand = 1.0 - smoothstep(5.0, 18.0, abs(world.y - waterLevelY(bmin, bmax)));
+  return wall * yBand;
+}
+
+fn foamUnion(a : f32, b : f32) -> f32 {
+  let aa = clamp(a, 0.0, 1.0);
+  let bb = clamp(b, 0.0, 1.0);
+  return 1.0 - (1.0 - aa) * (1.0 - bb);
+}
+
+fn slab(ro : vec3f, rd : vec3f, cmin : vec3f, cmax : vec3f, best : f32) -> f32 {
+  let t = rayBox(ro, rd, cmin, cmax);
+  if (t > 0.0 && (best < 0.0 || t < best)) { return t; }
+  return best;
+}
+
+fn hitFrame(ro : vec3f, rd : vec3f, bmin : vec3f, bmax : vec3f) -> f32 {
+  let p = 5.5;
+  var t = -1.0;
+  t = slab(ro, rd, vec3f(bmin.x - p, bmin.y - 2.0, bmin.z - p), vec3f(bmin.x + p, bmax.y + p, bmin.z + p), t);
+  t = slab(ro, rd, vec3f(bmax.x - p, bmin.y - 2.0, bmin.z - p), vec3f(bmax.x + p, bmax.y + p, bmin.z + p), t);
+  t = slab(ro, rd, vec3f(bmin.x - p, bmin.y - 2.0, bmax.z - p), vec3f(bmin.x + p, bmax.y + p, bmax.z + p), t);
+  t = slab(ro, rd, vec3f(bmax.x - p, bmin.y - 2.0, bmax.z - p), vec3f(bmax.x + p, bmax.y + p, bmax.z + p), t);
+  t = slab(ro, rd, vec3f(bmin.x - p, bmax.y - p, bmin.z - p), vec3f(bmax.x + p, bmax.y + p, bmin.z + p), t);
+  t = slab(ro, rd, vec3f(bmin.x - p, bmax.y - p, bmax.z - p), vec3f(bmax.x + p, bmax.y + p, bmax.z + p), t);
+  t = slab(ro, rd, vec3f(bmin.x - p, bmax.y - p, bmin.z - p), vec3f(bmin.x + p, bmax.y + p, bmax.z + p), t);
+  t = slab(ro, rd, vec3f(bmax.x - p, bmax.y - p, bmin.z - p), vec3f(bmax.x + p, bmax.y + p, bmax.z + p), t);
+  t = slab(ro, rd, vec3f(bmin.x - p, bmin.y - 2.0, bmin.z - p), vec3f(bmax.x + p, bmin.y + p, bmin.z + p), t);
+  t = slab(ro, rd, vec3f(bmin.x - p, bmin.y - 2.0, bmax.z - p), vec3f(bmax.x + p, bmin.y + p, bmax.z + p), t);
+  t = slab(ro, rd, vec3f(bmin.x - p, bmin.y - 2.0, bmin.z - p), vec3f(bmin.x + p, bmin.y + p, bmax.z + p), t);
+  t = slab(ro, rd, vec3f(bmax.x - p, bmin.y - 2.0, bmin.z - p), vec3f(bmax.x + p, bmin.y + p, bmax.z + p), t);
+  return t;
+}
+
+fn cutaway(outward : vec3f, wallC : vec3f, cam : vec3f) -> bool {
+  // Mur dont l'extérieur contient la caméra : on le retire (bac ouvert façon aquarium).
+  if (ENV.sun.z > 0.5) { return false; }
+  return dot(outward, cam - wallC) > 12.0;
+}
+
+fn tankWall(ro : vec3f, rd : vec3f, bmin : vec3f, bmax : vec3f) -> f32 {
+  let cam = R.camPos.xyz;
+  let midY = (bmin.y + bmax.y) * 0.5;
+  let midX = (bmin.x + bmax.x) * 0.5;
+  let midZ = (bmin.z + bmax.z) * 0.5;
+  var t = -1.0;
+  if (!cutaway(vec3f(-1.0, 0.0, 0.0), vec3f(bmin.x, midY, midZ), cam)) {
+    t = slab(ro, rd, vec3f(bmin.x - WALL, bmin.y, bmin.z - WALL), vec3f(bmin.x, bmax.y, bmax.z + WALL), t);
+  }
+  if (!cutaway(vec3f(1.0, 0.0, 0.0), vec3f(bmax.x, midY, midZ), cam)) {
+    t = slab(ro, rd, vec3f(bmax.x, bmin.y, bmin.z - WALL), vec3f(bmax.x + WALL, bmax.y, bmax.z + WALL), t);
+  }
+  if (!cutaway(vec3f(0.0, 0.0, -1.0), vec3f(midX, midY, bmin.z), cam)) {
+    t = slab(ro, rd, vec3f(bmin.x, bmin.y, bmin.z - WALL), vec3f(bmax.x, bmax.y, bmin.z), t);
+  }
+  if (!cutaway(vec3f(0.0, 0.0, 1.0), vec3f(midX, midY, bmax.z), cam)) {
+    t = slab(ro, rd, vec3f(bmin.x, bmin.y, bmax.z), vec3f(bmax.x, bmax.y, bmax.z + WALL), t);
+  }
+  return t;
+}
+
+/** Verre en overlay : ne pas écrire tHit avant l'eau, sinon le bac fermé masque le liquide. */
+fn applyGlass(ro : vec3f, rd : vec3f, bmin : vec3f, bmax : vec3f, tGlass : f32, tHit : f32, colIn : vec3f) -> vec3f {
+  if (tGlass <= 0.02 || tGlass >= tHit) { return colIn; }
+  let hp = ro + rd * tGlass;
+  var n = boxNormal(hp, bmin - vec3f(WALL, 0.0, WALL), bmax + vec3f(WALL, 0.0, WALL));
+  if (dot(n, rd) > 0.0) { n = -n; }
+  let localWater = waterLevelY(bmin, bmax) + select(0.0, hfHeightAt(hp.xz), hfAvailable());
+  let wetPane = hp.y <= localWater + 1.5;
+  let cameraWetBlend = cameraWaterBlend(ro, bmin, bmax);
+  let cosI = clamp(abs(dot(n, -rd)), 0.0, 1.0);
+  // Air/verre : F0≈4 %. Eau/verre : F0≈0,36 %. L'ancien overlay allait
+  // jusqu'à 64 % d'opacité et fabriquait la grosse frange blanche du bassin.
+  let f0 = mix(0.04, 0.0036, cameraWetBlend);
+  let primaryF = f0 + (1.0 - f0) * pow(1.0 - cosI, 5.0);
+  // La face opposée touche l'eau sous la ligne d'eau lorsque la caméra est
+  // dans l'air, et touche l'air lorsque la caméra est immergée. Les deux
+  // interfaces restent donc présentes, dans les deux sens de traversée.
+  let secondaryF0 = mix(select(0.04, 0.0036, wetPane), 0.04, cameraWetBlend);
+  let secondaryF = secondaryF0 + (1.0 - secondaryF0) * pow(1.0 - cosI, 5.0);
+  let F = clamp(1.0 - (1.0 - primaryF) * (1.0 - secondaryF), 0.0, 0.88);
+  let tint = mix(
+    vec3f(0.972, 0.986, 0.991),
+    vec3f(0.982, 0.992, 0.994),
+    max(select(0.0, 1.0, wetPane), cameraWetBlend)
+  );
+  let trans = colIn * tint;
+  let glass = mix(trans, envMap(reflect(rd, n)), F);
+  let spec = pow(max(dot(reflect(rd, n), sunDir()), 0.0), 96.0);
+  return glass + vec3f(0.10, 0.13, 0.15) * spec * primaryF;
+}
+
+fn selBody(i : u32) -> bool { return abs(ENV.sun.w - (f32(i) + 1.0)) < 0.45; }
+fn selRock(i : u32) -> bool { return abs(ENV.sun.w - (10.0 + f32(i))) < 0.45; }
+fn selTap() -> bool { return abs(ENV.sun.w - 50.0) < 0.45; }
+fn selLamp(i : u32) -> bool { return abs(ENV.sun.w - (80.0 + f32(i))) < 0.45; }
+fn selRim(n : vec3f, rd : vec3f, on : bool) -> vec3f {
+  if (!on) { return vec3f(0.0); }
+  let fres = pow(1.0 - max(dot(n, -rd), 0.0), 2.4);
+  return vec3f(0.22, 0.82, 1.0) * (0.18 + 0.82 * fres);
+}
+
+/** Réflexion de scène : mêmes surfaces orientées et matériaux que la vue
+ * directe, avec l'environnement préfiltré lorsqu'aucun objet n'est touché. */
+fn ssrScene(ro : vec3f, rd : vec3f, tmax : f32, roughness : f32) -> vec3f {
+  var tHit = tmax;
+  var col = envSkyRough(rd, roughness);
+  var hit = false;
+  let nBody = bodyCount();
+  for (var i = 0u; i < nBody; i++) {
+    let b = bodyPos(i);
+    let r0 = abs(b.w);
+    if (r0 < 0.01) { continue; }
+    let duck = b.w > 0.0;
+    let r = r0 * clusterScale(i);
+    let surface = bodySurfaceWorld(ro, rd, i, r);
+    let t = surface.distance;
+    if (t > 0.04 && t < tHit) {
+      tHit = t;
+      hit = true;
+      let hp = ro + rd * t;
+      var n = surface.normal;
+      if (dot(n, rd) > 0.0) { n = -n; }
+      let wet = bodyWetMask(hp.y, bodyWaterY(hp), r);
+      let albedo = mix(surface.albedo, surface.albedo * vec3f(0.32, 0.48, 0.55), wet * 0.68);
+      let bodyRoughness = mix(select(0.30, 0.43, duck), 0.12, wet * 0.72);
+      col = pbrMaterialView(hp, n, albedo, bodyRoughness, 0.02, -rd);
+    }
+  }
+  if (ENV.tap.w > 0.5) {
+    let tc = ENV.tap.xyz;
+    let pipeMin = tc + vec3f(-7.0, -10.0, -7.0);
+    let pipeMax = tc + vec3f(7.0, 118.0, 7.0);
+    let armMin  = tc + vec3f(-6.0, -16.0, -38.0);
+    let armMax  = tc + vec3f(6.0, -2.0, 7.0);
+    let nozMin  = tc + vec3f(-8.0, -28.0, -46.0);
+    let nozMax  = tc + vec3f(8.0, -8.0, -30.0);
+    let tp = rayBox(ro, rd, pipeMin, pipeMax);
+    let ta = rayBox(ro, rd, armMin, armMax);
+    let tn = rayBox(ro, rd, nozMin, nozMax);
+    var tf = -1.0;
+    var cmin = pipeMin;
+    var cmax = pipeMax;
+    if (tp > 0.0) { tf = tp; }
+    if (ta > 0.0 && (tf < 0.0 || ta < tf)) { tf = ta; cmin = armMin; cmax = armMax; }
+    if (tn > 0.0 && (tf < 0.0 || tn < tf)) { tf = tn; cmin = nozMin; cmax = nozMax; }
+    if (tf > 0.04 && tf < tHit) {
+      let hp = ro + rd * tf;
+      var nn = boxNormal(hp, cmin, cmax);
+      if (dot(nn, rd) > 0.0) { nn = -nn; }
+      col = metalCol(hp, nn);
+      hit = true;
+    }
+  }
+  if (!hit) { return envSkyRough(rd, roughness); }
+  return col;
+}
+
+/** Lèvre d'écume sur le plan de coupe (bac ouvert). */
+fn cutPlaneFoam(world : vec3f, bmin : vec3f, bmax : vec3f) -> f32 {
+  if (ENV.sun.z > 0.5) { return 0.0; }
+  let cam = R.camPos.xyz;
+  let midY = (bmin.y + bmax.y) * 0.5;
+  let midX = (bmin.x + bmax.x) * 0.5;
+  let midZ = (bmin.z + bmax.z) * 0.5;
+  var d = 1e5;
+  if (cutaway(vec3f(-1.0, 0.0, 0.0), vec3f(bmin.x, midY, midZ), cam)) { d = min(d, abs(world.x - bmin.x)); }
+  if (cutaway(vec3f(1.0, 0.0, 0.0), vec3f(bmax.x, midY, midZ), cam)) { d = min(d, abs(world.x - bmax.x)); }
+  if (cutaway(vec3f(0.0, 0.0, -1.0), vec3f(midX, midY, bmin.z), cam)) { d = min(d, abs(world.z - bmin.z)); }
+  if (cutaway(vec3f(0.0, 0.0, 1.0), vec3f(midX, midY, bmax.z), cam)) { d = min(d, abs(world.z - bmax.z)); }
+  let inY = step(bmin.y - 2.0, world.y) * step(world.y, bmax.y + 2.0);
+  return (1.0 - smoothstep(0.5, 12.0, d)) * inY;
+}
+
+fn inTankXZ(p : vec3f, bmin : vec3f, bmax : vec3f) -> bool {
+  return p.x >= bmin.x && p.x <= bmax.x && p.z >= bmin.z && p.z <= bmax.z;
+}
+
+/** Liquide visible : intérieur du bac, plus le filet du robinet au-dessus du bord. */
+fn inTankLiquid(p : vec3f, bmin : vec3f, bmax : vec3f) -> bool {
+  if (p.x < bmin.x || p.x > bmax.x || p.z < bmin.z || p.z > bmax.z) { return false; }
+  if (p.y < bmin.y) { return false; }
+  if (p.y <= bmax.y + 3.0) { return true; }
+  if (ENV.tap.w < 0.5 || p.y > bmax.y + 90.0) { return false; }
+  let npos = ENV.tap.xyz + vec3f(0.0, -24.0, -38.0);
+  let d = p.xz - npos.xz;
+  return dot(d, d) < 484.0;
+}
+
+fn ndcOf(uvFb : vec2f) -> vec2f {
+  return vec2f(uvFb.x, 1.0 - uvFb.y) * 2.0 - 1.0;
+}
+fn taaJitterNdc() -> vec2f {
+  let size = max(round(vec2f(R.up.w, R.fwd.w)), vec2f(1.0));
+  let jitterPx = vec2f(R.up.w, R.fwd.w) - size;
+  return jitterPx * 2.0 / size;
+}
+fn rdOf(ndc : vec2f) -> vec3f {
+  let tanF = R.camPos.w;
+  let aspect = R.right.w;
+  let rayNdc = ndc - taaJitterNdc();
+  return normalize(R.fwd.xyz + R.right.xyz * rayNdc.x * tanF * aspect + R.up.xyz * rayNdc.y * tanF);
+}
+fn posFromDepth(uvFb : vec2f, depth : f32) -> vec3f {
+  return R.camPos.xyz + rdOf(ndcOf(uvFb)) * depth;
+}
+
+/** Upsample bilatéral 2×2 : préserve les silhouettes d'un champ demi-résolution. */
+fn sampleBilateralR(tex: texture_2d<f32>, uv: vec2f, empty: f32, lim: f32) -> f32 {
+  let dim = vec2f(textureDimensions(tex));
+  let p = uv * dim - vec2f(0.5);
+  let f = fract(p);
+  // textureGather retourne les quatre mêmes texels que l'ancien double
+  // parcours 2x2 : BL, BR, TR, TL pour les poids ci-dessous.
+  let samples = textureGather(0, tex, samp, uv);
+  let weights = vec4f(
+    (1.0 - f.x) * f.y,
+    f.x * f.y,
+    f.x * (1.0 - f.y),
+    (1.0 - f.x) * (1.0 - f.y)
+  );
+  var guide = 0.0;
+  var gScore = -1.0;
+  for (var i = 0u; i < 4u; i++) {
+    let s = samples[i];
+    let w = weights[i];
+    if (s > empty && w >= gScore) { guide = s; gScore = w; }
+  }
+  if (gScore < 0.0) { return 0.0; }
+  var acc = 0.0;
+  var wsum = 0.0;
+  let rangeLim = max(lim, 0.5);
+  for (var i = 0u; i < 4u; i++) {
+    let s = samples[i];
+    if (s <= empty) { continue; }
+    let gate = 1.0 - smoothstep(rangeLim * 0.35, rangeLim, abs(s - guide));
+    let w = weights[i] * gate;
+    acc += s * w;
+    wsum += w;
+  }
+  if (wsum < 1e-4) { return guide; }
+  return acc / wsum;
+}
+
+/** Niveau de la surface libre : heightfield si actif, sinon estimation
+ *  volumique CPU (ENV.hf.w) ; repli sur le haut du bac si rien n'est fourni. */
+fn waterLevelY(bmin : vec3f, bmax : vec3f) -> f32 {
+  if (hfAvailable()) { return ENV.hf.y; }
+  if (ENV.hf.w > bmin.y + 0.5) { return min(ENV.hf.w, bmax.y); }
+  return bmax.y - 2.0;
+}
+/** Fondu sur 10 unités autour de la surface : les termes volumiques entrent
+ * progressivement pendant que la caméra franchit l'interface. */
+fn cameraWaterBlend(cam : vec3f, bmin : vec3f, bmax : vec3f) -> f32 {
+  if (!inTankXZ(cam, bmin, bmax) || cam.y <= bmin.y + 2.0) { return 0.0; }
+  let waterY = waterLevelY(bmin, bmax);
+  return 1.0 - smoothstep(waterY - 6.0, waterY + 4.0, cam.y);
+}
+/** Caméra immergée = sous la surface libre, pas simplement dans la boîte du bac
+ *  (sinon brouillard, Beer et poussières s'appliquaient aussi au-dessus de l'eau). */
+fn camUnderwater(cam : vec3f, bmin : vec3f, bmax : vec3f) -> bool {
+  return cameraWaterBlend(cam, bmin, bmax) > 0.02;
+}
+
+fn viewBeer(dist : f32) -> vec3f {
+  let t = max(dist, 0.0) * 0.022 * max(S.wBeer, 0.0);
+  return exp(-vec3f(S.sigmaR * 1.40, S.sigmaG * 1.05, S.sigmaB * 0.62) * t * 14.0);
+}
+fn underwaterScatter(rd : vec3f) -> vec3f {
+  let upward = smoothstep(-0.72, 0.78, rd.y);
+  let sunPhase = pow(max(dot(rd, sunDir()), 0.0), 10.0) * keyI();
+  let base = mix(vec3f(0.008, 0.036, 0.066), vec3f(0.020, 0.086, 0.132), upward);
+  return base + vec3f(0.018, 0.030, 0.024) * sunPhase;
+}
+/** Variation volumique continue : suffisamment large pour donner de la
+ * profondeur, sans réintroduire les gros paquets de particules visuels. */
+fn underwaterVolumeVariation(ro : vec3f, rd : vec3f, dist : f32) -> vec3f {
+  let path = min(max(dist, 0.0), 420.0);
+  let pMid = ro + rd * path * 0.55;
+  let wave = 0.5 + 0.5 * sin(
+    pMid.x * 0.031 + pMid.z * 0.024
+    + sin(pMid.z * 0.013 - ENV.bmax.w * 0.12) * 1.7
+  );
+  let focused = pow(clamp(wave, 0.0, 1.0), 5.0)
+    * exp(-max(waterLevelY(ENV.bmin.xyz, ENV.bmax.xyz) - pMid.y, 0.0) * 0.007);
+  let broad = 0.5 + 0.5 * sin(
+    pMid.x * 0.019 + pMid.z * 0.015 + ENV.bmax.w * 0.10
+  ) * sin(pMid.y * 0.044 - pMid.z * 0.011);
+  let reach = 1.0 - exp(-path * 0.012);
+  return (vec3f(0.020, 0.060, 0.086) * focused
+    + vec3f(0.006, 0.020, 0.030) * broad) * reach;
+}
+fn motes(ro : vec3f, rd : vec3f, tmax : f32) -> vec3f {
+  var acc = 0.0;
+  // Petits volumes locaux, pas une valeur constante par cellule : le précédent
+  // hash créait des plaques de plusieurs dizaines de pixels sous l'eau.
+  let tq = floor(ENV.bmax.w * 3.0) * 0.35;
+  for (var i = 1; i <= 6; i++) {
+    let t = max(tmax, 8.0) * (f32(i) - 0.18) / 6.0;
+    let p = ro + rd * t;
+    let cell = max(t * 0.010, 0.30);
+    let q = p / cell;
+    let id = floor(q);
+    let seed = hash21(id.xz + vec2f(id.y * 0.73, tq));
+    let center = vec3f(
+      0.18 + 0.64 * hash21(id.xy + vec2f(17.1, tq)),
+      0.18 + 0.64 * hash21(id.yz + vec2f(41.7, tq)),
+      0.18 + 0.64 * hash21(id.xz + vec2f(73.4, tq))
+    );
+    let dotShape = 1.0 - smoothstep(0.045, 0.115, length(fract(q) - center));
+    acc += dotShape * smoothstep(0.78, 0.96, seed);
+  }
+  return vec3f(0.62, 0.78, 0.88) * acc * 0.035;
+}
+
+fn heatDepth(d : f32) -> vec3f {
+  let u = clamp(d / 1600.0, 0.0, 1.0);
+  return vec3f(u, u * 0.45 + 0.1, 1.0 - u * 0.85);
+}
+
+// Terme : normale reconstruit depuis le depth filtré (pas l'icosphère).
+fn depthNormal(uvFb : vec2f, depth : f32, rd : vec3f) -> vec3f {
+  let dim = vec2f(textureDimensions(texSm));
+  let texel = 1.25 / max(dim, vec2f(1.0));
+  let limN = max(S.range, 0.5);
+  let dR = sampleBilateralR(texSm, uvFb + vec2f(texel.x, 0.0), 0.4, limN);
+  let dL = sampleBilateralR(texSm, uvFb - vec2f(texel.x, 0.0), 0.4, limN);
+  let dU = sampleBilateralR(texSm, uvFb + vec2f(0.0, texel.y), 0.4, limN);
+  let dD = sampleBilateralR(texSm, uvFb - vec2f(0.0, texel.y), 0.4, limN);
+  let lim = max(S.range, 0.5) * 2.5;
+  var dx : vec3f;
+  if (dR > 0.4 && abs(dR - depth) < lim) {
+    dx = posFromDepth(uvFb + vec2f(texel.x, 0.0), dR) - posFromDepth(uvFb, depth);
+  } else if (dL > 0.4 && abs(dL - depth) < lim) {
+    dx = posFromDepth(uvFb, depth) - posFromDepth(uvFb - vec2f(texel.x, 0.0), dL);
+  } else {
+    dx = R.right.xyz * (texel.x * max(depth, 1.0) * R.camPos.w * R.right.w * 2.0);
+  }
+  var dy : vec3f;
+  if (dU > 0.4 && abs(dU - depth) < lim) {
+    dy = posFromDepth(uvFb + vec2f(0.0, texel.y), dU) - posFromDepth(uvFb, depth);
+  } else if (dD > 0.4 && abs(dD - depth) < lim) {
+    dy = posFromDepth(uvFb, depth) - posFromDepth(uvFb - vec2f(0.0, texel.y), dD);
+  } else {
+    dy = -R.up.xyz * (texel.y * max(depth, 1.0) * R.camPos.w * 2.0);
+  }
+  let c = cross(dx, dy);
+  if (dot(c, c) < 1e-10) { return -rd; }
+  var n = normalize(c);
+  if (dot(n, -rd) < 0.0) { n = -n; }
+  return n;
+}
+
+fn F0FromIor(ior : f32) -> f32 {
+  let a = (1.0 - ior) / (1.0 + ior);
+  return a * a;
+}
+fn termFresnel(n : vec3f, V : vec3f) -> f32 {
+  let F0 = F0FromIor(max(S.ior, 1.01));
+  return F0 + (1.0 - F0) * pow(1.0 - max(dot(n, V), 0.0), 5.0);
+}
+/** Fresnel conscient du milieu : TIR eau→air (water-optics / Snell). */
+fn termFresnelSide(n : vec3f, V : vec3f, waterToAir : bool, kSnell : f32) -> f32 {
+  if (waterToAir && kSnell <= 0.0) { return 1.0; }
+  var F = termFresnel(n, V);
+  if (waterToAir) { F = mix(F, 1.0, 1.0 - smoothstep(0.0, 0.08, kSnell)); }
+  return F;
+}
+/** Éteint le scintillement des bandes non résolues (fwidth, water-optics). */
+fn filterNormal(n : vec3f, rd : vec3f) -> vec3f {
+  let sparkle = clamp(length(fwidth(n)) * 2.4, 0.0, 1.0);
+  return normalize(mix(n, -rd, sparkle * 0.68));
+}
+fn ACES(x : vec3f) -> vec3f {
+  return clamp((x * (2.51 * x + vec3f(0.03))) / (x * (2.43 * x + vec3f(0.59)) + vec3f(0.14)), vec3f(0.0), vec3f(1.0));
+}
+/** Tonemap + bloom HDR local (pré-ACES), puis sRGB. */
+fn filmicOut(hdr : vec3f) -> vec3f {
+  let lum = dot(hdr, vec3f(0.2126, 0.7152, 0.0722));
+  let glow = max(lum - 1.05, 0.0) * max(ENV.light.w, 0.0);
+  let mapped = ACES(hdr * (1.0 + glow * 0.30));
+  return pow(mapped, vec3f(1.0 / 2.2));
+}
+
+fn opticalDepth(th : f32, geometric : bool) -> f32 {
+  let scaled = max(th * S.wThick, 0.0);
+  // La paire avant/arrière est une vraie distance monde. L'ancien champ
+  // additif reste logarithmique car il surcompte les noyaux superposés.
+  let exactPath = scaled * 0.18 * S.wBeer;
+  let additivePath = log(1.0 + scaled / max(S.ptR, 1.0)) * 14.0 * S.wBeer;
+  return select(additivePath, exactPath, geometric);
+}
+
+fn termBeer(th : f32, geometric : bool) -> vec3f {
+  let t = opticalDepth(th, geometric);
+  return exp(-vec3f(S.sigmaR, S.sigmaG, S.sigmaB) * t);
+}
+
+fn termSpecular(n : vec3f, H : vec3f) -> vec3f {
+  let ndh = max(dot(n, H), 0.0);
+  let sharp = pow(ndh, 480.0) * 0.55;
+  let wide  = pow(ndh, 64.0) * 0.08;
+  return vec3f(0.82, 0.91, 1.0) * (sharp + wide);
+}
+
+fn termFoam(depthRaw : f32, depthSm : f32) -> f32 {
+  return smoothstep(14.0, 60.0, abs(depthRaw - depthSm));
+}
+/** Écume de crête : laplacien de profondeur (proxy Jacobien, spectral-ocean). */
+fn termCrest(uvFb : vec2f, depth : f32) -> f32 {
+  let dim = vec2f(textureDimensions(texSm));
+  let texel = 2.0 / max(dim, vec2f(1.0));
+  let lim = max(S.range, 0.5);
+  let dR = sampleBilateralR(texSm, uvFb + vec2f(texel.x, 0.0), 0.4, lim);
+  let dL = sampleBilateralR(texSm, uvFb - vec2f(texel.x, 0.0), 0.4, lim);
+  let dU = sampleBilateralR(texSm, uvFb + vec2f(0.0, texel.y), 0.4, lim);
+  let dD = sampleBilateralR(texSm, uvFb - vec2f(0.0, texel.y), 0.4, lim);
+  if (min(min(dR, dL), min(dU, dD)) < 0.4) { return 0.0; }
+  let lap = abs((dR + dL + dU + dD) - 4.0 * depth);
+  return smoothstep(5.0, 22.0, lap);
+}
+
+fn wallTileUV(hp : vec3f, wn : vec3f) -> vec2f {
+  if (abs(wn.x) > 0.7) { return hp.zy / 96.0; }
+  if (abs(wn.z) > 0.7) { return hp.xy / 96.0; }
+  return hp.xz / 96.0;
+}
+fn wallCausticCol(hp : vec3f, wn : vec3f, uv : vec2f) -> vec3f {
+  let albS = textureSampleLevel(tileAlbedo, tileSamp, wallTileUV(hp, wn), tileLod(hp));
+  let wet = mix(albS.rgb, vec3f(0.38, 0.54, 0.62), 0.58);
+  let cau = termCaustics(hp, wn) * (0.48 + 0.52 * projectedCaustics(hp, uv)) * objectCaustic(hp);
+  return wet * cau;
+}
+
+fn interiorHitCol(world : vec3f, rdir : vec3f, bmin : vec3f, bmax : vec3f, uv : vec2f) -> vec3f {
+  var best = 1e7;
+  var col = sky(rdir);
+  if (abs(rdir.y) > 1e-4) {
+    let t = (bmin.y - world.y) / rdir.y;
+    if (t > 0.02 && t < best) {
+      let hp = world + rdir * t;
+      if (inTankXZ(hp, bmin, bmax)) {
+        best = t;
+        col = floorCol(hp) * projectedCaustics(hp, uv) * termCaustics(hp, vec3f(0.0, 1.0, 0.0)) * objectCaustic(hp);
+      }
+    }
+  }
+  if (abs(rdir.x) > 1e-4) {
+    let tx = (bmax.x - world.x) / rdir.x;
+    let hpx = world + rdir * tx;
+    if (tx > 0.02 && tx < best && hpx.y >= bmin.y && hpx.y <= bmax.y && hpx.z >= bmin.z && hpx.z <= bmax.z) {
+      best = tx; col = wallCausticCol(hpx, vec3f(-1.0, 0.0, 0.0), uv);
+    }
+    let txn = (bmin.x - world.x) / rdir.x;
+    let hpxn = world + rdir * txn;
+    if (txn > 0.02 && txn < best && hpxn.y >= bmin.y && hpxn.y <= bmax.y && hpxn.z >= bmin.z && hpxn.z <= bmax.z) {
+      best = txn; col = wallCausticCol(hpxn, vec3f(1.0, 0.0, 0.0), uv);
+    }
+  }
+  if (abs(rdir.z) > 1e-4) {
+    let tz = (bmax.z - world.z) / rdir.z;
+    let hpz = world + rdir * tz;
+    if (tz > 0.02 && tz < best && hpz.y >= bmin.y && hpz.y <= bmax.y && hpz.x >= bmin.x && hpz.x <= bmax.x) {
+      best = tz; col = wallCausticCol(hpz, vec3f(0.0, 0.0, -1.0), uv);
+    }
+    let tzn = (bmin.z - world.z) / rdir.z;
+    let hpzn = world + rdir * tzn;
+    if (tzn > 0.02 && tzn < best && hpzn.y >= bmin.y && hpzn.y <= bmax.y && hpzn.x >= bmin.x && hpzn.x <= bmax.x) {
+      best = tzn; col = wallCausticCol(hpzn, vec3f(0.0, 0.0, 1.0), uv);
+    }
+  }
+  if (best < 1e6) {
+    col = waterRadianceLinear(col, best);
+  }
+  return col;
+}
+
+fn tapSplashFoam(world : vec3f, bmax : vec3f) -> f32 {
+  if (ENV.tap.w < 0.5) { return 0.0; }
+  let npos = ENV.tap.xyz + vec3f(0.0, -24.0, -38.0);
+  let d = length(world.xz - npos.xz);
+  let yBand = 1.0 - smoothstep(8.0, 28.0, abs(world.y - bmax.y));
+  return (1.0 - smoothstep(6.0, 22.0, d)) * yBand;
+}
+
+fn termRefract(world : vec3f, n : vec3f, rd : vec3f, bmin : vec3f, bmax : vec3f, uv : vec2f) -> vec3f {
+  let fromBelow = n.y < -0.12;
+  let cam = R.camPos.xyz;
+  let immersion = cameraWaterBlend(cam, bmin, bmax);
+  let inside = immersion > 0.02;
+  let waterToAir = fromBelow && inside;
+  let etaAirToWater = 1.0 / max(S.ior, 1.01);
+  let eta = select(etaAirToWater, mix(etaAirToWater, max(S.ior, 1.01), immersion), waterToAir);
+  let ndi = max(dot(n, -rd), 0.0);
+  let k = 1.0 - eta * eta * (1.0 - ndi * ndi);
+  var rdir = reflect(rd, n);
+  if (k > 0.0) {
+    rdir = normalize(eta * rd + (eta * ndi - sqrt(k)) * n);
+  }
+  if (fromBelow) {
+    // Fenêtre de Snell : ciel transmis au centre, TIR (sol + caustiques) autour.
+    let window = smoothstep(-0.04, 0.10, k);
+    var trans = sky(rdir);
+    let edge = 1.0 - abs(window * 2.0 - 1.0);
+    trans.r = mix(trans.r, sky(normalize(rdir + R.right.xyz * 0.018)).r, edge * 0.55);
+    trans.b = mix(trans.b, sky(normalize(rdir - R.right.xyz * 0.018)).b, edge * 0.55);
+    trans *= vec3f(1.08, 1.02, 0.90);
+    // Lobe solaire transmis dans la fenêtre de Snell (énergie conservée).
+    trans += vec3f(1.0, 0.95, 0.82) * pow(max(dot(normalize(rdir), sunDir()), 0.0), 72.0) * 0.72 * keyI() * window;
+    let bounce = reflect(rd, n);
+    let tir = interiorHitCol(world, bounce, bmin, bmax, uv);
+    return mix(tir, trans, window);
+  }
+  return interiorHitCol(world, rdir, bmin, bmax, uv);
+}
+
+fn termAbsorb(world : vec3f, beer : vec3f) -> vec3f {
+  let albedo = vec3f(0.12, 0.46, 0.60) * (0.70 + 0.30 * clamp(world.y / 220.0 + 0.4, 0.25, 1.0));
+  // In-scattering : l'eau épaisse tend vers l'albedo, elle ne devient pas noire.
+  return albedo * (vec3f(1.0) - beer) * S.wAbsorb;
+}
+
+fn isolateView(
+  depthRaw : f32, depthSm : f32, th : f32,
+  n : vec3f, F : f32, beer : vec3f,
+  spec : vec3f, refr : vec3f, absorb : vec3f, foam : f32,
+  foamSilhouette : f32, foamCrest : f32, foamWake : f32,
+  foamMeniscus : f32, foamCutPlane : f32, foamTap : f32,
+  wallSheet : f32, opaqueOverlap : f32
+) -> vec3f {
+  if (S.view == 1u) { return heatDepth(depthRaw); }
+  if (S.view == 2u) { return heatDepth(depthSm); }
+  if (S.view == 3u) { return vec3f(clamp(th / 240.0, 0.0, 1.0)); }
+  if (S.view == 4u) { return n * 0.5 + 0.5; }
+  if (S.view == 5u) { return vec3f(clamp(F, 0.0, 1.0)); }
+  if (S.view == 6u) { return beer; }
+  if (S.view == 7u) { return spec * 4.0; }
+  if (S.view == 8u) { return refr; }
+  if (S.view == 9u) { return absorb; }
+  if (S.view == 10u) { return vec3f(clamp(foam, 0.0, 1.0)); }
+  if (S.view == 11u) { return vec3f(1.0); }
+  if (S.view == 13u) { return vec3f(clamp(foamSilhouette, 0.0, 1.0)); }
+  if (S.view == 14u) { return vec3f(clamp(foamCrest, 0.0, 1.0)); }
+  if (S.view == 15u) { return vec3f(clamp(foamWake, 0.0, 1.0)); }
+  if (S.view == 16u) { return vec3f(clamp(foamMeniscus, 0.0, 1.0)); }
+  if (S.view == 17u) { return vec3f(clamp(foamCutPlane, 0.0, 1.0)); }
+  if (S.view == 18u) { return vec3f(clamp(foamTap, 0.0, 1.0)); }
+  if (S.view == 19u) { return vec3f(clamp(wallSheet, 0.0, 1.0)); }
+  if (S.view == 20u) { return vec3f(clamp(opaqueOverlap, 0.0, 1.0)); }
+  if (S.view == 21u) { return spec; }
+  if (S.view == 22u) { return beer; }
+  if (S.view == 23u) { return vec3f(select(0.0, 1.0, hfEnabled()), 0.0, clamp(wallSheet, 0.0, 1.0)); }
+  return vec3f(0.0);
+}
+
+struct FOut { @location(0) col : vec4f };
+@fragment
+fn fs(in: VSOut) -> FOut {
+  let ndc = in.uv * 2.0 - 1.0;
+  let rd = rdOf(ndc);
+  let ro = R.camPos.xyz;
+  let uv = vec2f(in.uv.x, 1.0 - in.uv.y);
+  let bmin = ENV.bmin.xyz;
+  let bmax = ENV.bmax.xyz;
+
+  var tHit = 1e7;
+  var col = hdrEnv(rd);
+  let underBlend = cameraWaterBlend(ro, bmin, bmax);
+  let under = underBlend > 0.02;
+
+  // sol du bac (y = bmin.y). Vu d'en dessous : fond vitré, on voit l'eau / le ciel.
+  let fromBelow = ro.y < bmin.y && rd.y > 0.0;
+  if (abs(rd.y) > 1e-4 && !fromBelow) {
+    let tPlane = (bmin.y - ro.y) / rd.y;
+    if (tPlane > 0.02) {
+      let hp = ro + rd * tPlane;
+      let inside = inTankXZ(hp, bmin, bmax);
+      if (ENV.bmin.w > 0.5 || !inside) {
+        tHit = tPlane;
+        col = floorCol(hp);
+        if (inside) {
+          var cau = projectedCaustics(hp, uv);
+          if (under) { cau = cau * 1.85 + 0.22; }
+          col *= 0.78 * cau;
+        }
+      } else {
+        tHit = tPlane;
+        col = vec3f(0.02, 0.03, 0.04);
+      }
+    }
+  } else if (fromBelow) {
+    col = mix(sky(rd), vec3f(0.45, 0.62, 0.68), 0.07);
+  }
+
+  if (!fromBelow) {
+    let pad = 44.0;
+    let tApr = rayBox(ro, rd, vec3f(bmin.x - pad, -20.0, bmin.z - pad), vec3f(bmax.x + pad, -0.5, bmax.z + pad));
+    if (tApr > 0.02 && tApr < tHit) {
+      let hp = ro + rd * tApr;
+      var n = boxNormal(hp, vec3f(bmin.x - pad, -20.0, bmin.z - pad), vec3f(bmax.x + pad, -0.5, bmax.z + pad));
+      if (dot(n, rd) > 0.0) { n = -n; }
+      col = apronCol(hp, n);
+      tHit = tApr;
+    }
+    let tRoom = select(-1.0, studioHit(ro, rd), ENV.sun.z < 0.5);
+    if (tRoom > 0.02 && tRoom < tHit) {
+      let hp = ro + rd * tRoom;
+      var n = studioNormal(hp);
+      if (dot(n, rd) > 0.0) { n = -n; }
+      col = plasterCol(hp, n);
+      tHit = tRoom;
+    }
+  }
+
+  let tGlass = tankWall(ro, rd, bmin, bmax);
+
+  // Opaques d'abord : l'eau les composite ensuite (on les voit à travers / ils émergent).
+  var contactBodyDepth = 1e7;
+  var contactBodyMask = 0.0;
+  let nBody = bodyCount();
+  for (var i = 0u; i < nBody; i++) {
+    let b = bodyPos(i);
+    let r0 = abs(b.w);
+    if (r0 < 0.01) { continue; }
+    let r = r0 * clusterScale(i);
+    let duck = b.w > 0.0;
+    let surface = bodySurfaceWorld(ro, rd, i, r);
+    let t = surface.distance;
+    let nHit = surface.normal;
+    var albedo = surface.albedo;
+    if (t > 0.02 && t < tHit) {
+      let hp = ro + rd * t;
+      var n = nHit;
+      if (dot(n, n) < 0.01) { n = normalize(hp - b.xyz); }
+      if (dot(n, rd) > 0.0) { n = -n; }
+      let screenContact = bodyScreenContact(hp, n, uv, rd, r, i, under);
+      let wet = screenContact.x;
+      let contactLine = screenContact.y;
+      contactBodyDepth = t;
+      contactBodyMask = contactLine;
+      albedo = mix(albedo, albedo * vec3f(0.32, 0.48, 0.55), max(wet * 0.68, contactLine * 0.78));
+      albedo *= mix(vec3f(1.0), vec3f(termCaustics(hp, n)), wet * 0.58);
+      if (selBody(i)) { albedo = mix(albedo, vec3f(0.45, 0.92, 1.0), 0.22); }
+      let bodyRoughness = mix(select(0.30, 0.43, duck), 0.12, wet * 0.72);
+      col = pbrMaterial(hp, n, albedo, bodyRoughness, 0.02) + selRim(n, rd, selBody(i));
+      tHit = t;
+    }
+  }
+
+  if (ENV.light.z > 0.5) {
+    let nS = solidCount();
+    let rs = 5.6;
+    for (var s = 0u; s < nS; s++) {
+      let sp = solids[s];
+      if (sp.w < 0.5) { continue; }
+      let tS = raySphere(ro, rd, sp.xyz, rs);
+      if (tS > 0.02 && tS < tHit) {
+        let hp = ro + rd * tS;
+        var n = normalize(hp - sp.xyz);
+        if (dot(n, rd) > 0.0) { n = -n; }
+        let bi = min(u32(sp.w - 0.5), ${MAX_BODIES}u - 1u);
+        let duckS = bodyPos(bi).w > 0.0;
+        var albedo = select(vec3f(0.78, 0.24, 0.18), vec3f(0.92, 0.78, 0.22), duckS);
+        albedo *= 0.78 + 0.22 * hash21(sp.xz * 0.21);
+        col = albedo * (0.30 + lampDiffuse(hp, n))
+          + vec3f(0.14) * pow(max(dot(reflect(rd, n), sunDir()), 0.0), 28.0) * keyI();
+        tHit = tS;
+      }
+    }
+  }
+
+  let nRock = rockCount();
+  for (var i = 0u; i < nRock; i++) {
+    let rk = rocks[i];
+    if (rk.w <= 0.0) { continue; }
+    let t = raySphere(ro, rd, rk.xyz, rk.w);
+    if (t > 0.02 && t < tHit) {
+      let hp = ro + rd * t;
+      var n = normalize(hp - rk.xyz);
+      if (dot(n, rd) > 0.0) { n = -n; }
+      let speckle = 0.82 + 0.18 * hash21(hp.xz * 0.08);
+      var rcol = vec3f(0.28, 0.24, 0.20) * speckle;
+      let moss = smoothstep(0.12, 0.55, vnoise(hp.xz * 0.11)) * (1.0 - smoothstep(rk.w * 0.15, rk.w * 0.85, hp.y - (rk.y - rk.w)));
+      rcol = mix(rcol, vec3f(0.18, 0.28, 0.14), moss * 0.45);
+      let wetR = 1.0 - smoothstep(rk.y + rk.w * 0.05, rk.y + rk.w * 0.55, hp.y);
+      rcol = mix(rcol, rcol * vec3f(0.45, 0.55, 0.58), wetR * 0.5);
+      rcol *= mix(vec3f(1.0), vec3f(termCaustics(hp, n)), wetR * 0.42);
+      if (selRock(i)) { rcol = mix(rcol, vec3f(0.45, 0.92, 1.0), 0.20); }
+      col = pbrMaterial(hp, n, rcol, mix(0.82, 0.34, wetR), 0.0) + selRim(n, rd, selRock(i));
+      tHit = t;
+    }
+  }
+
+  {
+    let tF = hitFrame(ro, rd, bmin, bmax);
+    if (tF > 0.02 && tF < tHit) {
+      let hp = ro + rd * tF;
+      var n = boxNormal(hp, bmin - vec3f(5.5, 2.0, 5.5), bmax + vec3f(5.5, 5.5, 5.5));
+      if (dot(n, rd) > 0.0) { n = -n; }
+      col = frameCol(hp, n);
+      tHit = tF;
+    }
+  }
+
+  if (ENV.tap.w > 0.5) {
+    let tc = ENV.tap.xyz;
+    let pipeMin = tc + vec3f(-7.0, -10.0, -7.0);
+    let pipeMax = tc + vec3f(7.0, 118.0, 7.0);
+    let armMin  = tc + vec3f(-6.0, -16.0, -38.0);
+    let armMax  = tc + vec3f(6.0, -2.0, 7.0);
+    let nozMin  = tc + vec3f(-8.0, -28.0, -46.0);
+    let nozMax  = tc + vec3f(8.0, -8.0, -30.0);
+    let tp = rayBox(ro, rd, pipeMin, pipeMax);
+    let ta = rayBox(ro, rd, armMin, armMax);
+    let tn = rayBox(ro, rd, nozMin, nozMax);
+    var tf = -1.0;
+    var which = 0u;
+    var cmin = pipeMin;
+    var cmax = pipeMax;
+    if (tp > 0.0) { tf = tp; which = 1u; }
+    if (ta > 0.0 && (tf < 0.0 || ta < tf)) { tf = ta; which = 2u; cmin = armMin; cmax = armMax; }
+    if (tn > 0.0 && (tf < 0.0 || tn < tf)) { tf = tn; which = 3u; cmin = nozMin; cmax = nozMax; }
+    if (tf > 0.02 && tf < tHit) {
+      let hp = ro + rd * tf;
+      var nn = boxNormal(hp, cmin, cmax);
+      if (dot(nn, rd) > 0.0) { nn = -nn; }
+      var tcol = metalCol(hp, nn);
+      if (which == 3u && hp.y < nozMin.y + 2.2) {
+        let hole = length(hp.xz - vec2f(tc.x, tc.z - 38.0));
+        tcol = mix(vec3f(0.03, 0.03, 0.035), tcol, smoothstep(3.2, 6.5, hole));
+      }
+      col = tcol + selRim(nn, rd, selTap());
+      tHit = tf;
+    }
+  }
+
+  {
+    let nL = lampN();
+    for (var i = 0u; i < nL; i++) {
+      let a = lamps[i * 3u];
+      let colL = lamps[i * 3u + 2u];
+      let tL = raySphere(ro, rd, a.xyz, 8.0);
+      if (tL > 0.02 && tL < tHit) {
+        let hp = ro + rd * tL;
+        var nn = normalize(hp - a.xyz);
+        if (dot(nn, rd) > 0.0) { nn = -nn; }
+        let glow = colL.yzw * (1.2 + lamps[i * 3u + 1u].x * 0.9);
+        col = glow + selRim(nn, rd, selLamp(i));
+        tHit = tL;
+      }
+    }
+  }
+
+  let tOpaque = tHit;
+  let colOpaque = col;
+
+  // Une caméra immergée se trouve à l'intérieur des noyaux ellipsoïdaux : la
+  // depth-map SSFR "front faces only" ne peut alors pas reconstruire la sortie
+  // du volume. On utilise le guide basse fréquence pour la surface libre, puis
+  // on conserve les particules pour les projections, impacts et éclaboussures.
+  if (under && S.view == 0u) {
+    var uwHit = tOpaque;
+    var uwCol = colOpaque;
+    var sawSurface = false;
+    let waterY = waterLevelY(bmin, bmax);
+    let waterMax = vec3f(bmax.x, waterY, bmax.z);
+    let waterIt = rayAabbInterval(ro, rd, bmin, waterMax);
+    let tExit = waterIt.y;
+    if (tExit > 0.05 && tExit < uwHit && waterIt.x <= waterIt.y) {
+      var surfacePoint = ro + rd * tExit;
+      if (hfAvailable() && abs(rd.y) > 1e-4) {
+        let ySheet = waterY + hfHeightAt(surfacePoint.xz);
+        let tSheet = (ySheet - ro.y) / rd.y;
+        if (tSheet > 0.05 && tSheet < uwHit) {
+          surfacePoint = ro + rd * tSheet;
+        }
+      }
+      let sheetOff = select(0.0, hfHeightAt(surfacePoint.xz), hfAvailable());
+      let onSurface = abs(surfacePoint.y - (waterY + sheetOff)) < 3.0
+        && inTankXZ(surfacePoint, bmin, bmax);
+      if (onSurface) {
+        var surfaceNormal = vec3f(0.0, 1.0, 0.0);
+        if (hfAvailable()) { surfaceNormal = hfNormalAt(surfacePoint.xz); }
+        if (dot(surfaceNormal, -rd) < 0.0) { surfaceNormal = -surfaceNormal; }
+        let viewDir = -rd;
+        let etaUw = max(S.ior, 1.01);
+        let ndiUw = max(dot(surfaceNormal, viewDir), 0.0);
+        let kUw = 1.0 - etaUw * etaUw * (1.0 - ndiUw * ndiUw);
+        let fresnelUw = clamp(
+          termFresnelSide(surfaceNormal, viewDir, true, kUw) * S.wFresnel,
+          0.0, 1.0,
+        );
+        let refractedUw = termRefract(surfacePoint, surfaceNormal, rd, bmin, bmax, uv);
+        let reflectedUw = interiorHitCol(
+          surfacePoint + surfaceNormal * 0.4,
+          reflect(rd, surfaceNormal), bmin, bmax, uv,
+        );
+        var surfaceCol = mix(refractedUw, reflectedUw, fresnelUw);
+        surfaceCol += termSpecular(
+          surfaceNormal, normalize(sunDir() + viewDir),
+        ) * S.wSpec * keyI() * fresnelUw;
+        let pathS = immersedPathLength(ro, surfacePoint, bmin, waterY, bmax);
+        uwCol = waterRadianceLinear(surfaceCol, pathS);
+        if (pathS > 0.02) {
+          uwCol += underwaterVolumeVariation(ro, rd, pathS) * underBlend;
+          uwCol += sunShafts(ro, rd, min(pathS, 380.0)) * underBlend;
+          uwCol += lampShafts(ro, rd, min(pathS, 380.0)) * underBlend;
+          uwCol += motes(ro, rd, min(pathS, 380.0)) * underBlend;
+        }
+        uwHit = length(surfacePoint - ro);
+        sawSurface = true;
+      }
+    }
+    if (!sawSurface) {
+      let hitP = ro + rd * min(uwHit, 1e6);
+      let pathUw = immersedPathLength(ro, hitP, bmin, waterY, bmax);
+      uwCol = waterRadianceLinear(colOpaque, pathUw);
+      if (pathUw > 0.02) {
+        uwCol += underwaterVolumeVariation(ro, rd, pathUw) * underBlend;
+        uwCol += sunShafts(ro, rd, min(pathUw, 380.0)) * underBlend;
+        uwCol += lampShafts(ro, rd, min(pathUw, 380.0)) * underBlend;
+        uwCol += motes(ro, rd, min(pathUw, 380.0)) * underBlend;
+      }
+    }
+    uwCol = applyGlass(ro, rd, bmin, bmax, tGlass, uwHit, uwCol);
+    return FOut(vec4f(filmicOut(uwCol), 1.0));
+  }
+
+  let depthRawFast = textureSampleLevel(texRaw, samp, uv, 0.0).r;
+  let needWater = depthRawFast > 0.4 || under || S.view != 0u;
+  let limUp = max(S.range, 0.5);
+  var depthRaw = 0.0;
+  var depthSm = 0.0;
+  var depthBack = 0.0;
+  var thSamp = 0.0;
+  if (needWater) {
+    depthRaw = sampleBilateralR(texRaw, uv, 0.4, limUp);
+    depthSm  = sampleBilateralR(texSm, uv, 0.4, limUp);
+    depthBack = sampleBilateralR(texBack, uv, 0.4, max(limUp * 2.0, S.ptR * 8.0));
+    thSamp   = sampleBilateralR(texTh, uv, 0.01, max(S.ptR, 1.0));
+  }
+  // Le filtre écran ne connaît pas le domaine du bac. Près d'une paroi il
+  // étalait donc la profondeur du liquide sur le verre et fabriquait une
+  // épaisse frange blanche. Quand raw et filtré divergent à la frontière, la
+  // profondeur non filtrée redevient l'ancre géométrique.
+  let rawWorld = ro + rd * depthRaw;
+  let wallDistance = min(
+    min(rawWorld.x - bmin.x, bmax.x - rawWorld.x),
+    min(rawWorld.z - bmin.z, bmax.z - rawWorld.z),
+  );
+  let boundaryUse = select(
+    0.0,
+    (1.0 - smoothstep(0.5, 10.0, wallDistance))
+      * smoothstep(1.5, 16.0, abs(depthSm - depthRaw)),
+    depthRaw > 0.4 && depthSm > 0.4,
+  );
+  var surfaceDepth = mix(depthSm, depthRaw, boundaryUse);
+  let worldW = ro + rd * surfaceDepth;
+  let isWater = depthRaw > 0.4 && depthSm > 0.4 && inTankLiquid(worldW, bmin, bmax);
+  var sheetWeight = 0.0;
+  var splash = 1.0;
+  var skipParticle = false;
+  if (hfEnabled() && isWater) {
+    let sheet = hfRayHit(ro, rd);
+    let tH = sheet.w;
+    let hit = sheet.xyz;
+    let sheetY = ENV.hf.y + hfHeightAt(worldW.xz);
+    let sheetOk = tH > 0.08 && tH < tOpaque && inTankXZ(hit, bmin, bmax);
+    if (sheetOk && hybridAirborneSplash(surfaceDepth, tH, worldW.y, sheetY, S.ptR)) {
+      splash = 1.0;
+      sheetWeight = 0.0;
+    } else if (sheetOk) {
+      sheetWeight = 1.0;
+      splash = 0.0;
+      surfaceDepth = tH;
+    } else if ((worldW.y - sheetY) <= hybridOnSheetBand(S.ptR)) {
+      skipParticle = true;
+    }
+  }
+  if (S.view == 24u) {
+    return FOut(vec4f(heatDepth(depthBack), 1.0));
+  }
+  if (S.view == 12u) {
+    let opaque = select(vec3f(0.0), heatDepth(tOpaque), tOpaque < 1e6);
+    return FOut(vec4f(opaque, 1.0));
+  }
+  if (S.view == 25u || S.view == 26u) {
+    // Isoler exactement les termes visibles utilisés par les matériaux du
+    // flotteur et de l'eau, en conservant l'occlusion du rendu final.
+    let bodyContact = select(0.0, contactBodyMask, contactBodyDepth == tOpaque);
+    var waterContact = 0.0;
+    if (isWater && surfaceDepth < tOpaque && contactBodyDepth != tOpaque) { waterContact = bodyWaterContact(worldW); }
+    if (S.view == 26u) { return FOut(vec4f(bodyContact, waterContact, 0.0, 1.0)); }
+    return FOut(vec4f(vec3f(max(bodyContact, waterContact)), 1.0));
+  }
+  // fwidth exige un flot uniforme : filterNormal hors du if (needWater).
+  var nSrc = -rd;
+  if (needWater) { nSrc = depthNormal(uv, depthSm, rd); }
+  let nWater = filterNormal(nSrc, rd);
+  if (isWater && !skipParticle && (S.view != 0u || surfaceDepth < tOpaque)) {
+    var world = ro + rd * surfaceDepth;
+    var n = nWater;
+    if (sheetWeight > 0.01) {
+      var nH = hfNormalAt(world.xz);
+      if (dot(nH, -rd) < 0.0) { nH = -nH; }
+      n = normalize(mix(n, nH, sheetWeight));
+    }
+    let V = -rd;
+    let L = sunDir();
+    let Hv = normalize(L + V);
+    let pairThickness = max(depthBack - surfaceDepth, 0.0);
+    // Un max arrière global est exact dans le volume continu du bassin. Pour
+    // une goutte devant le bassin, il engloberait aussi la poche d'air : le
+    // champ additif local sert alors de garde-fou et de repli.
+    let pairLimit = max(S.ptR * 8.0, thSamp * 1.60);
+    let pairValid = depthBack > surfaceDepth + 0.5
+      && thSamp > 0.01
+      && pairThickness <= pairLimit;
+    var th = select(thSamp, pairThickness, pairValid);
+    var geometricTh = pairValid;
+    if (sheetWeight > 0.01 && abs(rd.y) > 1e-4) {
+      let tFloor = (bmin.y - ro.y) / rd.y;
+      if (tFloor > surfaceDepth + 0.5) {
+        th = mix(th, tFloor - surfaceDepth, sheetWeight);
+        geometricTh = geometricTh || sheetWeight > 0.5;
+      }
+    }
+    let beer = termBeer(th, geometricTh);
+    let fromBelowN = n.y < -0.12;
+    let waterToAir = fromBelowN && under;
+    let eta = select(1.0 / max(S.ior, 1.01), max(S.ior, 1.01), waterToAir);
+    let ndi = max(dot(n, -rd), 0.0);
+    let kSnell = 1.0 - eta * eta * (1.0 - ndi * ndi);
+    let F = termFresnelSide(n, V, waterToAir, kSnell) * S.wFresnel;
+    let absorb = termAbsorb(world, beer);
+    let foamCrest = termCrest(uv, depthSm) * 0.55 * (1.0 - sheetWeight);
+    let foamWake = bodyWakeFoam(world) * 0.9;
+    var bodyContact = contactBodyMask;
+    if (contactBodyDepth != tOpaque) { bodyContact = bodyWaterContact(world); }
+    let meniscusRaw = wallMeniscus(world, bmin, bmax);
+    let foamMeniscus = meniscusRaw * 0.22 * (1.0 - sheetWeight);
+    let foamCutPlane = cutPlaneFoam(world, bmin, bmax) * 0.40;
+    let foamTap = tapSplashFoam(world, bmax) * 0.7;
+    let wallSheet = meniscusRaw * (1.0 - smoothstep(0.25, 0.65, abs(n.y)));
+    let foamSilhouette = hybridFoamSilhouette(termFoam(depthRaw, depthSm), sheetWeight, wallSheet);
+    var foam = foamUnion(foamSilhouette, foamCrest);
+    foam = foamUnion(foam, foamWake);
+    foam = foamUnion(foam, foamMeniscus);
+    foam = foamUnion(foam, foamCutPlane);
+    foam = foamUnion(foam, foamTap) * clamp(S.wFoam, 0.0, 1.0);
+    let punchWall = wallSheet > 0.55 && abs(n.y) < 0.40 && sheetWeight < 0.5;
+    if (hfAvailable() && !hfEnabled()) {
+      let nHf = hfNormalAt(world.xz);
+      let sheetY = ENV.hf.y + hfHeightAt(world.xz);
+      let splashSsfr = clamp(smoothstep(5.0, 20.0, abs(world.y - sheetY)) + foam * 0.55 + wallSheet * 0.4, 0.0, 1.0);
+      n = normalize(mix(nHf, n, splashSsfr));
+    }
+    n = mix(n, depthNormal(uv, depthRaw, rd), clamp(wallSheet, 0.0, 1.0) * 0.72 * (1.0 - sheetWeight));
+    if (dot(n, n) < 0.01) { n = nWater; } else { n = normalize(n); }
+    let F2 = termFresnelSide(n, V, waterToAir, kSnell) * S.wFresnel;
+    let spec2 = termSpecular(n, Hv) * S.wSpec;
+    let refr2 = termRefract(world, n, rd, bmin, bmax, uv);
+    let opaqueOverlap = select(0.0, 1.0, tOpaque < 1e6 && surfaceDepth >= tOpaque - 0.5);
+    let wrap = (0.52 + 0.48 * clamp(dot(lampDiffuse(world, n), vec3f(0.33)), 0.0, 1.6)) * (1.0 - 0.42 * occluderShadow(world));
+    let refl = reflect(rd, n);
+    let reflectionRoughness = clamp(0.055 + foam * 0.28, 0.04, 0.36);
+    let ssr = ssrScene(
+      world + n * 0.85,
+      refl,
+      min(240.0, select(240.0, tOpaque, tOpaque < 1e6)),
+      reflectionRoughness
+    );
+    if (S.view == 21u) { return FOut(vec4f(ssr, 1.0)); }
+    if (S.view == 22u) {
+      return FOut(vec4f(viewBeer(surfaceDepth) + motes(ro, rd, min(surfaceDepth, 380.0)), 1.0));
+    }
+    if (S.view == 23u) {
+      return FOut(vec4f(select(0.0, sheetWeight, hfEnabled()), splash, clamp(wallSheet, 0.0, 1.0), 1.0));
+    }
+    if (S.view != 0u) {
+      return FOut(vec4f(isolateView(
+        depthRaw, depthSm, th * S.wThick, n, F, beer,
+        spec2, refr2 * S.wRefr, absorb, foam,
+        foamSilhouette, foamCrest, foamWake, foamMeniscus, foamCutPlane, foamTap,
+        wallSheet, opaqueOverlap
+      ), 1.0));
+    }
+    if (!punchWall) {
+      let gap = max(tOpaque - surfaceDepth, 0.0);
+      let poke = 1.0 - smoothstep(2.0, 20.0, gap);
+      let vbPath = exp(-vec3f(S.sigmaR, S.sigmaG, S.sigmaB) * gap * 0.032 * max(S.wBeer, 0.15));
+      let through = colOpaque * vbPath + absorb * (vec3f(1.0) - vbPath);
+      let Fcl = clamp(F2, 0.0, 1.0);
+      let seeThrough = clamp(0.18 + 0.55 * (1.0 - beer.g) * (1.0 - smoothstep(8.0, 48.0, gap)), 0.0, 0.72);
+      var wcol = mix(absorb * wrap + refr2 * beer * S.wRefr, through, seeThrough);
+      wcol += hdrEnv(n) * 0.08 * (1.0 - Fcl);
+      wcol = mix(wcol, ssr, Fcl);
+      wcol += spec2 * keyI() * Fcl;
+      wcol += lampSpec(world, n, rd) * Fcl;
+      wcol = mix(wcol, vec3f(0.9, 0.95, 0.98), clamp(foam, 0.0, 1.0) * hybridFoamAlbedoMix(sheetWeight));
+      wcol = mix(wcol, colOpaque, poke * 0.92);
+      // Ligne d'eau sombre issue de la même SDF que l'objet visible. Elle
+      // subsiste au repos, contrairement à l'écume de sillage.
+      wcol = mix(wcol, wcol * vec3f(0.50, 0.68, 0.73), bodyContact * 0.38);
+      if (under) {
+        let pathW = immersedPathLength(ro, world, bmin, waterLevelY(bmin, bmax), bmax);
+        wcol = waterRadianceLinear(wcol, pathW);
+        if (pathW > 0.02) {
+          wcol += underwaterVolumeVariation(ro, rd, pathW) * underBlend;
+          wcol += sunShafts(ro, rd, min(pathW, 380.0)) * underBlend;
+          wcol += lampShafts(ro, rd, min(pathW, 380.0)) * underBlend;
+          wcol += motes(ro, rd, min(pathW, 380.0)) * underBlend;
+        }
+      }
+      col = wcol;
+      tHit = surfaceDepth;
+    }
+  } else if (S.view != 0u) {
+    return FOut(vec4f(0.03, 0.03, 0.04, 1.0));
+  } else if (hfEnabled() && S.view == 0u) {
+    let sheet = hfRayHit(ro, rd);
+    let tH = sheet.w;
+    let hit = sheet.xyz;
+    if (tH > 0.08 && tH < tHit && inTankXZ(hit, bmin, bmax)) {
+      var nH = hfNormalAt(hit.xz);
+      if (dot(nH, -rd) < 0.0) { nH = -nH; }
+      let Fh = termFresnel(nH, -rd) * S.wFresnel;
+      let refrH = termRefract(hit, nH, rd, bmin, bmax, uv);
+      let specH = termSpecular(nH, normalize(sunDir() + (-rd))) * S.wSpec;
+      var wcol = mix(
+        refrH,
+        ssrScene(hit + nH * 0.85, reflect(rd, nH), 240.0, 0.055),
+        clamp(Fh, 0.0, 1.0)
+      );
+      wcol += specH * keyI() * Fh;
+      col = wcol;
+      tHit = tH;
+    }
+  }
+
+  if (S.view == 0u && !isWater) {
+    let hitP = ro + rd * min(tHit, 1e6);
+    let path = immersedPathLength(ro, hitP, bmin, waterLevelY(bmin, bmax), bmax);
+    if (path > 0.02) {
+      col = waterRadianceLinear(col, path);
+    }
+  }
+  if (under && S.view == 0u && !isWater) {
+    let hitP = ro + rd * min(tHit, 1e6);
+    let farPath = immersedPathLength(ro, hitP, bmin, waterLevelY(bmin, bmax), bmax);
+    if (farPath > 0.02) {
+      let far = min(farPath, 420.0);
+      col += underwaterVolumeVariation(ro, rd, far) * underBlend;
+      col += sunShafts(ro, rd, far) * underBlend;
+      col += lampShafts(ro, rd, far) * underBlend;
+      col += motes(ro, rd, far) * underBlend;
+    }
+  }
+
+  col = applyGlass(ro, rd, bmin, bmax, tGlass, tHit, col);
+  if (S.view == 0u) { col = filmicOut(col); }
+
+  return FOut(vec4f(col, 1.0));
+}`;

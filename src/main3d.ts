@@ -1,122 +1,403 @@
-import { Sim3D, TUNE3 } from './sim3d';
-import { Render3D } from './render3d';
-import { attachPersist } from './persist';
+import { GPU_CANONICAL_SCENES_3D, Sim3D, TUNE3, type GpuCanonicalScene3D } from './sim3d';
+import { cameraPointerMode3D, clampFlyEye, type CameraPointerMode3D } from './render3d';
+import {
+  CAMERA_MOVE_CODES_3D, moveCameraInTank3D, recenterCamera3D, setCameraMode3D,
+  SwimMotion3D, type CameraMode3D, type CameraPose3D, type CameraTank3D,
+} from './navigation3d';
+import {
+  capturePointer3D, isTrackedPointer3D, releasePointer3D,
+  shouldRenderCameraWhilePaused, spaceResetsFluid3D, VIEW3_DIST_MAX, VIEW3_DIST_MIN,
+  type PointerGesture3D, type PointerGestureReason3D,
+} from './cameraInput3d';
+import { hasExplicitScene3D, parseFlags3D } from './flags3d';
+import { ENV3_SLOT, estimateWaterLevel3, writeEnv3 } from './envUniform3d';
+import { S3 } from './shaders/3d/head';
+import { cycleSsfrViewValue, formatDebugHud3D, formatGpuErrorOverlay } from './debugHud3d';
+import { runBisect3D } from './bisect3d';
+import {
+  bindFluidRenderer3D,
+  createFluidRenderer3D,
+  fluidRendererKind3D,
+  replaceFluidRenderer3D,
+  type FluidRenderer3D,
+  type FluidRendererKind3D,
+} from './fluidRenderer3d';
+import { attachPersist, attachScenePersist, attachView3Persist, loadSettings, type SceneState } from './persist';
+import { setInspectorSelection } from './panel';
+import { fitParticleCapacity3D, gpuDeviceDescriptor, isSoftwareAdapterInfo, MAX_BODIES, MAX_LIGHTS, MAX_ROCKS } from './renderSafety';
+import { ssfrViewId } from './ssfr';
+import { duckProxyExtent } from './duckProxy3d';
+import {
+  gizmoEl, gizmoSizePx, hideGizmo, isDeleteKey, parseSceneItemKey, placeGizmo,
+  projectWorldToCss, rayAABB, raySphere, shiftSelection, syncSceneSelect, type Selection
+} from './gizmo';
+import {
+  LIGHT3_SLOT, LIGHT3_STRIDE, light3DirDeg, light3KindOf, setLight3DirDeg, writeLight3
+} from './light3d';
+import { hexToRgb, rgbToHex } from './light2d';
+import { measurePhysicalDrift, summarizeTimings, type PhysicalState } from './benchmark';
+import { MAX_CONSTRAINT_ITERATIONS } from './gpuParams';
+import { MAX_SOLID, SOLID_PER_BODY, normalizeQuaternion, qRotate } from './shapeMatch';
+import { bodyHeightfieldImpulse3D, HeightfieldSurface3D } from './heightfieldSurface3d';
+import {
+  QUALITY_PRESETS_3D,
+  qualityPresetId,
+  readPresetControls,
+  type QualityPresetId,
+} from './presets';
+import {
+  TRACTION_AXIAL_STRAIN_3D,
+  TRACTION_DT_3D,
+  TRACTION_PARTICLE_COUNT_3D,
+  TRACTION_REST_SPACING_3D,
+  TRACTION_SAMPLE_EVERY_3D,
+  TRACTION_STEPS_3D,
+  summarizeTractionCurve3D,
+  type TractionSample3D,
+} from './traction';
 
 const FRAME_DT = 1 / 60;
 
-export async function boot3D(dbg: (t: string) => void){
+export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, solver: 'pbf' | 'flex' = 'pbf'){
   const canvas = (document.getElementById('c') as HTMLCanvasElement);
   const qs = new URLSearchParams(location.search);
-  const selftest = qs.get('selftest');
-  let substeps = qs.has('fast') ? 1 : 2;
+  const flags = parseFlags3D(qs);
+  const selftest = flags.selftest;
+  const requestedVisualSequenceFrames = flags.visualSequence;
+  const requestedParticleCount = flags.pcount;
+  const requestedResizeCapacity = flags.resize;
+  const gpuLongrunParam = flags.gpuLongrun;
+  const gpuLongrunScene = GPU_CANONICAL_SCENES_3D.includes(gpuLongrunParam as GpuCanonicalScene3D)
+    ? gpuLongrunParam as GpuCanonicalScene3D
+    : null;
+  const gpuTractionRequested = flags.gpuTraction;
+  const requestedRenderStride = flags.renderStride;
+  const requestedDensityTargetScale = flags.rhoScale;
+  const requestedIterations = flags.iterations;
+  const requestedRendererKind = flags.renderer;
+  const requestedRendererSwitch = flags.rendererSwitch;
+  const useIpbf = solver === 'pbf' && flags.ipbf;
+  const useIpbfInteriorTension = useIpbf && flags.ipbfInterior;
+  const useIpbfDamping = useIpbf && !flags.ipbfNoDamping;
+  let substeps = flags.fast ? 1 : 2;
   let _sim: Sim3D | null = null;
-  let _ren: Render3D | null = null;
+  let _ren: FluidRenderer3D | null = null;
+  let _heightfield: HeightfieldSurface3D | null = null;
+  let fatalGpuError: string | null = null;
+  let gpuFramePending = false;
+  let rendererSwitchPending = false;
+  let resizeDeferred = false;
+  let raf = 0;
+  let dead = false;
+  const healthStartedAt = performance.now();
+  let submittedFrameCount = 0;
+  let simulationElapsedTime = 0;
+  let lastSubmittedFrameAt: number | null = null;
+  let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+  let flushDeferredResize = () => {};
+  const so: AddEventListenerOptions | undefined = signal ? { signal } : undefined;
+  const teardown = () => {
+    if (dead) return;
+    dead = true;
+    if (raf) cancelAnimationFrame(raf);
+    if (resizeTimer){ clearTimeout(resizeTimer); resizeTimer = null; }
+    window.__gpuHealth = undefined;
+    window.__renderSsfrDiagnostic = undefined;
+    window.__readWaterContactProbe = undefined;
+    window.__renderPlaneContactAudit = undefined;
+    window.__advanceWaterAudit = undefined;
+    window.__visualFrame = undefined;
+    window.__visualFrameAck = undefined;
+    window.__visualSequenceFrames = undefined;
+    try { _ren?.destroy(); } catch { /* déjà détruit */ }
+    try { _heightfield?.destroy(); } catch { /* déjà détruit */ }
+    try { _ren?.device.destroy(); } catch { /* déjà détruit */ }
+    hideGizmo(gizmoEl());
+    const inspEl = document.getElementById('insp');
+    if (inspEl) inspEl.hidden = true;
+  };
+  signal?.addEventListener('abort', teardown);
+  if (signal?.aborted){ teardown(); return; }
 
   const isSoft = (a: GPUAdapter | null) => {
     const i: GPUAdapterInfo = (a?.info ?? {}) as GPUAdapterInfo;
-    const s = [i.vendor, i.architecture, i.device, i.description].join(' ');
-    // adaptateur non identifié = traité comme logiciel (sécurité machine)
-    return !s.trim() || /swiftshader|llvmpipe|softwar|lavapipe|cpu/i.test(s);
+    return isSoftwareAdapterInfo(i);
   };
   let soft = false;
   try {
     if (!navigator.gpu) throw new Error('navigator.gpu absent');
+    if (signal?.aborted){ teardown(); return; }
     const adapter = await navigator.gpu.requestAdapter();
     if (!adapter) throw new Error("pas d'adaptateur GPU");
+    window.__gpuAdapter = adapter;
+    if (signal?.aborted){ teardown(); return; }
     soft = isSoft(adapter);
-    if (soft && !qs.has('force')){
+    if (soft && !flags.force){
       dbg('SOFT_ADAPTER');
-      (document.getElementById('hud') as HTMLElement).textContent = 'GPU non identifié ou logiciel — mode 3D désactivé (risque de blocage machine). ?force pour passer outre.';
+      const error = 'GPU non identifié ou logiciel — mode 3D désactivé';
+      (document.getElementById('hud') as HTMLElement).textContent = error + ' (risque de blocage machine). ?force pour passer outre.';
+      if (selftest !== null){ window.__result = { ok: false, error }; window.__done = true; }
       return;
     }
-    const device = await adapter.requestDevice();
-    _ren = await Render3D.create(canvas, device);
-    if (selftest !== null) _ren.setHeadless();
+    const device = await adapter.requestDevice(gpuDeviceDescriptor(adapter, {
+      timestampQuery: (flags.benchmark || flags.prof)
+        && gpuLongrunScene === null && !gpuTractionRequested,
+      subgroups: flags.subgroups,
+    }));
+    if (signal?.aborted){ try { device.destroy(); } catch { /* ignore */ } teardown(); return; }
+    void device.lost.then(info => {
+      fatalGpuError = 'device lost: ' + (info.reason || 'unknown');
+    });
+    _ren = await createFluidRenderer3D(requestedRendererKind, canvas, device);
+    if (flags.ssfrFull) _ren.ssfrFullResolutionPixelBudget = Number.POSITIVE_INFINITY;
+    if ([1, 2, 4, 8].includes(requestedRenderStride)) _ren.particleLodStrideOverride = requestedRenderStride;
+    if (signal?.aborted){ teardown(); return; }
     dbg('R3D_OK' + (soft ? ' (soft)' : ''));
   } catch (e){
-    dbg('INIT3D_FAIL: ' + (e instanceof Error ? e.message : String(e)));
+    const error = e instanceof Error ? e.message : String(e);
+    dbg('INIT3D_FAIL: ' + error);
     (document.getElementById('hud') as HTMLElement).textContent = 'WebGPU requis pour le mode 3D';
+    if (selftest !== null){ window.__result = { ok: false, error }; window.__done = true; }
     return;
   }
 
   try {
-    const rr = await Sim3D.create(_ren.device);
+    const rr = await Sim3D.create(_ren.device, {
+      aniso: true,
+      flex: solver === 'flex',
+      ipbf: useIpbf,
+      ipbfInteriorTension: useIpbfInteriorTension,
+      ipbfDamping: useIpbfDamping,
+      capacity: requestedParticleCount > 0 ? requestedParticleCount : undefined,
+      subgroupScan: flags.subgroups,
+    });
     _sim = rr;
-    _ren.attachParticles(rr.outBuf);
-    _ren.attachBodies(rr.bOutBuf);
-    _ren.attachRocks(rr.obstBuf);
-    _ren.indirectBuf = rr.indirectBuf;
-    _ren.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 1.5));
+    rr.optimizeJacobiPingPong = flags.pingpongJacobi && !flags.legacyJacobiApply;
+    rr.adaptiveIterations = flags.adaptiveIters;
+    if (Number.isFinite(requestedDensityTargetScale)) {
+      rr.densityTargetScale = Math.min(2, Math.max(0.5, requestedDensityTargetScale));
+    }
+    if (Number.isSafeInteger(requestedIterations)
+        && requestedIterations >= 1 && requestedIterations <= MAX_CONSTRAINT_ITERATIONS){
+      rr.iters = requestedIterations;
+      rr.adaptiveIterations = false;
+    }
+    rr.surfaceRenderSelection = ![1, 2, 4, 8].includes(requestedRenderStride);
+    if (!soft && requestedParticleCount > rr.spawnMax){
+      rr.fitBoxForParticleCount(requestedParticleCount);
+    }
+    if (requestedParticleCount > 0){
+      rr.maxN = Math.min(requestedParticleCount, rr.CAP, soft ? 800 : rr.CAP);
+    }
+    // Le champ basse fréquence sert aussi de guide optique au SSFR (waterline
+    // et sortie de l'eau lorsque la caméra est immergée). Il ne remplace les
+    // particules que dans les renderers heightfield/hybride.
+    _heightfield = await HeightfieldSurface3D.create(rr.device, {
+      resolution: 256,
+      minX: rr.boxMin[0], maxX: rr.boxMax[0],
+      minZ: rr.boxMin[2], maxZ: rr.boxMax[2],
+      waterLevel: estimateWaterLevel3(rr.maxN, S3, rr.boxMin, rr.boxMax),
+    });
+    if (flags.heightfieldImpact){
+      _heightfield.disturbWorld({ x: -80, z: -35, radius: 26, strength: 28, source: 'scripted' });
+      _heightfield.disturbWorld({ x: 75, z: 50, radius: 18, strength: -20, source: 'scripted' });
+    }
+    bindFluidRenderer3D(_ren, {
+      particles: rr.smoothBuf ?? rr.outBuf,
+      anisotropy: rr.gBuf,
+      surfaceIndices: rr.renderIndexBuf,
+      surfaceIndirect: rr.renderIndirectBuf,
+      bodies: rr.bOutBuf,
+      solids: rr.solidBuf,
+      rocks: rr.obstBuf,
+      whitewater: rr.wwBuf,
+      indirect: rr.indirectBuf,
+      heightfield: _heightfield?.renderSource(),
+    });
+    _ren.resize(innerWidth, innerHeight, devicePixelRatio || 1);
+    if (selftest !== null && !flags.visible) _ren.setHeadless();
     if (soft){
       _sim.maxN = Math.min(_sim.maxN, 800);
-      const pcEl = document.getElementById('o_pcount') as HTMLInputElement | null;
-      if (pcEl){ pcEl.max = '800'; pcEl.value = String(Math.min(+pcEl.value || 800, 800)); }
     }
     _sim.spawn();
   } catch (e){
     const msg = e instanceof Error ? e.message : String(e);
     dbg('SIM3D_FAIL: ' + msg);
     (document.getElementById('hud') as HTMLElement).textContent = 'Erreur sim 3D : ' + msg;
+    if (selftest !== null){ window.__result = { ok: false, error: msg }; window.__done = true; }
     return;
   }
   // références runtime non-null
   const sim = _sim!;
-  const ren = _ren!;
+  let ren = _ren!;
+  if (ren.kind === 'heightfield' && flags.heightfieldClose){
+    ren.dist = 610;
+    ren.pitch = -0.52;
+    ren.target = [0, 135, 0];
+  }
+  if (flags.cameraAngle === 'front'){
+    ren.yaw = 0;
+    ren.pitch = -0.32;
+    ren.dist = 840;
+    ren.target = [0, 110, 0];
+  } else if (flags.cameraAngle === 'oblique'){
+    ren.yaw = 0.72;
+    ren.pitch = -0.44;
+    ren.dist = 900;
+    ren.target = [0, 110, 0];
+  } else if (flags.cameraAngle === 'close'){
+    ren.yaw = 0.56;
+    ren.pitch = -0.23;
+    ren.dist = 360;
+    ren.target = [0, 105, -18];
+  } else if (flags.cameraAngle === 'far'){
+    ren.yaw = 0.58;
+    ren.pitch = -0.31;
+    ren.dist = 1120;
+    ren.target = [0, 105, 0];
+  } else if (flags.cameraAngle === 'outside'){
+    // Décaler le coin avant hors de l'axe du sujet, tout en gardant deux
+    // faces du vitrage et la surface visibles depuis l'extérieur.
+    ren.yaw = 0.40;
+    ren.pitch = -0.33;
+    ren.dist = 780;
+    ren.target = [0, 108, -22];
+  } else if (flags.cameraAngle === 'underwater'){
+    // Sous la nappe, regard vers la sous-face (fenêtre de Snell) et le fond.
+    ren.yaw = 0.08;
+    ren.pitch = 0.36;
+    ren.flyEye = [0, 42, 70];
+  }
+  let heightfield = _heightfield;
+  window.__simRef = () => sim;
+  const ensureHeightfield = async () => {
+    if (heightfield) return heightfield;
+    heightfield = await HeightfieldSurface3D.create(sim.device, {
+      resolution: 256,
+      minX: sim.boxMin[0], maxX: sim.boxMax[0],
+      minZ: sim.boxMin[2], maxZ: sim.boxMax[2],
+      waterLevel: 150,
+    });
+    _heightfield = heightfield;
+    if (flags.heightfieldImpact){
+      heightfield.disturbWorld({ x: -80, z: -35, radius: 26, strength: 28, source: 'scripted' });
+      heightfield.disturbWorld({ x: 75, z: 50, radius: 18, strength: -20, source: 'scripted' });
+    }
+    return heightfield;
+  };
+  const rendererBindings = () => ({
+    particles: sim.smoothBuf ?? sim.outBuf,
+    anisotropy: sim.gBuf,
+    surfaceIndices: sim.renderIndexBuf,
+    surfaceIndirect: sim.renderIndirectBuf,
+    bodies: sim.bOutBuf,
+    solids: sim.solidBuf,
+    rocks: sim.obstBuf,
+    whitewater: sim.wwBuf,
+    indirect: sim.indirectBuf,
+    heightfield: heightfield?.renderSource(),
+  });
+  const rebindParticleCapacity = () => {
+    bindFluidRenderer3D(ren, rendererBindings());
+  };
+  const applyCapacityGrowth = async (requested: number) => {
+    const result = await sim.growCapacity(requested);
+    if (result.changed) rebindParticleCapacity();
+    return result;
+  };
+  let capacityTransition: Record<string, unknown> | null = null;
+  let rendererTransition: Record<string, unknown> | null = null;
 
-  if (qs.has('duck')) sim.dropBody(1);
-  if (qs.has('ball')) sim.dropBody(0);
-  if (qs.has('tap')) sim.tap.on = true;
-  if (qs.has('rock')) sim.randomRocks(6);
+  const switchRenderer = async (kind: FluidRendererKind3D) => {
+    if (rendererSwitchPending || ren.kind === kind) return ren;
+    rendererSwitchPending = true;
+    const previous = ren;
+    const particleCountBefore = sim.aliveN || sim.N;
+    const simulationIdentity = sim;
+    const particleBufferIdentity = sim.outBuf;
+    try {
+      if (kind === 'heightfield' || kind === 'hybrid') await ensureHeightfield();
+      const cssWidth = previous.cssW || innerWidth;
+      const cssHeight = previous.cssH || innerHeight;
+      const effectiveDpr = previous.cssW > 0 ? previous.bw / previous.cssW : (devicePixelRatio || 1);
+      const next = await replaceFluidRenderer3D(previous, kind, rendererBindings(), {
+        cssWidth,
+        cssHeight,
+        dpr: effectiveDpr,
+        headless: previous.headlessSet,
+      });
+      ren = next;
+      _ren = next;
+      rendererTransition = {
+        from: previous.kind,
+        to: next.kind,
+        sameSimulation: sim === simulationIdentity,
+        sameParticleBuffer: sim.outBuf === particleBufferIdentity,
+        particleCountBefore,
+        particleCountAfter: sim.aliveN || sim.N,
+        countConserved: particleCountBefore === (sim.aliveN || sim.N),
+      };
+      return next;
+    } finally {
+      rendererSwitchPending = false;
+      flushDeferredResize();
+    }
+  };
+
+  if (flags.duck) sim.dropBody(1);
+  if (flags.ball) sim.dropBody(0);
+  if (flags.tap) sim.tap.on = true;
+  if (flags.drain) sim.floorOn = 0;
+  if (flags.rock) sim.randomRocks(6);
 
   // mode rochers : O active/désactive, clic au sol pour poser, C efface
   let rockMode = false;
   const hud = (document.getElementById('hud') as HTMLElement);
-  const baseHud = 'Mode 3D — Glisser : orbite • Molette : zoom • D/B : canard/balle • Clic sur un objet : saisir';
-  addEventListener('keydown', e => {
-    if (e.code === 'KeyO'){
-      rockMode = !rockMode;
-      hud.textContent = rockMode
-        ? 'Rochers : cliquez au sol pour poser • C : tout effacer • O pour quitter'
-        : baseHud;
-    }
-    if (e.code === 'KeyC'){ sim.clearRocks(); }
-    if (e.code === 'KeyV'){
-      sim.floorOn = sim.floorOn > 0.5 ? 0.0 : 1.0;
-      hud.textContent = sim.floorOn > 0.5 ? baseHud : 'Vidange ! Le sol est ouvert — V pour refermer';
-    }
+  const solverTag = solver === 'flex'
+    ? '3D PBF + solides — shape-matching (12 pts / corps)'
+    : useIpbf
+      ? `3D IPBF implicite${useIpbfInteriorTension ? ' cœur signé' : ''}${useIpbfDamping ? ' amorti' : ''} expérimental — ellipsoïdes Yu & Turk`
+      : '3D PBF — ellipsoïdes Yu & Turk';
+  const orbitHud = solverTag + ' — 💧 glisser : agiter • clic droit : orbite • H/Espace : déplacer • F : nager • Pause • Eau : réinit.';
+  const flyHud = 'Nager — WASD/ZQSD : avancer • Q/E : haut/bas • glisser : regarder • Maj : plus vite • F : orbite • Pause';
+  const sceneHud = () => (ren.flyEye ? flyHud : orbitHud);
+  hud.textContent = sceneHud();
+  const tank = (): CameraTank3D => ({ min: sim.boxMin, max: sim.boxMax });
+  const cameraPoseOf = (): CameraPose3D => ({
+    yaw: ren.yaw,
+    pitch: ren.pitch,
+    dist: ren.dist,
+    target: [ren.target[0], ren.target[1], ren.target[2]],
+    flyEye: ren.flyEye ? [ren.flyEye[0], ren.flyEye[1], ren.flyEye[2]] : null,
   });
-
-  // panneau : masquer les contrôles sans effet en 3D
-  for (const title of ['Trou', 'Champ / sprites']){
-    for (const det of document.querySelectorAll('#pbody details')){
-      const s = det.querySelector('summary');
-      if (s && s.textContent.trim().startsWith(title)) (det as HTMLElement).style.display = 'none';
-    }
-  }
-  // Bac : garder le niveau d'eau, masquer la géométrie (boîte fixe en 3D)
-  {
-    const bac = [...document.querySelectorAll('#pbody details')]
-      .find(d => d.querySelector('summary')?.textContent.trim().startsWith('Bac'));
-    if (bac){
-      for (const id of ['o_tankW', 'o_tankH', 'o_tankX']){
-        const lbl = document.getElementById(id)?.closest('label') as HTMLLabelElement | null;
-        if (lbl) lbl.style.display = 'none';
-      }
-    }
-  }
-  // section robinet : case + débit + position X
-  {
-    const det = [...document.querySelectorAll('#pbody details')]
-      .find(d => d.querySelector('summary')?.textContent.trim().startsWith('Robinet'));
-    if (det){
-      const posLabel = det.querySelectorAll('.grp label')[1];
-      if (posLabel){ const sp = posLabel.querySelector('span'); if (sp) sp.textContent = 'Position X '; }
-    }
-  }
-  (document.getElementById('hud') as HTMLElement).textContent =
-    'Mode 3D — Glisser : orbite • Molette : zoom • D/B : canard/balle • Clic sur un objet : saisir';
+  const applyCameraPose = (pose: CameraPose3D) => {
+    ren.yaw = pose.yaw;
+    ren.pitch = pose.pitch;
+    ren.dist = pose.dist;
+    ren.target = pose.target;
+    ren.flyEye = pose.flyEye;
+  };
+  const swimMotion = new SwimMotion3D();
+  const flyKeys = new Set<string>();
+  const gesture: PointerGesture3D = { pointerId: null };
+  const padPointers = new Map<number, string>();
+  let cameraDirty = false;
   const pc = (document.getElementById('o_pcount') as HTMLInputElement);
-  if (pc){ pc.max = String(sim.spawnMax); pc.step = '100'; }
+  const boxEl = document.getElementById('o_box3') as HTMLInputElement | null;
+  if (boxEl) boxEl.value = String(Math.ceil(sim.boxScale * 100));
+  const hardwareParticleMax = fitParticleCapacity3D(100_000, ren.device.limits);
+  let safeParticleMax = 1;
+  let capacityGrowBusy = false;
+  const refreshParticleLimit = () => {
+    safeParticleMax = soft ? Math.min(800, hardwareParticleMax) : hardwareParticleMax;
+    if (pc){
+      pc.max = String(safeParticleMax);
+      pc.value = String(Math.min(sim.maxN || +pc.value || safeParticleMax, safeParticleMax));
+      // min=400: a 1000-step would make 100000 unreachable (last value 99400).
+      pc.step = '100';
+    }
+  };
+  refreshParticleLimit();
 
   // bindings panneau communs
   const bindOpt = (id: string, vid: string, fn: (v: number) => void, fmt?: (v: number) => string) => {
@@ -124,142 +405,1059 @@ export async function boot3D(dbg: (t: string) => void){
     if (!el) return;
     const lab = document.getElementById(vid);
     const upd = () => { const v = parseFloat(el.value); fn(v); if (lab) lab.textContent = fmt ? fmt(v) : String(v); };
-    el.addEventListener('input', upd);
+    el.addEventListener('input', upd, so);
     upd();
   };
-  bindOpt('o_pcount', 'v_pcount', v => { sim.maxN = v; sim.spawn(); });
-  {
-    const pcq = parseInt(qs.get('pcount') ?? '');
-    if (pcq > 0){
-      sim.maxN = Math.min(pcq, 60000);
-      const pcEl = document.getElementById('o_pcount') as HTMLInputElement | null;
-      if (pcEl) pcEl.value = String(sim.maxN);
-      sim.spawn();
+  const particleCountLabel = document.getElementById('v_pcount');
+  const requestedParticleValue = () => Math.min(
+    Math.max(Math.trunc(parseFloat(pc?.value ?? '')) || 1, 1),
+    safeParticleMax,
+  );
+  const spawnRequestedParticles = (value: number) => {
+    if (value > sim.spawnMax){
+      sim.fitBoxForParticleCount(value);
+      if (boxEl) boxEl.value = String(Math.ceil(sim.boxScale * 100));
     }
-  }
-  bindOpt('o_sub', 'v_sub', v => { substeps = v | 0; });
+    sim.maxN = Math.min(value, sim.CAP);
+    sim.spawn();
+  };
+  pc?.addEventListener('input', () => {
+    const value = requestedParticleValue();
+    if (+pc.value !== value) pc.value = String(value);
+    if (particleCountLabel) particleCountLabel.textContent = String(value);
+    if (value <= sim.CAP) spawnRequestedParticles(value);
+    else hud.textContent = `Relâchez pour agrandir la capacité GPU à ${value.toLocaleString('fr-FR')}`;
+  }, so);
+  pc?.addEventListener('change', () => {
+    const value = requestedParticleValue();
+    if (value <= sim.CAP) return;
+    capacityGrowBusy = true;
+    hud.textContent = `Redimensionnement GPU ${sim.CAP.toLocaleString('fr-FR')} → ${value.toLocaleString('fr-FR')}…`;
+    void applyCapacityGrowth(value).then(result => {
+      spawnRequestedParticles(value);
+      refreshParticleLimit();
+      hud.textContent = `Capacité GPU ${result.capacity.toLocaleString('fr-FR')} — état rebindi, eau réinitialisée à ${sim.N.toLocaleString('fr-FR')}`;
+    }).catch(error => {
+      hud.textContent = 'Échec du redimensionnement GPU : ' + (error instanceof Error ? error.message : String(error));
+      pc.value = String(Math.min(sim.maxN, sim.CAP));
+      if (particleCountLabel) particleCountLabel.textContent = pc.value;
+    }).finally(() => {
+      capacityGrowBusy = false;
+    });
+  }, so);
+  if (particleCountLabel) particleCountLabel.textContent = String(sim.maxN);
+  bindOpt('o_sub', 'v_sub', v => { substeps = Math.min(Math.max(v | 0, 1), 4); });
   bindOpt('o_grav', 'v_grav', v => { TUNE3.grav = v; });
   bindOpt('o_vort', 'v_vort', v => { TUNE3.vortEps = v; });
   bindOpt('o_coh', 'v_coh', v => { TUNE3.cohK = v; });
-  bindOpt('o_ptR', 'v_ptR', v => { ren.ptR = v * 0.6; });
+  {
+    const saved = loadSettings(solver);
+    const vortEl = document.getElementById('o_vort') as HTMLInputElement | null;
+    const cohEl = document.getElementById('o_coh') as HTMLInputElement | null;
+    const savedV = saved && saved.o_vort !== undefined ? parseFloat(String(saved.o_vort)) : NaN;
+    const savedC = saved && saved.o_coh !== undefined ? parseFloat(String(saved.o_coh)) : NaN;
+    if (vortEl && (!Number.isFinite(savedV) || savedV >= 3.5)) {
+      vortEl.value = '1';
+      vortEl.dispatchEvent(new Event('input'));
+    }
+    if (cohEl && (!Number.isFinite(savedC) || savedC >= 18)) {
+      cohEl.value = '6';
+      cohEl.dispatchEvent(new Event('input'));
+    }
+  }
+  bindOpt('o_ssfrRadius', 'v_ssfrRadius', v => { ren.ptR = v; }, v => v.toFixed(1));
   bindOpt('o_water', 'v_water', v => { sim.spawn(v / 100); }, v => v + '%');
+  bindOpt('o_box3', 'v_box3', v => {
+    sim.setBoxScale(v / 100);
+    refreshParticleLimit();
+    sim.maxN = Math.min(sim.maxN, safeParticleMax);
+    const waterEl = document.getElementById('o_water') as HTMLInputElement | null;
+    const frac = waterEl ? (parseFloat(waterEl.value) || 100) / 100 : 1;
+    sim.spawn(frac);
+  }, v => Math.round(v) + '%');
+  bindOpt('o_blur', 'v_blur', v => {
+    ren.blurIterations = Math.min(Math.max(v | 0, 0), 4);
+  });
+  bindOpt('o_cf', 'v_cf', v => {
+    ren.cfIterations = Math.min(Math.max(v | 0, 0), 4);
+  });
+  bindOpt('o_mR', 'v_mR', v => { sim.mouse.rad = v; });
+  bindOpt('o_ww', 'v_ww', v => { sim.wwScale = v; }, v => v.toFixed(2));
+  bindOpt('o_ssfrF', 'v_ssfrF', v => { ren.ssfr.wFresnel = v; }, v => v.toFixed(2));
+  bindOpt('o_ssfrBeer', 'v_ssfrBeer', v => { ren.ssfr.wBeer = v; }, v => v.toFixed(2));
+  bindOpt('o_ssfrSpec', 'v_ssfrSpec', v => { ren.ssfr.wSpec = v; }, v => v.toFixed(2));
+  bindOpt('o_ssfrRefr', 'v_ssfrRefr', v => { ren.ssfr.wRefr = v; }, v => v.toFixed(2));
+  bindOpt('o_ssfrAbs', 'v_ssfrAbs', v => { ren.ssfr.wAbsorb = v; }, v => v.toFixed(2));
+  bindOpt('o_ssfrFoam', 'v_ssfrFoam', v => { ren.ssfr.wFoam = v; }, v => v.toFixed(2));
+  bindOpt('o_ssfrTh', 'v_ssfrTh', v => { ren.ssfr.wThick = v; }, v => v.toFixed(2));
+  bindOpt('o_ssfrSigR', 'v_ssfrSigR', v => { ren.ssfr.sigmaR = v; }, v => v.toFixed(3));
+  bindOpt('o_ssfrSigG', 'v_ssfrSigG', v => { ren.ssfr.sigmaG = v; }, v => v.toFixed(3));
+  bindOpt('o_ssfrSigB', 'v_ssfrSigB', v => { ren.ssfr.sigmaB = v; }, v => v.toFixed(3));
+  bindOpt('o_ssfrIor', 'v_ssfrIor', v => { ren.ssfr.ior = v; }, v => v.toFixed(2));
+  bindOpt('o_ssfrRange', 'v_ssfrRange', v => { ren.ssfr.range = v; });
+  bindOpt('o_taa3', 'v_taa3', v => { ren.temporalWeight = Math.min(0.82, Math.max(0, v)); }, v => v.toFixed(2));
+  bindOpt('o_ssfrWall', 'v_ssfrWall', v => { ren.wallAdhesion = v; }, v => v.toFixed(2));
+  let sunAz = 129;
+  let sunEl = 59;
+  let keyI3 = 1;
+  let fillI3 = 0.42;
+  let cutawayOff = 1;
+  let solidPts = solver === 'flex' ? 1 : 0;
+  bindOpt('o_shapeK', 'v_shapeK', v => {
+    sim.shapeK = Math.min(1, Math.max(0.15, v));
+  }, v => v.toFixed(2));
+  const solidPtsEl = document.getElementById('o_solidPts') as HTMLInputElement | null;
+  if (solidPtsEl){
+    solidPtsEl.checked = false;
+    solidPts = 0;
+    solidPtsEl.addEventListener('change', () => { solidPts = solidPtsEl.checked ? 1 : 0; }, so);
+  }
+  bindOpt('o_sunAz3', 'v_sunAz3', v => { sunAz = v; }, v => Math.round(v) + '°');
+  bindOpt('o_sunEl3', 'v_sunEl3', v => { sunEl = v; }, v => Math.round(v) + '°');
+  bindOpt('o_keyI3', 'v_keyI3', v => { keyI3 = v; }, v => v.toFixed(2));
+  bindOpt('o_fillI3', 'v_fillI3', v => { fillI3 = v; }, v => v.toFixed(2));
+  let bloom3 = 0.6;
+  bindOpt('o_bloom', 'v_bloom', v => { bloom3 = v; ren.bloomAmt = v; }, v => v.toFixed(1));
+  const cutEl = document.getElementById('o_cutaway') as HTMLInputElement | null;
+  if (cutEl){
+    const openCutaway = flags.cutaway === 'open';
+    cutEl.checked = !openCutaway;
+    cutawayOff = cutEl.checked ? 1 : 0;
+    cutEl.addEventListener('change', () => { cutawayOff = cutEl.checked ? 1 : 0; }, so);
+  }
+  const viewEl = document.getElementById('o_view') as HTMLSelectElement | null;
+  if (viewEl && flags.ssfrView) viewEl.value = flags.ssfrView;
+  const applyView = () => {
+    if (!viewEl) return;
+    ren.ssfr.view = ssfrViewId(viewEl.value);
+  };
+  viewEl?.addEventListener('change', applyView, so);
+  applyView();
+  const rendererEl = document.getElementById('o_renderer3d') as HTMLSelectElement | null;
+  const rendererSummary = document.getElementById('renderer3d_summary');
+  const syncRendererUi = () => {
+    if (rendererEl) rendererEl.value = ren.kind;
+    if (rendererSummary) rendererSummary.textContent = ren.kind === 'ssfr'
+      ? 'Rendu 3D — SSFR'
+      : ren.kind === 'hybrid'
+        ? 'Rendu 3D — hybride nappe+volume'
+        : ren.kind === 'billboard'
+          ? 'Rendu 3D — billboards'
+          : 'Rendu 3D — heightfield 256²';
+    document.body.classList.toggle('renderer-billboard', ren.kind === 'billboard');
+    document.body.classList.toggle('renderer-heightfield', ren.kind === 'heightfield');
+    for (const element of document.querySelectorAll('#sec_ssfr .grp > :not(#lab_renderer3d)')){
+      (element as HTMLElement).hidden = ren.kind !== 'ssfr' && ren.kind !== 'hybrid';
+    }
+  };
+  rendererEl?.addEventListener('change', () => {
+    const requested = fluidRendererKind3D(rendererEl.value);
+    rendererEl.disabled = true;
+    void switchRenderer(requested).then(() => {
+      const url = new URL(location.href);
+      url.searchParams.set('renderer', ren.kind);
+      history.replaceState(null, '', url);
+      syncRendererUi();
+    }).catch(error => {
+      fatalGpuError = error instanceof Error ? error.message : String(error);
+      syncRendererUi();
+    }).finally(() => { rendererEl.disabled = false; });
+  }, so);
+  syncRendererUi();
   const tapCk = (document.getElementById('o_tapOn') as HTMLInputElement);
   if (tapCk){
     tapCk.checked = sim.tap.on;
-    tapCk.addEventListener('change', e => { sim.tap.on = (e.target as HTMLInputElement).checked; });
+    tapCk.addEventListener('change', e => { sim.tap.on = (e.target as HTMLInputElement).checked; }, so);
   }
   bindOpt('o_tapR', 'v_tapR', v => { sim.tap.rate = v; }, v => v + ' p/s');
   bindOpt('o_tapX', 'v_tapX', v => { sim.tap.x = v / 100; });
+  bindOpt('o_tapZ', 'v_tapZ', v => { sim.tap.z = v / 100; }, v => Math.round(v) + '%');
 
-  let autoQ = false;
-  const baseDpr = Math.min(devicePixelRatio || 1, 1.5);
+  const autoEl = document.getElementById('o_auto') as HTMLInputElement | null;
+  let autoQ = autoEl?.checked ?? true;
+  let resScale = 1.0;
+  let dprCap = 1.5;
   let autoScale = 1.0;
-  (document.getElementById('o_auto') as HTMLInputElement)?.addEventListener('change', e => { autoQ = (e.target as HTMLInputElement).checked; });
-  const applyRes3 = () => ren.resize(innerWidth, innerHeight, baseDpr * autoScale);
+  autoEl?.addEventListener('change', e => { autoQ = (e.target as HTMLInputElement).checked; }, so);
+  const qualEl = document.getElementById('o_qual') as HTMLSelectElement | null;
+  dprCap = parseFloat(qualEl?.value || '1') || 1;
+  const applyRes3 = () => {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      resizeTimer = null;
+      if (gpuFramePending || rendererSwitchPending){
+        resizeDeferred = true;
+        return;
+      }
+      resizeDeferred = false;
+      gpuFramePending = true;
+      let completed = false;
+      try {
+        const dpr = Math.min(devicePixelRatio || 1, dprCap) * resScale * autoScale;
+        ren.resize(innerWidth, innerHeight, dpr);
+        completed = true;
+      } catch (e){
+        fatalGpuError = 'resize: ' + (e instanceof Error ? e.message : String(e));
+      } finally {
+        gpuFramePending = false;
+        if (completed) flushDeferredResize();
+      }
+    }, 100);
+  };
+  flushDeferredResize = () => {
+    if (!resizeDeferred) return;
+    resizeDeferred = false;
+    applyRes3();
+  };
+  addEventListener('resize', applyRes3, so);
+  bindOpt('o_res', 'v_res', v => { resScale = v / 100; applyRes3(); }, v => v + '%');
+  qualEl?.addEventListener('change', () => {
+    dprCap = parseFloat(qualEl.value || '1') || 1;
+    applyRes3();
+  }, so);
+  const setOpt = (id: string, v: string | number) => {
+    const el = document.getElementById(id) as HTMLInputElement | null;
+    if (!el) return;
+    el.value = String(v);
+    el.dispatchEvent(new Event('input'));
+    el.dispatchEvent(new Event('change'));
+  };
+  // Ultra 3D : 8k / 2 sous-pas / CF 4 — au-delà, le GPU sature trop souvent.
+  const presetEl = document.getElementById('o_preset') as HTMLSelectElement | null;
+  const applyPreset = (id: QualityPresetId) => {
+    const p = QUALITY_PRESETS_3D[id];
+    if (presetEl) presetEl.value = id;
+    for (const k in p) setOpt(k, p[k]);
+  };
+  presetEl?.addEventListener('change', e => {
+    const id = qualityPresetId((e.target as HTMLInputElement).value);
+    const p = id ? QUALITY_PRESETS_3D[id] : null;
+    if (!p) return;
+    for (const k in p) setOpt(k, p[k]);
+  }, so);
+  const requestedPreset = qualityPresetId(flags.preset);
+  if (requestedPreset) applyPreset(requestedPreset);
+  else if (!Number.isSafeInteger(requestedParticleCount) || requestedParticleCount <= 0) applyPreset('med');
+  if (Number.isSafeInteger(requestedParticleCount) && requestedParticleCount > 0) {
+    setOpt('o_pcount', Math.min(requestedParticleCount, safeParticleMax));
+  }
+  if (selftest !== null && resizeTimer) {
+    clearTimeout(resizeTimer);
+    resizeTimer = null;
+    ren.resize(
+      innerWidth,
+      innerHeight,
+      Math.min(devicePixelRatio || 1, dprCap) * resScale * autoScale,
+    );
+  }
 
   let paused = false;
+  window.__gpuHealth = () => ({
+    ready: true,
+    mode: solver === 'flex' ? '3d-flex' : '3d-pbf',
+    elapsedMs: performance.now() - healthStartedAt,
+    frameCount: submittedFrameCount,
+    lastFrameAt: lastSubmittedFrameAt,
+    particleCount: sim.aliveN || sim.N,
+    capacity: sim.CAP,
+    paused,
+    hidden: document.hidden,
+    queuePending: gpuFramePending || rendererSwitchPending,
+    fatalGpuError,
+    rendererError: ren.lastErr,
+    simulationError: sim.lastErr,
+    cameraYaw: ren.yaw,
+    cameraPitch: ren.pitch,
+    cameraMode: ren.flyEye ? 'swim' : 'orbit',
+    cameraEye: ren._camBasis().eye as [number, number, number],
+    cameraFwd: ren._camBasis().fwd as [number, number, number],
+    simulationElapsedTime,
+  });
   const pauseBtn = (document.getElementById('o_pause') as HTMLButtonElement);
   pauseBtn?.addEventListener('click', () => {
     paused = !paused;
     pauseBtn.textContent = paused ? 'Reprendre' : 'Pause';
-  });
-  (document.getElementById('o_duck') as HTMLButtonElement)?.addEventListener('click', () => sim.dropBody(1));
-  (document.getElementById('o_ball') as HTMLButtonElement)?.addEventListener('click', () => sim.dropBody(0));
+  }, so);
+  document.getElementById('o_resetWater')?.addEventListener('click', () => {
+    sim.spawn();
+    hud.textContent = 'Eau réinitialisée';
+  }, so);
+  (document.getElementById('o_duck') as HTMLButtonElement)?.addEventListener('click', () => {
+    sim.dropBody(1);
+    selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+    scheduleScene();
+  }, so);
+  (document.getElementById('o_ball') as HTMLButtonElement)?.addEventListener('click', () => {
+    sim.dropBody(0);
+    selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+    scheduleScene();
+  }, so);
   (document.getElementById('o_rocks') as HTMLButtonElement)?.addEventListener('click', () => {
     rockMode = !rockMode;
     hud.textContent = rockMode
       ? 'Rochers : cliquez au sol pour poser • C : tout effacer • O pour quitter'
-      : baseHud;
-  });
-  (document.getElementById('o_clearRocks') as HTMLButtonElement)?.addEventListener('click', () => sim.clearRocks());
+      : sceneHud();
+  }, so);
+  (document.getElementById('o_clearRocks') as HTMLButtonElement)?.addEventListener('click', () => {
+    sim.clearRocks();
+    if (sel?.kind === 'rock') selectObj(null);
+    scheduleScene();
+  }, so);
   (document.getElementById('o_drain') as HTMLButtonElement)?.addEventListener('click', () => {
     sim.floorOn = sim.floorOn > 0.5 ? 0.0 : 1.0;
-    hud.textContent = sim.floorOn > 0.5 ? baseHud : 'Vidange ! Le sol est ouvert — V pour refermer';
-  });
-  addEventListener('keydown', e => {
-    if (e.code === 'KeyD') sim.dropBody(1);
-    if (e.code === 'KeyB') sim.dropBody(0);
-  });
+    hud.textContent = sim.floorOn > 0.5 ? sceneHud() : 'Vidange ! Le sol est ouvert — V pour refermer';
+  }, so);
 
-  // caméra orbitale + souris fluide + grab corps
+  // 💧 : clic gauche = agiter, clic droit = orbite. H / Espace = déplacer la vue.
   let dragging = false, lastX = 0, lastY = 0, lastMX: number | null = null, lastMY: number | null = null;
+  let cameraDrag: CameraPointerMode3D = null;
+  let lastHeightfieldPointerAt = 0;
   let grabbed = -1, grabDist = 0;
+  let dragRock = -1;
+  let dragLight = -1;
+  let dragTap = false;
+  let pouring = false;
+  let sel: Selection | null = null;
+  let scheduleScene = () => {};
+  let scheduleView = () => {};
+  let pointerOnCanvas = false;
+  const markCameraDirty = () => {
+    cameraDirty = true;
+    scheduleView();
+  };
+  const syncCameraChrome = () => {
+    const swim = !!ren.flyEye;
+    document.body.classList.toggle('cam-swim', swim);
+    const orbitBtn = document.getElementById('camOrbit');
+    const swimBtn = document.getElementById('camSwim');
+    const pad = document.getElementById('swimPad');
+    orbitBtn?.setAttribute('aria-pressed', swim ? 'false' : 'true');
+    swimBtn?.setAttribute('aria-pressed', swim ? 'true' : 'false');
+    if (pad) pad.hidden = !swim;
+    if (!swim) {
+      flyKeys.clear();
+      swimMotion.reset();
+      padPointers.clear();
+    }
+  };
+  const applyCameraMode = (mode: CameraMode3D) => {
+    const pose = cameraPoseOf();
+    setCameraMode3D(pose, mode);
+    applyCameraPose(pose);
+    swimMotion.reset();
+    flyKeys.clear();
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== canvas) {
+      document.activeElement.blur();
+    }
+    hud.textContent = sceneHud();
+    syncCameraChrome();
+    markCameraDirty();
+  };
+  const recenterCamera = () => {
+    const rect = canvas.getBoundingClientRect();
+    const pose = cameraPoseOf();
+    recenterCamera3D(pose, tank(), Math.max(rect.width, 1) / Math.max(rect.height, 1));
+    applyCameraPose(pose);
+    swimMotion.reset();
+    flyKeys.clear();
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== canvas) {
+      document.activeElement.blur();
+    }
+    hud.textContent = sceneHud();
+    syncCameraChrome();
+    markCameraDirty();
+  };
+  const endPointerGesture = (reason: PointerGestureReason3D, pointerId?: number) => {
+    if (pointerId != null && !isTrackedPointer3D(gesture, pointerId)) return;
+    releasePointer3D(canvas, gesture, pointerId);
+    dragging = false;
+    cameraDrag = null;
+    stirDrag = false;
+    syncCursor();
+    if (grabbed >= 0){
+      const b = sim.bodies[grabbed];
+      b.tx = b.ty = b.tz = null;
+      grabbed = -1;
+    }
+    if (dragTap){
+      document.getElementById('o_tapX')?.dispatchEvent(new Event('input'));
+      document.getElementById('o_tapZ')?.dispatchEvent(new Event('input'));
+    }
+    dragRock = -1;
+    sim.rockHeld = -1;
+    dragLight = -1;
+    dragTap = false;
+    pouring = false;
+    sim.pour = null;
+    lastMX = lastMY = null;
+    sim.mouse.on = false;
+    if (reason === 'blur' || reason === 'hidden') {
+      flyKeys.clear();
+      swimMotion.reset();
+      padPointers.clear();
+      spaceHeld = false;
+      spaceUsedAsHand = false;
+    }
+    scheduleScene();
+  };
+  document.getElementById('camOrbit')?.addEventListener('click', () => applyCameraMode('orbit'), so);
+  document.getElementById('camSwim')?.addEventListener('click', () => applyCameraMode('swim'), so);
+  document.getElementById('camRecenter')?.addEventListener('click', () => recenterCamera(), so);
+  const swimPad = document.getElementById('swimPad');
+  swimPad?.addEventListener('pointerdown', e => {
+    const btn = (e.target as HTMLElement | null)?.closest('[data-code]') as HTMLElement | null;
+    const code = btn?.dataset.code;
+    if (!code || !ren.flyEye) return;
+    e.preventDefault();
+    e.stopPropagation();
+    btn.setPointerCapture?.(e.pointerId);
+    padPointers.set(e.pointerId, code);
+    flyKeys.add(code);
+    btn.classList.add('active');
+  }, so);
+  const releasePadPointer = (e: PointerEvent) => {
+    const code = padPointers.get(e.pointerId);
+    if (!code) return;
+    e.preventDefault();
+    e.stopPropagation();
+    padPointers.delete(e.pointerId);
+    if (![...padPointers.values()].includes(code)) flyKeys.delete(code);
+    (e.target as HTMLElement | null)?.closest('[data-code]')?.classList.remove('active');
+  };
+  swimPad?.addEventListener('pointerup', releasePadPointer, so);
+  swimPad?.addEventListener('pointercancel', releasePadPointer, so);
+  swimPad?.addEventListener('lostpointercapture', releasePadPointer, so);
+  syncCameraChrome();
+  type Tool3 = 'select' | 'interact' | 'pour' | 'rock' | 'duck' | 'ball' | 'erase' | 'light';
+  // Défaut « agiter » : le HUD promet « glisser : agiter » ; avec l'ancien
+  // défaut « select » un glisser gauche dans l'eau ne faisait rien.
+  let tool: Tool3 = 'interact';
+  let handMode = false;
+  let spaceHeld = false;
+  let spaceUsedAsHand = false;
+  let stirDrag = false;
+  const isFieldTarget = (t: EventTarget | null) => {
+    const tag = (t as HTMLElement | null)?.tagName;
+    return tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON';
+  };
+  const isHand = () => handMode || spaceHeld;
+  const syncCursor = () => {
+    if (dragging && cameraDrag) canvas.style.cursor = 'grabbing';
+    else if (isHand()) canvas.style.cursor = 'grab';
+    else if (tool === 'select') canvas.style.cursor = 'default';
+    else if (tool === 'interact') canvas.style.cursor = (stirDrag || !dragging) ? 'cell' : 'grab';
+    else canvas.style.cursor = 'grab';
+  };
   const rayFromEvent = (e: PointerEvent) => {
     const cam = ren._camBasis();
     const tanF = Math.tan(50 * Math.PI / 360);
-    const aspect = ren.bw / ren.bh;
-    const nx = (e.clientX / innerWidth) * 2 - 1;
-    const ny = 1 - (e.clientY / innerHeight) * 2;
+    const rect = canvas.getBoundingClientRect();
+    const aspect = Math.max(rect.width, 1) / Math.max(rect.height, 1);
+    const nx = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
+    const ny = 1 - ((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2;
     const rd = norm3(add3(
       cam.fwd,
       add3(scale3(cam.right, nx * tanF * aspect), scale3(cam.up, ny * tanF))
     ));
     return { eye: cam.eye, rd };
   };
+  const toolHud: Record<Tool3, string> = {
+    select: 'Flèche : cliquer un objet • liste à gauche • inspecteur pour densité / taille',
+    interact: orbitHud,
+    pour: 'Verser : maintenez le clic au-dessus du bac • relâchez pour arrêter',
+    rock: 'Rochers : cliquez au sol pour poser • Suppr : retirer • C : tout effacer',
+    duck: 'Canard : cliquez pour le poser',
+    ball: 'Balle : cliquez pour la poser',
+    erase: 'Gomme : cliquez un objet, un rocher ou une lampe',
+    light: 'Lumières : cliquez pour poser • inspecteur : type / intensité / couleur • Suppr : retirer'
+  };
+  const lights3 = new Float32Array(MAX_LIGHTS * LIGHT3_STRIDE);
+  let lightN3 = 0;
+  let fillInsp3: () => void = () => {};
+  let hideInsp3: () => void = () => {};
+  let refreshSceneList: () => void = () => {};
+  const selName = (s: Selection) => s.kind === 'rock' ? 'Rocher'
+    : s.kind === 'tap' ? 'Robinet'
+    : s.kind === 'light' ? 'Lampe'
+    : (sim.bodies[s.index]?.type === 1 ? 'Canard' : 'Balle');
+  const selectObj = (next: Selection | null) => {
+    sel = next;
+    if (!next){
+      hideGizmo(gizmoEl());
+      hideInsp3();
+      if (!handMode) hud.textContent = toolHud[tool];
+      return;
+    }
+    fillInsp3();
+    hud.textContent = next.kind === 'tap'
+      ? 'Robinet sélectionné • glisser pour déplacer • inspecteur : ouvrir/fermer'
+      : next.kind === 'light'
+        ? 'Lampe • glisser pour déplacer • inspecteur : type / intensité / couleur • Suppr'
+        : selName(next) + ' sélectionné • glisser pour déplacer • inspecteur • Suppr pour retirer';
+  };
+  const addLight3 = (x: number, y: number, z: number) => {
+    if (lightN3 >= MAX_LIGHTS){
+      lights3.copyWithin(0, LIGHT3_STRIDE);
+      lightN3 = MAX_LIGHTS - 1;
+    }
+    const cx = (sim.boxMin[0] + sim.boxMax[0]) * 0.5;
+    const cz = (sim.boxMin[2] + sim.boxMax[2]) * 0.5;
+    writeLight3(lights3, lightN3, {
+      x, y, z, kind: 'point', intensity: 1.15,
+      ax: cx - x, ay: (sim.boxMin[1] + 40) - y, az: cz - z,
+      cone: 32, r: 1, g: 0.96, b: 0.82
+    });
+    lightN3++;
+    scheduleScene();
+    return lightN3 - 1;
+  };
+  const removeLight3 = (i: number) => {
+    if (i < 0 || i >= lightN3) return;
+    lights3.copyWithin(i * LIGHT3_STRIDE, (i + 1) * LIGHT3_STRIDE);
+    lightN3--;
+    lights3.fill(0, lightN3 * LIGHT3_STRIDE);
+    sel = shiftSelection(sel, 'light', i);
+    if (dragLight === i) dragLight = -1;
+    else if (dragLight > i) dragLight--;
+    scheduleScene();
+  };
+  const setTool3 = (next: Tool3) => {
+    tool = next;
+    rockMode = next === 'rock';
+    pouring = false;
+    sim.pour = null;
+    document.querySelectorAll('#tools [data-tool]').forEach(b => {
+      const active = (b as HTMLElement).dataset.tool === next;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    if (!handMode) hud.textContent = toolHud[next];
+    syncCursor();
+  };
+  document.getElementById('tools')?.addEventListener('click', e => {
+    const btn = (e.target as HTMLElement).closest('button[data-tool]') as HTMLButtonElement | null;
+    const t = btn?.dataset.tool;
+    if (!t) return;
+    setTool3(t as Tool3);
+  }, so);
+  setTool3('interact');
+  const deleteSel = () => {
+    if (!sel) return;
+    if (sel.kind === 'tap'){
+      sim.tap.on = false;
+      const ck = document.getElementById('o_tapOn') as HTMLInputElement | null;
+      if (ck) ck.checked = false;
+      fillInsp3();
+      scheduleScene();
+      return;
+    }
+    if (sel.kind === 'light'){
+      removeLight3(sel.index);
+      selectObj(sel);
+      return;
+    }
+    if (sel.kind === 'rock'){
+      const i = sel.index;
+      sim.removeRock(i);
+      if (dragRock === i) dragRock = -1;
+      else if (dragRock > i) dragRock--;
+      if (sim.rockHeld === i) sim.rockHeld = -1;
+      else if (sim.rockHeld > i) sim.rockHeld--;
+      selectObj(shiftSelection(sel, 'rock', i));
+      scheduleScene();
+      return;
+    }
+    const i = sel.index;
+    if (grabbed === i){
+      const b = sim.bodies[i];
+      if (b) b.tx = b.ty = b.tz = null;
+      grabbed = -1;
+    } else if (grabbed > i) grabbed--;
+    sim.removeBody(i);
+    selectObj(shiftSelection(sel, 'body', i));
+    scheduleScene();
+  };
+  {
+    const insp = document.getElementById('insp');
+    const title = document.getElementById('insp_title');
+    const hint = document.getElementById('insp_hint');
+    const empty = document.getElementById('insp_empty');
+    const pick = document.getElementById('insp_pick') as HTMLSelectElement | null;
+    const delBtn = document.getElementById('insp_del') as HTMLButtonElement | null;
+    const lamp = document.getElementById('insp_lamp');
+    const obj = document.getElementById('insp_obj');
+    const ratioLab = document.getElementById('insp_ratioLab');
+    const ratioHint = document.getElementById('insp_ratioHint');
+    const sizeLab = document.getElementById('insp_sizeLab');
+    const tapLab = document.getElementById('insp_tapLab');
+    const iRatio = document.getElementById('insp_ratio') as HTMLInputElement | null;
+    const iSize = document.getElementById('insp_size') as HTMLInputElement | null;
+    const iTap = document.getElementById('insp_tapOn') as HTMLInputElement | null;
+    const iKind = document.getElementById('insp_kind') as HTMLSelectElement | null;
+    const iInt = document.getElementById('insp_int') as HTMLInputElement | null;
+    const iCol = document.getElementById('insp_col') as HTMLInputElement | null;
+    const iDir = document.getElementById('insp_dir') as HTMLInputElement | null;
+    const iCone = document.getElementById('insp_cone') as HTMLInputElement | null;
+    const labDir = document.getElementById('insp_dirLab');
+    const labCone = document.getElementById('insp_coneLab');
+    const vInt = document.getElementById('v_inspInt');
+    const vDir = document.getElementById('v_inspDir');
+    const vCone = document.getElementById('v_inspCone');
+    const vRatio = document.getElementById('v_inspRatio');
+    const vSize = document.getElementById('v_inspSize');
+    let inspLock = false;
+    const sceneItems = () => {
+      const items: { sel: Selection; label: string }[] = [];
+      for (let i = 0; i < sim.bodies.length; i++){
+        items.push({ sel: { kind: 'body', index: i }, label: (sim.bodies[i].type === 1 ? 'Canard ' : 'Balle ') + (i + 1) });
+      }
+      for (let i = 0; i < sim.rockN; i++) items.push({ sel: { kind: 'rock', index: i }, label: 'Rocher ' + (i + 1) });
+      for (let i = 0; i < lightN3; i++) items.push({ sel: { kind: 'light', index: i }, label: 'Lampe ' + (i + 1) });
+      items.push({ sel: { kind: 'tap', index: 0 }, label: 'Robinet' });
+      return items;
+    };
+    const paintPick = () => {
+      if (insp) insp.hidden = false;
+      syncSceneSelect(pick, sceneItems(), sel);
+    };
+    refreshSceneList = paintPick;
+    hideInsp3 = () => {
+      if (lamp) lamp.hidden = true;
+      if (obj) obj.hidden = true;
+      if (empty) empty.hidden = false;
+      if (hint) hint.hidden = true;
+      if (delBtn) delBtn.hidden = true;
+      if (title) title.textContent = 'Objets';
+      paintPick();
+      setInspectorSelection(false);
+    };
+    fillInsp3 = () => {
+      if (!sel){ hideInsp3(); return; }
+      setInspectorSelection(true);
+      if (insp) insp.hidden = false;
+      if (empty) empty.hidden = true;
+      if (hint) hint.hidden = false;
+      if (delBtn) delBtn.hidden = sel.kind === 'tap';
+      if (title) title.textContent = 'Objets';
+      inspLock = true;
+      const isLamp = sel.kind === 'light';
+      const isTap = sel.kind === 'tap';
+      const isBody = sel.kind === 'body';
+      const isRock = sel.kind === 'rock';
+      if (lamp) lamp.hidden = !isLamp;
+      if (obj) obj.hidden = isLamp;
+      if (hint) hint.textContent = isLamp
+        ? 'Glisser pour déplacer. Spot : viser le bac. Point : omni.'
+        : isTap
+          ? 'Glisser pour déplacer. Case pour ouvrir ou fermer.'
+          : isRock
+            ? 'Glisser pour déplacer. Taille : rayon au sol.'
+            : 'Glisser pour déplacer. Densité plus basse = ça flotte plus.';
+      if (ratioLab) ratioLab.style.display = isBody ? '' : 'none';
+      if (ratioHint) ratioHint.style.display = isBody ? '' : 'none';
+      if (sizeLab) sizeLab.style.display = (isBody || isRock) ? '' : 'none';
+      if (tapLab) tapLab.style.display = isTap ? '' : 'none';
+      if (isLamp && sel.index >= 0 && sel.index < lightN3){
+        const kind = light3KindOf(lights3, sel.index);
+        const o = sel.index * LIGHT3_STRIDE;
+        if (iKind) iKind.value = kind;
+        if (iInt) iInt.value = String(lights3[o + LIGHT3_SLOT.intensity]);
+        if (vInt) vInt.textContent = Number(iInt?.value || 0).toFixed(2);
+        if (iCol) iCol.value = rgbToHex(lights3[o + LIGHT3_SLOT.r], lights3[o + LIGHT3_SLOT.g], lights3[o + LIGHT3_SLOT.b]);
+        if (iDir) iDir.value = String(Math.round(light3DirDeg(lights3, sel.index)));
+        if (vDir) vDir.textContent = Math.round(light3DirDeg(lights3, sel.index)) + '°';
+        if (iCone) iCone.value = String(lights3[o + LIGHT3_SLOT.cone] || 32);
+        if (vCone) vCone.textContent = Math.round(Number(iCone?.value || 32)) + '°';
+        if (labDir) labDir.style.display = kind === 'spot' ? '' : 'none';
+        if (labCone) labCone.style.display = kind === 'spot' ? '' : 'none';
+      }
+      if (isBody){
+        const b = sim.bodies[sel.index];
+        if (b){
+          if (iRatio) iRatio.value = String(b.ratio);
+          if (vRatio) vRatio.textContent = b.ratio.toFixed(2);
+          if (iSize) iSize.value = String(Math.round(b.r));
+          if (vSize) vSize.textContent = String(Math.round(b.r));
+        }
+      } else if (isRock){
+        const r = sim.rocks[sel.index * 4 + 3];
+        if (iSize) iSize.value = String(Math.round(r));
+        if (vSize) vSize.textContent = String(Math.round(r));
+      } else if (isTap && iTap){
+        iTap.checked = sim.tap.on;
+      }
+      paintPick();
+      inspLock = false;
+    };
+    const applyInsp3 = () => {
+      if (inspLock || !sel) return;
+      if (sel.kind === 'body'){
+        const b = sim.bodies[sel.index];
+        if (!b) return;
+        if (iRatio){
+          b.ratio = Math.min(1.15, Math.max(0.35, parseFloat(iRatio.value) || b.ratio));
+          if (vRatio) vRatio.textContent = b.ratio.toFixed(2);
+        }
+        if (iSize){
+          b.r = Math.min(56, Math.max(10, parseFloat(iSize.value) || b.r));
+          if (vSize) vSize.textContent = String(Math.round(b.r));
+        }
+        sim._bodyDirty = true;
+        scheduleScene();
+      } else if (sel.kind === 'rock'){
+        const i = sel.index;
+        if (i < 0 || i >= sim.rockN || !iSize) return;
+        const r = Math.min(56, Math.max(10, parseFloat(iSize.value) || sim.rocks[i * 4 + 3]));
+        sim.rocks[i * 4 + 3] = r;
+        sim.rocks[i * 4 + 1] = r * 0.55;
+        if (vSize) vSize.textContent = String(Math.round(r));
+        sim._rockDirty = true;
+        scheduleScene();
+      } else if (sel.kind === 'tap' && iTap){
+        sim.tap.on = iTap.checked;
+        const ck = document.getElementById('o_tapOn') as HTMLInputElement | null;
+        if (ck) ck.checked = iTap.checked;
+        scheduleScene();
+      } else if (sel.kind === 'light' && sel.index >= 0 && sel.index < lightN3){
+        const o = sel.index * LIGHT3_STRIDE;
+        const kind = (iKind?.value === 'point' ? 'point' : 'spot') as 'spot' | 'point';
+        const rgb = hexToRgb(iCol?.value || '#fff4d0');
+        writeLight3(lights3, sel.index, {
+          x: lights3[o], y: lights3[o + 1], z: lights3[o + 2], kind,
+          intensity: parseFloat(iInt?.value || '1'),
+          ax: lights3[o + LIGHT3_SLOT.ax], ay: lights3[o + LIGHT3_SLOT.ay], az: lights3[o + LIGHT3_SLOT.az],
+          cone: parseFloat(iCone?.value || '32'),
+          r: rgb[0], g: rgb[1], b: rgb[2]
+        });
+        if (iDir && kind === 'spot') setLight3DirDeg(lights3, sel.index, parseFloat(iDir.value));
+        if (vInt) vInt.textContent = Number(iInt?.value || 0).toFixed(2);
+        if (vDir) vDir.textContent = Math.round(parseFloat(iDir?.value || '90')) + '°';
+        if (vCone) vCone.textContent = Math.round(parseFloat(iCone?.value || '32')) + '°';
+        if (labDir) labDir.style.display = kind === 'spot' ? '' : 'none';
+        if (labCone) labCone.style.display = kind === 'spot' ? '' : 'none';
+        scheduleScene();
+      }
+    };
+    iRatio?.addEventListener('input', applyInsp3, so);
+    iSize?.addEventListener('input', applyInsp3, so);
+    iTap?.addEventListener('change', applyInsp3, so);
+    iKind?.addEventListener('change', applyInsp3, so);
+    iInt?.addEventListener('input', applyInsp3, so);
+    iCol?.addEventListener('input', applyInsp3, so);
+    iDir?.addEventListener('input', applyInsp3, so);
+    iCone?.addEventListener('input', applyInsp3, so);
+    pick?.addEventListener('change', () => {
+      if (inspLock) return;
+      selectObj(parseSceneItemKey(pick.value));
+    }, so);
+    document.getElementById('insp_del')?.addEventListener('click', () => { if (sel) deleteSel(); }, so);
+    hideInsp3();
+    document.getElementById('o_tapOn')?.addEventListener('change', () => {
+      if (sel?.kind === 'tap') fillInsp3();
+    }, so);
+  }
+  const updateGizmo = () => {
+    refreshSceneList();
+    const el = gizmoEl();
+    if (!sel){ hideGizmo(el); return; }
+    let wx = 0, wy = 0, wz = 0, r = 20;
+    if (sel.kind === 'tap'){
+      const p = sim.holeCenter3();
+      wx = p[0]; wy = p[1]; wz = p[2]; r = 28;
+    } else if (sel.kind === 'light'){
+      if (sel.index < 0 || sel.index >= lightN3){ selectObj(null); return; }
+      const o = sel.index * LIGHT3_STRIDE;
+      wx = lights3[o]; wy = lights3[o + 1]; wz = lights3[o + 2]; r = 10;
+    } else if (sel.kind === 'rock'){
+      if (sel.index < 0 || sel.index >= sim.rockN){ selectObj(null); return; }
+      wx = sim.rocks[sel.index * 4];
+      wy = sim.rocks[sel.index * 4 + 1];
+      wz = sim.rocks[sel.index * 4 + 2];
+      r = sim.rocks[sel.index * 4 + 3];
+    } else {
+      const b = sim.bodies[sel.index];
+      if (!b){ selectObj(null); return; }
+      wx = b.x; wy = b.y; wz = b.z; r = b.r;
+    }
+    const rect = { left: 0, top: 0, width: ren.cssW || innerWidth, height: ren.cssH || innerHeight };
+    const cam = ren._camBasis();
+    const p = projectWorldToCss([wx, wy, wz], cam, rect);
+    if (!p.visible){ hideGizmo(el); return; }
+    placeGizmo(el, p.x, p.y, gizmoSizePx(r, p.depth, rect.height), { axes: 3 });
+  };
+  const pick3D = (eye: number[], rd: number[]): { kind: 'body' | 'rock' | 'tap' | 'light'; index: number; t: number } | null => {
+    let best: { kind: 'body' | 'rock' | 'tap' | 'light'; index: number; t: number } | null = null;
+    for (let i = 0; i < lightN3; i++){
+      const o = i * LIGHT3_STRIDE;
+      const t = raySphere(eye, rd, lights3[o], lights3[o + 1], lights3[o + 2], 14);
+      if (t > 0 && (!best || t < best.t)) best = { kind: 'light', index: i, t };
+    }
+    for (let i = 0; i < sim.bodies.length; i++){
+      const b = sim.bodies[i];
+      const t = raySphere(eye, rd, b.x, b.y, b.z, b.r);
+      if (t > 0 && (!best || t < best.t)) best = { kind: 'body', index: i, t };
+      if (b.type === 1){
+        const q = normalizeQuaternion([b.qx, b.qy, b.qz, b.qw]);
+        const [fx, fy, fz] = qRotate(q, [0, 0, 1]);
+        const [ux, uy, uz] = qRotate(q, [0, 1, 0]);
+        const [rx, ry, rz] = qRotate(q, [1, 0, 0]);
+        const th = raySphere(
+          eye, rd,
+          b.x + fx * b.r * 0.42 + ux * b.r * 0.62,
+          b.y + fy * b.r * 0.42 + uy * b.r * 0.62,
+          b.z + fz * b.r * 0.42 + uz * b.r * 0.62,
+          b.r * 0.42
+        );
+        if (th > 0 && (!best || th < best.t)) best = { kind: 'body', index: i, t: th };
+        const tt = raySphere(
+          eye, rd,
+          b.x - fx * b.r * 0.95 + ux * b.r * 0.14,
+          b.y - fy * b.r * 0.95 + uy * b.r * 0.14,
+          b.z - fz * b.r * 0.95 + uz * b.r * 0.14,
+          b.r * 0.32
+        );
+        if (tt > 0 && (!best || tt < best.t)) best = { kind: 'body', index: i, t: tt };
+        const tw = raySphere(
+          eye, rd,
+          b.x + rx * b.r * 0.70 + ux * b.r * 0.02,
+          b.y + ry * b.r * 0.70 + uy * b.r * 0.02,
+          b.z + rz * b.r * 0.70 + uz * b.r * 0.02,
+          b.r * 0.40
+        );
+        if (tw > 0 && (!best || tw < best.t)) best = { kind: 'body', index: i, t: tw };
+        const tw2 = raySphere(
+          eye, rd,
+          b.x - rx * b.r * 0.70 + ux * b.r * 0.02,
+          b.y - ry * b.r * 0.70 + uy * b.r * 0.02,
+          b.z - rz * b.r * 0.70 + uz * b.r * 0.02,
+          b.r * 0.40
+        );
+        if (tw2 > 0 && (!best || tw2 < best.t)) best = { kind: 'body', index: i, t: tw2 };
+      }
+    }
+    for (let i = 0; i < sim.rockN; i++){
+      const o = i * 4;
+      const t = raySphere(eye, rd, sim.rocks[o], sim.rocks[o + 1], sim.rocks[o + 2], sim.rocks[o + 3]);
+      if (t > 0 && (!best || t < best.t)) best = { kind: 'rock', index: i, t };
+    }
+    const tc = sim.holeCenter3();
+    const tTap = rayAABB(
+      eye, rd,
+      [tc[0] - 8, tc[1] - 28, tc[2] - 46],
+      [tc[0] + 8, tc[1] + 118, tc[2] + 7]
+    );
+    if (tTap > 0 && (!best || tTap < best.t)) best = { kind: 'tap', index: 0, t: tTap };
+    return best;
+  };
+  const hitPlaneY = (eye: number[], rd: number[], y: number): [number, number, number] | null => {
+    if (Math.abs(rd[1]) < 0.02) return null;
+    const t = (y - eye[1]) / rd[1];
+    if (t < 0 || t > 3000) return null;
+    return [eye[0] + rd[0] * t, y, eye[2] + rd[2] * t];
+  };
+  const pourPoint = (eye: number[], rd: number[]): { x: number; y: number; z: number } => {
+    const yPlane = sim.boxMax[1] - 8;
+    let p = hitPlaneY(eye, rd, yPlane);
+    if (!p){
+      const t = 160;
+      p = [eye[0] + rd[0] * t, Math.min(yPlane, Math.max(40, eye[1] + rd[1] * t)), eye[2] + rd[2] * t];
+    }
+    const m = 24;
+    return {
+      x: Math.min(sim.boxMax[0] - m, Math.max(sim.boxMin[0] + m, p[0])),
+      y: Math.min(sim.boxMax[1] + 40, Math.max(sim.boxMin[1] + 40, p[1])),
+      z: Math.min(sim.boxMax[2] - m, Math.max(sim.boxMin[2] + m, p[2]))
+    };
+  };
+  canvas.addEventListener('contextmenu', e => { e.preventDefault(); }, so);
+  canvas.addEventListener('pointerenter', () => { pointerOnCanvas = true; }, so);
+  canvas.addEventListener('pointerleave', () => {
+    pointerOnCanvas = false;
+    if (solver === 'flex' && !stirDrag){
+      sim.mouse.on = false;
+      sim.mouse.force = 0;
+    }
+  }, so);
   canvas.addEventListener('pointerdown', e => {
+    if (!isTrackedPointer3D(gesture, e.pointerId)) {
+      e.preventDefault();
+      return;
+    }
+    pointerOnCanvas = true;
     sim.mouse.mv = [0, 0, 0];
+    stirDrag = false;
+    capturePointer3D(canvas, gesture, e.pointerId);
+    cameraDrag = cameraPointerMode3D(e.button, isHand());
+    if (!cameraDrag && ren.flyEye && e.button === 0 && isHand()) cameraDrag = 'pan';
+    if (cameraDrag){
+      e.preventDefault();
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      if (cameraDrag === 'pan' && spaceHeld) spaceUsedAsHand = true;
+      sim.mouse.on = false;
+      syncCursor();
+      return;
+    }
     const { eye, rd } = rayFromEvent(e);
-    // pose de rocher : intersection rayon / sol y=0
-    if (rockMode && rd[1] < -0.01){
-      const t = -eye[1] / rd[1];
+    if (ren.kind === 'heightfield' && tool === 'interact' && e.button === 0 && !e.shiftKey && heightfield){
+      const hit = hitPlaneY(eye, rd, heightfield.waterLevel);
+      if (hit){
+        heightfield.disturbWorld({ x: hit[0], z: hit[2], radius: 18, strength: -28, source: 'pointer' });
+        lastHeightfieldPointerAt = performance.now();
+      }
+    }
+    if (tool === 'pour'){
+      pouring = true;
+      sim.pour = pourPoint(eye, rd);
+      return;
+    }
+    if (tool === 'erase'){
+      const hit = pick3D(eye, rd);
+      if (hit && hit.kind !== 'tap'){
+        selectObj({ kind: hit.kind, index: hit.index });
+        deleteSel();
+      }
+      return;
+    }
+    if (tool === 'light'){
+      const existing = pick3D(eye, rd);
+      if (existing?.kind === 'light'){
+        selectObj(existing);
+        dragLight = existing.index;
+        dragging = true;
+        lastX = e.clientX; lastY = e.clientY;
+        return;
+      }
+      const y = sim.boxMax[1] + 80;
+      const plane = hitPlaneY(eye, rd, y);
+      const p = plane ? { x: plane[0], y, z: plane[2] } : pourPoint(eye, rd);
+      const i = addLight3(p.x, y, p.z);
+      selectObj({ kind: 'light', index: i });
+      dragLight = i;
+      dragging = true;
+      lastX = e.clientX; lastY = e.clientY;
+      return;
+    }
+    if (tool === 'duck' || tool === 'ball'){
+      const y = sim.boxMin[1] + (sim.boxMax[1] - sim.boxMin[1]) * 0.58;
+      const plane = hitPlaneY(eye, rd, y);
+      const p = plane ? { x: plane[0], y: plane[1], z: plane[2] } : pourPoint(eye, rd);
+      sim.dropBody(tool === 'duck' ? 1 : 0, p.x, y, p.z);
+      scheduleScene();
+      selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+      return;
+    }
+    if (tool === 'select' || tool === 'interact'){
+      // En mode « agiter », un clic sur un objet le sélectionne et le saisit ;
+      // le vide agite l'eau (suite du gestionnaire).
+      const hit = pick3D(eye, rd);
+      if (hit && e.button !== 2){
+        selectObj({ kind: hit.kind, index: hit.index });
+        dragging = true; lastX = e.clientX; lastY = e.clientY;
+        if (hit.kind === 'body'){
+          grabbed = hit.index; grabDist = hit.t;
+          const b = sim.bodies[hit.index];
+          b.tx = eye[0] + rd[0] * hit.t;
+          b.ty = eye[1] + rd[1] * hit.t;
+          b.tz = eye[2] + rd[2] * hit.t;
+        } else if (hit.kind === 'rock'){
+          dragRock = hit.index;
+          sim.rockHeld = hit.index;
+        } else if (hit.kind === 'light'){
+          dragLight = hit.index;
+        } else {
+          dragTap = true;
+        }
+        return;
+      }
+      if (e.button !== 2) selectObj(null);
+      if (tool === 'select') return;
+    }
+    if (tool === 'rock' || rockMode){
+      const t = rd[1] < -0.01 ? -eye[1] / rd[1] : -1;
       if (t > 0 && t < 3000){
         const hx = eye[0] + rd[0] * t, hz = eye[2] + rd[2] * t;
         sim.addRock(hx, hz, 18 + Math.random() * 26);
+        selectObj({ kind: 'rock', index: sim.rockN - 1 });
+        scheduleScene();
         return;
       }
     }
-    // saisie d'un corps : plus proche intersection rayon-sphère
-    let best = -1, bestT = 1e9;
-    for (let i = 0; i < sim.bodies.length; i++){
-      const b = sim.bodies[i];
-      const oc = sub3([b.x, b.y, b.z], eye);
-      const t = dot3(oc, rd);
-      if (t < 0) continue;
-      const d2 = dot3(oc, oc) - t * t;
-      if (d2 < b.r * b.r && t < bestT){ best = i; bestT = t; }
-    }
-    if (best >= 0){
-      grabbed = best; grabDist = bestT;
-      const b = sim.bodies[best];
-      b.tx = eye[0] + rd[0] * bestT;
-      b.ty = eye[1] + rd[1] * bestT;
-      b.tz = eye[2] + rd[2] * bestT;
-      dragging = true; lastX = e.clientX; lastY = e.clientY;
-      return;
+    if (ren.flyEye && e.button === 0){
+      cameraDrag = 'orbit';
+      stirDrag = false;
+    } else {
+      stirDrag = tool === 'interact' && e.button === 0 && !e.shiftKey;
+      cameraDrag = stirDrag ? null : 'orbit';
     }
     dragging = true; lastX = e.clientX; lastY = e.clientY;
-  });
-  addEventListener('pointerup', () => {
-    dragging = false;
-    if (grabbed >= 0){
-      const b = sim.bodies[grabbed];
-      b.tx = b.ty = b.tz = null;
-      grabbed = -1;
-    }
-    lastMX = lastMY = null;
-    sim.mouse.on = false;
-  });
+    syncCursor();
+  }, so);
+  addEventListener('pointerup', e => { endPointerGesture('pointerup', e.pointerId); }, so);
+  addEventListener('pointercancel', e => { endPointerGesture('pointercancel', e.pointerId); }, so);
+  canvas.addEventListener('lostpointercapture', e => { endPointerGesture('lostpointercapture', e.pointerId); }, so);
+  addEventListener('blur', () => { endPointerGesture('blur'); }, so);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) endPointerGesture('hidden');
+  }, so);
   function norm3(a: number[]){ const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l,a[1]/l,a[2]/l]; }
   function add3(a: number[], b: number[]): number[] { return [a[0]+b[0], a[1]+b[1], a[2]+b[2]]; }
-  function sub3(a: number[], b: number[]): number[] { return [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; }
-  function dot3(a: number[], b: number[]): number { return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
   function scale3(a: number[], s: number): number[] { return [a[0]*s, a[1]*s, a[2]*s]; }
   addEventListener('pointermove', e => {
-    // force de stir le long du ray
+    if (dragging && !isTrackedPointer3D(gesture, e.pointerId)) return;
     const { eye, rd } = rayFromEvent(e);
-    sim.mouse.on = dragging && grabbed < 0;
+    if (pouring) sim.pour = pourPoint(eye, rd);
+    const stirring = dragging && grabbed < 0 && dragRock < 0 && dragLight < 0 && !dragTap && stirDrag && !isHand() && !pouring;
+    const hovering = solver === 'flex' && pointerOnCanvas && !dragging && grabbed < 0 && dragRock < 0 && dragLight < 0 && !dragTap && !isHand() && !pouring;
+    sim.mouse.force = stirring ? 1 : hovering ? 0.55 : 0;
+    sim.mouse.on = sim.mouse.force > 0.01;
     sim.mouse.ro = eye as [number, number, number];
     sim.mouse.rd = rd as [number, number, number];
-    if (lastMX !== null){
-      const k = 6.0;
+    if (stirring && ren.kind === 'heightfield' && heightfield
+        && performance.now() - lastHeightfieldPointerAt >= 28){
+      const hit = hitPlaneY(eye, rd, heightfield.waterLevel);
+      if (hit){
+        const motion = Math.hypot(e.movementX, e.movementY);
+        heightfield.disturbWorld({
+          x: hit[0], z: hit[2], radius: 14 + Math.min(18, motion * 0.5),
+          strength: Math.min(55, 15 + motion * 1.8), source: 'pointer',
+        });
+        lastHeightfieldPointerAt = performance.now();
+      }
+    }
+    if (stirring && lastMX !== null){
+      const k = 8.0;
       sim.mouse.mv = add3(scale3(ren._camBasis().right, (e.clientX - (lastMX ?? 0)) * k),
                           scale3(ren._camBasis().up, -(e.clientY - (lastMY ?? 0)) * k)) as [number, number, number];
+    } else {
+      sim.mouse.mv = [0, 0, 0];
     }
     lastMX = e.clientX; lastMY = e.clientY;
-    if (dragging){
-      ren.yaw -= (e.clientX - lastX) * 0.008;
-      ren.pitch = Math.max(-1.4, Math.min(-0.05, ren.pitch - (e.clientY - lastY) * 0.006));
+    if (dragging && grabbed < 0 && cameraDrag === 'pan'){
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      const cam = ren._camBasis();
+      if (ren.flyEye){
+        const k = 0.55;
+        ren.flyEye = moveCameraInTank3D(ren.flyEye, [
+          -cam.right[0] * dx * k + cam.up[0] * dy * k,
+          -cam.right[1] * dx * k + cam.up[1] * dy * k,
+          -cam.right[2] * dx * k + cam.up[2] * dy * k,
+        ], tank());
+        markCameraDirty();
+      } else {
+        const k = 0.85 * (ren.dist / 900);
+        ren.target[0] -= cam.right[0] * dx * k - cam.up[0] * dy * k;
+        ren.target[1] -= cam.right[1] * dx * k - cam.up[1] * dy * k;
+        ren.target[2] -= cam.right[2] * dx * k - cam.up[2] * dy * k;
+      }
+      if (spaceHeld) spaceUsedAsHand = true;
       lastX = e.clientX; lastY = e.clientY;
+      syncCursor();
+      markCameraDirty();
+    } else if (dragging && grabbed < 0 && dragRock < 0 && dragLight < 0 && !dragTap && cameraDrag === 'orbit'){
+      ren.yaw -= (e.clientX - lastX) * 0.008;
+      ren.pitch = Math.max(-1.45, Math.min(1.32, ren.pitch - (e.clientY - lastY) * 0.006));
+      lastX = e.clientX; lastY = e.clientY;
+      markCameraDirty();
     }
     if (grabbed >= 0){
       const b = sim.bodies[grabbed];
@@ -267,87 +1465,849 @@ export async function boot3D(dbg: (t: string) => void){
       b.ty = eye[1] + rd[1] * grabDist;
       b.tz = eye[2] + rd[2] * grabDist;
     }
-  });
+    if (dragTap){
+      const y = sim.boxMax[1] + 60;
+      const p = hitPlaneY(eye, rd, y);
+      if (p){
+        const bw = Math.max(1, sim.boxMax[0] - sim.boxMin[0]);
+        const bd = Math.max(1, sim.boxMax[2] - sim.boxMin[2]);
+        sim.tap.x = Math.min(0.92, Math.max(0.08, (p[0] - sim.boxMin[0]) / bw));
+        sim.tap.z = Math.min(0.92, Math.max(0.08, (p[2] - sim.boxMin[2]) / bd));
+        const slx = document.getElementById('o_tapX') as HTMLInputElement | null;
+        const slz = document.getElementById('o_tapZ') as HTMLInputElement | null;
+        if (slx) slx.value = String(Math.round(sim.tap.x * 100));
+        if (slz) slz.value = String(Math.round(sim.tap.z * 100));
+        const vlz = document.getElementById('v_tapZ');
+        if (vlz) vlz.textContent = Math.round(sim.tap.z * 100) + '%';
+      }
+    }
+    if (dragRock >= 0 && dragRock < sim.rockN){
+      const y = sim.rocks[dragRock * 4 + 1];
+      if (Math.abs(rd[1]) > 0.02){
+        const t = (y - eye[1]) / rd[1];
+        if (t > 0 && t < 3000){
+          sim.rocks[dragRock * 4] = eye[0] + rd[0] * t;
+          sim.rocks[dragRock * 4 + 2] = eye[2] + rd[2] * t;
+          sim._rockDirty = true;
+        }
+      }
+    }
+    if (dragLight >= 0 && dragLight < lightN3){
+      const o = dragLight * LIGHT3_STRIDE;
+      const y = lights3[o + 1];
+      if (Math.abs(rd[1]) > 0.02){
+        const t = (y - eye[1]) / rd[1];
+        if (t > 0 && t < 3000){
+          lights3[o] = eye[0] + rd[0] * t;
+          lights3[o + 2] = eye[2] + rd[2] * t;
+        }
+      }
+    }
+  }, so);
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
-    ren.dist = Math.min(2600, Math.max(260, ren.dist * Math.exp(e.deltaY * 0.0012)));
-  }, { passive: false });
+    if (ren.flyEye){
+      const cam = ren._camBasis();
+      const s = e.deltaY * 0.28;
+      ren.flyEye = moveCameraInTank3D(ren.flyEye, [
+        -cam.fwd[0] * s, -cam.fwd[1] * s, -cam.fwd[2] * s,
+      ], tank());
+      markCameraDirty();
+      return;
+    }
+    ren.dist = Math.min(VIEW3_DIST_MAX, Math.max(VIEW3_DIST_MIN, ren.dist * Math.exp(e.deltaY * 0.0012)));
+    markCameraDirty();
+  }, { passive: false, signal });
   addEventListener('keydown', e => {
-    if (e.code === 'Space'){ e.preventDefault(); sim.spawn(); }
-  });
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.code === 'KeyF'){
+      if (e.repeat) return;
+      e.preventDefault();
+      applyCameraMode(ren.flyEye ? 'orbit' : 'swim');
+      return;
+    }
+    if (ren.flyEye && CAMERA_MOVE_CODES_3D.has(e.code)){
+      e.preventDefault();
+      flyKeys.add(e.code);
+      return;
+    }
+    if (isFieldTarget(e.target)) return;
+    if (e.code === 'Space'){
+      e.preventDefault();
+      if (!e.repeat){ spaceHeld = true; spaceUsedAsHand = false; syncCursor(); }
+      return;
+    }
+    if (e.code === 'KeyH'){
+      handMode = !handMode;
+      hud.textContent = handMode
+        ? 'Main : glissez pour déplacer la vue • H pour quitter'
+        : sceneHud();
+      syncCursor();
+    }
+    if (e.code === 'KeyO'){
+      setTool3(tool === 'rock' ? 'interact' : 'rock');
+    }
+    if (e.code === 'KeyL'){
+      setTool3(tool === 'light' ? 'interact' : 'light');
+    }
+    if (e.code === 'KeyP'){
+      setTool3(tool === 'pour' ? 'interact' : 'pour');
+    }
+    if (e.code === 'KeyC'){
+      sim.clearRocks();
+      if (sel?.kind === 'rock') selectObj(null);
+      scheduleScene();
+    }
+    if (e.code === 'KeyV'){
+      sim.floorOn = sim.floorOn > 0.5 ? 0.0 : 1.0;
+      hud.textContent = sim.floorOn > 0.5 ? sceneHud() : 'Vidange ! Le sol est ouvert — V pour refermer';
+    }
+    if (e.code === 'KeyD'){
+      sim.dropBody(1);
+      selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+      scheduleScene();
+    }
+    if (e.code === 'KeyB'){
+      sim.dropBody(0);
+      selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+      scheduleScene();
+    }
+    if ((e.code === 'BracketLeft' || e.code === 'BracketRight') && viewEl){
+      e.preventDefault();
+      viewEl.value = cycleSsfrViewValue(viewEl.value, e.code === 'BracketRight' ? 1 : -1);
+      applyView();
+      hud.textContent = 'Vue debug : ' + viewEl.options[viewEl.selectedIndex]?.text;
+    }
+    if (e.code === 'Escape'){ e.preventDefault(); selectObj(null); }
+    if (isDeleteKey(e) && sel){
+      e.preventDefault();
+      deleteSel();
+    }
+    if (ren.flyEye) return;
+    if (e.code === 'KeyQ'){ e.preventDefault(); ren.target[1] += 18; }
+    if (e.code === 'KeyE'){ e.preventDefault(); ren.target[1] -= 18; }
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown'){
+      e.preventDefault();
+      const cam = ren._camBasis();
+      const step = 24 * (ren.dist / 900);
+      const sx = e.code === 'ArrowLeft' ? step : e.code === 'ArrowRight' ? -step : 0;
+      const sy = e.code === 'ArrowUp' ? -step : e.code === 'ArrowDown' ? step : 0;
+      ren.target[0] += cam.right[0] * sx + cam.up[0] * sy;
+      ren.target[1] += cam.right[1] * sx + cam.up[1] * sy;
+      ren.target[2] += cam.right[2] * sx + cam.up[2] * sy;
+    }
+  }, so);
+  addEventListener('keyup', e => {
+    if (CAMERA_MOVE_CODES_3D.has(e.code)) flyKeys.delete(e.code);
+    if (e.code !== 'Space') return;
+    if (isFieldTarget(e.target)) return;
+    e.preventDefault();
+    const tapReset = spaceResetsFluid3D(spaceHeld, spaceUsedAsHand, 'keyup');
+    spaceHeld = false;
+    syncCursor();
+    if (tapReset) sim.spawn();
+  }, so);
 
-  // tampon env réutilisé : [trouX, trouY, trouZ, robinet]
-  const env = new Float32Array(4);
+  // tap, bornes, soleil/sélection, lumière/bloom, puis compteurs actifs.
+  const env = new Float32Array(32);
+  const heightfieldBodyWasClear = new WeakMap<object, boolean>();
 
-  function frameOnce(maxPass = 99, rmax = 99){
-    const sdt = FRAME_DT / substeps;
+  const coupleBodiesToHeightfield = () => {
+    if (!heightfield) return;
+    for (const body of sim.bodies){
+      // Une impulsion au premier contact, puis aucune alimentation artificielle
+      // pendant le flottement. Si l'objet est ressorti entièrement de l'eau,
+      // un futur lâcher pourra naturellement créer une nouvelle onde.
+      const localDown = qRotate([-body.qx, -body.qy, -body.qz, body.qw], [0, -1, 0]);
+      const bottomExtent = body.type === 1 ? duckProxyExtent(localDown, body.r) : body.r;
+      const clearOfSurface = body.y - bottomExtent > heightfield.waterLevel;
+      const wasClear = heightfieldBodyWasClear.get(body);
+      heightfieldBodyWasClear.set(body, clearOfSurface);
+      if (wasClear === undefined || !wasClear || clearOfSurface) continue;
+      const strength = bodyHeightfieldImpulse3D(body.vy);
+      if (Math.abs(strength) < 1e-4) continue;
+      heightfield.disturbWorld({
+        x: body.x, z: body.z,
+        radius: Math.max(12, body.r * 1.15),
+        strength,
+        source: 'body',
+      });
+    }
+  };
+
+  function frameOnce(maxPass = 99, rmax = 99, frameDt = FRAME_DT, advanceSimulation = true){
+    const safeFrameDt = Math.min(Math.max(frameDt, FRAME_DT), 1 / 15);
+    const sdt = safeFrameDt / substeps;
     sim._maxPass = maxPass;
-    for (let ss = 0; ss < substeps; ss++) sim.step(sdt);
-    sim.holeCenter3(env);
-    env[3] = (sim.tap.on && sim.tap.rate > 0) ? 1 : 0;
-    ren.frame(sim.aliveN || sim.N, performance.now() / 1000, env, rmax);
+    if (advanceSimulation){
+      simulationElapsedTime += safeFrameDt;
+      for (let ss = 0; ss < substeps; ss++) {
+        const finalSubstep = ss === substeps - 1;
+        sim.step(sdt, finalSubstep, finalSubstep);
+      }
+      if (heightfield){
+        heightfield.waterLevel = sim.measuredWaterLevel ?? estimateWaterLevel3(
+          sim.aliveN || sim.N, S3, sim.boxMin, sim.boxMax,
+        );
+        coupleBodiesToHeightfield();
+        heightfield.step(safeFrameDt);
+      }
+    }
+    const tap = sim.holeCenter3();
+    const renderTime = requestedVisualSequenceFrames > 0 || selftest !== null
+      ? simulationElapsedTime
+      : performance.now() / 1000;
+    writeEnv3(env, {
+      tap,
+      tapOn: 1,
+      bmin: [sim.boxMin[0], sim.boxMin[1], sim.boxMin[2]],
+      floorOn: sim.floorOn,
+      bmax: [sim.boxMax[0], sim.boxMax[1], sim.boxMax[2]],
+      time: renderTime,
+      sunAz,
+      sunEl,
+      cutawayOff,
+      sel: !sel ? 0
+        : sel.kind === 'body' ? sel.index + 1
+        : sel.kind === 'rock' ? 10 + sel.index
+        : sel.kind === 'light' ? 80 + sel.index
+        : 50,
+      keyI: keyI3,
+      fillI: fillI3,
+      solidPts: solver === 'flex' ? solidPts : 0,
+      bloom: bloom3,
+      bodies: sim.bodies.length,
+      rocks: sim.rockN,
+      lights: lightN3,
+      solids: solver === 'flex' ? Math.min(MAX_SOLID, sim.bodies.length * SOLID_PER_BODY) : 0,
+      waterY: sim.measuredWaterLevel ?? estimateWaterLevel3(sim.aliveN || sim.N, S3, sim.boxMin, sim.boxMax),
+    });
+    ren.setLights(lights3, lightN3);
+    ren.setSurfaceSelectionCounts(sim.renderSelectedN, sim.renderSurfaceN, sim.renderInteriorStride);
+    ren.frame(sim.aliveN || sim.N, renderTime, env, rmax);
+    submittedFrameCount += 1;
+    lastSubmittedFrameAt = performance.now();
   }
 
-  // bissecteur : isole la passe compute/rendu qui invalide le command buffer
-  if (qs.has('bisect')){
-    (async () => {
-      const dev = ren.device;
-      let culprit = null;
-      for (let k = 1; k <= (sim._passCount || 22) && !culprit; k++){
-        sim.lastErr = null; ren.lastErr = null;
-        try {
-          frameOnce(k, 0);
-          await Promise.race([
-            dev.queue.onSubmittedWorkDone(),
-            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000)),
-          ]);
-          await new Promise(r => setTimeout(r, 120));
-        } catch (e){ dbg('compute k=' + k + ' → abandon (' + (e instanceof Error ? e.message : String(e)) + ')'); break; }
-        const err = sim.lastErr || ren.lastErr;
-        dbg('compute k=' + k + (err ? ' → ERREUR' : ' ok'));
-        if (err) culprit = { phase: 'compute #' + k, err };
+  const gpuFrameTimeoutMs = soft ? 30_000 : 5_000;
+  const waitForGpu = (timeoutMs = gpuFrameTimeoutMs) => new Promise<void>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error('GPU timeout')), timeoutMs);
+    ren.device.queue.onSubmittedWorkDone().then(
+      () => { window.clearTimeout(timer); resolve(); },
+      error => { window.clearTimeout(timer); reject(error); },
+    );
+  });
+  const runFrameAndWait = async (run: () => void, timeoutMs = gpuFrameTimeoutMs) => {
+    if (gpuFramePending) throw new Error('une frame GPU est déjà en cours');
+    gpuFramePending = true;
+    let completed = false;
+    try {
+      run();
+      await waitForGpu(timeoutMs);
+      if (fatalGpuError || ren.lastErr || sim.lastErr) {
+        throw new Error(fatalGpuError || ren.lastErr || sim.lastErr || 'GPU error');
       }
-      for (let k = 1; k <= (ren._renderPassCount || 6) && !culprit; k++){
-        sim.lastErr = null; ren.lastErr = null;
-        try {
-          frameOnce(0, k);
-          await Promise.race([
-            dev.queue.onSubmittedWorkDone(),
-            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000)),
-          ]);
-          await new Promise(r => setTimeout(r, 120));
-        } catch (e){ dbg('rendu k=' + k + ' → abandon (' + (e instanceof Error ? e.message : String(e)) + ')'); break; }
-        const err = ren.lastErr || sim.lastErr;
-        dbg('rendu k=' + k + (err ? ' → ERREUR' : ' ok'));
-        if (err) culprit = { phase: 'rendu #' + k, err };
+      completed = true;
+    } finally {
+      gpuFramePending = false;
+      if (completed) flushDeferredResize();
+    }
+  };
+  window.__renderSsfrDiagnostic = async (view: string) => {
+    const previous = ren.ssfr.view;
+    ren.ssfr.view = ssfrViewId(view);
+    await runFrameAndWait(() => frameOnce(99, 99, FRAME_DT, false));
+    return { view, id: ren.ssfr.view, previous };
+  };
+  window.__readWaterContactProbe = async () => {
+    if (!('fieldA' in ren)) return null;
+    await sim.syncTelemetry();
+    const texture = ren.fieldA as GPUTexture;
+    const width = texture.width, height = texture.height;
+    const bytesPerRow = Math.ceil(width * 8 / 256) * 256;
+    const buffer = ren.device.createBuffer({ size: bytesPerRow * height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    const encoder = ren.device.createCommandEncoder();
+    encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow }, [width, height]);
+    ren.device.queue.submit([encoder.finish()]);
+    await buffer.mapAsync(GPUMapMode.READ);
+    const values = new Uint16Array(buffer.getMappedRange());
+    const half = (bits: number) => {
+      const exponent = (bits >> 10) & 31, fraction = bits & 1023;
+      return (bits & 32768 ? -1 : 1) * (exponent === 0 ? fraction * 2 ** -24
+        : exponent === 31 ? (fraction ? NaN : Infinity) : (1 + fraction / 1024) * 2 ** (exponent - 15));
+    };
+    const camera = ren._camBasis(), tanF = Math.tan(50 * Math.PI / 360);
+    const dot = (a: number[], b: number[]) => a.reduce((sum, value, axis) => sum + value * b[axis], 0);
+    const body = sim.bodies[0];
+    const probes = [];
+    if (body) {
+      const delta = [body.x, body.y, body.z].map((value, axis) => value - camera.eye[axis]);
+      const along = dot(delta, camera.fwd);
+      const center = [(dot(delta, camera.right) / (along * tanF * ren.bw / ren.bh) + 1) * ren.bw / 2,
+        (1 - dot(delta, camera.up) / (along * tanF)) * ren.bh / 2];
+      const radiusPixels = body.r / (along * tanF) * ren.bh / 2;
+      for (let dy = -Math.ceil(radiusPixels); dy <= Math.ceil(radiusPixels); dy += 2) {
+        const pixel = [Math.floor(center[0]), Math.floor(center[1]) + dy];
+        const tx = Math.max(0, Math.min(width - 1, Math.floor(pixel[0] * width / ren.bw)));
+        const ty = Math.max(0, Math.min(height - 1, Math.floor(pixel[1] * height / ren.bh)));
+        const depth = half(values[ty * bytesPerRow / 2 + tx * 4]);
+        const ray = camera.fwd.map((value, axis) => value
+          + camera.right[axis] * ((pixel[0] + 0.5) / ren.bw * 2 - 1) * tanF * ren.bw / ren.bh
+          + camera.up[axis] * (1 - (pixel[1] + 0.5) / ren.bh * 2) * tanF);
+        const length = Math.hypot(...ray);
+        const rd = ray.map(value => value / length);
+        const oc = delta.map(value => -value);
+        const b = dot(oc, rd), discriminant = b * b - dot(oc, oc) + body.r * body.r;
+        const bodyDepth = discriminant >= 0 ? -b - Math.sqrt(discriminant) : null;
+        probes.push({ pixel, depth, waterY: camera.eye[1] + rd[1] * depth, bodyDepth,
+          bodyY: bodyDepth === null ? null : camera.eye[1] + rd[1] * bodyDepth });
       }
-      if (culprit){
-        hud.textContent = '⚠ Passe fautive — ' + culprit.phase + ' : ' + culprit.err;
-        dbg('CULPRIT ' + culprit.phase + ' :: ' + culprit.err);
-      } else {
-        hud.textContent = 'Bissecteur : aucune erreur détectée (' + ((sim._passCount || 22)) + ' passes compute + ' + (ren._renderPassCount || 6) + ' rendu)';
-        dbg('BISECT clean');
+    }
+    buffer.unmap(); buffer.destroy();
+    return { camera, body, bodyDepthModel: 'sphere-envelope', sampling: 'nearest-field-texel', probes, waterLevel: sim.measuredWaterLevel };
+  };
+  window.__renderPlaneContactAudit = async () => {
+    // Contrôle isolé après le self-test : aucun changement de pose, de niveau
+    // ni de simulation. La nappe d'origine est restaurée même si le rendu échoue.
+    if (selftest === null || window.__done !== true || gpuFramePending) {
+      throw new Error('oracle plan disponible uniquement après un self-test terminé');
+    }
+    if (ren.kind !== 'heightfield' || !heightfield || sim.bodies.length !== 1) {
+      throw new Error('oracle plan : heightfield et un seul flotteur requis');
+    }
+    const surface = heightfield;
+    const bytes = surface.resolution * surface.resolution * 8;
+    const backup = sim.device.createBuffer({ size: bytes, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC });
+    const bodyReadback = sim.device.createBuffer({ size: 64, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    const previousView = ren.ssfr.view;
+    let saved = false;
+    try {
+      await runFrameAndWait(() => {
+        const encoder = sim.device.createCommandEncoder();
+        encoder.copyBufferToBuffer(surface.stateBuffer, 0, backup, 0, bytes);
+        encoder.clearBuffer(surface.stateBuffer);
+        encoder.copyBufferToBuffer(sim.bOutBuf, 0, bodyReadback, 0, 64);
+        sim.device.queue.submit([encoder.finish()]);
+        saved = true;
+        ren.ssfr.view = ssfrViewId('bodyContact');
+        frameOnce(99, 99, FRAME_DT, false);
+      });
+      await bodyReadback.mapAsync(GPUMapMode.READ);
+      const pack = Array.from(new Float32Array(bodyReadback.getMappedRange().slice(0)));
+      bodyReadback.unmap();
+      const flat = await surface.getDiagnostics();
+      if (!flat.finite || flat.maxAbsHeight !== 0 || flat.meanAbsVelocity !== 0) {
+        throw new Error('oracle plan : la nappe de contrôle n’est pas plane');
       }
-      window.__bisectDone = true;
-    })();
+      return {
+        surfaceModel: 'controlled-plane', flat,
+        renderer: ren.kind, width: ren.bw, height: ren.bh,
+        camera: ren._camBasis(), tanF: Math.tan(50 * Math.PI / 360),
+        waterLevel: surface.waterLevel,
+        bounds: { minX: surface.minX, maxX: surface.maxX, minZ: surface.minZ, maxZ: surface.maxZ },
+        body: { type: pack[3] > 0 ? 'duck' : 'ball', radius: Math.abs(pack[3]),
+          position: pack.slice(0, 3), quaternion: pack.slice(12, 16) },
+      };
+    } finally {
+      ren.ssfr.view = previousView;
+      if (saved) {
+        const encoder = sim.device.createCommandEncoder();
+        encoder.copyBufferToBuffer(backup, 0, surface.stateBuffer, 0, bytes);
+        sim.device.queue.submit([encoder.finish()]);
+        await sim.device.queue.onSubmittedWorkDone();
+      }
+      bodyReadback.destroy(); backup.destroy();
+    }
+  };
+  window.__advanceWaterAudit = async (frames: number) => {
+    const count = Math.min(3600, Math.max(0, Math.trunc(frames)));
+    const checkpoints = [];
+    for (let i = 0; i < count; i++) {
+      await runFrameAndWait(() => frameOnce());
+      if ((i + 1) % 60 === 0 || i + 1 === count) {
+        await sim.syncTelemetry();
+        const bodies = sim.bodies.map(body => {
+          const quaternion = [body.qx, body.qy, body.qz, body.qw];
+          const down = qRotate([-body.qx, -body.qy, -body.qz, body.qw], [0, -1, 0]);
+          const extent = body.type === 1 ? duckProxyExtent(down, body.r) : body.r;
+          const state = {
+            type: body.type, position: [body.x, body.y, body.z],
+            speed: Math.hypot(body.vx, body.vy, body.vz),
+            floorClearance: body.y - extent - sim.boxMin[1],
+            quaternionNorm: Math.hypot(...quaternion),
+          };
+          if (![...state.position, state.speed, state.quaternionNorm].every(Number.isFinite)
+            || state.floorClearance < -0.01 || Math.abs(state.quaternionNorm - 1) > 0.001) {
+            throw new Error('water audit: état physique du flotteur invalide');
+          }
+          return state;
+        });
+        const fluid = await sim.getPhysicalDiagnostics();
+        if (fluid.readError || !fluid.finitePositions || !fluid.finiteVelocities
+          || !fluid.finiteBodies || fluid.outsideDomain > 0 || fluid.particleCount !== sim.N) {
+          throw new Error('water audit: fluide non fini, perdu ou hors du domaine');
+        }
+        checkpoints.push({ frame: i + 1, waterLevel: sim.measuredWaterLevel, bodies, fluid });
+      }
+    }
+    return { frames: count, checkpoints };
+  };
+
+  if (flags.bisect){
+    void runBisect3D({
+      computePasses: sim._passCount || 22,
+      renderPasses: ren._renderPassCount || 6,
+      clearErrors() { sim.lastErr = null; ren.lastErr = null; },
+      lastError() { return sim.lastErr || ren.lastErr; },
+      frameOnce,
+      runFrameAndWait,
+      dbg,
+      setHud: text => { hud.textContent = text; },
+    }).then(() => { window.__bisectDone = true; });
+    return;
+  }
+
+  if (selftest !== null && requestedResizeCapacity > sim.CAP){
+    capacityGrowBusy = true;
+    try {
+      const before = await sim.getPhysicalState();
+      const started = performance.now();
+      const resize = await applyCapacityGrowth(requestedResizeCapacity);
+      const after = await sim.getPhysicalState();
+      const target = Math.min(requestedResizeCapacity, sim.CAP);
+      if (target > sim.spawnMax) sim.fitBoxForParticleCount(target);
+      sim.maxN = target;
+      sim.spawn();
+      await sim.device.queue.onSubmittedWorkDone();
+      refreshParticleLimit();
+      capacityTransition = {
+        ...resize,
+        durationMs: +(performance.now() - started).toFixed(3),
+        before,
+        after,
+        spawnedCount: sim.N,
+      };
+      dbg(`RESIZE ${resize.previousCapacity}->${resize.capacity} preserve=${resize.preservedCount} spawn=${sim.N}`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      window.__result = { ok: false, error: 'capacity resize: ' + message };
+      window.__done = true;
+      return;
+    } finally {
+      capacityGrowBusy = false;
+    }
+  }
+
+  if (selftest !== null && gpuTractionRequested){
+    const steps = Math.min(Math.max(flags.steps ?? TRACTION_STEPS_3D, 1), 1000);
+    try {
+      const lattice = sim.configureTractionScene();
+      await sim.device.queue.onSubmittedWorkDone();
+      const samples: TractionSample3D[] = [{
+        step: 0,
+        diagnostics: await sim.getTractionDiagnostics(lattice.referenceSeparation),
+      }];
+      const started = performance.now();
+      for (let step = 1; step <= steps; step++){
+        sim.step(TRACTION_DT_3D, false, false);
+        if (step % 25 === 0) await sim.device.queue.onSubmittedWorkDone();
+        if (step <= 10 || step % TRACTION_SAMPLE_EVERY_3D === 0 || step === steps){
+          samples.push({
+            step,
+            diagnostics: await sim.getTractionDiagnostics(lattice.referenceSeparation),
+          });
+        }
+      }
+      const runtimeMs = performance.now() - started;
+      const curve = summarizeTractionCurve3D(samples, TRACTION_DT_3D);
+      const initial = samples[0].diagnostics;
+      const final = samples.at(-1)!.diagnostics;
+      const failures: string[] = [];
+      if (fatalGpuError || ren.lastErr || sim.lastErr) failures.push(fatalGpuError || ren.lastErr || sim.lastErr || 'erreur GPU');
+      if (initial.particleCount !== TRACTION_PARTICLE_COUNT_3D || !curve.countConserved) failures.push('compte de particules modifié');
+      if (!curve.finite) failures.push('NaN ou infini détecté');
+      if (!curve.domainConserved) failures.push('particule hors du domaine fermé');
+      if (Math.abs(initial.axialStrain - TRACTION_AXIAL_STRAIN_3D) > 1e-4) failures.push('déformation initiale incorrecte');
+      if (initial.kineticEnergyPerParticle > 1e-8) failures.push('énergie cinétique initiale non nulle');
+      if (samples.length < 12) failures.push('courbe force–déplacement trop peu échantillonnée');
+      if (samples.some(sample => sample.diagnostics.leftCount === 0 || sample.diagnostics.rightCount === 0)) {
+        failures.push('une demi-éprouvette est vide');
+      }
+      window.__result = {
+        ok: failures.length === 0,
+        error: failures.length > 0 ? failures.join(' | ') : null,
+        devErr: ren.lastErr,
+        simErr: sim.lastErr,
+        dim: 3,
+        solver: sim.ipbf ? 'ipbf' : solver,
+        constraintIterations: sim.iters,
+        adaptiveIterations: sim.adaptiveIterations,
+        jacobiPingPong: sim.optimizeJacobiPingPong,
+        ipbfInteriorTension: sim.ipbfInteriorTension,
+        ipbfDamping: sim.ipbfDamping,
+        simGpu: true,
+        N: final.particleCount,
+        gpuTraction: {
+          schemaVersion: 1,
+          steps,
+          dt: TRACTION_DT_3D,
+          sampleEvery: TRACTION_SAMPLE_EVERY_3D,
+          particles: lattice.particleCount,
+          side: lattice.side,
+          restSpacing: TRACTION_REST_SPACING_3D,
+          axialSpacing: lattice.axialSpacing,
+          imposedAxialStrain: lattice.initialAxialStrain,
+          referenceSeparation: lattice.referenceSeparation,
+          isolatedForces: { gravity: 0, vorticity: 0, cohesion: 0, initialVelocity: 0 },
+          runtimeMs,
+          initial,
+          final,
+          samples,
+          curve,
+          failures,
+        },
+      };
+      dbg(JSON.stringify(window.__result));
+    } catch (error) {
+      window.__result = {
+        ok: false,
+        error: `traction: ${error instanceof Error ? error.message : String(error)}`,
+        dim: 3,
+      };
+    }
+    window.__done = true;
+    return;
+  }
+
+  if (selftest !== null && gpuLongrunScene !== null){
+    const steps = Math.min(Math.max(flags.steps ?? 10_000, 1), 10_000);
+    const sampleEvery = Math.max(1, Math.ceil(steps / 20));
+    const earlyCheckpoints = new Set([1, 10, 50, 100, 250].filter(step => step <= steps));
+    sim.configureCanonicalScene(gpuLongrunScene);
+    await sim.device.queue.onSubmittedWorkDone();
+    const initial = await sim.getPhysicalDiagnostics();
+    const samples: Array<Record<string, unknown>> = [];
+    const started = performance.now();
+    for (let step = 1; step <= steps; step++){
+      sim.step(1 / 120, false, false);
+      if (step % 25 === 0) await sim.device.queue.onSubmittedWorkDone();
+      if (earlyCheckpoints.has(step) || step % sampleEvery === 0 || step === steps){
+        await sim.device.queue.onSubmittedWorkDone();
+        await sim.syncTelemetry();
+        const physical = await sim.getPhysicalDiagnostics();
+        const postProjectionDensity = await sim.measurePostProjectionDensity();
+        samples.push({
+          step,
+          constraintIterations: sim.iters,
+          jacobiPingPong: sim.optimizeJacobiPingPong,
+          physical,
+          densityIterationMaximumRelativeError: sim.densityErr ?? null,
+          densityIterationMeanAbsoluteRelativeError: sim.densityMeanError ?? null,
+          densityPostProjectionMaximumRelativeError: postProjectionDensity.maximumRelativeError,
+          densityPostProjectionMeanAbsoluteRelativeError: postProjectionDensity.meanAbsoluteRelativeError,
+          densityPostProjectionParticleSamples: postProjectionDensity.particleSamples,
+          densityPostProjectionInteriorMaximumRelativeError: postProjectionDensity.interiorMaximumRelativeError,
+          densityPostProjectionInteriorMeanAbsoluteRelativeError: postProjectionDensity.interiorMeanAbsoluteRelativeError,
+          densityPostProjectionInteriorMeanSignedRelativeError: postProjectionDensity.interiorMeanSignedRelativeError,
+          densityPostProjectionInteriorParticleSamples: postProjectionDensity.interiorParticleSamples,
+        });
+      }
+    }
+    const runtimeMs = performance.now() - started;
+    const final = samples.at(-1)?.physical as Awaited<ReturnType<Sim3D['getPhysicalDiagnostics']>>;
+    const drift = measurePhysicalDrift(initial, final);
+    const failures: string[] = [];
+    if (fatalGpuError || ren.lastErr || sim.lastErr) failures.push(fatalGpuError || ren.lastErr || sim.lastErr || 'erreur GPU');
+    if (!initial.finitePositions || !initial.finiteVelocities || !initial.finiteBodies || initial.readError) failures.push('état initial non fini');
+    if (samples.some(sample => {
+      const physical = sample.physical as Awaited<ReturnType<Sim3D['getPhysicalDiagnostics']>>;
+      return !physical.finitePositions || !physical.finiteVelocities || !physical.finiteBodies || !!physical.readError;
+    })) failures.push('NaN ou infini détecté');
+    if (samples.some(sample => {
+      const physical = sample.physical as Awaited<ReturnType<Sim3D['getPhysicalDiagnostics']>>;
+      return physical.outsideDomain > 0;
+    })) failures.push('particule hors du domaine fermé');
+    if (final.particleCount !== initial.particleCount) failures.push('compte de particules modifié');
+    if (Math.abs(drift.totalVolume?.relativeDelta ?? Number.POSITIVE_INFINITY) > 0.01) failures.push('dérive de volume > 1 %');
+    const densityIterationMaximum = samples.map(sample => Number(sample.densityIterationMaximumRelativeError));
+    const densityIterationMean = samples.map(sample => Number(sample.densityIterationMeanAbsoluteRelativeError));
+    const densityPostProjectionMaximum = samples.map(sample => Number(sample.densityPostProjectionMaximumRelativeError));
+    const densityPostProjectionMean = samples.map(sample => Number(sample.densityPostProjectionMeanAbsoluteRelativeError));
+    const densityPostProjectionInteriorMaximum = samples.map(sample => Number(sample.densityPostProjectionInteriorMaximumRelativeError));
+    const densityPostProjectionInteriorMean = samples.map(sample => Number(sample.densityPostProjectionInteriorMeanAbsoluteRelativeError));
+    const densityPostProjectionInteriorSigned = samples.map(sample => Number(sample.densityPostProjectionInteriorMeanSignedRelativeError));
+    if ([...densityIterationMaximum, ...densityIterationMean, ...densityPostProjectionMaximum, ...densityPostProjectionMean,
+      ...densityPostProjectionInteriorMaximum, ...densityPostProjectionInteriorMean, ...densityPostProjectionInteriorSigned]
+      .some(value => !Number.isFinite(value))){
+      failures.push('diagnostic de densité invalide');
+    }
+    if (samples.some(sample => Number(sample.densityPostProjectionInteriorParticleSamples) <= 0)) {
+      failures.push('diagnostic de densité intérieure vide');
+    }
+    if (!sim.adaptiveIterations && samples.some(sample => sample.constraintIterations !== sim.iters)) {
+      failures.push('budget d’itérations fixe modifié pendant le long-run');
+    }
+    const observedKineticEnergy = Math.max(
+      initial.kineticEnergy ?? 0,
+      ...samples.map(sample => Number((sample.physical as Awaited<ReturnType<Sim3D['getPhysicalDiagnostics']>>).kineticEnergy) || 0),
+    );
+    const observedBodySpeed = Math.max(
+      initial.maxBodySpeed,
+      ...samples.map(sample => Number((sample.physical as Awaited<ReturnType<Sim3D['getPhysicalDiagnostics']>>).maxBodySpeed) || 0),
+    );
+    const motionObserved = gpuLongrunScene === 'rest' || observedKineticEnergy > 1 || observedBodySpeed > 1;
+    if (!motionObserved) failures.push('aucun mouvement observé dans une scène dynamique');
+    const settlingRatio = observedKineticEnergy > 0
+      ? (final.kineticEnergy ?? 0) / observedKineticEnergy
+      : 0;
+    if (gpuLongrunScene === 'rest' && settlingRatio > 0.1) {
+      failures.push('repos non amorti : énergie finale > 10 % du pic');
+    }
+    window.__result = {
+      ok: failures.length === 0,
+      error: failures.length > 0 ? failures.join(' | ') : null,
+      devErr: ren.lastErr,
+      simErr: sim.lastErr,
+      dim: 3,
+      solver: sim.ipbf ? 'ipbf' : solver,
+      constraintIterations: sim.iters,
+      adaptiveIterations: sim.adaptiveIterations,
+      jacobiPingPong: sim.optimizeJacobiPingPong,
+      ipbfInteriorTension: sim.ipbfInteriorTension,
+      ipbfDamping: sim.ipbfDamping,
+      simGpu: true,
+      N: final.particleCount,
+      gpuLongrun: {
+        scene: gpuLongrunScene,
+        steps,
+        particles: initial.particleCount,
+        constraintIterations: sim.iters,
+        adaptiveIterations: sim.adaptiveIterations,
+        jacobiPingPong: sim.optimizeJacobiPingPong,
+        densityTargetScale: sim.densityTargetScale,
+        dt: 1 / 120,
+        runtimeMs,
+        initial,
+        final,
+        drift,
+        samples,
+        densityIterationMaximumRelativeError: summarizeTimings(densityIterationMaximum),
+        densityIterationMeanAbsoluteRelativeError: summarizeTimings(densityIterationMean),
+        densityPostProjectionMaximumRelativeError: summarizeTimings(densityPostProjectionMaximum),
+        densityPostProjectionMeanAbsoluteRelativeError: summarizeTimings(densityPostProjectionMean),
+        densityPostProjectionInteriorMaximumRelativeError: summarizeTimings(densityPostProjectionInteriorMaximum),
+        densityPostProjectionInteriorMeanAbsoluteRelativeError: summarizeTimings(densityPostProjectionInteriorMean),
+        densityPostProjectionInteriorMeanSignedRelativeError: summarizeTimings(
+          densityPostProjectionInteriorSigned.map(value => Math.abs(value)),
+        ),
+        densityPostProjectionInteriorSignedSamples: densityPostProjectionInteriorSigned,
+        countConserved: final.particleCount === initial.particleCount,
+        motionObserved,
+        observedKineticEnergy,
+        observedBodySpeed,
+        settlingRatio,
+        finite: initial.finitePositions && initial.finiteVelocities && initial.finiteBodies && samples.every(sample => {
+          const physical = sample.physical as Awaited<ReturnType<Sim3D['getPhysicalDiagnostics']>>;
+          return physical.finitePositions && physical.finiteVelocities && physical.finiteBodies && !physical.readError;
+        }),
+        failures,
+      },
+    };
+    dbg(JSON.stringify(window.__result));
+    window.__done = true;
     return;
   }
 
   if (selftest !== null){
-    const nFrames = parseInt(selftest, 10) || 60;
+    const nFrames = Math.min(Math.max(parseInt(selftest, 10) || 60, 1), 300);
+    const warmupFrames = flags.warmup;
+    const frameTimes: number[] = [];
+    const gpuPassSamples = new Map<string, number[]>();
+    const visualSequenceFrames = Math.min(requestedVisualSequenceFrames, nFrames);
+    const firstVisualFrame = nFrames - visualSequenceFrames;
+    window.__visualSequenceFrames = visualSequenceFrames;
+    window.__visualFrame = 0;
+    window.__visualFrameAck = 0;
+    const publishVisualFrame = async (frame: number) => {
+      window.__visualFrame = frame;
+      const deadline = performance.now() + 30_000;
+      while ((window.__visualFrameAck ?? 0) < frame) {
+        if (performance.now() >= deadline) throw new Error(`timeout capture temporelle frame ${frame}`);
+        await new Promise(resolve => setTimeout(resolve, 5));
+      }
+    };
+    const readPhysical = async (): Promise<PhysicalState | null> => {
+      try {
+        return await Promise.race<PhysicalState | null>([
+          sim.getPhysicalState(),
+          new Promise(resolve => setTimeout(() => resolve(null), 5000)),
+        ]);
+      } catch {
+        return null;
+      }
+    };
+    for (let f = 0; f < warmupFrames; f++){
+      await runFrameAndWait(() => frameOnce());
+    }
+    const initialHeightfield = heightfield ? await heightfield.getDiagnostics() : null;
+    if (warmupFrames > 0){
+      await sim.readGpuProfile();
+      await ren.readGpuProfile();
+      await heightfield?.readGpuProfile();
+    }
+    if (requestedRendererSwitch && requestedRendererSwitch !== ren.kind){
+      try {
+        await switchRenderer(requestedRendererSwitch);
+        syncRendererUi();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        window.__result = { ok: false, error: 'renderer switch: ' + message };
+        window.__done = true;
+        return;
+      }
+    }
+    const initialPhysical = await readPhysical();
     dbg('N0=' + sim.N);
     for (let f = 0; f < nFrames; f++){
-      frameOnce();
+      if (flags.heightfieldLateBody && f === Math.max(0, nFrames - 30)) sim.dropBody(1);
+      const started = performance.now();
+      await runFrameAndWait(() => frameOnce());
+      frameTimes.push(performance.now() - started);
+      if (visualSequenceFrames > 0 && f >= firstVisualFrame) {
+        await publishVisualFrame(f - firstVisualFrame + 1);
+      }
+      for (const [prefix, timings] of [
+        ['sim', await sim.readGpuProfile()],
+        ['render', await ren.readGpuProfile()],
+        ['heightfield', heightfield ? await heightfield.readGpuProfile() : null],
+      ] as const){
+        for (const timing of timings ?? []){
+          const name = `${prefix}.${timing.name}`;
+          const samples = gpuPassSamples.get(name) ?? [];
+          samples.push(timing.ms);
+          gpuPassSamples.set(name, samples);
+        }
+      }
     }
     dbg('FRAMES ' + ((ren.lastErr || sim.lastErr) ? (ren.lastErr || '') + (sim.lastErr || '') : 'noErr'));
+    // Publie aussi l'état GPU réel des corps : les diagnostics limités aux
+    // particules laissaient auparavant passer un canard ou une balle au sol.
+    await sim.syncTelemetry();
+    const bodyStates = sim.bodies.map(body => {
+      const quaternion = [body.qx, body.qy, body.qz, body.qw];
+      const localDown = qRotate([-body.qx, -body.qy, -body.qz, body.qw], [0, -1, 0]);
+      const floorExtent = body.type === 1 ? duckProxyExtent(localDown, body.r) : body.r;
+      return {
+        type: body.type,
+        radius: body.r,
+        position: [body.x, body.y, body.z],
+        velocity: [body.vx, body.vy, body.vz],
+        angularVelocity: [body.wx, body.wy, body.wz],
+        quaternion,
+        quaternionNorm: Math.hypot(...quaternion),
+        floorClearance: body.y - floorExtent - sim.boxMin[1],
+      };
+    });
+    const finalPhysical = await readPhysical();
+    const finalHeightfield = heightfield ? await heightfield.getDiagnostics() : null;
+    const completedRendererTransition = rendererTransition as Record<string, unknown> | null;
+    const rendererSwitchOk = !requestedRendererSwitch || (
+      completedRendererTransition?.to === requestedRendererSwitch
+      && completedRendererTransition.sameSimulation === true
+      && completedRendererTransition.sameParticleBuffer === true
+      && completedRendererTransition.countConserved === true
+    );
+    const heightfieldRequested = requestedRendererKind === 'heightfield' || requestedRendererSwitch === 'heightfield';
+    const heightfieldWaveObserved = !heightfieldRequested || !!finalHeightfield && (
+      finalHeightfield.maxAbsHeight > 0.005 || (initialHeightfield?.maxAbsHeight ?? 0) > 0.005
+    );
+    const heightfieldObjectOk = !heightfieldRequested
+      || (!flags.ball && !flags.duck && !flags.heightfieldLateBody)
+      || (finalHeightfield?.objectDisturbanceCount ?? 0) > 0;
+    const heightfieldStateOk = !heightfieldRequested || !!finalHeightfield
+      && finalHeightfield.resolution === 256 && finalHeightfield.finite && finalHeightfield.stepCount > 0;
+    const finalError = fatalGpuError || ren.lastErr || sim.lastErr
+      || (rendererSwitchOk ? null : 'renderer switch continuity failed')
+      || (heightfieldStateOk ? null : 'heightfield state validation failed')
+      || (heightfieldWaveObserved ? null : 'heightfield wave was not observed')
+      || (heightfieldObjectOk ? null : 'heightfield object displacement was not observed');
     window.__result = {
-      ok: true,
+      ok: !finalError,
+      error: finalError,
       dim: 3,
+      solver: sim.ipbf ? 'ipbf' : solver,
+      constraintIterations: sim.iters,
+      adaptiveIterations: sim.adaptiveIterations,
+      jacobiPingPong: sim.optimizeJacobiPingPong,
+      ipbfInteriorTension: sim.ipbfInteriorTension,
+      ipbfDamping: sim.ipbfDamping,
       simGpu: true,
+      rendererKind: ren.kind,
+      rendererTransition,
       N: sim.aliveN,
       bw: ren.bw, bh: ren.bh,
       devErr: ren.lastErr,
-      simErr: sim.lastErr
+      simErr: sim.lastErr,
+      bodyStates,
+      surfaceLevel: {
+        nominal: estimateWaterLevel3(sim.aliveN || sim.N, S3, sim.boxMin, sim.boxMax),
+        measured: sim.measuredWaterLevel,
+        rendered: env[ENV3_SLOT.waterY],
+      },
+      frameTiming: summarizeTimings(frameTimes),
+      frameTimes: frameTimes.map(value => +value.toFixed(3)),
+      gpuTimestampSupported: sim.gpuTimestampSupported && ren.gpuTimestampSupported
+        && (!heightfield || heightfield.gpuTimestampSupported),
+      gpuPassTiming: Object.fromEntries(
+        [...gpuPassSamples].map(([name, samples]) => [name, summarizeTimings(samples)]),
+      ),
+      renderParticleLod: ren.lastParticleLod,
+      heightfield: heightfield ? {
+        schemaVersion: 1,
+        initial: initialHeightfield,
+        final: finalHeightfield,
+        waveObserved: heightfieldWaveObserved,
+        objectDisplacementObserved: (finalHeightfield?.objectDisturbanceCount ?? 0) > 0,
+        objectDisplacementGatePassed: heightfieldObjectOk,
+        persistentStateBuffer: heightfield.stateBuffer === _heightfield?.stateBuffer,
+      } : null,
+      vorticityPassActive: sim.vorticityPassActive,
+      hierarchicalAliveScanActive: sim.hierarchicalAliveScanActive,
+      subgroupScanActive: sim.subgroupScanActive,
+      capacity: sim.CAP,
+      capacityResizeCount: sim.capacityResizeCount,
+      capacityTransition,
+      aliveCompaction: {
+        hierarchicalSteps: sim.hierarchicalAliveScanSteps,
+        emittedTotal: sim.emittedTotal,
+        capacity: sim.CAP,
+      },
+      physical: {
+        initial: initialPhysical,
+        final: finalPhysical,
+        drift: initialPhysical && finalPhysical
+          ? measurePhysicalDrift(initialPhysical, finalPhysical)
+          : null,
+        densityError: sim.densityErr ?? null,
+      },
+      preset: {
+        id: presetEl?.value ?? null,
+        controls: readPresetControls(QUALITY_PRESETS_3D[qualityPresetId(presetEl?.value) ?? 'med']),
+        effective: {
+          particleCount: sim.aliveN,
+          maximumParticleCount: sim.maxN,
+          substeps,
+          blurIterations: ren.blurIterations,
+          curvatureFlowIterations: ren.cfIterations,
+          resolutionScale: resScale,
+          dprCap,
+        },
+      },
+      visualSequence: {
+        requestedFrames: visualSequenceFrames,
+        publishedFrames: window.__visualFrame ?? 0,
+      },
     };
     dbg(JSON.stringify(window.__result));
     window.__done = true;
@@ -356,26 +2316,157 @@ export async function boot3D(dbg: (t: string) => void){
 
   let acc = 0, lastT = performance.now();
   let fpsAcc = 0, fpsN = 0;
-  const fpsCap = soft ? Math.min(parseFloat(qs.get('fps') ?? '') || 15, 15) : (parseFloat(qs.get('fps') ?? '') || 0);
+  const requestedFps = flags.fps;
+  const fpsCap = soft
+    ? Math.min(Number.isFinite(requestedFps) && requestedFps > 0 ? requestedFps : 15, 15)
+    : Math.min(Number.isFinite(requestedFps) && requestedFps > 0 ? requestedFps : 60, 60);
   const prof: NonNullable<Window['__prof']> = window.__prof = { dt: [], tSim: 0, tRen: 0, n: 0 };
-  const wantProf = qs.has('prof');
+  const wantProf = flags.prof;
   let lastRun = 0;
-  attachPersist('pbody', '3d');
+  const urlOwnedControls = new Set<string>();
+  if (qs.has('renderer')) urlOwnedControls.add('o_renderer3d');
+  if (qs.has('preset')) urlOwnedControls.add('o_preset');
+  if (flags.ssfrView) urlOwnedControls.add('o_view');
+  attachPersist('pbody', solver, undefined, signal, urlOwnedControls);
+  // La restauration locale intervient tard et pouvait écraser une vue debug
+  // explicitement demandée dans l'URL. Les liens d'audit doivent rester
+  // reproductibles, comme les angles de caméra nommés.
+  if (flags.ssfrView && viewEl) {
+    viewEl.value = flags.ssfrView;
+    applyView();
+  }
+  const captureScene = (): SceneState => ({
+    bodies: sim.bodies.map(b => ({ type: b.type, r: b.r, x: b.x, y: b.y, z: b.z, ratio: b.ratio })),
+    rocks: Array.from({ length: sim.rockN }, (_, i) => ({
+      x: sim.rocks[i * 4], y: sim.rocks[i * 4 + 1], z: sim.rocks[i * 4 + 2], r: sim.rocks[i * 4 + 3]
+    })),
+    lights: Array.from({ length: lightN3 }, (_, i) => {
+      const o = i * LIGHT3_STRIDE;
+      return {
+        x: lights3[o], y: lights3[o + 1], z: lights3[o + 2],
+        kind: light3KindOf(lights3, i),
+        intensity: lights3[o + LIGHT3_SLOT.intensity],
+        ax: lights3[o + LIGHT3_SLOT.ax], ay: lights3[o + LIGHT3_SLOT.ay], az: lights3[o + LIGHT3_SLOT.az],
+        cone: lights3[o + LIGHT3_SLOT.cone],
+        r: lights3[o + LIGHT3_SLOT.r], g: lights3[o + LIGHT3_SLOT.g], b: lights3[o + LIGHT3_SLOT.b]
+      };
+    })
+  });
+  const restoreScene = (s: SceneState) => {
+    sim.bodies.length = 0;
+    for (const b of s.bodies){
+      const nb = sim.dropBody(b.type, b.x, b.y, b.z);
+      nb.r = b.r;
+      nb.ratio = b.ratio;
+    }
+    sim.clearRocks();
+    for (const r of s.rocks){
+      sim.addRock(r.x, r.z ?? 0, r.r);
+      if (sim.rockN > 0) sim.rocks[(sim.rockN - 1) * 4 + 1] = r.y;
+    }
+    lights3.fill(0);
+    lightN3 = 0;
+    for (const L of s.lights ?? []){
+      if (lightN3 >= MAX_LIGHTS) break;
+      writeLight3(lights3, lightN3, {
+        x: L.x, y: L.y, z: L.z ?? (sim.boxMax[1] + 80),
+        kind: L.kind, intensity: L.intensity,
+        ax: L.ax, ay: L.ay, az: L.az ?? -1,
+        cone: L.cone, r: L.r, g: L.g, b: L.b
+      });
+      lightN3++;
+    }
+    sim._bodyDirty = true;
+    sim._rockDirty = true;
+  };
+  if (selftest === null){
+    if (!hasExplicitScene3D(flags)) {
+      scheduleScene = attachScenePersist(solver, captureScene, restoreScene, {
+        bodies: MAX_BODIES, rocks: MAX_ROCKS, lights: MAX_LIGHTS
+      }, signal);
+    }
+    // Les vues nommées sont des plans de contrôle : elles ne doivent ni lire
+    // ni écraser la caméra personnelle enregistrée pour la vue libre.
+    if (flags.cameraAngle === 'default') {
+      scheduleView = attachView3Persist(solver, () => ({
+        yaw: ren.yaw,
+        pitch: ren.pitch,
+        dist: ren.dist,
+        tx: ren.target[0], ty: ren.target[1], tz: ren.target[2],
+        fly: !!ren.flyEye,
+        fx: ren.flyEye ? ren.flyEye[0] : 0,
+        fy: ren.flyEye ? ren.flyEye[1] : 48,
+        fz: ren.flyEye ? ren.flyEye[2] : 90
+      }), v => {
+        ren.yaw = v.yaw;
+        ren.pitch = v.pitch;
+        ren.dist = v.dist;
+        ren.target = [v.tx, v.ty, v.tz];
+        ren.flyEye = v.fly ? clampFlyEye([v.fx, v.fy, v.fz]) : null;
+        hud.textContent = sceneHud();
+        syncCameraChrome();
+      }, signal);
+    }
+  }
+  applyRes3();
   const fpsEl = (document.getElementById('pfps') as HTMLElement);
   function loop(now: number){
+    if (dead || signal?.aborted) return;
     const dtms = now - lastT;
     lastT = now;
+    if (ren.flyEye){
+      const prev = ren.flyEye;
+      const next = swimMotion.step(
+        prev,
+        ren._camBasis(),
+        flyKeys,
+        Math.min(Math.max(dtms / 1000, 0), 0.05),
+        tank(),
+      );
+      if (next[0] !== prev[0] || next[1] !== prev[1] || next[2] !== prev[2]) {
+        ren.flyEye = next;
+        markCameraDirty();
+      }
+    }
     prof.dt.push(dtms);
     if (prof.dt.length > 120) prof.dt.shift();
-    if (!paused && (!fpsCap || now - lastRun >= 1000 / fpsCap)){
-      lastRun = now;
-      acc += Math.min(dtms / 1000, 2 * FRAME_DT);
-      let n = 0;
+    const devErr = fatalGpuError || sim.lastErr || ren.lastErr;
+    if (devErr && !paused){
+      paused = true;
+      if (pauseBtn) pauseBtn.textContent = 'Reprendre';
+      hud.textContent = '⚠ GPU arrêté : ' + devErr;
+    }
+    if (!paused && !document.hidden){
+      acc = Math.min(2 * FRAME_DT, acc + Math.min(dtms / 1000, FRAME_DT));
+    }
+    // Tolérance sur le test de cadence : les horodatages rAF à 60 Hz oscillent
+    // autour de 16,67 ms ; sans marge une image sur deux était sautée (30/60).
+    const gpuIdle = !gpuFramePending && !rendererSwitchPending && !capacityGrowBusy && !resizeDeferred && !resizeTimer;
+    if (!paused && !document.hidden && gpuIdle
+        && acc >= FRAME_DT * 0.92 && now - lastRun >= 1000 / fpsCap - 1.5){
       const t0 = performance.now();
-      while (acc >= FRAME_DT && n < 2){ frameOnce(); acc -= FRAME_DT; n++; }
-      if (acc > FRAME_DT) acc = 0;
-      prof.tSim += performance.now() - t0;
-      prof.n += n;
+      const simDt = Math.min(
+        Math.max(lastRun > 0 ? (now - lastRun) / 1000 : 1 / fpsCap, FRAME_DT),
+        1 / 15
+      );
+      let submitted = false;
+      gpuFramePending = true;
+      try {
+        frameOnce(99, 99, simDt);
+        submitted = true;
+        cameraDirty = false;
+      } catch (e){
+        fatalGpuError = e instanceof Error ? e.message : String(e);
+        paused = true;
+        hud.textContent = '⚠ GPU arrêté : ' + fatalGpuError;
+      }
+      acc = Math.max(0, acc - simDt);
+      lastRun = now;
+      if (submitted){
+        fpsN++;
+        prof.tSim += performance.now() - t0;
+        prof.n++;
+      }
       const busy = performance.now() - t0;
       if (busy > 4000 && !paused){
         paused = true;
@@ -383,31 +2474,99 @@ export async function boot3D(dbg: (t: string) => void){
         if (pb) pb.textContent = 'Reprendre';
         hud.textContent = '⚠ Frame de ' + (busy / 1000).toFixed(1) + 's — pause auto (GPU saturé). Réduisez la charge : ?pcount=, ?fps=';
       }
+      void ren.device.queue.onSubmittedWorkDone().then(
+        () => {
+          gpuFramePending = false;
+          flushDeferredResize();
+        },
+        e => {
+          fatalGpuError = e instanceof Error ? e.message : String(e);
+          gpuFramePending = false;
+        }
+      );
+    } else if (shouldRenderCameraWhilePaused(paused, cameraDirty, !gpuIdle, document.hidden)) {
+      gpuFramePending = true;
+      try {
+        frameOnce(99, 99, FRAME_DT, false);
+        cameraDirty = false;
+        fpsN++;
+      } catch (e){
+        fatalGpuError = e instanceof Error ? e.message : String(e);
+        gpuFramePending = false;
+        hud.textContent = '⚠ GPU arrêté : ' + fatalGpuError;
+      }
+      if (gpuFramePending) {
+        void ren.device.queue.onSubmittedWorkDone().then(
+          () => {
+            gpuFramePending = false;
+            flushDeferredResize();
+          },
+          e => {
+            fatalGpuError = e instanceof Error ? e.message : String(e);
+            gpuFramePending = false;
+          }
+        );
+      }
     }
-    fpsAcc += dtms; fpsN++;
+    fpsAcc += dtms;
     if (fpsAcc >= 500){
       const fps = Math.round(1000 * fpsN / Math.max(fpsAcc, 1));
-      if (fpsEl) fpsEl.textContent = fps + ' fps • ' + (sim.aliveN || sim.N) + ' part.' + (sim.iters < 3 ? ' • ' + sim.iters + 'it' : '');
+      if (fpsEl) fpsEl.textContent = (solver === 'flex' ? 'PBF+S' : sim.ipbf ? 'IPBF' : 'PBF') + ' • ' + fps + ' fps • ' + (sim.aliveN || sim.N) + ' part.'
+        + ' • ' + ren.bw + '×' + ren.bh
+        + (ren.lastParticleLod.mode === 'surface'
+          ? ` • surface ${ren.lastParticleLod.surfaceCount}/${ren.lastParticleLod.renderedCount} (int. 1/${ren.lastParticleLod.stride})`
+          : ren.lastParticleLod.stride > 1 ? ' • rendu 1/' + ren.lastParticleLod.stride : '')
+        + (sim.iters !== 3 ? ' • ' + sim.iters + 'it' : '')
+        + (ren.resolutionLimited ? ' • résolution bornée' : '')
+        + (paused ? ` • pause t=${simulationElapsedTime.toFixed(2)}s` : '')
+        + (ren.flyEye ? ' • nager' : '')
+        + ' • ' + (viewEl?.selectedOptions[0]?.text ?? ren.kind);
       if (wantProf && prof.dt.length > 10){
-        const ds = [...prof.dt].sort((a, b) => a - b);
-        const p50 = ds[ds.length >> 1].toFixed(1), p95 = ds[Math.min(ds.length - 1, (ds.length * 0.95) | 0)].toFixed(1), mx = ds[ds.length - 1].toFixed(1);
+        const timing = summarizeTimings(prof.dt);
+        const p50 = timing.p50.toFixed(1), p95 = timing.p95.toFixed(1), mx = timing.max.toFixed(1);
         const perfMem = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory;
         const mem = perfMem ? (perfMem.usedJSHeapSize / 1048576).toFixed(0) + 'Mo' : 'n/d';
         const perFrame = prof.n ? (prof.tSim / prof.n).toFixed(1) : '?';
         fpsEl.textContent += `\n⏱ p50 ${p50}ms • p95 ${p95}ms • max ${mx}ms • sim ${perFrame}ms/frame • heap ${mem}`;
         prof.tSim = 0; prof.n = 0;
       }
-      const devErr = sim.lastErr || ren.lastErr;
-      if (devErr) hud.textContent = '⚠ GPU : ' + devErr;
+      if (flags.debug && fpsEl){
+        const lod = ren.lastParticleLod;
+        fpsEl.textContent += '\n' + formatDebugHud3D({
+          renderer: ren.kind,
+          view: ren.ssfr.view,
+          hybrid: ren.kind === 'hybrid',
+          wallAdhesion: ren.wallAdhesion,
+          particleLod: lod.mode === 'surface'
+            ? `surface ${lod.surfaceCount}/${lod.renderedCount}`
+            : `1/${lod.stride}`,
+          gpuError: fatalGpuError || ren.lastErr || sim.lastErr,
+          lastPass: null,
+          gpuTimings: null,
+        });
+      }
+      const gpuMsg = fatalGpuError || ren.lastErr || sim.lastErr;
+      if (gpuMsg) hud.textContent = formatGpuErrorOverlay('ssfr', gpuMsg);
       if (autoQ && !paused){
         let changed = false;
-        if (fps < 48 && autoScale > 0.4){ autoScale = Math.max(0.4, autoScale * 0.88); changed = true; }
-        else if (fps > 74 && autoScale < 1){ autoScale = Math.min(1, autoScale * 1.06); changed = true; }
+        if (fps < 18 && autoScale > 0.7){ autoScale = Math.max(0.7, autoScale * 0.92); changed = true; }
+        else if (fps > Math.min(fpsCap, 50) * 0.9 && autoScale < 1){ autoScale = Math.min(1, autoScale * 1.04); changed = true; }
         if (changed) applyRes3();
+        if (fps < 14 && ren.cfIterations > 2){
+          ren.cfIterations = 2;
+          const cfEl = document.getElementById('o_cf') as HTMLInputElement | null;
+          if (cfEl) cfEl.value = '2';
+        }
+        if (fps < 12 && ren.blurIterations > 1){
+          ren.blurIterations = Math.max(1, ren.blurIterations - 1);
+          const bl = document.getElementById('o_blur') as HTMLInputElement | null;
+          if (bl) bl.value = String(ren.blurIterations);
+        }
       }
       fpsAcc = 0; fpsN = 0;
     }
-    requestAnimationFrame(loop);
+    updateGizmo();
+    raf = requestAnimationFrame(loop);
   }
-  requestAnimationFrame(t => { lastT = t; loop(t); });
+  raf = requestAnimationFrame(t => { lastT = t; loop(t); });
 }
