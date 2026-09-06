@@ -155,20 +155,27 @@ fn heightfieldBodyWake(world: vec3f) -> f32 {
   return wake;
 }
 
+fn contactPixelWorld(world: vec3f) -> f32 {
+  let depth = length(world - camera.eyeTan.xyz);
+  return 2.0 * depth * camera.eyeTan.w / max(round(camera.fwdCanvasH.w), 1.0);
+}
+
+fn heightfieldPlanarContact(world: vec3f, index: u32) -> f32 {
+  let body = bodies[index * 4u];
+  let r = abs(body.w);
+  if (r <= 0.01) { return 0.0; }
+  let planar = vec3f(world.x, params.grid.y, world.z);
+  let axes = bodyAxesHf(index);
+  let delta = planar - body.xyz;
+  let local = vec3f(dot(delta, axes[0]), dot(delta, axes[1]), dot(delta, axes[2]));
+  return bodyContactIsoPx(bodyVisualSdLocal(local, r, body.w > 0.0), contactPixelWorld(planar));
+}
+
 fn heightfieldBodyContact(world: vec3f) -> f32 {
   var contact = 0.0;
   let count = min(u32(params.scene.x), 8u);
   for (var i = 0u; i < count; i++) {
-    let body = bodies[i * 4u];
-    let r = abs(body.w);
-    if (r <= 0.01) { continue; }
-    let axes = bodyAxesHf(i);
-    let delta = world - body.xyz;
-    let local = vec3f(dot(delta, axes[0]), dot(delta, axes[1]), dot(delta, axes[2]));
-    // Sur la nappe, world.y == waterY : l’ancienne bande monde (r·0,045 × SDF
-    // 2,6) allumait un anneau de plusieurs unités, d’où 11–32 % de précision.
-    let distance = bodyVisualSdLocal(local, r, body.w > 0.0);
-    contact = max(contact, bodyContactIso(distance));
+    contact = max(contact, heightfieldPlanarContact(world, i));
   }
   return contact;
 }
@@ -186,7 +193,7 @@ fn bodySurfaceWorldHf(ro: vec3f, rd: vec3f, index: u32) -> BodySurfaceHit {
 fn heightfieldBodyMaterial(hit: vec3f, normal: vec3f, albedo: vec3f, V: vec3f, r: f32, dryRoughness: f32) -> vec3f {
   let waterY = heightfieldWaterAt(hit.xz);
   let wet = bodyWetMask(hit.y, waterY, r);
-  let contact = bodyContactIso(hit.y - waterY);
+  let contact = bodyContactIsoPx(hit.y - params.grid.y, contactPixelWorld(hit));
   let base = mix(albedo, albedo * vec3f(0.34, 0.50, 0.58), max(wet * 0.66, contact * 0.78));
   let NoV = max(dot(normal, V), 0.0);
   let roughness = mix(dryRoughness, 0.12, wet * 0.72);
@@ -668,8 +675,7 @@ struct BodyOut {
   if (t < 0.002) { discard; }
   let hit = ro + rd * t;
   if (dot(normal, rd) > 0.0) { normal = -normal; }
-  let waterY = heightfieldWaterAt(hit.xz);
-  let contactLine = bodyContactIso(hit.y - waterY);
+  let contactLine = bodyContactIsoPx(hit.y - params.grid.y, contactPixelWorld(hit));
   if (params.optics.z == 25.0 || params.optics.z == 21.0) {
     let contactClip = camera.vp * vec4f(hit, 1.0);
     let debug = select(0.0, contactLine, params.optics.z == 25.0);

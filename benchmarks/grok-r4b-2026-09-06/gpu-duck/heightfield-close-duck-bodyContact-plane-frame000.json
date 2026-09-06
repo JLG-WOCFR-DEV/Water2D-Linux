@@ -70,15 +70,15 @@
     "before": {
       "ready": true,
       "mode": "3d-pbf",
-      "elapsedMs": 10392.399999976158,
+      "elapsedMs": 12474.100000023842,
       "frameCount": 180,
       "completedFrameCount": 180,
       "rendererFrameCount": 180,
-      "firstFrameMs": 4439.600000023842,
+      "firstFrameMs": 6238.700000047684,
       "rendererKind": "heightfield",
       "rendererSwitchError": null,
       "rendererTransition": null,
-      "lastFrameAt": 10328.600000023842,
+      "lastFrameAt": 12250.900000095367,
       "particleCount": 6000,
       "capacity": 12000,
       "paused": false,
@@ -117,15 +117,15 @@
     "after": {
       "ready": true,
       "mode": "3d-pbf",
-      "elapsedMs": 10418.700000047684,
+      "elapsedMs": 12499.799999952316,
       "frameCount": 181,
       "completedFrameCount": 181,
       "rendererFrameCount": 181,
-      "firstFrameMs": 4439.600000023842,
+      "firstFrameMs": 6238.700000047684,
       "rendererKind": "heightfield",
       "rendererSwitchError": null,
       "rendererTransition": null,
-      "lastFrameAt": 11095.799999952316,
+      "lastFrameAt": 12850,
       "particleCount": 6000,
       "capacity": 12000,
       "paused": false,
@@ -179,10 +179,10 @@
   "region": "full-native-canvas",
   "matchedLength": 180.00095354483759,
   "visibleCoverage": 1,
-  "positivePixels": 2274,
-  "truePositivePixels": 544,
-  "falsePositivePixels": 1730,
-  "precision": 0.23922603342128407,
+  "positivePixels": 711,
+  "truePositivePixels": 502,
+  "falsePositivePixels": 209,
+  "precision": 0.7060478199718706,
   "reasons": [
     "precision-below-95"
   ],
@@ -17172,17 +17172,17 @@
     }
   ],
   "originalGateOnFlat": {
-    "pixelCount": 2274,
+    "pixelCount": 711,
     "bounds": {
-      "minX": 489,
-      "minY": 377,
-      "maxX": 640,
+      "minX": 488,
+      "minY": 381,
+      "maxX": 643,
       "maxY": 426
     },
-    "horizontalSpan": 152,
-    "activeColumnCount": 152,
+    "horizontalSpan": 156,
+    "activeColumnCount": 156,
     "projectedContourCoverage": 1,
-    "largestComponentRatio": 0.978452,
+    "largestComponentRatio": 0.967651,
     "passed": true
   }
 }

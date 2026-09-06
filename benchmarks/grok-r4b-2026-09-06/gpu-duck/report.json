@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-09-06T15:46:43.829Z",
+  "generatedAt": "2026-09-06T15:56:08.897Z",
   "viewport": {
     "width": 1280,
     "height": 720,
@@ -34,12 +34,13 @@
       "motionFrames": 0,
       "ok": false,
       "reasons": [
-        "oracle plan frame 0 : couverture visible 100.00 %, précision 23.92 %, indéterminé 0.00 px"
+        "ligne d’eau discontinue ou absente : couverture 100.00 %, composante principale 88.16 % (minimum 95 % chacune)",
+        "oracle plan frame 0 : couverture visible 100.00 %, précision 70.60 %, indéterminé 0.00 px"
       ],
       "path": "/?mode=3d&preset=med&pcount=6000&renderer=heightfield&cameraangle=close&visible=&selftest=120&warmup=60&heightfieldimpact=&ssfrview=bodyContact&duck=",
       "file": "heightfield-close-duck-bodyContact.png",
-      "sha256": "cd89076d3778bd985e33d6ba82d965dc608558aee31af380e1d89c7fa2259f5a",
-      "bytes": 7392,
+      "sha256": "1bb18a92b9aac17ce95db5d029959b2293c885f9ba3e87230259801e16b7fe53",
+      "bytes": 5431,
       "canvas": {
         "width": 1280,
         "height": 720,
@@ -53,47 +54,47 @@
       "metrics": {
         "overall": {
           "pixelCount": 57600,
-          "meanLuma": 0.00207,
-          "lumaStddev": 0.040913,
+          "meanLuma": 0.000799,
+          "lumaStddev": 0.021317,
           "lumaP05": 0,
           "lumaP95": 0,
           "chromaMean": 0,
           "chromaStddev": 0,
-          "neighborContrastMean": 0.000994,
+          "neighborContrastMean": 0.000717,
           "neighborContrastP95": 0,
-          "nearBlackRatio": 0.996615,
-          "nearWhiteRatio": 0.00092,
-          "clippedChannelRatio": 0.996997
+          "nearBlackRatio": 0.998056,
+          "nearWhiteRatio": 0.000035,
+          "clippedChannelRatio": 0.998038
         },
         "center": {
           "pixelCount": 26912,
-          "meanLuma": 0.004431,
-          "lumaStddev": 0.059767,
+          "meanLuma": 0.001709,
+          "lumaStddev": 0.031162,
           "lumaP05": 0,
           "lumaP95": 0,
           "chromaMean": 0,
           "chromaStddev": 0,
-          "neighborContrastMean": 0.002133,
+          "neighborContrastMean": 0.001538,
           "neighborContrastP95": 0,
-          "nearBlackRatio": 0.992754,
-          "nearWhiteRatio": 0.001969,
-          "clippedChannelRatio": 0.993572
+          "nearBlackRatio": 0.995838,
+          "nearWhiteRatio": 0.000074,
+          "clippedChannelRatio": 0.995801
         },
         "verticalLumaSpan": 0,
-        "centerUniformityRisk": false,
+        "centerUniformityRisk": true,
         "waterline": {
-          "pixelCount": 2303,
+          "pixelCount": 760,
           "bounds": {
             "minX": 488,
-            "minY": 378,
-            "maxX": 644,
-            "maxY": 431
+            "minY": 382,
+            "maxX": 642,
+            "maxY": 430
           },
-          "horizontalSpan": 157,
-          "activeColumnCount": 157,
+          "horizontalSpan": 155,
+          "activeColumnCount": 155,
           "projectedContourCoverage": 1,
-          "largestComponentRatio": 0.976118,
-          "passed": true,
+          "largestComponentRatio": 0.881579,
+          "passed": false,
           "sampled": {
             "width": 1280,
             "height": 720
@@ -105,7 +106,7 @@
           "frame": 0,
           "view": "final",
           "file": "heightfield-close-duck-companion-final.png",
-          "sha256": "4e5ea3757ee9dab3237b6ccc5407e579fa6477333f0d73bcf18a2b4447e2a784"
+          "sha256": "075e5214b244849c28aa6cba78070ebd3b3c7bf50e018bd590cc513966700c5e"
         }
       ],
       "contactProbe": null,
@@ -117,15 +118,15 @@
             "before": {
               "ready": true,
               "mode": "3d-pbf",
-              "elapsedMs": 10392.399999976158,
+              "elapsedMs": 12474.100000023842,
               "frameCount": 180,
               "completedFrameCount": 180,
               "rendererFrameCount": 180,
-              "firstFrameMs": 4439.600000023842,
+              "firstFrameMs": 6238.700000047684,
               "rendererKind": "heightfield",
               "rendererSwitchError": null,
               "rendererTransition": null,
-              "lastFrameAt": 10328.600000023842,
+              "lastFrameAt": 12250.900000095367,
               "particleCount": 6000,
               "capacity": 12000,
               "paused": false,
@@ -164,15 +165,15 @@
             "after": {
               "ready": true,
               "mode": "3d-pbf",
-              "elapsedMs": 10418.700000047684,
+              "elapsedMs": 12499.799999952316,
               "frameCount": 181,
               "completedFrameCount": 181,
               "rendererFrameCount": 181,
-              "firstFrameMs": 4439.600000023842,
+              "firstFrameMs": 6238.700000047684,
               "rendererKind": "heightfield",
               "rendererSwitchError": null,
               "rendererTransition": null,
-              "lastFrameAt": 11095.799999952316,
+              "lastFrameAt": 12850,
               "particleCount": 6000,
               "capacity": 12000,
               "paused": false,
@@ -227,26 +228,26 @@
           "region": "full-native-canvas",
           "matchedLength": 180.00095354483759,
           "visibleCoverage": 1,
-          "positivePixels": 2274,
-          "truePositivePixels": 544,
-          "falsePositivePixels": 1730,
-          "precision": 0.23922603342128407,
+          "positivePixels": 711,
+          "truePositivePixels": 502,
+          "falsePositivePixels": 209,
+          "precision": 0.7060478199718706,
           "reasons": [
             "precision-below-95"
           ],
           "passed": false,
           "originalGateOnFlat": {
-            "pixelCount": 2274,
+            "pixelCount": 711,
             "bounds": {
-              "minX": 489,
-              "minY": 377,
-              "maxX": 640,
+              "minX": 488,
+              "minY": 381,
+              "maxX": 643,
               "maxY": 426
             },
-            "horizontalSpan": 152,
-            "activeColumnCount": 152,
+            "horizontalSpan": 156,
+            "activeColumnCount": 156,
             "projectedContourCoverage": 1,
-            "largestComponentRatio": 0.978452,
+            "largestComponentRatio": 0.967651,
             "passed": true
           }
         }
@@ -258,11 +259,11 @@
         "rendererKind": "heightfield",
         "frameTiming": {
           "count": 120,
-          "min": 9.099999904632568,
-          "p50": 27.40000009536743,
-          "p95": 51.15000001788139,
-          "max": 69.79999995231628,
-          "mean": 29.025833331545194
+          "min": 9.100000023841858,
+          "p50": 28.699999928474426,
+          "p95": 62.449999982118605,
+          "max": 101,
+          "mean": 32.522499999403955
         },
         "gpuPassTiming": {},
         "bodyStates": [
@@ -348,15 +349,15 @@
       "health": {
         "ready": true,
         "mode": "3d-pbf",
-        "elapsedMs": 9669.100000023842,
+        "elapsedMs": 11954.200000047684,
         "frameCount": 180,
         "completedFrameCount": 180,
         "rendererFrameCount": 180,
-        "firstFrameMs": 4439.600000023842,
+        "firstFrameMs": 6238.700000047684,
         "rendererKind": "heightfield",
         "rendererSwitchError": null,
         "rendererTransition": null,
-        "lastFrameAt": 10328.600000023842,
+        "lastFrameAt": 12250.900000095367,
         "particleCount": 6000,
         "capacity": 12000,
         "paused": false,

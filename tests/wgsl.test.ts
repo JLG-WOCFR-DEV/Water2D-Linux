@@ -119,8 +119,8 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(shade3Program).toContain('fn occluderShadow');
     expect(shade3Program).toContain('fn bodyWakeFoam');
     expect(shade3Program).toContain('fn bodyWaterContact');
-    expect(shade3Program).toContain('let contour = bodyContactIso(distance)');
-    expect(shade3Program).toContain('var contact = bodyContactIso(gap)');
+    expect(shade3Program).toContain('let contour = bodyContactIsoPx(distance, pixelWorld)');
+    expect(shade3Program).toContain('var contact = bodyContactIsoPx(gap, pixelWorld)');
     expect(shade3Program).not.toContain('sdfWidth * 2.6');
     expect(shade3Program).toContain('bodyDirectedWake(world, b.xyz, r, bodyVel(i).xyz, axes[2], waterY)');
     expect(shade3Program).toContain('bodyVisualSdLocal(local, r, b.w > 0.0)');

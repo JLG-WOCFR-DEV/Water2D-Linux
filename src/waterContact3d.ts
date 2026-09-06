@@ -32,4 +32,9 @@ fn bodyContactIso(distance: f32) -> f32 {
   let px = max(fwidth(distance), 1e-5);
   return 1.0 - smoothstep(1.35 * px, 1.5 * px, abs(distance));
 }
+/** Iso 1,5 px natif : fwidth d’un maillage nappe 256² suit la maille, pas le pixel. */
+fn bodyContactIsoPx(distance: f32, pixelWorld: f32) -> f32 {
+  let px = max(pixelWorld, 1e-5);
+  return 1.0 - smoothstep(1.35 * px, 1.5 * px, abs(distance));
+}
 `;

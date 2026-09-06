@@ -21,7 +21,7 @@ Un seul lot applicatif actif. Les extractions de code accompagnent les correctio
 | Base logicielle R0 | **578/578 tests, 73 fichiers ; lint et build verts** ; bundle `main3d-Dspu7dKL.js` | M0 clos sur NVIDIA Pascal ; autres GPU hors de cette preuve |
 | Navigation R1 / UI R2 | Bundle : quatre scènes, 16 sélections, pause/caméra ; huit contrôles de barre 2D/3D, 360 à 1 280 px | Collisions caméra/objets et occlusion du picking non qualifiées |
 | Milieu R3 | Contrat AABB/Beer linéaire partagé et tests présents | Une nappe plane ne qualifie ni contact mesh ni surface agitée/Snell complet |
-| Contact R4 | R4a : GLB visible, dix témoins positifs et 50 attaques ; rappel 97,60–100 %, précision 100 % | R4b H1 canard : rappel 100 %, précision **23,92 %** (2274 px / 544) ; balle GPU à rejouer ; occultations du bassin non qualifiées |
+| Contact R4 | R4a : GLB visible, dix témoins positifs et 50 attaques ; rappel 97,60–100 %, précision 100 % | R4b H1 pixel monde : balle **87,73 %**, canard **70,60 %** (rappel 100 %) ; H2 = coupe mesh |
 | Surface / immersion R4–R5 | SSFR, heightfield et hybride intégrés | Franges, séquences et coût du workspace non requalifiés ici |
 | Temps / gestes R6–R7 | R7a clos ; R6a CPU : impulsion ±2 % à 30/60/120 Hz, abort/pause/reliquat ; `bench:stir` prêt | Qualification GPU Pascal du geste ; agitation 2D encore par événement ; notification native de masquage |
 | Scène R8 | Neuf assets épinglés, notices et package ; 12 scénarios de chargement/transitions, 404/corruption/annulation/retry | Qualité de scène et budget de frame R8a/R7b ; archive locale ≠ installation depuis un clone vierge |
@@ -40,7 +40,7 @@ Charges indicatives en **jours-ingénieur concentrés**, validation et extractio
 | **3 — R4a** | **Clos, contrat v1** | Référence GLB/sphère et rejet de 50 faux positifs ; deux diagnostics GPU rouges archivés | R13a acquis | **Sol / high** contrat/revue, **Terra / medium** runner/tests recommandés ; session courante | 0 j restant |
 | **4 — R7a** | **Clos localement** | Horloge commune, rattrapage borné, ordre stable des voisins et preuves de trajectoire | R13a acquis | **Sol / high** contrat/tri/revue, **Terra / medium** intégration recommandés ; session courante | 0 j restant |
 | **5 — R6a** | **Clos CPU** | Agitation consommée aux ticks R7a ; même trajet 30/60/120 Hz à ±2 % | R7a | **Terra / medium** | 0 j restant (GPU Pascal encore à jouer) |
-| **6 — R4b** | **H1 GPU canard encore rouge** | Iso nappe+corps heightfield/SSFR ; canard 23,92 % ; balle à jouer ; H2 = coupe mesh si rappel GLB <95 % | R4a/R7a | **Sol / high** diagnostic, **Terra / high** patch borné | 2–4 j |
+| **6 — R4b** | **H1 pixel monde, encore rouge** | Balle 87,73 %, canard 70,60 % ; H2 = coupe mesh GLB (SDF trop large / fragmenté) | R4a/R7a | **Sol / high** diagnostic, **Terra / high** patch borné | 2–4 j |
 | **7 — R5a** | P1 à qualifier/corriger | Traversée air/eau, parois/objets et trajets optiques cohérents | R3/R4b/R7a | **Sol / high** ; **Astra / high** si diagnostic multicausal bloqué | 2–4 j |
 | **8 — R8a** | P1 partiel | Une scène cohérente avec les assets existants, qualité/perf au démarrage et au switch | R13a/R4b ; finition après R5a | **Terra / medium**, Sol/high si contrat de rayons/ressources change | 1–2 j |
 | **9 — R7b** | P1 à faire | Profils 30/60 FPS, hystérésis réversible, sélection du défaut | R7a + coût final R4b/R5a/R8a | **Terra / high**, Sol/high en revue des métriques | 1–2 j |
@@ -106,7 +106,7 @@ Charges indicatives en **jours-ingénieur concentrés**, validation et extractio
 | Régulation R7b | Dégradation/remontée par paliers avec hystérésis ; restaurer aussi CF/blur vers la qualité demandée. Aucun changement caché de population/solveur/temps physique pour gagner des FPS ; transitions de qualité publiées. |
 | Régression | Trois modes utilisables, défaut 2D conservé, zéro erreur GPU/device lost dans la campagne locale. Stress 20 min et autres familles GPU : R13b. |
 
-R4b commence par **deux hypothèses de reconstruction/composition au maximum** sur le cas minimal. **Hypothèse 1 (largeur) :** sur la nappe, `world.y == waterY`, donc l’ancienne bande monde (`r·0,045` × SDF `2,6`) dessinait un anneau épais. Le masque heightfield, le mélange visuel du corps et les équivalents SSFR utilisent un iso-contour `fwidth · 1,5` pixel. GPU canard close : rappel 100 %, précision **23,92 %** (2274 px allumés / 544 dans le tube, contre 4750 / 542 en R4a). La géométrie reste le SDF visible : si le rappel GLB retombe sous 95 %, l’hypothèse 2 reprendra la coupe mesh. Jouer la balle avant d’ouvrir H2. Pas de bloom/écume pour camoufler le contour. Pour R5a, corriger un trajet optique à la fois.
+R4b commence par **deux hypothèses de reconstruction/composition au maximum** sur le cas minimal. **Hypothèse 1 (largeur) :** `fwidth` sur la nappe 256² suivait la maille. L’iso 1,5 px utilise la taille monde d’un pixel caméra, sur le plan `y = waterLevel`. GPU close : balle **87,73 %** (269 / 236), canard **70,60 %** (711 / 502), rappel 100 % dans les deux cas. La géométrie reste le SDF : le canard fragmenté (composante 88 %) ouvre l’**hypothèse 2**, coupe mesh GLB. Pas de bloom/écume pour camoufler le contour. Pour R5a, corriger un trajet optique à la fois.
 
 ## Après M2 : backlog produit conditionnel
 
@@ -139,4 +139,4 @@ les preuves et mets à jour son état. Ne relis pas tous les audits historiques
 et ne refais pas R1/R2 par défaut. Escalade seulement selon la politique IA.
 ```
 
-Pour la reprise immédiate : **R4b, contact et surface continue**. Preuve H1 canard : [benchmarks/grok-r4b-2026-09-06](benchmarks/grok-r4b-2026-09-06/README.md) (précision 23,92 %). Jouer la balle heightfield close, puis H2 seulement si le rappel GLB <95 %. Ne pas rouvrir R6a/R7a dans ce lot.
+Pour la reprise immédiate : **R4b, hypothèse 2 — coupe mesh**. Preuves H1 : [benchmarks/grok-r4b-2026-09-06](benchmarks/grok-r4b-2026-09-06/README.md) (balle 87,73 %, canard 70,60 %). Relancer Vite après un patch (volume sans notify). Ne pas rouvrir R6a/R7a dans ce lot.
