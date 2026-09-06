@@ -175,7 +175,8 @@ fn heightfieldPlanarContact(world: vec3f, index: u32) -> f32 {
   let axes = bodyAxesHf(index);
   let delta = planar - body.xyz;
   let local = vec3f(dot(delta, axes[0]), dot(delta, axes[1]), dot(delta, axes[2]));
-  return bodyContactIsoPx(bodyVisualSdLocal(local, r, false), pixelWorld);
+  let circle = bodyVisualSdLocal(local, r, false);
+  return bodyContactIsoPx(length(vec2f(circle, world.y - params.grid.y)), pixelWorld);
 }
 
 fn heightfieldBodyContact(world: vec3f) -> f32 {

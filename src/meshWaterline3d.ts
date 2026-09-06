@@ -178,9 +178,9 @@ fn segmentDistanceXZ(p: vec2f, a: vec2f, b: vec2f) -> f32 {
   return length(p - (a + ab * t));
 }
 fn meshWaterlineDistance(world: vec3f, index: u32) -> f32 {
-  let meta = waterline[index];
-  let offset = u32(meta.x);
-  let count = min(u32(meta.y), 2048u);
+  let header = waterline[index];
+  let offset = u32(header.x);
+  let count = min(u32(header.y), 2048u);
   if (count == 0u) { return 1e7; }
   var best = 1e7;
   for (var s = 0u; s < count; s++) {

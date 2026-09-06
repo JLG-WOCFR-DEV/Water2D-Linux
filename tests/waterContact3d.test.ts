@@ -77,7 +77,7 @@ describe('R4b — iso-contour nappe à 1,5 pixel', () => {
     expect(heightfieldSurfaceProgram).toContain('fn bodyContactIsoPx');
     expect(heightfieldSurfaceProgram).toContain('fn heightfieldPlanarContact');
     expect(heightfieldSurfaceProgram).toContain('meshWaterlineDistance(world, index)');
-    expect(heightfieldSurfaceProgram).toContain('bodyContactIsoPx(bodyVisualSdLocal(local, r, false), pixelWorld)');
+    expect(heightfieldSurfaceProgram).toContain('length(vec2f(circle, world.y - params.grid.y))');
     expect(heightfieldSurfaceProgram).toContain('max(fwidth(distance), 1e-5)');
     expect(heightfieldSurfaceProgram).toContain('smoothstep(1.35 * px, 1.5 * px, abs(distance))');
     const contactFn = heightfieldSurfaceProgram.slice(
