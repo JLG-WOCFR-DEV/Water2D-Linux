@@ -1,9 +1,9 @@
 # Review code + UX/UI et roadmap par axe — 4 septembre 2026
 
-> Revue historique : le [bilan du 5 septembre 2026](AUDIT-2026-09-05.md)
-> contient les constats recontrôlés, l’état logiciel actuel et la roadmap
-> prioritaire R0–R13 avec modèles IA / effort. Les priorités et affirmations
-> d’absence de fonctionnalité ci-dessous doivent être relues à cette lumière.
+> Revue historique. [ROADMAP.md](ROADMAP.md) est l’unique plan actif ;
+> la [critique du workspace](CODE-REVIEW-2026-09-05.md) contient les constats
+> recontrôlés et [AI-WORKFLOW.md](AI-WORKFLOW.md) le choix modèle/effort.
+> Les priorités et affirmations d’absence ci-dessous décrivent l’état ancien.
 
 Ce document est la revue demandée (« lumières 2D décevantes, ergonomie floue,
 3D de qualité moyenne ») et la feuille de route détaillée qui en découle. Il

@@ -1,0 +1,11 @@
+
+> water2d@1.0.0 bench:clock
+> node scripts/clock-smoke.mjs http://127.0.0.1:4200 benchmarks/grok-r7a-2026-09-06/attempt-001 rest
+
+rest/60/1: captured
+rest/60/2: Error: page.evaluate: Error: lost: destroyed
+    at http://127.0.0.1:4200/assets/main3d-4N6pG_TF.js:6004:51530
+    at async http://127.0.0.1:4200/assets/main3d-4N6pG_TF.js:164:6856
+    at async r (http://127.0.0.1:4200/assets/main3d-4N6pG_TF.js:164:6671)
+    at async <anonymous>:337:30
+{"passed":false,"cases":2,"failures":["guide-reference/mode/1","guide-reference/mode/2","guide-reference/mode/3","guide-reference/mode/4","guide-reference/mode/5","rest/60/2: Error: page.evaluate: Error: lost: destroyed\n    at http://127.0.0.1:4200/assets/main3d-4N6pG_TF.js:6004:51530\n    at async http://127.0.0.1:4200/assets/main3d-4N6pG_TF.js:164:6856\n    at async r (http://127.0.0.1:4200/assets/main3d-4N6pG_TF.js:164:6671)\n    at async <anonymous>:337:30"]}

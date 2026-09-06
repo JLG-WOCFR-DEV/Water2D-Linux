@@ -152,10 +152,14 @@ export async function createFluidRenderer3D(
   kind: FluidRendererKind3D,
   canvas: HTMLCanvasElement,
   device: GPUDevice,
+  signal?: AbortSignal,
 ): Promise<FluidRenderer3D> {
-  if (kind === 'billboard') return BillboardRenderer3D.create(canvas, device);
-  if (kind === 'heightfield') return HeightfieldRenderer3D.create(canvas, device);
-  return Render3D.create(canvas, device, { aniso: true, hybrid: kind === 'hybrid' });
+  signal?.throwIfAborted();
+  const renderer = kind === 'billboard' ? await BillboardRenderer3D.create(canvas, device)
+    : kind === 'heightfield' ? await HeightfieldRenderer3D.create(canvas, device, signal)
+    : await Render3D.create(canvas, device, { aniso: true, hybrid: kind === 'hybrid', signal });
+  if (signal?.aborted) { renderer.destroy(); signal.throwIfAborted(); }
+  return renderer;
 }
 
 export interface FluidRendererViewport3D {
@@ -171,15 +175,28 @@ export async function replaceFluidRenderer3D(
   kind: FluidRendererKind3D,
   bindings: FluidRendererBindings3D,
   viewport: FluidRendererViewport3D,
+  signal?: AbortSignal,
 ): Promise<FluidRenderer3D> {
+  signal?.throwIfAborted();
   if (current.kind === kind) return current;
   const state = snapshotFluidRendererState3D(current);
   await current.device.queue.onSubmittedWorkDone();
-  const next = await createFluidRenderer3D(kind, current.canvas, current.device);
-  applyFluidRendererState3D(next, state);
-  bindFluidRenderer3D(next, bindings);
-  next.resize(viewport.cssWidth, viewport.cssHeight, viewport.dpr);
-  if (viewport.headless) next.setHeadless();
+  const context = current.canvas.getContext('webgpu') as GPUCanvasContext;
+  const configuration = context.getConfiguration?.();
+  let next: FluidRenderer3D | undefined;
+  try {
+    next = await createFluidRenderer3D(kind, current.canvas, current.device, signal);
+    signal?.throwIfAborted();
+    applyFluidRendererState3D(next, state);
+    bindFluidRenderer3D(next, bindings);
+    next.resize(viewport.cssWidth, viewport.cssHeight, viewport.dpr);
+    if (viewport.headless) next.setHeadless();
+  } catch (error) {
+    next?.destroy();
+    // Constructors configure the shared canvas before async asset loading.
+    if (configuration && !signal?.aborted) context.configure(configuration);
+    throw error;
+  }
   current.destroy();
   return next;
 }

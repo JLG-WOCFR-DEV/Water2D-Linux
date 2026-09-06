@@ -1,0 +1,9 @@
+
+> water2d@1.0.0 bench:clock
+> node scripts/clock-smoke.mjs http://127.0.0.1:4200 benchmarks/grok-r7a-2026-09-06/attempt-002 rest
+
+rest/60/1: captured
+rest/60/2: captured
+rest/30/1: captured
+rest/15/1: captured
+{"passed":false,"cases":4,"failures":["rest/60/2: trajectory mismatch","rest/30/1: trajectory mismatch","rest/15/1: trajectory mismatch"]}

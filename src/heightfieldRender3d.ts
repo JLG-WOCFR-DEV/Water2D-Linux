@@ -1,3 +1,4 @@
+import { TapAsset3D, TAP_ASSET_WGSL } from './tapAsset3d';
 import { perspectiveViewProjection3D } from './camera3d';
 import { ENV_SKY_WGSL } from './env3d';
 import type { FluidRenderer3D } from './fluidRenderer3d';
@@ -47,6 +48,7 @@ struct Params {
 @group(0) @binding(8) var cauTex: texture_2d<f32>;
 @group(0) @binding(9) var sceneTex: texture_2d<f32>;
 ${ENV_SKY_WGSL}
+${TAP_ASSET_WGSL}
 ${BODY_SDF_WGSL}
 ${WATER_MEDIUM_WGSL}
 
@@ -62,22 +64,10 @@ fn quadCorner(vertexIndex: u32) -> vec2u {
   return corners[vertexIndex % 6u];
 }
 fn tiledBottom(uv: vec2f, caustic: f32) -> vec3f {
-  let tiled = uv * 12.0;
-  let cell = vec2i(floor(tiled));
-  let checker = f32((cell.x + cell.y) & 1);
-  // Filtrage analytique du joint : à angle rasant, le damier réfléchi sur la
-  // sous-face de l'eau ne doit pas devenir un réseau de lignes de contour.
-  let wrapped = fract(tiled);
-  let lineDistance = min(
-    min(wrapped.x, 1.0 - wrapped.x),
-    min(wrapped.y, 1.0 - wrapped.y)
-  );
-  let footprint = clamp(max(fwidth(tiled.x), fwidth(tiled.y)), 0.002, 0.45);
-  let groutBlend = smoothstep(max(0.0, 0.035 - footprint * 0.45), 0.060 + footprint, lineDistance);
-  let grout = mix(0.22, 1.0, groutBlend);
-  let stone = mix(vec3f(0.62, 0.66, 0.64), vec3f(0.54, 0.60, 0.63), checker);
-  let ao = envEdgeAo(uv);
-  return stone * grout * caustic * ao;
+  let world = vec3f(mix(params.grid.z, params.grid.w, uv.x), params.domain.w,
+    mix(params.domain.x, params.domain.y, uv.y));
+  return sceneTileLight(world, camera.eyeTan.xyz, sunDir(), params.scene.w, params.light.x, 0)
+    * caustic * envEdgeAo(uv);
 }
 /** Décor studio analytique vu au travers d'une paroi. Le rayon part juste à
  * l'extérieur du bassin et rencontre le sol, le plafond ou un mur du studio ;
@@ -116,7 +106,7 @@ fn transmittedStudio(ro : vec3f, rd : vec3f) -> vec3f {
   let grout = select(0.34, 1.0, min(grid.x, grid.y) > 0.035);
   let plaster = vec3f(0.56, 0.59, 0.60)
     * (0.92 + 0.08 * sin(hit.x * 0.008 + hit.z * 0.011));
-  let floorColor = vec3f(0.48, 0.52, 0.53) * grout;
+  let floorColor = sceneTileMaps(hit, ro, 1).color;
   let albedo = select(plaster, floorColor, floorHit);
   let direct = max(dot(normal, sunDir()), 0.0) * params.scene.w;
   return albedo * (envIrr(normal) * 0.34 + vec3f(0.18 + 0.62 * direct));
@@ -190,15 +180,15 @@ fn bodySurfaceWorldHf(ro: vec3f, rd: vec3f, index: u32) -> BodySurfaceHit {
   let localRd = normalize(vec3f(dot(rd, axes[0]), dot(rd, axes[1]), dot(rd, axes[2])));
   let surface = bodySurfaceLocal(localRo, localRd, abs(body.w), body.w > 0.0);
   let n = surface.normal;
-  return BodySurfaceHit(surface.distance, normalize(axes[0] * n.x + axes[1] * n.y + axes[2] * n.z), surface.albedo);
+  return BodySurfaceHit(surface.distance, normalize(axes[0] * n.x + axes[1] * n.y + axes[2] * n.z), surface.albedo, surface.roughness);
 }
-fn heightfieldBodyMaterial(hit: vec3f, normal: vec3f, albedo: vec3f, V: vec3f, r: f32, duck: bool) -> vec3f {
+fn heightfieldBodyMaterial(hit: vec3f, normal: vec3f, albedo: vec3f, V: vec3f, r: f32, dryRoughness: f32) -> vec3f {
   let waterY = heightfieldWaterAt(hit.xz);
   let wet = bodyWetMask(hit.y, waterY, r);
   let contact = bodyWaterlineBand(hit.y, waterY, r);
   let base = mix(albedo, albedo * vec3f(0.34, 0.50, 0.58), max(wet * 0.66, contact * 0.78));
   let NoV = max(dot(normal, V), 0.0);
-  let roughness = mix(select(0.30, 0.43, duck), 0.12, wet * 0.72);
+  let roughness = mix(dryRoughness, 0.12, wet * 0.72);
   let F0 = vec3f(0.045);
   let F = F0 + (vec3f(1.0) - F0) * pow(1.0 - NoV, 5.0);
   let diffuse = base * (envIrr(normal) * 0.30 + vec3f(0.16 + 0.78 * max(dot(normal, sunDir()), 0.0)));
@@ -228,7 +218,12 @@ fn heightfieldSceneReflection(ro: vec3f, rd: vec3f, maxDistance: f32, background
     if (surface.distance <= 0.04 || surface.distance >= nearest) { continue; }
     nearest = surface.distance;
     let n = select(surface.normal, -surface.normal, dot(surface.normal, rd) > 0.0);
-    color = heightfieldBodyMaterial(ro + rd * nearest, n, surface.albedo, -rd, abs(body.w), body.w > 0.0);
+    color = heightfieldBodyMaterial(ro + rd * nearest, n, surface.albedo, -rd, abs(body.w), surface.roughness);
+  }
+  let tapHit = sceneAssetSurface(ro, rd, nearest);
+  if (tapHit.distance > 0.04) {
+    nearest = tapHit.distance;
+    color = sceneAssetMaterial(tapHit, rd, sunDir(), params.scene.w, params.light.x);
   }
   if (underwater) { return heightfieldWaterRadiance(color, nearest); }
   return color;
@@ -345,7 +340,11 @@ fn waterVert(vertexIndex: u32) -> WaterVert {
     );
     var exitDir = refracted;
     if (totalInternalReflection) { exitDir = reflected; }
-    let throughSurface = envSkyRough(normalize(exitDir), reflectionRoughness);
+    var throughSurface = envSkyRough(normalize(exitDir), reflectionRoughness);
+    let transmittedTap = sceneAssetSurface(in.world, normalize(exitDir), 1e6);
+    if (!totalInternalReflection && transmittedTap.distance > 0.04) {
+      throughSurface = sceneAssetMaterial(transmittedTap, normalize(exitDir), sunDir(), params.scene.w, params.light.x);
+    }
     let sceneReflection = heightfieldSceneReflection(in.world + faceN * 0.08, reflected, tBottom, reflectedFloor, true);
     if (params.optics.z == 21.0) { return vec4f(envFilmic(sceneReflection), 1.0); }
     var colorUnder = mix(throughSurface, sceneReflection, fresnel);
@@ -433,7 +432,7 @@ struct WallVertex {
   let c = vec2f(quadCorner(vertexIndex));
   let minX = params.grid.z; let maxX = params.grid.w;
   let minZ = params.domain.x; let maxZ = params.domain.y;
-  let y0 = params.domain.w; let y1 = params.grid.y + 36.0;
+  let y0 = params.domain.w; let y1 = tapParams.tankOrigin.y + 300.0 * tapParams.tankScale.y;
   var world = vec3f(0.0);
   var n = vec3f(0.0, 0.0, 1.0);
   if (wall == 0u) { world = vec3f(minX, mix(y0, y1, c.y), mix(minZ, maxZ, c.x)); n = vec3f(1.0, 0.0, 0.0); }
@@ -553,6 +552,20 @@ struct SkyVertex { @builtin(position) position: vec4f, @location(0) uv: vec2f }
   return vec4f(envFilmic(envSky(rd)), 1.0);
 }
 
+struct TapFragment { @location(0) color: vec4f, @builtin(frag_depth) depth: f32 }
+@fragment fn fsTap(in: SkyVertex) -> TapFragment {
+  if (params.optics.z == 25.0 || params.optics.z == 21.0) { discard; }
+  let rd = normalize(camera.fwdCanvasH.xyz + camera.rightAspect.xyz * in.uv.x * camera.eyeTan.w * camera.rightAspect.w
+    + camera.upCanvasW.xyz * in.uv.y * camera.eyeTan.w);
+  let hit = sceneAssetSurface(camera.eyeTan.xyz, rd, 1e6);
+  if (hit.distance <= 0.0) { discard; }
+  let world = camera.eyeTan.xyz + rd * hit.distance;
+  let clip = camera.vp * vec4f(world, 1.0);
+  if (clip.w <= 0.0) { discard; }
+  let color = sceneAssetMaterial(hit, rd, sunDir(), params.scene.w, params.light.x);
+  return TapFragment(vec4f(envFilmic(heightfieldWaterRadiance(color, heightfieldCameraWaterPath(world))),1.0), clamp(clip.z/clip.w,0.0,1.0));
+}
+
 struct BodyVertex {
   @builtin(position) position: vec4f,
   @location(0) uv: vec2f,
@@ -662,7 +675,7 @@ struct BodyOut {
     return BodyOut(vec4f(vec3f(debug), 1.0), contactClip.z / max(contactClip.w, 1e-6));
   }
   let V = normalize(ro - hit);
-  let color = heightfieldBodyMaterial(hit, normal, surface.albedo, V, r, duck);
+  let color = heightfieldBodyMaterial(hit, normal, surface.albedo, V, r, surface.roughness);
   let clip = camera.vp * vec4f(hit, 1.0);
   var out: BodyOut;
   out.color = vec4f(envFilmic(heightfieldWaterRadiance(color, heightfieldCameraWaterPath(hit))), 1.0);
@@ -707,6 +720,8 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
   private paramsBuffer!: GPUBuffer;
   private layout!: GPUBindGroupLayout;
   private skyPipeline!: GPURenderPipeline;
+  private tapPipeline!: GPURenderPipeline;
+  private tapAsset!: TapAsset3D;
   private waterPipeline!: GPURenderPipeline;
   private bottomPipeline!: GPURenderPipeline;
   private wallPipeline!: GPURenderPipeline;
@@ -738,9 +753,10 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
   private readonly vp = new Float32Array(16);
   private readonly deviceErrorHandler: (event: GPUUncapturedErrorEvent) => void;
 
-  static async create(canvas: HTMLCanvasElement, device: GPUDevice): Promise<HeightfieldRenderer3D> {
+  static async create(canvas: HTMLCanvasElement, device: GPUDevice, signal?: AbortSignal): Promise<HeightfieldRenderer3D> {
+    signal?.throwIfAborted();
     const renderer = new HeightfieldRenderer3D(canvas, device);
-    await renderer.init();
+    try { await renderer.init(signal); signal?.throwIfAborted(); } catch (error) { renderer.destroy(); throw error; }
     return renderer;
   }
 
@@ -757,9 +773,12 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
     this.ctx.configure({ device, format: this.format, alphaMode: 'opaque' });
   }
 
-  private async init(): Promise<void> {
+  private async init(signal?: AbortSignal): Promise<void> {
+    this.tapAsset = await TapAsset3D.create(this.device, signal);
+    signal?.throwIfAborted();
     const shader = this.device.createShaderModule({ label: 'heightfield.surface', code: heightfieldSurfaceProgram });
     const info = await shader.getCompilationInfo();
+    signal?.throwIfAborted();
     const error = info.messages.find(message => message.type === 'error');
     if (error) throw new Error(`heightfield render ${error.lineNum}:${error.linePos} ${error.message}`);
     const uniformUsage = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST;
@@ -780,7 +799,7 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
       { binding: 8, visibility: GPUShaderStage.FRAGMENT, texture: {} },
       { binding: 9, visibility: GPUShaderStage.FRAGMENT, texture: {} },
     ] });
-    const layout = this.device.createPipelineLayout({ bindGroupLayouts: [this.layout] });
+    const layout = this.device.createPipelineLayout({ bindGroupLayouts: [this.layout, this.tapAsset.layout] });
     const common = {
       layout,
       primitive: { topology: 'triangle-list' as const },
@@ -793,6 +812,11 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
       depthStencil: { format: 'depth24plus', depthWriteEnabled: false, depthCompare: 'always' },
       vertex: { module: shader, entryPoint: 'vsSky' },
       fragment: { module: shader, entryPoint: 'fsSky', targets: [{ format: this.format }] },
+    });
+    this.tapPipeline = this.device.createRenderPipeline({
+      label: 'heightfield.tap', ...common,
+      vertex: { module: shader, entryPoint: 'vsSky' },
+      fragment: { module: shader, entryPoint: 'fsTap', targets: [{ format: this.format }] },
     });
     this.bottomPipeline = this.device.createRenderPipeline({
       label: 'heightfield.bottom',
@@ -1002,6 +1026,7 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
     const fillI = env?.[17] ?? 0.42;
     this.setIbl(sunAz, sunEl, keyI, fillI);
     const floorY = Number.isFinite(env?.[5]) ? env![5] : 0;
+    this.tapAsset.update(env);
     this.paramsData.set([
       this.source.resolution, this.source.waterLevel, this.source.minX, this.source.maxX,
       this.source.minZ, this.source.maxZ, time, floorY,
@@ -1022,11 +1047,15 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
       }],
     }));
     cauPass.setBindGroup(0, this.causticBindGroup ?? this.bindGroup);
+    cauPass.setBindGroup(1, this.tapAsset.bindGroup);
     cauPass.setPipeline(this.causticPipeline);
     cauPass.draw(waterVerts);
     cauPass.end();
     const drawOpaqueScene = (pass: GPURenderPassEncoder) => {
+      pass.setBindGroup(1, this.tapAsset.bindGroup);
       pass.setPipeline(this.skyPipeline);
+      pass.draw(6);
+      pass.setPipeline(this.tapPipeline);
       pass.draw(6);
       pass.setPipeline(this.bottomPipeline);
       pass.draw(6);
@@ -1094,6 +1123,7 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
     this.iblIrrTex?.destroy();
     this.dummyCauTex?.destroy();
     this.dummySceneTex?.destroy();
+    this.tapAsset?.destroy();
     this.bindGroup = undefined;
     this.sceneCaptureBindGroup = undefined;
   }

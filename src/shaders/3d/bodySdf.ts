@@ -1,7 +1,6 @@
 /**
- * Géométrie visible commune SSFR / heightfield. La simulation continue
- * d'utiliser son proxy composé indépendant ; seul le rendu emploie cette union SDF
- * lissée, dans le repère local orienté par le quaternion du corps.
+ * Surface Blender commune aux rendus, orientée par le quaternion du corps.
+ * Le SDF historique sert aux bandes de contact ; le proxy physique est indépendant.
  */
 export const DUCK_EYE_CENTER_SCALE = 0.985;
 export const DUCK_EYE_RADIUS_SCALE = 0.12;
@@ -132,28 +131,9 @@ fn duckNormalLocal(q: vec3f, r: f32) -> vec3f {
   ));
 }
 
-/** Retourne le t monde ; le repère local est une rotation, donc il conserve
- * les distances. Le proxy sphérique borne le raymarch aux pixels du canard. */
+/** Intersection du maillage Blender en distance monde. */
 fn duckTraceLocal(ro: vec3f, rd: vec3f, r: f32) -> f32 {
-  let proxyR = r * 1.56;
-  let b = dot(ro, rd);
-  let discriminant = b * b - dot(ro, ro) + proxyR * proxyR;
-  if (discriminant < 0.0) { return -1.0; }
-  let root = sqrt(discriminant);
-  var t = max(-b - root, 0.02);
-  let tEnd = -b + root;
-  let epsilon = max(r * 0.0055, 0.075);
-  // La distance aux ellipsoïdes fins est volontairement conservative. Près
-  // des ailes/du bec, 40 pas abandonnaient encore avant la surface, laissant
-  // des trous. Les rayons convergés sortent immédiatement ; le budget étendu
-  // sert seulement aux incidences difficiles et reste borné par tEnd.
-  for (var step = 0u; step < 128u; step++) {
-    if (t > tEnd) { break; }
-    let distance = duckSdLocal(ro + rd * t, r);
-    if (abs(distance) <= epsilon) { return t; }
-    t += max(abs(distance) * 0.72, epsilon * 0.48);
-  }
-  return -1.0;
+  return duckAssetSurface(ro, rd, r).distance;
 }
 
 /** 0 jaune principal, 1 bec, 2 aile, 3 queue. La matière suit la pièce la
@@ -199,29 +179,14 @@ fn bodyAlbedoLocal(q: vec3f, r: f32, duck: bool) -> vec3f {
   if (part == 3u) { return vec3f(0.88, 0.62, 0.14); }
   return vec3f(0.94, 0.82, 0.22);
 }
-struct BodySurfaceHit { distance: f32, normal: vec3f, albedo: vec3f }
+struct BodySurfaceHit { distance: f32, normal: vec3f, albedo: vec3f, roughness: f32 }
 fn bodySurfaceLocal(ro: vec3f, rd: vec3f, r: f32, duck: bool) -> BodySurfaceHit {
-  var t = bodySphereTraceLocal(ro, rd, vec3f(0.0), r);
-  if (duck) { t = duckTraceLocal(ro, rd, r); }
-  var normal = vec3f(0.0, 1.0, 0.0);
-  var albedo = vec3f(0.0);
-  if (t > 0.002) {
-    let point = ro + rd * t;
-    normal = normalize(point);
-    if (duck) { normal = duckNormalLocal(point, r); }
-    albedo = bodyAlbedoLocal(point, r, duck);
-  }
   if (duck) {
-    for (var eye = 0u; eye < 2u; eye++) {
-      let center = duckEyeCenterLocal(select(-1.0, 1.0, eye == 1u), r);
-      let eyeT = bodySphereTraceLocal(ro, rd, center, r * 0.42 * ${DUCK_EYE_RADIUS_SCALE});
-      if (eyeT > 0.002 && (t < 0.002 || eyeT < t)) {
-        t = eyeT;
-        normal = normalize(ro + rd * t - center);
-        albedo = vec3f(0.025, 0.022, 0.020);
-      }
-    }
+    let hit = duckAssetSurface(ro, rd, r);
+    return BodySurfaceHit(hit.distance, hit.normal, hit.color, hit.roughness);
   }
-  return BodySurfaceHit(t, normal, albedo);
+  let t = bodySphereTraceLocal(ro, rd, vec3f(0.0), r);
+  let point = ro + rd * t;
+  return BodySurfaceHit(t, normalize(point), bodyAlbedoLocal(point, r, false), 0.30);
 }
 `;

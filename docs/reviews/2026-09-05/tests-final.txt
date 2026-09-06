@@ -1,0 +1,106 @@
+
+> water2d@1.0.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /home/legoussejerome/dev/clones/Water2D
+
+ ✓ tests/apicSceneMatrix.test.ts (8 tests) 204ms
+ ✓ tests/glbMesh.test.ts (6 tests) 474ms
+   ✓ Static Blender GLB import > loads the actual web export at metre scale with smooth finite normals  446ms
+ ✓ tests/gpuCompatibility.test.ts (21 tests) 613ms
+   ✓ matrice de compatibilité GPU > fusionne réellement une fiche hors ligne avec --no-probe sans l’écraser  585ms
+ ✓ tests/apicFlip2d.test.ts (10 tests) 686ms
+ ✓ tests/apicBenchmark2d.test.ts (4 tests) 713ms
+   ✓ contrat benchmark APIC 2D > échantillonne une trajectoire continue sans réinitialiser entre checkpoints  324ms
+ ✓ tests/shapeMatch.test.ts (10 tests) 224ms
+ ✓ tests/ibl.test.ts (7 tests) 272ms
+ ✓ tests/traction.test.ts (3 tests) 115ms
+ ✓ tests/physicsLongrun.test.ts (2 tests) 92ms
+ ✓ tests/tileTex.test.ts (5 tests) 260ms
+ ✓ tests/crossProjectBenchmark.test.ts (11 tests) 114ms
+ ✓ tests/duckProxy3d.test.ts (6 tests) 138ms
+ ✓ tests/gpuQualificationPack.test.ts (9 tests) 19ms
+ ✓ tests/apicLongRun.test.ts (4 tests) 25ms
+ ✓ tests/navigation3d.test.ts (11 tests) 26ms
+ ✓ tests/apicBenchmark.test.ts (8 tests) 59ms
+ ✓ tests/persist.test.ts (14 tests) 18ms
+ ✓ tests/waterContactOracle.test.ts (10 tests) 2024ms
+   ✓ contour attendu indépendant sur plan contrôlé > extrait le canard visible, pas sa sphère de flottabilité  570ms
+   ✓ contour attendu indépendant sur plan contrôlé > converge en doublant la résolution indépendamment de la largeur du masque GPU  498ms
+   ✓ contour attendu indépendant sur plan contrôlé > interdit de présenter la surface SSFR agitée comme un plan de référence  605ms
+ ✓ tests/benchmarkCli.test.ts (22 tests) 16ms
+ ✓ tests/ssfr.test.ts (3 tests) 8ms
+ ✓ tests/solverIterationMatrix.test.ts (6 tests) 34ms
+ ✓ tests/visualRegression.test.ts (6 tests) 20ms
+ ✓ tests/waterContact3d.test.ts (3 tests) 12ms
+ ✓ tests/renderSafety.test.ts (17 tests) 20ms
+ ✓ tests/wgsl.test.ts (33 tests) 43ms
+ ✓ tests/gpuParams.test.ts (6 tests) 34ms
+ ✓ tests/hierarchicalScan.test.ts (17 tests) 11ms
+ ✓ tests/ipbfTraction.test.ts (2 tests) 19ms
+ ✓ tests/gizmo.test.ts (11 tests) 10ms
+ ✓ tests/wgslAudit.test.ts (4 tests) 25ms
+ ✓ tests/presets.test.ts (3 tests) 5ms
+ ✓ tests/ipbf.test.ts (12 tests) 30ms
+ ✓ tests/gpuStress.test.ts (5 tests) 23ms
+ ✓ tests/benchmark.test.ts (9 tests) 24ms
+ ✓ tests/cameraInput3d.test.ts (6 tests) 18ms
+ ✓ tests/gpuSelftest.test.ts (39 tests) 3148ms
+   ✓ validation du self-test GPU > propage le contrat {"ok":true,"N":1000} dans le code de sortie du CLI  680ms
+   ✓ validation du self-test GPU > propage le contrat {"ok":false} dans le code de sortie du CLI  622ms
+   ✓ validation du self-test GPU > propage le contrat {"ok":true,"lost":"device lost"} dans le code de sortie du CLI  695ms
+   ✓ validation du self-test GPU > propage le contrat null dans le code de sortie du CLI  579ms
+   ✓ validation du self-test GPU > réserve le code 2 aux injections JSON invalides  563ms
+ ✓ tests/apicSceneSuite.test.ts (3 tests) 9ms
+ ✓ tests/apicTransferMatrix.test.ts (4 tests) 15ms
+ ✓ tests/flags3d.test.ts (5 tests) 6ms
+ ✓ tests/panel.test.ts (6 tests) 10ms
+ ✓ tests/hybridSheet3d.test.ts (12 tests) 20ms
+ ✓ tests/bodySdf.test.ts (10 tests) 27ms
+ ✓ tests/boot.test.ts (2 tests) 3ms
+ ✓ tests/render3d.test.ts (22 tests) 21ms
+ ✓ tests/light3d.test.ts (3 tests) 11ms
+ ✓ tests/simPassPlan.test.ts (6 tests) 9ms
+ ✓ tests/light2d.test.ts (6 tests) 15ms
+ ✓ tests/jacobiPingPong.test.ts (2 tests) 21ms
+ ✓ tests/gpuProfiler.test.ts (2 tests) 13ms
+ ✓ tests/waterMedium3d.test.ts (13 tests) 12ms
+ ✓ tests/fluidRenderer3d.test.ts (7 tests) 14ms
+ ✓ tests/iterationBudget.test.ts (2 tests) 33ms
+ ✓ tests/envUniform3d.test.ts (3 tests) 11ms
+ ✓ tests/debugHud3d.test.ts (2 tests) 14ms
+ ✓ tests/buoyancy.test.ts (4 tests) 8ms
+ ✓ tests/hybridSheetSmoke.test.ts (1 test) 5ms
+ ✓ tests/waterRealismAudit.test.ts (14 tests) 4257ms
+   ✓ audit du réalisme de l’eau multi-distance > exige un flotteur unique avant de démarrer le navigateur pour le gate  1178ms
+   ✓ audit du réalisme de l’eau multi-distance > refuse une longueur de séquence invalide : 0  726ms
+   ✓ audit du réalisme de l’eau multi-distance > refuse une longueur de séquence invalide : 301  593ms
+   ✓ audit du réalisme de l’eau multi-distance > refuse une longueur de séquence invalide : 1.5  604ms
+   ✓ audit du réalisme de l’eau multi-distance > refuse une longueur de séquence invalide : NaN  568ms
+   ✓ audit du réalisme de l’eau multi-distance > refuse de mesurer une séquence de contact dans une vue finale en couleurs  573ms
+ ✓ tests/bisect3d.test.ts (2 tests) 6ms
+ ✓ tests/aniso.test.ts (4 tests) 4ms
+ ✓ tests/flex.test.ts (5 tests) 8ms
+ ✓ tests/heightfieldGate.test.ts (2 tests) 14ms
+ ✓ tests/waterLevel3d.test.ts (3 tests) 7ms
+ ✓ tests/heightfieldSurface3d.test.ts (1 test) 8ms
+ ✓ tests/navigationSmoke.test.ts (1 test) 4ms
+ ✓ tests/wgsl3dSplit.test.ts (2 tests) 4ms
+ ✓ tests/sceneAssets3d.test.ts (7 tests) 4786ms
+   ✓ Blender scene assets > has actual duck body, wings, head and beak geometry, with no stray studio plane  2105ms
+   ✓ Blender scene assets > rebases every internal escape and leaf index when packing the GPU atlas  2664ms
+ ✓ tests/sim.test.ts (24 tests) 18271ms
+   ✓ Sim CPU (PBF) > conservation de masse : aucune particule ne fuit ni ne disparaît au repos  3835ms
+   ✓ Sim CPU (PBF) > toutes les particules restent dans le bac (pas de fuite murale)  2667ms
+   ✓ Sim CPU (PBF) > l eau se stabilise : vitesse moyenne bornée après sédimentation  1625ms
+   ✓ Sim CPU (PBF) > aucun NaN dans les grandeurs simulées  610ms
+   ✓ Sim CPU (PBF) > la densité converge vers rho0 : lambda reste borné  1052ms
+   ✓ Sim CPU (PBF) > canard et balle flottent réellement à la gravité minimale  7574ms
+   ✓ Sim CPU (PBF) > packInto produit des valeurs finies pour chaque vue debug  648ms
+
+ Test Files  67 passed (67)
+      Tests  533 passed (533)
+   Start at  19:02:10
+   Duration  19.74s (transform 3.93s, setup 0ms, collect 10.43s, tests 37.23s, environment 14ms, prepare 6.28s)
+

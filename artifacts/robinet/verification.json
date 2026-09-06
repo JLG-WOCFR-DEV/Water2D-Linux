@@ -1,0 +1,131 @@
+{
+  "blender": "5.2.0 LTS",
+  "units": "metres",
+  "dimensions_mm": {
+    "height": 363,
+    "reach": 210,
+    "base_diameter": 54,
+    "outlet_height": 209.1
+  },
+  "mesh_audit": [
+    {
+      "object": "01 | Joint sous embase",
+      "vertices": 576,
+      "faces": 576,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "object": "02 | Rosace Ø54 mm",
+      "vertices": 960,
+      "faces": 960,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "object": "03 | Corps du mitigeur Ø46 mm",
+      "vertices": 1152,
+      "faces": 1152,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "object": "04 | Joint de rotation du bec",
+      "vertices": 576,
+      "faces": 576,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "object": "05 | Bague pivotante",
+      "vertices": 576,
+      "faces": 576,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "object": "06 | Bec col de cygne creux Ø28 mm",
+      "vertices": 21248,
+      "faces": 21248,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "object": "07 | Joint du mousseur",
+      "vertices": 576,
+      "faces": 576,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "object": "08 | Mousseur à bague chromée",
+      "vertices": 768,
+      "faces": 768,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "object": "09 | Fond intérieur du mousseur",
+      "vertices": 160,
+      "faces": 82,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "object": "10 | Grille fine du mousseur",
+      "vertices": 608,
+      "faces": 380,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "object": "11 | Embase latérale de commande",
+      "vertices": 160,
+      "faces": 82,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "object": "12 | Joint de commande",
+      "vertices": 160,
+      "faces": 82,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "object": "13 | Bouton pivotant",
+      "vertices": 160,
+      "faces": 82,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "object": "14 | Disque satiné de commande",
+      "vertices": 160,
+      "faces": 82,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "object": "15 | Levier de réglage",
+      "vertices": 128,
+      "faces": 66,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "object": "16 | Repère chaud",
+      "vertices": 64,
+      "faces": 34,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "object": "17 | Repère froid",
+      "vertices": 64,
+      "faces": 34,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    }
+  ]
+}

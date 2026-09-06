@@ -1,0 +1,42 @@
+{
+  "ok": false,
+  "startedAt": "2026-09-05T20:07:27.283Z",
+  "base": "http://127.0.0.1:4200",
+  "chromium": "/usr/bin/chromium",
+  "production": true,
+  "reports": [],
+  "errors": [
+    "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#o_pause')\u001b[22m\n\u001b[2m    - locator resolved to <button id=\"o_pause\" type=\"button\" title=\"Pause / reprendre\">Pause</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <nav id=\"tools\" aria-label=\"Outils\">…</nav> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <nav id=\"tools\" aria-label=\"Outils\">…</nav> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    56 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <nav id=\"tools\" aria-label=\"Outils\">…</nav> intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n"
+  ],
+  "browserVersion": "151.0.7922.173",
+  "failedHealth": {
+    "ready": true,
+    "mode": "3d-pbf",
+    "elapsedMs": 34427.70000000298,
+    "frameCount": 956,
+    "lastFrameAt": 34489.89999999851,
+    "particleCount": 4000,
+    "capacity": 12000,
+    "paused": false,
+    "hidden": false,
+    "queuePending": false,
+    "fatalGpuError": null,
+    "rendererError": null,
+    "simulationError": null,
+    "cameraYaw": 0.52,
+    "cameraPitch": -0.38,
+    "cameraMode": "orbit",
+    "cameraEye": [
+      422.3772607654361,
+      489.52424005995806,
+      737.697203077231
+    ],
+    "cameraFwd": [
+      -0.46143501213586,
+      -0.37092046941298273,
+      -0.8059129822416509
+    ],
+    "simulationElapsedTime": 31.26963333333344
+  },
+  "finishedAt": "2026-09-05T20:08:03.198Z"
+}

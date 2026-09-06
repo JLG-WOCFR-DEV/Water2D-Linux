@@ -1,0 +1,7 @@
+
+> water2d@1.0.0 bench:clock
+> node scripts/clock-smoke.mjs http://127.0.0.1:4200 benchmarks/grok-r7a-2026-09-06/duck-stable-grid duck 2 repeat-only stable-grid
+
+duck/60/1: captured
+duck/60/2: captured
+{"passed":true,"cases":2,"failures":[]}

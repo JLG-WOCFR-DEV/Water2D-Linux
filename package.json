@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Simulation de fluide PBF 2D & 3D temps réel dans le navigateur (WebGPU, zéro dépendance runtime)",
+  "description": "Simulation de fluide PBF 2D & 3D temps r\u00e9el dans le navigateur (WebGPU, z\u00e9ro d\u00e9pendance runtime)",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -22,6 +22,8 @@
     "bench:water-realism": "node scripts/water-realism-audit.mjs",
     "bench:interaction": "node scripts/interaction-smoke.mjs",
     "bench:navigation": "node scripts/navigation-smoke.mjs",
+    "bench:production-smoke": "node scripts/navigation-smoke.mjs --production",
+    "bench:production-lifecycle": "node scripts/production-lifecycle-smoke.mjs",
     "bench:hybrid-sheet": "node scripts/hybrid-sheet-smoke.mjs",
     "bench:gpu-compat": "node scripts/gpu-compatibility.mjs",
     "bench:gpu-pack": "node scripts/gpu-qualification-pack.mjs",
@@ -35,7 +37,9 @@
     "selftest:gpu": "node scripts/gpu-selftest.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "bench:contact-oracle": "node scripts/plane-contact-validation.mjs",
+    "bench:clock": "node scripts/clock-smoke.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

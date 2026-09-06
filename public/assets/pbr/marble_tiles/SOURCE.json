@@ -1,0 +1,30 @@
+{
+  "asset": "marble_tiles",
+  "source": "https://polyhaven.com/a/marble_tiles",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "resolution": "1k",
+  "maps": {
+    "albedo": {
+      "size": 957660,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_tiles/marble_tiles_diff_1k.jpg",
+      "md5": "8a023d7399c685ab7b539b05a433bc89",
+      "file": "albedo.jpg",
+      "sha256": "679a968691429536b9f39622472380b5b9ced855f6423c4bb51774f4d7818963"
+    },
+    "normal": {
+      "size": 601407,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_tiles/marble_tiles_nor_gl_1k.jpg",
+      "md5": "2514f9c3427e22a702338cdddff62349",
+      "file": "normal.jpg",
+      "sha256": "49748a1cfd41795c1cbba2ff70046740e7b08724d32c0499f2036dc9194cabdb"
+    },
+    "arm": {
+      "size": 911189,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_tiles/marble_tiles_arm_1k.jpg",
+      "md5": "c024a5d457f6e48c2254537b2b42989d",
+      "file": "arm.jpg",
+      "sha256": "b4680840d113c78068c201fbc2d0eaba718f7445436a580b0879955f71785f15"
+    }
+  }
+}

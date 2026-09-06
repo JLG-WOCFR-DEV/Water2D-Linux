@@ -1,0 +1,95 @@
+
+> water2d@1.0.0 test
+> vitest run --maxWorkers=2
+
+
+ RUN  v3.2.7 /home/legoussejerome/dev/clones/Water2D
+
+ ✓ tests/sceneAssets3d.test.ts (7 tests) 2921ms
+   ✓ Blender scene assets > has actual duck body, wings, head and beak geometry, with no stray studio plane  1157ms
+   ✓ Blender scene assets > rebases every internal escape and leaf index when packing the GPU atlas  1751ms
+ ✓ tests/waterRealismAudit.test.ts (14 tests) 2068ms
+   ✓ audit du réalisme de l’eau multi-distance > exige un flotteur unique avant de démarrer le navigateur pour le gate  594ms
+ ✓ tests/gpuSelftest.test.ts (39 tests) 1435ms
+ ✓ tests/waterContactOracle.test.ts (10 tests) 952ms
+ ✓ tests/apicBenchmark2d.test.ts (4 tests) 337ms
+ ✓ tests/gpuCompatibility.test.ts (21 tests) 312ms
+ ✓ tests/apicFlip2d.test.ts (10 tests) 284ms
+ ✓ tests/glbMesh.test.ts (6 tests) 183ms
+ ✓ tests/ibl.test.ts (7 tests) 182ms
+ ✓ tests/tileTex.test.ts (5 tests) 125ms
+ ✓ tests/apicSceneMatrix.test.ts (8 tests) 107ms
+ ✓ tests/shapeMatch.test.ts (10 tests) 97ms
+ ✓ tests/duckProxy3d.test.ts (6 tests) 83ms
+ ✓ tests/crossProjectBenchmark.test.ts (11 tests) 51ms
+ ✓ tests/traction.test.ts (3 tests) 53ms
+ ✓ tests/physicsLongrun.test.ts (2 tests) 34ms
+ ✓ tests/wgsl.test.ts (33 tests) 18ms
+ ✓ tests/apicBenchmark.test.ts (8 tests) 15ms
+ ✓ tests/gpuQualificationPack.test.ts (9 tests) 9ms
+ ✓ tests/wgslAudit.test.ts (4 tests) 10ms
+ ✓ tests/assetLoading.test.ts (6 tests) 10ms
+ ✓ tests/apicLongRun.test.ts (4 tests) 9ms
+ ✓ tests/navigation3d.test.ts (11 tests) 10ms
+ ✓ tests/solverIterationMatrix.test.ts (6 tests) 8ms
+ ✓ tests/sceneAssetPackage.test.ts (2 tests) 9ms
+ ✓ tests/render3d.test.ts (22 tests) 8ms
+ ✓ tests/benchmarkCli.test.ts (22 tests) 9ms
+ ✓ tests/bodySdf.test.ts (10 tests) 8ms
+ ✓ tests/rendererReplacement.test.ts (3 tests) 7ms
+ ✓ tests/renderSafety.test.ts (17 tests) 5ms
+ ✓ tests/persist.test.ts (14 tests) 8ms
+ ✓ tests/gizmo.test.ts (11 tests) 5ms
+ ✓ tests/waterContact3d.test.ts (3 tests) 6ms
+ ✓ tests/waterMedium3d.test.ts (13 tests) 5ms
+ ✓ tests/apicTransferMatrix.test.ts (4 tests) 5ms
+ ✓ tests/ipbf.test.ts (12 tests) 5ms
+ ✓ tests/hierarchicalScan.test.ts (17 tests) 6ms
+ ✓ tests/fluidRenderer3d.test.ts (7 tests) 6ms
+ ✓ tests/apicSceneSuite.test.ts (3 tests) 4ms
+ ✓ tests/ipbfTraction.test.ts (2 tests) 5ms
+ ✓ tests/hybridSheet3d.test.ts (12 tests) 5ms
+ ✓ tests/benchmark.test.ts (9 tests) 5ms
+ ✓ tests/gpuParams.test.ts (6 tests) 4ms
+ ✓ tests/light2d.test.ts (6 tests) 4ms
+ ✓ tests/jacobiPingPong.test.ts (2 tests) 5ms
+ ✓ tests/iterationBudget.test.ts (2 tests) 4ms
+ ✓ tests/navigationSmokeCore.test.ts (6 tests) 5ms
+ ✓ tests/visualRegression.test.ts (6 tests) 6ms
+ ✓ tests/gpuStress.test.ts (5 tests) 4ms
+ ✓ tests/sim.test.ts (24 tests) 17386ms
+   ✓ Sim CPU (PBF) > conservation de masse : aucune particule ne fuit ni ne disparaît au repos  2157ms
+   ✓ Sim CPU (PBF) > toutes les particules restent dans le bac (pas de fuite murale)  2717ms
+   ✓ Sim CPU (PBF) > l eau se stabilise : vitesse moyenne bornée après sédimentation  1701ms
+   ✓ Sim CPU (PBF) > aucun NaN dans les grandeurs simulées  634ms
+   ✓ Sim CPU (PBF) > la densité converge vers rho0 : lambda reste borné  1118ms
+   ✓ Sim CPU (PBF) > canard et balle flottent réellement à la gravité minimale  8106ms
+   ✓ Sim CPU (PBF) > packInto produit des valeurs finies pour chaque vue debug  686ms
+ ✓ tests/simPassPlan.test.ts (6 tests) 4ms
+ ✓ tests/envUniform3d.test.ts (3 tests) 3ms
+ ✓ tests/cameraInput3d.test.ts (6 tests) 5ms
+ ✓ tests/resourceScope.test.ts (3 tests) 4ms
+ ✓ tests/bisect3d.test.ts (2 tests) 3ms
+ ✓ tests/flags3d.test.ts (5 tests) 4ms
+ ✓ tests/panel.test.ts (6 tests) 5ms
+ ✓ tests/ssfr.test.ts (3 tests) 5ms
+ ✓ tests/aniso.test.ts (4 tests) 3ms
+ ✓ tests/presets.test.ts (3 tests) 4ms
+ ✓ tests/flex.test.ts (5 tests) 4ms
+ ✓ tests/heightfieldGate.test.ts (2 tests) 3ms
+ ✓ tests/gpuProfiler.test.ts (2 tests) 2ms
+ ✓ tests/buoyancy.test.ts (4 tests) 3ms
+ ✓ tests/heightfieldSurface3d.test.ts (1 test) 2ms
+ ✓ tests/light3d.test.ts (3 tests) 3ms
+ ✓ tests/hybridSheetSmoke.test.ts (1 test) 2ms
+ ✓ tests/waterLevel3d.test.ts (3 tests) 3ms
+ ✓ tests/wgsl3dSplit.test.ts (2 tests) 2ms
+ ✓ tests/navigationSmoke.test.ts (1 test) 2ms
+ ✓ tests/debugHud3d.test.ts (2 tests) 3ms
+ ✓ tests/boot.test.ts (2 tests) 2ms
+
+ Test Files  72 passed (72)
+      Tests  553 passed (553)
+   Start at  23:53:45
+   Duration  19.68s (transform 869ms, setup 0ms, collect 2.30s, tests 26.92s, environment 9ms, prepare 3.01s)
+

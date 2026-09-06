@@ -1,7 +1,8 @@
+import { tapAnchorOnRim } from './tapPlacement3d';
 import {
   SIMPARAMS3_SIZE,
   kGridCount, kGridScan, kGridScanSubgroup, kGridScanAdd, kGridScanFinalize, kGridScatter,
-  kGridReorderA, kGridReorderB,
+  kGridOrder, kGridReorderA, kGridReorderB,
   kPredict, kLambda, kDensityAudit, kDeltaCalc, kDeltaApply,
   kIpbfConstraint, kIpbfNewton, kIpbfApply,
   kIpbfNewtonDamped, kIpbfApplyDamped, kIpbfFinalizeDamped,
@@ -202,6 +203,7 @@ export interface CapacityResizeResult3D {
 }
 
 export interface GpuPhysicalDiagnostics3D extends PhysicalState {
+  centerOfMass?: number[];
   finitePositions: boolean;
   finiteVelocities: boolean;
   finiteBodies: boolean;
@@ -367,7 +369,7 @@ export class Sim3D {
   _capacityResizePromise?: Promise<CapacityResizeResult3D>;
 
   kGridCount!: GPPipe; kGridScan!: GPPipe; kGridScanSubgroup?: GPPipe; kGridScanAdd!: GPPipe;
-  kGridScanFinalize!: GPPipe; kGridScatter!: GPPipe;
+  kGridScanFinalize!: GPPipe; kGridScatter!: GPPipe; kGridOrder!: GPPipe;
   kGridReorderA!: GPPipe; kGridReorderB!: GPPipe;
   kPredict!: GPPipe; kLambda!: GPPipe; kDensityAudit!: GPPipe; kDeltaCalc!: GPPipe; kDeltaApply!: GPPipe;
   kIpbfConstraint?: GPPipe; kIpbfNewton?: GPPipe; kIpbfApply?: GPPipe;
@@ -400,10 +402,10 @@ export class Sim3D {
   _wwZero!: U32;
 
   static async create(device: GPUDevice, opts?: {
-    aniso?: boolean; flex?: boolean; ipbf?: boolean; ipbfInteriorTension?: boolean; ipbfDamping?: boolean; capacity?: number; subgroupScan?: boolean;
+    aniso?: boolean; flex?: boolean; ipbf?: boolean; ipbfInteriorTension?: boolean; ipbfDamping?: boolean; capacity?: number; subgroupScan?: boolean; signal?: AbortSignal;
   }){
     const sim = new Sim3D(device, opts);
-    await sim._init();
+    await sim._init(opts?.signal);
     return sim;
   }
 
@@ -520,9 +522,10 @@ export class Sim3D {
     this._aliveScanParamWords = new Uint32Array(4);
   }
 
-  async _init(){
+  async _init(signal?: AbortSignal){
     const device = this.device;
-    await this._mkPipelines();
+    await this._mkPipelines(signal);
+    signal?.throwIfAborted();
     this.regrid();
     if (this._nc === 0) throw new Error(this.lastErr || 'allocation grille 3D impossible');
     this._stageB = device.createBuffer({
@@ -639,14 +642,16 @@ export class Sim3D {
     return { changed: true, previousCapacity, capacity, preservedCount };
   }
 
-  async _mkPipelines(){
+  async _mkPipelines(signal?: AbortSignal){
     const d = this.device;
     const mkPipe = async (name: string, code: string, kinds: string[]): Promise<GPPipe> => {
+      signal?.throwIfAborted();
       const mod = d.createShaderModule({ label: 'sim3d.' + name, code });
       const info = await Promise.race<GPUCompilationInfo | null>([
         mod.getCompilationInfo(),
         new Promise(r => setTimeout(() => r(null), 2500))
       ]);
+      signal?.throwIfAborted();
       if (info){
         for (const m of info.messages){
           if (m.type === 'error'){
@@ -680,6 +685,7 @@ export class Sim3D {
     this.kGridScanAdd = await mkPipe('gridScanAdd', kGridScanAdd, ['u','w','r']);
     this.kGridScanFinalize = await mkPipe('gridScanFinalize', kGridScanFinalize, ['u','r','w','w','w']);
     this.kGridScatter = await mkPipe('gridScatter', kGridScatter, ['u','r','r','w','w']);
+    this.kGridOrder = await mkPipe('gridOrder', kGridOrder, ['r','w']);
     // Deux gathers pour rester à 7 buffers storage maximum par shader.
     this.kGridReorderA = await mkPipe('gridReorderA', kGridReorderA, ['u','r','r','r','r','w','w','w']);
     this.kGridReorderB = await mkPipe('gridReorderB', kGridReorderB, ['u','w','r','r','r','w','w']);
@@ -743,6 +749,7 @@ export class Sim3D {
     const e: Record<string, GPUBuffer[]> = {
       gridCountPredicted:  [this.paramsBuf, this.qqBuf, this.aliveBuf, this._gcount],
       gridScatterPredicted:[this.paramsBuf, this.qqBuf, this.aliveBuf, this._gcur, this.sidxBuf],
+      gridOrder: [this._gstart, this.sidxBuf],
       gridReorderA: [this.paramsBuf, this.sidxBuf, this._gstart, this.pvBuf, this.qqBuf, this.tmpBuf, this.velOldBuf, this.aliveDstBuf],
       gridReorderB: [this.paramsBuf, this.sidxBuf, this._gstart, this.velBuf, this.qvBuf, this.tmp2Buf, this.accBuf],
       gridCountFinal:  [this.paramsBuf, this.pvBuf, this.aliveBuf, this._gcount],
@@ -874,6 +881,18 @@ export class Sim3D {
     p.setBindGroup(0, this._bg(name, k));
     p.dispatchWorkgroups(Math.max(1, Math.trunc(groups)));
     p.end();
+  }
+
+  /** Order all cells, including grids larger than particle capacity. */
+  _encodeGridOrder(enc: GPUCommandEncoder, sharedPass?: GPUComputePassEncoder | null): void {
+    const groups = Math.ceil(this._nc / WG);
+    const columns = Math.min(groups, this.device.limits.maxComputeWorkgroupsPerDimension);
+    if (columns === 0) return;
+    const pass = sharedPass ?? enc.beginComputePass(this._gpuProfiler.computePassDescriptor('gridOrder'));
+    pass.setPipeline(this.kGridOrder.pipe);
+    pass.setBindGroup(0, this._bg('gridOrder', this.kGridOrder));
+    pass.dispatchWorkgroups(columns, Math.ceil(groups / columns));
+    if (!sharedPass) pass.end();
   }
 
   /** Encodes one complete hierarchy; callers treat it as one logical pass. */
@@ -1368,11 +1387,8 @@ export class Sim3D {
 
   holeCenter3(out?: number[] | Float32Array): [number, number, number] {
     const o = out ?? [];
-    const tx = Number.isFinite(this.tap.x) ? this.tap.x : 0.3;
-    const tz = Number.isFinite(this.tap.z) ? this.tap.z : 0.5;
-    o[0] = this.boxMin[0] + (this.boxMax[0] - this.boxMin[0]) * tx;
-    o[1] = this.boxMax[1] + 60;
-    o[2] = this.boxMin[2] + (this.boxMax[2] - this.boxMin[2]) * tz;
+    const anchor = tapAnchorOnRim(this.boxMin, this.boxMax, this.tap.x);
+    o[0] = anchor[0]; o[1] = anchor[1]; o[2] = anchor[2];
     return o as [number, number, number];
   }
 
@@ -1500,6 +1516,7 @@ export class Sim3D {
     };
     const pass1 = (name: string, k: GPPipe) => { if (++pi <= maxPass) dispatch(name, k, 1); };
     const gridScan = () => { if (++pi <= maxPass) this._encodeGridScan(enc, batch); };
+    const gridOrder = () => { if (++pi <= maxPass) this._encodeGridOrder(enc, batch); };
     const aliveScan = () => {
       if (++pi > maxPass) return;
       if (this.hierarchicalAliveScanActive) this._encodeAliveScan(enc, nSim, batch);
@@ -1528,6 +1545,7 @@ export class Sim3D {
     pass('gridCountPredicted', this.kGridCount, nSim);
     gridScan();
     pass('gridScatterPredicted', this.kGridScatter, nSim);
+    gridOrder();
     reorder();
     enc.copyBufferToBuffer(this.qqBuf, 0, this.tmp2Buf, 0, Math.min(nSim, this.CAP) * 16);
     beginBatch('solveCompactBatch');
@@ -1618,6 +1636,7 @@ export class Sim3D {
       pass('gridCountFinal', this.kGridCount, nSim);
       gridScan();
       pass('gridScatterFinal', this.kGridScatter, nSim);
+      gridOrder();
       pass('aniso', this.kAniso, nSim);
     }
     if (prepareRender){
@@ -1678,6 +1697,7 @@ export class Sim3D {
     try {
       await this.device.queue.onSubmittedWorkDone();
       let finitePositions = true;
+      const centerOfMass = [0, 0, 0];
       let outsideDomain = 0;
       let encoder = this.device.createCommandEncoder();
       encoder.copyBufferToBuffer(this.pvBuf, 0, this._stageA, 0, bytes);
@@ -1686,6 +1706,7 @@ export class Sim3D {
       let values = mappedFloat32(this._stageA, bytes);
       for (let i = 0; i < n; i++){
         const x = values[i * 4], y = values[i * 4 + 1], z = values[i * 4 + 2];
+        centerOfMass[0] += x / n; centerOfMass[1] += y / n; centerOfMass[2] += z / n;
         if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) finitePositions = false;
         if (x < this.boxMin[0] - 1 || x > this.boxMax[0] + 1 ||
             y < this.boxMin[1] - 1 || y > this.boxMax[1] + 1 ||
@@ -1713,6 +1734,7 @@ export class Sim3D {
         particleCount: n,
         totalVolume: n * 16 * 16 * 16,
         kineticEnergy,
+        centerOfMass,
         finitePositions,
         finiteVelocities,
         finiteBodies: this.bodies.every(body => [
@@ -1788,6 +1810,7 @@ export class Sim3D {
     this._pass(encoder, 'gridCountFinal', this.kGridCount, n);
     this._encodeGridScan(encoder);
     this._pass(encoder, 'gridScatterFinal', this.kGridScatter, n);
+    this._encodeGridOrder(encoder);
     this._pass(encoder, 'densityAudit', this.kDensityAudit, n);
     encoder.copyBufferToBuffer(this.statsBuf, 16, this._stageB, 0, 48);
     this.device.queue.submit([encoder.finish()]);

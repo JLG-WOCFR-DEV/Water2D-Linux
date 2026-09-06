@@ -1,0 +1,2379 @@
+{
+  "ok": true,
+  "base": "http://127.0.0.1:4200",
+  "startedAt": "2026-09-05T21:41:46.498Z",
+  "cases": [
+    {
+      "id": "cold-2d",
+      "resources": [
+        {
+          "url": "http://127.0.0.1:4200/?mode=2d&renderer=ssfr&pcount=4000&preset=med&cameraangle=outside",
+          "status": 200,
+          "bytes": 37510,
+          "sha256": "53f137bbfec63d1d328b94bbd1c727bf9aede477eb0bebe303dfe0c3b5fa24ff"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/index-BghdYMJU.js",
+          "status": 200,
+          "bytes": 22253,
+          "sha256": "2b234b93bfc9d305cb53386b46b72d4e4ecf84c6536e8e67df74606648e1cae0"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/presets-DTUUKpv9.js",
+          "status": 200,
+          "bytes": 22447,
+          "sha256": "442409fb769e7f27ab1ddf6e6586427ad09a5c5720a1e9ce20493f767973d253"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main-8qMBqgoF.js",
+          "status": 200,
+          "bytes": 187470,
+          "sha256": "6c6dbcdecbb7fb2bc5f02959c5d215a4e3cffa72413cd69994a09c33e69d5cff"
+        }
+      ],
+      "browserErrors": [],
+      "expectedHttpPaths": [],
+      "allowAssetAbort": false,
+      "state": {
+        "boot": {
+          "mode": "2d",
+          "phase": "running",
+          "startedAt": 104.29999999701977,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "2d",
+          "rendererKind": "2d",
+          "elapsedMs": 2110.1999999955297,
+          "frameCount": 4,
+          "completedFrameCount": 3,
+          "firstFrameMs": 2038.6999999955297,
+          "lastFrameAt": 2341.60000000149,
+          "particleCount": 4000,
+          "capacity": 4000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "simulationElapsedTime": 0.13333333333333333
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 1230.3999999985099,
+            "destroyed": false
+          }
+        ]
+      },
+      "screenshot": "cold-2d.png",
+      "ok": true
+    },
+    {
+      "id": "modes-and-renderers",
+      "resources": [
+        {
+          "url": "http://127.0.0.1:4200/?mode=3d&renderer=ssfr&pcount=4000&preset=med&cameraangle=outside",
+          "status": 200,
+          "bytes": 37510,
+          "sha256": "53f137bbfec63d1d328b94bbd1c727bf9aede477eb0bebe303dfe0c3b5fa24ff"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/index-BghdYMJU.js",
+          "status": 200,
+          "bytes": 22253,
+          "sha256": "2b234b93bfc9d305cb53386b46b72d4e4ecf84c6536e8e67df74606648e1cae0"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/presets-DTUUKpv9.js",
+          "status": 200,
+          "bytes": 22447,
+          "sha256": "442409fb769e7f27ab1ddf6e6586427ad09a5c5720a1e9ce20493f767973d253"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main3d-BCkBL5Dm.js",
+          "status": 200,
+          "bytes": 445630,
+          "sha256": "d2079ca1786f5e4c800677a854406ec234d54360ad7c07aba4f2086aa11636d6"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/robinet/robinet_chrome.glb",
+          "status": 200,
+          "bytes": 449228,
+          "sha256": "461a3ca8f4edd142d4d30eb18015ba60ac79e620d288275746e892fa328d9041"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/bassin/bassin_frame.glb",
+          "status": 200,
+          "bytes": 107788,
+          "sha256": "3c6449f6a32b06a3da766369469114afd5de922647b09f0f85ed0bef1a2b1a56"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/canard/canard_vinyle.glb",
+          "status": 200,
+          "bytes": 488516,
+          "sha256": "db1b21e844cef355f09000ff9b1308f585d80ff7ffc3fb8a389375e7519b39c8"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/normal.jpg",
+          "status": 200,
+          "bytes": 77954,
+          "sha256": "56bbe2d960b47ddb2dc538be2953a1ad07083b017cdada1cdc7958421a6cfcd9"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/albedo.jpg",
+          "status": 200,
+          "bytes": 362063,
+          "sha256": "bd4bdd4391a2fcf5761eabea538c9eb2c897d0269b8f533f4e356aae92045572"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/roughness.jpg",
+          "status": 200,
+          "bytes": 352867,
+          "sha256": "ecb61ece3f7953c46bacb8448a7d53bc731086f74a71a0819e5a5b14b39d8b87"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/albedo.jpg",
+          "status": 200,
+          "bytes": 1166107,
+          "sha256": "462e3e719cda0472a33152523cf5ca2fc660e1c5869348be1609ba3dca12a2ef"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/normal.jpg",
+          "status": 200,
+          "bytes": 1049226,
+          "sha256": "bcf282d9a79b6ed5c8ab393f6ee836c2eb87db8cf8051be3b9dc6bd07f81f127"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/arm.jpg",
+          "status": 200,
+          "bytes": 477964,
+          "sha256": "f6bc98a79c33010b54759c5dba5f915179a74b78d46f7b0d03ecf4feb6347c0e"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main-8qMBqgoF.js",
+          "status": 200,
+          "bytes": 187470,
+          "sha256": "6c6dbcdecbb7fb2bc5f02959c5d215a4e3cffa72413cd69994a09c33e69d5cff"
+        }
+      ],
+      "browserErrors": [],
+      "expectedHttpPaths": [],
+      "allowAssetAbort": false,
+      "cold": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "running",
+          "startedAt": 75.5,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "3d-pbf",
+          "elapsedMs": 3366.39999999851,
+          "frameCount": 4,
+          "completedFrameCount": 3,
+          "rendererFrameCount": 3,
+          "firstFrameMs": 3271.6999999955297,
+          "rendererKind": "ssfr",
+          "rendererSwitchError": null,
+          "rendererTransition": null,
+          "lastFrameAt": 3518.39999999851,
+          "particleCount": 4000,
+          "capacity": 12000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "cameraYaw": 0.4,
+          "cameraPitch": -0.33,
+          "cameraMode": "orbit",
+          "cameraEye": [
+            287.35686811308,
+            360.75356214799734,
+            657.6629070132785
+          ],
+          "cameraFwd": [
+            -0.3684062411706154,
+            -0.32404302839486837,
+            -0.871362701299075
+          ],
+          "simulationElapsedTime": 0.1667333333333334
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 261.3999999985099,
+            "destroyed": false
+          }
+        ]
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal"
+      },
+      "transitions": [
+        {
+          "requested": "heightfield",
+          "elapsedMs": 970.7326999999996,
+          "boot": {
+            "mode": "pbf",
+            "phase": "running",
+            "startedAt": 75.5,
+            "error": null
+          },
+          "gpu": {
+            "ready": true,
+            "mode": "3d-pbf",
+            "elapsedMs": 4581.19999999553,
+            "frameCount": 7,
+            "completedFrameCount": 7,
+            "rendererFrameCount": 1,
+            "firstFrameMs": 3271.6999999955297,
+            "rendererKind": "heightfield",
+            "rendererSwitchError": null,
+            "rendererTransition": {
+              "from": "ssfr",
+              "to": "heightfield",
+              "sameSimulation": true,
+              "sameParticleBuffer": true,
+              "particleCountBefore": 4000,
+              "particleCountAfter": 4000,
+              "countConserved": true
+            },
+            "lastFrameAt": 4677.29999999702,
+            "particleCount": 4000,
+            "capacity": 12000,
+            "paused": true,
+            "hidden": false,
+            "queuePending": false,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "cameraYaw": 0.4,
+            "cameraPitch": -0.33,
+            "cameraMode": "orbit",
+            "cameraEye": [
+              287.35686811308,
+              360.75356214799734,
+              657.6629070132785
+            ],
+            "cameraFwd": [
+              -0.3684062411706154,
+              -0.32404302839486837,
+              -0.871362701299075
+            ],
+            "simulationElapsedTime": 0.2666333333333335
+          },
+          "devices": [
+            {
+              "id": 0,
+              "createdAt": 261.3999999985099,
+              "destroyed": false
+            }
+          ]
+        },
+        {
+          "requested": "hybrid",
+          "elapsedMs": 881.6856359999983,
+          "boot": {
+            "mode": "pbf",
+            "phase": "running",
+            "startedAt": 75.5,
+            "error": null
+          },
+          "gpu": {
+            "ready": true,
+            "mode": "3d-pbf",
+            "elapsedMs": 5508.29999999702,
+            "frameCount": 8,
+            "completedFrameCount": 8,
+            "rendererFrameCount": 1,
+            "firstFrameMs": 3271.6999999955297,
+            "rendererKind": "hybrid",
+            "rendererSwitchError": null,
+            "rendererTransition": {
+              "from": "heightfield",
+              "to": "hybrid",
+              "sameSimulation": true,
+              "sameParticleBuffer": true,
+              "particleCountBefore": 4000,
+              "particleCountAfter": 4000,
+              "countConserved": true
+            },
+            "lastFrameAt": 5589.69999999553,
+            "particleCount": 4000,
+            "capacity": 12000,
+            "paused": true,
+            "hidden": false,
+            "queuePending": false,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "cameraYaw": 0.4,
+            "cameraPitch": -0.33,
+            "cameraMode": "orbit",
+            "cameraEye": [
+              287.35686811308,
+              360.75356214799734,
+              657.6629070132785
+            ],
+            "cameraFwd": [
+              -0.3684062411706154,
+              -0.32404302839486837,
+              -0.871362701299075
+            ],
+            "simulationElapsedTime": 0.2666333333333335
+          },
+          "devices": [
+            {
+              "id": 0,
+              "createdAt": 261.3999999985099,
+              "destroyed": false
+            }
+          ]
+        },
+        {
+          "requested": "ssfr",
+          "elapsedMs": 755.8099110000003,
+          "boot": {
+            "mode": "pbf",
+            "phase": "running",
+            "startedAt": 75.5,
+            "error": null
+          },
+          "gpu": {
+            "ready": true,
+            "mode": "3d-pbf",
+            "elapsedMs": 6313.60000000149,
+            "frameCount": 9,
+            "completedFrameCount": 9,
+            "rendererFrameCount": 1,
+            "firstFrameMs": 3271.6999999955297,
+            "rendererKind": "ssfr",
+            "rendererSwitchError": null,
+            "rendererTransition": {
+              "from": "hybrid",
+              "to": "ssfr",
+              "sameSimulation": true,
+              "sameParticleBuffer": true,
+              "particleCountBefore": 4000,
+              "particleCountAfter": 4000,
+              "countConserved": true
+            },
+            "lastFrameAt": 6411.39999999851,
+            "particleCount": 4000,
+            "capacity": 12000,
+            "paused": true,
+            "hidden": false,
+            "queuePending": false,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "cameraYaw": 0.4,
+            "cameraPitch": -0.33,
+            "cameraMode": "orbit",
+            "cameraEye": [
+              287.35686811308,
+              360.75356214799734,
+              657.6629070132785
+            ],
+            "cameraFwd": [
+              -0.3684062411706154,
+              -0.32404302839486837,
+              -0.871362701299075
+            ],
+            "simulationElapsedTime": 0.2666333333333335
+          },
+          "devices": [
+            {
+              "id": 0,
+              "createdAt": 261.3999999985099,
+              "destroyed": false
+            }
+          ]
+        }
+      ],
+      "modes": [
+        {
+          "requested": "flex",
+          "elapsedMs": 1500.4862409999987,
+          "boot": {
+            "mode": "flex",
+            "phase": "running",
+            "startedAt": 6501.5,
+            "error": null
+          },
+          "gpu": {
+            "ready": true,
+            "mode": "3d-flex",
+            "elapsedMs": 1450.5,
+            "frameCount": 4,
+            "completedFrameCount": 3,
+            "rendererFrameCount": 3,
+            "firstFrameMs": 1381.7000000029802,
+            "rendererKind": "ssfr",
+            "rendererSwitchError": null,
+            "rendererTransition": null,
+            "lastFrameAt": 7965.10000000149,
+            "particleCount": 4000,
+            "capacity": 12000,
+            "paused": false,
+            "hidden": false,
+            "queuePending": true,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "cameraYaw": 0.4,
+            "cameraPitch": -0.33,
+            "cameraMode": "orbit",
+            "cameraEye": [
+              287.35686811308,
+              360.75356214799734,
+              657.6629070132785
+            ],
+            "cameraFwd": [
+              -0.3684062411706154,
+              -0.32404302839486837,
+              -0.871362701299075
+            ],
+            "simulationElapsedTime": 0.1499333333333337
+          },
+          "devices": [
+            {
+              "id": 0,
+              "createdAt": 261.3999999985099,
+              "destroyed": true
+            },
+            {
+              "id": 1,
+              "createdAt": 6607,
+              "destroyed": false
+            }
+          ]
+        },
+        {
+          "requested": "2d",
+          "elapsedMs": 982.758554,
+          "boot": {
+            "mode": "2d",
+            "phase": "running",
+            "startedAt": 8011.79999999702,
+            "error": null
+          },
+          "gpu": {
+            "ready": true,
+            "mode": "2d",
+            "rendererKind": "2d",
+            "elapsedMs": 915.1000000014901,
+            "frameCount": 4,
+            "completedFrameCount": 3,
+            "firstFrameMs": 867,
+            "lastFrameAt": 8948.10000000149,
+            "particleCount": 4000,
+            "capacity": 4000,
+            "paused": false,
+            "hidden": false,
+            "queuePending": true,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "simulationElapsedTime": 0.09999999999999999
+          },
+          "devices": [
+            {
+              "id": 0,
+              "createdAt": 261.3999999985099,
+              "destroyed": true
+            },
+            {
+              "id": 1,
+              "createdAt": 6607,
+              "destroyed": true
+            },
+            {
+              "id": 2,
+              "createdAt": 8131,
+              "destroyed": false
+            }
+          ]
+        },
+        {
+          "requested": "3d",
+          "elapsedMs": 1337.1428660000001,
+          "boot": {
+            "mode": "pbf",
+            "phase": "running",
+            "startedAt": 8988.60000000149,
+            "error": null
+          },
+          "gpu": {
+            "ready": true,
+            "mode": "3d-pbf",
+            "elapsedMs": 1283.5,
+            "frameCount": 4,
+            "completedFrameCount": 3,
+            "rendererFrameCount": 3,
+            "firstFrameMs": 1186.3999999985099,
+            "rendererKind": "ssfr",
+            "rendererSwitchError": null,
+            "rendererTransition": null,
+            "lastFrameAt": 10286.10000000149,
+            "particleCount": 4000,
+            "capacity": 12000,
+            "paused": false,
+            "hidden": false,
+            "queuePending": true,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "cameraYaw": 0.4,
+            "cameraPitch": -0.33,
+            "cameraMode": "orbit",
+            "cameraEye": [
+              287.35686811308,
+              360.75356214799734,
+              657.6629070132785
+            ],
+            "cameraFwd": [
+              -0.3684062411706154,
+              -0.32404302839486837,
+              -0.871362701299075
+            ],
+            "simulationElapsedTime": 0.18333333333333335
+          },
+          "devices": [
+            {
+              "id": 0,
+              "createdAt": 261.3999999985099,
+              "destroyed": true
+            },
+            {
+              "id": 1,
+              "createdAt": 6607,
+              "destroyed": true
+            },
+            {
+              "id": 2,
+              "createdAt": 8131,
+              "destroyed": true
+            },
+            {
+              "id": 3,
+              "createdAt": 9076.39999999851,
+              "destroyed": false
+            }
+          ]
+        }
+      ],
+      "screenshot": "modes-and-renderers.png",
+      "ok": true
+    },
+    {
+      "id": "missing-duck",
+      "resources": [
+        {
+          "url": "http://127.0.0.1:4200/?mode=3d&renderer=ssfr&pcount=4000&preset=med&cameraangle=outside",
+          "status": 200,
+          "bytes": 37510,
+          "sha256": "53f137bbfec63d1d328b94bbd1c727bf9aede477eb0bebe303dfe0c3b5fa24ff"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/index-BghdYMJU.js",
+          "status": 200,
+          "bytes": 22253,
+          "sha256": "2b234b93bfc9d305cb53386b46b72d4e4ecf84c6536e8e67df74606648e1cae0"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main3d-BCkBL5Dm.js",
+          "status": 200,
+          "bytes": 445630,
+          "sha256": "d2079ca1786f5e4c800677a854406ec234d54360ad7c07aba4f2086aa11636d6"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/presets-DTUUKpv9.js",
+          "status": 200,
+          "bytes": 22447,
+          "sha256": "442409fb769e7f27ab1ddf6e6586427ad09a5c5720a1e9ce20493f767973d253"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/canard/canard_vinyle.glb",
+          "status": 404,
+          "bytes": 13,
+          "sha256": "606fac8f96b93950e902cef1713144a34117d3fafb720fde37c4de8e1692f984"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/bassin/bassin_frame.glb",
+          "status": 200,
+          "bytes": 107788,
+          "sha256": "3c6449f6a32b06a3da766369469114afd5de922647b09f0f85ed0bef1a2b1a56"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/canard/canard_vinyle.glb",
+          "status": 200,
+          "bytes": 488516,
+          "sha256": "db1b21e844cef355f09000ff9b1308f585d80ff7ffc3fb8a389375e7519b39c8"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/robinet/robinet_chrome.glb",
+          "status": 200,
+          "bytes": 449228,
+          "sha256": "461a3ca8f4edd142d4d30eb18015ba60ac79e620d288275746e892fa328d9041"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/albedo.jpg",
+          "status": 200,
+          "bytes": 362063,
+          "sha256": "bd4bdd4391a2fcf5761eabea538c9eb2c897d0269b8f533f4e356aae92045572"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/roughness.jpg",
+          "status": 200,
+          "bytes": 352867,
+          "sha256": "ecb61ece3f7953c46bacb8448a7d53bc731086f74a71a0819e5a5b14b39d8b87"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/normal.jpg",
+          "status": 200,
+          "bytes": 77954,
+          "sha256": "56bbe2d960b47ddb2dc538be2953a1ad07083b017cdada1cdc7958421a6cfcd9"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/normal.jpg",
+          "status": 200,
+          "bytes": 1049226,
+          "sha256": "bcf282d9a79b6ed5c8ab393f6ee836c2eb87db8cf8051be3b9dc6bd07f81f127"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/arm.jpg",
+          "status": 200,
+          "bytes": 477964,
+          "sha256": "f6bc98a79c33010b54759c5dba5f915179a74b78d46f7b0d03ecf4feb6347c0e"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/albedo.jpg",
+          "status": 200,
+          "bytes": 1166107,
+          "sha256": "462e3e719cda0472a33152523cf5ca2fc660e1c5869348be1609ba3dca12a2ef"
+        }
+      ],
+      "browserErrors": [
+        {
+          "type": "console",
+          "message": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        },
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/robinet/robinet_chrome.glb",
+          "message": "net::ERR_ABORTED"
+        },
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/bassin/bassin_frame.glb",
+          "message": "net::ERR_ABORTED"
+        },
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/canard/canard_vinyle.glb",
+          "message": "net::ERR_ABORTED"
+        }
+      ],
+      "expectedHttpPaths": [
+        "/assets/canard/canard_vinyle.glb"
+      ],
+      "allowAssetAbort": true,
+      "failure": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "error",
+          "startedAt": 48,
+          "error": "Chargement de « canard » impossible : HTTP 404"
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 208.29999999701977,
+            "destroyed": true
+          }
+        ]
+      },
+      "retry": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "running",
+          "startedAt": 397.6000000014901,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "3d-pbf",
+          "elapsedMs": 3466.10000000149,
+          "frameCount": 4,
+          "completedFrameCount": 3,
+          "rendererFrameCount": 3,
+          "firstFrameMs": 3372.1999999955297,
+          "rendererKind": "ssfr",
+          "rendererSwitchError": null,
+          "rendererTransition": null,
+          "lastFrameAt": 3874.2000000029802,
+          "particleCount": 4000,
+          "capacity": 12000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "cameraYaw": 0.4,
+          "cameraPitch": -0.33,
+          "cameraMode": "orbit",
+          "cameraEye": [
+            287.35686811308,
+            360.75356214799734,
+            657.6629070132785
+          ],
+          "cameraFwd": [
+            -0.3684062411706154,
+            -0.32404302839486837,
+            -0.871362701299075
+          ],
+          "simulationElapsedTime": 0.16673333333333343
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 208.29999999701977,
+            "destroyed": true
+          },
+          {
+            "id": 1,
+            "createdAt": 452.3999999985099,
+            "destroyed": false
+          }
+        ]
+      },
+      "screenshot": "missing-duck.png",
+      "ok": true
+    },
+    {
+      "id": "missing-pbr",
+      "resources": [
+        {
+          "url": "http://127.0.0.1:4200/?mode=3d&renderer=ssfr&pcount=4000&preset=med&cameraangle=outside",
+          "status": 200,
+          "bytes": 37510,
+          "sha256": "53f137bbfec63d1d328b94bbd1c727bf9aede477eb0bebe303dfe0c3b5fa24ff"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/index-BghdYMJU.js",
+          "status": 200,
+          "bytes": 22253,
+          "sha256": "2b234b93bfc9d305cb53386b46b72d4e4ecf84c6536e8e67df74606648e1cae0"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/presets-DTUUKpv9.js",
+          "status": 200,
+          "bytes": 22447,
+          "sha256": "442409fb769e7f27ab1ddf6e6586427ad09a5c5720a1e9ce20493f767973d253"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main3d-BCkBL5Dm.js",
+          "status": 200,
+          "bytes": 445630,
+          "sha256": "d2079ca1786f5e4c800677a854406ec234d54360ad7c07aba4f2086aa11636d6"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/bassin/bassin_frame.glb",
+          "status": 200,
+          "bytes": 107788,
+          "sha256": "3c6449f6a32b06a3da766369469114afd5de922647b09f0f85ed0bef1a2b1a56"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/robinet/robinet_chrome.glb",
+          "status": 200,
+          "bytes": 449228,
+          "sha256": "461a3ca8f4edd142d4d30eb18015ba60ac79e620d288275746e892fa328d9041"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/canard/canard_vinyle.glb",
+          "status": 200,
+          "bytes": 488516,
+          "sha256": "db1b21e844cef355f09000ff9b1308f585d80ff7ffc3fb8a389375e7519b39c8"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/normal.jpg",
+          "status": 404,
+          "bytes": 13,
+          "sha256": "606fac8f96b93950e902cef1713144a34117d3fafb720fde37c4de8e1692f984"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/normal.jpg",
+          "status": 200,
+          "bytes": 77954,
+          "sha256": "56bbe2d960b47ddb2dc538be2953a1ad07083b017cdada1cdc7958421a6cfcd9"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/roughness.jpg",
+          "status": 200,
+          "bytes": 352867,
+          "sha256": "ecb61ece3f7953c46bacb8448a7d53bc731086f74a71a0819e5a5b14b39d8b87"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/arm.jpg",
+          "status": 200,
+          "bytes": 477964,
+          "sha256": "f6bc98a79c33010b54759c5dba5f915179a74b78d46f7b0d03ecf4feb6347c0e"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/normal.jpg",
+          "status": 200,
+          "bytes": 1049226,
+          "sha256": "bcf282d9a79b6ed5c8ab393f6ee836c2eb87db8cf8051be3b9dc6bd07f81f127"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/albedo.jpg",
+          "status": 200,
+          "bytes": 362063,
+          "sha256": "bd4bdd4391a2fcf5761eabea538c9eb2c897d0269b8f533f4e356aae92045572"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/albedo.jpg",
+          "status": 200,
+          "bytes": 1166107,
+          "sha256": "462e3e719cda0472a33152523cf5ca2fc660e1c5869348be1609ba3dca12a2ef"
+        }
+      ],
+      "browserErrors": [
+        {
+          "type": "console",
+          "message": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        },
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/albedo.jpg",
+          "message": "net::ERR_ABORTED"
+        },
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/normal.jpg",
+          "message": "net::ERR_ABORTED"
+        },
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/roughness.jpg",
+          "message": "net::ERR_ABORTED"
+        },
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/albedo.jpg",
+          "message": "net::ERR_ABORTED"
+        },
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/normal.jpg",
+          "message": "net::ERR_ABORTED"
+        },
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/arm.jpg",
+          "message": "net::ERR_ABORTED"
+        }
+      ],
+      "expectedHttpPaths": [
+        "/assets/pbr/tiles036/normal.jpg"
+      ],
+      "allowAssetAbort": true,
+      "failure": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "error",
+          "startedAt": 72.10000000149012,
+          "error": "Chargement de « carrelage du bassin (normal) » impossible : HTTP 404"
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 316.5,
+            "destroyed": true
+          }
+        ]
+      },
+      "retry": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "running",
+          "startedAt": 1196.5,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "3d-pbf",
+          "elapsedMs": 2488.60000000149,
+          "frameCount": 4,
+          "completedFrameCount": 3,
+          "rendererFrameCount": 3,
+          "firstFrameMs": 2407.7999999970198,
+          "rendererKind": "ssfr",
+          "rendererSwitchError": null,
+          "rendererTransition": null,
+          "lastFrameAt": 3691.4000000059605,
+          "particleCount": 4000,
+          "capacity": 12000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "cameraYaw": 0.4,
+          "cameraPitch": -0.33,
+          "cameraMode": "orbit",
+          "cameraEye": [
+            287.35686811308,
+            360.75356214799734,
+            657.6629070132785
+          ],
+          "cameraFwd": [
+            -0.3684062411706154,
+            -0.32404302839486837,
+            -0.871362701299075
+          ],
+          "simulationElapsedTime": 0.1501333333333335
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 316.5,
+            "destroyed": true
+          },
+          {
+            "id": 1,
+            "createdAt": 1250.3000000044703,
+            "destroyed": false
+          }
+        ]
+      },
+      "screenshot": "missing-pbr.png",
+      "ok": true
+    },
+    {
+      "id": "corrupt-tap",
+      "resources": [
+        {
+          "url": "http://127.0.0.1:4200/?mode=3d&renderer=ssfr&pcount=4000&preset=med&cameraangle=outside",
+          "status": 200,
+          "bytes": 37510,
+          "sha256": "53f137bbfec63d1d328b94bbd1c727bf9aede477eb0bebe303dfe0c3b5fa24ff"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/index-BghdYMJU.js",
+          "status": 200,
+          "bytes": 22253,
+          "sha256": "2b234b93bfc9d305cb53386b46b72d4e4ecf84c6536e8e67df74606648e1cae0"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/presets-DTUUKpv9.js",
+          "status": 200,
+          "bytes": 22447,
+          "sha256": "442409fb769e7f27ab1ddf6e6586427ad09a5c5720a1e9ce20493f767973d253"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main3d-BCkBL5Dm.js",
+          "status": 200,
+          "bytes": 445630,
+          "sha256": "d2079ca1786f5e4c800677a854406ec234d54360ad7c07aba4f2086aa11636d6"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/robinet/robinet_chrome.glb",
+          "status": 200,
+          "bytes": 13,
+          "sha256": "606fac8f96b93950e902cef1713144a34117d3fafb720fde37c4de8e1692f984"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/robinet/robinet_chrome.glb",
+          "status": 200,
+          "bytes": 449228,
+          "sha256": "461a3ca8f4edd142d4d30eb18015ba60ac79e620d288275746e892fa328d9041"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/bassin/bassin_frame.glb",
+          "status": 200,
+          "bytes": 107788,
+          "sha256": "3c6449f6a32b06a3da766369469114afd5de922647b09f0f85ed0bef1a2b1a56"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/canard/canard_vinyle.glb",
+          "status": 200,
+          "bytes": 488516,
+          "sha256": "db1b21e844cef355f09000ff9b1308f585d80ff7ffc3fb8a389375e7519b39c8"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/normal.jpg",
+          "status": 200,
+          "bytes": 77954,
+          "sha256": "56bbe2d960b47ddb2dc538be2953a1ad07083b017cdada1cdc7958421a6cfcd9"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/albedo.jpg",
+          "status": 200,
+          "bytes": 362063,
+          "sha256": "bd4bdd4391a2fcf5761eabea538c9eb2c897d0269b8f533f4e356aae92045572"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/roughness.jpg",
+          "status": 200,
+          "bytes": 352867,
+          "sha256": "ecb61ece3f7953c46bacb8448a7d53bc731086f74a71a0819e5a5b14b39d8b87"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/arm.jpg",
+          "status": 200,
+          "bytes": 477964,
+          "sha256": "f6bc98a79c33010b54759c5dba5f915179a74b78d46f7b0d03ecf4feb6347c0e"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/normal.jpg",
+          "status": 200,
+          "bytes": 1049226,
+          "sha256": "bcf282d9a79b6ed5c8ab393f6ee836c2eb87db8cf8051be3b9dc6bd07f81f127"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/albedo.jpg",
+          "status": 200,
+          "bytes": 1166107,
+          "sha256": "462e3e719cda0472a33152523cf5ca2fc660e1c5869348be1609ba3dca12a2ef"
+        }
+      ],
+      "browserErrors": [
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/bassin/bassin_frame.glb",
+          "message": "net::ERR_ABORTED"
+        },
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/canard/canard_vinyle.glb",
+          "message": "net::ERR_ABORTED"
+        }
+      ],
+      "expectedHttpPaths": [],
+      "allowAssetAbort": true,
+      "failure": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "error",
+          "startedAt": 50,
+          "error": "Chargement de « robinet » impossible : fichier incomplet ou corrompu"
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 391.19999999552965,
+            "destroyed": true
+          }
+        ]
+      },
+      "retry": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "running",
+          "startedAt": 623.2999999970198,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "3d-pbf",
+          "elapsedMs": 3116.7000000029802,
+          "frameCount": 4,
+          "completedFrameCount": 3,
+          "rendererFrameCount": 3,
+          "firstFrameMs": 3032.8000000044703,
+          "rendererKind": "ssfr",
+          "rendererSwitchError": null,
+          "rendererTransition": null,
+          "lastFrameAt": 3751.5,
+          "particleCount": 4000,
+          "capacity": 12000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "cameraYaw": 0.4,
+          "cameraPitch": -0.33,
+          "cameraMode": "orbit",
+          "cameraEye": [
+            287.35686811308,
+            360.75356214799734,
+            657.6629070132785
+          ],
+          "cameraFwd": [
+            -0.3684062411706154,
+            -0.32404302839486837,
+            -0.871362701299075
+          ],
+          "simulationElapsedTime": 0.15003333333333316
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 391.19999999552965,
+            "destroyed": true
+          },
+          {
+            "id": 1,
+            "createdAt": 682.6999999955297,
+            "destroyed": false
+          }
+        ]
+      },
+      "screenshot": "corrupt-tap.png",
+      "ok": true
+    },
+    {
+      "id": "corrupt-pbr",
+      "resources": [
+        {
+          "url": "http://127.0.0.1:4200/?mode=3d&renderer=ssfr&pcount=4000&preset=med&cameraangle=outside",
+          "status": 200,
+          "bytes": 37510,
+          "sha256": "53f137bbfec63d1d328b94bbd1c727bf9aede477eb0bebe303dfe0c3b5fa24ff"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/index-BghdYMJU.js",
+          "status": 200,
+          "bytes": 22253,
+          "sha256": "2b234b93bfc9d305cb53386b46b72d4e4ecf84c6536e8e67df74606648e1cae0"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/presets-DTUUKpv9.js",
+          "status": 200,
+          "bytes": 22447,
+          "sha256": "442409fb769e7f27ab1ddf6e6586427ad09a5c5720a1e9ce20493f767973d253"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main3d-BCkBL5Dm.js",
+          "status": 200,
+          "bytes": 445630,
+          "sha256": "d2079ca1786f5e4c800677a854406ec234d54360ad7c07aba4f2086aa11636d6"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/robinet/robinet_chrome.glb",
+          "status": 200,
+          "bytes": 449228,
+          "sha256": "461a3ca8f4edd142d4d30eb18015ba60ac79e620d288275746e892fa328d9041"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/bassin/bassin_frame.glb",
+          "status": 200,
+          "bytes": 107788,
+          "sha256": "3c6449f6a32b06a3da766369469114afd5de922647b09f0f85ed0bef1a2b1a56"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/canard/canard_vinyle.glb",
+          "status": 200,
+          "bytes": 488516,
+          "sha256": "db1b21e844cef355f09000ff9b1308f585d80ff7ffc3fb8a389375e7519b39c8"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/albedo.jpg",
+          "status": 200,
+          "bytes": 13,
+          "sha256": "606fac8f96b93950e902cef1713144a34117d3fafb720fde37c4de8e1692f984"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/normal.jpg",
+          "status": 200,
+          "bytes": 77954,
+          "sha256": "56bbe2d960b47ddb2dc538be2953a1ad07083b017cdada1cdc7958421a6cfcd9"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/roughness.jpg",
+          "status": 200,
+          "bytes": 352867,
+          "sha256": "ecb61ece3f7953c46bacb8448a7d53bc731086f74a71a0819e5a5b14b39d8b87"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/arm.jpg",
+          "status": 200,
+          "bytes": 477964,
+          "sha256": "f6bc98a79c33010b54759c5dba5f915179a74b78d46f7b0d03ecf4feb6347c0e"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/albedo.jpg",
+          "status": 200,
+          "bytes": 362063,
+          "sha256": "bd4bdd4391a2fcf5761eabea538c9eb2c897d0269b8f533f4e356aae92045572"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/albedo.jpg",
+          "status": 200,
+          "bytes": 1166107,
+          "sha256": "462e3e719cda0472a33152523cf5ca2fc660e1c5869348be1609ba3dca12a2ef"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/normal.jpg",
+          "status": 200,
+          "bytes": 1049226,
+          "sha256": "bcf282d9a79b6ed5c8ab393f6ee836c2eb87db8cf8051be3b9dc6bd07f81f127"
+        }
+      ],
+      "browserErrors": [
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/albedo.jpg",
+          "message": "net::ERR_ABORTED"
+        },
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/normal.jpg",
+          "message": "net::ERR_ABORTED"
+        },
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/roughness.jpg",
+          "message": "net::ERR_ABORTED"
+        },
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/normal.jpg",
+          "message": "net::ERR_ABORTED"
+        },
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/arm.jpg",
+          "message": "net::ERR_ABORTED"
+        }
+      ],
+      "expectedHttpPaths": [],
+      "allowAssetAbort": true,
+      "failure": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "error",
+          "startedAt": 93.70000000298023,
+          "error": "Chargement de « sol terrazzo (albedo) » impossible : fichier incomplet ou corrompu"
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 320.30000000447035,
+            "destroyed": true
+          }
+        ]
+      },
+      "retry": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "running",
+          "startedAt": 1222.9000000059605,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "3d-pbf",
+          "elapsedMs": 2488,
+          "frameCount": 4,
+          "completedFrameCount": 3,
+          "rendererFrameCount": 3,
+          "firstFrameMs": 2398,
+          "rendererKind": "ssfr",
+          "rendererSwitchError": null,
+          "rendererTransition": null,
+          "lastFrameAt": 3719.10000000149,
+          "particleCount": 4000,
+          "capacity": 12000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "cameraYaw": 0.4,
+          "cameraPitch": -0.33,
+          "cameraMode": "orbit",
+          "cameraEye": [
+            287.35686811308,
+            360.75356214799734,
+            657.6629070132785
+          ],
+          "cameraFwd": [
+            -0.3684062411706154,
+            -0.32404302839486837,
+            -0.871362701299075
+          ],
+          "simulationElapsedTime": 0.16673333333333343
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 320.30000000447035,
+            "destroyed": true
+          },
+          {
+            "id": 1,
+            "createdAt": 1290,
+            "destroyed": false
+          }
+        ]
+      },
+      "screenshot": "corrupt-pbr.png",
+      "ok": true
+    },
+    {
+      "id": "cancel-mesh",
+      "resources": [
+        {
+          "url": "http://127.0.0.1:4200/?mode=3d&renderer=ssfr&pcount=4000&preset=med&cameraangle=outside",
+          "status": 200,
+          "bytes": 37510,
+          "sha256": "53f137bbfec63d1d328b94bbd1c727bf9aede477eb0bebe303dfe0c3b5fa24ff"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/index-BghdYMJU.js",
+          "status": 200,
+          "bytes": 22253,
+          "sha256": "2b234b93bfc9d305cb53386b46b72d4e4ecf84c6536e8e67df74606648e1cae0"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/presets-DTUUKpv9.js",
+          "status": 200,
+          "bytes": 22447,
+          "sha256": "442409fb769e7f27ab1ddf6e6586427ad09a5c5720a1e9ce20493f767973d253"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main3d-BCkBL5Dm.js",
+          "status": 200,
+          "bytes": 445630,
+          "sha256": "d2079ca1786f5e4c800677a854406ec234d54360ad7c07aba4f2086aa11636d6"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/robinet/robinet_chrome.glb",
+          "status": 200,
+          "bytes": 449228,
+          "sha256": "461a3ca8f4edd142d4d30eb18015ba60ac79e620d288275746e892fa328d9041"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/bassin/bassin_frame.glb",
+          "status": 200,
+          "bytes": 107788,
+          "sha256": "3c6449f6a32b06a3da766369469114afd5de922647b09f0f85ed0bef1a2b1a56"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main-8qMBqgoF.js",
+          "status": 200,
+          "bytes": 187470,
+          "sha256": "6c6dbcdecbb7fb2bc5f02959c5d215a4e3cffa72413cd69994a09c33e69d5cff"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/bassin/bassin_frame.glb",
+          "status": 200,
+          "bytes": 107788,
+          "sha256": "3c6449f6a32b06a3da766369469114afd5de922647b09f0f85ed0bef1a2b1a56"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/canard/canard_vinyle.glb",
+          "status": 200,
+          "bytes": 488516,
+          "sha256": "db1b21e844cef355f09000ff9b1308f585d80ff7ffc3fb8a389375e7519b39c8"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/albedo.jpg",
+          "status": 200,
+          "bytes": 362063,
+          "sha256": "bd4bdd4391a2fcf5761eabea538c9eb2c897d0269b8f533f4e356aae92045572"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/normal.jpg",
+          "status": 200,
+          "bytes": 77954,
+          "sha256": "56bbe2d960b47ddb2dc538be2953a1ad07083b017cdada1cdc7958421a6cfcd9"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/roughness.jpg",
+          "status": 200,
+          "bytes": 352867,
+          "sha256": "ecb61ece3f7953c46bacb8448a7d53bc731086f74a71a0819e5a5b14b39d8b87"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/arm.jpg",
+          "status": 200,
+          "bytes": 477964,
+          "sha256": "f6bc98a79c33010b54759c5dba5f915179a74b78d46f7b0d03ecf4feb6347c0e"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/albedo.jpg",
+          "status": 200,
+          "bytes": 1166107,
+          "sha256": "462e3e719cda0472a33152523cf5ca2fc660e1c5869348be1609ba3dca12a2ef"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/normal.jpg",
+          "status": 200,
+          "bytes": 1049226,
+          "sha256": "bcf282d9a79b6ed5c8ab393f6ee836c2eb87db8cf8051be3b9dc6bd07f81f127"
+        }
+      ],
+      "browserErrors": [
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/canard/canard_vinyle.glb",
+          "message": "net::ERR_ABORTED"
+        }
+      ],
+      "expectedHttpPaths": [],
+      "allowAssetAbort": true,
+      "loading": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "loading",
+          "startedAt": 47.900000005960464,
+          "error": null
+        }
+      },
+      "recovered": {
+        "boot": {
+          "mode": "2d",
+          "phase": "running",
+          "startedAt": 772.5,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "2d",
+          "rendererKind": "2d",
+          "elapsedMs": 1038.1999999955297,
+          "frameCount": 4,
+          "completedFrameCount": 3,
+          "firstFrameMs": 994,
+          "lastFrameAt": 1833.4000000059605,
+          "particleCount": 4000,
+          "capacity": 4000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "simulationElapsedTime": 0.09999999999999999
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 337.90000000596046,
+            "destroyed": true
+          },
+          {
+            "id": 1,
+            "createdAt": 876.9000000059605,
+            "destroyed": false
+          }
+        ]
+      },
+      "secondStart": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "running",
+          "startedAt": 2079.2000000029802,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "3d-pbf",
+          "elapsedMs": 3191.7000000029802,
+          "frameCount": 4,
+          "completedFrameCount": 3,
+          "rendererFrameCount": 3,
+          "firstFrameMs": 3117.5,
+          "rendererKind": "ssfr",
+          "rendererSwitchError": null,
+          "rendererTransition": null,
+          "lastFrameAt": 5285.60000000149,
+          "particleCount": 4000,
+          "capacity": 12000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "cameraYaw": 0.4,
+          "cameraPitch": -0.33,
+          "cameraMode": "orbit",
+          "cameraEye": [
+            287.35686811308,
+            360.75356214799734,
+            657.6629070132785
+          ],
+          "cameraFwd": [
+            -0.3684062411706154,
+            -0.32404302839486837,
+            -0.871362701299075
+          ],
+          "simulationElapsedTime": 0.1499333333333337
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 337.90000000596046,
+            "destroyed": true
+          },
+          {
+            "id": 1,
+            "createdAt": 876.9000000059605,
+            "destroyed": true
+          },
+          {
+            "id": 2,
+            "createdAt": 2263,
+            "destroyed": false
+          }
+        ]
+      },
+      "screenshot": "cancel-mesh.png",
+      "ok": true
+    },
+    {
+      "id": "cancel-pbr",
+      "resources": [
+        {
+          "url": "http://127.0.0.1:4200/?mode=3d&renderer=ssfr&pcount=4000&preset=med&cameraangle=outside",
+          "status": 200,
+          "bytes": 37510,
+          "sha256": "53f137bbfec63d1d328b94bbd1c727bf9aede477eb0bebe303dfe0c3b5fa24ff"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/index-BghdYMJU.js",
+          "status": 200,
+          "bytes": 22253,
+          "sha256": "2b234b93bfc9d305cb53386b46b72d4e4ecf84c6536e8e67df74606648e1cae0"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/presets-DTUUKpv9.js",
+          "status": 200,
+          "bytes": 22447,
+          "sha256": "442409fb769e7f27ab1ddf6e6586427ad09a5c5720a1e9ce20493f767973d253"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main3d-BCkBL5Dm.js",
+          "status": 200,
+          "bytes": 445630,
+          "sha256": "d2079ca1786f5e4c800677a854406ec234d54360ad7c07aba4f2086aa11636d6"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/robinet/robinet_chrome.glb",
+          "status": 200,
+          "bytes": 449228,
+          "sha256": "461a3ca8f4edd142d4d30eb18015ba60ac79e620d288275746e892fa328d9041"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/bassin/bassin_frame.glb",
+          "status": 200,
+          "bytes": 107788,
+          "sha256": "3c6449f6a32b06a3da766369469114afd5de922647b09f0f85ed0bef1a2b1a56"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/canard/canard_vinyle.glb",
+          "status": 200,
+          "bytes": 488516,
+          "sha256": "db1b21e844cef355f09000ff9b1308f585d80ff7ffc3fb8a389375e7519b39c8"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/normal.jpg",
+          "status": 200,
+          "bytes": 1049226,
+          "sha256": "bcf282d9a79b6ed5c8ab393f6ee836c2eb87db8cf8051be3b9dc6bd07f81f127"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/normal.jpg",
+          "status": 200,
+          "bytes": 77954,
+          "sha256": "56bbe2d960b47ddb2dc538be2953a1ad07083b017cdada1cdc7958421a6cfcd9"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/roughness.jpg",
+          "status": 200,
+          "bytes": 352867,
+          "sha256": "ecb61ece3f7953c46bacb8448a7d53bc731086f74a71a0819e5a5b14b39d8b87"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/albedo.jpg",
+          "status": 200,
+          "bytes": 1166107,
+          "sha256": "462e3e719cda0472a33152523cf5ca2fc660e1c5869348be1609ba3dca12a2ef"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/arm.jpg",
+          "status": 200,
+          "bytes": 477964,
+          "sha256": "f6bc98a79c33010b54759c5dba5f915179a74b78d46f7b0d03ecf4feb6347c0e"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main-8qMBqgoF.js",
+          "status": 200,
+          "bytes": 187470,
+          "sha256": "6c6dbcdecbb7fb2bc5f02959c5d215a4e3cffa72413cd69994a09c33e69d5cff"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/normal.jpg",
+          "status": 200,
+          "bytes": 77954,
+          "sha256": "56bbe2d960b47ddb2dc538be2953a1ad07083b017cdada1cdc7958421a6cfcd9"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/albedo.jpg",
+          "status": 200,
+          "bytes": 362063,
+          "sha256": "bd4bdd4391a2fcf5761eabea538c9eb2c897d0269b8f533f4e356aae92045572"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/roughness.jpg",
+          "status": 200,
+          "bytes": 352867,
+          "sha256": "ecb61ece3f7953c46bacb8448a7d53bc731086f74a71a0819e5a5b14b39d8b87"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/arm.jpg",
+          "status": 200,
+          "bytes": 477964,
+          "sha256": "f6bc98a79c33010b54759c5dba5f915179a74b78d46f7b0d03ecf4feb6347c0e"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/normal.jpg",
+          "status": 200,
+          "bytes": 1049226,
+          "sha256": "bcf282d9a79b6ed5c8ab393f6ee836c2eb87db8cf8051be3b9dc6bd07f81f127"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/albedo.jpg",
+          "status": 200,
+          "bytes": 1166107,
+          "sha256": "462e3e719cda0472a33152523cf5ca2fc660e1c5869348be1609ba3dca12a2ef"
+        }
+      ],
+      "browserErrors": [
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/albedo.jpg",
+          "message": "net::ERR_ABORTED"
+        }
+      ],
+      "expectedHttpPaths": [],
+      "allowAssetAbort": true,
+      "loading": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "loading",
+          "startedAt": 120.89999999850988,
+          "error": null
+        }
+      },
+      "recovered": {
+        "boot": {
+          "mode": "2d",
+          "phase": "running",
+          "startedAt": 1373.2999999970198,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "2d",
+          "rendererKind": "2d",
+          "elapsedMs": 1207.2999999970198,
+          "frameCount": 4,
+          "completedFrameCount": 3,
+          "firstFrameMs": 1156.5999999940395,
+          "lastFrameAt": 2631.7999999970198,
+          "particleCount": 4000,
+          "capacity": 4000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "simulationElapsedTime": 0.09999999999999999
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 431,
+            "destroyed": true
+          },
+          {
+            "id": 1,
+            "createdAt": 1521,
+            "destroyed": false
+          }
+        ]
+      },
+      "secondStart": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "running",
+          "startedAt": 2870.6999999955297,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "3d-pbf",
+          "elapsedMs": 3086.89999999851,
+          "frameCount": 4,
+          "completedFrameCount": 3,
+          "rendererFrameCount": 3,
+          "firstFrameMs": 2983.7000000029802,
+          "rendererKind": "ssfr",
+          "rendererSwitchError": null,
+          "rendererTransition": null,
+          "lastFrameAt": 5968,
+          "particleCount": 4000,
+          "capacity": 12000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "cameraYaw": 0.4,
+          "cameraPitch": -0.33,
+          "cameraMode": "orbit",
+          "cameraEye": [
+            287.35686811308,
+            360.75356214799734,
+            657.6629070132785
+          ],
+          "cameraFwd": [
+            -0.3684062411706154,
+            -0.32404302839486837,
+            -0.871362701299075
+          ],
+          "simulationElapsedTime": 0.16653333333333317
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 431,
+            "destroyed": true
+          },
+          {
+            "id": 1,
+            "createdAt": 1521,
+            "destroyed": true
+          },
+          {
+            "id": 2,
+            "createdAt": 2944.10000000149,
+            "destroyed": false
+          }
+        ]
+      },
+      "screenshot": "cancel-pbr.png",
+      "ok": true
+    },
+    {
+      "id": "renderer-failure-retry",
+      "resources": [
+        {
+          "url": "http://127.0.0.1:4200/?mode=3d&renderer=billboard&pcount=4000&preset=med&cameraangle=outside",
+          "status": 200,
+          "bytes": 37510,
+          "sha256": "53f137bbfec63d1d328b94bbd1c727bf9aede477eb0bebe303dfe0c3b5fa24ff"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/index-BghdYMJU.js",
+          "status": 200,
+          "bytes": 22253,
+          "sha256": "2b234b93bfc9d305cb53386b46b72d4e4ecf84c6536e8e67df74606648e1cae0"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/presets-DTUUKpv9.js",
+          "status": 200,
+          "bytes": 22447,
+          "sha256": "442409fb769e7f27ab1ddf6e6586427ad09a5c5720a1e9ce20493f767973d253"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main3d-BCkBL5Dm.js",
+          "status": 200,
+          "bytes": 445630,
+          "sha256": "d2079ca1786f5e4c800677a854406ec234d54360ad7c07aba4f2086aa11636d6"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/robinet/robinet_chrome.glb",
+          "status": 200,
+          "bytes": 449228,
+          "sha256": "461a3ca8f4edd142d4d30eb18015ba60ac79e620d288275746e892fa328d9041"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/bassin/bassin_frame.glb",
+          "status": 200,
+          "bytes": 107788,
+          "sha256": "3c6449f6a32b06a3da766369469114afd5de922647b09f0f85ed0bef1a2b1a56"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/canard/canard_vinyle.glb",
+          "status": 404,
+          "bytes": 7,
+          "sha256": "ffa63583dfa6706b87d284b86b0d693a161e4840aad2c5cf6b5d27c3b9621f7d"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/bassin/bassin_frame.glb",
+          "status": 200,
+          "bytes": 107788,
+          "sha256": "3c6449f6a32b06a3da766369469114afd5de922647b09f0f85ed0bef1a2b1a56"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/canard/canard_vinyle.glb",
+          "status": 200,
+          "bytes": 488516,
+          "sha256": "db1b21e844cef355f09000ff9b1308f585d80ff7ffc3fb8a389375e7519b39c8"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/normal.jpg",
+          "status": 200,
+          "bytes": 77954,
+          "sha256": "56bbe2d960b47ddb2dc538be2953a1ad07083b017cdada1cdc7958421a6cfcd9"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/albedo.jpg",
+          "status": 200,
+          "bytes": 362063,
+          "sha256": "bd4bdd4391a2fcf5761eabea538c9eb2c897d0269b8f533f4e356aae92045572"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/roughness.jpg",
+          "status": 200,
+          "bytes": 352867,
+          "sha256": "ecb61ece3f7953c46bacb8448a7d53bc731086f74a71a0819e5a5b14b39d8b87"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/albedo.jpg",
+          "status": 200,
+          "bytes": 1166107,
+          "sha256": "462e3e719cda0472a33152523cf5ca2fc660e1c5869348be1609ba3dca12a2ef"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/arm.jpg",
+          "status": 200,
+          "bytes": 477964,
+          "sha256": "f6bc98a79c33010b54759c5dba5f915179a74b78d46f7b0d03ecf4feb6347c0e"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/normal.jpg",
+          "status": 200,
+          "bytes": 1049226,
+          "sha256": "bcf282d9a79b6ed5c8ab393f6ee836c2eb87db8cf8051be3b9dc6bd07f81f127"
+        }
+      ],
+      "browserErrors": [
+        {
+          "type": "console",
+          "message": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        }
+      ],
+      "expectedHttpPaths": [
+        "/assets/canard/canard_vinyle.glb"
+      ],
+      "allowAssetAbort": true,
+      "failed": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "running",
+          "startedAt": 33.80000000447035,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "3d-pbf",
+          "elapsedMs": 1357.3000000044703,
+          "frameCount": 12,
+          "completedFrameCount": 11,
+          "rendererFrameCount": 11,
+          "firstFrameMs": 788.6000000014901,
+          "rendererKind": "billboard",
+          "rendererSwitchError": "Chargement de « canard » impossible : HTTP 404",
+          "rendererTransition": null,
+          "lastFrameAt": 1425.7000000029802,
+          "particleCount": 4000,
+          "capacity": 12000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "cameraYaw": 0.4,
+          "cameraPitch": -0.33,
+          "cameraMode": "orbit",
+          "cameraEye": [
+            287.35686811308,
+            360.75356214799734,
+            657.6629070132785
+          ],
+          "cameraFwd": [
+            -0.3684062411706154,
+            -0.32404302839486837,
+            -0.871362701299075
+          ],
+          "simulationElapsedTime": 0.2833666666666667
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 197.10000000149012,
+            "destroyed": false
+          }
+        ]
+      },
+      "retry": {
+        "requested": "heightfield",
+        "elapsedMs": 1842.3499910000028,
+        "boot": {
+          "mode": "pbf",
+          "phase": "running",
+          "startedAt": 33.80000000447035,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "3d-pbf",
+          "elapsedMs": 3361.5,
+          "frameCount": 23,
+          "completedFrameCount": 22,
+          "rendererFrameCount": 1,
+          "firstFrameMs": 788.6000000014901,
+          "rendererKind": "heightfield",
+          "rendererSwitchError": null,
+          "rendererTransition": {
+            "from": "billboard",
+            "to": "heightfield",
+            "sameSimulation": true,
+            "sameParticleBuffer": true,
+            "particleCountBefore": 4000,
+            "particleCountAfter": 4000,
+            "countConserved": true
+          },
+          "lastFrameAt": 3484.60000000149,
+          "particleCount": 4000,
+          "capacity": 12000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "cameraYaw": 0.4,
+          "cameraPitch": -0.33,
+          "cameraMode": "orbit",
+          "cameraEye": [
+            287.35686811308,
+            360.75356214799734,
+            657.6629070132785
+          ],
+          "cameraFwd": [
+            -0.3684062411706154,
+            -0.32404302839486837,
+            -0.871362701299075
+          ],
+          "simulationElapsedTime": 0.6336
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 197.10000000149012,
+            "destroyed": false
+          }
+        ]
+      },
+      "screenshot": "renderer-failure-retry.png",
+      "ok": true
+    },
+    {
+      "id": "cancel-device",
+      "resources": [
+        {
+          "url": "http://127.0.0.1:4200/?mode=3d&renderer=ssfr&pcount=4000&preset=med&cameraangle=outside",
+          "status": 200,
+          "bytes": 37510,
+          "sha256": "53f137bbfec63d1d328b94bbd1c727bf9aede477eb0bebe303dfe0c3b5fa24ff"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/index-BghdYMJU.js",
+          "status": 200,
+          "bytes": 22253,
+          "sha256": "2b234b93bfc9d305cb53386b46b72d4e4ecf84c6536e8e67df74606648e1cae0"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/presets-DTUUKpv9.js",
+          "status": 200,
+          "bytes": 22447,
+          "sha256": "442409fb769e7f27ab1ddf6e6586427ad09a5c5720a1e9ce20493f767973d253"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main3d-BCkBL5Dm.js",
+          "status": 200,
+          "bytes": 445630,
+          "sha256": "d2079ca1786f5e4c800677a854406ec234d54360ad7c07aba4f2086aa11636d6"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main-8qMBqgoF.js",
+          "status": 200,
+          "bytes": 187470,
+          "sha256": "6c6dbcdecbb7fb2bc5f02959c5d215a4e3cffa72413cd69994a09c33e69d5cff"
+        }
+      ],
+      "browserErrors": [],
+      "expectedHttpPaths": [],
+      "allowAssetAbort": false,
+      "recovered": {
+        "boot": {
+          "mode": "2d",
+          "phase": "running",
+          "startedAt": 469.19999999552965,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "2d",
+          "rendererKind": "2d",
+          "elapsedMs": 970.8999999985099,
+          "frameCount": 4,
+          "completedFrameCount": 3,
+          "firstFrameMs": 921.7000000029802,
+          "lastFrameAt": 1485.5,
+          "particleCount": 4000,
+          "capacity": 4000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "simulationElapsedTime": 0.09999999999999999
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 332.5,
+            "destroyed": true
+          },
+          {
+            "id": 1,
+            "createdAt": 645.6999999955297,
+            "destroyed": false
+          }
+        ]
+      },
+      "screenshot": "cancel-device.png",
+      "ok": true
+    },
+    {
+      "id": "cancel-shader",
+      "resources": [
+        {
+          "url": "http://127.0.0.1:4200/?mode=3d&renderer=ssfr&pcount=4000&preset=med&cameraangle=outside",
+          "status": 200,
+          "bytes": 37510,
+          "sha256": "53f137bbfec63d1d328b94bbd1c727bf9aede477eb0bebe303dfe0c3b5fa24ff"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/index-BghdYMJU.js",
+          "status": 200,
+          "bytes": 22253,
+          "sha256": "2b234b93bfc9d305cb53386b46b72d4e4ecf84c6536e8e67df74606648e1cae0"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/presets-DTUUKpv9.js",
+          "status": 200,
+          "bytes": 22447,
+          "sha256": "442409fb769e7f27ab1ddf6e6586427ad09a5c5720a1e9ce20493f767973d253"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main3d-BCkBL5Dm.js",
+          "status": 200,
+          "bytes": 445630,
+          "sha256": "d2079ca1786f5e4c800677a854406ec234d54360ad7c07aba4f2086aa11636d6"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/bassin/bassin_frame.glb",
+          "status": 200,
+          "bytes": 107788,
+          "sha256": "3c6449f6a32b06a3da766369469114afd5de922647b09f0f85ed0bef1a2b1a56"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/canard/canard_vinyle.glb",
+          "status": 200,
+          "bytes": 488516,
+          "sha256": "db1b21e844cef355f09000ff9b1308f585d80ff7ffc3fb8a389375e7519b39c8"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/robinet/robinet_chrome.glb",
+          "status": 200,
+          "bytes": 449228,
+          "sha256": "461a3ca8f4edd142d4d30eb18015ba60ac79e620d288275746e892fa328d9041"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/albedo.jpg",
+          "status": 200,
+          "bytes": 362063,
+          "sha256": "bd4bdd4391a2fcf5761eabea538c9eb2c897d0269b8f533f4e356aae92045572"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/normal.jpg",
+          "status": 200,
+          "bytes": 77954,
+          "sha256": "56bbe2d960b47ddb2dc538be2953a1ad07083b017cdada1cdc7958421a6cfcd9"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/arm.jpg",
+          "status": 200,
+          "bytes": 477964,
+          "sha256": "f6bc98a79c33010b54759c5dba5f915179a74b78d46f7b0d03ecf4feb6347c0e"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/roughness.jpg",
+          "status": 200,
+          "bytes": 352867,
+          "sha256": "ecb61ece3f7953c46bacb8448a7d53bc731086f74a71a0819e5a5b14b39d8b87"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/normal.jpg",
+          "status": 200,
+          "bytes": 1049226,
+          "sha256": "bcf282d9a79b6ed5c8ab393f6ee836c2eb87db8cf8051be3b9dc6bd07f81f127"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/albedo.jpg",
+          "status": 200,
+          "bytes": 1166107,
+          "sha256": "462e3e719cda0472a33152523cf5ca2fc660e1c5869348be1609ba3dca12a2ef"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main-8qMBqgoF.js",
+          "status": 200,
+          "bytes": 187470,
+          "sha256": "6c6dbcdecbb7fb2bc5f02959c5d215a4e3cffa72413cd69994a09c33e69d5cff"
+        }
+      ],
+      "browserErrors": [],
+      "expectedHttpPaths": [],
+      "allowAssetAbort": false,
+      "recovered": {
+        "boot": {
+          "mode": "2d",
+          "phase": "running",
+          "startedAt": 2463.1999999955297,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "2d",
+          "rendererKind": "2d",
+          "elapsedMs": 1004.1999999955297,
+          "frameCount": 4,
+          "completedFrameCount": 3,
+          "firstFrameMs": 912.5999999940395,
+          "lastFrameAt": 3492.2999999970198,
+          "particleCount": 4000,
+          "capacity": 4000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "simulationElapsedTime": 0.13333333333333333
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 392.79999999701977,
+            "destroyed": true
+          },
+          {
+            "id": 1,
+            "createdAt": 2568.89999999851,
+            "destroyed": false
+          }
+        ]
+      },
+      "screenshot": "cancel-shader.png",
+      "ok": true
+    },
+    {
+      "id": "cancel-renderer",
+      "resources": [
+        {
+          "url": "http://127.0.0.1:4200/?mode=3d&renderer=billboard&pcount=4000&preset=med&cameraangle=outside",
+          "status": 200,
+          "bytes": 37510,
+          "sha256": "53f137bbfec63d1d328b94bbd1c727bf9aede477eb0bebe303dfe0c3b5fa24ff"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/index-BghdYMJU.js",
+          "status": 200,
+          "bytes": 22253,
+          "sha256": "2b234b93bfc9d305cb53386b46b72d4e4ecf84c6536e8e67df74606648e1cae0"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/presets-DTUUKpv9.js",
+          "status": 200,
+          "bytes": 22447,
+          "sha256": "442409fb769e7f27ab1ddf6e6586427ad09a5c5720a1e9ce20493f767973d253"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main3d-BCkBL5Dm.js",
+          "status": 200,
+          "bytes": 445630,
+          "sha256": "d2079ca1786f5e4c800677a854406ec234d54360ad7c07aba4f2086aa11636d6"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/robinet/robinet_chrome.glb",
+          "status": 200,
+          "bytes": 449228,
+          "sha256": "461a3ca8f4edd142d4d30eb18015ba60ac79e620d288275746e892fa328d9041"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/bassin/bassin_frame.glb",
+          "status": 200,
+          "bytes": 107788,
+          "sha256": "3c6449f6a32b06a3da766369469114afd5de922647b09f0f85ed0bef1a2b1a56"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/canard/canard_vinyle.glb",
+          "status": 200,
+          "bytes": 488516,
+          "sha256": "db1b21e844cef355f09000ff9b1308f585d80ff7ffc3fb8a389375e7519b39c8"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/roughness.jpg",
+          "status": 200,
+          "bytes": 352867,
+          "sha256": "ecb61ece3f7953c46bacb8448a7d53bc731086f74a71a0819e5a5b14b39d8b87"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/normal.jpg",
+          "status": 200,
+          "bytes": 77954,
+          "sha256": "56bbe2d960b47ddb2dc538be2953a1ad07083b017cdada1cdc7958421a6cfcd9"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/arm.jpg",
+          "status": 200,
+          "bytes": 477964,
+          "sha256": "f6bc98a79c33010b54759c5dba5f915179a74b78d46f7b0d03ecf4feb6347c0e"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/terrazzo_tiles/albedo.jpg",
+          "status": 200,
+          "bytes": 1166107,
+          "sha256": "462e3e719cda0472a33152523cf5ca2fc660e1c5869348be1609ba3dca12a2ef"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/normal.jpg",
+          "status": 200,
+          "bytes": 1049226,
+          "sha256": "bcf282d9a79b6ed5c8ab393f6ee836c2eb87db8cf8051be3b9dc6bd07f81f127"
+        },
+        {
+          "url": "http://127.0.0.1:4200/assets/main-8qMBqgoF.js",
+          "status": 200,
+          "bytes": 187470,
+          "sha256": "6c6dbcdecbb7fb2bc5f02959c5d215a4e3cffa72413cd69994a09c33e69d5cff"
+        }
+      ],
+      "browserErrors": [
+        {
+          "type": "requestfailed",
+          "url": "http://127.0.0.1:4200/assets/pbr/tiles036/albedo.jpg",
+          "message": "net::ERR_ABORTED"
+        }
+      ],
+      "expectedHttpPaths": [],
+      "allowAssetAbort": true,
+      "pending": {
+        "ready": false,
+        "mode": "3d-pbf",
+        "elapsedMs": 1824,
+        "frameCount": 9,
+        "completedFrameCount": 9,
+        "rendererFrameCount": 9,
+        "firstFrameMs": 585.4000000059605,
+        "rendererKind": "billboard",
+        "rendererSwitchError": null,
+        "rendererTransition": null,
+        "lastFrameAt": 935.7000000029802,
+        "particleCount": 4000,
+        "capacity": 12000,
+        "paused": false,
+        "hidden": false,
+        "queuePending": true,
+        "fatalGpuError": null,
+        "rendererError": null,
+        "simulationError": null,
+        "cameraYaw": 0.4,
+        "cameraPitch": -0.33,
+        "cameraMode": "orbit",
+        "cameraEye": [
+          287.35686811308,
+          360.75356214799734,
+          657.6629070132785
+        ],
+        "cameraFwd": [
+          -0.3684062411706154,
+          -0.32404302839486837,
+          -0.871362701299075
+        ],
+        "simulationElapsedTime": 0.26673333333333343
+      },
+      "recovered": {
+        "boot": {
+          "mode": "2d",
+          "phase": "running",
+          "startedAt": 2217.7000000029802,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "2d",
+          "rendererKind": "2d",
+          "elapsedMs": 1119.6000000014901,
+          "frameCount": 4,
+          "completedFrameCount": 3,
+          "firstFrameMs": 1065.1000000014901,
+          "lastFrameAt": 3353.60000000149,
+          "particleCount": 4000,
+          "capacity": 4000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "simulationElapsedTime": 0.09999999999999999
+        },
+        "devices": [
+          {
+            "id": 0,
+            "createdAt": 218.80000000447035,
+            "destroyed": true
+          },
+          {
+            "id": 1,
+            "createdAt": 2298.10000000149,
+            "destroyed": false
+          }
+        ]
+      },
+      "screenshot": "cancel-renderer.png",
+      "ok": true
+    }
+  ],
+  "errors": [],
+  "browser": "151.0.7922.173",
+  "finishedAt": "2026-09-05T21:42:44.419Z"
+}

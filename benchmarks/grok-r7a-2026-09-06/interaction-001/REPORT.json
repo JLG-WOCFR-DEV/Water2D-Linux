@@ -1,0 +1,250 @@
+{
+  "browser": "151.0.7922.173",
+  "base": "http://127.0.0.1:4200",
+  "cases": [
+    {
+      "name": "pause-camera",
+      "before": {
+        "ready": true,
+        "mode": "3d-pbf",
+        "elapsedMs": 3394.5999999940395,
+        "frameCount": 13,
+        "completedFrameCount": 13,
+        "rendererFrameCount": 13,
+        "firstFrameMs": 2995.8999999910593,
+        "rendererKind": "heightfield",
+        "rendererSwitchError": null,
+        "rendererTransition": null,
+        "lastFrameAt": 3604.2000000029802,
+        "particleCount": 4000,
+        "capacity": 12000,
+        "paused": true,
+        "hidden": false,
+        "queuePending": false,
+        "fatalGpuError": null,
+        "rendererError": null,
+        "simulationError": null,
+        "cameraYaw": 0.4,
+        "cameraPitch": -0.33,
+        "cameraMode": "orbit",
+        "cameraEye": [
+          287.35686811308,
+          360.75356214799734,
+          657.6629070132785
+        ],
+        "cameraFwd": [
+          -0.3684062411706154,
+          -0.32404302839486837,
+          -0.871362701299075
+        ],
+        "simulationElapsedTime": 0.49999999999999994,
+        "guideElapsedTime": 0.49999999999999994,
+        "physicsTicks": 30,
+        "clock": {
+          "tickSeconds": 0.016666666666666666,
+          "maxTicksPerBatch": 4,
+          "activeSeconds": 0.8424000000059599,
+          "scheduledSeconds": 0.49999999999999994,
+          "pendingSeconds": 0,
+          "droppedSeconds": 0.3424000000059605,
+          "overloadSeconds": 0.31996666667858764,
+          "suspensionSeconds": 0.02243333332737288
+        }
+      },
+      "after": {
+        "ready": true,
+        "mode": "3d-pbf",
+        "elapsedMs": 3577.3999999910593,
+        "frameCount": 18,
+        "completedFrameCount": 18,
+        "rendererFrameCount": 18,
+        "firstFrameMs": 2995.8999999910593,
+        "rendererKind": "heightfield",
+        "rendererSwitchError": null,
+        "rendererTransition": null,
+        "lastFrameAt": 3787.2999999970198,
+        "particleCount": 4000,
+        "capacity": 12000,
+        "paused": true,
+        "hidden": false,
+        "queuePending": false,
+        "fatalGpuError": null,
+        "rendererError": null,
+        "simulationError": null,
+        "cameraYaw": -0.47999999999999987,
+        "cameraPitch": -0.6000000000000002,
+        "cameraMode": "orbit",
+        "cameraEye": [
+          -297.27578384245083,
+          548.4211292481277,
+          549.0134300107665
+        ],
+        "cameraFwd": [
+          0.381122799798014,
+          -0.5646424733950356,
+          -0.7320685000138032
+        ],
+        "simulationElapsedTime": 0.49999999999999994,
+        "guideElapsedTime": 0.49999999999999994,
+        "physicsTicks": 30,
+        "clock": {
+          "tickSeconds": 0.016666666666666666,
+          "maxTicksPerBatch": 4,
+          "activeSeconds": 0.8424000000059599,
+          "scheduledSeconds": 0.49999999999999994,
+          "pendingSeconds": 0,
+          "droppedSeconds": 0.3424000000059605,
+          "overloadSeconds": 0.31996666667858764,
+          "suspensionSeconds": 0.02243333332737288
+        }
+      }
+    },
+    {
+      "name": "resume",
+      "before": {
+        "ready": true,
+        "mode": "3d-pbf",
+        "elapsedMs": 3577.3999999910593,
+        "frameCount": 18,
+        "completedFrameCount": 18,
+        "rendererFrameCount": 18,
+        "firstFrameMs": 2995.8999999910593,
+        "rendererKind": "heightfield",
+        "rendererSwitchError": null,
+        "rendererTransition": null,
+        "lastFrameAt": 3787.2999999970198,
+        "particleCount": 4000,
+        "capacity": 12000,
+        "paused": true,
+        "hidden": false,
+        "queuePending": false,
+        "fatalGpuError": null,
+        "rendererError": null,
+        "simulationError": null,
+        "cameraYaw": -0.47999999999999987,
+        "cameraPitch": -0.6000000000000002,
+        "cameraMode": "orbit",
+        "cameraEye": [
+          -297.27578384245083,
+          548.4211292481277,
+          549.0134300107665
+        ],
+        "cameraFwd": [
+          0.381122799798014,
+          -0.5646424733950356,
+          -0.7320685000138032
+        ],
+        "simulationElapsedTime": 0.49999999999999994,
+        "guideElapsedTime": 0.49999999999999994,
+        "physicsTicks": 30,
+        "clock": {
+          "tickSeconds": 0.016666666666666666,
+          "maxTicksPerBatch": 4,
+          "activeSeconds": 0.8424000000059599,
+          "scheduledSeconds": 0.49999999999999994,
+          "pendingSeconds": 0,
+          "droppedSeconds": 0.3424000000059605,
+          "overloadSeconds": 0.31996666667858764,
+          "suspensionSeconds": 0.02243333332737288
+        }
+      },
+      "after": {
+        "ready": true,
+        "mode": "3d-pbf",
+        "elapsedMs": 3923.8999999910593,
+        "frameCount": 28,
+        "completedFrameCount": 27,
+        "rendererFrameCount": 27,
+        "firstFrameMs": 2995.8999999910593,
+        "rendererKind": "heightfield",
+        "rendererSwitchError": null,
+        "rendererTransition": null,
+        "lastFrameAt": 4155.79999999702,
+        "particleCount": 4000,
+        "capacity": 12000,
+        "paused": false,
+        "hidden": false,
+        "queuePending": true,
+        "fatalGpuError": null,
+        "rendererError": null,
+        "simulationError": null,
+        "cameraYaw": -0.47999999999999987,
+        "cameraPitch": -0.6000000000000002,
+        "cameraMode": "orbit",
+        "cameraEye": [
+          -297.27578384245083,
+          548.4211292481277,
+          549.0134300107665
+        ],
+        "cameraFwd": [
+          0.381122799798014,
+          -0.5646424733950356,
+          -0.7320685000138032
+        ],
+        "simulationElapsedTime": 0.7833333333333341,
+        "guideElapsedTime": 0.7833333333333341,
+        "physicsTicks": 47,
+        "clock": {
+          "tickSeconds": 0.016666666666666666,
+          "maxTicksPerBatch": 4,
+          "activeSeconds": 1.1371000000089402,
+          "scheduledSeconds": 0.7833333333333332,
+          "pendingSeconds": 0.011366666669646912,
+          "droppedSeconds": 0.3424000000059605,
+          "overloadSeconds": 0.31996666667858764,
+          "suspensionSeconds": 0.02243333332737288
+        }
+      }
+    }
+  ],
+  "errors": [],
+  "passed": false,
+  "error": "TimeoutError: page.waitForFunction: Timeout 30000ms exceeded.",
+  "failedHealth": {
+    "ready": true,
+    "mode": "3d-pbf",
+    "elapsedMs": 34050,
+    "frameCount": 64,
+    "completedFrameCount": 64,
+    "rendererFrameCount": 64,
+    "firstFrameMs": 2995.8999999910593,
+    "rendererKind": "heightfield",
+    "rendererSwitchError": null,
+    "rendererTransition": null,
+    "lastFrameAt": 33515.5,
+    "particleCount": 4000,
+    "capacity": 12000,
+    "paused": false,
+    "hidden": false,
+    "queuePending": false,
+    "fatalGpuError": null,
+    "rendererError": null,
+    "simulationError": null,
+    "cameraYaw": -0.47999999999999987,
+    "cameraPitch": -0.6000000000000002,
+    "cameraMode": "orbit",
+    "cameraEye": [
+      -297.27578384245083,
+      548.4211292481277,
+      549.0134300107665
+    ],
+    "cameraFwd": [
+      0.381122799798014,
+      -0.5646424733950356,
+      -0.7320685000138032
+    ],
+    "simulationElapsedTime": 3.0333333333333274,
+    "guideElapsedTime": 3.0333333333333274,
+    "physicsTicks": 182,
+    "clock": {
+      "tickSeconds": 0.016666666666666666,
+      "maxTicksPerBatch": 4,
+      "activeSeconds": 30.487,
+      "scheduledSeconds": 3.0333333333333363,
+      "pendingSeconds": 0,
+      "droppedSeconds": 27.45366666666667,
+      "overloadSeconds": 27.431233333339296,
+      "suspensionSeconds": 0.02243333332737288
+    }
+  }
+}

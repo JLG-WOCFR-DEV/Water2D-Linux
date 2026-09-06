@@ -36,6 +36,7 @@ export interface HeightfieldDiagnostics3D {
   objectDisturbanceCount: number;
   pointerDisturbanceCount: number;
   stepCount: number;
+  elapsedSeconds: number;
 }
 
 export interface HeightfieldRenderSource3D {
@@ -134,13 +135,14 @@ export class HeightfieldSurface3D {
   objectDisturbanceCount = 0;
   pointerDisturbanceCount = 0;
   stepCount = 0;
+  elapsedSeconds = 0;
 
   static async create(
     device: GPUDevice,
     options: Partial<Pick<HeightfieldSurface3D, 'resolution' | 'minX' | 'maxX' | 'minZ' | 'maxZ' | 'waterLevel'>> = {},
   ): Promise<HeightfieldSurface3D> {
     const surface = new HeightfieldSurface3D(device, options);
-    await surface.validateShader();
+    try { await surface.validateShader(); } catch (error) { surface.destroy(); throw error; }
     return surface;
   }
 
@@ -220,6 +222,7 @@ export class HeightfieldSurface3D {
     this.objectDisturbanceCount = 0;
     this.pointerDisturbanceCount = 0;
     this.stepCount = 0;
+    this.elapsedSeconds = 0;
   }
 
   disturbWorld(disturbance: HeightfieldDisturbance3D): boolean {
@@ -234,7 +237,14 @@ export class HeightfieldSurface3D {
   }
 
   step(dt: number): void {
-    const safeDt = Math.min(1 / 30, Math.max(1 / 240, Number.isFinite(dt) ? dt : 1 / 60));
+    if (!Number.isFinite(dt) || dt <= 0 || dt > 1 / 30) throw new Error('pas de guide invalide');
+    // Conservative CFL bound for the explicit 2D wave stencil; preserve ALL dt.
+    const dx = Math.min(this.maxX - this.minX, this.maxZ - this.minZ) / (this.resolution - 1);
+    const count = Math.max(1, Math.ceil(dt / Math.min(1 / 60, dx / (42 * Math.SQRT2) * 0.9)));
+    for (let i = 0; i < count; i++) this.stepStable(dt / count);
+  }
+
+  private stepStable(safeDt: number): void {
     const dx = (this.maxX - this.minX) / (this.resolution - 1);
     const waveSpeed = 42;
     const acceleration = (waveSpeed * waveSpeed) / (dx * dx);
@@ -263,21 +273,25 @@ export class HeightfieldSurface3D {
     this.profiler.resolve(encoder);
     this.device.queue.submit([encoder.finish()]);
     this.stepCount++;
+    this.elapsedSeconds += safeDt;
   }
 
   get gpuTimestampSupported(): boolean { return this.profiler.supported; }
   readGpuProfile(): Promise<GpuPassTiming[] | null> { return this.profiler.read(); }
 
-  async getDiagnostics(): Promise<HeightfieldDiagnostics3D> {
+  async readState(): Promise<Float32Array> {
     const encoder = this.device.createCommandEncoder();
-    encoder.copyBufferToBuffer(
-      this.stateBuffer, 0, this.readbackBuffer, 0, this.resolution * this.resolution * 8,
-    );
+    encoder.copyBufferToBuffer(this.stateBuffer, 0, this.readbackBuffer, 0, this.resolution * this.resolution * 8);
     this.device.queue.submit([encoder.finish()]);
     await this.device.queue.onSubmittedWorkDone();
     await this.readbackBuffer.mapAsync(GPUMapMode.READ);
     const values = new Float32Array(this.readbackBuffer.getMappedRange().slice(0));
     this.readbackBuffer.unmap();
+    return values;
+  }
+
+  async getDiagnostics(): Promise<HeightfieldDiagnostics3D> {
+    const values = await this.readState();
     let finite = true;
     let minHeight = Number.POSITIVE_INFINITY;
     let maxHeight = Number.NEGATIVE_INFINITY;
@@ -307,6 +321,7 @@ export class HeightfieldSurface3D {
       objectDisturbanceCount: this.objectDisturbanceCount,
       pointerDisturbanceCount: this.pointerDisturbanceCount,
       stepCount: this.stepCount,
+      elapsedSeconds: this.elapsedSeconds,
     };
   }
 

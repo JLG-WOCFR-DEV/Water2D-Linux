@@ -1,7 +1,9 @@
 # Revue, concurrence et roadmap — Water2D
 
-Document de direction. Il ne remplace pas [`ROADMAP.md`](ROADMAP.md)
-(preuves Terra/Luna/Sol) ni [`VISUAL.md`](VISUAL.md) (décor V31–V32).
+Document historique de direction et de pistes. [`ROADMAP.md`](ROADMAP.md)
+est l’unique plan actif ; les anciennes preuves V/F sont dans
+[`ROADMAP-HISTORY.md`](ROADMAP-HISTORY.md). Les priorités ci-dessous ne
+déclenchent pas de nouveau chantier et ne remplacent pas la politique IA actuelle.
 Il dit **où le code n'est pas encore professionnel**, **ce que font les
 meilleurs**, et **toutes les pistes** — y compris celles à risque élevé.
 

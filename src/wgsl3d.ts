@@ -9,7 +9,7 @@ export {
 } from './shaders/3d/head';
 export {
   kGridCount, kGridScan, kGridScanSubgroup, kGridScanAdd, kGridScanFinalize, kGridScatter,
-  kGridReorderA, kGridReorderB,
+  kGridOrder, kGridReorderA, kGridReorderB,
   kPredict, kLambda, kDensityAudit, kDeltaCalc, kDeltaApply,
   kIpbfConstraint, kIpbfNewton, kIpbfApply,
   kIpbfNewtonDamped, kIpbfApplyDamped, kIpbfFinalizeDamped,

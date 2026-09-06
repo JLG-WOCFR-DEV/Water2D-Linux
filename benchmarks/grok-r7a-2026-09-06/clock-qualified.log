@@ -1,0 +1,13 @@
+rest/60/1: captured
+rest/60/2: captured
+rest/30/1: captured
+rest/15/1: captured
+impact/60/1: captured
+impact/60/2: captured
+impact/30/1: captured
+impact/15/1: captured
+duck/60/1: captured
+duck/60/2: captured
+duck/30/1: captured
+duck/15/1: captured
+{"passed":true,"cases":12,"failures":[]}

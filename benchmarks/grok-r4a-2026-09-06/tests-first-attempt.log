@@ -1,0 +1,65 @@
+
+ RUN  v3.2.7 /home/legoussejerome/dev/clones/Water2D
+
+ ❯ tests/waterContactOracle.test.ts (22 tests | 2 failed) 44288ms
+   ✓ contour attendu indépendant sur plan contrôlé > projette le centre optique au centre des pixels natifs et exclut le derrière caméra 1ms
+   ✓ contour attendu indépendant sur plan contrôlé > retrouve le cercle analytique sphère/plan et son occlusion sans lire le masque 27ms
+   ✓ contour attendu indépendant sur plan contrôlé > exige le GLB visible et refuse le repli implicite sur le SDF  1420ms
+   ✓ contour attendu indépendant sur plan contrôlé > coupe les triangles, déduplique les arêtes partagées et refuse une face coplanaire 1ms
+   ✓ contour attendu indépendant sur plan contrôlé > tient compte des occluders fournis en coordonnées monde 4ms
+   × contour attendu indépendant sur plan contrôlé > converge en doublant la finesse sans changer les seuils 5555ms
+     → Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : ball-analytic 85ms
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-identity-level-0.25  3857ms
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-identity-level0  4744ms
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-identity-level0.25  4224ms
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-yaw90-level-0.25  2909ms
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-yaw90-level0  3645ms
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-yaw90-level0.25  3004ms
+   × contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-roll25-yaw45-level-0.25 5071ms
+     → Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-roll25-yaw45-level0  4634ms
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-roll25-yaw45-level0.25  4610ms
+   ✓ contour attendu indépendant sur plan contrôlé > ne demande pas un contour pour un objet hors de l’eau, mais ne le qualifie pas 4ms
+   ✓ contour attendu indépendant sur plan contrôlé > détecte un segment visible manquant sans pénaliser la moitié occultée 17ms
+   ✓ contour attendu indépendant sur plan contrôlé > conserve le seuil de 95 % et échoue en présence d’une visibilité indéterminée 1ms
+   ✓ contour attendu indépendant sur plan contrôlé > refuse les états invalides et les vues immergées hors contrat 1ms
+   ✓ contour attendu indépendant sur plan contrôlé > interdit de présenter la surface SSFR agitée comme un plan de référence  471ms
+   ✓ contour attendu indépendant sur plan contrôlé > sauvegarde/restaure la nappe et ne fait aucun pas de simulation dans le hook de contrôle 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/waterContactOracle.test.ts > contour attendu indépendant sur plan contrôlé > converge en doublant la finesse sans changer les seuils
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/waterContactOracle.test.ts:74:3
+     72|   });
+     73| 
+     74|   it('converge en doublant la finesse sans changer les seuils', () => {
+       |   ^
+     75|     const s = scene('duck');
+     76|     const coarse = buildPlaneContactOracle(s);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/waterContactOracle.test.ts > contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-roll25-yaw45-level-0.25
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/waterContactOracle.test.ts:81:59
+     79|   });
+     80| 
+     81|   for (const fixture of contactFixtureScenes(asset.mesh)) it(`témoins …
+       |                                                           ^
+     82|     const oracle = buildPlaneContactOracle(fixture);
+     83|     const witness = renderContactWitness(fixture, (origin, ray) => ass…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 20 passed (22)
+   Start at  11:42:38
+   Duration  45.09s (transform 50ms, setup 0ms, collect 617ms, tests 44.29s, environment 0ms, prepare 50ms)
+

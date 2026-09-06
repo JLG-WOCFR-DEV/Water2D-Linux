@@ -1,0 +1,105 @@
+{
+  "ok": true,
+  "chromium": "/usr/bin/chromium",
+  "reports": [
+    {
+      "id": "pbf-ssfr",
+      "mode": "3d-pbf",
+      "renderer": "ssfr",
+      "screenshot": "benchmarks/grok-r0b-2026-09-05-navigation-before/navigation-pbf-ssfr.png",
+      "startEye": [
+        287.35686811308,
+        360.75356214799734,
+        657.6629070132785
+      ],
+      "swimEye": [
+        287.35686811308,
+        360.75356214799734,
+        657.6629070132785
+      ],
+      "movedEye": [
+        267.34798416253955,
+        343.15413351309587,
+        610.3374460934995
+      ],
+      "pausedEye": [
+        319.08797836150535,
+        337.4335025248541,
+        570.3293873192185
+      ],
+      "recenterEye": [
+        422.3772607654361,
+        489.52424005995806,
+        737.697203077231
+      ],
+      "simulationElapsedTime": 0.9501333333333335,
+      "pausedFrames": 13
+    },
+    {
+      "id": "pbf-heightfield",
+      "mode": "3d-pbf",
+      "renderer": "heightfield",
+      "screenshot": "benchmarks/grok-r0b-2026-09-05-navigation-before/navigation-pbf-heightfield.png",
+      "startEye": [
+        287.35686811308,
+        360.75356214799734,
+        657.6629070132785
+      ],
+      "swimEye": [
+        287.35686811308,
+        360.75356214799734,
+        657.6629070132785
+      ],
+      "movedEye": [
+        267.3414743676693,
+        343.1484076230097,
+        610.3220489807228
+      ],
+      "pausedEye": [
+        319.0649638115606,
+        337.4276802694233,
+        570.3206628547874
+      ],
+      "recenterEye": [
+        422.3772607654361,
+        489.52424005995806,
+        737.697203077231
+      ],
+      "simulationElapsedTime": 0.9334000000000002,
+      "pausedFrames": 14
+    },
+    {
+      "id": "flex-ssfr",
+      "mode": "3d-flex",
+      "renderer": "ssfr",
+      "screenshot": "benchmarks/grok-r0b-2026-09-05-navigation-before/navigation-flex-ssfr.png",
+      "startEye": [
+        287.35686811308,
+        360.75356214799734,
+        657.6629070132785
+      ],
+      "swimEye": [
+        287.35686811308,
+        360.75356214799734,
+        657.6629070132785
+      ],
+      "movedEye": [
+        267.34798416253955,
+        343.15413351309576,
+        610.3374460934996
+      ],
+      "pausedEye": [
+        319.055200000394,
+        337.43351294656566,
+        570.3432788218197
+      ],
+      "recenterEye": [
+        422.3772607654361,
+        489.52424005995806,
+        737.697203077231
+      ],
+      "simulationElapsedTime": 0.9499333333333336,
+      "pausedFrames": 13
+    }
+  ]
+}

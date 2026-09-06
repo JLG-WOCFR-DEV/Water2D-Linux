@@ -95,9 +95,12 @@ export class Renderer {
     headless?: boolean;
     allowSoftware?: boolean;
     profileGpu?: boolean;
+    signal?: AbortSignal;
   } = {}){
+    opts.signal?.throwIfAborted();
     if (!navigator.gpu) throw new Error('WebGPU non disponible');
     const adapter = await navigator.gpu.requestAdapter();
+    opts.signal?.throwIfAborted();
     if (!adapter) throw new Error('pas d\'adaptateur GPU');
     const info: GPUAdapterInfo = (adapter.info ?? {}) as GPUAdapterInfo;
     const softwareAdapter = isSoftwareAdapterInfo(info);
@@ -105,12 +108,23 @@ export class Renderer {
       throw new Error('adaptateur GPU logiciel ou non identifié bloqué par sécurité (?force pour passer outre)');
     }
     const device = await adapter.requestDevice(gpuDeviceDescriptor(adapter, { timestampQuery: opts.profileGpu }));
-    (self as unknown as { __gpuAdapter?: GPUAdapter }).__gpuAdapter = adapter;
-    const r = new Renderer(canvas, device);
-    r.headless = !!opts.headless;
-    r.softwareAdapter = softwareAdapter;
-    await r.initPipelines();
-    return r;
+    const abort = () => device.destroy();
+    opts.signal?.addEventListener('abort', abort, { once: true });
+    try {
+      opts.signal?.throwIfAborted();
+      const r = new Renderer(canvas, device);
+      r.headless = !!opts.headless;
+      r.softwareAdapter = softwareAdapter;
+      await r.initPipelines(opts.signal);
+      opts.signal?.throwIfAborted();
+      (self as unknown as { __gpuAdapter?: GPUAdapter }).__gpuAdapter = adapter;
+      return r;
+    } catch (error) {
+      device.destroy();
+      throw error;
+    } finally {
+      opts.signal?.removeEventListener('abort', abort);
+    }
   }
   constructor(canvas: HTMLCanvasElement, device: GPUDevice){
     this.canvas = canvas;
@@ -196,7 +210,7 @@ export class Renderer {
   mkModule(code: string): GPUShaderModule {
     return this.device.createShaderModule({ code });
   }
-  async initPipelines(): Promise<void> {
+  async initPipelines(signal?: AbortSignal): Promise<void> {
     const d = this.device;
     const mods = {
       particles: this.mkModule(particlesProgram),
@@ -209,6 +223,7 @@ export class Renderer {
     const errs = [];
     for (const [name, mod] of Object.entries(mods)){
       const info = await mod.getCompilationInfo();
+      signal?.throwIfAborted();
       for (const msg of info.messages){
         if (msg.type === 'error') errs.push(name+': '+msg.lineNum+':'+msg.linePos+' '+msg.message);
       }

@@ -1,7 +1,9 @@
 # Water2D
 
-Reprise du développement : [passation à Grok et roadmap priorisée](GROK-HANDOFF.md)
-(état du workspace, prochains tickets, vérifications et découpage IA / effort).
+Reprise du développement : [roadmap active](ROADMAP.md),
+[critique du code au 5 septembre 2026](CODE-REVIEW-2026-09-05.md) et
+[choix du modèle / effort IA](AI-WORKFLOW.md).
+La passation à Grok et les anciens audits sont des documents historiques.
 
 Simulation de fluide temps réel dans le navigateur, **2D et 3D**, calculée et rendue intégralement en **WebGPU** — zéro dépendance runtime. Trois modes comparables :
 
@@ -39,12 +41,30 @@ npm run dev        # http://localhost:8000
 | `npm run bench:gpu-stress -- --chromium /usr/bin/chromium --headed` | stress produit 3D continu de 20 minutes sur un même `GPUDevice` |
 | `npm run bench:gpu-compat -- --chromium /usr/bin/chromium --headed --stress STRESS.json --solver-iterations SOLVER.json` | fiche locale Luna/Sol et matrice NVIDIA/AMD/Intel/Apple |
 | `npm run bench:presets -- --chromium /usr/bin/chromium --headed --output PRESETS.json` | smoke des quatre presets dans les trois modes produit |
+| `npm run bench:production-smoke -- http://127.0.0.1:4200 /usr/bin/chromium /tmp/water-production/navigation` | navigation et sélection réelles sur quatre scènes du bundle ; rapports, captures et SHA-256 |
+| `npm run bench:production-lifecycle -- http://127.0.0.1:4200 /tmp/water-production/lifecycle` | démarrage, transitions, erreurs d’assets et annulation ; 12 scénarios |
+| `npm run bench:contact-oracle -- /tmp/water-contact-controls` | dix références CPU et 50 masques adversariaux ; PNG, overlays et rapport |
 | `npm run bench:interaction -- http://127.0.0.1:8000 /usr/bin/chromium` | clic droit 3D réel + captures comparatives de surface 2D |
 | `npm run bench:gpu-pack -- --family nvidia --chromium /usr/bin/chromium --jean-root /tmp/jeantimex-fluid --output-dir qualification/nvidia` | campagne physique V24 portable et manifeste 12/12 |
 | `npm run bench:heightfield-gate -- --input REPORT.json --capture CAPTURE.png --visual VISUAL.json` | gate Luna V21 : 256², vagues/objet, visuel 2×3, Chromium matériel et p95 combiné ≤4 ms |
 | `npm run bench:solver-iterations -- --help` | gate Sol 2/3/4 : densité, 4×10 k, traction, 100 k et contrôle Jean Timex |
 | `npm run lint` / `npm run typecheck` | ESLint / TypeScript strict |
 | `npm run format` | formatage Prettier |
+
+Pour ce smoke, lancer d’abord `npm run build`, puis dans un autre terminal
+`npm run preview -- --host 127.0.0.1 --port 4200 --strictPort`.
+Il vérifie le moteur actif, les erreurs GPU/page et les ressources de production.
+[Preuve locale R0b](benchmarks/grok-r0b-2026-09-05-production-003/README.md) :
+quatre scènes et 16 sélections sur NVIDIA Pascal ; la qualité de l’eau et les
+performances restent à qualifier selon la roadmap.
+
+Le build contient les neuf assets référencés dans `src/sceneAssets.json`,
+leur manifeste et les notices. Une empreinte incorrecte fait échouer le build
+ou le chargement ; le bouton **Réessayer** relance une scène après erreur.
+Le [rapport R13a](benchmarks/grok-r13a-2026-09-05/README.md) fournit le package
+statique vérifié et les limites de la qualification locale.
+Le [rapport R4a](benchmarks/grok-r4a-2026-09-06/README.md) qualifie l’oracle
+de contact du GLB ; les deux diagnostics GPU restent hors de son contrat de précision.
 
 Prérequis : Node ≥ 20.19 et un navigateur WebGPU (Chrome/Edge 113+, Safari 26+). Un adaptateur logiciel ou non identifié est bloqué avant la création du device (sécurité machine), sauf dérogation explicite `?force`. `?cpu` remplace seulement le solveur 2D ; le rendu reste WebGPU.
 
@@ -427,16 +447,16 @@ CPU Float64 reste donc séparée de `Sim`/`SimGPU`.
 
 ## Rendu 3D et environnement
 
-L'audit visuel des deux modes 3D (PBF et PBF + solides), le comparatif Jean
-Timex / Wallace / Splash et la roadmap décor V31–V34 sont dans
-[`VISUAL.md`](VISUAL.md). La reconstruction SSFR (nappes, écume, optique)
-reste dans [`ROADMAP.md`](ROADMAP.md) V25–V30. La revue de code, le debug
-studio, l'état de l'art concurrent et la roadmap large (textures, underwater,
-particules, perf, paris à risque) sont dans [`FUTURE.md`](FUTURE.md). La
-revue code + UX/UI du 4 septembre 2026 et la roadmap par axe (lumière/GI 2D,
-eau 2D, physique 3D, rendu 3D, solides, heightfield, dette code) sont dans
-[`REVIEW.md`](REVIEW.md), avec les captures avant/après dans
-`benchmarks/review-2026-09-04/`.
+L’ordre actif et les critères sont dans [`ROADMAP.md`](ROADMAP.md).
+La [revue du workspace](CODE-REVIEW-2026-09-05.md) constate des défauts de
+contact et d’horloge. Dernière vérification : 533 tests, lint et build verts,
+après correction concurrente du typage. Aucune nouvelle qualification GPU.
+
+Les références et décisions antérieures restent consultables à la demande :
+[`ROADMAP-HISTORY.md`](ROADMAP-HISTORY.md) (lots V/F),
+[`VISUAL.md`](VISUAL.md) (audit visuel), [`FUTURE.md`](FUTURE.md) (pistes),
+[`REVIEW.md`](REVIEW.md) et [`AUDIT-2026-09-05.md`](AUDIT-2026-09-05.md)
+(audits datés), [`GROK-HANDOFF.md`](GROK-HANDOFF.md) (ancienne passation).
 
 ## Limites du solveur (honnêteté)
 

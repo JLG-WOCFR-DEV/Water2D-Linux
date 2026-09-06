@@ -364,10 +364,10 @@ describe('kernels WGSL (garde-fous de structure)', () => {
 
   it('SSFR 3D : studio, cadre d’aquarium, robinet en bec', () => {
     expect(shade3Program).toContain('fn studioHit');
-    expect(shade3Program).toContain('fn hitFrame');
+    expect(shade3Program).toContain('fn tankAssetSurface');
     expect(shade3Program).toContain('fn plasterCol');
     expect(shade3Program).toContain('fn frameCol');
-    expect(shade3Program).toContain('nozMin');
+    expect(shade3Program).toContain('fn tapSurface');
     expect(kCompactB).toContain('(h1 - 0.5) * 6.0');
   });
 
@@ -455,7 +455,8 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(gaussProgram(8)).toContain('exp(-fk * fk * 0.08)');
     expect(shade3Program).toContain('fn termCaustics');
     expect(shade3Program).toContain('fn projectedCaustics');
-    expect(shade3Program).toContain('tileAlbedo');
+    expect(shade3Program).toContain('scenePbrColor: texture_2d_array<f32>');
+    expect(shade3Program).toContain('scenePbrNormal: texture_2d_array<f32>');
     expect(shadeProgram).toContain('tilePBRTex');
     expect(shade3Program).toContain('fn ggxD');
     expect(shade3Program).toContain('fromBelow');
@@ -513,7 +514,7 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(shade3Program).toContain('fn rayEllipsoid');
     expect(shade3Program).toContain('bodySurfaceLocal(localRo, localRd, r, b.w > 0.0)');
     expect(shade3Program).toContain('fn duckWingSd');
-    expect(shade3Program).toContain('bodyAlbedoLocal(point, r, duck)');
+    expect(shade3Program).toContain('BodySurfaceHit(hit.distance, hit.normal, hit.color, hit.roughness)');
     expect(shade3Program).toContain('bodyScreenContact(hp, n, uv, rd, r, i, under)');
     expect(shade3Program).toContain('waterContactCrossing(gap, neighborWater - exactBody)');
     expect(shade3Program).toContain('abs(visibleDepth - closestDepth) > sdfWidth * 2.0');
@@ -530,7 +531,13 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(shade3Program).toContain('fn waterRadianceLinear');
     expect(shade3Program).toContain('waterRadianceLinear(surfaceCol, pathS)');
     expect(shade3Program).toContain('rayAabbInterval(ro, rd, bmin, waterMax)');
-    expect(shade3Program).toContain('smoothstep(-0.04, 0.10, k)');
+    expect(shade3Program).toContain('smoothstep(-0.02, 0.08, k)');
+    expect(shade3Program).toContain('let tirRing = exp(-k * k * 90.0)');
+    expect(shade3Program).toContain('fn sheetCaustics');
+    expect(shade3Program).toContain('lit *= sheetCaustics(p)');
+    expect(shade3Program).toContain('bodySurfaceWorld(world, rdir, i, r)');
+    expect(shade3Program).toContain('for (var i = 0u; i < 3u; i++)');
+    expect(shade3Program).toContain('abs(p.y - waterY) < 8.0');
     expect(wwBillboardProgram).toContain('texSm');
     expect(wwBillboardProgram).toContain('in.dist > wd + 6.0');
     expect(wwBillboardProgram).not.toContain('@builtin(frag_depth)');

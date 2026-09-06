@@ -1,5 +1,11 @@
 # Water2D — passation à Grok
 
+> **Passation historique, remplacée pour la reprise.** Lire [ROADMAP.md](ROADMAP.md)
+> et [AI-WORKFLOW.md](AI-WORKFLOW.md). La [revue actuelle](CODE-REVIEW-2026-09-05.md)
+> a vérifié HEAD `f576c0f` + workspace : 533 tests, lint et build verts après
+> correction concurrente ; R0b reste ouvert pour le smoke GPU du bundle.
+> Les statuts, HEAD et instructions ci-dessous décrivent un état antérieur.
+
 État au 5 septembre 2026, **mis à jour après R0 + R1a**. Point d’entrée de
 reprise, sans dépendre de l’historique de conversation.
 
@@ -260,7 +266,7 @@ avant réutilisation. Aucune source externe n’a été copiée par cette passat
 Les références n’ont pas toutes été exécutées localement : aucun classement
 comparatif de FPS n’est établi.
 
-## 8. Message de lancement à donner à Grok
+## 8. Ancien message de lancement — remplacé par celui de ROADMAP.md
 
 > Reprends Water2D depuis le workspace fourni. Lis d’abord GROK-HANDOFF.md,
 > qui précise l’état réel, les travaux non intégrés et la roadmap. Préserve

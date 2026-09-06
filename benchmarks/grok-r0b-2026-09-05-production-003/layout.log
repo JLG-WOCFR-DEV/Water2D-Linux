@@ -1,0 +1,639 @@
+{
+  "ok": true,
+  "base": "http://127.0.0.1:4200",
+  "cases": [
+    {
+      "mode": "3d",
+      "width": 1280,
+      "height": 720,
+      "barHeight": 60,
+      "buttons": [
+        {
+          "id": "mode2d",
+          "reachable": true
+        },
+        {
+          "id": "mode3d",
+          "reachable": true
+        },
+        {
+          "id": "modeflex",
+          "reachable": true
+        },
+        {
+          "id": "camOrbit",
+          "reachable": true
+        },
+        {
+          "id": "camSwim",
+          "reachable": true
+        },
+        {
+          "id": "camRecenter",
+          "reachable": true
+        },
+        {
+          "id": "o_pause",
+          "reachable": true
+        },
+        {
+          "id": "o_resetWater",
+          "reachable": true
+        },
+        {
+          "id": "select",
+          "reachable": true
+        },
+        {
+          "id": "interact",
+          "reachable": true
+        },
+        {
+          "id": "light",
+          "reachable": true
+        },
+        {
+          "id": "pour",
+          "reachable": true
+        },
+        {
+          "id": "rock",
+          "reachable": true
+        },
+        {
+          "id": "duck",
+          "reachable": true
+        },
+        {
+          "id": "ball",
+          "reachable": true
+        },
+        {
+          "id": "erase",
+          "reachable": true
+        }
+      ],
+      "panels": [
+        {
+          "id": "panel",
+          "clear": true
+        },
+        {
+          "id": "insp",
+          "clear": true
+        }
+      ],
+      "screenshot": "layout-3d-1280x720.png"
+    },
+    {
+      "mode": "3d",
+      "width": 960,
+      "height": 720,
+      "barHeight": 100.53125,
+      "buttons": [
+        {
+          "id": "mode2d",
+          "reachable": true
+        },
+        {
+          "id": "mode3d",
+          "reachable": true
+        },
+        {
+          "id": "modeflex",
+          "reachable": true
+        },
+        {
+          "id": "camOrbit",
+          "reachable": true
+        },
+        {
+          "id": "camSwim",
+          "reachable": true
+        },
+        {
+          "id": "camRecenter",
+          "reachable": true
+        },
+        {
+          "id": "o_pause",
+          "reachable": true
+        },
+        {
+          "id": "o_resetWater",
+          "reachable": true
+        },
+        {
+          "id": "select",
+          "reachable": true
+        },
+        {
+          "id": "interact",
+          "reachable": true
+        },
+        {
+          "id": "light",
+          "reachable": true
+        },
+        {
+          "id": "pour",
+          "reachable": true
+        },
+        {
+          "id": "rock",
+          "reachable": true
+        },
+        {
+          "id": "duck",
+          "reachable": true
+        },
+        {
+          "id": "ball",
+          "reachable": true
+        },
+        {
+          "id": "erase",
+          "reachable": true
+        }
+      ],
+      "panels": [
+        {
+          "id": "panel",
+          "clear": true
+        },
+        {
+          "id": "insp",
+          "clear": true
+        }
+      ],
+      "screenshot": "layout-3d-960x720.png"
+    },
+    {
+      "mode": "3d",
+      "width": 640,
+      "height": 360,
+      "barHeight": 100.53125,
+      "buttons": [
+        {
+          "id": "mode2d",
+          "reachable": true
+        },
+        {
+          "id": "mode3d",
+          "reachable": true
+        },
+        {
+          "id": "modeflex",
+          "reachable": true
+        },
+        {
+          "id": "camOrbit",
+          "reachable": true
+        },
+        {
+          "id": "camSwim",
+          "reachable": true
+        },
+        {
+          "id": "camRecenter",
+          "reachable": true
+        },
+        {
+          "id": "o_pause",
+          "reachable": true
+        },
+        {
+          "id": "o_resetWater",
+          "reachable": true
+        },
+        {
+          "id": "select",
+          "reachable": true
+        },
+        {
+          "id": "interact",
+          "reachable": true
+        },
+        {
+          "id": "light",
+          "reachable": true
+        },
+        {
+          "id": "pour",
+          "reachable": true
+        },
+        {
+          "id": "rock",
+          "reachable": true
+        },
+        {
+          "id": "duck",
+          "reachable": true
+        },
+        {
+          "id": "ball",
+          "reachable": true
+        },
+        {
+          "id": "erase",
+          "reachable": true
+        }
+      ],
+      "panels": [
+        {
+          "id": "panel",
+          "clear": true
+        },
+        {
+          "id": "insp",
+          "clear": true
+        }
+      ],
+      "screenshot": "layout-3d-640x360.png"
+    },
+    {
+      "mode": "3d",
+      "width": 360,
+      "height": 800,
+      "barHeight": 181.59375,
+      "buttons": [
+        {
+          "id": "mode2d",
+          "reachable": true
+        },
+        {
+          "id": "mode3d",
+          "reachable": true
+        },
+        {
+          "id": "modeflex",
+          "reachable": true
+        },
+        {
+          "id": "camOrbit",
+          "reachable": true
+        },
+        {
+          "id": "camSwim",
+          "reachable": true
+        },
+        {
+          "id": "camRecenter",
+          "reachable": true
+        },
+        {
+          "id": "o_pause",
+          "reachable": true
+        },
+        {
+          "id": "o_resetWater",
+          "reachable": true
+        },
+        {
+          "id": "select",
+          "reachable": true
+        },
+        {
+          "id": "interact",
+          "reachable": true
+        },
+        {
+          "id": "light",
+          "reachable": true
+        },
+        {
+          "id": "pour",
+          "reachable": true
+        },
+        {
+          "id": "rock",
+          "reachable": true
+        },
+        {
+          "id": "duck",
+          "reachable": true
+        },
+        {
+          "id": "ball",
+          "reachable": true
+        },
+        {
+          "id": "erase",
+          "reachable": true
+        }
+      ],
+      "panels": [
+        {
+          "id": "panel",
+          "clear": true
+        },
+        {
+          "id": "insp",
+          "clear": true
+        }
+      ],
+      "screenshot": "layout-3d-360x800.png"
+    },
+    {
+      "mode": "2d",
+      "width": 1280,
+      "height": 720,
+      "barHeight": 60,
+      "buttons": [
+        {
+          "id": "mode2d",
+          "reachable": true
+        },
+        {
+          "id": "mode3d",
+          "reachable": true
+        },
+        {
+          "id": "modeflex",
+          "reachable": true
+        },
+        {
+          "id": "o_pause",
+          "reachable": true
+        },
+        {
+          "id": "o_resetWater",
+          "reachable": true
+        },
+        {
+          "id": "select",
+          "reachable": true
+        },
+        {
+          "id": "interact",
+          "reachable": true
+        },
+        {
+          "id": "light",
+          "reachable": true
+        },
+        {
+          "id": "rock",
+          "reachable": true
+        },
+        {
+          "id": "duck",
+          "reachable": true
+        },
+        {
+          "id": "ball",
+          "reachable": true
+        },
+        {
+          "id": "erase",
+          "reachable": true
+        },
+        {
+          "id": "lightOn",
+          "reachable": true
+        },
+        {
+          "id": "lightOff",
+          "reachable": true
+        }
+      ],
+      "panels": [
+        {
+          "id": "panel",
+          "clear": true
+        },
+        {
+          "id": "insp",
+          "clear": true
+        }
+      ],
+      "screenshot": "layout-2d-1280x720.png"
+    },
+    {
+      "mode": "2d",
+      "width": 960,
+      "height": 720,
+      "barHeight": 60,
+      "buttons": [
+        {
+          "id": "mode2d",
+          "reachable": true
+        },
+        {
+          "id": "mode3d",
+          "reachable": true
+        },
+        {
+          "id": "modeflex",
+          "reachable": true
+        },
+        {
+          "id": "o_pause",
+          "reachable": true
+        },
+        {
+          "id": "o_resetWater",
+          "reachable": true
+        },
+        {
+          "id": "select",
+          "reachable": true
+        },
+        {
+          "id": "interact",
+          "reachable": true
+        },
+        {
+          "id": "light",
+          "reachable": true
+        },
+        {
+          "id": "rock",
+          "reachable": true
+        },
+        {
+          "id": "duck",
+          "reachable": true
+        },
+        {
+          "id": "ball",
+          "reachable": true
+        },
+        {
+          "id": "erase",
+          "reachable": true
+        },
+        {
+          "id": "lightOn",
+          "reachable": true
+        },
+        {
+          "id": "lightOff",
+          "reachable": true
+        }
+      ],
+      "panels": [
+        {
+          "id": "panel",
+          "clear": true
+        },
+        {
+          "id": "insp",
+          "clear": true
+        }
+      ],
+      "screenshot": "layout-2d-960x720.png"
+    },
+    {
+      "mode": "2d",
+      "width": 640,
+      "height": 360,
+      "barHeight": 103.33333587646484,
+      "buttons": [
+        {
+          "id": "mode2d",
+          "reachable": true
+        },
+        {
+          "id": "mode3d",
+          "reachable": true
+        },
+        {
+          "id": "modeflex",
+          "reachable": true
+        },
+        {
+          "id": "o_pause",
+          "reachable": true
+        },
+        {
+          "id": "o_resetWater",
+          "reachable": true
+        },
+        {
+          "id": "select",
+          "reachable": true
+        },
+        {
+          "id": "interact",
+          "reachable": true
+        },
+        {
+          "id": "light",
+          "reachable": true
+        },
+        {
+          "id": "rock",
+          "reachable": true
+        },
+        {
+          "id": "duck",
+          "reachable": true
+        },
+        {
+          "id": "ball",
+          "reachable": true
+        },
+        {
+          "id": "erase",
+          "reachable": true
+        },
+        {
+          "id": "lightOn",
+          "reachable": true
+        },
+        {
+          "id": "lightOff",
+          "reachable": true
+        }
+      ],
+      "panels": [
+        {
+          "id": "panel",
+          "clear": true
+        },
+        {
+          "id": "insp",
+          "clear": true
+        }
+      ],
+      "screenshot": "layout-2d-640x360.png"
+    },
+    {
+      "mode": "2d",
+      "width": 360,
+      "height": 800,
+      "barHeight": 143.86459350585938,
+      "buttons": [
+        {
+          "id": "mode2d",
+          "reachable": true
+        },
+        {
+          "id": "mode3d",
+          "reachable": true
+        },
+        {
+          "id": "modeflex",
+          "reachable": true
+        },
+        {
+          "id": "o_pause",
+          "reachable": true
+        },
+        {
+          "id": "o_resetWater",
+          "reachable": true
+        },
+        {
+          "id": "select",
+          "reachable": true
+        },
+        {
+          "id": "interact",
+          "reachable": true
+        },
+        {
+          "id": "light",
+          "reachable": true
+        },
+        {
+          "id": "rock",
+          "reachable": true
+        },
+        {
+          "id": "duck",
+          "reachable": true
+        },
+        {
+          "id": "ball",
+          "reachable": true
+        },
+        {
+          "id": "erase",
+          "reachable": true
+        },
+        {
+          "id": "lightOn",
+          "reachable": true
+        },
+        {
+          "id": "lightOff",
+          "reachable": true
+        }
+      ],
+      "panels": [
+        {
+          "id": "panel",
+          "clear": true
+        },
+        {
+          "id": "insp",
+          "clear": true
+        }
+      ],
+      "screenshot": "layout-2d-360x800.png"
+    }
+  ],
+  "errors": []
+}

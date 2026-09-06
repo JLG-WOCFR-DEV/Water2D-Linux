@@ -91,7 +91,7 @@ describe('fluid renderer 3D contract', () => {
     expect(heightfieldSurfaceProgram).toContain('fn transmittedStudio');
     expect(heightfieldSurfaceProgram).toContain('fn heightfieldWaterAttenuation');
     expect(heightfieldSurfaceProgram).toContain('fn heightfieldUnderwaterComposite');
-    expect(heightfieldSurfaceProgram).toContain('let footprint = clamp(max(fwidth(tiled.x), fwidth(tiled.y))');
+    expect(heightfieldSurfaceProgram).toContain('textureSampleLevel(scenePbrColor, scenePbrSampler, uv, material, lod)');
     expect(heightfieldSurfaceProgram).toContain('let reflectedFloorAverage = vec3f(0.48, 0.55, 0.56)');
     expect(heightfieldSurfaceProgram).toContain('smoothstep(0.28, 0.72, 1.0 - cosI)');
     expect(heightfieldSurfaceProgram).toContain('let transmittedLimit = vec3f(0.22, 0.42, 0.62)');

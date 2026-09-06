@@ -1,0 +1,27 @@
+
+> water2d@1.0.0 build
+> tsc --noEmit && vite build
+
+vite v7.3.6 building client environment for production...
+transforming...
+✓ 1867 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/ASSET-NOTICES.md                          0.93 kB
+dist/LICENSE.txt                               1.07 kB │ gzip:   0.66 kB
+dist/assets/manifest.json                      3.52 kB │ gzip:   0.91 kB
+dist/index.html                               37.51 kB │ gzip:   9.03 kB
+dist/assets/pbr/terrazzo_tiles/normal.jpg     77.95 kB
+dist/assets/bassin/bassin_frame.glb          107.79 kB
+dist/assets/pbr/tiles036/roughness.jpg       352.87 kB
+dist/assets/pbr/tiles036/albedo.jpg          362.06 kB
+dist/assets/robinet/robinet_chrome.glb       449.23 kB
+dist/assets/pbr/terrazzo_tiles/arm.jpg       477.96 kB
+dist/assets/canard/canard_vinyle.glb         488.52 kB
+dist/assets/pbr/tiles036/normal.jpg        1,049.23 kB
+dist/assets/pbr/terrazzo_tiles/albedo.jpg  1,166.11 kB
+dist/assets/index-DAn2V6c0.js                 22.25 kB │ gzip:   8.42 kB
+dist/assets/presets-BSk9508q.js               22.45 kB │ gzip:   8.69 kB
+dist/assets/main-BHKYl2xH.js                 187.52 kB │ gzip:  52.65 kB
+dist/assets/main3d-CLww9djW.js               450.61 kB │ gzip: 123.37 kB
+✓ built in 2.13s

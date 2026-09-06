@@ -1,3 +1,4 @@
+import { TapAsset3D } from './tapAsset3d';
 import {
   sphereProgram,
   blurDProgram,
@@ -20,7 +21,6 @@ import { LIGHT3_BYTES } from './light3d';
 import { createUniformViews } from './gpuParams';
 import { SSFR_DEFAULTS, SSFR_SIZE, SSFR_VIEW, writeSsfr, type SsfrTerms } from './ssfr';
 import { ENV3_SLOT, writeEnv3Heightfield } from './envUniform3d';
-import { generateTileMaps, uploadTileTexture } from './tileTex';
 import {
   bakeIblIrr,
   bakeIblSpec,
@@ -293,12 +293,10 @@ export class Render3D {
   wwBuf?: GPUBuffer;
   dummyWw!: GPUBuffer;
   sampler!: GPUSampler;
-  tileSamp!: GPUSampler;
-  tileAlbedoTex!: GPUTexture;
-  tileNormalTex!: GPUTexture;
   particleBuf?: GPUBuffer; bodyBuf?: GPUBuffer; rockGpuBuf?: GPUBuffer; solidGpuBuf?: GPUBuffer;
   bgSph?: GPUBindGroup; bgSphBody?: GPUBindGroup; bgSphRock?: GPUBindGroup;
   bgBlurAH?: GPUBindGroup; bgBlurBV?: GPUBindGroup; bgGaussThH?: GPUBindGroup;
+  private tapAsset!: TapAsset3D;
   bgCfA?: GPUBindGroup; bgCfB?: GPUBindGroup; bgShade?: GPUBindGroup;
   cssW = 0; cssH = 0; bw = 0; bh = 0;
   fw = 0; fh = 0;
@@ -357,11 +355,12 @@ export class Render3D {
   dummyHfBuf!: GPUBuffer;
   private readonly _deviceErrorHandler: (event: GPUUncapturedErrorEvent) => void;
 
-  static async create(canvas: HTMLCanvasElement, device: GPUDevice, opts?: { aniso?: boolean; hybrid?: boolean }){
+  static async create(canvas: HTMLCanvasElement, device: GPUDevice, opts?: { aniso?: boolean; hybrid?: boolean; signal?: AbortSignal }){
+    opts?.signal?.throwIfAborted();
     const r = new Render3D(canvas, device, opts?.hybrid ? 'hybrid' : 'ssfr');
     r.aniso = opts?.aniso !== false;
     r.ssfr.range = r.aniso ? 40 : 36;
-    await r.init();
+    try { await r.init(opts?.signal); opts?.signal?.throwIfAborted(); } catch (error) { r.destroy(); throw error; }
     return r;
   }
 
@@ -401,7 +400,9 @@ export class Render3D {
     device.addEventListener?.('uncapturederror', this._deviceErrorHandler);
   }
 
-  async init(): Promise<void> {
+  async init(signal?: AbortSignal): Promise<void> {
+    this.tapAsset = await TapAsset3D.create(this.device, signal);
+    signal?.throwIfAborted();
     const d = this.device;
     const mods = {
       sph: d.createShaderModule({ label: 'ssfr.sph', code: this.aniso ? ellipsoidProgram : sphereProgram }),
@@ -421,6 +422,7 @@ export class Render3D {
         mod.getCompilationInfo(),
         new Promise(r => setTimeout(() => r(null), 2500))
       ]);
+      signal?.throwIfAborted();
       if (!info) continue;
       for (const msg of info.messages){
         if (msg.type === 'error') throw new Error(name + ' ' + msg.lineNum + ':' + msg.linePos + ' ' + msg.message);
@@ -570,9 +572,6 @@ export class Render3D {
         { binding: 6, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
         { binding: 7, visibility: GPUShaderStage.FRAGMENT, texture: {} },
         { binding: 8, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-        { binding: 9, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
-        { binding: 10, visibility: GPUShaderStage.FRAGMENT, texture: {} },
-        { binding: 11, visibility: GPUShaderStage.FRAGMENT, texture: {} },
         { binding: 12, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
         { binding: 13, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
         { binding: 14, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
@@ -584,7 +583,7 @@ export class Render3D {
     });
     this.pipeShade = d.createRenderPipeline({
       label: 'ssfr.shade',
-      layout: d.createPipelineLayout({ bindGroupLayouts: [L_shade] }),
+      layout: d.createPipelineLayout({ bindGroupLayouts: [L_shade, this.tapAsset.layout] }),
       vertex: { module: mods.shade, entryPoint: 'vs' },
       fragment: { module: mods.shade, entryPoint: 'fs', targets: [{ format: FIELD_FORMAT }] },
       primitive: { topology: 'triangle-strip' }
@@ -700,14 +699,6 @@ export class Render3D {
       magFilter: 'linear', minFilter: 'linear',
       addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge'
     });
-    this.tileSamp = d.createSampler({
-      magFilter: 'linear', minFilter: 'linear',
-      mipmapFilter: 'linear',
-      addressModeU: 'repeat', addressModeV: 'repeat'
-    });
-    const maps = generateTileMaps();
-    this.tileAlbedoTex = uploadTileTexture(d, maps.albedo, maps.size);
-    this.tileNormalTex = uploadTileTexture(d, maps.normal, maps.size, 'rgba8unorm', true);
     this.iblSamp = d.createSampler({
       magFilter: 'linear', minFilter: 'linear',
       mipmapFilter: 'linear',
@@ -958,9 +949,6 @@ export class Render3D {
         { binding: 6, resource: { buffer: this.rockGpuBuf ?? this.dummySolidBuf } },
         { binding: 7, resource: view(this.fieldThick) },
         { binding: 8, resource: { buffer: this.ssfrBuf } },
-        { binding: 9, resource: this.tileSamp },
-        { binding: 10, resource: this.tileAlbedoTex.createView() },
-        { binding: 11, resource: this.tileNormalTex.createView() },
         { binding: 12, resource: { buffer: this.lightBuf } },
         { binding: 13, resource: { buffer: this.solidGpuBuf ?? this.dummyClusterBuf } },
         { binding: 14, resource: this.iblSamp },
@@ -1044,6 +1032,7 @@ export class Render3D {
   frame(count: number, _time: number, env: Float32Array<ArrayBuffer> | null, maxPass = 99): void {
     this._maxPass = maxPass;
     const d = this.device;
+    this.tapAsset.update(env);
     if (env){
       if (env.length >= 28 && this.heightfieldSource){
         writeEnv3Heightfield(
@@ -1279,6 +1268,7 @@ export class Render3D {
       });
       p.setPipeline(this.pipeShade);
       p.setBindGroup(0, this.bgShade);
+      p.setBindGroup(1, this.tapAsset.bindGroup);
       p.draw(4);
       p.end();
       // SSFR-6 whitewater : uniquement le composite final
@@ -1458,10 +1448,11 @@ export class Render3D {
     for (const texture of [
       this.fieldA, this.fieldB, this.fieldRaw, this.fieldBack, this.fieldThick, this.depthTex,
       this.sceneTex, ...(this.historyColor ?? []), ...(this.historyDepth ?? []),
-      this.offTex, this.bloomA, this.bloomB, this.tileAlbedoTex, this.tileNormalTex,
+      this.offTex, this.bloomA, this.bloomB,
       this.iblSpecTex, this.iblIrrTex,
     ]) texture?.destroy();
     this.bgSph = undefined;
+    this.tapAsset?.destroy();
     this.bgShade = undefined;
     this.bgWw = undefined;
   }

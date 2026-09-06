@@ -1,0 +1,7 @@
+
+> water2d@1.0.0 bench:water-realism
+> node scripts/water-realism-audit.mjs --base http://127.0.0.1:4200 --renderer heightfield --angle close --objects duck --ssfr-view bodyContact --plane-contact-oracle --companion-views --output-dir benchmarks/grok-r4a-2026-09-06/gpu-duck
+
+heightfield/close/duck/speed0: ECHEC
+oracle plan frame 0 : couverture visible 100.00 %, précision 11.41 %, indéterminé 0.00 px
+{"passed":0,"failed":1,"sequenceSamples":0,"failedSequenceSamples":0,"planeOracleSamples":1,"failedPlaneOracleSamples":1,"centerUniformityWarnings":0}

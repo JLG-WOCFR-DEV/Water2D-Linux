@@ -3,8 +3,8 @@ export interface Bisect3DHost {
   renderPasses: number;
   clearErrors(): void;
   lastError(): string | null;
-  frameOnce(maxPass: number, rmax: number): void;
-  runFrameAndWait(run: () => void, timeoutMs: number): Promise<void>;
+  frameOnce(maxPass: number, rmax: number): void | Promise<void>;
+  runFrameAndWait(run: () => void | Promise<void>, timeoutMs: number): Promise<void>;
   dbg: (t: string) => void;
   setHud: (text: string) => void;
   /** Pause entre passes pour laisser Tint afficher l'erreur. Défaut 120 ms. */

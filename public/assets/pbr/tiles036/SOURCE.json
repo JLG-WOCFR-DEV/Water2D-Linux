@@ -1,0 +1,21 @@
+{
+  "asset": "Tiles036",
+  "source": "https://ambientcg.com/view?id=Tiles036",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://docs.ambientcg.com/license/",
+  "download": "https://ambientcg.com/get?file=Tiles036_1K-JPG.zip",
+  "maps": {
+    "albedo": {
+      "file": "albedo.jpg",
+      "sha256": "bd4bdd4391a2fcf5761eabea538c9eb2c897d0269b8f533f4e356aae92045572"
+    },
+    "normal": {
+      "file": "normal.jpg",
+      "sha256": "bcf282d9a79b6ed5c8ab393f6ee836c2eb87db8cf8051be3b9dc6bd07f81f127"
+    },
+    "roughness": {
+      "file": "roughness.jpg",
+      "sha256": "ecb61ece3f7953c46bacb8448a7d53bc731086f74a71a0819e5a5b14b39d8b87"
+    }
+  }
+}

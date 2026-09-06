@@ -1,0 +1,14 @@
+
+> water2d@1.0.0 bench:contact-oracle
+> node scripts/plane-contact-validation.mjs benchmarks/grok-r4a-2026-09-06/controls
+
+ball-analytic: PASS; rappel 98.72 %; précision 100.00 %
+duck-identity-level-0.25: PASS; rappel 99.00 %; précision 100.00 %
+duck-identity-level0: PASS; rappel 100.00 %; précision 100.00 %
+duck-identity-level0.25: PASS; rappel 100.00 %; précision 100.00 %
+duck-yaw90-level-0.25: PASS; rappel 98.01 %; précision 100.00 %
+duck-yaw90-level0: PASS; rappel 100.00 %; précision 100.00 %
+duck-yaw90-level0.25: PASS; rappel 99.62 %; précision 100.00 %
+duck-roll25-yaw45-level-0.25: PASS; rappel 99.51 %; précision 100.00 %
+duck-roll25-yaw45-level0: PASS; rappel 97.60 %; précision 100.00 %
+duck-roll25-yaw45-level0.25: PASS; rappel 100.00 %; précision 100.00 %

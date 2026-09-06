@@ -1,0 +1,14 @@
+{
+  "whiteMask": {
+    "passed": true,
+    "visibleCoverage": 1,
+    "visibleLength": 105.49809458162218
+  },
+  "meshPlaneVsOldSdf": {
+    "triangleCount": 22556,
+    "intersectingTriangles": 543,
+    "medianAbsoluteResidualPerRadius": 0.015078158376024109,
+    "maxAbsoluteResidualPerRadius": 0.331691352399203,
+    "note": "Résidu du SDF historique approximatif aux milieux des segments triangle/plan y=0 ; ni distance de Hausdorff, ni erreur en pixels, ni contour extérieur filtré."
+  }
+}

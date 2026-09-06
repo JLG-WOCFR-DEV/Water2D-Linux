@@ -120,7 +120,7 @@ export class BillboardRenderer3D implements FluidRenderer3D {
 
   static async create(canvas: HTMLCanvasElement, device: GPUDevice): Promise<BillboardRenderer3D> {
     const renderer = new BillboardRenderer3D(canvas, device);
-    await renderer.init();
+    try { await renderer.init(); } catch (error) { renderer.destroy(); throw error; }
     return renderer;
   }
 

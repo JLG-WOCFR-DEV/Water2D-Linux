@@ -5,12 +5,11 @@ import { shade3Program } from '../src/wgsl3d';
 import { duckSurfaceDistance, traceDuckSurface } from '../scripts/duckTraceAuditCore.mjs';
 
 describe('géométrie visible lissée des flotteurs', () => {
-  it('sépare proxy physique et union SDF visible', () => {
+  it('sépare proxy de contact SDF et maillage Blender visible', () => {
     expect(BODY_SDF_WGSL).toContain('fn bodySmoothMin');
     expect(BODY_SDF_WGSL).toContain('fn duckSdLocal');
     expect(BODY_SDF_WGSL).toContain('fn duckTraceLocal');
-    expect(BODY_SDF_WGSL).toContain('let proxyR = r * 1.56');
-    expect(BODY_SDF_WGSL).toContain('step < 128u');
+    expect(BODY_SDF_WGSL).toContain('return duckAssetSurface(ro, rd, r).distance');
   });
 
   it('conserve les pièces visuelles sans réintroduire leurs sphères comme surface finale', () => {
@@ -38,8 +37,8 @@ describe('géométrie visible lissée des flotteurs', () => {
       [-0.42964825588115824, -0.22083714603477966, -0.8755759985416547],
       [-0.44575597012791074, -0.22141748163586417, -0.8673384068475648],
     ];
-    const traceSource = BODY_SDF_WGSL.slice(BODY_SDF_WGSL.indexOf('fn duckTraceLocal'));
-    const budget = Number(traceSource.match(/step < (\d+)u/)?.[1]);
+    // Historical SDF remains a contact oracle; visible rays use the Blender BVH.
+    const budget = 128;
     for (const direction of directions) {
       expect(traceDuckSurface(origin, direction, 30, 40)).toBeNull();
       const hit = traceDuckSurface(origin, direction, 30, budget);

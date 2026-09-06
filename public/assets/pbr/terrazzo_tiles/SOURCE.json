@@ -1,0 +1,30 @@
+{
+  "asset": "terrazzo_tiles",
+  "source": "https://polyhaven.com/a/terrazzo_tiles",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "resolution": "1k",
+  "maps": {
+    "albedo": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/terrazzo_tiles/terrazzo_tiles_diff_1k.jpg",
+      "md5": "12c27a579c2ed49de854b8a86e33647b",
+      "size": 1166107,
+      "file": "albedo.jpg",
+      "sha256": "462e3e719cda0472a33152523cf5ca2fc660e1c5869348be1609ba3dca12a2ef"
+    },
+    "normal": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/terrazzo_tiles/terrazzo_tiles_nor_gl_1k.jpg",
+      "md5": "a5f6d05f27db4151227535bdbc82c048",
+      "size": 77954,
+      "file": "normal.jpg",
+      "sha256": "56bbe2d960b47ddb2dc538be2953a1ad07083b017cdada1cdc7958421a6cfcd9"
+    },
+    "arm": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/terrazzo_tiles/terrazzo_tiles_arm_1k.jpg",
+      "md5": "843e281304070827482b94ed7da24bc4",
+      "size": 477964,
+      "file": "arm.jpg",
+      "sha256": "f6bc98a79c33010b54759c5dba5f915179a74b78d46f7b0d03ecf4feb6347c0e"
+    }
+  }
+}

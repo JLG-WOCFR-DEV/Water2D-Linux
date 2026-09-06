@@ -1,0 +1,7 @@
+
+> water2d@1.0.0 bench:water-realism
+> node scripts/water-realism-audit.mjs --base http://127.0.0.1:4200 --renderer heightfield --angle close --objects ball --ssfr-view bodyContact --plane-contact-oracle --companion-views --output-dir benchmarks/grok-r4a-2026-09-06/gpu-ball
+
+heightfield/close/ball/speed0: ECHEC
+oracle plan frame 0 : couverture visible 100.00 %, précision 31.74 %, indéterminé 0.00 px
+{"passed":0,"failed":1,"sequenceSamples":0,"failedSequenceSamples":0,"planeOracleSamples":1,"failedPlaneOracleSamples":1,"centerUniformityWarnings":0}

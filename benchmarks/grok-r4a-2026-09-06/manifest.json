@@ -1,0 +1,2558 @@
+{
+  "capturedAt": "2026-09-06T09:54:56.297571+00:00",
+  "head": "f576c0f47bc915d98e0048648947efc5c955e901",
+  "state": "HEAD + workspace non commité; changements antérieurs préservés",
+  "checks": {
+    "tests": 567,
+    "testFiles": 72,
+    "lint": true,
+    "build": true,
+    "positiveControls": 10,
+    "negativeControlsRejected": 50,
+    "oracleQualifiedOnControlledFixtures": true,
+    "gpuContactQualified": false
+  },
+  "appSourcesUnchangedDuringTicket": true,
+  "distIdenticalToR13a": true,
+  "servedResourcesMatchDist": true,
+  "sourceFiles": [
+    {
+      "path": "AI-WORKFLOW.md",
+      "bytes": 7407,
+      "sha256": "8ded6d18d6336a592da271a5fe0c5fa11f01e29df8afe299fb139b42979f64ee",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 1073,
+      "sha256": "f3dd28f8b0561a7192379e03764dfa354808e3740e536667d688475514490ab4",
+      "tracked": true,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "README.md",
+      "bytes": 44791,
+      "sha256": "f72f00434072609ccff1a816945c6ee12a2b5ee4ced6211ebb1daaccc20f00c6",
+      "tracked": true,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "ROADMAP.md",
+      "bytes": 19446,
+      "sha256": "0cc48ff15f57d960437b5311e49eda93ee246287e86ff49086260395f92ffb8b",
+      "tracked": true,
+      "changedSinceTicketSnapshot": true
+    },
+    {
+      "path": "docs/reviews/2026-09-05/build-final.txt",
+      "bytes": 534,
+      "sha256": "a082074bd4436f66236552899f2ab01cc9810ec7d5bdb445aeb6c8a103c7e9dd",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "docs/reviews/2026-09-05/build.txt",
+      "bytes": 253,
+      "sha256": "6292056462afaa8df785459d964feaf876942d77715a1e685b9db99d43498655",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "docs/reviews/2026-09-05/lint-final.txt",
+      "bytes": 34,
+      "sha256": "89b35c06dae3e38889ac0e9f57830715871c170714e383dd1150c87e7f510465",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "docs/reviews/2026-09-05/lint.txt",
+      "bytes": 34,
+      "sha256": "89b35c06dae3e38889ac0e9f57830715871c170714e383dd1150c87e7f510465",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "docs/reviews/2026-09-05/manifest-final.json",
+      "bytes": 22373,
+      "sha256": "1e62a833411e6e344c19dd96fe611faed1b432a65655604c8ff03976c135f2f5",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "docs/reviews/2026-09-05/manifest.json",
+      "bytes": 22254,
+      "sha256": "b65cc250fc91fac8a3002686c0ae0cf55d4ad766a0cad80f613a386ee33a23b6",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "docs/reviews/2026-09-05/probes.json",
+      "bytes": 495,
+      "sha256": "8b17750641552c818ac3c8bd9b544e58edab8215ef7ee481af3d7b3f2d79de7f",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "docs/reviews/2026-09-05/reproduce.mjs",
+      "bytes": 2993,
+      "sha256": "757d282a92a584a1815634eb21d122f234482155388591cf18d75cd4a2fffd96",
+      "tracked": false,
+      "changedSinceTicketSnapshot": true
+    },
+    {
+      "path": "docs/reviews/2026-09-05/tests-final.txt",
+      "bytes": 6261,
+      "sha256": "1306fb5a1412fe0d2df0550eee82167669d72c3d4d10afb1948badb6f456a191",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "docs/reviews/2026-09-05/tests.txt",
+      "bytes": 6375,
+      "sha256": "00e82d2fdf6dd87c9ad2c63c17788ae9e87edbba653de15a9177e054979f5110",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "docs/reviews/2026-09-06-contact-contract.md",
+      "bytes": 3017,
+      "sha256": "65a9ebd82eb268bfe4b372485c8a61a366ad56731e74187d46b8e3d3b598f8cc",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "index.html",
+      "bytes": 37482,
+      "sha256": "aeb27802f265df6d701e691a8f870817f998ac376d087876f1a5573a7e66926d",
+      "tracked": true,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 105974,
+      "sha256": "850d172338821b933033853df017f586896e298caeb421a7b540af0244f5f003",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "package.json",
+      "bytes": 2417,
+      "sha256": "2ce21ab64d1b243809e8b350895901611be717b3ccf2439659ff4ab30b8858ca",
+      "tracked": true,
+      "changedSinceTicketSnapshot": true
+    },
+    {
+      "path": "public/assets/NOTICES.md",
+      "bytes": 931,
+      "sha256": "be84abd7bccf2b587cb914a9a342658c55fceaf1d1851334084be5b8dcbd9295",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "public/assets/README.md",
+      "bytes": 4675,
+      "sha256": "cc8ae73e9c189f439b191d03d8210332bc570e06d3612fc183518dc383e43a58",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "public/assets/bassin/bassin_frame.glb",
+      "bytes": 107788,
+      "sha256": "3c6449f6a32b06a3da766369469114afd5de922647b09f0f85ed0bef1a2b1a56",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "public/assets/canard/canard_vinyle.glb",
+      "bytes": 488516,
+      "sha256": "db1b21e844cef355f09000ff9b1308f585d80ff7ffc3fb8a389375e7519b39c8",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "public/assets/pbr/marble_tiles/SOURCE.json",
+      "bytes": 1133,
+      "sha256": "81eb259b874730e3bec6323ccd2197564225db217a152f585ce73faaddf9354a",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "public/assets/pbr/marble_tiles/albedo.jpg",
+      "bytes": 957660,
+      "sha256": "679a968691429536b9f39622472380b5b9ced855f6423c4bb51774f4d7818963",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "public/assets/pbr/marble_tiles/arm.jpg",
+      "bytes": 911189,
+      "sha256": "b4680840d113c78068c201fbc2d0eaba718f7445436a580b0879955f71785f15",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "public/assets/pbr/marble_tiles/normal.jpg",
+      "bytes": 601407,
+      "sha256": "49748a1cfd41795c1cbba2ff70046740e7b08724d32c0499f2036dc9194cabdb",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "public/assets/pbr/terrazzo_tiles/SOURCE.json",
+      "bytes": 1149,
+      "sha256": "5db6227155b6175bd6163a07d6ab29f62415a0c1ae78b910b9694e07daa0cbec",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "public/assets/pbr/terrazzo_tiles/albedo.jpg",
+      "bytes": 1166107,
+      "sha256": "462e3e719cda0472a33152523cf5ca2fc660e1c5869348be1609ba3dca12a2ef",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "public/assets/pbr/terrazzo_tiles/arm.jpg",
+      "bytes": 477964,
+      "sha256": "f6bc98a79c33010b54759c5dba5f915179a74b78d46f7b0d03ecf4feb6347c0e",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "public/assets/pbr/terrazzo_tiles/normal.jpg",
+      "bytes": 77954,
+      "sha256": "56bbe2d960b47ddb2dc538be2953a1ad07083b017cdada1cdc7958421a6cfcd9",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "public/assets/pbr/tiles036/SOURCE.json",
+      "bytes": 651,
+      "sha256": "877608799ea23a7778b1a2eb22aa86232389cc5392db5ea4ea0f89debf69af9c",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "public/assets/pbr/tiles036/albedo.jpg",
+      "bytes": 362063,
+      "sha256": "bd4bdd4391a2fcf5761eabea538c9eb2c897d0269b8f533f4e356aae92045572",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "public/assets/pbr/tiles036/normal.jpg",
+      "bytes": 1049226,
+      "sha256": "bcf282d9a79b6ed5c8ab393f6ee836c2eb87db8cf8051be3b9dc6bd07f81f127",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "public/assets/pbr/tiles036/roughness.jpg",
+      "bytes": 352867,
+      "sha256": "ecb61ece3f7953c46bacb8448a7d53bc731086f74a71a0819e5a5b14b39d8b87",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "public/assets/robinet/README.md",
+      "bytes": 1470,
+      "sha256": "1ae04c3581e4d9121aa808d23628c506e4160f5a3de8c56e80f2f5af397874bd",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "public/assets/robinet/robinet_chrome.glb",
+      "bytes": 449228,
+      "sha256": "461a3ca8f4edd142d4d30eb18015ba60ac79e620d288275746e892fa328d9041",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "scripts/apic-benchmark.mjs",
+      "bytes": 31145,
+      "sha256": "757c7349838dd72557b27903c42b74bae8cc9ff7d4555b0648f28bdd8871e6e1",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/apic-longrun.mjs",
+      "bytes": 21226,
+      "sha256": "e334b362a7644a4432499fa1cce0c06f0f694a1600d441d9510eca4626de80ae",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/apic-scene-suite.mjs",
+      "bytes": 1059,
+      "sha256": "426513416334f49930b4bc1b66929d271c546c0fef8896698521749085c5c3bc",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/apic-transfer-matrix.mjs",
+      "bytes": 1116,
+      "sha256": "39176de74cf7f6957cfae480fe13c65ab4b72dc3869b9f6c1cd7e8def53cad58",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/apicBenchmarkCore.d.mts",
+      "bytes": 166,
+      "sha256": "585b5743d8f3a07dc86269b6116469d07e28e9d9a23281d840fa8fcd371d71a2",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/apicBenchmarkCore.mjs",
+      "bytes": 12668,
+      "sha256": "67e665c84897cdc940bb049cb72524098e5e3a0455d78ae69f189b90a33dff4c",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/apicLongRunCore.d.mts",
+      "bytes": 583,
+      "sha256": "a2793478c6976edaee51c065c4be811c185f868b0c5ab376620bc3ad823b29f1",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/apicLongRunCore.mjs",
+      "bytes": 11851,
+      "sha256": "8754e9dafa549ecf94832f7af4e83e5a81a79a5a5d06e14ed06607c6a977ea98",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/apicSceneMatrixCore.d.mts",
+      "bytes": 508,
+      "sha256": "852d2ed10d5fe9492ba81d483c1a07bae15c716ef0eb1a4323cb0dfd9b1f2aea",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/apicSceneMatrixCore.mjs",
+      "bytes": 7377,
+      "sha256": "ed1df4db05058e672401c0bb02a44ea090bc8bf1fe7cbf0bf17d950d157b87e2",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/apicSceneSuiteCore.d.mts",
+      "bytes": 117,
+      "sha256": "eb8e7bfb3e297bc2e1c6e8371f59136d4d2c2f8614e99ac49a4e5421d8e7c227",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/apicSceneSuiteCore.mjs",
+      "bytes": 5684,
+      "sha256": "c5dc3cdf731fbbc918256050b9060f91e6559efb78104b5f3d7a0510e299deda",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/apicTransferMatrixCore.d.mts",
+      "bytes": 177,
+      "sha256": "378d8800d3409b59a0701dcf920b9babd6ddc0bbde4b50dfe0a1b9718acbf233",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/apicTransferMatrixCore.mjs",
+      "bytes": 10279,
+      "sha256": "61bbf5b16d8364dd022e2ca215a591650bf037e3b6b906d22a1e047c02f9551c",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/benchmark.mjs",
+      "bytes": 15194,
+      "sha256": "5ed410cc7c7318383e8bdc8741977297ed2aa7def1fc6163f7cba118625d51d6",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/benchmarkCore.d.mts",
+      "bytes": 1996,
+      "sha256": "906c8c7291d683056e7ea359c63dba537ab8c4bffcbcf2aae020148907d77c73",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/benchmarkCore.mjs",
+      "bytes": 18281,
+      "sha256": "674560ff498d57a9486a51afcb31aa0e957bff3d184ef6593cbb598b6c866f3c",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/benchmarkSummary.mjs",
+      "bytes": 741,
+      "sha256": "9de9be212bdfbed88434499dee2a24334204c8ba05a25dd9f5d4f612acd3545d",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/blender-mcp-exec.py",
+      "bytes": 834,
+      "sha256": "ee2f633915493e990de20fe292b886467eeacac44faa796809ba1ce66804d88c",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/contactOracleAssets.d.mts",
+      "bytes": 247,
+      "sha256": "fda0ef1433e9e83c53c3ec32d1b6ad7b7465dfbdc384530ee699c75ca1381c9b",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "scripts/contactOracleAssets.mjs",
+      "bytes": 1313,
+      "sha256": "11a9acd44a6132638d2548b2bb675382f32f6365a824175cc66b89da0c7b06e4",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "scripts/contactOracleWitnesses.d.mts",
+      "bytes": 527,
+      "sha256": "d64ce058ae5cec506fee818c98e4cf37501d0322af1f7cf90ddd7773d097df6d",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "scripts/contactOracleWitnesses.mjs",
+      "bytes": 5902,
+      "sha256": "4394dca458e8dcdfe4e8cd6c553b186c13113789808022062904d79d86a4d799",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "scripts/cross-project-benchmark.mjs",
+      "bytes": 64729,
+      "sha256": "ff7478471c763e52c53ab867e38c3a63f31fbdc1a2542e630f17086110dfaf7a",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/crossProjectBenchmarkCore.d.mts",
+      "bytes": 2213,
+      "sha256": "f5dc874b10bea8b54dc49b78b94ffb31bd54d0c4173785db9743a92748a957bd",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/crossProjectBenchmarkCore.mjs",
+      "bytes": 27810,
+      "sha256": "29b45233c52c6b2ecec5c592b9478186add2b7041128452a7fba7147d2d0ec0a",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/duckTraceAuditCore.d.mts",
+      "bytes": 327,
+      "sha256": "870ec3a38c9611dcc2b3437ff9dcd118ba9afdc12395a2aa7b24b44e97e8239d",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/duckTraceAuditCore.mjs",
+      "bytes": 1939,
+      "sha256": "81479f0e913c57e5f8c1e5eb2e8a6581e1b1bd3eb12a0d8053dcffbda088dfca",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/gpu-compatibility.mjs",
+      "bytes": 13670,
+      "sha256": "099ef3abe7b6ce1c8713f1b01e44548134dcf6598f77c7a753283aff36b1ba09",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/gpu-probe.mjs",
+      "bytes": 1159,
+      "sha256": "76592f7e08652192583e27ca311c5005efd59c69179fa4bd16998bf01dafe923",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/gpu-qualification-pack.mjs",
+      "bytes": 8112,
+      "sha256": "efcc7fa9656fa470aeefcb29403f781f239ba8a216cac03043e5af80d4364754",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/gpu-selftest.mjs",
+      "bytes": 2898,
+      "sha256": "6e5aafa79216cb119a57732465a685aa0a63ae9785bbb8932682e5124ede9a50",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/gpu-sim.ts",
+      "bytes": 2437,
+      "sha256": "79409f2808c13656b05da4fca99a1ca66ce2e2194e0919b0c159583658cb4d09",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/gpu-stress.mjs",
+      "bytes": 11888,
+      "sha256": "5996f156d5abb0e76c4fe53b0378da075d5855a3caf42a243f0ea1b53d5affb2",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/gpuCompatibilityCore.d.mts",
+      "bytes": 2656,
+      "sha256": "2fc42cf8c953c76866e306104afba1e9a777807249aa28791001499cef0e04aa",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/gpuCompatibilityCore.mjs",
+      "bytes": 33250,
+      "sha256": "78431cb0b901cf97c980ccb9b9ba7dfb0f89f6f5611066417d797c417ed36409",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/gpuQualificationPackCore.d.mts",
+      "bytes": 1765,
+      "sha256": "ba723825b415120df00b27a64c4f0688d25bdc79ed45611f33bb51a377cb4e05",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/gpuQualificationPackCore.mjs",
+      "bytes": 11377,
+      "sha256": "abfa3af0e6228b1b94b24bdee5455fbad39e281833351a2b3d56d9918f043bd9",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/gpuSelftest.d.mts",
+      "bytes": 163,
+      "sha256": "141de24fc7e2b252036bbf9adf4865f7d582b097dc9e6a5292dfc27ef8548231",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/gpuSelftest.mjs",
+      "bytes": 7616,
+      "sha256": "dbc39c627aad42d9c4e8f2fe55b0df4d59510a86aaa4168fb7ff5a5736f38ac8",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/gpuStressCore.d.mts",
+      "bytes": 1668,
+      "sha256": "4225edce96242c54f94abd9170a55e20b2c58e2e37f1f5343c1f2554588402be",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/gpuStressCore.mjs",
+      "bytes": 3933,
+      "sha256": "1559a2da16fbd6002ce0b92683587f035d1417527902d021f4b39ca9b3dc81ec",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/heightfield-gate.mjs",
+      "bytes": 1403,
+      "sha256": "566710b8749ec10e6f1c5a5b5055b6ffb4a656e8eea3a9847ffeb978d6491e48",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/heightfieldGateCore.d.mts",
+      "bytes": 1107,
+      "sha256": "e82862df9ac6375ba546fe8d2fe86c30e5d27b319871d03e9999f85ed7c330e0",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/heightfieldGateCore.mjs",
+      "bytes": 4300,
+      "sha256": "05f325ba47b92904c9ca75b3d936f68a06a3a199ac41380ab41805328cf21068",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/hybrid-sheet-smoke.mjs",
+      "bytes": 4336,
+      "sha256": "c3ea897fea71fd2b82e5b7e4fb0271e48bcb5b65348b8a738f93a84c3425279d",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/interaction-smoke.mjs",
+      "bytes": 6086,
+      "sha256": "2bf01a90357d1b357920afaa6b79aada79bd8d9eb8fd73a4be8329323327d7d6",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/ipbf-traction-ab.mjs",
+      "bytes": 1232,
+      "sha256": "4d77958666afab39cb6b9ca5a6d813454ca9d68d98b5401ecbede4d5be8edc75",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/ipbfTractionCore.d.mts",
+      "bytes": 313,
+      "sha256": "c28b50462f2a900a230b555ce691481c544df06951d3a2aa3c25ce4cb74c491d",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/ipbfTractionCore.mjs",
+      "bytes": 14806,
+      "sha256": "eaedb790acd25266cdd69d6fd4a1d47552b0c6c7fb6ba04e1bcea4229a83469d",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/iteration-budget-ab.mjs",
+      "bytes": 1522,
+      "sha256": "97a5ced7a97151a8a6c91fcbdc641ee220bf8f728a2d67d363d7e2fde1b5fa65",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/iterationBudgetCore.d.mts",
+      "bytes": 485,
+      "sha256": "9b1f5bdb91c1218bdfd7268a0183166b9fd495fd2fa40cd14dd6a7bff3ea8e1e",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/iterationBudgetCore.mjs",
+      "bytes": 8960,
+      "sha256": "79711b1e3218c4113f7f6d30697d26db7fc46340ab7e92b1d8457cc1cd9181f8",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/jacobi-pingpong-ab.mjs",
+      "bytes": 1539,
+      "sha256": "d3ce4f3910666d835da6f3d5fdf7b31fa4b6c9070e3202d9947f9a21b54da33a",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/jacobiPingPongCore.d.mts",
+      "bytes": 515,
+      "sha256": "454aa57fbefdb0c62f9f4b86bf5cb4c7e3399197a906608765007272b61917d0",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/jacobiPingPongCore.mjs",
+      "bytes": 10149,
+      "sha256": "81bca5922a7dd2126971b90c8bd8c2338bebb0024bef32fdf2a9e7560c2e7b01",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/navigation-smoke.mjs",
+      "bytes": 12999,
+      "sha256": "9293dd21e1145c230b823e5041ac1741728caeaadb0f3d6b8d99123fc5d57aea",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/navigationSmokeCore.d.mts",
+      "bytes": 575,
+      "sha256": "4ca674bfa7ba57ed3571ced1785bf1a1528c5526c8579157275e31e36781d96a",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/navigationSmokeCore.mjs",
+      "bytes": 1594,
+      "sha256": "26a47ef8045f47a1624b27bdc4d6e50e63e30afc4ca63601ba3150fc513eca7e",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/physics-longrun.ts",
+      "bytes": 1522,
+      "sha256": "1c47f57db87112ed383bd3aada9e2cf15d2bf2159d0ba45e6cdd60f24300080f",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/physicsLongrunCore.ts",
+      "bytes": 5582,
+      "sha256": "e49d83ad498ca080ee98a13f53004226fbcfa95e10a3ebb394ddb8bf23931a57",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/plane-contact-validation.mjs",
+      "bytes": 4179,
+      "sha256": "deb8e522c9180760c4179d769951a07e6941ca3e7dd2862c33f50568f4e6a2e0",
+      "tracked": false,
+      "changedSinceTicketSnapshot": null
+    },
+    {
+      "path": "scripts/preset-smoke.mjs",
+      "bytes": 759,
+      "sha256": "6731612617bfcd4e9562eb881426017abea6cc2e588e492a1e0d6c8b5e0c32c6",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/production-lifecycle-smoke.mjs",
+      "bytes": 15721,
+      "sha256": "d43afa5c2bde9f1715430f6f0aa24be936a6cb1b6fb498fa0b9c618a3a8649c6",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/scene-assets-smoke.mjs",
+      "bytes": 2721,
+      "sha256": "0b352e3fcb53ec7fa2d8bbe645d7fe58920af7fb2e7f0b83100ddb6745161dca",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/sceneAssetPackage.d.mts",
+      "bytes": 173,
+      "sha256": "f31e099213e75e542da61dafb613337f43acdfc47dd21f857b60f057e94f9499",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/sceneAssetPackage.mjs",
+      "bytes": 1001,
+      "sha256": "cc4f79ad3e6b00528d03adb3341e929cf9ab43d497fe83bde370a757da0b6793",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/solver-iteration-matrix.mjs",
+      "bytes": 2756,
+      "sha256": "c414a25fbb85fae22136dc604a761e1deca6e64840e58e25ea2bdc78bd5d83db",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/solverIterationMatrixCore.d.mts",
+      "bytes": 514,
+      "sha256": "ae0e79ef10f5db5858f0fad0efe95fef2f80fdabca86205ff176e29d459ecdf4",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/solverIterationMatrixCore.mjs",
+      "bytes": 22770,
+      "sha256": "0c5e7ae0ad14eb97ed48696ee9d99f2902c64e055568012dcf26bf1a0257ec59",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/tap-asset-smoke.mjs",
+      "bytes": 6139,
+      "sha256": "8d131cc7acd259ea555453b06646acf583ac93e3557fdff84b85ace24c72069e",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/visual-regression.mjs",
+      "bytes": 40237,
+      "sha256": "b881a63fb5326b91de90c0431641779e6c586241e1dd034c984ecdba3f62f211",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/visualRegressionCore.d.mts",
+      "bytes": 1485,
+      "sha256": "1429a43777bb40b05c8851cf92d905f7001308af67433415e5f041ec63b9f758",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/visualRegressionCore.mjs",
+      "bytes": 15113,
+      "sha256": "1bddb030c508967336cdab352dae8e4437c6d9fd6f430fef8192c7d4178eeded",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/water-realism-audit.mjs",
+      "bytes": 28221,
+      "sha256": "36003f2dcbd33d36b5b3f448a6d33eaedb237e591e68cd4a4db00f0d4e1291c6",
+      "tracked": true,
+      "changedSinceTicketSnapshot": true
+    },
+    {
+      "path": "scripts/waterContactOracle.d.mts",
+      "bytes": 2030,
+      "sha256": "0b82be467c63251ad9b510e1036a98c79ab2f29ff7841b9977b53df7285cf251",
+      "tracked": true,
+      "changedSinceTicketSnapshot": true
+    },
+    {
+      "path": "scripts/waterContactOracle.mjs",
+      "bytes": 12483,
+      "sha256": "01278e0634a98fdb058d095f53a3bc58110ea77d2a79d8c68b1646c4e3a09ffe",
+      "tracked": true,
+      "changedSinceTicketSnapshot": true
+    },
+    {
+      "path": "scripts/waterRealismAuditCore.d.mts",
+      "bytes": 1475,
+      "sha256": "85e825e6a1e82eec3b222c715a66fcb6822459b248c33c33850f5afa09d8a716",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "scripts/waterRealismAuditCore.mjs",
+      "bytes": 8046,
+      "sha256": "471f3e2a4bcb42c98b3ebe5220c82d75594b1f8e26ee654a5ecf6bb9fff11095",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/aniso.ts",
+      "bytes": 3671,
+      "sha256": "4634e27cc48ccd2ab1cda6c7d40eca97b0840327a37815e3cbd861bef4f93446",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/apicBenchmark2d.ts",
+      "bytes": 7401,
+      "sha256": "1994bbb8c12adb7bc8de16847a401f7d5b69aff275fc51d71309f132360880ec",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/apicFlip2d.ts",
+      "bytes": 34908,
+      "sha256": "84f7efc458f82d81e114e1d863b07174e75a1a6b07d87a24e9765b405f9b9abd",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/assetLoading.ts",
+      "bytes": 1959,
+      "sha256": "a75174e641501d0c8b3617e9cfd7642754c1e60dcfb789bd3b814cd92932704b",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/benchmark.ts",
+      "bytes": 4866,
+      "sha256": "6579bd8d33d947284d3efc38c7a053c0c860bea533005e27543a354a548693b3",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/billboardRender3d.ts",
+      "bytes": 12504,
+      "sha256": "f1ce8187a0ab94b4fcc5620141ec2bdacd38db74a3b53eb5e5932461218457bd",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/bisect3d.ts",
+      "bytes": 2570,
+      "sha256": "fa5803525de3c28e6e6fcfbcba2543bbc16f9c901bdb04a74c377707796c7561",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/boot.ts",
+      "bytes": 6607,
+      "sha256": "62c45d96bb056964ec99822b2df6baf823d0f9e8caa48d9172c7ea994b1c62f1",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/buoyancy.ts",
+      "bytes": 2752,
+      "sha256": "4f36d864f10bdf68242a7f0809c522f953ea7c9f7b841e027facb9010c435ae9",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/camera3d.ts",
+      "bytes": 3671,
+      "sha256": "7e1e85ece74ac2171b7ffcef47b4873d7b3103c3fee58a18420f679d3403fda6",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/cameraInput3d.ts",
+      "bytes": 2420,
+      "sha256": "112650c9d62ecded15a395902d6eb6933473ddfaa3073b79942f756ada742a03",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/debugHud3d.ts",
+      "bytes": 1624,
+      "sha256": "67c3c5cf1c75bacedb032d514f4463cff80d85c06720a2f2164a852532a02b7b",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/duckProxy3d.ts",
+      "bytes": 4484,
+      "sha256": "ff6609c78fb8f32b44e705086d293c51afdc3b8b4ae7c45678c283a333876f0c",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/env3d.ts",
+      "bytes": 1337,
+      "sha256": "2b225acf2d0c542b23bcf859ad091eab26366ec588d34282dc18998ddd2a8494",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/envUniform3d.ts",
+      "bytes": 5613,
+      "sha256": "bdff55dc244a7c78f095a4a9407e7699207b58e1343a4ab4453e48de7a14427d",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/flags3d.ts",
+      "bytes": 5023,
+      "sha256": "33ec9dc8717f59613f3d18a308fd58aa0f431d566df7aab0a55b6207cc21b0d2",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/flex.ts",
+      "bytes": 2059,
+      "sha256": "a9f55d047b7726a19205485c1d35c50efedd64fc17c7d68ceed48f84f90c1e28",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/fluidRenderer3d.ts",
+      "bytes": 7769,
+      "sha256": "cee08059075c30c9f346fb9f539ff0422363f85cd1f3b58d944e46592b411708",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/gizmo.ts",
+      "bytes": 6640,
+      "sha256": "ea4ec0bbb758eea38166ea3e3c70ea5c993c29bea6015529663731eef4c861b6",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/glbMesh.ts",
+      "bytes": 13215,
+      "sha256": "2534a8c0c0eb100e3b4dde88c4dc75c9cd9304118dcdd2d9de9bd793989f5b0f",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/globals.d.ts",
+      "bytes": 2161,
+      "sha256": "a1a1237d6828439ac2ec1f2843bb5bccc60b9f7ad7b351279aacf4131672891f",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/gpuParams.ts",
+      "bytes": 3018,
+      "sha256": "08c4dba4e448bd4cf27675f077e5548ba1833331bad4e7df67b19be27bb55ff0",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/gpuProfiler.ts",
+      "bytes": 4686,
+      "sha256": "dc9e6f5ef873fed18d4bf4d950c51119edb16e8700e06822d9a64c30f41ae459",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/heightfieldRender3d.ts",
+      "bytes": 49704,
+      "sha256": "605bfe864bb1c69704f169788a39e9a5d2dc67be35afa234a7acafc2b9f71537",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/heightfieldSurface3d.ts",
+      "bytes": 13119,
+      "sha256": "68030f870b807e91f344f336e4401601db1ad7dc7eea23c68c80deabe81b4eba",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/hybridSheet3d.ts",
+      "bytes": 4969,
+      "sha256": "72e3d8f4fbc5b35e71d29cb8fa96a67853ba24e917ae9ce88681cc48c18a41f2",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/ibl.ts",
+      "bytes": 14353,
+      "sha256": "51965d52508107dd71032c1f4e608b4cd1dfc1c70a2006492789e8e8475b29b4",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/ipbf.ts",
+      "bytes": 5659,
+      "sha256": "2ac1d32263081dd238f122ff4faeae6d160e9693ce8eca65d0f74e12b71b9c10",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/jacobiMomentum.ts",
+      "bytes": 1088,
+      "sha256": "3beba21dc6da48fe01dc96a011ddd7918abc42de6e2691466b8650654edaeed2",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/light2d.ts",
+      "bytes": 4597,
+      "sha256": "d55b0cc4017353427ab4d3f1e1574b2b9c733a0e59876aa497ab9099878f0db7",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/light3d.ts",
+      "bytes": 2907,
+      "sha256": "1a759a67fccc1418a3e03361c35d81a308169b768dbc451d47b614966b79751f",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/main.ts",
+      "bytes": 69187,
+      "sha256": "6d70f75204767d4df7f3ff403ec995cf8be5ba809f94f7b584c34302ca3c08f1",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/main3d.ts",
+      "bytes": 112665,
+      "sha256": "ba4c2f4593190dc06b0a670a85ffc6573d97e989e3ae24aec3c3d3b1f625e229",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/navigation3d.ts",
+      "bytes": 6477,
+      "sha256": "5868c7bb543c7cbc79ff649a1c7901b96455a12ba96f6f87fa044507ca42b707",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/panel.ts",
+      "bytes": 12795,
+      "sha256": "fecb6bf44ce65cf1819d257adebf8f276758097bfc0926925c5b197077bdb802",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/pbrTextures3d.ts",
+      "bytes": 5395,
+      "sha256": "67d4c3b7c87301c2693fa6263dd88a3f7c58dfc543520540fa6edf41f2abd9d6",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/persist.ts",
+      "bytes": 10370,
+      "sha256": "20326a3c6498ddf887b5201b22ad5d5f2181881b0f81533015053d32413b1212",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/presets.ts",
+      "bytes": 2122,
+      "sha256": "11959cbdaea9800c967dc0948314e5a8d23074d6b7d305be7f6e61a14c56a8bc",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/render3d.ts",
+      "bytes": 60820,
+      "sha256": "2460f3769ea177118dbbbc9eea2d6ba03cb97569f376eb94791b773b55343b95",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/renderSafety.ts",
+      "bytes": 6325,
+      "sha256": "a371930b8435b73be666fbf79a7fe08a6e1163eb2ae224105be5970641f31765",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/renderer.ts",
+      "bytes": 33876,
+      "sha256": "c20ef1f2c132d68df6806065f42d4bd8443ea6a43783846991afac4ad30859db",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/resourceScope.ts",
+      "bytes": 742,
+      "sha256": "8beefa90952f627138bf9dfff5bcc02b04c108dc0bd9481dde67df4fb585c1a6",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/sceneAssets.json",
+      "bytes": 3296,
+      "sha256": "facc76f26f7efe1507c0efc23ea4c658f38c35fc1abb0cdf47a091032375ed18",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/shaders/3d/bodySdf.ts",
+      "bytes": 8208,
+      "sha256": "d10570847854676bdb54403da2b6befd077bf6307211a4ccce7dd17cfbcef288",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/shaders/3d/entryPoints.ts",
+      "bytes": 2082,
+      "sha256": "1bc40fed886b4a28aca4dbb324c585a4afff506a51982ebe10fd0d20c51677d4",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/shaders/3d/head.ts",
+      "bytes": 10721,
+      "sha256": "535478f05ad54b82c933a88c6533e893cfa1be1536e73bb6db7caebcc863b717",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/shaders/3d/kernels.ts",
+      "bytes": 83876,
+      "sha256": "ab03e0f1c985306e6f8787824b0e794b7b77f45dcd84328349dec2cfe44ae967",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/shaders/3d/shade.ts",
+      "bytes": 75048,
+      "sha256": "de76d0752843cf04b95b22ef80187d7665b0ab090506ae4bb5f3c4f30e864547",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/shaders/3d/ssfrPass.ts",
+      "bytes": 29178,
+      "sha256": "5f7d518cb060c8ae3bb9b4b5d911ed72829dd15f00105becc693fd04014c8d5b",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/shapeMatch.ts",
+      "bytes": 8023,
+      "sha256": "295a904a294002ea10237fd6ae8a8e5a9bc77231e4369b9fc6324e9090ad2d63",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/sim.ts",
+      "bytes": 33853,
+      "sha256": "f9ea61e39f34d3734ba25938f879f23d25daf461980005832fdc51995c664cb9",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/sim3d.ts",
+      "bytes": 82883,
+      "sha256": "16e745a6f96115dd3070fdccb5a4b7121b14ad6d489ff7a37e60bfb44f303f65",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/simGpu.ts",
+      "bytes": 36541,
+      "sha256": "0a0793e9b6fa528d40150c7e26e37543fc870409213086d2a93963b948455af4",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/simPassPlan.ts",
+      "bytes": 2778,
+      "sha256": "e489996e5b29d7535c61427b1c616d706729a4e3d5d15dd077e373c9b252f766",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/ssfr.ts",
+      "bytes": 6206,
+      "sha256": "251b9c69be8350f78f833d536054866b0045468a608887911970dd984c9202d1",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/tapAsset3d.ts",
+      "bytes": 10342,
+      "sha256": "6c7990f769caa8bd8832679761e9bb8170193c5afd52f82938c6569926a7a3a7",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/tapPlacement3d.ts",
+      "bytes": 894,
+      "sha256": "edd806fc99253ea3310f0487b4605d051910a99f4883ca062e073c714e86b5c5",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/tileTex.ts",
+      "bytes": 5893,
+      "sha256": "adf76f86bce2ec8a3092e3d870416eba09d248eb257514caf8bb2b5a7454ee1b",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/traction.ts",
+      "bytes": 15007,
+      "sha256": "2b2dba12722a4bcb27eeba9fd8a5d4fc26739a26f61888da35381630c2c1715c",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/waterContact3d.ts",
+      "bytes": 753,
+      "sha256": "3ece6183a38a18898fed571e162b7e5ec9120fc4236c8efed3fe34eb1d3c7561",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/waterLevel3d.ts",
+      "bytes": 1259,
+      "sha256": "bac72d767c7621bee04cf3d413f3f52051e4abea8bb58db96ac80008f2e2c40b",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/waterMedium3d.ts",
+      "bytes": 4767,
+      "sha256": "e7e1b926b83e47e904751e3d926709574bcf1b01045eb1c758f2636e1384ae7d",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/wgsl.ts",
+      "bytes": 45546,
+      "sha256": "f3762e4259dc2d40d5807855680277e0c8a472ad2fec5e0e680d595b4b2f97e6",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/wgsl3d.ts",
+      "bytes": 1267,
+      "sha256": "71ec32daf6c9978a2dbc49f155dbe8abce49fca4ae77a66e6e984761686e7cc4",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/wgslAudit.ts",
+      "bytes": 3970,
+      "sha256": "e390a9c9bcd8598dc83fe01239c5fbd33529817bdd04f1a3c40e05db0ca5f047",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "src/wgslComp.ts",
+      "bytes": 51175,
+      "sha256": "e23f256598a08c1a1494be38661950622baeb6e5b6ff33d3d4ffe5f15fd680f4",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/aniso.test.ts",
+      "bytes": 1790,
+      "sha256": "636595358b863ddd285564b2b180e14239720d3404b927c7ecfdc7eccf2d655e",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/apicBenchmark.test.ts",
+      "bytes": 8032,
+      "sha256": "409f4ea85b4aaeef40e62efa8cebd2a7ad47672a1ed52c3f845313e0b7c883fc",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/apicBenchmark2d.test.ts",
+      "bytes": 3069,
+      "sha256": "3ab09a34cf1f53d23f0e0434b415dd9fca70715659a23cd41a10deb41d13e546",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/apicFlip2d.test.ts",
+      "bytes": 5477,
+      "sha256": "c91cb850e6476fe24959d1183b7eda2cb59494aa2a8e868a92e0ba568e693b99",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/apicLongRun.test.ts",
+      "bytes": 4534,
+      "sha256": "c007726decd17e07370af05107617085f73dddc4c50d64d852d546d258fd65c9",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/apicSceneMatrix.test.ts",
+      "bytes": 3341,
+      "sha256": "eee57889e5f1a09526af858e5591fd35b55a7e92877cd95ae232b8fa3b22403b",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/apicSceneSuite.test.ts",
+      "bytes": 3069,
+      "sha256": "e211a47c04f5f70b71cb6eaa87027f92edbf107e86f9254cc50c39bd44fc3f32",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/apicTransferMatrix.test.ts",
+      "bytes": 5367,
+      "sha256": "14c6d84657441685aa2b85aed3b4856fd3d9857177b0dd57de44535202fac231",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/assetLoading.test.ts",
+      "bytes": 2790,
+      "sha256": "a0ba350ea49dea767735f8eded3c36918b987f50c39f65247a54323f6f885195",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/benchmark.test.ts",
+      "bytes": 3731,
+      "sha256": "0f71005b32537c7ac55c1673b99e74f8a0387299ca8070d00fb70eac07337846",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/benchmarkCli.test.ts",
+      "bytes": 12718,
+      "sha256": "d8b51bbb916862589b0c0541b52fd3a22aef13312b35fdbdefc024c6cf7a35a6",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/bisect3d.test.ts",
+      "bytes": 1196,
+      "sha256": "2215d93608711a202364fcc67d462ef0d35e81ddc02d50cbfb84ec130071e3f0",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/bodySdf.test.ts",
+      "bytes": 6660,
+      "sha256": "8fb8b1ca37896b9acd62bb6e6f3512125fad3f028929fb3073906227adf35ca1",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/boot.test.ts",
+      "bytes": 888,
+      "sha256": "5bd9afaa5cae7932c71ebdc0028e168a45c410d23492f56a84de20ab5270a4a7",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/buoyancy.test.ts",
+      "bytes": 2216,
+      "sha256": "c90aa6eaa38315e2bbcb33810628f38a3f9e84eb2d1483c30004a9a7d5b591ee",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/cameraInput3d.test.ts",
+      "bytes": 4290,
+      "sha256": "5160310cf1cb5ddfef3c2277364a2ee10c862a299e539a792b0d59739741489b",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/crossProjectBenchmark.test.ts",
+      "bytes": 9774,
+      "sha256": "3685be86362f3791659e9b6106a5a1a837c6a67ecacc4f58e8c1d189ffe9b8dd",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/debugHud3d.test.ts",
+      "bytes": 1392,
+      "sha256": "e7c7b83e40a607f016cff0e1863a0102757e60a84859c6f86f75619e6feeaed8",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/duckProxy3d.test.ts",
+      "bytes": 2799,
+      "sha256": "0800847e91d4a8f28e27d2e3d05b2839330ffb35787e4c8b8352d065501bb2ac",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/envUniform3d.test.ts",
+      "bytes": 1814,
+      "sha256": "66ce241111a254679fcc172bef5878fb36ed14ae27bb073ec1dd49f10537b0ab",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/flags3d.test.ts",
+      "bytes": 2215,
+      "sha256": "d68d1ccc80511009a514d804d188738ec76ebd4bf25a0aabe1e0dafeaf781878",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/flex.test.ts",
+      "bytes": 1317,
+      "sha256": "1c23fa44144c2f4478b5e8138eb4232f285034ff6fff269ff46325fcf6a2f1d8",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/fluidRenderer3d.test.ts",
+      "bytes": 9315,
+      "sha256": "a941c279c6125295e5c82fc37cdca628d1a46374c9e7a9deb1b45879f5dc5ed5",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/gizmo.test.ts",
+      "bytes": 4027,
+      "sha256": "7221db31c895a009321b270d298d954ce872967fbe6de0d4fa1594b1bdaae68f",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/glbMesh.test.ts",
+      "bytes": 5992,
+      "sha256": "23713bafd3866133179db44942e7815bf8e8213c2b7b47a1cb3828fe77e858ef",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/gpuCompatibility.test.ts",
+      "bytes": 19860,
+      "sha256": "9d6f2a9994c935a323b9804311236ddffd85adf0f4a941ed9261cc90d0e73ffc",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/gpuParams.test.ts",
+      "bytes": 4182,
+      "sha256": "90e641a273c54f8c0423658f1088848c7d47100a831661da9b8d6c7af2fd5318",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/gpuProfiler.test.ts",
+      "bytes": 659,
+      "sha256": "6efe50f51b3d73bc5681cc0274f10d8c0a024ee5accf330229a612a9386b2649",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/gpuQualificationPack.test.ts",
+      "bytes": 6808,
+      "sha256": "c11030c70f80151cb15b6c6b7f1b57198fbddb68f98b74e1b1d79471f558775b",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/gpuSelftest.test.ts",
+      "bytes": 7634,
+      "sha256": "587b035790b4aaa4906cfc67dc14796c05d02d4d3c668f8951d90ed9a02e52b4",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/gpuStress.test.ts",
+      "bytes": 2796,
+      "sha256": "742c897d10dbf4c7523c97c3eff859840880ae6e365860d9809a79ef5987dbe7",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/heightfieldGate.test.ts",
+      "bytes": 2249,
+      "sha256": "adb68a295c810aa051ad6c78fe4db241b1598613431d2d075b10654114ab6323",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/heightfieldSurface3d.test.ts",
+      "bytes": 760,
+      "sha256": "24f3085561b2919b3a3de41496a491c0ca7f993369b79bc68234bb89869fcb09",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/hierarchicalScan.test.ts",
+      "bytes": 5834,
+      "sha256": "6f16471616f5b9cadeba1b2d2c71a4cb98d85320915ddb133a0e8beb656ab003",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/hybridSheet3d.test.ts",
+      "bytes": 5155,
+      "sha256": "f872714b9eabdb7f7c84cc68e6afe535529510340fc821b40cf326a268e8e365",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/hybridSheetSmoke.test.ts",
+      "bytes": 1024,
+      "sha256": "03d6006b20833af9429e5cf64e3cf1caa9e5c50d9d12a03eb86b1987a2408a9e",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/ibl.test.ts",
+      "bytes": 3617,
+      "sha256": "0545ab1d6e53f868f74f4cb09dfd0e6fbbaa3f99e227ae0b1dc4a6c863795d9c",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/ipbf.test.ts",
+      "bytes": 6172,
+      "sha256": "6720ff81488385e10fd478c982d301545f2c56b89c82d1e8b61b3f42b5b6d5ab",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/ipbfTraction.test.ts",
+      "bytes": 4373,
+      "sha256": "88c0c02ff061c3216343d6fb9147c91ecfb2a93bb6bb9ef1db28ca84257839e3",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/iterationBudget.test.ts",
+      "bytes": 3071,
+      "sha256": "ac9f2961db12847369cec5560874092ec6402944cfd1a1318ab6c17785e0a540",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/jacobiPingPong.test.ts",
+      "bytes": 3218,
+      "sha256": "ae19fa40c3c61934da30157c9c11cfcd7dc068b25ce06c418d52aa918bb3a8eb",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/light2d.test.ts",
+      "bytes": 2241,
+      "sha256": "8e7f63c06917a78d0b28e90f33c319efd54ff785bde140c4822734f1918a76cc",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/light3d.test.ts",
+      "bytes": 1513,
+      "sha256": "331750b6a38d0e274895b74f88fd8b0701d94ef960bbae9ee716c002d49aba46",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/navigation3d.test.ts",
+      "bytes": 4965,
+      "sha256": "5f9b57c5feb40af26403aa408bf48a91c9d96b08f1c24310bccd07a6e601559a",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/navigationSmoke.test.ts",
+      "bytes": 770,
+      "sha256": "6fdaabcbcaedf48d7a2009eecc440cb7f685caa77543b29eaaae2976165eb77e",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/navigationSmokeCore.test.ts",
+      "bytes": 2349,
+      "sha256": "42f533d95a8c05c4e22e74c918862488965f3a381600ddbae5e11c356813f4cf",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/panel.test.ts",
+      "bytes": 3698,
+      "sha256": "d49af9e4cfc989103f6213e49cbba1a82bc72f7e6d4738fe4f207a94af0119bd",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/persist.test.ts",
+      "bytes": 8586,
+      "sha256": "d190df14704f414740120fe6d80c147108d13219495b93e00fd94a554d8bef6a",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/physicsLongrun.test.ts",
+      "bytes": 874,
+      "sha256": "68a1e894d9b0f1956b412f6ac74b62e05e056edf7f417b4cf5fcd97f8001eb50",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/presets.test.ts",
+      "bytes": 1452,
+      "sha256": "48c37cc9c42cec13113925712b895226a22e5e76af04d79fad3285e904fba422",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/render3d.test.ts",
+      "bytes": 9199,
+      "sha256": "f44eb9c3cce1c73ff88aaa4d67b3140db2509384b2582518f2dc99a023cec68c",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/renderSafety.test.ts",
+      "bytes": 5887,
+      "sha256": "4f139a982e3d7d1952658959dd70c8d9066d734f30c784620c6df461b5fe9a8d",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/rendererReplacement.test.ts",
+      "bytes": 2606,
+      "sha256": "751216b82cef8933f17c04cc3c63867ea9b3ab81610c00e1115aba018e000e90",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/resourceScope.test.ts",
+      "bytes": 1163,
+      "sha256": "e722eef22c8b782e7f52d4baa1e8d0ca1b5bbd70934cd14236d8f58e9236c279",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/sceneAssetPackage.test.ts",
+      "bytes": 1628,
+      "sha256": "b9ba9fceab844a47c737008ab264b79d954b8e65b9ad9b98dd4cb53c8b16a4a0",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/sceneAssets3d.test.ts",
+      "bytes": 3878,
+      "sha256": "4656432eaea38befca3e073d595259fa123290cc8a917100fb0c86a427eccd79",
+      "tracked": false,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/shapeMatch.test.ts",
+      "bytes": 5488,
+      "sha256": "e0e3f0a4ab417b8c6f94ce21525c301531a9bf9876f80974f7e3a96967147781",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/sim.test.ts",
+      "bytes": 9628,
+      "sha256": "8d4cc9fc89f00da8228249f145e3e057340c54b8d9f41cb8c275e43e3b0c798e",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/simPassPlan.test.ts",
+      "bytes": 2715,
+      "sha256": "0eedf0c5622f90e2b6e14498fd33ddea99e54d08a29819a48c4a05f82e8bff3f",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/solverIterationMatrix.test.ts",
+      "bytes": 7434,
+      "sha256": "13e80bb78dbec6aa06373291aa0eb898add77180ed9b166b79f9150f28b6b638",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/ssfr.test.ts",
+      "bytes": 2405,
+      "sha256": "29d7ff93070032a03752ffb743379d32adbab2b7df5086ca1d62ccdc6ef14bd1",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/tileTex.test.ts",
+      "bytes": 2074,
+      "sha256": "4dd9c218b48475e2fa943d301182b11415e7b5c9221a1324764feb4463c7ab02",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/traction.test.ts",
+      "bytes": 2858,
+      "sha256": "d572074bd9d3164a8418f4109e6bfaff9be49805345d83ab21454f8118c9abca",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/visualRegression.test.ts",
+      "bytes": 4700,
+      "sha256": "da89a628d4bcffbe532db32ff93a34e0ecbead17fc00ac0fd77fced619c6560d",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/waterContact3d.test.ts",
+      "bytes": 1047,
+      "sha256": "5fc43a7690376a9cdd6dcb4de5434fde9aeea6a62abf63195b0f646ccae04c32",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/waterContactOracle.test.ts",
+      "bytes": 11523,
+      "sha256": "b47287d3b01d7d26127b55eb7ec0940a25e6cc298b1aa6c3ecec1cf7222cb054",
+      "tracked": true,
+      "changedSinceTicketSnapshot": true
+    },
+    {
+      "path": "tests/waterLevel3d.test.ts",
+      "bytes": 1389,
+      "sha256": "ed79f423870276fda2edc1d8558f8adde290e0336b5ebd92f9d729bffa808ea3",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/waterMedium3d.test.ts",
+      "bytes": 3941,
+      "sha256": "7cff8a43e44c6bd223e29b14307cfc5f3e9628c6ddeb4b15259bdb14c15f9943",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/waterRealismAudit.test.ts",
+      "bytes": 6332,
+      "sha256": "ff1ddcb55c5b6a553fdf7d7d4561e724a7a4eab00fab5090972048dee110c957",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/wgsl.test.ts",
+      "bytes": 30426,
+      "sha256": "19acec2b39c6295c0446ae8ec36664d0725e7b8081bfeb6ac4957a18d34ca2ac",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/wgsl3dSplit.test.ts",
+      "bytes": 1137,
+      "sha256": "174ff560cf15943289f5e7be81d4458ae7bf46b79a683dbad852e26032063035",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tests/wgslAudit.test.ts",
+      "bytes": 2537,
+      "sha256": "705621b52f0c45a3674f1a6dc6480c05d59c1d7d6e1c7b1719f062fdaaaf829d",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 494,
+      "sha256": "4a6cae5fbd3dd9e59b3971875a26d1eef1de7809878d2476d59ceed0ece14f77",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 906,
+      "sha256": "f3ad02f9cdd7c68447cd0311bce5cb57305440babc2b7a35dbbfd550c4450db7",
+      "tracked": true,
+      "changedSinceTicketSnapshot": false
+    }
+  ],
+  "distFiles": [
+    {
+      "path": "dist/ASSET-NOTICES.md",
+      "bytes": 931,
+      "sha256": "be84abd7bccf2b587cb914a9a342658c55fceaf1d1851334084be5b8dcbd9295"
+    },
+    {
+      "path": "dist/LICENSE.txt",
+      "bytes": 1073,
+      "sha256": "f3dd28f8b0561a7192379e03764dfa354808e3740e536667d688475514490ab4"
+    },
+    {
+      "path": "dist/assets/bassin/bassin_frame.glb",
+      "bytes": 107788,
+      "sha256": "3c6449f6a32b06a3da766369469114afd5de922647b09f0f85ed0bef1a2b1a56"
+    },
+    {
+      "path": "dist/assets/canard/canard_vinyle.glb",
+      "bytes": 488516,
+      "sha256": "db1b21e844cef355f09000ff9b1308f585d80ff7ffc3fb8a389375e7519b39c8"
+    },
+    {
+      "path": "dist/assets/index-B05K6Bqa.js",
+      "bytes": 22253,
+      "sha256": "1412b003b0fa4caed6138fbe21eb4bcee1de29a9ea24f37613629d2e4b46d32d"
+    },
+    {
+      "path": "dist/assets/main-DRCDaBER.js",
+      "bytes": 187520,
+      "sha256": "ca7d0a85f96dd182cd494a75cff1e6ebf8bad58c1d39bc43629a7b7664673ceb"
+    },
+    {
+      "path": "dist/assets/main3d-BS5T3qmJ.js",
+      "bytes": 445700,
+      "sha256": "4bbc79e4ee0e63d4c2d6abea487f0865f26f7544dfabb5234a7ef3611b4af8f4"
+    },
+    {
+      "path": "dist/assets/manifest.json",
+      "bytes": 3522,
+      "sha256": "77b393098c80a4a917d9e1457283b4c9db00c666d539443f0fa14837678f12a6"
+    },
+    {
+      "path": "dist/assets/pbr/terrazzo_tiles/albedo.jpg",
+      "bytes": 1166107,
+      "sha256": "462e3e719cda0472a33152523cf5ca2fc660e1c5869348be1609ba3dca12a2ef"
+    },
+    {
+      "path": "dist/assets/pbr/terrazzo_tiles/arm.jpg",
+      "bytes": 477964,
+      "sha256": "f6bc98a79c33010b54759c5dba5f915179a74b78d46f7b0d03ecf4feb6347c0e"
+    },
+    {
+      "path": "dist/assets/pbr/terrazzo_tiles/normal.jpg",
+      "bytes": 77954,
+      "sha256": "56bbe2d960b47ddb2dc538be2953a1ad07083b017cdada1cdc7958421a6cfcd9"
+    },
+    {
+      "path": "dist/assets/pbr/tiles036/albedo.jpg",
+      "bytes": 362063,
+      "sha256": "bd4bdd4391a2fcf5761eabea538c9eb2c897d0269b8f533f4e356aae92045572"
+    },
+    {
+      "path": "dist/assets/pbr/tiles036/normal.jpg",
+      "bytes": 1049226,
+      "sha256": "bcf282d9a79b6ed5c8ab393f6ee836c2eb87db8cf8051be3b9dc6bd07f81f127"
+    },
+    {
+      "path": "dist/assets/pbr/tiles036/roughness.jpg",
+      "bytes": 352867,
+      "sha256": "ecb61ece3f7953c46bacb8448a7d53bc731086f74a71a0819e5a5b14b39d8b87"
+    },
+    {
+      "path": "dist/assets/presets-C0YluT6s.js",
+      "bytes": 22447,
+      "sha256": "d8237bd79d2b22588c5b34eff311cf60fd9890bf828d17e0e74696ed9fa7c9d4"
+    },
+    {
+      "path": "dist/assets/robinet/robinet_chrome.glb",
+      "bytes": 449228,
+      "sha256": "461a3ca8f4edd142d4d30eb18015ba60ac79e620d288275746e892fa328d9041"
+    },
+    {
+      "path": "dist/index.html",
+      "bytes": 37510,
+      "sha256": "e24088e7bf526005105e50b876dce1c523adf0566abc64478fafffa6483f9ffc"
+    }
+  ],
+  "servedResources": [
+    {
+      "path": "dist/ASSET-NOTICES.md",
+      "status": 200,
+      "bytes": 931,
+      "sha256": "be84abd7bccf2b587cb914a9a342658c55fceaf1d1851334084be5b8dcbd9295"
+    },
+    {
+      "path": "dist/LICENSE.txt",
+      "status": 200,
+      "bytes": 1073,
+      "sha256": "f3dd28f8b0561a7192379e03764dfa354808e3740e536667d688475514490ab4"
+    },
+    {
+      "path": "dist/assets/bassin/bassin_frame.glb",
+      "status": 200,
+      "bytes": 107788,
+      "sha256": "3c6449f6a32b06a3da766369469114afd5de922647b09f0f85ed0bef1a2b1a56"
+    },
+    {
+      "path": "dist/assets/canard/canard_vinyle.glb",
+      "status": 200,
+      "bytes": 488516,
+      "sha256": "db1b21e844cef355f09000ff9b1308f585d80ff7ffc3fb8a389375e7519b39c8"
+    },
+    {
+      "path": "dist/assets/index-B05K6Bqa.js",
+      "status": 200,
+      "bytes": 22253,
+      "sha256": "1412b003b0fa4caed6138fbe21eb4bcee1de29a9ea24f37613629d2e4b46d32d"
+    },
+    {
+      "path": "dist/assets/main-DRCDaBER.js",
+      "status": 200,
+      "bytes": 187520,
+      "sha256": "ca7d0a85f96dd182cd494a75cff1e6ebf8bad58c1d39bc43629a7b7664673ceb"
+    },
+    {
+      "path": "dist/assets/main3d-BS5T3qmJ.js",
+      "status": 200,
+      "bytes": 445700,
+      "sha256": "4bbc79e4ee0e63d4c2d6abea487f0865f26f7544dfabb5234a7ef3611b4af8f4"
+    },
+    {
+      "path": "dist/assets/manifest.json",
+      "status": 200,
+      "bytes": 3522,
+      "sha256": "77b393098c80a4a917d9e1457283b4c9db00c666d539443f0fa14837678f12a6"
+    },
+    {
+      "path": "dist/assets/pbr/terrazzo_tiles/albedo.jpg",
+      "status": 200,
+      "bytes": 1166107,
+      "sha256": "462e3e719cda0472a33152523cf5ca2fc660e1c5869348be1609ba3dca12a2ef"
+    },
+    {
+      "path": "dist/assets/pbr/terrazzo_tiles/arm.jpg",
+      "status": 200,
+      "bytes": 477964,
+      "sha256": "f6bc98a79c33010b54759c5dba5f915179a74b78d46f7b0d03ecf4feb6347c0e"
+    },
+    {
+      "path": "dist/assets/pbr/terrazzo_tiles/normal.jpg",
+      "status": 200,
+      "bytes": 77954,
+      "sha256": "56bbe2d960b47ddb2dc538be2953a1ad07083b017cdada1cdc7958421a6cfcd9"
+    },
+    {
+      "path": "dist/assets/pbr/tiles036/albedo.jpg",
+      "status": 200,
+      "bytes": 362063,
+      "sha256": "bd4bdd4391a2fcf5761eabea538c9eb2c897d0269b8f533f4e356aae92045572"
+    },
+    {
+      "path": "dist/assets/pbr/tiles036/normal.jpg",
+      "status": 200,
+      "bytes": 1049226,
+      "sha256": "bcf282d9a79b6ed5c8ab393f6ee836c2eb87db8cf8051be3b9dc6bd07f81f127"
+    },
+    {
+      "path": "dist/assets/pbr/tiles036/roughness.jpg",
+      "status": 200,
+      "bytes": 352867,
+      "sha256": "ecb61ece3f7953c46bacb8448a7d53bc731086f74a71a0819e5a5b14b39d8b87"
+    },
+    {
+      "path": "dist/assets/presets-C0YluT6s.js",
+      "status": 200,
+      "bytes": 22447,
+      "sha256": "d8237bd79d2b22588c5b34eff311cf60fd9890bf828d17e0e74696ed9fa7c9d4"
+    },
+    {
+      "path": "dist/assets/robinet/robinet_chrome.glb",
+      "status": 200,
+      "bytes": 449228,
+      "sha256": "461a3ca8f4edd142d4d30eb18015ba60ac79e620d288275746e892fa328d9041"
+    },
+    {
+      "path": "dist/index.html",
+      "status": 200,
+      "bytes": 37510,
+      "sha256": "e24088e7bf526005105e50b876dce1c523adf0566abc64478fafffa6483f9ffc"
+    }
+  ],
+  "gpu": {
+    "vendor": "nvidia",
+    "architecture": "pascal",
+    "hardware": "GTX 1070",
+    "chromium": "151.0.7922.173",
+    "viewport": [
+      1280,
+      720
+    ],
+    "dpr": 1
+  },
+  "controlsContract": {
+    "path": "docs/reviews/2026-09-06-contact-contract.md",
+    "sha256": "65a9ebd82eb268bfe4b372485c8a61a366ad56731e74187d46b8e3d3b598f8cc"
+  },
+  "evidence": [
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/README.md",
+      "bytes": 6599,
+      "sha256": "88c468be58126da40b5579d7a6730da99e238437e51dcd2ffae002b74dba8066"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/before-source.json",
+      "bytes": 23030,
+      "sha256": "a9bed5982144021a8d9aba788be8d33fa464f8f242074cfa1d6baf0d74d5e8a9"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/build.log",
+      "bytes": 1294,
+      "sha256": "8ed4901bb61f2dfaaf34e22509c99027b8c8738be048d458fca1667243574948"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/contract-review.md",
+      "bytes": 3300,
+      "sha256": "be09e32a6f9f25441e4f9efc62885d4a96524e1553a71365f8cbc36e1ce28979"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/REPORT.json",
+      "bytes": 82274,
+      "sha256": "7d7e1f3495e9351191dc18cf452cf9621d6b3f377b0cb0275564d90801b49e17"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/ball-analytic-dilated8.png",
+      "bytes": 2056,
+      "sha256": "23d84b41203951f42b3c8b3236464b82db758df01f73f87c13fd4125c9e57712"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/ball-analytic-empty.png",
+      "bytes": 1839,
+      "sha256": "55c68c5104027b07e9ed8198d024f5c4f4d2d5317e7317cb33e5c11be2fa745e"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/ball-analytic-occludedOnly.png",
+      "bytes": 1971,
+      "sha256": "dbd1cb17d3442a085504284fcd9badee08d70aabb42d1b034c59c107e7d2d2db"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/ball-analytic-positive.png",
+      "bytes": 1963,
+      "sha256": "eb6db9b742cd4453dac785c961cc30ba6af76dbb4c5e65e6ed3e1bfc8251172f"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/ball-analytic-samples.json",
+      "bytes": 129196,
+      "sha256": "af6097b477ecdc700d531125598c03ed81bc4cf650c652b7030a601d50694543"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/ball-analytic-shifted4.png",
+      "bytes": 1965,
+      "sha256": "47f97cf6b6f11e56cf0d8356d4a457d290dd835dd363f2654b0f9024e099c73c"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/ball-analytic-white.png",
+      "bytes": 1748,
+      "sha256": "41ec0ef3f01eea22ee5825e6ad608407913a1b1e1f200e34cc4d4d362ed319ef"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/ball-analytic.svg",
+      "bytes": 45959,
+      "sha256": "02b63050a644cad87c05a7b9f491179056f449b3778d9eedc5d03a5e1e9dba56"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level-0.25-dilated8.png",
+      "bytes": 2029,
+      "sha256": "32d8c964aac5ea788ad050d74ad68ecbb9adb2c232f84bb593100fb3763c32a4"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level-0.25-empty.png",
+      "bytes": 1839,
+      "sha256": "55c68c5104027b07e9ed8198d024f5c4f4d2d5317e7317cb33e5c11be2fa745e"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level-0.25-occludedOnly.png",
+      "bytes": 2016,
+      "sha256": "62532e7fb455abe854ee200b5e653aadf20847cae87e7475522adbbfabdc1264"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level-0.25-positive.png",
+      "bytes": 1947,
+      "sha256": "08efabd8fced2ed347133786e827f64f84dc2899d32342147f19fb8db23ebe1f"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level-0.25-samples.json",
+      "bytes": 62487,
+      "sha256": "01e673f789d54db5f244585ed49421b2ff08957ab309ee99c71c8e4075c4b1b7"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level-0.25-shifted4.png",
+      "bytes": 1951,
+      "sha256": "e95180f16c4674a89b6ed008e38576c9e71fde5fdf02cbb54459973183a4576d"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level-0.25-white.png",
+      "bytes": 1748,
+      "sha256": "41ec0ef3f01eea22ee5825e6ad608407913a1b1e1f200e34cc4d4d362ed319ef"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level-0.25.svg",
+      "bytes": 23759,
+      "sha256": "e68cf76fa4a83cb3545d4bb854a7139470042415a747de35e6498ce42970c31d"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level0-dilated8.png",
+      "bytes": 2092,
+      "sha256": "a9f53e56989766939e4e6a6fad3f54235463b02d10798056ebbd524bdef25a73"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level0-empty.png",
+      "bytes": 1839,
+      "sha256": "55c68c5104027b07e9ed8198d024f5c4f4d2d5317e7317cb33e5c11be2fa745e"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level0-occludedOnly.png",
+      "bytes": 2199,
+      "sha256": "dd3b21b6bc9c11a115db00c1a61f5bcee69f5278c097d9b4a7fa11c4c58a6d07"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level0-positive.png",
+      "bytes": 2005,
+      "sha256": "41ed63e3b909a9be603ab988c2a6cdb6f6e00e482d03c38248e9425fa517b779"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level0-samples.json",
+      "bytes": 179147,
+      "sha256": "3d7bacd54b21064ca9497f020ab5a413b7ae35aa0a751044838c6eb968d9a059"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level0-shifted4.png",
+      "bytes": 2006,
+      "sha256": "9ec77b75b7353b500cdcbd1413770462868b9bab578ec7f94412bac94db2056c"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level0-white.png",
+      "bytes": 1748,
+      "sha256": "41ec0ef3f01eea22ee5825e6ad608407913a1b1e1f200e34cc4d4d362ed319ef"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level0.25-dilated8.png",
+      "bytes": 2081,
+      "sha256": "03884a79d2783b4c72205e9fcfa893bc51e3bb8b232e953e13fd21a069a2924f"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level0.25-empty.png",
+      "bytes": 1839,
+      "sha256": "55c68c5104027b07e9ed8198d024f5c4f4d2d5317e7317cb33e5c11be2fa745e"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level0.25-occludedOnly.png",
+      "bytes": 1971,
+      "sha256": "a8146e2214147069e7a31886fdf176984f78cd614cd3c2838dfe30ec28691f9e"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level0.25-positive.png",
+      "bytes": 1999,
+      "sha256": "07486e758e60b62c79579ce505f1cd74f7d7cd739f2709fc0a769137cef016ae"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level0.25-samples.json",
+      "bytes": 60480,
+      "sha256": "98040911fe237e2298eb6bba83ccb7e305e838e35aa6d94213a1dc10f5dddd7e"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level0.25-shifted4.png",
+      "bytes": 2005,
+      "sha256": "fb1173e0cf48b6f97c0c4cbcb44aea47b785b22bf8925d49c02c55de2c597e96"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level0.25-white.png",
+      "bytes": 1748,
+      "sha256": "41ec0ef3f01eea22ee5825e6ad608407913a1b1e1f200e34cc4d4d362ed319ef"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level0.25.svg",
+      "bytes": 23160,
+      "sha256": "b56ec50601f36df7fff088dd8795b01cfc098cf71ed17ff6dfa9ff000eacbc2c"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-identity-level0.svg",
+      "bytes": 62592,
+      "sha256": "65fef0bdffa118592c58e15fe1e2d95a19ba1546a2fa26b9c65065c2ec4dca57"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level-0.25-dilated8.png",
+      "bytes": 2070,
+      "sha256": "f5f32e187ba052bd51dc9e43570cf8c77627dc833214e8cd7cf7cf5a6292d682"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level-0.25-empty.png",
+      "bytes": 1839,
+      "sha256": "55c68c5104027b07e9ed8198d024f5c4f4d2d5317e7317cb33e5c11be2fa745e"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level-0.25-occludedOnly.png",
+      "bytes": 2064,
+      "sha256": "6d36b0175006071db07543cc2760f116a7ee9e38e06917505fdbf25f99125ba2"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level-0.25-positive.png",
+      "bytes": 1966,
+      "sha256": "d21392dd832467bdb5625c701716665c503ec01a58f7cfb19ee92b6bde48fc5f"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level-0.25-samples.json",
+      "bytes": 100136,
+      "sha256": "c7c944193ad0a7f8c7634429ec38d2e3e746731c58b6555393c0927396ce7d0d"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level-0.25-shifted4.png",
+      "bytes": 1963,
+      "sha256": "8fdacd1d839d0f760237e76da90a45a189b72e219d5d647da72c2f1dc227faba"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level-0.25-white.png",
+      "bytes": 1748,
+      "sha256": "41ec0ef3f01eea22ee5825e6ad608407913a1b1e1f200e34cc4d4d362ed319ef"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level-0.25.svg",
+      "bytes": 36275,
+      "sha256": "387b75e1eb94944b987abc77b4808bcdcb559cf35529d4368ca50c8fe9ad957c"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level0-dilated8.png",
+      "bytes": 2088,
+      "sha256": "632ed1322fef40aeb0e9506e1fe160e6cf3b65157553e1f99b8400a8ff789be5"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level0-empty.png",
+      "bytes": 1839,
+      "sha256": "55c68c5104027b07e9ed8198d024f5c4f4d2d5317e7317cb33e5c11be2fa745e"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level0-occludedOnly.png",
+      "bytes": 1988,
+      "sha256": "5e52d93694fa2e280d0b6fcb51be873c7573adba0ff3d969770872f353a635ca"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level0-positive.png",
+      "bytes": 1985,
+      "sha256": "4bd669832d8ad8e618c815611a9f66df2d5f9afeea8cfbbad22ccb02c2b74c52"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level0-samples.json",
+      "bytes": 76867,
+      "sha256": "51082392d40665803a9a173e1149e9e59f0e5aef6121138def8c6d06c810732d"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level0-shifted4.png",
+      "bytes": 1984,
+      "sha256": "1c57b5e58aea886fd91450d8146b83b1cd830f99e9997b89b05218b41b3c321f"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level0-white.png",
+      "bytes": 1748,
+      "sha256": "41ec0ef3f01eea22ee5825e6ad608407913a1b1e1f200e34cc4d4d362ed319ef"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level0.25-dilated8.png",
+      "bytes": 2129,
+      "sha256": "2a119411921e66e63f0f8bac6f99212fd410fd761757cce2a1939fbc7d97b35a"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level0.25-empty.png",
+      "bytes": 1839,
+      "sha256": "55c68c5104027b07e9ed8198d024f5c4f4d2d5317e7317cb33e5c11be2fa745e"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level0.25-occludedOnly.png",
+      "bytes": 2018,
+      "sha256": "cc75919549342c7446bc555de21621454d1f989e22e7343060a45c9dfb779d78"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level0.25-positive.png",
+      "bytes": 2002,
+      "sha256": "ac386253e70ebd2c4efc1992a385dd9f1bbb04356ef5cae01299ab263fcec7c6"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level0.25-samples.json",
+      "bytes": 102832,
+      "sha256": "f069a3f23768081843b5ca6d1fc7ad173afddf484fdf6fc1d0ea40ad94e603c0"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level0.25-shifted4.png",
+      "bytes": 1999,
+      "sha256": "220699d4980ba85d6bd8acba8541f8c62b0efb8316226bd04002454dad2bd4eb"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level0.25-white.png",
+      "bytes": 1748,
+      "sha256": "41ec0ef3f01eea22ee5825e6ad608407913a1b1e1f200e34cc4d4d362ed319ef"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level0.25.svg",
+      "bytes": 37220,
+      "sha256": "ee1a1db53affed3f6d92d01e026b81750c72bca517750b174626853bbd800633"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-roll25-yaw45-level0.svg",
+      "bytes": 28571,
+      "sha256": "a2ed869eb7e15d6d8adce8b1e5455bd4d7ae043e57bb59b9f576c825ee5e5b25"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level-0.25-dilated8.png",
+      "bytes": 2050,
+      "sha256": "dc0b2693d5f62a3ce657ffbfed71b77a938e73489397a78fa1123710c94d939e"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level-0.25-empty.png",
+      "bytes": 1839,
+      "sha256": "55c68c5104027b07e9ed8198d024f5c4f4d2d5317e7317cb33e5c11be2fa745e"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level-0.25-occludedOnly.png",
+      "bytes": 1960,
+      "sha256": "77d15400c69aa43dbc2781c8abc2de870fff97befde1c24c3a28c7a06e4dbd8a"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level-0.25-positive.png",
+      "bytes": 1953,
+      "sha256": "e7c077e37b64fe603c7ed4bec3b0b5ab7bfaafe3319c439c87f58380aeb4cc4f"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level-0.25-samples.json",
+      "bytes": 72884,
+      "sha256": "0cce555662cf5e0eb7d92328c842aeca2bba9a40638fb09e6c630b65a261266f"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level-0.25-shifted4.png",
+      "bytes": 1954,
+      "sha256": "873ff2db6c82b3508560ddc08f33dfa7f486cd15181a006e000b460f3eabb768"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level-0.25-white.png",
+      "bytes": 1748,
+      "sha256": "41ec0ef3f01eea22ee5825e6ad608407913a1b1e1f200e34cc4d4d362ed319ef"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level-0.25.svg",
+      "bytes": 27239,
+      "sha256": "06527520c648cd5fe136af38f7ad0e071b6cda656462598f858f8407731675f2"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level0-dilated8.png",
+      "bytes": 2120,
+      "sha256": "d8acaae9ffad23c20191bad3ca566b449d2e1c4b5768272cef560c4de8d2ba01"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level0-empty.png",
+      "bytes": 1839,
+      "sha256": "55c68c5104027b07e9ed8198d024f5c4f4d2d5317e7317cb33e5c11be2fa745e"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level0-occludedOnly.png",
+      "bytes": 2124,
+      "sha256": "3872e935842f1052fcc079675a4e78a40b1b1c8df993154112c3cc86f504119c"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level0-positive.png",
+      "bytes": 2006,
+      "sha256": "3ec4d0550984c0a7d258f07bcc68905cedaf92d297b37388d4ffa0c6a6c7c6ba"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level0-samples.json",
+      "bytes": 230748,
+      "sha256": "8c877c8970f599214ee9ee05d2818ab07c1c091585792bc778d3392e6fcf3bfd"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level0-shifted4.png",
+      "bytes": 2008,
+      "sha256": "2a862ef84a9dee8ec718f52c56549834d9db1d6b02189d0bc63417c674140d8c"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level0-white.png",
+      "bytes": 1748,
+      "sha256": "41ec0ef3f01eea22ee5825e6ad608407913a1b1e1f200e34cc4d4d362ed319ef"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level0.25-dilated8.png",
+      "bytes": 2066,
+      "sha256": "28d54d9b51966702dba8d5a274891997317e5f5170112c80f52dabbfd5b2e6de"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level0.25-empty.png",
+      "bytes": 1839,
+      "sha256": "55c68c5104027b07e9ed8198d024f5c4f4d2d5317e7317cb33e5c11be2fa745e"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level0.25-occludedOnly.png",
+      "bytes": 1944,
+      "sha256": "4318308273428c8ccb92fd2d45c0dcb3cdd3feedcba731bdfd52bbb47c7af23c"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level0.25-positive.png",
+      "bytes": 1968,
+      "sha256": "6362967fa04f6f578314c5549830a027ebc7f930c2b0dcd3ce101a4ab77c81fe"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level0.25-samples.json",
+      "bytes": 78474,
+      "sha256": "acd9a744edc262d658f65b5eb4072c0b32e63809084b9d4fc3dca775b54bb3b5"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level0.25-shifted4.png",
+      "bytes": 1970,
+      "sha256": "a943a49ad352ef72a465733de858919620b06061c0deb4ce0c5f5542fdd96bf4"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level0.25-white.png",
+      "bytes": 1748,
+      "sha256": "41ec0ef3f01eea22ee5825e6ad608407913a1b1e1f200e34cc4d4d362ed319ef"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level0.25.svg",
+      "bytes": 29107,
+      "sha256": "f36828e0e1424ba2c1c76ef4d685868a5b0eb05a91a5f15285427270baec7e2a"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls/duck-yaw90-level0.svg",
+      "bytes": 79840,
+      "sha256": "5d330fc4e2bbdc342b8a086f132556d95fb3dbe0d7b9c70acad959e557aedbbe"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/controls.log",
+      "bytes": 784,
+      "sha256": "b98d649c400de53464313971508c3b793882a9e9e0daed561ac8b0a7af4bc713"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-ball/heightfield-close-ball-bodyContact-plane-frame000-overlay.png",
+      "bytes": 14374,
+      "sha256": "08a1b4462f90730edd94ab4b72aff90a1a93ffa197503602c28b98b27713f8b4"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-ball/heightfield-close-ball-bodyContact-plane-frame000.json",
+      "bytes": 227412,
+      "sha256": "a06ba3bfa25df3de026316be6f30cb003a1b7f9c9a94511947868ba8320a704d"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-ball/heightfield-close-ball-bodyContact-plane-frame000.png",
+      "bytes": 6647,
+      "sha256": "f303d59616d53ae7b1097fc20e7d48fb9b81a1d3617ee35ff7f1c41b9d81709f"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-ball/heightfield-close-ball-bodyContact-plane-frame000.svg",
+      "bytes": 52206,
+      "sha256": "cd072c9572ce22d6597ac148edaa1969de4db4900201244e449c54908d008512"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-ball/heightfield-close-ball-bodyContact.png",
+      "bytes": 6910,
+      "sha256": "19473b1453e8f31854c6fd68d936f727754fbd87fc6f0362372358c6390aae02"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-ball/heightfield-close-ball-companion-final.png",
+      "bytes": 361027,
+      "sha256": "75952d7a0993c57a638bcefc2679661a46ec86f842c9e7794978a3da96d4d6ee"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-ball/progress.json",
+      "bytes": 259,
+      "sha256": "332492664660c88e1c792d430515b73c2b6d0a73c3bbaacd3f15deea12da7700"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-ball/report.json",
+      "bytes": 11450,
+      "sha256": "23dd6c14cd15ed811411ace9a0ce15bc8c4601d94b306f151f117e935c83cb41"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-ball.log",
+      "bytes": 557,
+      "sha256": "4f4dd56743db4d2991c11ee526dbce09832e9350cd84f5c1d91b754bca24fe44"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-duck/heightfield-close-duck-bodyContact-plane-frame000-overlay.png",
+      "bytes": 19878,
+      "sha256": "2659ca5406a42f2e73a4405e39c0db9b51d30773580ca2dd62740518cffa3993"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-duck/heightfield-close-duck-bodyContact-plane-frame000.json",
+      "bytes": 348344,
+      "sha256": "68824c5b8f3fa541d615fd8096d2a7d8f937da37e9ad7ac47526d53c38ff2cc1"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-duck/heightfield-close-duck-bodyContact-plane-frame000.png",
+      "bytes": 9156,
+      "sha256": "91f0606b3f92c36de28143f7ccb81aace50eb21c7c228a532adcbb101066160c"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-duck/heightfield-close-duck-bodyContact-plane-frame000.svg",
+      "bytes": 78902,
+      "sha256": "46312b2737b800e7aaf389ac9c76ec7dcf28c90f9fe1575d58fd33c3552d5b30"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-duck/heightfield-close-duck-bodyContact.png",
+      "bytes": 9931,
+      "sha256": "b041ea81272fa159470a9dfc8ade959b032aac69e442e7d6c62ec778e4bc0d54"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-duck/heightfield-close-duck-companion-final.png",
+      "bytes": 367362,
+      "sha256": "b24e8779ac5b17ea0f9cd7fa9f2e22f6c21401b2d62ba4ff9b50b41b9cf382d0"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-duck/progress.json",
+      "bytes": 259,
+      "sha256": "332492664660c88e1c792d430515b73c2b6d0a73c3bbaacd3f15deea12da7700"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-duck/report.json",
+      "bytes": 11478,
+      "sha256": "833c723ef1557f996e2ddf2149c01f1d018b54ac91b1a27d0f75bb23d8d4f7b4"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/gpu-duck.log",
+      "bytes": 557,
+      "sha256": "0111c179855ba060006a450120c84a0d42c0a903b01efaaab0b839f6c532f912"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/lint.log",
+      "bytes": 34,
+      "sha256": "89b35c06dae3e38889ac0e9f57830715871c170714e383dd1150c87e7f510465"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/review-probes-current.json",
+      "bytes": 535,
+      "sha256": "aeb62731bb2b4b02c2611464071a20806cf1587e904b5075219285b7a089078f"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/tests-contact.log",
+      "bytes": 1745,
+      "sha256": "1d6d2454284cd5174d8b7101cd0127ed65ae8112c08915ba19ec4f35229d9b95"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/tests-final.log",
+      "bytes": 7107,
+      "sha256": "0696f30999c65abf6e05212e5cad1878181e5ef212603542ead50a4cd43cbcd9"
+    },
+    {
+      "path": "benchmarks/grok-r4a-2026-09-06/tests-first-attempt.log",
+      "bytes": 5048,
+      "sha256": "c950a03d446ade7627fadb7d5f04e8cb6f803bb82166c0abbb0d2d1577346d88"
+    }
+  ]
+}

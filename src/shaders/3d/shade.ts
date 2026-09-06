@@ -1,3 +1,4 @@
+import { TAP_ASSET_WGSL } from '../../tapAsset3d';
 import { MAX_BODIES, MAX_LIGHTS, MAX_ROCKS } from '../../renderSafety';
 import { MAX_SOLID, SOLID_PER_BODY } from '../../shapeMatch';
 import { ENV_SKY_WGSL } from '../../env3d';
@@ -47,9 +48,6 @@ struct Ssfr {
 @group(0) @binding(6) var<storage, read> rocks  : array<vec4f>;
 @group(0) @binding(7) var texTh   : texture_2d<f32>;
 @group(0) @binding(8) var<uniform> S : Ssfr;
-@group(0) @binding(9) var tileSamp : sampler;
-@group(0) @binding(10) var tileAlbedo : texture_2d<f32>;
-@group(0) @binding(11) var tileNormal : texture_2d<f32>;
 @group(0) @binding(12) var<storage, read> lamps : array<vec4f>;
 @group(0) @binding(13) var<storage, read> solids : array<vec4f>;
 @group(0) @binding(14) var iblSamp : sampler;
@@ -58,6 +56,7 @@ struct Ssfr {
 @group(0) @binding(17) var<storage, read> waveState : array<vec2f>;
 @group(0) @binding(18) var texBack : texture_2d<f32>;
 ${ENV_SKY_WGSL}
+${TAP_ASSET_WGSL}
 ${BODY_SDF_WGSL}
 ${WATER_CONTACT_WGSL}
 
@@ -202,10 +201,14 @@ fn hfNormalAt(xz : vec2f) -> vec3f {
 }
 fn hfRayHit(ro : vec3f, rd : vec3f) -> vec4f {
   if (abs(rd.y) <= 1e-4) { return vec4f(0.0, 0.0, 0.0, -1.0); }
-  let tPlane = (ENV.hf.y - ro.y) / rd.y;
-  let hp = ro + rd * tPlane;
-  let ySheet = ENV.hf.y + hfHeightAt(hp.xz);
-  let tH = (ySheet - ro.y) / rd.y;
+  var tH = (ENV.hf.y - ro.y) / rd.y;
+  // Trois itérations : une nappe agitée déplace xz, donc le premier hit
+  // plan n'est qu'une amorce. Ça lisse aussi la ligne d'eau vue d'en bas.
+  for (var i = 0u; i < 3u; i++) {
+    let hp = ro + rd * tH;
+    let ySheet = ENV.hf.y + hfHeightAt(hp.xz);
+    tH = (ySheet - ro.y) / rd.y;
+  }
   return vec4f(ro + rd * tH, tH);
 }
 fn ggxD(NoH : f32, r : f32) -> f32 {
@@ -218,35 +221,6 @@ fn ggxG(NoV : f32, NoL : f32, r : f32) -> f32 {
   let k = (r + 1.0) * (r + 1.0) * 0.125;
   return (NoV / max(NoV * (1.0 - k) + k, 1e-4)) * (NoL / max(NoL * (1.0 - k) + k, 1e-4));
 }
-fn tileMaps(p : vec2f) -> vec4f {
-  let TILE = 64.0;
-  let id = floor(p / TILE);
-  let uv = p / TILE - id;
-  let edge = min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y));
-  let grout = smoothstep(0.016, 0.042, edge);
-  let tint = hash21(id);
-  let speckle = 0.96 + 0.04 * hash21(floor(p * 0.35));
-  var alb = mix(vec3f(0.76, 0.78, 0.77), vec3f(0.68, 0.76, 0.80), tint);
-  alb *= speckle * (0.92 + 0.08 * vnoise(p * 0.07));
-  alb = mix(vec3f(0.16, 0.15, 0.145), alb, grout);
-  let rough = mix(0.82, 0.20 + 0.08 * vnoise(p * 0.13), grout);
-  return vec4f(alb, rough);
-}
-fn tileN(p : vec2f) -> vec3f {
-  let e = 1.1;
-  let TILE = 64.0;
-  let h = smoothstep(0.016, 0.042, min(min(fract(p.x / TILE), fract(p.y / TILE)), min(1.0 - fract(p.x / TILE), 1.0 - fract(p.y / TILE))));
-  let hx = smoothstep(0.016, 0.042, min(min(fract((p.x + e) / TILE), fract(p.y / TILE)), min(1.0 - fract((p.x + e) / TILE), 1.0 - fract(p.y / TILE))));
-  let hz = smoothstep(0.016, 0.042, min(min(fract(p.x / TILE), fract((p.y + e) / TILE)), min(1.0 - fract(p.x / TILE), 1.0 - fract((p.y + e) / TILE))));
-  let bump = (vnoise(p * 0.31) - 0.5) * 0.12;
-  return normalize(vec3f((h - hx) * 2.4, 1.0, (h - hz) * 2.4 + bump));
-}
-fn tileLod(p : vec3f) -> f32 {
-  // Approximation du footprint écran sans dérivées implicites (floorCol est
-  // appelé depuis des branches de ray tracing non uniformes). 512 texels pour
-  // 96 unités monde, FOV 50° : le niveau croît avec la distance à l'œil.
-  return clamp(log2(max(length(p - R.camPos.xyz) * 0.011, 1.0)), 0.0, 8.5);
-}
 fn tankContactAo(p : vec3f) -> f32 {
   let bmin = ENV.bmin.xyz;
   let bmax = ENV.bmax.xyz;
@@ -258,11 +232,10 @@ fn tankContactAo(p : vec3f) -> f32 {
   return select(contact, 1.0, insideFootprint);
 }
 fn floorCol(p : vec3f) -> vec3f {
-  let uv = p.xz / 96.0;
-  let lod = tileLod(p);
-  let albS = textureSampleLevel(tileAlbedo, tileSamp, uv, lod);
-  let nS = textureSampleLevel(tileNormal, tileSamp, uv, lod).xyz * 2.0 - 1.0;
-  var N = normalize(vec3f(nS.x, max(nS.z, 0.2), nS.y));
+  let material = select(0, 1, p.x < ENV.bmin.x || p.x > ENV.bmax.x || p.z < ENV.bmin.z || p.z > ENV.bmax.z);
+  let scanned = sceneTileMaps(p, R.camPos.xyz, material);
+  let albS = vec4f(scanned.color, scanned.roughness);
+  var N = scanned.normal;
   let V = normalize(R.camPos.xyz - p);
   let L = sunDir();
   if (dot(N, V) < 0.0) { N = -N; }
@@ -281,7 +254,8 @@ fn floorCol(p : vec3f) -> vec3f {
   let ld = lampDiffuse(p, N);
   var lit = (amb + diff * (ld * 1.15) + spec * NoL * 2.2 + lampSpec(p, N, -V)) * (0.35 + 0.65 * fade);
   lit *= objectCaustic(p);
-  lit *= tankContactAo(p);
+  lit *= sheetCaustics(p);
+  lit *= tankContactAo(p) * mix(0.6, 1.0, scanned.ao);
   let outsideTank = p.x < ENV.bmin.x || p.x > ENV.bmax.x || p.z < ENV.bmin.z || p.z > ENV.bmax.z;
   if (outsideTank) {
     let toFloor = p - R.camPos.xyz;
@@ -362,6 +336,38 @@ fn termCaustics(hp : vec3f, n : vec3f) -> f32 {
         + vnoise(hp.xz * 0.21 + vec2f(t * 0.19, -t * 0.11)) * 0.18;
   let noisy = 0.50 + 1.12 * pow(clamp(g * 1.18, 0.0, 1.0), 1.45);
   return mix(1.0, noisy, 0.42);
+}
+/** Caustiques corrélées à la nappe : photons solaires réfractés (aire projetée). */
+fn sheetCaustics(hp : vec3f) -> f32 {
+  if (!hfAvailable()) { return 1.0; }
+  let L = sunDir();
+  let eta = 1.0 / max(S.ior, 1.01);
+  let nGrid = max(ENV.hf.x, 2.0);
+  let cell = max((ENV.bmax.x - ENV.bmin.x) / (nGrid - 1.0), 1.0);
+  let radius2 = max(cell * cell * 5.8, 1.0);
+  var acc = 0.16;
+  var wsum = 0.16;
+  for (var iz = -1; iz <= 1; iz++) {
+    for (var ix = -1; ix <= 1; ix++) {
+      let xz = hp.xz + vec2f(f32(ix), f32(iz)) * cell * 1.8;
+      if (!inTankXZ(vec3f(xz.x, hp.y, xz.y), ENV.bmin.xyz, ENV.bmax.xyz)) { continue; }
+      let n = hfNormalAt(xz);
+      let y = ENV.hf.y + hfHeightAt(xz);
+      let ndl = max(dot(n, L), 0.0);
+      if (ndl < 0.02) { continue; }
+      let rd = refract(-L, n, eta);
+      if (dot(rd, rd) < 1e-6) { continue; }
+      let t = (y - hp.y) / max(-rd.y, 0.08);
+      if (t <= 0.0) { continue; }
+      let land = vec3f(xz.x, y, xz.y) + rd * t;
+      let d2 = dot(land.xz - hp.xz, land.xz - hp.xz);
+      let w = exp(-d2 / radius2);
+      let focus = ndl / max(abs(rd.y), 0.10);
+      acc += w * focus;
+      wsum += w;
+    }
+  }
+  return clamp(acc / max(wsum, 1e-4), 0.38, 2.6);
 }
 
 fn rayBox(ro : vec3f, rd : vec3f, cmin : vec3f, cmax : vec3f) -> f32 {
@@ -556,7 +562,7 @@ fn bodySurfaceWorld(ro: vec3f, rd: vec3f, index: u32, r: f32) -> BodySurfaceHit 
   let localRd = normalize(vec3f(dot(rd, axes[0]), dot(rd, axes[1]), dot(rd, axes[2])));
   let surface = bodySurfaceLocal(localRo, localRd, r, b.w > 0.0);
   let n = surface.normal;
-  return BodySurfaceHit(surface.distance, normalize(axes[0] * n.x + axes[1] * n.y + axes[2] * n.z), surface.albedo);
+  return BodySurfaceHit(surface.distance, normalize(axes[0] * n.x + axes[1] * n.y + axes[2] * n.z), surface.albedo, surface.roughness);
 }
 fn occluderShadow(p : vec3f) -> f32 {
   let L = sunDir();
@@ -681,8 +687,8 @@ fn bodyWaterContact(world : vec3f) -> f32 {
     let originDelta = R.camPos.xyz - b.xyz;
     let localOrigin = vec3f(dot(originDelta, axes[0]), dot(originDelta, axes[1]), dot(originDelta, axes[2]));
     let localRay = vec3f(dot(closestRay, axes[0]), dot(closestRay, axes[1]), dot(closestRay, axes[2]));
-    var visibleDepth = raySphere(R.camPos.xyz, closestRay, b.xyz, r);
-    if (b.w > 0.0) { visibleDepth = duckTraceLocal(localOrigin, localRay, r); }
+    let visibleSurface = bodySurfaceLocal(localOrigin, localRay, r, b.w > 0.0);
+    let visibleDepth = visibleSurface.distance;
     if (visibleDepth <= 0.02 || abs(visibleDepth - closestDepth) > sdfWidth * 2.0) { continue; }
     let visible = R.camPos.xyz + closestRay * visibleDepth;
     let forward = dot(toClosest, R.fwd.xyz);
@@ -693,7 +699,7 @@ fn bodyWaterContact(world : vec3f) -> f32 {
     if (any(closestUv < vec2f(0.0)) || any(closestUv > vec2f(1.0))) { continue; }
     let visibleLocal = localOrigin + localRay * visibleDepth;
     var visibleNormal = normalize(visibleLocal);
-    if (b.w > 0.0) { visibleNormal = duckNormalLocal(visibleLocal, r); }
+    if (b.w > 0.0) { visibleNormal = visibleSurface.normal; }
     let worldNormal = axes[0] * visibleNormal.x + axes[1] * visibleNormal.y + axes[2] * visibleNormal.z;
     let surfaceContact = bodyScreenContact(visible, worldNormal, closestUv, closestRay, r, i, false).y;
     contact = max(contact, contour * facing * surfaceContact);
@@ -781,24 +787,6 @@ fn slab(ro : vec3f, rd : vec3f, cmin : vec3f, cmax : vec3f, best : f32) -> f32 {
   let t = rayBox(ro, rd, cmin, cmax);
   if (t > 0.0 && (best < 0.0 || t < best)) { return t; }
   return best;
-}
-
-fn hitFrame(ro : vec3f, rd : vec3f, bmin : vec3f, bmax : vec3f) -> f32 {
-  let p = 5.5;
-  var t = -1.0;
-  t = slab(ro, rd, vec3f(bmin.x - p, bmin.y - 2.0, bmin.z - p), vec3f(bmin.x + p, bmax.y + p, bmin.z + p), t);
-  t = slab(ro, rd, vec3f(bmax.x - p, bmin.y - 2.0, bmin.z - p), vec3f(bmax.x + p, bmax.y + p, bmin.z + p), t);
-  t = slab(ro, rd, vec3f(bmin.x - p, bmin.y - 2.0, bmax.z - p), vec3f(bmin.x + p, bmax.y + p, bmax.z + p), t);
-  t = slab(ro, rd, vec3f(bmax.x - p, bmin.y - 2.0, bmax.z - p), vec3f(bmax.x + p, bmax.y + p, bmax.z + p), t);
-  t = slab(ro, rd, vec3f(bmin.x - p, bmax.y - p, bmin.z - p), vec3f(bmax.x + p, bmax.y + p, bmin.z + p), t);
-  t = slab(ro, rd, vec3f(bmin.x - p, bmax.y - p, bmax.z - p), vec3f(bmax.x + p, bmax.y + p, bmax.z + p), t);
-  t = slab(ro, rd, vec3f(bmin.x - p, bmax.y - p, bmin.z - p), vec3f(bmin.x + p, bmax.y + p, bmax.z + p), t);
-  t = slab(ro, rd, vec3f(bmax.x - p, bmax.y - p, bmin.z - p), vec3f(bmax.x + p, bmax.y + p, bmax.z + p), t);
-  t = slab(ro, rd, vec3f(bmin.x - p, bmin.y - 2.0, bmin.z - p), vec3f(bmax.x + p, bmin.y + p, bmin.z + p), t);
-  t = slab(ro, rd, vec3f(bmin.x - p, bmin.y - 2.0, bmax.z - p), vec3f(bmax.x + p, bmin.y + p, bmax.z + p), t);
-  t = slab(ro, rd, vec3f(bmin.x - p, bmin.y - 2.0, bmin.z - p), vec3f(bmin.x + p, bmin.y + p, bmax.z + p), t);
-  t = slab(ro, rd, vec3f(bmax.x - p, bmin.y - 2.0, bmin.z - p), vec3f(bmax.x + p, bmin.y + p, bmax.z + p), t);
-  return t;
 }
 
 fn cutaway(outward : vec3f, wallC : vec3f, cam : vec3f) -> bool {
@@ -892,34 +880,17 @@ fn ssrScene(ro : vec3f, rd : vec3f, tmax : f32, roughness : f32) -> vec3f {
       if (dot(n, rd) > 0.0) { n = -n; }
       let wet = bodyWetMask(hp.y, bodyWaterY(hp), r);
       let albedo = mix(surface.albedo, surface.albedo * vec3f(0.32, 0.48, 0.55), wet * 0.68);
-      let bodyRoughness = mix(select(0.30, 0.43, duck), 0.12, wet * 0.72);
+      let bodyRoughness = mix(surface.roughness, 0.12, wet * 0.72);
       col = pbrMaterialView(hp, n, albedo, bodyRoughness, 0.02, -rd);
     }
   }
-  if (ENV.tap.w > 0.5) {
-    let tc = ENV.tap.xyz;
-    let pipeMin = tc + vec3f(-7.0, -10.0, -7.0);
-    let pipeMax = tc + vec3f(7.0, 118.0, 7.0);
-    let armMin  = tc + vec3f(-6.0, -16.0, -38.0);
-    let armMax  = tc + vec3f(6.0, -2.0, 7.0);
-    let nozMin  = tc + vec3f(-8.0, -28.0, -46.0);
-    let nozMax  = tc + vec3f(8.0, -8.0, -30.0);
-    let tp = rayBox(ro, rd, pipeMin, pipeMax);
-    let ta = rayBox(ro, rd, armMin, armMax);
-    let tn = rayBox(ro, rd, nozMin, nozMax);
-    var tf = -1.0;
-    var cmin = pipeMin;
-    var cmax = pipeMax;
-    if (tp > 0.0) { tf = tp; }
-    if (ta > 0.0 && (tf < 0.0 || ta < tf)) { tf = ta; cmin = armMin; cmax = armMax; }
-    if (tn > 0.0 && (tf < 0.0 || tn < tf)) { tf = tn; cmin = nozMin; cmax = nozMax; }
-    if (tf > 0.04 && tf < tHit) {
-      let hp = ro + rd * tf;
-      var nn = boxNormal(hp, cmin, cmax);
-      if (dot(nn, rd) > 0.0) { nn = -nn; }
-      col = metalCol(hp, nn);
-      hit = true;
-    }
+  // The high spout lies beyond the old 240-unit near-object reflection range.
+  // A nearer reflected body still occludes it along this same reflected ray.
+  let tapHit = sceneAssetSurface(ro, rd, select(max(tmax, 1000.0), tHit, hit));
+  if (tapHit.distance > 0.04) {
+    tHit = tapHit.distance;
+    col = sceneAssetMaterial(tapHit, rd, sunDir(), keyI(), fillI());
+    hit = true;
   }
   if (!hit) { return envSkyRough(rd, roughness); }
   return col;
@@ -1195,7 +1166,7 @@ fn wallTileUV(hp : vec3f, wn : vec3f) -> vec2f {
   return hp.xz / 96.0;
 }
 fn wallCausticCol(hp : vec3f, wn : vec3f, uv : vec2f) -> vec3f {
-  let albS = textureSampleLevel(tileAlbedo, tileSamp, wallTileUV(hp, wn), tileLod(hp));
+  let albS = textureSampleLevel(scenePbrColor, scenePbrSampler, wallTileUV(hp, wn) * (96.0 / 320.0), 0, clamp(log2(max(length(hp - R.camPos.xyz) * 0.006, 1.0)), 0.0, 10.0));
   let wet = mix(albS.rgb, vec3f(0.38, 0.54, 0.62), 0.58);
   let cau = termCaustics(hp, wn) * (0.48 + 0.52 * projectedCaustics(hp, uv)) * objectCaustic(hp);
   return wet * cau;
@@ -1204,13 +1175,51 @@ fn wallCausticCol(hp : vec3f, wn : vec3f, uv : vec2f) -> vec3f {
 fn interiorHitCol(world : vec3f, rdir : vec3f, bmin : vec3f, bmax : vec3f, uv : vec2f) -> vec3f {
   var best = 1e7;
   var col = sky(rdir);
+  // Objets vus à travers la surface (réfraction) et dans le TIR (rebond).
+  let nBody = bodyCount();
+  for (var i = 0u; i < nBody; i++) {
+    let b = bodyPos(i);
+    let r0 = abs(b.w);
+    if (r0 < 0.01) { continue; }
+    let duck = b.w > 0.0;
+    let r = r0 * clusterScale(i);
+    let surface = bodySurfaceWorld(world, rdir, i, r);
+    let t = surface.distance;
+    if (t > 0.04 && t < best) {
+      best = t;
+      let hp = world + rdir * t;
+      var n = surface.normal;
+      if (dot(n, rdir) > 0.0) { n = -n; }
+      let wet = bodyWetMask(hp.y, bodyWaterY(hp), r);
+      let albedo = mix(surface.albedo, surface.albedo * vec3f(0.32, 0.48, 0.55), wet * 0.68);
+      let bodyRoughness = mix(surface.roughness, 0.12, wet * 0.72);
+      col = pbrMaterialView(hp, n, albedo, bodyRoughness, 0.02, -rdir);
+    }
+  }
+  let nRock = rockCount();
+  for (var i = 0u; i < nRock; i++) {
+    let rk = rocks[i];
+    if (rk.w <= 0.0) { continue; }
+    let t = raySphere(world, rdir, rk.xyz, rk.w);
+    if (t > 0.04 && t < best) {
+      best = t;
+      let hp = world + rdir * t;
+      var n = normalize(hp - rk.xyz);
+      if (dot(n, rdir) > 0.0) { n = -n; }
+      let speckle = 0.82 + 0.18 * hash21(hp.xz * 0.08);
+      var rcol = vec3f(0.28, 0.24, 0.20) * speckle;
+      let wetR = 1.0 - smoothstep(rk.y + rk.w * 0.05, rk.y + rk.w * 0.55, hp.y);
+      rcol = mix(rcol, rcol * vec3f(0.45, 0.55, 0.58), wetR * 0.5);
+      col = pbrMaterialView(hp, n, rcol, mix(0.82, 0.34, wetR), 0.0, -rdir);
+    }
+  }
   if (abs(rdir.y) > 1e-4) {
     let t = (bmin.y - world.y) / rdir.y;
     if (t > 0.02 && t < best) {
       let hp = world + rdir * t;
       if (inTankXZ(hp, bmin, bmax)) {
         best = t;
-        col = floorCol(hp) * projectedCaustics(hp, uv) * termCaustics(hp, vec3f(0.0, 1.0, 0.0)) * objectCaustic(hp);
+        col = floorCol(hp) * projectedCaustics(hp, uv) * termCaustics(hp, vec3f(0.0, 1.0, 0.0));
       }
     }
   }
@@ -1237,6 +1246,11 @@ fn interiorHitCol(world : vec3f, rdir : vec3f, bmin : vec3f, bmax : vec3f, uv : 
     if (tzn > 0.02 && tzn < best && hpzn.y >= bmin.y && hpzn.y <= bmax.y && hpzn.x >= bmin.x && hpzn.x <= bmax.x) {
       best = tzn; col = wallCausticCol(hpzn, vec3f(0.0, 0.0, 1.0), uv);
     }
+  }
+  let refractedTap = sceneAssetSurface(world, rdir, best);
+  if (refractedTap.distance > 0.04) {
+    best = refractedTap.distance;
+    col = sceneAssetMaterial(refractedTap, rdir, sunDir(), keyI(), fillI());
   }
   if (best < 1e6) {
     col = waterRadianceLinear(col, best);
@@ -1268,7 +1282,7 @@ fn termRefract(world : vec3f, n : vec3f, rd : vec3f, bmin : vec3f, bmax : vec3f,
   }
   if (fromBelow) {
     // Fenêtre de Snell : ciel transmis au centre, TIR (sol + caustiques) autour.
-    let window = smoothstep(-0.04, 0.10, k);
+    let window = smoothstep(-0.02, 0.08, k);
     var trans = sky(rdir);
     let edge = 1.0 - abs(window * 2.0 - 1.0);
     trans.r = mix(trans.r, sky(normalize(rdir + R.right.xyz * 0.018)).r, edge * 0.55);
@@ -1276,9 +1290,17 @@ fn termRefract(world : vec3f, n : vec3f, rd : vec3f, bmin : vec3f, bmax : vec3f,
     trans *= vec3f(1.08, 1.02, 0.90);
     // Lobe solaire transmis dans la fenêtre de Snell (énergie conservée).
     trans += vec3f(1.0, 0.95, 0.82) * pow(max(dot(normalize(rdir), sunDir()), 0.0), 72.0) * 0.72 * keyI() * window;
+    let transmittedTap = sceneAssetSurface(world, rdir, 1e6);
+    if (k > 0.0 && transmittedTap.distance > 0.04) {
+      trans = sceneAssetMaterial(transmittedTap, rdir, sunDir(), keyI(), fillI());
+    }
     let bounce = reflect(rd, n);
     let tir = interiorHitCol(world, bounce, bmin, bmax, uv);
-    return mix(tir, trans, window);
+    var mixed = mix(tir, trans, window);
+    // Anneau TIR : concentration au voisinage de l'angle critique (k≈0).
+    let tirRing = exp(-k * k * 90.0);
+    mixed += (tir * 0.22 + trans * 0.10) * tirRing;
+    return mixed;
   }
   return interiorHitCol(world, rdir, bmin, bmax, uv);
 }
@@ -1410,7 +1432,7 @@ fn fs(in: VSOut) -> FOut {
       albedo = mix(albedo, albedo * vec3f(0.32, 0.48, 0.55), max(wet * 0.68, contactLine * 0.78));
       albedo *= mix(vec3f(1.0), vec3f(termCaustics(hp, n)), wet * 0.58);
       if (selBody(i)) { albedo = mix(albedo, vec3f(0.45, 0.92, 1.0), 0.22); }
-      let bodyRoughness = mix(select(0.30, 0.43, duck), 0.12, wet * 0.72);
+      let bodyRoughness = mix(surface.roughness, 0.12, wet * 0.72);
       col = pbrMaterial(hp, n, albedo, bodyRoughness, 0.02) + selRim(n, rd, selBody(i));
       tHit = t;
     }
@@ -1460,47 +1482,16 @@ fn fs(in: VSOut) -> FOut {
     }
   }
 
-  {
-    let tF = hitFrame(ro, rd, bmin, bmax);
-    if (tF > 0.02 && tF < tHit) {
-      let hp = ro + rd * tF;
-      var n = boxNormal(hp, bmin - vec3f(5.5, 2.0, 5.5), bmax + vec3f(5.5, 5.5, 5.5));
-      if (dot(n, rd) > 0.0) { n = -n; }
-      col = frameCol(hp, n);
-      tHit = tF;
-    }
+  let frameHit = tankAssetSurface(ro, rd, tHit);
+  if (frameHit.distance > 0.02) {
+    col = sceneAssetMaterial(frameHit, rd, sunDir(), keyI(), fillI());
+    tHit = frameHit.distance;
   }
 
-  if (ENV.tap.w > 0.5) {
-    let tc = ENV.tap.xyz;
-    let pipeMin = tc + vec3f(-7.0, -10.0, -7.0);
-    let pipeMax = tc + vec3f(7.0, 118.0, 7.0);
-    let armMin  = tc + vec3f(-6.0, -16.0, -38.0);
-    let armMax  = tc + vec3f(6.0, -2.0, 7.0);
-    let nozMin  = tc + vec3f(-8.0, -28.0, -46.0);
-    let nozMax  = tc + vec3f(8.0, -8.0, -30.0);
-    let tp = rayBox(ro, rd, pipeMin, pipeMax);
-    let ta = rayBox(ro, rd, armMin, armMax);
-    let tn = rayBox(ro, rd, nozMin, nozMax);
-    var tf = -1.0;
-    var which = 0u;
-    var cmin = pipeMin;
-    var cmax = pipeMax;
-    if (tp > 0.0) { tf = tp; which = 1u; }
-    if (ta > 0.0 && (tf < 0.0 || ta < tf)) { tf = ta; which = 2u; cmin = armMin; cmax = armMax; }
-    if (tn > 0.0 && (tf < 0.0 || tn < tf)) { tf = tn; which = 3u; cmin = nozMin; cmax = nozMax; }
-    if (tf > 0.02 && tf < tHit) {
-      let hp = ro + rd * tf;
-      var nn = boxNormal(hp, cmin, cmax);
-      if (dot(nn, rd) > 0.0) { nn = -nn; }
-      var tcol = metalCol(hp, nn);
-      if (which == 3u && hp.y < nozMin.y + 2.2) {
-        let hole = length(hp.xz - vec2f(tc.x, tc.z - 38.0));
-        tcol = mix(vec3f(0.03, 0.03, 0.035), tcol, smoothstep(3.2, 6.5, hole));
-      }
-      col = tcol + selRim(nn, rd, selTap());
-      tHit = tf;
-    }
+  let tapHit = tapSurface(ro, rd, tHit);
+  if (tapHit.distance > 0.02) {
+    col = tapMaterial(tapHit, rd, sunDir(), keyI(), fillI());
+    tHit = tapHit.distance;
   }
 
   {
@@ -1532,22 +1523,30 @@ fn fs(in: VSOut) -> FOut {
     var uwCol = colOpaque;
     var sawSurface = false;
     let waterY = waterLevelY(bmin, bmax);
-    let waterMax = vec3f(bmax.x, waterY, bmax.z);
-    let waterIt = rayAabbInterval(ro, rd, bmin, waterMax);
-    let tExit = waterIt.y;
-    if (tExit > 0.05 && tExit < uwHit && waterIt.x <= waterIt.y) {
-      var surfacePoint = ro + rd * tExit;
-      if (hfAvailable() && abs(rd.y) > 1e-4) {
-        let ySheet = waterY + hfHeightAt(surfacePoint.xz);
-        let tSheet = (ySheet - ro.y) / rd.y;
-        if (tSheet > 0.05 && tSheet < uwHit) {
-          surfacePoint = ro + rd * tSheet;
+    var tSurf = -1.0;
+    var surfacePoint = vec3f(0.0);
+    if (hfAvailable() && abs(rd.y) > 1e-4) {
+      let sheet = hfRayHit(ro, rd);
+      if (sheet.w > 0.05 && sheet.w < uwHit && inTankXZ(sheet.xyz, bmin, bmax)) {
+        tSurf = sheet.w;
+        surfacePoint = sheet.xyz;
+      }
+    }
+    if (tSurf < 0.0) {
+      let waterMax = vec3f(bmax.x, waterY, bmax.z);
+      let waterIt = rayAabbInterval(ro, rd, bmin, waterMax);
+      let tExit = waterIt.y;
+      // Sortie par la face supérieure seulement : un hit de paroi n'est pas
+      // la surface libre (sinon ligne d'eau en créneaux AABB).
+      if (tExit > 0.05 && tExit < uwHit && waterIt.x <= waterIt.y) {
+        let p = ro + rd * tExit;
+        if (abs(p.y - waterY) < 8.0 && inTankXZ(p, bmin, bmax)) {
+          tSurf = tExit;
+          surfacePoint = p;
         }
       }
-      let sheetOff = select(0.0, hfHeightAt(surfacePoint.xz), hfAvailable());
-      let onSurface = abs(surfacePoint.y - (waterY + sheetOff)) < 3.0
-        && inTankXZ(surfacePoint, bmin, bmax);
-      if (onSurface) {
+    }
+    if (tSurf > 0.05) {
         var surfaceNormal = vec3f(0.0, 1.0, 0.0);
         if (hfAvailable()) { surfaceNormal = hfNormalAt(surfacePoint.xz); }
         if (dot(surfaceNormal, -rd) < 0.0) { surfaceNormal = -surfaceNormal; }
@@ -1578,7 +1577,6 @@ fn fs(in: VSOut) -> FOut {
         }
         uwHit = length(surfacePoint - ro);
         sawSurface = true;
-      }
     }
     if (!sawSurface) {
       let hitP = ro + rd * min(uwHit, 1e6);
@@ -1760,7 +1758,7 @@ fn fs(in: VSOut) -> FOut {
       let vbPath = exp(-vec3f(S.sigmaR, S.sigmaG, S.sigmaB) * gap * 0.032 * max(S.wBeer, 0.15));
       let through = colOpaque * vbPath + absorb * (vec3f(1.0) - vbPath);
       let Fcl = clamp(F2, 0.0, 1.0);
-      let seeThrough = clamp(0.18 + 0.55 * (1.0 - beer.g) * (1.0 - smoothstep(8.0, 48.0, gap)), 0.0, 0.72);
+      let seeThrough = clamp(0.10 + 0.40 * (1.0 - beer.g) * (1.0 - smoothstep(8.0, 48.0, gap)), 0.0, 0.55);
       var wcol = mix(absorb * wrap + refr2 * beer * S.wRefr, through, seeThrough);
       wcol += hdrEnv(n) * 0.08 * (1.0 - Fcl);
       wcol = mix(wcol, ssr, Fcl);

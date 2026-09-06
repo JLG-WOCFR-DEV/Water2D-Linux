@@ -1,4 +1,5 @@
 import { Sim, TUNE } from './sim';
+import { ResourceScope } from './resourceScope';
 import { SimGPU } from './simGpu';
 import { Renderer, screenToSim2D, simToScreen2D } from './renderer';
 import {
@@ -32,6 +33,11 @@ let substeps = 2;
 let resScale = 1.0;
 
 export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
+  const resources = new ResourceScope();
+  const healthStartedAt = performance.now();
+  let submittedFrameCount = 0, completedFrameCount = 0;
+  let firstFrameAt: number | null = null, lastFrameAt: number | null = null;
+  let resizeTimer: ReturnType<typeof setTimeout> | null = null;
   let _sim: Sim | SimGPU | null = null;
   let _ren: Renderer | null = null;
   let raf = 0;
@@ -41,8 +47,11 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
     if (dead) return;
     dead = true;
     window.__benchmark2D = undefined;
+    window.__gpuHealth = undefined;
+    window.__simRef = undefined;
     if (raf) cancelAnimationFrame(raf);
-    try { _ren?.device.destroy(); } catch { /* déjà détruit */ }
+    if (resizeTimer) { clearTimeout(resizeTimer); resizeTimer = null; }
+    resources.dispose();
     hideGizmo(gizmoEl());
     const inspEl = document.getElementById('insp');
     const lampEl = document.getElementById('lampgizmo');
@@ -89,7 +98,9 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
       headless: selftest !== null,
       allowSoftware: qs.has('force'),
       profileGpu: qs.has('benchmark') || qs.has('prof'),
+      signal,
     });
+    resources.own(_ren.device);
     if (signal?.aborted){ teardown(); return; }
     _ren.device.lost?.then(info => dbg('DEV_LOST@' + performance.now().toFixed(0) + 'ms ' + info.reason));
     if (_ren.softwareAdapter){
@@ -103,11 +114,13 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
     if (qs.has('zy')) _ren.viewCy = fq('zy');
     if (selftest !== null) dbg('RENDERER_OK');
   } catch (e){
+    if (dead || signal?.aborted) return;
     const error = errMsg(e);
     dbg('INIT_FAIL: ' + error);
     (document.getElementById('hud') as HTMLElement).textContent = 'WebGPU indisponible : ' + error;
     if (selftest !== null){ window.__result = { ok: false, error }; window.__done = true; }
-    return;
+    teardown();
+    throw e;
   }
 
   try {
@@ -119,7 +132,8 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
       }
       _sim = c;
     } else {
-      const g = await SimGPU.create(W, H, _ren!.device);
+      const g = await SimGPU.create(W, H, _ren!.device, signal);
+      signal?.throwIfAborted();
       g.optimizeInactivePasses = !qs.has('legacy2dpasses');
       g.optimizeJacobiPingPong = qs.has('pingpongjacobi') && !qs.has('legacyjacobiapply');
       g.adaptiveIterations = qs.has('adaptiveiters');
@@ -132,11 +146,13 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
       _ren.attachSimBuffers({ particles: g.outBuf, bodies: g.bodyBuf, indirect: g.indirectBuf, ww: g.wwBuf, solids: g.solid2Buf });
     }
   } catch (e){
+    if (dead || signal?.aborted) return;
     const error = errMsg(e);
     dbg('SIM_FAIL: ' + error);
     (document.getElementById('hud') as HTMLElement).textContent = 'Erreur sim : ' + error + ' (?cpu pour forcer le CPU)';
     if (selftest !== null){ window.__result = { ok: false, error }; window.__done = true; }
-    return;
+    teardown();
+    throw e;
   }
   // après initialisation : références non-null pour tout le runtime
   const sim = _sim!;
@@ -155,6 +171,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
     if (sec) sec.open = true;
   }
   await ren.resize(W, H, dpr);
+  signal?.throwIfAborted();
   if (new URLSearchParams(location.search).has('rock')){
     sim.obst[0] = W * 0.32; sim.obst[1] = H * 0.30;
     sim.obst[2] = Math.min(W, H) * 0.10; sim.obst[3] = 0;
@@ -171,13 +188,13 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
   let autoQ = autoEl?.checked ?? true;
   autoEl?.addEventListener('change', e => { autoQ = (e.target as HTMLInputElement).checked; }, so);
 
-  let resizeTimer: ReturnType<typeof setTimeout> | null = null;
   let viewportDirty = false;
   const scheduleResize = (viewport = false) => {
     viewportDirty ||= viewport;
     if (resizeTimer) clearTimeout(resizeTimer);
     resizeTimer = setTimeout(async () => {
       resizeTimer = null;
+      if (dead || signal?.aborted) return;
       if (gpuFramePending){
         resizeDeferred = true;
         return;
@@ -191,6 +208,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
           const ow = W, oh = H;
           W = Math.max(innerWidth, 1); H = Math.max(innerHeight, 1);
           await sim.resize(W / Math.max(ow, 1), H / Math.max(oh, 1));
+          signal?.throwIfAborted();
         }
         dpr = Math.min(devicePixelRatio || 1, dprCap);
         await ren.resize(W, H, dpr * resScale);
@@ -427,6 +445,16 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
     scheduleScene();
   }, so);
   let paused = false;
+  window.__gpuHealth = () => ({
+    ready: !dead && completedFrameCount > 0 && !lostReason && !ren.lastErr && !sim.lastErr,
+    mode: '2d', rendererKind: '2d', elapsedMs: performance.now() - healthStartedAt,
+    frameCount: submittedFrameCount, completedFrameCount,
+    firstFrameMs: firstFrameAt === null ? null : firstFrameAt - healthStartedAt,
+    lastFrameAt, particleCount: sim.N, capacity: sim.N, paused, hidden: document.hidden,
+    queuePending: gpuFramePending, fatalGpuError: lostReason,
+    rendererError: ren.lastErr, simulationError: sim.lastErr ?? null,
+    simulationElapsedTime: time,
+  });
   const pauseBtn = (document.getElementById('o_pause') as HTMLButtonElement);
   const setPaused = (value: boolean) => {
     paused = value;
@@ -1186,6 +1214,8 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
     else { (sim as Sim).packInto(pack, viewMode); data = pack as Float32Array<ArrayBuffer>; }
     const solids = sim.gpu ? null : (sim as Sim).solidPack();
     ren.frame(data, sim.N, time, isoV, sim.mouse, maxPass, sim.obst, sim.obstN, fx, sim.geoPack(), sim.bodyPack(), sim.bodies.length, solids);
+    submittedFrameCount++;
+    lastFrameAt = performance.now();
     updateGizmo();
   }
 
@@ -1218,6 +1248,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
     if (gpuFramePending) throw new Error('une frame GPU est déjà en cours');
     gpuFramePending = true;
     let completed = false;
+    const framesBefore = submittedFrameCount;
     try {
       run();
       await waitForGpu(timeoutMs);
@@ -1225,6 +1256,10 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
         throw new Error(lostReason || ren.lastErr || sim.lastErr || 'GPU error');
       }
       completed = true;
+      if (!dead && submittedFrameCount > framesBefore) {
+        completedFrameCount += submittedFrameCount - framesBefore;
+        firstFrameAt ??= performance.now();
+      }
     } finally {
       gpuFramePending = false;
       if (completed) flushDeferredResize();
@@ -1575,6 +1610,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
       }
       void ren.device.queue.onSubmittedWorkDone().then(
         () => {
+          if (submitted && !dead) { completedFrameCount++; firstFrameAt ??= performance.now(); }
           gpuFramePending = false;
           flushDeferredResize();
         },

@@ -9,6 +9,8 @@ import { chromium } from 'playwright';
 import { analyzeWaterFrame, analyzeWaterlineMask, waterRuntimeFailures } from './waterRealismAuditCore.mjs';
 import { buildPlaneContactOracle, comparePlaneContactOracle, planeContactOverlaySvg } from './waterContactOracle.mjs';
 
+import { loadContactOracleAsset } from './contactOracleAssets.mjs';
+
 const ROOT = resolve(new URL('..', import.meta.url).pathname);
 const VIEWPORT = Object.freeze({ width: 1280, height: 720, deviceScaleFactor: 1 });
 const DEFAULT_RENDERERS = Object.freeze(['ssfr', 'heightfield']);
@@ -31,7 +33,7 @@ Options:
   --companion-views Capturer aussi final/profondeur sur le même état physique
   --sequence-frames N Vérifier chaque frame du contact (1–300, défaut: 1)
   --profile         Mesurer les passes GPU pendant le self-test
-  --plane-contact-oracle Ajouter un contrôle plan/SDF indépendant (heightfield seul)
+  --plane-contact-oracle Ajouter un contrôle plan/mesh indépendant (heightfield seul)
   --chromium PATH   Chromium système (défaut: /usr/bin/chromium)
   --headed          Fenêtre réelle, mode canonique (défaut)
   --headless        Diagnostic non canonique
@@ -328,25 +330,37 @@ async function captureView(
     const planeOracle = [];
     const capturePlaneOracle = async (frame = 0) => {
       if (!planeContactOracle) return;
+      const before = await page.evaluate(() => window.__gpuHealth());
       try {
         const scene = await page.evaluate(async () => {
           if (!window.__renderPlaneContactAudit) throw new Error('hook oracle absent');
           return window.__renderPlaneContactAudit();
         });
+        const after = await page.evaluate(() => window.__gpuHealth());
+        if (after.simulationElapsedTime !== before.simulationElapsedTime || after.particleCount !== before.particleCount) {
+          throw new Error('oracle plan : le diagnostic a fait avancer ou altéré la simulation');
+        }
         const bytes = await canvas.screenshot({ animations: 'disabled' });
         const sample = await decodePng(decoder, bytes, decoded.naturalWidth);
-        const reference = buildPlaneContactOracle(scene);
+        const mesh = scene.body.type === 'duck' ? (await loadContactOracleAsset()).mesh : undefined;
+        if (mesh) {
+          const served = await page.request.get(new URL(mesh.id, base).href);
+          if (!served.ok() || createHash('sha256').update(await served.body()).digest('hex') !== mesh.sha256) {
+            throw new Error('oracle plan : GLB servi différent de la référence CPU');
+          }
+        }
+        const reference = buildPlaneContactOracle({ ...scene, mesh });
         const compared = comparePlaneContactOracle(reference, sample.pixels, sample.width, sample.height);
         const baseName = file.replace(/\.png$/, `-plane-frame${String(frame).padStart(3, '0')}`);
         await writeFile(resolve(outputDir, `${baseName}.png`), bytes);
         await writeFile(resolve(outputDir, `${baseName}.svg`), planeContactOverlaySvg(compared, sample.width, sample.height, bytes.toString('base64')));
         const { samples, ...summary } = compared;
-        const report = { frame, scene, ...summary, samples,
+        const report = { frame, scene, diagnosticState: { before, after }, qualification: 'diagnostic-only: external basin occluders not supplied', ...summary, samples,
           originalGateOnFlat: analyzeWaterlineMask(sample.pixels, sample.width, sample.height) };
         await writeFile(resolve(outputDir, `${baseName}.json`), JSON.stringify(report, null, 2) + '\n');
-        planeOracle.push({ frame, file: `${baseName}.json`, overlay: `${baseName}.svg`, ...summary,
+        planeOracle.push({ frame, qualification: report.qualification, diagnosticState: report.diagnosticState, file: `${baseName}.json`, overlay: `${baseName}.svg`, ...summary,
           originalGateOnFlat: report.originalGateOnFlat });
-        if (!compared.passed) reasons.push(`oracle plan frame ${frame} : couverture visible ${(compared.visibleCoverage * 100).toFixed(2)} %, indéterminé ${compared.unresolvedLength.toFixed(2)} px`);
+        if (!compared.passed) reasons.push(`oracle plan frame ${frame} : couverture visible ${(compared.visibleCoverage * 100).toFixed(2)} %, précision ${(compared.precision * 100).toFixed(2)} %, indéterminé ${compared.unresolvedLength.toFixed(2)} px`);
       } finally {
         // Le hook a déjà restauré les ondes ; restaurer aussi l'image d'origine.
         await page.evaluate(async name => { await window.__renderSsfrDiagnostic(name); }, ssfrView);

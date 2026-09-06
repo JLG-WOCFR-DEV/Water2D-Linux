@@ -1,0 +1,51 @@
+{
+  "passed": true,
+  "cases": 12,
+  "comparisons": 9,
+  "checkpoints": 90,
+  "maxErrors": {
+    "centerError": 0,
+    "bodyError": 0,
+    "energyError": 0,
+    "waveError": 0
+  },
+  "maxClockMismatch": 0.0,
+  "gridFixtures": [
+    {
+      "name": "empty-single-descending-duplicates",
+      "cells": 4,
+      "particles": 11,
+      "passed": true
+    },
+    {
+      "name": "dense-1025",
+      "cells": 1,
+      "particles": 1025,
+      "passed": true
+    },
+    {
+      "name": "random-disjoint",
+      "cells": 75,
+      "particles": 1916,
+      "passed": true
+    },
+    {
+      "name": "grid-larger-than-particles-2d-dispatch",
+      "cells": 193,
+      "particles": 3,
+      "passed": true
+    }
+  ],
+  "guide": [
+    {
+      "kind": "mode",
+      "maxRmsError": 0.000641690644384768,
+      "maxEnergyRatio": 0.9443549061183866
+    },
+    {
+      "kind": "impact",
+      "maxRmsError": 0.000673592955925891,
+      "maxEnergyRatio": 0.43470294691506595
+    }
+  ]
+}

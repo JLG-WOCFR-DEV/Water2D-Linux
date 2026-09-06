@@ -2,6 +2,7 @@ export {};
 
 declare global {
   interface Window {
+    __bootState?: { mode: '2d' | 'pbf' | 'flex'; phase: 'loading' | 'running' | 'error'; startedAt: number; error: string | null };
     __result?: Record<string, unknown>;
     __done?: boolean;
     __shot?: string;
@@ -14,6 +15,7 @@ declare global {
     __readWaterContactProbe?: () => Promise<unknown>;
     __renderPlaneContactAudit?: () => Promise<unknown>;
     __advanceWaterAudit?: (frames: number) => Promise<{ frames: number; checkpoints: unknown[] }>;
+    __clockAudit?: { prepare(kind: 'rest' | 'impact' | 'duck'): Promise<void>; advance(times: number[]): Promise<unknown>; snapshot(): Promise<unknown>; guideReference(): Promise<unknown> };
     __simIsGpu?: boolean;
     __benchmark2D?: {
       setPaused(value: boolean): void;
@@ -32,9 +34,15 @@ declare global {
     __gpuAdapter?: GPUAdapter;
     __gpuHealth?: () => {
       ready: boolean;
-      mode: '3d-pbf' | '3d-flex';
+      mode: '2d' | '3d-pbf' | '3d-flex';
       elapsedMs: number;
       frameCount: number;
+      completedFrameCount: number;
+      rendererFrameCount?: number;
+      firstFrameMs: number | null;
+      rendererKind: string;
+      rendererSwitchError?: string | null;
+      rendererTransition?: Record<string, unknown> | null;
       lastFrameAt: number | null;
       particleCount: number;
       capacity: number;
@@ -44,12 +52,15 @@ declare global {
       fatalGpuError: string | null;
       rendererError: string | null;
       simulationError: string | null;
-      cameraYaw: number;
-      cameraPitch: number;
-      cameraMode: 'orbit' | 'swim';
-      cameraEye: [number, number, number];
-      cameraFwd: [number, number, number];
+      cameraYaw?: number;
+      cameraPitch?: number;
+      cameraMode?: 'orbit' | 'swim';
+      cameraEye?: [number, number, number];
+      cameraFwd?: [number, number, number];
       simulationElapsedTime: number;
+      guideElapsedTime?: number | null;
+      physicsTicks?: number;
+      clock?: ReturnType<import('./fixedStepClock').FixedStepClock['snapshot']>;
     };
     __wgslVer?: string;
   }

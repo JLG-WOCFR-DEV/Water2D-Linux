@@ -1,6 +1,11 @@
 # Rendu 3D et environnement — état de l'art, audit, roadmap
 
-Ce document complète [`ROADMAP.md`](ROADMAP.md). Il ne rejoue pas les gates
+> **Audit historique.** L’ordre et les statuts actuels sont dans
+> [ROADMAP.md](ROADMAP.md) ; les jalons V/F cités ci-dessous sont conservés
+> dans [ROADMAP-HISTORY.md](ROADMAP-HISTORY.md). Les anciens diagnostics
+> de rendu ne qualifient pas les assets et shaders du workspace courant.
+
+Ce document complète l’historique. Il ne rejoue pas les gates
 physiques Terra/Sol. Il répond à un constat produit : **les deux modes 3D
 (PBF et PBF + solides) ont un fluide lisible mais un rendu et un décor trop
 pauvres** face aux meilleures démos open source, Jean Timex en tête.

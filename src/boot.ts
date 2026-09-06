@@ -68,7 +68,18 @@ function stopCurrent(): void {
   if (!current) return;
   current.abort.abort();
   current = null;
+  window.__gpuHealth = undefined;
+  window.__simRef = undefined;
   replaceCanvas();
+}
+
+function loadStatus(message: string | null, retry = false): void {
+  const box = document.getElementById('loadStatus');
+  if (box) box.hidden = message === null;
+  const text = document.getElementById('loadMessage');
+  if (text) text.textContent = message ?? '';
+  const button = document.getElementById('retryLoad') as HTMLButtonElement | null;
+  if (button) button.hidden = !retry;
 }
 
 export async function startMode(mode: BootMode): Promise<void> {
@@ -76,7 +87,10 @@ export async function startMode(mode: BootMode): Promise<void> {
   if (current) stopCurrent();
   const ac = new AbortController();
   current = { mode, abort: ac };
-  setModeBarBusy(true);
+  window.__bootState = { mode, phase: 'loading', startedAt: performance.now(), error: null };
+  // Other modes remain available to cancel an in-flight load.
+  setModeBarBusy(false);
+  loadStatus('Chargement de la scène… Vous pouvez choisir un autre mode.');
 
   const status = document.getElementById('boot-status');
   const row = document.getElementById('boot-row');
@@ -96,6 +110,8 @@ export async function startMode(mode: BootMode): Promise<void> {
   try {
     revealApp();
     setPanelMode(mode);
+    const pause = document.getElementById('o_pause');
+    if (pause) pause.textContent = 'Pause';
     if (isVolumeMode(mode)){
       const { boot3D } = await import('./main3d');
       if (my !== bootGen || ac.signal.aborted) return;
@@ -105,12 +121,19 @@ export async function startMode(mode: BootMode): Promise<void> {
       if (my !== bootGen || ac.signal.aborted) return;
       await boot2D(dbg, ac.signal);
     }
-    if (my === bootGen && !ac.signal.aborted) setModeBarBusy(false);
+    if (my === bootGen && !ac.signal.aborted) {
+      window.__bootState.phase = 'running';
+      loadStatus(null);
+      setModeBarBusy(false);
+    }
   } catch (e){
     if (my !== bootGen || ac.signal.aborted) return;
     const error = e instanceof Error ? e.message : String(e);
     revealApp();
     dbg('BOOT_REJECT: ' + error);
+    stopCurrent();
+    window.__bootState = { mode, phase: 'error', startedAt: window.__bootState?.startedAt ?? performance.now(), error };
+    loadStatus(error, true);
     if (hud) hud.textContent = 'Erreur arrêtée : ' + error;
     setModeBarBusy(false);
     if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('selftest')){
@@ -148,6 +171,10 @@ function bindModeKeys(): void {
 }
 
 if (typeof document !== 'undefined' && typeof location !== 'undefined'){
+  document.getElementById('retryLoad')?.addEventListener('click', () => {
+    const mode = window.__bootState?.mode;
+    if (mode) void startMode(mode);
+  });
   bindModeKeys();
   const skipped = shouldSkipBootMenu(location.search);
   if (skipped){

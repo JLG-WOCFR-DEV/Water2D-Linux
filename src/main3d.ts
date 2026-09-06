@@ -1,3 +1,7 @@
+import { pickTapMesh, pickDuckMesh } from './tapAsset3d';
+import { ResourceScope } from './resourceScope';
+import { createClockAudit3D } from './clockAudit3d';
+import { FixedStepClock, PhysicsTicks, PHYSICS_TICK_SECONDS } from './fixedStepClock';
 import { GPU_CANONICAL_SCENES_3D, Sim3D, TUNE3, type GpuCanonicalScene3D } from './sim3d';
 import { cameraPointerMode3D, clampFlyEye, type CameraPointerMode3D } from './render3d';
 import {
@@ -29,7 +33,7 @@ import { ssfrViewId } from './ssfr';
 import { duckProxyExtent } from './duckProxy3d';
 import {
   gizmoEl, gizmoSizePx, hideGizmo, isDeleteKey, parseSceneItemKey, placeGizmo,
-  projectWorldToCss, rayAABB, raySphere, shiftSelection, syncSceneSelect, type Selection
+  projectWorldToCss, raySphere, shiftSelection, syncSceneSelect, type Selection
 } from './gizmo';
 import {
   LIGHT3_SLOT, LIGHT3_STRIDE, light3DirDeg, light3KindOf, setLight3DirDeg, writeLight3
@@ -56,9 +60,10 @@ import {
   type TractionSample3D,
 } from './traction';
 
-const FRAME_DT = 1 / 60;
+const FRAME_DT = PHYSICS_TICK_SECONDS;
 
 export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, solver: 'pbf' | 'flex' = 'pbf'){
+  const resources = new ResourceScope();
   const canvas = (document.getElementById('c') as HTMLCanvasElement);
   const qs = new URLSearchParams(location.search);
   const flags = parseFlags3D(qs);
@@ -85,6 +90,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let _heightfield: HeightfieldSurface3D | null = null;
   let fatalGpuError: string | null = null;
   let gpuFramePending = false;
+  let frameWork: Promise<void> = Promise.resolve();
+  const clock = new FixedStepClock();
+  const physicsTicks = new PhysicsTicks();
   let rendererSwitchPending = false;
   let resizeDeferred = false;
   let raf = 0;
@@ -93,6 +101,10 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let submittedFrameCount = 0;
   let simulationElapsedTime = 0;
   let lastSubmittedFrameAt: number | null = null;
+  let firstFrameAt: number | null = null;
+  let completedFrameCount = 0;
+  let rendererFrameCount = 0;
+  let rendererSwitchError: string | null = null;
   let resizeTimer: ReturnType<typeof setTimeout> | null = null;
   let flushDeferredResize = () => {};
   const so: AddEventListenerOptions | undefined = signal ? { signal } : undefined;
@@ -102,16 +114,16 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (raf) cancelAnimationFrame(raf);
     if (resizeTimer){ clearTimeout(resizeTimer); resizeTimer = null; }
     window.__gpuHealth = undefined;
+    window.__simRef = undefined;
     window.__renderSsfrDiagnostic = undefined;
     window.__readWaterContactProbe = undefined;
     window.__renderPlaneContactAudit = undefined;
     window.__advanceWaterAudit = undefined;
+    window.__clockAudit = undefined;
     window.__visualFrame = undefined;
     window.__visualFrameAck = undefined;
     window.__visualSequenceFrames = undefined;
-    try { _ren?.destroy(); } catch { /* déjà détruit */ }
-    try { _heightfield?.destroy(); } catch { /* déjà détruit */ }
-    try { _ren?.device.destroy(); } catch { /* déjà détruit */ }
+    resources.dispose();
     hideGizmo(gizmoEl());
     const inspEl = document.getElementById('insp');
     if (inspEl) inspEl.hidden = true;
@@ -129,36 +141,37 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (signal?.aborted){ teardown(); return; }
     const adapter = await navigator.gpu.requestAdapter();
     if (!adapter) throw new Error("pas d'adaptateur GPU");
-    window.__gpuAdapter = adapter;
     if (signal?.aborted){ teardown(); return; }
+    window.__gpuAdapter = adapter;
     soft = isSoft(adapter);
     if (soft && !flags.force){
       dbg('SOFT_ADAPTER');
       const error = 'GPU non identifié ou logiciel — mode 3D désactivé';
       (document.getElementById('hud') as HTMLElement).textContent = error + ' (risque de blocage machine). ?force pour passer outre.';
       if (selftest !== null){ window.__result = { ok: false, error }; window.__done = true; }
-      return;
+      throw new Error(error);
     }
-    const device = await adapter.requestDevice(gpuDeviceDescriptor(adapter, {
+    const device = resources.own(await adapter.requestDevice(gpuDeviceDescriptor(adapter, {
       timestampQuery: (flags.benchmark || flags.prof)
         && gpuLongrunScene === null && !gpuTractionRequested,
       subgroups: flags.subgroups,
-    }));
+    })));
     if (signal?.aborted){ try { device.destroy(); } catch { /* ignore */ } teardown(); return; }
     void device.lost.then(info => {
-      fatalGpuError = 'device lost: ' + (info.reason || 'unknown');
+      if (!dead) fatalGpuError = 'device lost: ' + (info.reason || 'unknown');
     });
-    _ren = await createFluidRenderer3D(requestedRendererKind, canvas, device);
+    _ren = resources.own(await createFluidRenderer3D(requestedRendererKind, canvas, device, signal));
     if (flags.ssfrFull) _ren.ssfrFullResolutionPixelBudget = Number.POSITIVE_INFINITY;
     if ([1, 2, 4, 8].includes(requestedRenderStride)) _ren.particleLodStrideOverride = requestedRenderStride;
     if (signal?.aborted){ teardown(); return; }
     dbg('R3D_OK' + (soft ? ' (soft)' : ''));
   } catch (e){
+    if (dead || signal?.aborted) return;
     const error = e instanceof Error ? e.message : String(e);
     dbg('INIT3D_FAIL: ' + error);
-    (document.getElementById('hud') as HTMLElement).textContent = 'WebGPU requis pour le mode 3D';
     if (selftest !== null){ window.__result = { ok: false, error }; window.__done = true; }
-    return;
+    teardown();
+    throw e;
   }
 
   try {
@@ -170,7 +183,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       ipbfDamping: useIpbfDamping,
       capacity: requestedParticleCount > 0 ? requestedParticleCount : undefined,
       subgroupScan: flags.subgroups,
+      signal,
     });
+    signal?.throwIfAborted();
     _sim = rr;
     rr.optimizeJacobiPingPong = flags.pingpongJacobi && !flags.legacyJacobiApply;
     rr.adaptiveIterations = flags.adaptiveIters;
@@ -192,12 +207,13 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     // Le champ basse fréquence sert aussi de guide optique au SSFR (waterline
     // et sortie de l'eau lorsque la caméra est immergée). Il ne remplace les
     // particules que dans les renderers heightfield/hybride.
-    _heightfield = await HeightfieldSurface3D.create(rr.device, {
+    _heightfield = resources.own(await HeightfieldSurface3D.create(rr.device, {
       resolution: 256,
       minX: rr.boxMin[0], maxX: rr.boxMax[0],
       minZ: rr.boxMin[2], maxZ: rr.boxMax[2],
       waterLevel: estimateWaterLevel3(rr.maxN, S3, rr.boxMin, rr.boxMax),
-    });
+    }));
+    signal?.throwIfAborted();
     if (flags.heightfieldImpact){
       _heightfield.disturbWorld({ x: -80, z: -35, radius: 26, strength: 28, source: 'scripted' });
       _heightfield.disturbWorld({ x: 75, z: 50, radius: 18, strength: -20, source: 'scripted' });
@@ -221,11 +237,13 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
     _sim.spawn();
   } catch (e){
+    if (dead || signal?.aborted) return;
     const msg = e instanceof Error ? e.message : String(e);
     dbg('SIM3D_FAIL: ' + msg);
     (document.getElementById('hud') as HTMLElement).textContent = 'Erreur sim 3D : ' + msg;
     if (selftest !== null){ window.__result = { ok: false, error: msg }; window.__done = true; }
-    return;
+    teardown();
+    throw e;
   }
   // références runtime non-null
   const sim = _sim!;
@@ -272,12 +290,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   window.__simRef = () => sim;
   const ensureHeightfield = async () => {
     if (heightfield) return heightfield;
-    heightfield = await HeightfieldSurface3D.create(sim.device, {
+    heightfield = resources.own(await HeightfieldSurface3D.create(sim.device, {
       resolution: 256,
       minX: sim.boxMin[0], maxX: sim.boxMax[0],
       minZ: sim.boxMin[2], maxZ: sim.boxMax[2],
       waterLevel: 150,
-    });
+    }));
     _heightfield = heightfield;
     if (flags.heightfieldImpact){
       heightfield.disturbWorld({ x: -80, z: -35, radius: 26, strength: 28, source: 'scripted' });
@@ -301,6 +319,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     bindFluidRenderer3D(ren, rendererBindings());
   };
   const applyCapacityGrowth = async (requested: number) => {
+    await frameWork;
+    signal?.throwIfAborted();
     const result = await sim.growCapacity(requested);
     if (result.changed) rebindParticleCapacity();
     return result;
@@ -311,11 +331,14 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const switchRenderer = async (kind: FluidRendererKind3D) => {
     if (rendererSwitchPending || ren.kind === kind) return ren;
     rendererSwitchPending = true;
+    rendererSwitchError = null;
     const previous = ren;
     const particleCountBefore = sim.aliveN || sim.N;
     const simulationIdentity = sim;
     const particleBufferIdentity = sim.outBuf;
     try {
+      await frameWork;
+      signal?.throwIfAborted();
       if (kind === 'heightfield' || kind === 'hybrid') await ensureHeightfield();
       const cssWidth = previous.cssW || innerWidth;
       const cssHeight = previous.cssH || innerHeight;
@@ -325,9 +348,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         cssHeight,
         dpr: effectiveDpr,
         headless: previous.headlessSet,
-      });
+      }, signal);
+      resources.own(next);
+      resources.release(previous);
       ren = next;
       _ren = next;
+      rendererFrameCount = 0;
       rendererTransition = {
         from: previous.kind,
         to: next.kind,
@@ -554,14 +580,20 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     const requested = fluidRendererKind3D(rendererEl.value);
     rendererEl.disabled = true;
     void switchRenderer(requested).then(() => {
+      if (dead || signal?.aborted) return;
       const url = new URL(location.href);
       url.searchParams.set('renderer', ren.kind);
       history.replaceState(null, '', url);
       syncRendererUi();
+      hud.textContent = sceneHud();
     }).catch(error => {
-      fatalGpuError = error instanceof Error ? error.message : String(error);
+      if (dead || signal?.aborted) return;
+      rendererSwitchError = error instanceof Error ? error.message : String(error);
+      hud.textContent = rendererSwitchError + ' — le rendu précédent est conservé. Vous pouvez réessayer.';
       syncRendererUi();
-    }).finally(() => { rendererEl.disabled = false; });
+    }).finally(() => {
+      if (!dead && !signal?.aborted) { rendererEl.disabled = false; markCameraDirty(); }
+    });
   }, so);
   syncRendererUi();
   const tapCk = (document.getElementById('o_tapOn') as HTMLInputElement);
@@ -571,7 +603,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   }
   bindOpt('o_tapR', 'v_tapR', v => { sim.tap.rate = v; }, v => v + ' p/s');
   bindOpt('o_tapX', 'v_tapX', v => { sim.tap.x = v / 100; });
-  bindOpt('o_tapZ', 'v_tapZ', v => { sim.tap.z = v / 100; }, v => Math.round(v) + '%');
+  const tapDepthLabel = document.getElementById('lab_tapZ');
+  if (tapDepthLabel) tapDepthLabel.style.display = 'none';
 
   const autoEl = document.getElementById('o_auto') as HTMLInputElement | null;
   let autoQ = autoEl?.checked ?? true;
@@ -653,10 +686,16 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
 
   let paused = false;
   window.__gpuHealth = () => ({
-    ready: true,
+    ready: !dead && !rendererSwitchPending && rendererFrameCount > 0 && !fatalGpuError && !ren.lastErr && !sim.lastErr,
     mode: solver === 'flex' ? '3d-flex' : '3d-pbf',
     elapsedMs: performance.now() - healthStartedAt,
     frameCount: submittedFrameCount,
+    completedFrameCount,
+    rendererFrameCount,
+    firstFrameMs: firstFrameAt === null ? null : firstFrameAt - healthStartedAt,
+    rendererKind: ren.kind,
+    rendererSwitchError,
+    rendererTransition,
     lastFrameAt: lastSubmittedFrameAt,
     particleCount: sim.aliveN || sim.N,
     capacity: sim.CAP,
@@ -672,10 +711,14 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     cameraEye: ren._camBasis().eye as [number, number, number],
     cameraFwd: ren._camBasis().fwd as [number, number, number],
     simulationElapsedTime,
+    guideElapsedTime: heightfield?.elapsedSeconds ?? null,
+    physicsTicks: physicsTicks.completedTicks,
+    clock: clock.snapshot(),
   });
   const pauseBtn = (document.getElementById('o_pause') as HTMLButtonElement);
   pauseBtn?.addEventListener('click', () => {
     paused = !paused;
+    clock.update(performance.now(), !paused && !document.hidden);
     pauseBtn.textContent = paused ? 'Reprendre' : 'Pause';
   }, so);
   document.getElementById('o_resetWater')?.addEventListener('click', () => {
@@ -1194,46 +1237,13 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
     for (let i = 0; i < sim.bodies.length; i++){
       const b = sim.bodies[i];
-      const t = raySphere(eye, rd, b.x, b.y, b.z, b.r);
-      if (t > 0 && (!best || t < best.t)) best = { kind: 'body', index: i, t };
-      if (b.type === 1){
-        const q = normalizeQuaternion([b.qx, b.qy, b.qz, b.qw]);
-        const [fx, fy, fz] = qRotate(q, [0, 0, 1]);
-        const [ux, uy, uz] = qRotate(q, [0, 1, 0]);
-        const [rx, ry, rz] = qRotate(q, [1, 0, 0]);
-        const th = raySphere(
-          eye, rd,
-          b.x + fx * b.r * 0.42 + ux * b.r * 0.62,
-          b.y + fy * b.r * 0.42 + uy * b.r * 0.62,
-          b.z + fz * b.r * 0.42 + uz * b.r * 0.62,
-          b.r * 0.42
-        );
-        if (th > 0 && (!best || th < best.t)) best = { kind: 'body', index: i, t: th };
-        const tt = raySphere(
-          eye, rd,
-          b.x - fx * b.r * 0.95 + ux * b.r * 0.14,
-          b.y - fy * b.r * 0.95 + uy * b.r * 0.14,
-          b.z - fz * b.r * 0.95 + uz * b.r * 0.14,
-          b.r * 0.32
-        );
-        if (tt > 0 && (!best || tt < best.t)) best = { kind: 'body', index: i, t: tt };
-        const tw = raySphere(
-          eye, rd,
-          b.x + rx * b.r * 0.70 + ux * b.r * 0.02,
-          b.y + ry * b.r * 0.70 + uy * b.r * 0.02,
-          b.z + rz * b.r * 0.70 + uz * b.r * 0.02,
-          b.r * 0.40
-        );
-        if (tw > 0 && (!best || tw < best.t)) best = { kind: 'body', index: i, t: tw };
-        const tw2 = raySphere(
-          eye, rd,
-          b.x - rx * b.r * 0.70 + ux * b.r * 0.02,
-          b.y - ry * b.r * 0.70 + uy * b.r * 0.02,
-          b.z - rz * b.r * 0.70 + uz * b.r * 0.02,
-          b.r * 0.40
-        );
-        if (tw2 > 0 && (!best || tw2 < best.t)) best = { kind: 'body', index: i, t: tw2 };
+      let t = raySphere(eye, rd, b.x, b.y, b.z, b.r);
+      if (b.type === 1) {
+        const q = normalizeQuaternion([-b.qx, -b.qy, -b.qz, b.qw]);
+        const localEye = qRotate(q, [eye[0] - b.x, eye[1] - b.y, eye[2] - b.z]);
+        t = pickDuckMesh(localEye, qRotate(q, [rd[0], rd[1], rd[2]]), b.r);
       }
+      if (t > 0 && (!best || t < best.t)) best = { kind: 'body', index: i, t };
     }
     for (let i = 0; i < sim.rockN; i++){
       const o = i * 4;
@@ -1241,11 +1251,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       if (t > 0 && (!best || t < best.t)) best = { kind: 'rock', index: i, t };
     }
     const tc = sim.holeCenter3();
-    const tTap = rayAABB(
-      eye, rd,
-      [tc[0] - 8, tc[1] - 28, tc[2] - 46],
-      [tc[0] + 8, tc[1] + 118, tc[2] + 7]
-    );
+    const tTap = pickTapMesh(eye, rd, tc);
     if (tTap > 0 && (!best || tTap < best.t)) best = { kind: 'tap', index: 0, t: tTap };
     return best;
   };
@@ -1397,6 +1403,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   canvas.addEventListener('lostpointercapture', e => { endPointerGesture('lostpointercapture', e.pointerId); }, so);
   addEventListener('blur', () => { endPointerGesture('blur'); }, so);
   document.addEventListener('visibilitychange', () => {
+    clock.update(performance.now(), !paused && !document.hidden);
     if (document.hidden) endPointerGesture('hidden');
   }, so);
   function norm3(a: number[]){ const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l,a[1]/l,a[2]/l]; }
@@ -1466,13 +1473,11 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       b.tz = eye[2] + rd[2] * grabDist;
     }
     if (dragTap){
-      const y = sim.boxMax[1] + 60;
+      const y = sim.holeCenter3()[1];
       const p = hitPlaneY(eye, rd, y);
       if (p){
         const bw = Math.max(1, sim.boxMax[0] - sim.boxMin[0]);
-        const bd = Math.max(1, sim.boxMax[2] - sim.boxMin[2]);
         sim.tap.x = Math.min(0.92, Math.max(0.08, (p[0] - sim.boxMin[0]) / bw));
-        sim.tap.z = Math.min(0.92, Math.max(0.08, (p[2] - sim.boxMin[2]) / bd));
         const slx = document.getElementById('o_tapX') as HTMLInputElement | null;
         const slz = document.getElementById('o_tapZ') as HTMLInputElement | null;
         if (slx) slx.value = String(Math.round(sim.tap.x * 100));
@@ -1636,23 +1641,24 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
   };
 
-  function frameOnce(maxPass = 99, rmax = 99, frameDt = FRAME_DT, advanceSimulation = true){
-    const safeFrameDt = Math.min(Math.max(frameDt, FRAME_DT), 1 / 15);
-    const sdt = safeFrameDt / substeps;
+  async function frameOnce(maxPass = 99, rmax = 99, frameDt = FRAME_DT, advanceSimulation = true){
     sim._maxPass = maxPass;
     if (advanceSimulation){
-      simulationElapsedTime += safeFrameDt;
-      for (let ss = 0; ss < substeps; ss++) {
-        const finalSubstep = ss === substeps - 1;
-        sim.step(sdt, finalSubstep, finalSubstep);
-      }
-      if (heightfield){
-        heightfield.waterLevel = sim.measuredWaterLevel ?? estimateWaterLevel3(
-          sim.aliveN || sim.N, S3, sim.boxMin, sim.boxMax,
-        );
-        coupleBodiesToHeightfield();
-        heightfield.step(safeFrameDt);
-      }
+      const ticks = Math.round(frameDt / FRAME_DT);
+      if (Math.abs(ticks * FRAME_DT - frameDt) > 1e-9) throw new Error('durée hors grille physique');
+      await physicsTicks.advance(ticks, substeps, {
+        checkAlive() { if (dead || signal?.aborted || fatalGpuError) throw new DOMException('scène annulée', 'AbortError'); },
+        solve(dt, prepareRender) { sim.step(dt, false, prepareRender); },
+        syncTelemetry: () => sim.syncTelemetry(),
+        guide(dt) {
+          if (heightfield){
+            heightfield.waterLevel = sim.measuredWaterLevel ?? estimateWaterLevel3(sim.aliveN || sim.N, S3, sim.boxMin, sim.boxMax);
+            coupleBodiesToHeightfield();
+            heightfield.step(dt);
+          }
+          simulationElapsedTime += dt;
+        },
+      });
     }
     const tap = sim.holeCenter3();
     const renderTime = requestedVisualSequenceFrames > 0 || selftest !== null
@@ -1698,21 +1704,37 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       error => { window.clearTimeout(timer); reject(error); },
     );
   });
-  const runFrameAndWait = async (run: () => void, timeoutMs = gpuFrameTimeoutMs) => {
-    if (gpuFramePending) throw new Error('une frame GPU est déjà en cours');
+  const runFrameAndWait = (run: () => void | Promise<void>, timeoutMs = gpuFrameTimeoutMs): Promise<void> => {
+    if (gpuFramePending) return Promise.reject(new Error('une frame GPU est déjà en cours'));
     gpuFramePending = true;
-    let completed = false;
-    try {
-      run();
-      await waitForGpu(timeoutMs);
-      if (fatalGpuError || ren.lastErr || sim.lastErr) {
-        throw new Error(fatalGpuError || ren.lastErr || sim.lastErr || 'GPU error');
+    const work = (async () => {
+      let completed = false;
+      const framesBefore = submittedFrameCount;
+      try {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        try {
+          await Promise.race([
+            (async () => { await run(); await waitForGpu(timeoutMs); })(),
+            new Promise<never>((_, reject) => { timer = setTimeout(() => {
+              fatalGpuError = 'GPU timeout'; reject(new Error(fatalGpuError));
+            }, timeoutMs); }),
+          ]);
+        } finally { clearTimeout(timer); }
+        if (fatalGpuError || ren.lastErr || sim.lastErr) throw new Error(fatalGpuError || ren.lastErr || sim.lastErr || 'GPU error');
+        completed = true;
+        if (!dead && submittedFrameCount > framesBefore) {
+          const frames = submittedFrameCount - framesBefore;
+          completedFrameCount += frames;
+          rendererFrameCount += frames;
+          firstFrameAt ??= performance.now();
+        }
+      } finally {
+        gpuFramePending = false;
+        if (completed) flushDeferredResize();
       }
-      completed = true;
-    } finally {
-      gpuFramePending = false;
-      if (completed) flushDeferredResize();
-    }
+    })();
+    frameWork = work;
+    return work;
   };
   window.__renderSsfrDiagnostic = async (view: string) => {
     const previous = ren.ssfr.view;
@@ -1783,7 +1805,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     const previousView = ren.ssfr.view;
     let saved = false;
     try {
-      await runFrameAndWait(() => {
+      await runFrameAndWait(async () => {
         const encoder = sim.device.createCommandEncoder();
         encoder.copyBufferToBuffer(surface.stateBuffer, 0, backup, 0, bytes);
         encoder.clearBuffer(surface.stateBuffer);
@@ -1791,7 +1813,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         sim.device.queue.submit([encoder.finish()]);
         saved = true;
         ren.ssfr.view = ssfrViewId('bodyContact');
-        frameOnce(99, 99, FRAME_DT, false);
+        await frameOnce(99, 99, FRAME_DT, false);
       });
       await bodyReadback.mapAsync(GPUMapMode.READ);
       const pack = Array.from(new Float32Array(bodyReadback.getMappedRange().slice(0)));
@@ -1853,6 +1875,16 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
     return { frames: count, checkpoints };
   };
+
+  if (selftest !== null) window.__clockAudit = createClockAudit3D({
+    sim, surface: () => heightfield,
+    assertIdle() {
+      if (dead || signal?.aborted || window.__done !== true || gpuFramePending || rendererSwitchPending) {
+        throw new Error('audit horloge : self-test terminé et GPU inactif requis');
+      }
+    },
+    frame: ticks => runFrameAndWait(() => frameOnce(99, 99, ticks * FRAME_DT)),
+  });
 
   if (flags.bisect){
     void runBisect3D({
@@ -2314,7 +2346,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     return;
   }
 
-  let acc = 0, lastT = performance.now();
+  let lastT = performance.now();
   let fpsAcc = 0, fpsN = 0;
   const requestedFps = flags.fps;
   const fpsCap = soft
@@ -2436,77 +2468,27 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       if (pauseBtn) pauseBtn.textContent = 'Reprendre';
       hud.textContent = '⚠ GPU arrêté : ' + devErr;
     }
-    if (!paused && !document.hidden){
-      acc = Math.min(2 * FRAME_DT, acc + Math.min(dtms / 1000, FRAME_DT));
-    }
-    // Tolérance sur le test de cadence : les horodatages rAF à 60 Hz oscillent
-    // autour de 16,67 ms ; sans marge une image sur deux était sautée (30/60).
     const gpuIdle = !gpuFramePending && !rendererSwitchPending && !capacityGrowBusy && !resizeDeferred && !resizeTimer;
-    if (!paused && !document.hidden && gpuIdle
-        && acc >= FRAME_DT * 0.92 && now - lastRun >= 1000 / fpsCap - 1.5){
+    const ticks = clock.take(performance.now(), !paused && !document.hidden,
+      gpuIdle && now - lastRun >= 1000 / fpsCap - 1.5);
+    const cameraOnly = ticks === 0 && shouldRenderCameraWhilePaused(paused, cameraDirty, !gpuIdle, document.hidden);
+    if (ticks > 0 || cameraOnly) {
       const t0 = performance.now();
-      const simDt = Math.min(
-        Math.max(lastRun > 0 ? (now - lastRun) / 1000 : 1 / fpsCap, FRAME_DT),
-        1 / 15
-      );
-      let submitted = false;
-      gpuFramePending = true;
-      try {
-        frameOnce(99, 99, simDt);
-        submitted = true;
-        cameraDirty = false;
-      } catch (e){
-        fatalGpuError = e instanceof Error ? e.message : String(e);
-        paused = true;
-        hud.textContent = '⚠ GPU arrêté : ' + fatalGpuError;
-      }
-      acc = Math.max(0, acc - simDt);
       lastRun = now;
-      if (submitted){
+      cameraDirty = false;
+      void runFrameAndWait(() => frameOnce(99, 99, ticks * FRAME_DT, ticks > 0)).then(() => {
+        if (dead) return;
         fpsN++;
         prof.tSim += performance.now() - t0;
         prof.n++;
-      }
-      const busy = performance.now() - t0;
-      if (busy > 4000 && !paused){
+      }).catch(error => {
+        if (dead || signal?.aborted) return;
+        fatalGpuError = error instanceof Error ? error.message : String(error);
         paused = true;
-        const pb = (document.getElementById('o_pause') as HTMLButtonElement);
-        if (pb) pb.textContent = 'Reprendre';
-        hud.textContent = '⚠ Frame de ' + (busy / 1000).toFixed(1) + 's — pause auto (GPU saturé). Réduisez la charge : ?pcount=, ?fps=';
-      }
-      void ren.device.queue.onSubmittedWorkDone().then(
-        () => {
-          gpuFramePending = false;
-          flushDeferredResize();
-        },
-        e => {
-          fatalGpuError = e instanceof Error ? e.message : String(e);
-          gpuFramePending = false;
-        }
-      );
-    } else if (shouldRenderCameraWhilePaused(paused, cameraDirty, !gpuIdle, document.hidden)) {
-      gpuFramePending = true;
-      try {
-        frameOnce(99, 99, FRAME_DT, false);
-        cameraDirty = false;
-        fpsN++;
-      } catch (e){
-        fatalGpuError = e instanceof Error ? e.message : String(e);
-        gpuFramePending = false;
+        clock.update(performance.now(), false);
+        if (pauseBtn) pauseBtn.textContent = 'Reprendre';
         hud.textContent = '⚠ GPU arrêté : ' + fatalGpuError;
-      }
-      if (gpuFramePending) {
-        void ren.device.queue.onSubmittedWorkDone().then(
-          () => {
-            gpuFramePending = false;
-            flushDeferredResize();
-          },
-          e => {
-            fatalGpuError = e instanceof Error ? e.message : String(e);
-            gpuFramePending = false;
-          }
-        );
-      }
+      });
     }
     fpsAcc += dtms;
     if (fpsAcc >= 500){
@@ -2527,7 +2509,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         const perfMem = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory;
         const mem = perfMem ? (perfMem.usedJSHeapSize / 1048576).toFixed(0) + 'Mo' : 'n/d';
         const perFrame = prof.n ? (prof.tSim / prof.n).toFixed(1) : '?';
-        fpsEl.textContent += `\n⏱ p50 ${p50}ms • p95 ${p95}ms • max ${mx}ms • sim ${perFrame}ms/frame • heap ${mem}`;
+        fpsEl.textContent += `\n⏱ p50 ${p50}ms • p95 ${p95}ms • max ${mx}ms • lot achevé ${perFrame}ms/frame • heap ${mem}`;
         prof.tSim = 0; prof.n = 0;
       }
       if (flags.debug && fpsEl){

@@ -1,0 +1,21 @@
+
+ RUN  v3.2.7 /home/legoussejerome/dev/clones/Water2D
+
+ ✓ tests/waterContactOracle.test.ts (22 tests) 23783ms
+   ✓ contour attendu indépendant sur plan contrôlé > converge en doublant la finesse sans changer les seuils  538ms
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-identity-level-0.25  2864ms
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-identity-level0  3076ms
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-identity-level0.25  2873ms
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-yaw90-level-0.25  1424ms
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-yaw90-level0  1581ms
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-yaw90-level0.25  1360ms
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-roll25-yaw45-level-0.25  3195ms
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-roll25-yaw45-level0  3049ms
+   ✓ contour attendu indépendant sur plan contrôlé > témoins indépendants et cinq attaques : duck-roll25-yaw45-level0.25  2953ms
+   ✓ contour attendu indépendant sur plan contrôlé > interdit de présenter la surface SSFR agitée comme un plan de référence  475ms
+
+ Test Files  1 passed (1)
+      Tests  22 passed (22)
+   Start at  11:44:26
+   Duration  24.67s (transform 50ms, setup 0ms, collect 712ms, tests 23.78s, environment 0ms, prepare 44ms)
+

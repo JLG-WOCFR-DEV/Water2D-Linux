@@ -105,10 +105,11 @@ export class SimGPU {
   _wwPrm?: Float32Array<ArrayBuffer>;
   _wwZero!: U32;
 
-  static async create(W: number, H: number, existingDevice?: GPUDevice){
+  static async create(W: number, H: number, existingDevice?: GPUDevice, signal?: AbortSignal){
+    signal?.throwIfAborted();
     const mk = async (device: GPUDevice) => {
       const s = new SimGPU(W, H, device);
-      await s._init();
+      await s._init(signal);
       return s;
     };
     if (existingDevice) return await mk(existingDevice);
@@ -203,9 +204,10 @@ export class SimGPU {
     this._gen = 0;
   }
 
-  async _init(){
+  async _init(signal?: AbortSignal){
     const device = this.device;
-    await this._mkPipelines();
+    await this._mkPipelines(signal);
+    signal?.throwIfAborted();
     this.regrid();
     this.applyTank();
     this._stageA = device.createBuffer({ size: CAP * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
@@ -213,14 +215,16 @@ export class SimGPU {
     this._stageC = device.createBuffer({ size: BODY_BYTES, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
   }
 
-  async _mkPipelines(){
+  async _mkPipelines(signal?: AbortSignal){
     const d = this.device;
     const mkPipe = async (code: string, kinds: string[]): Promise<GPPipe> => {
+      signal?.throwIfAborted();
       const mod = d.createShaderModule({ code });
       const info = await Promise.race<GPUCompilationInfo | null>([
         mod.getCompilationInfo(),
         new Promise(r => setTimeout(() => r(null), 2500))
       ]);
+      signal?.throwIfAborted();
       if (info){
         for (const m of info.messages){
           if (m.type === 'error'){
