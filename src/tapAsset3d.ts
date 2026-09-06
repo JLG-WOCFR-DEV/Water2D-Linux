@@ -1,7 +1,7 @@
 import { ResourceScope } from './resourceScope';
 import { PbrTextures3D, PBR_TEXTURES_WGSL } from './pbrTextures3d';
 import { cacheCompleted, loadAsset, sceneAsset } from './assetLoading';
-import { buildMeshBvh, intersectMesh, packMeshBvhs, parseGlb, type MeshBvh } from './glbMesh';
+import { buildMeshBvh, intersectMesh, meshBvhTrianglePositions, packMeshBvhs, parseGlb, type MeshBvh } from './glbMesh';
 
 import { TAP_MODEL_SCALE, tapModelOrigin } from './tapPlacement3d';
 export { TAP_MODEL_SCALE, TAP_OUTLET_LOCAL, tapModelOrigin } from './tapPlacement3d';
@@ -20,6 +20,7 @@ export function pickTapMesh(eye: number[], rd: number[], anchor: ArrayLike<numbe
   return t < 0 ? -1 : t * TAP_MODEL_SCALE;
 }
 let duckMesh: MeshBvh | undefined;
+let duckUnitTriangleCache: number[][][] | undefined;
 export function pickDuckMesh(localEye: number[], localRay: number[], radius: number): number {
   if (!duckMesh || radius <= 0) return -1;
   const t = intersectMesh(
@@ -33,8 +34,12 @@ const loadSceneMeshes = cacheCompleted(async signal => {
   const meshes = await Promise.all([loadTapMesh(signal), loadMesh('tank', signal), loadMesh('duck', signal)]);
   signal?.throwIfAborted();
   duckMesh = meshes[2];
+  duckUnitTriangleCache = meshBvhTrianglePositions(meshes[2]);
   return meshes;
 });
+export function duckUnitTriangles(): number[][][] | null {
+  return duckUnitTriangleCache ?? null;
+}
 /** Shared scene geometry atlas: tap, coping/frame, and instanced duck. */
 export class TapAsset3D {
   readonly layout: GPUBindGroupLayout;

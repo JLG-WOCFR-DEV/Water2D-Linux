@@ -1,4 +1,4 @@
-import { TapAsset3D, TAP_ASSET_WGSL } from './tapAsset3d';
+import { TapAsset3D, TAP_ASSET_WGSL, duckUnitTriangles } from './tapAsset3d';
 import { perspectiveViewProjection3D } from './camera3d';
 import { ENV_SKY_WGSL } from './env3d';
 import type { FluidRenderer3D } from './fluidRenderer3d';
@@ -21,6 +21,7 @@ import { fitRenderSize } from './renderSafety';
 import { SSFR_DEFAULTS, type SsfrTerms } from './ssfr';
 import { BODY_SDF_WGSL } from './shaders/3d/bodySdf';
 import { WATER_CONTACT_WGSL } from './waterContact3d';
+import { MESH_WATERLINE_WGSL, packMeshWaterlineBuffer, WATERLINE_BUFFER_FLOATS, type WaterlineBody } from './meshWaterline3d';
 import { WATER_MEDIUM_WGSL } from './waterMedium3d';
 
 export const heightfieldSurfaceProgram = /* wgsl */`
@@ -48,10 +49,12 @@ struct Params {
 @group(0) @binding(7) var cauSamp: sampler;
 @group(0) @binding(8) var cauTex: texture_2d<f32>;
 @group(0) @binding(9) var sceneTex: texture_2d<f32>;
+@group(0) @binding(10) var<storage, read> waterline: array<vec4f>;
 ${ENV_SKY_WGSL}
 ${TAP_ASSET_WGSL}
 ${BODY_SDF_WGSL}
 ${WATER_CONTACT_WGSL}
+${MESH_WATERLINE_WGSL}
 ${WATER_MEDIUM_WGSL}
 
 fn waveAt(x: u32, z: u32, n: u32) -> f32 {
@@ -165,10 +168,14 @@ fn heightfieldPlanarContact(world: vec3f, index: u32) -> f32 {
   let r = abs(body.w);
   if (r <= 0.01) { return 0.0; }
   let planar = vec3f(world.x, params.grid.y, world.z);
+  let pixelWorld = contactPixelWorld(planar);
+  if (body.w > 0.0) {
+    return bodyContactIsoPx(meshWaterlineDistance(world, index), pixelWorld);
+  }
   let axes = bodyAxesHf(index);
   let delta = planar - body.xyz;
   let local = vec3f(dot(delta, axes[0]), dot(delta, axes[1]), dot(delta, axes[2]));
-  return bodyContactIsoPx(bodyVisualSdLocal(local, r, body.w > 0.0), contactPixelWorld(planar));
+  return bodyContactIsoPx(bodyVisualSdLocal(local, r, false), pixelWorld);
 }
 
 fn heightfieldBodyContact(world: vec3f) -> f32 {
@@ -190,10 +197,10 @@ fn bodySurfaceWorldHf(ro: vec3f, rd: vec3f, index: u32) -> BodySurfaceHit {
   let n = surface.normal;
   return BodySurfaceHit(surface.distance, normalize(axes[0] * n.x + axes[1] * n.y + axes[2] * n.z), surface.albedo, surface.roughness);
 }
-fn heightfieldBodyMaterial(hit: vec3f, normal: vec3f, albedo: vec3f, V: vec3f, r: f32, dryRoughness: f32) -> vec3f {
+fn heightfieldBodyMaterial(hit: vec3f, normal: vec3f, albedo: vec3f, V: vec3f, r: f32, dryRoughness: f32, index: u32) -> vec3f {
   let waterY = heightfieldWaterAt(hit.xz);
   let wet = bodyWetMask(hit.y, waterY, r);
-  let contact = bodyContactIsoPx(hit.y - params.grid.y, contactPixelWorld(hit));
+  let contact = heightfieldPlanarContact(hit, index);
   let base = mix(albedo, albedo * vec3f(0.34, 0.50, 0.58), max(wet * 0.66, contact * 0.78));
   let NoV = max(dot(normal, V), 0.0);
   let roughness = mix(dryRoughness, 0.12, wet * 0.72);
@@ -226,7 +233,7 @@ fn heightfieldSceneReflection(ro: vec3f, rd: vec3f, maxDistance: f32, background
     if (surface.distance <= 0.04 || surface.distance >= nearest) { continue; }
     nearest = surface.distance;
     let n = select(surface.normal, -surface.normal, dot(surface.normal, rd) > 0.0);
-    color = heightfieldBodyMaterial(ro + rd * nearest, n, surface.albedo, -rd, abs(body.w), surface.roughness);
+    color = heightfieldBodyMaterial(ro + rd * nearest, n, surface.albedo, -rd, abs(body.w), surface.roughness, i);
   }
   let tapHit = sceneAssetSurface(ro, rd, nearest);
   if (tapHit.distance > 0.04) {
@@ -675,14 +682,14 @@ struct BodyOut {
   if (t < 0.002) { discard; }
   let hit = ro + rd * t;
   if (dot(normal, rd) > 0.0) { normal = -normal; }
-  let contactLine = bodyContactIsoPx(hit.y - params.grid.y, contactPixelWorld(hit));
+  let contactLine = heightfieldPlanarContact(hit, i);
   if (params.optics.z == 25.0 || params.optics.z == 21.0) {
     let contactClip = camera.vp * vec4f(hit, 1.0);
     let debug = select(0.0, contactLine, params.optics.z == 25.0);
     return BodyOut(vec4f(vec3f(debug), 1.0), contactClip.z / max(contactClip.w, 1e-6));
   }
   let V = normalize(ro - hit);
-  let color = heightfieldBodyMaterial(hit, normal, surface.albedo, V, r, surface.roughness);
+  let color = heightfieldBodyMaterial(hit, normal, surface.albedo, V, r, surface.roughness, i);
   let clip = camera.vp * vec4f(hit, 1.0);
   var out: BodyOut;
   out.color = vec4f(envFilmic(heightfieldWaterRadiance(color, heightfieldCameraWaterPath(hit))), 1.0);
@@ -742,6 +749,7 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
   private source?: HeightfieldRenderSource3D;
   private bodyBuffer?: GPUBuffer;
   private dummyBodyBuffer!: GPUBuffer;
+  private waterlineBuffer!: GPUBuffer;
   private depthTexture?: GPUTexture;
   private sceneDepthTexture?: GPUTexture;
   private sceneColorTexture?: GPUTexture;
@@ -794,6 +802,11 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
     this.dummyBodyBuffer = this.device.createBuffer({
       size: 64, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
     });
+    this.waterlineBuffer = this.device.createBuffer({
+      label: 'heightfield.waterline',
+      size: WATERLINE_BUFFER_FLOATS * 4,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    });
     this.layout = this.device.createBindGroupLayout({ entries: [
       { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
       { binding: 1, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
@@ -805,6 +818,7 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
       { binding: 7, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
       { binding: 8, visibility: GPUShaderStage.FRAGMENT, texture: {} },
       { binding: 9, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+      { binding: 10, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
     ] });
     const layout = this.device.createPipelineLayout({ bindGroupLayouts: [this.layout, this.tapAsset.layout] });
     const common = {
@@ -948,6 +962,7 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
       { binding: 1, resource: { buffer: this.paramsBuffer } },
       { binding: 2, resource: { buffer: this.source.stateBuffer } },
       { binding: 3, resource: { buffer: this.bodyBuffer ?? this.dummyBodyBuffer } },
+      { binding: 10, resource: { buffer: this.waterlineBuffer } },
       { binding: 4, resource: this.iblSamp },
       { binding: 5, resource: this.iblSpecTex.createView() },
       { binding: 6, resource: this.iblIrrTex.createView() },
@@ -1003,6 +1018,11 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
 
   attachParticles(_buffer: GPUBuffer): void {}
   attachBodies(buffer: GPUBuffer): void { this.bodyBuffer = buffer; this.rebuildBindGroup(); }
+  updateMeshWaterline(bodies: WaterlineBody[], waterLevel: number): void {
+    if (!this.waterlineBuffer) return;
+    const packed = packMeshWaterlineBuffer(bodies, waterLevel, duckUnitTriangles());
+    this.device.queue.writeBuffer(this.waterlineBuffer, 0, packed.buffer, packed.byteOffset, packed.byteLength);
+  }
   attachWhitewater(_buffer: GPUBuffer): void {}
   attachSolids(_buffer: GPUBuffer): void {}
   attachRocks(_buffer: GPUBuffer): void {}
@@ -1121,6 +1141,7 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
     this.cameraBuffer?.destroy();
     this.paramsBuffer?.destroy();
     this.dummyBodyBuffer?.destroy();
+    this.waterlineBuffer?.destroy();
     this.depthTexture?.destroy();
     this.sceneDepthTexture?.destroy();
     this.sceneColorTexture?.destroy();

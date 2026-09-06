@@ -1708,6 +1708,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     });
     ren.setLights(lights3, lightN3);
     ren.setSurfaceSelectionCounts(sim.renderSelectedN, sim.renderSurfaceN, sim.renderInteriorStride);
+    ren.updateMeshWaterline?.(sim.bodies, heightfield?.waterLevel ?? sim.measuredWaterLevel ?? 150);
     ren.frame(sim.aliveN || sim.N, renderTime, env, rmax);
     submittedFrameCount += 1;
     lastSubmittedFrameAt = performance.now();

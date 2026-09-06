@@ -62,6 +62,7 @@ export interface FluidRenderer3D {
   setSurfaceSelectionCounts(selectedCount: number, surfaceCount: number, interiorStride: number): void;
   setHeadless(): void;
   setLights(data: Float32Array, count: number): void;
+  updateMeshWaterline?(bodies: { type: number; r: number; x: number; y: number; z: number; qx: number; qy: number; qz: number; qw: number }[], waterLevel: number): void;
   frame(count: number, time: number, env: Float32Array<ArrayBuffer> | null, maxPass?: number): void;
   readGpuProfile(): Promise<GpuPassTiming[] | null>;
   _camBasis(): { eye: number[]; fwd: number[]; right: number[]; up: number[] };

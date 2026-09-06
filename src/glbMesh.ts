@@ -339,6 +339,21 @@ export function intersectMesh(
   return hit ? nearest : -1;
 }
 
+/** Positions unitaires des triangles, sans normales ni PBR. */
+export function meshBvhTrianglePositions(mesh: MeshBvh): number[][][] {
+  const t = mesh.triangles;
+  const out: number[][][] = [];
+  for (let i = 0; i < mesh.triangleCount; i++) {
+    const base = i * 32;
+    out.push([
+      [t[base], t[base + 1], t[base + 2]],
+      [t[base + 4], t[base + 5], t[base + 6]],
+      [t[base + 8], t[base + 9], t[base + 10]],
+    ]);
+  }
+  return out;
+}
+
 /** Concatenate independent BVHs without adding storage-buffer bindings. */
 export function packMeshBvhs(meshes: MeshBvh[]): {
   nodes: ArrayBuffer;

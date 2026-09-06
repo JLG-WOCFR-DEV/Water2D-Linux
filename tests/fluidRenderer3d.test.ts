@@ -108,10 +108,10 @@ describe('fluid renderer 3D contract', () => {
     expect(heightfieldSurfaceProgram).toContain('fn heightfieldBodyContact');
     expect(heightfieldSurfaceProgram).toContain('bodies[i * 4u + 1u].xyz');
     expect(heightfieldSurfaceProgram).toContain('fn heightfieldPlanarContact');
-    expect(heightfieldSurfaceProgram).toContain('bodyContactIsoPx(hit.y - params.grid.y, contactPixelWorld(hit))');
+    expect(heightfieldSurfaceProgram).toContain('meshWaterlineDistance(world, index)');
     expect(heightfieldSurfaceProgram).not.toContain('sdfWidth * 2.6');
     expect(heightfieldSurfaceProgram).toContain('bodyDirectedWake(');
-    expect(heightfieldSurfaceProgram).toContain('bodyVisualSdLocal(local, r, body.w > 0.0)');
+    expect(heightfieldSurfaceProgram).toContain('bodyVisualSdLocal(local, r, false)');
     expect(heightfieldSurfaceProgram).toContain('let wet = bodyWetMask(hit.y, waterY, r)');
     expect(heightfieldSurfaceProgram).toContain('let scale = select(1.0, 1.62');
     expect(heightfieldSurfaceProgram).toContain('fn bodyEllipsoidHit');
