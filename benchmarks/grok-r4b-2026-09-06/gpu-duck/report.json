@@ -1,0 +1,409 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-09-06T15:46:43.829Z",
+  "viewport": {
+    "width": 1280,
+    "height": 720,
+    "deviceScaleFactor": 1
+  },
+  "preset": "med",
+  "particleCount": 6000,
+  "objects": "duck",
+  "objectSpeed": 0,
+  "objectSets": [
+    "duck"
+  ],
+  "objectSpeeds": [
+    0
+  ],
+  "waterlineMatrix": false,
+  "motionFrames": 1,
+  "sequenceFrames": 1,
+  "profile": false,
+  "planeContactOracle": true,
+  "ssfrView": "bodyContact",
+  "canonical": true,
+  "sourceMode": "external",
+  "browser": "151.0.7922.34",
+  "captures": [
+    {
+      "renderer": "heightfield",
+      "cameraAngle": "close",
+      "objects": "duck",
+      "objectSpeed": 0,
+      "motionFrames": 0,
+      "ok": false,
+      "reasons": [
+        "oracle plan frame 0 : couverture visible 100.00 %, précision 23.92 %, indéterminé 0.00 px"
+      ],
+      "path": "/?mode=3d&preset=med&pcount=6000&renderer=heightfield&cameraangle=close&visible=&selftest=120&warmup=60&heightfieldimpact=&ssfrview=bodyContact&duck=",
+      "file": "heightfield-close-duck-bodyContact.png",
+      "sha256": "cd89076d3778bd985e33d6ba82d965dc608558aee31af380e1d89c7fa2259f5a",
+      "bytes": 7392,
+      "canvas": {
+        "width": 1280,
+        "height": 720,
+        "clientWidth": 1280,
+        "clientHeight": 720
+      },
+      "sampled": {
+        "width": 320,
+        "height": 180
+      },
+      "metrics": {
+        "overall": {
+          "pixelCount": 57600,
+          "meanLuma": 0.00207,
+          "lumaStddev": 0.040913,
+          "lumaP05": 0,
+          "lumaP95": 0,
+          "chromaMean": 0,
+          "chromaStddev": 0,
+          "neighborContrastMean": 0.000994,
+          "neighborContrastP95": 0,
+          "nearBlackRatio": 0.996615,
+          "nearWhiteRatio": 0.00092,
+          "clippedChannelRatio": 0.996997
+        },
+        "center": {
+          "pixelCount": 26912,
+          "meanLuma": 0.004431,
+          "lumaStddev": 0.059767,
+          "lumaP05": 0,
+          "lumaP95": 0,
+          "chromaMean": 0,
+          "chromaStddev": 0,
+          "neighborContrastMean": 0.002133,
+          "neighborContrastP95": 0,
+          "nearBlackRatio": 0.992754,
+          "nearWhiteRatio": 0.001969,
+          "clippedChannelRatio": 0.993572
+        },
+        "verticalLumaSpan": 0,
+        "centerUniformityRisk": false,
+        "waterline": {
+          "pixelCount": 2303,
+          "bounds": {
+            "minX": 488,
+            "minY": 378,
+            "maxX": 644,
+            "maxY": 431
+          },
+          "horizontalSpan": 157,
+          "activeColumnCount": 157,
+          "projectedContourCoverage": 1,
+          "largestComponentRatio": 0.976118,
+          "passed": true,
+          "sampled": {
+            "width": 1280,
+            "height": 720
+          }
+        }
+      },
+      "companions": [
+        {
+          "frame": 0,
+          "view": "final",
+          "file": "heightfield-close-duck-companion-final.png",
+          "sha256": "4e5ea3757ee9dab3237b6ccc5407e579fa6477333f0d73bcf18a2b4447e2a784"
+        }
+      ],
+      "contactProbe": null,
+      "planeOracle": [
+        {
+          "frame": 0,
+          "qualification": "diagnostic-only: external basin occluders not supplied",
+          "diagnosticState": {
+            "before": {
+              "ready": true,
+              "mode": "3d-pbf",
+              "elapsedMs": 10392.399999976158,
+              "frameCount": 180,
+              "completedFrameCount": 180,
+              "rendererFrameCount": 180,
+              "firstFrameMs": 4439.600000023842,
+              "rendererKind": "heightfield",
+              "rendererSwitchError": null,
+              "rendererTransition": null,
+              "lastFrameAt": 10328.600000023842,
+              "particleCount": 6000,
+              "capacity": 12000,
+              "paused": false,
+              "hidden": false,
+              "queuePending": false,
+              "fatalGpuError": null,
+              "rendererError": null,
+              "simulationError": null,
+              "cameraYaw": 0.56,
+              "cameraPitch": -0.23,
+              "cameraMode": "orbit",
+              "cameraEye": [
+                186.1913341462457,
+                187.07190847266781,
+                278.97977865251215
+              ],
+              "cameraFwd": [
+                -0.5171981504062381,
+                -0.2279775235351884,
+                -0.8249438295903115
+              ],
+              "simulationElapsedTime": 2.9999999999999942,
+              "guideElapsedTime": 2.9999999999999942,
+              "physicsTicks": 180,
+              "clock": {
+                "tickSeconds": 0.016666666666666666,
+                "maxTicksPerBatch": 4,
+                "activeSeconds": 0,
+                "scheduledSeconds": 0,
+                "pendingSeconds": 0,
+                "droppedSeconds": 0,
+                "overloadSeconds": 0,
+                "suspensionSeconds": 0
+              }
+            },
+            "after": {
+              "ready": true,
+              "mode": "3d-pbf",
+              "elapsedMs": 10418.700000047684,
+              "frameCount": 181,
+              "completedFrameCount": 181,
+              "rendererFrameCount": 181,
+              "firstFrameMs": 4439.600000023842,
+              "rendererKind": "heightfield",
+              "rendererSwitchError": null,
+              "rendererTransition": null,
+              "lastFrameAt": 11095.799999952316,
+              "particleCount": 6000,
+              "capacity": 12000,
+              "paused": false,
+              "hidden": false,
+              "queuePending": false,
+              "fatalGpuError": null,
+              "rendererError": null,
+              "simulationError": null,
+              "cameraYaw": 0.56,
+              "cameraPitch": -0.23,
+              "cameraMode": "orbit",
+              "cameraEye": [
+                186.1913341462457,
+                187.07190847266781,
+                278.97977865251215
+              ],
+              "cameraFwd": [
+                -0.5171981504062381,
+                -0.2279775235351884,
+                -0.8249438295903115
+              ],
+              "simulationElapsedTime": 2.9999999999999942,
+              "guideElapsedTime": 2.9999999999999942,
+              "physicsTicks": 180,
+              "clock": {
+                "tickSeconds": 0.016666666666666666,
+                "maxTicksPerBatch": 4,
+                "activeSeconds": 0,
+                "scheduledSeconds": 0,
+                "pendingSeconds": 0,
+                "droppedSeconds": 0,
+                "overloadSeconds": 0,
+                "suspensionSeconds": 0
+              }
+            }
+          },
+          "file": "heightfield-close-duck-bodyContact-plane-frame000.json",
+          "overlay": "heightfield-close-duck-bodyContact-plane-frame000.svg",
+          "version": "plane-visible-mesh-v1-2026-09-06",
+          "scope": "controlled-plane/self-occlusion",
+          "width": 1280,
+          "height": 720,
+          "geometry": "assets/canard/canard_vinyle.glb",
+          "meshSha256": "db1b21e844cef355f09000ff9b1308f585d80ff7ffc3fb8a389375e7519b39c8",
+          "resolution": 192,
+          "sampleSpacing": 0.6,
+          "visibleLength": 180.00095354483759,
+          "occludedLength": 408.44950641277643,
+          "unresolvedLength": 0,
+          "threshold": 0.18,
+          "tolerancePixels": 1.5,
+          "region": "full-native-canvas",
+          "matchedLength": 180.00095354483759,
+          "visibleCoverage": 1,
+          "positivePixels": 2274,
+          "truePositivePixels": 544,
+          "falsePositivePixels": 1730,
+          "precision": 0.23922603342128407,
+          "reasons": [
+            "precision-below-95"
+          ],
+          "passed": false,
+          "originalGateOnFlat": {
+            "pixelCount": 2274,
+            "bounds": {
+              "minX": 489,
+              "minY": 377,
+              "maxX": 640,
+              "maxY": 426
+            },
+            "horizontalSpan": 152,
+            "activeColumnCount": 152,
+            "projectedContourCoverage": 1,
+            "largestComponentRatio": 0.978452,
+            "passed": true
+          }
+        }
+      ],
+      "sequence": [],
+      "result": {
+        "ok": true,
+        "particleCount": 6000,
+        "rendererKind": "heightfield",
+        "frameTiming": {
+          "count": 120,
+          "min": 9.099999904632568,
+          "p50": 27.40000009536743,
+          "p95": 51.15000001788139,
+          "max": 69.79999995231628,
+          "mean": 29.025833331545194
+        },
+        "gpuPassTiming": {},
+        "bodyStates": [
+          {
+            "type": 1,
+            "radius": 30,
+            "position": [
+              7.225869178771973,
+              99.89517211914062,
+              52.72269821166992
+            ],
+            "velocity": [
+              0.2682220935821533,
+              -0.427367627620697,
+              0.33655890822410583
+            ],
+            "angularVelocity": [
+              -0.05391714721918106,
+              -0.009158778935670853,
+              0.08192171156406403
+            ],
+            "quaternion": [
+              -0.00025784588069655,
+              -0.03431626409292221,
+              0.01050917524844408,
+              0.9993557333946228
+            ],
+            "quaternionNorm": 0.9999999985494501,
+            "floorClearance": 81.29257374168772
+          }
+        ],
+        "surfaceLevel": {
+          "nominal": 126.94214876033058,
+          "measured": 102.27592753239018,
+          "rendered": 102.28357696533203
+        },
+        "heightfield": {
+          "schemaVersion": 1,
+          "initial": {
+            "resolution": 256,
+            "finite": true,
+            "minHeight": -7.356846332550049,
+            "maxHeight": 4.816781997680664,
+            "maxAbsHeight": 7.356846332550049,
+            "meanAbsHeight": 0.5076495990885136,
+            "rmsHeight": 1.368434165740883,
+            "meanAbsVelocity": 0.49779868736907473,
+            "disturbanceCount": 3,
+            "objectDisturbanceCount": 1,
+            "pointerDisturbanceCount": 0,
+            "stepCount": 60,
+            "elapsedSeconds": 1.0000000000000013
+          },
+          "final": {
+            "resolution": 256,
+            "finite": true,
+            "minHeight": -2.1422507762908936,
+            "maxHeight": 1.181477427482605,
+            "maxAbsHeight": 2.1422507762908936,
+            "meanAbsHeight": 0.5833081873289463,
+            "rmsHeight": 0.840577048020924,
+            "meanAbsVelocity": 0.5040967676072928,
+            "disturbanceCount": 3,
+            "objectDisturbanceCount": 1,
+            "pointerDisturbanceCount": 0,
+            "stepCount": 180,
+            "elapsedSeconds": 2.9999999999999942
+          },
+          "waveObserved": true,
+          "objectDisplacementObserved": true,
+          "objectDisplacementGatePassed": true,
+          "persistentStateBuffer": true
+        },
+        "injectedBodyPack": null,
+        "dynamics": null
+      },
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "health": {
+        "ready": true,
+        "mode": "3d-pbf",
+        "elapsedMs": 9669.100000023842,
+        "frameCount": 180,
+        "completedFrameCount": 180,
+        "rendererFrameCount": 180,
+        "firstFrameMs": 4439.600000023842,
+        "rendererKind": "heightfield",
+        "rendererSwitchError": null,
+        "rendererTransition": null,
+        "lastFrameAt": 10328.600000023842,
+        "particleCount": 6000,
+        "capacity": 12000,
+        "paused": false,
+        "hidden": false,
+        "queuePending": false,
+        "fatalGpuError": null,
+        "rendererError": null,
+        "simulationError": null,
+        "cameraYaw": 0.56,
+        "cameraPitch": -0.23,
+        "cameraMode": "orbit",
+        "cameraEye": [
+          186.1913341462457,
+          187.07190847266781,
+          278.97977865251215
+        ],
+        "cameraFwd": [
+          -0.5171981504062381,
+          -0.2279775235351884,
+          -0.8249438295903115
+        ],
+        "simulationElapsedTime": 2.9999999999999942,
+        "guideElapsedTime": 2.9999999999999942,
+        "physicsTicks": 180,
+        "clock": {
+          "tickSeconds": 0.016666666666666666,
+          "maxTicksPerBatch": 4,
+          "activeSeconds": 0,
+          "scheduledSeconds": 0,
+          "pendingSeconds": 0,
+          "droppedSeconds": 0,
+          "overloadSeconds": 0,
+          "suspensionSeconds": 0
+        }
+      },
+      "loadedAssets": [
+        "/node_modules/.vite/deps/lucide.js"
+      ]
+    }
+  ],
+  "totals": {
+    "passed": 0,
+    "failed": 1,
+    "sequenceSamples": 0,
+    "failedSequenceSamples": 0,
+    "planeOracleSamples": 1,
+    "failedPlaneOracleSamples": 1,
+    "centerUniformityWarnings": 0
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "complete": true,
+  "report": "report.json",
+  "totals": {
+    "passed": 0,
+    "failed": 1,
+    "sequenceSamples": 0,
+    "failedSequenceSamples": 0,
+    "planeOracleSamples": 1,
+    "failedPlaneOracleSamples": 1,
+    "centerUniformityWarnings": 0
+  }
+}

@@ -186,7 +186,7 @@ fn bodySurfaceWorldHf(ro: vec3f, rd: vec3f, index: u32) -> BodySurfaceHit {
 fn heightfieldBodyMaterial(hit: vec3f, normal: vec3f, albedo: vec3f, V: vec3f, r: f32, dryRoughness: f32) -> vec3f {
   let waterY = heightfieldWaterAt(hit.xz);
   let wet = bodyWetMask(hit.y, waterY, r);
-  let contact = bodyWaterlineBand(hit.y, waterY, r);
+  let contact = bodyContactIso(hit.y - waterY);
   let base = mix(albedo, albedo * vec3f(0.34, 0.50, 0.58), max(wet * 0.66, contact * 0.78));
   let NoV = max(dot(normal, V), 0.0);
   let roughness = mix(dryRoughness, 0.12, wet * 0.72);
@@ -669,7 +669,7 @@ struct BodyOut {
   let hit = ro + rd * t;
   if (dot(normal, rd) > 0.0) { normal = -normal; }
   let waterY = heightfieldWaterAt(hit.xz);
-  let contactLine = bodyWaterlineBand(hit.y, waterY, r);
+  let contactLine = bodyContactIso(hit.y - waterY);
   if (params.optics.z == 25.0 || params.optics.z == 21.0) {
     let contactClip = camera.vp * vec4f(hit, 1.0);
     let debug = select(0.0, contactLine, params.optics.z == 25.0);

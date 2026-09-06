@@ -663,8 +663,10 @@ fn bodyWaterContact(world : vec3f) -> f32 {
     let axes = bodyAxes(i);
     let local = vec3f(dot(delta, axes[0]), dot(delta, axes[1]), dot(delta, axes[2]));
     let distance = bodyVisualSdLocal(local, r, b.w > 0.0);
+    // Même iso-contour pixel que heightfield : la bande monde allumait un
+    // anneau SDF. La tolérance sdfWidth reste pour l’auto-occlusion mesh/SDF.
     let sdfWidth = max(max(1.0, r * 0.055), pixelWorld * 0.65);
-    let contour = 1.0 - smoothstep(sdfWidth, sdfWidth * 2.6, abs(distance));
+    let contour = bodyContactIso(distance);
     if (contour <= 0.001) { continue; }
     // La bande SDF dépasse la géométrie visible : sans ce test une surface
     // arrière cachée dessine un halo détaché au-delà de la silhouette du corps.
@@ -719,8 +721,7 @@ fn bodyScreenContact(hp: vec3f, normal: vec3f, uv: vec2f, rd: vec3f, r: f32, ind
   let bodyDepth = length(hp - R.camPos.xyz);
   let gap = depth - bodyDepth;
   let slope = max(abs(rd.y), 0.20);
-  let width = max(0.8, r * 0.045) / slope;
-  var contact = 1.0 - smoothstep(width, width * 2.8, abs(gap));
+  var contact = bodyContactIso(gap);
   let planeDistance = dot(normal, hp - R.camPos.xyz);
   let body = bodyPos(index);
   let axes = bodyAxes(index);
