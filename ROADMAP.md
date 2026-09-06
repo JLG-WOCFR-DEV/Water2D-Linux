@@ -1,6 +1,6 @@
 # Roadmap active — Water2D
 
-**Révisée le 6 septembre 2026. M0 qualifié localement ; R4a et R7a clos dans leurs périmètres. Prochaine action : R6a, agitation indépendante des événements.**
+**Révisée le 6 septembre 2026. M0 qualifié localement ; R4a, R7a et R6a (CPU) clos dans leurs périmètres. Prochaine action : R4b, contact et surface continue.**
 
 Ce fichier est l’unique source pour l’ordre, les statuts et les critères des prochains travaux. Lire ensuite seulement le ticket concerné et [AI-WORKFLOW.md](AI-WORKFLOW.md). La [critique du code et du plan](CODE-REVIEW-2026-09-05.md) apporte les preuves C1–C7. Les anciens lots V/F et leurs résultats sont conservés intégralement dans [ROADMAP-HISTORY.md](ROADMAP-HISTORY.md) ; les audits et passations antérieurs ne déterminent plus l’ordre actif.
 
@@ -23,7 +23,7 @@ Un seul lot applicatif actif. Les extractions de code accompagnent les correctio
 | Milieu R3 | Contrat AABB/Beer linéaire partagé et tests présents | Une nappe plane ne qualifie ni contact mesh ni surface agitée/Snell complet |
 | Contact R4 | R4a : GLB visible, dix témoins positifs et 50 attaques ; rappel 97,60–100 %, précision 100 % | R4b : masques GPU hors contrat (précision canard 11,41 %, balle 31,74 %) ; occultations du bassin non qualifiées |
 | Surface / immersion R4–R5 | SSFR, heightfield et hybride intégrés | Franges, séquences et coût du workspace non requalifiés ici |
-| Temps / gestes R6–R7 | R7a : ticks communs 1/60 s, quatre au plus par lot ; 12 trajectoires GPU à 15/30/60 Hz et cinq contrôles interactifs | R6a : agitation encore par événement ; notification native de masquage non qualifiée |
+| Temps / gestes R6–R7 | R7a clos ; R6a CPU : impulsion ±2 % à 30/60/120 Hz, abort/pause/reliquat ; `bench:stir` prêt | Qualification GPU Pascal du geste ; agitation 2D encore par événement ; notification native de masquage |
 | Scène R8 | Neuf assets épinglés, notices et package ; 12 scénarios de chargement/transitions, 404/corruption/annulation/retry | Qualité de scène et budget de frame R8a/R7b ; archive locale ≠ installation depuis un clone vierge |
 | R12 / R13 | R13a clos : ressources libérées à l’annulation, renderer sortant conservé en cas d’échec, démarrage 2D vérifié | CI distante, clone vierge, stress long et autres familles GPU : R13b |
 
@@ -39,15 +39,15 @@ Charges indicatives en **jours-ingénieur concentrés**, validation et extractio
 | **2 — R13a** | **Clos localement** | Package de neuf assets et notices, readiness, retry/annulation, transitions et preuves | R0b acquis | **Terra / medium** recommandé ; session courante sans sous-agent | 0 j restant |
 | **3 — R4a** | **Clos, contrat v1** | Référence GLB/sphère et rejet de 50 faux positifs ; deux diagnostics GPU rouges archivés | R13a acquis | **Sol / high** contrat/revue, **Terra / medium** runner/tests recommandés ; session courante | 0 j restant |
 | **4 — R7a** | **Clos localement** | Horloge commune, rattrapage borné, ordre stable des voisins et preuves de trajectoire | R13a acquis | **Sol / high** contrat/tri/revue, **Terra / medium** intégration recommandés ; session courante | 0 j restant |
-| **5 — R6a** | **P1 suivant** | Agitation indépendante de la fréquence des événements | R7a | **Terra / medium** | 0,5–1 j |
-| **6 — R4b** | P1 à qualifier/corriger | Contact et surface principale continus ; choix SSFR/hybride sur états fixes | R4a/R7a ; profils avant modification | **Sol / high** diagnostic, **Terra / high** patch borné | 2–4 j |
+| **5 — R6a** | **Clos CPU** | Agitation consommée aux ticks R7a ; même trajet 30/60/120 Hz à ±2 % | R7a | **Terra / medium** | 0 j restant (GPU Pascal encore à jouer) |
+| **6 — R4b** | **P1 suivant** | Contact et surface principale continus ; choix SSFR/hybride sur états fixes | R4a/R7a ; profils avant modification | **Sol / high** diagnostic, **Terra / high** patch borné | 2–4 j |
 | **7 — R5a** | P1 à qualifier/corriger | Traversée air/eau, parois/objets et trajets optiques cohérents | R3/R4b/R7a | **Sol / high** ; **Astra / high** si diagnostic multicausal bloqué | 2–4 j |
 | **8 — R8a** | P1 partiel | Une scène cohérente avec les assets existants, qualité/perf au démarrage et au switch | R13a/R4b ; finition après R5a | **Terra / medium**, Sol/high si contrat de rayons/ressources change | 1–2 j |
 | **9 — R7b** | P1 à faire | Profils 30/60 FPS, hystérésis réversible, sélection du défaut | R7a + coût final R4b/R5a/R8a | **Terra / high**, Sol/high en revue des métriques | 1–2 j |
 
 **M0 — base livrable : acquis localement.** Archive statique vérifiée, trois modes démarrés depuis le bundle, assets identifiés, erreurs réessayables, annulation et transitions couvertes. Les sources et assets restent non commités ; le clone vierge et la qualification élargie relèvent de R13b.
 
-**M1 — simulation et preuves cohérentes :** R4a et R7a acquis localement ; ajouter R6a, soit 0,5–1 j-i restant. Sortie : oracle adversarial, horloges alignées, gestes reproductibles. M0 archive les premiers temps de démarrage et de transition ; ils ne remplacent pas les profils de frame et de passes GPU exigés en M2.
+**M1 — simulation et preuves cohérentes :** R4a, R7a et R6a CPU acquis localement. Il reste la campagne `bench:stir` sur GPU déclaré. M0 archive les premiers temps de démarrage et de transition ; ils ne remplacent pas les profils de frame et de passes GPU exigés en M2.
 
 **M2 — bassin de référence qualifié :** R4b + R5a + R8a + R7b, 6–12 j-i supplémentaires, à réestimer après M1. Une scène, les angles et séquences définis ci-dessous, puis décision explicite sur renderer/preset. Pas de total ferme pour le reste du produit avant ces résultats.
 
@@ -86,11 +86,12 @@ Charges indicatives en **jours-ingénieur concentrés**, validation et extractio
 - Référence du guide 1/60 contre 1/120 : deux scénarios, RMS maximale **0,000674** pour un seuil de 0,05, énergie bornée. Quatre fixtures GPU valident aussi le tri, dont une cellule de 1 025 indices et une grille plus grande que la population. **578 tests, lint/build, cinq contrôles interactifs, 12 scénarios R13a et quatre scènes / 16 sélections R0b passent** sur le même bundle.
 - Portée : 4 000 particules, preset moyen, fluide stabilisé 181 ticks avant impact/lâcher. Masquage via signal contrôlé et test CPU sans callbacks ; notification native, un device perdu au premier essai et une fermeture de navigateur isolée restent documentés pour R13b. Pas de qualification du transitoire initial, des autres GPU, de la flottabilité complète ou du coût du tri/readback. Aucun seuil relâché ni modèle automatiquement changé.
 
-### R6a — prochain : agitation indépendante des événements
+### R6a — clos CPU : agitation indépendante des événements
 
-- Extraire l’accumulateur de gestes au point d’usage et consommer la commande depuis les ticks R7a. Garder UI/caméra en pause indépendantes du temps physique.
-- Même trajet horodaté à 30/60/120 événements/s ; impulsion de commande intégrée à ±2 %, arrêt au plus tard au prochain pas après annulation. Inclure perte de focus et événement terminal. Vérifier aussi la réponse physique, pas seulement l’accumulateur.
-- Sortie : tests numériques/d’orchestration et même geste GPU à cadence contrôlée, sans NaN/perte de compte. Figer les tolérances physiques avant patch. **Terra/medium** recommandé ; Sol/high si le contrat d’impulsion ou le couplage reste ambigu.
+- Livré : `StirCommand3D` accumule les deltas écran (`×8` monde) ; chaque tick R7a consomme une fois malgré les sous-pas. `pointerup` peut encore appliquer le reliquat au tick suivant ; blur/masquage/pause jettent le reliquat. Caméra et UI en pause n’appellent pas `consume`. La nappe reprend les pixels du tick, sans biais `+15` ni filtre 28 ms.
+- [Contrat v1 gelé avant patch](docs/reviews/2026-09-06-stir-contract.md). **15 tests** d’impulsion ±2 % à 30/60/120 Hz (uniforme et regroupé), particule libre, abort/pause, branchement `main3d`. Script `npm run bench:stir` : même geste après self-test, cadences contrôlées, sans NaN/perte de compte.
+- Validation locale : typecheck, lint, build (`main3d-Bdl3PE3W.js`) ; 592 tests ciblés verts (le timeout 5 s de conservation de masse CPU 2D est antérieur et passe isolément). GPU Pascal / Chromium 151 **non rejoué ici** (poste macOS).
+- Reste : campagne `bench:stir` sur le bundle et le GPU déclarés ; agitation 2D encore `Δx / FRAME_DT` par événement (R11). **Terra/medium** ; pas de shader modifié.
 
 ## Qualification de M2 : qualité perçue et coût ensemble
 
@@ -138,4 +139,4 @@ les preuves et mets à jour son état. Ne relis pas tous les audits historiques
 et ne refais pas R1/R2 par défaut. Escalade seulement selon la politique IA.
 ```
 
-Pour la reprise immédiate : **R6a, agitation normalisée (Terra/medium recommandé)**. Lire les commandes de pointeur dans `main3d.ts`, les forces dans `sim3d.ts` et les ticks de `fixedStepClock.ts`. Définir l’intégrale de commande et ses cas d’annulation, puis raccorder l’accumulateur aux ticks. Conserver les preuves R7a et les diagnostics rouges R4a pour R4b ; ne pas rouvrir le rendu dans le lot de gestes.
+Pour la reprise immédiate : **R4b, contact et surface continue (Sol/high puis Terra/high)**. Conserver les diagnostics rouges R4a (précision canard 11,41 %, balle 31,74 %) et les preuves R7a. Jouer `bench:stir` sur Pascal quand le GPU est disponible ; ne pas rouvrir l’accumulateur de gestes dans le lot de rendu.

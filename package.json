@@ -39,7 +39,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "bench:contact-oracle": "node scripts/plane-contact-validation.mjs",
-    "bench:clock": "node scripts/clock-smoke.mjs"
+    "bench:clock": "node scripts/clock-smoke.mjs",
+    "bench:stir": "node scripts/stir-smoke.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

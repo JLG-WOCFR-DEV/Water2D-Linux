@@ -1,6 +1,10 @@
 import { pickTapMesh, pickDuckMesh } from './tapAsset3d';
 import { ResourceScope } from './resourceScope';
 import { createClockAudit3D } from './clockAudit3d';
+import { createStirAudit3D } from './stirAudit3d';
+import {
+  applyStirCommand3D, heightfieldStirFromTick3D, StirCommand3D,
+} from './stirCommand3d';
 import { FixedStepClock, PhysicsTicks, PHYSICS_TICK_SECONDS } from './fixedStepClock';
 import { GPU_CANONICAL_SCENES_3D, Sim3D, TUNE3, type GpuCanonicalScene3D } from './sim3d';
 import { cameraPointerMode3D, clampFlyEye, type CameraPointerMode3D } from './render3d';
@@ -93,6 +97,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let frameWork: Promise<void> = Promise.resolve();
   const clock = new FixedStepClock();
   const physicsTicks = new PhysicsTicks();
+  const stirCommand = new StirCommand3D();
   let rendererSwitchPending = false;
   let resizeDeferred = false;
   let raf = 0;
@@ -120,6 +125,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     window.__renderPlaneContactAudit = undefined;
     window.__advanceWaterAudit = undefined;
     window.__clockAudit = undefined;
+    window.__stirAudit = undefined;
     window.__visualFrame = undefined;
     window.__visualFrameAck = undefined;
     window.__visualSequenceFrames = undefined;
@@ -719,6 +725,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   pauseBtn?.addEventListener('click', () => {
     paused = !paused;
     clock.update(performance.now(), !paused && !document.hidden);
+    if (paused) {
+      stirCommand.abort();
+      sim.mouse.on = false;
+      sim.mouse.force = 0;
+      sim.mouse.mv = [0, 0, 0];
+    }
     pauseBtn.textContent = paused ? 'Reprendre' : 'Pause';
   }, so);
   document.getElementById('o_resetWater')?.addEventListener('click', () => {
@@ -754,7 +766,6 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   // 💧 : clic gauche = agiter, clic droit = orbite. H / Espace = déplacer la vue.
   let dragging = false, lastX = 0, lastY = 0, lastMX: number | null = null, lastMY: number | null = null;
   let cameraDrag: CameraPointerMode3D = null;
-  let lastHeightfieldPointerAt = 0;
   let grabbed = -1, grabDist = 0;
   let dragRock = -1;
   let dragLight = -1;
@@ -816,6 +827,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     dragging = false;
     cameraDrag = null;
     stirDrag = false;
+    if (reason === 'blur' || reason === 'hidden') stirCommand.abort();
+    else stirCommand.release();
     syncCursor();
     if (grabbed >= 0){
       const b = sim.bodies[grabbed];
@@ -1282,6 +1295,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (solver === 'flex' && !stirDrag){
       sim.mouse.on = false;
       sim.mouse.force = 0;
+      stirCommand.setPose({ ...stirCommand.poseSnapshot(), force: 0 });
     }
   }, so);
   canvas.addEventListener('pointerdown', e => {
@@ -1308,7 +1322,6 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       const hit = hitPlaneY(eye, rd, heightfield.waterLevel);
       if (hit){
         heightfield.disturbWorld({ x: hit[0], z: hit[2], radius: 18, strength: -28, source: 'pointer' });
-        lastHeightfieldPointerAt = performance.now();
       }
     }
     if (tool === 'pour'){
@@ -1395,6 +1408,10 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       stirDrag = tool === 'interact' && e.button === 0 && !e.shiftKey;
       cameraDrag = stirDrag ? null : 'orbit';
     }
+    if (stirDrag) {
+      stirCommand.begin();
+      stirCommand.setPose({ ro: eye as [number, number, number], rd: rd as [number, number, number], force: 1 });
+    }
     dragging = true; lastX = e.clientX; lastY = e.clientY;
     syncCursor();
   }, so);
@@ -1415,28 +1432,17 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (pouring) sim.pour = pourPoint(eye, rd);
     const stirring = dragging && grabbed < 0 && dragRock < 0 && dragLight < 0 && !dragTap && stirDrag && !isHand() && !pouring;
     const hovering = solver === 'flex' && pointerOnCanvas && !dragging && grabbed < 0 && dragRock < 0 && dragLight < 0 && !dragTap && !isHand() && !pouring;
-    sim.mouse.force = stirring ? 1 : hovering ? 0.55 : 0;
-    sim.mouse.on = sim.mouse.force > 0.01;
-    sim.mouse.ro = eye as [number, number, number];
-    sim.mouse.rd = rd as [number, number, number];
-    if (stirring && ren.kind === 'heightfield' && heightfield
-        && performance.now() - lastHeightfieldPointerAt >= 28){
-      const hit = hitPlaneY(eye, rd, heightfield.waterLevel);
-      if (hit){
-        const motion = Math.hypot(e.movementX, e.movementY);
-        heightfield.disturbWorld({
-          x: hit[0], z: hit[2], radius: 14 + Math.min(18, motion * 0.5),
-          strength: Math.min(55, 15 + motion * 1.8), source: 'pointer',
-        });
-        lastHeightfieldPointerAt = performance.now();
+    stirCommand.setPose({
+      ro: eye as [number, number, number],
+      rd: rd as [number, number, number],
+      force: stirring ? 1 : hovering ? 0.55 : 0,
+    });
+    if (stirring && !paused) {
+      if (!stirCommand.isLive) stirCommand.begin();
+      if (lastMX !== null && lastMY !== null) {
+        const cam = ren._camBasis();
+        stirCommand.addPixelDelta(e.clientX - lastMX, e.clientY - lastMY, cam.right, cam.up);
       }
-    }
-    if (stirring && lastMX !== null){
-      const k = 8.0;
-      sim.mouse.mv = add3(scale3(ren._camBasis().right, (e.clientX - (lastMX ?? 0)) * k),
-                          scale3(ren._camBasis().up, -(e.clientY - (lastMY ?? 0)) * k)) as [number, number, number];
-    } else {
-      sim.mouse.mv = [0, 0, 0];
     }
     lastMX = e.clientX; lastMY = e.clientY;
     if (dragging && grabbed < 0 && cameraDrag === 'pan'){
@@ -1648,7 +1654,18 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       if (Math.abs(ticks * FRAME_DT - frameDt) > 1e-9) throw new Error('durée hors grille physique');
       await physicsTicks.advance(ticks, substeps, {
         checkAlive() { if (dead || signal?.aborted || fatalGpuError) throw new DOMException('scène annulée', 'AbortError'); },
-        solve(dt, prepareRender) { sim.step(dt, false, prepareRender); },
+        solve(dt, prepareRender) {
+          const sample = stirCommand.consume(PHYSICS_TICK_SECONDS, physicsTicks.completedTicks);
+          applyStirCommand3D(sim.mouse, sample);
+          if (heightfield) {
+            const wave = heightfieldStirFromTick3D(sample);
+            if (wave) {
+              const hit = hitPlaneY(sample.pose.ro, sample.pose.rd, heightfield.waterLevel);
+              if (hit) heightfield.disturbWorld({ x: hit[0], z: hit[2], ...wave, source: 'pointer' });
+            }
+          }
+          sim.step(dt, false, prepareRender);
+        },
         syncTelemetry: () => sim.syncTelemetry(),
         guide(dt) {
           if (heightfield){
@@ -1881,6 +1898,15 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     assertIdle() {
       if (dead || signal?.aborted || window.__done !== true || gpuFramePending || rendererSwitchPending) {
         throw new Error('audit horloge : self-test terminé et GPU inactif requis');
+      }
+    },
+    frame: ticks => runFrameAndWait(() => frameOnce(99, 99, ticks * FRAME_DT)),
+  });
+  if (selftest !== null) window.__stirAudit = createStirAudit3D({
+    sim, stir: stirCommand,
+    assertIdle() {
+      if (dead || signal?.aborted || window.__done !== true || gpuFramePending || rendererSwitchPending) {
+        throw new Error('audit agitation : self-test terminé et GPU inactif requis');
       }
     },
     frame: ticks => runFrameAndWait(() => frameOnce(99, 99, ticks * FRAME_DT)),

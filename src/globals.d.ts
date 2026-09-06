@@ -16,6 +16,11 @@ declare global {
     __renderPlaneContactAudit?: () => Promise<unknown>;
     __advanceWaterAudit?: (frames: number) => Promise<{ frames: number; checkpoints: unknown[] }>;
     __clockAudit?: { prepare(kind: 'rest' | 'impact' | 'duck'): Promise<void>; advance(times: number[]): Promise<unknown>; snapshot(): Promise<unknown>; guideReference(): Promise<unknown> };
+    __stirAudit?: {
+      play(events: unknown[], right: readonly number[], up: readonly number[]): Promise<unknown>;
+      snapshot(): Promise<unknown>;
+      linear(durationS: number, pixels: number, eventHz: number): unknown[];
+    };
     __simIsGpu?: boolean;
     __benchmark2D?: {
       setPaused(value: boolean): void;

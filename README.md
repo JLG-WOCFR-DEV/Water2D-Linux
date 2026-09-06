@@ -44,6 +44,7 @@ npm run dev        # http://localhost:8000
 | `npm run bench:production-smoke -- http://127.0.0.1:4200 /usr/bin/chromium /tmp/water-production/navigation` | navigation et sélection réelles sur quatre scènes du bundle ; rapports, captures et SHA-256 |
 | `npm run bench:production-lifecycle -- http://127.0.0.1:4200 /tmp/water-production/lifecycle` | démarrage, transitions, erreurs d’assets et annulation ; 12 scénarios |
 | `npm run bench:contact-oracle -- /tmp/water-contact-controls` | dix références CPU et 50 masques adversariaux ; PNG, overlays et rapport |
+| `npm run bench:stir -- http://127.0.0.1:4200 /tmp/water-stir` | même geste 3D à 30/60/120 événements/s après self-test ; impulsion ±2 %, compte et NaN |
 | `npm run bench:interaction -- http://127.0.0.1:8000 /usr/bin/chromium` | clic droit 3D réel + captures comparatives de surface 2D |
 | `npm run bench:gpu-pack -- --family nvidia --chromium /usr/bin/chromium --jean-root /tmp/jeantimex-fluid --output-dir qualification/nvidia` | campagne physique V24 portable et manifeste 12/12 |
 | `npm run bench:heightfield-gate -- --input REPORT.json --capture CAPTURE.png --visual VISUAL.json` | gate Luna V21 : 256², vagues/objet, visuel 2×3, Chromium matériel et p95 combiné ≤4 ms |
