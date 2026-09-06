@@ -20,6 +20,7 @@ import { camBasis, ssfrParticleLod, writeR3P, type SsfrParticleLod } from './ren
 import { fitRenderSize } from './renderSafety';
 import { SSFR_DEFAULTS, type SsfrTerms } from './ssfr';
 import { BODY_SDF_WGSL } from './shaders/3d/bodySdf';
+import { WATER_CONTACT_WGSL } from './waterContact3d';
 import { WATER_MEDIUM_WGSL } from './waterMedium3d';
 
 export const heightfieldSurfaceProgram = /* wgsl */`
@@ -50,6 +51,7 @@ struct Params {
 ${ENV_SKY_WGSL}
 ${TAP_ASSET_WGSL}
 ${BODY_SDF_WGSL}
+${WATER_CONTACT_WGSL}
 ${WATER_MEDIUM_WGSL}
 
 fn waveAt(x: u32, z: u32, n: u32) -> f32 {
@@ -155,7 +157,6 @@ fn heightfieldBodyWake(world: vec3f) -> f32 {
 
 fn heightfieldBodyContact(world: vec3f) -> f32 {
   var contact = 0.0;
-  let waterY = heightfieldWaterAt(world.xz);
   let count = min(u32(params.scene.x), 8u);
   for (var i = 0u; i < count; i++) {
     let body = bodies[i * 4u];
@@ -164,10 +165,10 @@ fn heightfieldBodyContact(world: vec3f) -> f32 {
     let axes = bodyAxesHf(i);
     let delta = world - body.xyz;
     let local = vec3f(dot(delta, axes[0]), dot(delta, axes[1]), dot(delta, axes[2]));
+    // Sur la nappe, world.y == waterY : l’ancienne bande monde (r·0,045 × SDF
+    // 2,6) allumait un anneau de plusieurs unités, d’où 11–32 % de précision.
     let distance = bodyVisualSdLocal(local, r, body.w > 0.0);
-    let sdfWidth = max(1.0, r * 0.055);
-    let contour = 1.0 - smoothstep(sdfWidth, sdfWidth * 2.6, abs(distance));
-    contact = max(contact, contour * bodyWaterlineBand(world.y, waterY, r));
+    contact = max(contact, bodyContactIso(distance));
   }
   return contact;
 }

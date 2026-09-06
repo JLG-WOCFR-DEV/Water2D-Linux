@@ -40,7 +40,7 @@ Charges indicatives en **jours-ingénieur concentrés**, validation et extractio
 | **3 — R4a** | **Clos, contrat v1** | Référence GLB/sphère et rejet de 50 faux positifs ; deux diagnostics GPU rouges archivés | R13a acquis | **Sol / high** contrat/revue, **Terra / medium** runner/tests recommandés ; session courante | 0 j restant |
 | **4 — R7a** | **Clos localement** | Horloge commune, rattrapage borné, ordre stable des voisins et preuves de trajectoire | R13a acquis | **Sol / high** contrat/tri/revue, **Terra / medium** intégration recommandés ; session courante | 0 j restant |
 | **5 — R6a** | **Clos CPU** | Agitation consommée aux ticks R7a ; même trajet 30/60/120 Hz à ±2 % | R7a | **Terra / medium** | 0 j restant (GPU Pascal encore à jouer) |
-| **6 — R4b** | **P1 suivant** | Contact et surface principale continus ; choix SSFR/hybride sur états fixes | R4a/R7a ; profils avant modification | **Sol / high** diagnostic, **Terra / high** patch borné | 2–4 j |
+| **6 — R4b** | **Hypothèse 1 intégrée** | Iso-contour nappe `fwidth` 1,35–1,5 px ; GPU Pascal à rejouer ; hypothèse 2 = coupe mesh si rappel GLB <95 % | R4a/R7a | **Sol / high** diagnostic, **Terra / high** patch borné | 2–4 j |
 | **7 — R5a** | P1 à qualifier/corriger | Traversée air/eau, parois/objets et trajets optiques cohérents | R3/R4b/R7a | **Sol / high** ; **Astra / high** si diagnostic multicausal bloqué | 2–4 j |
 | **8 — R8a** | P1 partiel | Une scène cohérente avec les assets existants, qualité/perf au démarrage et au switch | R13a/R4b ; finition après R5a | **Terra / medium**, Sol/high si contrat de rayons/ressources change | 1–2 j |
 | **9 — R7b** | P1 à faire | Profils 30/60 FPS, hystérésis réversible, sélection du défaut | R7a + coût final R4b/R5a/R8a | **Terra / high**, Sol/high en revue des métriques | 1–2 j |
@@ -106,7 +106,7 @@ Charges indicatives en **jours-ingénieur concentrés**, validation et extractio
 | Régulation R7b | Dégradation/remontée par paliers avec hystérésis ; restaurer aussi CF/blur vers la qualité demandée. Aucun changement caché de population/solveur/temps physique pour gagner des FPS ; transitions de qualité publiées. |
 | Régression | Trois modes utilisables, défaut 2D conservé, zéro erreur GPU/device lost dans la campagne locale. Stress 20 min et autres familles GPU : R13b. |
 
-R4b commence par **deux hypothèses de reconstruction/composition au maximum** sur le cas minimal. Si aucune n’améliore le défaut dans le budget, fournir le diagnostic à Astra/high ; éviter une matrice exhaustive de curseurs sans hypothèse. Pour R5a, corriger un trajet optique à la fois. Le contact dépend de la géométrie, pas d’un supplément de bloom/écume.
+R4b commence par **deux hypothèses de reconstruction/composition au maximum** sur le cas minimal. **Hypothèse 1 intégrée :** sur la nappe heightfield, `world.y == waterY`, donc l’ancienne bande monde (`r·0,045` × SDF `2,6`) dessinait un anneau épais (précision GPU 11,41 % / 31,74 %). Le masque diagnostic et le mélange visuel utilisent maintenant un iso-contour `fwidth · 1,5` pixel. La géométrie reste le SDF visible (balle exacte, canard union lissée) : si le rappel GLB retombe sous 95 %, l’hypothèse 2 remplacera cette distance par la coupe mesh. Pas de bloom/écume pour camoufler le contour. Pour R5a, corriger un trajet optique à la fois.
 
 ## Après M2 : backlog produit conditionnel
 
