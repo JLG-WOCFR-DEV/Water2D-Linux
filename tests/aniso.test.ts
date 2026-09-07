@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ANISO, isolatedDropScale3D, jacobiEigen3, packG, unpackG } from '../src/aniso';
-import { ellipsoidProgram, sphereProgram, thickProgram } from '../src/shaders/3d/ssfrPass';
+import {
+  ANISO,
+  isolatedDropScale3D,
+  isolatedDropWeight3D,
+  isolatedFilterDepth3D,
+  jacobiEigen3,
+  packG,
+  unpackG,
+} from '../src/aniso';
+import { blurDProgram, curvatureFlowProgram, ellipsoidProgram, sphereProgram, thickProgram } from '../src/shaders/3d/ssfrPass';
 
 describe('packing G (Yu & Turk)', () => {
   it('stocke une matrice isotrope et retrouve le déterminant', () => {
@@ -38,5 +46,22 @@ describe('packing G (Yu & Turk)', () => {
     expect(ellipsoidProgram).toContain('isolatedDropScale(gdata[id * 2u + 1u].w)');
     expect(sphereProgram).toContain('particleDropScale(id)');
     expect(thickProgram).toContain('particleDropScale(id)');
+  });
+
+  it('poids d isolation : goutte seule = 1, nappe = 0', () => {
+    expect(isolatedDropWeight3D(0)).toBeCloseTo(1, 5);
+    expect(isolatedDropWeight3D(2)).toBeCloseTo(1, 5);
+    expect(isolatedDropWeight3D(10)).toBeCloseTo(0.5, 5);
+    expect(isolatedDropWeight3D(16)).toBeCloseTo(0, 5);
+    expect(isolatedDropWeight3D(40)).toBeCloseTo(0, 5);
+    expect(isolatedDropWeight3D(Number.NaN)).toBeCloseTo(1, 5);
+    expect(isolatedFilterDepth3D(100, 40, 1)).toBeCloseTo(40, 5);
+    expect(isolatedFilterDepth3D(100, 40, 0)).toBeCloseTo(100, 5);
+    expect(isolatedFilterDepth3D(100, 40, 0.5)).toBeCloseTo(70, 5);
+    expect(sphereProgram).toContain('o.dist  = vec4f(tHit, in.isolation, 0.0, 1.0)');
+    expect(ellipsoidProgram).toContain('o.dist = vec4f(tHit, in.isolation, 0.0, 1.0)');
+    expect(blurDProgram(12)).toContain('mix(filtered, c.r, isolation)');
+    expect(blurDProgram(12)).toContain('(1.0 - clamp(s.g, 0.0, 1.0))');
+    expect(curvatureFlowProgram).toContain('mix(c.r + k, c.r, isolation)');
   });
 });

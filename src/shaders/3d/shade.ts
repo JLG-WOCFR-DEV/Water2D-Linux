@@ -1060,11 +1060,12 @@ fn heatDepth(d : f32) -> vec3f {
   return vec3f(u, u * 0.45 + 0.1, 1.0 - u * 0.85);
 }
 
-// Terme : normale reconstruit depuis le depth filtré (pas l'icosphère).
+// Terme : normale depuis le depth. Une goutte isolée retombe sur −rd.
 fn depthNormal(uvFb : vec2f, depth : f32, rd : vec3f) -> vec3f {
   let dim = vec2f(textureDimensions(texSm));
   let texel = 1.25 / max(dim, vec2f(1.0));
   let limN = max(S.range, 0.5);
+  let isolation = clamp(textureSampleLevel(texSm, samp, uvFb, 0.0).g, 0.0, 1.0);
   let dR = sampleBilateralR(texSm, uvFb + vec2f(texel.x, 0.0), 0.4, limN);
   let dL = sampleBilateralR(texSm, uvFb - vec2f(texel.x, 0.0), 0.4, limN);
   let dU = sampleBilateralR(texSm, uvFb + vec2f(0.0, texel.y), 0.4, limN);
@@ -1090,7 +1091,7 @@ fn depthNormal(uvFb : vec2f, depth : f32, rd : vec3f) -> vec3f {
   if (dot(c, c) < 1e-10) { return -rd; }
   var n = normalize(c);
   if (dot(n, -rd) < 0.0) { n = -n; }
-  return n;
+  return normalize(mix(n, -rd, isolation));
 }
 
 fn F0FromIor(ior : f32) -> f32 {
@@ -1596,6 +1597,7 @@ fn fs(in: VSOut) -> FOut {
   }
 
   let depthRawFast = textureSampleLevel(texRaw, samp, uv, 0.0).r;
+  let isolation = clamp(textureSampleLevel(texSm, samp, uv, 0.0).g, 0.0, 1.0);
   let needWater = depthRawFast > 0.4 || under || S.view != 0u;
   let limUp = max(S.range, 0.5);
   var depthRaw = 0.0;
@@ -1604,7 +1606,9 @@ fn fs(in: VSOut) -> FOut {
   var thSamp = 0.0;
   if (needWater) {
     depthRaw = sampleBilateralR(texRaw, uv, 0.4, limUp);
-    depthSm  = sampleBilateralR(texSm, uv, 0.4, limUp);
+    let depthSmFilt = sampleBilateralR(texSm, uv, 0.4, limUp);
+    let depthSmCenter = textureSampleLevel(texSm, samp, uv, 0.0).r;
+    depthSm  = mix(depthSmFilt, depthSmCenter, isolation);
     depthBack = sampleBilateralR(texBack, uv, 0.4, max(limUp * 2.0, S.ptR * 8.0));
     thSamp   = sampleBilateralR(texTh, uv, 0.01, max(S.ptR, 1.0));
   }
@@ -1623,7 +1627,7 @@ fn fs(in: VSOut) -> FOut {
       * smoothstep(1.5, 16.0, abs(depthSm - depthRaw)),
     depthRaw > 0.4 && depthSm > 0.4,
   );
-  var surfaceDepth = mix(depthSm, depthRaw, boundaryUse);
+  var surfaceDepth = mix(depthSm, depthRaw, max(boundaryUse, isolation));
   let worldW = ro + rd * surfaceDepth;
   let isWater = depthRaw > 0.4 && depthSm > 0.4 && inTankLiquid(worldW, bmin, bmax);
   var sheetWeight = 0.0;
@@ -1702,7 +1706,7 @@ fn fs(in: VSOut) -> FOut {
     let kSnell = 1.0 - eta * eta * (1.0 - ndi * ndi);
     let F = termFresnelSide(n, V, waterToAir, kSnell) * S.wFresnel;
     let absorb = termAbsorb(world, beer);
-    let foamCrest = termCrest(uv, depthSm) * 0.55 * (1.0 - sheetWeight);
+    let foamCrest = termCrest(uv, depthSm) * 0.55 * (1.0 - sheetWeight) * (1.0 - isolation);
     let foamWake = bodyWakeFoam(world) * 0.9;
     var bodyContact = contactBodyMask;
     if (contactBodyDepth != tOpaque) { bodyContact = bodyWaterContact(world); }

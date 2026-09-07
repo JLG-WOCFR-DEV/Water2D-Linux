@@ -100,6 +100,11 @@ fn particleDropScale(id: u32) -> f32 {
   if (slot >= arrayLength(&gdata)) { return 1.0; }
   return isolatedDropScale(gdata[slot].w);
 }
+fn particleDropIsolation(id: u32) -> f32 {
+  let slot = id * 2u + 1u;
+  if (slot >= arrayLength(&gdata)) { return 0.0; }
+  return isolatedDropWeight(gdata[slot].w);
+}
 
 fn sphCorner(i: u32) -> vec2f {
   if (i == 1u || i == 4u) { return vec2f( 1.0, -1.0); }
@@ -199,6 +204,7 @@ struct SphVS {
   @location(2) rad    : f32,
   @location(3) @interpolate(flat) weight  : u32,
   @location(4) @interpolate(flat) surface : u32,
+  @location(5) @interpolate(flat) isolation : f32,
 };
 @vertex
 fn vs(@builtin(vertex_index) ci: u32, @builtin(instance_index) pi: u32) -> SphVS {
@@ -211,6 +217,7 @@ fn vs(@builtin(vertex_index) ci: u32, @builtin(instance_index) pi: u32) -> SphVS
   var o : SphVS;
   o.weight = weight;
   o.surface = select(0u, 1u, (code & 0x80000000u) != 0u);
+  o.isolation = particleDropIsolation(id);
   if (rad <= 0.0 || c.y < -9000.0) {
     o.pos = vec4f(2.0, 2.0, 2.0, 1.0);
     return o;
@@ -243,7 +250,7 @@ fn fs(in: SphVS) -> FSOut {
   let hit = ro + rd * tHit;
   let clip = R.vp * vec4f(hit, 1.0);
   var o : FSOut;
-  o.dist  = vec4f(tHit, 0.0, 0.0, 1.0);
+  o.dist  = vec4f(tHit, in.isolation, 0.0, 1.0);
   o.depth = clip.z / max(clip.w, 1e-6);
   return o;
 }
@@ -359,6 +366,7 @@ struct FlexVS {
   @location(2) sc : f32,
   @location(3) @interpolate(flat) id : u32,
   @location(4) @interpolate(flat) surface : u32,
+  @location(5) @interpolate(flat) isolation : f32,
 };
 @vertex
 fn vs(@builtin(vertex_index) ci: u32, @builtin(instance_index) pi: u32) -> FlexVS {
@@ -376,6 +384,7 @@ fn vs(@builtin(vertex_index) ci: u32, @builtin(instance_index) pi: u32) -> FlexV
   o.sc = sc;
   o.center = c;
   o.world = c;
+  o.isolation = isolatedDropWeight(gdata[id * 2u + 1u].w);
   if (c.y < -9000.0) {
     o.pos = vec4f(2.0, 2.0, 2.0, 1.0);
     return o;
@@ -432,7 +441,7 @@ fn fs(in: FlexVS) -> FSOut {
   }
   let hit = ro + rd * tHit;
   let clip = R.vp * vec4f(hit, 1.0);
-  o.dist = vec4f(tHit, 0.0, 0.0, 1.0);
+  o.dist = vec4f(tHit, in.isolation, 0.0, 1.0);
   o.depth = clip.z / max(clip.w, 1e-6);
   return o;
 }
@@ -518,6 +527,7 @@ fn fs(in: VSOut) -> FOut {
   let uv = vec2f(in.uv.x, 1.0 - in.uv.y);
   let c  = textureSampleLevel(tex, samp, uv, 0.0);
   if (c.r < 0.4) { return FOut(vec4f(0.0)); }
+  let isolation = clamp(c.g, 0.0, 1.0);
   let lim = max(D.range, 0.5);
   var sd = c.r;
   var sw = 1.0;
@@ -530,11 +540,12 @@ fn fs(in: VSOut) -> FOut {
     // Porte étroite : un voisin hors range (silhouette, discontinuité) est ignoré.
     let gate = 1.0 - smoothstep(lim * 0.32, lim * 0.85, dd);
     if (gate <= 0.001) { continue; }
-    let w = exp(-fk * fk * 0.014) * gate;
+    let w = exp(-fk * fk * 0.014) * gate * (1.0 - clamp(s.g, 0.0, 1.0));
     sd += s.r * w;
     sw += w;
   }
-  return FOut(vec4f(sd / max(sw, 1e-4), 0.0, 0.0, 1.0));
+  let filtered = sd / max(sw, 1e-4);
+  return FOut(vec4f(mix(filtered, c.r, isolation), isolation, 0.0, 1.0));
 }`;
 
 export const narrowRangeProgram = blurDProgram;
@@ -564,6 +575,7 @@ fn fs(in: VSOut) -> FOut {
   let uv = vec2f(in.uv.x, 1.0 - in.uv.y);
   let c  = textureSampleLevel(tex, samp, uv, 0.0);
   if (c.r < 0.4) { return FOut(vec4f(0.0)); }
+  let isolation = clamp(c.g, 0.0, 1.0);
   let lim = max(D.range, 0.5);
   let ox = vec2f(D.off.x, 0.0);
   let oy = vec2f(0.0, D.off.y);
@@ -577,10 +589,10 @@ fn fs(in: VSOut) -> FOut {
   if (sL.r > 0.4 && abs(sL.r - c.r) < lim) { sum += sL.r; n += 1.0; }
   if (sU.r > 0.4 && abs(sU.r - c.r) < lim) { sum += sU.r; n += 1.0; }
   if (sD.r > 0.4 && abs(sD.r - c.r) < lim) { sum += sD.r; n += 1.0; }
-  if (n < 3.5) { return FOut(vec4f(c.r, 0.0, 0.0, 1.0)); }
+  if (n < 3.5) { return FOut(vec4f(c.r, isolation, 0.0, 1.0)); }
   let lap = sum - n * c.r;
   let k = clamp(max(lap, 0.0) * 0.40, 0.0, max(D.ptR, 1.0) * 0.42);
-  return FOut(vec4f(c.r + k, 0.0, 0.0, 1.0));
+  return FOut(vec4f(mix(c.r + k, c.r, isolation), isolation, 0.0, 1.0));
 }`;
 
 /** Gaussienne 1D pour l'épaisseur (pas de porte NR : on veut fondre les cordes). */

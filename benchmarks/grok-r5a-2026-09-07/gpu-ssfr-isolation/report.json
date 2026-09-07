@@ -1,0 +1,16 @@
+[
+  {
+    "id": "ssfr-tap-outside",
+    "shot": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-isolation/ssfr-tap-outside.png",
+    "ready": true,
+    "frameCount": 82,
+    "errors": []
+  },
+  {
+    "id": "ssfr-tap-filteredDepth",
+    "shot": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-isolation/ssfr-tap-filteredDepth.png",
+    "ready": true,
+    "frameCount": 83,
+    "errors": []
+  }
+]

@@ -32,8 +32,7 @@ npm run bench:water-realism -- --base http://127.0.0.1:8000 --renderer heightfie
   --output-dir benchmarks/grok-r5a-2026-09-07/gpu-duck-uw
 ```
 
-Diagnostic, pas clôture. Hors contrat SSFR : isolation des gouttes et
-filtre monde (idées TSL). Caustiques hors R5a heightfield.
+Diagnostic, pas clôture. Isolation SSFR des gouttes : [contrat](../../docs/reviews/2026-09-07-ssfr-drop-isolation-contract.md), captures tap [gpu-ssfr-isolation](gpu-ssfr-isolation/README.md). Filtre monde encore ouvert. Caustiques hors R5a heightfield.
 
 ## Trajet 3 — caméra qui franchit la nappe
 

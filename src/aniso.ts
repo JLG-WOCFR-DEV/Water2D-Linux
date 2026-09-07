@@ -31,9 +31,24 @@ export function isolatedDropScale3D(neighborCount: number): number {
   return ANISO.isolatedDrop + (1 - ANISO.isolatedDrop) * smoothstep(ANISO.isolatedLo, ANISO.isolatedHi, n);
 }
 
+/** 1 = goutte seule (conserver le depth brut), 0 = nappe filtrée. */
+export function isolatedDropWeight3D(neighborCount: number): number {
+  const n = Number.isFinite(neighborCount) ? Math.max(0, neighborCount) : 0;
+  return 1 - smoothstep(ANISO.isolatedLo, ANISO.isolatedHi, n);
+}
+
+/** NR/CF : la nappe reste lissée, la goutte isolée reprend le depth brut. */
+export function isolatedFilterDepth3D(filtered: number, raw: number, isolation: number): number {
+  const w = clamp01(isolation);
+  return filtered * (1 - w) + raw * w;
+}
+
 export const ISOLATED_DROP_WGSL = /* wgsl */`
 fn isolatedDropScale(nNbr: f32) -> f32 {
   return mix(0.42, 1.0, smoothstep(4.0, 16.0, nNbr));
+}
+fn isolatedDropWeight(nNbr: f32) -> f32 {
+  return 1.0 - smoothstep(4.0, 16.0, nNbr);
 }
 `;
 
