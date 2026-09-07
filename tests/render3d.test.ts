@@ -11,6 +11,7 @@ import {
   ssfrFilterStepPx,
   ssfrParticleLod,
   ssfrOffscreenTextureUsage3D,
+  ssfrWorldKernelPx,
   SSFR_FULL_RES_PIXEL_BUDGET,
   taaJitterPx,
   temporalReprojectionUsable,
@@ -83,6 +84,16 @@ describe('filtre SSFR', () => {
     expect(far).toBeGreaterThan(2.2);
     expect(close).toBeGreaterThan(far);
     expect(close).toBeLessThanOrEqual(10);
+  });
+
+  it('noyau NR monde : la profondeur du pixel, pas la cible orbitale', () => {
+    const tanF = Math.tan(50 * Math.PI / 360);
+    const near = ssfrWorldKernelPx(400, 15, 360, tanF);
+    const far = ssfrWorldKernelPx(800, 15, 360, tanF);
+    expect(near).toBeCloseTo(far * 2, 5);
+    expect(ssfrWorldKernelPx(70, 15, 360, tanF)).toBe(16);
+    expect(ssfrWorldKernelPx(4000, 15, 360, tanF)).toBe(2);
+    expect(ssfrWorldKernelPx(400, 15, 720, tanF)).toBeGreaterThan(near);
   });
 
   it('passe les champs SSFR en demi-résolution au-delà de 500 kpx', () => {

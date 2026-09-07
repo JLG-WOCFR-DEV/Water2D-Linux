@@ -209,6 +209,34 @@ export { writeRenderSceneCounts, ENV3_SLOT, ENV3_BYTES } from './envUniform3d';
 /** Adhérence paroi SSFR : 1 collait des nappes ; 0.45 laisse voir le carrelage. */
 export const WALL_ADHESION_DEFAULT = 0.45;
 
+export function ssfrProjectedRadiusPx(
+  ptR: number,
+  dist: number,
+  height: number,
+  tanF: number,
+): number {
+  const r = Number.isFinite(ptR) && ptR > 0 ? ptR : 1;
+  const d = Number.isFinite(dist) && dist > 0 ? dist : 1;
+  const h = Number.isFinite(height) && height > 0 ? height : 1;
+  const tf = Number.isFinite(tanF) && tanF > 0.05 ? tanF : 0.4;
+  return (r / d) / tf * (h * 0.5);
+}
+
+/** Noyau NR en pixels : un rayon monde, la profondeur du sample. */
+export function ssfrWorldKernelPx(
+  depth: number,
+  worldRadius: number,
+  height: number,
+  tanF: number,
+  lo = 2,
+  hi = 16,
+): number {
+  const px = ssfrProjectedRadiusPx(worldRadius, depth, height, tanF);
+  const minPx = Number.isFinite(lo) ? lo : 2;
+  const maxPx = Number.isFinite(hi) ? hi : 16;
+  return Math.min(maxPx, Math.max(minPx, px));
+}
+
 export function ssfrFilterStepPx(
   ptR: number,
   dist: number,
@@ -216,13 +244,8 @@ export function ssfrFilterStepPx(
   tanF: number,
   taps = 12
 ): number {
-  const r = Number.isFinite(ptR) && ptR > 0 ? ptR : 1;
-  const d = Number.isFinite(dist) && dist > 0 ? dist : 1;
-  const h = Number.isFinite(height) && height > 0 ? height : 1;
-  const tf = Number.isFinite(tanF) && tanF > 0.05 ? tanF : 0.4;
   const n = Number.isFinite(taps) && taps > 0 ? taps : 12;
-  const rPx = (r / d) / tf * (h * 0.5);
-  const kernel = Math.min(72, Math.max(16, rPx * 1.05));
+  const kernel = Math.min(72, Math.max(16, ssfrProjectedRadiusPx(ptR, dist, height, tanF) * 1.05));
   return Math.min(7.0, Math.max(1.15, kernel / n));
 }
 
@@ -233,11 +256,7 @@ export function ssfrCfStepPx(
   height: number,
   tanF: number
 ): number {
-  const r = Number.isFinite(ptR) && ptR > 0 ? ptR : 1;
-  const d = Number.isFinite(dist) && dist > 0 ? dist : 1;
-  const h = Number.isFinite(height) && height > 0 ? height : 1;
-  const tf = Number.isFinite(tanF) && tanF > 0.05 ? tanF : 0.4;
-  const rPx = (r / d) / tf * (h * 0.5);
+  const rPx = ssfrProjectedRadiusPx(ptR, dist, height, tanF);
   return Math.min(10, Math.max(2.2, rPx * 0.28));
 }
 
@@ -1002,11 +1021,17 @@ export class Render3D {
     // (ondulations « ribbing ») ; le stencil du curvature flow au-delà de
     // 4 texels découple des sous-réseaux entrelacés (stries).
     const step = Math.min(2.0, ssfrFilterStepPx(radius, dist, this.fh, tanF));
-    const cf = Math.min(4.0, ssfrCfStepPx(radius, dist, this.fh, tanF));
     const range = Math.max(this.ssfr.range, radius * 1.2);
-    this.device.queue.writeBuffer(this.dirBufH, 0, new Float32Array([step / this.fw, 0, range, radius]));
-    this.device.queue.writeBuffer(this.dirBufV, 0, new Float32Array([0, step / this.fh, range, radius]));
-    this.device.queue.writeBuffer(this.dirBufCf, 0, new Float32Array([cf / this.fw, cf / this.fh, range, radius]));
+    const focal = (this.fh * 0.5) / tanF;
+    this.device.queue.writeBuffer(this.dirBufH, 0, new Float32Array([
+      1 / this.fw, 0, range, radius, focal, step, 0, 0,
+    ]));
+    this.device.queue.writeBuffer(this.dirBufV, 0, new Float32Array([
+      0, 1 / this.fh, range, radius, focal, step, 0, 0,
+    ]));
+    this.device.queue.writeBuffer(this.dirBufCf, 0, new Float32Array([
+      1 / this.fw, 1 / this.fh, range, radius, focal, step, 0, 0,
+    ]));
   }
 
   setHeadless(): void {

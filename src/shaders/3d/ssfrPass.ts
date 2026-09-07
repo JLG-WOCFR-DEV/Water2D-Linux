@@ -499,9 +499,21 @@ fn fs(in: SphVS) -> FSOut {
   return FSOut(vec4f(th * lodThicknessScale(in.weight), 0.0, 0.0, 1.0));
 }`;
 
+const FILTER_DIR_WGSL = /* wgsl */`
+struct Dir {
+  off : vec2f,
+  range : f32,
+  ptR : f32,
+  focal : f32,
+  gaussStep : f32,
+  _pad0 : f32,
+  _pad1 : f32,
+};
+`;
+
 // ---- narrow-range 1D (Truong & Yuksel i3D 2018) : H puis V ----
 export const blurDProgram = (taps: number) => /* wgsl */`
-struct Dir { off : vec2f, range : f32, ptR : f32 };
+${FILTER_DIR_WGSL}
 @group(0) @binding(0) var samp : sampler;
 @group(0) @binding(1) var tex  : texture_2d<f32>;
 @group(0) @binding(2) var<uniform> D : Dir;
@@ -529,12 +541,14 @@ fn fs(in: VSOut) -> FOut {
   if (c.r < 0.4) { return FOut(vec4f(0.0)); }
   let isolation = clamp(c.g, 0.0, 1.0);
   let lim = max(D.range, 0.5);
+  let radiusPx = clamp(D.focal * max(D.ptR, 1.0) / max(c.r, 1.0), 2.0, 16.0);
+  let tapScale = radiusPx / f32(${taps});
   var sd = c.r;
   var sw = 1.0;
   for (var k : i32 = -${taps}; k <= ${taps}; k++) {
     if (k == 0) { continue; }
     let fk = f32(k);
-    let s  = textureSampleLevel(tex, samp, uv + D.off * fk, 0.0);
+    let s  = textureSampleLevel(tex, samp, uv + D.off * fk * tapScale, 0.0);
     if (s.r < 0.4) { continue; }
     let dd = abs(s.r - c.r);
     // Porte étroite : un voisin hors range (silhouette, discontinuité) est ignoré.
@@ -552,7 +566,7 @@ export const narrowRangeProgram = blurDProgram;
 
 /** Curvature flow (van der Laan 2009) : aplatit les calottes convexes, pas les vallées. */
 export const curvatureFlowProgram = /* wgsl */`
-struct Dir { off : vec2f, range : f32, ptR : f32 };
+${FILTER_DIR_WGSL}
 @group(0) @binding(0) var samp : sampler;
 @group(0) @binding(1) var tex  : texture_2d<f32>;
 @group(0) @binding(2) var<uniform> D : Dir;
@@ -577,8 +591,10 @@ fn fs(in: VSOut) -> FOut {
   if (c.r < 0.4) { return FOut(vec4f(0.0)); }
   let isolation = clamp(c.g, 0.0, 1.0);
   let lim = max(D.range, 0.5);
-  let ox = vec2f(D.off.x, 0.0);
-  let oy = vec2f(0.0, D.off.y);
+  let rPx = D.focal * max(D.ptR, 1.0) / max(c.r, 1.0);
+  let cfPx = clamp(rPx * 0.28, 2.2, 4.0);
+  let ox = vec2f(D.off.x, 0.0) * cfPx;
+  let oy = vec2f(0.0, D.off.y) * cfPx;
   var sum = 0.0;
   var n = 0.0;
   let sR = textureSampleLevel(tex, samp, uv + ox, 0.0);
@@ -597,7 +613,7 @@ fn fs(in: VSOut) -> FOut {
 
 /** Gaussienne 1D pour l'épaisseur (pas de porte NR : on veut fondre les cordes). */
 export const gaussProgram = (taps: number) => /* wgsl */`
-struct Dir { off : vec2f, range : f32, ptR : f32 };
+${FILTER_DIR_WGSL}
 @group(0) @binding(0) var samp : sampler;
 @group(0) @binding(1) var tex  : texture_2d<f32>;
 @group(0) @binding(2) var<uniform> D : Dir;
@@ -620,12 +636,13 @@ fn fs(in: VSOut) -> FOut {
   let uv = vec2f(in.uv.x, 1.0 - in.uv.y);
   let c  = textureSampleLevel(tex, samp, uv, 0.0);
   if (c.r < 0.01) { return FOut(vec4f(0.0)); }
+  let stepPx = max(D.gaussStep, 1.0);
   var sd = c.r;
   var sw = 1.0;
   for (var k : i32 = -${taps}; k <= ${taps}; k++) {
     if (k == 0) { continue; }
     let fk = f32(k);
-    let s  = textureSampleLevel(tex, samp, uv + D.off * fk, 0.0);
+    let s  = textureSampleLevel(tex, samp, uv + D.off * fk * stepPx, 0.0);
     if (s.r < 0.01) { continue; }
     let w = exp(-fk * fk * 0.08);
     sd += s.r * w;

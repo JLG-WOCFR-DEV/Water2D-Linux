@@ -459,6 +459,9 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(curvatureFlowProgram).toContain('mix(c.r + k, c.r, isolation)');
     expect(shade3Program).toContain('mix(n, -rd, isolation)');
     expect(shade3Program).toContain('max(boundaryUse, isolation)');
+    expect(blurDProgram(12)).toContain('D.focal * max(D.ptR, 1.0) / max(c.r, 1.0)');
+    expect(curvatureFlowProgram).toContain('clamp(rPx * 0.28, 2.2, 4.0)');
+    expect(gaussProgram(8)).toContain('D.gaussStep');
     expect(gaussProgram(8)).toContain('1.0 - in.uv.y');
     expect(gaussProgram(8)).toContain('exp(-fk * fk * 0.08)');
     expect(shade3Program).toContain('fn termCaustics');

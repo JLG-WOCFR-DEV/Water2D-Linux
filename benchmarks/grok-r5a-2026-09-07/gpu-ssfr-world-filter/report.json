@@ -1,0 +1,30 @@
+[
+  {
+    "id": "ssfr-close",
+    "shot": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-world-filter/ssfr-close.png",
+    "ready": true,
+    "frameCount": 40,
+    "errors": []
+  },
+  {
+    "id": "ssfr-outside",
+    "shot": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-world-filter/ssfr-outside.png",
+    "ready": true,
+    "frameCount": 47,
+    "errors": []
+  },
+  {
+    "id": "ssfr-close-filteredDepth",
+    "shot": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-world-filter/ssfr-close-filteredDepth.png",
+    "ready": true,
+    "frameCount": 42,
+    "errors": []
+  },
+  {
+    "id": "ssfr-outside-filteredDepth",
+    "shot": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-world-filter/ssfr-outside-filteredDepth.png",
+    "ready": true,
+    "frameCount": 45,
+    "errors": []
+  }
+]

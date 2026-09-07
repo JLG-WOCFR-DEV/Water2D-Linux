@@ -1,6 +1,6 @@
 # Roadmap active — Water2D
 
-**Révisée le 7 septembre 2026. M0 qualifié localement ; R4a, R7a, R6a (CPU) et R4b close heightfield clos dans leurs périmètres. R5a trajets 1–3 heightfield câblés ; isolation SSFR des gouttes câblée (CPU/WGSL) ; prochaine action : filtre NR/CF monde ou caustiques.**
+**Révisée le 7 septembre 2026. M0 qualifié localement ; R4a, R7a, R6a (CPU) et R4b close heightfield clos dans leurs périmètres. R5a trajets 1–3 heightfield câblés ; isolation SSFR et filtre NR/CF monde câblés (CPU/WGSL) ; prochaine action : caustiques.**
 
 Ce fichier est l’unique source pour l’ordre, les statuts et les critères des prochains travaux. Lire ensuite seulement le ticket concerné et [AI-WORKFLOW.md](AI-WORKFLOW.md). La [critique du code et du plan](CODE-REVIEW-2026-09-05.md) apporte les preuves C1–C7. Les anciens lots V/F et leurs résultats sont conservés intégralement dans [ROADMAP-HISTORY.md](ROADMAP-HISTORY.md) ; les audits et passations antérieurs ne déterminent plus l’ordre actif.
 
@@ -22,7 +22,7 @@ Un seul lot applicatif actif. Les extractions de code accompagnent les correctio
 | Navigation R1 / UI R2 | Bundle : quatre scènes, 16 sélections, pause/caméra ; huit contrôles de barre 2D/3D, 360 à 1 280 px | Collisions caméra/objets et occlusion du picking non qualifiées |
 | Milieu R3 | Contrat AABB/Beer linéaire partagé et tests présents | Une nappe plane ne qualifie ni contact mesh ni surface agitée/Snell complet |
 | Contact R4 | R4a : GLB visible, dix témoins positifs et 50 attaques ; rappel 97,60–100 %, précision 100 % | R4b close heightfield **vert** : canard 98,61 %, balle 96,31 % ; SSFR/autres angles ouverts |
-| Surface / immersion R4–R5 | R5a trajets 1–3 heightfield ; isolation SSFR gouttes (poids G, skip NR/CF) | Filtre monde, caustiques |
+| Surface / immersion R4–R5 | R5a trajets 1–3 heightfield ; isolation SSFR gouttes ; filtre NR/CF monde (profondeur du pixel) | Caustiques |
 | Temps / gestes R6–R7 | R7a clos ; R6a CPU : impulsion ±2 % à 30/60/120 Hz, abort/pause/reliquat ; `bench:stir` prêt | Qualification GPU Pascal du geste ; agitation 2D encore par événement ; notification native de masquage |
 | Scène R8 | Neuf assets épinglés, notices et package ; 12 scénarios de chargement/transitions, 404/corruption/annulation/retry | Qualité de scène et budget de frame R8a/R7b ; archive locale ≠ installation depuis un clone vierge |
 | R12 / R13 | R13a clos : ressources libérées à l’annulation, renderer sortant conservé en cas d’échec, démarrage 2D vérifié | CI distante, clone vierge, stress long et autres familles GPU : R13b |
@@ -41,7 +41,7 @@ Charges indicatives en **jours-ingénieur concentrés**, validation et extractio
 | **4 — R7a** | **Clos localement** | Horloge commune, rattrapage borné, ordre stable des voisins et preuves de trajectoire | R13a acquis | **Sol / high** contrat/tri/revue, **Terra / medium** intégration recommandés ; session courante | 0 j restant |
 | **5 — R6a** | **Clos CPU** | Agitation consommée aux ticks R7a ; même trajet 30/60/120 Hz à ±2 % | R7a | **Terra / medium** | 0 j restant (GPU Pascal encore à jouer) |
 | **6 — R4b** | **Close heightfield clos** | Canard 98,61 %, balle 96,31 % (rappel 100 %) ; SSFR et autres angles hors de cette preuve | R4a/R7a | **Sol / high** diagnostic, **Terra / high** patch borné | 0 j restant (close) |
-| **7 — R5a** | **Trajets 1–3 heightfield + isolation SSFR** | Heightfield câblé ; gouttes SSFR : [contrat isolation](docs/reviews/2026-09-07-ssfr-drop-isolation-contract.md) | R3/R4b/R7a | **Sol / high** ; **Astra / high** si diagnostic multicausal bloqué | 0–1 j restant (filtre monde) |
+| **7 — R5a** | **Trajets 1–3 heightfield + SSFR gouttes/filtre monde** | Heightfield câblé ; [isolation](docs/reviews/2026-09-07-ssfr-drop-isolation-contract.md) ; [filtre monde](docs/reviews/2026-09-07-ssfr-world-filter-contract.md) | R3/R4b/R7a | **Sol / high** ; **Astra / high** si diagnostic multicausal bloqué | 0–1 j restant (caustiques) |
 | **8 — R8a** | P1 partiel | Une scène cohérente avec les assets existants, qualité/perf au démarrage et au switch | R13a/R4b ; finition après R5a | **Terra / medium**, Sol/high si contrat de rayons/ressources change | 1–2 j |
 | **9 — R7b** | P1 à faire | Profils 30/60 FPS, hystérésis réversible, sélection du défaut | R7a + coût final R4b/R5a/R8a | **Terra / high**, Sol/high en revue des métriques | 1–2 j |
 
@@ -108,7 +108,7 @@ Charges indicatives en **jours-ingénieur concentrés**, validation et extractio
 
 R4b close heightfield est **qualifié** : iso 1,5 px caméra + distance 3D à la coupe mesh (canard) ou au cercle sphère/plan (balle). GPU close : canard **98,61 %**, balle **96,31 %**, rappel 100 %. Preuves : [benchmarks/grok-r4b-2026-09-06](benchmarks/grok-r4b-2026-09-06/README.md). SSFR et les autres angles restent hors de cette clôture. Pas de bloom/écume pour camoufler le contour.
 
-R5a trajet 1 (œil dans l’air, hit dans l’eau) : [contrat v1](docs/reviews/2026-09-07-air-water-path-contract.md). Trajet 2 (œil dans l’eau, surface vers l’air) : [Snell/TIR](docs/reviews/2026-09-07-snell-tir-contract.md). Trajet 3 (caméra qui franchit la nappe) : [plan géométrique](docs/reviews/2026-09-07-camera-crossing-contract.md) ; plus de décalage −0,25 ; le fondu 10 u reste au F0 des parois. Diagnostics GPU : [benchmarks/grok-r5a-2026-09-07](benchmarks/grok-r5a-2026-09-07/README.md). Isolation SSFR : [contrat](docs/reviews/2026-09-07-ssfr-drop-isolation-contract.md). Caustiques et filtre NR/CF monde restent ouverts. Un trajet à la fois. Du TSL : pas SPH ni Three.js.
+R5a trajet 1 (œil dans l’air, hit dans l’eau) : [contrat v1](docs/reviews/2026-09-07-air-water-path-contract.md). Trajet 2 (œil dans l’eau, surface vers l’air) : [Snell/TIR](docs/reviews/2026-09-07-snell-tir-contract.md). Trajet 3 (caméra qui franchit la nappe) : [plan géométrique](docs/reviews/2026-09-07-camera-crossing-contract.md) ; plus de décalage −0,25 ; le fondu 10 u reste au F0 des parois. Diagnostics GPU : [benchmarks/grok-r5a-2026-09-07](benchmarks/grok-r5a-2026-09-07/README.md). Isolation SSFR : [contrat](docs/reviews/2026-09-07-ssfr-drop-isolation-contract.md). Filtre NR/CF monde : [contrat](docs/reviews/2026-09-07-ssfr-world-filter-contract.md). Caustiques restent ouverts. Un trajet à la fois. Du TSL : pas SPH ni Three.js.
 
 ## Après M2 : backlog produit conditionnel
 
@@ -141,4 +141,4 @@ les preuves et mets à jour son état. Ne relis pas tous les audits historiques
 et ne refais pas R1/R2 par défaut. Escalade seulement selon la politique IA.
 ```
 
-Pour la reprise immédiate : **filtre NR/CF SSFR en espace monde** (idée TSL). Isolation des gouttes câblée ([contrat](docs/reviews/2026-09-07-ssfr-drop-isolation-contract.md)). R5a heightfield trajets 1–3 sont câblés ([benchmarks/grok-r5a-2026-09-07](benchmarks/grok-r5a-2026-09-07/README.md)). Ne pas rouvrir R6a/R7a. Un trajet à la fois.
+Pour la reprise immédiate : **caustiques** (hors SSFR isolation/filtre monde déjà câblés). Isolation : [contrat](docs/reviews/2026-09-07-ssfr-drop-isolation-contract.md). Filtre monde : [contrat](docs/reviews/2026-09-07-ssfr-world-filter-contract.md). R5a heightfield trajets 1–3 sont câblés ([benchmarks/grok-r5a-2026-09-07](benchmarks/grok-r5a-2026-09-07/README.md)). Ne pas rouvrir R6a/R7a. Un trajet à la fois.
