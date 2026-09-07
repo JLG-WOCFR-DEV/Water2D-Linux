@@ -1,0 +1,31 @@
+{
+  "reports": [
+    {
+      "id": "ssfr-outside-duck",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside&renderer=ssfr&duck",
+      "ready": true,
+      "rendererKind": "ssfr",
+      "frameCount": 26,
+      "particleCount": 4000,
+      "fatalGpuError": null,
+      "rendererError": null,
+      "simulationError": null,
+      "r3dOk": false,
+      "gpuLogs": []
+    },
+    {
+      "id": "ssfr-close-duck",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=close&renderer=ssfr&duck",
+      "ready": true,
+      "rendererKind": "ssfr",
+      "frameCount": 26,
+      "particleCount": 4000,
+      "fatalGpuError": null,
+      "rendererError": null,
+      "simulationError": null,
+      "r3dOk": false,
+      "gpuLogs": []
+    }
+  ],
+  "pageErrors": []
+}

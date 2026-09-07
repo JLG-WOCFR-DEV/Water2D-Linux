@@ -328,15 +328,7 @@ fn projectedCaustics(hp : vec3f, uv : vec2f) -> f32 {
   }
   return clamp(acc / max(wsum, 1e-4), 0.22, 2.6);
 }
-fn termCaustics(hp : vec3f, n : vec3f) -> f32 {
-  let t = ENV.bmax.w;
-  let w = n.xz * 14.0;
-  let g = vnoise(hp.xz * 0.038 + w + vec2f(t * 0.11, t * 0.07)) * 0.50
-        + vnoise(hp.xz * 0.11 - w * 0.65 + vec2f(-t * 0.08, t * 0.13)) * 0.32
-        + vnoise(hp.xz * 0.21 + vec2f(t * 0.19, -t * 0.11)) * 0.18;
-  let noisy = 0.50 + 1.12 * pow(clamp(g * 1.18, 0.0, 1.0), 1.45);
-  return mix(1.0, noisy, 0.42);
-}
+
 /** Caustiques corrélées à la nappe : photons solaires réfractés (aire projetée). */
 fn sheetCaustics(hp : vec3f) -> f32 {
   if (!hfAvailable()) { return 1.0; }
@@ -368,6 +360,11 @@ fn sheetCaustics(hp : vec3f) -> f32 {
     }
   }
   return clamp(acc / max(wsum, 1e-4), 0.38, 2.6);
+}
+
+/** SSFR : nappe heightfield si présente, jamais du vnoise. */
+fn termCaustics(hp : vec3f, n : vec3f) -> f32 {
+  return sheetCaustics(hp);
 }
 
 fn rayBox(ro : vec3f, rd : vec3f, cmin : vec3f, cmax : vec3f) -> f32 {

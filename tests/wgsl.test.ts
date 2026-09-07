@@ -465,6 +465,8 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(gaussProgram(8)).toContain('1.0 - in.uv.y');
     expect(gaussProgram(8)).toContain('exp(-fk * fk * 0.08)');
     expect(shade3Program).toContain('fn termCaustics');
+    expect(shade3Program).toContain('return sheetCaustics(hp)');
+    expect(shade3Program).not.toContain('hp.xz * 0.038 + w');
     expect(shade3Program).toContain('fn projectedCaustics');
     expect(shade3Program).toContain('scenePbrColor: texture_2d_array<f32>');
     expect(shade3Program).toContain('scenePbrNormal: texture_2d_array<f32>');
