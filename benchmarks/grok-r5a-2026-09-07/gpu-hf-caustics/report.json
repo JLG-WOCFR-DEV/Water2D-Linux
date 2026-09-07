@@ -1,0 +1,20 @@
+[
+  {
+    "id": "hf-outside-duck",
+    "shot": "benchmarks/grok-r5a-2026-09-07/gpu-hf-caustics/hf-outside-duck.png",
+    "ready": true,
+    "frameCount": 33,
+    "rendererError": null,
+    "fatalGpuError": null,
+    "errors": []
+  },
+  {
+    "id": "hf-close-duck",
+    "shot": "benchmarks/grok-r5a-2026-09-07/gpu-hf-caustics/hf-close-duck.png",
+    "ready": true,
+    "frameCount": 32,
+    "rendererError": null,
+    "fatalGpuError": null,
+    "errors": []
+  }
+]

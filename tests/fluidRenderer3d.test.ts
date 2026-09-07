@@ -125,6 +125,7 @@ describe('fluid renderer 3D contract', () => {
     expect(heightfieldSurfaceProgram).toContain('@builtin(frag_depth) depth');
     expect(heightfieldSurfaceProgram).toContain('fn waterVert');
     expect(heightfieldSurfaceProgram).toContain('vsCaustic');
+    expect(heightfieldSurfaceProgram).toContain('oldArea / max(newArea, 1e-8)');
     expect(heightfieldSurfaceProgram).toContain('vsWall');
     expect(heightfieldSurfaceProgram).toContain('envFilmic');
     expect(heightfieldSurfaceProgram).toContain('sampleCaustic');

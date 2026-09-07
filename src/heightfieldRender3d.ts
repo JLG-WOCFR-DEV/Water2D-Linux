@@ -308,7 +308,12 @@ fn waterVert(vertexIndex: u32) -> WaterVert {
   return out;
 }
 
-@vertex fn vsCaustic(@builtin(vertex_index) vertexIndex: u32) -> @builtin(position) vec4f {
+struct CausticVert {
+  @builtin(position) position: vec4f,
+  @location(0) surface: vec3f,
+  @location(1) hit: vec3f,
+};
+@vertex fn vsCaustic(@builtin(vertex_index) vertexIndex: u32) -> CausticVert {
   let water = waterVert(vertexIndex);
   let n = microWaterNormal(water.world, water.normal);
   let eta = 1.0 / max(params.optics.x, 1.01);
@@ -321,9 +326,19 @@ fn waterVert(vertexIndex: u32) -> WaterVert {
     (hit.x - params.grid.z) / max(params.grid.w - params.grid.z, 1.0),
     (hit.z - params.domain.x) / max(params.domain.y - params.domain.x, 1.0)
   );
-  return vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 0.0, 1.0);
+  var out: CausticVert;
+  out.position = vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 0.0, 1.0);
+  out.surface = water.world;
+  out.hit = hit;
+  return out;
 }
-@fragment fn fsCaustic() -> @location(0) vec4f { return vec4f(0.22, 0.22, 0.22, 1.0); }
+@fragment fn fsCaustic(in: CausticVert) -> @location(0) vec4f {
+  let oldArea = length(cross(dpdx(in.surface), dpdy(in.surface)));
+  let newArea = length(cross(dpdx(in.hit), dpdy(in.hit)));
+  let ratio = clamp(oldArea / max(newArea, 1e-8), 0.05, 8.0);
+  let v = ratio * 0.22;
+  return vec4f(v, v, v, 1.0);
+}
 
 @fragment fn fsWater(in: SurfaceVertex) -> @location(0) vec4f {
   let n = microWaterNormal(in.world, normalize(in.normal));
