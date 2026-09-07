@@ -80,7 +80,9 @@ describe('fluid renderer 3D contract', () => {
     expect(heightfieldSurfaceProgram).toContain('reflectionRoughness');
     expect(heightfieldSurfaceProgram).toContain('fn microWaterNormal');
     expect(heightfieldSurfaceProgram).toContain('microWaterNormal(water.world, water.normal)');
-    expect(heightfieldSurfaceProgram).toContain('let underwater = immersion > 0.02');
+    expect(heightfieldSurfaceProgram).toContain('let underwater = heightfieldCameraUnderwater()');
+    expect(heightfieldSurfaceProgram).toContain('let immersion = heightfieldCameraImmersion()');
+    expect(heightfieldSurfaceProgram).not.toContain('params.grid.y - 0.25');
     expect(heightfieldSurfaceProgram).toContain('totalInternalReflection');
     expect(heightfieldSurfaceProgram).toContain('waterToAirTir(cosI, params.optics.x)');
     expect(heightfieldSurfaceProgram).toContain('in.world - faceN * 0.08, normalize(exitDir), 1e6, throughSurface, false');

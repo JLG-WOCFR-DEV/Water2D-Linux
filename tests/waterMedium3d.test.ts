@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  airToImmersedRadiance3D, immersedPathLength3D, rayAabbInterval3D,
+  airToImmersedRadiance3D, cameraUnderwater3D, cameraWaterBlend3D,
+  immersedPathLength3D, rayAabbInterval3D,
   waterRadianceLinear3D, waterToAirCriticalCos3D, waterToAirTir3D, waterVolume3D,
   WATER_ABSORPTION_3D, WATER_IOR_3D, WATER_MEDIUM_WGSL, WATER_SCATTER_3D,
 } from '../src/waterMedium3d';
@@ -121,6 +122,28 @@ describe('TIR eau → air', () => {
   });
 });
 
+describe('caméra qui franchit la nappe', () => {
+  const eye = (y: number, x = 0, z = 0) => [x, y, z];
+
+  it('retourne la nappe sous le plan, pas 0,25 en dessous', () => {
+    expect(cameraUnderwater3D(eye(200), tank.min, tank.max, waterY)).toBe(false);
+    expect(cameraUnderwater3D(eye(150), tank.min, tank.max, waterY)).toBe(false);
+    expect(cameraUnderwater3D(eye(149.9), tank.min, tank.max, waterY)).toBe(true);
+    expect(cameraUnderwater3D(eye(80), tank.min, tank.max, waterY)).toBe(true);
+  });
+
+  it('reste dans l’air hors du bac, même sous la nappe', () => {
+    expect(cameraUnderwater3D(eye(80, 400, 0), tank.min, tank.max, waterY)).toBe(false);
+    expect(cameraWaterBlend3D(eye(80, 400, 0), tank.min, tank.max, waterY)).toBe(0);
+  });
+
+  it('fondu des parois seulement, sur 10 unités', () => {
+    expect(cameraWaterBlend3D(eye(200), tank.min, tank.max, waterY)).toBe(0);
+    expect(cameraWaterBlend3D(eye(80), tank.min, tank.max, waterY)).toBe(1);
+    expect(cameraWaterBlend3D(eye(150), tank.min, tank.max, waterY)).toBeCloseTo(0.352, 3);
+  });
+});
+
 describe('contrat shader', () => {
   it('exporte IOR 1.33 et les mêmes coefficients que le WGSL', () => {
     expect(WATER_IOR_3D).toBeCloseTo(1.33);
@@ -137,6 +160,8 @@ describe('contrat shader', () => {
     expect(hf).not.toContain('vec3f(0.0080, 0.0036, 0.0015)');
     expect(hf).toContain('waterToAirTir(cosI, params.optics.x)');
     expect(hf).toContain('in.world - faceN * 0.08, normalize(exitDir), 1e6, throughSurface, false');
+    expect(hf).toContain('fn heightfieldCameraUnderwater');
+    expect(hf).not.toContain('params.grid.y - 0.25');
     expect(shade).toContain('WATER_MEDIUM_WGSL');
     expect(shade).toContain('immersedPathLength(');
     expect(shade).toContain('waterRadianceLinear(');

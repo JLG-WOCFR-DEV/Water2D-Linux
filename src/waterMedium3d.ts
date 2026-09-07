@@ -110,6 +110,43 @@ export function waterToAirTir3D(cosIncident: number, ior = WATER_IOR_3D): boolea
   return cosIncident < waterToAirCriticalCos3D(ior);
 }
 
+export function cameraInTankXz3D(
+  eye: readonly number[],
+  tankMin: readonly number[],
+  tankMax: readonly number[],
+): boolean {
+  return eye[0] >= tankMin[0] && eye[0] <= tankMax[0]
+    && eye[2] >= tankMin[2] && eye[2] <= tankMax[2];
+}
+
+/** Œil sous la nappe, dans le bac. Le plan lui-même reste du côté air. */
+export function cameraUnderwater3D(
+  eye: readonly number[],
+  tankMin: readonly number[],
+  tankMax: readonly number[],
+  waterY: number,
+): boolean {
+  if (!cameraInTankXz3D(eye, tankMin, tankMax)) return false;
+  const y = eye[1];
+  const floor = tankMin[1];
+  return Number.isFinite(y) && y > floor && y < waterY;
+}
+
+/** Fondu F0 des parois seulement : 10 unités autour de la nappe. */
+export function cameraWaterBlend3D(
+  eye: readonly number[],
+  tankMin: readonly number[],
+  tankMax: readonly number[],
+  waterY: number,
+): number {
+  if (!cameraInTankXz3D(eye, tankMin, tankMax) || !Number.isFinite(eye[1])) return 0;
+  const t = (eye[1] - (waterY - 6)) / 10;
+  if (!(t > 0)) return 1;
+  if (!(t < 1)) return 0;
+  const u = t * t * (3 - 2 * t);
+  return 1 - u;
+}
+
 /** Absorption + in-scattering en RGB linéaire, avant tonemapping. */
 export function waterRadianceLinear3D(
   radiance: readonly number[],

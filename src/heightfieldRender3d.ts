@@ -221,6 +221,19 @@ fn heightfieldCameraWaterPath(hit: vec3f) -> f32 {
   let bmax = vec3f(params.grid.w, params.grid.y + 36.0, params.domain.y);
   return immersedPathLength(eye, hit, bmin, params.grid.y, bmax);
 }
+fn heightfieldInTankXz() -> bool {
+  return camera.eyeTan.x >= params.grid.z && camera.eyeTan.x <= params.grid.w
+    && camera.eyeTan.z >= params.domain.x && camera.eyeTan.z <= params.domain.y;
+}
+fn heightfieldCameraUnderwater() -> bool {
+  return heightfieldInTankXz()
+    && camera.eyeTan.y > params.domain.w
+    && camera.eyeTan.y < params.grid.y;
+}
+fn heightfieldCameraImmersion() -> f32 {
+  if (!heightfieldInTankXz()) { return 0.0; }
+  return 1.0 - smoothstep(params.grid.y - 6.0, params.grid.y + 4.0, camera.eyeTan.y);
+}
 fn heightfieldSceneReflection(ro: vec3f, rd: vec3f, maxDistance: f32, background: vec3f, underwater: bool) -> vec3f {
   var color = background;
   var nearest = maxDistance;
@@ -325,9 +338,7 @@ fn waterVert(vertexIndex: u32) -> WaterVert {
   );
   let depth = max(in.world.y - params.domain.w, 0.0);
   let span = max(vec2f(params.grid.w - params.grid.z, params.domain.y - params.domain.x), vec2f(1.0));
-  let cameraInside = camera.eyeTan.x >= params.grid.z && camera.eyeTan.x <= params.grid.w
-    && camera.eyeTan.z >= params.domain.x && camera.eyeTan.z <= params.domain.y;
-  let underwater = cameraInside && camera.eyeTan.y < params.grid.y - 0.25;
+  let underwater = heightfieldCameraUnderwater();
   let faceN = select(n, -n, underwater);
   let eta = select(1.0 / max(params.optics.x, 1.01), max(params.optics.x, 1.01), underwater);
   let refracted = refract(incident, faceN, eta);
@@ -466,14 +477,8 @@ struct WallVertex {
   var n = normalize(in.normal);
   let view = normalize(camera.eyeTan.xyz - in.world);
   if (dot(n, view) < 0.0) { n = -n; }
-  let cameraInside = camera.eyeTan.x >= params.grid.z && camera.eyeTan.x <= params.grid.w
-    && camera.eyeTan.z >= params.domain.x && camera.eyeTan.z <= params.domain.y;
-  let immersion = select(
-    0.0,
-    1.0 - smoothstep(params.grid.y - 6.0, params.grid.y + 4.0, camera.eyeTan.y),
-    cameraInside
-  );
-  let underwater = immersion > 0.02;
+  let immersion = heightfieldCameraImmersion();
+  let underwater = heightfieldCameraUnderwater();
   let cosI = clamp(dot(n, view), 0.0, 1.0);
   let wetPane = in.world.y <= params.grid.y + 1.5;
   let primaryF0 = mix(0.04, 0.0036, immersion);

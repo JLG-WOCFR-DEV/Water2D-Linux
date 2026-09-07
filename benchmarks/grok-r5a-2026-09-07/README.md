@@ -32,6 +32,11 @@ npm run bench:water-realism -- --base http://127.0.0.1:8000 --renderer heightfie
   --output-dir benchmarks/grok-r5a-2026-09-07/gpu-duck-uw
 ```
 
-Chromium 151, Vite `127.0.0.1:8000`. Diagnostic, pas clôture. Hors contrat :
-caméra qui franchit la nappe, SSFR, caustiques. Du TSL : isolation des gouttes
-et filtre monde, après R5a.
+Diagnostic, pas clôture. Hors contrat SSFR : isolation des gouttes et
+filtre monde (idées TSL). Caustiques hors R5a heightfield.
+
+## Trajet 3 — caméra qui franchit la nappe
+
+La nappe se retourne à `y < waterY` dans le bac, sans décalage −0,25.
+Le fondu 10 u des parois ne sert qu’au F0. [Contrat](../../docs/reviews/2026-09-07-camera-crossing-contract.md).
+Oracle CPU seulement (état continu, pas un angle d’audit).
