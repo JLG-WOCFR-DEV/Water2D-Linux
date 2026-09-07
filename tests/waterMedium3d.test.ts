@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  immersedPathLength3D, rayAabbInterval3D, waterRadianceLinear3D, waterVolume3D,
+  airToImmersedRadiance3D, immersedPathLength3D, rayAabbInterval3D,
+  waterRadianceLinear3D, waterVolume3D,
   WATER_ABSORPTION_3D, WATER_IOR_3D, WATER_MEDIUM_WGSL, WATER_SCATTER_3D,
 } from '../src/waterMedium3d';
 
@@ -78,6 +79,32 @@ describe('radiance linéaire', () => {
   });
 });
 
+describe('trajet air → hit immergé', () => {
+  const white = [1, 1, 1] as const;
+  const compose = (eye: number[], hit: number[]) =>
+    airToImmersedRadiance3D(white, eye, hit, tank.min, tank.max, waterY);
+
+  it('laisse intact un rayon qui ne traverse pas l’eau', () => {
+    expect(compose([0, 200, 400], [0, 200, 300])).toEqual([...white]);
+  });
+
+  it('intègre une seule fois le chord nappe → fond', () => {
+    const once = compose([0, 200, 0], [0, 0, 0]);
+    expect(once).toEqual(waterRadianceLinear3D(white, 150));
+    const twice = waterRadianceLinear3D(once, 150);
+    expect(twice[0]).not.toBeCloseTo(once[0], 3);
+  });
+
+  it('compte le chord à travers la paroi, pas un trajet hors eau nul', () => {
+    const throughWall = compose([400, 80, 0], [0, 2, 0]);
+    expect(path([400, 80, 0], [0, 2, 0])).toBeGreaterThan(200);
+    expect(throughWall[0]).toBeLessThan(throughWall[2]);
+    expect(throughWall).toEqual(
+      waterRadianceLinear3D(white, path([400, 80, 0], [0, 2, 0])),
+    );
+  });
+});
+
 describe('contrat shader', () => {
   it('exporte IOR 1.33 et les mêmes coefficients que le WGSL', () => {
     expect(WATER_IOR_3D).toBeCloseTo(1.33);
@@ -89,6 +116,8 @@ describe('contrat shader', () => {
     const shade = readFileSync(new URL('../src/shaders/3d/shade.ts', import.meta.url), 'utf8');
     expect(hf).toContain('WATER_MEDIUM_WGSL');
     expect(hf).toContain('immersedPathLength(');
+    expect(hf).toContain('let refraction = refractedScene;');
+    expect(hf).not.toContain('vec3f(0.0080, 0.0036, 0.0015)');
     expect(shade).toContain('WATER_MEDIUM_WGSL');
     expect(shade).toContain('immersedPathLength(');
     expect(shade).toContain('waterRadianceLinear(');

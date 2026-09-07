@@ -79,6 +79,23 @@ export function immersedPathLength3D(
   return Math.max(0, t1 - t0);
 }
 
+/** Trajet R5a-1 : œil dans l’air, hit dans l’eau. Une seule intégration linéaire. */
+export function airToImmersedRadiance3D(
+  radiance: readonly number[],
+  eye: readonly number[],
+  hit: readonly number[],
+  tankMin: readonly number[],
+  tankMax: readonly number[],
+  waterY: number,
+  opticsScale = 1,
+): [number, number, number] {
+  return waterRadianceLinear3D(
+    radiance,
+    immersedPathLength3D(eye, hit, tankMin, tankMax, waterY),
+    opticsScale,
+  );
+}
+
 /** Absorption + in-scattering en RGB linéaire, avant tonemapping. */
 export function waterRadianceLinear3D(
   radiance: readonly number[],

@@ -122,11 +122,6 @@ fn sampleCaustic(uv: vec2f) -> f32 {
 fn heightfieldWaterAttenuation(distance: f32) -> vec3f {
   return exp(-vec3f(0.010, 0.0048, 0.0022) * max(distance, 0.0) * params.optics.y);
 }
-fn heightfieldUnderwaterComposite(color: vec3f, distance: f32) -> vec3f {
-  let attenuation = heightfieldWaterAttenuation(distance);
-  return color * attenuation
-    + vec3f(0.014, 0.070, 0.120) * (vec3f(1.0) - attenuation);
-}
 
 /** Micro-ondes uniquement optiques : elles cassent l'aplat d'une nappe calme
  * sans gonfler la géométrie ni fabriquer de grosses particules. Les trois
@@ -216,6 +211,9 @@ fn heightfieldBodyMaterial(hit: vec3f, normal: vec3f, albedo: vec3f, V: vec3f, r
 fn heightfieldWaterRadiance(radiance: vec3f, distance: f32) -> vec3f {
   let attenuation = exp(-vec3f(0.010, 0.0048, 0.0022) * max(distance, 0.0) * params.optics.y);
   return radiance * attenuation + vec3f(0.018, 0.085, 0.145) * (vec3f(1.0) - attenuation);
+}
+fn heightfieldUnderwaterComposite(color: vec3f, distance: f32) -> vec3f {
+  return heightfieldWaterRadiance(color, distance);
 }
 fn heightfieldCameraWaterPath(hit: vec3f) -> f32 {
   let eye = camera.eyeTan.xyz;
@@ -395,12 +393,10 @@ fn waterVert(vertexIndex: u32) -> WaterVert {
     * (0.72 + min(abs(in.curvature) * 3.0, 0.65));
   let sceneUv = clamp(screenUv + distortion, vec2f(0.001), vec2f(0.999));
   let refractedScene = textureSampleLevel(sceneTex, cauSamp, sceneUv, 0.0).rgb;
-  // Eau claire de bassin : l'ancien coefficient absorbait presque tout le rouge
-  // sur 150 unités et transformait la surface en rectangle cyan opaque.
-  let attenuation = exp(-vec3f(0.0080, 0.0036, 0.0015) * depth * params.optics.y);
-  let attenuationDisplay = pow(attenuation, vec3f(0.4545));
-  let scatterDisplay = envFilmic(vec3f(0.003, 0.035, 0.055));
-  let refraction = refractedScene * attenuationDisplay + scatterDisplay * (vec3f(1.0) - attenuationDisplay);
+  // La prépasse a déjà intégré le chord immergé (R3) avant tonemapping.
+  // Une seconde Beer écran, avec d'autres σ, cyanisait la nappe et
+  // contredisait le même objet vu à travers la paroi.
+  let refraction = refractedScene;
   let spec = pow(max(dot(reflect(-sunDir(), faceN), view), 0.0), 96.0) * params.scene.w;
   var color = mix(refraction, envFilmic(reflection), fresnel)
     + vec3f(0.85, 0.93, 1.0) * spec * fresnel;

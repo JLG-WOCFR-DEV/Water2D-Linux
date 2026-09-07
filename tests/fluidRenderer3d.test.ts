@@ -101,7 +101,9 @@ describe('fluid renderer 3D contract', () => {
     expect(heightfieldSurfaceProgram).toContain('transmittedStudio(in.world + exitDir * 2.0');
     expect(heightfieldSurfaceProgram).toContain('sceneTex: texture_2d<f32>');
     expect(heightfieldSurfaceProgram).toContain('let refractedScene = textureSampleLevel(sceneTex');
-    expect(heightfieldSurfaceProgram).toContain('vec3f(0.0080, 0.0036, 0.0015)');
+    expect(heightfieldSurfaceProgram).toContain('let refraction = refractedScene;');
+    expect(heightfieldSurfaceProgram).not.toContain('vec3f(0.0080, 0.0036, 0.0015)');
+    expect(heightfieldSurfaceProgram).toContain('return heightfieldWaterRadiance(color, distance);');
     expect(heightfieldSurfaceProgram).toContain('fn bodyAxesHf');
     expect(heightfieldSurfaceProgram).toContain('bodySurfaceLocal(localRo, localRd, abs(body.w), body.w > 0.0)');
     expect(heightfieldSurfaceProgram).toContain('fn heightfieldBodyWake');
