@@ -331,8 +331,8 @@ fn waterVert(vertexIndex: u32) -> WaterVert {
   let faceN = select(n, -n, underwater);
   let eta = select(1.0 / max(params.optics.x, 1.01), max(params.optics.x, 1.01), underwater);
   let refracted = refract(incident, faceN, eta);
-  let totalInternalReflection = underwater && dot(refracted, refracted) < 1e-6;
   let cosI = max(dot(faceN, view), 0.0);
+  let totalInternalReflection = underwater && waterToAirTir(cosI, params.optics.x);
   let fresnelBase = 0.0204;
   var fresnel = fresnelBase + (1.0 - fresnelBase) * pow(1.0 - cosI, 5.0);
   if (totalInternalReflection) { fresnel = 1.0; }
@@ -353,11 +353,14 @@ fn waterVert(vertexIndex: u32) -> WaterVert {
       smoothstep(0.28, 0.72, 1.0 - cosI)
     );
     var exitDir = refracted;
-    if (totalInternalReflection) { exitDir = reflected; }
+    if (totalInternalReflection || dot(exitDir, exitDir) < 1e-6) { exitDir = reflected; }
     var throughSurface = envSkyRough(normalize(exitDir), reflectionRoughness);
-    let transmittedTap = sceneAssetSurface(in.world, normalize(exitDir), 1e6);
-    if (!totalInternalReflection && transmittedTap.distance > 0.04) {
-      throughSurface = sceneAssetMaterial(transmittedTap, normalize(exitDir), sunDir(), params.scene.w, params.light.x);
+    if (!totalInternalReflection) {
+      // Même scène que la réflexion (corps + robinet), décalée vers l'air :
+      // le robinet seul laissait le canard émergé invisible dans la fenêtre de Snell.
+      throughSurface = heightfieldSceneReflection(
+        in.world - faceN * 0.08, normalize(exitDir), 1e6, throughSurface, false
+      );
     }
     let sceneReflection = heightfieldSceneReflection(in.world + faceN * 0.08, reflected, tBottom, reflectedFloor, true);
     if (params.optics.z == 21.0) { return vec4f(envFilmic(sceneReflection), 1.0); }

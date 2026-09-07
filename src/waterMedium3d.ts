@@ -96,6 +96,20 @@ export function airToImmersedRadiance3D(
   );
 }
 
+/** Cosinus de l’angle critique eau→air : TIR si N·V est plus petit. */
+export function waterToAirCriticalCos3D(ior = WATER_IOR_3D): number {
+  const eta = Number.isFinite(ior) ? ior : WATER_IOR_3D;
+  if (!(eta > 1)) return 0;
+  const sine = 1 / eta;
+  return Math.sqrt(Math.max(0, 1 - sine * sine));
+}
+
+/** TIR eau→air. `cosIncident` = N·V, N vers le milieu incident (l’eau). */
+export function waterToAirTir3D(cosIncident: number, ior = WATER_IOR_3D): boolean {
+  if (!Number.isFinite(cosIncident) || cosIncident <= 0) return true;
+  return cosIncident < waterToAirCriticalCos3D(ior);
+}
+
 /** Absorption + in-scattering en RGB linéaire, avant tonemapping. */
 export function waterRadianceLinear3D(
   radiance: readonly number[],
@@ -140,5 +154,13 @@ fn immersedPathLength(ro: vec3f, hit: vec3f, bmin: vec3f, waterY: f32, bmax: vec
 fn waterRadianceLinear(radiance: vec3f, distance: f32) -> vec3f {
   let att = exp(-vec3f(0.010, 0.0048, 0.0022) * max(distance, 0.0));
   return radiance * att + vec3f(0.018, 0.085, 0.145) * (1.0 - att);
+}
+fn waterToAirCriticalCos(ior: f32) -> f32 {
+  if (ior <= 1.0) { return 0.0; }
+  let sine = 1.0 / ior;
+  return sqrt(max(1.0 - sine * sine, 0.0));
+}
+fn waterToAirTir(cosIncident: f32, ior: f32) -> bool {
+  return max(cosIncident, 0.0) < waterToAirCriticalCos(ior);
 }
 `;
