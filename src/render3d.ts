@@ -1,4 +1,4 @@
-import { TapAsset3D } from './tapAsset3d';
+import { SceneAsset3D } from './tapAsset3d';
 import {
   sphereProgram,
   blurDProgram,
@@ -315,7 +315,7 @@ export class Render3D {
   particleBuf?: GPUBuffer; bodyBuf?: GPUBuffer; rockGpuBuf?: GPUBuffer; solidGpuBuf?: GPUBuffer;
   bgSph?: GPUBindGroup; bgSphBody?: GPUBindGroup; bgSphRock?: GPUBindGroup;
   bgBlurAH?: GPUBindGroup; bgBlurBV?: GPUBindGroup; bgGaussThH?: GPUBindGroup;
-  private tapAsset!: TapAsset3D;
+  private sceneAsset!: SceneAsset3D;
   bgCfA?: GPUBindGroup; bgCfB?: GPUBindGroup; bgShade?: GPUBindGroup;
   cssW = 0; cssH = 0; bw = 0; bh = 0;
   fw = 0; fh = 0;
@@ -420,7 +420,7 @@ export class Render3D {
   }
 
   async init(signal?: AbortSignal): Promise<void> {
-    this.tapAsset = await TapAsset3D.create(this.device, signal);
+    this.sceneAsset = await SceneAsset3D.acquire(this.device, signal);
     signal?.throwIfAborted();
     const d = this.device;
     const mods = {
@@ -602,7 +602,7 @@ export class Render3D {
     });
     this.pipeShade = d.createRenderPipeline({
       label: 'ssfr.shade',
-      layout: d.createPipelineLayout({ bindGroupLayouts: [L_shade, this.tapAsset.layout] }),
+      layout: d.createPipelineLayout({ bindGroupLayouts: [L_shade, this.sceneAsset.layout] }),
       vertex: { module: mods.shade, entryPoint: 'vs' },
       fragment: { module: mods.shade, entryPoint: 'fs', targets: [{ format: FIELD_FORMAT }] },
       primitive: { topology: 'triangle-strip' }
@@ -1057,7 +1057,7 @@ export class Render3D {
   frame(count: number, _time: number, env: Float32Array<ArrayBuffer> | null, maxPass = 99): void {
     this._maxPass = maxPass;
     const d = this.device;
-    this.tapAsset.update(env);
+    this.sceneAsset.update(env);
     if (env){
       if (env.length >= 28 && this.heightfieldSource){
         writeEnv3Heightfield(
@@ -1293,7 +1293,7 @@ export class Render3D {
       });
       p.setPipeline(this.pipeShade);
       p.setBindGroup(0, this.bgShade);
-      p.setBindGroup(1, this.tapAsset.bindGroup);
+      p.setBindGroup(1, this.sceneAsset.bindGroup);
       p.draw(4);
       p.end();
       // SSFR-6 whitewater : uniquement le composite final
@@ -1477,7 +1477,7 @@ export class Render3D {
       this.iblSpecTex, this.iblIrrTex,
     ]) texture?.destroy();
     this.bgSph = undefined;
-    this.tapAsset?.destroy();
+    this.sceneAsset?.release();
     this.bgShade = undefined;
     this.bgWw = undefined;
   }

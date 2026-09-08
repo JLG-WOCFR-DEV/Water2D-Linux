@@ -369,6 +369,12 @@ body.mode3d #tools [data-dim="2d"]{display:none}
             <option value="heightfield">Heightfield 256² (eau calme)</option>
           </select>
         </label>
+        <label><span>Ambiance</span>
+          <select id="o_ambiance3">
+            <option value="midi" selected>Midi</option>
+            <option value="nuit">Nuit</option>
+          </select>
+        </label>
         <div data-expert>
         <p class="hint">Chaque curseur est un terme de la formule. La vue debug n'affiche que ce terme.</p>
         <label><span>Fresnel <b id="v_ssfrF"></b></span><input id="o_ssfrF" type="range" min="0" max="3" step="0.05" value="1"></label>

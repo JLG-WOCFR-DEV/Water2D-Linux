@@ -1,4 +1,5 @@
 import type { FluidRendererKind3D } from './fluidRenderer3d';
+import { parseLightingAmbiance3D, type LightingAmbiance3D } from './lightingAmbiance3d';
 
 function rendererKind(value: unknown): FluidRendererKind3D {
   const normalized = String(value ?? '').trim().toLowerCase();
@@ -56,6 +57,7 @@ export interface Flags3D {
   warmup: number;
   heightfieldLateBody: boolean;
   fps: number;
+  ambiance: LightingAmbiance3D | null;
 }
 
 function intParam(qs: URLSearchParams, key: string, fallback = NaN): number {
@@ -136,6 +138,7 @@ export function parseFlags3D(search: string | URLSearchParams): Flags3D {
     warmup: Math.min(Math.max(intParam(qs, 'warmup', 0) || 0, 0), 300),
     heightfieldLateBody: qs.has('heightfieldlatebody'),
     fps: floatParam(qs, 'fps'),
+    ambiance: parseLightingAmbiance3D(qs),
   };
 }
 

@@ -41,7 +41,7 @@ const HIDE_IDS_3D = [
   'o_liquidSurface', 'o_caustics', 'o_refr', 'o_foamT', 'o_foamG', 'o_foamD', 'o_scatt',
   'o_iso', 'o_ptR', 'o_smth',
 ];
-const SHOW_ONLY_3D = ['o_cf', 'o_box3', 'o_sunAz3', 'o_sunEl3', 'o_keyI3', 'o_fillI3', 'o_cutaway', 'o_tapZ'];
+const SHOW_ONLY_3D = ['o_cf', 'o_box3', 'o_sunAz3', 'o_sunEl3', 'o_keyI3', 'o_fillI3', 'o_cutaway', 'o_tapZ', 'o_ambiance3'];
 const SHOW_SHAPE = ['o_shapeK', 'o_solidPts'];
 
 export const VIEW_OPTIONS_2D: { value: string; label: string }[] = [

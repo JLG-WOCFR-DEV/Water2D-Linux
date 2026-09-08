@@ -1,0 +1,47 @@
+{
+  "pageErrors": [],
+  "reports": [
+    {
+      "id": "ssfr-outside-default",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside&renderer=ssfr&debug",
+      "shot": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-scene-visible/ssfr-outside-default.png",
+      "ready": true,
+      "rendererKind": "ssfr",
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 40,
+      "particleCount": 4000,
+      "bodyCount": 1,
+      "duck": 1,
+      "r3dOk": true
+    },
+    {
+      "id": "ssfr-close-default",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=close&renderer=ssfr&debug",
+      "shot": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-scene-visible/ssfr-close-default.png",
+      "ready": true,
+      "rendererKind": "ssfr",
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 35,
+      "particleCount": 4000,
+      "bodyCount": 1,
+      "duck": 1,
+      "r3dOk": true
+    },
+    {
+      "id": "heightfield-outside-default",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside&renderer=heightfield&debug",
+      "shot": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-scene-visible/heightfield-outside-default.png",
+      "ready": true,
+      "rendererKind": "heightfield",
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 34,
+      "particleCount": 4000,
+      "bodyCount": 1,
+      "duck": 1,
+      "r3dOk": true
+    }
+  ]
+}

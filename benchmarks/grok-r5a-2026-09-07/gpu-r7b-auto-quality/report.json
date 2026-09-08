@@ -1,0 +1,14 @@
+{
+  "reports": [
+    {
+      "ready": true,
+      "rendererKind": "ssfr",
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 32,
+      "log": "R3D_OK\n",
+      "r3dOk": true,
+      "pageErrors": []
+    }
+  ]
+}

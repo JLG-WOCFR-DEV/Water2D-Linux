@@ -1,0 +1,106 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import {
+  AUTO_QUALITY_SCALE_MIN_3D,
+  frameBudgetProfile3D,
+  frameBudgetTarget3D,
+  stepAutoQuality3D,
+  type AutoQualityInput3D,
+} from '../src/autoQuality3d';
+
+const med: AutoQualityInput3D = {
+  enabled: true,
+  fps: 60,
+  profile: 60,
+  fpsCap: 60,
+  autoScale: 1,
+  cf: 3,
+  blur: 2,
+  requestedScale: 1,
+  requestedCf: 3,
+  requestedBlur: 2,
+  poorStreak: 0,
+  goodStreak: 0,
+};
+
+function pump(fps: number, windows: number, start: AutoQualityInput3D): AutoQualityInput3D {
+  let cur = { ...start };
+  for (let i = 0; i < windows; i++) {
+    const next = stepAutoQuality3D({ ...cur, fps });
+    cur = {
+      ...cur,
+      autoScale: next.autoScale,
+      cf: next.cf,
+      blur: next.blur,
+      poorStreak: next.poorStreak,
+      goodStreak: next.goodStreak,
+    };
+  }
+  return cur;
+}
+
+describe('régulation auto-qualité 3D', () => {
+  it('choisit 60 sur GPU matériel et 30 si le plafond est bas', () => {
+    expect(frameBudgetProfile3D({ softwareAdapter: false, fpsCap: 60 })).toBe(60);
+    expect(frameBudgetProfile3D({ softwareAdapter: false, fpsCap: 30 })).toBe(30);
+    expect(frameBudgetProfile3D({ softwareAdapter: true, fpsCap: 15 })).toBe(30);
+    expect(frameBudgetTarget3D(30, 15)).toBe(15);
+    expect(frameBudgetTarget3D(60, 60)).toBe(60);
+  });
+
+  it('une fenêtre pauvre ne dégrade pas ; deux fenêtres baissent l’échelle', () => {
+    const one = stepAutoQuality3D({ ...med, fps: 20, poorStreak: 0 });
+    expect(one.transition).toBeNull();
+    expect(one.autoScale).toBe(1);
+    expect(one.poorStreak).toBe(1);
+    const two = stepAutoQuality3D({ ...med, fps: 20, poorStreak: 1 });
+    expect(two.transition).toBe('degrade-scale');
+    expect(two.autoScale).toBeLessThan(1);
+    expect(two.autoScale).toBeGreaterThanOrEqual(AUTO_QUALITY_SCALE_MIN_3D);
+  });
+
+  it('après le plancher d’échelle, CF puis blur descendent, jamais les particules', () => {
+    const scaled = pump(10, 20, { ...med, autoScale: AUTO_QUALITY_SCALE_MIN_3D });
+    expect(scaled.autoScale).toBe(AUTO_QUALITY_SCALE_MIN_3D);
+    expect(scaled.cf).toBe(2);
+    expect(scaled.blur).toBe(1);
+    const src = stepAutoQuality3D.toString();
+    expect(src).not.toMatch(/pcount|maxN|substeps|PHYSICS_TICK/);
+  });
+
+  it('trois fenêtres riches restaurent blur, puis CF, puis l’échelle', () => {
+    const low: AutoQualityInput3D = {
+      ...med, autoScale: AUTO_QUALITY_SCALE_MIN_3D, cf: 2, blur: 1,
+    };
+    const blur = stepAutoQuality3D({ ...low, fps: 60, goodStreak: 2 });
+    expect(blur.transition).toBe('restore-blur');
+    expect(blur.blur).toBe(2);
+    const cf = stepAutoQuality3D({ ...low, fps: 60, blur: 2, goodStreak: 2 });
+    expect(cf.transition).toBe('restore-cf');
+    expect(cf.cf).toBe(3);
+    const scale = stepAutoQuality3D({ ...low, fps: 60, cf: 3, blur: 2, goodStreak: 2 });
+    expect(scale.transition).toBe('restore-scale');
+    expect(scale.applyScale).toBe(true);
+    expect(scale.autoScale).toBeGreaterThan(AUTO_QUALITY_SCALE_MIN_3D);
+  });
+
+  it('à 28 fps le profil 30 ne dégrade pas, le profil 60 si', () => {
+    const p30 = stepAutoQuality3D({ ...med, profile: 30, fpsCap: 30, fps: 28, poorStreak: 1 });
+    expect(p30.transition).toBeNull();
+    const p60 = stepAutoQuality3D({ ...med, fps: 28, poorStreak: 1 });
+    expect(p60.transition).toBe('degrade-scale');
+  });
+
+  it('pause ou auto off : aucun levier', () => {
+    expect(stepAutoQuality3D({ ...med, enabled: false, fps: 8, poorStreak: 8 }).transition).toBeNull();
+  });
+
+  it('main3d n’utilise plus les seuils 18/14/12', () => {
+    const main = readFileSync(new URL('../src/main3d.ts', import.meta.url), 'utf8');
+    expect(main).toContain('stepAutoQuality3D');
+    expect(main).toContain('frameBudgetProfile3D');
+    expect(main).not.toContain('fps < 18');
+    expect(main).not.toContain('fps < 14');
+    expect(main).not.toContain('fps < 12');
+  });
+});

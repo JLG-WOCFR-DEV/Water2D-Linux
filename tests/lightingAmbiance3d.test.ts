@@ -1,0 +1,39 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { parseFlags3D } from '../src/flags3d';
+import {
+  lightingAmbiance3D,
+  LIGHTING_AMBIANCES_3D,
+  parseLightingAmbiance3D,
+} from '../src/lightingAmbiance3d';
+
+describe('ambiances d’éclairage 3D', () => {
+  it('nuit a une clé et une élévation plus basses que midi', () => {
+    const midi = lightingAmbiance3D('midi');
+    const nuit = lightingAmbiance3D('nuit');
+    expect(midi).toEqual({ sunAz: 129, sunEl: 59, keyI: 1, fillI: 0.42 });
+    expect(nuit.keyI).toBeLessThan(midi.keyI);
+    expect(nuit.sunEl).toBeLessThan(midi.sunEl);
+    expect(nuit.fillI).toBeLessThan(midi.fillI);
+    expect(LIGHTING_AMBIANCES_3D.midi.sunAz).toBe(129);
+  });
+
+  it('l’URL impose nuit ou midi, l’absence laisse la persistance', () => {
+    expect(parseLightingAmbiance3D(new URLSearchParams(''))).toBeNull();
+    expect(parseFlags3D('').ambiance).toBeNull();
+    expect(parseFlags3D('ambiance=nuit').ambiance).toBe('nuit');
+    expect(parseFlags3D('ambiance=night').ambiance).toBe('nuit');
+    expect(parseFlags3D('ambiance=midi').ambiance).toBe('midi');
+  });
+
+  it('main3d et le panneau branchent le select, sans AudioContext', () => {
+    const main = readFileSync(new URL('../src/main3d.ts', import.meta.url), 'utf8');
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const panel = readFileSync(new URL('../src/panel.ts', import.meta.url), 'utf8');
+    expect(main).toContain('applyLightingAmbiance');
+    expect(main).not.toContain('AudioContext');
+    expect(html).toContain('id="o_ambiance3"');
+    expect(html).toContain('Nuit');
+    expect(panel).toContain('o_ambiance3');
+  });
+});

@@ -1,0 +1,35 @@
+{
+  "pageErrors": [],
+  "reports": [
+    {
+      "id": "ssfr-outside-midi",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside&renderer=ssfr&duck&ambiance=midi&debug",
+      "shot": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-ambiance/ssfr-outside-midi.png",
+      "ready": true,
+      "rendererKind": "ssfr",
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 47,
+      "keyI": "1",
+      "sunEl": "59",
+      "ambiance": "midi",
+      "log": "R3D_OK\n",
+      "r3dOk": true
+    },
+    {
+      "id": "ssfr-outside-nuit",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside&renderer=ssfr&duck&ambiance=nuit&debug",
+      "shot": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-ambiance/ssfr-outside-nuit.png",
+      "ready": true,
+      "rendererKind": "ssfr",
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 50,
+      "keyI": "0.2",
+      "sunEl": "12",
+      "ambiance": "nuit",
+      "log": "R3D_OK\n",
+      "r3dOk": true
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "pageErrors": [],
+  "reports": [
+    {
+      "id": "ssfr-outside-identity",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside&renderer=ssfr&duck&debug",
+      "lamps": false,
+      "shot": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-lamp-caustics/ssfr-outside-identity.png",
+      "ready": true,
+      "rendererKind": "ssfr",
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 27,
+      "particleCount": 4000,
+      "r3dOk": true
+    },
+    {
+      "id": "ssfr-outside-lamps",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=outside&renderer=ssfr&debug",
+      "lamps": true,
+      "shot": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-lamp-caustics/ssfr-outside-lamps.png",
+      "ready": true,
+      "rendererKind": "ssfr",
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 31,
+      "particleCount": 4000,
+      "r3dOk": true
+    },
+    {
+      "id": "ssfr-close-lamps",
+      "path": "/?mode=3d&pcount=4000&preset=med&cameraangle=close&renderer=ssfr&debug",
+      "lamps": true,
+      "shot": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-lamp-caustics/ssfr-close-lamps.png",
+      "ready": true,
+      "rendererKind": "ssfr",
+      "rendererError": null,
+      "fatalGpuError": null,
+      "frameCount": 29,
+      "particleCount": 4000,
+      "r3dOk": true
+    }
+  ]
+}

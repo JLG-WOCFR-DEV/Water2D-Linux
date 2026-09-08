@@ -1,4 +1,4 @@
-import { TapAsset3D, TAP_ASSET_WGSL, duckUnitTriangles } from './tapAsset3d';
+import { SceneAsset3D, TAP_ASSET_WGSL, duckUnitTriangles } from './tapAsset3d';
 import { perspectiveViewProjection3D } from './camera3d';
 import { ENV_SKY_WGSL } from './env3d';
 import type { FluidRenderer3D } from './fluidRenderer3d';
@@ -755,7 +755,7 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
   private layout!: GPUBindGroupLayout;
   private skyPipeline!: GPURenderPipeline;
   private tapPipeline!: GPURenderPipeline;
-  private tapAsset!: TapAsset3D;
+  private sceneAsset!: SceneAsset3D;
   private waterPipeline!: GPURenderPipeline;
   private bottomPipeline!: GPURenderPipeline;
   private wallPipeline!: GPURenderPipeline;
@@ -809,7 +809,7 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
   }
 
   private async init(signal?: AbortSignal): Promise<void> {
-    this.tapAsset = await TapAsset3D.create(this.device, signal);
+    this.sceneAsset = await SceneAsset3D.acquire(this.device, signal);
     signal?.throwIfAborted();
     const shader = this.device.createShaderModule({ label: 'heightfield.surface', code: heightfieldSurfaceProgram });
     const info = await shader.getCompilationInfo();
@@ -840,7 +840,7 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
       { binding: 9, visibility: GPUShaderStage.FRAGMENT, texture: {} },
       { binding: 10, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
     ] });
-    const layout = this.device.createPipelineLayout({ bindGroupLayouts: [this.layout, this.tapAsset.layout] });
+    const layout = this.device.createPipelineLayout({ bindGroupLayouts: [this.layout, this.sceneAsset.layout] });
     const common = {
       layout,
       primitive: { topology: 'triangle-list' as const },
@@ -1073,7 +1073,7 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
     const fillI = env?.[17] ?? 0.42;
     this.setIbl(sunAz, sunEl, keyI, fillI);
     const floorY = Number.isFinite(env?.[5]) ? env![5] : 0;
-    this.tapAsset.update(env);
+    this.sceneAsset.update(env);
     this.paramsData.set([
       this.source.resolution, this.source.waterLevel, this.source.minX, this.source.maxX,
       this.source.minZ, this.source.maxZ, time, floorY,
@@ -1094,12 +1094,12 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
       }],
     }));
     cauPass.setBindGroup(0, this.causticBindGroup ?? this.bindGroup);
-    cauPass.setBindGroup(1, this.tapAsset.bindGroup);
+    cauPass.setBindGroup(1, this.sceneAsset.bindGroup);
     cauPass.setPipeline(this.causticPipeline);
     cauPass.draw(waterVerts);
     cauPass.end();
     const drawOpaqueScene = (pass: GPURenderPassEncoder) => {
-      pass.setBindGroup(1, this.tapAsset.bindGroup);
+      pass.setBindGroup(1, this.sceneAsset.bindGroup);
       pass.setPipeline(this.skyPipeline);
       pass.draw(6);
       pass.setPipeline(this.tapPipeline);
@@ -1171,7 +1171,7 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
     this.iblIrrTex?.destroy();
     this.dummyCauTex?.destroy();
     this.dummySceneTex?.destroy();
-    this.tapAsset?.destroy();
+    this.sceneAsset?.release();
     this.bindGroup = undefined;
     this.sceneCaptureBindGroup = undefined;
   }

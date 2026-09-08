@@ -1,4 +1,5 @@
 import { ResourceScope } from './resourceScope';
+import { SCENE_TILE_MAP_WORLD_3D } from './sceneVisible3d';
 import { buildRgba8MipChain } from './tileTex';
 import { cacheCompleted, loadAsset, sceneAsset } from './assetLoading';
 
@@ -96,8 +97,8 @@ export const PBR_TEXTURES_WGSL = /* wgsl */ `
 @group(1) @binding(5) var scenePbrNormal: texture_2d_array<f32>;
 struct ScenePbr { color: vec3f, normal: vec3f, roughness: f32, ao: f32 }
 fn sceneTileMaps(p: vec3f, eye: vec3f, material: i32) -> ScenePbr {
-  // A complete 1K scan spans 320 world units (~four tiles), identical in both renderers.
-  let uv = p.xz / 320.0;
+  // Tiles036 : 10×10 dalles sur SCENE_TILE_MAP_WORLD_3D, identique SSFR/heightfield.
+  let uv = p.xz / ${SCENE_TILE_MAP_WORLD_3D.toFixed(1)};
   let lod = clamp(log2(max(length(p-eye) * 0.006, 1.0)), 0.0, 10.0);
   let c = textureSampleLevel(scenePbrColor, scenePbrSampler, uv, material, lod);
   let n = textureSampleLevel(scenePbrNormal, scenePbrSampler, uv, material, lod);

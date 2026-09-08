@@ -40,8 +40,11 @@ const loadSceneMeshes = cacheCompleted(async signal => {
 export function duckUnitTriangles(): number[][][] | null {
   return duckUnitTriangleCache ?? null;
 }
-/** Shared scene geometry atlas: tap, coping/frame, and instanced duck. */
-export class TapAsset3D {
+
+const gpuSceneByDevice = new WeakMap<GPUDevice, SceneAsset3D>();
+
+/** Atlas GPU de scène : robinet, cadre et canard, partagé par renderer. */
+export class SceneAsset3D {
   readonly layout: GPUBindGroupLayout;
   readonly bindGroup: GPUBindGroup;
   private readonly nodes: GPUBuffer;
@@ -50,17 +53,33 @@ export class TapAsset3D {
   private readonly data = new Float32Array(24);
   readonly triangleCount: number;
   private readonly ranges: [number, number][];
-  static async create(device: GPUDevice, signal?: AbortSignal): Promise<TapAsset3D> {
+  private refs = 0;
+  private alive = true;
+
+  static async acquire(device: GPUDevice, signal?: AbortSignal): Promise<SceneAsset3D> {
+    const existing = gpuSceneByDevice.get(device);
+    if (existing?.alive) {
+      existing.retain();
+      return existing;
+    }
+    const asset = await SceneAsset3D.create(device, signal);
+    gpuSceneByDevice.set(device, asset);
+    asset.retain();
+    return asset;
+  }
+
+  static async create(device: GPUDevice, signal?: AbortSignal): Promise<SceneAsset3D> {
     const meshes = await loadSceneMeshes(signal);
     const pbr = await PbrTextures3D.create(device, signal);
     try {
       signal?.throwIfAborted();
-      return new TapAsset3D(device, meshes, pbr);
+      return new SceneAsset3D(device, meshes, pbr);
     } catch (e) {
       pbr.destroy();
       throw e;
     }
   }
+
   private constructor(
     private readonly device: GPUDevice,
     meshes: MeshBvh[],
@@ -127,13 +146,31 @@ export class TapAsset3D {
     }
     this.device.queue.writeBuffer(this.params, 0, this.data);
   }
-  destroy(): void {
+
+  retain(): void {
+    if (!this.alive) throw new Error('SceneAsset3D: retain after dispose');
+    this.refs += 1;
+  }
+
+  release(): void {
+    if (!this.alive) return;
+    this.refs -= 1;
+    if (this.refs > 0) return;
+    this.alive = false;
+    if (gpuSceneByDevice.get(this.device) === this) gpuSceneByDevice.delete(this.device);
     this.nodes.destroy();
     this.triangles.destroy();
     this.params.destroy();
     this.pbr.destroy();
   }
+
+  destroy(): void {
+    this.release();
+  }
 }
+
+/** @deprecated Nom historique ; utiliser SceneAsset3D. */
+export const TapAsset3D = SceneAsset3D;
 
 export const TAP_ASSET_WGSL = /* wgsl */ `
 struct TapNode { lo: vec3f, first: u32, hi: vec3f, count: u32 }

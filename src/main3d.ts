@@ -30,7 +30,8 @@ import {
   type FluidRenderer3D,
   type FluidRendererKind3D,
 } from './fluidRenderer3d';
-import { attachPersist, attachScenePersist, attachView3Persist, loadSettings, type SceneState } from './persist';
+import { attachPersist, attachScenePersist, attachView3Persist, loadScene, loadSettings, type SceneState } from './persist';
+import { defaultDuckPose3D, shouldSeedDefaultDuck3D } from './sceneVisible3d';
 import { setInspectorSelection } from './panel';
 import { fitParticleCapacity3D, gpuDeviceDescriptor, isSoftwareAdapterInfo, MAX_BODIES, MAX_LIGHTS, MAX_ROCKS } from './renderSafety';
 import { ssfrViewId } from './ssfr';
@@ -53,6 +54,11 @@ import {
   readPresetControls,
   type QualityPresetId,
 } from './presets';
+import {
+  frameBudgetProfile3D,
+  stepAutoQuality3D,
+} from './autoQuality3d';
+import { lightingAmbiance3D, type LightingAmbiance3D } from './lightingAmbiance3d';
 import {
   TRACTION_AXIAL_STRAIN_3D,
   TRACTION_DT_3D,
@@ -507,11 +513,14 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     const frac = waterEl ? (parseFloat(waterEl.value) || 100) / 100 : 1;
     sim.spawn(frac);
   }, v => Math.round(v) + '%');
+  const qualityIntent = { cf: 3, blur: 2 };
   bindOpt('o_blur', 'v_blur', v => {
     ren.blurIterations = Math.min(Math.max(v | 0, 0), 4);
+    qualityIntent.blur = ren.blurIterations;
   });
   bindOpt('o_cf', 'v_cf', v => {
     ren.cfIterations = Math.min(Math.max(v | 0, 0), 4);
+    qualityIntent.cf = ren.cfIterations;
   });
   bindOpt('o_mR', 'v_mR', v => { sim.mouse.rad = v; });
   bindOpt('o_ww', 'v_ww', v => { sim.wwScale = v; }, v => v.toFixed(2));
@@ -661,6 +670,19 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     el.dispatchEvent(new Event('input'));
     el.dispatchEvent(new Event('change'));
   };
+  const applyLightingAmbiance = (id: LightingAmbiance3D) => {
+    const lights = lightingAmbiance3D(id);
+    setOpt('o_sunAz3', lights.sunAz);
+    setOpt('o_sunEl3', lights.sunEl);
+    setOpt('o_keyI3', lights.keyI);
+    setOpt('o_fillI3', lights.fillI);
+    const sel = document.getElementById('o_ambiance3') as HTMLSelectElement | null;
+    if (sel) sel.value = id;
+  };
+  const ambianceEl = document.getElementById('o_ambiance3') as HTMLSelectElement | null;
+  ambianceEl?.addEventListener('change', () => {
+    applyLightingAmbiance(ambianceEl.value === 'nuit' ? 'nuit' : 'midi');
+  }, so);
   // Ultra 3D : 8k / 2 sous-pas / CF 4 — au-delà, le GPU sature trop souvent.
   const presetEl = document.getElementById('o_preset') as HTMLSelectElement | null;
   const applyPreset = (id: QualityPresetId) => {
@@ -2375,10 +2397,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
 
   let lastT = performance.now();
   let fpsAcc = 0, fpsN = 0;
+  let autoPoorStreak = 0, autoGoodStreak = 0;
   const requestedFps = flags.fps;
   const fpsCap = soft
     ? Math.min(Number.isFinite(requestedFps) && requestedFps > 0 ? requestedFps : 15, 15)
     : Math.min(Number.isFinite(requestedFps) && requestedFps > 0 ? requestedFps : 60, 60);
+  const qualityProfile = frameBudgetProfile3D({ softwareAdapter: soft, fpsCap });
   const prof: NonNullable<Window['__prof']> = window.__prof = { dt: [], tSim: 0, tRen: 0, n: 0 };
   const wantProf = flags.prof;
   let lastRun = 0;
@@ -2386,6 +2410,13 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   if (qs.has('renderer')) urlOwnedControls.add('o_renderer3d');
   if (qs.has('preset')) urlOwnedControls.add('o_preset');
   if (flags.ssfrView) urlOwnedControls.add('o_view');
+  if (flags.ambiance) {
+    urlOwnedControls.add('o_ambiance3');
+    urlOwnedControls.add('o_sunAz3');
+    urlOwnedControls.add('o_sunEl3');
+    urlOwnedControls.add('o_keyI3');
+    urlOwnedControls.add('o_fillI3');
+  }
   attachPersist('pbody', solver, undefined, signal, urlOwnedControls);
   // La restauration locale intervient tard et pouvait écraser une vue debug
   // explicitement demandée dans l'URL. Les liens d'audit doivent rester
@@ -2394,6 +2425,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     viewEl.value = flags.ssfrView;
     applyView();
   }
+  if (flags.ambiance) applyLightingAmbiance(flags.ambiance);
   const captureScene = (): SceneState => ({
     bodies: sim.bodies.map(b => ({ type: b.type, r: b.r, x: b.x, y: b.y, z: b.z, ratio: b.ratio })),
     rocks: Array.from({ length: sim.rockN }, (_, i) => ({
@@ -2440,9 +2472,15 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   };
   if (selftest === null){
     if (!hasExplicitScene3D(flags)) {
+      const saved = loadScene(solver);
       scheduleScene = attachScenePersist(solver, captureScene, restoreScene, {
         bodies: MAX_BODIES, rocks: MAX_ROCKS, lights: MAX_LIGHTS
       }, signal);
+      if (shouldSeedDefaultDuck3D({ explicitScene: false, savedScene: saved })) {
+        const pose = defaultDuckPose3D(sim.boxMin, sim.boxMax);
+        sim.dropBody(1, pose.x, pose.y, pose.z);
+        scheduleScene();
+      }
     }
     // Les vues nommées sont des plans de contrôle : elles ne doivent ni lire
     // ni écraser la caméra personnelle enregistrée pour la vue libre.
@@ -2557,19 +2595,44 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       const gpuMsg = fatalGpuError || ren.lastErr || sim.lastErr;
       if (gpuMsg) hud.textContent = formatGpuErrorOverlay('ssfr', gpuMsg);
       if (autoQ && !paused){
-        let changed = false;
-        if (fps < 18 && autoScale > 0.7){ autoScale = Math.max(0.7, autoScale * 0.92); changed = true; }
-        else if (fps > Math.min(fpsCap, 50) * 0.9 && autoScale < 1){ autoScale = Math.min(1, autoScale * 1.04); changed = true; }
-        if (changed) applyRes3();
-        if (fps < 14 && ren.cfIterations > 2){
-          ren.cfIterations = 2;
+        const stepped = stepAutoQuality3D({
+          enabled: true,
+          fps,
+          profile: qualityProfile,
+          fpsCap,
+          autoScale,
+          cf: ren.cfIterations,
+          blur: ren.blurIterations,
+          requestedScale: 1,
+          requestedCf: qualityIntent.cf,
+          requestedBlur: qualityIntent.blur,
+          poorStreak: autoPoorStreak,
+          goodStreak: autoGoodStreak,
+        });
+        autoPoorStreak = stepped.poorStreak;
+        autoGoodStreak = stepped.goodStreak;
+        if (stepped.cf !== ren.cfIterations) {
+          ren.cfIterations = stepped.cf;
           const cfEl = document.getElementById('o_cf') as HTMLInputElement | null;
-          if (cfEl) cfEl.value = '2';
+          if (cfEl) cfEl.value = String(stepped.cf);
+          const cfLab = document.getElementById('v_cf');
+          if (cfLab) cfLab.textContent = String(stepped.cf);
         }
-        if (fps < 12 && ren.blurIterations > 1){
-          ren.blurIterations = Math.max(1, ren.blurIterations - 1);
+        if (stepped.blur !== ren.blurIterations) {
+          ren.blurIterations = stepped.blur;
           const bl = document.getElementById('o_blur') as HTMLInputElement | null;
-          if (bl) bl.value = String(ren.blurIterations);
+          if (bl) bl.value = String(stepped.blur);
+          const blLab = document.getElementById('v_blur');
+          if (blLab) blLab.textContent = String(stepped.blur);
+        }
+        if (stepped.applyScale) {
+          autoScale = stepped.autoScale;
+          applyRes3();
+        } else {
+          autoScale = stepped.autoScale;
+        }
+        if (stepped.transition && flags.debug && fpsEl) {
+          fpsEl.textContent += `\nqualité ${stepped.transition} · cible ${qualityProfile}`;
         }
       }
       fpsAcc = 0; fpsN = 0;

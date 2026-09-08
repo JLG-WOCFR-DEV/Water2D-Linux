@@ -548,6 +548,7 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(shade3Program).toContain('let tirRing = exp(-k * k * 90.0)');
     expect(shade3Program).toContain('fn sheetCaustics');
     expect(shade3Program).toContain('lit *= sheetCaustics(p)');
+    expect(shade3Program).toContain('lit *= lampCaustics(p)');
     expect(shade3Program).toContain('bodySurfaceWorld(world, rdir, i, r)');
     expect(shade3Program).toContain('for (var i = 0u; i < 3u; i++)');
     expect(shade3Program).toContain('abs(p.y - waterY) < 8.0');
@@ -585,6 +586,7 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(kFinalize).toContain('vt * FLEX_MU');
     expect(shade3Program).toContain('fn objectCaustic');
     expect(shade3Program).toContain('objectCaustic(p)');
+    expect(shade3Program).toContain('fn lampCaustics');
     expect(shade3Program).toContain('projectToFloor(sp.xyz');
     expect(shade3Program).toContain('fn envLatlong');
     expect(shade3Program).toContain('fn envSkyRough');

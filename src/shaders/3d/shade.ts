@@ -1,4 +1,5 @@
 import { TAP_ASSET_WGSL } from '../../tapAsset3d';
+import { SCENE_TILE_MAP_WORLD_3D } from '../../sceneVisible3d';
 import { MAX_BODIES, MAX_LIGHTS, MAX_ROCKS } from '../../renderSafety';
 import { MAX_SOLID, SOLID_PER_BODY } from '../../shapeMatch';
 import { ENV_SKY_WGSL } from '../../env3d';
@@ -255,6 +256,7 @@ fn floorCol(p : vec3f) -> vec3f {
   var lit = (amb + diff * (ld * 1.15) + spec * NoL * 2.2 + lampSpec(p, N, -V)) * (0.35 + 0.65 * fade);
   lit *= objectCaustic(p);
   lit *= sheetCaustics(p);
+  lit *= lampCaustics(p);
   lit *= tankContactAo(p) * mix(0.6, 1.0, scanned.ao);
   let outsideTank = p.x < ENV.bmin.x || p.x > ENV.bmax.x || p.z < ENV.bmin.z || p.z > ENV.bmax.z;
   if (outsideTank) {
@@ -291,6 +293,41 @@ fn objectCaustic(hp : vec3f) -> f32 {
     ring = max(ring, max(outer - inner * 0.65, 0.0) * 0.55);
   }
   return clamp((1.0 - block * 0.58) * (1.0 + ring * 0.70), 0.32, 1.9);
+}
+
+/** Foyer coloré des lampes sur le plan du hit. Identité sans lampe. */
+fn lampCaustics(hp : vec3f) -> vec3f {
+  var acc = vec3f(1.0);
+  let nL = lampN();
+  if (nL == 0u) { return acc; }
+  var add = vec3f(0.0);
+  for (var i = 0u; i < nL; i++) {
+    let a = lamps[i * 3u];
+    let b = lamps[i * 3u + 1u];
+    let col = lamps[i * 3u + 2u];
+    if (b.x < 0.04) { continue; }
+    let height = a.y - hp.y;
+    if (height < 4.0) { continue; }
+    var aim = b.yzw;
+    if (dot(aim, aim) < 1e-6) { aim = vec3f(0.0, -1.0, 0.0); }
+    else { aim = normalize(aim); }
+    if (aim.y > -0.04) { continue; }
+    let tLand = height / max(-aim.y, 0.04);
+    let land = a.xyz + aim * tLand;
+    let d2 = dot(land.xz - hp.xz, land.xz - hp.xz);
+    let radius = max(height * 0.42, 18.0);
+    let pool = exp(-d2 / max(radius * radius, 1.0));
+    let dist = length(a.xyz - hp);
+    let att = b.x / (1.0 + (dist / 140.0) * (dist / 140.0));
+    var spot = 1.0;
+    if (a.w < 1.5) {
+      let toHp = hp - a.xyz;
+      let ang = degrees(acos(clamp(dot(normalize(toHp), aim), -1.0, 1.0)));
+      spot = 1.0 - smoothstep(col.x * 0.55, col.x, ang);
+    }
+    add += col.yzw * att * spot * pool * 1.15;
+  }
+  return clamp(acc + add, vec3f(0.55), vec3f(3.2));
 }
 
 fn projectToFloor(wpos : vec3f, floorY : f32) -> vec2f {
@@ -1161,15 +1198,15 @@ fn termCrest(uvFb : vec2f, depth : f32) -> f32 {
 }
 
 fn wallTileUV(hp : vec3f, wn : vec3f) -> vec2f {
-  if (abs(wn.x) > 0.7) { return hp.zy / 96.0; }
-  if (abs(wn.z) > 0.7) { return hp.xy / 96.0; }
-  return hp.xz / 96.0;
+  if (abs(wn.x) > 0.7) { return hp.zy / ${SCENE_TILE_MAP_WORLD_3D.toFixed(1)}; }
+  if (abs(wn.z) > 0.7) { return hp.xy / ${SCENE_TILE_MAP_WORLD_3D.toFixed(1)}; }
+  return hp.xz / ${SCENE_TILE_MAP_WORLD_3D.toFixed(1)};
 }
 fn wallCausticCol(hp : vec3f, wn : vec3f, uv : vec2f) -> vec3f {
-  let albS = textureSampleLevel(scenePbrColor, scenePbrSampler, wallTileUV(hp, wn) * (96.0 / 320.0), 0, clamp(log2(max(length(hp - R.camPos.xyz) * 0.006, 1.0)), 0.0, 10.0));
+  let albS = textureSampleLevel(scenePbrColor, scenePbrSampler, wallTileUV(hp, wn), 0, clamp(log2(max(length(hp - R.camPos.xyz) * 0.006, 1.0)), 0.0, 10.0));
   let wet = mix(albS.rgb, vec3f(0.38, 0.54, 0.62), 0.58);
   let cau = termCaustics(hp, wn) * (0.48 + 0.52 * projectedCaustics(hp, uv)) * objectCaustic(hp);
-  return wet * cau;
+  return wet * cau * lampCaustics(hp);
 }
 
 fn interiorHitCol(world : vec3f, rdir : vec3f, bmin : vec3f, bmax : vec3f, uv : vec2f) -> vec3f {
