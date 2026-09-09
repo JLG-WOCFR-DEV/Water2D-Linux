@@ -317,18 +317,21 @@ export function intersectMesh(
       continue;
     }
     for (let i = first; i < first + count; i++) {
-      const base = i * 32,
-        a = Array.from(t.slice(base, base + 3)),
-        e1 = sub(Array.from(t.slice(base + 4, base + 7)), a),
-        e2 = sub(Array.from(t.slice(base + 8, base + 11)), a);
-      const p = cross(direction, e2),
-        det = dot(e1, p);
+      // The CPU witness casts hundreds of thousands of rays. Reading packed
+      // coordinates directly avoids allocating vectors for every triangle.
+      const base = i * 32, ax = t[base], ay = t[base + 1], az = t[base + 2];
+      const e1x = t[base + 4] - ax, e1y = t[base + 5] - ay, e1z = t[base + 6] - az;
+      const e2x = t[base + 8] - ax, e2y = t[base + 9] - ay, e2z = t[base + 10] - az;
+      const px = direction[1] * e2z - direction[2] * e2y;
+      const py = direction[2] * e2x - direction[0] * e2z;
+      const pz = direction[0] * e2y - direction[1] * e2x;
+      const det = e1x * px + e1y * py + e1z * pz;
       if (Math.abs(det) < 1e-12) continue;
-      const delta = sub(origin, a),
-        w = dot(delta, p) / det,
-        q = cross(delta, e1),
-        v = dot(direction, q) / det,
-        distance = dot(e2, q) / det;
+      const dx = origin[0] - ax, dy = origin[1] - ay, dz = origin[2] - az;
+      const w = (dx * px + dy * py + dz * pz) / det;
+      const qx = dy * e1z - dz * e1y, qy = dz * e1x - dx * e1z, qz = dx * e1y - dy * e1x;
+      const v = (direction[0] * qx + direction[1] * qy + direction[2] * qz) / det;
+      const distance = (e2x * qx + e2y * qy + e2z * qz) / det;
       if (w >= 0 && v >= 0 && w + v <= 1 && distance > 0.00001 && distance < nearest) {
         nearest = distance;
         hit = true;

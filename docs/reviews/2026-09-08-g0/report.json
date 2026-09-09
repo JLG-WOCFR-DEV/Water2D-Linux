@@ -1,0 +1,178 @@
+{
+  "ticket": "G0",
+  "ok": true,
+  "startedAt": "2026-09-08T19:17:04.524Z",
+  "base": "http://127.0.0.1:5194",
+  "chromium": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "checks": [
+    {
+      "name": "scene-ready",
+      "ok": true,
+      "detail": "hybrid · 6 frames"
+    },
+    {
+      "name": "canvas-name",
+      "ok": true,
+      "detail": "Bassin aquatique interactif"
+    },
+    {
+      "name": "reset-water-label",
+      "ok": true,
+      "detail": "Réinitialiser l'eau"
+    },
+    {
+      "name": "reset-all-name",
+      "ok": true,
+      "detail": "Réinitialiser les réglages graphiques"
+    },
+    {
+      "name": "nettete-name",
+      "ok": true,
+      "detail": "Netteté"
+    },
+    {
+      "name": "tap-name",
+      "ok": true,
+      "detail": "Activer le robinet"
+    },
+    {
+      "name": "renderer-reset-alive",
+      "ok": true,
+      "detail": "Réinitialiser Rendu 3D"
+    },
+    {
+      "name": "unique-section-resets",
+      "ok": true,
+      "detail": [
+        "Réinitialiser Performance",
+        "Réinitialiser Bac",
+        "Réinitialiser Trou",
+        "Réinitialiser Robinet",
+        "Réinitialiser Rendu eau",
+        "Réinitialiser Rendu 3D",
+        "Réinitialiser Lumière",
+        "Réinitialiser Champ / sprites",
+        "Réinitialiser Physique",
+        "Réinitialiser Vues et objets"
+      ]
+    },
+    {
+      "name": "debug-hidden",
+      "ok": true,
+      "detail": {
+        "canvas": "Bassin aquatique interactif",
+        "resetWater": "Réinitialiser l'eau",
+        "resetAll": "Réinitialiser les réglages graphiques",
+        "qual": "Netteté",
+        "tap": "Activer le robinet",
+        "rendererTitle": "Rendu 3D — hybride nappe+volume",
+        "rendererReset": "Réinitialiser Rendu 3D",
+        "sectionResets": [
+          "Réinitialiser Performance",
+          "Réinitialiser Bac",
+          "Réinitialiser Trou",
+          "Réinitialiser Robinet",
+          "Réinitialiser Rendu eau",
+          "Réinitialiser Rendu 3D",
+          "Réinitialiser Lumière",
+          "Réinitialiser Champ / sprites",
+          "Réinitialiser Physique",
+          "Réinitialiser Vues et objets"
+        ],
+        "debugHidden": true,
+        "visibleDebug": false,
+        "logHasR3D": true,
+        "pause": "Pause"
+      }
+    },
+    {
+      "name": "r3d-in-log-only",
+      "ok": true,
+      "detail": true
+    },
+    {
+      "name": "renderer-switch-attempt",
+      "ok": true,
+      "detail": {
+        "kind": "ssfr",
+        "pending": true,
+        "error": null,
+        "title": "Rendu 3D — SSFR",
+        "reset": "Réinitialiser Rendu 3D",
+        "resetAlive": true,
+        "disabled": false,
+        "selectValue": "ssfr",
+        "before": {
+          "title": "Rendu 3D — hybride nappe+volume",
+          "reset": true,
+          "renderer": "hybrid",
+          "disabled": false
+        }
+      }
+    },
+    {
+      "name": "raz-survives-title-update",
+      "ok": true,
+      "detail": {
+        "title": "Rendu 3D — SSFR",
+        "resetAlive": true,
+        "resetLabel": "Réinitialiser Rendu 3D"
+      }
+    },
+    {
+      "name": "raz-survives-switch",
+      "ok": true,
+      "detail": {
+        "kind": "ssfr",
+        "pending": true,
+        "error": null,
+        "title": "Rendu 3D — SSFR",
+        "reset": "Réinitialiser Rendu 3D",
+        "resetAlive": true,
+        "disabled": false,
+        "selectValue": "ssfr"
+      }
+    },
+    {
+      "name": "pause",
+      "ok": true,
+      "detail": {
+        "t0": 0.9000000000000011,
+        "t1": 0.9000000000000011
+      }
+    },
+    {
+      "name": "resume",
+      "ok": true,
+      "detail": "Pause"
+    },
+    {
+      "name": "graphic-reset-keeps-physics",
+      "ok": true,
+      "detail": {
+        "grav": "900",
+        "count": "8000",
+        "sub": "3",
+        "water": "70",
+        "tap": true,
+        "blur": "2",
+        "preset": "med",
+        "particles": 6000
+      }
+    },
+    {
+      "name": "graphic-reset-restores-blur",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "graphic-reset-preset-med",
+      "ok": true,
+      "detail": "med"
+    }
+  ],
+  "errors": [],
+  "browserVersion": "151.0.7922.34",
+  "gpuSwitch": true,
+  "finishedAt": "2026-09-08T19:17:11.440Z"
+}

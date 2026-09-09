@@ -140,34 +140,34 @@ fn tankCavity(p: vec2f) -> bool {
 }
 fn tankOccludes(a: vec2f, b: vec2f) -> bool {
   if (P.tankOn < 0.5) { return false; }
-  // Même volume (air/eau dans le U, haut ouvert) : le verre n'est pas traversé.
   if (tankCavity(a) && tankCavity(b)) { return false; }
   let wt = 9.0;
   let hh = max((P.tankFloor - P.tankTop) * 0.5, 1.0);
   let cy = (P.tankTop + P.tankFloor) * 0.5;
-  let leftC = vec2f(P.tankL - wt * 0.5, cy);
-  let leftH = vec2f(wt * 0.5, hh);
-  let rightC = vec2f(P.tankR + wt * 0.5, cy);
-  let rightH = vec2f(wt * 0.5, hh);
-  if (segHitsAabb(a, b, leftC - leftH, leftC + leftH)) { return true; }
-  if (segHitsAabb(a, b, rightC - rightH, rightC + rightH)) { return true; }
   let lx = P.tankL - wt;
   let rx = P.tankR + wt;
-  if (P.holeOn > 0.5) {
-    let g1 = max((P.holeX - P.holeHalf) - lx, 1.0);
-    let g2 = max(rx - (P.holeX + P.holeHalf), 1.0);
-    let c1 = vec2f(lx + (P.holeX - P.holeHalf - lx) * 0.5, P.tankFloor + wt * 0.5);
-    let h1 = vec2f(g1 * 0.5, wt * 0.5);
-    let c2 = vec2f((P.holeX + P.holeHalf) + (rx - P.holeX - P.holeHalf) * 0.5, P.tankFloor + wt * 0.5);
-    let h2 = vec2f(g2 * 0.5, wt * 0.5);
-    if (segHitsAabb(a, b, c1 - h1, c1 + h1)) { return true; }
-    if (segHitsAabb(a, b, c2 - h2, c2 + h2)) { return true; }
-  } else {
-    let fc = vec2f((lx + rx) * 0.5, P.tankFloor + wt * 0.5);
-    let fh = vec2f((rx - lx) * 0.5, wt * 0.5);
-    if (segHitsAabb(a, b, fc - fh, fc + fh)) { return true; }
+  let gap = P.holeOn > 0.5;
+  let floorY = P.tankFloor + wt * 0.5;
+  let leftEnd = P.holeX - P.holeHalf;
+  let rightStart = P.holeX + P.holeHalf;
+  let c1 = vec2f(select((lx + rx) * 0.5, lx + (leftEnd - lx) * 0.5, gap), floorY);
+  let h1 = vec2f(select((rx - lx) * 0.5, max(leftEnd - lx, 1.0) * 0.5, gap), wt * 0.5);
+  let c2 = vec2f(rightStart + (rx - rightStart) * 0.5, floorY);
+  let h2 = vec2f(max(rx - rightStart, 1.0) * 0.5, wt * 0.5);
+  let leftC = vec2f(P.tankL - wt * 0.5, cy);
+  let rightC = vec2f(P.tankR + wt * 0.5, cy);
+  let sideH = vec2f(wt * 0.5, hh);
+  // One call site avoids the expanded branch tree that stalled Metal
+  // compilation. The same wall boxes and segment predicate are preserved.
+  let boxes = array<vec4f, 4>(vec4f(leftC - sideH, leftC + sideH),
+    vec4f(rightC - sideH, rightC + sideH), vec4f(c1 - h1, c1 + h1), vec4f(c2 - h2, c2 + h2));
+  let count = select(3u, 4u, gap);
+  var blocked = false;
+  for (var i = 0u; i < count; i++) {
+    let box = boxes[i];
+    blocked = select(blocked, true, segHitsAabb(a, b, box.xy, box.zw));
   }
-  return false;
+  return blocked;
 }
 fn tileFloor(p: vec2f) -> vec3f {
   let TILE = 64.0;

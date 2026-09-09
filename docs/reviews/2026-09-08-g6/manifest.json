@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "ticket": "G6",
+  "date": "2026-09-08",
+  "model": "grok-4.6",
+  "effortRequested": "high",
+  "effortActual": "not exposed; Cursor session has no Grok effort selector",
+  "baseCommit": "244a5aa933420d02eefd81c445d649b9439fd1a3",
+  "checkout": "main plus local H1 patch; G0–G6 UI edits; no new commit",
+  "preview": "http://127.0.0.1:5195",
+  "environment": {
+    "node": "22.23.2",
+    "browser": "Chromium 151.0.7922.34 headed",
+    "viewport": [1280, 720],
+    "dpr": 1,
+    "os": "macOS 26.6.2",
+    "sharedMachine": true
+  },
+  "jobs": {
+    "tests": "tmp_94855817",
+    "lint": "tmp_9254b33a",
+    "typecheck": "tmp_a4e7dd1e",
+    "preview": "tmp_ee785064",
+    "playwright": "tmp_e8e0de14",
+    "testsFirstFail": "tmp_c822075a"
+  },
+  "validation": {
+    "software": {
+      "targetedTests": { "passed": 31, "timeoutsUnchanged": true },
+      "lintTouched": true,
+      "typecheck": true,
+      "fullSuite644": "not replayed"
+    },
+    "gpu": {
+      "played": true,
+      "scene": "?mode=pbf",
+      "renderer": "hybrid",
+      "particleCount": 6000,
+      "errorInjected": "GPU timeout via __presentRuntimeFailure",
+      "realGpuCrashNotReplayed": true
+    },
+    "visual": {
+      "accepted": true,
+      "captures": ["captures/g6-help.png", "captures/g6-error.png"]
+    }
+  },
+  "limits": [
+    "Error overlay injected; real GPU/asset/timeout paths not GPU-replayed",
+    "Retry click not exercised to avoid a second boot",
+    "Clipboard copy not exercised",
+    "Performance 30/60 still deferred",
+    "G7–G15 blocked until H2"
+  ],
+  "nextTicket": "Codex review then C4–C7"
+}

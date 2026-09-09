@@ -300,7 +300,9 @@ export function attachPersist(
       .filter(el => isPersistedControlId(el.id));
   let timer: ReturnType<typeof setTimeout> | null = null;
   const write = () => {
-    const s: Settings = {};
+    // URL-owned and future-version keys belong to the user's saved profile;
+    // visiting a reproducible scene must not erase those preferences.
+    const s: Settings = { ...loadSettings(mode) };
     for (const el of controls()){
       // Un paramètre porté par l'URL appartient à la scène reproductible en
       // cours, pas aux préférences locales de la prochaine session.

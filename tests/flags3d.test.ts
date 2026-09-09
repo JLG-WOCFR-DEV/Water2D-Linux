@@ -31,7 +31,7 @@ describe('flags 3D typés', () => {
   });
 
   it('expose les angles de contrôle du rendu eau', () => {
-    for (const angle of ['front', 'oblique', 'close', 'far', 'outside', 'underwater']) {
+    for (const angle of ['front', 'oblique', 'close', 'medium', 'grazing', 'far', 'outside', 'underwater']) {
       expect(parseCameraAngle3D(new URLSearchParams(`cameraangle=${angle}`))).toBe(angle);
     }
     expect(parseCameraAngle3D(new URLSearchParams('cameraangle=inconnu'))).toBe('default');

@@ -1,0 +1,127 @@
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/Volumes/Dev/Code/Water2D-Linux[39m
+
+ [32m✓[39m tests/sim.test.ts [2m([22m[2m24 tests[22m[2m)[22m[33m 28430[2mms[22m[39m
+   [33m[2m✓[22m[39m Sim CPU (PBF)[2m > [22mconservation de masse : aucune particule ne fuit ni ne disparaît au repos [33m 3114[2mms[22m[39m
+   [33m[2m✓[22m[39m Sim CPU (PBF)[2m > [22mtoutes les particules restent dans le bac (pas de fuite murale) [33m 4075[2mms[22m[39m
+   [33m[2m✓[22m[39m Sim CPU (PBF)[2m > [22ml eau se stabilise : vitesse moyenne bornée après sédimentation [33m 2193[2mms[22m[39m
+   [33m[2m✓[22m[39m Sim CPU (PBF)[2m > [22maucun NaN dans les grandeurs simulées [33m 733[2mms[22m[39m
+   [33m[2m✓[22m[39m Sim CPU (PBF)[2m > [22mla densité converge vers rho0 : lambda reste borné [33m 1866[2mms[22m[39m
+   [33m[2m✓[22m[39m Sim CPU (PBF)[2m > [22mcanard et balle flottent réellement à la gravité minimale [33m 13845[2mms[22m[39m
+   [33m[2m✓[22m[39m Sim CPU (PBF)[2m > [22mun canard lâché en l’air tombe vite, il ne plane pas [33m 301[2mms[22m[39m
+   [33m[2m✓[22m[39m Sim CPU (PBF)[2m > [22mpackInto produit des valeurs finies pour chaque vue debug [33m 2187[2mms[22m[39m
+ [32m✓[39m tests/waterContactOracle.test.ts [2m([22m[2m24 tests[22m[2m)[22m[33m 12998[2mms[22m[39m
+   [33m[2m✓[22m[39m contour attendu indépendant sur plan contrôlé[2m > [22mconverge en doublant la finesse sans changer les seuils [33m 551[2mms[22m[39m
+   [33m[2m✓[22m[39m contour attendu indépendant sur plan contrôlé[2m > [22mtémoins indépendants et cinq attaques : duck-identity-level-0.25 [33m 530[2mms[22m[39m
+   [33m[2m✓[22m[39m contour attendu indépendant sur plan contrôlé[2m > [22mtémoins indépendants et cinq attaques : duck-identity-level0 [33m 544[2mms[22m[39m
+   [33m[2m✓[22m[39m contour attendu indépendant sur plan contrôlé[2m > [22mtémoins indépendants et cinq attaques : duck-identity-level0.25 [33m 494[2mms[22m[39m
+   [33m[2m✓[22m[39m contour attendu indépendant sur plan contrôlé[2m > [22mtémoins indépendants et cinq attaques : duck-yaw90-level-0.25 [33m 420[2mms[22m[39m
+   [33m[2m✓[22m[39m contour attendu indépendant sur plan contrôlé[2m > [22mtémoins indépendants et cinq attaques : duck-yaw90-level0 [33m 516[2mms[22m[39m
+   [33m[2m✓[22m[39m contour attendu indépendant sur plan contrôlé[2m > [22mtémoins indépendants et cinq attaques : duck-yaw90-level0.25 [33m 1778[2mms[22m[39m
+   [33m[2m✓[22m[39m contour attendu indépendant sur plan contrôlé[2m > [22mtémoins indépendants et cinq attaques : duck-roll25-yaw45-level-0.25 [33m 2255[2mms[22m[39m
+   [33m[2m✓[22m[39m contour attendu indépendant sur plan contrôlé[2m > [22mtémoins indépendants et cinq attaques : duck-roll25-yaw45-level0 [33m 712[2mms[22m[39m
+   [33m[2m✓[22m[39m contour attendu indépendant sur plan contrôlé[2m > [22mtémoins indépendants et cinq attaques : duck-roll25-yaw45-level0.25 [33m 1762[2mms[22m[39m
+   [33m[2m✓[22m[39m contour attendu indépendant sur plan contrôlé[2m > [22minterdit de présenter la surface SSFR agitée comme un plan de référence [33m 2748[2mms[22m[39m
+ [32m✓[39m tests/waterRealismAudit.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 8545[2mms[22m[39m
+   [33m[2m✓[22m[39m audit du réalisme de l’eau multi-distance[2m > [22mexige un flotteur unique avant de démarrer le navigateur pour le gate [33m 1913[2mms[22m[39m
+   [33m[2m✓[22m[39m audit du réalisme de l’eau multi-distance[2m > [22mrefuse une longueur de séquence invalide : 0 [33m 934[2mms[22m[39m
+   [33m[2m✓[22m[39m audit du réalisme de l’eau multi-distance[2m > [22mrefuse une longueur de séquence invalide : 301 [33m 916[2mms[22m[39m
+   [33m[2m✓[22m[39m audit du réalisme de l’eau multi-distance[2m > [22mrefuse une longueur de séquence invalide : 1.5 [33m 1510[2mms[22m[39m
+   [33m[2m✓[22m[39m audit du réalisme de l’eau multi-distance[2m > [22mrefuse une longueur de séquence invalide : NaN [33m 1744[2mms[22m[39m
+   [33m[2m✓[22m[39m audit du réalisme de l’eau multi-distance[2m > [22mrefuse de mesurer une séquence de contact dans une vue finale en couleurs [33m 1505[2mms[22m[39m
+ [32m✓[39m tests/sceneAssets3d.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 3393[2mms[22m[39m
+   [33m[2m✓[22m[39m Blender scene assets[2m > [22mhas actual duck body, wings, head and beak geometry, with no stray studio plane [33m 1272[2mms[22m[39m
+   [33m[2m✓[22m[39m Blender scene assets[2m > [22mrebases every internal escape and leaf index when packing the GPU atlas [33m 2103[2mms[22m[39m
+ [32m✓[39m tests/gpuSelftest.test.ts [2m([22m[2m39 tests[22m[2m)[22m[33m 1849[2mms[22m[39m
+   [33m[2m✓[22m[39m validation du self-test GPU[2m > [22mpropage le contrat {"ok":true,"N":1000} dans le code de sortie du CLI [33m 360[2mms[22m[39m
+   [33m[2m✓[22m[39m validation du self-test GPU[2m > [22mpropage le contrat {"ok":false} dans le code de sortie du CLI [33m 365[2mms[22m[39m
+   [33m[2m✓[22m[39m validation du self-test GPU[2m > [22mpropage le contrat {"ok":true,"lost":"device lost"} dans le code de sortie du CLI [33m 385[2mms[22m[39m
+   [33m[2m✓[22m[39m validation du self-test GPU[2m > [22mpropage le contrat null dans le code de sortie du CLI [33m 364[2mms[22m[39m
+   [33m[2m✓[22m[39m validation du self-test GPU[2m > [22mréserve le code 2 aux injections JSON invalides [33m 370[2mms[22m[39m
+ [32m✓[39m tests/meshWaterline3d.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 782[2mms[22m[39m
+   [33m[2m✓[22m[39m R4b H2 — coupe mesh / plan[2m > [22mfait passer rappel et précision ≥ 95 % sur le masque CPU, contrairement au SDF [33m 535[2mms[22m[39m
+ [32m✓[39m tests/gpuCompatibility.test.ts [2m([22m[2m21 tests[22m[2m)[22m[33m 434[2mms[22m[39m
+   [33m[2m✓[22m[39m matrice de compatibilité GPU[2m > [22mfusionne réellement une fiche hors ligne avec --no-probe sans l’écraser [33m 407[2mms[22m[39m
+ [32m✓[39m tests/screenContactOracle.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 347[2mms[22m[39m
+ [32m✓[39m tests/apicBenchmark2d.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 269[2mms[22m[39m
+ [32m✓[39m tests/apicFlip2d.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 232[2mms[22m[39m
+ [32m✓[39m tests/glbMesh.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 163[2mms[22m[39m
+ [32m✓[39m tests/ibl.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 153[2mms[22m[39m
+ [32m✓[39m tests/apicSceneMatrix.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 121[2mms[22m[39m
+ [32m✓[39m tests/shapeMatch.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 71[2mms[22m[39m
+ [32m✓[39m tests/crossProjectBenchmark.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 68[2mms[22m[39m
+ [32m✓[39m tests/tileTex.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 126[2mms[22m[39m
+ [32m✓[39m tests/physicsLongrun.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 42[2mms[22m[39m
+ [32m✓[39m tests/duckProxy3d.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 94[2mms[22m[39m
+ [32m✓[39m tests/waterContact3d.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m tests/fixedStepClock.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 114[2mms[22m[39m
+ [32m✓[39m tests/traction.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m tests/assetLoading.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/apicLongRun.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/apicBenchmark.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/sceneAssetPackage.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m tests/gpuQualificationPack.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/bodySdf.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/hierarchicalScan.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/benchmarkCli.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/presets.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m tests/solverIterationMatrix.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/iterationBudget.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/boot.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/stirCommand3d.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/panel.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/wgsl.test.ts [2m([22m[2m33 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m tests/ipbf.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/rendererReplacement.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/navigation3d.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m tests/gpuParams.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/jacobiPingPong.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/cameraInput3d.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/hybridSheet3d.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/waterMedium3d.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/envUniform3d.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/navigationSmoke.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/render3d.test.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/wgslAudit.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/sceneAssetGpu.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/ipbfTraction.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/gpuStress.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/sceneVisible3d.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/fluidRenderer3d.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/visualRegression.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/benchmark.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/persist.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m tests/apicTransferMatrix.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m tests/buoyancy.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/autoQuality3d.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m tests/lightingAmbiance3d.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/gizmo.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/renderSafety.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/waterLevel3d.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m tests/ssfr.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/flex.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/gpuProfiler.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/navigationSmokeCore.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/light2d.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/flags3d.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/wgsl3dSplit.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m tests/resourceScope.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/hybridSheetSmoke.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/aniso.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/heightfieldSurface3d.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m tests/causticArea3d.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/lampCaustic3d.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/debugHud3d.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m tests/frameMetrics.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/apicSceneSuite.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/light3d.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/simPassPlan.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/heightfieldGate.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/visualQuality.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/bisect3d.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m84 passed[39m[22m[90m (84)[39m
+[2m      Tests [22m [1m[32m644 passed[39m[22m[90m (644)[39m
+[2m   Start at [22m 19:47:57
+[2m   Duration [22m 88.77s[2m (transform 1.65s, setup 0ms, collect 6.55s, tests 58.76s, environment 25ms, prepare 6.56s)[22m
+

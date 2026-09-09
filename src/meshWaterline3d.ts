@@ -1,4 +1,4 @@
-import { bodyContactIso } from './waterContact3d';
+import { bodyContactIso, BODY_CONTACT_ISO_OUTER } from './waterContact3d';
 
 export const WATERLINE_BODY_SLOTS = 8;
 export const WATERLINE_MAX_SEGMENTS = 2048;
@@ -143,6 +143,15 @@ export function rasterMeshWaterlineMask(
   hitBody?: (eye: number[], rd: number[]) => number,
 ): Uint8Array {
   const pixels = new Uint8Array(width * height * 4);
+  if (!segments.length) return pixels;
+  // Conservative geometry bound, independent of the expected oracle/mask.
+  // Most pixels cannot reach the finite support of the contact iso. Keeping
+  // them black avoids a full segment scan without cropping the comparator.
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const segment of segments) for (const p of segment) {
+    minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]);
+    minZ = Math.min(minZ, p[2]); maxZ = Math.max(maxZ, p[2]);
+  }
   const aspect = width / height;
   for (let y = 0; y < height; y++) {
     const ny = 1 - (y + 0.5) / height * 2;
@@ -160,6 +169,12 @@ export function rasterMeshWaterlineMask(
       if (!(t > 5) || t >= 6000) continue;
       const world = camera.eye.map((v, i) => v + rd[i] * t);
       const pixelWorld = 2 * t * tanF / height;
+      const boundDistance = Math.hypot(
+        Math.max(minX - world[0], 0, world[0] - maxX),
+        world[1] - waterLevel,
+        Math.max(minZ - world[2], 0, world[2] - maxZ),
+      );
+      if (boundDistance > BODY_CONTACT_ISO_OUTER * Math.max(pixelWorld, 1e-5) + 1e-9) continue;
       const value = bodyContactIso(distanceToWaterline3D(world, segments, waterLevel), pixelWorld);
       if (value <= 0) continue;
       const i = (y * width + x) * 4;

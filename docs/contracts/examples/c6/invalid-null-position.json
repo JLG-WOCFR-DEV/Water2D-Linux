@@ -1,0 +1,19 @@
+{
+  "schema": "water2d.scene",
+  "version": 1,
+  "units": "world",
+  "mode": "3d",
+  "id": "nan-pose",
+  "seed": 0,
+  "objects": [
+    {
+      "kind": "duck",
+      "id": "body-1",
+      "asset": "duck",
+      "position": [0, null, 0],
+      "radius": 30,
+      "ratio": 0.68,
+      "quaternion": [0, 0, 0, 1]
+    }
+  ]
+}

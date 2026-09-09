@@ -1,0 +1,207 @@
+{
+  "ticket": "G2",
+  "ok": true,
+  "startedAt": "2026-09-08T19:40:09.432Z",
+  "base": "http://127.0.0.1:5195",
+  "chromium": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "checks": [
+    {
+      "name": "scene-ready",
+      "ok": true,
+      "detail": "hybrid · 6 frames · n=6000"
+    },
+    {
+      "name": "label-agiter",
+      "ok": true,
+      "detail": "Agiter"
+    },
+    {
+      "name": "label-ajouter",
+      "ok": true,
+      "detail": "Ajouter"
+    },
+    {
+      "name": "label-pause",
+      "ok": true,
+      "detail": "Pause"
+    },
+    {
+      "name": "label-recenter",
+      "ok": true,
+      "detail": "Recentrer"
+    },
+    {
+      "name": "label-robinet",
+      "ok": true,
+      "detail": "Robinet"
+    },
+    {
+      "name": "label-mode-3d",
+      "ok": true,
+      "detail": "Bassin 3D"
+    },
+    {
+      "name": "label-lab",
+      "ok": true,
+      "detail": "Laboratoire"
+    },
+    {
+      "name": "hud-short",
+      "ok": true,
+      "detail": "Glissez sur l'eau pour l'agiter."
+    },
+    {
+      "name": "hud-no-jargon",
+      "ok": true,
+      "detail": "Glissez sur l'eau pour l'agiter."
+    },
+    {
+      "name": "tool-status-agiter",
+      "ok": true,
+      "detail": "Outil : Agiter"
+    },
+    {
+      "name": "particles-hidden-simple",
+      "ok": true,
+      "detail": {
+        "agiter": null,
+        "buttons": {
+          "interact": "Agiter",
+          "add": "Ajouter",
+          "pause": "Pause",
+          "recenter": "Recentrer",
+          "tap": "Robinet",
+          "mode3d": "Bassin 3D",
+          "lab": "Laboratoire",
+          "simple": "Simple"
+        },
+        "visible": {
+          "interact": true,
+          "add": true,
+          "pause": true,
+          "recenter": true,
+          "tap": true,
+          "swim": true,
+          "lab": true
+        },
+        "hud": "Glissez sur l'eau pour l'agiter.",
+        "toolStatus": "Outil : Agiter",
+        "particlesVisible": false,
+        "particleCount": 6000,
+        "pcountValue": "6000",
+        "preset": "Qualité visuelle",
+        "ambiance": true,
+        "addOpen": "false"
+      }
+    },
+    {
+      "name": "nager-visible",
+      "ok": true,
+      "detail": {
+        "interact": true,
+        "add": true,
+        "pause": true,
+        "recenter": true,
+        "tap": true,
+        "swim": true,
+        "lab": true
+      }
+    },
+    {
+      "name": "lab-reveals-particles",
+      "ok": true,
+      "detail": {
+        "n": 6000,
+        "pcount": "6000",
+        "grav": "1500",
+        "particlesDisplay": "block",
+        "elapsed": 0.6166666666666669
+      }
+    },
+    {
+      "name": "depth-keeps-population",
+      "ok": true,
+      "detail": {
+        "beforeDepth": {
+          "n": 6000,
+          "pcount": "6000",
+          "grav": "1500",
+          "elapsed": 0.41666666666666663
+        },
+        "expert": {
+          "n": 6000,
+          "pcount": "6000",
+          "grav": "1500",
+          "particlesDisplay": "block",
+          "elapsed": 0.6166666666666669
+        },
+        "afterDepth": {
+          "n": 6000,
+          "pcount": "6000",
+          "grav": "1500",
+          "elapsed": 0.8166666666666675
+        }
+      }
+    },
+    {
+      "name": "depth-keeps-gravity",
+      "ok": true,
+      "detail": {
+        "before": "1500",
+        "after": "1500"
+      }
+    },
+    {
+      "name": "add-opens",
+      "ok": true,
+      "detail": {
+        "expanded": "true",
+        "hidden": false,
+        "ball": "Balle"
+      }
+    },
+    {
+      "name": "ball-tool",
+      "ok": true,
+      "detail": {
+        "status": "Outil : Balle",
+        "hud": "Cliquez dans le bassin pour poser une balle.",
+        "active": true,
+        "addPressed": "true",
+        "menuHidden": true,
+        "focus": "c"
+      }
+    },
+    {
+      "name": "add-closes-after-choice",
+      "ok": true,
+      "detail": {
+        "status": "Outil : Balle",
+        "hud": "Cliquez dans le bassin pour poser une balle.",
+        "active": true,
+        "addPressed": "true",
+        "menuHidden": true,
+        "focus": "c"
+      }
+    },
+    {
+      "name": "pause-accessible",
+      "ok": true,
+      "detail": {
+        "paused": true,
+        "label": "Reprendre"
+      }
+    },
+    {
+      "name": "nager-without-lab",
+      "ok": true,
+      "detail": {
+        "pressed": "true",
+        "hud": "Nager : WASD pour avancer, F pour revenir en orbite."
+      }
+    }
+  ],
+  "errors": [],
+  "browserVersion": "151.0.7922.34",
+  "finishedAt": "2026-09-08T19:40:13.525Z"
+}

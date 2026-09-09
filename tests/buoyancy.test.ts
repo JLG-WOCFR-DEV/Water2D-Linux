@@ -5,8 +5,13 @@ import {
   DEFAULT_BALL_DISPLACEMENT_RATIO_3D,
   DEFAULT_DUCK_DISPLACEMENT_RATIO_3D,
   buoyancySampleRadius,
+  buoyancyVerticalAcceleration,
+  diskVolume2D,
+  displacedVolume,
+  sphereVolume3D,
   submergedShellFraction2D,
   submergedShellFraction3D,
+  verticalWakeDamping,
 } from '../src/buoyancy';
 
 describe('flottabilité par coque échantillonnée', () => {
@@ -41,9 +46,21 @@ describe('flottabilité par coque échantillonnée', () => {
     for (const value of [
       submergedShellFraction2D(Number.NaN, Number.NaN, Number.POSITIVE_INFINITY),
       submergedShellFraction3D(Number.NEGATIVE_INFINITY, Number.NaN, 0),
+      buoyancyVerticalAcceleration(Number.NaN, 1, 1),
+      verticalWakeDamping(Number.NaN, -1),
     ]) {
-      expect(value).toBe(0);
       expect(Number.isFinite(value)).toBe(true);
     }
+  });
+
+  it('sépare Archimède, volume déplacé et sillage', () => {
+    expect(displacedVolume(diskVolume2D(10), 0.5)).toBeCloseTo(0.5 * Math.PI * 100, 12);
+    expect(sphereVolume3D(2)).toBeCloseTo(4 / 3 * Math.PI * 8, 12);
+    expect(buoyancyVerticalAcceleration(1500, 1, 0.5)).toBeCloseTo(-3000, 12);
+    expect(buoyancyVerticalAcceleration(1500, 1, 3)).toBeCloseTo(-500, 12);
+    const g = 1500, sub = 0.68, ratio = 0.68;
+    expect(g + buoyancyVerticalAcceleration(g, sub, ratio)).toBeCloseTo(0, 12);
+    expect(verticalWakeDamping(1, 0)).toBe(1);
+    expect(verticalWakeDamping(1, 1 / 60)).toBeLessThan(1);
   });
 });

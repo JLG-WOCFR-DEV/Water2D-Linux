@@ -9,7 +9,7 @@ function rendererKind(value: unknown): FluidRendererKind3D {
 }
 
 export type CutawayMode3D = 'closed' | 'open';
-export type CameraAngle3D = 'default' | 'front' | 'oblique' | 'close' | 'far' | 'outside' | 'underwater';
+export type CameraAngle3D = 'default' | 'front' | 'oblique' | 'close' | 'medium' | 'grazing' | 'far' | 'outside' | 'underwater';
 
 /**
  * Feature flags 3D typés. Une URL `?cutaway` vs `?opencutaway` ne se
@@ -83,6 +83,7 @@ export function parseCutaway3D(qs: URLSearchParams): CutawayMode3D {
 export function parseCameraAngle3D(qs: URLSearchParams): CameraAngle3D {
   const angle = qs.get('cameraangle');
   if (angle === 'front' || angle === 'oblique' || angle === 'close'
+      || angle === 'medium' || angle === 'grazing'
       || angle === 'far' || angle === 'outside' || angle === 'underwater') return angle;
   return 'default';
 }

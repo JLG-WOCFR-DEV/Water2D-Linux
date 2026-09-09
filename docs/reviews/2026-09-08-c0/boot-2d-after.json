@@ -1,0 +1,275 @@
+{
+  "base": "http://127.0.0.1:5194",
+  "mode": "2d",
+  "executablePath": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "startedAt": "2026-09-08T14:28:37.946Z",
+  "ok": true,
+  "errors": [],
+  "browserVersion": "151.0.7922.34",
+  "state": {
+    "boot": {
+      "mode": "2d",
+      "phase": "running",
+      "startedAt": 41.700000047683716,
+      "error": null
+    },
+    "gpu": {
+      "ready": true,
+      "mode": "2d",
+      "rendererKind": "2d",
+      "elapsedMs": 1173.6000000238419,
+      "frameCount": 4,
+      "completedFrameCount": 3,
+      "firstFrameMs": 1117.6000000238419,
+      "lastFrameAt": 1249.1000000238419,
+      "particleCount": 4000,
+      "capacity": 4000,
+      "paused": false,
+      "hidden": false,
+      "queuePending": true,
+      "fatalGpuError": null,
+      "rendererError": null,
+      "simulationError": null,
+      "simulationElapsedTime": 0.09999999999999999
+    },
+    "probe": {
+      "devices": [
+        {
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "destroyed": false
+        }
+      ],
+      "shaders": [
+        {
+          "label": "render2d.particles",
+          "bytes": 7891,
+          "messages": [],
+          "milliseconds": 15.400000095367432
+        },
+        {
+          "label": "render2d.ww",
+          "bytes": 7804,
+          "messages": [],
+          "milliseconds": 0.19999992847442627
+        },
+        {
+          "label": "render2d.blur",
+          "bytes": 7410,
+          "messages": [],
+          "milliseconds": 0
+        },
+        {
+          "label": "render2d.bright",
+          "bytes": 7517,
+          "messages": [],
+          "milliseconds": 0.10000002384185791
+        },
+        {
+          "label": "render2d.shade",
+          "bytes": 33998,
+          "messages": [],
+          "milliseconds": 0
+        },
+        {
+          "label": "render2d.gi",
+          "bytes": 11419,
+          "messages": [],
+          "milliseconds": 0
+        },
+        {
+          "label": "",
+          "bytes": 2805,
+          "messages": [],
+          "milliseconds": 0.6000000238418579
+        },
+        {
+          "label": "",
+          "bytes": 3418,
+          "messages": [],
+          "milliseconds": 17.100000023841858
+        },
+        {
+          "label": "",
+          "bytes": 2942,
+          "messages": [],
+          "milliseconds": 19.299999952316284
+        },
+        {
+          "label": "",
+          "bytes": 4570,
+          "messages": [],
+          "milliseconds": 15.100000023841858
+        },
+        {
+          "label": "",
+          "bytes": 4027,
+          "messages": [],
+          "milliseconds": 20.399999976158142
+        },
+        {
+          "label": "",
+          "bytes": 4768,
+          "messages": [],
+          "milliseconds": 25.699999928474426
+        },
+        {
+          "label": "",
+          "bytes": 2628,
+          "messages": [],
+          "milliseconds": 24.300000071525574
+        },
+        {
+          "label": "",
+          "bytes": 3967,
+          "messages": [],
+          "milliseconds": 10.700000047683716
+        },
+        {
+          "label": "",
+          "bytes": 2460,
+          "messages": [],
+          "milliseconds": 16.5
+        },
+        {
+          "label": "",
+          "bytes": 3793,
+          "messages": [],
+          "milliseconds": 10.099999904632568
+        },
+        {
+          "label": "",
+          "bytes": 4521,
+          "messages": [],
+          "milliseconds": 23.700000047683716
+        },
+        {
+          "label": "",
+          "bytes": 3729,
+          "messages": [],
+          "milliseconds": 25
+        },
+        {
+          "label": "",
+          "bytes": 2569,
+          "messages": [],
+          "milliseconds": 19.899999976158142
+        },
+        {
+          "label": "",
+          "bytes": 5381,
+          "messages": [],
+          "milliseconds": 11
+        },
+        {
+          "label": "",
+          "bytes": 3153,
+          "messages": [],
+          "milliseconds": 22
+        },
+        {
+          "label": "",
+          "bytes": 3228,
+          "messages": [],
+          "milliseconds": 17
+        },
+        {
+          "label": "",
+          "bytes": 3078,
+          "messages": [],
+          "milliseconds": 13.700000047683716
+        },
+        {
+          "label": "",
+          "bytes": 5381,
+          "messages": [],
+          "milliseconds": 17
+        },
+        {
+          "label": "",
+          "bytes": 3310,
+          "messages": [],
+          "milliseconds": 23.100000023841858
+        },
+        {
+          "label": "",
+          "bytes": 2615,
+          "messages": [],
+          "milliseconds": 18.200000047683716
+        },
+        {
+          "label": "",
+          "bytes": 3155,
+          "messages": [],
+          "milliseconds": 10.400000095367432
+        },
+        {
+          "label": "",
+          "bytes": 4296,
+          "messages": [],
+          "milliseconds": 16.299999952316284
+        },
+        {
+          "label": "",
+          "bytes": 4847,
+          "messages": [],
+          "milliseconds": 22.200000047683716
+        },
+        {
+          "label": "",
+          "bytes": 4595,
+          "messages": [],
+          "milliseconds": 29.799999952316284
+        },
+        {
+          "label": "",
+          "bytes": 3415,
+          "messages": [],
+          "milliseconds": 25.700000047683716
+        },
+        {
+          "label": "",
+          "bytes": 3285,
+          "messages": [],
+          "milliseconds": 19.799999952316284
+        },
+        {
+          "label": "",
+          "bytes": 3958,
+          "messages": [],
+          "milliseconds": 18.200000047683716
+        },
+        {
+          "label": "",
+          "bytes": 2951,
+          "messages": [],
+          "milliseconds": 21.100000023841858
+        },
+        {
+          "label": "",
+          "bytes": 3735,
+          "messages": [],
+          "milliseconds": 12.399999976158142
+        },
+        {
+          "label": "",
+          "bytes": 4089,
+          "messages": [],
+          "milliseconds": 20.700000047683716
+        },
+        {
+          "label": "",
+          "bytes": 2955,
+          "messages": [],
+          "milliseconds": 22.299999952316284
+        }
+      ]
+    },
+    "log": ""
+  },
+  "finishedAt": "2026-09-08T14:28:41.109Z"
+}

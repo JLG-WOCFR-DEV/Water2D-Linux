@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyUiDepth, loadUiDepth, parseUiDepth, resetControls, resetPanelControls,
-  saveUiDepth, setInspectorSelection, setModeBarBusy, setPanelMode, syncChromeOffset,
-  UI_DEPTH_KEY, VIEW_OPTIONS_2D,
+  applyUiDepth, copyCanvasIdentity, graphicResetSkipIds, isGraphicResetId, isPlaceTool,
+  loadUiDepth, parseUiDepth, resetControls, resetPanelControls, saveUiDepth, sectionResetLabel,
+  setInspectorSelection, setModeBarBusy, setPanelMode, setRendererSummaryTitle,
+  shouldDockSheetBottom, shouldShareOneSheet, syncChromeOffset, toolChromeLabel, UI_DEPTH_KEY, VIEW_OPTIONS_2D,
 } from '../src/panel';
 import { SSFR_VIEW_OPTIONS } from '../src/ssfr';
 
@@ -51,6 +52,103 @@ describe('reset du panneau', () => {
     expect(spec.value).toBe('1');
   });
 
+  it('un reset graphique ignore population, gravité et robinet', () => {
+    const control = (id: string, value: string, defaultValue = '0') => ({
+      id,
+      value,
+      defaultValue,
+      last: '',
+      dispatchEvent(ev: Event) { this.last = ev.type; }
+    });
+    const spec = control('o_spec', '2', '0');
+    const grav = control('o_grav', '900', '1500');
+    const count = control('o_pcount', '8000', '6000');
+    const tap = {
+      id: 'o_tapOn',
+      type: 'checkbox',
+      checked: true,
+      defaultChecked: false,
+      dispatchEvent() { tap.checked = tap.defaultChecked; }
+    };
+    const root = {
+      querySelectorAll() { return [spec, grav, count, tap]; }
+    } as unknown as ParentNode;
+    let presetValue = 'low';
+    const preset = {
+      get value() { return presetValue; },
+      set value(value: string) { presetValue = value; },
+      dispatchEvent(ev: Event) {
+        if (ev.type === 'change' && presetValue === 'med') spec.value = '1';
+      }
+    } as unknown as HTMLSelectElement;
+
+    resetPanelControls(root, preset);
+
+    expect(preset.value).toBe('med');
+    expect(spec.value).toBe('1');
+    expect(grav.value).toBe('900');
+    expect(count.value).toBe('8000');
+    expect(tap.checked).toBe(true);
+    expect(isGraphicResetId('o_spec')).toBe(true);
+    expect(isGraphicResetId('o_grav')).toBe(false);
+    expect(graphicResetSkipIds(['o_spec', 'o_grav', 'o_pcount', 'o_tapOn'])).toEqual([
+      'o_grav', 'o_pcount', 'o_tapOn'
+    ]);
+  });
+
+  it('met à jour le titre du renderer sans détruire le bouton RàZ', () => {
+    const title = { id: 'renderer3d_title', textContent: 'Rendu 3D — hybride nappe+volume' };
+    const reset = { className: 'reset-btn', textContent: 'RàZ' };
+    const summary = {
+      querySelector(sel: string) {
+        if (sel === '#renderer3d_title') return title;
+        if (sel === '.reset-btn') return reset;
+        return null;
+      }
+    };
+    expect(setRendererSummaryTitle(summary, 'Rendu 3D — SSFR')).toBe(true);
+    expect(title.textContent).toBe('Rendu 3D — SSFR');
+    expect(summary.querySelector('.reset-btn')).toBe(reset);
+    expect(setRendererSummaryTitle({ querySelector() { return null; } }, 'x')).toBe(false);
+  });
+
+  it('donne un nom unique à chaque reset de section', () => {
+    const details = { dataset: { resetGroup: 'Rendu 3D' } };
+    const summary = {
+      closest() { return details; },
+      getAttribute() { return null; },
+      querySelector() { return null; },
+      childNodes: [{ textContent: 'Rendu 3D — hybride nappe+volume' }],
+    } as unknown as Element;
+    expect(sectionResetLabel(summary)).toBe('Réinitialiser Rendu 3D');
+    const tap = {
+      closest() { return { dataset: { resetGroup: 'Robinet' } }; },
+      getAttribute() { return null; },
+      querySelector() { return null; },
+      childNodes: [{ textContent: 'Robinet ' }],
+    } as unknown as Element;
+    expect(sectionResetLabel(tap)).toBe('Réinitialiser Robinet');
+    expect(sectionResetLabel({
+      closest() { return { dataset: { resetGroup: 'Performance' } }; },
+      getAttribute() { return null; },
+      querySelector() { return null; },
+      childNodes: [{ textContent: 'Performance' }],
+    } as unknown as Element)).toBe('Réinitialiser Performance');
+  });
+
+  it('conserve le nom accessible du canvas au remplacement', () => {
+    const nextAttrs: Record<string, string> = {};
+    copyCanvasIdentity(
+      { getAttribute(name: string) { return name === 'aria-label' ? 'Bassin aquatique interactif' : '0'; } },
+      { setAttribute(name: string, value: string) { nextAttrs[name] = value; } },
+    );
+    expect(nextAttrs['aria-label']).toBe('Bassin aquatique interactif');
+    expect(nextAttrs.tabindex).toBe('0');
+    const unnamed: Record<string, string> = {};
+    copyCanvasIdentity(null, { setAttribute(name: string, value: string) { unnamed[name] = value; } });
+    expect(unnamed['aria-label']).toBe('Bassin aquatique interactif');
+  });
+
   it('bascule 2D/3D : no-op sans document (Node)', () => {
     if (typeof document === 'undefined'){
       expect(() => setPanelMode('3d')).not.toThrow();
@@ -61,7 +159,7 @@ describe('reset du panneau', () => {
     }
   });
 
-  it('Simple est le niveau par défaut, Expert est explicite', () => {
+  it('Simple est le niveau par défaut, expert est explicite', () => {
     expect(parseUiDepth(null)).toBe('simple');
     expect(parseUiDepth('expert')).toBe('expert');
     expect(parseUiDepth('nope')).toBe('simple');
@@ -100,5 +198,31 @@ describe('reset du panneau', () => {
     expect(three.has('final')).toBe(true);
     expect(three.has('normals')).toBe(true);
     expect([...two].some(v => three.has(v))).toBe(false);
+  });
+});
+
+describe('hiérarchie Simple G2', () => {
+  it('classe les outils de pose sans toucher Agiter', () => {
+    expect(isPlaceTool('ball')).toBe(true);
+    expect(isPlaceTool('duck')).toBe(true);
+    expect(isPlaceTool('interact')).toBe(false);
+    expect(isPlaceTool('select')).toBe(false);
+    expect(toolChromeLabel('ball')).toBe('Balle');
+    expect(toolChromeLabel('interact')).toBe('Agiter');
+  });
+});
+
+describe('feuille unique G5', () => {
+  it('partage une feuille sous 1200 px et ancre en bas sous 720 px', () => {
+    expect(shouldShareOneSheet(360, 800)).toBe(true);
+    expect(shouldShareOneSheet(768, 1024)).toBe(true);
+    expect(shouldShareOneSheet(1280, 720)).toBe(false);
+    expect(shouldShareOneSheet(1440, 900)).toBe(false);
+    expect(shouldShareOneSheet(1280, 500)).toBe(true);
+    expect(shouldDockSheetBottom(360, 800)).toBe(true);
+    expect(shouldDockSheetBottom(390, 844)).toBe(true);
+    expect(shouldDockSheetBottom(768, 1024)).toBe(false);
+    expect(shouldDockSheetBottom(640, 360)).toBe(true);
+    expect(shouldDockSheetBottom(1280, 720)).toBe(false);
   });
 });

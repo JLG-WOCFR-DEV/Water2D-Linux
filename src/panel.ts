@@ -1,10 +1,35 @@
 import { SSFR_VIEW_OPTIONS } from './ssfr';
+import { formatNumeric, numericBounds, parseNumericCommit } from './numericField';
 import {
-  Bird, Circle, Eraser, GlassWater, Lightbulb, Mountain, MousePointer2,
+  Bird, Circle, Eraser, GlassWater, Lightbulb, Mountain, MousePointer2, Plus,
   PanelLeftClose, SlidersHorizontal, Waves, createIcons
 } from 'lucide';
 
 /** DialKit-style chrome: accordion already in HTML, reset per folder and global. */
+
+/** RenderSettings + QualityIntent. A graphic reset must not touch simulation. */
+export const GRAPHIC_RESET_IDS: readonly string[] = Object.freeze([
+  'o_auto', 'o_fps', 'o_blur', 'o_cf', 'o_res', 'o_qual', 'o_taa3', 'o_giQual',
+  'o_liquidSurface', 'o_caustics', 'o_bloom', 'o_refr', 'o_foamT', 'o_foamG', 'o_foamD',
+  'o_scatt', 'o_depthAbs',
+  'o_renderer3d', 'o_ambiance3',
+  'o_ssfrF', 'o_ssfrBeer', 'o_ssfrSpec', 'o_ssfrRefr', 'o_ssfrAbs', 'o_ssfrFoam', 'o_ssfrTh',
+  'o_ssfrSigR', 'o_ssfrSigG', 'o_ssfrSigB', 'o_ssfrIor', 'o_ssfrRadius', 'o_ssfrRange', 'o_ssfrWall',
+  'o_sunAz3', 'o_sunEl3', 'o_keyI3', 'o_fillI3', 'o_cutaway',
+  'o_lightModel', 'o_spec', 'o_sun', 'o_glitter', 'o_lightI', 'o_skyI', 'o_skyDay', 'o_skyWarm',
+  'o_spotI', 'o_lightAz', 'o_lightEl', 'o_lightKind', 'o_lightSolo', 'o_spotCone',
+  'o_iso', 'o_ptR', 'o_smth', 'o_solidPts', 'o_view',
+]);
+
+const GRAPHIC_RESET_ID_SET = new Set(GRAPHIC_RESET_IDS);
+
+export function isGraphicResetId(id: string): boolean {
+  return id === 'o_preset' || GRAPHIC_RESET_ID_SET.has(id);
+}
+
+export function graphicResetSkipIds(allIds: readonly string[]): string[] {
+  return allIds.filter(id => !isGraphicResetId(id));
+}
 
 export function resetControls(root: ParentNode, skipIds: string[] = ['o_preset']): void {
   for (const el of root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')) {
@@ -30,13 +55,52 @@ export function resetControls(root: ParentNode, skipIds: string[] = ['o_preset']
 }
 
 export function resetPanelControls(body: ParentNode, preset: HTMLSelectElement | null): void {
-  resetControls(body);
+  const ids: string[] = [];
+  for (const el of body.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')) {
+    if (el.id) ids.push(el.id);
+  }
+  resetControls(body, ['o_preset', ...graphicResetSkipIds(ids)]);
   if (!preset) return;
   preset.value = 'med';
   preset.dispatchEvent(new Event('change'));
 }
 
-const HIDE_IN_3D = ['Trou', 'Lumière'];
+const CANVAS_NAME = 'Bassin aquatique interactif';
+
+export function copyCanvasIdentity(
+  from: { getAttribute(name: string): string | null } | null,
+  to: { setAttribute(name: string, value: string): void },
+): void {
+  to.setAttribute('aria-label', from?.getAttribute('aria-label') || CANVAS_NAME);
+  to.setAttribute('tabindex', from?.getAttribute('tabindex') || '0');
+}
+
+export function setRendererSummaryTitle(
+  summary: { querySelector(selector: string): { textContent: string | null } | null },
+  text: string,
+): boolean {
+  const title = summary.querySelector('#renderer3d_title');
+  if (!title) return false;
+  title.textContent = text;
+  return true;
+}
+
+export function sectionResetLabel(summary: Element): string {
+  const details = summary.closest('details') as { dataset?: DOMStringMap | { resetGroup?: string } } | null;
+  const group = details?.dataset?.resetGroup
+    ?? (typeof (summary as HTMLElement).dataset?.resetGroup === 'string'
+      ? (summary as HTMLElement).dataset.resetGroup
+      : null)
+    ?? summary.getAttribute('data-reset-group');
+  if (group) return 'Réinitialiser ' + group;
+  const titled = summary.querySelector('#renderer3d_title')?.textContent
+    ?? summary.childNodes[0]?.textContent
+    ?? '';
+  const name = titled.trim();
+  return name ? 'Réinitialiser ' + name : 'Réinitialiser cette section';
+}
+
+const HIDE_IN_3D = ['Trou', 'Éclairage'];
 const HIDE_IDS_3D = [
   'o_liquidSurface', 'o_caustics', 'o_refr', 'o_foamT', 'o_foamG', 'o_foamD', 'o_scatt',
   'o_iso', 'o_ptR', 'o_smth',
@@ -84,6 +148,53 @@ export function applyUiDepth(depth: UiDepth): void {
   syncChromeOffset();
 }
 
+export function shouldShareOneSheet(width: number, height: number): boolean {
+  return width < 1200 || height <= 500;
+}
+
+export function shouldDockSheetBottom(width: number, height: number): boolean {
+  return width <= 720 || height <= 500;
+}
+
+export function isCompactChromeNow(): boolean {
+  return typeof matchMedia === 'function'
+    && matchMedia('(max-width: 1199px), (max-height: 500px)').matches;
+}
+
+export function setPanelSheetOpen(open: boolean, opts: { exclusive?: boolean } = {}): void {
+  if (typeof document === 'undefined') return;
+  const panel = document.getElementById('panel');
+  const toggle = document.getElementById('panelToggle') as HTMLButtonElement | null;
+  const toggleLabel = document.getElementById('panelToggleLabel');
+  panel?.classList.toggle('closed', !open);
+  toggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
+  toggle?.setAttribute('aria-label', open ? 'Options graphiques' : 'Afficher les options graphiques');
+  if (toggleLabel) toggleLabel.textContent = open ? 'Masquer' : 'Afficher';
+  document.body.classList.toggle('sheet-panel', open);
+  if (open && opts.exclusive !== false && isCompactChromeNow()) {
+    setInspectorSheetOpen(false, { exclusive: false });
+    setAddMenuOpen(false);
+  }
+}
+
+export function setInspectorSheetOpen(open: boolean, opts: { exclusive?: boolean } = {}): void {
+  if (typeof document === 'undefined') return;
+  const inspector = document.getElementById('insp');
+  const inspectorToggle = document.getElementById('inspToggle') as HTMLButtonElement | null;
+  inspector?.classList.toggle('closed', !open);
+  inspectorToggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
+  const label = open ? 'Replier le menu Objets' : 'Ouvrir le menu Objets';
+  if (inspectorToggle) {
+    inspectorToggle.setAttribute('aria-label', label);
+    inspectorToggle.title = label;
+  }
+  document.body.classList.toggle('sheet-insp', open);
+  if (open && opts.exclusive !== false && isCompactChromeNow()) {
+    setPanelSheetOpen(false, { exclusive: false });
+    setAddMenuOpen(false);
+  }
+}
+
 export function syncChromeOffset(): void {
   if (typeof document === 'undefined') return;
   const bar = document.getElementById('modebar');
@@ -93,12 +204,16 @@ export function syncChromeOffset(): void {
 
 function watchChromeOffset(): void {
   if (typeof document === 'undefined') return;
-  const sync = () => syncChromeOffset();
+  const sync = () => {
+    syncChromeOffset();
+    requestAnimationFrame(syncChromeOffset);
+  };
   sync();
   addEventListener('resize', sync);
   visualViewport?.addEventListener('resize', sync);
   matchMedia('(max-width: 720px)').addEventListener('change', sync);
   matchMedia('(max-height: 500px)').addEventListener('change', sync);
+  matchMedia('(max-width: 1199px)').addEventListener('change', sync);
   const bar = document.getElementById('modebar');
   if (bar && typeof ResizeObserver === 'function') new ResizeObserver(sync).observe(bar);
   requestAnimationFrame(sync);
@@ -107,22 +222,60 @@ function watchChromeOffset(): void {
 export function setInspectorSelection(hasSelection: boolean): void {
   if (typeof document === 'undefined') return;
   const inspector = document.getElementById('insp');
-  const toggle = document.getElementById('inspToggle') as HTMLButtonElement | null;
   if (!inspector) return;
   inspector.classList.toggle('idle', !hasSelection);
-  if (hasSelection) inspector.classList.remove('closed');
-  else inspector.classList.add('closed');
-  const closed = inspector.classList.contains('closed');
-  toggle?.setAttribute('aria-expanded', closed ? 'false' : 'true');
-  const label = closed ? 'Ouvrir le menu Objets' : 'Replier le menu Objets';
-  if (toggle) {
-    toggle.setAttribute('aria-label', label);
-    toggle.title = label;
-  }
+  setInspectorSheetOpen(hasSelection);
 }
 
 export function isVolumePanel(mode: PanelMode): boolean {
   return mode !== '2d';
+}
+
+const PLACE_TOOLS = ['duck', 'ball', 'rock', 'light', 'pour'] as const;
+
+export function isPlaceTool(tool: string | null | undefined): boolean {
+  return !!tool && (PLACE_TOOLS as readonly string[]).includes(tool);
+}
+
+export function toolChromeLabel(tool: string): string {
+  switch (tool) {
+    case 'select': return 'Sélectionner';
+    case 'interact': return 'Agiter';
+    case 'duck': return 'Canard';
+    case 'ball': return 'Balle';
+    case 'rock': return 'Rocher';
+    case 'light': return 'Lumière';
+    case 'pour': return 'Verser';
+    case 'erase': return 'Effacer';
+    default: return 'Agiter';
+  }
+}
+
+export function setAddMenuOpen(open: boolean): void {
+  if (typeof document === 'undefined') return;
+  const menu = document.getElementById('addMenu');
+  const btn = document.getElementById('addBtn');
+  if (menu) menu.hidden = !open;
+  btn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+  document.getElementById('tools')?.classList.toggle('add-open', open);
+  document.body.classList.toggle('sheet-add', open);
+  if (open && isCompactChromeNow()) {
+    setPanelSheetOpen(false, { exclusive: false });
+    setInspectorSheetOpen(false, { exclusive: false });
+  }
+}
+
+export function syncToolChrome(tool: string): void {
+  if (typeof document === 'undefined') return;
+  const placing = isPlaceTool(tool);
+  const addBtn = document.getElementById('addBtn');
+  addBtn?.classList.toggle('active', placing);
+  addBtn?.setAttribute('aria-pressed', placing ? 'true' : 'false');
+  const status = document.getElementById('toolStatus');
+  if (status) status.textContent = 'Outil : ' + toolChromeLabel(tool);
+  if (placing || tool === 'interact' || tool === 'select' || tool === 'erase') {
+    setAddMenuOpen(false);
+  }
 }
 
 export function fillViewSelect(sel: HTMLSelectElement, mode: PanelMode): void {
@@ -143,7 +296,10 @@ export function fillViewSelect(sel: HTMLSelectElement, mode: PanelMode): void {
 
 function summaryTitle(det: Element): string {
   const s = det.querySelector('summary');
-  return (s?.childNodes[0]?.textContent ?? s?.textContent ?? '').trim();
+  if (!s) return '';
+  const titled = s.querySelector('#renderer3d_title')?.textContent;
+  if (titled) return titled.trim();
+  return (s.childNodes[0]?.textContent ?? s.textContent ?? '').trim();
 }
 
 /** Affiche/masque les sections du panneau selon le mode, sans recharger la page. */
@@ -191,8 +347,8 @@ export function setPanelMode(mode: PanelMode): void {
   if (view) view.style.display = '';
   const pauseBtn = document.getElementById('o_pause');
   if (pauseBtn) pauseBtn.textContent = 'Pause';
-  const det = [...document.querySelectorAll('#pbody details')]
-    .find(d => summaryTitle(d).startsWith('Robinet'));
+  const det = document.getElementById('sec_tap')
+    ?? [...document.querySelectorAll('#pbody details')].find(d => summaryTitle(d).startsWith('Robinet'));
   const posLabel = det?.querySelectorAll('.grp label')[1];
   const sp = posLabel?.querySelector('span');
   if (sp) sp.textContent = is3 ? 'Position X ' : 'Position ';
@@ -226,6 +382,7 @@ export function replaceCanvas(id = 'c'): HTMLCanvasElement {
   const old = document.getElementById(id);
   const next = document.createElement('canvas');
   next.id = id;
+  copyCanvasIdentity(old, next);
   if (old) old.replaceWith(next);
   else document.body.prepend(next);
   return next;
@@ -243,10 +400,87 @@ function wireLightRocker(): void {
   off.addEventListener('click', () => set(false));
 }
 
+function wireNumericCompanions(root: ParentNode): void {
+  for (const range of root.querySelectorAll<HTMLInputElement>('input[type="range"]')) {
+    if (!range.id || range.dataset.numericWired === '1') continue;
+    const host = range.closest('label') ?? range.parentElement;
+    if (!host) continue;
+    range.dataset.numericWired = '1';
+    const num = document.createElement('input');
+    num.type = 'number';
+    num.className = 'num-field';
+    num.inputMode = 'decimal';
+    const { min, max, step } = numericBounds(range.min, range.max, range.step);
+    num.min = String(min);
+    num.max = String(max);
+    num.step = String(step);
+    num.value = formatNumeric(Number(range.value), step);
+    num.setAttribute('aria-label', (host.querySelector('span')?.childNodes[0]?.textContent || range.id).trim() + ' — valeur');
+    const err = document.createElement('p');
+    err.className = 'num-err';
+    err.hidden = true;
+    let last = num.value;
+    const syncFromRange = () => {
+      const b = numericBounds(range.min, range.max, range.step);
+      num.min = String(b.min);
+      num.max = String(b.max);
+      num.step = String(b.step);
+      if (document.activeElement === num) return;
+      num.value = formatNumeric(Number(range.value), b.step);
+      last = num.value;
+      num.setAttribute('aria-invalid', 'false');
+      err.hidden = true;
+      err.textContent = '';
+    };
+    const commit = () => {
+      const b = numericBounds(range.min, range.max, range.step);
+      const parsed = parseNumericCommit(num.value, b.min, b.max);
+      if (parsed.status === 'empty') return;
+      if (parsed.status === 'invalid') {
+        num.setAttribute('aria-invalid', 'true');
+        err.hidden = false;
+        err.textContent = parsed.message;
+        return;
+      }
+      num.setAttribute('aria-invalid', 'false');
+      err.hidden = true;
+      err.textContent = '';
+      const next = formatNumeric(parsed.value, b.step);
+      num.value = next;
+      last = next;
+      if (range.value === String(parsed.value) || Number(range.value) === parsed.value) return;
+      range.value = String(parsed.value);
+      range.dispatchEvent(new Event('input', { bubbles: true }));
+      range.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    range.addEventListener('input', syncFromRange);
+    range.addEventListener('change', syncFromRange);
+    num.addEventListener('focus', syncFromRange);
+    num.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        num.value = last;
+        num.setAttribute('aria-invalid', 'false');
+        err.hidden = true;
+        err.textContent = '';
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commit();
+      }
+    });
+    num.addEventListener('blur', commit);
+    host.appendChild(num);
+    host.appendChild(err);
+  }
+}
+
 export function wirePanelChrome(): void {
   createIcons({
     icons: {
-      Bird, Circle, Eraser, GlassWater, Lightbulb, Mountain, MousePointer2,
+      Bird, Circle, Eraser, GlassWater, Lightbulb, Mountain, MousePointer2, Plus,
       PanelLeftClose, SlidersHorizontal, Waves
     },
     attrs: { 'stroke-width': 1.8 }
@@ -254,30 +488,20 @@ export function wirePanelChrome(): void {
   wireLightRocker();
   const panel = document.getElementById('panel');
   const toggle = document.getElementById('panelToggle') as HTMLButtonElement | null;
-  const toggleLabel = document.getElementById('panelToggleLabel');
-  const setPanelClosed = (closed: boolean) => {
-    panel?.classList.toggle('closed', closed);
-    toggle?.setAttribute('aria-expanded', closed ? 'false' : 'true');
-    toggle?.setAttribute('aria-label', closed ? 'Afficher les options graphiques' : 'Options graphiques');
-    if (toggleLabel) toggleLabel.textContent = closed ? 'Afficher' : 'Masquer';
-  };
-  setPanelClosed(typeof matchMedia === 'function' && matchMedia('(max-width: 720px)').matches);
-  toggle?.addEventListener('click', () => setPanelClosed(!panel?.classList.contains('closed')));
+  setPanelSheetOpen(!(typeof matchMedia === 'function' && matchMedia('(max-width: 720px)').matches), { exclusive: false });
+  toggle?.addEventListener('click', () => {
+    const open = !!panel?.classList.contains('closed');
+    setPanelSheetOpen(open);
+    if (!open) toggle.focus();
+  });
 
   const inspector = document.getElementById('insp');
   const inspectorToggle = document.getElementById('inspToggle') as HTMLButtonElement | null;
-  const setInspectorClosed = (closed: boolean) => {
-    inspector?.classList.toggle('closed', closed);
-    inspectorToggle?.setAttribute('aria-expanded', closed ? 'false' : 'true');
-    const label = closed ? 'Ouvrir le menu Objets' : 'Replier le menu Objets';
-    if (inspectorToggle) {
-      inspectorToggle.setAttribute('aria-label', label);
-      inspectorToggle.title = label;
-    }
-  };
-  setInspectorClosed(true);
+  setInspectorSheetOpen(false, { exclusive: false });
   inspectorToggle?.addEventListener('click', () => {
-    setInspectorClosed(!inspector?.classList.contains('closed'));
+    const open = !!inspector?.classList.contains('closed');
+    setInspectorSheetOpen(open);
+    if (!open) inspectorToggle.focus();
   });
 
   const setDepth = (depth: UiDepth) => {
@@ -288,6 +512,85 @@ export function wirePanelChrome(): void {
   document.getElementById('uiExpert')?.addEventListener('click', () => setDepth('expert'));
   applyUiDepth(loadUiDepth());
   watchChromeOffset();
+  const pbody = document.getElementById('pbody');
+  if (pbody) wireNumericCompanions(pbody);
+
+  const addBtn = document.getElementById('addBtn');
+  const helpBtn = document.getElementById('helpBtn');
+  const setHelpOpen = (open: boolean) => {
+    const dlg = document.getElementById('helpDialog');
+    if (dlg) dlg.hidden = !open;
+    helpBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) document.getElementById('helpClose')?.focus();
+    else helpBtn?.focus();
+  };
+  helpBtn?.addEventListener('click', () => {
+    const dlg = document.getElementById('helpDialog');
+    setHelpOpen(!!dlg?.hidden);
+  });
+  document.getElementById('helpClose')?.addEventListener('click', () => setHelpOpen(false));
+  addBtn?.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const open = addBtn.getAttribute('aria-expanded') !== 'true';
+    setAddMenuOpen(open);
+    if (open) {
+      const first = document.querySelector('#addMenu button:not([hidden])') as HTMLElement | null;
+      first?.focus();
+    }
+  });
+  document.getElementById('tools')?.addEventListener('click', e => {
+    const btn = (e.target as HTMLElement | null)?.closest('button[data-tool]') as HTMLButtonElement | null;
+    if (!btn?.dataset.tool) return;
+    if (isPlaceTool(btn.dataset.tool) || btn.dataset.tool === 'erase') {
+      setAddMenuOpen(false);
+      const canvas = document.getElementById('c');
+      if (canvas instanceof HTMLElement) canvas.focus({ preventScroll: true });
+    }
+  });
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.repeat) return;
+    const field = (e.target as HTMLElement | null)?.closest('input, select, textarea, [contenteditable]');
+    if (field) return;
+    const menu = document.getElementById('addMenu');
+    if (menu && !menu.hidden) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setAddMenuOpen(false);
+      addBtn?.focus();
+      return;
+    }
+    const help = document.getElementById('helpDialog');
+    if (help && !help.hidden) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setHelpOpen(false);
+      return;
+    }
+    if (isCompactChromeNow() && panel && !panel.classList.contains('closed')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setPanelSheetOpen(false);
+      toggle?.focus();
+      return;
+    }
+    if (isCompactChromeNow() && inspector && !inspector.classList.contains('closed') && !inspector.hidden) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setInspectorSheetOpen(false);
+      inspectorToggle?.focus();
+      return;
+    }
+    const active = document.querySelector('#tools [data-tool].active') as HTMLElement | null;
+    if (isPlaceTool(active?.dataset.tool)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const stir = document.querySelector('#tools [data-tool="interact"]') as HTMLButtonElement | null;
+      stir?.click();
+      const canvas = document.getElementById('c');
+      if (canvas instanceof HTMLElement) canvas.focus({ preventScroll: true });
+    }
+  }, true);
 
   document.getElementById('o_resetAll')?.addEventListener('click', e => {
     e.preventDefault();
@@ -304,15 +607,25 @@ export function wirePanelChrome(): void {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'reset-btn';
-    btn.title = 'Réinitialiser cette section';
-    btn.setAttribute('aria-label', 'Réinitialiser cette section');
+    const label = sectionResetLabel(sum);
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
     btn.textContent = 'RàZ';
     btn.addEventListener('click', e => {
       e.preventDefault();
       e.stopPropagation();
-      resetControls(sum);
+      const ids: string[] = [];
+      for (const el of det.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')) {
+        if (el.id) ids.push(el.id);
+      }
+      const group = (det as HTMLElement).dataset.resetGroup;
+      const renderGroup = group === 'Rendu 3D' || group === 'Rendu eau' || group === 'Lumière'
+        || group === 'Champ / sprites' || group === 'Surface' || group === 'Éclairage'
+        || group === 'Reconstruction';
+      const skip = renderGroup ? ['o_preset', ...graphicResetSkipIds(ids)] : ['o_preset'];
+      resetControls(sum, skip);
       const grp = det.querySelector('.grp');
-      if (grp) resetControls(grp);
+      if (grp) resetControls(grp, skip);
     });
     sum.appendChild(btn);
   }

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { shouldSkipBootMenu } from '../src/boot';
+import { readFileSync } from 'node:fs';
+import {
+  bootFocusTarget,
+  experienceLabel,
+  shouldSkipBootMenu,
+  shouldShowDebugOverlay,
+} from '../src/boot';
 
 describe('menu de démarrage', () => {
   it('affiche le menu sur une URL nue', () => {
@@ -17,5 +23,63 @@ describe('menu de démarrage', () => {
     expect(shouldSkipBootMenu('?mode=3d&selftest=90')).toBe('pbf');
     expect(shouldSkipBootMenu('?bisect')).toBe('pbf');
     expect(shouldSkipBootMenu('?cpu')).toBe('2d');
+  });
+
+  it('masque les traces de développement hors diagnostic', () => {
+    expect(shouldShowDebugOverlay('')).toBe(false);
+    expect(shouldShowDebugOverlay('?mode=pbf')).toBe(false);
+    expect(shouldShowDebugOverlay('?debug')).toBe(true);
+    expect(shouldShowDebugOverlay('?selftest=60')).toBe(true);
+    expect(shouldShowDebugOverlay('?bisect')).toBe(true);
+  });
+
+  it('nomme les expériences C1 sans confondre route et libellé', () => {
+    expect(experienceLabel('pbf')).toBe('Bassin 3D');
+    expect(experienceLabel('2d')).toBe('Eau 2D');
+    expect(experienceLabel('flex')).toBe('Eau + objets');
+  });
+
+  it('place le focus une fois par transition, pas à chaque frame', () => {
+    expect(bootFocusTarget({ phase: 'loading', bootPresent: true })).toBe('boot-status');
+    expect(bootFocusTarget({ phase: 'loading', bootPresent: false })).toBe('loadMessage');
+    expect(bootFocusTarget({ phase: 'running', bootPresent: false })).toBe('c');
+    expect(bootFocusTarget({ phase: 'error', bootPresent: false, retryVisible: true })).toBe('retryLoad');
+    expect(bootFocusTarget({ phase: 'error', bootPresent: false, retryVisible: false })).toBe('loadMessage');
+  });
+});
+
+describe('accueil C1', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const bootSrc = readFileSync(new URL('../src/boot.ts', import.meta.url), 'utf8');
+
+  it('est une page de choix, pas un dialogue sur une simulation', () => {
+    expect(html).toMatch(/<main id="boot"/);
+    expect(html).not.toMatch(/id="boot"[^>]*aria-modal/);
+    expect(html).not.toMatch(/<main id="boot"[^>]*role="dialog"/);
+    expect(html).not.toMatch(/id="boot"[^>]*role="dialog"/);
+    expect(html).toContain('id="boot2d"');
+    expect(html).toContain('id="boot3d"');
+    expect(html).toContain('id="bootflex"');
+    expect(html).toContain("Jouez avec l'eau");
+    expect(html).toContain('Agitez la surface, ajoutez un objet et observez ce qui se passe.');
+    expect(html).toContain('Bassin 3D');
+    expect(html).toContain("Un bassin à explorer, au-dessus et sous l'eau.");
+    expect(html).toContain('Eau 2D');
+    expect(html).toContain('Une coupe du bassin pour jouer avec les courants.');
+    expect(html).toContain('Eau + objets');
+    expect(html).toContain("Explorez l'eau et les solides à particules.");
+    expect(html).toContain('Ouvrir le bassin');
+    expect(html).toContain('Ouvrir la 2D');
+    expect(html).toContain('Ouvrir Eau + objets');
+    expect(html).toContain('Détails techniques');
+    expect(html).toContain('id="boot-tech"');
+  });
+
+  it('n importe pas GPU ni shaders avant un choix explicite', () => {
+    expect(bootSrc).not.toMatch(/^import .+ from '\.\/main/m);
+    expect(bootSrc).not.toMatch(/^import .+ from '\.\/main3d/m);
+    expect(bootSrc).toContain("await import('./main3d')");
+    expect(bootSrc).toContain("await import('./main')");
+    expect(bootSrc).toContain("applyBootFocus('running')");
   });
 });

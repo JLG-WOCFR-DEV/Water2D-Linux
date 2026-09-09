@@ -1,0 +1,3 @@
+[portly] starting: /Users/legoussejerome/.nvm/versions/node/v22.23.2/bin/node scripts/quality-qualification.mjs --base http://127.0.0.1:5194 --output benchmarks/2026-09-08-c3/profile60-bounds --renderer hybrid --quality med --fps 60 --seconds 60 --repeats 3 --chromium "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" > /private/tmp/water-profile60-bounds.txt 2>&1  (cwd: /Volumes/Dev/Code/Water2D-Linux)
+[portly] process exited (1)
+✕ tmp_e0ba933f failed · 287.0s · exit 1

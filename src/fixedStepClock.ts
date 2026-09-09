@@ -27,10 +27,13 @@ export class FixedStepClock {
     if (!running) { this.suspended += this.pending; this.pending = 0; }
   }
 
-  take(nowMs: number, running: boolean, ready: boolean): number {
+  take(nowMs: number, running: boolean, ready: boolean, maxTicks = MAX_CATCH_UP_TICKS): number {
+    if (!Number.isInteger(maxTicks) || maxTicks < 1 || maxTicks > MAX_CATCH_UP_TICKS) {
+      throw new Error('plafond de ticks invalide');
+    }
     this.update(nowMs, running);
     if (!running || !ready) return 0;
-    const ticks = Math.min(MAX_CATCH_UP_TICKS, Math.floor((this.pending + EPSILON) / PHYSICS_TICK_SECONDS));
+    const ticks = Math.min(maxTicks, Math.floor((this.pending + EPSILON) / PHYSICS_TICK_SECONDS));
     this.pending = Math.max(0, this.pending - ticks * PHYSICS_TICK_SECONDS);
     this.scheduled += ticks * PHYSICS_TICK_SECONDS;
     return ticks;

@@ -47,22 +47,58 @@ function triangleOcclusion(triangles, eye) {
     const u = sub(b, a), v = sub(c, a), n = cross(u, v);
     const uu = dot(u, u), uv = dot(u, v), vv = dot(v, v), den = uu * vv - uv * uv;
     if (!(den > 1e-20)) return null; // Zero-area primitives cannot occlude.
-    return { u, v, n, uu, uv, vv, den, pu0: dot(sub(eye, a), u), pv0: dot(sub(eye, a), v), originDistance: dot(n, sub(a, eye)) };
+    const min = a.map((value, k) => Math.min(value, b[k], c[k]));
+    const max = a.map((value, k) => Math.max(value, b[k], c[k]));
+    return { u, v, n, uu, uv, vv, den, min, max,
+      pu0: dot(sub(eye, a), u), pv0: dot(sub(eye, a), v), originDistance: dot(n, sub(a, eye)) };
   }).filter(Boolean);
+
+  // Double-precision broad phase local to this oracle. It never reads the
+  // production Float32 BVH, intersection routine, or candidate contact mask.
+  // Keep the independent ray/plane + barycentric predicate below unchanged.
+  const build = items => {
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (const item of items) for (let k = 0; k < 3; k++) {
+      min[k] = Math.min(min[k], item.min[k]); max[k] = Math.max(max[k], item.max[k]);
+    }
+    const spans = max.map((value, k) => value - min[k]);
+    // Enclose the existing barycentric edge tolerance as well as round-off.
+    const padding = Math.max(...spans) * 1e-8 + 1e-9;
+    const node = { min: min.map(v => v - padding), max: max.map(v => v + padding) };
+    if (items.length <= 16) return { ...node, items };
+    const axis = spans.indexOf(Math.max(...spans));
+    items.sort((a, b) => (a.min[axis] + a.max[axis]) - (b.min[axis] + b.max[axis]));
+    const middle = Math.floor(items.length / 2);
+    return { ...node, children: [build(items.slice(0, middle)), build(items.slice(middle))] };
+  };
+  const root = prepared.length ? build(prepared) : null;
   return (point, epsilon) => {
     const dir = sub(point, eye);
-    for (const t of prepared) {
+    const triangleHit = t => {
       const denominator = t.n[0] * dir[0] + t.n[1] * dir[1] + t.n[2] * dir[2];
-      if (Math.abs(denominator) < 1e-14) continue;
+      if (Math.abs(denominator) < 1e-14) return false;
       const along = t.originDistance / denominator;
-      if (along <= 0 || along >= 1 - epsilon) continue;
+      if (along <= 0 || along >= 1 - epsilon) return false;
       const pu = t.pu0 + along * (dir[0] * t.u[0] + dir[1] * t.u[1] + dir[2] * t.u[2]);
       const pv = t.pv0 + along * (dir[0] * t.v[0] + dir[1] * t.v[1] + dir[2] * t.v[2]);
       const u = (pu * t.vv - pv * t.uv) / t.den;
       const v = (pv * t.uu - pu * t.uv) / t.den;
-      if (u >= -1e-9 && v >= -1e-9 && u + v <= 1 + 1e-9) return true;
-    }
-    return false;
+      return u >= -1e-9 && v >= -1e-9 && u + v <= 1 + 1e-9;
+    };
+    const visit = node => {
+      let near = 0, far = 1 - epsilon;
+      for (let k = 0; k < 3; k++) {
+        if (dir[k] === 0) {
+          if (eye[k] < node.min[k] || eye[k] > node.max[k]) return false;
+        } else {
+          const a = (node.min[k] - eye[k]) / dir[k], b = (node.max[k] - eye[k]) / dir[k];
+          near = Math.max(near, Math.min(a, b)); far = Math.min(far, Math.max(a, b));
+          if (far < near) return false;
+        }
+      }
+      return node.items ? node.items.some(triangleHit) : node.children.some(visit);
+    };
+    return root ? visit(root) : false;
   };
 }
 

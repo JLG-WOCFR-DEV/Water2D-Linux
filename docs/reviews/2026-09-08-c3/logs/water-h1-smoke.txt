@@ -1,0 +1,2 @@
+3d: 20 quality transitions and auto restoration OK
+2d: 20 quality transitions and auto restoration OK

@@ -1,0 +1,1119 @@
+{
+  "scope": "C2 executed artifacts and preserved production bundle; later C3 main files are not this historical bundle",
+  "artifacts": {
+    "contact-final/ssfr-medium-duck-speed80-companion-bodyContactSources.png": {
+      "bytes": 4470,
+      "sha256": "9c29cb5f20e3b8957584ebe5d3f9a865cf0e514c1d2e766b12a9408f38b42c28"
+    },
+    "contact-final/ssfr-grazing-duck-speed80-companion-filteredDepth.png": {
+      "bytes": 29941,
+      "sha256": "a95eae36f325c5675f33b54c1416f433bf9f910976bf4c94861990079d953ec8"
+    },
+    "contact-final/ssfr-medium-duck-speed80-companion-rawDepth.png": {
+      "bytes": 47735,
+      "sha256": "8365a16d30b67b0862524f529a0079574c6dab57d20ca0fe2e9b2cc62267316e"
+    },
+    "contact-final/hybrid-close-ball-speed80-bodyContact.png": {
+      "bytes": 4693,
+      "sha256": "77c7c4ca172ba1eba49d046e4c47163aa42321d22fde086cc29de45dd416c2b1"
+    },
+    "contact-final/hybrid-medium-duck-speed80-bodyContact-screen-frame001.json": {
+      "bytes": 2117384,
+      "sha256": "f66e71bd0c4bfb9a4ed877e63fdfc22202e6df7430662beca7525671dc180d4d"
+    },
+    "contact-final/hybrid-medium-ball-speed80-companion-final.png": {
+      "bytes": 689106,
+      "sha256": "181c292d43eaf2b99130e0ee979df6682d720f6fe61dbb2a576a6e4295522876"
+    },
+    "contact-final/hybrid-grazing-ball-speed80-bodyContact-frame001.png": {
+      "bytes": 4476,
+      "sha256": "014e6f7287334cd2da7ce0fa248efbec1b05bf40f7197d3e486526f5f89eb2a3"
+    },
+    "contact-final/hybrid-medium-ball-companion-bodyContactSources.png": {
+      "bytes": 4482,
+      "sha256": "85c92e78d329f03dd92cc1dc3e5bf3cd6a7d01d9e68592bb0377b9e7bbac9a86"
+    },
+    "contact-final/hybrid-close-duck-speed80-companion-final.png": {
+      "bytes": 570481,
+      "sha256": "0d922ab1793378ca4ab38401ac173ca695457341677e7b87317a91ad9e51dd66"
+    },
+    "contact-final/hybrid-grazing-duck-companion-rawDepth.png": {
+      "bytes": 17832,
+      "sha256": "cf0ed62bf531586f101fca4d0f6b88719fd865598d2cdfb8472b4f32746f7219"
+    },
+    "contact-final/hybrid-close-ball-speed80-companion-bodyContactSources.png": {
+      "bytes": 4640,
+      "sha256": "265810da14e1c5e3e3c515c45dea534faca4f701c0a004bd5b7928c012a36b66"
+    },
+    "contact-final/ssfr-close-ball-companion-rawDepth.png": {
+      "bytes": 76879,
+      "sha256": "1c26b18e02c4a7c8027c2af4e698276d9d1cef9ed9561365db2832b6e7fabd43"
+    },
+    "contact-final/ssfr-grazing-ball-companion-final.png": {
+      "bytes": 666925,
+      "sha256": "c073d16057a5535e2da0a72c48311383f0b65534e7919531accd997fd09b1707"
+    },
+    "contact-final/hybrid-medium-duck-bodyContact-frame001.png": {
+      "bytes": 4590,
+      "sha256": "ae1a1f85edaa4fa0292fe960e3d64246da78402585dfd4f30e77389466166838"
+    },
+    "contact-final/hybrid-grazing-duck-bodyContact-frame002.png": {
+      "bytes": 4453,
+      "sha256": "1dc1c60e369034ae10b2ab50689e6e0fd7acc3b3c3f3e8e680c3dfab4170619f"
+    },
+    "contact-final/hybrid-medium-ball-speed80-bodyContact-screen-frame000.json": {
+      "bytes": 2128821,
+      "sha256": "13c3399b7863f02411a8a571ce487743f4570a23da572f5f61c68a52cc54267b"
+    },
+    "contact-final/hybrid-grazing-ball-bodyContact-screen-frame001.json": {
+      "bytes": 2123047,
+      "sha256": "42d5bcb4cf8531df2388f593f6abe5276c15293e901911ade16ce1924b47466d"
+    },
+    "contact-final/ssfr-close-ball-speed80-bodyContact.png": {
+      "bytes": 4783,
+      "sha256": "7cf93da421578a48b8b7a3a0ea883a3e19ca6d2e65e02a0818c4404b1182cd75"
+    },
+    "contact-final/ssfr-close-duck-bodyContact-frame001.png": {
+      "bytes": 4993,
+      "sha256": "1d2e90ea259d407a9eb0015310d19bf10b36fc261246c44b6d6ead3aab27cdf1"
+    },
+    "contact-final/ssfr-close-duck-speed80-companion-final.png": {
+      "bytes": 601872,
+      "sha256": "a0b6a0d0016d9faa419de605f738fa7a9c277d6b80fb539aa908a449f7687b0d"
+    },
+    "contact-final/ssfr-medium-ball-companion-bodyContactSources.png": {
+      "bytes": 4458,
+      "sha256": "efdf9b05d159c226c96509e996c51b39925d4bb47e8acaa8861805898e624842"
+    },
+    "contact-final/ssfr-close-duck-bodyContact-screen-frame000.json": {
+      "bytes": 1118407,
+      "sha256": "38d8822cf19a3a811f38c42dfc93091d2a8f10049facb04b524c519ac148a931"
+    },
+    "contact-final/ssfr-grazing-ball-speed80-bodyContact-screen-frame002.json": {
+      "bytes": 704862,
+      "sha256": "f3e25817e3a83c4b447b9ed6bb66ede02c6df2184671bd928e76ebcdc1d35046"
+    },
+    "contact-final/ssfr-close-ball-companion-final.png": {
+      "bytes": 593991,
+      "sha256": "5e389de4a16886316e2ccc8ff4929511d5602c0e788c0130b1293b6f7bbe0def"
+    },
+    "contact-final/hybrid-medium-ball-bodyContact.png": {
+      "bytes": 4512,
+      "sha256": "7b570400f6a56d8c250a1842f0feb36db78ee5b1ec02e20922270d2f26cafc40"
+    },
+    "contact-final/hybrid-medium-duck-bodyContact-screen-frame002.json": {
+      "bytes": 2144273,
+      "sha256": "e9c3b9f55e3f90e33857cc7617a1346bf8bc41407c050ff221fc9054b71ef17b"
+    },
+    "contact-final/hybrid-grazing-ball-speed80-bodyContact-frame002.png": {
+      "bytes": 4476,
+      "sha256": "4b7bb00eaa7210079348215cc60e2fd52f75431c06338bb99918bbe31e08b787"
+    },
+    "contact-final/ssfr-close-ball-bodyContact.png": {
+      "bytes": 4587,
+      "sha256": "cb1838f625067c314380d47d0e2be585ed0f729eb3781ddbc25215b9f95ca7e0"
+    },
+    "contact-final/hybrid-medium-ball-companion-final.png": {
+      "bytes": 688585,
+      "sha256": "4f235ae384080fe9db414a00d8ae22771903cc3da0279e4c62e45ce8eeb14264"
+    },
+    "contact-final/hybrid-close-duck-bodyContact-screen-frame000.json": {
+      "bytes": 2489462,
+      "sha256": "bc122a9997378184b4b23725e982f496c57bc73ee78585dd6fc39a3898742f78"
+    },
+    "contact-final/hybrid-medium-duck-bodyContact-frame002.png": {
+      "bytes": 4607,
+      "sha256": "19ef2ca8cad56160086fc952d0634a456702d3245a1cac897ef12e57b9099bac"
+    },
+    "contact-final/ssfr-medium-duck-bodyContact-screen-frame002.json": {
+      "bytes": 760343,
+      "sha256": "55b64941f211273e0e9d050732b61aba6b71f60eb094a07f6e239359298585db"
+    },
+    "contact-final/hybrid-grazing-duck-bodyContact-frame001.png": {
+      "bytes": 4470,
+      "sha256": "7251f71a183841a424a24b6a84af08687edcf8f9cef17d11f4712ed5c7115a20"
+    },
+    "contact-final/ssfr-grazing-ball-bodyContact.png": {
+      "bytes": 4479,
+      "sha256": "704cbcd35b2e43ad28a685ebc3d4324389b2fc66c1ede9c62bc26c60bc09daba"
+    },
+    "contact-final/ssfr-close-duck-bodyContact-frame002.png": {
+      "bytes": 4986,
+      "sha256": "e0223452b1b5eb4cdf8c2515b122723bddeb6ea05d0b74d75695a18aeb974773"
+    },
+    "contact-final/ssfr-grazing-duck-bodyContact-screen-frame000.json": {
+      "bytes": 719243,
+      "sha256": "a1230dcc579b41c36718670f670cefe36d55553b75a4f4b1b12cacf483fa8c2b"
+    },
+    "contact-final/ssfr-grazing-duck-bodyContact-frame002.png": {
+      "bytes": 4552,
+      "sha256": "516be035b6f2af202a884acf6152de76502953930238992d83a49e702ec6e5a8"
+    },
+    "contact-final/ssfr-grazing-duck-bodyContact-screen-frame001.json": {
+      "bytes": 719381,
+      "sha256": "8b28777eff94de669df584cd0e0bf707d93d18981951167778d0f38e911f5d83"
+    },
+    "contact-final/ssfr-close-duck-speed80-companion-rawDepth.png": {
+      "bytes": 75942,
+      "sha256": "4d28d035e7ee7d15e8cc8a888af9e0b052c0f250f668cafea457ca66980b738f"
+    },
+    "contact-final/hybrid-grazing-duck-speed80-companion-final.png": {
+      "bytes": 626680,
+      "sha256": "fa7ced31802ad22da14d6c843f096658c0289e4ad93b24dee4eadde376cf7f04"
+    },
+    "contact-final/hybrid-close-duck-bodyContact-screen-frame001.json": {
+      "bytes": 2487258,
+      "sha256": "d6e2b4b026451eda790376d694ca41780627fc8ad687d9121a958311152b2d7d"
+    },
+    "contact-final/hybrid-close-duck-speed80-companion-rawDepth.png": {
+      "bytes": 69035,
+      "sha256": "ed2037c7f1c81f9296faf622e9d2290ad69e1b2e11e0534dcb8b9d8df7ff7789"
+    },
+    "contact-final/hybrid-close-duck-speed80-bodyContact-frame001.png": {
+      "bytes": 4923,
+      "sha256": "184d416b8571692be287f77525535bf809f60a75bcc4d2b722a08780e7b16b7a"
+    },
+    "contact-final/ssfr-grazing-ball-speed80-companion-final.png": {
+      "bytes": 668743,
+      "sha256": "0b2fff81a0076ef00cc9f3edc33e3be1158906a012d358df518139e5718e131f"
+    },
+    "contact-final/ssfr-grazing-duck-speed80-bodyContact-frame001.png": {
+      "bytes": 4502,
+      "sha256": "3a7eb514c4871bee7f7d75fee454303e3b1503bdf774a30bfe063d75e4dcabb7"
+    },
+    "contact-final/report.json": {
+      "bytes": 4736144,
+      "sha256": "81ff96ca71a0e37b6247fc3de7e60e6d1073ac7f8ad1a8f4cefc0807c7ed0eff"
+    },
+    "contact-final/hybrid-close-duck-companion-final.png": {
+      "bytes": 566314,
+      "sha256": "fbb3fa1062776b4c4ec660d97e9d71e5ccd6b74f7d8bd72706d0db74d88784e6"
+    },
+    "contact-final/hybrid-grazing-duck-bodyContact.png": {
+      "bytes": 4454,
+      "sha256": "b11e828a47e0c0a0050c1bf165dbdf4e2c6142dfb7b0fbe1a7fbd2b5a35ea50b"
+    },
+    "contact-final/ssfr-close-duck-speed80-bodyContact-frame002.png": {
+      "bytes": 4628,
+      "sha256": "d6c6c272d85dd808476a3af0fd82cdf20a987a1d0f93dc6d7b379f3e8083a672"
+    },
+    "contact-final/ssfr-grazing-duck-bodyContact-frame001.png": {
+      "bytes": 4540,
+      "sha256": "75de0a85bcf8b18ab056060af5dd827344a51b61a9a88418c53e4190c2295e5e"
+    },
+    "contact-final/hybrid-close-duck-speed80-companion-bodyContactSources.png": {
+      "bytes": 4853,
+      "sha256": "17d414ad86a2c0cb5a454070cdc0a1b9dfd70b0a419720251cbba63841b132c6"
+    },
+    "contact-final/ssfr-close-duck-bodyContact-screen-frame001.json": {
+      "bytes": 1115383,
+      "sha256": "3d6e4c1e4ce8fb0ae2f78c1f9194e4e7228c870c366357151563468cd806c835"
+    },
+    "contact-final/hybrid-grazing-ball-speed80-companion-filteredDepth.png": {
+      "bytes": 16452,
+      "sha256": "b2ad8228090acc5ff716263ab647d2d9bacd5a903a0f626f0b3ff551272b6286"
+    },
+    "contact-final/hybrid-medium-ball-speed80-bodyContact-screen-frame001.json": {
+      "bytes": 2128823,
+      "sha256": "574b1629c2d1adc38eeb449c37f1466d652f9ac920581d70e2b0620f25086425"
+    },
+    "contact-final/ssfr-medium-ball-companion-filteredDepth.png": {
+      "bytes": 38197,
+      "sha256": "9f37085080c2959dfe7df75de0326a5321b396e3396d1347cd3070b3ea83811c"
+    },
+    "contact-final/hybrid-grazing-ball-bodyContact-screen-frame000.json": {
+      "bytes": 2123129,
+      "sha256": "3ab5d420663ce5bc5908cbf6dfa2a2f6371436164f03db1b41422a52ff0abfe0"
+    },
+    "contact-final/ssfr-medium-ball-speed80-companion-bodyContactSources.png": {
+      "bytes": 4492,
+      "sha256": "2198632657890458c25976f66d8097da4f9586e6e7e62e930981e628debca5de"
+    },
+    "contact-final/hybrid-close-duck-speed80-bodyContact-frame002.png": {
+      "bytes": 4932,
+      "sha256": "a083f0380bc64e8500bcf5857028ec36a6db087b71355baa01bb33718e4fd8e8"
+    },
+    "contact-final/ssfr-grazing-duck-speed80-bodyContact-screen-frame002.json": {
+      "bytes": 714637,
+      "sha256": "4d6670f85c2b0eab06c66ace41fd02868497f6ce8f338c4631b9d5e84c411510"
+    },
+    "contact-final/hybrid-grazing-duck-companion-final.png": {
+      "bytes": 625577,
+      "sha256": "230ad80dc4ae9ef7864f122f3707ea8b17c7a570fa680e937d5b535dde213fc5"
+    },
+    "contact-final/hybrid-grazing-ball-speed80-bodyContact.png": {
+      "bytes": 4482,
+      "sha256": "ce2b2969b7d88c787e9e45cecd9de5f2bda59699253d1428590ca08129c4a3d2"
+    },
+    "contact-final/hybrid-medium-duck-speed80-bodyContact-screen-frame000.json": {
+      "bytes": 2120268,
+      "sha256": "5c1526869b6e87117c515af9c1ba1a2438aeca9d96490a6b826d632e605c04ab"
+    },
+    "contact-final/ssfr-grazing-duck-speed80-bodyContact-frame002.png": {
+      "bytes": 4487,
+      "sha256": "9cbd062bb2d5020ec9218592d97ac428540bd267ed2f37966c3de89661883c93"
+    },
+    "contact-final/hybrid-medium-ball-speed80-bodyContact.png": {
+      "bytes": 4521,
+      "sha256": "27fef42bdb5942a1461d451f53c6cdec0cf66a62ba9dacdb2da5f744d8d249ed"
+    },
+    "contact-final/ssfr-close-duck-speed80-bodyContact-frame001.png": {
+      "bytes": 4626,
+      "sha256": "97ab68b3ef18ab9da2a633c59cbb88412d8318b4353f32d041ac9334dde19d25"
+    },
+    "contact-final/hybrid-close-ball-bodyContact-screen-frame002.json": {
+      "bytes": 2463918,
+      "sha256": "f652f93f8a1dc601365c6756a0ce093c2a2385df498350132adfb3ef06b5eb03"
+    },
+    "contact-final/ssfr-close-duck-companion-bodyContactSources.png": {
+      "bytes": 4922,
+      "sha256": "d30992632814a8873f40d3ec0f845e2b790b949d21258c12cbc9e071330c75f8"
+    },
+    "contact-final/hybrid-grazing-ball-speed80-bodyContact-screen-frame002.json": {
+      "bytes": 2112523,
+      "sha256": "2b68544799627f69ca7078c47b5f0c8086e8f2b4c239966ff2b1b790d583b73f"
+    },
+    "contact-final/hybrid-close-duck-speed80-bodyContact-screen-frame001.json": {
+      "bytes": 2470325,
+      "sha256": "3c148338b30a8eb2674cd06131dbad30db7e84656ad09319a6e66ed0d37bb868"
+    },
+    "contact-final/ssfr-medium-ball-bodyContact-screen-frame000.json": {
+      "bytes": 711042,
+      "sha256": "6357ff9adc36b2c91db54d078a98f72fd92197c699069f1da8f1637e7935197a"
+    },
+    "contact-final/rescore-v1.1.json": {
+      "bytes": 25924,
+      "sha256": "c0925a116949f6dbeca51ddfe8acc0aebb91e29dde8383a7d8c0d8b23fde1613"
+    },
+    "contact-final/hybrid-medium-ball-speed80-companion-bodyContactSources.png": {
+      "bytes": 4490,
+      "sha256": "d03fdbbd1142c21964f11691ada44a440b8b4ea6da0f12b6fe4d2339baf51a67"
+    },
+    "contact-final/ssfr-grazing-ball-bodyContact-screen-frame002.json": {
+      "bytes": 698593,
+      "sha256": "1441b69d4c3d593a348d5bb2b00300c849b34db2b9652a119fd564a695d1b3e1"
+    },
+    "contact-final/hybrid-medium-duck-speed80-companion-final.png": {
+      "bytes": 690960,
+      "sha256": "97a47b2ba18373cf1ff9637da4ad697018b830f0237ba907b563b923eb3b4c2c"
+    },
+    "contact-final/ssfr-medium-ball-speed80-bodyContact.png": {
+      "bytes": 4520,
+      "sha256": "24d523ad3decfb173df67ceb00bf9dfb0e037bfe84ff8a5f39b26b598fb7c21f"
+    },
+    "contact-final/hybrid-close-ball-speed80-companion-final.png": {
+      "bytes": 564052,
+      "sha256": "ff418c60da36455de939694d425ec40733379dc6872f75ec84ac00cf058371d3"
+    },
+    "contact-final/ssfr-medium-ball-speed80-bodyContact-screen-frame001.json": {
+      "bytes": 715024,
+      "sha256": "1f9254aee1351b7df5dbd7aa9ff2e61b12a8e62020eff4dfe07dea926db6277d"
+    },
+    "contact-final/ssfr-medium-ball-companion-final.png": {
+      "bytes": 707071,
+      "sha256": "bf8c0ef636602e36ca18546c7651527aca954053cfbff345509d94602dc27363"
+    },
+    "contact-final/hybrid-close-ball-speed80-bodyContact-screen-frame000.json": {
+      "bytes": 2456735,
+      "sha256": "c8ac8aeaaac90b1e55828fa09baeba025dca2872eb69a1484e263ca0b35910e8"
+    },
+    "contact-final/ssfr-close-duck-speed80-bodyContact-screen-frame002.json": {
+      "bytes": 1064648,
+      "sha256": "dfa6e5d47dac93264a60a30bcb6e8c0fb50ab45a9f1605ec47f79d20f771984b"
+    },
+    "contact-final/hybrid-medium-ball-bodyContact-screen-frame000.json": {
+      "bytes": 2141375,
+      "sha256": "4b4ae347aafc253ff8e7e2a6de2acf8525f597fc15c66c7161d457884b95549b"
+    },
+    "contact-final/ssfr-grazing-ball-speed80-bodyContact.png": {
+      "bytes": 4500,
+      "sha256": "efea9d8df4381e339d6d695f32e0ed84e064b5989bbec09b62eb548103b570a7"
+    },
+    "contact-final/ssfr-medium-duck-speed80-bodyContact-screen-frame000.json": {
+      "bytes": 727141,
+      "sha256": "e5069a8fc7dcce727814c4d3246be0d5a539992fca017dbb73b213f6e665476c"
+    },
+    "contact-final/ssfr-close-ball-speed80-companion-final.png": {
+      "bytes": 595329,
+      "sha256": "69b84285b83a9262523a2b27325c1aa12fe1762ec7b94aae64f5d42849fc6002"
+    },
+    "contact-final/ssfr-medium-ball-speed80-companion-rawDepth.png": {
+      "bytes": 47512,
+      "sha256": "1a3911707317f3b5b295368bdf72c01157ad42477b52925ccc4621c03811228e"
+    },
+    "contact-final/ssfr-grazing-duck-companion-bodyContactSources.png": {
+      "bytes": 4518,
+      "sha256": "e0129c23269527a9a407e32addd1b1b8c76e421a6bd2b7c06d089fdbbe246592"
+    },
+    "contact-final/hybrid-medium-ball-companion-rawDepth.png": {
+      "bytes": 35769,
+      "sha256": "d99fc0a0833a755e4f093aee22eed9ff4fd226b7272fc5cb3eb9a75cbebf12b4"
+    },
+    "contact-final/hybrid-close-duck-companion-bodyContactSources.png": {
+      "bytes": 4783,
+      "sha256": "19e1c1cccb357c32331f9369b03c9816d101bb99c8e5eb6dc0f0f6dd5eaf1fd8"
+    },
+    "contact-final/ssfr-close-ball-bodyContact-screen-frame002.json": {
+      "bytes": 1040141,
+      "sha256": "9903936a03e1ebffd1344ec27a52a3423f23a7f2beb096a6c9e970b913aea15b"
+    },
+    "contact-final/ssfr-medium-ball-speed80-companion-filteredDepth.png": {
+      "bytes": 38424,
+      "sha256": "180e26ffa625265a43d90d062a219eeee60e32fb883d9fb6ea44e3f55ae3cfac"
+    },
+    "contact-final/ssfr-medium-ball-companion-rawDepth.png": {
+      "bytes": 47468,
+      "sha256": "2206fdc98ce23e1eb6b81ba1ce8dc8317ecf96ffd5d31e11561fec8d9e71e0c6"
+    },
+    "contact-final/ssfr-medium-duck-bodyContact.png": {
+      "bytes": 4594,
+      "sha256": "c3bc611a56d202bae814f2dfad59eb91d387dee2872a42757ee9045bf0df6d0a"
+    },
+    "contact-final/hybrid-medium-ball-speed80-companion-filteredDepth.png": {
+      "bytes": 26359,
+      "sha256": "89d6af5fa684ee630dc50f26bdb183341e8c4c9856cc30bededa86d34df4164f"
+    },
+    "contact-final/ssfr-medium-ball-speed80-bodyContact-frame002.png": {
+      "bytes": 4499,
+      "sha256": "7c2b18666efe8f773d7be2d0a0344d8e058f896f9e351548852352a53c01b02d"
+    },
+    "contact-final/hybrid-close-duck-bodyContact-frame002.png": {
+      "bytes": 4855,
+      "sha256": "83260c07e8bd0bfad4813d586a056eef2e786b8646662a0f0b00475ea668be1d"
+    },
+    "contact-final/hybrid-grazing-ball-speed80-companion-final.png": {
+      "bytes": 626572,
+      "sha256": "77ba39acc7019f5f92d431e047034f19292ea86c3dc4cdc0e4c5e5d0caaf19af"
+    },
+    "contact-final/ssfr-close-duck-speed80-companion-filteredDepth.png": {
+      "bytes": 61613,
+      "sha256": "8afae9f878de82e822c89e132fc19217f3e0e7619d9599a5b9b7a6fcbf50bb39"
+    },
+    "contact-final/ssfr-grazing-duck-speed80-companion-final.png": {
+      "bytes": 664029,
+      "sha256": "8e8088c06ea2b1d7ac330d7cd937470599fcb96fc0fece4bc70a58c172c60059"
+    },
+    "contact-final/hybrid-medium-ball-speed80-bodyContact-frame002.png": {
+      "bytes": 4564,
+      "sha256": "3981a3bdc53fd120d0b9f5bd5d8d74ed937aa98c7041476673afb5f9131c3ae0"
+    },
+    "contact-final/hybrid-grazing-duck-bodyContact-screen-frame002.json": {
+      "bytes": 2113219,
+      "sha256": "e04b3bf15a4addc1ae4b5be6fd84ad89d41292b30f47c7509b1702f6b5db6b72"
+    },
+    "contact-final/ssfr-medium-duck-bodyContact-frame002.png": {
+      "bytes": 4600,
+      "sha256": "2988799e47da854cdc1f0cb5ed729c31763c1cbfb3c5186e5539ff5ec68a7b96"
+    },
+    "contact-final/ssfr-medium-duck-speed80-bodyContact-screen-frame001.json": {
+      "bytes": 722967,
+      "sha256": "e73436ebe46ae48e8098b7682e69c7fddb75dbfea6a241d5a636402e66ad079d"
+    },
+    "contact-final/hybrid-medium-duck-speed80-companion-bodyContactSources.png": {
+      "bytes": 4578,
+      "sha256": "95c45f12ab25b78d14f91fa3a1893a538136d42ab5b3f88fb73053ee47da884d"
+    },
+    "contact-final/hybrid-close-ball-companion-rawDepth.png": {
+      "bytes": 71697,
+      "sha256": "afc5466b3bd1fdea1c830b007687b2252d0e9983cf507be265ec0c712b3a0374"
+    },
+    "contact-final/ssfr-medium-ball-speed80-bodyContact-frame001.png": {
+      "bytes": 4513,
+      "sha256": "129bc1787b2d3461b9ab424eb112cec015a35c83d64ecb782649a903b8a7ba4a"
+    },
+    "contact-final/ssfr-close-ball-speed80-companion-rawDepth.png": {
+      "bytes": 76680,
+      "sha256": "0fbf364b9ec26881bdea746770ca24ea975b452b00f149acae35a0df08e945de"
+    },
+    "contact-final/hybrid-medium-ball-bodyContact-screen-frame001.json": {
+      "bytes": 2141480,
+      "sha256": "ffff74b8848ab8d7bd61f669c8a7928812669341a98981adce0626d082a16ab3"
+    },
+    "contact-final/hybrid-close-duck-bodyContact-frame001.png": {
+      "bytes": 4844,
+      "sha256": "62cf7edebdb2423806ff340b1bb39807ec36542fc6dde42606713853175ff358"
+    },
+    "contact-final/hybrid-grazing-duck-speed80-bodyContact-screen-frame002.json": {
+      "bytes": 2093833,
+      "sha256": "ed7076cf2785ba5ecff8a7a7e1fa33a576e6293d7b11752d9b9952a6bac7c165"
+    },
+    "contact-final/ssfr-medium-duck-companion-filteredDepth.png": {
+      "bytes": 38612,
+      "sha256": "762d0eec4ca3e4750ce99aed9473e78931351d594f53422f817913a6d3897d63"
+    },
+    "contact-final/hybrid-close-ball-speed80-bodyContact-screen-frame001.json": {
+      "bytes": 2456143,
+      "sha256": "40e781aed12b129a7bf4e379d56bf3b772402d1212e469a10e5bb3535f72866b"
+    },
+    "contact-final/hybrid-close-duck-speed80-companion-filteredDepth.png": {
+      "bytes": 56475,
+      "sha256": "dff7370a51a976a4edc9bb4435530b0d2eaf59604d374af6942a27471a65609a"
+    },
+    "contact-final/hybrid-close-ball-speed80-companion-rawDepth.png": {
+      "bytes": 69951,
+      "sha256": "58865a12f400f301e946a0ec74a4b5aa6858e06ea27d866d8d2ffbcc317c0a90"
+    },
+    "contact-final/ssfr-medium-ball-speed80-bodyContact-screen-frame000.json": {
+      "bytes": 716982,
+      "sha256": "6c960965cc30679399b1548a84edf2a03ebb8513a38bbb4e88cb0d1a13ef0d0d"
+    },
+    "contact-final/hybrid-medium-ball-speed80-bodyContact-frame001.png": {
+      "bytes": 4532,
+      "sha256": "aff5cdcc7a513dbe90798efaa410e96e303b4d6fa79bc6bf4d284b046c729903"
+    },
+    "contact-final/hybrid-grazing-ball-companion-bodyContactSources.png": {
+      "bytes": 4401,
+      "sha256": "0b91273efac1561333c8b6b0bedda4558a9e25d29efac5bae71a6aaf60f081c7"
+    },
+    "contact-final/ssfr-grazing-duck-companion-rawDepth.png": {
+      "bytes": 31095,
+      "sha256": "5a4dc71d9bf1fa5c4e4f28e2590c906b1375513203f63865a4fe71912d1ef596"
+    },
+    "contact-final/ssfr-medium-ball-bodyContact-screen-frame001.json": {
+      "bytes": 710901,
+      "sha256": "16f7b566aafbb1c734ea9c388e62685ee096894f97fc1e53a3daae88143c3681"
+    },
+    "contact-final/ssfr-close-ball-speed80-bodyContact-screen-frame002.json": {
+      "bytes": 1048550,
+      "sha256": "0c0132541b9e297e2121da7406a84ca091a59cb9e960bee2f6e765e5069073a1"
+    },
+    "contact-final/hybrid-close-duck-bodyContact.png": {
+      "bytes": 4844,
+      "sha256": "98ee984fbb21d2f7fd1bba04e7d6d1e188218b652069876fa31009d86957afbe"
+    },
+    "contact-final/ssfr-medium-duck-bodyContact-frame001.png": {
+      "bytes": 4614,
+      "sha256": "3a16df8d0ca4f7cefc039bf937a50fee3ca7fd9f40317b58ae66349de3748ebe"
+    },
+    "contact-final/hybrid-close-duck-speed80-bodyContact-screen-frame000.json": {
+      "bytes": 2467799,
+      "sha256": "ca842eecc42e2872fd4f5132754b9511cb465c9d22559748829bb640610a8ee2"
+    },
+    "contact-final/ssfr-close-duck-speed80-bodyContact.png": {
+      "bytes": 4635,
+      "sha256": "db0e305d00f9943f83da3804c9ba4af82544aadb6fbf9008baf4c80efd192098"
+    },
+    "contact-final/hybrid-close-ball-bodyContact.png": {
+      "bytes": 4667,
+      "sha256": "81d34d818afd4bd305548057f8daf17b468b41c0e0e0a76b3340f57e616b7c80"
+    },
+    "contact-final/ssfr-medium-duck-speed80-bodyContact-screen-frame002.json": {
+      "bytes": 722672,
+      "sha256": "95733b81e3029b002bb77f6b01dfb4bc15251a9cfbf019785c217a27c872ca1a"
+    },
+    "contact-final/hybrid-grazing-duck-speed80-bodyContact-frame002.png": {
+      "bytes": 4526,
+      "sha256": "9df523720cff6411046326a4a7071d048827f5e08701055d2f5fb20151adeffe"
+    },
+    "contact-final/hybrid-close-duck-companion-rawDepth.png": {
+      "bytes": 68966,
+      "sha256": "ad7e849d23055b808c356b13135c84d20ddf26963f45090b32a56b63c2e102ec"
+    },
+    "contact-final/hybrid-medium-ball-bodyContact-screen-frame002.json": {
+      "bytes": 2140554,
+      "sha256": "3744ec4c1f6d20a418085b56bb4c8a449a418dff0474da4bedb8f4d63b556d4c"
+    },
+    "contact-final/ssfr-close-duck-speed80-bodyContact-screen-frame000.json": {
+      "bytes": 1065021,
+      "sha256": "f3a35c519bc3bcc3914d3e97c3ea413ae1dd613f50a51971050db07d82f7b53b"
+    },
+    "contact-final/ssfr-grazing-duck-companion-final.png": {
+      "bytes": 662795,
+      "sha256": "89a361a2b5b7b85ad813edfe8d22f8b73ffe204df7dc02c6f500ee7ca3354a8f"
+    },
+    "contact-final/hybrid-close-ball-speed80-bodyContact-screen-frame002.json": {
+      "bytes": 2454614,
+      "sha256": "029399e137039b3c123f9db4b9c9c5cb6123e54b2add862aaa487849300f680d"
+    },
+    "contact-final/hybrid-close-ball-speed80-companion-filteredDepth.png": {
+      "bytes": 54481,
+      "sha256": "26ae5f37c20746ce82efce4330ebe42ce31850f1b1200a94d712fbf94a74e569"
+    },
+    "contact-final/hybrid-grazing-ball-companion-filteredDepth.png": {
+      "bytes": 16608,
+      "sha256": "8f4d694a9b74f94e98b3ec91efbb727ad4aaad7146f7346c15af3862e7c49f31"
+    },
+    "contact-final/hybrid-grazing-duck-speed80-bodyContact-screen-frame001.json": {
+      "bytes": 2093605,
+      "sha256": "cde4325f75b594ed79a0140faada0b4318d56b0423823d20e61fad92c9e2f896"
+    },
+    "contact-final/hybrid-close-duck-speed80-bodyContact.png": {
+      "bytes": 4938,
+      "sha256": "78470e040cdd4c3aba3e15911d3f9eff9a230f0b025c04781282cfe5df2e82c5"
+    },
+    "contact-final/ssfr-grazing-ball-speed80-companion-rawDepth.png": {
+      "bytes": 31254,
+      "sha256": "ab5209502a1c271b4cb910532ddd69c7ba3c68276e87ae91f0eb816aa8f8e29a"
+    },
+    "contact-final/ssfr-grazing-ball-companion-rawDepth.png": {
+      "bytes": 31743,
+      "sha256": "7dbf77a654320719ceb9636b10f504685e49ebc97dbf7c36943a448ea257d9b5"
+    },
+    "contact-final/ssfr-grazing-duck-companion-filteredDepth.png": {
+      "bytes": 29806,
+      "sha256": "21f95676d21b718b568d206dbf483c544a46248ef085772e6aa65c8e751ec9e2"
+    },
+    "contact-final/ssfr-grazing-ball-bodyContact-screen-frame000.json": {
+      "bytes": 698747,
+      "sha256": "0ae4072f9e58b723438c440bc771601c4e88b322167fdbb37c04fded79169194"
+    },
+    "contact-final/ssfr-medium-ball-bodyContact-screen-frame002.json": {
+      "bytes": 710741,
+      "sha256": "4cd8b63aa749fe4d9aa6632b6769e84f2c0d4f455d5d879886e06353e051975f"
+    },
+    "contact-final/ssfr-close-ball-speed80-bodyContact-screen-frame001.json": {
+      "bytes": 1056401,
+      "sha256": "9acaf50ecfcd9907657f223fe4b12e437d75a3270108d5f7399afe1a8224deaf"
+    },
+    "contact-final/ssfr-grazing-ball-speed80-companion-bodyContactSources.png": {
+      "bytes": 4481,
+      "sha256": "2a4fffe593e5756e97796b588e1e44856bb67fe9480853ba6b8a6be0784ed272"
+    },
+    "contact-final/hybrid-grazing-ball-speed80-bodyContact-screen-frame000.json": {
+      "bytes": 2112981,
+      "sha256": "6b27a3b794c19746d167459b5f90ce1fb240566e4bf80d5b4c7e871b4517627c"
+    },
+    "contact-final/hybrid-close-ball-bodyContact-screen-frame000.json": {
+      "bytes": 2463525,
+      "sha256": "b455e7a038bd2d61a01528679a6ce945464cfacc6ffdc943eb92a6c84e3f57c0"
+    },
+    "contact-final/hybrid-medium-duck-companion-bodyContactSources.png": {
+      "bytes": 4581,
+      "sha256": "825c6758267c3ca5218440f2d24e5d75945e18ce8bbbf7b42430c368ede966d5"
+    },
+    "contact-final/hybrid-medium-duck-speed80-companion-filteredDepth.png": {
+      "bytes": 26635,
+      "sha256": "3abf58554054067e20dfe0d659fb3c4fc9a8e644808b59dcc197eb265d924c05"
+    },
+    "contact-final/hybrid-grazing-duck-speed80-bodyContact-frame001.png": {
+      "bytes": 4522,
+      "sha256": "0de83e01a04bd450a3686e36e8eb035de63be6fd8dd800eedee55347665b7e5d"
+    },
+    "contact-final/ssfr-medium-duck-speed80-companion-final.png": {
+      "bytes": 710651,
+      "sha256": "ea24438c65492a03e725a1c5b2c5eb2fb5484d2b7b5e57cece1f105418e3378b"
+    },
+    "contact-final/ssfr-close-ball-bodyContact-screen-frame000.json": {
+      "bytes": 1040689,
+      "sha256": "4303118a51184895e45d40c318972cd3a1946c62402100be51f9353d4c925fb5"
+    },
+    "contact-final/ssfr-close-ball-speed80-companion-filteredDepth.png": {
+      "bytes": 59694,
+      "sha256": "20b3302d3763a739bb744e64d7b5e1cf055c63c6c5bb527646458fb5cb034e1d"
+    },
+    "contact-final/hybrid-medium-duck-companion-final.png": {
+      "bytes": 690840,
+      "sha256": "58e1b81e57e3e6c5a5d6ee98432436aafa12719f2fe9699d79be799ab34849bf"
+    },
+    "contact-final/ssfr-medium-duck-companion-bodyContactSources.png": {
+      "bytes": 4566,
+      "sha256": "add799d0eec4d66ebb2e1b2bb93e5eda5d834d68c612a1b4c3b8679710957515"
+    },
+    "contact-final/hybrid-grazing-duck-bodyContact-screen-frame001.json": {
+      "bytes": 2113274,
+      "sha256": "ecc2ec1f137e867eb615c15bd5612322b8c0a16800d62fb7141ccc2a3de4f996"
+    },
+    "contact-final/ssfr-close-duck-companion-final.png": {
+      "bytes": 597384,
+      "sha256": "2a94b85c64fcdb1b6e6407e7831744d4e87e9d32bcac5dbc6f807237aceae805"
+    },
+    "contact-final/ssfr-medium-ball-bodyContact.png": {
+      "bytes": 4479,
+      "sha256": "6c0050ab40039a023a43da9dc76a59538517a87c197e9602d6f0684eb275a1e2"
+    },
+    "contact-final/hybrid-grazing-ball-speed80-companion-rawDepth.png": {
+      "bytes": 18372,
+      "sha256": "85cc974e6baf011c5d24e661a48280fbae0698a5e1d4e01dc7ce6ac1872637a9"
+    },
+    "contact-final/hybrid-close-ball-companion-final.png": {
+      "bytes": 562659,
+      "sha256": "9e67aaa60047f4dc8ef34850e7eaf0fb9cd178870ec470399ccd811b1ad5e249"
+    },
+    "contact-final/ssfr-medium-ball-bodyContact-frame001.png": {
+      "bytes": 4479,
+      "sha256": "6c0050ab40039a023a43da9dc76a59538517a87c197e9602d6f0684eb275a1e2"
+    },
+    "contact-final/hybrid-grazing-duck-bodyContact-screen-frame000.json": {
+      "bytes": 2114227,
+      "sha256": "3caa71136cc74ec02792ba8678a518eb65a4f46ceec6b4f90ebeb23fe7972183"
+    },
+    "contact-final/hybrid-medium-duck-companion-rawDepth.png": {
+      "bytes": 35095,
+      "sha256": "9e5e5baeec351f8ae3581bfd024152475e23cdcccac21477263e26a3658274a1"
+    },
+    "contact-final/hybrid-close-ball-companion-filteredDepth.png": {
+      "bytes": 55479,
+      "sha256": "ff13761376f0d41a351a4bcdeffc3197912fca4497a7fcec675a25c10bea2332"
+    },
+    "contact-final/ssfr-close-ball-bodyContact-screen-frame001.json": {
+      "bytes": 1040321,
+      "sha256": "6ae578795ebd49b685463b2b8352255feba7df26baa73ca38a66351739416a2b"
+    },
+    "contact-final/hybrid-medium-duck-companion-filteredDepth.png": {
+      "bytes": 26577,
+      "sha256": "e1f383f160760fb07f08568efa94e113114de668e7c6926db0aafc13fdbe9ccb"
+    },
+    "contact-final/ssfr-medium-duck-speed80-companion-filteredDepth.png": {
+      "bytes": 38608,
+      "sha256": "ed2ee6197f76afc18e2a7547dd2211e9f83710948bc07d40dee9ace25b296166"
+    },
+    "contact-final/ssfr-close-ball-speed80-bodyContact-frame001.png": {
+      "bytes": 4798,
+      "sha256": "bd9ca6187128b47b1f5bda3a97e320dc9ef08be4dec51692a16ec55fdde7f94f"
+    },
+    "contact-final/hybrid-close-ball-bodyContact-frame001.png": {
+      "bytes": 4628,
+      "sha256": "dd683e9b72e32c3e6e905d4bbe89c6a9a4b272b32b8dc5fae4f621b1aa8d8773"
+    },
+    "contact-final/ssfr-grazing-ball-speed80-bodyContact-frame002.png": {
+      "bytes": 4488,
+      "sha256": "69a990a8e17651bd3dda6292daee4fd2dc308a152f9665b38c541f0bbdba87e7"
+    },
+    "contact-final/ssfr-medium-duck-companion-rawDepth.png": {
+      "bytes": 47766,
+      "sha256": "fc9e3c0baadaf64d17db1a3d2899d1d4258b6d94db536c3d3c66719747801a8b"
+    },
+    "contact-final/hybrid-close-ball-speed80-bodyContact-frame002.png": {
+      "bytes": 4661,
+      "sha256": "cd05e61f57150c5c8a8838476e0e1be5f528a775cdccfca15326aeb7662e4465"
+    },
+    "contact-final/ssfr-close-ball-companion-filteredDepth.png": {
+      "bytes": 59774,
+      "sha256": "a1c997d7268a2d425776311a16af98215bddb8f7403d6b3055e600fe0d52a202"
+    },
+    "contact-final/hybrid-close-ball-bodyContact-screen-frame001.json": {
+      "bytes": 2464225,
+      "sha256": "6f508b8e7940b62327b8f8fe2ab7a43d85d0b9e38fc5e4d762b472679a35fc4b"
+    },
+    "contact-final/hybrid-grazing-duck-speed80-bodyContact.png": {
+      "bytes": 4556,
+      "sha256": "6fc695af724803cb236a50d5c9b0366c9a3e141c64919d12d8c7f853c12e6a54"
+    },
+    "contact-final/hybrid-close-duck-speed80-bodyContact-screen-frame002.json": {
+      "bytes": 2467099,
+      "sha256": "18f4eb6a46e59871b4e12161645c880227e8902f82b00aa070a2238d82d4396a"
+    },
+    "contact-final/ssfr-medium-ball-bodyContact-frame002.png": {
+      "bytes": 4479,
+      "sha256": "dc8a66d17834f2ec1153d006a6dcb495700f754e116d5987693fa012d561a130"
+    },
+    "contact-final/hybrid-grazing-ball-speed80-bodyContact-screen-frame001.json": {
+      "bytes": 2112348,
+      "sha256": "cd04846b66cb3b5315af64dc757e477ee7ddbe80c731f3086c905bbc3299eae7"
+    },
+    "contact-final/ssfr-close-ball-speed80-bodyContact-screen-frame000.json": {
+      "bytes": 1059432,
+      "sha256": "27c610959145f705a5b2c86b20ddd1f6943ce2970171e6662b5437ca2e3610ef"
+    },
+    "contact-final/ssfr-grazing-ball-bodyContact-screen-frame001.json": {
+      "bytes": 698584,
+      "sha256": "b5935a4e3a4635e95c9b8f64860be21b7a5d2ed9118072b836fad170d2291c02"
+    },
+    "contact-final/hybrid-medium-duck-speed80-bodyContact.png": {
+      "bytes": 4614,
+      "sha256": "6f60d333e7fe8ec95d09410ed25451027307dbe1176cb5ae1e038345a30ca461"
+    },
+    "contact-final/hybrid-grazing-ball-companion-final.png": {
+      "bytes": 625660,
+      "sha256": "053f27288e903db93ef94dfd2c31701afd03383dc701871f620e46d3abe76321"
+    },
+    "contact-final/ssfr-medium-ball-speed80-bodyContact-screen-frame002.json": {
+      "bytes": 713033,
+      "sha256": "b90e4fe3a10286b89cc5294fad8be80c52d5745f013833e776ffbf415bd29dc0"
+    },
+    "contact-final/ssfr-grazing-duck-speed80-companion-bodyContactSources.png": {
+      "bytes": 4500,
+      "sha256": "b14123ef1a8eccb9e1627817e44a82134f91a1a6fa1eb048cf85c340d5200be0"
+    },
+    "contact-final/hybrid-grazing-duck-speed80-bodyContact-screen-frame000.json": {
+      "bytes": 2095531,
+      "sha256": "f20786137b8c4dc668295c865bfb027fb783e967927016a4244aa678607a554c"
+    },
+    "contact-final/hybrid-medium-duck-speed80-companion-rawDepth.png": {
+      "bytes": 35196,
+      "sha256": "5f516e52e022e7c3399fef80962747608c3b99bfeaa6d25d298a0f073b1bcb7b"
+    },
+    "contact-final/ssfr-close-ball-speed80-bodyContact-frame002.png": {
+      "bytes": 4743,
+      "sha256": "f48ecb55d40a6ba3cf3acd11a5c23cbdf976941bb8545849282a3839eb26b946"
+    },
+    "contact-final/hybrid-close-ball-bodyContact-frame002.png": {
+      "bytes": 4624,
+      "sha256": "aaf04d023281c1e8a2f4cba72fdef6ec4112755b6c7cbe14679532df263916de"
+    },
+    "contact-final/ssfr-grazing-ball-speed80-bodyContact-frame001.png": {
+      "bytes": 4498,
+      "sha256": "c09e4a26a220dfae7567acaedd100099ea507afd0356f7acf33fd29d8f2aaf3c"
+    },
+    "contact-final/ssfr-close-duck-speed80-bodyContact-screen-frame001.json": {
+      "bytes": 1065300,
+      "sha256": "13467740364960474e66718916c6cfdbfd678456f7ddebf0cc4d1001461596d6"
+    },
+    "contact-final/progress.json": {
+      "bytes": 365,
+      "sha256": "d83c7fb086c15b7c834609bdc7a614c86cfc0126b09d83cdeb61d750e27cc051"
+    },
+    "contact-final/hybrid-close-ball-speed80-bodyContact-frame001.png": {
+      "bytes": 4694,
+      "sha256": "d0143a1459efff7f2aa9ae46032551f52295c498a103788975823ee374a6cde2"
+    },
+    "contact-final/ssfr-grazing-ball-speed80-bodyContact-screen-frame000.json": {
+      "bytes": 707575,
+      "sha256": "50268696ef9b1daa1dc07e0487b69e40c6eefa10b49d28f0e8ddb0893305e3d1"
+    },
+    "contact-final/hybrid-grazing-ball-speed80-companion-bodyContactSources.png": {
+      "bytes": 4457,
+      "sha256": "9f62b9c44277bde3b2227bb9a23fb3497937cfb1ea6d9ea43307414d14ef3988"
+    },
+    "contact-final/ssfr-close-duck-bodyContact-screen-frame002.json": {
+      "bytes": 1118720,
+      "sha256": "e646164cfe1a0aeab3e4aba1c30a2e08890324bce8db76938ba417925331cfee"
+    },
+    "contact-final/hybrid-close-ball-companion-bodyContactSources.png": {
+      "bytes": 4605,
+      "sha256": "fd7a7691c99dc36e4f0ffeeb0672b5fa2215b86e4027fcc629474be7b8aa2ab6"
+    },
+    "contact-final/ssfr-close-ball-bodyContact-frame002.png": {
+      "bytes": 4593,
+      "sha256": "0625ba267f3f6c91f23e5bec916c3a40686b8e0aa022f4245da8878fc81122d1"
+    },
+    "contact-final/hybrid-grazing-duck-speed80-companion-filteredDepth.png": {
+      "bytes": 15440,
+      "sha256": "e14d0d2b2db9deabf870f6ac59cf2c4f615f1eb09e5cea31cbc2e2fe87aa743b"
+    },
+    "contact-final/ssfr-grazing-ball-companion-bodyContactSources.png": {
+      "bytes": 4460,
+      "sha256": "3cabb76eccdfca9202aca99082072457c3a2ff7a76f17737794e0fa3c172ce4a"
+    },
+    "contact-final/hybrid-grazing-duck-companion-filteredDepth.png": {
+      "bytes": 15532,
+      "sha256": "a752205712ea069b75ad6ddbc692b973f7f112e57036e6e8fc672ee1a7093f3b"
+    },
+    "contact-final/hybrid-medium-ball-speed80-bodyContact-screen-frame002.json": {
+      "bytes": 2127206,
+      "sha256": "152cc50087cf72590817fa52df7b5d265d7c54eb16c4401c3653d67b28922a16"
+    },
+    "contact-final/hybrid-grazing-ball-bodyContact-frame001.png": {
+      "bytes": 4406,
+      "sha256": "e4e10462f653113bc7569986bacec780910a065e6faecccb692396ce23673c41"
+    },
+    "contact-final/ssfr-medium-duck-companion-final.png": {
+      "bytes": 710228,
+      "sha256": "cc6dfdcd93fa605a41ddc297070703d13318fdc26699db6892e6db0a718c5bb2"
+    },
+    "contact-final/hybrid-medium-ball-bodyContact-frame002.png": {
+      "bytes": 4503,
+      "sha256": "2e7aeb6718b7db26b3359e7ce14416fef562a6f1d62aef4e552e80bf3c08b9a7"
+    },
+    "contact-final/ssfr-grazing-duck-speed80-bodyContact.png": {
+      "bytes": 4527,
+      "sha256": "3f17f5af0276b01335d1a679e31fc656c3cdc3ed84362272f1c83e4b08a1688b"
+    },
+    "contact-final/ssfr-grazing-ball-companion-filteredDepth.png": {
+      "bytes": 31029,
+      "sha256": "928b8f269ebde707af1c0fc6f266e9a82d95b020671b969b74a41b60a79069b5"
+    },
+    "contact-final/ssfr-grazing-duck-speed80-bodyContact-screen-frame001.json": {
+      "bytes": 714581,
+      "sha256": "302e3414717c4c07af1d8a7f5b93f00789e295cd22a20af3f882a47863451c9b"
+    },
+    "contact-final/ssfr-close-duck-speed80-companion-bodyContactSources.png": {
+      "bytes": 4604,
+      "sha256": "b5864f33db07fa406727450f951a5f3e6d3be617cb2ed87cfc07c2a5698e5177"
+    },
+    "contact-final/ssfr-medium-duck-speed80-bodyContact.png": {
+      "bytes": 4488,
+      "sha256": "593ff1c81fedf73e35dec73b91e5adea14db9db79f456ef1c3642da3dbf1cb41"
+    },
+    "contact-final/hybrid-grazing-duck-speed80-companion-rawDepth.png": {
+      "bytes": 17793,
+      "sha256": "710ffc86bcbe8bc8733a1fb8315a904ad75d3d8a4480dd7ec936625f97525bae"
+    },
+    "contact-final/hybrid-grazing-ball-bodyContact.png": {
+      "bytes": 4404,
+      "sha256": "8c09a65920a8741d466c6d15dbe7b26762bb13e8daec219ad27cd9e6cdff9754"
+    },
+    "contact-final/ssfr-grazing-duck-bodyContact-screen-frame002.json": {
+      "bytes": 720105,
+      "sha256": "7aefc746bb2b1cdefda868c507936f9a361f3a5f20f2335484a3be5ffb417972"
+    },
+    "contact-final/ssfr-close-ball-bodyContact-frame001.png": {
+      "bytes": 4591,
+      "sha256": "f3f720813ede002f589b7f4460ef4d9546e2688cbefc9b819d993fb2f4b94f33"
+    },
+    "contact-final/ssfr-medium-ball-speed80-companion-final.png": {
+      "bytes": 707076,
+      "sha256": "e70d714b01fe55359d665e50ebb167756d635a6656dfc9f6c3a02dc182abe067"
+    },
+    "contact-final/ssfr-medium-duck-bodyContact-screen-frame000.json": {
+      "bytes": 764308,
+      "sha256": "c48e043293deeb651bec29f61500390eefe69d1d3f9ef9fc416ba1719719ecaa"
+    },
+    "contact-final/hybrid-grazing-ball-bodyContact-frame002.png": {
+      "bytes": 4406,
+      "sha256": "ee635597f2b91de8ead4c292d0e4774bb0cf2cdf1874d3bdab5c2926ffd3bf9d"
+    },
+    "contact-final/hybrid-medium-ball-bodyContact-frame001.png": {
+      "bytes": 4520,
+      "sha256": "01e10b626dcc6bb591842f44542d4307cbef9ae9db8f00ef18668ed41ae198f9"
+    },
+    "contact-final/ssfr-close-ball-companion-bodyContactSources.png": {
+      "bytes": 4558,
+      "sha256": "1766594be7cc8c43d924adaf93a80060749cd470ba939c4b74790eaa8fcbeb7a"
+    },
+    "contact-final/hybrid-close-duck-bodyContact-screen-frame002.json": {
+      "bytes": 2488443,
+      "sha256": "159cf4f19ece1e285c92c6e2bbf539892d650945d25762e4d9f2579db5414d26"
+    },
+    "contact-final/ssfr-grazing-duck-speed80-companion-rawDepth.png": {
+      "bytes": 31726,
+      "sha256": "4d3057a33c1c59aca7370a43e0c96c2409f67c86934db9769ce14ea53ceb6821"
+    },
+    "contact-final/hybrid-medium-duck-bodyContact-screen-frame000.json": {
+      "bytes": 2139995,
+      "sha256": "516e8fc4e2b51410c6df3d002d097f5bde7ece2f28f493e849697fc7247037d9"
+    },
+    "contact-final/hybrid-medium-duck-bodyContact-screen-frame001.json": {
+      "bytes": 2141988,
+      "sha256": "3738e3b3809fb9b9fcf853c6ed3bb7d4aab7f300a70abb6a14b46f14efea030c"
+    },
+    "contact-final/ssfr-medium-duck-speed80-bodyContact-frame001.png": {
+      "bytes": 4512,
+      "sha256": "cac804d7c03497b668be19b626c8afcf2758aabbf4c86be24bc27c53cd4a2761"
+    },
+    "contact-final/hybrid-close-duck-companion-filteredDepth.png": {
+      "bytes": 55852,
+      "sha256": "1191072302a0cd0f945ddf531f64d9720d0764d3f6e2aa86f0b42f4764657204"
+    },
+    "contact-final/hybrid-medium-ball-companion-filteredDepth.png": {
+      "bytes": 26582,
+      "sha256": "68c5936be4ca21035eede7bc9f9306d2e20eb9ce85fd59e4023b3cfcb098a1d7"
+    },
+    "contact-final/ssfr-grazing-duck-bodyContact.png": {
+      "bytes": 4540,
+      "sha256": "12c82f1012f29d0d039280a53cdbb10e86bd0afff81c07e8f3a849ca5828b4c7"
+    },
+    "contact-final/hybrid-medium-ball-speed80-companion-rawDepth.png": {
+      "bytes": 35305,
+      "sha256": "f5228e041eba157419c1732a2aecb528045dc88f4e0bea0827e232f139e75b2e"
+    },
+    "contact-final/ssfr-medium-duck-bodyContact-screen-frame001.json": {
+      "bytes": 762758,
+      "sha256": "39edf540f51036a9ba66b65a9e73096e3f2c6cd6b07a4906f8158bd58a7937ec"
+    },
+    "contact-final/ssfr-close-duck-bodyContact.png": {
+      "bytes": 5015,
+      "sha256": "ce679e90ce5209b3470ddf569bc3c33a83183a5a1b4fe22241d656d8cc5e480b"
+    },
+    "contact-final/hybrid-grazing-duck-companion-bodyContactSources.png": {
+      "bytes": 4439,
+      "sha256": "77adb54538d2595851003818c3837c11773a323e7f1823430c2517000a5de314"
+    },
+    "contact-final/ssfr-close-duck-companion-filteredDepth.png": {
+      "bytes": 61777,
+      "sha256": "835e0ce2eda82ef45a5cb3bb2250e910a66b07f3ba003684fca30c744112e0d5"
+    },
+    "contact-final/hybrid-medium-duck-speed80-bodyContact-frame001.png": {
+      "bytes": 4650,
+      "sha256": "f68cae6f6dae94c8f2222c659d10fedd2def925e9743955c5b751c50a482e87e"
+    },
+    "contact-final/ssfr-grazing-ball-bodyContact-frame001.png": {
+      "bytes": 4479,
+      "sha256": "704cbcd35b2e43ad28a685ebc3d4324389b2fc66c1ede9c62bc26c60bc09daba"
+    },
+    "contact-final/hybrid-medium-duck-bodyContact.png": {
+      "bytes": 4616,
+      "sha256": "4b1f4456a5e8ec3394651e1220e83e59804e70a4b4e9daaba041534d3acc370c"
+    },
+    "contact-final/ssfr-grazing-ball-speed80-companion-filteredDepth.png": {
+      "bytes": 30800,
+      "sha256": "5b145ea79d9c977029cfc9db7700451f8c94efb48c34bfa5acf3ec4e946d6557"
+    },
+    "contact-final/hybrid-medium-duck-speed80-bodyContact-screen-frame002.json": {
+      "bytes": 2115965,
+      "sha256": "545a9ca1a3033796ea0a98e0e60aa8f67ba6273562bec717920615803e2228c9"
+    },
+    "contact-final/hybrid-grazing-ball-companion-rawDepth.png": {
+      "bytes": 18833,
+      "sha256": "312e8a8734f03ae02c71d858d4cb742daae479858f94741a269f01bce67361ab"
+    },
+    "contact-final/ssfr-medium-duck-speed80-bodyContact-frame002.png": {
+      "bytes": 4507,
+      "sha256": "f94f6d96a6db645bb08c3867835b5665f991bd6ce801f86d14e5ca26ba416379"
+    },
+    "contact-final/ssfr-grazing-duck-speed80-bodyContact-screen-frame000.json": {
+      "bytes": 717054,
+      "sha256": "dd0ffbd68214591e56edb1b12b7db2e5c42df776407c05e7bdc69e2efad32eae"
+    },
+    "contact-final/hybrid-grazing-duck-speed80-companion-bodyContactSources.png": {
+      "bytes": 4517,
+      "sha256": "f325a534507e57d3974a5ee3b7d393bc681c39d3554f7c483a2327c70994c40a"
+    },
+    "contact-final/hybrid-grazing-ball-bodyContact-screen-frame002.json": {
+      "bytes": 2122647,
+      "sha256": "7c15203856d65fab06043af473899e7669814b0f58f6223bfd90109ef6d12ea2"
+    },
+    "contact-final/ssfr-close-ball-speed80-companion-bodyContactSources.png": {
+      "bytes": 4730,
+      "sha256": "8132bfb0627de33d3f9954a80d31239ae0b6f8ec649ee59cba8ab2562670bc6a"
+    },
+    "contact-final/hybrid-medium-duck-speed80-bodyContact-frame002.png": {
+      "bytes": 4648,
+      "sha256": "e697927338ad7f159ec7a02ba7fac77338f5ac61352df166625713ec0175edb9"
+    },
+    "contact-final/ssfr-close-duck-companion-rawDepth.png": {
+      "bytes": 76281,
+      "sha256": "b060b5ebe8a946647a92425d4979d71fef8d03503417a9168fa35e1debc4f84d"
+    },
+    "contact-final/ssfr-grazing-ball-speed80-bodyContact-screen-frame001.json": {
+      "bytes": 705445,
+      "sha256": "8d60854f28265b4b5a580a6e66e00f5bc1d078cfbee01823491b6cae14b02385"
+    },
+    "contact-final/ssfr-grazing-ball-bodyContact-frame002.png": {
+      "bytes": 4479,
+      "sha256": "704cbcd35b2e43ad28a685ebc3d4324389b2fc66c1ede9c62bc26c60bc09daba"
+    },
+    "immersion-final/hybrid-outside-both-speed80.png": {
+      "bytes": 523712,
+      "sha256": "32aea800bc3831d250a2182840a993277fa09fbcc7e5f4358627c4079b511d7e"
+    },
+    "immersion-final/hybrid-outside-both-speed80-companion-filteredDepth.png": {
+      "bytes": 22024,
+      "sha256": "8e39db87c2fcf7c31829e7dc4ec96c6ec9e71987592ad5fb419d9ebb60d33f7b"
+    },
+    "immersion-final/report.json": {
+      "bytes": 407053,
+      "sha256": "0c6daadb5f7c50a026a3c5aa576868bde9f0f6b58f94bbf4c8fcd9a19c7e16fc"
+    },
+    "immersion-final/hybrid-underwater-both-speed80-companion-bodyContactSources.png": {
+      "bytes": 7343,
+      "sha256": "70d14cf566bb8c7d20ac638037a3419c474693dc0a03e24c16d39a3e82618ae3"
+    },
+    "immersion-final/hybrid-outside-both-speed80-companion-bodyContactSources.png": {
+      "bytes": 4731,
+      "sha256": "f672b7b05da4283ffa6761452f5ae941e9224d5ec62eb8111bf4513f25b5a1eb"
+    },
+    "immersion-final/hybrid-outside-both-speed80-companion-rawDepth.png": {
+      "bytes": 31451,
+      "sha256": "1c1b27cd1c0a70af74d35b4f5e047d09d644fc2df68d444e3c7d4978c6c950af"
+    },
+    "immersion-final/hybrid-underwater-both-speed80-companion-filteredDepth.png": {
+      "bytes": 6991,
+      "sha256": "51da8800c62faf4adacba5f84b6225daaff5b60f13b29717fc2e9ad802d317cb"
+    },
+    "immersion-final/hybrid-underwater-both-speed80.png": {
+      "bytes": 489755,
+      "sha256": "e043ad424dab08cdaf120f9d475670e6bad74870d01a02c1802ea2ccd1b0d1be"
+    },
+    "immersion-final/ssfr-outside-both-speed80-companion-rawDepth.png": {
+      "bytes": 38601,
+      "sha256": "c8832a3ff61a3875fc34186f5de986b443961f5e8adf09a8306c208172c91c8a"
+    },
+    "immersion-final/ssfr-outside-both-speed80-companion-bodyContactSources.png": {
+      "bytes": 4661,
+      "sha256": "f595438cfd3ca3daaf6bd2a8b13a90043b5e77e074d708a1b200366edf0075bb"
+    },
+    "immersion-final/hybrid-underwater-both-speed80-companion-rawDepth.png": {
+      "bytes": 6634,
+      "sha256": "50b6f7202f98563962c4efc5429ac4067bf6c449bb11b4e764bdb9780bb9ab0f"
+    },
+    "immersion-final/ssfr-underwater-both-speed80-companion-filteredDepth.png": {
+      "bytes": 7286,
+      "sha256": "b0a53d81bfed3a7a10ef1b018ceba8e319656ee659055f509560fcd26d5f4865"
+    },
+    "immersion-final/ssfr-outside-both-speed80.png": {
+      "bytes": 528144,
+      "sha256": "77917cde5b97bb4c44f2a711f01fde849a3376a1eb790674b0234449a12f9b71"
+    },
+    "immersion-final/progress.json": {
+      "bytes": 361,
+      "sha256": "4df1b20ade29852e0993e4c429880b3cd8bd10b47995152b9106bff3e4882739"
+    },
+    "immersion-final/ssfr-underwater-both-speed80-companion-rawDepth.png": {
+      "bytes": 6970,
+      "sha256": "e487205e6b72de072ba2ee0ccfc7940725287ff3613b5634f4eade25c8cbed99"
+    },
+    "immersion-final/ssfr-underwater-both-speed80-companion-bodyContactSources.png": {
+      "bytes": 7343,
+      "sha256": "70d14cf566bb8c7d20ac638037a3419c474693dc0a03e24c16d39a3e82618ae3"
+    },
+    "immersion-final/ssfr-underwater-both-speed80.png": {
+      "bytes": 489755,
+      "sha256": "e043ad424dab08cdaf120f9d475670e6bad74870d01a02c1802ea2ccd1b0d1be"
+    },
+    "immersion-final/ssfr-outside-both-speed80-companion-filteredDepth.png": {
+      "bytes": 28294,
+      "sha256": "9d354fa54aefa9e39f8d8df77809f13b90218bb075239eebadf831be0758e03b"
+    },
+    "qualified-bundle/index.html": {
+      "bytes": 37723,
+      "sha256": "636a3de9e0282a9ca703088fd32d0da4435dac984e6182547c448159c1e22ef4"
+    },
+    "qualified-bundle/LICENSE.txt": {
+      "bytes": 1073,
+      "sha256": "f3dd28f8b0561a7192379e03764dfa354808e3740e536667d688475514490ab4"
+    },
+    "qualified-bundle/ASSET-NOTICES.md": {
+      "bytes": 931,
+      "sha256": "be84abd7bccf2b587cb914a9a342658c55fceaf1d1851334084be5b8dcbd9295"
+    },
+    "qualified-bundle/assets/main3d-QRrBodOL.js": {
+      "bytes": 468986,
+      "sha256": "045990045bb62fe9475264a304ab7bcf1a73a59e735dc96fe0d8e462ffd21ba6"
+    },
+    "qualified-bundle/assets/index-3Wm-fA6w.js": {
+      "bytes": 22402,
+      "sha256": "cc176a8ab29962f72119ab445fc4d71688982f3ec0bdd04a5e73a1af491a9226"
+    },
+    "qualified-bundle/assets/main-rXUBO6ED.js": {
+      "bytes": 187916,
+      "sha256": "3d782d89282988321966784a175912a6ba1f5c913e025473d2efc20332535f08"
+    },
+    "qualified-bundle/assets/presets-BG5i3x3J.js": {
+      "bytes": 22456,
+      "sha256": "1ebe841c1ba0da52eaa5522f27007a66e2185dc37fb08f975265c2bd2e7de92e"
+    },
+    "qualified-bundle/assets/manifest.json": {
+      "bytes": 3522,
+      "sha256": "77b393098c80a4a917d9e1457283b4c9db00c666d539443f0fa14837678f12a6"
+    },
+    "qualified-bundle/assets/canard/canard_vinyle.glb": {
+      "bytes": 488516,
+      "sha256": "db1b21e844cef355f09000ff9b1308f585d80ff7ffc3fb8a389375e7519b39c8"
+    },
+    "qualified-bundle/assets/robinet/robinet_chrome.glb": {
+      "bytes": 449228,
+      "sha256": "461a3ca8f4edd142d4d30eb18015ba60ac79e620d288275746e892fa328d9041"
+    },
+    "qualified-bundle/assets/bassin/bassin_frame.glb": {
+      "bytes": 107788,
+      "sha256": "3c6449f6a32b06a3da766369469114afd5de922647b09f0f85ed0bef1a2b1a56"
+    },
+    "qualified-bundle/assets/pbr/tiles036/albedo.jpg": {
+      "bytes": 362063,
+      "sha256": "bd4bdd4391a2fcf5761eabea538c9eb2c897d0269b8f533f4e356aae92045572"
+    },
+    "qualified-bundle/assets/pbr/tiles036/normal.jpg": {
+      "bytes": 1049226,
+      "sha256": "bcf282d9a79b6ed5c8ab393f6ee836c2eb87db8cf8051be3b9dc6bd07f81f127"
+    },
+    "qualified-bundle/assets/pbr/tiles036/roughness.jpg": {
+      "bytes": 352867,
+      "sha256": "ecb61ece3f7953c46bacb8448a7d53bc731086f74a71a0819e5a5b14b39d8b87"
+    },
+    "qualified-bundle/assets/pbr/terrazzo_tiles/albedo.jpg": {
+      "bytes": 1166107,
+      "sha256": "462e3e719cda0472a33152523cf5ca2fc660e1c5869348be1609ba3dca12a2ef"
+    },
+    "qualified-bundle/assets/pbr/terrazzo_tiles/arm.jpg": {
+      "bytes": 477964,
+      "sha256": "f6bc98a79c33010b54759c5dba5f915179a74b78d46f7b0d03ecf4feb6347c0e"
+    },
+    "qualified-bundle/assets/pbr/terrazzo_tiles/normal.jpg": {
+      "bytes": 77954,
+      "sha256": "56bbe2d960b47ddb2dc538be2953a1ad07083b017cdada1cdc7958421a6cfcd9"
+    }
+  },
+  "oracleFinalSha256": "f4e0fb67c37f85ea3ea6bbf811072f7395809dfd82344df5402319d616df1b7d",
+  "contactShaderSha256": "640c0c7f9d8045953ea649d6944bab268937d15912d9a6ea4b87ce96a11b0167"
+}

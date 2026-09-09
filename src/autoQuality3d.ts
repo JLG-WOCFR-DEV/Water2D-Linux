@@ -2,6 +2,13 @@
 
 export type FrameBudgetProfile3D = 30 | 60;
 
+/** Keep the requested field tier while auto reduces output pixels. Otherwise
+ * crossing the 500k output threshold would promote a half-size SSFR field to
+ * full size and increase its work during a requested degradation. */
+export function automaticSsfrBudget3D(requestedPixels: number, configuredBudget: number, autoScale: number): number {
+  return autoScale < 1 && requestedPixels > configuredBudget ? 64 : configuredBudget;
+}
+
 export const AUTO_QUALITY_DEGRADE_RATIO_3D = 0.8;
 export const AUTO_QUALITY_RESTORE_RATIO_3D = 0.95;
 export const AUTO_QUALITY_POOR_WINDOWS_3D = 2;

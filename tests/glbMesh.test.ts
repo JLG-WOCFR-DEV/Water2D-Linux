@@ -127,6 +127,23 @@ describe('Static Blender GLB import', () => {
     expect(intersectMesh(bvh, [0.105, 0.2, 1], [0, 0, -1])).toBe(-1);
     expect(intersectMesh(bvh, [0, 0.05, 1], [0, 0, -1])).toBeGreaterThan(0);
   });
+  it('keeps the nearest slanted surface with reversed winding and non-unit rays', () => {
+    const source = parseGlb(fixture())[0];
+    // Parallel planes z = x/2 + level. The analytic hit does not use the
+    // triangle intersection routine or the BVH traversal under test.
+    const triangles = Array.from({ length: 20 }, (_, level) => {
+      const positions = [[-2, -2, level - 1], [2, -2, level + 1], [0, 2, level]];
+      if (level % 2) positions.reverse();
+      return { ...source, positions };
+    });
+    const bvh = buildMeshBvh(triangles);
+    for (const x of [-0.5, 0, 0.5]) for (const speed of [0.5, 1, 2]) {
+      const expected = (25 - (19 + x / 2)) / speed;
+      expect(intersectMesh(bvh, [x, 0, 25], [0, 0, -speed])).toBeCloseTo(expected, 12);
+      expect(intersectMesh(bvh, [x, 0, 25], [0, 0, -speed], expected)).toBe(-1);
+      expect(intersectMesh(bvh, [x, 0, 25], [0, 0, speed])).toBe(-1);
+    }
+  });
   it('keeps the outlet precisely on the existing simulated emitter after movement', () => {
     for (const anchor of [
       [0, 0, 0],

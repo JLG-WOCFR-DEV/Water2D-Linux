@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "ticket": "G4",
+  "date": "2026-09-08",
+  "model": "grok-4.6",
+  "effortRequested": "medium",
+  "effortActual": "not exposed; Cursor session has no Grok effort selector",
+  "baseCommit": "244a5aa933420d02eefd81c445d649b9439fd1a3",
+  "checkout": "main plus local H1 patch; G0–G4 UI edits; no new commit",
+  "preview": "http://127.0.0.1:5195",
+  "environment": {
+    "node": "22.23.2",
+    "browser": "Chromium 151.0.7922.34 headed",
+    "viewports": [[1280, 720], [1440, 900]],
+    "dpr": 1,
+    "os": "macOS 26.6.2",
+    "sharedMachine": true
+  },
+  "jobs": {
+    "tests": "tmp_b3e78150",
+    "lint": "tmp_3c235ab5",
+    "preview": "tmp_ee785064",
+    "playwright": "tmp_af7882db"
+  },
+  "validation": {
+    "software": {
+      "targetedTests": { "passed": 28, "timeoutsUnchanged": true },
+      "lintTouched": true,
+      "fullSuite644": "not replayed"
+    },
+    "gpu": {
+      "played": true,
+      "scene": "?mode=pbf",
+      "renderer": "hybrid",
+      "frames": 6,
+      "particleCount": 6000
+    },
+    "visual": {
+      "accepted": true,
+      "titleContrast": 14.17,
+      "statusContrast": 7.84,
+      "panelBackground": "rgb(20, 36, 46)",
+      "captures": ["captures/g4-1280.png", "captures/g4-1440.png"]
+    }
+  },
+  "limits": [
+    "Single sheet and 44px hit targets wait for G5",
+    "Performance 30/60 still deferred",
+    "No shader files modified"
+  ],
+  "nextTicket": "G5"
+}

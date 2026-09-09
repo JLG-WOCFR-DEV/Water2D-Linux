@@ -1,0 +1,10 @@
+{
+  "schema": "water2d.scene",
+  "version": 2,
+  "units": "world",
+  "mode": "3d",
+  "id": "future",
+  "seed": 0,
+  "tank": { "kind": "3d", "min": [-220, 0, -220], "max": [220, 300, 220] },
+  "objects": []
+}

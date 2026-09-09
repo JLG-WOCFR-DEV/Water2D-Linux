@@ -3,7 +3,8 @@ export const QUALITY_PRESET_IDS = ['low', 'med', 'high', 'ultra'] as const;
 export type QualityPresetId = typeof QUALITY_PRESET_IDS[number];
 export type QualityPresetControls = Readonly<Record<string, string | number>>;
 
-/** Contrat produit unique : l'UI, les self-tests et la qualification lisent ces valeurs. */
+/** Historical experience/URL contract, preserved for reproducible benchmarks.
+ * User-facing rendering choices are defined separately in visualQuality.ts. */
 export const QUALITY_PRESETS_2D: Readonly<Record<QualityPresetId, QualityPresetControls>> = Object.freeze({
   low: Object.freeze({
     o_pcount: 1200, o_sub: 1, o_blur: 2, o_res: 60,

@@ -1,4 +1,14 @@
-# Roadmap active — Water2D
+# Roadmap — Water2D
+
+## Exécution active depuis le bilan du 8 septembre 2026
+
+Le séquencement approuvé est désormais [C0–C8 / G0–G15](PLAN-CODEX-GROK-2026-09-08.md). **H1 autorisé. G0–G6 livrés** ([G0](docs/reviews/2026-09-08-g0/README.md), [G1](docs/reviews/2026-09-08-g1/README.md), [G2](docs/reviews/2026-09-08-g2/README.md), [G3](docs/reviews/2026-09-08-g3/README.md), [G4](docs/reviews/2026-09-08-g4/README.md), [G5](docs/reviews/2026-09-08-g5/README.md), [G6](docs/reviews/2026-09-08-g6/README.md)). **C4 livré** ([contrat](docs/contracts/stir-2d-v1.md), [preuves](docs/reviews/2026-09-08-c4/README.md)). **C5 livré** ([contrat](docs/contracts/buoyancy-c5-v1.md), [preuves](docs/reviews/2026-09-08-c5/README.md)). **C6 livré** ([contrat](docs/contracts/scene-c6-v1.md), [preuves](docs/reviews/2026-09-08-c6/README.md)). **C7 livré** ([contrat](docs/contracts/pick-c7-v1.md), [preuves](docs/reviews/2026-09-08-c7/README.md)). Prochain jalon : **H2**. G7–G15 bloqués jusqu’à H2. La qualification de performance isolée est reportée sur demande explicite de l’utilisateur, le Mac exécutant plusieurs applications. Elle ne bloque plus ce lot UI. Voir la [fiche de passation](HANDOFF-GROK-2026-09-08.md). Les statuts R ci-dessous sont historiques et restent limités aux builds et GPU de leurs preuves. Le [bilan actuel](BILAN-2026-09-08.md) rapporte les timeouts locaux et l'échec 2D dans le navigateur intégré ; il remplace ces anciens chiffres comme point de départ de C0.
+
+Preuves C0 : [rapport local](docs/reviews/2026-09-08-c0/README.md). C1 : [contrat UI](docs/contracts/ui-settings-v1.md), [contrôles UI](docs/contracts/ui-controls-v1.md). C2 : [contrat de qualification](docs/contracts/render-c2-v1.md). C4 : [agitation 2D](docs/contracts/stir-2d-v1.md). C5 : [flottabilité](docs/contracts/buoyancy-c5-v1.md). C6 : [scène versionnée](docs/contracts/scene-c6-v1.md). C7 : [picking / caméra](docs/contracts/pick-c7-v1.md).
+
+Ordre actif : Codex C0–C3 → H1 → Grok G0–G6 → Codex C4–C7 → H2 → Grok G7–G15 → Codex C8. Le son R8b n'est plus la prochaine action. Les modèles et niveaux d'effort du plan C/G priment pour cette exécution ; aucun acquis R n'est automatiquement rouvert.
+
+## Historique des jalons R
 
 **Révisée le 8 septembre 2026. M0 qualifié localement ; R4a, R7a, R6a (CPU) et R4b close heightfield clos dans leurs périmètres. R5a câblé. R8a câblé. R7b auto-qualité CPU câblée. R8b éclairage midi/nuit câblé ; prochaine action : son désactivable R8b ou campagne p95 R7b.**
 
@@ -19,11 +29,11 @@ Un seul lot applicatif actif. Les extractions de code accompagnent les correctio
 | Domaine | État au moment de cette revue | Ce qui reste ouvert |
 | --- | --- | --- |
 | Base logicielle R0 | **578/578 tests, 73 fichiers ; lint et build verts** ; bundle `main3d-Dspu7dKL.js` | M0 clos sur NVIDIA Pascal ; autres GPU hors de cette preuve |
-| Navigation R1 / UI R2 | Bundle : quatre scènes, 16 sélections, pause/caméra ; huit contrôles de barre 2D/3D, 360 à 1 280 px | Collisions caméra/objets et occlusion du picking non qualifiées |
+| Navigation R1 / UI R2 | Bundle : quatre scènes, 16 sélections, pause/caméra ; huit contrôles de barre 2D/3D, 360 à 1 280 px | **C7 CPU** : occlusion picking, coins, focus ; collision caméra/objets volontairement absente ; picking GPU headed ouvert |
 | Milieu R3 | Contrat AABB/Beer linéaire partagé et tests présents | Une nappe plane ne qualifie ni contact mesh ni surface agitée/Snell complet |
 | Contact R4 | R4a : GLB visible, dix témoins positifs et 50 attaques ; rappel 97,60–100 %, précision 100 % | R4b close heightfield **vert** : canard 98,61 %, balle 96,31 % ; SSFR/autres angles ouverts |
 | Surface / immersion R4–R5 | R5a trajets 1–3 ; isolation SSFR ; filtre NR/CF monde ; caustiques d’aire HF ; caustiques SSFR sans bruit | Autres angles contact SSFR |
-| Temps / gestes R6–R7 | R7a clos ; R6a CPU ; R7b hystérésis 30/60 câblée | Qualification GPU Pascal du geste et p95 R7b ; agitation 2D encore par événement |
+| Temps / gestes R6–R7 | R7a clos ; R6a CPU ; C4 2D câblé ; C5 flottabilité CPU ; R7b hystérésis 30/60 câblée | Qualification GPU `bench:stir` 3D, flotteurs 3D 30/60/120 Hz et p95 R7b |
 | Scène R8 | Neuf assets épinglés ; atlas GPU ; lampes teintées ; dalles 16 u + canard au froid ; midi/nuit | Son désactivable R8b ; archive locale ≠ clone vierge |
 | R12 / R13 | R13a clos : ressources libérées à l’annulation, renderer sortant conservé en cas d’échec, démarrage 2D vérifié | CI distante, clone vierge, stress long et autres familles GPU : R13b |
 
@@ -91,7 +101,7 @@ Charges indicatives en **jours-ingénieur concentrés**, validation et extractio
 - Livré : `StirCommand3D` accumule les deltas écran (`×8` monde) ; chaque tick R7a consomme une fois malgré les sous-pas. `pointerup` peut encore appliquer le reliquat au tick suivant ; blur/masquage/pause jettent le reliquat. Caméra et UI en pause n’appellent pas `consume`. La nappe reprend les pixels du tick, sans biais `+15` ni filtre 28 ms.
 - [Contrat v1 gelé avant patch](docs/reviews/2026-09-06-stir-contract.md). **15 tests** d’impulsion ±2 % à 30/60/120 Hz (uniforme et regroupé), particule libre, abort/pause, branchement `main3d`. Script `npm run bench:stir` : même geste après self-test, cadences contrôlées, sans NaN/perte de compte.
 - Validation locale : typecheck, lint, build (`main3d-Bdl3PE3W.js`) ; 592 tests ciblés verts (le timeout 5 s de conservation de masse CPU 2D est antérieur et passe isolément). GPU Pascal / Chromium 151 **non rejoué ici** (poste macOS).
-- Reste : campagne `bench:stir` sur le bundle et le GPU déclarés ; agitation 2D encore `Δx / FRAME_DT` par événement (R11). **Terra/medium** ; pas de shader modifié.
+- Reste : campagne `bench:stir` 3D sur le bundle et le GPU déclarés. Agitation 2D : C4 ([contrat](docs/contracts/stir-2d-v1.md)). **Terra/medium** ; pas de shader modifié.
 
 ## Qualification de M2 : qualité perçue et coût ensemble
 
@@ -116,11 +126,11 @@ Lots ouverts, sans promesse de date ; charges précisées à l’ouverture. Les 
 
 | Ticket | Valeur / déclencheur | Dépendance et sortie | Modèle / effort |
 | --- | --- | --- | --- |
-| **R6b** | Flottabilité et réaction eau/objet plausibles | R7a/R6a + surface définie : faible/nominale gravité, dense qui coule, flottant qui se redresse ; référence 120 Hz vs 30/60 Hz, tolérances trajectoire/énergie gelées avant patch | Sol/high pour physique, Terra/medium pour scénarios ; Astra/high si bilan d’impulsion inexpliqué |
+| **R6b** | Flottabilité et réaction eau/objet plausibles | **C5 CPU livré** ([contrat](docs/contracts/buoyancy-c5-v1.md)) : compte, densité intérieure, Archimède ≠ sillage ≠ heightfield, scènes 30/60/120 Hz. GPU 3D des flotteurs ouvert | Sol/high pour physique, Terra/medium pour scénarios ; Astra/high si bilan d’impulsion inexpliqué |
 | **R9a** | Une expérience guidée de flottabilité | R2/R6b : observer → manipuler → comprendre → relancer ; parcours complet revu | Terra/medium ; Luna/low pour contenu |
 | **R9b** | Barrage/écoulement et vagues | Après validation R9a ; deux parcours réutilisant ses mécanismes | Terra/medium |
-| **R10a** | Scène exportable/restaurable | Schéma versionné, migrations, quaternion, séparation préférences/scène/état ; erreurs/aller-retour testés ; snapshot distinct du replay | Terra/high ; Sol/high en revue |
-| **R10b** | Undo/redo et duplication | R10a : actions atomiques, annulation après import/édition, mémoire bornée | Terra/medium |
+| **R10a** | Scène exportable/restaurable | **C6 contrat + bibliothèque livrés** ([contrat](docs/contracts/scene-c6-v1.md)) : schéma v1, migration, import transactionnel, undo borné. UI export/import : G8 après H2 | Terra/high ; Sol/high en revue |
+| **R10b** | Undo/redo et duplication | **C6 modèle livré** (100 actions, drag coalescé). UI G9 après G8 | Terra/medium |
 | **R10c** | Bibliothèque, capture puis replay | Besoin démontré ; replay exige état dynamique et R7a, pas seulement JSON de scène | Terra/medium ; Sol/high pour replay |
 | **R11** | Deux scènes et une direction visuelle 2D | R2/conventions R6a : gestes communs, qualité/budgets propres ; pas d’abandon 2D | Terra/medium ; Sol/high si équations/GI changent |
 | **R8b** | Deux ambiances et son désactivable | R8a acceptée ; [éclairage midi/nuit](docs/reviews/2026-09-08-r8b-lighting-ambiance-contract.md) câblé ; reste le son | Terra/medium ; Luna/low pour contenu |

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "ticket": "G0",
+  "date": "2026-09-08",
+  "model": "grok-4.6",
+  "effortRequested": "medium",
+  "effortActual": "not exposed; Cursor session has no Grok effort selector",
+  "baseCommit": "244a5aa933420d02eefd81c445d649b9439fd1a3",
+  "checkout": "main plus local H1 patch; G0 UI edits on top; no new commit",
+  "preview": "http://127.0.0.1:5194",
+  "environment": {
+    "node": "22.23.2",
+    "browser": "Chromium 151.0.7922.34 headed",
+    "viewport": [1280, 720],
+    "dpr": 1,
+    "os": "macOS 26.6.2",
+    "sharedMachine": true
+  },
+  "validation": {
+    "software": {
+      "targetedTests": { "passed": 19, "files": 3, "timeoutsUnchanged": true },
+      "lintTouched": true,
+      "typecheck": true,
+      "fullSuite644": "not replayed; no numerical contract changed"
+    },
+    "gpu": {
+      "played": true,
+      "scene": "?mode=pbf",
+      "rendererSwitchHybridToSsfr": true,
+      "pauseResume": true,
+      "graphicResetKeepsParticleCount": 6000
+    },
+    "visual": {
+      "accepted": true,
+      "captures": [
+        "captures/g0-3d-ready.png",
+        "captures/g0-renderer-ssfr-raz.png",
+        "captures/g0-after-graphic-reset.png",
+        "captures/g0-chrome-loading.png",
+        "captures/g0-expert-renderer-raz.png"
+      ]
+    }
+  },
+  "limits": [
+    "Cursor embedded browser did not finish 3D boot; Playwright Chromium 151 used for GPU/visual proof",
+    "Performance 30/60 still deferred",
+    "Performance accordion still mixes physics and quality until G2"
+  ],
+  "nextTicket": "G1"
+}

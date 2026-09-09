@@ -4,12 +4,15 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { assertProductionResources } from './navigationSmokeCore.mjs';
 
-const base = (process.argv[2] || 'http://127.0.0.1:4200').replace(/\/$/, '');
-const output = process.argv[3] || '/tmp/water-production-lifecycle';
+const args = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
+const base = (args[0] || 'http://127.0.0.1:4200').replace(/\/$/, '');
+const output = args[1] || '/tmp/water-production-lifecycle';
+const executablePath = args[2] || chromium.executablePath();
+const onlyCase = process.argv.find(arg => arg.startsWith('--case='))?.slice('--case='.length);
 mkdirSync(output, { recursive: true });
-const report = { ok: false, base, startedAt: new Date().toISOString(), cases: [], errors: [] };
+const report = { ok: false, base, executablePath, onlyCase: onlyCase ?? null, startedAt: new Date().toISOString(), cases: [], errors: [] };
 let currentPage;
-const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', headless: false, args: ['--enable-unsafe-webgpu', '--no-sandbox'] });
+const browser = await chromium.launch({ executablePath, headless: false, args: ['--enable-unsafe-webgpu', '--no-sandbox'] });
 report.browser = browser.version();
 const sceneUrl = (mode, renderer = 'ssfr') => `${base}/?mode=${mode}&renderer=${renderer}&pcount=4000&preset=med&cameraangle=outside`;
 const modeValue = mode => mode === '2d' ? '2d' : mode === 'flex' ? '3d-flex' : '3d-pbf';
@@ -28,6 +31,7 @@ async function health(page, mode, minFrames = 3) {
   return state;
 }
 async function newCase(id, run) {
+  if (onlyCase && onlyCase !== id) return;
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   await context.addInitScript(() => {
     window.__deviceAudit = [];
@@ -147,6 +151,20 @@ try {
       entry.modes.push({ requested: mode, elapsedMs: performance.now() - start, ...state });
     }
   });
+  for (const mode of ['2d', '3d']) {
+    await newCase(`runtime-device-loss-${mode}`, async (page, entry) => {
+      await page.goto(sceneUrl(mode));
+      entry.before = await health(page, mode);
+      await page.evaluate(() => window.__simRef().device.destroy());
+      await page.waitForFunction(() => window.__bootState?.phase === 'error', null, { timeout: 5000 });
+      entry.failed = await page.evaluate(() => ({ boot: window.__bootState, gpu: window.__gpuHealth?.(), devices: window.__deviceAudit }));
+      if (entry.failed.gpu?.ready || entry.failed.devices.some(d => !d.destroyed)) throw new Error('device perdu encore présenté comme utilisable');
+      await page.locator('#retryLoad').click();
+      entry.recovered = await health(page, mode);
+      if (entry.recovered.devices.length !== entry.before.devices.length + 1
+        || entry.recovered.devices.filter(d => !d.destroyed).length !== 1) throw new Error('retry ne recrée pas un unique device');
+    });
+  }
   for (const fault of [
     { id: 'missing-duck', path: 'assets/canard/canard_vinyle.glb', status: 404 },
     { id: 'missing-pbr', path: 'assets/pbr/tiles036/normal.jpg', status: 404 },
@@ -263,6 +281,7 @@ try {
     if (entry.id === 'cold-2d') assertProductionResources(entry.resources, 'main');
     if (entry.id === 'modes-and-renderers') assertProductionResources(entry.resources);
   }
+  if (!report.cases.length) throw new Error(`cas inconnu : ${onlyCase}`);
   report.ok = true;
 } catch (error) {
   report.errors.push(String(error));

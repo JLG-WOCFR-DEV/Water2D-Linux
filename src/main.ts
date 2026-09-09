@@ -12,30 +12,37 @@ import {
   setLightDirDeg, writeLight
 } from './light2d';
 import { attachPersist, attachScenePersist, attachView2Persist, type SceneState } from './persist';
-import { setInspectorSelection } from './panel';
+import { setInspectorSelection, syncToolChrome } from './panel';
+import { HUD_HAND, HUD_STIR, announceAction, selectionHud, toolHudMessage } from './hudCopy';
 import { CAP2D_MAX, MAX_BLUR_PASSES, MAX_BODIES, MAX_LIGHTS, MAX_ROCKS } from './renderSafety';
 import { FX_SLOT, GI_QUALITY } from './wgsl';
 import { measurePhysicalDrift, summarizeTimings, type PhysicalState } from './benchmark';
 import { MAX_CONSTRAINT_ITERATIONS } from './gpuParams';
+import { FrameMetrics } from './frameMetrics';
+import { VISUAL_QUALITY_2D, publishQuality } from './visualQuality';
 import {
   QUALITY_PRESETS_2D,
   qualityPresetId,
   readPresetControls,
   type QualityPresetId,
 } from './presets';
+import { FixedStepClock, MAX_CATCH_UP_TICKS, PHYSICS_TICK_SECONDS } from './fixedStepClock';
+import { StirCommand2D, applyStirCommand2D } from './stirCommand2d';
 
-const FRAME_DT = 1 / 60;
-/** Rattrapage maximal : au-delà, on accepte le ralenti plutôt qu'une spirale. */
-const MAX_STEPS_PER_FRAME = 2;
+const FRAME_DT = PHYSICS_TICK_SECONDS;
 const DPR_CAP = 1.0;
 let isoV = 1.05;
 let substeps = 2;
-let resScale = 1.0;
 
-export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
+export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onRuntimeError?: (error: string) => void){
+  document.getElementById('lab_fps')!.hidden = true;
   const resources = new ResourceScope();
   const healthStartedAt = performance.now();
   let submittedFrameCount = 0, completedFrameCount = 0;
+  let resScale = 1, autoScale = 1;
+  let renderDirty = false;
+  const frameMetrics = new FrameMetrics();
+  window.__frameMetrics = after => frameMetrics.read(after);
   let firstFrameAt: number | null = null, lastFrameAt: number | null = null;
   let resizeTimer: ReturnType<typeof setTimeout> | null = null;
   let _sim: Sim | SimGPU | null = null;
@@ -48,6 +55,8 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
     dead = true;
     window.__benchmark2D = undefined;
     window.__gpuHealth = undefined;
+    window.__quality = undefined;
+    window.__frameMetrics = undefined;
     window.__simRef = undefined;
     if (raf) cancelAnimationFrame(raf);
     if (resizeTimer) { clearTimeout(resizeTimer); resizeTimer = null; }
@@ -107,7 +116,10 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
       dbg('SOFT_ADAPTER — exécution explicitement forcée');
       (document.getElementById('hud') as HTMLElement).textContent = 'GPU logiciel/non identifié — exécution forcée par ?force.';
     }
-    _ren.onLost = r => { lostReason = String(r); };
+    _ren.onLost = r => {
+      lostReason = String(r);
+      if (!dead && !signal?.aborted) onRuntimeError?.('device lost: ' + lostReason);
+    };
     const fq = (k: string) => parseFloat(qs.get(k) ?? '') || 0;
     if (qs.has('zoom')) _ren.viewZoom = fq('zoom');
     if (qs.has('zx')) _ren.viewCx = fq('zx');
@@ -186,7 +198,10 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
 
   const autoEl = document.getElementById('o_auto') as HTMLInputElement | null;
   let autoQ = autoEl?.checked ?? true;
-  autoEl?.addEventListener('change', e => { autoQ = (e.target as HTMLInputElement).checked; }, so);
+  autoEl?.addEventListener('change', e => {
+    autoQ = (e.target as HTMLInputElement).checked;
+    if (!autoQ) { autoScale = 1; applyRes(); }
+  }, so);
 
   let viewportDirty = false;
   const scheduleResize = (viewport = false) => {
@@ -211,7 +226,8 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
           signal?.throwIfAborted();
         }
         dpr = Math.min(devicePixelRatio || 1, dprCap);
-        await ren.resize(W, H, dpr * resScale);
+        await ren.resize(W, H, dpr * resScale * autoScale);
+        renderDirty = true;
         completed = true;
       } catch (e){
         lostReason = 'resize: ' + errMsg(e);
@@ -416,8 +432,9 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
   };
   presetEl.addEventListener('change', e => {
     const id = qualityPresetId((e.target as HTMLInputElement).value);
-    const p = id ? QUALITY_PRESETS_2D[id] : null;
+    const p = id ? VISUAL_QUALITY_2D[id] : null;
     if (!p) return;
+    autoScale = 1;
     for (const k in p) setOpt(k, p[k]);
   }, so);
   const requestedPreset = qualityPresetId(qs.get('preset'));
@@ -432,7 +449,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
     clearTimeout(resizeTimer);
     resizeTimer = null;
     dpr = Math.min(devicePixelRatio || 1, dprCap);
-    await ren.resize(W, H, dpr * resScale);
+    await ren.resize(W, H, dpr * resScale * autoScale);
   }
   (document.getElementById('o_duck') as HTMLButtonElement).addEventListener('click', () => {
     sim.dropBody(1);
@@ -445,6 +462,17 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
     scheduleScene();
   }, so);
   let paused = false;
+  const clock = new FixedStepClock();
+  const stirCommand = new StirCommand2D();
+  let physicsTickCount = 0;
+  let stirPointerId: number | null = null;
+  const abortStir = () => {
+    stirPointerId = null;
+    stirCommand.abort();
+    sim.mouse.active = false;
+    sim.mouse.vx = 0;
+    sim.mouse.vy = 0;
+  };
   window.__gpuHealth = () => ({
     ready: !dead && completedFrameCount > 0 && !lostReason && !ren.lastErr && !sim.lastErr,
     mode: '2d', rendererKind: '2d', elapsedMs: performance.now() - healthStartedAt,
@@ -454,16 +482,23 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
     queuePending: gpuFramePending, fatalGpuError: lostReason,
     rendererError: ren.lastErr, simulationError: sim.lastErr ?? null,
     simulationElapsedTime: time,
+    physicsTicks: physicsTickCount,
+    clock: clock.snapshot(),
+    stirImpulse: [stirCommand.integratedImpulse[0], stirCommand.integratedImpulse[1]] as [number, number],
+    stirPath: stirCommand.integratedPath,
   });
   const pauseBtn = (document.getElementById('o_pause') as HTMLButtonElement);
   const setPaused = (value: boolean) => {
     paused = value;
+    clock.update(performance.now(), !paused && !document.hidden);
+    if (paused) abortStir();
     pauseBtn.textContent = paused ? 'Reprendre' : 'Pause';
   };
   pauseBtn.addEventListener('click', () => { setPaused(!paused); }, so);
   document.getElementById('o_resetWater')?.addEventListener('click', () => {
     sim.spawn(waterFrac);
     if (hudEl) hudEl.textContent = 'Eau réinitialisée';
+    announceAction('Eau réinitialisée');
   }, so);
   const fpsEl = (document.getElementById('pfps') as HTMLElement);
 
@@ -490,18 +525,8 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
   let scheduleScene = () => {};
   let grabRock = -1;
   ren.lightData = lights;
-  const baseHud = "Glissez pour agiter • outils en haut • clic objet : inspecteur • H/Espace : déplacer • Pause • Eau : réinit.";
   const hudEl = document.getElementById('hud');
-  if (hudEl) hudEl.textContent = baseHud;
-  const toolHud: Record<Tool, string> = {
-    select: 'Flèche : cliquer un objet • liste à gauche • inspecteur pour densité / taille',
-    interact: baseHud,
-    light: 'Lumières : clic pour poser • pastille cyan : viser • inspecteur : type / intensité / couleur / cône',
-    rock: 'Rochers : cliquez pour poser • Suppr : retirer • O pour quitter • C pour tout effacer',
-    duck: 'Canard : cliquez pour le poser dans l’eau • Suppr : retirer la sélection',
-    ball: 'Balle : cliquez pour la poser dans l’eau • Suppr : retirer la sélection',
-    erase: 'Gomme : cliquez une lumière, un rocher ou un objet'
-  };
+  if (hudEl) hudEl.textContent = HUD_STIR;
   const lightXY = (i: number): [number, number] => [lights[i * LIGHT_STRIDE], lights[i * LIGHT_STRIDE + 1]];
   const setLightAim = (i: number, x: number, y: number) => {
     const [lx, ly] = lightXY(i);
@@ -612,23 +637,24 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
       hideGizmo(gizmoEl());
       hideInsp();
       const hud = document.getElementById('hud');
-      if (hud && !handMode) hud.textContent = toolHud[tool];
+      if (hud && !handMode) hud.textContent = toolHudMessage(tool);
       return;
     }
     const hud = document.getElementById('hud');
     if (next.kind === 'light'){
       fillInsp(next.index);
-      if (hud) hud.textContent = 'Lampe • pastille cyan : viser • inspecteur : réglages • Suppr : retirer';
+      if (hud) hud.textContent = selectionHud('Lampe');
       return;
     }
     fillObjInsp();
     if (!hud) return;
     const name = next.kind === 'rock' ? 'Rocher'
       : (sim.bodies[next.index]?.type === 1 ? 'Canard' : 'Balle');
-    hud.textContent = name + ' sélectionné • glisser pour déplacer • inspecteur • Suppr pour retirer';
+    hud.textContent = selectionHud(name);
   };
   const deleteSel = () => {
     if (!sel) return;
+    announceAction('Objet supprimé');
     if (sel.kind === 'light'){
       removeLight(sel.index);
       selectObj(sel);
@@ -904,6 +930,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
     updateLampOverlay();
   };
   const setTool = (next: Tool) => {
+    if (next !== 'interact') abortStir();
     tool = next;
     placeMode = next === 'rock';
     if (next !== 'light') grabLight = -1;
@@ -917,7 +944,8 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
       b.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
     const hud = document.getElementById('hud');
-    if (hud) hud.textContent = toolHud[next];
+    if (hud) hud.textContent = toolHudMessage(next);
+    syncToolChrome(next);
     syncCursor();
   };
   document.getElementById('tools')?.addEventListener('click', e => {
@@ -980,8 +1008,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
       lastPanX = ev.clientX;
       lastPanY = ev.clientY;
       scheduleView();
-
-      sim.mouse.active = false;
+      abortStir();
       return;
     }
     const nx = toSimX(ev.clientX), ny = toSimY(ev.clientY);
@@ -992,10 +1019,15 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
       sim.rockHeld = grabRock;
       sim._rockDirty = true;
     }
-    if (lastMX !== null && lastMY !== null){ sim.mouse.vx = (nx - lastMX) / FRAME_DT; sim.mouse.vy = (ny - lastMY) / FRAME_DT; }
     sim.mouse.x = nx; sim.mouse.y = ny;
-    // Pas d'agitation pendant qu'on déplace un objet, une lampe ou un rocher.
-    sim.mouse.active = tool === 'interact' && !isHand() && !grabBody && grabLight < 0 && grabRock < 0;
+    stirCommand.setPose({ x: nx, y: ny, radius: sim.mR, force: stirCommand.isLive ? 1 : 0 });
+    const draggingObject = !!(grabBody || grabLight >= 0 || grabRock >= 0);
+    if ((draggingObject || isHand()) && (stirCommand.isLive || stirPointerId !== null)) abortStir();
+    else if (stirPointerId === ev.pointerId && !paused) {
+      if (lastMX !== null && lastMY !== null) {
+        stirCommand.addWorldDelta([nx - lastMX, ny - lastMY]);
+      }
+    }
     if (grabLight >= 0 && (ev.buttons & 1)){
       if (grabLightMode === 'aim') setLightAim(grabLight, nx, ny);
       else {
@@ -1022,8 +1054,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
       panning = true;
       lastPanX = ev.clientX;
       lastPanY = ev.clientY;
-
-      sim.mouse.active = false;
+      abortStir();
       canvas.setPointerCapture(ev.pointerId);
       syncCursor();
       ev.preventDefault();
@@ -1103,10 +1134,17 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
           grabRock = hit.index;
           sim.rockHeld = hit.index;
         }
-        sim.mouse.active = false;
+        abortStir();
         return;
       }
       selectObj(null);
+      if (tool === 'interact' && ev.button === 0 && !paused && !isHand()) {
+        stirPointerId = ev.pointerId;
+        try { canvas.setPointerCapture(ev.pointerId); } catch { /* déjà capturé */ }
+        lastMX = sx; lastMY = sy;
+        stirCommand.setPose({ x: sx, y: sy, radius: sim.mR, force: 1 });
+        stirCommand.begin();
+      }
       return;
     }
     if (placeMode && sim.obstN < MAX_ROCKS){
@@ -1130,29 +1168,49 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
       scheduleScene();
     }
   }, so);
-  addEventListener('pointerup', () => {
+  const endStirPointer = (reason: 'release' | 'abort', pointerId?: number) => {
+    if (pointerId != null && stirPointerId != null && pointerId !== stirPointerId) return;
+    lastMX = lastMY = null;
+    if (reason === 'abort') abortStir();
+    else {
+      stirPointerId = null;
+      stirCommand.release();
+    }
+  };
+  addEventListener('pointerup', ev => {
     lastDown = false;
     panning = false;
     grabLight = -1;
     grabRock = -1;
     sim.rockHeld = -1;
     if (grabBody){ grabBody.tx = null; grabBody.ty = null; grabBody = null; }
+    endStirPointer('release', ev.pointerId);
     syncCursor();
     scheduleScene();
   }, so);
-  canvas.addEventListener('pointerleave', () => { sim.mouse.active = false; lastMX = null; }, so);
+  addEventListener('pointercancel', ev => { endStirPointer('release', ev.pointerId); }, so);
+  canvas.addEventListener('lostpointercapture', ev => { endStirPointer('release', ev.pointerId); }, so);
+  addEventListener('blur', () => { endStirPointer('abort'); }, so);
+  document.addEventListener('visibilitychange', () => {
+    clock.update(performance.now(), !paused && !document.hidden);
+    if (document.hidden) endStirPointer('abort');
+  }, so);
+  canvas.addEventListener('pointerleave', () => {
+    if (stirPointerId === null) lastMX = null;
+  }, so);
   addEventListener('keydown', e => {
     if (isFieldTarget(e.target)) return;
     if (e.code === 'Space'){
       e.preventDefault();
-      if (!e.repeat){ spaceHeld = true; syncCursor(); }
+      if (!e.repeat){ spaceHeld = true; abortStir(); syncCursor(); }
       return;
     }
     if (e.code === 'KeyH'){
       handMode = !handMode;
+      if (handMode) abortStir();
       (document.getElementById('hud') as HTMLElement).textContent = handMode
-        ? 'Main : glissez pour déplacer la vue • H pour quitter • Z : reset vue'
-        : toolHud[tool];
+        ? HUD_HAND
+        : toolHudMessage(tool);
       syncCursor();
     }
     if (e.code === 'ArrowLeft'){ e.preventDefault(); ren.viewPanX -= 48; }
@@ -1205,6 +1263,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
   const pack: Float32Array<ArrayBuffer> = new Float32Array(CAP2D_MAX * 4);
   let time = 0;
   let lastCpuSolveMs = 0;
+  let lastPhysicsEncodeMs = 0;
 
   function renderCurrent(maxPass = 99){
     fx[FX_SLOT.tapOn] = sim.tap.on ? 1 : 0;
@@ -1219,20 +1278,25 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
     updateGizmo();
   }
 
-  /** Avance `steps` pas physiques fixes (FRAME_DT chacun) puis rend une image.
-   *  Plusieurs pas par image permettent de rester en temps réel quand l'affichage
-   *  tourne sous 60 Hz, au lieu de ralentir la simulation d'autant. */
+  /** Avance `steps` ticks physiques (FRAME_DT chacun) puis rend une image.
+   *  L’agitation est consommée une fois par tick, pas par événement ni par sous-pas. */
   function frameOnce(maxPass = 99, steps = 1){
+    const ticks = Math.max(0, Math.min(steps | 0, MAX_CATCH_UP_TICKS));
     const sdt = FRAME_DT / substeps;
-    const total = Math.max(1, Math.min(steps | 0, MAX_STEPS_PER_FRAME)) * substeps;
-    if (sim.mouse.active && tool === 'interact'){ sim.mouse.vx *= 0.82; sim.mouse.vy *= 0.82; }
     const solveStarted = performance.now();
-    for (let ss = 0; ss < total; ss++){
-      if (sim.gpu) (sim as SimGPU).step(sdt, ss === total - 1);
-      else sim.step(sdt);
-      time += sdt;
+    for (let t = 0; t < ticks; t++){
+      const sample = stirCommand.consume(FRAME_DT, physicsTickCount);
+      applyStirCommand2D(sim.mouse, sample);
+      physicsTickCount++;
+      for (let ss = 0; ss < substeps; ss++){
+        const last = t === ticks - 1 && ss === substeps - 1;
+        if (sim.gpu) (sim as SimGPU).step(sdt, last);
+        else sim.step(sdt);
+        time += sdt;
+      }
     }
-    lastCpuSolveMs = sim.gpu ? 0 : performance.now() - solveStarted;
+    lastPhysicsEncodeMs = performance.now() - solveStarted;
+    lastCpuSolveMs = sim.gpu ? 0 : lastPhysicsEncodeMs;
     renderCurrent(maxPass);
   }
 
@@ -1350,14 +1414,17 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
       const pts: number[][] = [];
       for (let k = 0; k <= 14; k++) pts.push([0.30 + 0.032 * k, 0.52 - 0.012 * k]);
       for (const p of pts){
-        sim.mouse.x = p[0] * sim.W; sim.mouse.y = p[1] * sim.H;
-        sim.mouse.vx = 900; sim.mouse.vy = -260;
-        sim.mouse.active = true;
+        const x = p[0] * sim.W, y = p[1] * sim.H;
+        stirCommand.abort();
+        stirCommand.setPose({ x, y, radius: sim.mR, force: 1 });
         for (let r = 0; r < 5; r++){
+          stirCommand.begin();
+          stirCommand.addWorldDelta([900 * FRAME_DT, -260 * FRAME_DT]);
           await timedFrame(() => frameOnce(stage));
+          stirCommand.release();
         }
       }
-      sim.mouse.active = false;
+      stirCommand.abort();
       for (let f = 0; f < 18; f++){
         await timedFrame(() => frameOnce(stage));
       }
@@ -1482,7 +1549,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
     return;
   }
 
-  let acc = 0, lastT = performance.now();
+  let lastT = performance.now();
   let fpsAcc = 0, fpsN = 0;
   const requestedFps = parseFloat(qs.get('fps') ?? '');
   // 60 fps sur GPU matériel : la trame 2D coûte ~3 ms GPU (voir ?prof), un
@@ -1490,8 +1557,20 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
   const fpsCap = ren.softwareAdapter
     ? Math.min(Number.isFinite(requestedFps) && requestedFps > 0 ? requestedFps : 15, 15)
     : Math.min(Number.isFinite(requestedFps) && requestedFps > 0 ? requestedFps : 60, 60);
+  window.__quality = () => ({ mode: '2d', preset: presetEl.value, automatic: autoQ, targetFps: fpsCap,
+    automaticScale: autoScale, pending: !!resizeTimer || resizeDeferred, limited: ren.resolutionLimited,
+    requested: { scale: resScale, dprCap, blur: requestedBlurPasses() },
+    effective: { scale: Math.min(ren.bw / W, ren.bh / H) / Math.min(devicePixelRatio || 1, dprCap),
+      dpr: Math.min(ren.bw / W, ren.bh / H),
+      blur: ren.blurIterations, width: ren.bw, height: ren.bh } });
   let lastRun = 0;
-  attachPersist('pbody', '2d', undefined, signal);
+  const urlOwnedControls = new Set<string>();
+  if (requestedPreset) {
+    urlOwnedControls.add('o_preset');
+    for (const id of Object.keys(QUALITY_PRESETS_2D[requestedPreset])) urlOwnedControls.add(id);
+  }
+  if (Number.isSafeInteger(requestedParticleCount) && requestedParticleCount > 0) urlOwnedControls.add('o_pcount');
+  attachPersist('pbody', '2d', undefined, signal, urlOwnedControls);
   const captureScene2 = (): SceneState => {
     const rocks: SceneState['rocks'] = [];
     for (let i = 0; i < sim.obstN; i++){
@@ -1567,56 +1646,75 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
   function loop(now: number){
     if (dead || signal?.aborted) return;
     const dtms = now - lastT;
+    frameMetrics.animationFrame(now, dtms);
     lastT = now;
     const devErr = sim.lastErr || ren.lastErr || (lostReason ? 'lost: ' + lostReason : null);
+    if (devErr && onRuntimeError) { onRuntimeError(devErr); return; }
     if (devErr && !paused){
       paused = true;
+      abortStir();
+      clock.update(performance.now(), false);
       pauseBtn.textContent = 'Reprendre';
       (document.getElementById('hud') as HTMLElement).textContent = '⚠ GPU arrêté : ' + devErr;
     }
-    if (!paused && !document.hidden){
-      // dt réel borné à 1/15 s : un onglet remis au premier plan ne rejoue pas
-      // des secondes de physique, mais un affichage à 30 Hz reste en temps réel.
-      acc = Math.min(MAX_STEPS_PER_FRAME * FRAME_DT, acc + Math.min(dtms / 1000, 1 / 15));
+    const gpuIdle = !gpuFramePending && !resizeDeferred && !resizeTimer;
+    const fpsReady = now - lastRun >= 1000 / fpsCap - 1.5;
+    const ticks = clock.take(
+      performance.now(),
+      !paused && !document.hidden,
+      gpuIdle && fpsReady,
+      ren.softwareAdapter ? 1 : MAX_CATCH_UP_TICKS,
+    );
+    if (paused && renderDirty && !document.hidden && gpuIdle) {
+      renderDirty = false;
+      void runFrameAndWait(() => renderCurrent()).catch(error => {
+        if (dead || signal?.aborted) return;
+        lostReason = errMsg(error);
+        onRuntimeError?.(lostReason);
+      });
     }
-    // Tolérance : les horodatages rAF à 60 Hz oscillent autour de 16,67 ms
-    // (16,6 / 16,7). Sans marge, une image sur deux ratait le test « acc ≥ 1/60 »
-    // et la cadence alternait 30/60 (≈ 40 fps mesurés, physique au ralenti).
-    const stepEps = FRAME_DT * 0.08;
-    if (!paused && !document.hidden && !gpuFramePending && !resizeDeferred && !resizeTimer
-        && acc >= FRAME_DT - stepEps && now - lastRun >= 1000 / fpsCap - 1.5){
+    if (ticks > 0){
       const t0 = performance.now();
       let submitted = false;
       gpuFramePending = true;
-      const steps = ren.softwareAdapter ? 1 : Math.max(1, Math.min(MAX_STEPS_PER_FRAME, Math.floor((acc + stepEps) / FRAME_DT)));
       try {
-        frameOnce(99, steps);
+        frameOnce(99, ticks);
+        renderDirty = false;
         submitted = true;
       } catch (e){
+        gpuFramePending = false;
         lostReason = e instanceof Error ? e.message : String(e);
+        abortStir();
+        clock.update(performance.now(), false);
+        if (onRuntimeError) { onRuntimeError(lostReason); return; }
         paused = true;
         pauseBtn.textContent = 'Reprendre';
         (document.getElementById('hud') as HTMLElement).textContent = '⚠ GPU arrêté : ' + lostReason;
       }
-      acc = Math.max(0, acc - steps * FRAME_DT);
       lastRun = now;
-      if (submitted) fpsN++;
       const busy = performance.now() - t0;
       if (busy > 4000 && !paused){
         paused = true;
+        abortStir();
+        clock.update(performance.now(), false);
         const pb = (document.getElementById('o_pause') as HTMLButtonElement);
         if (pb) pb.textContent = 'Reprendre';
         (document.getElementById('hud') as HTMLElement).textContent = '⚠ Frame de ' + (busy / 1000).toFixed(1) + 's — pause auto (machine saturée). Réduisez la charge.';
       }
       void ren.device.queue.onSubmittedWorkDone().then(
         () => {
-          if (submitted && !dead) { completedFrameCount++; firstFrameAt ??= performance.now(); }
+          if (submitted && !dead) {
+            completedFrameCount++; fpsN++; firstFrameAt ??= performance.now();
+            frameMetrics.completed({ startedAt: t0, completedAt: performance.now(),
+              physicsWallMs: lastPhysicsEncodeMs, cpuEncodeMs: busy, telemetryWaitMs: 0, ticks });
+          }
           gpuFramePending = false;
           flushDeferredResize();
         },
         e => {
           lostReason = e instanceof Error ? e.message : String(e);
           gpuFramePending = false;
+          if (!dead && !signal?.aborted) onRuntimeError?.(lostReason);
         }
       );
     }
@@ -1628,14 +1726,15 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal){
       if (autoQ && !paused){
         // Seuils relatifs au plafond : avec ?fps=30, un seuil fixe à 48 fps
         // ferait spiraler la résolution vers le minimum.
-        if (fps < fpsCap * 0.8 && resScale > 0.4){
-          resScale = Math.max(0.4, resScale * 0.88);
+        if (fps < fpsCap * 0.8 && autoScale > 0.4){
+          autoScale = Math.max(0.4, autoScale * 0.88);
           applyRes();
-        } else if (fps > fpsCap * 0.95 && resScale < 1){
-          resScale = Math.min(1, resScale * 1.06);
+        } else if (fps > fpsCap * 0.95 && autoScale < 1){
+          autoScale = Math.min(1, autoScale * 1.06);
           applyRes();
         }
       }
+      publishQuality(window.__quality!());
       fpsAcc = 0; fpsN = 0;
     }
     updateGizmo();

@@ -1,0 +1,18 @@
+# G5 — commandes réellement exécutées
+
+export PATH="/Users/legoussejerome/.nvm/versions/node/v22.23.2/bin:$PATH"
+
+portly temp 'npm test -- tests/panel.test.ts tests/cameraInput3d.test.ts tests/numericField.test.ts tests/boot.test.ts tests/hudCopy.test.ts --maxWorkers=1 --minWorkers=1' --name 'Water2D G5 tests' --path /Volumes/Dev/Code/Water2D-Linux --timeout 30m
+# tmp_97df5650  29/29
+portly temp 'npx eslint src/panel.ts tests/panel.test.ts tests/cameraInput3d.test.ts' --name 'Water2D G5 lint' --path /Volumes/Dev/Code/Water2D-Linux --timeout 15m
+# tmp_b6594621
+portly temp 'npm run typecheck' --name 'Water2D G5 typecheck' --path /Volumes/Dev/Code/Water2D-Linux --timeout 15m
+# tmp_1e098026
+
+CHROME=.../Google Chrome for Testing
+portly temp "node docs/reviews/2026-09-08-g5/verify.mjs http://127.0.0.1:5195 '$CHROME'" --name 'Water2D G5 playwright' ...
+# tmp_18101af9  fail  inspToggle intercepté par la feuille
+# tmp_42720821  fail  panelToggle masqué
+# tmp_e5dcb92a  fail  zoom-200 fermait le panneau (toggle)
+# tmp_950884dc / tmp_3c1a47f3  fail  Pause recouverte (chrome-h=52)
+# tmp_8ffe2468  ok true

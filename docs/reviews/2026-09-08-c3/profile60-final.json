@@ -1,0 +1,294 @@
+{
+  "ok": false,
+  "startedAt": "2026-09-08T17:58:02.012Z",
+  "base": "http://127.0.0.1:5194",
+  "smoke": false,
+  "seconds": 60,
+  "repeats": 3,
+  "visual": "med",
+  "fps": 60,
+  "renderer": "hybrid",
+  "automatic": false,
+  "runs": [
+    {
+      "run": 1,
+      "assets": [
+        {
+          "url": "http://127.0.0.1:5194/assets/index-BcR1HOFn.js",
+          "sha256": "62b0bd61eb07a52224afe72b42c7561d1f784b99b6ffe4957891e61b5299b785"
+        },
+        {
+          "url": "http://127.0.0.1:5194/assets/presets-C5Xus5qx.js",
+          "sha256": "e6452b65595feb7590f4d9067701de8224f814d5a0bc9f315b646a9547732792"
+        },
+        {
+          "url": "http://127.0.0.1:5194/assets/main3d-CHRzRRSd.js",
+          "sha256": "d887e91342d9b134bc55416e7101badd3fe6979677843d05ee127e5d23c040bc"
+        },
+        {
+          "url": "http://127.0.0.1:5194/assets/bassin/bassin_frame.glb",
+          "sha256": "3c6449f6a32b06a3da766369469114afd5de922647b09f0f85ed0bef1a2b1a56"
+        },
+        {
+          "url": "http://127.0.0.1:5194/assets/robinet/robinet_chrome.glb",
+          "sha256": "461a3ca8f4edd142d4d30eb18015ba60ac79e620d288275746e892fa328d9041"
+        },
+        {
+          "url": "http://127.0.0.1:5194/assets/canard/canard_vinyle.glb",
+          "sha256": "db1b21e844cef355f09000ff9b1308f585d80ff7ffc3fb8a389375e7519b39c8"
+        }
+      ],
+      "fixture": {
+        "particles": 6000,
+        "body": {
+          "type": 1,
+          "r": 30,
+          "x": 0,
+          "y": 150,
+          "z": 0,
+          "vx": 0,
+          "vy": 0,
+          "vz": 0,
+          "wx": 0,
+          "wy": 0,
+          "wz": 0,
+          "yaw": 0,
+          "qx": 0,
+          "qy": 0,
+          "qz": 0,
+          "qw": 1,
+          "ratio": 0.34,
+          "tx": null,
+          "ty": null,
+          "tz": null
+        },
+        "seed": "0x20260904",
+        "guideSeconds": 0
+      },
+      "start": {
+        "at": 20540,
+        "h": {
+          "ready": true,
+          "mode": "3d-pbf",
+          "elapsedMs": 19961.800000071526,
+          "frameCount": 252,
+          "completedFrameCount": 251,
+          "rendererFrameCount": 251,
+          "firstFrameMs": 1979.2000000476837,
+          "rendererKind": "hybrid",
+          "rendererSwitchError": null,
+          "rendererTransition": null,
+          "lastFrameAt": 20509.5,
+          "particleCount": 6000,
+          "capacity": 12000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "cameraYaw": 0.4,
+          "cameraPitch": -0.33,
+          "cameraMode": "orbit",
+          "cameraEye": [
+            287.35686811308,
+            360.75356214799734,
+            657.6629070132785
+          ],
+          "cameraFwd": [
+            -0.3684062411706154,
+            -0.32404302839486837,
+            -0.871362701299075
+          ],
+          "simulationElapsedTime": 9.566666666666721,
+          "guideElapsedTime": 9.566666666666721,
+          "physicsTicks": 574,
+          "clock": {
+            "tickSeconds": 0.016666666666666666,
+            "maxTicksPerBatch": 4,
+            "activeSeconds": 11.334499999999988,
+            "scheduledSeconds": 8.09999999999999,
+            "pendingSeconds": 0.03269999992847443,
+            "droppedSeconds": 3.2018000000715245,
+            "overloadSeconds": 3.1351333334048577,
+            "suspensionSeconds": 0.06666666666666667
+          }
+        },
+        "q": {
+          "mode": "3d",
+          "preset": "med",
+          "automatic": false,
+          "automaticScale": 1,
+          "pending": false,
+          "limited": false,
+          "targetFps": 60,
+          "requested": {
+            "scale": 1,
+            "dprCap": 1.5,
+            "cf": 3,
+            "blur": 2,
+            "taa": 0.68
+          },
+          "effective": {
+            "scale": 1,
+            "dpr": 1,
+            "cf": 3,
+            "blur": 2,
+            "taa": 0.68,
+            "width": 1280,
+            "height": 720,
+            "fieldWidth": 640,
+            "fieldHeight": 360
+          }
+        },
+        "id": 251,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        }
+      },
+      "end": {
+        "at": 89888.20000004768,
+        "h": {
+          "ready": true,
+          "mode": "3d-pbf",
+          "elapsedMs": 89309.90000009537,
+          "frameCount": 1261,
+          "completedFrameCount": 1260,
+          "rendererFrameCount": 1260,
+          "firstFrameMs": 1979.2000000476837,
+          "rendererKind": "hybrid",
+          "rendererSwitchError": null,
+          "rendererTransition": null,
+          "lastFrameAt": 89863.39999997616,
+          "particleCount": 6000,
+          "capacity": 12000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "cameraYaw": 0.4,
+          "cameraPitch": -0.33,
+          "cameraMode": "orbit",
+          "cameraEye": [
+            287.35686811308,
+            360.75356214799734,
+            657.6629070132785
+          ],
+          "cameraFwd": [
+            -0.3684062411706154,
+            -0.32404302839486837,
+            -0.871362701299075
+          ],
+          "simulationElapsedTime": 66.54999999999751,
+          "guideElapsedTime": 66.54999999999751,
+          "physicsTicks": 3993,
+          "clock": {
+            "tickSeconds": 0.016666666666666666,
+            "maxTicksPerBatch": 4,
+            "activeSeconds": 80.67760000002401,
+            "scheduledSeconds": 65.083333333333,
+            "pendingSeconds": 0.017699999928474427,
+            "droppedSeconds": 15.576566666762048,
+            "overloadSeconds": 15.509900000095382,
+            "suspensionSeconds": 0.06666666666666667
+          }
+        },
+        "q": {
+          "mode": "3d",
+          "preset": "med",
+          "automatic": false,
+          "automaticScale": 1,
+          "pending": false,
+          "limited": false,
+          "targetFps": 60,
+          "requested": {
+            "scale": 1,
+            "dprCap": 1.5,
+            "cf": 3,
+            "blur": 2,
+            "taa": 0.68
+          },
+          "effective": {
+            "scale": 1,
+            "dpr": 1,
+            "cf": 3,
+            "blur": 2,
+            "taa": 0.68,
+            "width": 1280,
+            "height": 720,
+            "fieldWidth": 640,
+            "fieldHeight": 360
+          }
+        }
+      },
+      "durationMs": 69348.20000004768,
+      "completedFps": 14.535344825090007,
+      "completed": {
+        "n": 1008,
+        "p50": 49.39999997615814,
+        "p95": 116.20000004768372,
+        "max": 223.19999992847443
+      },
+      "cpuEncode": {
+        "n": 1008,
+        "p50": 4.4999998807907104,
+        "p95": 37.800000071525574,
+        "max": 165.9999998807907
+      },
+      "physicsWall": {
+        "n": 1008,
+        "p50": 10.399999976158142,
+        "p95": 66.20000004768372,
+        "max": 173.60000002384186
+      },
+      "telemetryWait": {
+        "n": 1008,
+        "p50": 6.200000047683716,
+        "p95": 37,
+        "max": 96.70000004768372
+      },
+      "raf": {
+        "n": 3715,
+        "p50": 16.69999999999709,
+        "p95": 33.39999999999418,
+        "max": 150.40000000000146
+      },
+      "clockDelta": {
+        "activeSeconds": 69.34310000002402,
+        "scheduledSeconds": 56.98333333333301,
+        "overloadSeconds": 12.374766666690524,
+        "suspensionSeconds": 0
+      },
+      "simulationDelta": 56.98333333333079,
+      "targetMs": 16.7,
+      "physicalDiagnostics": {
+        "particleCount": 6000,
+        "totalVolume": 24576000,
+        "kineticEnergy": 10.088146130720355,
+        "centerOfMass": [
+          0.06547169755989339,
+          47.566315609455934,
+          -0.08136780363636914
+        ],
+        "finitePositions": true,
+        "finiteVelocities": true,
+        "finiteBodies": true,
+        "outsideDomain": 0,
+        "maxSpeed": 2.8756722245199557,
+        "maxBodySpeed": 0.007695939312210288
+      },
+      "budgetPass": false,
+      "healthPass": true
+    }
+  ],
+  "errors": [
+    "page.screenshot: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - taking page screenshot\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\n    at /Volumes/Dev/Code/Water2D-Linux/scripts/quality-qualification.mjs:501:18"
+  ],
+  "browser": "151.0.7922.34",
+  "finishedAt": "2026-09-08T18:00:13.813Z"
+}

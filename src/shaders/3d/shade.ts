@@ -743,21 +743,32 @@ fn bodyWaterContact(world : vec3f) -> f32 {
   return contact;
 }
 
-/** The same front-depth crossing shades both the opaque body and the liquid.
- * A tangent-plane precheck rejects distant samples; exact neighbor-ray hits
- * retain the projected interface across the displaced-volume depth jump. */
+/** Liquid representation used for body contact: the calm hybrid sheet and
+ * airborne SSFR droplets follow the same classification as final shading. */
+fn contactWaterDepth(uv: vec2f) -> f32 {
+  let depth = sampleBilateralR(texSm, uv, 0.4, max(S.range, 0.5));
+  if (!hfEnabled()) { return depth; }
+  let rd = rdOf(ndcOf(uv));
+  let sheet = hfRayHit(R.camPos.xyz, rd);
+  if (sheet.w <= 0.08 || !inTankXZ(sheet.xyz, ENV.bmin.xyz, ENV.bmax.xyz)) { return depth; }
+  let world = R.camPos.xyz + rd * depth;
+  let sheetY = ENV.hf.y + hfHeightAt(world.xz);
+  if (depth > 0.4 && hybridAirborneSplash(depth, sheet.w, world.y, sheetY, S.ptR)) { return depth; }
+  return sheet.w;
+}
+
+/** The same visible-mesh crossing shades both body and liquid materials. */
 fn bodyScreenContact(hp: vec3f, normal: vec3f, uv: vec2f, rd: vec3f, r: f32, index: u32, under: bool) -> vec2f {
   let waterY = bodyWaterY(hp);
   let fallback = vec2f(bodyWetMask(hp.y, waterY, r), bodyWaterlineBand(hp.y, waterY, r));
   if (under) { return fallback; }
-  let depth = sampleBilateralR(texSm, uv, 0.4, max(S.range, 0.5));
+  let depth = contactWaterDepth(uv);
   if (depth <= 0.4 || !inTankLiquid(posFromDepth(uv, depth), ENV.bmin.xyz, ENV.bmax.xyz)) { return fallback; }
   let bodyDepth = length(hp - R.camPos.xyz);
   let gap = depth - bodyDepth;
   let slope = max(abs(rd.y), 0.20);
   let pixelWorld = 2.0 * bodyDepth * R.camPos.w / max(round(R.fwd.w), 1.0);
   var contact = bodyContactIsoPx(gap, pixelWorld);
-  let planeDistance = dot(normal, hp - R.camPos.xyz);
   let body = bodyPos(index);
   let axes = bodyAxes(index);
   let localOriginDelta = R.camPos.xyz - body.xyz;
@@ -771,22 +782,43 @@ fn bodyScreenContact(hp: vec3f, normal: vec3f, uv: vec2f, rd: vec3f, r: f32, ind
   for (var i = 0u; i < 8u; i++) {
     let neighborUv = uv + offsets[i];
     let neighborRay = rdOf(ndcOf(neighborUv));
-    let denominator = dot(normal, neighborRay);
-    if (abs(denominator) < 0.12) { continue; }
-    let neighborBody = planeDistance / denominator;
-    let neighborWater = sampleBilateralR(texSm, neighborUv, 0.4, max(S.range, 0.5));
-    if (neighborWater <= 0.4 || neighborBody <= 0.02) { continue; }
-    if (gap * (neighborWater - neighborBody) > 0.0) { continue; }
-    // Le plan tangent peut sortir de la silhouette (tête, aile, bord d'une
-    // sphère). Seuls les candidats au franchissement nécessitent une trace
-    // exacte, qui évite de fabriquer un second contour sur ces silhouettes.
+    let neighborWater = contactWaterDepth(neighborUv);
+    if (neighborWater <= 0.4) { continue; }
+    // A tangent-plane rejection is not conservative near a concave silhouette.
+    // Use the first visible surface for both sides of the crossing.
     var exactBody = raySphere(R.camPos.xyz, neighborRay, body.xyz, r);
     if (body.w > 0.0) {
       let localRay = vec3f(dot(neighborRay, axes[0]), dot(neighborRay, axes[1]), dot(neighborRay, axes[2]));
       exactBody = duckTraceLocal(localOrigin, localRay, r);
     }
     if (exactBody <= 0.02) { continue; }
-    contact = max(contact, waterContactCrossing(gap, neighborWater - exactBody));
+    let neighborGap = neighborWater - exactBody;
+    if (gap * neighborGap > 0.0) { continue; }
+    // Depth can jump by tens of world units at displaced water. Its linear
+    // gap ratio is not the screen distance to that jump. Locate the interface
+    // in pixels before applying the fixed contact width.
+    var lo = uv;
+    var hi = neighborUv;
+    var loGap = gap;
+    var valid = true;
+    for (var refine = 0u; refine < 6u; refine++) {
+      let mid = (lo + hi) * 0.5;
+      let midRay = rdOf(ndcOf(mid));
+      let midWater = contactWaterDepth(mid);
+      var midBody = raySphere(R.camPos.xyz, midRay, body.xyz, r);
+      if (body.w > 0.0) {
+        let localRay = vec3f(dot(midRay, axes[0]), dot(midRay, axes[1]), dot(midRay, axes[2]));
+        midBody = duckTraceLocal(localOrigin, localRay, r);
+      }
+      if (midWater <= 0.4 || midBody <= 0.02) { valid = false; break; }
+      let midGap = midWater - midBody;
+      if ((midGap < 0.0) == (loGap < 0.0)) { lo = mid; loGap = midGap; }
+      else { hi = mid; }
+    }
+    if (valid) {
+      let distancePx = length(((lo + hi) * 0.5 - uv) * round(vec2f(R.up.w, R.fwd.w)));
+      contact = max(contact, bodyContactIsoPx(distancePx, 1.0));
+    }
   }
   let wet = 1.0 - smoothstep(-r * 0.23, r * 0.36, gap * slope);
   return vec2f(wet, contact);

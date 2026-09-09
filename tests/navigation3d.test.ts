@@ -108,4 +108,26 @@ describe('navigation 3D indépendante du renderer', () => {
     motion.reset();
     closeVector(motion.step(b, cam, new Set(), 1 / 60, tank), b);
   });
+
+  it('arrête un coin et une frame très longue sans traverser le verre', () => {
+    const corner = moveCameraInTank3D([0, 80, 0], [4000, 0, 4000], tank);
+    expect(corner[0]).toBeCloseTo(212, 3);
+    expect(corner[2]).toBeCloseTo(212, 3);
+    expect(corner[1]).toBe(80);
+    const long = moveCameraInTank3D([-200, 80, 0], [8000, 0, 0], tank);
+    expect(long[0]).toBeCloseTo(212, 3);
+  });
+
+  it('repousse une caméra restaurée dans un coin de paroi', () => {
+    const next = moveCameraInTank3D([220, 8, 220], [0, 0, 0], tank);
+    expect(next.every(Number.isFinite)).toBe(true);
+    expect(Math.abs(next[0])).toBeLessThan(219);
+    expect(next[1]).toBeGreaterThanOrEqual(8);
+  });
+
+  it('traverse l’emplacement d’un canard : pas de collision objet', () => {
+    const next = moveCameraInTank3D([0, 80, -100], [0, 0, 200], tank);
+    expect(next[2]).toBeCloseTo(100, 5);
+    expect(next[0]).toBe(0);
+  });
 });

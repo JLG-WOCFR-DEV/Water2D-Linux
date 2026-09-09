@@ -1,0 +1,4 @@
+hybrid low 50 one duck p50 [33m27.800000071525574[39m p95 [33m33.5[39m
+hybrid low 50 no body p50 [33m13.199999928474426[39m p95 [33m20.800000071525574[39m
+page.evaluate: AbortError: scène annulée
+    at /private/tmp/water-bottleneck.mjs:20:13

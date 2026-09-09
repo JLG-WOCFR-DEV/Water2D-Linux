@@ -6,13 +6,14 @@ declare global {
     __result?: Record<string, unknown>;
     __done?: boolean;
     __shot?: string;
+    __presentRuntimeFailure?: (raw: string) => void;
     __getLog?: () => string;
     __simRef?: () => unknown;
     __visualFrame?: number;
     __visualFrameAck?: number;
     __visualSequenceFrames?: number;
     __renderSsfrDiagnostic?: (view: string) => Promise<{ view: string; id: number; previous: number }>;
-    __readWaterContactProbe?: () => Promise<unknown>;
+    __readWaterContactProbe?: (fullField?: boolean) => Promise<unknown>;
     __renderPlaneContactAudit?: () => Promise<unknown>;
     __advanceWaterAudit?: (frames: number) => Promise<{ frames: number; checkpoints: unknown[] }>;
     __clockAudit?: { prepare(kind: 'rest' | 'impact' | 'duck'): Promise<void>; advance(times: number[]): Promise<unknown>; snapshot(): Promise<unknown>; guideReference(): Promise<unknown> };
@@ -36,6 +37,9 @@ declare global {
     };
     __bisectDone?: boolean;
     __prof?: { dt: number[]; tSim: number; tRen: number; n: number };
+    __quality?: () => import('./visualQuality').QualitySnapshot;
+    __frameMetrics?: (after?: number) => ReturnType<import('./frameMetrics').FrameMetrics['read']>;
+    __prepareQualityAudit?: () => Promise<unknown>;
     __gpuAdapter?: GPUAdapter;
     __gpuHealth?: () => {
       ready: boolean;
@@ -66,6 +70,8 @@ declare global {
       guideElapsedTime?: number | null;
       physicsTicks?: number;
       clock?: ReturnType<import('./fixedStepClock').FixedStepClock['snapshot']>;
+      stirImpulse?: [number, number];
+      stirPath?: number;
     };
     __wgslVer?: string;
   }

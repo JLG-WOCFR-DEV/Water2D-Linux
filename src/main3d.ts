@@ -1,4 +1,5 @@
 import { pickTapMesh, pickDuckMesh } from './tapAsset3d';
+import { pickScene3D, PICK_LIGHT_RADIUS } from './pick3d';
 import { ResourceScope } from './resourceScope';
 import { createClockAudit3D } from './clockAudit3d';
 import { createStirAudit3D } from './stirAudit3d';
@@ -32,13 +33,14 @@ import {
 } from './fluidRenderer3d';
 import { attachPersist, attachScenePersist, attachView3Persist, loadScene, loadSettings, type SceneState } from './persist';
 import { defaultDuckPose3D, shouldSeedDefaultDuck3D } from './sceneVisible3d';
-import { setInspectorSelection } from './panel';
+import { setInspectorSelection, setRendererSummaryTitle, syncToolChrome } from './panel';
+import { HUD_HAND, HUD_STIR, HUD_SWIM, announceAction, selectionHud, tapHud, toolHudMessage } from './hudCopy';
 import { fitParticleCapacity3D, gpuDeviceDescriptor, isSoftwareAdapterInfo, MAX_BODIES, MAX_LIGHTS, MAX_ROCKS } from './renderSafety';
 import { ssfrViewId } from './ssfr';
 import { duckProxyExtent } from './duckProxy3d';
 import {
   gizmoEl, gizmoSizePx, hideGizmo, isDeleteKey, parseSceneItemKey, placeGizmo,
-  projectWorldToCss, raySphere, shiftSelection, syncSceneSelect, type Selection
+  projectWorldToCss, shiftSelection, syncSceneSelect, type Selection
 } from './gizmo';
 import {
   LIGHT3_SLOT, LIGHT3_STRIDE, light3DirDeg, light3KindOf, setLight3DirDeg, writeLight3
@@ -46,7 +48,9 @@ import {
 import { hexToRgb, rgbToHex } from './light2d';
 import { measurePhysicalDrift, summarizeTimings, type PhysicalState } from './benchmark';
 import { MAX_CONSTRAINT_ITERATIONS } from './gpuParams';
-import { MAX_SOLID, SOLID_PER_BODY, normalizeQuaternion, qRotate } from './shapeMatch';
+import { FrameMetrics } from './frameMetrics';
+import { VISUAL_QUALITY_3D, publishQuality } from './visualQuality';
+import { MAX_SOLID, SOLID_PER_BODY, qRotate } from './shapeMatch';
 import { bodyHeightfieldImpulse3D, HeightfieldSurface3D } from './heightfieldSurface3d';
 import {
   QUALITY_PRESETS_3D,
@@ -56,6 +60,7 @@ import {
 } from './presets';
 import {
   frameBudgetProfile3D,
+  automaticSsfrBudget3D,
   stepAutoQuality3D,
 } from './autoQuality3d';
 import { lightingAmbiance3D, type LightingAmbiance3D } from './lightingAmbiance3d';
@@ -72,7 +77,7 @@ import {
 
 const FRAME_DT = PHYSICS_TICK_SECONDS;
 
-export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, solver: 'pbf' | 'flex' = 'pbf'){
+export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, solver: 'pbf' | 'flex' = 'pbf', onRuntimeError?: (error: string) => void){
   const resources = new ResourceScope();
   const canvas = (document.getElementById('c') as HTMLCanvasElement);
   const qs = new URLSearchParams(location.search);
@@ -114,6 +119,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let lastSubmittedFrameAt: number | null = null;
   let firstFrameAt: number | null = null;
   let completedFrameCount = 0;
+  const frameMetrics = new FrameMetrics();
+  let batchPhysicsWallMs = 0, batchCpuEncodeMs = 0, batchTelemetryWaitMs = 0;
+  window.__frameMetrics = after => frameMetrics.read(after);
   let rendererFrameCount = 0;
   let rendererSwitchError: string | null = null;
   let resizeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -125,6 +133,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (raf) cancelAnimationFrame(raf);
     if (resizeTimer){ clearTimeout(resizeTimer); resizeTimer = null; }
     window.__gpuHealth = undefined;
+    window.__quality = undefined;
+    window.__frameMetrics = undefined;
+    window.__prepareQualityAudit = undefined;
     window.__simRef = undefined;
     window.__renderSsfrDiagnostic = undefined;
     window.__readWaterContactProbe = undefined;
@@ -170,7 +181,10 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     })));
     if (signal?.aborted){ try { device.destroy(); } catch { /* ignore */ } teardown(); return; }
     void device.lost.then(info => {
-      if (!dead) fatalGpuError = 'device lost: ' + (info.reason || 'unknown');
+      if (!dead) {
+        fatalGpuError = 'device lost: ' + (info.reason || 'unknown');
+        onRuntimeError?.(fatalGpuError);
+      }
     });
     _ren = resources.own(await createFluidRenderer3D(requestedRendererKind, canvas, device, signal));
     if (flags.ssfrFull) _ren.ssfrFullResolutionPixelBudget = Number.POSITIVE_INFINITY;
@@ -260,6 +274,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   // références runtime non-null
   const sim = _sim!;
   let ren = _ren!;
+  const requestedFieldBudget = ren.ssfrFullResolutionPixelBudget;
   if (ren.kind === 'heightfield' && flags.heightfieldClose){
     ren.dist = 610;
     ren.pitch = -0.52;
@@ -285,6 +300,16 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     ren.pitch = -0.31;
     ren.dist = 1120;
     ren.target = [0, 105, 0];
+  } else if (flags.cameraAngle === 'medium'){
+    ren.yaw = 0.56;
+    ren.pitch = -0.23;
+    ren.dist = 640;
+    ren.target = [0, 105, -18];
+  } else if (flags.cameraAngle === 'grazing'){
+    ren.yaw = 0.56;
+    ren.pitch = -0.055;
+    ren.dist = 600;
+    ren.target = [0, 105, -18];
   } else if (flags.cameraAngle === 'outside'){
     // Décaler le coin avant hors de l'axe du sujet, tout en gardant deux
     // faces du vitrage et la surface visibles depuis l'extérieur.
@@ -391,14 +416,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   // mode rochers : O active/désactive, clic au sol pour poser, C efface
   let rockMode = false;
   const hud = (document.getElementById('hud') as HTMLElement);
-  const solverTag = solver === 'flex'
-    ? '3D PBF + solides — shape-matching (12 pts / corps)'
-    : useIpbf
-      ? `3D IPBF implicite${useIpbfInteriorTension ? ' cœur signé' : ''}${useIpbfDamping ? ' amorti' : ''} expérimental — ellipsoïdes Yu & Turk`
-      : '3D PBF — ellipsoïdes Yu & Turk';
-  const orbitHud = solverTag + ' — 💧 glisser : agiter • clic droit : orbite • H/Espace : déplacer • F : nager • Pause • Eau : réinit.';
-  const flyHud = 'Nager — WASD/ZQSD : avancer • Q/E : haut/bas • glisser : regarder • Maj : plus vite • F : orbite • Pause';
-  const sceneHud = () => (ren.flyEye ? flyHud : orbitHud);
+  const sceneHud = () => (ren.flyEye ? HUD_SWIM : HUD_STIR);
   hud.textContent = sceneHud();
   const tank = (): CameraTank3D => ({ min: sim.boxMin, max: sim.boxMax });
   const cameraPoseOf = (): CameraPose3D => ({
@@ -578,13 +596,14 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const rendererSummary = document.getElementById('renderer3d_summary');
   const syncRendererUi = () => {
     if (rendererEl) rendererEl.value = ren.kind;
-    if (rendererSummary) rendererSummary.textContent = ren.kind === 'ssfr'
+    const title = ren.kind === 'ssfr'
       ? 'Rendu 3D — SSFR'
       : ren.kind === 'hybrid'
         ? 'Rendu 3D — hybride nappe+volume'
         : ren.kind === 'billboard'
           ? 'Rendu 3D — billboards'
           : 'Rendu 3D — heightfield 256²';
+    if (rendererSummary) setRendererSummaryTitle(rendererSummary, title);
     document.body.classList.toggle('renderer-billboard', ren.kind === 'billboard');
     document.body.classList.toggle('renderer-heightfield', ren.kind === 'heightfield');
     for (const element of document.querySelectorAll('#sec_ssfr .grp > :not(#lab_renderer3d)')){
@@ -626,7 +645,17 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let resScale = 1.0;
   let dprCap = 1.5;
   let autoScale = 1.0;
-  autoEl?.addEventListener('change', e => { autoQ = (e.target as HTMLInputElement).checked; }, so);
+  let autoPoorStreak = 0, autoGoodStreak = 0;
+  autoEl?.addEventListener('change', e => {
+    autoQ = (e.target as HTMLInputElement).checked;
+    autoPoorStreak = autoGoodStreak = 0;
+    if (!autoQ) {
+      autoScale = 1;
+      ren.cfIterations = qualityIntent.cf;
+      ren.blurIterations = qualityIntent.blur;
+      applyRes3();
+    }
+  }, so);
   const qualEl = document.getElementById('o_qual') as HTMLSelectElement | null;
   dprCap = parseFloat(qualEl?.value || '1') || 1;
   const applyRes3 = () => {
@@ -642,7 +671,11 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       let completed = false;
       try {
         const dpr = Math.min(devicePixelRatio || 1, dprCap) * resScale * autoScale;
+        const requestedDpr = Math.min(devicePixelRatio || 1, dprCap) * resScale;
+        ren.ssfrFullResolutionPixelBudget = automaticSsfrBudget3D(
+          innerWidth * innerHeight * requestedDpr * requestedDpr, requestedFieldBudget, autoScale);
         ren.resize(innerWidth, innerHeight, dpr);
+        markCameraDirty();
         completed = true;
       } catch (e){
         fatalGpuError = 'resize: ' + (e instanceof Error ? e.message : String(e));
@@ -692,13 +725,19 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   };
   presetEl?.addEventListener('change', e => {
     const id = qualityPresetId((e.target as HTMLInputElement).value);
-    const p = id ? QUALITY_PRESETS_3D[id] : null;
+    const p = id ? VISUAL_QUALITY_3D[id] : null;
     if (!p) return;
+    autoScale = 1;
+    autoPoorStreak = autoGoodStreak = 0;
     for (const k in p) setOpt(k, p[k]);
   }, so);
   const requestedPreset = qualityPresetId(flags.preset);
   if (requestedPreset) applyPreset(requestedPreset);
   else if (!Number.isSafeInteger(requestedParticleCount) || requestedParticleCount <= 0) applyPreset('med');
+  if (!requestedPreset && !(requestedParticleCount > 0) && selftest === null) {
+    if (presetEl) presetEl.value = 'low';
+    for (const [id, value] of Object.entries(VISUAL_QUALITY_3D.low)) setOpt(id, value);
+  }
   if (Number.isSafeInteger(requestedParticleCount) && requestedParticleCount > 0) {
     setOpt('o_pcount', Math.min(requestedParticleCount, safeParticleMax));
   }
@@ -756,8 +795,10 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     pauseBtn.textContent = paused ? 'Reprendre' : 'Pause';
   }, so);
   document.getElementById('o_resetWater')?.addEventListener('click', () => {
-    sim.spawn();
+    const value = Number((document.getElementById('o_water') as HTMLInputElement).value);
+    sim.spawn(Math.min(1, Math.max(0.1, value / 100)));
     hud.textContent = 'Eau réinitialisée';
+    announceAction('Eau réinitialisée');
   }, so);
   (document.getElementById('o_duck') as HTMLButtonElement)?.addEventListener('click', () => {
     sim.dropBody(1);
@@ -939,16 +980,6 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     ));
     return { eye: cam.eye, rd };
   };
-  const toolHud: Record<Tool3, string> = {
-    select: 'Flèche : cliquer un objet • liste à gauche • inspecteur pour densité / taille',
-    interact: orbitHud,
-    pour: 'Verser : maintenez le clic au-dessus du bac • relâchez pour arrêter',
-    rock: 'Rochers : cliquez au sol pour poser • Suppr : retirer • C : tout effacer',
-    duck: 'Canard : cliquez pour le poser',
-    ball: 'Balle : cliquez pour la poser',
-    erase: 'Gomme : cliquez un objet, un rocher ou une lampe',
-    light: 'Lumières : cliquez pour poser • inspecteur : type / intensité / couleur • Suppr : retirer'
-  };
   const lights3 = new Float32Array(MAX_LIGHTS * LIGHT3_STRIDE);
   let lightN3 = 0;
   let fillInsp3: () => void = () => {};
@@ -963,15 +994,15 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (!next){
       hideGizmo(gizmoEl());
       hideInsp3();
-      if (!handMode) hud.textContent = toolHud[tool];
+      if (!handMode) hud.textContent = toolHudMessage(tool);
       return;
     }
     fillInsp3();
     hud.textContent = next.kind === 'tap'
-      ? 'Robinet sélectionné • glisser pour déplacer • inspecteur : ouvrir/fermer'
+      ? tapHud()
       : next.kind === 'light'
-        ? 'Lampe • glisser pour déplacer • inspecteur : type / intensité / couleur • Suppr'
-        : selName(next) + ' sélectionné • glisser pour déplacer • inspecteur • Suppr pour retirer';
+        ? selectionHud('Lampe')
+        : selectionHud(selName(next));
   };
   const addLight3 = (x: number, y: number, z: number) => {
     if (lightN3 >= MAX_LIGHTS){
@@ -1009,7 +1040,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       b.classList.toggle('active', active);
       b.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
-    if (!handMode) hud.textContent = toolHud[next];
+    if (!handMode) hud.textContent = toolHudMessage(next);
+    syncToolChrome(next);
     syncCursor();
   };
   document.getElementById('tools')?.addEventListener('click', e => {
@@ -1021,6 +1053,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   setTool3('interact');
   const deleteSel = () => {
     if (!sel) return;
+    announceAction('Objet supprimé');
     if (sel.kind === 'tap'){
       sim.tap.on = false;
       const ck = document.getElementById('o_tapOn') as HTMLInputElement | null;
@@ -1264,31 +1297,25 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     placeGizmo(el, p.x, p.y, gizmoSizePx(r, p.depth, rect.height), { axes: 3 });
   };
   const pick3D = (eye: number[], rd: number[]): { kind: 'body' | 'rock' | 'tap' | 'light'; index: number; t: number } | null => {
-    let best: { kind: 'body' | 'rock' | 'tap' | 'light'; index: number; t: number } | null = null;
-    for (let i = 0; i < lightN3; i++){
+    const rocks = Array.from({ length: sim.rockN }, (_, i) => ({
+      x: sim.rocks[i * 4], y: sim.rocks[i * 4 + 1], z: sim.rocks[i * 4 + 2], radius: sim.rocks[i * 4 + 3],
+    }));
+    const lights = Array.from({ length: lightN3 }, (_, i) => {
       const o = i * LIGHT3_STRIDE;
-      const t = raySphere(eye, rd, lights3[o], lights3[o + 1], lights3[o + 2], 14);
-      if (t > 0 && (!best || t < best.t)) best = { kind: 'light', index: i, t };
-    }
-    for (let i = 0; i < sim.bodies.length; i++){
-      const b = sim.bodies[i];
-      let t = raySphere(eye, rd, b.x, b.y, b.z, b.r);
-      if (b.type === 1) {
-        const q = normalizeQuaternion([-b.qx, -b.qy, -b.qz, b.qw]);
-        const localEye = qRotate(q, [eye[0] - b.x, eye[1] - b.y, eye[2] - b.z]);
-        t = pickDuckMesh(localEye, qRotate(q, [rd[0], rd[1], rd[2]]), b.r);
-      }
-      if (t > 0 && (!best || t < best.t)) best = { kind: 'body', index: i, t };
-    }
-    for (let i = 0; i < sim.rockN; i++){
-      const o = i * 4;
-      const t = raySphere(eye, rd, sim.rocks[o], sim.rocks[o + 1], sim.rocks[o + 2], sim.rocks[o + 3]);
-      if (t > 0 && (!best || t < best.t)) best = { kind: 'rock', index: i, t };
-    }
-    const tc = sim.holeCenter3();
-    const tTap = pickTapMesh(eye, rd, tc);
-    if (tTap > 0 && (!best || tTap < best.t)) best = { kind: 'tap', index: 0, t: tTap };
-    return best;
+      return { x: lights3[o], y: lights3[o + 1], z: lights3[o + 2], radius: PICK_LIGHT_RADIUS };
+    });
+    const hit = pickScene3D({
+      eye,
+      rd,
+      bodies: sim.bodies,
+      rocks,
+      lights,
+      tapAnchor: sim.holeCenter3(),
+      viewportHeight: ren.cssH || innerHeight,
+      pickDuckMesh,
+      pickTapMesh: (e, d, anchor) => pickTapMesh(e as number[], d as number[], anchor),
+    });
+    return hit ? { kind: hit.kind, index: hit.index, t: hit.t } : null;
   };
   const hitPlaneY = (eye: number[], rd: number[], y: number): [number, number, number] | null => {
     if (Math.abs(rd[1]) < 0.02) return null;
@@ -1574,7 +1601,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (e.code === 'KeyH'){
       handMode = !handMode;
       hud.textContent = handMode
-        ? 'Main : glissez pour déplacer la vue • H pour quitter'
+        ? HUD_HAND
         : sceneHud();
       syncCursor();
     }
@@ -1670,6 +1697,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   };
 
   async function frameOnce(maxPass = 99, rmax = 99, frameDt = FRAME_DT, advanceSimulation = true){
+    const physicsStarted = performance.now();
     sim._maxPass = maxPass;
     if (advanceSimulation){
       const ticks = Math.round(frameDt / FRAME_DT);
@@ -1677,6 +1705,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       await physicsTicks.advance(ticks, substeps, {
         checkAlive() { if (dead || signal?.aborted || fatalGpuError) throw new DOMException('scène annulée', 'AbortError'); },
         solve(dt, prepareRender) {
+          const encodeStarted = performance.now();
           const sample = stirCommand.consume(PHYSICS_TICK_SECONDS, physicsTicks.completedTicks);
           applyStirCommand3D(sim.mouse, sample);
           if (heightfield) {
@@ -1687,18 +1716,27 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
             }
           }
           sim.step(dt, false, prepareRender);
+          batchCpuEncodeMs += performance.now() - encodeStarted;
         },
-        syncTelemetry: () => sim.syncTelemetry(),
+        async syncTelemetry() {
+          const started = performance.now();
+          await sim.syncTelemetry();
+          batchTelemetryWaitMs += performance.now() - started;
+        },
         guide(dt) {
+          const encodeStarted = performance.now();
           if (heightfield){
             heightfield.waterLevel = sim.measuredWaterLevel ?? estimateWaterLevel3(sim.aliveN || sim.N, S3, sim.boxMin, sim.boxMax);
             coupleBodiesToHeightfield();
             heightfield.step(dt);
           }
           simulationElapsedTime += dt;
+          batchCpuEncodeMs += performance.now() - encodeStarted;
         },
       });
     }
+    batchPhysicsWallMs += performance.now() - physicsStarted;
+    const renderEncodeStarted = performance.now();
     const tap = sim.holeCenter3();
     const renderTime = requestedVisualSequenceFrames > 0 || selftest !== null
       ? simulationElapsedTime
@@ -1732,6 +1770,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     ren.setSurfaceSelectionCounts(sim.renderSelectedN, sim.renderSurfaceN, sim.renderInteriorStride);
     ren.updateMeshWaterline?.(sim.bodies, heightfield?.waterLevel ?? sim.measuredWaterLevel ?? 150);
     ren.frame(sim.aliveN || sim.N, renderTime, env, rmax);
+    batchCpuEncodeMs += performance.now() - renderEncodeStarted;
     submittedFrameCount += 1;
     lastSubmittedFrameAt = performance.now();
   }
@@ -1747,6 +1786,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const runFrameAndWait = (run: () => void | Promise<void>, timeoutMs = gpuFrameTimeoutMs): Promise<void> => {
     if (gpuFramePending) return Promise.reject(new Error('une frame GPU est déjà en cours'));
     gpuFramePending = true;
+    const startedAt = performance.now(), ticksBefore = physicsTicks.completedTicks;
+    batchPhysicsWallMs = batchCpuEncodeMs = batchTelemetryWaitMs = 0;
     const work = (async () => {
       let completed = false;
       const framesBefore = submittedFrameCount;
@@ -1767,6 +1808,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
           completedFrameCount += frames;
           rendererFrameCount += frames;
           firstFrameAt ??= performance.now();
+          frameMetrics.completed({ startedAt, completedAt: performance.now(),
+            physicsWallMs: batchPhysicsWallMs, cpuEncodeMs: batchCpuEncodeMs,
+            telemetryWaitMs: batchTelemetryWaitMs, ticks: physicsTicks.completedTicks - ticksBefore });
         }
       } finally {
         gpuFramePending = false;
@@ -1782,7 +1826,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     await runFrameAndWait(() => frameOnce(99, 99, FRAME_DT, false));
     return { view, id: ren.ssfr.view, previous };
   };
-  window.__readWaterContactProbe = async () => {
+  window.__readWaterContactProbe = async (fullField = false) => {
     if (!('fieldA' in ren)) return null;
     await sim.syncTelemetry();
     const texture = ren.fieldA as GPUTexture;
@@ -1826,8 +1870,27 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
           bodyY: bodyDepth === null ? null : camera.eye[1] + rd[1] * bodyDepth });
       }
     }
+    // Optional raw input for the independent screen-contact oracle. This is
+    // the reconstructed water field, never the candidate contact mask.
+    let field: { width: number; height: number; halfDepth: number[]; range: number } | undefined;
+    if (fullField) {
+      const halfDepth: number[] = [];
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+        halfDepth.push(values[y * bytesPerRow / 2 + x * 4]);
+      }
+      field = { width, height, halfDepth, range: ren.ssfr.range };
+    }
     buffer.unmap(); buffer.destroy();
-    return { camera, body, bodyDepthModel: 'sphere-envelope', sampling: 'nearest-field-texel', probes, waterLevel: sim.measuredWaterLevel };
+    const sheetState = fullField && ren.kind === 'hybrid' && heightfield
+      ? await heightfield.readState() : null;
+    const sheet = sheetState && heightfield ? {
+      resolution: heightfield.resolution, waterLevel: heightfield.waterLevel,
+      minX: heightfield.minX, maxX: heightfield.maxX, minZ: heightfield.minZ, maxZ: heightfield.maxZ,
+      heights: Array.from(sheetState.filter((_, i) => i % 2 === 0)), particleRadius: ren.ptR,
+    } : undefined;
+    return { camera, body, bodyDepthModel: 'sphere-envelope', sampling: 'nearest-field-texel', probes,
+      waterLevel: sim.measuredWaterLevel, field, sheet, width: ren.bw, height: ren.bh,
+      tanF, bounds: { min: [...sim.boxMin], max: [...sim.boxMax] } };
   };
   window.__renderPlaneContactAudit = async () => {
     // Contrôle isolé après le self-test : aucun changement de pose, de niveau
@@ -1914,6 +1977,26 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       }
     }
     return { frames: count, checkpoints };
+  };
+  // Controlled fixture for live-loop measurements. Never called by product UI.
+  window.__prepareQualityAudit = async () => {
+    if (!paused || gpuFramePending || rendererSwitchPending || resizeDeferred || resizeTimer) {
+      throw new Error('qualification : pause et GPU inactif requis');
+    }
+    const random = Math.random;
+    let seed = 0x20260904;
+    Math.random = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 0x100000000; };
+    try {
+      while (sim.bodies.length) sim.removeBody(sim.bodies.length - 1);
+      sim.spawn(1);
+      sim.dropBody(1, 0, 150, 0);
+      heightfield?.reset();
+      if (heightfield) heightfield.waterLevel = estimateWaterLevel3(sim.N, S3, sim.boxMin, sim.boxMax);
+      physicsTicks.completedTicks = 0;
+      simulationElapsedTime = 0;
+    } finally { Math.random = random; }
+    await sim.device.queue.onSubmittedWorkDone();
+    return { particles: sim.N, body: { ...sim.bodies[0] }, seed: '0x20260904', guideSeconds: heightfield?.elapsedSeconds };
   };
 
   if (selftest !== null) window.__clockAudit = createClockAudit3D({
@@ -2397,18 +2480,39 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
 
   let lastT = performance.now();
   let fpsAcc = 0, fpsN = 0;
-  let autoPoorStreak = 0, autoGoodStreak = 0;
   const requestedFps = flags.fps;
-  const fpsCap = soft
+  let fpsCap = soft
     ? Math.min(Number.isFinite(requestedFps) && requestedFps > 0 ? requestedFps : 15, 15)
-    : Math.min(Number.isFinite(requestedFps) && requestedFps > 0 ? requestedFps : 60, 60);
-  const qualityProfile = frameBudgetProfile3D({ softwareAdapter: soft, fpsCap });
+    : Math.min(Number.isFinite(requestedFps) && requestedFps > 0 ? requestedFps : 30, 60);
+  let qualityProfile = frameBudgetProfile3D({ softwareAdapter: soft, fpsCap });
+  const capControl = document.getElementById('o_fps') as HTMLSelectElement;
+  document.getElementById('lab_fps')!.hidden = false;
+  capControl.value = fpsCap >= 45 ? '60' : '30';
+  capControl.addEventListener('change', () => {
+    fpsCap = soft ? 15 : capControl.value === '60' ? 60 : 30;
+    qualityProfile = frameBudgetProfile3D({ softwareAdapter: soft, fpsCap });
+    autoPoorStreak = autoGoodStreak = 0;
+  }, so);
+  window.__quality = () => ({ mode: '3d', preset: presetEl?.value ?? 'med', automatic: autoQ,
+    automaticScale: autoScale, pending: !!resizeTimer || resizeDeferred, limited: ren.resolutionLimited,
+    targetFps: Math.min(qualityProfile, fpsCap),
+    requested: { scale: resScale, dprCap, ...qualityIntent,
+      taa: Number((document.getElementById('o_taa3') as HTMLInputElement).value) },
+    effective: { scale: Math.min(ren.bw / innerWidth, ren.bh / innerHeight) / Math.min(devicePixelRatio || 1, dprCap),
+      dpr: Math.min(ren.bw / innerWidth, ren.bh / innerHeight),
+      cf: ren.cfIterations, blur: ren.blurIterations, taa: ren.temporalWeight, width: ren.bw, height: ren.bh,
+      fieldWidth: 'fw' in ren ? Number(ren.fw) : undefined, fieldHeight: 'fh' in ren ? Number(ren.fh) : undefined } });
   const prof: NonNullable<Window['__prof']> = window.__prof = { dt: [], tSim: 0, tRen: 0, n: 0 };
   const wantProf = flags.prof;
   let lastRun = 0;
   const urlOwnedControls = new Set<string>();
+  if (Number.isFinite(requestedFps) && requestedFps > 0) urlOwnedControls.add('o_fps');
   if (qs.has('renderer')) urlOwnedControls.add('o_renderer3d');
-  if (qs.has('preset')) urlOwnedControls.add('o_preset');
+  if (requestedPreset) {
+    urlOwnedControls.add('o_preset');
+    for (const id of Object.keys(QUALITY_PRESETS_3D[requestedPreset])) urlOwnedControls.add(id);
+  }
+  if (Number.isSafeInteger(requestedParticleCount) && requestedParticleCount > 0) urlOwnedControls.add('o_pcount');
   if (flags.ssfrView) urlOwnedControls.add('o_view');
   if (flags.ambiance) {
     urlOwnedControls.add('o_ambiance3');
@@ -2526,8 +2630,10 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       }
     }
     prof.dt.push(dtms);
+    frameMetrics.animationFrame(now, dtms);
     if (prof.dt.length > 120) prof.dt.shift();
     const devErr = fatalGpuError || sim.lastErr || ren.lastErr;
+    if (devErr && onRuntimeError) { onRuntimeError(devErr); return; }
     if (devErr && !paused){
       paused = true;
       if (pauseBtn) pauseBtn.textContent = 'Reprendre';
@@ -2549,6 +2655,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       }).catch(error => {
         if (dead || signal?.aborted) return;
         fatalGpuError = error instanceof Error ? error.message : String(error);
+        if (onRuntimeError) { onRuntimeError(fatalGpuError); return; }
         paused = true;
         clock.update(performance.now(), false);
         if (pauseBtn) pauseBtn.textContent = 'Reprendre';
@@ -2574,10 +2681,16 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         const perfMem = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory;
         const mem = perfMem ? (perfMem.usedJSHeapSize / 1048576).toFixed(0) + 'Mo' : 'n/d';
         const perFrame = prof.n ? (prof.tSim / prof.n).toFixed(1) : '?';
-        fpsEl.textContent += `\n⏱ p50 ${p50}ms • p95 ${p95}ms • max ${mx}ms • lot achevé ${perFrame}ms/frame • heap ${mem}`;
+        fpsEl.textContent += `\nrAF p50 ${p50}ms • p95 ${p95}ms • max ${mx}ms • lot achevé moyen ${perFrame}ms • heap ${mem}`;
         prof.tSim = 0; prof.n = 0;
       }
       if (flags.debug && fpsEl){
+        const recent = frameMetrics.read(Math.max(0, completedFrameCount - 120)).frames;
+        if (recent.length) {
+          const completed = summarizeTimings(recent.map(frame => frame.totalMs));
+          const cpu = summarizeTimings(recent.map(frame => frame.cpuEncodeMs));
+          fpsEl.textContent += `\nlot achevé p95 ${completed.p95.toFixed(1)} ms · CPU encodage p95 ${cpu.p95.toFixed(1)} ms`;
+        }
         const lod = ren.lastParticleLod;
         fpsEl.textContent += '\n' + formatDebugHud3D({
           renderer: ren.kind,
@@ -2613,17 +2726,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         autoGoodStreak = stepped.goodStreak;
         if (stepped.cf !== ren.cfIterations) {
           ren.cfIterations = stepped.cf;
-          const cfEl = document.getElementById('o_cf') as HTMLInputElement | null;
-          if (cfEl) cfEl.value = String(stepped.cf);
-          const cfLab = document.getElementById('v_cf');
-          if (cfLab) cfLab.textContent = String(stepped.cf);
         }
         if (stepped.blur !== ren.blurIterations) {
           ren.blurIterations = stepped.blur;
-          const bl = document.getElementById('o_blur') as HTMLInputElement | null;
-          if (bl) bl.value = String(stepped.blur);
-          const blLab = document.getElementById('v_blur');
-          if (blLab) blLab.textContent = String(stepped.blur);
         }
         if (stepped.applyScale) {
           autoScale = stepped.autoScale;
@@ -2635,6 +2740,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
           fpsEl.textContent += `\nqualité ${stepped.transition} · cible ${qualityProfile}`;
         }
       }
+      publishQuality(window.__quality!());
       fpsAcc = 0; fpsN = 0;
     }
     updateGizmo();

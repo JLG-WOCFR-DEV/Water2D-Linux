@@ -207,18 +207,18 @@ export class Renderer {
     this.tileAlbedoTex = uploadTileTexture(device, maps.albedo, maps.size);
     this.tileNormalTex = uploadTileTexture(device, maps.normal, maps.size, 'rgba8unorm', true);
   }
-  mkModule(code: string): GPUShaderModule {
-    return this.device.createShaderModule({ code });
+  mkModule(code: string, name: string): GPUShaderModule {
+    return this.device.createShaderModule({ code, label: 'render2d.' + name });
   }
   async initPipelines(signal?: AbortSignal): Promise<void> {
     const d = this.device;
     const mods = {
-      particles: this.mkModule(particlesProgram),
-      ww: this.mkModule(wwProgram),
-      blur: this.mkModule(blurProgram(4)),
-      bright: this.mkModule(brightProgram),
-      shade: this.mkModule(shadeProgram),
-      gi: this.mkModule(giProgram)
+      particles: this.mkModule(particlesProgram, 'particles'),
+      ww: this.mkModule(wwProgram, 'ww'),
+      blur: this.mkModule(blurProgram(4), 'blur'),
+      bright: this.mkModule(brightProgram, 'bright'),
+      shade: this.mkModule(shadeProgram, 'shade'),
+      gi: this.mkModule(giProgram, 'gi')
     };
     const errs = [];
     for (const [name, mod] of Object.entries(mods)){
@@ -280,27 +280,40 @@ export class Renderer {
       ]
     });
 
-    const mkPipe = (mod: GPUShaderModule, layout: GPUBindGroupLayout, targets: Iterable<GPUColorTargetState>, topology: GPUPrimitiveTopology) => d.createRenderPipeline({
-      layout: d.createPipelineLayout({ bindGroupLayouts: [layout] }),
-      vertex: { module: mod, entryPoint: 'vs' },
-      fragment: { module: mod, entryPoint: 'fs', targets },
-      primitive: { topology }
-    });
+    const mkPipe = async (mod: GPUShaderModule, layout: GPUBindGroupLayout, targets: Iterable<GPUColorTargetState>, topology: GPUPrimitiveTopology) => {
+      signal?.throwIfAborted();
+      try {
+        // Module validation is not backend pipeline compilation. Await it here
+        // so a renderer failure cannot masquerade as a later solver failure.
+        const pipeline = await d.createRenderPipelineAsync({
+          label: mod.label,
+          layout: d.createPipelineLayout({ bindGroupLayouts: [layout] }),
+          vertex: { module: mod, entryPoint: 'vs' },
+          fragment: { module: mod, entryPoint: 'fs', targets },
+          primitive: { topology }
+        });
+        signal?.throwIfAborted();
+        return pipeline;
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        throw new Error('Compilation ' + mod.label + ' : ' + (error instanceof Error ? error.message : String(error)));
+      }
+    };
     const blendAdd: GPUBlendState = {
       color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
       alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' }
     };
-    this.pipeParticles = mkPipe(mods.particles, L_particles,
+    this.pipeParticles = await mkPipe(mods.particles, L_particles,
       [{ format: FIELD_FORMAT, blend: blendAdd }], 'triangle-list');
-    this.pipeWw = mkPipe(mods.ww, L_particles,
+    this.pipeWw = await mkPipe(mods.ww, L_particles,
       [{ format: FIELD_FORMAT, blend: blendAdd }], 'triangle-list');
-    this.pipeBlur = mkPipe(mods.blur, L_blur,
+    this.pipeBlur = await mkPipe(mods.blur, L_blur,
       [{ format: FIELD_FORMAT }], 'triangle-strip');
-    this.pipeBright = mkPipe(mods.bright, L_tex,
+    this.pipeBright = await mkPipe(mods.bright, L_tex,
       [{ format: FIELD_FORMAT }], 'triangle-strip');
-    this.pipeShade = mkPipe(mods.shade, L_shade,
+    this.pipeShade = await mkPipe(mods.shade, L_shade,
       [{ format: this.format }], 'triangle-strip');
-    this.pipeGi = mkPipe(mods.gi, L_gi,
+    this.pipeGi = await mkPipe(mods.gi, L_gi,
       [{ format: FIELD_FORMAT }], 'triangle-strip');
 
     this.bgParticles = d.createBindGroup({

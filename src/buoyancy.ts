@@ -28,6 +28,39 @@ export function buoyancySampleRadius(radius: number, spacing: number): number {
   return r + s * BUOYANCY_SHELL_SPACING;
 }
 
+export function diskVolume2D(radius: number): number {
+  const r = Math.max(Number.isFinite(radius) ? radius : 0, 0);
+  return Math.PI * r * r;
+}
+
+export function sphereVolume3D(radius: number): number {
+  const r = Math.max(Number.isFinite(radius) ? radius : 0, 0);
+  return 4 / 3 * Math.PI * r * r * r;
+}
+
+export function displacedVolume(bodyVolume: number, submersion: number): number {
+  if (!(bodyVolume > 0) || !Number.isFinite(submersion)) return 0;
+  return bodyVolume * Math.min(Math.max(submersion, 0), BUOYANCY_MAX_SUBMERSION);
+}
+
+/**
+ * Accélération d’Archimède (pas une force brute) : a = −g · (sub / ratio).
+ * Combinée à la gravité +g (2D, y vers le bas) le net est g·(1 − sub/ratio).
+ * Neutre quand sub = ratio. Ce n’est pas le sillage ni le guide d’ondes.
+ */
+export function buoyancyVerticalAcceleration(gravity: number, submersion: number, massRatio: number): number {
+  if (!Number.isFinite(gravity) || !Number.isFinite(submersion) || !(massRatio > 0)) return 0;
+  const sub = Math.min(Math.max(submersion, 0), BUOYANCY_MAX_SUBMERSION);
+  return -gravity * (sub / massRatio);
+}
+
+/** Dissipation verticale empirique, distincte d’Archimède. */
+export function verticalWakeDamping(submersion: number, dt: number): number {
+  const sub = Math.min(Math.max(Number.isFinite(submersion) ? submersion : 0, 0), 1);
+  const step = Number.isFinite(dt) && dt > 0 ? dt : 0;
+  return Math.exp(-8 * sub * step);
+}
+
 /** Fraction immergée estimée depuis une coque circulaire échantillonnée. */
 export function submergedShellFraction2D(
   count: number,

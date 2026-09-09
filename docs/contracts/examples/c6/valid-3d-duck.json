@@ -1,0 +1,36 @@
+{
+  "schema": "water2d.scene",
+  "version": 1,
+  "units": "world",
+  "mode": "3d",
+  "id": "example-tilt-duck",
+  "title": "Canard incliné",
+  "seed": 539363588,
+  "tank": { "kind": "3d", "min": [-220, 0, -220], "max": [220, 300, 220] },
+  "objects": [
+    {
+      "kind": "duck",
+      "id": "body-1",
+      "asset": "duck",
+      "position": [12, 140, -8],
+      "radius": 30,
+      "ratio": 0.68,
+      "quaternion": [0, 0.3826834323650898, 0, 0.9238795325112867]
+    }
+  ],
+  "camera": {
+    "kind": "3d",
+    "yaw": 0.62,
+    "pitch": -0.36,
+    "dist": 820,
+    "tx": 0,
+    "ty": 118,
+    "tz": 0,
+    "fly": false,
+    "fx": 0,
+    "fy": 48,
+    "fz": 90
+  },
+  "simulation": { "particleCount": 6000 },
+  "ambiance": "midi"
+}

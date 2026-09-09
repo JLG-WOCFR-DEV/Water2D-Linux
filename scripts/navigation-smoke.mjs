@@ -29,7 +29,9 @@ async function checkPicking(page, id, health) {
   await health({ idle: true });
   await page.evaluate(() => {
     const sim = window.__simRef();
-    if (sim.bodies.length) throw new Error('fixture picking : scène non vide');
+    // The product now seeds a welcome duck. Replace it through the simulation
+    // API so this fixture still tests exactly one rotated duck and one ball.
+    while (sim.bodies.length) sim.removeBody(sim.bodies.length - 1);
     const duck = sim.dropBody(1, -90, 150, 70);
     duck.qy = Math.sin(Math.PI / 8);
     duck.qw = Math.cos(Math.PI / 8);

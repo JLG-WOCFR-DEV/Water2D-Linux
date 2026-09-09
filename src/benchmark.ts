@@ -15,8 +15,23 @@ export interface PhysicalState {
   readonly particleCount?: number;
   /** Volume total, dans l'unité de la scène. */
   readonly totalVolume?: number;
+  /** Volume de référence N·s^d : conservation du compte, pas de l’occupation. */
+  readonly referenceVolume?: number;
+  /** Volume occupé estimé depuis la densité intérieure. */
+  readonly occupiedVolume?: number;
   /** Densité moyenne. */
   readonly meanDensity?: number;
+  readonly interiorMeanDensity?: number;
+  readonly interiorMeanSignedRelativeError?: number;
+  readonly interiorMeanAbsoluteRelativeError?: number;
+  readonly interiorP95AbsoluteRelativeError?: number;
+  readonly interiorParticleSamples?: number;
+  readonly neighborsOmitted?: number;
+  readonly particlesAtNeighborCap?: number;
+  readonly cellsOverCandidateCap?: number;
+  readonly saturatesNeighborCap?: boolean;
+  readonly finitePositions?: boolean;
+  readonly finiteVelocities?: boolean;
   /** Énergie cinétique totale. */
   readonly kineticEnergy?: number;
   /** Diagnostic lorsque le readback GPU n'a pas pu fournir les scalaires. */

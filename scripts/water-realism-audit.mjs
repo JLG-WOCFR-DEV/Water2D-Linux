@@ -10,11 +10,14 @@ import { analyzeWaterFrame, analyzeWaterlineMask, waterRuntimeFailures } from '.
 import { buildPlaneContactOracle, comparePlaneContactOracle, planeContactOverlaySvg } from './waterContactOracle.mjs';
 
 import { loadContactOracleAsset } from './contactOracleAssets.mjs';
+import { buildScreenContactOracle, compareScreenContactOracle } from './screenContactOracle.mjs';
 
 const ROOT = resolve(new URL('..', import.meta.url).pathname);
 const VIEWPORT = Object.freeze({ width: 1280, height: 720, deviceScaleFactor: 1 });
 const DEFAULT_RENDERERS = Object.freeze(['ssfr', 'heightfield']);
+const SUPPORTED_RENDERERS = Object.freeze([...DEFAULT_RENDERERS, 'hybrid']);
 const DEFAULT_ANGLES = Object.freeze(['close', 'far', 'outside', 'underwater']);
+const SUPPORTED_ANGLES = Object.freeze([...DEFAULT_ANGLES, 'medium', 'grazing']);
 
 function usage() {
   return `Usage: npm run bench:water-realism -- [options]
@@ -23,8 +26,8 @@ Options:
   --base URL        Réutiliser un serveur Vite (sinon le script en lance un)
   --preview         Servir le build dist figé (lancer npm run build avant)
   --output-dir DIR  Dossier des PNG et du report.json
-  --renderer KIND   ssfr ou heightfield (répétable)
-  --angle NAME      close, far, outside ou underwater (répétable)
+  --renderer KIND   ssfr, heightfield ou hybrid (répétable)
+  --angle NAME      close, medium, grazing, far, outside ou underwater (répétable)
   --objects SET     none, duck, ball ou both (bodyContact : un seul flotteur)
   --object-speed N  Vitesse X initiale injectée pour auditer sillage/TAA
   --ssfr-view NAME  Vue à capturer (bodyContact commun aux deux moteurs)
@@ -34,6 +37,7 @@ Options:
   --sequence-frames N Vérifier chaque frame du contact (1–300, défaut: 1)
   --profile         Mesurer les passes GPU pendant le self-test
   --plane-contact-oracle Ajouter un contrôle plan/mesh indépendant (heightfield seul)
+  --screen-contact-oracle Contrôle profondeur d'eau / mesh visible (SSFR/hybride)
   --chromium PATH   Chromium système (défaut: /usr/bin/chromium)
   --headed          Fenêtre réelle, mode canonique (défaut)
   --headless        Diagnostic non canonique
@@ -58,6 +62,7 @@ function parseArgs(argv) {
     sequenceFrames: 1,
     profile: false,
     planeContactOracle: false,
+    screenContactOracle: false,
     chromiumPath: process.env.CHROMIUM_BIN || '/usr/bin/chromium',
     headed: true,
     timeoutMs: 120_000,
@@ -84,6 +89,7 @@ function parseArgs(argv) {
     else if (arg === '--sequence-frames') options.sequenceFrames = Number(value(arg, index++));
     else if (arg === '--profile') options.profile = true;
     else if (arg === '--plane-contact-oracle') options.planeContactOracle = true;
+    else if (arg === '--screen-contact-oracle') options.screenContactOracle = true;
     else if (arg === '--chromium') options.chromiumPath = resolve(value(arg, index++));
     else if (arg === '--timeout') options.timeoutMs = Number(value(arg, index++));
     else if (arg === '--headed') options.headed = true;
@@ -104,11 +110,16 @@ function parseArgs(argv) {
       || options.angles.includes('underwater'))) {
     throw new Error('--plane-contact-oracle nécessite heightfield, bodyContact, un flotteur et des angles émergés explicites');
   }
-  if (options.renderers.some(renderer => !DEFAULT_RENDERERS.includes(renderer))) {
-    throw new Error('--renderer doit valoir ssfr ou heightfield');
+  if (options.renderers.some(renderer => !SUPPORTED_RENDERERS.includes(renderer))) {
+    throw new Error('--renderer doit valoir ssfr, heightfield ou hybrid');
   }
-  if (options.angles.some(angle => !DEFAULT_ANGLES.includes(angle))) {
-    throw new Error('--angle doit valoir close, far, outside ou underwater');
+  if (options.screenContactOracle && (options.planeContactOracle || options.renderers.includes('heightfield')
+      || options.ssfrView !== 'bodyContact' || !['duck', 'ball'].includes(options.objects)
+      || options.angles.includes('underwater'))) {
+    throw new Error('--screen-contact-oracle nécessite SSFR/hybride, bodyContact et un flotteur émergé');
+  }
+  if (options.angles.some(angle => !SUPPORTED_ANGLES.includes(angle))) {
+    throw new Error('--angle doit valoir close, medium, grazing, far, outside ou underwater');
   }
   if (!['none', 'duck', 'ball', 'both'].includes(options.objects)) {
     throw new Error('--objects doit valoir none, duck, ball ou both');
@@ -207,7 +218,7 @@ async function decodePng(page, buffer, targetWidth = 320) {
 }
 
 async function captureView(
-  context, decoder, base, outputDir, renderer, cameraAngle, objects, objectSpeed, ssfrView, timeoutMs, motionFrames, companionViews, sequenceFrames, profile, planeContactOracle,
+  context, decoder, base, outputDir, renderer, cameraAngle, objects, objectSpeed, ssfrView, timeoutMs, motionFrames, companionViews, sequenceFrames, profile, planeContactOracle, screenContactOracle,
 ) {
   const page = await context.newPage();
   const pageErrors = [];
@@ -323,11 +334,27 @@ async function captureView(
       reasons.push('état du flotteur non fini après mouvement');
     }
     if (ssfrView === 'final' && metrics.overall.nearBlackRatio > 0.98) reasons.push('capture quasi noire');
-    if (metrics.waterline && !metrics.waterline.passed) {
+    if (!screenContactOracle && metrics.waterline && !metrics.waterline.passed) {
       reasons.push(`ligne d’eau discontinue ou absente : couverture ${(metrics.waterline.projectedContourCoverage * 100).toFixed(2)} %, composante principale ${(metrics.waterline.largestComponentRatio * 100).toFixed(2)} % (minimum 95 % chacune)`);
     }
     const companions = [];
     const planeOracle = [];
+    const screenOracle = [];
+    const captureScreenOracle = async (frame, pixels) => {
+      if (!screenContactOracle) return;
+      const input = await page.evaluate(async () => window.__readWaterContactProbe(true));
+      const reference = await buildScreenContactOracle(input);
+      const compared = compareScreenContactOracle(reference, pixels, canvasState.width, canvasState.height);
+      const name = file.replace(/\.png$/, `-screen-frame${String(frame).padStart(3, '0')}.json`);
+      await writeFile(resolve(outputDir, name), JSON.stringify({ input, compared }) + '\n');
+      const { samples, ...summary } = compared;
+      screenOracle.push({ frame, file: name, ...summary });
+      if (!compared.passed) reasons.push(`oracle écran frame ${frame} : rappel ${(compared.visibleCoverage * 100).toFixed(2)} %, précision ${(compared.precision * 100).toFixed(2)} %, indéterminé ${compared.unresolvedLength.toFixed(2)} px`);
+    };
+    if (screenContactOracle) {
+      const native = await decodePng(decoder, screenshot, decoded.naturalWidth);
+      await captureScreenOracle(0, native.pixels);
+    }
     const capturePlaneOracle = async (frame = 0) => {
       if (!planeContactOracle) return;
       const before = await page.evaluate(() => window.__gpuHealth());
@@ -369,7 +396,7 @@ async function captureView(
     await capturePlaneOracle();
     const contactProbe = companionViews ? await page.evaluate(async () => window.__readWaterContactProbe?.()) : null;
     const captureCompanions = async (frame = 0) => {
-      for (const view of renderer === 'ssfr' ? ['final', 'rawDepth', 'filteredDepth', 'bodyContactSources'] : ['final']) {
+      for (const view of renderer !== 'heightfield' ? ['final', 'rawDepth', 'filteredDepth', 'bodyContactSources'] : ['final']) {
         if (view === ssfrView) continue;
         await page.evaluate(async name => { await window.__renderSsfrDiagnostic(name); }, view);
         const frameSuffix = frame > 0 ? `-frame${String(frame).padStart(3, '0')}` : '';
@@ -394,6 +421,7 @@ async function captureView(
         await writeFile(resolve(outputDir, frameFile), bytes);
         const frameMetrics = analyzeWaterlineMask(sample.pixels, sample.width, sample.height);
         sequence.push({ frame, file: frameFile, metrics: frameMetrics });
+        await captureScreenOracle(frame, sample.pixels);
         await capturePlaneOracle(frame);
         if (companionViews && !frameMetrics.passed && !capturedFailure) {
           await captureCompanions(frame);
@@ -401,7 +429,7 @@ async function captureView(
         }
       }
       const failedFrames = sequence.filter(sample => !sample.metrics.passed).map(sample => sample.frame);
-      if (failedFrames.length) reasons.push(`contact temporel : ${failedFrames.length}/${sequence.length} frames hors seuil (${failedFrames.join(', ')})`);
+      if (!screenContactOracle && failedFrames.length) reasons.push(`contact temporel : ${failedFrames.length}/${sequence.length} frames hors seuil (${failedFrames.join(', ')})`);
       if (pageErrors.length || consoleErrors.length) reasons.push('erreur pendant la séquence de contact');
     }
     return {
@@ -422,6 +450,7 @@ async function captureView(
       companions,
       contactProbe,
       planeOracle,
+      screenOracle,
       sequence,
       result: {
         ok: payload.result?.ok === true,
@@ -470,7 +499,7 @@ async function main() {
             try {
               capture = await captureView(
                 context, decoder, base, options.outputDir, renderer, cameraAngle,
-                objects, objectSpeed, options.ssfrView, options.timeoutMs, options.motionFrames, options.companionViews, options.sequenceFrames, options.profile, options.planeContactOracle,
+                objects, objectSpeed, options.ssfrView, options.timeoutMs, options.motionFrames, options.companionViews, options.sequenceFrames, options.profile, options.planeContactOracle, options.screenContactOracle,
               );
             } catch (error) {
               capture = {
@@ -514,6 +543,8 @@ async function main() {
     sequenceFrames: options.sequenceFrames,
     profile: options.profile,
     planeContactOracle: options.planeContactOracle,
+    screenContactOracle: options.screenContactOracle,
+    contactGate: options.screenContactOracle ? 'projected-depth-visible-mesh-v1.1; connectivity diagnostic only' : options.planeContactOracle ? 'plane-visible-mesh-v1 + legacy connectivity' : 'legacy connectivity only',
     ssfrView: options.ssfrView,
     canonical: options.headed,
     sourceMode: options.base ? 'external' : options.preview ? 'preview' : 'dev',
@@ -523,7 +554,12 @@ async function main() {
       passed: captures.filter(capture => capture.ok).length,
       failed: captures.filter(capture => !capture.ok).length,
       sequenceSamples: captures.reduce((sum, capture) => sum + (capture.sequence?.length ?? 0), 0),
-      failedSequenceSamples: captures.reduce((sum, capture) => sum + (capture.sequence?.filter(sample => !sample.metrics.passed).length ?? 0), 0),
+      failedSequenceSamples: captures.reduce((sum, capture) => sum + (options.screenContactOracle
+        ? capture.screenOracle?.filter(sample => !sample.passed).length ?? 0
+        : capture.sequence?.filter(sample => !sample.metrics.passed).length ?? 0), 0),
+      failedConnectivitySamples: captures.reduce((sum, capture) => sum + (capture.sequence?.filter(sample => !sample.metrics.passed).length ?? 0), 0),
+      screenOracleSamples: captures.reduce((sum, capture) => sum + (capture.screenOracle?.length ?? 0), 0),
+      failedScreenOracleSamples: captures.reduce((sum, capture) => sum + (capture.screenOracle?.filter(sample => !sample.passed).length ?? 0), 0),
       planeOracleSamples: captures.reduce((sum, capture) => sum + (capture.planeOracle?.length ?? 0), 0),
       failedPlaneOracleSamples: captures.reduce((sum, capture) => sum + (capture.planeOracle?.filter(sample => !sample.passed).length ?? 0), 0),
       centerUniformityWarnings: options.ssfrView === 'final'

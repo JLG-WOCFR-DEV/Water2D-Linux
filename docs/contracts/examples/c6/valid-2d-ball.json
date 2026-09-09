@@ -1,0 +1,19 @@
+{
+  "schema": "water2d.scene",
+  "version": 1,
+  "units": "world",
+  "mode": "2d",
+  "id": "example-2d",
+  "seed": 539363588,
+  "tank": { "kind": "2d", "width": 0.94, "height": 0.62, "centerX": 0.5 },
+  "objects": [
+    {
+      "kind": "ball",
+      "id": "body-1",
+      "position": [180, 90],
+      "radius": 22,
+      "ratio": 0.82,
+      "angle": 0.4
+    }
+  ]
+}

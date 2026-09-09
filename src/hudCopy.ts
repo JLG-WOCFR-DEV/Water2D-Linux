@@ -1,0 +1,35 @@
+/** Textes d'aide contextuelle C1 : courts, sans jargon de solveur. */
+
+export const HUD_STIR = "Glissez sur l'eau pour l'agiter.";
+export const HUD_SWIM = 'Nager : WASD pour avancer, F pour revenir en orbite.';
+export const HUD_HAND = 'Main : glissez pour déplacer la vue. H pour revenir.';
+
+const PLACE: Record<string, string> = {
+  select: 'Sélectionnez un objet dans le bassin ou dans la liste.',
+  interact: HUD_STIR,
+  duck: 'Cliquez dans le bassin pour poser un canard.',
+  ball: 'Cliquez dans le bassin pour poser une balle.',
+  rock: 'Cliquez pour poser un rocher.',
+  light: 'Cliquez pour placer une lumière.',
+  pour: 'Maintenez le clic pour verser.',
+  erase: 'Cliquez un objet pour l’effacer.',
+};
+
+export function toolHudMessage(tool: string): string {
+  return PLACE[tool] ?? HUD_STIR;
+}
+
+export function selectionHud(name: string): string {
+  return name + ' sélectionné. Déplacez-le ou ouvrez l’inspecteur.';
+}
+
+export function tapHud(): string {
+  return 'Robinet sélectionné. Déplacez-le ou ouvrez l’inspecteur.';
+}
+
+/** Annonce ponctuelle (reset, erreur), jamais les fps. */
+export function announceAction(message: string): void {
+  if (typeof document === 'undefined') return;
+  const el = document.getElementById('actionStatus');
+  if (el) el.textContent = message;
+}

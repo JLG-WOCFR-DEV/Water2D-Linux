@@ -74,10 +74,21 @@ describe('horloge physique commune', () => {
     expect(solved).toBe(4);
   });
 
+  it('permet un plafond de consommation inférieur sans élargir la réserve', () => {
+    const clock = new FixedStepClock();
+    clock.take(0, true, true);
+    expect(clock.take(1000, true, true, 1)).toBe(1);
+    expect(clock.snapshot().pendingSeconds).toBeCloseTo(3 * DT, 9);
+    expect(clock.take(1010, true, true, 1)).toBe(1);
+    balanced(clock);
+  });
+
   it('refuse les horodatages et tailles de lot invalides', async () => {
     const clock = new FixedStepClock(); clock.take(100, true, true);
     expect(() => clock.take(NaN, true, true)).toThrow(/invalide/);
     expect(() => clock.take(99, true, true)).toThrow(/invalide/);
+    expect(() => clock.take(200, true, true, 0)).toThrow(/invalide/);
+    expect(() => clock.take(200, true, true, 5)).toThrow(/invalide/);
     const host = { solve() {}, guide() {}, async syncTelemetry() {}, checkAlive() {} };
     await expect(new PhysicsTicks().advance(5, 2, host)).rejects.toThrow(/invalide/);
     await expect(new PhysicsTicks().advance(1, 0, host)).rejects.toThrow(/invalide/);

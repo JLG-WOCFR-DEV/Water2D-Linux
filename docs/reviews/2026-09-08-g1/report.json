@@ -1,0 +1,335 @@
+{
+  "ticket": "G1",
+  "ok": true,
+  "startedAt": "2026-09-08T19:28:00.612Z",
+  "base": "http://127.0.0.1:5194",
+  "chromium": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "checks": [
+    {
+      "name": "home-is-page",
+      "ok": true,
+      "detail": {
+        "tag": "MAIN",
+        "role": null,
+        "modal": null,
+        "title": "Jouez avec l'eau",
+        "sub": "Agitez la surface, ajoutez un objet et observez ce qui se passe.",
+        "ids": [
+          "boot3d",
+          "boot2d",
+          "bootflex"
+        ],
+        "cards": [
+          {
+            "id": "boot3d",
+            "disabled": false,
+            "text": "Bassin 3D recommandé Un bassin à explorer, au-dessus et sous l'eau. Ouvrir le bassin"
+          },
+          {
+            "id": "boot2d",
+            "disabled": false,
+            "text": "Eau 2D Une coupe du bassin pour jouer avec les courants. Ouvrir la 2D"
+          },
+          {
+            "id": "bootflex",
+            "disabled": false,
+            "text": "Eau + objets Explorez l'eau et les solides à particules. Ouvrir Eau + objets"
+          }
+        ],
+        "techOpen": false,
+        "techSummary": "Détails techniques",
+        "gpuRequested": false,
+        "bootState": null,
+        "gpuHealth": "undefined",
+        "bodyMenu": true
+      }
+    },
+    {
+      "name": "c1-title",
+      "ok": true,
+      "detail": "Jouez avec l'eau"
+    },
+    {
+      "name": "c1-sub",
+      "ok": true,
+      "detail": "Agitez la surface, ajoutez un objet et observez ce qui se passe."
+    },
+    {
+      "name": "card-ids",
+      "ok": true,
+      "detail": [
+        "boot3d",
+        "boot2d",
+        "bootflex"
+      ]
+    },
+    {
+      "name": "card-3d",
+      "ok": true,
+      "detail": {
+        "id": "boot3d",
+        "disabled": false,
+        "text": "Bassin 3D recommandé Un bassin à explorer, au-dessus et sous l'eau. Ouvrir le bassin"
+      }
+    },
+    {
+      "name": "card-2d",
+      "ok": true,
+      "detail": {
+        "id": "boot2d",
+        "disabled": false,
+        "text": "Eau 2D Une coupe du bassin pour jouer avec les courants. Ouvrir la 2D"
+      }
+    },
+    {
+      "name": "card-flex",
+      "ok": true,
+      "detail": {
+        "id": "bootflex",
+        "disabled": false,
+        "text": "Eau + objets Explorez l'eau et les solides à particules. Ouvrir Eau + objets"
+      }
+    },
+    {
+      "name": "tech-secondary",
+      "ok": true,
+      "detail": {
+        "tag": "MAIN",
+        "role": null,
+        "modal": null,
+        "title": "Jouez avec l'eau",
+        "sub": "Agitez la surface, ajoutez un objet et observez ce qui se passe.",
+        "ids": [
+          "boot3d",
+          "boot2d",
+          "bootflex"
+        ],
+        "cards": [
+          {
+            "id": "boot3d",
+            "disabled": false,
+            "text": "Bassin 3D recommandé Un bassin à explorer, au-dessus et sous l'eau. Ouvrir le bassin"
+          },
+          {
+            "id": "boot2d",
+            "disabled": false,
+            "text": "Eau 2D Une coupe du bassin pour jouer avec les courants. Ouvrir la 2D"
+          },
+          {
+            "id": "bootflex",
+            "disabled": false,
+            "text": "Eau + objets Explorez l'eau et les solides à particules. Ouvrir Eau + objets"
+          }
+        ],
+        "techOpen": false,
+        "techSummary": "Détails techniques",
+        "gpuRequested": false,
+        "bootState": null,
+        "gpuHealth": "undefined",
+        "bodyMenu": true
+      }
+    },
+    {
+      "name": "no-gpu-before-choice",
+      "ok": true,
+      "detail": {
+        "tag": "MAIN",
+        "role": null,
+        "modal": null,
+        "title": "Jouez avec l'eau",
+        "sub": "Agitez la surface, ajoutez un objet et observez ce qui se passe.",
+        "ids": [
+          "boot3d",
+          "boot2d",
+          "bootflex"
+        ],
+        "cards": [
+          {
+            "id": "boot3d",
+            "disabled": false,
+            "text": "Bassin 3D recommandé Un bassin à explorer, au-dessus et sous l'eau. Ouvrir le bassin"
+          },
+          {
+            "id": "boot2d",
+            "disabled": false,
+            "text": "Eau 2D Une coupe du bassin pour jouer avec les courants. Ouvrir la 2D"
+          },
+          {
+            "id": "bootflex",
+            "disabled": false,
+            "text": "Eau + objets Explorez l'eau et les solides à particules. Ouvrir Eau + objets"
+          }
+        ],
+        "techOpen": false,
+        "techSummary": "Détails techniques",
+        "gpuRequested": false,
+        "bootState": null,
+        "gpuHealth": "undefined",
+        "bodyMenu": true
+      }
+    },
+    {
+      "name": "keyboard-cards",
+      "ok": true,
+      "detail": [
+        "boot3d",
+        "boot2d",
+        "bootflex",
+        "boot-tech-summary"
+      ]
+    },
+    {
+      "name": "keyboard-tech",
+      "ok": true,
+      "detail": [
+        "boot3d",
+        "boot2d",
+        "bootflex",
+        "boot-tech-summary"
+      ]
+    },
+    {
+      "name": "tech-opens",
+      "ok": true,
+      "detail": true
+    },
+    {
+      "name": "usable-360",
+      "ok": true,
+      "detail": {
+        "stacked": true,
+        "usable": true,
+        "firstVisible": true,
+        "canScroll": false,
+        "cards": [
+          {
+            "id": "boot3d",
+            "width": 328,
+            "height": 159.578125,
+            "top": 187.796875,
+            "overflowX": false
+          },
+          {
+            "id": "boot2d",
+            "width": 328,
+            "height": 137.1875,
+            "top": 359.375,
+            "overflowX": false
+          },
+          {
+            "id": "bootflex",
+            "width": 328,
+            "height": 117.59375,
+            "top": 508.5625,
+            "overflowX": false
+          }
+        ],
+        "innerWidth": 360
+      }
+    },
+    {
+      "name": "usable-zoom-200",
+      "ok": true,
+      "detail": {
+        "usable": true,
+        "stacked": true,
+        "firstVisible": true,
+        "canScroll": true,
+        "cards": [
+          {
+            "id": "boot3d",
+            "width": 488,
+            "height": 139.984375,
+            "top": 123.984375,
+            "overflowX": false
+          },
+          {
+            "id": "boot2d",
+            "width": 488,
+            "height": 117.59375,
+            "top": 275.96875,
+            "overflowX": false
+          },
+          {
+            "id": "bootflex",
+            "width": 488,
+            "height": 117.59375,
+            "top": 405.5625,
+            "overflowX": false
+          }
+        ],
+        "innerWidth": 640
+      }
+    },
+    {
+      "name": "alias-mode-3d",
+      "ok": true,
+      "detail": {
+        "boot": false,
+        "mode": "pbf"
+      }
+    },
+    {
+      "name": "launch-removes-boot",
+      "ok": true,
+      "detail": {
+        "boot": false,
+        "gpuRequested": false,
+        "loading": "loading",
+        "focus": "loadMessage",
+        "loadVisible": true
+      }
+    },
+    {
+      "name": "gpu-after-choice",
+      "ok": true,
+      "detail": {
+        "boot": false,
+        "gpuRequested": false,
+        "loading": "loading",
+        "focus": "loadMessage",
+        "loadVisible": true
+      }
+    },
+    {
+      "name": "focus-status-while-loading",
+      "ok": true,
+      "detail": {
+        "boot": false,
+        "gpuRequested": false,
+        "loading": "loading",
+        "focus": "loadMessage",
+        "loadVisible": true
+      }
+    },
+    {
+      "name": "scene-ready-after-choice",
+      "ok": true,
+      "detail": "hybrid · 6 frames"
+    },
+    {
+      "name": "gpu-requested-after-choice",
+      "ok": true,
+      "detail": true
+    },
+    {
+      "name": "focus-canvas-after-run",
+      "ok": true,
+      "detail": {
+        "focusId": "c",
+        "canvasName": "Bassin aquatique interactif",
+        "boot": false,
+        "pause": "Pause",
+        "particleCount": 6000
+      }
+    },
+    {
+      "name": "canvas-name",
+      "ok": true,
+      "detail": "Bassin aquatique interactif"
+    }
+  ],
+  "errors": [],
+  "browserVersion": "151.0.7922.34",
+  "finishedAt": "2026-09-08T19:28:07.196Z"
+}

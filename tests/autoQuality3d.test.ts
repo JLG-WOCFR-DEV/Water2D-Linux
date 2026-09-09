@@ -4,9 +4,11 @@ import {
   AUTO_QUALITY_SCALE_MIN_3D,
   frameBudgetProfile3D,
   frameBudgetTarget3D,
+  automaticSsfrBudget3D,
   stepAutoQuality3D,
   type AutoQualityInput3D,
 } from '../src/autoQuality3d';
+import { ssfrFieldSize } from '../src/render3d';
 
 const med: AutoQualityInput3D = {
   enabled: true,
@@ -40,6 +42,19 @@ function pump(fps: number, windows: number, start: AutoQualityInput3D): AutoQual
 }
 
 describe('régulation auto-qualité 3D', () => {
+  it('does not promote the SSFR field when auto crosses the output-resolution threshold', () => {
+    const scales = [1, .92, .8464, .778688, .71639296, .7];
+    let previous = Infinity;
+    for (const scale of scales) {
+      const field = ssfrFieldSize(1280 * scale, 720 * scale, automaticSsfrBudget3D(1280 * 720, 500000, scale));
+      const pixels = field.fw * field.fh;
+      expect(pixels).toBeLessThanOrEqual(previous);
+      previous = pixels;
+    }
+    expect(automaticSsfrBudget3D(1280 * 720, 500000, 1)).toBe(500000);
+    expect(automaticSsfrBudget3D(1280 * 720, Infinity, .7)).toBe(Infinity);
+    expect(automaticSsfrBudget3D(640 * 360, 500000, .7)).toBe(500000);
+  });
   it('choisit 60 sur GPU matériel et 30 si le plafond est bas', () => {
     expect(frameBudgetProfile3D({ softwareAdapter: false, fpsCap: 60 })).toBe(60);
     expect(frameBudgetProfile3D({ softwareAdapter: false, fpsCap: 30 })).toBe(30);

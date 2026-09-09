@@ -1,14 +1,52 @@
 import { replaceCanvas, setModeBarBusy, setPanelMode, wirePanelChrome } from './panel';
+import { announceAction } from './hudCopy';
+import {
+  RUNTIME_STOPPED_TITLE, classifyRuntimeError, runtimeUserMessage,
+} from './runtimeCopy';
 
 export type Dbg = (t: string) => void;
 /** 2D PBF · 3D PBF · 3D PBF + solides à clusters (route historique `flex`). */
 export type BootMode = '2d' | 'pbf' | 'flex';
+export type BootFocusPhase = 'loading' | 'running' | 'error';
+export type BootFocusId = 'boot-status' | 'loadMessage' | 'retryLoad' | 'c';
 
 export function isVolumeMode(mode: BootMode): boolean {
   return mode !== '2d';
 }
 
+/** Libellés d'expérience C1, distincts des routes techniques 2d/pbf/flex. */
+export function experienceLabel(mode: BootMode): string {
+  if (mode === '2d') return 'Eau 2D';
+  if (mode === 'flex') return 'Eau + objets';
+  return 'Bassin 3D';
+}
+
+/** Cible de focus unique par transition : jamais à chaque frame. */
+export function bootFocusTarget(opts: {
+  phase: BootFocusPhase;
+  bootPresent: boolean;
+  retryVisible?: boolean;
+}): BootFocusId {
+  if (opts.phase === 'running') return 'c';
+  if (opts.phase === 'error') return opts.retryVisible === false ? 'loadMessage' : 'retryLoad';
+  return opts.bootPresent ? 'boot-status' : 'loadMessage';
+}
+
 let __log = '';
+export function shouldShowDebugOverlay(search: string): boolean {
+  const q = search.startsWith('?') ? search.slice(1) : search;
+  const qs = new URLSearchParams(q);
+  return qs.has('debug') || qs.has('selftest') || qs.has('bisect');
+}
+
+function syncDebugOverlay(): void {
+  if (typeof document === 'undefined' || typeof location === 'undefined') return;
+  const show = shouldShowDebugOverlay(location.search);
+  document.body.classList.toggle('show-debug', show);
+  const el = document.getElementById('debug') as HTMLElement | null;
+  if (el) el.hidden = !show;
+}
+
 export const dbg: Dbg = (t: string) => {
   __log += t + '\n';
   const el = document.getElementById('debug') as HTMLElement | null;
@@ -74,12 +112,96 @@ function stopCurrent(): void {
 }
 
 function loadStatus(message: string | null, retry = false): void {
+  presentLoad(message, retry ? 'error' : 'loading');
+}
+
+function presentLoad(message: string | null, phase: 'loading' | 'error' | 'clear'): void {
   const box = document.getElementById('loadStatus');
-  if (box) box.hidden = message === null;
   const text = document.getElementById('loadMessage');
-  if (text) text.textContent = message ?? '';
-  const button = document.getElementById('retryLoad') as HTMLButtonElement | null;
-  if (button) button.hidden = !retry;
+  const title = document.getElementById('loadTitle');
+  const actions = document.getElementById('loadActions');
+  const retry = document.getElementById('retryLoad') as HTMLButtonElement | null;
+  const choose = document.getElementById('chooseExperience') as HTMLButtonElement | null;
+  const tech = document.getElementById('loadTech') as HTMLDetailsElement | null;
+  if (!box) return;
+  if (phase === 'clear' || message === null) {
+    box.hidden = true;
+    box.removeAttribute('role');
+    box.removeAttribute('aria-live');
+    if (title) title.hidden = true;
+    if (actions) actions.hidden = true;
+    if (retry) retry.hidden = true;
+    if (choose) choose.hidden = true;
+    if (tech) tech.hidden = true;
+    if (text) text.textContent = '';
+    return;
+  }
+  box.hidden = false;
+  if (phase === 'error') {
+    box.setAttribute('role', 'alert');
+    box.setAttribute('aria-live', 'assertive');
+    if (title) {
+      title.hidden = false;
+      title.textContent = RUNTIME_STOPPED_TITLE;
+    }
+    if (actions) actions.hidden = false;
+    if (retry) retry.hidden = false;
+    if (choose) choose.hidden = false;
+    if (tech) tech.hidden = false;
+  } else {
+    box.setAttribute('role', 'status');
+    box.setAttribute('aria-live', 'polite');
+    if (title) title.hidden = true;
+    if (actions) actions.hidden = true;
+    if (retry) retry.hidden = true;
+    if (choose) choose.hidden = true;
+    if (tech) tech.hidden = true;
+  }
+  if (text) text.textContent = message;
+}
+
+export function presentRuntimeFailure(raw: string): void {
+  const kind = classifyRuntimeError(raw);
+  const user = runtimeUserMessage(kind);
+  presentLoad(user, 'error');
+  const techText = document.getElementById('loadTechText');
+  if (techText) techText.textContent = raw;
+  announceAction(RUNTIME_STOPPED_TITLE + ' ' + user);
+  const hud = document.getElementById('hud');
+  if (hud) hud.textContent = user;
+  const pause = document.getElementById('o_pause') as HTMLButtonElement | null;
+  if (pause) {
+    pause.textContent = 'Simulation arrêtée';
+    pause.disabled = true;
+  }
+}
+
+function copyDiagnostic(): void {
+  const tech = document.getElementById('loadTechText')?.textContent ?? '';
+  const log = typeof window.__getLog === 'function' ? window.__getLog() : '';
+  const mode = window.__bootState?.mode ?? '';
+  const blob = [
+    `mode=${mode}`,
+    `error=${tech}`,
+    typeof navigator !== 'undefined' ? navigator.userAgent : '',
+    log.slice(-4000),
+  ].filter(Boolean).join('\n');
+  void navigator.clipboard?.writeText(blob);
+}
+
+function focusById(id: BootFocusId): void {
+  const el = document.getElementById(id);
+  if (!(el instanceof HTMLElement)) return;
+  if (!el.hasAttribute('tabindex') && el.tabIndex < 0) el.tabIndex = -1;
+  el.focus({ preventScroll: true });
+}
+
+function applyBootFocus(phase: BootFocusPhase, retryVisible = false): void {
+  focusById(bootFocusTarget({
+    phase,
+    bootPresent: !!document.getElementById('boot'),
+    retryVisible,
+  }));
 }
 
 export async function startMode(mode: BootMode): Promise<void> {
@@ -94,52 +216,56 @@ export async function startMode(mode: BootMode): Promise<void> {
 
   const status = document.getElementById('boot-status');
   const row = document.getElementById('boot-row');
-  const labels: Record<BootMode, string> = {
-    '2d': '2D',
-    pbf: '3D PBF',
-    flex: '3D PBF + solides'
-  };
+  const label = experienceLabel(mode);
   if (status){
     status.hidden = false;
-    status.textContent = 'Chargement du mode ' + labels[mode] + '…';
+    status.textContent = 'Chargement — ' + label + '…';
+    applyBootFocus('loading');
   }
-  row?.querySelectorAll('button').forEach(b => { b.disabled = true; });
+  row?.querySelectorAll('button').forEach(b => { (b as HTMLButtonElement).disabled = true; });
   const hud = document.getElementById('hud');
-  if (hud) hud.textContent = 'Chargement ' + labels[mode] + '…';
+  if (hud) hud.textContent = 'Chargement — ' + label + '…';
 
-  try {
-    revealApp();
-    setPanelMode(mode);
-    const pause = document.getElementById('o_pause');
-    if (pause) pause.textContent = 'Pause';
-    if (isVolumeMode(mode)){
-      const { boot3D } = await import('./main3d');
-      if (my !== bootGen || ac.signal.aborted) return;
-      await boot3D(dbg, ac.signal, mode === 'flex' ? 'flex' : 'pbf');
-    } else {
-      const { boot2D } = await import('./main');
-      if (my !== bootGen || ac.signal.aborted) return;
-      await boot2D(dbg, ac.signal);
-    }
-    if (my === bootGen && !ac.signal.aborted) {
-      window.__bootState.phase = 'running';
-      loadStatus(null);
-      setModeBarBusy(false);
-    }
-  } catch (e){
+  const fail = (e: unknown) => {
+    // A completion from an outgoing device must never fail its replacement.
     if (my !== bootGen || ac.signal.aborted) return;
     const error = e instanceof Error ? e.message : String(e);
     revealApp();
     dbg('BOOT_REJECT: ' + error);
     stopCurrent();
     window.__bootState = { mode, phase: 'error', startedAt: window.__bootState?.startedAt ?? performance.now(), error };
-    loadStatus(error, true);
-    if (hud) hud.textContent = 'Erreur arrêtée : ' + error;
+    presentRuntimeFailure(error);
+    applyBootFocus('error', true);
     setModeBarBusy(false);
-    if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('selftest')){
+    if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('selftest')) {
       window.__result = { ok: false, error };
       window.__done = true;
     }
+  };
+
+  try {
+    revealApp();
+    applyBootFocus('loading');
+    setPanelMode(mode);
+    const pause = document.getElementById('o_pause') as HTMLButtonElement | null;
+    if (pause) { pause.textContent = 'Pause'; pause.disabled = false; }
+    if (isVolumeMode(mode)){
+      const { boot3D } = await import('./main3d');
+      if (my !== bootGen || ac.signal.aborted) return;
+      await boot3D(dbg, ac.signal, mode === 'flex' ? 'flex' : 'pbf', fail);
+    } else {
+      const { boot2D } = await import('./main');
+      if (my !== bootGen || ac.signal.aborted) return;
+      await boot2D(dbg, ac.signal, fail);
+    }
+    if (my === bootGen && !ac.signal.aborted) {
+      window.__bootState.phase = 'running';
+      loadStatus(null);
+      setModeBarBusy(false);
+      applyBootFocus('running');
+    }
+  } catch (e){
+    fail(e);
   }
 }
 
@@ -171,10 +297,17 @@ function bindModeKeys(): void {
 }
 
 if (typeof document !== 'undefined' && typeof location !== 'undefined'){
+  syncDebugOverlay();
   document.getElementById('retryLoad')?.addEventListener('click', () => {
     const mode = window.__bootState?.mode;
     if (mode) void startMode(mode);
   });
+  document.getElementById('chooseExperience')?.addEventListener('click', () => {
+    const url = new URL(location.href);
+    location.assign(url.pathname);
+  });
+  document.getElementById('copyDiag')?.addEventListener('click', () => { copyDiagnostic(); });
+  window.__presentRuntimeFailure = presentRuntimeFailure;
   bindModeKeys();
   const skipped = shouldSkipBootMenu(location.search);
   if (skipped){

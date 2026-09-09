@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "ticket": "G1",
+  "date": "2026-09-08",
+  "model": "grok-4.6",
+  "effortRequested": "medium",
+  "effortActual": "not exposed; Cursor session has no Grok effort selector",
+  "baseCommit": "244a5aa933420d02eefd81c445d649b9439fd1a3",
+  "checkout": "main plus local H1 patch; G0 and G1 UI edits on top; no new commit",
+  "preview": "http://127.0.0.1:5194",
+  "environment": {
+    "node": "22.23.2",
+    "browser": "Chromium 151.0.7922.34 headed",
+    "viewport": [1280, 720],
+    "dpr": 1,
+    "os": "macOS 26.6.2",
+    "sharedMachine": true
+  },
+  "jobs": {
+    "tests": "tmp_a688271a",
+    "lint": "tmp_b73ed746",
+    "typecheck": "tmp_ad3fdd2d",
+    "playwright": "tmp_832632e7",
+    "playwrightFirst": "tmp_a7ed558e"
+  },
+  "validation": {
+    "software": {
+      "targetedTests": { "passed": 23, "files": 3, "timeoutsUnchanged": true },
+      "lintTouched": true,
+      "typecheck": true,
+      "fullSuite644": "not replayed; no numerical contract changed"
+    },
+    "gpu": {
+      "played": true,
+      "homeRequestAdapter": false,
+      "launch": "click #boot3d",
+      "scene": "hybrid · 6 frames",
+      "particleCount": 6000,
+      "aliasMode3dRemovesBoot": true
+    },
+    "visual": {
+      "accepted": true,
+      "captures": [
+        "captures/g1-home-1280.png",
+        "captures/g1-home-360.png",
+        "captures/g1-home-tech.png",
+        "captures/g1-home-zoom200.png",
+        "captures/g1-home-zoom200-visual.png",
+        "captures/g1-after-launch-3d.png"
+      ]
+    }
+  },
+  "hashesSha256": {
+    "src/boot.ts": "471763ce2329618063e2543524b499e9a580401a99907f52be1bda1f9580d1b5",
+    "index.html": "baadb4cdbf7d7b1d0863dd11272ff91960b79dbecafc9bd8c5e427b96dbaf884",
+    "tests/boot.test.ts": "0b7746e636d436d57aaa78d66dab2d7575a446a9d5cbcd242c02d2446a9fff0b",
+    "docs/reviews/2026-09-08-g1/verify.mjs": "365d79a7ec2eba42553433eb2613a5b72c405a6c30dcb59892421dc8776edcc8",
+    "docs/reviews/2026-09-08-g1/report.json": "a8e0a2754344fdedd64d2b573cb70adcd12d369ffb974fe38b680f9c207ba03d"
+  },
+  "limits": [
+    "Mode bar still 2D/PBF/Solides and HUD still encyclopedic until G2",
+    "No scene vignettes; textual home by contract until capture pipeline exists",
+    "Performance 30/60 still deferred"
+  ],
+  "nextTicket": "G2"
+}

@@ -3,15 +3,22 @@ import { clampStep, jacobiMomentumCorrect } from './jacobiMomentum';
 import { FLEX_MU, resolveDisks2 } from './flex';
 import { MAX_SOLID2, SHAPE_STIFF, SOLID2_PER, restOffsets2, shapeMatch2 } from './shapeMatch';
 import type { PhysicalState } from './benchmark';
+import { pbfDensityConstraint, pbfLambda, PBF_LAMBDA_EPSILON } from './pbfConstraint';
 import {
-  BODY_CONTACT_MARGIN_2D, BODY_GRAVITY_SCALE, buoyancySampleRadius, submergedShellFraction2D
+  BODY_CONTACT_MARGIN_2D, BODY_GRAVITY_SCALE, buoyancySampleRadius, buoyancyVerticalAcceleration,
+  submergedShellFraction2D, verticalWakeDamping,
 } from './buoyancy';
+import {
+  MAX_CELL_CANDIDATES, interiorDensityReport, neighborSaturationReport, occupiedVolumeFromInteriorDensity,
+  referenceVolume,
+} from './fluidDiagnostics';
 
 export const S = 11;
 export const HRAD = 26;
 const HR2 = HRAD * HRAD;
 const MAXSPD = 1800;
-const MAXN = 40;
+export const MAX_NEIGHBORS_2D = 40;
+const MAXN = MAX_NEIGHBORS_2D;
 const MARGIN = 4;
 
 const K_POLY = 315 / (64 * Math.PI * Math.pow(HRAD, 9));
@@ -19,10 +26,17 @@ const K_SPKY = 45 / (Math.PI * Math.pow(HRAD, 6));
 function poly6(r2: number): number { return r2 >= HR2 ? 0 : K_POLY * (HR2 - r2) * (HR2 - r2) * (HR2 - r2); }
 
 let RHO0 = 0;
+let REST_NEIGHBORS_2D = 0;
 for (let dy = -HRAD; dy <= HRAD; dy += S)
-for (let dx = -HRAD; dx <= HRAD; dx += S) RHO0 += poly6(dx*dx + dy*dy);
+for (let dx = -HRAD; dx <= HRAD; dx += S) {
+  if (dx * dx + dy * dy < HR2) {
+    RHO0 += poly6(dx * dx + dy * dy);
+    if (dx !== 0 || dy !== 0) REST_NEIGHBORS_2D++;
+  }
+}
+const INTERIOR_NEIGHBOR_FLOOR_2D = Math.max(8, Math.floor(REST_NEIGHBORS_2D * 0.75));
 
-const LAMBDA_EPS = 0.005;
+const LAMBDA_EPS = PBF_LAMBDA_EPSILON;
 const SCORR_K = 50;
 const SCORR_DQ2 = Math.pow(0.2 * HRAD, 2);
 const SCORR_W = poly6(SCORR_DQ2);
@@ -76,6 +90,7 @@ export class Sim {
   qx!: Float32Array; qy!: Float32Array; qpx!: Float32Array; qpy!: Float32Array; lam!: Float32Array;
   tvx!: Float32Array; tvy!: Float32Array; curl!: Float32Array;
   nbr!: Int32Array; nbrC!: Uint8Array;
+  neighborsOmitted = 0;
   gw = 1; gh = 1;
   cnt!: Int32Array; start!: Int32Array; cur!: Int32Array; ord!: Int32Array;
   tank!: { L: number; R: number; top: number; floor: number };
@@ -192,6 +207,7 @@ export class Sim {
     for (let i = 0; i < this.N; i++) this.ord[this.cur[this.cellOf(this.px[i], this.py[i])]++] = i;
   }
   findNeighbors(){
+    this.neighborsOmitted = 0;
     for (let i = 0; i < this.N; i++){
       let k = 0;
       const xi = this.px[i], yi = this.py[i];
@@ -208,7 +224,9 @@ export class Sim {
           const j = this.ord[e];
           if (j === i) continue;
           const dx = xi - this.px[j], dy = yi - this.py[j];
-          if (dx*dx + dy*dy < HR2 && k < MAXN) this.nbr[base + k++] = j;
+          if (dx*dx + dy*dy >= HR2) continue;
+          if (k < MAXN) this.nbr[base + k++] = j;
+          else this.neighborsOmitted++;
         }
       }
       this.nbrC[i] = k;
@@ -216,11 +234,15 @@ export class Sim {
   }
   /** Snapshot déterministe pour les benchmarks CPU (masse particulaire unitaire). */
   getPhysicalState(): PhysicalState {
-    if (this.N <= 0) return { particleCount: 0, totalVolume: 0, meanDensity: 0, kineticEnergy: 0 };
+    if (this.N <= 0) {
+      return { particleCount: 0, totalVolume: 0, referenceVolume: 0, occupiedVolume: 0, meanDensity: 0, kineticEnergy: 0 };
+    }
     this.buildGrid();
     this.findNeighbors();
-    let density = 0;
+    const densities = new Array<number>(this.N);
     let kineticEnergy = 0;
+    let finitePositions = true;
+    let finiteVelocities = true;
     for (let i = 0; i < this.N; i++){
       let rho = poly6(0);
       const base = i * MAXN;
@@ -229,14 +251,35 @@ export class Sim {
         const dx = this.px[i] - this.px[j], dy = this.py[i] - this.py[j];
         rho += poly6(dx * dx + dy * dy);
       }
-      density += rho / Math.max(RHO0, 1e-12) * 1000;
+      densities[i] = rho;
       kineticEnergy += 0.5 * (this.vx[i] * this.vx[i] + this.vy[i] * this.vy[i]);
+      if (!Number.isFinite(this.px[i]) || !Number.isFinite(this.py[i])) finitePositions = false;
+      if (!Number.isFinite(this.vx[i]) || !Number.isFinite(this.vy[i])) finiteVelocities = false;
     }
+    const interior = interiorDensityReport(densities, this.nbrC, RHO0, INTERIOR_NEIGHBOR_FLOOR_2D);
+    const ref = referenceVolume(this.N, S, 2);
+    const saturation = neighborSaturationReport(
+      this.nbrC, this.N, MAXN, this.neighborsOmitted, this.cnt, MAX_CELL_CANDIDATES,
+    );
+    const occupied = occupiedVolumeFromInteriorDensity(ref, RHO0, interior.interiorMeanDensity);
     return {
       particleCount: this.N,
-      totalVolume: this.N * S * S,
-      meanDensity: density / this.N,
+      totalVolume: ref,
+      referenceVolume: ref,
+      occupiedVolume: occupied ?? undefined,
+      meanDensity: interior.meanDensity / Math.max(RHO0, 1e-12) * 1000,
+      interiorMeanDensity: interior.interiorMeanDensity / Math.max(RHO0, 1e-12) * 1000,
+      interiorMeanSignedRelativeError: interior.interiorMeanSignedRelativeError,
+      interiorMeanAbsoluteRelativeError: interior.interiorMeanAbsoluteRelativeError,
+      interiorP95AbsoluteRelativeError: interior.interiorP95AbsoluteRelativeError,
+      interiorParticleSamples: interior.interiorParticleSamples,
       kineticEnergy,
+      neighborsOmitted: saturation.neighborsOmitted,
+      particlesAtNeighborCap: saturation.particlesAtNeighborCap,
+      cellsOverCandidateCap: saturation.cellsOverCandidateCap,
+      saturatesNeighborCap: saturation.saturatesComparison,
+      finitePositions,
+      finiteVelocities,
     };
   }
   holeCenter(){
@@ -377,8 +420,8 @@ export class Sim {
         }
       }
       if (b.tx === null){
-        b.vy -= gB * (sub / b.ratio) * dt;
-        b.vy *= Math.exp(-8 * sub * dt);
+        b.vy += buoyancyVerticalAcceleration(gB, sub, b.ratio) * dt;
+        b.vy *= verticalWakeDamping(sub, dt);
       }
       b.angV *= Math.max(0, 1 - 1.2 * dt);
       b.ang += b.angV * dt;
@@ -693,7 +736,7 @@ export class Sim {
           sgx -= gx; sgy -= gy;
         }
         s2 += sgx*sgx + sgy*sgy;
-        lam[i] = -((rho / RHO0) - 1) / (s2 + LAMBDA_EPS);
+        lam[i] = pbfLambda(pbfDensityConstraint(rho, RHO0), s2, LAMBDA_EPS);
       }
       const dxs = this.tvx, dys = this.tvy;
       for (let i = 0; i < this.N; i++){

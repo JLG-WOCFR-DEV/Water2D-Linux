@@ -529,7 +529,7 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(shade3Program).toContain('fn duckWingSd');
     expect(shade3Program).toContain('BodySurfaceHit(hit.distance, hit.normal, hit.color, hit.roughness)');
     expect(shade3Program).toContain('bodyScreenContact(hp, n, uv, rd, r, i, under)');
-    expect(shade3Program).toContain('waterContactCrossing(gap, neighborWater - exactBody)');
+    expect(shade3Program).toContain('bodyContactIsoPx(distancePx, 1.0)');
     expect(shade3Program).toContain('abs(visibleDepth - closestDepth) > sdfWidth * 2.0');
     expect(shade3Program).toContain('bodyScreenContact(visible, worldNormal, closestUv, closestRay, r, i, false).y');
     expect(shade3Program).toContain('let contactLine = screenContact.y');
