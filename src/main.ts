@@ -11,10 +11,22 @@ import {
   lightAimOf, lightDirDeg, lightKindOf, resolveLightLevels, rgbToHex,
   setLightDirDeg, writeLight
 } from './light2d';
-import { attachPersist, attachScenePersist, attachView2Persist, type SceneState } from './persist';
+import { attachPersist, attachView2Persist } from './persist';
+import {
+  attachSceneDocumentPersist,
+  bindSceneFileControls,
+  buildSceneDocument,
+  documentToLiveCapture,
+  nextObjectId,
+  sceneStatusMessage,
+  syncPackedIds,
+  writeLocalSceneDocument,
+  type LiveSceneCapture,
+} from './scenePersist';
+import type { SceneDocument } from './sceneDocument';
 import { setInspectorSelection, syncToolChrome } from './panel';
-import { HUD_HAND, HUD_STIR, announceAction, publishSceneDescription, sceneDescription, selectionHud, toolHudMessage } from './hudCopy';
-import { CAP2D_MAX, MAX_BLUR_PASSES, MAX_BODIES, MAX_LIGHTS, MAX_ROCKS } from './renderSafety';
+import { HUD_HAND, HUD_STIR, announceAction, publishSceneDescription, publishSceneFileStatus, sceneDescription, selectionHud, toolHudMessage } from './hudCopy';
+import { CAP2D_MAX, MAX_BLUR_PASSES, MAX_LIGHTS, MAX_ROCKS } from './renderSafety';
 import { FX_SLOT, GI_QUALITY } from './wgsl';
 import { measurePhysicalDrift, summarizeTimings, type PhysicalState } from './benchmark';
 import { MAX_CONSTRAINT_ITERATIONS } from './gpuParams';
@@ -520,6 +532,11 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   let tool: Tool = 'interact';
   const lights = new Float32Array(MAX_LIGHTS * LIGHT_STRIDE);
   let lightN = 0;
+  const rockIds: string[] = [];
+  const lightIds: string[] = [];
+  let sceneDocId = 'atelier-2d';
+  let sceneSeed = 0;
+  let sceneTitle: string | undefined;
   let grabLight = -1;
   let grabLightMode: 'move' | 'aim' = 'move';
   let fillInsp: (i: number | null) => void = () => {};
@@ -529,6 +546,103 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   let sel: Selection | null = null;
   let scheduleScene = () => {};
   let grabRock = -1;
+  const usedObjectIds = () => {
+    const used = new Set<string>();
+    for (const body of sim.bodies) if (body.id) used.add(body.id);
+    for (const id of rockIds) used.add(id);
+    for (const id of lightIds) used.add(id);
+    return used;
+  };
+  const ensureBodyId = (body: { id?: string }) => {
+    if (!body.id) body.id = nextObjectId('body', usedObjectIds());
+    return body.id;
+  };
+  const addRock2D = (sx: number, sy: number, r: number) => {
+    if (sim.obstN >= MAX_ROCKS) return -1;
+    const o = sim.obstN * 4;
+    sim.obst[o] = sx;
+    sim.obst[o + 1] = sy;
+    sim.obst[o + 2] = r;
+    sim.obst[o + 3] = 0;
+    sim.obstVel[sim.obstN * 2] = 0;
+    sim.obstVel[sim.obstN * 2 + 1] = 0;
+    sim.obstN++;
+    sim._rockDirty = true;
+    rockIds.push(nextObjectId('rock', usedObjectIds()));
+    return sim.obstN - 1;
+  };
+  const setControlQuiet = (id: string, value: string | number, labelId?: string, fmt?: (n: number) => string) => {
+    const el = document.getElementById(id) as HTMLInputElement | null;
+    if (el) el.value = String(value);
+    if (!labelId) return;
+    const lab = document.getElementById(labelId);
+    if (lab) lab.textContent = fmt ? fmt(Number(value)) : String(value);
+  };
+  const captureSceneDocument = (): SceneDocument => {
+    const used = usedObjectIds();
+    syncPackedIds(rockIds, sim.obstN, 'rock', used);
+    syncPackedIds(lightIds, lightN, 'light', used);
+    const rocks: LiveSceneCapture['rocks'] = [];
+    for (let i = 0; i < sim.obstN; i++) {
+      rocks.push({
+        id: rockIds[i],
+        x: sim.obst[i * 4],
+        y: sim.obst[i * 4 + 1],
+        r: sim.obst[i * 4 + 2],
+      });
+    }
+    const lightsLive: LiveSceneCapture['lights'] = [];
+    for (let i = 0; i < lightN; i++) {
+      const o = i * LIGHT_STRIDE;
+      lightsLive.push({
+        id: lightIds[i],
+        x: lights[o],
+        y: lights[o + 1],
+        kind: lightKindOf(lights, i),
+        intensity: lights[o + LIGHT_SLOT.intensity],
+        ax: lights[o + LIGHT_SLOT.ax],
+        ay: lights[o + LIGHT_SLOT.ay],
+        cone: lights[o + LIGHT_SLOT.cone],
+        r: lights[o + LIGHT_SLOT.r],
+        g: lights[o + LIGHT_SLOT.g],
+        b: lights[o + LIGHT_SLOT.b],
+      });
+    }
+    const pc = document.getElementById('o_pcount') as HTMLInputElement | null;
+    const particleCount = Math.trunc(parseFloat(pc?.value ?? '')) || sim.maxN;
+    return buildSceneDocument({
+      mode: '2d',
+      id: sceneDocId,
+      title: sceneTitle,
+      seed: sceneSeed,
+      tank: { kind: '2d', width: sim.tankCfg.w, height: sim.tankCfg.h, centerX: sim.tankCfg.cx },
+      bodies: sim.bodies.map(body => ({
+        id: ensureBodyId(body),
+        type: body.type,
+        r: body.r,
+        x: body.x,
+        y: body.y,
+        ratio: body.ratio,
+        angle: body.ang,
+      })),
+      rocks,
+      lights: lightsLive,
+      camera: {
+        kind: '2d',
+        zoom: ren.viewZoom,
+        cx: ren.viewCx,
+        cy: ren.viewCy,
+        panX: ren.viewPanX,
+        panY: ren.viewPanY,
+      },
+      simulation: {
+        particleCount,
+        gravity: TUNE.grav,
+        waterFill: waterFrac,
+      },
+    });
+  };
+  window.__sceneDocument = () => captureSceneDocument();
   ren.lightData = lights;
   const hudEl = document.getElementById('hud');
   if (hudEl) hudEl.textContent = HUD_STIR;
@@ -568,6 +682,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   const addLight = (x: number, y: number) => {
     if (lightN >= MAX_LIGHTS){
       lights.copyWithin(0, LIGHT_STRIDE);
+      lightIds.shift();
       lightN = MAX_LIGHTS - 1;
     }
     const src = (sel?.kind === 'light' && sel.index >= 0 && sel.index < lightN) ? sel.index : -1;
@@ -583,6 +698,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       g: oSrc >= 0 ? lights[oSrc + LIGHT_SLOT.g] : 0.96,
       b: oSrc >= 0 ? lights[oSrc + LIGHT_SLOT.b] : 0.82
     });
+    lightIds.push(nextObjectId('light', usedObjectIds()));
     lightN++;
     syncLights();
     scheduleScene();
@@ -610,6 +726,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   const removeLight = (i: number) => {
     if (i < 0 || i >= lightN) return;
     lights.copyWithin(i * LIGHT_STRIDE, (i + 1) * LIGHT_STRIDE);
+    lightIds.splice(i, 1);
     lightN--;
     lights.fill(0, lightN * LIGHT_STRIDE);
     sel = shiftSelection(sel, 'light', i);
@@ -686,6 +803,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     if (sel.kind === 'rock'){
       const i = sel.index;
       sim.removeRock(i);
+      rockIds.splice(i, 1);
       if (grabRock === i) grabRock = -1;
       else if (grabRock > i) grabRock--;
       selectObj(shiftSelection(sel, 'rock', i));
@@ -1177,14 +1295,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
         return;
       }
       const r = ev.clientY < H * 0.5 ? 34 : 48;
-      sim.obst[sim.obstN*4] = sx;
-      sim.obst[sim.obstN*4+1] = sy;
-      sim.obst[sim.obstN*4+2] = r + (Math.random()*14|0);
-      sim.obst[sim.obstN*4+3] = 0;
-      sim.obstVel[sim.obstN * 2] = 0;
-      sim.obstVel[sim.obstN * 2 + 1] = 0;
-      sim.obstN++;
-      sim._rockDirty = true;
+      addRock2D(sx, sy, r + (Math.random()*14|0));
       selectObj({ kind: 'rock', index: sim.obstN - 1 });
       scheduleScene();
     }
@@ -1240,17 +1351,9 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     return b ? { x: b.x, y: b.y } : null;
   };
   const dropRockAt = (sx: number, sy: number) => {
-    if (sim.obstN >= MAX_ROCKS) return;
-    const o = sim.obstN * 4;
-    sim.obst[o] = sx;
-    sim.obst[o + 1] = sy;
-    sim.obst[o + 2] = 40;
-    sim.obst[o + 3] = 0;
-    sim.obstVel[sim.obstN * 2] = 0;
-    sim.obstVel[sim.obstN * 2 + 1] = 0;
-    sim.obstN++;
-    sim._rockDirty = true;
-    selectObj({ kind: 'rock', index: sim.obstN - 1 });
+    const i = addRock2D(sx, sy, 40);
+    if (i < 0) return;
+    selectObj({ kind: 'rock', index: i });
     scheduleScene();
   };
   addEventListener('keydown', e => {
@@ -1394,6 +1497,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       sim.obstN = 0;
       sim.obst.fill(0);
       sim.obstVel.fill(0);
+      rockIds.length = 0;
       sim._rockDirty = true;
       if (sel?.kind === 'rock') selectObj(null);
       scheduleScene();
@@ -1724,70 +1828,104 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   }
   if (Number.isSafeInteger(requestedParticleCount) && requestedParticleCount > 0) urlOwnedControls.add('o_pcount');
   attachPersist('pbody', '2d', undefined, signal, urlOwnedControls);
-  const captureScene2 = (): SceneState => {
-    const rocks: SceneState['rocks'] = [];
-    for (let i = 0; i < sim.obstN; i++){
-      rocks.push({ x: sim.obst[i * 4], y: sim.obst[i * 4 + 1], r: sim.obst[i * 4 + 2] });
-    }
-    const savedLights: NonNullable<SceneState['lights']> = [];
-    for (let i = 0; i < lightN; i++){
-      const o = i * LIGHT_STRIDE;
-      savedLights.push({
-        x: lights[o], y: lights[o + 1], kind: lightKindOf(lights, i),
-        intensity: lights[o + LIGHT_SLOT.intensity],
-        ax: lights[o + LIGHT_SLOT.ax], ay: lights[o + LIGHT_SLOT.ay],
-        cone: lights[o + LIGHT_SLOT.cone],
-        r: lights[o + LIGHT_SLOT.r], g: lights[o + LIGHT_SLOT.g], b: lights[o + LIGHT_SLOT.b]
-      });
-    }
-    return {
-      bodies: sim.bodies.map(b => ({ type: b.type, r: b.r, x: b.x, y: b.y, ratio: b.ratio })),
-      rocks,
-      lights: savedLights
-    };
-  };
-  const restoreScene2 = (s: SceneState) => {
+  const restoreSceneDocument = (doc: SceneDocument, opts: { applyCamera: boolean }) => {
+    const live = documentToLiveCapture(doc);
+    sceneDocId = doc.id;
+    sceneSeed = doc.seed;
+    sceneTitle = doc.title;
     sim.bodies.length = 0;
-    for (const b of s.bodies){
-      const nb = sim.dropBody(b.type, b.x, b.y, b.r);
-      nb.ratio = b.ratio;
+    for (const body of live.bodies) {
+      const next = sim.dropBody(body.type, body.x, body.y, body.r);
+      next.ratio = body.ratio;
+      next.ang = body.angle ?? 0;
+      next.id = body.id;
     }
     sim.obst.fill(0);
     sim.obstVel.fill(0);
     sim.obstN = 0;
-    for (const r of s.rocks){
+    rockIds.length = 0;
+    for (const rock of live.rocks) {
       if (sim.obstN >= MAX_ROCKS) break;
       const o = sim.obstN * 4;
-      sim.obst[o] = r.x;
-      sim.obst[o + 1] = r.y;
-      sim.obst[o + 2] = r.r;
+      sim.obst[o] = rock.x;
+      sim.obst[o + 1] = rock.y;
+      sim.obst[o + 2] = rock.r;
       sim.obst[o + 3] = 0;
       sim.obstN++;
+      if (rock.id) rockIds.push(rock.id);
     }
+    syncPackedIds(rockIds, sim.obstN, 'rock', usedObjectIds());
     lights.fill(0);
     lightN = 0;
-    for (const L of s.lights ?? []){
+    lightIds.length = 0;
+    for (const lamp of live.lights) {
       if (lightN >= MAX_LIGHTS) break;
       writeLight(lights, lightN, {
-        x: L.x, y: L.y, kind: L.kind,
-        intensity: L.intensity, ax: L.ax, ay: L.ay, cone: L.cone,
-        r: L.r, g: L.g, b: L.b
+        x: lamp.x, y: lamp.y, kind: lamp.kind,
+        intensity: lamp.intensity, ax: lamp.ax, ay: lamp.ay, cone: lamp.cone,
+        r: lamp.r, g: lamp.g, b: lamp.b,
       });
+      if (lamp.id) lightIds.push(lamp.id);
       lightN++;
     }
+    syncPackedIds(lightIds, lightN, 'light', usedObjectIds());
     syncLights();
+    if (doc.tank.kind === '2d') {
+      sim.tankCfg.w = doc.tank.width;
+      sim.tankCfg.h = doc.tank.height;
+      sim.tankCfg.cx = doc.tank.centerX;
+      sim.applyTank();
+      setControlQuiet('o_tankW', Math.round(doc.tank.width * 100), 'v_tankW', v => `${v}%`);
+      setControlQuiet('o_tankH', Math.round(doc.tank.height * 100), 'v_tankH', v => `${v}%`);
+      setControlQuiet('o_tankX', Math.round(doc.tank.centerX * 100), 'v_tankX', v => `${v}%`);
+    }
+    if (doc.simulation?.gravity != null) {
+      TUNE.grav = doc.simulation.gravity;
+      setControlQuiet('o_grav', doc.simulation.gravity, 'v_grav');
+    }
+    if (doc.simulation?.waterFill != null) {
+      waterFrac = doc.simulation.waterFill;
+      setControlQuiet('o_water', Math.round(doc.simulation.waterFill * 100), 'v_water', v => `${v}%`);
+    }
+    if (doc.simulation?.particleCount != null) {
+      sim.maxN = doc.simulation.particleCount;
+      setControlQuiet('o_pcount', doc.simulation.particleCount, 'v_pcount');
+    }
+    if (opts.applyCamera && doc.camera?.kind === '2d') {
+      ren.viewZoom = doc.camera.zoom;
+      ren.viewCx = doc.camera.cx;
+      ren.viewCy = doc.camera.cy;
+      ren.viewPanX = doc.camera.panX;
+      ren.viewPanY = doc.camera.panY;
+    }
     const gpu = sim as { _bodyDirty?: boolean };
     if ('_bodyDirty' in gpu) gpu._bodyDirty = true;
     sim._rockDirty = true;
+    selectObj(null);
+    refreshSceneList();
   };
-  scheduleScene = attachScenePersist('2d', captureScene2, restoreScene2, {
-    bodies: MAX_BODIES, rocks: MAX_ROCKS, lights: MAX_LIGHTS
-  }, signal);
   const qsView = qs.has('zoom') || qs.has('zx') || qs.has('zy');
+  const persist = attachSceneDocumentPersist(
+    '2d',
+    captureSceneDocument,
+    doc => restoreSceneDocument(doc, { applyCamera: !qsView }),
+    signal,
+    code => publishSceneFileStatus(sceneStatusMessage(code)),
+  );
+  scheduleScene = persist.schedule;
+  bindSceneFileControls({
+    persistMode: '2d',
+    capture: captureSceneDocument,
+    applyImported: doc => restoreSceneDocument(doc, { applyCamera: true }),
+    write: doc => writeLocalSceneDocument('2d', doc),
+    onStatus: kind => publishSceneFileStatus(sceneStatusMessage(kind)),
+    signal,
+  });
+  const skipViewRestore = !!(persist.restored?.camera);
   scheduleView = attachView2Persist(
     () => ({ zoom: ren.viewZoom, cx: ren.viewCx, cy: ren.viewCy, panX: ren.viewPanX, panY: ren.viewPanY }),
     v => {
-      if (qsView) return;
+      if (qsView || skipViewRestore) return;
       ren.viewZoom = v.zoom;
       ren.viewCx = v.cx;
       ren.viewCy = v.cy;

@@ -282,6 +282,7 @@ export interface Body3D {
   wx: number; wy: number; wz: number; yaw: number;
   qx: number; qy: number; qz: number; qw: number;
   tx: number | null; ty: number | null; tz: number | null;
+  id?: string;
 }
 
 // Bac 3D : boîte centrée en x/z, sol y=0
@@ -1239,7 +1240,7 @@ export class Sim3D {
     const r = type === 1 ? 30 : 22;
     const m = r + 8;
     const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-    const b = {
+    const b: Body3D = {
       type,
       r,
       x: clamp(x ?? (Math.random() - 0.5) * 200, this.boxMin[0] + m, this.boxMax[0] - m),

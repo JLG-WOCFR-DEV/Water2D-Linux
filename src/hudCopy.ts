@@ -34,6 +34,14 @@ export function announceAction(message: string): void {
   if (el) el.textContent = message;
 }
 
+/** État visible d’export / import, plus l’annonce lecteurs d’écran. */
+export function publishSceneFileStatus(message: string): void {
+  if (typeof document === 'undefined') return;
+  const el = document.getElementById('sceneFileStatus');
+  if (el) el.textContent = message;
+  announceAction(message);
+}
+
 /** Description courte pour lecteurs d’écran. Pas les particules, pas chaque frame. */
 export function sceneDescription(input: {
   mode: '2d' | '3d' | 'flex';

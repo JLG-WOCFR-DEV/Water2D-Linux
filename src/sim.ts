@@ -67,6 +67,7 @@ export interface Body2D {
   type: number; r: number; x: number; y: number;
   vx: number; vy: number; ang: number; angV: number;
   ratio: number; tx: number | null; ty: number | null;
+  id?: string;
 }
 
 export class Sim {
@@ -289,7 +290,7 @@ export class Sim {
   dropBody(type: number, x?: number, y?: number, r?: number){
     if (this.bodies.length >= MAX_BODIES) this.bodies.shift();
     const t = this.tank;
-    const b = {
+    const b: Body2D = {
       type,
       r: r || 26,
       x: x !== undefined ? x : t.L + (t.R - t.L) * (0.3 + 0.4 * Math.random()),

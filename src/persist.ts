@@ -297,7 +297,7 @@ export function attachPersist(
   if (!root) return;
   const controls = (): (HTMLInputElement | HTMLSelectElement)[] =>
     [...root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input:not([type=button]), select')]
-      .filter(el => isPersistedControlId(el.id));
+      .filter(el => isPersistedControlId(el.id) && !('type' in el && el.type === 'file'));
   let timer: ReturnType<typeof setTimeout> | null = null;
   const write = () => {
     // URL-owned and future-version keys belong to the user's saved profile;

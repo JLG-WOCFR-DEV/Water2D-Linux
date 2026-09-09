@@ -34,11 +34,25 @@ import {
   type FluidRenderer3D,
   type FluidRendererKind3D,
 } from './fluidRenderer3d';
-import { attachPersist, attachScenePersist, attachView3Persist, loadScene, loadSettings, type SceneState } from './persist';
+import { attachPersist, attachView3Persist, loadSettings } from './persist';
+import {
+  attachSceneDocumentPersist,
+  bindSceneFileControls,
+  buildSceneDocument,
+  documentToLiveCapture,
+  localSceneKeyPresent,
+  nextObjectId,
+  persistModeToSceneMode,
+  sceneStatusMessage,
+  syncPackedIds,
+  writeLocalSceneDocument,
+  type LiveSceneCapture,
+} from './scenePersist';
+import type { SceneDocument } from './sceneDocument';
 import { defaultDuckPose3D, shouldSeedDefaultDuck3D } from './sceneVisible3d';
 import { setInspectorSelection, setRendererSummaryTitle, syncToolChrome } from './panel';
-import { HUD_HAND, HUD_STIR, HUD_SWIM, announceAction, publishSceneDescription, sceneDescription, selectionHud, tapHud, toolHudMessage } from './hudCopy';
-import { fitParticleCapacity3D, gpuDeviceDescriptor, isSoftwareAdapterInfo, MAX_BODIES, MAX_LIGHTS, MAX_ROCKS } from './renderSafety';
+import { HUD_HAND, HUD_STIR, HUD_SWIM, announceAction, publishSceneDescription, publishSceneFileStatus, sceneDescription, selectionHud, tapHud, toolHudMessage } from './hudCopy';
+import { fitParticleCapacity3D, gpuDeviceDescriptor, isSoftwareAdapterInfo, MAX_LIGHTS } from './renderSafety';
 import { ssfrViewId } from './ssfr';
 import { duckProxyExtent } from './duckProxy3d';
 import {
@@ -823,6 +837,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   }, so);
   (document.getElementById('o_clearRocks') as HTMLButtonElement)?.addEventListener('click', () => {
     sim.clearRocks();
+    rockIds.length = 0;
     if (sel?.kind === 'rock') selectObj(null);
     scheduleScene();
   }, so);
@@ -846,6 +861,113 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let scheduleScene = () => {};
   let scheduleView = () => {};
   let pointerOnCanvas = false;
+  const rockIds: string[] = [];
+  const lightIds: string[] = [];
+  let sceneDocId = `atelier-${persistModeToSceneMode(solver)}`;
+  let sceneSeed = 0;
+  let sceneTitle: string | undefined;
+  const usedObjectIds = () => {
+    const used = new Set<string>();
+    for (const body of sim.bodies) if (body.id) used.add(body.id);
+    for (const id of rockIds) used.add(id);
+    for (const id of lightIds) used.add(id);
+    return used;
+  };
+  const ensureBodyId = (body: { id?: string }) => {
+    if (!body.id) body.id = nextObjectId('body', usedObjectIds());
+    return body.id;
+  };
+  const placeRock3 = (x: number, z: number, r: number) => {
+    const n = sim.rockN;
+    sim.addRock(x, z, r);
+    if (sim.rockN <= n) return -1;
+    rockIds.push(nextObjectId('rock', usedObjectIds()));
+    return sim.rockN - 1;
+  };
+  const setControlQuiet = (id: string, value: string | number, labelId?: string, fmt?: (n: number) => string) => {
+    const el = document.getElementById(id) as HTMLInputElement | null;
+    if (el) el.value = String(value);
+    if (!labelId) return;
+    const lab = document.getElementById(labelId);
+    if (lab) lab.textContent = fmt ? fmt(Number(value)) : String(value);
+  };
+  const captureSceneDocument = (): SceneDocument => {
+    const used = usedObjectIds();
+    syncPackedIds(rockIds, sim.rockN, 'rock', used);
+    syncPackedIds(lightIds, lightN3, 'light', used);
+    const rocks: LiveSceneCapture['rocks'] = Array.from({ length: sim.rockN }, (_, i) => ({
+      id: rockIds[i],
+      x: sim.rocks[i * 4],
+      y: sim.rocks[i * 4 + 1],
+      z: sim.rocks[i * 4 + 2],
+      r: sim.rocks[i * 4 + 3],
+    }));
+    const lightsLive: LiveSceneCapture['lights'] = Array.from({ length: lightN3 }, (_, i) => {
+      const o = i * LIGHT3_STRIDE;
+      return {
+        id: lightIds[i],
+        x: lights3[o],
+        y: lights3[o + 1],
+        z: lights3[o + 2],
+        kind: light3KindOf(lights3, i),
+        intensity: lights3[o + LIGHT3_SLOT.intensity],
+        ax: lights3[o + LIGHT3_SLOT.ax],
+        ay: lights3[o + LIGHT3_SLOT.ay],
+        az: lights3[o + LIGHT3_SLOT.az],
+        cone: lights3[o + LIGHT3_SLOT.cone],
+        r: lights3[o + LIGHT3_SLOT.r],
+        g: lights3[o + LIGHT3_SLOT.g],
+        b: lights3[o + LIGHT3_SLOT.b],
+      };
+    });
+    const pcEl = document.getElementById('o_pcount') as HTMLInputElement | null;
+    const waterEl = document.getElementById('o_water') as HTMLInputElement | null;
+    const ambiance = (document.getElementById('o_ambiance3') as HTMLSelectElement | null)?.value;
+    const fly = ren.flyEye;
+    return buildSceneDocument({
+      mode: persistModeToSceneMode(solver),
+      id: sceneDocId,
+      title: sceneTitle,
+      seed: sceneSeed,
+      tank: {
+        kind: '3d',
+        min: [sim.boxMin[0], sim.boxMin[1], sim.boxMin[2]],
+        max: [sim.boxMax[0], sim.boxMax[1], sim.boxMax[2]],
+      },
+      bodies: sim.bodies.map(body => ({
+        id: ensureBodyId(body),
+        type: body.type,
+        r: body.r,
+        x: body.x,
+        y: body.y,
+        z: body.z,
+        ratio: body.ratio,
+        quaternion: [body.qx, body.qy, body.qz, body.qw],
+      })),
+      rocks,
+      lights: lightsLive,
+      camera: {
+        kind: '3d',
+        yaw: ren.yaw,
+        pitch: ren.pitch,
+        dist: ren.dist,
+        tx: ren.target[0],
+        ty: ren.target[1],
+        tz: ren.target[2],
+        fly: !!fly,
+        fx: fly ? fly[0] : 0,
+        fy: fly ? fly[1] : 48,
+        fz: fly ? fly[2] : 90,
+      },
+      simulation: {
+        particleCount: Math.trunc(parseFloat(pcEl?.value ?? '')) || sim.maxN,
+        gravity: TUNE3.grav,
+        waterFill: waterEl ? (parseFloat(waterEl.value) || 100) / 100 : 1,
+      },
+      ...(ambiance === 'midi' || ambiance === 'nuit' ? { ambiance } : {}),
+    });
+  };
+  window.__sceneDocument = () => captureSceneDocument();
   const markCameraDirty = () => {
     cameraDirty = true;
     scheduleView();
@@ -1025,6 +1147,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const addLight3 = (x: number, y: number, z: number) => {
     if (lightN3 >= MAX_LIGHTS){
       lights3.copyWithin(0, LIGHT3_STRIDE);
+      lightIds.shift();
       lightN3 = MAX_LIGHTS - 1;
     }
     const cx = (sim.boxMin[0] + sim.boxMax[0]) * 0.5;
@@ -1034,6 +1157,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       ax: cx - x, ay: (sim.boxMin[1] + 40) - y, az: cz - z,
       cone: 32, r: 1, g: 0.96, b: 0.82
     });
+    lightIds.push(nextObjectId('light', usedObjectIds()));
     lightN3++;
     scheduleScene();
     return lightN3 - 1;
@@ -1041,6 +1165,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const removeLight3 = (i: number) => {
     if (i < 0 || i >= lightN3) return;
     lights3.copyWithin(i * LIGHT3_STRIDE, (i + 1) * LIGHT3_STRIDE);
+    lightIds.splice(i, 1);
     lightN3--;
     lights3.fill(0, lightN3 * LIGHT3_STRIDE);
     sel = shiftSelection(sel, 'light', i);
@@ -1089,6 +1214,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (sel.kind === 'rock'){
       const i = sel.index;
       sim.removeRock(i);
+      rockIds.splice(i, 1);
       if (dragRock === i) dragRock = -1;
       else if (dragRock > i) dragRock--;
       if (sim.rockHeld === i) sim.rockHeld = -1;
@@ -1465,7 +1591,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       const t = rd[1] < -0.01 ? -eye[1] / rd[1] : -1;
       if (t > 0 && t < 3000){
         const hx = eye[0] + rd[0] * t, hz = eye[2] + rd[2] * t;
-        sim.addRock(hx, hz, 18 + Math.random() * 26);
+        placeRock3(hx, hz, 18 + Math.random() * 26);
         selectObj({ kind: 'rock', index: sim.rockN - 1 });
         scheduleScene();
         return;
@@ -1688,10 +1814,10 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       }
       if (action.object === 'rock') {
         const t = rd[1] < -0.01 ? -eye[1] / rd[1] : -1;
-        if (t > 0 && t < 3000) sim.addRock(eye[0] + rd[0] * t, eye[2] + rd[2] * t, 40);
+        if (t > 0 && t < 3000) placeRock3(eye[0] + rd[0] * t, eye[2] + rd[2] * t, 40);
         else {
           const p = pourPoint(eye, rd);
-          sim.addRock(p.x, p.z, 40);
+          placeRock3(p.x, p.z, 40);
         }
         if (sim.rockN > 0) selectObj({ kind: 'rock', index: sim.rockN - 1 });
         scheduleScene();
@@ -1789,6 +1915,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
     if (action.type === 'clear-rocks') {
       sim.clearRocks();
+      rockIds.length = 0;
       if (sel?.kind === 'rock') selectObj(null);
       scheduleScene();
       return;
@@ -2706,62 +2833,108 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     applyView();
   }
   if (flags.ambiance) applyLightingAmbiance(flags.ambiance);
-  const captureScene = (): SceneState => ({
-    bodies: sim.bodies.map(b => ({ type: b.type, r: b.r, x: b.x, y: b.y, z: b.z, ratio: b.ratio })),
-    rocks: Array.from({ length: sim.rockN }, (_, i) => ({
-      x: sim.rocks[i * 4], y: sim.rocks[i * 4 + 1], z: sim.rocks[i * 4 + 2], r: sim.rocks[i * 4 + 3]
-    })),
-    lights: Array.from({ length: lightN3 }, (_, i) => {
-      const o = i * LIGHT3_STRIDE;
-      return {
-        x: lights3[o], y: lights3[o + 1], z: lights3[o + 2],
-        kind: light3KindOf(lights3, i),
-        intensity: lights3[o + LIGHT3_SLOT.intensity],
-        ax: lights3[o + LIGHT3_SLOT.ax], ay: lights3[o + LIGHT3_SLOT.ay], az: lights3[o + LIGHT3_SLOT.az],
-        cone: lights3[o + LIGHT3_SLOT.cone],
-        r: lights3[o + LIGHT3_SLOT.r], g: lights3[o + LIGHT3_SLOT.g], b: lights3[o + LIGHT3_SLOT.b]
-      };
-    })
-  });
-  const restoreScene = (s: SceneState) => {
+  const applyCameraFromDocument = flags.cameraAngle === 'default';
+  const restoreSceneDocument = (doc: SceneDocument, opts: { applyCamera: boolean }) => {
+    const live = documentToLiveCapture(doc);
+    sceneDocId = doc.id;
+    sceneSeed = doc.seed;
+    sceneTitle = doc.title;
     sim.bodies.length = 0;
-    for (const b of s.bodies){
-      const nb = sim.dropBody(b.type, b.x, b.y, b.z);
-      nb.r = b.r;
-      nb.ratio = b.ratio;
+    for (const body of live.bodies) {
+      const next = sim.dropBody(body.type, body.x, body.y, body.z);
+      next.r = body.r;
+      next.ratio = body.ratio;
+      next.id = body.id;
+      const q = body.quaternion ?? [0, 0, 0, 1];
+      next.qx = q[0]; next.qy = q[1]; next.qz = q[2]; next.qw = q[3];
     }
     sim.clearRocks();
-    for (const r of s.rocks){
-      sim.addRock(r.x, r.z ?? 0, r.r);
-      if (sim.rockN > 0) sim.rocks[(sim.rockN - 1) * 4 + 1] = r.y;
+    rockIds.length = 0;
+    for (const rock of live.rocks) {
+      const n = sim.rockN;
+      sim.addRock(rock.x, rock.z ?? 0, rock.r);
+      if (sim.rockN > n) {
+        sim.rocks[(sim.rockN - 1) * 4 + 1] = rock.y;
+        if (rock.id) rockIds.push(rock.id);
+      }
     }
+    syncPackedIds(rockIds, sim.rockN, 'rock', usedObjectIds());
     lights3.fill(0);
     lightN3 = 0;
-    for (const L of s.lights ?? []){
+    lightIds.length = 0;
+    for (const lamp of live.lights) {
       if (lightN3 >= MAX_LIGHTS) break;
       writeLight3(lights3, lightN3, {
-        x: L.x, y: L.y, z: L.z ?? (sim.boxMax[1] + 80),
-        kind: L.kind, intensity: L.intensity,
-        ax: L.ax, ay: L.ay, az: L.az ?? -1,
-        cone: L.cone, r: L.r, g: L.g, b: L.b
+        x: lamp.x, y: lamp.y, z: lamp.z ?? (sim.boxMax[1] + 80),
+        kind: lamp.kind, intensity: lamp.intensity,
+        ax: lamp.ax, ay: lamp.ay, az: lamp.az ?? -1,
+        cone: lamp.cone, r: lamp.r, g: lamp.g, b: lamp.b,
       });
+      if (lamp.id) lightIds.push(lamp.id);
       lightN3++;
+    }
+    syncPackedIds(lightIds, lightN3, 'light', usedObjectIds());
+    if (doc.tank.kind === '3d') {
+      sim.boxMin = [doc.tank.min[0], doc.tank.min[1], doc.tank.min[2]];
+      sim.boxMax = [doc.tank.max[0], doc.tank.max[1], doc.tank.max[2]];
+    }
+    if (doc.simulation?.gravity != null) {
+      TUNE3.grav = doc.simulation.gravity;
+      setControlQuiet('o_grav', doc.simulation.gravity, 'v_grav');
+    }
+    if (doc.simulation?.waterFill != null) {
+      setControlQuiet('o_water', Math.round(doc.simulation.waterFill * 100), 'v_water', v => `${v}%`);
+    }
+    if (doc.simulation?.particleCount != null) {
+      sim.maxN = Math.min(doc.simulation.particleCount, sim.CAP);
+      setControlQuiet('o_pcount', sim.maxN, 'v_pcount');
+    }
+    if (doc.ambiance === 'midi' || doc.ambiance === 'nuit') {
+      applyLightingAmbiance(doc.ambiance);
+    }
+    if (opts.applyCamera && doc.camera?.kind === '3d') {
+      ren.yaw = doc.camera.yaw;
+      ren.pitch = doc.camera.pitch;
+      ren.dist = doc.camera.dist;
+      ren.target = [doc.camera.tx, doc.camera.ty, doc.camera.tz];
+      ren.flyEye = doc.camera.fly ? clampFlyEye([doc.camera.fx, doc.camera.fy, doc.camera.fz]) : null;
+      hud.textContent = sceneHud();
+      syncCameraChrome();
     }
     sim._bodyDirty = true;
     sim._rockDirty = true;
+    selectObj(null);
+    refreshSceneList();
   };
+  let skipViewRestore = false;
   if (selftest === null){
     if (!hasExplicitScene3D(flags)) {
-      const saved = loadScene(solver);
-      scheduleScene = attachScenePersist(solver, captureScene, restoreScene, {
-        bodies: MAX_BODIES, rocks: MAX_ROCKS, lights: MAX_LIGHTS
-      }, signal);
-      if (shouldSeedDefaultDuck3D({ explicitScene: false, savedScene: saved })) {
+      const persist = attachSceneDocumentPersist(
+        solver,
+        captureSceneDocument,
+        doc => restoreSceneDocument(doc, { applyCamera: applyCameraFromDocument }),
+        signal,
+        code => publishSceneFileStatus(sceneStatusMessage(code)),
+      );
+      scheduleScene = persist.schedule;
+      skipViewRestore = !!(persist.restored?.camera && applyCameraFromDocument);
+      if (shouldSeedDefaultDuck3D({
+        explicitScene: false,
+        savedScene: localSceneKeyPresent(solver) ? {} : null,
+      })) {
         const pose = defaultDuckPose3D(sim.boxMin, sim.boxMax);
         sim.dropBody(1, pose.x, pose.y, pose.z);
         scheduleScene();
       }
     }
+    bindSceneFileControls({
+      persistMode: solver,
+      capture: captureSceneDocument,
+      applyImported: doc => restoreSceneDocument(doc, { applyCamera: applyCameraFromDocument }),
+      write: doc => writeLocalSceneDocument(solver, doc),
+      onStatus: kind => publishSceneFileStatus(sceneStatusMessage(kind)),
+      signal,
+    });
     // Les vues nommées sont des plans de contrôle : elles ne doivent ni lire
     // ni écraser la caméra personnelle enregistrée pour la vue libre.
     if (flags.cameraAngle === 'default') {
@@ -2775,6 +2948,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         fy: ren.flyEye ? ren.flyEye[1] : 48,
         fz: ren.flyEye ? ren.flyEye[2] : 90
       }), v => {
+        if (skipViewRestore) return;
         ren.yaw = v.yaw;
         ren.pitch = v.pitch;
         ren.dist = v.dist;

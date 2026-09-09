@@ -98,6 +98,11 @@ describe('chrome navigation 3D', () => {
     expect(html).toContain('id="toolStatus"');
     expect(html).toMatch(/data-tool="interact"[^>]*>[\s\S]*Agiter/);
     expect(html).toContain('id="o_resetWater"');
+    expect(html).toContain('id="o_exportScene"');
+    expect(html).toContain('id="o_importScene"');
+    expect(html).toContain('id="sceneFile"');
+    expect(html).toContain('id="sceneFileStatus"');
+    expect(html).toContain('Exporter enregistre les objets et la caméra');
     expect(html).toContain('id="playbar"');
     expect(html).toContain('data-expert');
     expect(html).toContain('id="renderer3d_title"');

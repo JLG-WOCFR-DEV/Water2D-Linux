@@ -52,6 +52,7 @@ body.mode3d #lightsw,body.ui-simple #lightsw{display:none!important}
 #modebar .switch button[aria-pressed="true"]{background:var(--ui-fill-strong);color:var(--ui-accent);box-shadow:0 0 0 1px color-mix(in srgb, var(--ui-accent) 40%, transparent)}
 #modebar .switch button:disabled{opacity:.45;cursor:wait}
 #playbar #o_resetWater{letter-spacing:0;min-width:0;padding:8px 12px;white-space:nowrap}
+#sceneFileStatus{pointer-events:none;min-width:0;max-width:16em;font:var(--ui-fs-meta)/1.2 var(--ui-font);color:var(--ui-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #camSwitch[hidden],#swimPad[hidden],#tools[hidden],#lab_fps[hidden]{display:none!important}
 #swimPad{position:fixed;left:12px;bottom:12px;z-index:8;display:grid;grid-template-columns:repeat(3,48px);gap:6px;padding:8px;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:var(--ui-radius-panel);touch-action:none;user-select:none}
 #swimPad button{width:48px;height:48px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-fill);color:var(--ui-text);font:700 var(--ui-fs-meta)/1 var(--ui-font);filter:none}
@@ -209,7 +210,7 @@ body:not(.mode3d) #camRecenter{display:none}
   #modebar{min-height:52px;padding:8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left))}
   #swimPad{left:max(8px, env(safe-area-inset-left));bottom:max(56px, env(safe-area-inset-bottom))}
   #modebar .switch button{min-width:44px;min-height:var(--ui-hit);padding:8px 10px}
-  #playbar button,.tap-bar,#camSwitch button{min-height:var(--ui-hit)}
+  #playbar button,.tap-bar,#camSwitch button,#sceneIo button{min-height:var(--ui-hit)}
   #lightsw .rocker-lab{display:none}
   #lightsw .rocker-track button{width:32px;min-height:var(--ui-hit)}
   #hud,body:not(.mode3d) #hud{left:max(8px, env(safe-area-inset-left));right:max(8px, env(safe-area-inset-right));top:calc(var(--chrome-h, 52px) + 8px);bottom:auto;padding:8px 12px;font-size:var(--ui-fs-meta);line-height:var(--ui-lh)}
@@ -337,6 +338,12 @@ body:not(.mode3d) #camRecenter{display:none}
     <button type="button" id="camRecenter" title="Recentrer la vue sur le bac">Recentrer</button>
     <button type="button" id="o_resetWater" title="Réinitialiser l'eau" aria-label="Réinitialiser l'eau">Réinitialiser l'eau</button>
   </div>
+  <div id="sceneIo" class="switch" role="group" aria-label="Scène">
+    <button type="button" id="o_exportScene" title="Exporter les objets et la caméra, pas l’eau">Exporter</button>
+    <button type="button" id="o_importScene" title="Importer une scène (remplace les objets)">Importer</button>
+  </div>
+  <input id="sceneFile" type="file" accept="application/json,.json" hidden>
+  <span id="sceneFileStatus" role="status" aria-live="polite"></span>
   <div id="camSwitch" class="switch" role="group" aria-label="Caméra" hidden>
     <button type="button" id="camOrbit" aria-pressed="true" title="Orbite — F">Orbite</button>
     <button type="button" id="camSwim" aria-pressed="false" title="Nager — F">Nager</button>
@@ -384,6 +391,7 @@ body:not(.mode3d) #camRecenter{display:none}
     <li>F : Orbite / Nager. Recentrer cadre le bassin.</li>
     <li>Espace maintenu : déplacer la vue. H : main.</li>
     <li>D/B/O/L posent au viseur. G agite. Flèches déplacent. T cadre. Z recentre.</li>
+    <li>Exporter enregistre les objets et la caméra, pas l’eau. Importer remplace les objets.</li>
   </ul>
   <button type="button" id="helpClose">Fermer</button>
 </div>

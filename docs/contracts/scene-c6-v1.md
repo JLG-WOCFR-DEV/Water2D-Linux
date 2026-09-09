@@ -50,7 +50,7 @@ JSON actuel `SceneState` (`bodies` / `rocks` / `lights`, sans `schema`) :
 6. `seed = 0`, `id = legacy-{mode}`.
 7. Caméra lue à part (`*.cam` / `view2d`) : G8 la joint au document ; le migrateur d’objets ne l’invente pas.
 
-NaN / Inf → objet rejeté dans `clampScene` historique, **échec d’import** ici (`non-finite`) : un document v1 ne corrige pas en silence une pose corrompue. La lecture locale v0 continue d’utiliser `clampScene` jusqu’à G8.
+NaN / Inf → objet rejeté dans `clampScene` historique, **échec d’import** ici (`non-finite`) : un document v1 ne corrige pas en silence une pose corrompue. La lecture locale v0 de G8 migre puis joint la caméra ; `clampScene` reste la régression v0 dans `persist.ts`.
 
 ## Import transactionnel
 
@@ -90,4 +90,4 @@ Valides / invalides : [examples/c6/](examples/c6/). Types et oracles : `src/scen
 
 ## Frontière G8 / G9
 
-G8 branche serializer, boutons, clés locales, messages, quota. G9 branche Undo/Redo UI, duplication visible, drag = une entrée. Ni C6 ni G8 n’exécutent de snapshot GPU.
+G8 a branché serializer, boutons, clés locales, messages, quota. G9 branche Undo/Redo UI, duplication visible, drag = une entrée. Ni C6 ni G8 n’exécutent de snapshot GPU.

@@ -1,0 +1,22 @@
+# G8 — commandes réellement exécutées
+
+export PATH="/Users/legoussejerome/.nvm/versions/node/v22.23.2/bin:/usr/bin:/bin:$PATH"
+
+portly temp 'npx vitest run tests/scenePersist.test.ts … --maxWorkers=1 --minWorkers=1' --name 'Water2D G8 tests'
+# tmp_f3e1a983  61/61  exit 0
+
+portly temp 'npx eslint src/scenePersist.ts src/hudCopy.ts …' --name 'Water2D G8 lint'
+# tmp_dd12cd63  exit 0
+# tmp_85906a50  exit 0  (après correctifs TS)
+
+portly temp 'npm run typecheck' --name 'Water2D G8 typecheck'
+# tmp_d5446483  13 erreurs TS
+# tmp_0904ac5c  exit 0
+
+portly temp 'npx vite --host 127.0.0.1 --port 5198 --strictPort' --name 'Water2D G8 preview'
+# tmp_f2d809de
+
+CHROME=.../Google Chrome for Testing
+portly temp "node docs/reviews/2026-09-08-g8/verify.mjs http://127.0.0.1:5198 '$CHROME'" --name 'Water2D G8 playwright'
+# tmp_9ee2087e  assertions live vs physique
+# tmp_73dc6601  ok true

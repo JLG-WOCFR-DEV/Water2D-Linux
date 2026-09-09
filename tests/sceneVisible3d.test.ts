@@ -50,6 +50,8 @@ describe('scène visible 3D', () => {
     const tiles = readFileSync(new URL('../src/tileTex.ts', import.meta.url), 'utf8');
     expect(main).toContain('shouldSeedDefaultDuck3D');
     expect(main).toContain('defaultDuckPose3D');
+    expect(main).toContain('attachSceneDocumentPersist');
+    expect(main).toContain('localSceneKeyPresent');
     expect(tiles).toContain('export const TILE_WORLD = 96');
   });
 });

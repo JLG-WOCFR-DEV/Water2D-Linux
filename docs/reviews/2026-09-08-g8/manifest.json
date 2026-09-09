@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "ticket": "G8",
+  "date": "2026-09-09",
+  "model": "grok-4.6",
+  "effortRequested": "high",
+  "effortActual": "not exposed; Cursor session has no Grok effort selector",
+  "preview": "http://127.0.0.1:5198",
+  "environment": {
+    "node": "22.23.2",
+    "browser": "Chromium 151.0.7922.34 headed",
+    "viewport": [1280, 720],
+    "dpr": 1,
+    "os": "macOS 26.6.2",
+    "sharedMachine": true
+  },
+  "jobs": {
+    "tests": "tmp_f3e1a983",
+    "lint": "tmp_dd12cd63",
+    "lintAfterTs": "tmp_85906a50",
+    "typecheckFirstFail": "tmp_d5446483",
+    "typecheck": "tmp_0904ac5c",
+    "preview": "tmp_f2d809de",
+    "playwrightFirstFail": "tmp_9ee2087e",
+    "playwright": "tmp_73dc6601"
+  },
+  "validation": {
+    "software": {
+      "targetedTests": { "passed": 61, "timeoutsUnchanged": true },
+      "lintTouched": true,
+      "typecheck": true,
+      "fullSuite644": "not replayed"
+    },
+    "gpu": {
+      "played": true,
+      "scenes": ["?mode=pbf", "?mode=2d"],
+      "renderer2d": "2d",
+      "renderer3d": "hybrid",
+      "particleCount2d": 3200,
+      "particleCount3d": 6000
+    },
+    "visual": {
+      "accepted": true,
+      "captures": [
+        "captures/g8-3d-import.png",
+        "captures/g8-2d-reload.png",
+        "captures/g8-export-3d.json"
+      ]
+    }
+  },
+  "limits": [
+    "Undo UI is G9",
+    "VoiceOver/NVDA not played on a named environment",
+    "Performance 30/60 still deferred"
+  ],
+  "nextTicket": "G9"
+}

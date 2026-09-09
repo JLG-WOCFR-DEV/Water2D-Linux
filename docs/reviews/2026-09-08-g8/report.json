@@ -1,0 +1,223 @@
+{
+  "ticket": "G8",
+  "ok": true,
+  "startedAt": "2026-09-09T11:20:16.204Z",
+  "base": "http://127.0.0.1:5198",
+  "chromium": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "checks": [
+    {
+      "name": "3d-ready",
+      "ok": true,
+      "detail": "hybrid · n=6000"
+    },
+    {
+      "name": "export-ui",
+      "ok": true,
+      "detail": "boutons scène"
+    },
+    {
+      "name": "3d-seed-duck",
+      "ok": true,
+      "detail": {
+        "n": 1,
+        "type": 1
+      }
+    },
+    {
+      "name": "3d-rotate",
+      "ok": true,
+      "detail": {
+        "qy": 0.059964006479444595,
+        "qw": 0.9982005399352042,
+        "id": "body-2",
+        "paused": true
+      }
+    },
+    {
+      "name": "schema-v1-live",
+      "ok": true,
+      "detail": "water2d.scene"
+    },
+    {
+      "name": "export-schema",
+      "ok": true,
+      "detail": {
+        "schema": "water2d.scene",
+        "version": 1
+      }
+    },
+    {
+      "name": "export-not-snapshot",
+      "ok": true,
+      "detail": [
+        "schema",
+        "version",
+        "units",
+        "mode",
+        "id",
+        "seed",
+        "tank",
+        "objects",
+        "camera",
+        "simulation",
+        "ambiance"
+      ]
+    },
+    {
+      "name": "export-quat-ids",
+      "ok": true,
+      "detail": {
+        "id": "body-1",
+        "q": [
+          -0.000043467812636419754,
+          -0.00044375717568575845,
+          0.0009661970250230727,
+          0.9999994338265534
+        ]
+      }
+    },
+    {
+      "name": "export-status",
+      "ok": true,
+      "detail": "Scène exportée — objets et caméra, pas l’eau."
+    },
+    {
+      "name": "reload-quat",
+      "ok": true,
+      "detail": {
+        "exported": [
+          0,
+          0.059964006479444595,
+          0,
+          0.9982005399352042
+        ],
+        "stored": [
+          0,
+          0.059964006479444595,
+          0,
+          0.9982005399352042
+        ],
+        "id": "body-2"
+      }
+    },
+    {
+      "name": "reload-ids",
+      "ok": true,
+      "detail": [
+        "body-1",
+        "body-2"
+      ]
+    },
+    {
+      "name": "reload-not-water",
+      "ok": true,
+      "detail": {
+        "paused": false,
+        "particles": 6000
+      }
+    },
+    {
+      "name": "import-example",
+      "ok": true,
+      "detail": {
+        "kind": "duck",
+        "id": "body-1",
+        "asset": "duck",
+        "position": [
+          12,
+          140,
+          -8
+        ],
+        "radius": 30,
+        "ratio": 0.68,
+        "quaternion": [
+          0,
+          0.3826834323650898,
+          0,
+          0.9238795325112867
+        ]
+      }
+    },
+    {
+      "name": "import-quat",
+      "ok": true,
+      "detail": [
+        0,
+        0.3826834323650898,
+        0,
+        0.9238795325112867
+      ]
+    },
+    {
+      "name": "import-no-water-reset",
+      "ok": true,
+      "detail": {
+        "before": 6000,
+        "after": 6000
+      }
+    },
+    {
+      "name": "import-status",
+      "ok": true,
+      "detail": "Scène importée."
+    },
+    {
+      "name": "truncated-kept",
+      "ok": true,
+      "detail": {
+        "n": 1,
+        "status": "Fichier de scène incomplet. La scène actuelle n’a pas changé.",
+        "q": [
+          0,
+          0.3826834323650898,
+          0,
+          0.9238795325112867
+        ]
+      }
+    },
+    {
+      "name": "truncated-status",
+      "ok": true,
+      "detail": "Fichier de scène incomplet. La scène actuelle n’a pas changé."
+    },
+    {
+      "name": "mode-mismatch-kept",
+      "ok": true,
+      "detail": {
+        "n": 1,
+        "status": "Cette scène appartient à une autre expérience. La scène actuelle n’a pas changé."
+      }
+    },
+    {
+      "name": "mode-mismatch-status",
+      "ok": true,
+      "detail": "Cette scène appartient à une autre expérience. La scène actuelle n’a pas changé."
+    },
+    {
+      "name": "2d-ready",
+      "ok": true,
+      "detail": "2d · n=3200"
+    },
+    {
+      "name": "2d-rotate",
+      "ok": true,
+      "detail": {
+        "ang": 0.12,
+        "id": "body-1",
+        "paused": true
+      }
+    },
+    {
+      "name": "2d-reload-angle",
+      "ok": true,
+      "detail": {
+        "liveBefore": 0.12,
+        "stored": 0.12,
+        "id": "body-1"
+      }
+    }
+  ],
+  "errors": [],
+  "browserVersion": "151.0.7922.34",
+  "finishedAt": "2026-09-09T11:20:22.421Z"
+}

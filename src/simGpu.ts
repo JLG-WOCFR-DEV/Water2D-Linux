@@ -431,7 +431,7 @@ export class SimGPU {
   dropBody(type: number, x?: number, y?: number, r?: number): Body2D {
     if (this.bodies.length >= MAX_BODIES) this.bodies.shift();
     const t = this.tank;
-    const b = {
+    const b: Body2D = {
       type,
       r: r || 26,
       x: x !== undefined ? x : t.L + (t.R - t.L) * (0.3 + 0.4 * Math.random()),

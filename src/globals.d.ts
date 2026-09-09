@@ -9,6 +9,7 @@ declare global {
     __presentRuntimeFailure?: (raw: string) => void;
     __getLog?: () => string;
     __simRef?: () => unknown;
+    __sceneDocument?: () => unknown;
     __visualFrame?: number;
     __visualFrameAck?: number;
     __visualSequenceFrames?: number;
