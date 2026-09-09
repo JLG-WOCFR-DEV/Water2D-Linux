@@ -48,7 +48,15 @@ import {
   writeLocalSceneDocument,
   type LiveSceneCapture,
 } from './scenePersist';
-import type { SceneDocument } from './sceneDocument';
+import { reconcileSelection, type SceneDocument, type SceneObject } from './sceneDocument';
+import { EditHistory } from './editHistory';
+import {
+  duplicateObjectInScene, type EditCommand, type SceneVec,
+} from './sceneCommands';
+import {
+  bindEditControls, copyPose, historySnapshot, modifySnapshot, objectById,
+  posesEqual, selectionAfterRedo, selectionAfterUndo, syncEditChrome,
+} from './sceneEdit';
 import { defaultDuckPose3D, shouldSeedDefaultDuck3D } from './sceneVisible3d';
 import { setInspectorSelection, setRendererSummaryTitle, syncToolChrome } from './panel';
 import { HUD_HAND, HUD_STIR, HUD_SWIM, announceAction, publishSceneDescription, publishSceneFileStatus, sceneDescription, selectionHud, tapHud, toolHudMessage } from './hudCopy';
@@ -154,6 +162,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     window.__frameMetrics = undefined;
     window.__prepareQualityAudit = undefined;
     window.__simRef = undefined;
+    window.__sceneDocument = undefined;
+    window.__editHistory = undefined;
+    window.__objectScreen = undefined;
     window.__renderSsfrDiagnostic = undefined;
     window.__readWaterContactProbe = undefined;
     window.__renderPlaneContactAudit = undefined;
@@ -819,14 +830,19 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     hud.textContent = 'Eau réinitialisée';
     announceAction('Eau réinitialisée');
   }, so);
+  let noteUserAddBody = () => {};
+  let noteUserAddRock = () => {};
+  let noteUserAddLight = () => {};
   (document.getElementById('o_duck') as HTMLButtonElement)?.addEventListener('click', () => {
     sim.dropBody(1);
     selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+    noteUserAddBody();
     scheduleScene();
   }, so);
   (document.getElementById('o_ball') as HTMLButtonElement)?.addEventListener('click', () => {
     sim.dropBody(0);
     selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+    noteUserAddBody();
     scheduleScene();
   }, so);
   (document.getElementById('o_rocks') as HTMLButtonElement)?.addEventListener('click', () => {
@@ -859,6 +875,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let lastAimRd: number[] | null = null;
   let sel: Selection | null = null;
   let scheduleScene = () => {};
+  let restoreSceneDocument = (_doc: SceneDocument, _opts: { applyCamera: boolean; selectId?: string | null }) => {};
   let scheduleView = () => {};
   let pointerOnCanvas = false;
   const rockIds: string[] = [];
@@ -882,6 +899,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     sim.addRock(x, z, r);
     if (sim.rockN <= n) return -1;
     rockIds.push(nextObjectId('rock', usedObjectIds()));
+    noteUserAddRock();
     return sim.rockN - 1;
   };
   const setControlQuiet = (id: string, value: string | number, labelId?: string, fmt?: (n: number) => string) => {
@@ -968,6 +986,10 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     });
   };
   window.__sceneDocument = () => captureSceneDocument();
+  const editHistory = new EditHistory();
+  let objectDrag: { id: string; from: SceneVec } | null = null;
+  let inspModify: { id: string; from: Partial<SceneObject> } | null = null;
+  let syncChrome = () => syncEditChrome(editHistory, false);
   const markCameraDirty = () => {
     cameraDirty = true;
     scheduleView();
@@ -1016,6 +1038,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   };
   const endPointerGesture = (reason: PointerGestureReason3D, pointerId?: number) => {
     if (pointerId != null && !isTrackedPointer3D(gesture, pointerId)) return;
+    const commit = reason === 'pointerup' || reason === 'lostpointercapture';
+    finishObjectDrag(commit ? 'commit' : 'abort');
     releasePointer3D(canvas, gesture, pointerId);
     dragging = false;
     cameraDrag = null;
@@ -1133,6 +1157,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       hideInsp3();
       if (!handMode) hud.textContent = toolHudMessage(tool);
       publishScene();
+      syncChrome();
       return;
     }
     fillInsp3();
@@ -1142,8 +1167,137 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         ? selectionHud('Lampe')
         : selectionHud(selName(next));
     publishScene();
+    syncChrome();
   };
   describeScene = publishScene;
+  const selectedObjectId = (): string | null => {
+    if (!sel || sel.kind === 'tap') return null;
+    if (sel.kind === 'body') return sim.bodies[sel.index]?.id ?? null;
+    if (sel.kind === 'rock') return rockIds[sel.index] ?? null;
+    if (sel.kind === 'light') return lightIds[sel.index] ?? null;
+    return null;
+  };
+  const selectionFromId = (id: string | null): Selection | null => {
+    if (!id) return null;
+    const bi = sim.bodies.findIndex(b => b.id === id);
+    if (bi >= 0) return { kind: 'body', index: bi };
+    const ri = rockIds.indexOf(id);
+    if (ri >= 0) return { kind: 'rock', index: ri };
+    const li = lightIds.indexOf(id);
+    if (li >= 0) return { kind: 'light', index: li };
+    return null;
+  };
+  syncChrome = () => syncEditChrome(editHistory, !!selectedObjectId());
+  const sceneObject = (id: string) => objectById(captureSceneDocument(), id);
+  const pushAndSync = (cmd: EditCommand) => {
+    editHistory.push(cmd);
+    syncChrome();
+  };
+  const recordAddId = (id: string | undefined | null) => {
+    if (!id) return;
+    const object = sceneObject(id);
+    if (object) pushAndSync({ type: 'add', object });
+  };
+  noteUserAddBody = () => {
+    const body = sim.bodies.at(-1);
+    if (!body) return;
+    recordAddId(ensureBodyId(body));
+  };
+  noteUserAddRock = () => { recordAddId(rockIds.at(-1)); };
+  noteUserAddLight = () => { recordAddId(lightIds.at(-1)); };
+  const applyLivePose = (id: string, pos: SceneVec) => {
+    const bi = sim.bodies.findIndex(b => b.id === id);
+    if (bi >= 0) {
+      const b = sim.bodies[bi];
+      b.x = pos[0]; b.y = pos[1] ?? b.y; b.z = pos[2] ?? b.z;
+      b.tx = b.ty = b.tz = null;
+      sim._bodyDirty = true;
+      sim._solidDirty = true;
+      return;
+    }
+    const ri = rockIds.indexOf(id);
+    if (ri >= 0) {
+      sim.rocks[ri * 4] = pos[0];
+      sim.rocks[ri * 4 + 1] = pos[1] ?? sim.rocks[ri * 4 + 1];
+      sim.rocks[ri * 4 + 2] = pos[2] ?? sim.rocks[ri * 4 + 2];
+      sim._rockDirty = true;
+      return;
+    }
+    const li = lightIds.indexOf(id);
+    if (li >= 0) {
+      const o = li * LIGHT3_STRIDE;
+      lights3[o] = pos[0];
+      lights3[o + 1] = pos[1] ?? lights3[o + 1];
+      lights3[o + 2] = pos[2] ?? lights3[o + 2];
+    }
+  };
+  const beginObjectDrag = (id: string | null) => {
+    if (!id) return;
+    const obj = sceneObject(id);
+    if (!obj) return;
+    objectDrag = { id, from: copyPose(obj.position) };
+  };
+  const finishObjectDrag = (reason: 'commit' | 'abort') => {
+    const drag = objectDrag;
+    objectDrag = null;
+    if (!drag) return;
+    if (reason === 'abort') {
+      applyLivePose(drag.id, drag.from);
+      scheduleScene();
+      return;
+    }
+    const obj = sceneObject(drag.id);
+    if (!obj || posesEqual(drag.from, obj.position)) return;
+    pushAndSync({ type: 'move', id: drag.id, from: drag.from, to: copyPose(obj.position) });
+  };
+  const applyHistoryDoc = (next: SceneDocument, cmd: EditCommand, selectId: string | null) => {
+    restoreSceneDocument(next, { applyCamera: cmd.type === 'import' && cmd.restoreCamera === true, selectId });
+    scheduleScene();
+    syncChrome();
+  };
+  const undoEdit = () => {
+    const cmd = editHistory.peekUndo();
+    if (!cmd) return;
+    const next = editHistory.undo(captureSceneDocument());
+    if (!next) return;
+    applyHistoryDoc(next, cmd, selectionAfterUndo(cmd, selectedObjectId()));
+    announceAction('Action annulée.');
+  };
+  const redoEdit = () => {
+    const cmd = editHistory.peekRedo();
+    if (!cmd) return;
+    const next = editHistory.redo(captureSceneDocument());
+    if (!next) return;
+    applyHistoryDoc(next, cmd, selectionAfterRedo(cmd, selectedObjectId()));
+    announceAction('Action rétablie.');
+  };
+  const duplicateSelected = () => {
+    const sourceId = selectedObjectId();
+    if (!sourceId) return;
+    try {
+      const { document: next, command } = duplicateObjectInScene(captureSceneDocument(), sourceId);
+      editHistory.push(command);
+      restoreSceneDocument(next, { applyCamera: false, selectId: command.object.id });
+      scheduleScene();
+      syncChrome();
+      announceAction('Objet dupliqué.');
+    } catch {
+      announceAction('Impossible de dupliquer.');
+    }
+  };
+  bindEditControls({ undo: undoEdit, redo: redoEdit, duplicate: duplicateSelected }, signal);
+  window.__editHistory = () => historySnapshot(editHistory, selectedObjectId());
+  window.__objectScreen = (id: string) => {
+    const obj = sceneObject(id);
+    if (!obj) return null;
+    const rect = canvas.getBoundingClientRect();
+    const p = projectWorldToCss(
+      obj.position.length >= 3 ? obj.position : [obj.position[0], obj.position[1], 0],
+      ren._camBasis(),
+      rect,
+    );
+    return p.visible ? { x: p.x, y: p.y } : null;
+  };
   const addLight3 = (x: number, y: number, z: number) => {
     if (lightN3 >= MAX_LIGHTS){
       lights3.copyWithin(0, LIGHT3_STRIDE);
@@ -1160,6 +1314,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     lightIds.push(nextObjectId('light', usedObjectIds()));
     lightN3++;
     scheduleScene();
+    noteUserAddLight();
     return lightN3 - 1;
   };
   const removeLight3 = (i: number) => {
@@ -1197,7 +1352,6 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   setTool3('interact');
   const deleteSel = () => {
     if (!sel) return;
-    announceAction('Objet supprimé');
     if (sel.kind === 'tap'){
       sim.tap.on = false;
       const ck = document.getElementById('o_tapOn') as HTMLInputElement | null;
@@ -1206,9 +1360,13 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       scheduleScene();
       return;
     }
+    const id = selectedObjectId();
+    const object = id ? sceneObject(id) : undefined;
+    announceAction('Objet supprimé');
     if (sel.kind === 'light'){
       removeLight3(sel.index);
       selectObj(sel);
+      if (object) pushAndSync({ type: 'remove', object });
       return;
     }
     if (sel.kind === 'rock'){
@@ -1221,6 +1379,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       else if (sim.rockHeld > i) sim.rockHeld--;
       selectObj(shiftSelection(sel, 'rock', i));
       scheduleScene();
+      if (object) pushAndSync({ type: 'remove', object });
       return;
     }
     const i = sel.index;
@@ -1232,6 +1391,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     sim.removeBody(i);
     selectObj(shiftSelection(sel, 'body', i));
     scheduleScene();
+    if (object) pushAndSync({ type: 'remove', object });
   };
   {
     const insp = document.getElementById('insp');
@@ -1240,6 +1400,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     const empty = document.getElementById('insp_empty');
     const pick = document.getElementById('insp_pick') as HTMLSelectElement | null;
     const delBtn = document.getElementById('insp_del') as HTMLButtonElement | null;
+    const dupBtn = document.getElementById('insp_dup') as HTMLButtonElement | null;
     const lamp = document.getElementById('insp_lamp');
     const obj = document.getElementById('insp_obj');
     const ratioLab = document.getElementById('insp_ratioLab');
@@ -1283,6 +1444,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       if (empty) empty.hidden = false;
       if (hint) hint.hidden = true;
       if (delBtn) delBtn.hidden = true;
+      if (dupBtn) dupBtn.hidden = true;
       if (title) title.textContent = 'Objets';
       paintPick();
       setInspectorSelection(false);
@@ -1294,6 +1456,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       if (empty) empty.hidden = true;
       if (hint) hint.hidden = false;
       if (delBtn) delBtn.hidden = sel.kind === 'tap';
+      if (dupBtn) dupBtn.hidden = sel.kind === 'tap';
       if (title) title.textContent = 'Objets';
       inspLock = true;
       const isLamp = sel.kind === 'light';
@@ -1347,6 +1510,13 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     };
     const applyInsp3 = () => {
       if (inspLock || !sel) return;
+      const skipHistory = sel.kind === 'tap';
+      const id = skipHistory ? null : selectedObjectId();
+      const before = id ? sceneObject(id) : undefined;
+      if (id && before && (!inspModify || inspModify.id !== id)) {
+        inspModify = { id, from: modifySnapshot(before) };
+        editHistory.beginCoalesce(`modify:${id}`);
+      }
       if (sel.kind === 'body'){
         const b = sim.bodies[sel.index];
         if (!b) return;
@@ -1393,7 +1563,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         if (labCone) labCone.style.display = kind === 'spot' ? '' : 'none';
         scheduleScene();
       }
+      if (inspModify) {
+        const after = sceneObject(inspModify.id);
+        if (after) pushAndSync({ type: 'modify', id: inspModify.id, from: inspModify.from, to: modifySnapshot(after) });
+      }
     };
+    const endInspModify = () => { editHistory.endCoalesce(); inspModify = null; };
     iRatio?.addEventListener('input', applyInsp3, so);
     iSize?.addEventListener('input', applyInsp3, so);
     iTap?.addEventListener('change', applyInsp3, so);
@@ -1402,6 +1577,10 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     iCol?.addEventListener('input', applyInsp3, so);
     iDir?.addEventListener('input', applyInsp3, so);
     iCone?.addEventListener('input', applyInsp3, so);
+    for (const el of [iRatio, iSize, iInt, iDir, iCone, iCol, iKind]) {
+      el?.addEventListener('pointerup', endInspModify, so);
+      el?.addEventListener('change', endInspModify, so);
+    }
     pick?.addEventListener('change', () => {
       if (inspLock) return;
       selectObj(parseSceneItemKey(pick.value));
@@ -1540,6 +1719,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         dragLight = existing.index;
         dragging = true;
         lastX = e.clientX; lastY = e.clientY;
+        beginObjectDrag(lightIds[existing.index] ?? null);
         return;
       }
       const y = sim.boxMax[1] + 80;
@@ -1559,6 +1739,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       sim.dropBody(tool === 'duck' ? 1 : 0, p.x, y, p.z);
       scheduleScene();
       selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+      noteUserAddBody();
       return;
     }
     if (tool === 'select' || tool === 'interact'){
@@ -1574,11 +1755,14 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
           b.tx = eye[0] + rd[0] * hit.t;
           b.ty = eye[1] + rd[1] * hit.t;
           b.tz = eye[2] + rd[2] * hit.t;
+          beginObjectDrag(ensureBodyId(b));
         } else if (hit.kind === 'rock'){
           dragRock = hit.index;
           sim.rockHeld = hit.index;
+          beginObjectDrag(rockIds[hit.index] ?? null);
         } else if (hit.kind === 'light'){
           dragLight = hit.index;
+          beginObjectDrag(lightIds[hit.index] ?? null);
         } else {
           dragTap = true;
         }
@@ -1672,9 +1856,13 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
     if (grabbed >= 0){
       const b = sim.bodies[grabbed];
-      b.tx = eye[0] + rd[0] * grabDist;
-      b.ty = eye[1] + rd[1] * grabDist;
-      b.tz = eye[2] + rd[2] * grabDist;
+      const m = b.r + 8;
+      b.tx = Math.min(sim.boxMax[0] - m, Math.max(sim.boxMin[0] + m, eye[0] + rd[0] * grabDist));
+      b.ty = Math.min(sim.boxMax[1] - m, Math.max(sim.boxMin[1] + m, eye[1] + rd[1] * grabDist));
+      b.tz = Math.min(sim.boxMax[2] - m, Math.max(sim.boxMin[2] + m, eye[2] + rd[2] * grabDist));
+      b.x = b.tx; b.y = b.ty; b.z = b.tz;
+      sim._bodyDirty = true;
+      sim._solidDirty = true;
     }
     if (dragTap){
       const y = sim.holeCenter3()[1];
@@ -1754,9 +1942,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       return;
     }
     const action = resolveKeyboardAction(
-      { code: e.code, repeat: e.repeat, shiftKey: e.shiftKey },
-      { mode: '3d', swim: !!ren.flyEye, hasSelection: !!sel, paused },
+      { code: e.code, repeat: e.repeat, shiftKey: e.shiftKey, metaKey: e.metaKey, ctrlKey: e.ctrlKey },
+      { mode: '3d', swim: !!ren.flyEye, hasSelection: !!sel && sel.kind !== 'tap', paused },
     );
+    if (action.type === 'undo') { e.preventDefault(); undoEdit(); return; }
+    if (action.type === 'redo') { e.preventDefault(); redoEdit(); return; }
+    if (action.type === 'duplicate') { e.preventDefault(); duplicateSelected(); return; }
     if (action.type === 'ignore' || action.type === 'swim-keys') {
       if (ren.flyEye) return;
       if (e.code === 'KeyQ'){ e.preventDefault(); ren.target[1] += 18; markCameraDirty(); }
@@ -1771,6 +1962,16 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
     if (action.type === 'escape') {
       e.preventDefault();
+      finishObjectDrag('abort');
+      if (grabbed >= 0) {
+        const b = sim.bodies[grabbed];
+        if (b) b.tx = b.ty = b.tz = null;
+        grabbed = -1;
+      }
+      dragRock = -1;
+      sim.rockHeld = -1;
+      dragLight = -1;
+      dragTap = false;
       stirCommand.abort();
       sim.mouse.on = false;
       sim.mouse.force = 0;
@@ -1809,6 +2010,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         const p = plane ? { x: plane[0], y, z: plane[2] } : pourPoint(eye, rd);
         sim.dropBody(action.object === 'duck' ? 1 : 0, p.x, y, p.z);
         selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+        noteUserAddBody();
         scheduleScene();
         return;
       }
@@ -1865,6 +2067,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (action.type === 'nudge') {
       e.preventDefault();
       if (!sel) return;
+      const id = selectedObjectId();
+      const before = id ? sceneObject(id) : undefined;
+      const from = before ? copyPose(before.position) : null;
       if (sel.kind === 'body') {
         const b = sim.bodies[sel.index];
         if (!b) return;
@@ -1889,11 +2094,20 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       }
       fillInsp3();
       scheduleScene();
+      if (id && from && sel.kind !== 'tap') {
+        const after = sceneObject(id);
+        if (after && !posesEqual(from, after.position)) {
+          editHistory.beginCoalesce(`move:${id}`);
+          pushAndSync({ type: 'move', id, from, to: copyPose(after.position) });
+        }
+      }
       return;
     }
     if (action.type === 'rotate') {
       e.preventDefault();
       if (!sel) return;
+      const id = selectedObjectId();
+      const before = id ? sceneObject(id) : undefined;
       if (sel.kind === 'body') {
         const b = sim.bodies[sel.index];
         if (!b) return;
@@ -1911,13 +2125,31 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       }
       fillInsp3();
       scheduleScene();
+      if (id && before && (before.kind === 'ball' || before.kind === 'duck')) {
+        const after = sceneObject(id);
+        if (after && (after.kind === 'ball' || after.kind === 'duck') && after.quaternion && before.quaternion) {
+          editHistory.beginCoalesce(`rotate:${id}`);
+          pushAndSync({ type: 'rotate', id, from: before.quaternion, to: after.quaternion });
+        }
+      } else if (id && before?.kind === 'light') {
+        const after = sceneObject(id);
+        if (after?.kind === 'light') {
+          editHistory.beginCoalesce(`modify:${id}`);
+          pushAndSync({ type: 'modify', id, from: { aim: before.aim }, to: { aim: after.aim } });
+        }
+      }
       return;
     }
     if (action.type === 'clear-rocks') {
+      const from = captureSceneDocument();
       sim.clearRocks();
       rockIds.length = 0;
       if (sel?.kind === 'rock') selectObj(null);
       scheduleScene();
+      const to = captureSceneDocument();
+      if (from.objects.some(object => object.kind === 'rock')) {
+        pushAndSync({ type: 'import', from, to, restoreCamera: false });
+      }
       return;
     }
     if (action.type === 'drain') {
@@ -1931,6 +2163,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
   }, so);
   addEventListener('keyup', e => {
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown') {
+      editHistory.endCoalesce();
+    }
     if (CAMERA_MOVE_CODES_3D.has(e.code)) flyKeys.delete(e.code);
     if (e.code === 'KeyP' && keyboardPouring) {
       keyboardPouring = false;
@@ -2834,7 +3069,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   }
   if (flags.ambiance) applyLightingAmbiance(flags.ambiance);
   const applyCameraFromDocument = flags.cameraAngle === 'default';
-  const restoreSceneDocument = (doc: SceneDocument, opts: { applyCamera: boolean }) => {
+  restoreSceneDocument = (doc: SceneDocument, opts: { applyCamera: boolean; selectId?: string | null }) => {
     const live = documentToLiveCapture(doc);
     sceneDocId = doc.id;
     sceneSeed = doc.seed;
@@ -2903,7 +3138,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
     sim._bodyDirty = true;
     sim._rockDirty = true;
-    selectObj(null);
+    if (opts.selectId !== undefined) selectObj(selectionFromId(reconcileSelection(opts.selectId, doc)));
+    else selectObj(null);
     refreshSceneList();
   };
   let skipViewRestore = false;
@@ -2930,7 +3166,11 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     bindSceneFileControls({
       persistMode: solver,
       capture: captureSceneDocument,
-      applyImported: doc => restoreSceneDocument(doc, { applyCamera: applyCameraFromDocument }),
+      applyImported: doc => {
+        const from = captureSceneDocument();
+        restoreSceneDocument(doc, { applyCamera: applyCameraFromDocument });
+        pushAndSync({ type: 'import', from, to: doc, restoreCamera: true });
+      },
       write: doc => writeLocalSceneDocument(solver, doc),
       onStatus: kind => publishSceneFileStatus(sceneStatusMessage(kind)),
       signal,

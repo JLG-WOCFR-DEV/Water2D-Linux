@@ -10,6 +10,8 @@ declare global {
     __getLog?: () => string;
     __simRef?: () => unknown;
     __sceneDocument?: () => unknown;
+    __editHistory?: () => { undo: number; redo: number; selectedId: string | null };
+    __objectScreen?: (id: string) => { x: number; y: number } | null;
     __visualFrame?: number;
     __visualFrameAck?: number;
     __visualSequenceFrames?: number;

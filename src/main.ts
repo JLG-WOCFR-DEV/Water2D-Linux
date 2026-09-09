@@ -23,7 +23,15 @@ import {
   writeLocalSceneDocument,
   type LiveSceneCapture,
 } from './scenePersist';
-import type { SceneDocument } from './sceneDocument';
+import { reconcileSelection, type SceneDocument, type SceneObject } from './sceneDocument';
+import { EditHistory } from './editHistory';
+import {
+  duplicateObjectInScene, type EditCommand, type SceneVec,
+} from './sceneCommands';
+import {
+  bindEditControls, copyPose, historySnapshot, modifySnapshot, objectById,
+  posesEqual, selectionAfterRedo, selectionAfterUndo, syncEditChrome,
+} from './sceneEdit';
 import { setInspectorSelection, syncToolChrome } from './panel';
 import { HUD_HAND, HUD_STIR, announceAction, publishSceneDescription, publishSceneFileStatus, sceneDescription, selectionHud, toolHudMessage } from './hudCopy';
 import { CAP2D_MAX, MAX_BLUR_PASSES, MAX_LIGHTS, MAX_ROCKS } from './renderSafety';
@@ -73,6 +81,9 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     window.__quality = undefined;
     window.__frameMetrics = undefined;
     window.__simRef = undefined;
+    window.__sceneDocument = undefined;
+    window.__editHistory = undefined;
+    window.__objectScreen = undefined;
     if (raf) cancelAnimationFrame(raf);
     if (resizeTimer) { clearTimeout(resizeTimer); resizeTimer = null; }
     resources.dispose();
@@ -466,14 +477,19 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     dpr = Math.min(devicePixelRatio || 1, dprCap);
     await ren.resize(W, H, dpr * resScale * autoScale);
   }
+  let noteUserAddBody = () => {};
+  let noteUserAddRock = () => {};
+  let noteUserAddLight = () => {};
   (document.getElementById('o_duck') as HTMLButtonElement).addEventListener('click', () => {
     sim.dropBody(1);
     selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+    noteUserAddBody();
     scheduleScene();
   }, so);
   (document.getElementById('o_ball') as HTMLButtonElement).addEventListener('click', () => {
     sim.dropBody(0);
     selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+    noteUserAddBody();
     scheduleScene();
   }, so);
   let paused = false;
@@ -545,6 +561,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   let refreshSceneList: () => void = () => {};
   let sel: Selection | null = null;
   let scheduleScene = () => {};
+  let restoreSceneDocument = (_doc: SceneDocument, _opts: { applyCamera: boolean; selectId?: string | null }) => {};
   let grabRock = -1;
   const usedObjectIds = () => {
     const used = new Set<string>();
@@ -569,6 +586,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     sim.obstN++;
     sim._rockDirty = true;
     rockIds.push(nextObjectId('rock', usedObjectIds()));
+    noteUserAddRock();
     return sim.obstN - 1;
   };
   const setControlQuiet = (id: string, value: string | number, labelId?: string, fmt?: (n: number) => string) => {
@@ -643,6 +661,10 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     });
   };
   window.__sceneDocument = () => captureSceneDocument();
+  const editHistory = new EditHistory();
+  let objectDrag: { id: string; from: SceneVec } | null = null;
+  let inspModify: { id: string; from: Partial<SceneObject> } | null = null;
+  let syncChrome = () => syncEditChrome(editHistory, false);
   ren.lightData = lights;
   const hudEl = document.getElementById('hud');
   if (hudEl) hudEl.textContent = HUD_STIR;
@@ -702,6 +724,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     lightN++;
     syncLights();
     scheduleScene();
+    noteUserAddLight();
     return lightN - 1;
   };
   const nearestLight = (x: number, y: number, maxD = 36) => {
@@ -774,6 +797,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       const hud = document.getElementById('hud');
       if (hud && !handMode) hud.textContent = toolHudMessage(tool);
       publishScene();
+      syncChrome();
       return;
     }
     const hud = document.getElementById('hud');
@@ -781,23 +805,150 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       fillInsp(next.index);
       if (hud) hud.textContent = selectionHud('Lampe');
       publishScene();
+      syncChrome();
       return;
     }
     fillObjInsp();
-    if (!hud) { publishScene(); return; }
+    if (!hud) { publishScene(); syncChrome(); return; }
     const name = next.kind === 'rock' ? 'Rocher'
       : (sim.bodies[next.index]?.type === 1 ? 'Canard' : 'Balle');
     hud.textContent = selectionHud(name);
     publishScene();
+    syncChrome();
   };
   describeScene = publishScene;
   publishScene();
+  const selectedObjectId = (): string | null => {
+    if (!sel) return null;
+    if (sel.kind === 'body') return sim.bodies[sel.index]?.id ?? null;
+    if (sel.kind === 'rock') return rockIds[sel.index] ?? null;
+    if (sel.kind === 'light') return lightIds[sel.index] ?? null;
+    return null;
+  };
+  const selectionFromId = (id: string | null): Selection | null => {
+    if (!id) return null;
+    const bi = sim.bodies.findIndex(b => b.id === id);
+    if (bi >= 0) return { kind: 'body', index: bi };
+    const ri = rockIds.indexOf(id);
+    if (ri >= 0) return { kind: 'rock', index: ri };
+    const li = lightIds.indexOf(id);
+    if (li >= 0) return { kind: 'light', index: li };
+    return null;
+  };
+  syncChrome = () => syncEditChrome(editHistory, !!selectedObjectId());
+  const sceneObject = (id: string) => objectById(captureSceneDocument(), id);
+  const pushAndSync = (cmd: EditCommand) => {
+    editHistory.push(cmd);
+    syncChrome();
+  };
+  const recordAddId = (id: string | undefined | null) => {
+    if (!id) return;
+    const object = sceneObject(id);
+    if (object) pushAndSync({ type: 'add', object });
+  };
+  noteUserAddBody = () => {
+    const body = sim.bodies.at(-1);
+    if (!body) return;
+    recordAddId(ensureBodyId(body));
+  };
+  noteUserAddRock = () => { recordAddId(rockIds.at(-1)); };
+  noteUserAddLight = () => { recordAddId(lightIds.at(-1)); };
+  const applyLivePose = (id: string, pos: SceneVec) => {
+    const bi = sim.bodies.findIndex(b => b.id === id);
+    if (bi >= 0) {
+      const b = sim.bodies[bi];
+      b.x = pos[0]; b.y = pos[1];
+      b.tx = null; b.ty = null;
+      sim._solid2Dirty = true;
+      const gpu = sim as { _bodyDirty?: boolean };
+      if ('_bodyDirty' in gpu) gpu._bodyDirty = true;
+      return;
+    }
+    const ri = rockIds.indexOf(id);
+    if (ri >= 0) {
+      sim.obst[ri * 4] = pos[0];
+      sim.obst[ri * 4 + 1] = pos[1];
+      sim._rockDirty = true;
+      return;
+    }
+    const li = lightIds.indexOf(id);
+    if (li >= 0) {
+      lights[li * LIGHT_STRIDE] = pos[0];
+      lights[li * LIGHT_STRIDE + 1] = pos[1];
+      syncLights();
+    }
+  };
+  const beginObjectDrag = (id: string | null) => {
+    if (!id) return;
+    const obj = sceneObject(id);
+    if (!obj) return;
+    objectDrag = { id, from: copyPose(obj.position) };
+  };
+  const finishObjectDrag = (reason: 'commit' | 'abort') => {
+    const drag = objectDrag;
+    objectDrag = null;
+    if (!drag) return;
+    if (reason === 'abort') {
+      applyLivePose(drag.id, drag.from);
+      scheduleScene();
+      return;
+    }
+    const obj = sceneObject(drag.id);
+    if (!obj || posesEqual(drag.from, obj.position)) return;
+    pushAndSync({ type: 'move', id: drag.id, from: drag.from, to: copyPose(obj.position) });
+  };
+  const applyHistoryDoc = (next: SceneDocument, cmd: EditCommand, selectId: string | null) => {
+    restoreSceneDocument(next, { applyCamera: cmd.type === 'import' && cmd.restoreCamera === true, selectId });
+    scheduleScene();
+    syncChrome();
+  };
+  const undoEdit = () => {
+    const cmd = editHistory.peekUndo();
+    if (!cmd) return;
+    const next = editHistory.undo(captureSceneDocument());
+    if (!next) return;
+    applyHistoryDoc(next, cmd, selectionAfterUndo(cmd, selectedObjectId()));
+    announceAction('Action annulée.');
+  };
+  const redoEdit = () => {
+    const cmd = editHistory.peekRedo();
+    if (!cmd) return;
+    const next = editHistory.redo(captureSceneDocument());
+    if (!next) return;
+    applyHistoryDoc(next, cmd, selectionAfterRedo(cmd, selectedObjectId()));
+    announceAction('Action rétablie.');
+  };
+  const duplicateSelected = () => {
+    const sourceId = selectedObjectId();
+    if (!sourceId) return;
+    try {
+      const { document: next, command } = duplicateObjectInScene(captureSceneDocument(), sourceId);
+      editHistory.push(command);
+      restoreSceneDocument(next, { applyCamera: false, selectId: command.object.id });
+      scheduleScene();
+      syncChrome();
+      announceAction('Objet dupliqué.');
+    } catch {
+      announceAction('Impossible de dupliquer.');
+    }
+  };
+  bindEditControls({ undo: undoEdit, redo: redoEdit, duplicate: duplicateSelected }, signal);
+  window.__editHistory = () => historySnapshot(editHistory, selectedObjectId());
+  window.__objectScreen = (id: string) => {
+    const obj = sceneObject(id);
+    if (!obj) return null;
+    const [x, y] = simToScreen2D(obj.position[0], obj.position[1], ren.viewCx, ren.viewCy, ren.viewZoom, ren.viewPanX, ren.viewPanY);
+    return { x, y };
+  };
   const deleteSel = () => {
     if (!sel) return;
+    const id = selectedObjectId();
+    const object = id ? sceneObject(id) : undefined;
     announceAction('Objet supprimé');
     if (sel.kind === 'light'){
       removeLight(sel.index);
       selectObj(sel);
+      if (object) pushAndSync({ type: 'remove', object });
       return;
     }
     if (sel.kind === 'rock'){
@@ -808,6 +959,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       else if (grabRock > i) grabRock--;
       selectObj(shiftSelection(sel, 'rock', i));
       scheduleScene();
+      if (object) pushAndSync({ type: 'remove', object });
       return;
     }
     const i = sel.index;
@@ -818,6 +970,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     sim.removeBody(i);
     selectObj(shiftSelection(sel, 'body', i));
     scheduleScene();
+    if (object) pushAndSync({ type: 'remove', object });
   };
   {
     const insp = document.getElementById('insp');
@@ -830,6 +983,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     const empty = document.getElementById('insp_empty');
     const pick = document.getElementById('insp_pick') as HTMLSelectElement | null;
     const delBtn = document.getElementById('insp_del') as HTMLButtonElement | null;
+    const dupBtn = document.getElementById('insp_dup') as HTMLButtonElement | null;
     const iKind = document.getElementById('insp_kind') as HTMLSelectElement | null;
     const iInt = document.getElementById('insp_int') as HTMLInputElement | null;
     const iCol = document.getElementById('insp_col') as HTMLInputElement | null;
@@ -871,6 +1025,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       if (empty) empty.hidden = false;
       if (hint) hint.hidden = true;
       if (delBtn) delBtn.hidden = true;
+      if (dupBtn) dupBtn.hidden = true;
       if (title) title.textContent = 'Objets';
       paintPick();
       setInspectorSelection(false);
@@ -882,6 +1037,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       if (empty) empty.hidden = true;
       if (hint) hint.hidden = false;
       if (delBtn) delBtn.hidden = false;
+      if (dupBtn) dupBtn.hidden = false;
       if (lampBox) lampBox.hidden = false;
       if (objBox) objBox.hidden = true;
       if (title) title.textContent = 'Objets';
@@ -906,6 +1062,12 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     const applyInsp = () => {
       const i = selectedLight();
       if (inspLock || i < 0) return;
+      const id = selectedObjectId();
+      const before = id ? sceneObject(id) : undefined;
+      if (id && before && (!inspModify || inspModify.id !== id)) {
+        inspModify = { id, from: modifySnapshot(before) };
+        editHistory.beginCoalesce(`modify:${id}`);
+      }
       const o = i * LIGHT_STRIDE;
       const kind = (iKind?.value === 'point' ? 'point' : 'spot') as 'spot' | 'point';
       writeLight(lights, i, {
@@ -926,6 +1088,10 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       if (lampG) lampG.hidden = kind !== 'spot';
       syncLights();
       scheduleScene();
+      if (inspModify) {
+        const after = sceneObject(inspModify.id);
+        if (after) pushAndSync({ type: 'modify', id: inspModify.id, from: inspModify.from, to: modifySnapshot(after) });
+      }
     };
     iKind?.addEventListener('change', applyInsp, so);
     iInt?.addEventListener('input', applyInsp, so);
@@ -939,6 +1105,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       if (empty) empty.hidden = true;
       if (hint) hint.hidden = false;
       if (delBtn) delBtn.hidden = false;
+      if (dupBtn) dupBtn.hidden = false;
       if (lampBox) lampBox.hidden = true;
       if (objBox) objBox.hidden = false;
       if (lampG) lampG.hidden = true;
@@ -971,6 +1138,12 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     };
     const applyObjInsp = () => {
       if (inspLock || !sel || sel.kind === 'light') return;
+      const id = selectedObjectId();
+      const before = id ? sceneObject(id) : undefined;
+      if (id && before && (!inspModify || inspModify.id !== id)) {
+        inspModify = { id, from: modifySnapshot(before) };
+        editHistory.beginCoalesce(`modify:${id}`);
+      }
       if (sel.kind === 'body'){
         const b = sim.bodies[sel.index];
         if (!b) return;
@@ -993,9 +1166,18 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
         if (vSize) vSize.textContent = String(Math.round(r));
       }
       scheduleScene();
+      if (inspModify) {
+        const after = sceneObject(inspModify.id);
+        if (after) pushAndSync({ type: 'modify', id: inspModify.id, from: inspModify.from, to: modifySnapshot(after) });
+      }
     };
     iRatio?.addEventListener('input', applyObjInsp, so);
     iSize?.addEventListener('input', applyObjInsp, so);
+    const endInspModify = () => { editHistory.endCoalesce(); inspModify = null; };
+    for (const el of [iRatio, iSize, iInt, iDir, iCone, iCol, iKind]) {
+      el?.addEventListener('pointerup', endInspModify, so);
+      el?.addEventListener('change', endInspModify, so);
+    }
     pick?.addEventListener('change', () => {
       if (inspLock) return;
       selectObj(parseSceneItemKey(pick.value));
@@ -1151,7 +1333,15 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       return;
     }
     const nx = toSimX(ev.clientX), ny = toSimY(ev.clientY);
-    if (grabBody){ grabBody.tx = nx - grabDX; grabBody.ty = ny - grabDY; }
+    if (grabBody){
+      grabBody.tx = nx - grabDX;
+      grabBody.ty = ny - grabDY;
+      grabBody.x = grabBody.tx;
+      grabBody.y = grabBody.ty;
+      sim._solid2Dirty = true;
+      const gpu = sim as { _bodyDirty?: boolean };
+      if ('_bodyDirty' in gpu) gpu._bodyDirty = true;
+    }
     if (grabRock >= 0 && grabRock < sim.obstN && (ev.buttons & 1)){
       sim.obst[grabRock * 4] = nx;
       sim.obst[grabRock * 4 + 1] = ny;
@@ -1212,8 +1402,13 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     if (tool === 'light'){
       if (ev.button === 2){
         const i = nearestLight(sx, sy, 48);
-        removeLight(i);
-        if (i >= 0) selectObj(sel);
+        if (i >= 0) {
+          const id = lightIds[i];
+          const object = id ? sceneObject(id) : undefined;
+          removeLight(i);
+          if (object) pushAndSync({ type: 'remove', object });
+          selectObj(sel);
+        }
         return;
       }
       const handle = nearestHandle(sx, sy, 20);
@@ -1229,6 +1424,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
         grabLight = near;
         grabLightMode = 'move';
         selectObj({ kind: 'light', index: near });
+        beginObjectDrag(lightIds[near] ?? null);
         return;
       }
       grabLight = addLight(sx, sy);
@@ -1239,12 +1435,14 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     if (tool === 'duck'){
       sim.dropBody(1, sx, sy);
       selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+      noteUserAddBody();
       scheduleScene();
       return;
     }
     if (tool === 'ball'){
       sim.dropBody(0, sx, sy);
       selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+      noteUserAddBody();
       scheduleScene();
       return;
     }
@@ -1266,12 +1464,15 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
           const b = sim.bodies[hit.index];
           grabBody = b; grabDX = sx - b.x; grabDY = sy - b.y;
           b.tx = sx - grabDX; b.ty = sy - grabDY;
+          beginObjectDrag(ensureBodyId(b));
         } else if (hit.kind === 'light'){
           grabLight = hit.index;
           grabLightMode = 'move';
+          beginObjectDrag(lightIds[hit.index] ?? null);
         } else {
           grabRock = hit.index;
           sim.rockHeld = hit.index;
+          beginObjectDrag(rockIds[hit.index] ?? null);
         }
         abortStir();
         return;
@@ -1292,6 +1493,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
         selectObj(existing);
         grabRock = existing.index;
         sim.rockHeld = existing.index;
+        beginObjectDrag(rockIds[existing.index] ?? null);
         return;
       }
       const r = ev.clientY < H * 0.5 ? 34 : 48;
@@ -1309,23 +1511,43 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       stirCommand.release();
     }
   };
-  addEventListener('pointerup', ev => {
-    lastDown = false;
-    panning = false;
+  const releaseObjectGrabs = () => {
     grabLight = -1;
     grabRock = -1;
     sim.rockHeld = -1;
     if (grabBody){ grabBody.tx = null; grabBody.ty = null; grabBody = null; }
+  };
+  addEventListener('pointerup', ev => {
+    finishObjectDrag('commit');
+    lastDown = false;
+    panning = false;
+    releaseObjectGrabs();
     endStirPointer('release', ev.pointerId);
     syncCursor();
     scheduleScene();
   }, so);
-  addEventListener('pointercancel', ev => { endStirPointer('release', ev.pointerId); }, so);
+  addEventListener('pointercancel', ev => {
+    finishObjectDrag('abort');
+    lastDown = false;
+    panning = false;
+    releaseObjectGrabs();
+    endStirPointer('abort', ev.pointerId);
+    syncCursor();
+    scheduleScene();
+  }, so);
   canvas.addEventListener('lostpointercapture', ev => { endStirPointer('release', ev.pointerId); }, so);
-  addEventListener('blur', () => { endStirPointer('abort'); }, so);
+  addEventListener('blur', () => {
+    finishObjectDrag('abort');
+    releaseObjectGrabs();
+    endStirPointer('abort');
+  }, so);
   document.addEventListener('visibilitychange', () => {
     clock.update(performance.now(), !paused && !document.hidden);
-    if (document.hidden) endStirPointer('abort');
+    if (document.hidden) {
+      finishObjectDrag('abort');
+      releaseObjectGrabs();
+      endStirPointer('abort');
+    }
   }, so);
   canvas.addEventListener('pointerleave', () => {
     if (stirPointerId === null) lastMX = null;
@@ -1365,9 +1587,12 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       return;
     }
     const action = resolveKeyboardAction(
-      { code: e.code, repeat: e.repeat, shiftKey: e.shiftKey },
+      { code: e.code, repeat: e.repeat, shiftKey: e.shiftKey, metaKey: e.metaKey, ctrlKey: e.ctrlKey },
       { mode: '2d', swim: false, hasSelection: !!sel, paused },
     );
+    if (action.type === 'undo') { e.preventDefault(); undoEdit(); return; }
+    if (action.type === 'redo') { e.preventDefault(); redoEdit(); return; }
+    if (action.type === 'duplicate') { e.preventDefault(); duplicateSelected(); return; }
     if (action.type === 'ignore') return;
     if (action.type === 'hand') {
       handMode = !handMode;
@@ -1380,6 +1605,8 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     }
     if (action.type === 'escape') {
       e.preventDefault();
+      finishObjectDrag('abort');
+      releaseObjectGrabs();
       abortStir();
       selectObj(null);
       return;
@@ -1404,6 +1631,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
         if (object === 'duck' || object === 'ball') {
           sim.dropBody(object === 'duck' ? 1 : 0, x, y);
           selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+          noteUserAddBody();
           scheduleScene();
           return;
         }
@@ -1458,6 +1686,9 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     if (action.type === 'nudge') {
       e.preventDefault();
       if (!sel) return;
+      const id = selectedObjectId();
+      const before = id ? sceneObject(id) : undefined;
+      const from = before ? copyPose(before.position) : null;
       if (sel.kind === 'body') {
         const b = sim.bodies[sel.index];
         if (!b) return;
@@ -1476,11 +1707,20 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       fillObjInsp();
       if (sel.kind === 'light') fillInsp(sel.index);
       scheduleScene();
+      if (id && from) {
+        const after = sceneObject(id);
+        if (after && !posesEqual(from, after.position)) {
+          editHistory.beginCoalesce(`move:${id}`);
+          pushAndSync({ type: 'move', id, from, to: copyPose(after.position) });
+        }
+      }
       return;
     }
     if (action.type === 'rotate') {
       e.preventDefault();
       if (!sel) return;
+      const id = selectedObjectId();
+      const before = id ? sceneObject(id) : undefined;
       if (sel.kind === 'body') {
         const b = sim.bodies[sel.index];
         if (!b) return;
@@ -1491,9 +1731,23 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       }
       fillObjInsp();
       scheduleScene();
+      if (id && before && (before.kind === 'ball' || before.kind === 'duck')) {
+        const after = sceneObject(id);
+        if (after && (after.kind === 'ball' || after.kind === 'duck') && after.angle !== before.angle) {
+          editHistory.beginCoalesce(`rotate:${id}`);
+          pushAndSync({ type: 'rotate', id, from: before.angle ?? 0, to: after.angle ?? 0 });
+        }
+      } else if (id && before?.kind === 'light') {
+        const after = sceneObject(id);
+        if (after?.kind === 'light') {
+          editHistory.beginCoalesce(`modify:${id}`);
+          pushAndSync({ type: 'modify', id, from: { aim: before.aim }, to: { aim: after.aim } });
+        }
+      }
       return;
     }
     if (action.type === 'clear-rocks') {
+      const from = captureSceneDocument();
       sim.obstN = 0;
       sim.obst.fill(0);
       sim.obstVel.fill(0);
@@ -1501,6 +1755,10 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       sim._rockDirty = true;
       if (sel?.kind === 'rock') selectObj(null);
       scheduleScene();
+      const to = captureSceneDocument();
+      if (from.objects.some(object => object.kind === 'rock')) {
+        pushAndSync({ type: 'import', from, to, restoreCamera: false });
+      }
       return;
     }
     if (action.type === 'delete' && sel) {
@@ -1509,6 +1767,9 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     }
   }, so);
   addEventListener('keyup', e => {
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown') {
+      editHistory.endCoalesce();
+    }
     if (e.code !== 'Space') return;
     if (isFieldTarget(e.target)) return;
     e.preventDefault();
@@ -1828,7 +2089,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   }
   if (Number.isSafeInteger(requestedParticleCount) && requestedParticleCount > 0) urlOwnedControls.add('o_pcount');
   attachPersist('pbody', '2d', undefined, signal, urlOwnedControls);
-  const restoreSceneDocument = (doc: SceneDocument, opts: { applyCamera: boolean }) => {
+  restoreSceneDocument = (doc: SceneDocument, opts: { applyCamera: boolean; selectId?: string | null }) => {
     const live = documentToLiveCapture(doc);
     sceneDocId = doc.id;
     sceneSeed = doc.seed;
@@ -1901,7 +2162,8 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     const gpu = sim as { _bodyDirty?: boolean };
     if ('_bodyDirty' in gpu) gpu._bodyDirty = true;
     sim._rockDirty = true;
-    selectObj(null);
+    if (opts.selectId !== undefined) selectObj(selectionFromId(reconcileSelection(opts.selectId, doc)));
+    else selectObj(null);
     refreshSceneList();
   };
   const qsView = qs.has('zoom') || qs.has('zx') || qs.has('zy');
@@ -1916,7 +2178,11 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   bindSceneFileControls({
     persistMode: '2d',
     capture: captureSceneDocument,
-    applyImported: doc => restoreSceneDocument(doc, { applyCamera: true }),
+    applyImported: doc => {
+      const from = captureSceneDocument();
+      restoreSceneDocument(doc, { applyCamera: true });
+      pushAndSync({ type: 'import', from, to: doc, restoreCamera: true });
+    },
     write: doc => writeLocalSceneDocument('2d', doc),
     onStatus: kind => publishSceneFileStatus(sceneStatusMessage(kind)),
     signal,

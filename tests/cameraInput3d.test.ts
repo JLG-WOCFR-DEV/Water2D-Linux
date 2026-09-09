@@ -100,6 +100,10 @@ describe('chrome navigation 3D', () => {
     expect(html).toContain('id="o_resetWater"');
     expect(html).toContain('id="o_exportScene"');
     expect(html).toContain('id="o_importScene"');
+    expect(html).toContain('id="o_undo"');
+    expect(html).toContain('id="o_redo"');
+    expect(html).toContain('id="insp_dup"');
+    expect(html).toContain('Ctrl+Z ou Cmd+Z');
     expect(html).toContain('id="sceneFile"');
     expect(html).toContain('id="sceneFileStatus"');
     expect(html).toContain('Exporter enregistre les objets et la caméra');

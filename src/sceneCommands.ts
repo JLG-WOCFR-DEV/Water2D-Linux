@@ -14,6 +14,18 @@ import {
 
 export type SceneVec = Vec2 | Vec3;
 
+export const DUPLICATE_SHIFT_2D = 24;
+export const DUPLICATE_SHIFT_3D = 36;
+
+export function shiftedDuplicateObject(source: SceneObject, newId: string, mode: SceneDocument['mode']): SceneObject {
+  const shift = mode === '2d' ? DUPLICATE_SHIFT_2D : DUPLICATE_SHIFT_3D;
+  const p = source.position;
+  const position: SceneVec = p.length >= 3
+    ? [p[0] + shift, p[1], (p[2] ?? 0) + shift]
+    : [p[0] + shift, p[1]];
+  return { ...source, id: newId, position };
+}
+
 export type AddCommand = { type: 'add'; object: SceneObject };
 export type RemoveCommand = { type: 'remove'; object: SceneObject };
 export type MoveCommand = { type: 'move'; id: string; from: SceneVec; to: SceneVec };
@@ -22,7 +34,7 @@ export type RotateCommand =
   | { type: 'rotate'; id: string; from: Quat; to: Quat };
 export type DuplicateCommand = { type: 'duplicate'; sourceId: string; object: SceneObject };
 export type ModifyCommand = { type: 'modify'; id: string; from: Partial<SceneObject>; to: Partial<SceneObject> };
-export type ImportCommand = { type: 'import'; from: SceneDocument; to: SceneDocument };
+export type ImportCommand = { type: 'import'; from: SceneDocument; to: SceneDocument; restoreCamera?: boolean };
 
 export type EditCommand =
   | AddCommand
@@ -61,7 +73,7 @@ export function invertCommand(cmd: EditCommand): EditCommand {
     case 'rotate': return { type: 'rotate', id: cmd.id, from: cmd.to, to: cmd.from } as RotateCommand;
     case 'duplicate': return { type: 'remove', object: cmd.object };
     case 'modify': return { type: 'modify', id: cmd.id, from: cmd.to, to: cmd.from };
-    case 'import': return { type: 'import', from: cmd.to, to: cmd.from };
+    case 'import': return { type: 'import', from: cmd.to, to: cmd.from, restoreCamera: cmd.restoreCamera };
   }
 }
 
@@ -89,7 +101,7 @@ export function duplicateObjectInScene(doc: SceneDocument, sourceId: string): { 
   const source = findObject(doc, sourceId);
   if (!source) throw new SceneCommandError(`objet ${sourceId} introuvable`);
   const id = allocateObjectId(source.kind, objectIds(doc));
-  const object = { ...source, id };
+  const object = shiftedDuplicateObject(source, id, doc.mode);
   const command: DuplicateCommand = { type: 'duplicate', sourceId, object };
   return { document: applyCommand(doc, command), command };
 }

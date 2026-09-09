@@ -90,4 +90,4 @@ Valides / invalides : [examples/c6/](examples/c6/). Types et oracles : `src/scen
 
 ## Frontière G8 / G9
 
-G8 a branché serializer, boutons, clés locales, messages, quota. G9 branche Undo/Redo UI, duplication visible, drag = une entrée. Ni C6 ni G8 n’exécutent de snapshot GPU.
+G8 a branché serializer, boutons, clés locales, messages, quota. G9 a branché Undo/Redo UI, duplication visible, drag = une entrée. Ni C6 ni G8/G9 n’exécutent de snapshot GPU.

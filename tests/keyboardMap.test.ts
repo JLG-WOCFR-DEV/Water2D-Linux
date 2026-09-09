@@ -35,6 +35,17 @@ describe('carte G7', () => {
     expect(resolveKeyboardAction({ code: 'Escape', repeat: false, shiftKey: false }, base).type).toBe('escape');
     expect(resolveKeyboardAction({ code: 'KeyT', repeat: false, shiftKey: false }, { ...base, hasSelection: true }).type).toBe('focus');
   });
+
+  it('Cmd/Ctrl+Z annule, Z seul recentre, Cmd+D duplique si sélection', () => {
+    expect(resolveKeyboardAction({ code: 'KeyZ', repeat: false, shiftKey: false, metaKey: true }, base).type).toBe('undo');
+    expect(resolveKeyboardAction({ code: 'KeyZ', repeat: false, shiftKey: true, ctrlKey: true }, base).type).toBe('redo');
+    expect(resolveKeyboardAction({ code: 'KeyY', repeat: false, shiftKey: false, ctrlKey: true }, base).type).toBe('redo');
+    expect(resolveKeyboardAction({ code: 'KeyZ', repeat: false, shiftKey: false }, base).type).toBe('recenter');
+    expect(resolveKeyboardAction({ code: 'KeyD', repeat: false, shiftKey: false, metaKey: true }, { ...base, hasSelection: true }).type).toBe('duplicate');
+    expect(resolveKeyboardAction({ code: 'KeyD', repeat: false, shiftKey: false, metaKey: true }, base).type).toBe('ignore');
+    expect(resolveKeyboardAction({ code: 'KeyD', repeat: false, shiftKey: false }, base).type).toBe('place');
+    expect(resolveKeyboardAction({ code: 'KeyZ', repeat: false, shiftKey: false, metaKey: true }, { ...base, mode: '3d', swim: true }).type).toBe('undo');
+  });
 });
 
 describe('commandes visées', () => {

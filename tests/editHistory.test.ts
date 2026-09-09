@@ -45,6 +45,7 @@ describe('commandes undoables', () => {
     expect(doc.objects[0]?.position).toEqual([10, 120, 4]);
     const { document: duped, command } = duplicateObjectInScene(doc, duck.id);
     expect(command.object.id).toBe('body-2');
+    expect(command.object.position[0]).toBe(10 + 36);
     expect(duped.objects.map(o => o.id).sort()).toEqual(['body-1', 'body-2']);
     const removed = applyCommand(duped, { type: 'remove', object: command.object });
     expect(reconcileSelection('body-2', removed)).toBeNull();
@@ -101,6 +102,30 @@ describe('historique borné', () => {
     }
     expect(history.undoCount).toBe(MAX_HISTORY_ENTRIES);
     expect(history.byteSize).toBeLessThanOrEqual(1_500_000);
+  });
+
+  it('coalesce une rotation clavier en une entrée', () => {
+    let doc = tiltedDuck();
+    const history = new EditHistory();
+    const start = doc.objects[0] && (doc.objects[0].kind === 'ball' || doc.objects[0].kind === 'duck')
+      ? (doc.objects[0].quaternion ?? [0, 0, 0, 1])
+      : [0, 0, 0, 1] as const;
+    history.beginCoalesce('rotate:body-1');
+    let from = start;
+    for (const y of [0.1, 0.2, 0.3]) {
+      const to = [0, y, 0, Math.sqrt(1 - y * y)] as const;
+      const cmd = { type: 'rotate' as const, id: 'body-1', from, to };
+      history.push(cmd);
+      doc = applyCommand(doc, cmd);
+      from = to;
+    }
+    history.endCoalesce();
+    expect(history.undoCount).toBe(1);
+    doc = history.undo(doc) ?? doc;
+    const q = doc.objects[0] && (doc.objects[0].kind === 'ball' || doc.objects[0].kind === 'duck')
+      ? doc.objects[0].quaternion
+      : undefined;
+    expect(q).toEqual(start);
   });
 
   it('n’enregistre pas un « tick physique » : seule une commande explicite compte', () => {

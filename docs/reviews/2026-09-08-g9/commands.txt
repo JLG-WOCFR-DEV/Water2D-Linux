@@ -1,0 +1,25 @@
+# G9 — commandes réellement exécutées
+
+export PATH="/Users/legoussejerome/.nvm/versions/node/v22.23.2/bin:/usr/bin:/bin:$PATH"
+
+portly temp 'npx vitest run tests/editHistory.test.ts … --maxWorkers=1 --minWorkers=1' --name 'Water2D G9 tests'
+# tmp_50a6ec51  échec offset duplication (10+36)
+# tmp_3662ff5e  47/47  exit 0
+# tmp_1e48ff2a  47/47  exit 0
+
+portly temp 'npx eslint src/sceneEdit.ts …' --name 'Water2D G9 lint'
+# tmp_174ad3a3  selectedId unused
+# tmp_c472a87e  exit 0
+
+portly temp 'npm run typecheck' --name 'Water2D G9 typecheck'
+# tmp_914dc066  history.replaceState masqué par EditHistory
+# tmp_b2dad698  exit 0
+
+portly temp 'npx vite --host 127.0.0.1 --port 5198 --strictPort' --name 'Water2D G9 preview'
+# tmp_72231750
+
+CHROME=.../Google Chrome for Testing
+portly temp "node docs/reviews/2026-09-08-g9/verify.mjs http://127.0.0.1:5198 '$CHROME'" --name 'Water2D G9 playwright'
+# tmp_acd57a8d  drag en pause sans écrire x/y
+# tmp_4252fc91  redo clampé hors bac (x=250 → 182)
+# tmp_069721bb  ok true

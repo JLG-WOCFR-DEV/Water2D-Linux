@@ -25,18 +25,27 @@ export type KeyboardAction =
   | { type: 'drain' }
   | { type: 'delete' }
   | { type: 'escape' }
-  | { type: 'swim-keys' };
+  | { type: 'swim-keys' }
+  | { type: 'undo' }
+  | { type: 'redo' }
+  | { type: 'duplicate' };
 
 export const KEYBOARD_NUDGE = 12;
 export const KEYBOARD_STIR_DELTA = 48;
 export const KEYBOARD_ROTATE = 0.12;
 
 export function resolveKeyboardAction(
-  event: { code: string; repeat: boolean; shiftKey: boolean },
+  event: { code: string; repeat: boolean; shiftKey: boolean; metaKey?: boolean; ctrlKey?: boolean },
   ctx: KeyboardContext,
 ): KeyboardAction {
   const { code } = event;
   if (code === 'Escape') return { type: 'escape' };
+  if (event.metaKey || event.ctrlKey) {
+    if (code === 'KeyZ') return event.shiftKey ? { type: 'redo' } : { type: 'undo' };
+    if (code === 'KeyY') return { type: 'redo' };
+    if (code === 'KeyD') return ctx.hasSelection ? { type: 'duplicate' } : { type: 'ignore' };
+    return { type: 'ignore' };
+  }
   if (ctx.swim && code === 'KeyB') return { type: 'ignore' };
   if (ctx.swim && isSwimMoveCode(code)) return { type: 'swim-keys' };
 

@@ -1,4 +1,4 @@
-import { applyCommand, invertCommand, type EditCommand, type MoveCommand } from './sceneCommands';
+import { applyCommand, invertCommand, type EditCommand, type RotateCommand } from './sceneCommands';
 import { utf8Bytes, type SceneDocument } from './sceneDocument';
 
 export const MAX_HISTORY_ENTRIES = 100;
@@ -37,6 +37,14 @@ export class EditHistory {
   get byteSize(): number { return this.bytes; }
   get canUndo(): boolean { return this.undoStack.length > 0; }
   get canRedo(): boolean { return this.redoStack.length > 0; }
+
+  peekUndo(): EditCommand | null {
+    return this.undoStack.at(-1)?.command ?? null;
+  }
+
+  peekRedo(): EditCommand | null {
+    return this.redoStack.at(-1)?.command ?? null;
+  }
 
   beginCoalesce(key: string): void {
     this.coalesceKey = key;
@@ -79,10 +87,26 @@ export class EditHistory {
   private tryCoalesce(command: EditCommand): boolean {
     if (!this.coalesceKey || this.undoStack.length === 0) return false;
     const last = this.undoStack[this.undoStack.length - 1];
-    if (!last || command.type !== 'move' || last.command.type !== 'move') return false;
-    if (this.coalesceKey !== `move:${command.id}` || last.command.id !== command.id) return false;
-    const merged: MoveCommand = { type: 'move', id: command.id, from: last.command.from, to: command.to };
-    const next = wrap(merged);
+    if (!last) return false;
+    if (command.type === 'move' && last.command.type === 'move') {
+      if (this.coalesceKey !== `move:${command.id}` || last.command.id !== command.id) return false;
+      return this.replaceLast({ type: 'move', id: command.id, from: last.command.from, to: command.to });
+    }
+    if (command.type === 'rotate' && last.command.type === 'rotate') {
+      if (this.coalesceKey !== `rotate:${command.id}` || last.command.id !== command.id) return false;
+      return this.replaceLast({ type: 'rotate', id: command.id, from: last.command.from, to: command.to } as RotateCommand);
+    }
+    if (command.type === 'modify' && last.command.type === 'modify') {
+      if (this.coalesceKey !== `modify:${command.id}` || last.command.id !== command.id) return false;
+      return this.replaceLast({ type: 'modify', id: command.id, from: last.command.from, to: command.to });
+    }
+    return false;
+  }
+
+  private replaceLast(command: EditCommand): boolean {
+    const last = this.undoStack[this.undoStack.length - 1];
+    if (!last) return false;
+    const next = wrap(command);
     this.bytes += next.bytes - last.bytes;
     this.undoStack[this.undoStack.length - 1] = next;
     this.evict();
