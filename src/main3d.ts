@@ -18,6 +18,9 @@ import {
   shouldRenderCameraWhilePaused, spaceResetsFluid3D, VIEW3_DIST_MAX, VIEW3_DIST_MIN,
   type PointerGesture3D, type PointerGestureReason3D,
 } from './cameraInput3d';
+import { applyCameraCommand3D } from './cameraCommands3d';
+import { isButtonLikeKeyboardTarget, isEditableKeyboardTarget } from './keyboardTarget';
+import { resolveKeyboardAction } from './keyboardMap';
 import { hasExplicitScene3D, parseFlags3D } from './flags3d';
 import { ENV3_SLOT, estimateWaterLevel3, writeEnv3 } from './envUniform3d';
 import { S3 } from './shaders/3d/head';
@@ -34,12 +37,12 @@ import {
 import { attachPersist, attachScenePersist, attachView3Persist, loadScene, loadSettings, type SceneState } from './persist';
 import { defaultDuckPose3D, shouldSeedDefaultDuck3D } from './sceneVisible3d';
 import { setInspectorSelection, setRendererSummaryTitle, syncToolChrome } from './panel';
-import { HUD_HAND, HUD_STIR, HUD_SWIM, announceAction, selectionHud, tapHud, toolHudMessage } from './hudCopy';
+import { HUD_HAND, HUD_STIR, HUD_SWIM, announceAction, publishSceneDescription, sceneDescription, selectionHud, tapHud, toolHudMessage } from './hudCopy';
 import { fitParticleCapacity3D, gpuDeviceDescriptor, isSoftwareAdapterInfo, MAX_BODIES, MAX_LIGHTS, MAX_ROCKS } from './renderSafety';
 import { ssfrViewId } from './ssfr';
 import { duckProxyExtent } from './duckProxy3d';
 import {
-  gizmoEl, gizmoSizePx, hideGizmo, isDeleteKey, parseSceneItemKey, placeGizmo,
+  gizmoEl, gizmoSizePx, hideGizmo, parseSceneItemKey, placeGizmo,
   projectWorldToCss, shiftSelection, syncSceneSelect, type Selection
 } from './gizmo';
 import {
@@ -50,7 +53,7 @@ import { measurePhysicalDrift, summarizeTimings, type PhysicalState } from './be
 import { MAX_CONSTRAINT_ITERATIONS } from './gpuParams';
 import { FrameMetrics } from './frameMetrics';
 import { VISUAL_QUALITY_3D, publishQuality } from './visualQuality';
-import { MAX_SOLID, SOLID_PER_BODY, qRotate } from './shapeMatch';
+import { MAX_SOLID, SOLID_PER_BODY, integrateQuaternionWorld, qRotate } from './shapeMatch';
 import { bodyHeightfieldImpulse3D, HeightfieldSurface3D } from './heightfieldSurface3d';
 import {
   QUALITY_PRESETS_3D,
@@ -752,6 +755,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   }
 
   let paused = false;
+  let describeScene = () => {};
   window.__gpuHealth = () => ({
     ready: !dead && !rendererSwitchPending && rendererFrameCount > 0 && !fatalGpuError && !ren.lastErr && !sim.lastErr,
     mode: solver === 'flex' ? '3d-flex' : '3d-pbf',
@@ -793,6 +797,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       sim.mouse.mv = [0, 0, 0];
     }
     pauseBtn.textContent = paused ? 'Reprendre' : 'Pause';
+    describeScene();
   }, so);
   document.getElementById('o_resetWater')?.addEventListener('click', () => {
     const value = Number((document.getElementById('o_water') as HTMLInputElement).value);
@@ -813,7 +818,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   (document.getElementById('o_rocks') as HTMLButtonElement)?.addEventListener('click', () => {
     rockMode = !rockMode;
     hud.textContent = rockMode
-      ? 'Rochers : cliquez au sol pour poser • C : tout effacer • O pour quitter'
+      ? 'Rochers : cliquez au sol pour poser • C : tout effacer'
       : sceneHud();
   }, so);
   (document.getElementById('o_clearRocks') as HTMLButtonElement)?.addEventListener('click', () => {
@@ -834,6 +839,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let dragLight = -1;
   let dragTap = false;
   let pouring = false;
+  let keyboardPouring = false;
+  let lastAimEye: number[] | null = null;
+  let lastAimRd: number[] | null = null;
   let sel: Selection | null = null;
   let scheduleScene = () => {};
   let scheduleView = () => {};
@@ -955,10 +963,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let spaceHeld = false;
   let spaceUsedAsHand = false;
   let stirDrag = false;
-  const isFieldTarget = (t: EventTarget | null) => {
-    const tag = (t as HTMLElement | null)?.tagName;
-    return tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON';
-  };
+  const isFieldTarget = (t: EventTarget | null) => isEditableKeyboardTarget(t);
   const isHand = () => handMode || spaceHeld;
   const syncCursor = () => {
     if (dragging && cameraDrag) canvas.style.cursor = 'grabbing';
@@ -989,12 +994,23 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     : s.kind === 'tap' ? 'Robinet'
     : s.kind === 'light' ? 'Lampe'
     : (sim.bodies[s.index]?.type === 1 ? 'Canard' : 'Balle');
+  const publishScene = () => {
+    const selected = sel ? selName(sel) : null;
+    publishSceneDescription(sceneDescription({
+      mode: solver === 'flex' ? 'flex' : '3d',
+      objectCount: sim.bodies.length + sim.rockN + lightN3,
+      selected,
+      tool,
+      paused,
+    }));
+  };
   const selectObj = (next: Selection | null) => {
     sel = next;
     if (!next){
       hideGizmo(gizmoEl());
       hideInsp3();
       if (!handMode) hud.textContent = toolHudMessage(tool);
+      publishScene();
       return;
     }
     fillInsp3();
@@ -1003,7 +1019,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       : next.kind === 'light'
         ? selectionHud('Lampe')
         : selectionHud(selName(next));
+    publishScene();
   };
+  describeScene = publishScene;
   const addLight3 = (x: number, y: number, z: number) => {
     if (lightN3 >= MAX_LIGHTS){
       lights3.copyWithin(0, LIGHT3_STRIDE);
@@ -1043,6 +1061,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (!handMode) hud.textContent = toolHudMessage(next);
     syncToolChrome(next);
     syncCursor();
+    publishScene();
   };
   document.getElementById('tools')?.addEventListener('click', e => {
     const btn = (e.target as HTMLElement).closest('button[data-tool]') as HTMLButtonElement | null;
@@ -1367,6 +1386,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       return;
     }
     const { eye, rd } = rayFromEvent(e);
+    lastAimEye = eye;
+    lastAimRd = rd;
     if (ren.kind === 'heightfield' && tool === 'interact' && e.button === 0 && !e.shiftKey && heightfield){
       const hit = hitPlaneY(eye, rd, heightfield.waterLevel);
       if (hit){
@@ -1478,7 +1499,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   addEventListener('pointermove', e => {
     if (dragging && !isTrackedPointer3D(gesture, e.pointerId)) return;
     const { eye, rd } = rayFromEvent(e);
-    if (pouring) sim.pour = pourPoint(eye, rd);
+    lastAimEye = eye;
+    lastAimRd = rd;
+    if (pouring || keyboardPouring) sim.pour = pourPoint(eye, rd);
     const stirring = dragging && grabbed < 0 && dragRock < 0 && dragLight < 0 && !dragTap && stirDrag && !isHand() && !pouring;
     const hovering = solver === 'flex' && pointerOnCanvas && !dragging && grabbed < 0 && dragRock < 0 && dragLight < 0 && !dragTap && !isHand() && !pouring;
     stirCommand.setPose({
@@ -1579,8 +1602,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     markCameraDirty();
   }, { passive: false, signal });
   addEventListener('keydown', e => {
-    const tag = (e.target as HTMLElement | null)?.tagName;
-    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (isFieldTarget(e.target)) return;
+    if (e.code === 'Space' && isButtonLikeKeyboardTarget(e.target)) return;
     if (e.code === 'KeyF'){
       if (e.repeat) return;
       e.preventDefault();
@@ -1592,82 +1615,235 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       flyKeys.add(e.code);
       return;
     }
-    if (isFieldTarget(e.target)) return;
-    if (e.code === 'Space'){
-      e.preventDefault();
-      if (!e.repeat){ spaceHeld = true; spaceUsedAsHand = false; syncCursor(); }
-      return;
-    }
-    if (e.code === 'KeyH'){
-      handMode = !handMode;
-      hud.textContent = handMode
-        ? HUD_HAND
-        : sceneHud();
-      syncCursor();
-    }
-    if (e.code === 'KeyO'){
-      setTool3(tool === 'rock' ? 'interact' : 'rock');
-    }
-    if (e.code === 'KeyL'){
-      setTool3(tool === 'light' ? 'interact' : 'light');
-    }
-    if (e.code === 'KeyP'){
-      setTool3(tool === 'pour' ? 'interact' : 'pour');
-    }
-    if (e.code === 'KeyC'){
-      sim.clearRocks();
-      if (sel?.kind === 'rock') selectObj(null);
-      scheduleScene();
-    }
-    if (e.code === 'KeyV'){
-      sim.floorOn = sim.floorOn > 0.5 ? 0.0 : 1.0;
-      hud.textContent = sim.floorOn > 0.5 ? sceneHud() : 'Vidange ! Le sol est ouvert — V pour refermer';
-    }
-    if (e.code === 'KeyD'){
-      sim.dropBody(1);
-      selectObj({ kind: 'body', index: sim.bodies.length - 1 });
-      scheduleScene();
-    }
-    if (e.code === 'KeyB'){
-      sim.dropBody(0);
-      selectObj({ kind: 'body', index: sim.bodies.length - 1 });
-      scheduleScene();
-    }
     if ((e.code === 'BracketLeft' || e.code === 'BracketRight') && viewEl){
       e.preventDefault();
       viewEl.value = cycleSsfrViewValue(viewEl.value, e.code === 'BracketRight' ? 1 : -1);
       applyView();
       hud.textContent = 'Vue debug : ' + viewEl.options[viewEl.selectedIndex]?.text;
+      return;
     }
-    if (e.code === 'Escape'){ e.preventDefault(); selectObj(null); }
-    if (isDeleteKey(e) && sel){
+    if (e.code === 'Space'){
       e.preventDefault();
-      deleteSel();
+      if (!e.repeat){ spaceHeld = true; spaceUsedAsHand = false; syncCursor(); }
+      return;
     }
-    if (ren.flyEye) return;
-    if (e.code === 'KeyQ'){ e.preventDefault(); ren.target[1] += 18; }
-    if (e.code === 'KeyE'){ e.preventDefault(); ren.target[1] -= 18; }
-    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown'){
+    const action = resolveKeyboardAction(
+      { code: e.code, repeat: e.repeat, shiftKey: e.shiftKey },
+      { mode: '3d', swim: !!ren.flyEye, hasSelection: !!sel, paused },
+    );
+    if (action.type === 'ignore' || action.type === 'swim-keys') {
+      if (ren.flyEye) return;
+      if (e.code === 'KeyQ'){ e.preventDefault(); ren.target[1] += 18; markCameraDirty(); }
+      if (e.code === 'KeyE'){ e.preventDefault(); ren.target[1] -= 18; markCameraDirty(); }
+      return;
+    }
+    if (action.type === 'hand') {
+      handMode = !handMode;
+      hud.textContent = handMode ? HUD_HAND : sceneHud();
+      syncCursor();
+      return;
+    }
+    if (action.type === 'escape') {
+      e.preventDefault();
+      stirCommand.abort();
+      sim.mouse.on = false;
+      sim.mouse.force = 0;
+      sim.mouse.mv = [0, 0, 0];
+      keyboardPouring = false;
+      sim.pour = null;
+      selectObj(null);
+      return;
+    }
+    if (action.type === 'stir') {
+      e.preventDefault();
+      if (paused) return;
+      const cam = ren._camBasis();
+      stirCommand.setPose({
+        ro: cam.eye as [number, number, number],
+        rd: cam.fwd as [number, number, number],
+        force: 1,
+      });
+      if (!stirCommand.isLive) stirCommand.begin();
+      stirCommand.addPixelDelta(24, 0, cam.right, cam.up);
+      stirCommand.release();
+      return;
+    }
+    if (action.type === 'place') {
+      if (e.repeat) return;
+      e.preventDefault();
+      const { eye, rd } = aimRay3();
+      if (action.object === 'pour') {
+        keyboardPouring = true;
+        sim.pour = pourPoint(eye, rd);
+        return;
+      }
+      if (action.object === 'duck' || action.object === 'ball') {
+        const y = sim.boxMin[1] + (sim.boxMax[1] - sim.boxMin[1]) * 0.58;
+        const plane = hitPlaneY(eye, rd, y);
+        const p = plane ? { x: plane[0], y, z: plane[2] } : pourPoint(eye, rd);
+        sim.dropBody(action.object === 'duck' ? 1 : 0, p.x, y, p.z);
+        selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+        scheduleScene();
+        return;
+      }
+      if (action.object === 'rock') {
+        const t = rd[1] < -0.01 ? -eye[1] / rd[1] : -1;
+        if (t > 0 && t < 3000) sim.addRock(eye[0] + rd[0] * t, eye[2] + rd[2] * t, 40);
+        else {
+          const p = pourPoint(eye, rd);
+          sim.addRock(p.x, p.z, 40);
+        }
+        if (sim.rockN > 0) selectObj({ kind: 'rock', index: sim.rockN - 1 });
+        scheduleScene();
+        return;
+      }
+      const y = sim.boxMax[1] + 80;
+      const plane = hitPlaneY(eye, rd, y);
+      const p = plane ? { x: plane[0], y, z: plane[2] } : pourPoint(eye, rd);
+      const i = addLight3(p.x, y, p.z);
+      selectObj({ kind: 'light', index: i });
+      return;
+    }
+    if (action.type === 'recenter') {
+      e.preventDefault();
+      recenterCamera();
+      return;
+    }
+    if (action.type === 'focus') {
+      e.preventDefault();
+      const p = selectedWorld3();
+      if (!p) return;
+      const rect = canvas.getBoundingClientRect();
+      const pose = cameraPoseOf();
+      applyCameraCommand3D(pose, { kind: 'focus', x: p.x, y: p.y, z: p.z, radius: p.r }, tank(), Math.max(rect.width, 1) / Math.max(rect.height, 1));
+      applyCameraPose(pose);
+      swimMotion.reset();
+      flyKeys.clear();
+      hud.textContent = sceneHud();
+      syncCameraChrome();
+      markCameraDirty();
+      return;
+    }
+    if (action.type === 'pan-view') {
       e.preventDefault();
       const cam = ren._camBasis();
       const step = 24 * (ren.dist / 900);
-      const sx = e.code === 'ArrowLeft' ? step : e.code === 'ArrowRight' ? -step : 0;
-      const sy = e.code === 'ArrowUp' ? -step : e.code === 'ArrowDown' ? step : 0;
+      const sx = action.dx < 0 ? step : action.dx > 0 ? -step : 0;
+      const sy = action.dy < 0 ? -step : action.dy > 0 ? step : 0;
       ren.target[0] += cam.right[0] * sx + cam.up[0] * sy;
       ren.target[1] += cam.right[1] * sx + cam.up[1] * sy;
       ren.target[2] += cam.right[2] * sx + cam.up[2] * sy;
+      markCameraDirty();
+      return;
+    }
+    if (action.type === 'nudge') {
+      e.preventDefault();
+      if (!sel) return;
+      if (sel.kind === 'body') {
+        const b = sim.bodies[sel.index];
+        if (!b) return;
+        const m = b.r + 8;
+        b.x = Math.min(sim.boxMax[0] - m, Math.max(sim.boxMin[0] + m, b.x + action.dx));
+        b.z = Math.min(sim.boxMax[2] - m, Math.max(sim.boxMin[2] + m, b.z + action.dy));
+        sim._bodyDirty = true;
+        sim._solidDirty = true;
+      } else if (sel.kind === 'rock') {
+        sim.rocks[sel.index * 4] += action.dx;
+        sim.rocks[sel.index * 4 + 2] += action.dy;
+        sim._rockDirty = true;
+      } else if (sel.kind === 'light') {
+        const o = sel.index * LIGHT3_STRIDE;
+        lights3[o] += action.dx;
+        lights3[o + 2] += action.dy;
+      } else {
+        const bw = Math.max(1, sim.boxMax[0] - sim.boxMin[0]);
+        const bd = Math.max(1, sim.boxMax[2] - sim.boxMin[2]);
+        sim.tap.x = Math.min(0.92, Math.max(0.08, sim.tap.x + action.dx / bw));
+        sim.tap.z = Math.min(0.92, Math.max(0.08, sim.tap.z + action.dy / bd));
+      }
+      fillInsp3();
+      scheduleScene();
+      return;
+    }
+    if (action.type === 'rotate') {
+      e.preventDefault();
+      if (!sel) return;
+      if (sel.kind === 'body') {
+        const b = sim.bodies[sel.index];
+        if (!b) return;
+        const sign = action.delta >= 0 ? 1 : -1;
+        const q = integrateQuaternionWorld(
+          [b.qx, b.qy, b.qz, b.qw],
+          [0, sign, 0],
+          Math.abs(action.delta),
+        );
+        b.qx = q[0]; b.qy = q[1]; b.qz = q[2]; b.qw = q[3];
+        sim._bodyDirty = true;
+        sim._solidDirty = true;
+      } else if (sel.kind === 'light') {
+        setLight3DirDeg(lights3, sel.index, light3DirDeg(lights3, sel.index) + action.delta * (180 / Math.PI));
+      }
+      fillInsp3();
+      scheduleScene();
+      return;
+    }
+    if (action.type === 'clear-rocks') {
+      sim.clearRocks();
+      if (sel?.kind === 'rock') selectObj(null);
+      scheduleScene();
+      return;
+    }
+    if (action.type === 'drain') {
+      sim.floorOn = sim.floorOn > 0.5 ? 0.0 : 1.0;
+      hud.textContent = sim.floorOn > 0.5 ? sceneHud() : 'Vidange ! Le sol est ouvert — V pour refermer';
+      return;
+    }
+    if (action.type === 'delete' && sel) {
+      e.preventDefault();
+      deleteSel();
     }
   }, so);
   addEventListener('keyup', e => {
     if (CAMERA_MOVE_CODES_3D.has(e.code)) flyKeys.delete(e.code);
+    if (e.code === 'KeyP' && keyboardPouring) {
+      keyboardPouring = false;
+      sim.pour = null;
+    }
     if (e.code !== 'Space') return;
-    if (isFieldTarget(e.target)) return;
+    if (isFieldTarget(e.target) || isButtonLikeKeyboardTarget(e.target)) return;
     e.preventDefault();
     const tapReset = spaceResetsFluid3D(spaceHeld, spaceUsedAsHand, 'keyup');
     spaceHeld = false;
     syncCursor();
     if (tapReset) sim.spawn();
   }, so);
+
+  const aimRay3 = (): { eye: number[]; rd: number[] } => {
+    if (lastAimEye && lastAimRd) return { eye: lastAimEye, rd: lastAimRd };
+    const cam = ren._camBasis();
+    return { eye: cam.eye, rd: cam.fwd };
+  };
+  const selectedWorld3 = (): { x: number; y: number; z: number; r: number } | null => {
+    if (!sel) return null;
+    if (sel.kind === 'tap') {
+      const p = sim.holeCenter3();
+      return { x: p[0], y: p[1], z: p[2], r: 28 };
+    }
+    if (sel.kind === 'light') {
+      const o = sel.index * LIGHT3_STRIDE;
+      return { x: lights3[o], y: lights3[o + 1], z: lights3[o + 2], r: 10 };
+    }
+    if (sel.kind === 'rock') {
+      return {
+        x: sim.rocks[sel.index * 4],
+        y: sim.rocks[sel.index * 4 + 1],
+        z: sim.rocks[sel.index * 4 + 2],
+        r: sim.rocks[sel.index * 4 + 3],
+      };
+    }
+    const b = sim.bodies[sel.index];
+    return b ? { x: b.x, y: b.y, z: b.z, r: b.r } : null;
+  };
 
   // tap, bornes, soleil/sélection, lumière/bloom, puis compteurs actifs.
   const env = new Float32Array(32);

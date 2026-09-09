@@ -33,3 +33,26 @@ export function announceAction(message: string): void {
   const el = document.getElementById('actionStatus');
   if (el) el.textContent = message;
 }
+
+/** Description courte pour lecteurs d’écran. Pas les particules, pas chaque frame. */
+export function sceneDescription(input: {
+  mode: '2d' | '3d' | 'flex';
+  objectCount: number;
+  selected: string | null;
+  tool: string;
+  paused: boolean;
+}): string {
+  const basin = input.mode === '2d' ? 'Bac 2D' : input.mode === 'flex' ? 'Eau + objets' : 'Bassin 3D';
+  const count = input.objectCount === 0
+    ? 'aucun objet'
+    : input.objectCount === 1 ? '1 objet' : `${input.objectCount} objets`;
+  const sel = input.selected ? `, ${input.selected} sélectionné` : '';
+  const pause = input.paused ? ', en pause' : '';
+  return `${basin}, ${count}${sel}${pause}.`;
+}
+
+export function publishSceneDescription(text: string): void {
+  if (typeof document === 'undefined') return;
+  const el = document.getElementById('sceneSummary');
+  if (el) el.textContent = text;
+}

@@ -1,0 +1,107 @@
+{
+  "ticket": "G7",
+  "ok": true,
+  "startedAt": "2026-09-09T07:58:12.845Z",
+  "base": "http://127.0.0.1:5197",
+  "chromium": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "checks": [
+    {
+      "name": "2d-ready",
+      "ok": true,
+      "detail": "2d · n=3200"
+    },
+    {
+      "name": "scene-summary-hook",
+      "ok": true,
+      "detail": "Bac 2D, aucun objet."
+    },
+    {
+      "name": "keyboard-stir",
+      "ok": true,
+      "detail": {
+        "before": 0,
+        "after": 48
+      }
+    },
+    {
+      "name": "keyboard-place-duck",
+      "ok": true,
+      "detail": {
+        "before": 0,
+        "after": 1,
+        "type": 1
+      }
+    },
+    {
+      "name": "scene-summary-selected",
+      "ok": true,
+      "detail": "Bac 2D, 1 objet, Canard sélectionné."
+    },
+    {
+      "name": "keyboard-nudge",
+      "ok": true,
+      "detail": {
+        "x0": 64.4000015258789,
+        "x1": 76.4000015258789
+      }
+    },
+    {
+      "name": "keyboard-rotate",
+      "ok": true,
+      "detail": {
+        "ang0": 1.7443551048046402e-9,
+        "ang1": 0.11999977380037308
+      }
+    },
+    {
+      "name": "keyboard-delete",
+      "ok": true,
+      "detail": {
+        "n": 0
+      }
+    },
+    {
+      "name": "keyboard-recenter",
+      "ok": true,
+      "detail": "Z envoyé"
+    },
+    {
+      "name": "no-shortcut-in-field",
+      "ok": true,
+      "detail": {
+        "nField": 0,
+        "after": 0
+      }
+    },
+    {
+      "name": "escape-deselect",
+      "ok": true,
+      "detail": "Bac 2D, aucun objet."
+    },
+    {
+      "name": "3d-ready",
+      "ok": true,
+      "detail": "hybrid · n=6000"
+    },
+    {
+      "name": "swim-d-no-duck",
+      "ok": true,
+      "detail": {
+        "n3": 1,
+        "n3Swim": 1,
+        "hud": "Nager : WASD pour avancer, F pour revenir en orbite."
+      }
+    },
+    {
+      "name": "orbit-d-places",
+      "ok": true,
+      "detail": {
+        "n3": 1,
+        "n3Orbit": 2
+      }
+    }
+  ],
+  "errors": [],
+  "browserVersion": "151.0.7922.34",
+  "finishedAt": "2026-09-09T07:58:23.077Z"
+}

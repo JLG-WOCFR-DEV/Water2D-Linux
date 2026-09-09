@@ -257,7 +257,7 @@ body:not(.mode3d) #camRecenter{display:none}
     <p id="boot-status" role="status" aria-live="polite" tabindex="-1" hidden></p>
   </div>
 </main>
-<canvas id="c" tabindex="0" aria-label="Bassin aquatique interactif"></canvas>
+<canvas id="c" tabindex="0" aria-label="Bassin aquatique interactif" aria-describedby="sceneSummary"></canvas>
 <aside id="insp" aria-label="Objets de la scène" hidden>
   <div id="insp_head">
     <h2 id="insp_title">Objets</h2>
@@ -362,6 +362,7 @@ body:not(.mode3d) #camRecenter{display:none}
 
 <div id="hud">Glissez sur l'eau pour l'agiter.</div>
 <p id="actionStatus" class="sr-only" role="status" aria-live="polite"></p>
+<p id="sceneSummary" class="sr-only"></p>
 <div id="loadStatus" hidden>
   <h2 id="loadTitle" hidden>La simulation s'est arrêtée.</h2>
   <p id="loadMessage" tabindex="-1"></p>
@@ -382,6 +383,7 @@ body:not(.mode3d) #camRecenter{display:none}
     <li>Ajouter pose un objet ; Échap annule.</li>
     <li>F : Orbite / Nager. Recentrer cadre le bassin.</li>
     <li>Espace maintenu : déplacer la vue. H : main.</li>
+    <li>D/B/O/L posent au viseur. G agite. Flèches déplacent. T cadre. Z recentre.</li>
   </ul>
   <button type="button" id="helpClose">Fermer</button>
 </div>

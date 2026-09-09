@@ -3,7 +3,7 @@ import { ResourceScope } from './resourceScope';
 import { SimGPU } from './simGpu';
 import { Renderer, screenToSim2D, simToScreen2D } from './renderer';
 import {
-  gizmoEl, gizmoSize2D, hideGizmo, isDeleteKey, parseSceneItemKey, placeGizmo,
+  gizmoEl, gizmoSize2D, hideGizmo, parseSceneItemKey, placeGizmo,
   shiftSelection, syncSceneSelect, type Selection
 } from './gizmo';
 import {
@@ -13,7 +13,7 @@ import {
 } from './light2d';
 import { attachPersist, attachScenePersist, attachView2Persist, type SceneState } from './persist';
 import { setInspectorSelection, syncToolChrome } from './panel';
-import { HUD_HAND, HUD_STIR, announceAction, selectionHud, toolHudMessage } from './hudCopy';
+import { HUD_HAND, HUD_STIR, announceAction, publishSceneDescription, sceneDescription, selectionHud, toolHudMessage } from './hudCopy';
 import { CAP2D_MAX, MAX_BLUR_PASSES, MAX_BODIES, MAX_LIGHTS, MAX_ROCKS } from './renderSafety';
 import { FX_SLOT, GI_QUALITY } from './wgsl';
 import { measurePhysicalDrift, summarizeTimings, type PhysicalState } from './benchmark';
@@ -28,6 +28,9 @@ import {
 } from './presets';
 import { FixedStepClock, MAX_CATCH_UP_TICKS, PHYSICS_TICK_SECONDS } from './fixedStepClock';
 import { StirCommand2D, applyStirCommand2D } from './stirCommand2d';
+import { applyCameraNavIntent2D, applyNumericPlaceIntent2D, pulseAimedStirIntent2D } from './aimedCommands2d';
+import { isButtonLikeKeyboardTarget, isEditableKeyboardTarget } from './keyboardTarget';
+import { resolveKeyboardAction } from './keyboardMap';
 
 const FRAME_DT = PHYSICS_TICK_SECONDS;
 const DPR_CAP = 1.0;
@@ -488,11 +491,13 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     stirPath: stirCommand.integratedPath,
   });
   const pauseBtn = (document.getElementById('o_pause') as HTMLButtonElement);
+  let describeScene = () => {};
   const setPaused = (value: boolean) => {
     paused = value;
     clock.update(performance.now(), !paused && !document.hidden);
     if (paused) abortStir();
     pauseBtn.textContent = paused ? 'Reprendre' : 'Pause';
+    describeScene();
   };
   pauseBtn.addEventListener('click', () => { setPaused(!paused); }, so);
   document.getElementById('o_resetWater')?.addEventListener('click', () => {
@@ -631,6 +636,19 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     if (rock >= 0) return { kind: 'rock', index: rock };
     return null;
   };
+  const publishScene = () => {
+    const selected = !sel ? null
+      : sel.kind === 'light' ? 'Lampe'
+        : sel.kind === 'rock' ? 'Rocher'
+          : (sim.bodies[sel.index]?.type === 1 ? 'Canard' : 'Balle');
+    publishSceneDescription(sceneDescription({
+      mode: '2d',
+      objectCount: sim.bodies.length + sim.obstN + lightN,
+      selected,
+      tool,
+      paused,
+    }));
+  };
   const selectObj = (next: Selection | null) => {
     sel = next;
     if (!next){
@@ -638,20 +656,25 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       hideInsp();
       const hud = document.getElementById('hud');
       if (hud && !handMode) hud.textContent = toolHudMessage(tool);
+      publishScene();
       return;
     }
     const hud = document.getElementById('hud');
     if (next.kind === 'light'){
       fillInsp(next.index);
       if (hud) hud.textContent = selectionHud('Lampe');
+      publishScene();
       return;
     }
     fillObjInsp();
-    if (!hud) return;
+    if (!hud) { publishScene(); return; }
     const name = next.kind === 'rock' ? 'Rocher'
       : (sim.bodies[next.index]?.type === 1 ? 'Canard' : 'Balle');
     hud.textContent = selectionHud(name);
+    publishScene();
   };
+  describeScene = publishScene;
+  publishScene();
   const deleteSel = () => {
     if (!sel) return;
     announceAction('Objet supprimé');
@@ -947,6 +970,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     if (hud) hud.textContent = toolHudMessage(next);
     syncToolChrome(next);
     syncCursor();
+    publishScene();
   };
   document.getElementById('tools')?.addEventListener('click', e => {
     const btn = (e.target as HTMLElement).closest('button[data-tool]') as HTMLButtonElement | null;
@@ -962,10 +986,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     setTool('light');
   }, so);
   const isHand = () => handMode || spaceHeld;
-  const isFieldTarget = (t: EventTarget | null) => {
-    const tag = (t as HTMLElement | null)?.tagName;
-    return tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON';
-  };
+  const isFieldTarget = (t: EventTarget | null) => isEditableKeyboardTarget(t);
   const syncCursor = () => {
     canvas.style.cursor = panning ? 'grabbing' : (isHand() ? 'grab' : tool === 'select' ? 'default' : 'crosshair');
   };
@@ -1198,55 +1219,187 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   canvas.addEventListener('pointerleave', () => {
     if (stirPointerId === null) lastMX = null;
   }, so);
+  const markSolids2 = () => {
+    sim._solid2Dirty = true;
+    const gpu = sim as { _bodyDirty?: boolean };
+    if ('_bodyDirty' in gpu) gpu._bodyDirty = true;
+  };
+  const aim2D = () => {
+    const fallbackX = (sim.tank.L + sim.tank.R) * 0.5;
+    const fallbackY = (sim.tank.top + sim.tank.floor) * 0.5;
+    return {
+      x: sim.mouse.x > -1e3 ? sim.mouse.x : fallbackX,
+      y: sim.mouse.y > -1e3 ? sim.mouse.y : fallbackY,
+    };
+  };
+  const selectedWorld2 = (): { x: number; y: number } | null => {
+    if (!sel) return null;
+    if (sel.kind === 'light') return { x: lights[sel.index * LIGHT_STRIDE], y: lights[sel.index * LIGHT_STRIDE + 1] };
+    if (sel.kind === 'rock') return { x: sim.obst[sel.index * 4], y: sim.obst[sel.index * 4 + 1] };
+    const b = sim.bodies[sel.index];
+    return b ? { x: b.x, y: b.y } : null;
+  };
+  const dropRockAt = (sx: number, sy: number) => {
+    if (sim.obstN >= MAX_ROCKS) return;
+    const o = sim.obstN * 4;
+    sim.obst[o] = sx;
+    sim.obst[o + 1] = sy;
+    sim.obst[o + 2] = 40;
+    sim.obst[o + 3] = 0;
+    sim.obstVel[sim.obstN * 2] = 0;
+    sim.obstVel[sim.obstN * 2 + 1] = 0;
+    sim.obstN++;
+    sim._rockDirty = true;
+    selectObj({ kind: 'rock', index: sim.obstN - 1 });
+    scheduleScene();
+  };
   addEventListener('keydown', e => {
     if (isFieldTarget(e.target)) return;
     if (e.code === 'Space'){
+      if (isButtonLikeKeyboardTarget(e.target)) return;
       e.preventDefault();
       if (!e.repeat){ spaceHeld = true; abortStir(); syncCursor(); }
       return;
     }
-    if (e.code === 'KeyH'){
+    const action = resolveKeyboardAction(
+      { code: e.code, repeat: e.repeat, shiftKey: e.shiftKey },
+      { mode: '2d', swim: false, hasSelection: !!sel, paused },
+    );
+    if (action.type === 'ignore') return;
+    if (action.type === 'hand') {
       handMode = !handMode;
       if (handMode) abortStir();
       (document.getElementById('hud') as HTMLElement).textContent = handMode
         ? HUD_HAND
         : toolHudMessage(tool);
       syncCursor();
+      return;
     }
-    if (e.code === 'ArrowLeft'){ e.preventDefault(); ren.viewPanX -= 48; }
-    if (e.code === 'ArrowRight'){ e.preventDefault(); ren.viewPanX += 48; }
-    if (e.code === 'ArrowUp'){ e.preventDefault(); ren.viewPanY -= 48; }
-    if (e.code === 'ArrowDown'){ e.preventDefault(); ren.viewPanY += 48; }
-    if (e.code === 'KeyO'){
-      setTool(tool === 'rock' ? 'interact' : 'rock');
+    if (action.type === 'escape') {
+      e.preventDefault();
+      abortStir();
+      selectObj(null);
+      return;
     }
-    if (e.code === 'KeyL'){
-      setTool(tool === 'light' ? 'interact' : 'light');
+    if (action.type === 'stir') {
+      e.preventDefault();
+      if (paused) return;
+      const aim = aim2D();
+      pulseAimedStirIntent2D(stirCommand, {
+        kind: 'stir', x: aim.x, y: aim.y, dx: action.dx, dy: action.dy, radius: sim.mR,
+      });
+      return;
     }
-    if (e.code === 'KeyC'){
+    if (action.type === 'place') {
+      if (e.repeat || action.object === 'pour') return;
+      e.preventDefault();
+      const aim = aim2D();
+      const dropY = action.object === 'duck' || action.object === 'ball'
+        ? Math.max(40, sim.tank.top - 30)
+        : aim.y;
+      applyNumericPlaceIntent2D({ kind: 'place', object: action.object, x: aim.x, y: dropY }, (object, x, y) => {
+        if (object === 'duck' || object === 'ball') {
+          sim.dropBody(object === 'duck' ? 1 : 0, x, y);
+          selectObj({ kind: 'body', index: sim.bodies.length - 1 });
+          scheduleScene();
+          return;
+        }
+        if (object === 'rock') {
+          dropRockAt(x, y);
+          return;
+        }
+        const i = addLight(x, y);
+        selectObj({ kind: 'light', index: i });
+      });
+      return;
+    }
+    if (action.type === 'pan-view') {
+      e.preventDefault();
+      const cam = applyCameraNavIntent2D(
+        { panX: ren.viewPanX, panY: ren.viewPanY, zoom: ren.viewZoom },
+        { kind: 'camera', panX: action.dx, panY: action.dy },
+      );
+      ren.viewPanX = cam.panX;
+      ren.viewPanY = cam.panY;
+      scheduleView();
+      return;
+    }
+    if (action.type === 'recenter') {
+      e.preventDefault();
+      const cam = applyCameraNavIntent2D(
+        { panX: ren.viewPanX, panY: ren.viewPanY, zoom: ren.viewZoom },
+        { kind: 'camera', recenter: true },
+      );
+      ren.viewZoom = 1;
+      ren.viewCx = 0;
+      ren.viewCy = 0;
+      ren.viewPanX = 0;
+      ren.viewPanY = 0;
+      if (!cam.recenter) {
+        ren.viewPanX = cam.panX;
+        ren.viewPanY = cam.panY;
+      }
+      scheduleView();
+      return;
+    }
+    if (action.type === 'focus') {
+      e.preventDefault();
+      const p = selectedWorld2();
+      if (!p) return;
+      const z = Math.max(ren.viewZoom, 0.001);
+      ren.viewPanX = W * 0.5 - ((p.x - ren.viewCx) * z + ren.viewCx);
+      ren.viewPanY = H * 0.5 - ((p.y - ren.viewCy) * z + ren.viewCy);
+      scheduleView();
+      return;
+    }
+    if (action.type === 'nudge') {
+      e.preventDefault();
+      if (!sel) return;
+      if (sel.kind === 'body') {
+        const b = sim.bodies[sel.index];
+        if (!b) return;
+        b.x += action.dx;
+        b.y += action.dy;
+        markSolids2();
+      } else if (sel.kind === 'rock') {
+        sim.obst[sel.index * 4] += action.dx;
+        sim.obst[sel.index * 4 + 1] += action.dy;
+        sim._rockDirty = true;
+      } else {
+        lights[sel.index * LIGHT_STRIDE] += action.dx;
+        lights[sel.index * LIGHT_STRIDE + 1] += action.dy;
+        syncLights();
+      }
+      fillObjInsp();
+      if (sel.kind === 'light') fillInsp(sel.index);
+      scheduleScene();
+      return;
+    }
+    if (action.type === 'rotate') {
+      e.preventDefault();
+      if (!sel) return;
+      if (sel.kind === 'body') {
+        const b = sim.bodies[sel.index];
+        if (!b) return;
+        b.ang += action.delta;
+        markSolids2();
+      } else if (sel.kind === 'light') {
+        rotateLight(sel.index, action.delta);
+      }
+      fillObjInsp();
+      scheduleScene();
+      return;
+    }
+    if (action.type === 'clear-rocks') {
       sim.obstN = 0;
       sim.obst.fill(0);
       sim.obstVel.fill(0);
       sim._rockDirty = true;
       if (sel?.kind === 'rock') selectObj(null);
       scheduleScene();
+      return;
     }
-    if (e.code === 'KeyZ'){
-      ren.viewZoom = 1; ren.viewCx = 0; ren.viewCy = 0; ren.viewPanX = 0; ren.viewPanY = 0;
-      scheduleView();
-    }
-    if (e.code === 'KeyD'){
-      sim.dropBody(1, sim.mouse.x, Math.max(40, sim.tank.top - 30));
-      selectObj({ kind: 'body', index: sim.bodies.length - 1 });
-      scheduleScene();
-    }
-    if (e.code === 'KeyB'){
-      sim.dropBody(0, sim.mouse.x, Math.max(40, sim.tank.top - 30));
-      selectObj({ kind: 'body', index: sim.bodies.length - 1 });
-      scheduleScene();
-    }
-    if (e.code === 'Escape'){ e.preventDefault(); selectObj(null); }
-    if (isDeleteKey(e) && sel){
+    if (action.type === 'delete' && sel) {
       e.preventDefault();
       deleteSel();
     }

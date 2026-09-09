@@ -35,11 +35,11 @@ Les événements reçus pendant la pause n’alimentent pas l’accumulateur. Un
 
 `window.__gpuHealth().clock` et `.physicsTicks` existent aussi en 2D.
 
-## Commandes pour G7 (non branchées)
+## Commandes pour G7
 
-Fichier `src/aimedCommands2d.ts` :
+Fichier `src/aimedCommands2d.ts`, branchées sur le clavier en G7 :
 
-- **Agitation clavier** : `AimedStirIntent2D` au point visé `(x, y)` + delta monde ; `applyAimedStirIntent2D` alimente la même `StirCommand2D`. Escape d’un geste en cours = `abort()` (après fermeture aide/menu déjà gérée).
+- **Agitation clavier** : `AimedStirIntent2D` au point visé `(x, y)` + delta monde ; `applyAimedStirIntent2D` / `pulseAimedStirIntent2D` alimentent la même `StirCommand2D`. Escape d’un geste en cours = `abort()` (après fermeture aide/menu déjà gérée).
 - **Placement numérique** : `NumericPlaceIntent2D` — ne passe pas par l’accumulateur.
 - **Navigation caméra** : `CameraNavIntent2D` — ne passe pas par l’accumulateur.
 

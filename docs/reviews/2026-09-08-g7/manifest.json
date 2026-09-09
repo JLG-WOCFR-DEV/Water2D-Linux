@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ticket": "G7",
+  "date": "2026-09-09",
+  "model": "grok-4.6",
+  "effortRequested": "high",
+  "effortActual": "not exposed; Cursor session has no Grok effort selector",
+  "preview": "http://127.0.0.1:5197",
+  "environment": {
+    "node": "22.23.2",
+    "browser": "Chromium 151.0.7922.34 headed",
+    "viewport": [1280, 720],
+    "dpr": 1,
+    "os": "macOS 26.6.2",
+    "sharedMachine": true
+  },
+  "jobs": {
+    "testsFirstFail": "tmp_10f3d62d",
+    "tests": "tmp_4a4ed9ee",
+    "lint": "tmp_c2696c21",
+    "typecheck": "tmp_fb979f5c",
+    "preview": "tmp_f025ce20",
+    "playwright": "tmp_dce4b813"
+  },
+  "validation": {
+    "software": {
+      "targetedTests": { "passed": 73, "timeoutsUnchanged": true },
+      "lintTouched": true,
+      "typecheck": true,
+      "fullSuite644": "not replayed"
+    },
+    "gpu": {
+      "played": true,
+      "scenes": ["?mode=2d", "?mode=pbf"],
+      "renderer2d": "2d",
+      "renderer3d": "hybrid",
+      "particleCount2d": 3200,
+      "particleCount3d": 6000
+    },
+    "visual": {
+      "accepted": true,
+      "captures": ["captures/g7-2d-keyboard.png", "captures/g7-3d-keyboard.png"]
+    }
+  },
+  "limits": [
+    "VoiceOver/NVDA not played on a named environment",
+    "Performance 30/60 still deferred",
+    "G8 persistence not started"
+  ],
+  "nextTicket": "G8"
+}

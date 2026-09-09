@@ -1,0 +1,20 @@
+# G7 — commandes réellement exécutées
+
+export PATH="/Users/legoussejerome/.nvm/versions/node/v22.23.2/bin:/usr/bin:/bin:$PATH"
+
+portly temp 'npx vitest run tests/keyboardMap.test.ts … --maxWorkers=1 --minWorkers=1' --name 'Water2D G7 tests'
+# tmp_10f3d62d  fail  Element is not defined ; D-nager swim-keys
+# tmp_4a4ed9ee  73/73  exit 0
+
+portly temp 'npx eslint src/main.ts src/main3d.ts …' --name 'Water2D G7 lint'
+# tmp_c2696c21  exit 0
+
+portly temp 'npm run typecheck' --name 'Water2D G7 typecheck'
+# tmp_fb979f5c  exit 0
+
+portly temp 'npx vite --host 127.0.0.1 --port 5197 --strictPort' --name 'Water2D G7 preview'
+# tmp_f025ce20
+
+CHROME=.../Google Chrome for Testing
+portly temp "node docs/reviews/2026-09-08-g7/verify.mjs http://127.0.0.1:5197 '$CHROME'" --name 'Water2D G7 playwright'
+# tmp_dce4b813  ok true

@@ -24,7 +24,7 @@ Les cinq parois pleines + dessus ouvert : `moveCameraInTank3D` (balayage, glisse
 
 **Pas de collision avec les flotteurs** en Nager : un canard ne devient pas un mur. Aucun besoin observé d’en ajouter.
 
-Commandes pour G7 : `recenter`, `exit-immersion`, `focus` (`src/cameraCommands3d.ts`). Focus vise l’objet depuis l’œil courant, sort de Nager, ne téléporte pas l’œil.
+Commandes pour G7 : `recenter`, `exit-immersion`, `focus` (`src/cameraCommands3d.ts`). Branchées sur Z / T / F. Focus vise l’objet depuis l’œil courant, sort de Nager, ne téléporte pas l’œil.
 
 ## Hors périmètre GPU
 
