@@ -259,6 +259,23 @@ describe('échec transactionnel', () => {
       expect(localStorage.getItem(sceneStorageKey('pbf'))?.startsWith('{ "schema"')).toBe(true);
     });
   });
+
+  it('peut ignorer la restauration locale pour une expérience guidée', () => {
+    withStorage(() => {
+      writeLocalSceneDocument('2d', emptySceneDocument('2d', 1, 'atelier-2d'));
+      let restored = 0;
+      attachSceneDocumentPersist(
+        '2d',
+        () => emptySceneDocument('2d'),
+        () => { restored++; },
+        undefined,
+        undefined,
+        { restore: false, write: false },
+      );
+      expect(restored).toBe(0);
+      expect(localSceneKeyPresent('2d')).toBe(true);
+    });
+  });
 });
 
 describe('messages', () => {

@@ -194,6 +194,27 @@ body:not(.mode3d) #camRecenter{display:none}
 #boot-row .boot-copy{display:block;font-size:14px;color:#b8cbd3;line-height:1.4;flex:1;overflow-wrap:break-word}
 #boot-row .boot-cta{display:inline-block;margin-top:14px;font:650 14px/1 system-ui,sans-serif;color:#67d7f3}
 #boot3d{background:#1c3340}
+#boot-guided{margin:28px 0 0}
+#boot-guided-title{margin:0 0 6px;font:650 16px/1.3 system-ui,sans-serif;color:#e8f4f8}
+#boot-guided-lead{margin:0 0 12px;color:#b8cbd3;font-size:14px;line-height:1.4;max-width:36em}
+#boot-guided-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+#boot-guided-row button{appearance:none;display:flex;flex-direction:column;align-items:flex-start;text-align:left;cursor:pointer;border-radius:12px;padding:16px;border:1px solid rgba(120,220,255,.22);background:#14242e;color:#e8f4f8;min-width:0;width:100%;transition:border-color .15s,background .15s,transform .15s}
+#boot-guided-row button:hover,#boot-guided-row button:focus-visible{border-color:#67d7f3;background:#1c3340;outline:2px solid #67d7f3;outline-offset:2px;transform:translateY(-1px)}
+#boot-guided-row button:disabled{opacity:.55;cursor:wait;transform:none}
+#boot-guided-row strong{display:block;font-size:17px;letter-spacing:-.015em;margin-bottom:6px}
+#boot-guided-row .boot-copy{display:block;font-size:13px;color:#b8cbd3;line-height:1.4;flex:1}
+#boot-guided-row .boot-cta{display:inline-block;margin-top:12px;font:650 13px/1 system-ui,sans-serif;color:#67d7f3}
+#guidedCoach{position:fixed;z-index:8;left:calc(var(--ui-insp-w) + 24px);right:calc(var(--ui-panel-w) + 24px);top:calc(var(--chrome-h, 52px) + 12px);display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 14px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-panel);background:var(--ui-panel);color:var(--ui-text);font:var(--ui-fs)/var(--ui-lh) var(--ui-font);box-shadow:var(--ui-shadow)}
+#guidedCoach[hidden]{display:none!important}
+#guidedCopy{flex:1 1 14em;min-width:0}
+#guidedTitle{margin:0;font:650 var(--ui-fs-title)/1.25 var(--ui-font)}
+#guidedObjective{margin:4px 0 0;color:var(--ui-muted);font:var(--ui-fs-meta)/var(--ui-lh) var(--ui-font)}
+#guidedActions{display:flex;flex-wrap:wrap;gap:8px;flex:0 0 auto}
+#guidedActions button,#guidedExit{padding:8px 12px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-control);background:var(--ui-surface);color:var(--ui-text);cursor:pointer;font:600 var(--ui-fs)/1 var(--ui-font)}
+#guidedActions button{border-color:var(--ui-accent);background:var(--ui-fill)}
+#guidedExit{margin-left:auto;flex:0 0 auto}
+body.guided #hud{display:none!important}
+body.menu #guidedCoach{display:none!important}
 #boot-tech{margin:18px 0 0;border:1px solid rgba(120,220,255,.16);border-radius:10px;background:#14242e;color:#b8cbd3;font-size:13px;line-height:1.45}
 #boot-tech summary{cursor:pointer;padding:10px 12px;color:#e8f4f8;font-weight:600}
 #boot-tech summary:focus-visible,#boot-status:focus-visible,#loadMessage:focus-visible{outline:2px solid #67d7f3;outline-offset:2px}
@@ -210,6 +231,8 @@ body:not(.mode3d) #camRecenter{display:none}
   #boot-inner{width:min(520px,100vw);padding:24px 16px}
   #boot-row{grid-template-columns:1fr}
   #boot-row button{min-width:0;width:100%}
+  #boot-guided-row{grid-template-columns:1fr}
+  #guidedCoach{left:max(8px, env(safe-area-inset-left));right:max(8px, env(safe-area-inset-right));top:calc(var(--chrome-h, 52px) + 8px)}
   #boot h1{font-size:32px}
   #modebar{min-height:52px;padding:8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left))}
   #swimPad{left:max(8px, env(safe-area-inset-left));bottom:max(56px, env(safe-area-inset-bottom))}
@@ -254,6 +277,27 @@ body:not(.mode3d) #camRecenter{display:none}
         <span class="boot-cta">Ouvrir Eau + objets</span>
       </button>
     </div>
+    <section id="boot-guided" aria-labelledby="boot-guided-title">
+      <h2 id="boot-guided-title">Trois expériences courtes</h2>
+      <p id="boot-guided-lead">Une phrase d’objectif, trois actions, puis l’atelier libre.</p>
+      <div id="boot-guided-row">
+        <button type="button" id="bootFloat">
+          <strong>Flotte ou coule</strong>
+          <span class="boot-copy">Deux objets, deux densités. Voyez lequel reste plus haut.</span>
+          <span class="boot-cta">Ouvrir Flotte ou coule</span>
+        </button>
+        <button type="button" id="bootDam">
+          <strong>Barrage et écoulement</strong>
+          <span class="boot-copy">Retenez l’eau, puis ouvrez un passage.</span>
+          <span class="boot-cta">Ouvrir Barrage et écoulement</span>
+        </button>
+        <button type="button" id="bootWaves">
+          <strong>Vagues et obstacle</strong>
+          <span class="boot-copy">Agitez l’eau et voyez comment un obstacle la dévie.</span>
+          <span class="boot-cta">Ouvrir Vagues et obstacle</span>
+        </button>
+      </div>
+    </section>
     <details id="boot-tech">
       <summary id="boot-tech-summary">Détails techniques</summary>
       <p>Bassin 3D : fluide PBF en volume, rendu hybride nappe et particules. Eau 2D : une coupe du même type de fluide. Eau + objets : le fluide 3D avec des solides à clusters. Le GPU et les shaders démarrent seulement après votre choix. Les adresses <code>?mode=2d</code>, <code>?mode=3d</code>, <code>?mode=pbf</code> et <code>?mode=flex</code> restent valides.</p>
@@ -379,6 +423,14 @@ body:not(.mode3d) #camRecenter{display:none}
 </div>
 
 <div id="hud">Glissez sur l'eau pour l'agiter.</div>
+<aside id="guidedCoach" hidden>
+  <div id="guidedCopy">
+    <h2 id="guidedTitle">Expérience</h2>
+    <p id="guidedObjective"></p>
+  </div>
+  <div id="guidedActions"></div>
+  <button type="button" id="guidedExit">Atelier libre</button>
+</aside>
 <p id="actionStatus" class="sr-only" role="status" aria-live="polite"></p>
 <p id="sceneSummary" class="sr-only"></p>
 <div id="loadStatus" hidden>
@@ -404,6 +456,7 @@ body:not(.mode3d) #camRecenter{display:none}
     <li>D/B/O/L posent au viseur. G agite. Flèches déplacent. T cadre. Z recentre.</li>
     <li>Ctrl+Z ou Cmd+Z : annuler. Ctrl+Maj+Z : rétablir. Dupliquer dans Objets, ou Ctrl+D / Cmd+D.</li>
     <li>Exporter enregistre les objets et la caméra, pas l’eau. Importer remplace les objets.</li>
+    <li>Flotte ou coule, Barrage et Vagues : trois actions, puis Atelier libre.</li>
   </ul>
   <button type="button" id="helpClose">Fermer</button>
 </div>

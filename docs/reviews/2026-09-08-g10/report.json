@@ -1,0 +1,182 @@
+{
+  "ticket": "G10",
+  "ok": true,
+  "startedAt": "2026-09-10T22:04:54.880Z",
+  "base": "http://127.0.0.1:5198",
+  "chromium": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "checks": [
+    {
+      "name": "home-cards",
+      "ok": true,
+      "detail": {
+        "boot": true,
+        "float": "\n          Flotte ou coule\n          Deux objets, deux densités. Voyez lequel reste plus haut.\n          Ouvrir Flotte ou coule\n        ",
+        "dam": true,
+        "waves": true,
+        "basin": true,
+        "gpu": true
+      }
+    },
+    {
+      "name": "float-ready",
+      "ok": true,
+      "detail": {
+        "mode": "2d",
+        "n": 3200,
+        "renderer": "2d"
+      }
+    },
+    {
+      "name": "float-coach",
+      "ok": true,
+      "detail": {
+        "title": "Flotte ou coule",
+        "actions": [
+          "Inverser les densités",
+          "Réinitialiser l’eau",
+          "Recommencer"
+        ],
+        "objective": "Voyez lequel reste plus haut : le plus léger ou le plus dense."
+      }
+    },
+    {
+      "name": "float-ids",
+      "ok": true,
+      "detail": [
+        "body-light",
+        "body-heavy"
+      ]
+    },
+    {
+      "name": "float-ratios",
+      "ok": true,
+      "detail": {
+        "light": {
+          "id": "body-light",
+          "ratio": 0.45,
+          "type": 1
+        },
+        "heavy": {
+          "id": "body-heavy",
+          "ratio": 2.8,
+          "type": 0
+        }
+      }
+    },
+    {
+      "name": "float-copy",
+      "ok": true,
+      "detail": "Voyez lequel reste plus haut : le plus léger ou le plus dense."
+    },
+    {
+      "name": "float-invert",
+      "ok": true,
+      "detail": {
+        "light": {
+          "id": "body-light",
+          "ratio": 2.8,
+          "type": 1
+        },
+        "heavy": {
+          "id": "body-heavy",
+          "ratio": 0.45,
+          "type": 0
+        }
+      }
+    },
+    {
+      "name": "float-restart",
+      "ok": true,
+      "detail": {
+        "light": {
+          "id": "body-light",
+          "ratio": 0.45,
+          "type": 1
+        },
+        "heavy": {
+          "id": "body-heavy",
+          "ratio": 2.8,
+          "type": 0
+        },
+        "ids": [
+          "body-light",
+          "body-heavy"
+        ]
+      }
+    },
+    {
+      "name": "float-exit",
+      "ok": true,
+      "detail": {
+        "url": "?mode=2d",
+        "coachHidden": true
+      }
+    },
+    {
+      "name": "dam-ready",
+      "ok": true,
+      "detail": {
+        "mode": "2d",
+        "n": 2176
+      }
+    },
+    {
+      "name": "dam-rocks",
+      "ok": true,
+      "detail": {
+        "kinds": [
+          "rock",
+          "rock",
+          "rock"
+        ],
+        "hole": 0,
+        "title": "Barrage et écoulement"
+      }
+    },
+    {
+      "name": "dam-gap",
+      "ok": true,
+      "detail": {
+        "hole": 120
+      }
+    },
+    {
+      "name": "dam-tap",
+      "ok": true,
+      "detail": {
+        "tap": true
+      }
+    },
+    {
+      "name": "waves-ready",
+      "ok": true,
+      "detail": {
+        "mode": "2d",
+        "n": 3200
+      }
+    },
+    {
+      "name": "waves-obstacle",
+      "ok": true,
+      "detail": {
+        "kinds": [
+          "rock"
+        ],
+        "actions": [
+          "Agiter une fois",
+          "Réinitialiser l’eau",
+          "Recommencer"
+        ],
+        "title": "Vagues et obstacle"
+      }
+    },
+    {
+      "name": "waves-stir",
+      "ok": true,
+      "detail": "clicked"
+    }
+  ],
+  "errors": [],
+  "browserVersion": "151.0.7922.34",
+  "finishedAt": "2026-09-10T22:05:01.170Z"
+}

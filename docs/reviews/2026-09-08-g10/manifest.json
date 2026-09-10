@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "ticket": "G10",
+  "date": "2026-09-10",
+  "model": "grok-4.6",
+  "effortRequested": "medium",
+  "effortActual": "not exposed; Cursor session has no Grok effort selector",
+  "preview": "http://127.0.0.1:5198",
+  "environment": {
+    "node": "22.23.2",
+    "browser": "Chromium 151.0.7922.34 headed",
+    "viewport": [1280, 720],
+    "dpr": 1,
+    "os": "macOS 26.6.2",
+    "sharedMachine": true
+  },
+  "jobs": {
+    "tests": "tmp_71fb7d71",
+    "testsRecheck": "tmp_04382dfe",
+    "lint": "tmp_ef33138a",
+    "typecheck": "tmp_efb059cf",
+    "preview": "tmp_af9343f9",
+    "playwrightFirstOk": "tmp_2c10502a",
+    "playwrightVerifyTypo": "tmp_9dd1651a",
+    "playwright": "tmp_03c29e74"
+  },
+  "validation": {
+    "software": {
+      "targetedTests": { "passed": 43, "timeoutsUnchanged": true },
+      "lintTouched": true,
+      "typecheck": true,
+      "fullSuite644": "not replayed"
+    },
+    "gpu": {
+      "played": true,
+      "scenes": ["/", "?experience=float", "?experience=dam", "?experience=waves"],
+      "renderer2d": "2d",
+      "particleCountFloat": 3200,
+      "particleCountDam": 2176,
+      "particleCountWaves": 3200
+    },
+    "visual": {
+      "accepted": true,
+      "captures": [
+        "captures/g10-home.png",
+        "captures/g10-float.png",
+        "captures/g10-dam.png",
+        "captures/g10-waves.png"
+      ]
+    }
+  },
+  "limits": [
+    "VoiceOver/NVDA not played on a named environment",
+    "Performance 30/60 still deferred",
+    "C5 GPU 3D floaters still open; guided paths are 2D"
+  ],
+  "nextTicket": "G11"
+}

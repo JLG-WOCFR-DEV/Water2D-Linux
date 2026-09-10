@@ -372,17 +372,26 @@ export function documentToLiveCapture(doc: SceneDocument): LiveSceneCapture {
   };
 }
 
+export type ScenePersistAttachOptions = {
+  restore?: boolean;
+  write?: boolean;
+};
+
 export function attachSceneDocumentPersist(
   persistMode: string,
   capture: () => SceneDocument,
   restore: (doc: SceneDocument) => void,
   signal?: AbortSignal,
   onWriteError?: (code: SceneErrorCode) => void,
+  options?: ScenePersistAttachOptions,
 ): { schedule: () => void; flush: () => void; restored: SceneDocument | null } {
+  const allowRestore = options?.restore !== false;
+  const allowWrite = options?.write !== false;
   const loaded = readLocalSceneDocument(persistMode);
-  if (loaded.ok && loaded.document) restore(loaded.document);
+  if (allowRestore && loaded.ok && loaded.document) restore(loaded.document);
   let timer: ReturnType<typeof setTimeout> | null = null;
   const write = () => {
+    if (!allowWrite) return;
     const result = writeLocalSceneDocument(persistMode, capture());
     if (!result.ok) onWriteError?.(result.code);
   };

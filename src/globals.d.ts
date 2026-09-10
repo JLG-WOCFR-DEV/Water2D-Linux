@@ -11,6 +11,15 @@ declare global {
     __simRef?: () => unknown;
     __sceneDocument?: () => unknown;
     __editHistory?: () => { undo: number; redo: number; selectedId: string | null };
+    __guidedExperience?: () => {
+      id: string;
+      title: string;
+      objective: string;
+      actions: string[];
+      holeW: number;
+      tapOn: boolean;
+      persist: boolean;
+    };
     __objectScreen?: (id: string) => { x: number; y: number } | null;
     __visualFrame?: number;
     __visualFrameAck?: number;

@@ -3,6 +3,12 @@ import { announceAction } from './hudCopy';
 import {
   RUNTIME_STOPPED_TITLE, classifyRuntimeError, runtimeUserMessage,
 } from './runtimeCopy';
+import {
+  guidedExperience,
+  guidedExperienceUrl,
+  parseGuidedExperienceId,
+  type GuidedExperienceId,
+} from './guidedExperience';
 
 export type Dbg = (t: string) => void;
 /** 2D PBF · 3D PBF · 3D PBF + solides à clusters (route historique `flex`). */
@@ -62,6 +68,8 @@ if (typeof window !== 'undefined'){
 export function shouldSkipBootMenu(search: string): BootMode | null {
   const q = search.startsWith('?') ? search.slice(1) : search;
   const qs = new URLSearchParams(q);
+  const guided = parseGuidedExperienceId(q);
+  if (guided) return guidedExperience(guided).mode;
   const mode = qs.get('mode');
   if (mode === 'flex') return 'flex';
   if (mode === 'pbf' || mode === '3d') return 'pbf';
@@ -69,6 +77,23 @@ export function shouldSkipBootMenu(search: string): BootMode | null {
   if (qs.has('bisect')) return 'pbf';
   if (qs.has('selftest') || qs.has('cpu')) return '2d';
   return null;
+}
+
+function stripGuidedUrlIfModeDiffers(nextMode: BootMode): void {
+  if (typeof location === 'undefined') return;
+  const guided = parseGuidedExperienceId(location.search);
+  if (!guided) return;
+  if (guidedExperience(guided).mode === nextMode) return;
+  const url = new URL(location.href);
+  url.searchParams.delete('experience');
+  url.searchParams.set('mode', nextMode === 'pbf' ? '3d' : nextMode);
+  history.replaceState({}, '', url.pathname + url.search);
+}
+
+function openGuided(id: GuidedExperienceId): void {
+  if (typeof location === 'undefined') return;
+  history.replaceState({}, '', `${location.pathname}${guidedExperienceUrl(id)}`);
+  void startMode(guidedExperience(id).mode);
 }
 
 let panelWired = false;
@@ -205,6 +230,7 @@ function applyBootFocus(phase: BootFocusPhase, retryVisible = false): void {
 }
 
 export async function startMode(mode: BootMode): Promise<void> {
+  stripGuidedUrlIfModeDiffers(mode);
   const my = ++bootGen;
   if (current) stopCurrent();
   const ac = new AbortController();
@@ -216,13 +242,17 @@ export async function startMode(mode: BootMode): Promise<void> {
 
   const status = document.getElementById('boot-status');
   const row = document.getElementById('boot-row');
-  const label = experienceLabel(mode);
+  const guided = typeof location !== 'undefined' ? parseGuidedExperienceId(location.search) : null;
+  const label = guided ? guidedExperience(guided).title : experienceLabel(mode);
   if (status){
     status.hidden = false;
     status.textContent = 'Chargement — ' + label + '…';
     applyBootFocus('loading');
   }
   row?.querySelectorAll('button').forEach(b => { (b as HTMLButtonElement).disabled = true; });
+  document.getElementById('boot-guided-row')?.querySelectorAll('button').forEach(b => {
+    (b as HTMLButtonElement).disabled = true;
+  });
   const hud = document.getElementById('hud');
   if (hud) hud.textContent = 'Chargement — ' + label + '…';
 
@@ -273,6 +303,9 @@ function bindMenu(): void {
   document.getElementById('boot2d')?.addEventListener('click', () => { void startMode('2d'); });
   document.getElementById('boot3d')?.addEventListener('click', () => { void startMode('pbf'); });
   document.getElementById('bootflex')?.addEventListener('click', () => { void startMode('flex'); });
+  document.getElementById('bootFloat')?.addEventListener('click', () => { openGuided('float'); });
+  document.getElementById('bootDam')?.addEventListener('click', () => { openGuided('dam'); });
+  document.getElementById('bootWaves')?.addEventListener('click', () => { openGuided('waves'); });
 }
 
 function bindModeKeys(): void {

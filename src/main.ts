@@ -51,6 +51,8 @@ import { StirCommand2D, applyStirCommand2D } from './stirCommand2d';
 import { applyCameraNavIntent2D, applyNumericPlaceIntent2D, pulseAimedStirIntent2D } from './aimedCommands2d';
 import { isButtonLikeKeyboardTarget, isEditableKeyboardTarget } from './keyboardTarget';
 import { resolveKeyboardAction } from './keyboardMap';
+import { parseGuidedExperienceId } from './guidedExperience';
+import { installGuidedCoach } from './guidedCoach';
 
 const FRAME_DT = PHYSICS_TICK_SECONDS;
 const DPR_CAP = 1.0;
@@ -2167,14 +2169,60 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     refreshSceneList();
   };
   const qsView = qs.has('zoom') || qs.has('zx') || qs.has('zy');
+  const guidedId = parseGuidedExperienceId(location.search);
   const persist = attachSceneDocumentPersist(
     '2d',
     captureSceneDocument,
     doc => restoreSceneDocument(doc, { applyCamera: !qsView }),
-    signal,
+    guidedId ? undefined : signal,
     code => publishSceneFileStatus(sceneStatusMessage(code)),
+    { restore: !guidedId },
   );
-  scheduleScene = persist.schedule;
+  let persistWrites = !guidedId;
+  scheduleScene = () => { if (persistWrites) persist.schedule(); };
+  if (guidedId) {
+    signal?.addEventListener('abort', () => { if (persistWrites) persist.flush(); });
+    installGuidedCoach({
+      tank: () => sim.tank,
+      restore: doc => restoreSceneDocument(doc, { applyCamera: false }),
+      resetWater: () => { sim.spawn(waterFrac); },
+      setHole: (width, x) => {
+        sim.hole.w = width;
+        sim.hole.x = x;
+        setControlQuiet('o_holeW', width, 'v_holeW', v => v ? `${v} px` : 'aucun');
+        setControlQuiet('o_holeX', Math.round(x * 100), 'v_holeX');
+      },
+      setTap: on => {
+        sim.tap.on = on;
+        tapCk.checked = on;
+      },
+      setPaused,
+      pulseStir: () => {
+        const t = sim.tank;
+        pulseAimedStirIntent2D(stirCommand, {
+          kind: 'stir',
+          x: (t.L + t.R) * 0.5,
+          y: t.top + 18,
+          dx: 90,
+          dy: 0,
+          radius: sim.mR,
+        });
+      },
+      invertDensities: () => {
+        const light = sim.bodies.find(b => b.id === 'body-light');
+        const heavy = sim.bodies.find(b => b.id === 'body-heavy');
+        if (!light || !heavy) return;
+        const swap = light.ratio;
+        light.ratio = heavy.ratio;
+        heavy.ratio = swap;
+        const gpu = sim as { _bodyDirty?: boolean };
+        if ('_bodyDirty' in gpu) gpu._bodyDirty = true;
+        fillObjInsp();
+      },
+      enablePersist: on => { persistWrites = on; },
+      setInteractTool: () => { setTool('interact'); },
+    }, location.search, signal);
+  }
   bindSceneFileControls({
     persistMode: '2d',
     capture: captureSceneDocument,

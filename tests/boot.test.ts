@@ -23,6 +23,10 @@ describe('menu de démarrage', () => {
     expect(shouldSkipBootMenu('?mode=3d&selftest=90')).toBe('pbf');
     expect(shouldSkipBootMenu('?bisect')).toBe('pbf');
     expect(shouldSkipBootMenu('?cpu')).toBe('2d');
+    expect(shouldSkipBootMenu('?experience=float')).toBe('2d');
+    expect(shouldSkipBootMenu('?experience=dam&mode=3d')).toBe('2d');
+    expect(shouldSkipBootMenu('?experience=waves')).toBe('2d');
+    expect(shouldSkipBootMenu('?experience=unknown')).toBeNull();
   });
 
   it('masque les traces de développement hors diagnostic', () => {
@@ -73,6 +77,8 @@ describe('accueil C1', () => {
     expect(html).toContain('Ouvrir Eau + objets');
     expect(html).toContain('Détails techniques');
     expect(html).toContain('id="boot-tech"');
+    expect(html).toContain('id="bootFloat"');
+    expect(html).toContain('Flotte ou coule');
   });
 
   it('n importe pas GPU ni shaders avant un choix explicite', () => {
