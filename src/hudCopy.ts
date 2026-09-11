@@ -3,6 +3,14 @@
 export const HUD_STIR = "Glissez sur l'eau pour l'agiter.";
 export const HUD_SWIM = 'Nager : WASD pour avancer, F pour revenir en orbite.';
 export const HUD_HAND = 'Main : glissez pour déplacer la vue. H pour revenir.';
+export const HUD_SCENE_CALM = 'Bac calme : glissez pour agiter. Le robinet coule.';
+export const HUD_SCENE_FLOW = 'Écoulement : l’eau passe. Glissez pour agiter.';
+
+export function interactHudForScene(sceneId: string | null | undefined): string {
+  if (sceneId === 'calm') return HUD_SCENE_CALM;
+  if (sceneId === 'flow') return HUD_SCENE_FLOW;
+  return HUD_STIR;
+}
 
 const PLACE: Record<string, string> = {
   select: 'Sélectionnez un objet dans le bassin ou dans la liste.',

@@ -33,7 +33,7 @@ import {
   posesEqual, selectionAfterRedo, selectionAfterUndo, syncEditChrome,
 } from './sceneEdit';
 import { setInspectorSelection, syncToolChrome } from './panel';
-import { HUD_HAND, HUD_STIR, announceAction, publishSceneDescription, publishSceneFileStatus, sceneDescription, selectionHud, toolHudMessage } from './hudCopy';
+import { HUD_HAND, HUD_STIR, announceAction, interactHudForScene, publishSceneDescription, publishSceneFileStatus, sceneDescription, selectionHud, toolHudMessage } from './hudCopy';
 import { CAP2D_MAX, MAX_BLUR_PASSES, MAX_LIGHTS, MAX_ROCKS } from './renderSafety';
 import { FX_SLOT, GI_QUALITY } from './wgsl';
 import { measurePhysicalDrift, summarizeTimings, type PhysicalState } from './benchmark';
@@ -53,6 +53,8 @@ import { isButtonLikeKeyboardTarget, isEditableKeyboardTarget } from './keyboard
 import { resolveKeyboardAction } from './keyboardMap';
 import { parseGuidedExperienceId } from './guidedExperience';
 import { installGuidedCoach } from './guidedCoach';
+import { inferScene2dId, parseScene2dId, replaceScene2dUrl, scene2d, type Look2D } from './scenes2d';
+import { adoptScene2dId, installScene2dBar } from './scenes2dBar';
 
 const FRAME_DT = PHYSICS_TICK_SECONDS;
 const DPR_CAP = 1.0;
@@ -535,6 +537,18 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     if (hudEl) hudEl.textContent = 'Eau réinitialisée';
     announceAction('Eau réinitialisée');
   }, so);
+  const recenterView2d = () => {
+    ren.viewZoom = 1;
+    ren.viewCx = 0;
+    ren.viewCy = 0;
+    ren.viewPanX = 0;
+    ren.viewPanY = 0;
+    scheduleView();
+    announceAction('Vue recentrée.');
+  };
+  document.getElementById('camRecenter')?.addEventListener('click', () => {
+    recenterView2d();
+  }, so);
   const fpsEl = (document.getElementById('pfps') as HTMLElement);
 
   let lastMX: number | null = null, lastMY: number | null = null;
@@ -597,6 +611,26 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     if (!labelId) return;
     const lab = document.getElementById(labelId);
     if (lab) lab.textContent = fmt ? fmt(Number(value)) : String(value);
+  };
+  const applyLook2d = (look: Look2D) => {
+    setControlQuiet('o_skyDay', look.skyDay, 'v_skyDay', v => v.toFixed(2));
+    fx[FX_SLOT.skyDay] = look.skyDay;
+    setControlQuiet('o_skyWarm', look.skyWarmth, 'v_skyWarm', v => v.toFixed(2));
+    fx[FX_SLOT.skyWarmth] = look.skyWarmth;
+    setControlQuiet('o_sun', look.sun, 'v_sun', v => v.toFixed(2));
+    fx[FX_SLOT.sun] = look.sun;
+    setControlQuiet('o_spec', look.spec, 'v_spec', v => v.toFixed(2));
+    fx[FX_SLOT.spec] = look.spec;
+    setControlQuiet('o_scatt', look.scatter, 'v_scatt', v => v.toFixed(2));
+    fx[FX_SLOT.scatter] = look.scatter;
+    setControlQuiet('o_depthAbs', look.depthAbs, 'v_depthAbs', v => v.toFixed(3));
+    fx[FX_SLOT.depthAbs] = look.depthAbs;
+    setControlQuiet('o_glitter', look.glitter, 'v_glitter', v => v.toFixed(2));
+    fx[FX_SLOT.glitter] = look.glitter;
+    setControlQuiet('o_lightAz', look.lightAz, 'v_lightAz', v => `${v}°`);
+    fx[FX_SLOT.lightAz] = look.lightAz;
+    setControlQuiet('o_lightEl', look.lightEl, 'v_lightEl', v => `${v}°`);
+    fx[FX_SLOT.lightEl] = look.lightEl;
   };
   const captureSceneDocument = (): SceneDocument => {
     const used = usedObjectIds();
@@ -899,8 +933,10 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     if (!obj || posesEqual(drag.from, obj.position)) return;
     pushAndSync({ type: 'move', id: drag.id, from: drag.from, to: copyPose(obj.position) });
   };
+  let syncNamedScene2d = (_doc: SceneDocument) => {};
   const applyHistoryDoc = (next: SceneDocument, cmd: EditCommand, selectId: string | null) => {
     restoreSceneDocument(next, { applyCamera: cmd.type === 'import' && cmd.restoreCamera === true, selectId });
+    if (cmd.type === 'import') syncNamedScene2d(next);
     scheduleScene();
     syncChrome();
   };
@@ -1269,7 +1305,11 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       b.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
     const hud = document.getElementById('hud');
-    if (hud) hud.textContent = toolHudMessage(next);
+    if (hud) {
+      hud.textContent = next === 'interact'
+        ? interactHudForScene(window.__scene2d?.()?.id)
+        : toolHudMessage(next);
+    }
     syncToolChrome(next);
     syncCursor();
     publishScene();
@@ -2170,32 +2210,50 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   };
   const qsView = qs.has('zoom') || qs.has('zx') || qs.has('zy');
   const guidedId = parseGuidedExperienceId(location.search);
+  const urlScene = parseScene2dId(location.search);
   const persist = attachSceneDocumentPersist(
     '2d',
     captureSceneDocument,
     doc => restoreSceneDocument(doc, { applyCamera: !qsView }),
     guidedId ? undefined : signal,
     code => publishSceneFileStatus(sceneStatusMessage(code)),
-    { restore: !guidedId },
+    { restore: !guidedId && !urlScene },
   );
   let persistWrites = !guidedId;
   scheduleScene = () => { if (persistWrites) persist.schedule(); };
+  const setHole2d = (width: number, x: number) => {
+    sim.hole.w = width;
+    sim.hole.x = x;
+    setControlQuiet('o_holeW', width, 'v_holeW', v => v ? `${v} px` : 'aucun');
+    setControlQuiet('o_holeX', Math.round(x * 100), 'v_holeX');
+  };
+  const setTap2d = (on: boolean) => {
+    sim.tap.on = on;
+    tapCk.checked = on;
+  };
+  const setHudText = (text: string) => {
+    const hud = document.getElementById('hud');
+    if (hud) hud.textContent = text;
+  };
+  syncNamedScene2d = (doc: SceneDocument) => {
+    const inferred = inferScene2dId(doc);
+    adoptScene2dId(inferred);
+    if (!inferred) return;
+    const spec = scene2d(inferred);
+    applyLook2d(spec.look);
+    setHole2d(spec.runtime.holeW, spec.runtime.holeX);
+    setTap2d(spec.runtime.tapOn);
+    setHudText(interactHudForScene(inferred));
+    replaceScene2dUrl(inferred);
+  };
   if (guidedId) {
     signal?.addEventListener('abort', () => { if (persistWrites) persist.flush(); });
     installGuidedCoach({
       tank: () => sim.tank,
       restore: doc => restoreSceneDocument(doc, { applyCamera: false }),
       resetWater: () => { sim.spawn(waterFrac); },
-      setHole: (width, x) => {
-        sim.hole.w = width;
-        sim.hole.x = x;
-        setControlQuiet('o_holeW', width, 'v_holeW', v => v ? `${v} px` : 'aucun');
-        setControlQuiet('o_holeX', Math.round(x * 100), 'v_holeX');
-      },
-      setTap: on => {
-        sim.tap.on = on;
-        tapCk.checked = on;
-      },
+      setHole: setHole2d,
+      setTap: setTap2d,
       setPaused,
       pulseStir: () => {
         const t = sim.tank;
@@ -2223,6 +2281,28 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       setInteractTool: () => { setTool('interact'); },
     }, location.search, signal);
   }
+  installScene2dBar({
+    tank: () => sim.tank,
+    restore: doc => restoreSceneDocument(doc, { applyCamera: false }),
+    resetWater: () => { sim.spawn(waterFrac); },
+    setHole: setHole2d,
+    setTap: setTap2d,
+    applyLook: applyLook2d,
+    setInteractTool: () => { setTool('interact'); },
+    setPaused,
+    enablePersist: on => { persistWrites = on; },
+    schedule: () => { if (persistWrites) persist.schedule(); },
+    setHud: setHudText,
+    capture: captureSceneDocument,
+    recordReplace: (from, to) => {
+      pushAndSync({ type: 'import', from, to, restoreCamera: false });
+    },
+  }, {
+    guided: !!guidedId,
+    urlScene: guidedId ? null : urlScene,
+    restored: !!persist.restored,
+    restoredId: persist.restored ? inferScene2dId(persist.restored) : null,
+  }, signal);
   bindSceneFileControls({
     persistMode: '2d',
     capture: captureSceneDocument,

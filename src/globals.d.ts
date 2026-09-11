@@ -20,6 +20,21 @@ declare global {
       tapOn: boolean;
       persist: boolean;
     };
+    __scene2d?: () => {
+      id: string | null;
+      look: {
+        skyDay: number;
+        skyWarmth: number;
+        sun: number;
+        spec: number;
+        scatter: number;
+        depthAbs: number;
+        glitter: number;
+        lightAz: number;
+        lightEl: number;
+      } | null;
+      persist: boolean;
+    };
     __objectScreen?: (id: string) => { x: number; y: number } | null;
     __visualFrame?: number;
     __visualFrameAck?: number;

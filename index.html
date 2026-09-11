@@ -34,9 +34,12 @@ button,select,input{font:inherit;touch-action:manipulation;color:var(--ui-text)}
 button:disabled,select:disabled,input:disabled{opacity:.45;cursor:not-allowed}
 button:hover:not(:disabled),select:hover:not(:disabled){filter:brightness(1.08)}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
-canvas{display:block;width:100vw;height:100vh;cursor:crosshair;touch-action:none}
-#hud{position:fixed;left:calc(var(--ui-insp-w) + 24px);right:calc(var(--ui-panel-w) + 24px);top:calc(var(--chrome-h, 52px) + 12px);padding:8px 12px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-control);background:var(--ui-panel);font:var(--ui-fs-meta)/var(--ui-lh) var(--ui-font);color:var(--ui-text);pointer-events:none;user-select:none}
-#modebar{position:fixed;top:0;left:0;right:0;min-height:52px;z-index:8;display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:var(--ui-space);padding:8px 12px;pointer-events:none;background:var(--ui-panel);border-bottom:1px solid var(--ui-line);box-shadow:0 8px 30px rgba(0,0,0,.22)}
+canvas{display:block;width:100vw;height:100vh;cursor:grab;touch-action:none}
+#hud{position:fixed;left:12px;right:auto;top:calc(var(--chrome-h, 52px) + 10px);max-width:min(28em,calc(100vw - 24px));width:max-content;padding:6px 14px;border:1px solid var(--ui-line);border-radius:999px;background:var(--ui-panel);font:var(--ui-fs-meta)/var(--ui-lh) var(--ui-font);color:var(--ui-text);pointer-events:none;user-select:none}
+#modebar{position:fixed;top:0;left:0;right:0;min-height:52px;z-index:8;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px 12px;pointer-events:none;background:var(--ui-panel);border-bottom:1px solid var(--ui-line);box-shadow:0 8px 30px rgba(0,0,0,.22)}
+#modebarPrimary,#modebarSecondary{display:flex;align-items:center;flex-wrap:wrap;gap:var(--ui-space);pointer-events:none}
+#modebarSecondary{padding-top:6px;border-top:1px solid var(--ui-line)}
+#bootHome{pointer-events:auto;min-height:36px;padding:8px 12px;border:1px solid var(--ui-line);border-radius:999px;background:var(--ui-surface);color:var(--ui-text);font:600 var(--ui-fs)/1 var(--ui-font);cursor:pointer}
 #lightsw{margin-left:auto;pointer-events:auto;display:flex;align-items:center;gap:7px}
 #lightsw .rocker-lab{display:flex;align-items:center;gap:6px;font:var(--ui-fs-meta)/1 var(--ui-font);color:var(--ui-accent)}
 #lightsw .rocker-lab svg{width:16px;height:16px}
@@ -53,7 +56,8 @@ body.mode3d #lightsw,body.ui-simple #lightsw{display:none!important}
 #modebar .switch button:disabled{opacity:.45;cursor:wait}
 #playbar #o_resetWater{letter-spacing:0;min-width:0;padding:8px 12px;white-space:nowrap}
 #sceneFileStatus{pointer-events:none;min-width:0;max-width:16em;font:var(--ui-fs-meta)/1.2 var(--ui-font);color:var(--ui-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#camSwitch[hidden],#swimPad[hidden],#tools[hidden],#lab_fps[hidden]{display:none!important}
+#camSwitch[hidden],#scene2dSwitch[hidden],#swimPad[hidden],#tools[hidden],#lab_fps[hidden]{display:none!important}
+body.guided #scene2dSwitch,body.mode3d #scene2dSwitch{display:none!important}
 #swimPad{position:fixed;left:12px;bottom:12px;z-index:8;display:grid;grid-template-columns:repeat(3,48px);gap:6px;padding:8px;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:var(--ui-radius-panel);touch-action:none;user-select:none}
 #swimPad button{width:48px;height:48px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-fill);color:var(--ui-text);font:700 var(--ui-fs-meta)/1 var(--ui-font);filter:none}
 #swimPad button:active,#swimPad button.active{background:var(--ui-fill-strong)}
@@ -174,7 +178,7 @@ body.mode3d #tools [data-dim="2d"]{display:none}
 #addMenu button.tool{width:100%;justify-content:flex-start;height:40px}
 .tap-bar{pointer-events:auto;display:flex;align-items:center;gap:8px;margin:0;padding:8px 12px;border-radius:999px;background:var(--ui-surface);border:1px solid var(--ui-line);color:var(--ui-text);font:600 var(--ui-fs)/1 var(--ui-font);cursor:pointer}
 .tap-bar input{accent-color:var(--ui-accent)}
-body:not(.mode3d) #camRecenter{display:none}
+body.mode3d .help-2d,body:not(.mode3d) .help-3d{display:none}
 #insp_pick{width:100%;margin:0 0 8px}
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 #boot{position:fixed;inset:0;z-index:20;display:flex;align-items:safe center;justify-content:center;overflow:auto;background:
@@ -237,7 +241,7 @@ body.menu #guidedCoach{display:none!important}
   #modebar{min-height:52px;padding:8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left))}
   #swimPad{left:max(8px, env(safe-area-inset-left));bottom:max(56px, env(safe-area-inset-bottom))}
   #modebar .switch button{min-width:44px;min-height:var(--ui-hit);padding:8px 10px}
-  #playbar button,.tap-bar,#camSwitch button,#sceneIo button{min-height:var(--ui-hit)}
+  #playbar button,.tap-bar,#camSwitch button,#scene2dSwitch button,#sceneIo button{min-height:var(--ui-hit)}
   #lightsw .rocker-lab{display:none}
   #lightsw .rocker-track button{width:32px;min-height:var(--ui-hit)}
   #hud,body:not(.mode3d) #hud{left:max(8px, env(safe-area-inset-left));right:max(8px, env(safe-area-inset-right));top:calc(var(--chrome-h, 52px) + 8px);bottom:auto;padding:8px 12px;font-size:var(--ui-fs-meta);line-height:var(--ui-lh)}
@@ -302,7 +306,7 @@ body.menu #guidedCoach{display:none!important}
       <summary id="boot-tech-summary">Détails techniques</summary>
       <p>Bassin 3D : fluide PBF en volume, rendu hybride nappe et particules. Eau 2D : une coupe du même type de fluide. Eau + objets : le fluide 3D avec des solides à clusters. Le GPU et les shaders démarrent seulement après votre choix. Les adresses <code>?mode=2d</code>, <code>?mode=3d</code>, <code>?mode=pbf</code> et <code>?mode=flex</code> restent valides.</p>
     </details>
-    <p id="boot-hint">Clavier : 3 ouvre le bassin, 2 la coupe, 4 l'eau et les objets.</p>
+    <p id="boot-hint">Clavier : 3 ouvre le bassin, 2 la coupe, 4 l'eau et les objets. En 2D, Calme et Écoulement sont dans la barre.</p>
     <p id="boot-status" role="status" aria-live="polite" tabindex="-1" hidden></p>
   </div>
 </main>
@@ -359,6 +363,8 @@ body.menu #guidedCoach{display:none!important}
   </svg>
 </div>
 <nav id="modebar" aria-label="Commandes de l'atelier">
+  <div id="modebarPrimary">
+  <button type="button" id="bootHome" title="Retourner à l’accueil">Accueil</button>
   <div class="switch" role="group" aria-label="Expérience">
     <button type="button" id="mode2d" aria-pressed="false" title="Eau 2D">2D</button>
     <button type="button" id="mode3d" aria-pressed="false" title="Bassin 3D">Bassin 3D</button>
@@ -378,8 +384,18 @@ body.menu #guidedCoach{display:none!important}
       <button type="button" data-tool="pour" class="tool" data-dim="3d" role="menuitem" aria-pressed="false" aria-label="Verser de l'eau" title="Verser"><i data-lucide="glass-water"></i><span class="tool-lab">Verser</span></button>
       <button type="button" data-tool="erase" class="tool" role="menuitem" aria-pressed="false" aria-label="Effacer un objet" title="Effacer"><i data-lucide="eraser"></i><span class="tool-lab">Effacer</span></button>
     </div>
-    <span id="toolStatus">Outil : Agiter</span>
+    <span id="toolStatus" class="sr-only">Outil : Agiter</span>
   </div>
+  <button type="button" id="helpBtn" aria-expanded="false" aria-controls="helpDialog">Aide</button>
+  <div id="lightsw" class="rocker" role="group" aria-label="Lumière globale">
+    <span class="rocker-lab"><i data-lucide="lightbulb"></i>Lumière</span>
+    <div class="rocker-track">
+      <button type="button" id="lightOn" aria-pressed="true" title="Lumière globale allumée">ON</button>
+      <button type="button" id="lightOff" aria-pressed="false" title="Lumière globale éteinte">OFF</button>
+    </div>
+  </div>
+  </div>
+  <div id="modebarSecondary">
   <label class="tap-bar" for="o_tapOn">
     <input id="o_tapOn" type="checkbox" aria-label="Activer le robinet">
     <span>Robinet</span>
@@ -388,6 +404,10 @@ body.menu #guidedCoach{display:none!important}
     <button type="button" id="o_pause" title="Pause / reprendre">Pause</button>
     <button type="button" id="camRecenter" title="Recentrer la vue sur le bac">Recentrer</button>
     <button type="button" id="o_resetWater" title="Réinitialiser l'eau" aria-label="Réinitialiser l'eau">Réinitialiser l'eau</button>
+  </div>
+  <div id="scene2dSwitch" class="switch" role="group" aria-label="Scène 2D">
+    <button type="button" id="scene2dCalm" aria-pressed="false" title="Bac calme : robinet et flotteurs">Calme</button>
+    <button type="button" id="scene2dFlow" aria-pressed="false" title="Écoulement : ouvre un passage">Écoulement</button>
   </div>
   <div id="editHistory" class="switch" role="group" aria-label="Édition">
     <button type="button" id="o_undo" disabled title="Annuler (Ctrl+Z ou Cmd+Z)">Annuler</button>
@@ -403,13 +423,6 @@ body.menu #guidedCoach{display:none!important}
     <button type="button" id="camOrbit" aria-pressed="true" title="Orbite — F">Orbite</button>
     <button type="button" id="camSwim" aria-pressed="false" title="Nager — F">Nager</button>
   </div>
-  <button type="button" id="helpBtn" aria-expanded="false" aria-controls="helpDialog">Aide</button>
-  <div id="lightsw" class="rocker" role="group" aria-label="Lumière globale">
-    <span class="rocker-lab"><i data-lucide="lightbulb"></i>Lumière</span>
-    <div class="rocker-track">
-      <button type="button" id="lightOn" aria-pressed="true" title="Lumière globale allumée">ON</button>
-      <button type="button" id="lightOff" aria-pressed="false" title="Lumière globale éteinte">OFF</button>
-    </div>
   </div>
 </nav>
 <div id="swimPad" hidden aria-label="Déplacement en nage">
@@ -451,12 +464,14 @@ body.menu #guidedCoach{display:none!important}
   <ul>
     <li>Glissez sur l'eau pour l'agiter.</li>
     <li>Ajouter pose un objet ; Échap annule.</li>
-    <li>F : Orbite / Nager. Recentrer cadre le bassin.</li>
+    <li class="help-3d">F : Orbite / Nager. Recentrer cadre le bassin.</li>
+    <li class="help-2d">Recentrer cadre le bac. Calme : robinet. Écoulement : un passage s’ouvre.</li>
     <li>Espace maintenu : déplacer la vue. H : main.</li>
     <li>D/B/O/L posent au viseur. G agite. Flèches déplacent. T cadre. Z recentre.</li>
     <li>Ctrl+Z ou Cmd+Z : annuler. Ctrl+Maj+Z : rétablir. Dupliquer dans Objets, ou Ctrl+D / Cmd+D.</li>
     <li>Exporter enregistre les objets et la caméra, pas l’eau. Importer remplace les objets.</li>
     <li>Flotte ou coule, Barrage et Vagues : trois actions, puis Atelier libre.</li>
+    <li class="help-2d">En 2D, Calme et Écoulement sont dans la barre. Agiter, Ajouter, Robinet, Pause, Recentrer et Exporter restent les mêmes.</li>
   </ul>
   <button type="button" id="helpClose">Fermer</button>
 </div>

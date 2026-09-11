@@ -1,0 +1,213 @@
+{
+  "ticket": "G11",
+  "ok": true,
+  "startedAt": "2026-09-11T17:33:00.868Z",
+  "base": "http://127.0.0.1:5298",
+  "chromium": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "checks": [
+    {
+      "name": "home-c1",
+      "ok": true,
+      "detail": {
+        "boot": true,
+        "basin": true,
+        "cut": true,
+        "flex": true,
+        "float": true,
+        "gpu": true
+      }
+    },
+    {
+      "name": "calm-ready",
+      "ok": true,
+      "detail": {
+        "mode": "2d",
+        "n": 1960,
+        "renderer": "2d"
+      }
+    },
+    {
+      "name": "calm-objects",
+      "ok": true,
+      "detail": {
+        "ids": [
+          "body-float",
+          "body-ball",
+          "light-1"
+        ],
+        "tap": true,
+        "kinds": [
+          "duck",
+          "ball",
+          "light"
+        ]
+      }
+    },
+    {
+      "name": "calm-switch",
+      "ok": true,
+      "detail": {
+        "calm": "true",
+        "flow": "false",
+        "hidden": false
+      }
+    },
+    {
+      "name": "calm-look",
+      "ok": true,
+      "detail": {
+        "id": "calm",
+        "look": {
+          "skyDay": 0.9,
+          "skyWarmth": -0.2,
+          "sun": 0.5,
+          "spec": 0.55,
+          "scatter": 0.55,
+          "depthAbs": 0.018,
+          "glitter": 0.1,
+          "lightAz": 40,
+          "lightEl": 58
+        },
+        "persist": true
+      }
+    },
+    {
+      "name": "calm-chrome",
+      "ok": true,
+      "detail": {
+        "exportBtn": true,
+        "reset": true,
+        "home": true,
+        "stir": "true"
+      }
+    },
+    {
+      "name": "calm-recenter",
+      "ok": true,
+      "detail": {
+        "display": "block",
+        "visibility": "visible"
+      }
+    },
+    {
+      "name": "calm-stir-c4",
+      "ok": true,
+      "detail": {
+        "path": 90.35485598461213,
+        "impulse": [
+          90,
+          8
+        ],
+        "ready": true
+      }
+    },
+    {
+      "name": "flow-objects",
+      "ok": true,
+      "detail": {
+        "kinds": [
+          "rock",
+          "rock",
+          "rock",
+          "light"
+        ],
+        "tap": true,
+        "hole": 120
+      }
+    },
+    {
+      "name": "flow-undo",
+      "ok": true,
+      "detail": {
+        "undo": false
+      }
+    },
+    {
+      "name": "undo-back-to-calm",
+      "ok": true,
+      "detail": {
+        "id": "calm",
+        "calm": "true",
+        "ids": [
+          "body-float",
+          "body-ball",
+          "light-1"
+        ]
+      }
+    },
+    {
+      "name": "flow-look",
+      "ok": true,
+      "detail": {
+        "id": "flow",
+        "look": {
+          "skyDay": 0.6,
+          "skyWarmth": 0.2,
+          "sun": 0.3,
+          "spec": 0.7,
+          "scatter": 0.85,
+          "depthAbs": 0.022,
+          "glitter": 0.1,
+          "lightAz": 130,
+          "lightEl": 32
+        },
+        "persist": true
+      }
+    },
+    {
+      "name": "flow-url",
+      "ok": true,
+      "detail": "?mode=2d&scene=flow"
+    },
+    {
+      "name": "flow-switch",
+      "ok": true,
+      "detail": {
+        "calm": "false",
+        "flow": "true"
+      }
+    },
+    {
+      "name": "3d-ready",
+      "ok": true,
+      "detail": {
+        "mode": "3d-pbf"
+      }
+    },
+    {
+      "name": "3d-hides-switch",
+      "ok": true,
+      "detail": {
+        "hidden": true,
+        "display": "none",
+        "url": "?mode=3d"
+      }
+    },
+    {
+      "name": "3d-strips-scene",
+      "ok": true,
+      "detail": "?mode=3d"
+    },
+    {
+      "name": "guided-hides-switch",
+      "ok": true,
+      "detail": {
+        "coach": false,
+        "switchDisplay": "none",
+        "id": "float"
+      }
+    },
+    {
+      "name": "home-returns",
+      "ok": true,
+      "detail": {
+        "boot": true,
+        "cut": true,
+        "search": ""
+      }
+    }
+  ],
+  "errors": [],
+  "browserVersion": "151.0.7922.34",
+  "finishedAt": "2026-09-11T17:33:08.769Z"
+}

@@ -139,12 +139,14 @@ export function saveUiDepth(depth: UiDepth): void {
 
 export function applyUiDepth(depth: UiDepth): void {
   if (typeof document === 'undefined') return;
+  const leavingExpert = document.body.classList.contains('ui-expert') && depth === 'simple';
   document.body.classList.toggle('ui-simple', depth === 'simple');
   document.body.classList.toggle('ui-expert', depth === 'expert');
   const simple = document.getElementById('uiSimple');
   const expert = document.getElementById('uiExpert');
   simple?.setAttribute('aria-pressed', depth === 'simple' ? 'true' : 'false');
   expert?.setAttribute('aria-pressed', depth === 'expert' ? 'true' : 'false');
+  if (leavingExpert) setPanelSheetOpen(false, { exclusive: false });
   syncChromeOffset();
 }
 
@@ -314,6 +316,8 @@ export function setPanelMode(mode: PanelMode): void {
   if (insp) insp.hidden = false;
   const camSwitch = document.getElementById('camSwitch');
   if (camSwitch) camSwitch.hidden = !is3;
+  const scene2dSwitch = document.getElementById('scene2dSwitch');
+  if (scene2dSwitch) scene2dSwitch.hidden = is3;
   if (!is3) {
     const swimPad = document.getElementById('swimPad');
     if (swimPad) swimPad.hidden = true;
@@ -488,7 +492,9 @@ export function wirePanelChrome(): void {
   wireLightRocker();
   const panel = document.getElementById('panel');
   const toggle = document.getElementById('panelToggle') as HTMLButtonElement | null;
-  setPanelSheetOpen(!(typeof matchMedia === 'function' && matchMedia('(max-width: 720px)').matches), { exclusive: false });
+  const startSimple = loadUiDepth() === 'simple';
+  const startNarrow = typeof matchMedia === 'function' && matchMedia('(max-width: 720px)').matches;
+  setPanelSheetOpen(!startSimple && !startNarrow, { exclusive: false });
   toggle?.addEventListener('click', () => {
     const open = !!panel?.classList.contains('closed');
     setPanelSheetOpen(open);

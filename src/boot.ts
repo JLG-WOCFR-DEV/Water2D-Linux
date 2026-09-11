@@ -9,6 +9,7 @@ import {
   parseGuidedExperienceId,
   type GuidedExperienceId,
 } from './guidedExperience';
+import { parseScene2dId } from './scenes2d';
 
 export type Dbg = (t: string) => void;
 /** 2D PBF · 3D PBF · 3D PBF + solides à clusters (route historique `flex`). */
@@ -70,6 +71,7 @@ export function shouldSkipBootMenu(search: string): BootMode | null {
   const qs = new URLSearchParams(q);
   const guided = parseGuidedExperienceId(q);
   if (guided) return guidedExperience(guided).mode;
+  if (parseScene2dId(q)) return '2d';
   const mode = qs.get('mode');
   if (mode === 'flex') return 'flex';
   if (mode === 'pbf' || mode === '3d') return 'pbf';
@@ -79,13 +81,20 @@ export function shouldSkipBootMenu(search: string): BootMode | null {
   return null;
 }
 
-function stripGuidedUrlIfModeDiffers(nextMode: BootMode): void {
+function stripDeepLinksIfModeDiffers(nextMode: BootMode): void {
   if (typeof location === 'undefined') return;
-  const guided = parseGuidedExperienceId(location.search);
-  if (!guided) return;
-  if (guidedExperience(guided).mode === nextMode) return;
   const url = new URL(location.href);
-  url.searchParams.delete('experience');
+  let changed = false;
+  const guided = parseGuidedExperienceId(location.search);
+  if (guided && guidedExperience(guided).mode !== nextMode) {
+    url.searchParams.delete('experience');
+    changed = true;
+  }
+  if (parseScene2dId(location.search) && nextMode !== '2d') {
+    url.searchParams.delete('scene');
+    changed = true;
+  }
+  if (!changed) return;
   url.searchParams.set('mode', nextMode === 'pbf' ? '3d' : nextMode);
   history.replaceState({}, '', url.pathname + url.search);
 }
@@ -110,6 +119,11 @@ function revealApp(): void {
     if (current?.mode === mode) return;
     void startMode(mode);
   };
+  document.getElementById('bootHome')?.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    location.assign(location.pathname);
+  });
   document.getElementById('mode2d')?.addEventListener('click', e => {
     e.preventDefault();
     e.stopPropagation();
@@ -230,7 +244,7 @@ function applyBootFocus(phase: BootFocusPhase, retryVisible = false): void {
 }
 
 export async function startMode(mode: BootMode): Promise<void> {
-  stripGuidedUrlIfModeDiffers(mode);
+  stripDeepLinksIfModeDiffers(mode);
   const my = ++bootGen;
   if (current) stopCurrent();
   const ac = new AbortController();

@@ -1,6 +1,6 @@
 # G10 — trois expériences guidées
 
-10 septembre 2026. Ticket Grok, lot H2. **Code livré.** Pas de G11.
+10 septembre 2026. Ticket Grok, lot H2. **Code livré.** G11 livré ensuite.
 
 ## Réglages réellement utilisés
 
