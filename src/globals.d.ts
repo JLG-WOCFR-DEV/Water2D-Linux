@@ -27,6 +27,23 @@ declare global {
       nodes: number;
       state: string;
     };
+    __sceneLibrary?: () => {
+      open: boolean;
+      count: number;
+      titles: string[];
+      selected: string | null;
+      trash: boolean;
+      mode: '2d' | '3d' | 'flex';
+    };
+    __lastPngCapture?: {
+      width: number;
+      height: number;
+      bytes: number;
+      png: boolean;
+      withUi: boolean;
+      dataUrl?: string;
+    };
+    __lastCaptureError?: string;
     __scene2d?: () => {
       id: string | null;
       look: {

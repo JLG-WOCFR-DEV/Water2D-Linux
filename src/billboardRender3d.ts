@@ -94,6 +94,7 @@ export class BillboardRenderer3D implements FluidRenderer3D {
   bloomOk = false;
   indirectBuf: GPUBuffer | null = null;
   headlessSet = false;
+  frameColorTex: GPUTexture | null = null;
   _renderPassCount = 0;
 
   private readonly profiler: GpuPassProfiler;
@@ -134,7 +135,12 @@ export class BillboardRenderer3D implements FluidRenderer3D {
       this.lastErr = (event.error && event.error.message) || String(event.error || event);
     };
     device.addEventListener?.('uncapturederror', this.deviceErrorHandler);
-    this.ctx.configure({ device, format: this.format, alphaMode: 'opaque' });
+    this.ctx.configure({
+      device,
+      format: this.format,
+      alphaMode: 'opaque',
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+    });
   }
 
   private async init(): Promise<void> {
@@ -238,6 +244,7 @@ export class BillboardRenderer3D implements FluidRenderer3D {
     const encoder = this.device.createCommandEncoder();
     this.profiler.beginFrame();
     const colorTexture = this.offscreen ? this.offscreenTexture! : this.ctx.getCurrentTexture();
+    this.frameColorTex = colorTexture;
     const pass = encoder.beginRenderPass(this.profiler.renderPassDescriptor('billboard', {
       colorAttachments: [{
         view: colorTexture.createView(),

@@ -91,6 +91,8 @@ import {
 import { lightingAmbiance3D, type LightingAmbiance3D } from './lightingAmbiance3d';
 import { installAmbiance3Bar, paintAmbiance3Switch } from './ambiance3Bar';
 import { installWorkshopAudioBar, syncWorkshopAudio } from './workshopAudioBar';
+import { installSceneLibraryBar } from './sceneLibraryBar';
+import { readGpuTextureRgba } from './frameCapture';
 import {
   TRACTION_AXIAL_STRAIN_3D,
   TRACTION_DT_3D,
@@ -3196,6 +3198,35 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       onStatus: kind => publishSceneFileStatus(sceneStatusMessage(kind)),
       signal,
     });
+    installSceneLibraryBar({
+      mode: persistModeToSceneMode(solver),
+      captureDoc: captureSceneDocument,
+      applyDoc: doc => {
+        const from = captureSceneDocument();
+        restoreSceneDocument(doc, { applyCamera: applyCameraFromDocument });
+        pushAndSync({ type: 'import', from, to: doc, restoreCamera: true });
+      },
+      grabPixels: async () => {
+        const started = performance.now();
+        while (gpuFramePending) {
+          if (performance.now() - started > 4000) throw new Error('GPU occupé');
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        }
+        gpuFramePending = true;
+        try {
+          await frameOnce(99, 99, FRAME_DT, false);
+          const tex = ren.frameColorTex;
+          if (!tex) throw new Error('aucune image à capturer');
+          return await readGpuTextureRgba(ren.device, tex);
+        } catch (error) {
+          window.__lastCaptureError = error instanceof Error ? error.message : String(error);
+          throw error;
+        } finally {
+          gpuFramePending = false;
+        }
+      },
+      hudText: () => hud.textContent ?? 'Bassin 3D',
+    }, signal);
     // Les vues nommées sont des plans de contrôle : elles ne doivent ni lire
     // ni écraser la caméra personnelle enregistrée pour la vue libre.
     if (flags.cameraAngle === 'default') {

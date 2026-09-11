@@ -24,7 +24,7 @@ function rendererState(overrides: Partial<FluidRenderer3D> = {}): FluidRenderer3
     target: [0, 110, 0], flyEye: null, cssW: 960, cssH: 540, bw: 960, bh: 540,
     resolutionLimited: false, ssfrFullResolutionPixelBudget: 500_000,
     particleLodStrideOverride: 0, lastParticleLod: ssfrParticleLod(0), bloomAmt: 0.6,
-    bloomOk: true, indirectBuf: null, headlessSet: false, _renderPassCount: 0,
+    bloomOk: true, indirectBuf: null, headlessSet: false, frameColorTex: null, _renderPassCount: 0,
     gpuTimestampSupported: false,
     resize() {}, attachParticles() {}, attachBodies() {}, attachWhitewater() {}, attachSolids() {},
     attachRocks() {}, attachAniso() {}, attachSurfaceSelection() {}, setSurfaceSelectionCounts() {},

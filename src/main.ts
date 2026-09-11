@@ -56,6 +56,8 @@ import { installGuidedCoach } from './guidedCoach';
 import { inferScene2dId, parseScene2dId, replaceScene2dUrl, scene2d, type Look2D } from './scenes2d';
 import { adoptScene2dId, installScene2dBar } from './scenes2dBar';
 import { installWorkshopAudioBar, syncWorkshopAudio } from './workshopAudioBar';
+import { installSceneLibraryBar } from './sceneLibraryBar';
+import { readGpuTextureRgba } from './frameCapture';
 
 const FRAME_DT = PHYSICS_TICK_SECONDS;
 const DPR_CAP = 1.0;
@@ -2333,6 +2335,35 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     onStatus: kind => publishSceneFileStatus(sceneStatusMessage(kind)),
     signal,
   });
+  installSceneLibraryBar({
+    mode: '2d',
+    captureDoc: captureSceneDocument,
+    applyDoc: doc => {
+      const from = captureSceneDocument();
+      restoreSceneDocument(doc, { applyCamera: true });
+      pushAndSync({ type: 'import', from, to: doc, restoreCamera: true });
+    },
+    grabPixels: async () => {
+      const started = performance.now();
+      while (gpuFramePending) {
+        if (performance.now() - started > 4000) throw new Error('GPU occupé');
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      }
+      gpuFramePending = true;
+      try {
+        renderCurrent();
+        const tex = ren.frameColorTex;
+        if (!tex) throw new Error('aucune image à capturer');
+        return await readGpuTextureRgba(ren.device, tex);
+      } catch (error) {
+        window.__lastCaptureError = error instanceof Error ? error.message : String(error);
+        throw error;
+      } finally {
+        gpuFramePending = false;
+      }
+    },
+    hudText: () => (document.getElementById('hud') as HTMLElement | null)?.textContent ?? 'Bac 2D',
+  }, signal);
   const skipViewRestore = !!(persist.restored?.camera);
   scheduleView = attachView2Persist(
     () => ({ zoom: ren.viewZoom, cx: ren.viewCx, cy: ren.viewCy, panX: ren.viewPanX, panY: ren.viewPanY }),

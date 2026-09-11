@@ -90,6 +90,7 @@ export class Renderer {
   fieldAView!: GPUTextureView; fieldBView!: GPUTextureView;
   bloomAView!: GPUTextureView; bloomBView!: GPUTextureView; giView!: GPUTextureView; wwView!: GPUTextureView;
   offTex: GPUTexture | null = null;
+  frameColorTex: GPUTexture | null = null;
 
   static async create(canvas: HTMLCanvasElement, opts: {
     headless?: boolean;
@@ -132,7 +133,12 @@ export class Renderer {
     this._gpuProfiler = new GpuPassProfiler(device, 32);
     this.ctx = canvas.getContext('webgpu') as GPUCanvasContext;
     this.format = navigator.gpu.getPreferredCanvasFormat();
-    this.ctx.configure({ device, format: this.format, alphaMode: 'opaque' });
+    this.ctx.configure({
+      device,
+      format: this.format,
+      alphaMode: 'opaque',
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+    });
     this.lastErr = null;
     this.debug = false;
     this.ptR = 27.0;
@@ -636,7 +642,9 @@ export class Renderer {
 
     pi++;
     if (pi <= maxPass){
-      const cv = this.headless ? this.offTex!.createView() : this.ctx.getCurrentTexture().createView();
+      const colorTex = this.headless ? this.offTex! : this.ctx.getCurrentTexture();
+      this.frameColorTex = colorTex;
+      const cv = colorTex.createView();
       const p = enc.beginRenderPass(this._gpuProfiler.renderPassDescriptor('shade', {
         colorAttachments: [{
           view: cv,

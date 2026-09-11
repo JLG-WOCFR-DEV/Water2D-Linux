@@ -48,6 +48,7 @@ export interface FluidRenderer3D {
   bloomOk: boolean;
   indirectBuf: GPUBuffer | null;
   headlessSet: boolean;
+  frameColorTex: GPUTexture | null;
   _renderPassCount: number;
   readonly gpuTimestampSupported: boolean;
   resize(cssW: number, cssH: number, dpr: number): void;

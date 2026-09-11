@@ -333,6 +333,7 @@ export class Render3D {
   viewA!: GPUTextureView; viewB!: GPUTextureView; viewRaw!: GPUTextureView; viewBack!: GPUTextureView;
   viewThick!: GPUTextureView; viewDepth!: GPUTextureView;
   offscreen = false; offTex: GPUTexture | null = null; headlessSet = false;
+  frameColorTex: GPUTexture | null = null;
   indirectBuf: GPUBuffer | null = null;
   _r3p?: Float32Array<ArrayBuffer>;
   _sph16?: Float32Array<ArrayBuffer>;
@@ -395,10 +396,19 @@ export class Render3D {
         device,
         format: this.format,
         alphaMode: 'opaque',
-        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC
       });
     } catch {
-      this.ctx.configure({ device, format: this.format, alphaMode: 'opaque' });
+      try {
+        this.ctx.configure({
+          device,
+          format: this.format,
+          alphaMode: 'opaque',
+          usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+        });
+      } catch {
+        this.ctx.configure({ device, format: this.format, alphaMode: 'opaque' });
+      }
       this.bloomOk = false;
     }
     this.lastErr = null;
@@ -1282,6 +1292,7 @@ export class Render3D {
     // SSFR-5 shade (termes isolables via S.view / S.w*)
     if (++pi <= maxPass){
       const outputTex = this.offscreen ? this.offTex! : this.ctx.getCurrentTexture();
+      this.frameColorTex = outputTex;
       const outputView = outputTex.createView();
       const cv = this.viewScene;
       const p = beginPass('shade', {

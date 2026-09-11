@@ -66,19 +66,31 @@ body:not(.mode3d) #ambiance3Switch{display:none!important}
 #debug{display:none;position:fixed;left:14px;bottom:10px;font:11px monospace;color:var(--ui-accent);opacity:.7;white-space:pre-wrap;pointer-events:none;max-width:90vw}
 body.show-debug:not(.menu) #debug{display:block}
 #loadStatus{position:fixed;z-index:10;left:50%;top:calc(var(--chrome-h, 52px) + 16px);transform:translateX(-50%);width:min(460px,calc(100vw - 24px));padding:16px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-panel);background:var(--ui-panel);color:var(--ui-text);font:var(--ui-fs)/1.5 var(--ui-font);box-shadow:var(--ui-shadow)}
-#loadStatus[hidden],#retryLoad[hidden],#chooseExperience[hidden],#loadTech[hidden],#loadTitle[hidden],#loadActions[hidden],#helpDialog[hidden]{display:none}
+#loadStatus[hidden],#retryLoad[hidden],#chooseExperience[hidden],#loadTech[hidden],#loadTitle[hidden],#loadActions[hidden],#helpDialog[hidden],#libraryDialog[hidden]{display:none}
 #loadTitle{margin:0 0 8px;font:650 var(--ui-fs-title)/1.3 var(--ui-font)}
 #loadMessage{margin:0}
 #loadActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-#retryLoad,#chooseExperience,#copyDiag,#helpClose{padding:8px 16px;border:1px solid var(--ui-accent);border-radius:var(--ui-radius-control);background:var(--ui-surface);color:var(--ui-text);cursor:pointer}
+#retryLoad,#chooseExperience,#copyDiag,#helpClose,#libraryClose,#librarySave,#libraryCapture,#libraryCaptureUi,#libraryOpen,#libraryDup,#libraryRename,#libraryRemove,#libraryUndo{padding:8px 16px;border:1px solid var(--ui-accent);border-radius:var(--ui-radius-control);background:var(--ui-surface);color:var(--ui-text);cursor:pointer}
 #loadTech{margin-top:12px;color:var(--ui-muted);font-size:var(--ui-fs-meta)}
 #loadTechText{margin:8px 0;max-height:8em;overflow:auto;white-space:pre-wrap;color:var(--ui-text);font:12px/1.4 ui-monospace,monospace}
 #helpBtn,#audioToggle{pointer-events:auto;min-height:36px;padding:8px 12px;border:1px solid var(--ui-line);border-radius:999px;background:var(--ui-surface);color:var(--ui-text);font:600 var(--ui-fs)/1 var(--ui-font);cursor:pointer}
 #audioToggle[aria-pressed="true"]{background:var(--ui-fill-strong);color:var(--ui-accent)}
-#helpDialog{position:fixed;z-index:11;left:50%;top:calc(var(--chrome-h, 52px) + 16px);transform:translateX(-50%);width:min(420px,calc(100vw - 24px));max-height:min(70dvh, calc(100dvh - var(--chrome-h, 52px) - 32px));overflow:auto;padding:16px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-panel);background:var(--ui-panel);color:var(--ui-text);font:var(--ui-fs)/var(--ui-lh) var(--ui-font);box-shadow:var(--ui-shadow)}
-#helpDialog h2{margin:0 0 8px;font:650 var(--ui-fs-title)/1.3 var(--ui-font)}
+#helpDialog,#libraryDialog{position:fixed;z-index:11;left:50%;top:calc(var(--chrome-h, 52px) + 16px);transform:translateX(-50%);width:min(420px,calc(100vw - 24px));max-height:min(70dvh, calc(100dvh - var(--chrome-h, 52px) - 32px));overflow:auto;padding:16px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-panel);background:var(--ui-panel);color:var(--ui-text);font:var(--ui-fs)/var(--ui-lh) var(--ui-font);box-shadow:var(--ui-shadow)}
+#helpDialog h2,#libraryDialog h2{margin:0 0 8px;font:650 var(--ui-fs-title)/1.3 var(--ui-font)}
 #helpDialog ul{margin:0 0 12px;padding-left:1.2em}
 #helpDialog li{margin:0 0 6px}
+#libraryDialog p,#libraryCount{margin:0 0 10px;color:var(--ui-muted);font-size:var(--ui-fs-meta)}
+#libraryTitle{width:100%;box-sizing:border-box;margin:0 0 10px;padding:8px 10px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-control);background:var(--ui-surface);color:var(--ui-text);font:var(--ui-fs)/1.3 var(--ui-font)}
+#libraryActions,#libraryCaptureRow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+#libraryList{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
+#libraryList .library-empty{margin:0;color:var(--ui-muted)}
+.library-row{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-control);background:var(--ui-surface);color:var(--ui-text);text-align:left;cursor:pointer}
+.library-row[aria-pressed="true"]{border-color:var(--ui-accent);background:var(--ui-fill-strong)}
+.library-row img,.library-thumb{width:80px;height:45px;flex:0 0 80px;border-radius:6px;background:#081218;object-fit:cover}
+.library-row span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.library-row strong{font:650 var(--ui-fs)/1.25 var(--ui-font)}
+.library-row small{color:var(--ui-muted);font-size:var(--ui-fs-meta)}
+#libraryStatus{margin:8px 0 0;color:var(--ui-muted);font-size:var(--ui-fs-meta)}
 #panel{position:fixed;right:12px;top:calc(var(--chrome-h, 52px) + 12px);z-index:7;width:var(--ui-panel-w);max-height:calc(100dvh - var(--chrome-h, 52px) - 24px);display:flex;flex-direction:column;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:var(--ui-radius-panel);color:var(--ui-text);font:var(--ui-fs)/var(--ui-lh) var(--ui-font);user-select:none;box-shadow:var(--ui-shadow)}
 #ptitle{display:flex;justify-content:space-between;align-items:center;padding:8px 8px 8px 12px;gap:8px}
 #panelToggle{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1;min-height:32px;padding:0;background:transparent;border:0;color:var(--ui-text);cursor:pointer;font:650 var(--ui-fs-title)/1.2 var(--ui-font);text-align:left;filter:none}
@@ -124,7 +136,7 @@ body.ui-simple #pfps{display:none}
 #pbody summary.row{gap:6px}
 #pbody .grp{display:flex;flex-direction:column;gap:8px;padding:2px 0 12px}
 #pbody .hint{color:var(--ui-muted);font-size:var(--ui-fs-meta);line-height:var(--ui-lh);margin:0}
-body.menu #c,body.menu #hud,body.menu #panel,body.menu #debug,body.menu #tools,body.menu #modebar,body.menu #gizmo,body.menu #insp,body.menu #lampgizmo,body.menu #helpDialog{display:none!important}
+body.menu #c,body.menu #hud,body.menu #panel,body.menu #debug,body.menu #tools,body.menu #modebar,body.menu #gizmo,body.menu #insp,body.menu #lampgizmo,body.menu #helpDialog,body.menu #libraryDialog{display:none!important}
 body.mode3d #lampgizmo{display:none!important}
 #insp{position:fixed;left:12px;top:calc(var(--chrome-h, 52px) + 12px);z-index:7;width:var(--ui-insp-w);max-height:calc(100dvh - var(--chrome-h, 52px) - 24px);padding:12px;overflow:auto;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:var(--ui-radius-panel);color:var(--ui-text);font:var(--ui-fs)/var(--ui-lh) var(--ui-font);box-shadow:var(--ui-shadow)}
 #insp[hidden]{display:none!important}
@@ -423,6 +435,8 @@ body.menu #guidedCoach{display:none!important}
   <div id="sceneIo" class="switch" role="group" aria-label="Scène">
     <button type="button" id="o_exportScene" title="Exporter les objets et la caméra, pas l’eau">Exporter</button>
     <button type="button" id="o_importScene" title="Importer une scène (remplace les objets)">Importer</button>
+    <button type="button" id="o_library" aria-expanded="false" aria-controls="libraryDialog" title="Bibliothèque locale de scènes">Bibliothèque</button>
+    <button type="button" id="o_capturePng" title="Exporter un PNG 1280×720 du bac">Capturer</button>
   </div>
   <input id="sceneFile" type="file" accept="application/json,.json" hidden>
   <span id="sceneFileStatus" role="status" aria-live="polite"></span>
@@ -477,12 +491,35 @@ body.menu #guidedCoach{display:none!important}
     <li>D/B/O/L posent au viseur. G agite. Flèches déplacent. T cadre. Z recentre.</li>
     <li>Ctrl+Z ou Cmd+Z : annuler. Ctrl+Maj+Z : rétablir. Dupliquer dans Objets, ou Ctrl+D / Cmd+D.</li>
     <li>Exporter enregistre les objets et la caméra, pas l’eau. Importer remplace les objets.</li>
+    <li>Bibliothèque garde une scène nommée sur cet appareil. Capturer exporte un PNG 1280×720 du bac, avec ou sans barre.</li>
     <li>Flotte ou coule, Barrage et Vagues : trois actions, puis Atelier libre.</li>
     <li class="help-2d">En 2D, Calme et Écoulement sont dans la barre. Agiter, Ajouter, Robinet, Pause, Recentrer et Exporter restent les mêmes.</li>
     <li class="help-3d">En 3D, Midi et Nuit sont dans la barre. Ils changent seulement la lumière.</li>
     <li>Son : désactivé par défaut. Un clic l’allume ; pause et onglet masqué le coupent.</li>
   </ul>
   <button type="button" id="helpClose">Fermer</button>
+</div>
+<div id="libraryDialog" hidden role="dialog" aria-labelledby="libraryHeading" aria-modal="true">
+  <h2 id="libraryHeading">Bibliothèque locale</h2>
+  <p>Scènes nommées sur cet appareil, sans l’eau. PNG 1280×720.</p>
+  <label for="libraryTitle">Nom</label>
+  <input id="libraryTitle" type="text" maxlength="80" placeholder="Scène sans nom" autocomplete="off">
+  <div id="libraryActions">
+    <button type="button" id="librarySave">Enregistrer</button>
+    <button type="button" id="libraryOpen">Ouvrir</button>
+    <button type="button" id="libraryDup">Dupliquer</button>
+    <button type="button" id="libraryRename">Renommer</button>
+    <button type="button" id="libraryRemove">Supprimer</button>
+    <button type="button" id="libraryUndo" hidden>Rétablir</button>
+  </div>
+  <div id="libraryCaptureRow">
+    <button type="button" id="libraryCapture" title="Bac seul, 1280×720">Capturer bac</button>
+    <button type="button" id="libraryCaptureUi" title="Bac et barre, 1280×720">Capturer + UI</button>
+    <span id="libraryCount"></span>
+  </div>
+  <div id="libraryList"></div>
+  <p id="libraryStatus" role="status" aria-live="polite"></p>
+  <button type="button" id="libraryClose">Fermer</button>
 </div>
 <div id="panel" aria-label="Options graphiques">
   <div id="ptitle">
