@@ -56,8 +56,9 @@ body.mode3d #lightsw,body.ui-simple #lightsw{display:none!important}
 #modebar .switch button:disabled{opacity:.45;cursor:wait}
 #playbar #o_resetWater{letter-spacing:0;min-width:0;padding:8px 12px;white-space:nowrap}
 #sceneFileStatus{pointer-events:none;min-width:0;max-width:16em;font:var(--ui-fs-meta)/1.2 var(--ui-font);color:var(--ui-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#camSwitch[hidden],#scene2dSwitch[hidden],#swimPad[hidden],#tools[hidden],#lab_fps[hidden]{display:none!important}
+#camSwitch[hidden],#scene2dSwitch[hidden],#ambiance3Switch[hidden],#swimPad[hidden],#tools[hidden],#lab_fps[hidden]{display:none!important}
 body.guided #scene2dSwitch,body.mode3d #scene2dSwitch{display:none!important}
+body:not(.mode3d) #ambiance3Switch{display:none!important}
 #swimPad{position:fixed;left:12px;bottom:12px;z-index:8;display:grid;grid-template-columns:repeat(3,48px);gap:6px;padding:8px;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:var(--ui-radius-panel);touch-action:none;user-select:none}
 #swimPad button{width:48px;height:48px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-fill);color:var(--ui-text);font:700 var(--ui-fs-meta)/1 var(--ui-font);filter:none}
 #swimPad button:active,#swimPad button.active{background:var(--ui-fill-strong)}
@@ -72,7 +73,8 @@ body.show-debug:not(.menu) #debug{display:block}
 #retryLoad,#chooseExperience,#copyDiag,#helpClose{padding:8px 16px;border:1px solid var(--ui-accent);border-radius:var(--ui-radius-control);background:var(--ui-surface);color:var(--ui-text);cursor:pointer}
 #loadTech{margin-top:12px;color:var(--ui-muted);font-size:var(--ui-fs-meta)}
 #loadTechText{margin:8px 0;max-height:8em;overflow:auto;white-space:pre-wrap;color:var(--ui-text);font:12px/1.4 ui-monospace,monospace}
-#helpBtn{pointer-events:auto;min-height:36px;padding:8px 12px;border:1px solid var(--ui-line);border-radius:999px;background:var(--ui-surface);color:var(--ui-text);font:600 var(--ui-fs)/1 var(--ui-font);cursor:pointer}
+#helpBtn,#audioToggle{pointer-events:auto;min-height:36px;padding:8px 12px;border:1px solid var(--ui-line);border-radius:999px;background:var(--ui-surface);color:var(--ui-text);font:600 var(--ui-fs)/1 var(--ui-font);cursor:pointer}
+#audioToggle[aria-pressed="true"]{background:var(--ui-fill-strong);color:var(--ui-accent)}
 #helpDialog{position:fixed;z-index:11;left:50%;top:calc(var(--chrome-h, 52px) + 16px);transform:translateX(-50%);width:min(420px,calc(100vw - 24px));max-height:min(70dvh, calc(100dvh - var(--chrome-h, 52px) - 32px));overflow:auto;padding:16px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-panel);background:var(--ui-panel);color:var(--ui-text);font:var(--ui-fs)/var(--ui-lh) var(--ui-font);box-shadow:var(--ui-shadow)}
 #helpDialog h2{margin:0 0 8px;font:650 var(--ui-fs-title)/1.3 var(--ui-font)}
 #helpDialog ul{margin:0 0 12px;padding-left:1.2em}
@@ -387,6 +389,11 @@ body.menu #guidedCoach{display:none!important}
     <span id="toolStatus" class="sr-only">Outil : Agiter</span>
   </div>
   <button type="button" id="helpBtn" aria-expanded="false" aria-controls="helpDialog">Aide</button>
+  <button type="button" id="audioToggle" aria-pressed="false" title="Activer le son (désactivé par défaut)">Son</button>
+  <div id="ambiance3Switch" class="switch" role="group" aria-label="Ambiance" hidden>
+    <button type="button" id="ambiance3Midi" aria-pressed="true" title="Midi : soleil haut">Midi</button>
+    <button type="button" id="ambiance3Nuit" aria-pressed="false" title="Nuit : soleil ras">Nuit</button>
+  </div>
   <div id="lightsw" class="rocker" role="group" aria-label="Lumière globale">
     <span class="rocker-lab"><i data-lucide="lightbulb"></i>Lumière</span>
     <div class="rocker-track">
@@ -472,6 +479,8 @@ body.menu #guidedCoach{display:none!important}
     <li>Exporter enregistre les objets et la caméra, pas l’eau. Importer remplace les objets.</li>
     <li>Flotte ou coule, Barrage et Vagues : trois actions, puis Atelier libre.</li>
     <li class="help-2d">En 2D, Calme et Écoulement sont dans la barre. Agiter, Ajouter, Robinet, Pause, Recentrer et Exporter restent les mêmes.</li>
+    <li class="help-3d">En 3D, Midi et Nuit sont dans la barre. Ils changent seulement la lumière.</li>
+    <li>Son : désactivé par défaut. Un clic l’allume ; pause et onglet masqué le coupent.</li>
   </ul>
   <button type="button" id="helpClose">Fermer</button>
 </div>
@@ -504,6 +513,7 @@ body.menu #guidedCoach{display:none!important}
         <option value="nuit">Nuit</option>
       </select>
     </label>
+    <label id="lab_audioVol"><span>Volume <b id="v_audioVol">35 %</b></span><input id="o_audioVol" type="range" min="0" max="100" step="5" value="35"></label>
     </div>
     <div id="uiDepth" class="switch" role="group" aria-label="Niveau des réglages">
       <button type="button" id="uiSimple" aria-pressed="true">Simple</button>

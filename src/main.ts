@@ -55,6 +55,7 @@ import { parseGuidedExperienceId } from './guidedExperience';
 import { installGuidedCoach } from './guidedCoach';
 import { inferScene2dId, parseScene2dId, replaceScene2dUrl, scene2d, type Look2D } from './scenes2d';
 import { adoptScene2dId, installScene2dBar } from './scenes2dBar';
+import { installWorkshopAudioBar, syncWorkshopAudio } from './workshopAudioBar';
 
 const FRAME_DT = PHYSICS_TICK_SECONDS;
 const DPR_CAP = 1.0;
@@ -323,6 +324,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   tapCk.addEventListener('change', e => {
     sim.tap.on = (e.target as HTMLInputElement).checked;
     if ((e.target as HTMLInputElement).checked) secTap.open = true;
+    hearWorld(0);
   }, so);
   bindOpt('o_tapR', 'v_tapR', v => { sim.tap.rate = v; }, v => v + ' p/s');
   bindOpt('o_tapX', 'v_tapX', v => { sim.tap.x = v / 100; });
@@ -524,12 +526,24 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   });
   const pauseBtn = (document.getElementById('o_pause') as HTMLButtonElement);
   let describeScene = () => {};
+  let hearWorld = (_splashImpulse = 0) => {};
+  const audio = installWorkshopAudioBar(signal);
+  hearWorld = (splashImpulse = 0) => {
+    syncWorkshopAudio(audio, {
+      tapOn: sim.tap.on,
+      holeW: sim.hole.w,
+      splashImpulse,
+      paused,
+      hidden: document.hidden,
+    });
+  };
   const setPaused = (value: boolean) => {
     paused = value;
     clock.update(performance.now(), !paused && !document.hidden);
     if (paused) abortStir();
     pauseBtn.textContent = paused ? 'Reprendre' : 'Pause';
     describeScene();
+    hearWorld(0);
   };
   pauseBtn.addEventListener('click', () => { setPaused(!paused); }, so);
   document.getElementById('o_resetWater')?.addEventListener('click', () => {
@@ -1590,6 +1604,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       releaseObjectGrabs();
       endStirPointer('abort');
     }
+    hearWorld(0);
   }, so);
   canvas.addEventListener('pointerleave', () => {
     if (stirPointerId === null) lastMX = null;
@@ -1844,8 +1859,10 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     const ticks = Math.max(0, Math.min(steps | 0, MAX_CATCH_UP_TICKS));
     const sdt = FRAME_DT / substeps;
     const solveStarted = performance.now();
+    let frameSplash = 0;
     for (let t = 0; t < ticks; t++){
       const sample = stirCommand.consume(FRAME_DT, physicsTickCount);
+      frameSplash += Math.hypot(sample.impulse[0], sample.impulse[1]);
       applyStirCommand2D(sim.mouse, sample);
       physicsTickCount++;
       for (let ss = 0; ss < substeps; ss++){
@@ -1857,6 +1874,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     }
     lastPhysicsEncodeMs = performance.now() - solveStarted;
     lastCpuSolveMs = sim.gpu ? 0 : lastPhysicsEncodeMs;
+    hearWorld(frameSplash);
     renderCurrent(maxPass);
   }
 

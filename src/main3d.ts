@@ -89,6 +89,8 @@ import {
   stepAutoQuality3D,
 } from './autoQuality3d';
 import { lightingAmbiance3D, type LightingAmbiance3D } from './lightingAmbiance3d';
+import { installAmbiance3Bar, paintAmbiance3Switch } from './ambiance3Bar';
+import { installWorkshopAudioBar, syncWorkshopAudio } from './workshopAudioBar';
 import {
   TRACTION_AXIAL_STRAIN_3D,
   TRACTION_DT_3D,
@@ -739,11 +741,14 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     setOpt('o_fillI3', lights.fillI);
     const sel = document.getElementById('o_ambiance3') as HTMLSelectElement | null;
     if (sel) sel.value = id;
+    paintAmbiance3Switch(id);
   };
   const ambianceEl = document.getElementById('o_ambiance3') as HTMLSelectElement | null;
   ambianceEl?.addEventListener('change', () => {
     applyLightingAmbiance(ambianceEl.value === 'nuit' ? 'nuit' : 'midi');
   }, so);
+  installAmbiance3Bar(applyLightingAmbiance, signal);
+  paintAmbiance3Switch(ambianceEl?.value === 'nuit' ? 'nuit' : 'midi');
   // Ultra 3D : 8k / 2 sous-pas / CF 4 — au-delà, le GPU sature trop souvent.
   const presetEl = document.getElementById('o_preset') as HTMLSelectElement | null;
   const applyPreset = (id: QualityPresetId) => {
@@ -812,6 +817,16 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     clock: clock.snapshot(),
   });
   const pauseBtn = (document.getElementById('o_pause') as HTMLButtonElement);
+  const audio = installWorkshopAudioBar(signal);
+  const hearWorld = (splashImpulse = 0) => {
+    syncWorkshopAudio(audio, {
+      tapOn: sim.tap.on,
+      holeW: 0,
+      splashImpulse,
+      paused,
+      hidden: document.hidden,
+    });
+  };
   pauseBtn?.addEventListener('click', () => {
     paused = !paused;
     clock.update(performance.now(), !paused && !document.hidden);
@@ -823,6 +838,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
     pauseBtn.textContent = paused ? 'Reprendre' : 'Pause';
     describeScene();
+    hearWorld(0);
   }, so);
   document.getElementById('o_resetWater')?.addEventListener('click', () => {
     const value = Number((document.getElementById('o_water') as HTMLInputElement).value);
@@ -1588,6 +1604,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     document.getElementById('insp_del')?.addEventListener('click', () => { if (sel) deleteSel(); }, so);
     hideInsp3();
     document.getElementById('o_tapOn')?.addEventListener('change', () => {
+      hearWorld(0);
       if (sel?.kind === 'tap') fillInsp3();
     }, so);
   }
@@ -1802,6 +1819,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   document.addEventListener('visibilitychange', () => {
     clock.update(performance.now(), !paused && !document.hidden);
     if (document.hidden) endPointerGesture('hidden');
+    hearWorld(0);
   }, so);
   function norm3(a: number[]){ const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l,a[1]/l,a[2]/l]; }
   function add3(a: number[], b: number[]): number[] { return [a[0]+b[0], a[1]+b[1], a[2]+b[2]]; }
@@ -2237,6 +2255,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   async function frameOnce(maxPass = 99, rmax = 99, frameDt = FRAME_DT, advanceSimulation = true){
     const physicsStarted = performance.now();
     sim._maxPass = maxPass;
+    let frameSplash = 0;
     if (advanceSimulation){
       const ticks = Math.round(frameDt / FRAME_DT);
       if (Math.abs(ticks * FRAME_DT - frameDt) > 1e-9) throw new Error('durée hors grille physique');
@@ -2245,6 +2264,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         solve(dt, prepareRender) {
           const encodeStarted = performance.now();
           const sample = stirCommand.consume(PHYSICS_TICK_SECONDS, physicsTicks.completedTicks);
+          frameSplash += Math.hypot(sample.impulse[0], sample.impulse[1], sample.impulse[2]);
           applyStirCommand3D(sim.mouse, sample);
           if (heightfield) {
             const wave = heightfieldStirFromTick3D(sample);
@@ -2311,6 +2331,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     batchCpuEncodeMs += performance.now() - renderEncodeStarted;
     submittedFrameCount += 1;
     lastSubmittedFrameAt = performance.now();
+    hearWorld(frameSplash);
   }
 
   const gpuFrameTimeoutMs = soft ? 30_000 : 5_000;

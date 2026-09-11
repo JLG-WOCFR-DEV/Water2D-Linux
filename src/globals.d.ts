@@ -20,6 +20,13 @@ declare global {
       tapOn: boolean;
       persist: boolean;
     };
+    __workshopAudio?: () => {
+      enabled: boolean;
+      volume: number;
+      context: boolean;
+      nodes: number;
+      state: string;
+    };
     __scene2d?: () => {
       id: string | null;
       look: {

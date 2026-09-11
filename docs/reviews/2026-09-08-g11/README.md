@@ -1,6 +1,6 @@
 # G11 — deux scènes 2D et cohérence avec la 3D
 
-10–11 septembre 2026. Ticket Grok, lot H2. **Code livré.** Pas de G12.
+10–11 septembre 2026. Ticket Grok, lot H2. **Code livré.** G12 livré ensuite.
 
 ## Réglages réellement utilisés
 

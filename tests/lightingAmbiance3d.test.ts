@@ -31,9 +31,12 @@ describe('ambiances d’éclairage 3D', () => {
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
     const panel = readFileSync(new URL('../src/panel.ts', import.meta.url), 'utf8');
     expect(main).toContain('applyLightingAmbiance');
+    expect(main).toContain('installAmbiance3Bar');
     expect(main).not.toContain('AudioContext');
     expect(html).toContain('id="o_ambiance3"');
+    expect(html).toContain('id="ambiance3Switch"');
     expect(html).toContain('Nuit');
     expect(panel).toContain('o_ambiance3');
+    expect(panel).toContain('ambiance3Switch');
   });
 });

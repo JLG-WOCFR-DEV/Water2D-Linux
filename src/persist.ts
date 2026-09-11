@@ -275,7 +275,7 @@ export function loadSettings(mode: string): Settings | null {
   } catch { return null; }
 }
 
-const TRANSIENT_CONTROL_IDS = new Set(['o_tapOn']);
+const TRANSIENT_CONTROL_IDS = new Set(['o_tapOn', 'o_audioVol']);
 
 /** Les actions momentanées ne doivent pas devenir l'état du prochain démarrage. */
 export function isPersistedControlId(id: string): boolean {
