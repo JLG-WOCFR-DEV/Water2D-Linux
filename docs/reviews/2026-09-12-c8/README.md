@@ -44,7 +44,7 @@ Responsable : **Codex**, sauf décision utilisateur pour la perf isolée.
 | --- | --- | --- |
 | p95 C3 isolé 30/60 | reporté | H1 ; les FAIL G14 étaient sous charge concurrente |
 | Pack visuel / baseline GTX 1070 | rouge historique | Apple ≠ Pascal |
-| heightfield-calm `bodyStates[0]` | **reproduit** sur ce checkpoint | télémétrie non finie, rendu visible ; Codex |
+| heightfield-calm `bodyStates[0]` | **corrigé** (`wy` NaN via `atan2(0,0)`) | rejeu OK, validateur inchangé |
 | longrun / traction / cross 2–3 | rouge historique, non rejoué ici | NaN, hors domaine, canvas vide |
 | nvidia / amd / intel | non joué | une qualif Apple ne s’étend pas |
 | CI distante | non jouée | G15 l’a noté |

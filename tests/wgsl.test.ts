@@ -107,6 +107,8 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(kBodyInt).toContain('BODY_SAMPLE_PAD');
     expect(kBodyInt).toContain('sub = min(fc * S3VOL / shellVolume, 1.0)');
     expect(kBodyInt).toContain('integrateQuatWorld');
+    expect(kBodyInt).toContain('speedXZ > 1e-3');
+    expect(kBodyInt).toContain('atan2(bm.x, bm.z)');
     expect(kBodyInt).toContain('righting');
     expect(kBodyInt).toContain('bState[b * 4u + 3u] = bq');
     expect(kBodyInt).not.toContain('bm.y * 0.86');

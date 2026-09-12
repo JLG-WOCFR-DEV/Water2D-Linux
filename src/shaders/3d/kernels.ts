@@ -1362,12 +1362,15 @@ fn main() {
     if (ctl.w < 0.5) {
       let speedXZ = length(bm.xz);
       let follow = smoothstep(4.0, 70.0, speedXZ);
-      let want = atan2(bm.x, bm.z);
-      let forward = qRotate(bq, vec3f(0.0, 0.0, 1.0));
-      let heading = atan2(forward.x, forward.z);
-      var d = want - heading;
-      d = atan2(sin(d), cos(d));
-      bo.y += d * (3.0 * follow * P.dt);
+      // atan2(0,0) is undefined; IEEE NaN * 0 stays NaN and poisons wy forever.
+      if (follow > 0.0 && speedXZ > 1e-3) {
+        let want = atan2(bm.x, bm.z);
+        let forward = qRotate(bq, vec3f(0.0, 0.0, 1.0));
+        let heading = atan2(forward.x, forward.z);
+        var d = want - heading;
+        d = atan2(sin(d), cos(d));
+        bo.y += d * (3.0 * follow * P.dt);
+      }
     }
     let omegaLength = length(bo.xyz);
     if (omegaLength > 8.0) { bo = vec4f(bo.xyz * (8.0 / omegaLength), bo.w); }
