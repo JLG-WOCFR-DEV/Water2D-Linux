@@ -1,0 +1,106 @@
+{
+  "node": "v22.23.2",
+  "results": [
+    {
+      "name": "lint",
+      "command": [
+        "npm",
+        "run",
+        "lint"
+      ],
+      "startedAt": "2026-09-12T09:19:18.685Z",
+      "finishedAt": "2026-09-12T09:20:55.290Z",
+      "status": 0,
+      "signal": null,
+      "error": null
+    },
+    {
+      "name": "build",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "startedAt": "2026-09-12T09:20:55.291Z",
+      "finishedAt": "2026-09-12T09:21:34.223Z",
+      "status": 2,
+      "signal": null,
+      "error": null
+    },
+    {
+      "name": "tests",
+      "command": [
+        "npm",
+        "test",
+        "--",
+        "--maxWorkers=1",
+        "--reporter=dot"
+      ],
+      "startedAt": "2026-09-12T09:21:34.224Z",
+      "finishedAt": "2026-09-12T09:25:57.767Z",
+      "status": 1,
+      "signal": null,
+      "error": null
+    },
+    {
+      "name": "storage-reproductions",
+      "command": [
+        "npx",
+        "--no-install",
+        "vite-node",
+        "docs/reviews/2026-09-12-bilan/reproduce-storage.ts"
+      ],
+      "startedAt": "2026-09-12T09:25:57.769Z",
+      "finishedAt": "2026-09-12T09:26:02.113Z",
+      "status": 0,
+      "signal": null,
+      "error": null
+    },
+    {
+      "name": "physics-cli",
+      "command": [
+        "npm",
+        "run",
+        "bench:physics",
+        "--",
+        "--steps",
+        "10",
+        "--particles",
+        "32",
+        "--output",
+        "docs/reviews/2026-09-12-bilan/physics-cli.json"
+      ],
+      "startedAt": "2026-09-12T09:26:02.114Z",
+      "finishedAt": "2026-09-12T09:26:04.130Z",
+      "status": 0,
+      "signal": null,
+      "error": null
+    },
+    {
+      "name": "npm-audit",
+      "command": [
+        "npm",
+        "audit",
+        "--json"
+      ],
+      "startedAt": "2026-09-12T09:26:04.131Z",
+      "finishedAt": "2026-09-12T09:26:05.719Z",
+      "status": 0,
+      "signal": null,
+      "error": null
+    },
+    {
+      "name": "npm-tree",
+      "command": [
+        "npm",
+        "ls",
+        "--depth=0"
+      ],
+      "startedAt": "2026-09-12T09:26:05.720Z",
+      "finishedAt": "2026-09-12T09:26:07.613Z",
+      "status": 0,
+      "signal": null,
+      "error": null
+    }
+  ]
+}

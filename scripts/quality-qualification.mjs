@@ -163,7 +163,13 @@ async function setup(mode, resourceAudit = false) {
   assert((await page.evaluate(() => window.__bootState.phase)) === 'running', 'boot failed');
   await page.locator('#o_pause').click();
   await idle(page);
-  await page.locator('#uiExpert').click();
+  // Simple démarre le panneau fermé ; #o_preset reste au premier niveau.
+  const panel = page.locator('#panel');
+  if (await panel.evaluate(el => el.classList.contains('closed'))) {
+    await page.locator('#panelToggle').click();
+    await page.waitForFunction(() => !document.getElementById('panel')?.classList.contains('closed'));
+  }
+  await page.locator('#o_preset').waitFor({ state: 'visible' });
   await page.locator('#o_preset').selectOption(visual);
   await page.waitForTimeout(350);
   await idle(page);

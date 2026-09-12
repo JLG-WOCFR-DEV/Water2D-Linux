@@ -1,0 +1,43 @@
+{
+  "ticket": "G14-p95",
+  "commit": "cabb1ad6a078c2e20a0c44ad0506b7e6ce1977c4",
+  "bundle": "dist/assets/main3d-DuY-6J_V.js",
+  "base": "http://127.0.0.1:4178",
+  "renderer": "hybrid",
+  "seed": "0x20260904",
+  "viewport": { "width": 1280, "height": 720, "deviceScaleFactor": 1 },
+  "browser": "151.0.7922.34",
+  "adapter": { "vendor": "apple", "architecture": "metal-3" },
+  "thresholdsUnchanged": { "fluidite30Ms": 33.3, "equilibre60Ms": 16.7 },
+  "concurrentLoad": true,
+  "isolatedQualification": false,
+  "note": "Charge concurrente d’autres projets. Les p95 ne déterminent pas le budget propre. Aucun seuil modifié, aucun FAIL reclassé.",
+  "profiles": [
+    {
+      "id": "fluidite-30",
+      "quality": "low",
+      "fps": 30,
+      "targetMs": 33.3,
+      "job": "tmp_9a5c54fe",
+      "ok": false,
+      "runs": [
+        { "run": 1, "p95Ms": 31.7, "fps": 28.49, "budgetPass": true, "healthPass": true },
+        { "run": 2, "p95Ms": 33.9, "fps": 28.21, "budgetPass": false, "healthPass": true },
+        { "run": 3, "p95Ms": 29.8, "fps": 29.01, "budgetPass": true, "healthPass": true }
+      ]
+    },
+    {
+      "id": "equilibre-60",
+      "quality": "med",
+      "fps": 60,
+      "targetMs": 16.7,
+      "job": "tmp_eaac2098",
+      "ok": false,
+      "runs": [
+        { "run": 1, "p95Ms": 32.4, "fps": 29.49, "budgetPass": false, "healthPass": true },
+        { "run": 2, "p95Ms": 32.4, "fps": 29.46, "budgetPass": false, "healthPass": true },
+        { "run": 3, "p95Ms": 32.5, "fps": 29.43, "budgetPass": false, "healthPass": true }
+      ]
+    }
+  ]
+}

@@ -15,6 +15,7 @@ import {
 import {
   duplicateLibraryEntry,
   LIBRARY_MAX_ITEMS,
+  libraryErrorMessage,
   libraryStatusMessage,
   loadLibraryIndex,
   readLibraryDocument,
@@ -28,6 +29,7 @@ import {
 } from './sceneLibrary';
 import { sceneStatusMessage } from './scenePersist';
 import type { SceneDocument, SceneMode } from './sceneDocument';
+import { closeWorkshopDialog, openWorkshopDialog } from './workshopDialog';
 
 export type SceneLibraryHost = {
   mode: SceneMode;
@@ -84,42 +86,77 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
 
   const setOpen = (open: boolean) => {
     if (!dialog) return;
-    dialog.hidden = !open;
-    openBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open) {
-      const help = document.getElementById('helpDialog');
-      if (help) help.hidden = true;
+      openWorkshopDialog('libraryDialog', openBtn instanceof HTMLElement ? openBtn : null, 'libraryTitle');
       paint();
-      title?.focus();
     } else {
-      openBtn?.focus();
+      closeWorkshopDialog('libraryDialog');
     }
+  };
+
+  const selectionButtons = () => ['libraryOpen', 'libraryDup', 'libraryRename', 'libraryRemove']
+    .map(id => document.getElementById(id) as HTMLButtonElement | null);
+
+  const syncActions = () => {
+    const has = !!selectedId && !busy;
+    for (const btn of selectionButtons()) {
+      if (!btn) continue;
+      btn.disabled = !has;
+    }
+    const save = document.getElementById('librarySave') as HTMLButtonElement | null;
+    const cap = document.getElementById('libraryCapture') as HTMLButtonElement | null;
+    const capUi = document.getElementById('libraryCaptureUi') as HTMLButtonElement | null;
+    if (save) save.disabled = busy;
+    if (cap) cap.disabled = busy;
+    if (capUi) capUi.disabled = busy;
+    if (captureBtn instanceof HTMLButtonElement) captureBtn.disabled = busy;
+    if (undoBtn) {
+      undoBtn.hidden = !trash;
+      undoBtn.disabled = !trash || busy;
+    }
+    dialog?.setAttribute('aria-busy', busy ? 'true' : 'false');
   };
 
   const paint = () => {
     const index = loadLibraryIndex();
-    const entries = index.entries.filter(entry => entry.mode === host.mode);
-    if (selectedId && !entries.some(entry => entry.id === selectedId)) selectedId = entries[0]?.id ?? null;
+    if (index.error) status(libraryStatusMessage(index.error));
+    const all = index.entries;
+    const entries = all.filter(entry => entry.mode === host.mode);
+    const elsewhere = all.length - entries.length;
+    if (selectedId && !entries.some(entry => entry.id === selectedId)) selectedId = null;
+    const focusId = (document.activeElement instanceof HTMLElement && document.activeElement.dataset.id)
+      || selectedId;
     if (list) {
-      if (entries.length === 0) {
-        list.innerHTML = '<p class="library-empty">Aucune scène enregistrée dans cette expérience.</p>';
+      if (index.error && all.length === 0) {
+        list.innerHTML = `<p class="library-empty">${libraryStatusMessage(index.error)}</p>`;
+      } else if (entries.length === 0) {
+        const empty = elsewhere > 0
+          ? `Aucune scène ${modeLabel(host.mode)} ici. ${all.length} / ${LIBRARY_MAX_ITEMS} occupées ailleurs dans l’atelier.`
+          : 'Aucune scène enregistrée dans cette expérience.';
+        list.innerHTML = `<p class="library-empty">${empty}</p>`;
       } else {
         list.replaceChildren(...entries.map(entry => rowEl(entry)));
+        const row = focusId ? list.querySelector(`[data-id="${CSS.escape(focusId)}"]`) : null;
+        if (row instanceof HTMLElement) row.focus({ preventScroll: true });
       }
     }
-    if (undoBtn) {
-      undoBtn.hidden = !trash;
-      undoBtn.disabled = !trash;
-    }
     const count = document.getElementById('libraryCount');
-    if (count) count.textContent = `${entries.length} / ${LIBRARY_MAX_ITEMS}`;
+    if (count) {
+      const filter = elsewhere > 0
+        ? ` · liste ${modeLabel(host.mode)} : ${entries.length}`
+        : ` · ${modeLabel(host.mode)}`;
+      count.textContent = `${all.length} / ${LIBRARY_MAX_ITEMS} au total${filter}`;
+    }
+    syncActions();
     if (typeof window !== 'undefined') {
       window.__sceneLibrary = () => ({
-        open: dialog ? !dialog.hidden : false,
+        open: dialog instanceof HTMLDialogElement ? dialog.open : !!(dialog && !dialog.hidden),
         count: entries.length,
+        total: all.length,
         titles: entries.map(entry => entry.title),
         selected: selectedId,
         trash: !!trash,
+        busy,
         mode: host.mode,
       });
     }
@@ -150,11 +187,17 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
     if (live) live.textContent = message;
   };
 
-  const withBusy = async (work: () => Promise<void>) => {
+  const withBusy = async (work: () => Promise<void>, pending?: string) => {
     if (busy) return;
     busy = true;
+    syncActions();
+    if (pending) status(pending);
     try { await work(); }
-    finally { busy = false; }
+    catch (error) { status(libraryErrorMessage(error)); }
+    finally {
+      busy = false;
+      syncActions();
+    }
   };
 
   const currentTitle = () => (title?.value.trim() || host.captureDoc().title || 'Scène sans nom');
@@ -177,7 +220,7 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
       trash = null;
       status(libraryStatusMessage('saved'));
       paint();
-    });
+    }, 'Ajout d’une copie…');
   }, opts);
 
   const capture = (withUi: boolean) => {
@@ -195,13 +238,13 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
         }
         status('Capture impossible sur ce GPU.');
       }
-    });
+    }, 'Capture en cours…');
   };
 
   document.getElementById('libraryCapture')?.addEventListener('click', () => capture(false), opts);
   document.getElementById('libraryCaptureUi')?.addEventListener('click', () => capture(true), opts);
   captureBtn?.addEventListener('click', () => {
-    if (dialog && dialog.hidden) setOpen(true);
+    if (dialog instanceof HTMLDialogElement ? !dialog.open : dialog?.hidden) setOpen(true);
     capture(false);
   }, opts);
 
@@ -235,20 +278,24 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
 
   document.getElementById('libraryRename')?.addEventListener('click', () => {
     if (!selectedId) return;
-    const from = renameLibraryEntry(selectedId, currentTitle());
-    if (from == null) return;
-    status(libraryStatusMessage('renamed'));
-    paint();
+    try {
+      const from = renameLibraryEntry(selectedId, currentTitle());
+      if (from == null) return;
+      status(libraryStatusMessage('renamed'));
+      paint();
+    } catch (error) { status(libraryErrorMessage(error)); }
   }, opts);
 
   document.getElementById('libraryRemove')?.addEventListener('click', () => {
     if (!selectedId) return;
-    const removed = removeLibraryEntry(selectedId);
-    if (!removed) return;
-    trash = removed;
-    selectedId = null;
-    status(libraryStatusMessage('removed'));
-    paint();
+    try {
+      const removed = removeLibraryEntry(selectedId);
+      if (!removed) return;
+      trash = removed;
+      selectedId = null;
+      status(libraryStatusMessage('removed'));
+      paint();
+    } catch (error) { status(libraryErrorMessage(error)); }
   }, opts);
 
   undoBtn?.addEventListener('click', () => {
@@ -264,14 +311,11 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
     paint();
   }, opts);
 
-  openBtn?.addEventListener('click', () => setOpen(!!dialog?.hidden), opts);
+  openBtn?.addEventListener('click', () => {
+    const open = dialog instanceof HTMLDialogElement ? !dialog.open : !!dialog?.hidden;
+    setOpen(open);
+  }, opts);
   document.getElementById('libraryClose')?.addEventListener('click', () => setOpen(false), opts);
-  addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || event.repeat || !dialog || dialog.hidden) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    setOpen(false);
-  }, { capture: true, signal });
 
   paint();
 }

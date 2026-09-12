@@ -71,11 +71,15 @@ describe('accueil C1', () => {
     expect(html).toContain("Jouez avec l'eau");
     expect(html).toContain('Agitez la surface, ajoutez un objet et observez ce qui se passe.');
     expect(html).toContain('Bassin 3D');
-    expect(html).toContain("Un bassin à explorer, au-dessus et sous l'eau.");
+    expect(html).toContain("Un bac à explorer, au-dessus et sous l'eau, avec un canard.");
     expect(html).toContain('Eau 2D');
-    expect(html).toContain('Une coupe du bassin pour jouer avec les courants.');
+    expect(html).toContain('Une coupe du bac pour jouer avec les courants, de profil.');
     expect(html).toContain('Eau + objets');
-    expect(html).toContain("Explorez l'eau et les solides à particules.");
+    expect(html).toContain("L'eau pousse et porte les objets que vous posez.");
+    expect(html).toContain('id="bootPreviewImg"');
+    expect(html).toContain('assets/boot/bassin-preview.jpg');
+    expect(html).toContain('id="bootPreviewRetry"');
+    expect(html).toMatch(/<details id="boot-guided"/);
     expect(html).toContain('Ouvrir le bassin');
     expect(html).toContain('Ouvrir la 2D');
     expect(html).toContain('Ouvrir Eau + objets');

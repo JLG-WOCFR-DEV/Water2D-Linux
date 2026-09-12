@@ -1,0 +1,1177 @@
+{
+  "schemaVersion": 1,
+  "mode": "baseline-calibration",
+  "generatedAt": "2026-09-11T21:58:21.449Z",
+  "baselineDir": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-08-g14/qualification/apple/visual-baseline-billboard",
+  "environment": {
+    "browser": "151.0.7922.34",
+    "browserMajor": "151",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
+    "executable": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "headed": true,
+    "software": false,
+    "viewport": "960x540@1",
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "device": "",
+      "description": "",
+      "subgroupMinSize": 32,
+      "subgroupMaxSize": 32,
+      "features": [
+        "bgra8unorm-storage",
+        "chromium-experimental-subgroup-matrix",
+        "clip-distances",
+        "core-features-and-limits",
+        "depth-clip-control",
+        "depth32float-stencil8",
+        "dual-source-blending",
+        "float32-blendable",
+        "float32-filterable",
+        "indirect-first-instance",
+        "primitive-index",
+        "rg11b10ufloat-renderable",
+        "shader-f16",
+        "subgroups",
+        "texture-component-swizzle",
+        "texture-compression-astc",
+        "texture-compression-astc-sliced-3d",
+        "texture-compression-bc",
+        "texture-compression-bc-sliced-3d",
+        "texture-compression-etc2",
+        "texture-formats-tier1",
+        "texture-formats-tier2",
+        "timestamp-query"
+      ]
+    }
+  },
+  "renderer": "billboard",
+  "realismAudit": false,
+  "temporalFrames": 0,
+  "angles": [],
+  "canonicalEnvironment": false,
+  "scenes": [
+    {
+      "id": "rest-3d-pbf",
+      "sourceSceneId": "rest-3d-pbf",
+      "cameraAngle": null,
+      "label": "Repos PBF 3D",
+      "seed": 1776934886,
+      "path": "/?mode=3d&selftest=90&benchmark=rest-3d-pbf&visible=&visualregression=&renderer=billboard",
+      "referenceFile": "rest-3d-pbf.png",
+      "referenceSha256": "8989afb406d0265b05683a93714cfcfc385c054f7ebec23332978cc3466c9c16",
+      "referenceDimensions": {
+        "naturalWidth": 960,
+        "naturalHeight": 540,
+        "sampledWidth": 320,
+        "sampledHeight": 180
+      },
+      "referenceAnalysis": {
+        "dimensions": {
+          "naturalWidth": 960,
+          "naturalHeight": 540,
+          "sampledWidth": 320,
+          "sampledHeight": 180
+        },
+        "pixelCount": 57600,
+        "nonBlackPct": 14.404514,
+        "meanLuma": 0.069071,
+        "lumaStddev": 0.115447
+      },
+      "runtimeEnvelope": {
+        "rendererKind": [
+          "billboard"
+        ],
+        "particleCount": {
+          "min": 6000,
+          "max": 6000
+        },
+        "constraintIterations": [
+          3
+        ],
+        "jacobiPingPong": [
+          false
+        ],
+        "renderLodMode": [
+          "uniform"
+        ],
+        "renderSourceCount": {
+          "min": 6000,
+          "max": 6000
+        },
+        "renderedCount": {
+          "min": 6000,
+          "max": 6000
+        },
+        "surfaceCount": {
+          "min": 0,
+          "max": 0
+        },
+        "heightfieldResolution": [
+          256
+        ],
+        "heightfieldWaveObserved": [
+          true
+        ],
+        "heightfieldObjectDisplacementObserved": [
+          false
+        ]
+      },
+      "medoid": {
+        "index": 0,
+        "scores": [
+          0,
+          0,
+          0
+        ]
+      },
+      "repeatability": [
+        {
+          "normalizedRmse": 0,
+          "meanAbsoluteError": 0,
+          "changedPixelRatio": 0,
+          "globalSsim": 1,
+          "histogramDistance": 0
+        },
+        {
+          "normalizedRmse": 0,
+          "meanAbsoluteError": 0,
+          "changedPixelRatio": 0,
+          "globalSsim": 1,
+          "histogramDistance": 0
+        },
+        {
+          "normalizedRmse": 0,
+          "meanAbsoluteError": 0,
+          "changedPixelRatio": 0,
+          "globalSsim": 1,
+          "histogramDistance": 0
+        }
+      ],
+      "observedRepeatability": {
+        "maximumNormalizedRmse": 0,
+        "maximumMeanAbsoluteError": 0,
+        "maximumChangedPixelRatio": 0,
+        "minimumGlobalSsim": 1,
+        "maximumHistogramDistance": 0
+      },
+      "referenceArtifactAnalysis": null,
+      "referenceTemporalAnalysis": null,
+      "artifactRepeatability": null,
+      "temporalRepeatability": null,
+      "thresholds": {
+        "maximumNormalizedRmse": 0.012,
+        "maximumMeanAbsoluteError": 0.006,
+        "maximumChangedPixelRatio": 0.03,
+        "minimumGlobalSsim": 0.992,
+        "maximumHistogramDistance": 0.012
+      },
+      "calibrationPassed": true,
+      "passed": true,
+      "captures": [
+        {
+          "ok": true,
+          "reasons": [],
+          "path": "/?mode=3d&selftest=90&benchmark=rest-3d-pbf&visible=&visualregression=&renderer=billboard",
+          "screenshotSha256": "8989afb406d0265b05683a93714cfcfc385c054f7ebec23332978cc3466c9c16",
+          "screenshotBytes": 141189,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "pbf",
+            "rendererKind": "billboard",
+            "particleCount": 6000,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 6000,
+              "renderedCount": 6000,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": false
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 14.404514,
+            "meanLuma": 0.069071,
+            "lumaStddev": 0.115447
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        },
+        {
+          "ok": true,
+          "reasons": [],
+          "path": "/?mode=3d&selftest=90&benchmark=rest-3d-pbf&visible=&visualregression=&renderer=billboard",
+          "screenshotSha256": "8989afb406d0265b05683a93714cfcfc385c054f7ebec23332978cc3466c9c16",
+          "screenshotBytes": 141189,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "pbf",
+            "rendererKind": "billboard",
+            "particleCount": 6000,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 6000,
+              "renderedCount": 6000,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": false
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 14.404514,
+            "meanLuma": 0.069071,
+            "lumaStddev": 0.115447
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        },
+        {
+          "ok": true,
+          "reasons": [],
+          "path": "/?mode=3d&selftest=90&benchmark=rest-3d-pbf&visible=&visualregression=&renderer=billboard",
+          "screenshotSha256": "8989afb406d0265b05683a93714cfcfc385c054f7ebec23332978cc3466c9c16",
+          "screenshotBytes": 141189,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "pbf",
+            "rendererKind": "billboard",
+            "particleCount": 6000,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 6000,
+              "renderedCount": 6000,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": false
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 14.404514,
+            "meanLuma": 0.069071,
+            "lumaStddev": 0.115447
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        }
+      ]
+    },
+    {
+      "id": "impact-3d-pbf",
+      "sourceSceneId": "impact-3d-pbf",
+      "cameraAngle": null,
+      "label": "Impact PBF 3D",
+      "seed": 3382681318,
+      "path": "/?mode=3d&selftest=90&duck=&ball=&rock=&tap=&benchmark=impact-3d-pbf&visible=&visualregression=&renderer=billboard",
+      "referenceFile": "impact-3d-pbf.png",
+      "referenceSha256": "1915348930db77086629d00b14f7dcbd596b6f7f721bc73ad48a8fcd502ff7bd",
+      "referenceDimensions": {
+        "naturalWidth": 960,
+        "naturalHeight": 540,
+        "sampledWidth": 320,
+        "sampledHeight": 180
+      },
+      "referenceAnalysis": {
+        "dimensions": {
+          "naturalWidth": 960,
+          "naturalHeight": 540,
+          "sampledWidth": 320,
+          "sampledHeight": 180
+        },
+        "pixelCount": 57600,
+        "nonBlackPct": 15.489583,
+        "meanLuma": 0.071175,
+        "lumaStddev": 0.116266
+      },
+      "runtimeEnvelope": {
+        "rendererKind": [
+          "billboard"
+        ],
+        "particleCount": {
+          "min": 6360,
+          "max": 6360
+        },
+        "constraintIterations": [
+          3
+        ],
+        "jacobiPingPong": [
+          false
+        ],
+        "renderLodMode": [
+          "uniform"
+        ],
+        "renderSourceCount": {
+          "min": 6352,
+          "max": 6352
+        },
+        "renderedCount": {
+          "min": 6352,
+          "max": 6352
+        },
+        "surfaceCount": {
+          "min": 0,
+          "max": 0
+        },
+        "heightfieldResolution": [
+          256
+        ],
+        "heightfieldWaveObserved": [
+          true
+        ],
+        "heightfieldObjectDisplacementObserved": [
+          true
+        ]
+      },
+      "medoid": {
+        "index": 2,
+        "scores": [
+          0.146991,
+          0.144471,
+          0.140085
+        ]
+      },
+      "repeatability": [
+        {
+          "normalizedRmse": 0.042864,
+          "meanAbsoluteError": 0.010402,
+          "changedPixelRatio": 0.068559,
+          "globalSsim": 0.943154,
+          "histogramDistance": 0.003825
+        },
+        {
+          "normalizedRmse": 0.041962,
+          "meanAbsoluteError": 0.010344,
+          "changedPixelRatio": 0.070608,
+          "globalSsim": 0.944487,
+          "histogramDistance": 0.002598
+        },
+        {
+          "normalizedRmse": 0,
+          "meanAbsoluteError": 0,
+          "changedPixelRatio": 0,
+          "globalSsim": 1,
+          "histogramDistance": 0
+        }
+      ],
+      "observedRepeatability": {
+        "maximumNormalizedRmse": 0.042864,
+        "maximumMeanAbsoluteError": 0.010402,
+        "maximumChangedPixelRatio": 0.070608,
+        "minimumGlobalSsim": 0.943154,
+        "maximumHistogramDistance": 0.003825
+      },
+      "referenceArtifactAnalysis": null,
+      "referenceTemporalAnalysis": null,
+      "artifactRepeatability": null,
+      "temporalRepeatability": null,
+      "thresholds": {
+        "maximumNormalizedRmse": 0.08,
+        "maximumMeanAbsoluteError": 0.022804,
+        "maximumChangedPixelRatio": 0.151216,
+        "minimumGlobalSsim": 0.884308,
+        "maximumHistogramDistance": 0.012
+      },
+      "calibrationPassed": true,
+      "passed": true,
+      "captures": [
+        {
+          "ok": true,
+          "reasons": [],
+          "path": "/?mode=3d&selftest=90&duck=&ball=&rock=&tap=&benchmark=impact-3d-pbf&visible=&visualregression=&renderer=billboard",
+          "screenshotSha256": "a3e3ea22add08a47bf286ef15e6b1f97e025035814093665ea69f3ff4a682db0",
+          "screenshotBytes": 153259,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "pbf",
+            "rendererKind": "billboard",
+            "particleCount": 6360,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 6352,
+              "renderedCount": 6352,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": true
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 15.96875,
+            "meanLuma": 0.072438,
+            "lumaStddev": 0.117819
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        },
+        {
+          "ok": true,
+          "reasons": [],
+          "path": "/?mode=3d&selftest=90&duck=&ball=&rock=&tap=&benchmark=impact-3d-pbf&visible=&visualregression=&renderer=billboard",
+          "screenshotSha256": "3dfab2c362548719bf2ba4e61aed86d9a6d3402573874c6ec6cf2bb96b13b59e",
+          "screenshotBytes": 151642,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "pbf",
+            "rendererKind": "billboard",
+            "particleCount": 6360,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 6352,
+              "renderedCount": 6352,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": true
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 15.701389,
+            "meanLuma": 0.071844,
+            "lumaStddev": 0.117335
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        },
+        {
+          "ok": true,
+          "reasons": [],
+          "path": "/?mode=3d&selftest=90&duck=&ball=&rock=&tap=&benchmark=impact-3d-pbf&visible=&visualregression=&renderer=billboard",
+          "screenshotSha256": "1915348930db77086629d00b14f7dcbd596b6f7f721bc73ad48a8fcd502ff7bd",
+          "screenshotBytes": 149701,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "pbf",
+            "rendererKind": "billboard",
+            "particleCount": 6360,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 6352,
+              "renderedCount": 6352,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": true
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 15.489583,
+            "meanLuma": 0.071175,
+            "lumaStddev": 0.116266
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        }
+      ]
+    },
+    {
+      "id": "coupled-3d-flex",
+      "sourceSceneId": "coupled-3d-flex",
+      "cameraAngle": null,
+      "label": "Couplage PBF + clusters 3D",
+      "seed": 767704229,
+      "path": "/?mode=flex&selftest=90&duck=&ball=&rock=&tap=&benchmark=coupled-3d-flex&visible=&visualregression=&renderer=billboard",
+      "referenceFile": "coupled-3d-flex.png",
+      "referenceSha256": "5ae310c6b101361cfab3484b5815e231685eeb77cdab091615327bd7b4f7e63d",
+      "referenceDimensions": {
+        "naturalWidth": 960,
+        "naturalHeight": 540,
+        "sampledWidth": 320,
+        "sampledHeight": 180
+      },
+      "referenceAnalysis": {
+        "dimensions": {
+          "naturalWidth": 960,
+          "naturalHeight": 540,
+          "sampledWidth": 320,
+          "sampledHeight": 180
+        },
+        "pixelCount": 57600,
+        "nonBlackPct": 15.631944,
+        "meanLuma": 0.071728,
+        "lumaStddev": 0.117291
+      },
+      "runtimeEnvelope": {
+        "rendererKind": [
+          "billboard"
+        ],
+        "particleCount": {
+          "min": 6360,
+          "max": 6360
+        },
+        "constraintIterations": [
+          3
+        ],
+        "jacobiPingPong": [
+          false
+        ],
+        "renderLodMode": [
+          "uniform"
+        ],
+        "renderSourceCount": {
+          "min": 6352,
+          "max": 6352
+        },
+        "renderedCount": {
+          "min": 6352,
+          "max": 6352
+        },
+        "surfaceCount": {
+          "min": 0,
+          "max": 0
+        },
+        "heightfieldResolution": [
+          256
+        ],
+        "heightfieldWaveObserved": [
+          true
+        ],
+        "heightfieldObjectDisplacementObserved": [
+          true
+        ]
+      },
+      "medoid": {
+        "index": 2,
+        "scores": [
+          0.153124,
+          0.146578,
+          0.145706
+        ]
+      },
+      "repeatability": [
+        {
+          "normalizedRmse": 0.046163,
+          "meanAbsoluteError": 0.011346,
+          "changedPixelRatio": 0.074844,
+          "globalSsim": 0.93618,
+          "histogramDistance": 0.002662
+        },
+        {
+          "normalizedRmse": 0.043167,
+          "meanAbsoluteError": 0.010512,
+          "changedPixelRatio": 0.070122,
+          "globalSsim": 0.943249,
+          "histogramDistance": 0.001713
+        },
+        {
+          "normalizedRmse": 0,
+          "meanAbsoluteError": 0,
+          "changedPixelRatio": 0,
+          "globalSsim": 1,
+          "histogramDistance": 0
+        }
+      ],
+      "observedRepeatability": {
+        "maximumNormalizedRmse": 0.046163,
+        "maximumMeanAbsoluteError": 0.011346,
+        "maximumChangedPixelRatio": 0.074844,
+        "minimumGlobalSsim": 0.93618,
+        "maximumHistogramDistance": 0.002662
+      },
+      "referenceArtifactAnalysis": null,
+      "referenceTemporalAnalysis": null,
+      "artifactRepeatability": null,
+      "temporalRepeatability": null,
+      "thresholds": {
+        "maximumNormalizedRmse": 0.08,
+        "maximumMeanAbsoluteError": 0.024692,
+        "maximumChangedPixelRatio": 0.159688,
+        "minimumGlobalSsim": 0.87036,
+        "maximumHistogramDistance": 0.012
+      },
+      "calibrationPassed": true,
+      "passed": true,
+      "captures": [
+        {
+          "ok": true,
+          "reasons": [],
+          "path": "/?mode=flex&selftest=90&duck=&ball=&rock=&tap=&benchmark=coupled-3d-flex&visible=&visualregression=&renderer=billboard",
+          "screenshotSha256": "ca916df9a88cd75c98cc59077268c341f1683dcd8f52c5891e66a810e37c12d5",
+          "screenshotBytes": 152834,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "flex",
+            "rendererKind": "billboard",
+            "particleCount": 6360,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 6352,
+              "renderedCount": 6352,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": true
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 15.854167,
+            "meanLuma": 0.072288,
+            "lumaStddev": 0.117937
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        },
+        {
+          "ok": true,
+          "reasons": [],
+          "path": "/?mode=flex&selftest=90&duck=&ball=&rock=&tap=&benchmark=coupled-3d-flex&visible=&visualregression=&renderer=billboard",
+          "screenshotSha256": "a4b79c781509cfe32657977f718f8679b8b217016ef89756327e07b541cd9bea",
+          "screenshotBytes": 151897,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "flex",
+            "rendererKind": "billboard",
+            "particleCount": 6360,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 6352,
+              "renderedCount": 6352,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": true
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 15.6875,
+            "meanLuma": 0.071947,
+            "lumaStddev": 0.117649
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        },
+        {
+          "ok": true,
+          "reasons": [],
+          "path": "/?mode=flex&selftest=90&duck=&ball=&rock=&tap=&benchmark=coupled-3d-flex&visible=&visualregression=&renderer=billboard",
+          "screenshotSha256": "5ae310c6b101361cfab3484b5815e231685eeb77cdab091615327bd7b4f7e63d",
+          "screenshotBytes": 150393,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "flex",
+            "rendererKind": "billboard",
+            "particleCount": 6360,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 6352,
+              "renderedCount": 6352,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": true
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 15.631944,
+            "meanLuma": 0.071728,
+            "lumaStddev": 0.117291
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        }
+      ]
+    },
+    {
+      "id": "scale-100k-3d-pbf",
+      "sourceSceneId": "scale-100k-3d-pbf",
+      "cameraAngle": null,
+      "label": "Passage à l’échelle PBF 3D — 100 k",
+      "seed": 296311311,
+      "path": "/?mode=3d&selftest=1&pcount=100000&fast=&benchmark=scale-100k-3d-pbf&visible=&visualregression=&renderer=billboard&renderstride=1",
+      "referenceFile": "scale-100k-3d-pbf.png",
+      "referenceSha256": "2008a0969e540145b1f30366f1e136bd20b1828ba3107982ece0d50ee30a57a5",
+      "referenceDimensions": {
+        "naturalWidth": 960,
+        "naturalHeight": 540,
+        "sampledWidth": 320,
+        "sampledHeight": 180
+      },
+      "referenceAnalysis": {
+        "dimensions": {
+          "naturalWidth": 960,
+          "naturalHeight": 540,
+          "sampledWidth": 320,
+          "sampledHeight": 180
+        },
+        "pixelCount": 57600,
+        "nonBlackPct": 77.366319,
+        "meanLuma": 0.297525,
+        "lumaStddev": 0.192948
+      },
+      "runtimeEnvelope": {
+        "rendererKind": [
+          "billboard"
+        ],
+        "particleCount": {
+          "min": 100000,
+          "max": 100000
+        },
+        "constraintIterations": [
+          3
+        ],
+        "jacobiPingPong": [
+          false
+        ],
+        "renderLodMode": [
+          "uniform"
+        ],
+        "renderSourceCount": {
+          "min": 100000,
+          "max": 100000
+        },
+        "renderedCount": {
+          "min": 100000,
+          "max": 100000
+        },
+        "surfaceCount": {
+          "min": 0,
+          "max": 0
+        },
+        "heightfieldResolution": [
+          256
+        ],
+        "heightfieldWaveObserved": [
+          true
+        ],
+        "heightfieldObjectDisplacementObserved": [
+          false
+        ]
+      },
+      "medoid": {
+        "index": 0,
+        "scores": [
+          0,
+          0,
+          0
+        ]
+      },
+      "repeatability": [
+        {
+          "normalizedRmse": 0,
+          "meanAbsoluteError": 0,
+          "changedPixelRatio": 0,
+          "globalSsim": 1,
+          "histogramDistance": 0
+        },
+        {
+          "normalizedRmse": 0,
+          "meanAbsoluteError": 0,
+          "changedPixelRatio": 0,
+          "globalSsim": 1,
+          "histogramDistance": 0
+        },
+        {
+          "normalizedRmse": 0,
+          "meanAbsoluteError": 0,
+          "changedPixelRatio": 0,
+          "globalSsim": 1,
+          "histogramDistance": 0
+        }
+      ],
+      "observedRepeatability": {
+        "maximumNormalizedRmse": 0,
+        "maximumMeanAbsoluteError": 0,
+        "maximumChangedPixelRatio": 0,
+        "minimumGlobalSsim": 1,
+        "maximumHistogramDistance": 0
+      },
+      "referenceArtifactAnalysis": null,
+      "referenceTemporalAnalysis": null,
+      "artifactRepeatability": null,
+      "temporalRepeatability": null,
+      "thresholds": {
+        "maximumNormalizedRmse": 0.012,
+        "maximumMeanAbsoluteError": 0.006,
+        "maximumChangedPixelRatio": 0.03,
+        "minimumGlobalSsim": 0.992,
+        "maximumHistogramDistance": 0.012
+      },
+      "calibrationPassed": true,
+      "passed": true,
+      "captures": [
+        {
+          "ok": true,
+          "reasons": [],
+          "path": "/?mode=3d&selftest=1&pcount=100000&fast=&benchmark=scale-100k-3d-pbf&visible=&visualregression=&renderer=billboard&renderstride=1",
+          "screenshotSha256": "2008a0969e540145b1f30366f1e136bd20b1828ba3107982ece0d50ee30a57a5",
+          "screenshotBytes": 524632,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "pbf",
+            "rendererKind": "billboard",
+            "particleCount": 100000,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 100000,
+              "renderedCount": 100000,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": false
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 77.366319,
+            "meanLuma": 0.297525,
+            "lumaStddev": 0.192948
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        },
+        {
+          "ok": true,
+          "reasons": [],
+          "path": "/?mode=3d&selftest=1&pcount=100000&fast=&benchmark=scale-100k-3d-pbf&visible=&visualregression=&renderer=billboard&renderstride=1",
+          "screenshotSha256": "2008a0969e540145b1f30366f1e136bd20b1828ba3107982ece0d50ee30a57a5",
+          "screenshotBytes": 524632,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "pbf",
+            "rendererKind": "billboard",
+            "particleCount": 100000,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 100000,
+              "renderedCount": 100000,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": false
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 77.366319,
+            "meanLuma": 0.297525,
+            "lumaStddev": 0.192948
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        },
+        {
+          "ok": true,
+          "reasons": [],
+          "path": "/?mode=3d&selftest=1&pcount=100000&fast=&benchmark=scale-100k-3d-pbf&visible=&visualregression=&renderer=billboard&renderstride=1",
+          "screenshotSha256": "2008a0969e540145b1f30366f1e136bd20b1828ba3107982ece0d50ee30a57a5",
+          "screenshotBytes": 524632,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "pbf",
+            "rendererKind": "billboard",
+            "particleCount": 100000,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 100000,
+              "renderedCount": 100000,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": false
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 77.366319,
+            "meanLuma": 0.297525,
+            "lumaStddev": 0.192948
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        }
+      ]
+    }
+  ],
+  "decision": {
+    "passed": false,
+    "reasons": [
+      "baseline hors Chromium système visible / GTX 1070 Pascal"
+    ]
+  }
+}

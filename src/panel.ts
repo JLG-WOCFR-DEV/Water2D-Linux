@@ -1,7 +1,11 @@
 import { SSFR_VIEW_OPTIONS } from './ssfr';
-import { formatNumeric, numericBounds, parseNumericCommit } from './numericField';
+import { alignNumeric, formatNumeric, numericBounds, parseNumericCommit } from './numericField';
 import {
-  Bird, Circle, Eraser, GlassWater, Lightbulb, Mountain, MousePointer2, Plus,
+  closeAllWorkshopDialogs, closeWorkshopDialog, isWorkshopDialogOpen, openWorkshopDialog,
+  trapWorkshopDialogTab, wireWorkshopDialogs,
+} from './workshopDialog';
+import {
+  Bird, Circle, Eraser, GlassWater, Layers, Lightbulb, Mountain, MousePointer2, Plus,
   PanelLeftClose, SlidersHorizontal, Waves, createIcons
 } from 'lucide';
 
@@ -73,6 +77,7 @@ export function copyCanvasIdentity(
 ): void {
   to.setAttribute('aria-label', from?.getAttribute('aria-label') || CANVAS_NAME);
   to.setAttribute('tabindex', from?.getAttribute('tabindex') || '0');
+  to.setAttribute('aria-describedby', from?.getAttribute('aria-describedby') || 'sceneSummary');
 }
 
 export function setRendererSummaryTitle(
@@ -163,6 +168,27 @@ export function isCompactChromeNow(): boolean {
     && matchMedia('(max-width: 1199px), (max-height: 500px)').matches;
 }
 
+export function isCompactModebarNow(): boolean {
+  return typeof matchMedia === 'function'
+    && matchMedia('(max-width: 1100px), (max-height: 500px)').matches;
+}
+
+export function setModebarMoreOpen(open: boolean): void {
+  if (typeof document === 'undefined') return;
+  const bar = document.getElementById('modebar');
+  const btn = document.getElementById('modebarMore') as HTMLButtonElement | null;
+  bar?.classList.toggle('more-open', open);
+  btn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) {
+    setAddMenuOpen(false);
+    if (isCompactChromeNow()) {
+      setPanelSheetOpen(false, { exclusive: false });
+      setInspectorSheetOpen(false, { exclusive: false });
+    }
+  }
+  syncChromeOffset();
+}
+
 export function setPanelSheetOpen(open: boolean, opts: { exclusive?: boolean } = {}): void {
   if (typeof document === 'undefined') return;
   const panel = document.getElementById('panel');
@@ -177,6 +203,7 @@ export function setPanelSheetOpen(open: boolean, opts: { exclusive?: boolean } =
     setInspectorSheetOpen(false, { exclusive: false });
     setAddMenuOpen(false);
   }
+  if (open && isCompactModebarNow()) setModebarMoreOpen(false);
 }
 
 export function setInspectorSheetOpen(open: boolean, opts: { exclusive?: boolean } = {}): void {
@@ -195,6 +222,7 @@ export function setInspectorSheetOpen(open: boolean, opts: { exclusive?: boolean
     setPanelSheetOpen(false, { exclusive: false });
     setAddMenuOpen(false);
   }
+  if (open && isCompactModebarNow()) setModebarMoreOpen(false);
 }
 
 export function syncChromeOffset(): void {
@@ -216,6 +244,10 @@ function watchChromeOffset(): void {
   matchMedia('(max-width: 720px)').addEventListener('change', sync);
   matchMedia('(max-height: 500px)').addEventListener('change', sync);
   matchMedia('(max-width: 1199px)').addEventListener('change', sync);
+  matchMedia('(max-width: 1100px), (max-height: 500px)').addEventListener('change', ev => {
+    if (!ev.matches) setModebarMoreOpen(false);
+    sync();
+  });
   const bar = document.getElementById('modebar');
   if (bar && typeof ResizeObserver === 'function') new ResizeObserver(sync).observe(bar);
   requestAnimationFrame(sync);
@@ -253,6 +285,21 @@ export function toolChromeLabel(tool: string): string {
   }
 }
 
+export function visibleAddMenuButtons(root: ParentNode | Document | null = typeof document === 'undefined' ? null : document): HTMLButtonElement[] {
+  if (!root) return [];
+  const three = typeof document !== 'undefined' && document.body.classList.contains('mode3d');
+  return [...root.querySelectorAll('#addMenu button.tool')].filter((el): el is HTMLButtonElement => {
+    if (!(el instanceof HTMLButtonElement) || el.hidden) return false;
+    if (el.getAttribute('data-dim') === '3d' && !three) return false;
+    return true;
+  });
+}
+
+export function cycleMenuIndex(current: number, delta: number, length: number): number {
+  if (length <= 0) return 0;
+  return ((current + delta) % length + length) % length;
+}
+
 export function setAddMenuOpen(open: boolean): void {
   if (typeof document === 'undefined') return;
   const menu = document.getElementById('addMenu');
@@ -264,6 +311,14 @@ export function setAddMenuOpen(open: boolean): void {
   if (open && isCompactChromeNow()) {
     setPanelSheetOpen(false, { exclusive: false });
     setInspectorSheetOpen(false, { exclusive: false });
+  }
+  if (open) closeAllWorkshopDialogs();
+  if (open && isCompactModebarNow()) {
+    const bar = document.getElementById('modebar');
+    const more = document.getElementById('modebarMore');
+    bar?.classList.remove('more-open');
+    more?.setAttribute('aria-expanded', 'false');
+    syncChromeOffset();
   }
 }
 
@@ -360,6 +415,7 @@ export function setPanelMode(mode: PanelMode): void {
   if (sp) sp.textContent = is3 ? 'Position X ' : 'Position ';
   syncModeBar(mode);
   applyUiDepth(loadUiDepth());
+  closeAllWorkshopDialogs();
   syncChromeOffset();
 }
 
@@ -424,7 +480,10 @@ function wireNumericCompanions(root: ParentNode): void {
     num.setAttribute('aria-label', (host.querySelector('span')?.childNodes[0]?.textContent || range.id).trim() + ' — valeur');
     const err = document.createElement('p');
     err.className = 'num-err';
+    err.id = `${range.id}-num-err`;
     err.hidden = true;
+    num.setAttribute('aria-describedby', err.id);
+    num.setAttribute('aria-invalid', 'false');
     let last = num.value;
     const syncFromRange = () => {
       const b = numericBounds(range.min, range.max, range.step);
@@ -441,21 +500,24 @@ function wireNumericCompanions(root: ParentNode): void {
     const commit = () => {
       const b = numericBounds(range.min, range.max, range.step);
       const parsed = parseNumericCommit(num.value, b.min, b.max);
-      if (parsed.status === 'empty') return;
-      if (parsed.status === 'invalid') {
+      if (parsed.status === 'empty' || parsed.status === 'invalid') {
+        num.value = last;
         num.setAttribute('aria-invalid', 'true');
         err.hidden = false;
-        err.textContent = parsed.message;
+        err.textContent = parsed.status === 'empty'
+          ? `Saisissez une valeur entre ${b.min} et ${b.max}`
+          : parsed.message;
         return;
       }
+      const aligned = alignNumeric(parsed.value, b.min, b.max, b.step);
       num.setAttribute('aria-invalid', 'false');
       err.hidden = true;
       err.textContent = '';
-      const next = formatNumeric(parsed.value, b.step);
+      const next = formatNumeric(aligned, b.step);
       num.value = next;
       last = next;
-      if (range.value === String(parsed.value) || Number(range.value) === parsed.value) return;
-      range.value = String(parsed.value);
+      if (Number(range.value) === aligned) return;
+      range.value = next;
       range.dispatchEvent(new Event('input', { bubbles: true }));
       range.dispatchEvent(new Event('change', { bubbles: true }));
     };
@@ -466,6 +528,7 @@ function wireNumericCompanions(root: ParentNode): void {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
+        e.stopImmediatePropagation();
         num.value = last;
         num.setAttribute('aria-invalid', 'false');
         err.hidden = true;
@@ -486,7 +549,7 @@ function wireNumericCompanions(root: ParentNode): void {
 export function wirePanelChrome(): void {
   createIcons({
     icons: {
-      Bird, Circle, Eraser, GlassWater, Lightbulb, Mountain, MousePointer2, Plus,
+      Bird, Circle, Eraser, GlassWater, Layers, Lightbulb, Mountain, MousePointer2, Plus,
       PanelLeftClose, SlidersHorizontal, Waves
     },
     attrs: { 'stroke-width': 1.8 }
@@ -519,6 +582,12 @@ export function wirePanelChrome(): void {
   document.getElementById('uiSimple')?.addEventListener('click', () => setDepth('simple'));
   document.getElementById('uiExpert')?.addEventListener('click', () => setDepth('expert'));
   applyUiDepth(loadUiDepth());
+  wireWorkshopDialogs();
+  const moreBtn = document.getElementById('modebarMore');
+  moreBtn?.addEventListener('click', () => {
+    const open = moreBtn.getAttribute('aria-expanded') !== 'true';
+    setModebarMoreOpen(open);
+  });
   watchChromeOffset();
   const pbody = document.getElementById('pbody');
   if (pbody) wireNumericCompanions(pbody);
@@ -526,15 +595,16 @@ export function wirePanelChrome(): void {
   const addBtn = document.getElementById('addBtn');
   const helpBtn = document.getElementById('helpBtn');
   const setHelpOpen = (open: boolean) => {
-    const dlg = document.getElementById('helpDialog');
-    if (dlg) dlg.hidden = !open;
-    helpBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) document.getElementById('helpClose')?.focus();
-    else helpBtn?.focus();
+    if (open) {
+      setAddMenuOpen(false);
+      openWorkshopDialog('helpDialog', helpBtn, 'helpTitle');
+    } else {
+      closeWorkshopDialog('helpDialog');
+    }
   };
   helpBtn?.addEventListener('click', () => {
     const dlg = document.getElementById('helpDialog');
-    setHelpOpen(!!dlg?.hidden);
+    setHelpOpen(!(dlg instanceof HTMLDialogElement && dlg.open));
   });
   document.getElementById('helpClose')?.addEventListener('click', () => setHelpOpen(false));
   addBtn?.addEventListener('click', e => {
@@ -542,10 +612,7 @@ export function wirePanelChrome(): void {
     e.stopPropagation();
     const open = addBtn.getAttribute('aria-expanded') !== 'true';
     setAddMenuOpen(open);
-    if (open) {
-      const first = document.querySelector('#addMenu button:not([hidden])') as HTMLElement | null;
-      first?.focus();
-    }
+    if (open) visibleAddMenuButtons()[0]?.focus();
   });
   document.getElementById('tools')?.addEventListener('click', e => {
     const btn = (e.target as HTMLElement | null)?.closest('button[data-tool]') as HTMLButtonElement | null;
@@ -557,22 +624,47 @@ export function wirePanelChrome(): void {
     }
   });
   addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || e.repeat) return;
-    const field = (e.target as HTMLElement | null)?.closest('input, select, textarea, [contenteditable]');
-    if (field) return;
-    const menu = document.getElementById('addMenu');
-    if (menu && !menu.hidden) {
-      e.preventDefault();
+    if (trapWorkshopDialogTab(e)) {
       e.stopImmediatePropagation();
-      setAddMenuOpen(false);
-      addBtn?.focus();
       return;
     }
-    const help = document.getElementById('helpDialog');
-    if (help && !help.hidden) {
+    const menu = document.getElementById('addMenu');
+    if (menu && !menu.hidden) {
+      const items = visibleAddMenuButtons();
+      const current = items.findIndex(btn => btn === document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!items.length) return;
+        let next = 0;
+        if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = items.length - 1;
+        else next = cycleMenuIndex(current < 0 ? 0 : current, (e.key === 'ArrowDown' || e.key === 'ArrowRight') ? 1 : -1, items.length);
+        items[next]?.focus();
+        return;
+      }
+      if (e.key === 'Tab') {
+        setAddMenuOpen(false);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setAddMenuOpen(false);
+        addBtn?.focus();
+        return;
+      }
+    }
+    if (e.key !== 'Escape' || e.repeat) return;
+    if (isWorkshopDialogOpen()) return;
+    const field = (e.target as HTMLElement | null)?.closest('input, select, textarea, [contenteditable]');
+    if (field) return;
+    const bar = document.getElementById('modebar');
+    if (bar?.classList.contains('more-open')) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      setHelpOpen(false);
+      setModebarMoreOpen(false);
+      moreBtn?.focus();
       return;
     }
     if (isCompactChromeNow() && panel && !panel.classList.contains('closed')) {

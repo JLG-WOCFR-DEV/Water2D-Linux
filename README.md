@@ -3,7 +3,7 @@
 Reprise du développement : [roadmap active](ROADMAP.md),
 [critique du code au 5 septembre 2026](CODE-REVIEW-2026-09-05.md) et
 [choix du modèle / effort IA](AI-WORKFLOW.md).
-La passation à Grok et les anciens audits sont des documents historiques.
+Finition UX du 12 septembre : [G16–G21](docs/reviews/2026-09-12-g21/README.md), [G15](docs/reviews/2026-09-12-g15/README.md), [décision C8](docs/reviews/2026-09-12-c8/README.md). Périmètre local Apple / Chromium 153. La qualification de performance isolée est reportée.
 
 Simulation de fluide temps réel dans le navigateur, **2D et 3D**, calculée et rendue intégralement en **WebGPU** — zéro dépendance runtime. Trois modes comparables :
 
@@ -24,8 +24,8 @@ Au démarrage, un menu choisit le mode **avant** de charger shaders et GPU. La b
 ## Démarrage
 
 ```bash
-npm install
-npm run dev        # http://localhost:8000
+npm ci             # lockfile ; Node 22.13+ (22.23.2 utilisé localement)
+npm run dev        # http://localhost:8000 — via Portly sur ce Mac
 ```
 
 | Commande | Rôle |
@@ -67,7 +67,7 @@ statique vérifié et les limites de la qualification locale.
 Le [rapport R4a](benchmarks/grok-r4a-2026-09-06/README.md) qualifie l’oracle
 de contact du GLB ; les deux diagnostics GPU restent hors de son contrat de précision.
 
-Prérequis : Node ≥ 20.19 et un navigateur WebGPU (Chrome/Edge 113+, Safari 26+). Un adaptateur logiciel ou non identifié est bloqué avant la création du device (sécurité machine), sauf dérogation explicite `?force`. `?cpu` remplace seulement le solveur 2D ; le rendu reste WebGPU.
+Prérequis de développement : Node 22.13+ (branche 22), 24.x ou ≥26, conformément à `package.json`. Un navigateur WebGPU est requis (Chrome/Edge 113+, Safari 26+). Un adaptateur logiciel ou non identifié est bloqué avant la création du device (sécurité machine), sauf dérogation explicite `?force`. `?cpu` remplace seulement le solveur 2D ; le rendu reste WebGPU.
 
 Garde-fous GPU : une seule frame peut être en vol, les redimensionnements attendent la fin de la queue, les cibles de rendu 2D sont limitées à 3 mégapixels (deux champs rgba16float ; repli auto si `out-of-memory`), le 3D à 8 mégapixels. Les champs profondeur/épaisseur SSFR passent à demi-résolution au-delà de 500 kpx, le shade final restant en pleine résolution. Le LOD SSFR ne réduit jamais la simulation : au-delà de 32 k particules il rend un billboard sur deux, puis un sur quatre au-delà de 80 k, avec rayon plafonné à +15 % et épaisseur compensée en volume. La grille 2D reste bornée à 16 383 cellules ; le scan hiérarchique 3D monte jusqu'à 1 048 576 cellules, sous réserve des limites de l'adaptateur. Une session 3D normale alloue 12 000 slots (6 000 particules par défaut) ; `?pcount=N` dimensionne au démarrage, tandis que le curseur peut agrandir la capacité à chaud jusqu'à 100 000. La transition attend la queue, copie `pv`/`vel`/`alive`, rebâtit les bind groups et ne détruit l'ancien jeu qu'après la copie. Le mode logiciel explicitement forcé reste limité à 800. Les compteurs u32 (N, taille de grille) sont plafonnés à l'écriture — un packing f32 mal lu ne peut plus lancer des milliards d'itérations. Toute perte du device met automatiquement la simulation en pause.
 

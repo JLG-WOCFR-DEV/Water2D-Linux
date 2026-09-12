@@ -1,0 +1,3142 @@
+{
+  "ticket": "G16",
+  "model": "grok-4.6",
+  "effort": "medium",
+  "ok": true,
+  "startedAt": "2026-09-12T14:50:39.071Z",
+  "base": "http://127.0.0.1:4186",
+  "executablePath": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1243/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "checks": [
+    {
+      "name": "phone-320-bar-le-168",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 320,
+          "h": 568
+        },
+        "scrollWidth": 320,
+        "barH": 111,
+        "sceneRatio": 0.8045774647887324,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 253,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 193
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 97,
+            "h": 44,
+            "left": 8,
+            "right": 105,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 97,
+            "h": 44,
+            "left": 111,
+            "right": 209,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 97,
+            "h": 44,
+            "left": 215,
+            "right": 312,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 97,
+            "h": 44,
+            "left": 215,
+            "right": 312,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 97,
+            "h": 44,
+            "left": 8,
+            "right": 105,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 97,
+            "h": 44,
+            "left": 111,
+            "right": 209,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 97,
+            "h": 44,
+            "left": 215,
+            "right": 312,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "phone-320-scene-60",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 320,
+          "h": 568
+        },
+        "scrollWidth": 320,
+        "barH": 111,
+        "sceneRatio": 0.8045774647887324,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 253,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 193
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 97,
+            "h": 44,
+            "left": 8,
+            "right": 105,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 97,
+            "h": 44,
+            "left": 111,
+            "right": 209,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 97,
+            "h": 44,
+            "left": 215,
+            "right": 312,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 97,
+            "h": 44,
+            "left": 215,
+            "right": 312,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 97,
+            "h": 44,
+            "left": 8,
+            "right": 105,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 97,
+            "h": 44,
+            "left": 111,
+            "right": 209,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 97,
+            "h": 44,
+            "left": 215,
+            "right": 312,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "phone-320-no-hscroll",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 320,
+          "h": 568
+        },
+        "scrollWidth": 320,
+        "barH": 111,
+        "sceneRatio": 0.8045774647887324,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 253,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 193
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 97,
+            "h": 44,
+            "left": 8,
+            "right": 105,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 97,
+            "h": 44,
+            "left": 111,
+            "right": 209,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 97,
+            "h": 44,
+            "left": 215,
+            "right": 312,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 97,
+            "h": 44,
+            "left": 215,
+            "right": 312,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 97,
+            "h": 44,
+            "left": 8,
+            "right": 105,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 97,
+            "h": 44,
+            "left": 111,
+            "right": 209,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 97,
+            "h": 44,
+            "left": 215,
+            "right": 312,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "phone-320-hud-clear",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 320,
+          "h": 568
+        },
+        "scrollWidth": 320,
+        "barH": 111,
+        "sceneRatio": 0.8045774647887324,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 253,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 193
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 97,
+            "h": 44,
+            "left": 8,
+            "right": 105,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 97,
+            "h": 44,
+            "left": 111,
+            "right": 209,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 97,
+            "h": 44,
+            "left": 215,
+            "right": 312,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 97,
+            "h": 44,
+            "left": 215,
+            "right": 312,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 97,
+            "h": 44,
+            "left": 8,
+            "right": 105,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 97,
+            "h": 44,
+            "left": 111,
+            "right": 209,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 97,
+            "h": 44,
+            "left": 215,
+            "right": 312,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "phone-320-buttons-on-screen",
+      "ok": true,
+      "detail": [
+        {
+          "id": "o_pause",
+          "w": 97,
+          "h": 44,
+          "left": 8,
+          "right": 105,
+          "top": 58,
+          "bottom": 102,
+          "off": false
+        },
+        {
+          "id": "camRecenter",
+          "w": 97,
+          "h": 44,
+          "left": 111,
+          "right": 209,
+          "top": 58,
+          "bottom": 102,
+          "off": false
+        },
+        {
+          "id": "addBtn",
+          "w": 97,
+          "h": 44,
+          "left": 215,
+          "right": 312,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "modebarMore",
+          "w": 97,
+          "h": 44,
+          "left": 215,
+          "right": 312,
+          "top": 58,
+          "bottom": 102,
+          "off": false
+        },
+        {
+          "id": "interact",
+          "w": 97,
+          "h": 44,
+          "left": 8,
+          "right": 105,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "select",
+          "w": 97,
+          "h": 44,
+          "left": 111,
+          "right": 209,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "addBtn",
+          "w": 97,
+          "h": 44,
+          "left": 215,
+          "right": 312,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        }
+      ]
+    },
+    {
+      "name": "phone-320-hit-44",
+      "ok": true,
+      "detail": [
+        {
+          "id": "o_pause",
+          "w": 97,
+          "h": 44,
+          "left": 8,
+          "right": 105,
+          "top": 58,
+          "bottom": 102,
+          "off": false
+        },
+        {
+          "id": "camRecenter",
+          "w": 97,
+          "h": 44,
+          "left": 111,
+          "right": 209,
+          "top": 58,
+          "bottom": 102,
+          "off": false
+        },
+        {
+          "id": "addBtn",
+          "w": 97,
+          "h": 44,
+          "left": 215,
+          "right": 312,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "modebarMore",
+          "w": 97,
+          "h": 44,
+          "left": 215,
+          "right": 312,
+          "top": 58,
+          "bottom": 102,
+          "off": false
+        },
+        {
+          "id": "interact",
+          "w": 97,
+          "h": 44,
+          "left": 8,
+          "right": 105,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "addBtn",
+          "w": 97,
+          "h": 44,
+          "left": 215,
+          "right": 312,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        }
+      ]
+    },
+    {
+      "name": "phone-320-status-no-reflow",
+      "ok": true,
+      "detail": {
+        "barH": 111,
+        "status": "Scène exportée — les objets et la caméra sont enregistrés."
+      }
+    },
+    {
+      "name": "phone-320-panel-open",
+      "ok": true,
+      "detail": {
+        "pause": true,
+        "close": true
+      }
+    },
+    {
+      "name": "phone-320-pause-and-close-visible",
+      "ok": true,
+      "detail": {
+        "pause": true,
+        "close": true
+      }
+    },
+    {
+      "name": "phone-320-scene-drawer",
+      "ok": true,
+      "detail": {
+        "open": true,
+        "library": true,
+        "home": true
+      }
+    },
+    {
+      "name": "phone-320-escape-closes-scene",
+      "ok": true,
+      "detail": {
+        "closedMore": true
+      }
+    },
+    {
+      "name": "phone-390-bar-le-168",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 390,
+          "h": 844
+        },
+        "scrollWidth": 390,
+        "barH": 111,
+        "sceneRatio": 0.8684834123222749,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 253,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 193
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "phone-390-scene-60",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 390,
+          "h": 844
+        },
+        "scrollWidth": 390,
+        "barH": 111,
+        "sceneRatio": 0.8684834123222749,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 253,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 193
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "phone-390-no-hscroll",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 390,
+          "h": 844
+        },
+        "scrollWidth": 390,
+        "barH": 111,
+        "sceneRatio": 0.8684834123222749,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 253,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 193
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "phone-390-hud-clear",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 390,
+          "h": 844
+        },
+        "scrollWidth": 390,
+        "barH": 111,
+        "sceneRatio": 0.8684834123222749,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 253,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 193
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "phone-390-buttons-on-screen",
+      "ok": true,
+      "detail": [
+        {
+          "id": "o_pause",
+          "w": 121,
+          "h": 44,
+          "left": 8,
+          "right": 129,
+          "top": 58,
+          "bottom": 102,
+          "off": false
+        },
+        {
+          "id": "camRecenter",
+          "w": 121,
+          "h": 44,
+          "left": 135,
+          "right": 255,
+          "top": 58,
+          "bottom": 102,
+          "off": false
+        },
+        {
+          "id": "addBtn",
+          "w": 121,
+          "h": 44,
+          "left": 261,
+          "right": 382,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "modebarMore",
+          "w": 121,
+          "h": 44,
+          "left": 261,
+          "right": 382,
+          "top": 58,
+          "bottom": 102,
+          "off": false
+        },
+        {
+          "id": "interact",
+          "w": 121,
+          "h": 44,
+          "left": 8,
+          "right": 129,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "select",
+          "w": 121,
+          "h": 44,
+          "left": 135,
+          "right": 255,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "addBtn",
+          "w": 121,
+          "h": 44,
+          "left": 261,
+          "right": 382,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        }
+      ]
+    },
+    {
+      "name": "phone-390-hit-44",
+      "ok": true,
+      "detail": [
+        {
+          "id": "o_pause",
+          "w": 121,
+          "h": 44,
+          "left": 8,
+          "right": 129,
+          "top": 58,
+          "bottom": 102,
+          "off": false
+        },
+        {
+          "id": "camRecenter",
+          "w": 121,
+          "h": 44,
+          "left": 135,
+          "right": 255,
+          "top": 58,
+          "bottom": 102,
+          "off": false
+        },
+        {
+          "id": "addBtn",
+          "w": 121,
+          "h": 44,
+          "left": 261,
+          "right": 382,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "modebarMore",
+          "w": 121,
+          "h": 44,
+          "left": 261,
+          "right": 382,
+          "top": 58,
+          "bottom": 102,
+          "off": false
+        },
+        {
+          "id": "interact",
+          "w": 121,
+          "h": 44,
+          "left": 8,
+          "right": 129,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "addBtn",
+          "w": 121,
+          "h": 44,
+          "left": 261,
+          "right": 382,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        }
+      ]
+    },
+    {
+      "name": "phone-390-status-no-reflow",
+      "ok": true,
+      "detail": {
+        "barH": 111,
+        "status": "Scène exportée — les objets et la caméra sont enregistrés."
+      }
+    },
+    {
+      "name": "phone-390-panel-open",
+      "ok": true,
+      "detail": {
+        "pause": true,
+        "close": true
+      }
+    },
+    {
+      "name": "phone-390-pause-and-close-visible",
+      "ok": true,
+      "detail": {
+        "pause": true,
+        "close": true
+      }
+    },
+    {
+      "name": "phone-390-scene-drawer",
+      "ok": true,
+      "detail": {
+        "open": true,
+        "library": true,
+        "home": true
+      }
+    },
+    {
+      "name": "phone-390-escape-closes-scene",
+      "ok": true,
+      "detail": {
+        "closedMore": true
+      }
+    },
+    {
+      "name": "landscape-568-bar-le-168",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 568,
+          "h": 320
+        },
+        "scrollWidth": 568,
+        "barH": 61,
+        "sceneRatio": 0.809375,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 253,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 193
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 87,
+            "h": 44,
+            "left": 287,
+            "right": 374,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 87,
+            "h": 44,
+            "left": 380,
+            "right": 467,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 87,
+            "h": 44,
+            "left": 194,
+            "right": 281,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 87,
+            "h": 44,
+            "left": 473,
+            "right": 560,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 87,
+            "h": 44,
+            "left": 8,
+            "right": 95,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 87,
+            "h": 44,
+            "left": 101,
+            "right": 188,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 87,
+            "h": 44,
+            "left": 194,
+            "right": 281,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "landscape-568-scene-60",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 568,
+          "h": 320
+        },
+        "scrollWidth": 568,
+        "barH": 61,
+        "sceneRatio": 0.809375,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 253,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 193
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 87,
+            "h": 44,
+            "left": 287,
+            "right": 374,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 87,
+            "h": 44,
+            "left": 380,
+            "right": 467,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 87,
+            "h": 44,
+            "left": 194,
+            "right": 281,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 87,
+            "h": 44,
+            "left": 473,
+            "right": 560,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 87,
+            "h": 44,
+            "left": 8,
+            "right": 95,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 87,
+            "h": 44,
+            "left": 101,
+            "right": 188,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 87,
+            "h": 44,
+            "left": 194,
+            "right": 281,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "landscape-568-no-hscroll",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 568,
+          "h": 320
+        },
+        "scrollWidth": 568,
+        "barH": 61,
+        "sceneRatio": 0.809375,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 253,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 193
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 87,
+            "h": 44,
+            "left": 287,
+            "right": 374,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 87,
+            "h": 44,
+            "left": 380,
+            "right": 467,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 87,
+            "h": 44,
+            "left": 194,
+            "right": 281,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 87,
+            "h": 44,
+            "left": 473,
+            "right": 560,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 87,
+            "h": 44,
+            "left": 8,
+            "right": 95,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 87,
+            "h": 44,
+            "left": 101,
+            "right": 188,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 87,
+            "h": 44,
+            "left": 194,
+            "right": 281,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "landscape-568-hud-clear",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 568,
+          "h": 320
+        },
+        "scrollWidth": 568,
+        "barH": 61,
+        "sceneRatio": 0.809375,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 253,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 193
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 87,
+            "h": 44,
+            "left": 287,
+            "right": 374,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 87,
+            "h": 44,
+            "left": 380,
+            "right": 467,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 87,
+            "h": 44,
+            "left": 194,
+            "right": 281,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 87,
+            "h": 44,
+            "left": 473,
+            "right": 560,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 87,
+            "h": 44,
+            "left": 8,
+            "right": 95,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 87,
+            "h": 44,
+            "left": 101,
+            "right": 188,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 87,
+            "h": 44,
+            "left": 194,
+            "right": 281,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "landscape-568-buttons-on-screen",
+      "ok": true,
+      "detail": [
+        {
+          "id": "o_pause",
+          "w": 87,
+          "h": 44,
+          "left": 287,
+          "right": 374,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "camRecenter",
+          "w": 87,
+          "h": 44,
+          "left": 380,
+          "right": 467,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "addBtn",
+          "w": 87,
+          "h": 44,
+          "left": 194,
+          "right": 281,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "modebarMore",
+          "w": 87,
+          "h": 44,
+          "left": 473,
+          "right": 560,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "interact",
+          "w": 87,
+          "h": 44,
+          "left": 8,
+          "right": 95,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "select",
+          "w": 87,
+          "h": 44,
+          "left": 101,
+          "right": 188,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "addBtn",
+          "w": 87,
+          "h": 44,
+          "left": 194,
+          "right": 281,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        }
+      ]
+    },
+    {
+      "name": "landscape-568-hit-44",
+      "ok": true,
+      "detail": [
+        {
+          "id": "o_pause",
+          "w": 87,
+          "h": 44,
+          "left": 287,
+          "right": 374,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "camRecenter",
+          "w": 87,
+          "h": 44,
+          "left": 380,
+          "right": 467,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "addBtn",
+          "w": 87,
+          "h": 44,
+          "left": 194,
+          "right": 281,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "modebarMore",
+          "w": 87,
+          "h": 44,
+          "left": 473,
+          "right": 560,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "interact",
+          "w": 87,
+          "h": 44,
+          "left": 8,
+          "right": 95,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        },
+        {
+          "id": "addBtn",
+          "w": 87,
+          "h": 44,
+          "left": 194,
+          "right": 281,
+          "top": 8,
+          "bottom": 52,
+          "off": false
+        }
+      ]
+    },
+    {
+      "name": "landscape-568-status-no-reflow",
+      "ok": true,
+      "detail": {
+        "barH": 61,
+        "status": "Scène exportée — les objets et la caméra sont enregistrés."
+      }
+    },
+    {
+      "name": "landscape-568-panel-open",
+      "ok": true,
+      "detail": {
+        "pause": true,
+        "close": true
+      }
+    },
+    {
+      "name": "landscape-568-pause-and-close-visible",
+      "ok": true,
+      "detail": {
+        "pause": true,
+        "close": true
+      }
+    },
+    {
+      "name": "landscape-568-scene-drawer",
+      "ok": true,
+      "detail": {
+        "open": true,
+        "library": true,
+        "home": true
+      }
+    },
+    {
+      "name": "landscape-568-escape-closes-scene",
+      "ok": true,
+      "detail": {
+        "closedMore": true
+      }
+    },
+    {
+      "name": "desktop-1280-bar-le-168",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 1280,
+          "h": 720
+        },
+        "scrollWidth": 1280,
+        "barH": 163,
+        "sceneRatio": 0.7739149305555556,
+        "moreOpen": false,
+        "hud": {
+          "left": 64,
+          "right": 261,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 197
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 65,
+            "h": 31,
+            "left": 368,
+            "right": 433,
+            "top": 15,
+            "bottom": 47,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 90,
+            "h": 31,
+            "left": 435,
+            "right": 525,
+            "top": 15,
+            "bottom": 47,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 99,
+            "h": 36,
+            "left": 251,
+            "right": 351,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 91,
+            "h": 36,
+            "left": 17,
+            "right": 108,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 135,
+            "h": 36,
+            "left": 112,
+            "right": 247,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 99,
+            "h": 36,
+            "left": 251,
+            "right": 351,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "desktop-1280-scene-60",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 1280,
+          "h": 720
+        },
+        "scrollWidth": 1280,
+        "barH": 163,
+        "sceneRatio": 0.7739149305555556,
+        "moreOpen": false,
+        "hud": {
+          "left": 64,
+          "right": 261,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 197
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 65,
+            "h": 31,
+            "left": 368,
+            "right": 433,
+            "top": 15,
+            "bottom": 47,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 90,
+            "h": 31,
+            "left": 435,
+            "right": 525,
+            "top": 15,
+            "bottom": 47,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 99,
+            "h": 36,
+            "left": 251,
+            "right": 351,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 91,
+            "h": 36,
+            "left": 17,
+            "right": 108,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 135,
+            "h": 36,
+            "left": 112,
+            "right": 247,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 99,
+            "h": 36,
+            "left": 251,
+            "right": 351,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "desktop-1280-no-hscroll",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 1280,
+          "h": 720
+        },
+        "scrollWidth": 1280,
+        "barH": 163,
+        "sceneRatio": 0.7739149305555556,
+        "moreOpen": false,
+        "hud": {
+          "left": 64,
+          "right": 261,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 197
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 65,
+            "h": 31,
+            "left": 368,
+            "right": 433,
+            "top": 15,
+            "bottom": 47,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 90,
+            "h": 31,
+            "left": 435,
+            "right": 525,
+            "top": 15,
+            "bottom": 47,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 99,
+            "h": 36,
+            "left": 251,
+            "right": 351,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 91,
+            "h": 36,
+            "left": 17,
+            "right": 108,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 135,
+            "h": 36,
+            "left": 112,
+            "right": 247,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 99,
+            "h": 36,
+            "left": 251,
+            "right": 351,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "desktop-1280-hud-clear",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 1280,
+          "h": 720
+        },
+        "scrollWidth": 1280,
+        "barH": 163,
+        "sceneRatio": 0.7739149305555556,
+        "moreOpen": false,
+        "hud": {
+          "left": 64,
+          "right": 261,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 197
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 65,
+            "h": 31,
+            "left": 368,
+            "right": 433,
+            "top": 15,
+            "bottom": 47,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 90,
+            "h": 31,
+            "left": 435,
+            "right": 525,
+            "top": 15,
+            "bottom": 47,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 99,
+            "h": 36,
+            "left": 251,
+            "right": 351,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 91,
+            "h": 36,
+            "left": 17,
+            "right": 108,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 135,
+            "h": 36,
+            "left": 112,
+            "right": 247,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 99,
+            "h": 36,
+            "left": 251,
+            "right": 351,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "desktop-1280-buttons-on-screen",
+      "ok": true,
+      "detail": [
+        {
+          "id": "o_pause",
+          "w": 65,
+          "h": 31,
+          "left": 368,
+          "right": 433,
+          "top": 15,
+          "bottom": 47,
+          "off": false
+        },
+        {
+          "id": "camRecenter",
+          "w": 90,
+          "h": 31,
+          "left": 435,
+          "right": 525,
+          "top": 15,
+          "bottom": 47,
+          "off": false
+        },
+        {
+          "id": "addBtn",
+          "w": 99,
+          "h": 36,
+          "left": 251,
+          "right": 351,
+          "top": 13,
+          "bottom": 49,
+          "off": false
+        },
+        {
+          "id": "interact",
+          "w": 91,
+          "h": 36,
+          "left": 17,
+          "right": 108,
+          "top": 13,
+          "bottom": 49,
+          "off": false
+        },
+        {
+          "id": "select",
+          "w": 135,
+          "h": 36,
+          "left": 112,
+          "right": 247,
+          "top": 13,
+          "bottom": 49,
+          "off": false
+        },
+        {
+          "id": "addBtn",
+          "w": 99,
+          "h": 36,
+          "left": 251,
+          "right": 351,
+          "top": 13,
+          "bottom": 49,
+          "off": false
+        }
+      ]
+    },
+    {
+      "name": "desktop-1280-status-no-reflow",
+      "ok": true,
+      "detail": {
+        "barH": 163,
+        "status": "Scène exportée — les objets et la caméra sont enregistrés."
+      }
+    },
+    {
+      "name": "desktop-1280-panel-open",
+      "ok": true,
+      "detail": {
+        "pause": true,
+        "close": true
+      }
+    },
+    {
+      "name": "desktop-1280-pause-and-close-visible",
+      "ok": true,
+      "detail": {
+        "pause": true,
+        "close": true
+      }
+    },
+    {
+      "name": "2d-390-bar-le-168",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 390,
+          "h": 844
+        },
+        "scrollWidth": 390,
+        "barH": 111,
+        "sceneRatio": 0.8684834123222749,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 330,
+          "text": "Bac calme : glissez pour agiter. Le robinet coule.",
+          "w": 270
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "2d-390-hud-clear",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 390,
+          "h": 844
+        },
+        "scrollWidth": 390,
+        "barH": 111,
+        "sceneRatio": 0.8684834123222749,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 330,
+          "text": "Bac calme : glissez pour agiter. Le robinet coule.",
+          "w": 270
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "flex-390-bar-le-168",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 390,
+          "h": 844
+        },
+        "scrollWidth": 390,
+        "barH": 111,
+        "sceneRatio": 0.8684834123222749,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 253,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 193
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "flex-390-hud-clear",
+      "ok": true,
+      "detail": {
+        "inner": {
+          "w": 390,
+          "h": 844
+        },
+        "scrollWidth": 390,
+        "barH": 111,
+        "sceneRatio": 0.8684834123222749,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 253,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 193
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      }
+    }
+  ],
+  "errors": [],
+  "viewports": [
+    {
+      "name": "phone-320",
+      "errors": [],
+      "health": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "running",
+          "startedAt": 32.200000047683716,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "3d-pbf",
+          "elapsedMs": 945.5,
+          "frameCount": 4,
+          "completedFrameCount": 4,
+          "rendererFrameCount": 4,
+          "firstFrameMs": 857.9000000953674,
+          "rendererKind": "hybrid",
+          "rendererSwitchError": null,
+          "rendererTransition": null,
+          "lastFrameAt": 1051.7000000476837,
+          "particleCount": 6000,
+          "capacity": 12000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": false,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "cameraYaw": 0.62,
+          "cameraPitch": -0.36,
+          "cameraMode": "orbit",
+          "cameraEye": [
+            445.9069481774915,
+            406.86487128557377,
+            624.5991352092994
+          ],
+          "cameraFwd": [
+            -0.5437889611920629,
+            -0.35227423327509,
+            -0.7617062624503653
+          ],
+          "simulationElapsedTime": 0.18333333333333332,
+          "guideElapsedTime": 0.18333333333333332,
+          "physicsTicks": 11,
+          "clock": {
+            "tickSeconds": 0.016666666666666666,
+            "maxTicksPerBatch": 4,
+            "activeSeconds": 0.32429999995231634,
+            "scheduledSeconds": 0.18333333333333332,
+            "pendingSeconds": 0.03309999990463257,
+            "droppedSeconds": 0.10786666671435036,
+            "overloadSeconds": 0.10786666671435036,
+            "suspensionSeconds": 0
+          }
+        }
+      },
+      "closed": {
+        "inner": {
+          "w": 320,
+          "h": 568
+        },
+        "scrollWidth": 320,
+        "barH": 111,
+        "sceneRatio": 0.8045774647887324,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 253,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 193
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 97,
+            "h": 44,
+            "left": 8,
+            "right": 105,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 97,
+            "h": 44,
+            "left": 111,
+            "right": 209,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 97,
+            "h": 44,
+            "left": 215,
+            "right": 312,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 97,
+            "h": 44,
+            "left": 215,
+            "right": 312,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 97,
+            "h": 44,
+            "left": 8,
+            "right": 105,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 97,
+            "h": 44,
+            "left": 111,
+            "right": 209,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 97,
+            "h": 44,
+            "left": 215,
+            "right": 312,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      },
+      "withStatus": {
+        "barH": 111,
+        "status": "Scène exportée — les objets et la caméra sont enregistrés."
+      }
+    },
+    {
+      "name": "phone-390",
+      "errors": [],
+      "health": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "running",
+          "startedAt": 33.09999990463257,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "3d-pbf",
+          "elapsedMs": 892.1000001430511,
+          "frameCount": 5,
+          "completedFrameCount": 4,
+          "rendererFrameCount": 4,
+          "firstFrameMs": 781.7000000476837,
+          "rendererKind": "hybrid",
+          "rendererSwitchError": null,
+          "rendererTransition": null,
+          "lastFrameAt": 968.9000000953674,
+          "particleCount": 6000,
+          "capacity": 12000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "cameraYaw": 0.62,
+          "cameraPitch": -0.36,
+          "cameraMode": "orbit",
+          "cameraEye": [
+            445.9069481774915,
+            406.86487128557377,
+            624.5991352092994
+          ],
+          "cameraFwd": [
+            -0.5437889611920629,
+            -0.35227423327509,
+            -0.7617062624503653
+          ],
+          "simulationElapsedTime": 0.2333333333333333,
+          "guideElapsedTime": 0.2333333333333333,
+          "physicsTicks": 14,
+          "clock": {
+            "tickSeconds": 0.016666666666666666,
+            "maxTicksPerBatch": 4,
+            "activeSeconds": 0.33329999995231635,
+            "scheduledSeconds": 0.23333333333333334,
+            "pendingSeconds": 0,
+            "droppedSeconds": 0.09996666661898294,
+            "overloadSeconds": 0.09996666661898294,
+            "suspensionSeconds": 0
+          }
+        }
+      },
+      "closed": {
+        "inner": {
+          "w": 390,
+          "h": 844
+        },
+        "scrollWidth": 390,
+        "barH": 111,
+        "sceneRatio": 0.8684834123222749,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 253,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 193
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 58,
+            "bottom": 102,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 121,
+            "h": 44,
+            "left": 8,
+            "right": 129,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 121,
+            "h": 44,
+            "left": 135,
+            "right": 255,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 121,
+            "h": 44,
+            "left": 261,
+            "right": 382,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      },
+      "withStatus": {
+        "barH": 111,
+        "status": "Scène exportée — les objets et la caméra sont enregistrés."
+      }
+    },
+    {
+      "name": "landscape-568",
+      "errors": [],
+      "health": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "running",
+          "startedAt": 27.899999856948853,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "3d-pbf",
+          "elapsedMs": 848.9000000953674,
+          "frameCount": 4,
+          "completedFrameCount": 4,
+          "rendererFrameCount": 4,
+          "firstFrameMs": 749.4000000953674,
+          "rendererKind": "hybrid",
+          "rendererSwitchError": null,
+          "rendererTransition": null,
+          "lastFrameAt": 898.8999998569489,
+          "particleCount": 6000,
+          "capacity": 12000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": false,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "cameraYaw": 0.62,
+          "cameraPitch": -0.36,
+          "cameraMode": "orbit",
+          "cameraEye": [
+            445.9069481774915,
+            406.86487128557377,
+            624.5991352092994
+          ],
+          "cameraFwd": [
+            -0.5437889611920629,
+            -0.35227423327509,
+            -0.7617062624503653
+          ],
+          "simulationElapsedTime": 0.18333333333333332,
+          "guideElapsedTime": 0.18333333333333332,
+          "physicsTicks": 11,
+          "clock": {
+            "tickSeconds": 0.016666666666666666,
+            "maxTicksPerBatch": 4,
+            "activeSeconds": 0.32499999999999996,
+            "scheduledSeconds": 0.18333333333333332,
+            "pendingSeconds": 0.03279999995231628,
+            "droppedSeconds": 0.10886666671435037,
+            "overloadSeconds": 0.10886666671435037,
+            "suspensionSeconds": 0
+          }
+        }
+      },
+      "closed": {
+        "inner": {
+          "w": 568,
+          "h": 320
+        },
+        "scrollWidth": 568,
+        "barH": 61,
+        "sceneRatio": 0.809375,
+        "moreOpen": false,
+        "hud": {
+          "left": 60,
+          "right": 253,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 193
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 87,
+            "h": 44,
+            "left": 287,
+            "right": 374,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 87,
+            "h": 44,
+            "left": 380,
+            "right": 467,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 87,
+            "h": 44,
+            "left": 194,
+            "right": 281,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "modebarMore",
+            "w": 87,
+            "h": 44,
+            "left": 473,
+            "right": 560,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 87,
+            "h": 44,
+            "left": 8,
+            "right": 95,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 87,
+            "h": 44,
+            "left": 101,
+            "right": 188,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 87,
+            "h": 44,
+            "left": 194,
+            "right": 281,
+            "top": 8,
+            "bottom": 52,
+            "off": false
+          }
+        ]
+      },
+      "withStatus": {
+        "barH": 61,
+        "status": "Scène exportée — les objets et la caméra sont enregistrés."
+      }
+    },
+    {
+      "name": "desktop-1280",
+      "errors": [],
+      "health": {
+        "boot": {
+          "mode": "pbf",
+          "phase": "running",
+          "startedAt": 30,
+          "error": null
+        },
+        "gpu": {
+          "ready": true,
+          "mode": "3d-pbf",
+          "elapsedMs": 878,
+          "frameCount": 5,
+          "completedFrameCount": 4,
+          "rendererFrameCount": 4,
+          "firstFrameMs": 767.5,
+          "rendererKind": "hybrid",
+          "rendererSwitchError": null,
+          "rendererTransition": null,
+          "lastFrameAt": 951.3999998569489,
+          "particleCount": 6000,
+          "capacity": 12000,
+          "paused": false,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "cameraYaw": 0.62,
+          "cameraPitch": -0.36,
+          "cameraMode": "orbit",
+          "cameraEye": [
+            445.9069481774915,
+            406.86487128557377,
+            624.5991352092994
+          ],
+          "cameraFwd": [
+            -0.5437889611920629,
+            -0.35227423327509,
+            -0.7617062624503653
+          ],
+          "simulationElapsedTime": 0.21666666666666665,
+          "guideElapsedTime": 0.21666666666666665,
+          "physicsTicks": 13,
+          "clock": {
+            "tickSeconds": 0.016666666666666666,
+            "maxTicksPerBatch": 4,
+            "activeSeconds": 0.3415999999046326,
+            "scheduledSeconds": 0.21666666666666667,
+            "pendingSeconds": 0.015766666571299232,
+            "droppedSeconds": 0.10916666666666668,
+            "overloadSeconds": 0.10916666666666668,
+            "suspensionSeconds": 0
+          }
+        }
+      },
+      "closed": {
+        "inner": {
+          "w": 1280,
+          "h": 720
+        },
+        "scrollWidth": 1280,
+        "barH": 163,
+        "sceneRatio": 0.7739149305555556,
+        "moreOpen": false,
+        "hud": {
+          "left": 64,
+          "right": 261,
+          "text": "Glissez sur l'eau pour l'agiter.",
+          "w": 197
+        },
+        "inspClosed": true,
+        "panelClosed": true,
+        "hudOverlapsInsp": false,
+        "hudOverlapsPanel": false,
+        "visible": [
+          {
+            "id": "o_pause",
+            "w": 65,
+            "h": 31,
+            "left": 368,
+            "right": 433,
+            "top": 15,
+            "bottom": 47,
+            "off": false
+          },
+          {
+            "id": "camRecenter",
+            "w": 90,
+            "h": 31,
+            "left": 435,
+            "right": 525,
+            "top": 15,
+            "bottom": 47,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 99,
+            "h": 36,
+            "left": 251,
+            "right": 351,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          },
+          {
+            "id": "interact",
+            "w": 91,
+            "h": 36,
+            "left": 17,
+            "right": 108,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          },
+          {
+            "id": "select",
+            "w": 135,
+            "h": 36,
+            "left": 112,
+            "right": 247,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          },
+          {
+            "id": "addBtn",
+            "w": 99,
+            "h": 36,
+            "left": 251,
+            "right": 351,
+            "top": 13,
+            "bottom": 49,
+            "off": false
+          }
+        ]
+      },
+      "withStatus": {
+        "barH": 163,
+        "status": "Scène exportée — les objets et la caméra sont enregistrés."
+      }
+    }
+  ],
+  "browser": "153.0.8010.12",
+  "finishedAt": "2026-09-12T14:50:47.791Z"
+}

@@ -1,6 +1,7 @@
 # Water2D — passation à Grok
 
 > **Passation historique, remplacée pour la reprise.** Lire [ROADMAP.md](ROADMAP.md)
+> et le [handoff du 12 septembre](HANDOFF-GROK-2026-09-12.md) pour le lot actuel,
 > et [AI-WORKFLOW.md](AI-WORKFLOW.md). La [revue actuelle](CODE-REVIEW-2026-09-05.md)
 > a vérifié HEAD `f576c0f` + workspace : 533 tests, lint et build verts après
 > correction concurrente ; R0b reste ouvert pour le smoke GPU du bundle.

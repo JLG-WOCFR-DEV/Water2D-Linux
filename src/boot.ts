@@ -1,4 +1,5 @@
 import { replaceCanvas, setModeBarBusy, setPanelMode, wirePanelChrome } from './panel';
+import { isSceneShortcutSuppressed } from './keyboardTarget';
 import { announceAction } from './hudCopy';
 import {
   RUNTIME_STOPPED_TITLE, classifyRuntimeError, runtimeUserMessage,
@@ -320,11 +321,27 @@ function bindMenu(): void {
   document.getElementById('bootFloat')?.addEventListener('click', () => { openGuided('float'); });
   document.getElementById('bootDam')?.addEventListener('click', () => { openGuided('dam'); });
   document.getElementById('bootWaves')?.addEventListener('click', () => { openGuided('waves'); });
+  const preview = document.getElementById('bootPreviewImg') as HTMLImageElement | null;
+  const retry = document.getElementById('bootPreviewRetry') as HTMLButtonElement | null;
+  const src = preview?.getAttribute('src') || 'assets/boot/bassin-preview.jpg';
+  preview?.addEventListener('error', () => {
+    if (preview) preview.hidden = true;
+    if (retry) retry.hidden = false;
+  });
+  retry?.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!preview) return;
+    preview.hidden = false;
+    retry.hidden = true;
+    preview.src = `${src}?retry=${Date.now()}`;
+  });
 }
 
 function bindModeKeys(): void {
   addEventListener('keydown', e => {
     if (e.repeat) return;
+    if (isSceneShortcutSuppressed(e.target)) return;
     const tag = (e.target as HTMLElement | null)?.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     const inMenu = document.body.classList.contains('menu');

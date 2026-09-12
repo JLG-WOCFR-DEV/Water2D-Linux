@@ -36,3 +36,13 @@ export function parseNumericCommit(raw: string, min: number, max: number):
   }
   return { status: 'ok', value };
 }
+
+/** Aligne sur le pas du curseur, origine = min, sans changer le domaine physique. */
+export function alignNumeric(value: number, min: number, max: number, step: number): number {
+  const size = Number.isFinite(step) && step > 0 ? step : 1;
+  if (!Number.isFinite(value)) return min;
+  const steps = Math.round((value - min) / size);
+  const maxSteps = Math.max(0, Math.floor((max - min) / size + 1e-9));
+  const n = Math.min(maxSteps, Math.max(0, steps));
+  return Number(formatNumeric(min + n * size, size));
+}

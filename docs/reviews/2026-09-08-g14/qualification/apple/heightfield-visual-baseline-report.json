@@ -1,0 +1,512 @@
+{
+  "schemaVersion": 1,
+  "mode": "baseline-calibration",
+  "generatedAt": "2026-09-11T21:58:52.988Z",
+  "baselineDir": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-08-g14/qualification/apple/visual-baseline-heightfield",
+  "environment": {
+    "browser": "151.0.7922.34",
+    "browserMajor": "151",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
+    "executable": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "headed": true,
+    "software": false,
+    "viewport": "960x540@1",
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "device": "",
+      "description": "",
+      "subgroupMinSize": 32,
+      "subgroupMaxSize": 32,
+      "features": [
+        "bgra8unorm-storage",
+        "chromium-experimental-subgroup-matrix",
+        "clip-distances",
+        "core-features-and-limits",
+        "depth-clip-control",
+        "depth32float-stencil8",
+        "dual-source-blending",
+        "float32-blendable",
+        "float32-filterable",
+        "indirect-first-instance",
+        "primitive-index",
+        "rg11b10ufloat-renderable",
+        "shader-f16",
+        "subgroups",
+        "texture-component-swizzle",
+        "texture-compression-astc",
+        "texture-compression-astc-sliced-3d",
+        "texture-compression-bc",
+        "texture-compression-bc-sliced-3d",
+        "texture-compression-etc2",
+        "texture-formats-tier1",
+        "texture-formats-tier2",
+        "timestamp-query"
+      ]
+    }
+  },
+  "renderer": "heightfield",
+  "realismAudit": false,
+  "temporalFrames": 0,
+  "angles": [],
+  "canonicalEnvironment": false,
+  "scenes": [
+    {
+      "id": "heightfield-calm-3d-pbf",
+      "passed": false,
+      "captures": [
+        {
+          "ok": false,
+          "reasons": [
+            "bodyStates[0]: état non fini"
+          ],
+          "path": "/?mode=3d&selftest=120&pcount=6000&fast=&renderer=heightfield&heightfieldimpact=&heightfieldlatebody=&benchmark=heightfield-calm-3d-pbf&visible=&visualregression=",
+          "screenshotSha256": "c4b9219132ac7bc20c4cb04f1bec63f9f9736b5d38de812ff42e0500d03c8b6f",
+          "screenshotBytes": 137823,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "pbf",
+            "rendererKind": "heightfield",
+            "particleCount": 6000,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 6000,
+              "renderedCount": 0,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": true
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 100,
+            "meanLuma": 0.800087,
+            "lumaStddev": 0.133894
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        },
+        {
+          "ok": false,
+          "reasons": [
+            "bodyStates[0]: état non fini"
+          ],
+          "path": "/?mode=3d&selftest=120&pcount=6000&fast=&renderer=heightfield&heightfieldimpact=&heightfieldlatebody=&benchmark=heightfield-calm-3d-pbf&visible=&visualregression=",
+          "screenshotSha256": "c4b9219132ac7bc20c4cb04f1bec63f9f9736b5d38de812ff42e0500d03c8b6f",
+          "screenshotBytes": 137823,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "pbf",
+            "rendererKind": "heightfield",
+            "particleCount": 6000,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 6000,
+              "renderedCount": 0,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": true
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 100,
+            "meanLuma": 0.800087,
+            "lumaStddev": 0.133894
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        },
+        {
+          "ok": false,
+          "reasons": [
+            "bodyStates[0]: état non fini"
+          ],
+          "path": "/?mode=3d&selftest=120&pcount=6000&fast=&renderer=heightfield&heightfieldimpact=&heightfieldlatebody=&benchmark=heightfield-calm-3d-pbf&visible=&visualregression=",
+          "screenshotSha256": "c4b9219132ac7bc20c4cb04f1bec63f9f9736b5d38de812ff42e0500d03c8b6f",
+          "screenshotBytes": 137823,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "pbf",
+            "rendererKind": "heightfield",
+            "particleCount": 6000,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 6000,
+              "renderedCount": 0,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": true
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 100,
+            "meanLuma": 0.800087,
+            "lumaStddev": 0.133894
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        }
+      ]
+    },
+    {
+      "id": "heightfield-optics-3d-pbf",
+      "sourceSceneId": "heightfield-optics-3d-pbf",
+      "cameraAngle": null,
+      "label": "Heightfield 256² — impact optique rapproché",
+      "seed": 2721253162,
+      "path": "/?mode=3d&selftest=30&pcount=6000&fast=&renderer=heightfield&heightfieldimpact=&heightfieldclose=&benchmark=heightfield-optics-3d-pbf&visible=&visualregression=",
+      "referenceFile": "heightfield-optics-3d-pbf.png",
+      "referenceSha256": "b0277dedc02d10dac73cbe627d55aa28a3de73e00631228df0034f62d3215eaa",
+      "referenceDimensions": {
+        "naturalWidth": 960,
+        "naturalHeight": 540,
+        "sampledWidth": 320,
+        "sampledHeight": 180
+      },
+      "referenceAnalysis": {
+        "dimensions": {
+          "naturalWidth": 960,
+          "naturalHeight": 540,
+          "sampledWidth": 320,
+          "sampledHeight": 180
+        },
+        "pixelCount": 57600,
+        "nonBlackPct": 100,
+        "meanLuma": 0.771103,
+        "lumaStddev": 0.152709
+      },
+      "runtimeEnvelope": {
+        "rendererKind": [
+          "heightfield"
+        ],
+        "particleCount": {
+          "min": 6000,
+          "max": 6000
+        },
+        "constraintIterations": [
+          3
+        ],
+        "jacobiPingPong": [
+          false
+        ],
+        "renderLodMode": [
+          "uniform"
+        ],
+        "renderSourceCount": {
+          "min": 6000,
+          "max": 6000
+        },
+        "renderedCount": {
+          "min": 0,
+          "max": 0
+        },
+        "surfaceCount": {
+          "min": 0,
+          "max": 0
+        },
+        "heightfieldResolution": [
+          256
+        ],
+        "heightfieldWaveObserved": [
+          true
+        ],
+        "heightfieldObjectDisplacementObserved": [
+          false
+        ]
+      },
+      "medoid": {
+        "index": 0,
+        "scores": [
+          0,
+          0,
+          0
+        ]
+      },
+      "repeatability": [
+        {
+          "normalizedRmse": 0,
+          "meanAbsoluteError": 0,
+          "changedPixelRatio": 0,
+          "globalSsim": 1,
+          "histogramDistance": 0
+        },
+        {
+          "normalizedRmse": 0,
+          "meanAbsoluteError": 0,
+          "changedPixelRatio": 0,
+          "globalSsim": 1,
+          "histogramDistance": 0
+        },
+        {
+          "normalizedRmse": 0,
+          "meanAbsoluteError": 0,
+          "changedPixelRatio": 0,
+          "globalSsim": 1,
+          "histogramDistance": 0
+        }
+      ],
+      "observedRepeatability": {
+        "maximumNormalizedRmse": 0,
+        "maximumMeanAbsoluteError": 0,
+        "maximumChangedPixelRatio": 0,
+        "minimumGlobalSsim": 1,
+        "maximumHistogramDistance": 0
+      },
+      "referenceArtifactAnalysis": null,
+      "referenceTemporalAnalysis": null,
+      "artifactRepeatability": null,
+      "temporalRepeatability": null,
+      "thresholds": {
+        "maximumNormalizedRmse": 0.012,
+        "maximumMeanAbsoluteError": 0.006,
+        "maximumChangedPixelRatio": 0.03,
+        "minimumGlobalSsim": 0.992,
+        "maximumHistogramDistance": 0.012
+      },
+      "calibrationPassed": true,
+      "passed": true,
+      "captures": [
+        {
+          "ok": true,
+          "reasons": [],
+          "path": "/?mode=3d&selftest=30&pcount=6000&fast=&renderer=heightfield&heightfieldimpact=&heightfieldclose=&benchmark=heightfield-optics-3d-pbf&visible=&visualregression=",
+          "screenshotSha256": "b0277dedc02d10dac73cbe627d55aa28a3de73e00631228df0034f62d3215eaa",
+          "screenshotBytes": 221412,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "pbf",
+            "rendererKind": "heightfield",
+            "particleCount": 6000,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 6000,
+              "renderedCount": 0,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": false
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 100,
+            "meanLuma": 0.771103,
+            "lumaStddev": 0.152709
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        },
+        {
+          "ok": true,
+          "reasons": [],
+          "path": "/?mode=3d&selftest=30&pcount=6000&fast=&renderer=heightfield&heightfieldimpact=&heightfieldclose=&benchmark=heightfield-optics-3d-pbf&visible=&visualregression=",
+          "screenshotSha256": "b0277dedc02d10dac73cbe627d55aa28a3de73e00631228df0034f62d3215eaa",
+          "screenshotBytes": 221412,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "pbf",
+            "rendererKind": "heightfield",
+            "particleCount": 6000,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 6000,
+              "renderedCount": 0,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": false
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 100,
+            "meanLuma": 0.771103,
+            "lumaStddev": 0.152709
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        },
+        {
+          "ok": true,
+          "reasons": [],
+          "path": "/?mode=3d&selftest=30&pcount=6000&fast=&renderer=heightfield&heightfieldimpact=&heightfieldclose=&benchmark=heightfield-optics-3d-pbf&visible=&visualregression=",
+          "screenshotSha256": "b0277dedc02d10dac73cbe627d55aa28a3de73e00631228df0034f62d3215eaa",
+          "screenshotBytes": 221412,
+          "canvas": {
+            "width": 960,
+            "height": 540,
+            "clientWidth": 960,
+            "clientHeight": 540
+          },
+          "result": {
+            "ok": true,
+            "solver": "pbf",
+            "rendererKind": "heightfield",
+            "particleCount": 6000,
+            "constraintIterations": 3,
+            "jacobiPingPong": false,
+            "renderParticleLod": {
+              "sourceCount": 6000,
+              "renderedCount": 0,
+              "stride": 1,
+              "radiusScale": 1,
+              "thicknessScale": 1,
+              "mode": "uniform",
+              "surfaceCount": 0
+            },
+            "heightfieldResolution": 256,
+            "heightfieldWaveObserved": true,
+            "heightfieldObjectDisplacementObserved": false
+          },
+          "analysis": {
+            "dimensions": {
+              "naturalWidth": 960,
+              "naturalHeight": 540,
+              "sampledWidth": 320,
+              "sampledHeight": 180
+            },
+            "pixelCount": 57600,
+            "nonBlackPct": 100,
+            "meanLuma": 0.771103,
+            "lumaStddev": 0.152709
+          },
+          "artifactAnalysis": null,
+          "finalArtifactAnalysis": null,
+          "artifactSampleAnalysis": null,
+          "temporalAnalysis": null,
+          "diagnostics": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": []
+        }
+      ]
+    }
+  ],
+  "decision": {
+    "passed": false,
+    "reasons": [
+      "baseline hors Chromium système visible / GTX 1070 Pascal",
+      "calibration instable: heightfield-calm-3d-pbf"
+    ]
+  }
+}

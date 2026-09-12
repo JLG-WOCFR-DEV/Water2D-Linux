@@ -1,0 +1,18 @@
+{
+  "ticket": "G15",
+  "model": "grok-4.6",
+  "isolatedPath": "/tmp/water2d-g15-final",
+  "portlyJob": "tmp_4b9d0b90",
+  "node": "v22.23.2",
+  "npmCi": { "packages": 142, "vulnerabilities": 0 },
+  "lint": true,
+  "build": true,
+  "bundle": {
+    "license": true,
+    "notices": true,
+    "manifest": true,
+    "bassinPreviewJpgBytes": 26333
+  },
+  "remoteCi": "not-run",
+  "viteConfigLoaderWarning": "documented"
+}

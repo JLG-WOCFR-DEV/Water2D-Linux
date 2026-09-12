@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isButtonLikeKeyboardTarget, isEditableKeyboardTarget } from '../src/keyboardTarget';
+import { isButtonLikeKeyboardTarget, isEditableKeyboardTarget, isSceneShortcutSuppressed } from '../src/keyboardTarget';
 import { KEYBOARD_STIR_DELTA, resolveKeyboardAction } from '../src/keyboardMap';
 import { applyCameraNavIntent2D, applyNumericPlaceIntent2D, pulseAimedStirIntent2D } from '../src/aimedCommands2d';
 import { StirCommand2D } from '../src/stirCommand2d';
@@ -9,6 +9,7 @@ describe('cibles clavier', () => {
   it('ne traite pas une cible absente comme un champ', () => {
     expect(isEditableKeyboardTarget(null)).toBe(false);
     expect(isButtonLikeKeyboardTarget(null)).toBe(false);
+    expect(isSceneShortcutSuppressed(null)).toBe(false);
   });
 });
 

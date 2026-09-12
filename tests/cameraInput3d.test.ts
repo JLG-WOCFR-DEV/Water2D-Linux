@@ -111,6 +111,8 @@ describe('chrome navigation 3D', () => {
     expect(html).toContain('id="sceneFileStatus"');
     expect(html).toContain('Exporter enregistre les objets et la caméra');
     expect(html).toContain('id="playbar"');
+    expect(html).toContain('id="modebarMore"');
+    expect(html).toContain('id="waterReset"');
     expect(html).toContain('data-expert');
     expect(html).toContain('id="renderer3d_title"');
     expect(html).toMatch(/id="c"[^>]*aria-label="Bassin aquatique interactif"/);

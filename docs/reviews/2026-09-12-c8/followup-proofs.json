@@ -1,0 +1,84 @@
+{
+  "ticket": "C8-followup",
+  "model": "grok-4.6",
+  "startedAt": "2026-09-12T16:04:00.952Z",
+  "base": "http://127.0.0.1:4186",
+  "executablePath": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1243/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "node": "v26.5.1",
+  "checks": [
+    {
+      "name": "select-tool",
+      "ok": true,
+      "detail": {
+        "selectOn": true
+      }
+    },
+    {
+      "name": "undo-enabled-after-add",
+      "ok": true,
+      "detail": {
+        "before": 3,
+        "afterAdd": 4,
+        "undoEnabled": true
+      }
+    },
+    {
+      "name": "object-undo",
+      "ok": true,
+      "detail": {
+        "afterUndo": 3,
+        "before": 3
+      }
+    },
+    {
+      "name": "object-redo",
+      "ok": true,
+      "detail": {
+        "afterRedo": 4,
+        "before": 3
+      }
+    },
+    {
+      "name": "quota-rename",
+      "ok": true,
+      "detail": {
+        "quotaRename": "Stockage local plein. Exportez votre scène ou libérez de la place."
+      }
+    },
+    {
+      "name": "quota-remove",
+      "ok": true,
+      "detail": {
+        "quotaRemove": "Stockage local plein. Exportez votre scène ou libérez de la place."
+      }
+    },
+    {
+      "name": "library-reload",
+      "ok": true,
+      "detail": {
+        "version": 2,
+        "entries": [
+          {
+            "id": "lib-mtyks0um",
+            "title": "C8 followup",
+            "mode": "3d",
+            "savedAt": 1789229047630,
+            "bytes": 857,
+            "hasThumb": false,
+            "document": "{\"schema\":\"water2d.scene\",\"version\":1,\"units\":\"world\",\"mode\":\"3d\",\"id\":\"atelier-3d\",\"seed\":0,\"tank\":{\"kind\":\"3d\",\"min\":[-220,0,-220],\"max\":[220,300,220]},\"objects\":[{\"kind\":\"duck\",\"id\":\"body-1\",\"asset\":\"duck\",\"position\":[-118.93997192382812,39.46943283081055,-131.23374938964844],\"radius\":30,\"ratio\":0.34,\"quaternion\":[0.7515026429652439,0.6518991675168555,0.024267355298845692,0.09839892516630175]},{\"kind\":\"duck\",\"id\":\"body-2\",\"asset\":\"duck\",\"position\":[-178.265869140625,48.00364685058594,-136.7638397216797],\"radius\":30,\"ratio\":0.34,\"quaternion\":[0.009537762318052942,-0.20845521123834257,0.08005821200787676,0.9747031028408827]}],\"camera\":{\"kind\":\"3d\",\"yaw\":0.62,\"pitch\":-0.36,\"dist\":820,\"tx\":0,\"ty\":118,\"tz\":0,\"fly\":false,\"fx\":0,\"fy\":48,\"fz\":90},\"simulation\":{\"particleCount\":6000,\"gravity\":1500,\"waterFill\":1},\"ambiance\":\"midi\",\"title\":\"C8 followup\"}",
+            "thumb": null
+          }
+        ]
+      }
+    }
+  ],
+  "errors": [],
+  "concurrentServersNote": "p95 isolé non rejoué : autres projets Portly en cours, non arrêtés",
+  "browser": "153.0.8010.12",
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3"
+  },
+  "ok": true,
+  "finishedAt": "2026-09-12T16:04:09.152Z"
+}

@@ -1,5 +1,7 @@
 # Water2D — plan détaillé Codex / Grok
 
+**Mise à jour du 12 septembre :** pour la prochaine exécution, suivre [le nouveau plan](PLAN-CODEX-GROK-2026-09-12.md) et [le handoff](HANDOFF-GROK-2026-09-12.md). G0–G14 conservent leurs preuves ; G16–G21 précèdent désormais G15, puis C8. Les propositions et gates initiaux ci-dessous sont conservés pour l’historique et les contrats, pas comme statut courant.
+
 Proposition du 8 septembre 2026, demandée par Jérôme. Base inspectée : `244a5aa933420d02eefd81c445d649b9439fd1a3`, branche `main`, workspace propre avant création des documents d’audit. **Ce document prépare les travaux ; il ne prétend pas les avoir réalisés. Le premier handoff n’est pas encore prêt.**
 
 Le [bilan et ses preuves](BILAN-2026-09-08.md) motivent les priorités. La [fiche de passation](HANDOFF-GROK-2026-09-08.md) contient les règles et le prompt à transmettre après validation du jalon H1. Les identifiants R renvoient à [ROADMAP.md](ROADMAP.md), dont les acquis sont conservés. Les identifiants C/G ci-dessous constituent le découpage proposé pour la prochaine exécution ; ne pas mener deux files actives en parallèle. À son démarrage, reporter ce séquencement dans la roadmap sans effacer l’historique.

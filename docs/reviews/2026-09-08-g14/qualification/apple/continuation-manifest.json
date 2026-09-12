@@ -1,0 +1,218 @@
+{
+  "kind": "water2d-g14-apple-continuation",
+  "reason": "Le pack V24 s’arrête si visual-baseline n’est pas l’environnement GTX 1070 / /usr/bin/chromium. Suite jouée telle quelle, sans changer les seuils.",
+  "startedAt": "2026-09-11T21:58:04.078Z",
+  "steps": [
+    {
+      "id": "visual-regression",
+      "startedAt": "2026-09-11T21:58:04.079Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T21:58:06.478Z",
+      "exitCode": 1,
+      "signal": null
+    },
+    {
+      "id": "renderer-switch",
+      "startedAt": "2026-09-11T21:58:06.478Z",
+      "status": "passed",
+      "completedAt": "2026-09-11T21:58:10.771Z",
+      "exitCode": 0,
+      "signal": null
+    },
+    {
+      "id": "billboard-visual-baseline",
+      "startedAt": "2026-09-11T21:58:10.772Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T21:58:21.563Z",
+      "exitCode": 1,
+      "signal": null
+    },
+    {
+      "id": "billboard-visual-regression",
+      "startedAt": "2026-09-11T21:58:21.563Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T21:58:22.618Z",
+      "exitCode": 1,
+      "signal": null
+    },
+    {
+      "id": "heightfield-calm",
+      "startedAt": "2026-09-11T21:58:22.618Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T21:58:27.753Z",
+      "exitCode": 1,
+      "signal": null
+    },
+    {
+      "id": "heightfield-visual-baseline",
+      "startedAt": "2026-09-11T21:58:27.754Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T21:58:53.140Z",
+      "exitCode": 1,
+      "signal": null
+    },
+    {
+      "id": "heightfield-visual-regression",
+      "startedAt": "2026-09-11T21:58:53.141Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T21:58:55.242Z",
+      "exitCode": 1,
+      "signal": null
+    },
+    {
+      "id": "heightfield-gate",
+      "startedAt": "2026-09-11T21:58:55.243Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T21:58:55.598Z",
+      "exitCode": 1,
+      "signal": null
+    },
+    {
+      "id": "cross-iterations2",
+      "startedAt": "2026-09-11T21:58:55.600Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T21:58:56.193Z",
+      "exitCode": 2,
+      "signal": null
+    },
+    {
+      "id": "longrun-iterations2",
+      "startedAt": "2026-09-11T21:58:56.194Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T22:00:51.308Z",
+      "exitCode": 1,
+      "signal": null
+    },
+    {
+      "id": "traction-pbf-iterations2",
+      "startedAt": "2026-09-11T22:00:51.309Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T22:00:57.883Z",
+      "exitCode": 1,
+      "signal": null
+    },
+    {
+      "id": "traction-clamped-iterations2",
+      "startedAt": "2026-09-11T22:00:57.883Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T22:01:03.745Z",
+      "exitCode": 1,
+      "signal": null
+    },
+    {
+      "id": "scale-100k-iterations2",
+      "startedAt": "2026-09-11T22:01:03.745Z",
+      "status": "passed",
+      "completedAt": "2026-09-11T22:01:20.054Z",
+      "exitCode": 0,
+      "signal": null
+    },
+    {
+      "id": "cross-iterations3",
+      "startedAt": "2026-09-11T22:01:20.055Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T22:01:20.339Z",
+      "exitCode": 2,
+      "signal": null
+    },
+    {
+      "id": "longrun-iterations3",
+      "startedAt": "2026-09-11T22:01:20.339Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T22:03:33.618Z",
+      "exitCode": 1,
+      "signal": null
+    },
+    {
+      "id": "traction-pbf-iterations3",
+      "startedAt": "2026-09-11T22:03:33.621Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T22:03:44.236Z",
+      "exitCode": 1,
+      "signal": null
+    },
+    {
+      "id": "traction-clamped-iterations3",
+      "startedAt": "2026-09-11T22:03:44.237Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T22:03:50.084Z",
+      "exitCode": 1,
+      "signal": null
+    },
+    {
+      "id": "scale-100k-iterations3",
+      "startedAt": "2026-09-11T22:03:50.084Z",
+      "status": "passed",
+      "completedAt": "2026-09-11T22:04:07.504Z",
+      "exitCode": 0,
+      "signal": null
+    },
+    {
+      "id": "cross-iterations4",
+      "startedAt": "2026-09-11T22:04:07.505Z",
+      "status": "passed",
+      "completedAt": "2026-09-11T22:04:38.579Z",
+      "exitCode": 0,
+      "signal": null
+    },
+    {
+      "id": "longrun-iterations4",
+      "startedAt": "2026-09-11T22:04:38.580Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T22:07:00.016Z",
+      "exitCode": 1,
+      "signal": null
+    },
+    {
+      "id": "traction-pbf-iterations4",
+      "startedAt": "2026-09-11T22:07:00.016Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T22:07:06.640Z",
+      "exitCode": 1,
+      "signal": null
+    },
+    {
+      "id": "traction-clamped-iterations4",
+      "startedAt": "2026-09-11T22:07:06.641Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T22:07:12.806Z",
+      "exitCode": 1,
+      "signal": null
+    },
+    {
+      "id": "scale-100k-iterations4",
+      "startedAt": "2026-09-11T22:07:12.807Z",
+      "status": "passed",
+      "completedAt": "2026-09-11T22:07:31.583Z",
+      "exitCode": 0,
+      "signal": null
+    },
+    {
+      "id": "solver-iteration-matrix",
+      "startedAt": "2026-09-11T22:07:31.583Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T22:07:31.739Z",
+      "exitCode": 2,
+      "signal": null
+    },
+    {
+      "id": "continuous-stress-20m",
+      "startedAt": "2026-09-11T22:07:31.739Z",
+      "status": "passed",
+      "completedAt": "2026-09-11T22:27:33.964Z",
+      "exitCode": 0,
+      "signal": null
+    },
+    {
+      "id": "gpu-compatibility-matrix",
+      "startedAt": "2026-09-11T22:27:33.965Z",
+      "status": "failed",
+      "completedAt": "2026-09-11T22:27:34.262Z",
+      "exitCode": 2,
+      "signal": null
+    }
+  ],
+  "completedAt": "2026-09-11T22:27:34.263Z",
+  "passed": 6,
+  "failed": 20
+}

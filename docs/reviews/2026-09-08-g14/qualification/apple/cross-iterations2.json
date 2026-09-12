@@ -1,0 +1,5301 @@
+{
+  "schemaVersion": 5,
+  "generatedAt": "2026-09-11T22:40:22.507Z",
+  "protocol": {
+    "label": "Water2D ↔ Jean Timex — enveloppe navigateur SPH/PBF 2D",
+    "viewport": "1280x720@1",
+    "targetParticleCount": 2860,
+    "warmupPresentationFrames": 120,
+    "measuredPresentationFrames": 300,
+    "directlyComparable": [
+      "même exécutable et même contexte Chromium système",
+      "même machine, adaptateur, viewport et deviceScaleFactor",
+      "même nombre réel de particules au runtime",
+      "démarrage, cadence requestAnimationFrame, canvas, erreurs et perte de device"
+    ],
+    "deliberatelyNotCompared": [
+      "temps solveur et débit particule-pas : SPH explicite et PBF ne font pas le même travail",
+      "densité, énergie et dérive : Jean Timex ne les expose pas sans instrumentation éphémère",
+      "qualité visuelle : renderers, shaders, éclairage et cadrages différents",
+      "rapport de vitesse : aucune extrapolation à partir de la cadence de présentation"
+    ]
+  },
+  "environment": {
+    "browser": "151.0.7922.34",
+    "executable": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "headed": true,
+    "software": false,
+    "viewport": "1280x720@1",
+    "sameBrowserContext": true,
+    "localViteServers": true,
+    "jeanEphemeralPhysicsInstrumentation": true,
+    "homologatedSolverWindows": 30,
+    "homologatedSettlingWindows": 2,
+    "waterLegacyPasses": false,
+    "waterPassParity": false,
+    "waterLegacyJacobi": false,
+    "waterJacobiParity": false,
+    "waterConstraintIterations": 2
+  },
+  "revisions": {
+    "water2d": {
+      "root": "/Volumes/Dev/Code/Water2D-Linux",
+      "commit": "cabb1ad6a078c2e20a0c44ad0506b7e6ce1977c4",
+      "remote": "https://github.com/JLG-WOCFR-DEV/Water2D-Linux.git",
+      "dirty": true
+    },
+    "jeanTimex": {
+      "root": "/tmp/jeantimex-fluid",
+      "commit": "9daf3ae2add7dedc3eadcc10da5e4a44ef1b771f",
+      "remote": "https://github.com/jeantimex/fluid.git",
+      "dirty": false
+    }
+  },
+  "contract": {
+    "sameParticleCount": false,
+    "sameAdapter": false,
+    "jeanPhysicsReadback": false,
+    "commonScene": false,
+    "sameInitialState": false,
+    "sameFixedStep": false,
+    "sameSteadyWindowCount": true,
+    "water2dPassed": false,
+    "jeanTimexPassed": true,
+    "passed": false,
+    "reasons": {
+      "water2d": [
+        "1 run(s) en échec",
+        "canvas absent ou vide",
+        "capture noire ou uniforme",
+        "aucune frame de présentation mesurée",
+        "compte de particules runtime invalide"
+      ],
+      "jeanTimex": []
+    }
+  },
+  "implementations": {
+    "water2d": {
+      "project": "Water2D",
+      "runsRequested": 1,
+      "succeeded": 0,
+      "failed": 1,
+      "runs": [
+        {
+          "project": "Water2D",
+          "runIndex": 0,
+          "url": "http://127.0.0.1:50587/?mode=2d&fps=60&homologated&prof&iterations=2&pingpongjacobi",
+          "error": "page.evaluate: Error: une frame GPU est déjà en cours\n    at runFrameAndWait (http://127.0.0.1:50587/src/main.ts:2122:32)\n    at Object.solveExact (http://127.0.0.1:50587/src/main.ts:2150:13)\n    at eval (eval at evaluate (:311:30), <anonymous>:1:47)\n    at UtilityScript.evaluate (<anonymous>:313:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)",
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": [],
+          "deviceLost": null,
+          "gpuErrors": [],
+          "runtime": {
+            "particleCount": 0
+          },
+          "presentationFrameTiming": {
+            "count": 0,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0
+          },
+          "validation": {
+            "ok": false,
+            "reasons": [
+              "page.evaluate: Error: une frame GPU est déjà en cours\n    at runFrameAndWait (http://127.0.0.1:50587/src/main.ts:2122:32)\n    at Object.solveExact (http://127.0.0.1:50587/src/main.ts:2150:13)\n    at eval (eval at evaluate (:311:30), <anonymous>:1:47)\n    at UtilityScript.evaluate (<anonymous>:313:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+            ]
+          }
+        }
+      ],
+      "startup": {
+        "navigationToLoadMs": {
+          "count": 0,
+          "min": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "navigationToReadyMs": {
+          "count": 0,
+          "min": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "navigationToFirstAnimationFrameMs": {
+          "count": 0,
+          "min": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "mean": 0
+        }
+      },
+      "presentationFrameTiming": {
+        "count": 0,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0,
+        "mean": 0
+      },
+      "runtime": {
+        "particleCount": null,
+        "consistentAcrossRuns": false,
+        "commonScene": null
+      },
+      "adapter": null,
+      "deviceLost": null,
+      "gpuErrors": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "ok": false
+    },
+    "jeanTimex": {
+      "project": "jeantimex/fluid",
+      "runsRequested": 1,
+      "succeeded": 1,
+      "failed": 0,
+      "runs": [
+        {
+          "project": "jeantimex/fluid",
+          "runIndex": 0,
+          "url": "http://127.0.0.1:50588/fluid/src/sph/2d/webgpu/index.html",
+          "startup": {
+            "navigationToLoadMs": 307.646,
+            "navigationToReadyMs": 317.228,
+            "navigationToFirstAnimationFrameMs": 163.7
+          },
+          "presentationFrameTiming": {
+            "count": 300,
+            "min": 14.7,
+            "p50": 16.7,
+            "p95": 18.3,
+            "max": 18.7,
+            "mean": 16.686667
+          },
+          "presentationFrameSamples": [
+            18.4,
+            16.7,
+            16.8,
+            16.6,
+            16.7,
+            16.7,
+            16.7,
+            16.7,
+            14.7,
+            17.1,
+            16.4,
+            16.5,
+            16.9,
+            18.4,
+            16.1,
+            16.1,
+            15.9,
+            18.7,
+            16.6,
+            16.7,
+            16.7,
+            16.7,
+            16,
+            17.3,
+            16.8,
+            16.6,
+            16.7,
+            16.6,
+            16.7,
+            16.7,
+            16.6,
+            16.8,
+            16.6,
+            16.8,
+            16.7,
+            16.5,
+            16.8,
+            16.6,
+            16.7,
+            16.7,
+            15.4,
+            17,
+            16,
+            17.4,
+            16.4,
+            16.3,
+            17,
+            16.3,
+            16.5,
+            16.8,
+            16.6,
+            17.4,
+            16.4,
+            16.9,
+            17.8,
+            16.7,
+            16.7,
+            16.7,
+            16.6,
+            16.7,
+            16.7,
+            16.7,
+            16.7,
+            16.7,
+            16.6,
+            16.7,
+            16.7,
+            16.7,
+            16.7,
+            15,
+            16.9,
+            16.8,
+            16.1,
+            18.6,
+            16.6,
+            16.7,
+            15.2,
+            16.8,
+            16.6,
+            16.4,
+            18.4,
+            15.6,
+            17.8,
+            16.7,
+            16.6,
+            16.7,
+            16.1,
+            17.3,
+            15,
+            16.8,
+            17.7,
+            16,
+            17.8,
+            16.8,
+            16.1,
+            17.2,
+            16.7,
+            16.7,
+            16.6,
+            15.4,
+            16.3,
+            18.4,
+            16.7,
+            16.6,
+            15.5,
+            17.9,
+            15.5,
+            16.6,
+            17.6,
+            16.8,
+            16.5,
+            17.1,
+            16.7,
+            15.9,
+            15.9,
+            17.4,
+            16.8,
+            16,
+            16.1,
+            16.9,
+            18.5,
+            16.4,
+            16,
+            17.6,
+            15.3,
+            18.1,
+            16.6,
+            14.8,
+            18.6,
+            16.7,
+            16.6,
+            16.7,
+            16.5,
+            16.5,
+            17,
+            16.7,
+            16.7,
+            16.7,
+            16.7,
+            16.2,
+            17.2,
+            16,
+            17.3,
+            16.7,
+            16.7,
+            16.7,
+            16.7,
+            15.5,
+            17.8,
+            16.6,
+            16.8,
+            16.6,
+            16.7,
+            16.7,
+            16.6,
+            16.7,
+            16.8,
+            16.6,
+            16.7,
+            16.7,
+            16.6,
+            15.6,
+            16.2,
+            17.6,
+            16,
+            16.2,
+            16.7,
+            18.6,
+            16.1,
+            16.9,
+            16.9,
+            15.3,
+            18.1,
+            16.7,
+            16.6,
+            16.8,
+            16.6,
+            16.7,
+            16.7,
+            15.2,
+            18.2,
+            16.6,
+            16.7,
+            16.7,
+            16.7,
+            16.2,
+            17.1,
+            16.6,
+            16,
+            16.4,
+            17.8,
+            15.8,
+            17.5,
+            16.7,
+            16.3,
+            15.7,
+            16.9,
+            16.8,
+            15.9,
+            18.5,
+            16.6,
+            16.8,
+            16.1,
+            17.3,
+            14.9,
+            17.9,
+            15.1,
+            18.6,
+            16.8,
+            15.6,
+            17.8,
+            15.7,
+            16.7,
+            17.7,
+            16.6,
+            16.7,
+            16.6,
+            15.1,
+            17.6,
+            16,
+            16.6,
+            18.2,
+            16.6,
+            16.7,
+            16.7,
+            16.4,
+            16.6,
+            15.8,
+            16.5,
+            17.1,
+            17.3,
+            16.5,
+            16.1,
+            16,
+            17.5,
+            17.6,
+            16.5,
+            15,
+            18.3,
+            15.9,
+            16.8,
+            15.7,
+            16.9,
+            16.8,
+            18.3,
+            14.8,
+            18.6,
+            16.6,
+            15.4,
+            16.3,
+            18.4,
+            15.6,
+            17.2,
+            15.5,
+            18.2,
+            16.9,
+            15.2,
+            17.6,
+            16.8,
+            15.2,
+            18.6,
+            16.6,
+            16.7,
+            16.8,
+            16.6,
+            16.7,
+            16.6,
+            16.8,
+            16.7,
+            16.6,
+            16.7,
+            16.7,
+            16.7,
+            16.7,
+            16.6,
+            16.7,
+            16.6,
+            16.8,
+            16.7,
+            16.6,
+            16.7,
+            16.6,
+            16.7,
+            16.7,
+            16.7,
+            16.7,
+            16.6,
+            15.7,
+            17.8,
+            16.4,
+            17,
+            15,
+            17.1,
+            16.3,
+            16.9,
+            17,
+            17.3,
+            16.6,
+            16.8,
+            17.1
+          ],
+          "gpuActivity": {
+            "queueSubmissions": 301,
+            "submittedCommandBuffers": 301,
+            "deviceFeatures": [
+              "core-features-and-limits",
+              "timestamp-query"
+            ]
+          },
+          "canvas": {
+            "width": 1280,
+            "height": 720,
+            "clientWidth": 1280,
+            "clientHeight": 720,
+            "boundingBox": {
+              "x": 0,
+              "y": 0,
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "visual": {
+            "sampledWidth": 256,
+            "sampledHeight": 144,
+            "nonBlackPct": 44.794,
+            "meanLuma": 20.685,
+            "lumaStddev": 23.784,
+            "screenshot": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-08-g14/qualification/apple/cross-iterations2/cross-jean-timex-run1.png",
+            "sha256": "45b9013b7b37a9fdb520c74cc9ef4b94708f436a0329fcee95170d3b913b2d82",
+            "bytes": 89384
+          },
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": "",
+            "subgroupMinSize": 32,
+            "subgroupMaxSize": 32,
+            "features": [
+              "bgra8unorm-storage",
+              "chromium-experimental-subgroup-matrix",
+              "clip-distances",
+              "core-features-and-limits",
+              "depth-clip-control",
+              "depth32float-stencil8",
+              "dual-source-blending",
+              "float32-blendable",
+              "float32-filterable",
+              "indirect-first-instance",
+              "primitive-index",
+              "rg11b10ufloat-renderable",
+              "shader-f16",
+              "subgroups",
+              "texture-component-swizzle",
+              "texture-compression-astc",
+              "texture-compression-astc-sliced-3d",
+              "texture-compression-bc",
+              "texture-compression-bc-sliced-3d",
+              "texture-compression-etc2",
+              "texture-formats-tier1",
+              "texture-formats-tier2",
+              "timestamp-query"
+            ]
+          },
+          "deviceLost": null,
+          "gpuErrors": [],
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": [],
+          "runtime": {
+            "particleCount": 2860,
+            "sceneId": "dam-break-open-top-v1",
+            "timestep": 0.008333333333333333,
+            "iterationsPerFrame": 1,
+            "timeScale": 1,
+            "maxTimestepFPS": 120,
+            "smoothingRadius": 0.37142857142857144,
+            "targetDensity": 42.88499333480333,
+            "gravity": 12,
+            "effectiveBounds": {
+              "width": 17.1,
+              "height": 9
+            },
+            "commonScene": {
+              "specification": {
+                "id": "dam-break-open-top-v1",
+                "seed": 42,
+                "particleCount": 2860,
+                "grid": {
+                  "columns": 65,
+                  "rows": 44
+                },
+                "centre": {
+                  "x": -3,
+                  "y": -0.4
+                },
+                "bounds": {
+                  "width": 17.1,
+                  "height": 9,
+                  "openTop": true
+                },
+                "boundaryTolerance": 0.014285714285714285,
+                "waterOrigin": {
+                  "x": 640,
+                  "y": 360
+                },
+                "waterUnitsPerWorldUnit": 70,
+                "spacing": 0.15714285714285714,
+                "jitter": 0.02,
+                "smoothingRadius": 0.37142857142857144,
+                "gravity": 12,
+                "collision": "parois latérales jusqu’à l’ouverture + fond inélastique; plafond ouvert",
+                "timestep": 0.008333333333333333,
+                "devicePrimeSteps": 120,
+                "warmupSteps": 60,
+                "measuredSteps": 240,
+                "totalSteps": 300,
+                "densityKernel": "Jean Timex spikyPow2 2D: 6/(pi*h^4) * (h-r)^2",
+                "targetDensity": 42.88499333480333,
+                "coreNeighborThreshold": 20
+              },
+              "passSchedulingParity": null,
+              "jacobiPingPongParity": null,
+              "initialInjection": {
+                "sameShape": true,
+                "tolerance": 0.00001,
+                "maxPositionDelta": 0,
+                "maxVelocityDelta": 0,
+                "passed": true
+              },
+              "initial": {
+                "particleCount": 2860,
+                "finite": true,
+                "outsideDomain": 0,
+                "escapedOpenTop": 0,
+                "maximumBoundaryOvershoot": 0,
+                "bounds": {
+                  "minX": -8.037616,
+                  "minY": -3.786808,
+                  "maxX": 2.036795,
+                  "maxY": 2.986371
+                },
+                "centreOfMass": {
+                  "x": -2.999919,
+                  "y": -0.39988
+                },
+                "kineticEnergy": 0,
+                "speed": {
+                  "count": 2860,
+                  "min": 0,
+                  "p50": 0,
+                  "p95": 0,
+                  "max": 0,
+                  "mean": 0
+                },
+                "neighborCount": {
+                  "count": 2860,
+                  "min": 8,
+                  "p50": 21,
+                  "p95": 21,
+                  "max": 21,
+                  "mean": 20.168531
+                },
+                "density": {
+                  "count": 2860,
+                  "min": 25.059169,
+                  "p50": 42.804945,
+                  "p95": 43.56253,
+                  "max": 44.509199,
+                  "mean": 42.122009
+                },
+                "densityRelativeError": {
+                  "all": {
+                    "particleCount": 2860,
+                    "signedRelativeError": {
+                      "count": 2860,
+                      "min": -0.415666,
+                      "p50": -0.001867,
+                      "p95": 0.015799,
+                      "max": 0.037874,
+                      "mean": -0.017791
+                    },
+                    "absoluteRelativeError": {
+                      "count": 2860,
+                      "min": 0.000007,
+                      "p50": 0.007687,
+                      "p95": 0.216964,
+                      "max": 0.415666,
+                      "mean": 0.024755
+                    }
+                  },
+                  "core": {
+                    "particleCount": 2440,
+                    "signedRelativeError": {
+                      "count": 2440,
+                      "min": -0.032451,
+                      "p50": 0,
+                      "p95": 0.016433,
+                      "max": 0.037668,
+                      "mean": -0.000066
+                    },
+                    "absoluteRelativeError": {
+                      "count": 2440,
+                      "min": 0.000007,
+                      "p50": 0.006762,
+                      "p95": 0.01979,
+                      "max": 0.037668,
+                      "mean": 0.008014
+                    }
+                  },
+                  "surface": {
+                    "particleCount": 420,
+                    "signedRelativeError": {
+                      "count": 420,
+                      "min": -0.415666,
+                      "p50": -0.194756,
+                      "p95": 0.003702,
+                      "max": 0.037874,
+                      "mean": -0.12077
+                    },
+                    "absoluteRelativeError": {
+                      "count": 420,
+                      "min": 0.000105,
+                      "p50": 0.194756,
+                      "p95": 0.24256,
+                      "max": 0.415666,
+                      "mean": 0.122014
+                    }
+                  }
+                },
+                "densityDefinition": "Jean Timex spikyPow2 2D: 6/(pi*h^4) * (h-r)^2",
+                "coreDefinition": "nombre de voisins (soi inclus) >= 20"
+              },
+              "final": {
+                "particleCount": 2860,
+                "finite": true,
+                "outsideDomain": 0,
+                "escapedOpenTop": 93,
+                "maximumBoundaryOvershoot": 0,
+                "bounds": {
+                  "minX": -8.415777,
+                  "minY": -4.365777,
+                  "maxX": 8.436504,
+                  "maxY": 10.567774
+                },
+                "centreOfMass": {
+                  "x": 0.405181,
+                  "y": -2.132602
+                },
+                "kineticEnergy": 15113.7028,
+                "speed": {
+                  "count": 2860,
+                  "min": 0,
+                  "p50": 3.058817,
+                  "p95": 4.79517,
+                  "max": 10.635117,
+                  "mean": 2.829829
+                },
+                "neighborCount": {
+                  "count": 2860,
+                  "min": 6,
+                  "p50": 19,
+                  "p95": 23,
+                  "max": 26,
+                  "mean": 18.072028
+                },
+                "density": {
+                  "count": 2860,
+                  "min": 35.093496,
+                  "p50": 46.223489,
+                  "p95": 57.245121,
+                  "max": 65.266646,
+                  "mean": 47.143449
+                },
+                "densityRelativeError": {
+                  "all": {
+                    "particleCount": 2860,
+                    "signedRelativeError": {
+                      "count": 2860,
+                      "min": -0.181684,
+                      "p50": 0.077848,
+                      "p95": 0.334852,
+                      "max": 0.521899,
+                      "mean": 0.099299
+                    },
+                    "absoluteRelativeError": {
+                      "count": 2860,
+                      "min": 0.000012,
+                      "p50": 0.078094,
+                      "p95": 0.334852,
+                      "max": 0.521899,
+                      "mean": 0.10425
+                    }
+                  },
+                  "core": {
+                    "particleCount": 1068,
+                    "signedRelativeError": {
+                      "count": 1068,
+                      "min": -0.027411,
+                      "p50": 0.117599,
+                      "p95": 0.214123,
+                      "max": 0.460936,
+                      "mean": 0.123015
+                    },
+                    "absoluteRelativeError": {
+                      "count": 1068,
+                      "min": 0.001197,
+                      "p50": 0.117599,
+                      "p95": 0.214123,
+                      "max": 0.460936,
+                      "mean": 0.123123
+                    }
+                  },
+                  "surface": {
+                    "particleCount": 1792,
+                    "signedRelativeError": {
+                      "count": 1792,
+                      "min": -0.181684,
+                      "p50": 0.050956,
+                      "p95": 0.344269,
+                      "max": 0.521899,
+                      "mean": 0.085166
+                    },
+                    "absoluteRelativeError": {
+                      "count": 1792,
+                      "min": 0.000012,
+                      "p50": 0.051909,
+                      "p95": 0.344269,
+                      "max": 0.521899,
+                      "mean": 0.093001
+                    }
+                  }
+                },
+                "densityDefinition": "Jean Timex spikyPow2 2D: 6/(pi*h^4) * (h-r)^2",
+                "coreDefinition": "nombre de voisins (soi inclus) >= 20"
+              },
+              "timing": {
+                "dt": 0.008333333333333333,
+                "devicePrimeSteps": 120,
+                "warmupSteps": 60,
+                "steps": 240,
+                "simulatedSeconds": 2,
+                "solverWallMs": 201,
+                "particleSteps": 686400,
+                "particleStepsPerSecond": 3414925.373134,
+                "excludesRenderer": true,
+                "firstScenePrime": {
+                  "steps": 120,
+                  "wallMs": 120.4,
+                  "particleStepsPerSecond": 2850498.342257
+                },
+                "discardedSettlingWindows": [
+                  {
+                    "index": 0,
+                    "warmupWallMs": 50.6,
+                    "solverWallMs": 201.1
+                  },
+                  {
+                    "index": 1,
+                    "warmupWallMs": 50.7,
+                    "solverWallMs": 203.2
+                  }
+                ],
+                "steadyState": {
+                  "windowCount": 30,
+                  "resetToCommonInitialState": true,
+                  "warmupStepsPerWindow": 60,
+                  "measuredStepsPerWindow": 240,
+                  "solverWallMs": {
+                    "count": 30,
+                    "min": 200.7,
+                    "p50": 201,
+                    "p95": 201.2,
+                    "max": 201.4,
+                    "mean": 201.02
+                  },
+                  "solverWallMsVariation": {
+                    "count": 30,
+                    "mean": 201.02,
+                    "stddev": 0.155778,
+                    "cvPct": 0.077494,
+                    "rangePct": 0.348224,
+                    "tolerancePct": 5,
+                    "stable": true
+                  },
+                  "particleStepsPerSecond": {
+                    "count": 30,
+                    "min": 3408142.997393,
+                    "p50": 3414925.373134,
+                    "p95": 3418326.692212,
+                    "max": 3420029.894554,
+                    "mean": 3414587.663633
+                  },
+                  "gpuPassTiming": {
+                    "supported": true,
+                    "sampledWindows": 30,
+                    "totalGpuMs": {
+                      "count": 30,
+                      "min": 0.838071,
+                      "p50": 0.845196,
+                      "p95": 0.848188,
+                      "max": 0.84932,
+                      "mean": 0.844572
+                    },
+                    "passes": {
+                      "density": {
+                        "count": 30,
+                        "min": 0.028999,
+                        "p50": 0.030999,
+                        "p95": 0.031939,
+                        "max": 0.032665,
+                        "mean": 0.03092
+                      },
+                      "externalForces": {
+                        "count": 30,
+                        "min": 0.002124,
+                        "p50": 0.002166,
+                        "p95": 0.002462,
+                        "max": 0.002583,
+                        "mean": 0.002196
+                      },
+                      "integrate": {
+                        "count": 30,
+                        "min": 0.001959,
+                        "p50": 0.002041,
+                        "p95": 0.002356,
+                        "max": 0.0025,
+                        "mean": 0.002082
+                      },
+                      "pressure": {
+                        "count": 30,
+                        "min": 0.036834,
+                        "p50": 0.039332,
+                        "p95": 0.040693,
+                        "max": 0.040958,
+                        "mean": 0.039269
+                      },
+                      "spatialHash.clear": {
+                        "count": 30,
+                        "min": 0.001417,
+                        "p50": 0.0015,
+                        "p95": 0.001652,
+                        "max": 0.004167,
+                        "mean": 0.001594
+                      },
+                      "spatialHash.count": {
+                        "count": 30,
+                        "min": 0.001958,
+                        "p50": 0.002,
+                        "p95": 0.002231,
+                        "max": 0.002334,
+                        "mean": 0.002036
+                      },
+                      "spatialHash.hash": {
+                        "count": 30,
+                        "min": 0.002209,
+                        "p50": 0.002334,
+                        "p95": 0.002523,
+                        "max": 0.002666,
+                        "mean": 0.00236
+                      },
+                      "spatialHash.offsets": {
+                        "count": 30,
+                        "min": 0.243829,
+                        "p50": 0.244079,
+                        "p95": 0.244227,
+                        "max": 0.244456,
+                        "mean": 0.244041
+                      },
+                      "spatialHash.scatter": {
+                        "count": 30,
+                        "min": 0.483742,
+                        "p50": 0.484806,
+                        "p95": 0.485224,
+                        "max": 0.485283,
+                        "mean": 0.484731
+                      },
+                      "viscosity": {
+                        "count": 30,
+                        "min": 0.033167,
+                        "p50": 0.035333,
+                        "p95": 0.036701,
+                        "max": 0.036999,
+                        "mean": 0.035342
+                      }
+                    }
+                  },
+                  "qualityReadbackExcludedFromTiming": true,
+                  "quality": {
+                    "windowCount": 30,
+                    "finiteAll": true,
+                    "outsideDomain": {
+                      "count": 30,
+                      "min": 0,
+                      "p50": 0,
+                      "p95": 0,
+                      "max": 0,
+                      "mean": 0
+                    },
+                    "escapedOpenTop": {
+                      "count": 30,
+                      "min": 88,
+                      "p50": 92,
+                      "p95": 94,
+                      "max": 96,
+                      "mean": 92.066667
+                    },
+                    "coreAbsoluteRelativeErrorP95": {
+                      "count": 30,
+                      "min": 0.206395,
+                      "p50": 0.212454,
+                      "p95": 0.215339,
+                      "max": 0.215875,
+                      "mean": 0.212202
+                    },
+                    "surfaceAbsoluteRelativeErrorP95": {
+                      "count": 30,
+                      "min": 0.341812,
+                      "p50": 0.350399,
+                      "p95": 0.358174,
+                      "max": 0.365848,
+                      "mean": 0.35081
+                    }
+                  }
+                },
+                "windows": [
+                  {
+                    "index": 0,
+                    "warmupWallMs": 50.5,
+                    "solverWallMs": 201,
+                    "particleStepsPerSecond": 3414925.373134,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002125
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002458
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.001541
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002042
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.484535
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.244162
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.031541
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.039916
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.035791
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002333
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 92,
+                      "coreParticleCount": 1077,
+                      "surfaceParticleCount": 1783,
+                      "coreAbsoluteRelativeErrorP95": 0.213656,
+                      "surfaceAbsoluteRelativeErrorP95": 0.346684
+                    }
+                  },
+                  {
+                    "index": 1,
+                    "warmupWallMs": 50.8,
+                    "solverWallMs": 201.4,
+                    "particleStepsPerSecond": 3408142.997393,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002416
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.0025
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002042
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.485159
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.243996
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.029792
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.037999
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.034333
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002084
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 91,
+                      "coreParticleCount": 1094,
+                      "surfaceParticleCount": 1766,
+                      "coreAbsoluteRelativeErrorP95": 0.212456,
+                      "surfaceAbsoluteRelativeErrorP95": 0.349159
+                    }
+                  },
+                  {
+                    "index": 2,
+                    "warmupWallMs": 50.3,
+                    "solverWallMs": 201.2,
+                    "particleStepsPerSecond": 3411530.818343,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002125
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002333
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.001959
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.48445
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.244122
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.029457
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.037708
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.033749
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 92,
+                      "coreParticleCount": 1078,
+                      "surfaceParticleCount": 1782,
+                      "coreAbsoluteRelativeErrorP95": 0.212452,
+                      "surfaceAbsoluteRelativeErrorP95": 0.365848
+                    }
+                  },
+                  {
+                    "index": 3,
+                    "warmupWallMs": 50.3,
+                    "solverWallMs": 200.9,
+                    "particleStepsPerSecond": 3416625.189093,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002167
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002375
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.483785
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.243954
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.030374
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.038417
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.034415
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002125
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 90,
+                      "coreParticleCount": 1028,
+                      "surfaceParticleCount": 1832,
+                      "coreAbsoluteRelativeErrorP95": 0.211603,
+                      "surfaceAbsoluteRelativeErrorP95": 0.341812
+                    }
+                  },
+                  {
+                    "index": 4,
+                    "warmupWallMs": 50.4,
+                    "solverWallMs": 201.1,
+                    "particleStepsPerSecond": 3413227.247696,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002167
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002292
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.001541
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.001958
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.484909
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.244163
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.031417
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.040624
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.036125
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002125
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 92,
+                      "coreParticleCount": 1057,
+                      "surfaceParticleCount": 1803,
+                      "coreAbsoluteRelativeErrorP95": 0.210474,
+                      "surfaceAbsoluteRelativeErrorP95": 0.347388
+                    }
+                  },
+                  {
+                    "index": 5,
+                    "warmupWallMs": 51.9,
+                    "solverWallMs": 201.2,
+                    "particleStepsPerSecond": 3411530.814301,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002167
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002292
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.484785
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.243871
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.03054
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.0385
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.034707
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.001959
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 90,
+                      "coreParticleCount": 1077,
+                      "surfaceParticleCount": 1783,
+                      "coreAbsoluteRelativeErrorP95": 0.210656,
+                      "surfaceAbsoluteRelativeErrorP95": 0.356493
+                    }
+                  },
+                  {
+                    "index": 6,
+                    "warmupWallMs": 50.5,
+                    "solverWallMs": 201,
+                    "particleStepsPerSecond": 3414925.373134,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002166
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002291
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.001708
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.001959
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.484617
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.244122
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.030708
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.038999
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.035042
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 93,
+                      "coreParticleCount": 1044,
+                      "surfaceParticleCount": 1816,
+                      "coreAbsoluteRelativeErrorP95": 0.208299,
+                      "surfaceAbsoluteRelativeErrorP95": 0.355162
+                    }
+                  },
+                  {
+                    "index": 7,
+                    "warmupWallMs": 50.6,
+                    "solverWallMs": 200.9,
+                    "particleStepsPerSecond": 3416625.189093,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002125
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002333
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.001958
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.484285
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.243829
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.030333
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.038833
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.034625
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.0025
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 92,
+                      "coreParticleCount": 1053,
+                      "surfaceParticleCount": 1807,
+                      "coreAbsoluteRelativeErrorP95": 0.206395,
+                      "surfaceAbsoluteRelativeErrorP95": 0.346243
+                    }
+                  },
+                  {
+                    "index": 8,
+                    "warmupWallMs": 50.5,
+                    "solverWallMs": 200.8,
+                    "particleStepsPerSecond": 3418326.694039,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002167
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002291
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.484659
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.244204
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.031125
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.040207
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.036208
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 92,
+                      "coreParticleCount": 1058,
+                      "surfaceParticleCount": 1802,
+                      "coreAbsoluteRelativeErrorP95": 0.213717,
+                      "surfaceAbsoluteRelativeErrorP95": 0.35042
+                    }
+                  },
+                  {
+                    "index": 9,
+                    "warmupWallMs": 50.3,
+                    "solverWallMs": 201,
+                    "particleStepsPerSecond": 3414925.373134,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002208
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002292
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002042
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.485117
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.243955
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.028999
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.036834
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.033291
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 92,
+                      "coreParticleCount": 1059,
+                      "surfaceParticleCount": 1801,
+                      "coreAbsoluteRelativeErrorP95": 0.214697,
+                      "surfaceAbsoluteRelativeErrorP95": 0.3546
+                    }
+                  },
+                  {
+                    "index": 10,
+                    "warmupWallMs": 50.2,
+                    "solverWallMs": 200.9,
+                    "particleStepsPerSecond": 3416625.189093,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002125
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002375
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.4852
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.244246
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.031583
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.039708
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.036083
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002041
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 92,
+                      "coreParticleCount": 1025,
+                      "surfaceParticleCount": 1835,
+                      "coreAbsoluteRelativeErrorP95": 0.213838,
+                      "surfaceAbsoluteRelativeErrorP95": 0.349581
+                    }
+                  },
+                  {
+                    "index": 11,
+                    "warmupWallMs": 50.2,
+                    "solverWallMs": 201,
+                    "particleStepsPerSecond": 3414925.373134,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002208
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002292
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.484285
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.243912
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.030582
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.03875
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.034999
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002375
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 92,
+                      "coreParticleCount": 1049,
+                      "surfaceParticleCount": 1811,
+                      "coreAbsoluteRelativeErrorP95": 0.211296,
+                      "surfaceAbsoluteRelativeErrorP95": 0.350966
+                    }
+                  },
+                  {
+                    "index": 12,
+                    "warmupWallMs": 50.6,
+                    "solverWallMs": 201.2,
+                    "particleStepsPerSecond": 3411530.814301,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002167
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.00225
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.001459
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.484909
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.244081
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.031166
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.039667
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.035791
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.00225
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 91,
+                      "coreParticleCount": 1046,
+                      "surfaceParticleCount": 1814,
+                      "coreAbsoluteRelativeErrorP95": 0.211447,
+                      "surfaceAbsoluteRelativeErrorP95": 0.343648
+                    }
+                  },
+                  {
+                    "index": 13,
+                    "warmupWallMs": 50.5,
+                    "solverWallMs": 201.2,
+                    "particleStepsPerSecond": 3411530.814301,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002166
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002292
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.001417
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002041
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.48516
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.243871
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.030875
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.039165
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.035166
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 96,
+                      "coreParticleCount": 1088,
+                      "surfaceParticleCount": 1772,
+                      "coreAbsoluteRelativeErrorP95": 0.212401,
+                      "surfaceAbsoluteRelativeErrorP95": 0.359549
+                    }
+                  },
+                  {
+                    "index": 14,
+                    "warmupWallMs": 50.2,
+                    "solverWallMs": 201,
+                    "particleStepsPerSecond": 3414925.373134,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002209
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002334
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.001583
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002042
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.485283
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.244079
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.03075
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.039082
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.03525
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002125
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 93,
+                      "coreParticleCount": 1033,
+                      "surfaceParticleCount": 1827,
+                      "coreAbsoluteRelativeErrorP95": 0.210092,
+                      "surfaceAbsoluteRelativeErrorP95": 0.355154
+                    }
+                  },
+                  {
+                    "index": 15,
+                    "warmupWallMs": 50.2,
+                    "solverWallMs": 201.2,
+                    "particleStepsPerSecond": 3411530.814301,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.00225
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002458
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002125
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.485243
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.243996
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.0315
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.039915
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.035791
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 93,
+                      "coreParticleCount": 1054,
+                      "surfaceParticleCount": 1806,
+                      "coreAbsoluteRelativeErrorP95": 0.212769,
+                      "surfaceAbsoluteRelativeErrorP95": 0.348845
+                    }
+                  },
+                  {
+                    "index": 16,
+                    "warmupWallMs": 50.3,
+                    "solverWallMs": 201,
+                    "particleStepsPerSecond": 3414925.373134,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002375
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002209
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.001417
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.484826
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.244079
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.029
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.036999
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.033167
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.001999
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 93,
+                      "coreParticleCount": 1020,
+                      "surfaceParticleCount": 1840,
+                      "coreAbsoluteRelativeErrorP95": 0.212575,
+                      "surfaceAbsoluteRelativeErrorP95": 0.355042
+                    }
+                  },
+                  {
+                    "index": 17,
+                    "warmupWallMs": 50.4,
+                    "solverWallMs": 200.7,
+                    "particleStepsPerSecond": 3420029.894554,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002124
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002417
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.001542
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002334
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.484326
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.243872
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.031249
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.039499
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.035667
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 94,
+                      "coreParticleCount": 1040,
+                      "surfaceParticleCount": 1820,
+                      "coreAbsoluteRelativeErrorP95": 0.215875,
+                      "surfaceAbsoluteRelativeErrorP95": 0.347633
+                    }
+                  },
+                  {
+                    "index": 18,
+                    "warmupWallMs": 50.6,
+                    "solverWallMs": 201.2,
+                    "particleStepsPerSecond": 3411530.814301,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002167
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002541
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.004167
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.00225
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.484617
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.244162
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.030875
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.038958
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.035208
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002125
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 93,
+                      "coreParticleCount": 1029,
+                      "surfaceParticleCount": 1831,
+                      "coreAbsoluteRelativeErrorP95": 0.212702,
+                      "surfaceAbsoluteRelativeErrorP95": 0.344538
+                    }
+                  },
+                  {
+                    "index": 19,
+                    "warmupWallMs": 50.7,
+                    "solverWallMs": 200.9,
+                    "particleStepsPerSecond": 3416625.189093,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002125
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002375
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.485034
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.243831
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.030999
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.039833
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.035624
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002042
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 92,
+                      "coreParticleCount": 1061,
+                      "surfaceParticleCount": 1799,
+                      "coreAbsoluteRelativeErrorP95": 0.212963,
+                      "surfaceAbsoluteRelativeErrorP95": 0.347212
+                    }
+                  },
+                  {
+                    "index": 20,
+                    "warmupWallMs": 50.5,
+                    "solverWallMs": 201,
+                    "particleStepsPerSecond": 3414925.373134,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002125
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002375
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002084
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.484658
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.244164
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.031583
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.040542
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.03654
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 94,
+                      "coreParticleCount": 1074,
+                      "surfaceParticleCount": 1786,
+                      "coreAbsoluteRelativeErrorP95": 0.210654,
+                      "surfaceAbsoluteRelativeErrorP95": 0.351976
+                    }
+                  },
+                  {
+                    "index": 21,
+                    "warmupWallMs": 50.4,
+                    "solverWallMs": 201,
+                    "particleStepsPerSecond": 3414925.373134,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002125
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002334
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002083
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.484868
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.243913
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.030082
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.038291
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.034332
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 94,
+                      "coreParticleCount": 1062,
+                      "surfaceParticleCount": 1798,
+                      "coreAbsoluteRelativeErrorP95": 0.211277,
+                      "surfaceAbsoluteRelativeErrorP95": 0.352569
+                    }
+                  },
+                  {
+                    "index": 22,
+                    "warmupWallMs": 50.3,
+                    "solverWallMs": 201.2,
+                    "particleStepsPerSecond": 3411530.818343,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002583
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002375
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.001959
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.485159
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.244163
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.031958
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.040749
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.036833
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002041
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 92,
+                      "coreParticleCount": 1068,
+                      "surfaceParticleCount": 1792,
+                      "coreAbsoluteRelativeErrorP95": 0.213654,
+                      "surfaceAbsoluteRelativeErrorP95": 0.346482
+                    }
+                  },
+                  {
+                    "index": 23,
+                    "warmupWallMs": 50.4,
+                    "solverWallMs": 200.8,
+                    "particleStepsPerSecond": 3418326.68998,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002125
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002333
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.001959
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.485076
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.244081
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.030999
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.039
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.035041
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002041
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 88,
+                      "coreParticleCount": 1067,
+                      "surfaceParticleCount": 1793,
+                      "coreAbsoluteRelativeErrorP95": 0.213306,
+                      "surfaceAbsoluteRelativeErrorP95": 0.354162
+                    }
+                  },
+                  {
+                    "index": 24,
+                    "warmupWallMs": 50.3,
+                    "solverWallMs": 200.9,
+                    "particleStepsPerSecond": 3416625.189093,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002125
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002334
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.001541
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002208
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.483742
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.24408
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.032665
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.040958
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.036999
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002041
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 89,
+                      "coreParticleCount": 1047,
+                      "surfaceParticleCount": 1813,
+                      "coreAbsoluteRelativeErrorP95": 0.215864,
+                      "surfaceAbsoluteRelativeErrorP95": 0.350616
+                    }
+                  },
+                  {
+                    "index": 25,
+                    "warmupWallMs": 50.6,
+                    "solverWallMs": 200.9,
+                    "particleStepsPerSecond": 3416625.185038,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002125
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002666
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.485159
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.243913
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.031332
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.039666
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.035415
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002167
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 92,
+                      "coreParticleCount": 1054,
+                      "surfaceParticleCount": 1806,
+                      "coreAbsoluteRelativeErrorP95": 0.210944,
+                      "surfaceAbsoluteRelativeErrorP95": 0.356036
+                    }
+                  },
+                  {
+                    "index": 26,
+                    "warmupWallMs": 50.2,
+                    "solverWallMs": 200.9,
+                    "particleStepsPerSecond": 3416625.189093,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002125
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002333
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.001458
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002041
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.484533
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.244122
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.030874
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.0385
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.035083
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 90,
+                      "coreParticleCount": 1017,
+                      "surfaceParticleCount": 1843,
+                      "coreAbsoluteRelativeErrorP95": 0.212083,
+                      "surfaceAbsoluteRelativeErrorP95": 0.350379
+                    }
+                  },
+                  {
+                    "index": 27,
+                    "warmupWallMs": 50.5,
+                    "solverWallMs": 200.9,
+                    "particleStepsPerSecond": 3416625.185038,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002166
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002291
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.001458
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002042
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.485077
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.243871
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.031667
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.040165
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.036291
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 93,
+                      "coreParticleCount": 1064,
+                      "surfaceParticleCount": 1796,
+                      "coreAbsoluteRelativeErrorP95": 0.21301,
+                      "surfaceAbsoluteRelativeErrorP95": 0.354581
+                    }
+                  },
+                  {
+                    "index": 28,
+                    "warmupWallMs": 50.1,
+                    "solverWallMs": 201.2,
+                    "particleStepsPerSecond": 3411530.814301,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.0025
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002375
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.001959
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.483867
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.244456
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.031666
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.0405
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.036499
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002083
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 92,
+                      "coreParticleCount": 1072,
+                      "surfaceParticleCount": 1788,
+                      "coreAbsoluteRelativeErrorP95": 0.21077,
+                      "surfaceAbsoluteRelativeErrorP95": 0.347255
+                    }
+                  },
+                  {
+                    "index": 29,
+                    "warmupWallMs": 50.3,
+                    "solverWallMs": 201,
+                    "particleStepsPerSecond": 3414925.373134,
+                    "gpuTimestampSupported": true,
+                    "gpuPassTimings": [
+                      {
+                        "name": "externalForces",
+                        "ms": 0.002125
+                      },
+                      {
+                        "name": "spatialHash.hash",
+                        "ms": 0.002375
+                      },
+                      {
+                        "name": "spatialHash.clear",
+                        "ms": 0.0015
+                      },
+                      {
+                        "name": "spatialHash.count",
+                        "ms": 0.002
+                      },
+                      {
+                        "name": "spatialHash.scatter",
+                        "ms": 0.484617
+                      },
+                      {
+                        "name": "spatialHash.offsets",
+                        "ms": 0.243954
+                      },
+                      {
+                        "name": "density",
+                        "ms": 0.031916
+                      },
+                      {
+                        "name": "pressure",
+                        "ms": 0.040082
+                      },
+                      {
+                        "name": "viscosity",
+                        "ms": 0.036208
+                      },
+                      {
+                        "name": "integrate",
+                        "ms": 0.002
+                      }
+                    ],
+                    "finalQuality": {
+                      "finite": true,
+                      "outsideDomain": 0,
+                      "escapedOpenTop": 93,
+                      "coreParticleCount": 1068,
+                      "surfaceParticleCount": 1792,
+                      "coreAbsoluteRelativeErrorP95": 0.214123,
+                      "surfaceAbsoluteRelativeErrorP95": 0.344269
+                    }
+                  }
+                ]
+              }
+            },
+            "physical": null,
+            "particleCountEvidence": "état commun injecté puis relu depuis les buffers Jean instrumentés"
+          },
+          "algorithm": {
+            "dimension": "2D",
+            "solver": "Smoothed Particle Hydrodynamics (SPH) explicite",
+            "pressureModel": "densité + pression + near-pressure",
+            "neighborSearch": "grille régulière + bitonic sort WebGPU",
+            "renderer": "billboards/particules WebGPU avec gradient de vitesse",
+            "configuredSubstepsPerPresentationFrame": null,
+            "homologatedFixedStep": true
+          },
+          "validation": {
+            "ok": true,
+            "reasons": []
+          }
+        }
+      ],
+      "startup": {
+        "navigationToLoadMs": {
+          "count": 1,
+          "min": 307.646,
+          "p50": 307.646,
+          "p95": 307.646,
+          "max": 307.646,
+          "mean": 307.646
+        },
+        "navigationToReadyMs": {
+          "count": 1,
+          "min": 317.228,
+          "p50": 317.228,
+          "p95": 317.228,
+          "max": 317.228,
+          "mean": 317.228
+        },
+        "navigationToFirstAnimationFrameMs": {
+          "count": 1,
+          "min": 163.7,
+          "p50": 163.7,
+          "p95": 163.7,
+          "max": 163.7,
+          "mean": 163.7
+        }
+      },
+      "presentationFrameTiming": {
+        "count": 300,
+        "min": 14.7,
+        "p50": 16.7,
+        "p95": 18.3,
+        "max": 18.7,
+        "mean": 16.686667
+      },
+      "runtime": {
+        "particleCount": 2860,
+        "sceneId": "dam-break-open-top-v1",
+        "timestep": 0.008333333333333333,
+        "iterationsPerFrame": 1,
+        "timeScale": 1,
+        "maxTimestepFPS": 120,
+        "smoothingRadius": 0.37142857142857144,
+        "targetDensity": 42.88499333480333,
+        "gravity": 12,
+        "effectiveBounds": {
+          "width": 17.1,
+          "height": 9
+        },
+        "commonScene": {
+          "specification": {
+            "id": "dam-break-open-top-v1",
+            "seed": 42,
+            "particleCount": 2860,
+            "grid": {
+              "columns": 65,
+              "rows": 44
+            },
+            "centre": {
+              "x": -3,
+              "y": -0.4
+            },
+            "bounds": {
+              "width": 17.1,
+              "height": 9,
+              "openTop": true
+            },
+            "boundaryTolerance": 0.014285714285714285,
+            "waterOrigin": {
+              "x": 640,
+              "y": 360
+            },
+            "waterUnitsPerWorldUnit": 70,
+            "spacing": 0.15714285714285714,
+            "jitter": 0.02,
+            "smoothingRadius": 0.37142857142857144,
+            "gravity": 12,
+            "collision": "parois latérales jusqu’à l’ouverture + fond inélastique; plafond ouvert",
+            "timestep": 0.008333333333333333,
+            "devicePrimeSteps": 120,
+            "warmupSteps": 60,
+            "measuredSteps": 240,
+            "totalSteps": 300,
+            "densityKernel": "Jean Timex spikyPow2 2D: 6/(pi*h^4) * (h-r)^2",
+            "targetDensity": 42.88499333480333,
+            "coreNeighborThreshold": 20
+          },
+          "passSchedulingParity": null,
+          "jacobiPingPongParity": null,
+          "initialInjection": {
+            "sameShape": true,
+            "tolerance": 0.00001,
+            "maxPositionDelta": 0,
+            "maxVelocityDelta": 0,
+            "passed": true
+          },
+          "initial": {
+            "particleCount": 2860,
+            "finite": true,
+            "outsideDomain": 0,
+            "escapedOpenTop": 0,
+            "maximumBoundaryOvershoot": 0,
+            "bounds": {
+              "minX": -8.037616,
+              "minY": -3.786808,
+              "maxX": 2.036795,
+              "maxY": 2.986371
+            },
+            "centreOfMass": {
+              "x": -2.999919,
+              "y": -0.39988
+            },
+            "kineticEnergy": 0,
+            "speed": {
+              "count": 2860,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0
+            },
+            "neighborCount": {
+              "count": 2860,
+              "min": 8,
+              "p50": 21,
+              "p95": 21,
+              "max": 21,
+              "mean": 20.168531
+            },
+            "density": {
+              "count": 2860,
+              "min": 25.059169,
+              "p50": 42.804945,
+              "p95": 43.56253,
+              "max": 44.509199,
+              "mean": 42.122009
+            },
+            "densityRelativeError": {
+              "all": {
+                "particleCount": 2860,
+                "signedRelativeError": {
+                  "count": 2860,
+                  "min": -0.415666,
+                  "p50": -0.001867,
+                  "p95": 0.015799,
+                  "max": 0.037874,
+                  "mean": -0.017791
+                },
+                "absoluteRelativeError": {
+                  "count": 2860,
+                  "min": 0.000007,
+                  "p50": 0.007687,
+                  "p95": 0.216964,
+                  "max": 0.415666,
+                  "mean": 0.024755
+                }
+              },
+              "core": {
+                "particleCount": 2440,
+                "signedRelativeError": {
+                  "count": 2440,
+                  "min": -0.032451,
+                  "p50": 0,
+                  "p95": 0.016433,
+                  "max": 0.037668,
+                  "mean": -0.000066
+                },
+                "absoluteRelativeError": {
+                  "count": 2440,
+                  "min": 0.000007,
+                  "p50": 0.006762,
+                  "p95": 0.01979,
+                  "max": 0.037668,
+                  "mean": 0.008014
+                }
+              },
+              "surface": {
+                "particleCount": 420,
+                "signedRelativeError": {
+                  "count": 420,
+                  "min": -0.415666,
+                  "p50": -0.194756,
+                  "p95": 0.003702,
+                  "max": 0.037874,
+                  "mean": -0.12077
+                },
+                "absoluteRelativeError": {
+                  "count": 420,
+                  "min": 0.000105,
+                  "p50": 0.194756,
+                  "p95": 0.24256,
+                  "max": 0.415666,
+                  "mean": 0.122014
+                }
+              }
+            },
+            "densityDefinition": "Jean Timex spikyPow2 2D: 6/(pi*h^4) * (h-r)^2",
+            "coreDefinition": "nombre de voisins (soi inclus) >= 20"
+          },
+          "final": {
+            "particleCount": 2860,
+            "finite": true,
+            "outsideDomain": 0,
+            "escapedOpenTop": 93,
+            "maximumBoundaryOvershoot": 0,
+            "bounds": {
+              "minX": -8.415777,
+              "minY": -4.365777,
+              "maxX": 8.436504,
+              "maxY": 10.567774
+            },
+            "centreOfMass": {
+              "x": 0.405181,
+              "y": -2.132602
+            },
+            "kineticEnergy": 15113.7028,
+            "speed": {
+              "count": 2860,
+              "min": 0,
+              "p50": 3.058817,
+              "p95": 4.79517,
+              "max": 10.635117,
+              "mean": 2.829829
+            },
+            "neighborCount": {
+              "count": 2860,
+              "min": 6,
+              "p50": 19,
+              "p95": 23,
+              "max": 26,
+              "mean": 18.072028
+            },
+            "density": {
+              "count": 2860,
+              "min": 35.093496,
+              "p50": 46.223489,
+              "p95": 57.245121,
+              "max": 65.266646,
+              "mean": 47.143449
+            },
+            "densityRelativeError": {
+              "all": {
+                "particleCount": 2860,
+                "signedRelativeError": {
+                  "count": 2860,
+                  "min": -0.181684,
+                  "p50": 0.077848,
+                  "p95": 0.334852,
+                  "max": 0.521899,
+                  "mean": 0.099299
+                },
+                "absoluteRelativeError": {
+                  "count": 2860,
+                  "min": 0.000012,
+                  "p50": 0.078094,
+                  "p95": 0.334852,
+                  "max": 0.521899,
+                  "mean": 0.10425
+                }
+              },
+              "core": {
+                "particleCount": 1068,
+                "signedRelativeError": {
+                  "count": 1068,
+                  "min": -0.027411,
+                  "p50": 0.117599,
+                  "p95": 0.214123,
+                  "max": 0.460936,
+                  "mean": 0.123015
+                },
+                "absoluteRelativeError": {
+                  "count": 1068,
+                  "min": 0.001197,
+                  "p50": 0.117599,
+                  "p95": 0.214123,
+                  "max": 0.460936,
+                  "mean": 0.123123
+                }
+              },
+              "surface": {
+                "particleCount": 1792,
+                "signedRelativeError": {
+                  "count": 1792,
+                  "min": -0.181684,
+                  "p50": 0.050956,
+                  "p95": 0.344269,
+                  "max": 0.521899,
+                  "mean": 0.085166
+                },
+                "absoluteRelativeError": {
+                  "count": 1792,
+                  "min": 0.000012,
+                  "p50": 0.051909,
+                  "p95": 0.344269,
+                  "max": 0.521899,
+                  "mean": 0.093001
+                }
+              }
+            },
+            "densityDefinition": "Jean Timex spikyPow2 2D: 6/(pi*h^4) * (h-r)^2",
+            "coreDefinition": "nombre de voisins (soi inclus) >= 20"
+          },
+          "timing": {
+            "dt": 0.008333333333333333,
+            "devicePrimeSteps": 120,
+            "warmupSteps": 60,
+            "steps": 240,
+            "simulatedSeconds": 2,
+            "solverWallMs": 201,
+            "particleSteps": 686400,
+            "particleStepsPerSecond": 3414925.373134,
+            "excludesRenderer": true,
+            "firstScenePrime": {
+              "steps": 120,
+              "wallMs": 120.4,
+              "particleStepsPerSecond": 2850498.342257
+            },
+            "discardedSettlingWindows": [
+              {
+                "index": 0,
+                "warmupWallMs": 50.6,
+                "solverWallMs": 201.1
+              },
+              {
+                "index": 1,
+                "warmupWallMs": 50.7,
+                "solverWallMs": 203.2
+              }
+            ],
+            "steadyState": {
+              "windowCount": 30,
+              "resetToCommonInitialState": true,
+              "warmupStepsPerWindow": 60,
+              "measuredStepsPerWindow": 240,
+              "solverWallMs": {
+                "count": 30,
+                "min": 200.7,
+                "p50": 201,
+                "p95": 201.2,
+                "max": 201.4,
+                "mean": 201.02
+              },
+              "solverWallMsVariation": {
+                "count": 30,
+                "mean": 201.02,
+                "stddev": 0.155778,
+                "cvPct": 0.077494,
+                "rangePct": 0.348224,
+                "tolerancePct": 5,
+                "stable": true
+              },
+              "particleStepsPerSecond": {
+                "count": 30,
+                "min": 3408142.997393,
+                "p50": 3414925.373134,
+                "p95": 3418326.692212,
+                "max": 3420029.894554,
+                "mean": 3414587.663633
+              },
+              "gpuPassTiming": {
+                "supported": true,
+                "sampledWindows": 30,
+                "totalGpuMs": {
+                  "count": 30,
+                  "min": 0.838071,
+                  "p50": 0.845196,
+                  "p95": 0.848188,
+                  "max": 0.84932,
+                  "mean": 0.844572
+                },
+                "passes": {
+                  "density": {
+                    "count": 30,
+                    "min": 0.028999,
+                    "p50": 0.030999,
+                    "p95": 0.031939,
+                    "max": 0.032665,
+                    "mean": 0.03092
+                  },
+                  "externalForces": {
+                    "count": 30,
+                    "min": 0.002124,
+                    "p50": 0.002166,
+                    "p95": 0.002462,
+                    "max": 0.002583,
+                    "mean": 0.002196
+                  },
+                  "integrate": {
+                    "count": 30,
+                    "min": 0.001959,
+                    "p50": 0.002041,
+                    "p95": 0.002356,
+                    "max": 0.0025,
+                    "mean": 0.002082
+                  },
+                  "pressure": {
+                    "count": 30,
+                    "min": 0.036834,
+                    "p50": 0.039332,
+                    "p95": 0.040693,
+                    "max": 0.040958,
+                    "mean": 0.039269
+                  },
+                  "spatialHash.clear": {
+                    "count": 30,
+                    "min": 0.001417,
+                    "p50": 0.0015,
+                    "p95": 0.001652,
+                    "max": 0.004167,
+                    "mean": 0.001594
+                  },
+                  "spatialHash.count": {
+                    "count": 30,
+                    "min": 0.001958,
+                    "p50": 0.002,
+                    "p95": 0.002231,
+                    "max": 0.002334,
+                    "mean": 0.002036
+                  },
+                  "spatialHash.hash": {
+                    "count": 30,
+                    "min": 0.002209,
+                    "p50": 0.002334,
+                    "p95": 0.002523,
+                    "max": 0.002666,
+                    "mean": 0.00236
+                  },
+                  "spatialHash.offsets": {
+                    "count": 30,
+                    "min": 0.243829,
+                    "p50": 0.244079,
+                    "p95": 0.244227,
+                    "max": 0.244456,
+                    "mean": 0.244041
+                  },
+                  "spatialHash.scatter": {
+                    "count": 30,
+                    "min": 0.483742,
+                    "p50": 0.484806,
+                    "p95": 0.485224,
+                    "max": 0.485283,
+                    "mean": 0.484731
+                  },
+                  "viscosity": {
+                    "count": 30,
+                    "min": 0.033167,
+                    "p50": 0.035333,
+                    "p95": 0.036701,
+                    "max": 0.036999,
+                    "mean": 0.035342
+                  }
+                }
+              },
+              "qualityReadbackExcludedFromTiming": true,
+              "quality": {
+                "windowCount": 30,
+                "finiteAll": true,
+                "outsideDomain": {
+                  "count": 30,
+                  "min": 0,
+                  "p50": 0,
+                  "p95": 0,
+                  "max": 0,
+                  "mean": 0
+                },
+                "escapedOpenTop": {
+                  "count": 30,
+                  "min": 88,
+                  "p50": 92,
+                  "p95": 94,
+                  "max": 96,
+                  "mean": 92.066667
+                },
+                "coreAbsoluteRelativeErrorP95": {
+                  "count": 30,
+                  "min": 0.206395,
+                  "p50": 0.212454,
+                  "p95": 0.215339,
+                  "max": 0.215875,
+                  "mean": 0.212202
+                },
+                "surfaceAbsoluteRelativeErrorP95": {
+                  "count": 30,
+                  "min": 0.341812,
+                  "p50": 0.350399,
+                  "p95": 0.358174,
+                  "max": 0.365848,
+                  "mean": 0.35081
+                }
+              }
+            },
+            "windows": [
+              {
+                "index": 0,
+                "warmupWallMs": 50.5,
+                "solverWallMs": 201,
+                "particleStepsPerSecond": 3414925.373134,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002125
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002458
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.001541
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002042
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.484535
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.244162
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.031541
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.039916
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.035791
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002333
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 92,
+                  "coreParticleCount": 1077,
+                  "surfaceParticleCount": 1783,
+                  "coreAbsoluteRelativeErrorP95": 0.213656,
+                  "surfaceAbsoluteRelativeErrorP95": 0.346684
+                }
+              },
+              {
+                "index": 1,
+                "warmupWallMs": 50.8,
+                "solverWallMs": 201.4,
+                "particleStepsPerSecond": 3408142.997393,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002416
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.0025
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002042
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.485159
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.243996
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.029792
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.037999
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.034333
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002084
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 91,
+                  "coreParticleCount": 1094,
+                  "surfaceParticleCount": 1766,
+                  "coreAbsoluteRelativeErrorP95": 0.212456,
+                  "surfaceAbsoluteRelativeErrorP95": 0.349159
+                }
+              },
+              {
+                "index": 2,
+                "warmupWallMs": 50.3,
+                "solverWallMs": 201.2,
+                "particleStepsPerSecond": 3411530.818343,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002125
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002333
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.001959
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.48445
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.244122
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.029457
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.037708
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.033749
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 92,
+                  "coreParticleCount": 1078,
+                  "surfaceParticleCount": 1782,
+                  "coreAbsoluteRelativeErrorP95": 0.212452,
+                  "surfaceAbsoluteRelativeErrorP95": 0.365848
+                }
+              },
+              {
+                "index": 3,
+                "warmupWallMs": 50.3,
+                "solverWallMs": 200.9,
+                "particleStepsPerSecond": 3416625.189093,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002167
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002375
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.483785
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.243954
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.030374
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.038417
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.034415
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002125
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 90,
+                  "coreParticleCount": 1028,
+                  "surfaceParticleCount": 1832,
+                  "coreAbsoluteRelativeErrorP95": 0.211603,
+                  "surfaceAbsoluteRelativeErrorP95": 0.341812
+                }
+              },
+              {
+                "index": 4,
+                "warmupWallMs": 50.4,
+                "solverWallMs": 201.1,
+                "particleStepsPerSecond": 3413227.247696,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002167
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002292
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.001541
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.001958
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.484909
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.244163
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.031417
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.040624
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.036125
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002125
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 92,
+                  "coreParticleCount": 1057,
+                  "surfaceParticleCount": 1803,
+                  "coreAbsoluteRelativeErrorP95": 0.210474,
+                  "surfaceAbsoluteRelativeErrorP95": 0.347388
+                }
+              },
+              {
+                "index": 5,
+                "warmupWallMs": 51.9,
+                "solverWallMs": 201.2,
+                "particleStepsPerSecond": 3411530.814301,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002167
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002292
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.484785
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.243871
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.03054
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.0385
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.034707
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.001959
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 90,
+                  "coreParticleCount": 1077,
+                  "surfaceParticleCount": 1783,
+                  "coreAbsoluteRelativeErrorP95": 0.210656,
+                  "surfaceAbsoluteRelativeErrorP95": 0.356493
+                }
+              },
+              {
+                "index": 6,
+                "warmupWallMs": 50.5,
+                "solverWallMs": 201,
+                "particleStepsPerSecond": 3414925.373134,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002166
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002291
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.001708
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.001959
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.484617
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.244122
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.030708
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.038999
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.035042
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 93,
+                  "coreParticleCount": 1044,
+                  "surfaceParticleCount": 1816,
+                  "coreAbsoluteRelativeErrorP95": 0.208299,
+                  "surfaceAbsoluteRelativeErrorP95": 0.355162
+                }
+              },
+              {
+                "index": 7,
+                "warmupWallMs": 50.6,
+                "solverWallMs": 200.9,
+                "particleStepsPerSecond": 3416625.189093,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002125
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002333
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.001958
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.484285
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.243829
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.030333
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.038833
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.034625
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.0025
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 92,
+                  "coreParticleCount": 1053,
+                  "surfaceParticleCount": 1807,
+                  "coreAbsoluteRelativeErrorP95": 0.206395,
+                  "surfaceAbsoluteRelativeErrorP95": 0.346243
+                }
+              },
+              {
+                "index": 8,
+                "warmupWallMs": 50.5,
+                "solverWallMs": 200.8,
+                "particleStepsPerSecond": 3418326.694039,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002167
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002291
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.484659
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.244204
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.031125
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.040207
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.036208
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 92,
+                  "coreParticleCount": 1058,
+                  "surfaceParticleCount": 1802,
+                  "coreAbsoluteRelativeErrorP95": 0.213717,
+                  "surfaceAbsoluteRelativeErrorP95": 0.35042
+                }
+              },
+              {
+                "index": 9,
+                "warmupWallMs": 50.3,
+                "solverWallMs": 201,
+                "particleStepsPerSecond": 3414925.373134,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002208
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002292
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002042
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.485117
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.243955
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.028999
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.036834
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.033291
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 92,
+                  "coreParticleCount": 1059,
+                  "surfaceParticleCount": 1801,
+                  "coreAbsoluteRelativeErrorP95": 0.214697,
+                  "surfaceAbsoluteRelativeErrorP95": 0.3546
+                }
+              },
+              {
+                "index": 10,
+                "warmupWallMs": 50.2,
+                "solverWallMs": 200.9,
+                "particleStepsPerSecond": 3416625.189093,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002125
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002375
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.4852
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.244246
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.031583
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.039708
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.036083
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002041
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 92,
+                  "coreParticleCount": 1025,
+                  "surfaceParticleCount": 1835,
+                  "coreAbsoluteRelativeErrorP95": 0.213838,
+                  "surfaceAbsoluteRelativeErrorP95": 0.349581
+                }
+              },
+              {
+                "index": 11,
+                "warmupWallMs": 50.2,
+                "solverWallMs": 201,
+                "particleStepsPerSecond": 3414925.373134,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002208
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002292
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.484285
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.243912
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.030582
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.03875
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.034999
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002375
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 92,
+                  "coreParticleCount": 1049,
+                  "surfaceParticleCount": 1811,
+                  "coreAbsoluteRelativeErrorP95": 0.211296,
+                  "surfaceAbsoluteRelativeErrorP95": 0.350966
+                }
+              },
+              {
+                "index": 12,
+                "warmupWallMs": 50.6,
+                "solverWallMs": 201.2,
+                "particleStepsPerSecond": 3411530.814301,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002167
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.00225
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.001459
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.484909
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.244081
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.031166
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.039667
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.035791
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.00225
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 91,
+                  "coreParticleCount": 1046,
+                  "surfaceParticleCount": 1814,
+                  "coreAbsoluteRelativeErrorP95": 0.211447,
+                  "surfaceAbsoluteRelativeErrorP95": 0.343648
+                }
+              },
+              {
+                "index": 13,
+                "warmupWallMs": 50.5,
+                "solverWallMs": 201.2,
+                "particleStepsPerSecond": 3411530.814301,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002166
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002292
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.001417
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002041
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.48516
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.243871
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.030875
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.039165
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.035166
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 96,
+                  "coreParticleCount": 1088,
+                  "surfaceParticleCount": 1772,
+                  "coreAbsoluteRelativeErrorP95": 0.212401,
+                  "surfaceAbsoluteRelativeErrorP95": 0.359549
+                }
+              },
+              {
+                "index": 14,
+                "warmupWallMs": 50.2,
+                "solverWallMs": 201,
+                "particleStepsPerSecond": 3414925.373134,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002209
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002334
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.001583
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002042
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.485283
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.244079
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.03075
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.039082
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.03525
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002125
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 93,
+                  "coreParticleCount": 1033,
+                  "surfaceParticleCount": 1827,
+                  "coreAbsoluteRelativeErrorP95": 0.210092,
+                  "surfaceAbsoluteRelativeErrorP95": 0.355154
+                }
+              },
+              {
+                "index": 15,
+                "warmupWallMs": 50.2,
+                "solverWallMs": 201.2,
+                "particleStepsPerSecond": 3411530.814301,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.00225
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002458
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002125
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.485243
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.243996
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.0315
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.039915
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.035791
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 93,
+                  "coreParticleCount": 1054,
+                  "surfaceParticleCount": 1806,
+                  "coreAbsoluteRelativeErrorP95": 0.212769,
+                  "surfaceAbsoluteRelativeErrorP95": 0.348845
+                }
+              },
+              {
+                "index": 16,
+                "warmupWallMs": 50.3,
+                "solverWallMs": 201,
+                "particleStepsPerSecond": 3414925.373134,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002375
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002209
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.001417
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.484826
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.244079
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.029
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.036999
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.033167
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.001999
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 93,
+                  "coreParticleCount": 1020,
+                  "surfaceParticleCount": 1840,
+                  "coreAbsoluteRelativeErrorP95": 0.212575,
+                  "surfaceAbsoluteRelativeErrorP95": 0.355042
+                }
+              },
+              {
+                "index": 17,
+                "warmupWallMs": 50.4,
+                "solverWallMs": 200.7,
+                "particleStepsPerSecond": 3420029.894554,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002124
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002417
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.001542
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002334
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.484326
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.243872
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.031249
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.039499
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.035667
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 94,
+                  "coreParticleCount": 1040,
+                  "surfaceParticleCount": 1820,
+                  "coreAbsoluteRelativeErrorP95": 0.215875,
+                  "surfaceAbsoluteRelativeErrorP95": 0.347633
+                }
+              },
+              {
+                "index": 18,
+                "warmupWallMs": 50.6,
+                "solverWallMs": 201.2,
+                "particleStepsPerSecond": 3411530.814301,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002167
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002541
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.004167
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.00225
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.484617
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.244162
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.030875
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.038958
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.035208
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002125
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 93,
+                  "coreParticleCount": 1029,
+                  "surfaceParticleCount": 1831,
+                  "coreAbsoluteRelativeErrorP95": 0.212702,
+                  "surfaceAbsoluteRelativeErrorP95": 0.344538
+                }
+              },
+              {
+                "index": 19,
+                "warmupWallMs": 50.7,
+                "solverWallMs": 200.9,
+                "particleStepsPerSecond": 3416625.189093,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002125
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002375
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.485034
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.243831
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.030999
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.039833
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.035624
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002042
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 92,
+                  "coreParticleCount": 1061,
+                  "surfaceParticleCount": 1799,
+                  "coreAbsoluteRelativeErrorP95": 0.212963,
+                  "surfaceAbsoluteRelativeErrorP95": 0.347212
+                }
+              },
+              {
+                "index": 20,
+                "warmupWallMs": 50.5,
+                "solverWallMs": 201,
+                "particleStepsPerSecond": 3414925.373134,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002125
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002375
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002084
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.484658
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.244164
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.031583
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.040542
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.03654
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 94,
+                  "coreParticleCount": 1074,
+                  "surfaceParticleCount": 1786,
+                  "coreAbsoluteRelativeErrorP95": 0.210654,
+                  "surfaceAbsoluteRelativeErrorP95": 0.351976
+                }
+              },
+              {
+                "index": 21,
+                "warmupWallMs": 50.4,
+                "solverWallMs": 201,
+                "particleStepsPerSecond": 3414925.373134,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002125
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002334
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002083
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.484868
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.243913
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.030082
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.038291
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.034332
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 94,
+                  "coreParticleCount": 1062,
+                  "surfaceParticleCount": 1798,
+                  "coreAbsoluteRelativeErrorP95": 0.211277,
+                  "surfaceAbsoluteRelativeErrorP95": 0.352569
+                }
+              },
+              {
+                "index": 22,
+                "warmupWallMs": 50.3,
+                "solverWallMs": 201.2,
+                "particleStepsPerSecond": 3411530.818343,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002583
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002375
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.001959
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.485159
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.244163
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.031958
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.040749
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.036833
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002041
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 92,
+                  "coreParticleCount": 1068,
+                  "surfaceParticleCount": 1792,
+                  "coreAbsoluteRelativeErrorP95": 0.213654,
+                  "surfaceAbsoluteRelativeErrorP95": 0.346482
+                }
+              },
+              {
+                "index": 23,
+                "warmupWallMs": 50.4,
+                "solverWallMs": 200.8,
+                "particleStepsPerSecond": 3418326.68998,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002125
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002333
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.001959
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.485076
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.244081
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.030999
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.039
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.035041
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002041
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 88,
+                  "coreParticleCount": 1067,
+                  "surfaceParticleCount": 1793,
+                  "coreAbsoluteRelativeErrorP95": 0.213306,
+                  "surfaceAbsoluteRelativeErrorP95": 0.354162
+                }
+              },
+              {
+                "index": 24,
+                "warmupWallMs": 50.3,
+                "solverWallMs": 200.9,
+                "particleStepsPerSecond": 3416625.189093,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002125
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002334
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.001541
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002208
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.483742
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.24408
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.032665
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.040958
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.036999
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002041
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 89,
+                  "coreParticleCount": 1047,
+                  "surfaceParticleCount": 1813,
+                  "coreAbsoluteRelativeErrorP95": 0.215864,
+                  "surfaceAbsoluteRelativeErrorP95": 0.350616
+                }
+              },
+              {
+                "index": 25,
+                "warmupWallMs": 50.6,
+                "solverWallMs": 200.9,
+                "particleStepsPerSecond": 3416625.185038,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002125
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002666
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.485159
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.243913
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.031332
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.039666
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.035415
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002167
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 92,
+                  "coreParticleCount": 1054,
+                  "surfaceParticleCount": 1806,
+                  "coreAbsoluteRelativeErrorP95": 0.210944,
+                  "surfaceAbsoluteRelativeErrorP95": 0.356036
+                }
+              },
+              {
+                "index": 26,
+                "warmupWallMs": 50.2,
+                "solverWallMs": 200.9,
+                "particleStepsPerSecond": 3416625.189093,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002125
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002333
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.001458
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002041
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.484533
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.244122
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.030874
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.0385
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.035083
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 90,
+                  "coreParticleCount": 1017,
+                  "surfaceParticleCount": 1843,
+                  "coreAbsoluteRelativeErrorP95": 0.212083,
+                  "surfaceAbsoluteRelativeErrorP95": 0.350379
+                }
+              },
+              {
+                "index": 27,
+                "warmupWallMs": 50.5,
+                "solverWallMs": 200.9,
+                "particleStepsPerSecond": 3416625.185038,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002166
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002291
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.001458
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002042
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.485077
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.243871
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.031667
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.040165
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.036291
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 93,
+                  "coreParticleCount": 1064,
+                  "surfaceParticleCount": 1796,
+                  "coreAbsoluteRelativeErrorP95": 0.21301,
+                  "surfaceAbsoluteRelativeErrorP95": 0.354581
+                }
+              },
+              {
+                "index": 28,
+                "warmupWallMs": 50.1,
+                "solverWallMs": 201.2,
+                "particleStepsPerSecond": 3411530.814301,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.0025
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002375
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.001959
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.483867
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.244456
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.031666
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.0405
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.036499
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002083
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 92,
+                  "coreParticleCount": 1072,
+                  "surfaceParticleCount": 1788,
+                  "coreAbsoluteRelativeErrorP95": 0.21077,
+                  "surfaceAbsoluteRelativeErrorP95": 0.347255
+                }
+              },
+              {
+                "index": 29,
+                "warmupWallMs": 50.3,
+                "solverWallMs": 201,
+                "particleStepsPerSecond": 3414925.373134,
+                "gpuTimestampSupported": true,
+                "gpuPassTimings": [
+                  {
+                    "name": "externalForces",
+                    "ms": 0.002125
+                  },
+                  {
+                    "name": "spatialHash.hash",
+                    "ms": 0.002375
+                  },
+                  {
+                    "name": "spatialHash.clear",
+                    "ms": 0.0015
+                  },
+                  {
+                    "name": "spatialHash.count",
+                    "ms": 0.002
+                  },
+                  {
+                    "name": "spatialHash.scatter",
+                    "ms": 0.484617
+                  },
+                  {
+                    "name": "spatialHash.offsets",
+                    "ms": 0.243954
+                  },
+                  {
+                    "name": "density",
+                    "ms": 0.031916
+                  },
+                  {
+                    "name": "pressure",
+                    "ms": 0.040082
+                  },
+                  {
+                    "name": "viscosity",
+                    "ms": 0.036208
+                  },
+                  {
+                    "name": "integrate",
+                    "ms": 0.002
+                  }
+                ],
+                "finalQuality": {
+                  "finite": true,
+                  "outsideDomain": 0,
+                  "escapedOpenTop": 93,
+                  "coreParticleCount": 1068,
+                  "surfaceParticleCount": 1792,
+                  "coreAbsoluteRelativeErrorP95": 0.214123,
+                  "surfaceAbsoluteRelativeErrorP95": 0.344269
+                }
+              }
+            ]
+          },
+          "acrossRuns": {
+            "solverWallMs": {
+              "count": 1,
+              "min": 201,
+              "p50": 201,
+              "p95": 201,
+              "max": 201,
+              "mean": 201
+            },
+            "solverWallMsVariation": {
+              "count": 1,
+              "mean": 201,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": null
+            },
+            "particleStepsPerSecond": {
+              "count": 1,
+              "min": 3414925.373134,
+              "p50": 3414925.373134,
+              "p95": 3414925.373134,
+              "max": 3414925.373134,
+              "mean": 3414925.373134
+            },
+            "finalCoreDensityAbsoluteP95": {
+              "count": 1,
+              "min": 0.214123,
+              "p50": 0.214123,
+              "p95": 0.214123,
+              "max": 0.214123,
+              "mean": 0.214123
+            },
+            "finalSurfaceDensityAbsoluteP95": {
+              "count": 1,
+              "min": 0.344269,
+              "p50": 0.344269,
+              "p95": 0.344269,
+              "max": 0.344269,
+              "mean": 0.344269
+            },
+            "escapedOpenTop": {
+              "count": 1,
+              "min": 93,
+              "p50": 93,
+              "p95": 93,
+              "max": 93,
+              "mean": 93
+            },
+            "steadyState": {
+              "windowCount": 30,
+              "solverWallMs": {
+                "count": 30,
+                "min": 200.7,
+                "p50": 201,
+                "p95": 201.2,
+                "max": 201.4,
+                "mean": 201.02
+              },
+              "solverWallMsVariation": {
+                "count": 30,
+                "mean": 201.02,
+                "stddev": 0.155778,
+                "cvPct": 0.077494,
+                "rangePct": 0.348224,
+                "tolerancePct": 5,
+                "stable": true
+              },
+              "particleStepsPerSecond": {
+                "count": 30,
+                "min": 3408142.997393,
+                "p50": 3414925.373134,
+                "p95": 3418326.692212,
+                "max": 3420029.894554,
+                "mean": 3414587.663633
+              },
+              "gpuPassTiming": {
+                "supported": true,
+                "sampledWindows": 30,
+                "totalGpuMs": {
+                  "count": 30,
+                  "min": 0.838071,
+                  "p50": 0.845196,
+                  "p95": 0.848188,
+                  "max": 0.84932,
+                  "mean": 0.844572
+                },
+                "passes": {
+                  "density": {
+                    "count": 30,
+                    "min": 0.028999,
+                    "p50": 0.030999,
+                    "p95": 0.031939,
+                    "max": 0.032665,
+                    "mean": 0.03092
+                  },
+                  "externalForces": {
+                    "count": 30,
+                    "min": 0.002124,
+                    "p50": 0.002166,
+                    "p95": 0.002462,
+                    "max": 0.002583,
+                    "mean": 0.002196
+                  },
+                  "integrate": {
+                    "count": 30,
+                    "min": 0.001959,
+                    "p50": 0.002041,
+                    "p95": 0.002356,
+                    "max": 0.0025,
+                    "mean": 0.002082
+                  },
+                  "pressure": {
+                    "count": 30,
+                    "min": 0.036834,
+                    "p50": 0.039332,
+                    "p95": 0.040693,
+                    "max": 0.040958,
+                    "mean": 0.039269
+                  },
+                  "spatialHash.clear": {
+                    "count": 30,
+                    "min": 0.001417,
+                    "p50": 0.0015,
+                    "p95": 0.001652,
+                    "max": 0.004167,
+                    "mean": 0.001594
+                  },
+                  "spatialHash.count": {
+                    "count": 30,
+                    "min": 0.001958,
+                    "p50": 0.002,
+                    "p95": 0.002231,
+                    "max": 0.002334,
+                    "mean": 0.002036
+                  },
+                  "spatialHash.hash": {
+                    "count": 30,
+                    "min": 0.002209,
+                    "p50": 0.002334,
+                    "p95": 0.002523,
+                    "max": 0.002666,
+                    "mean": 0.00236
+                  },
+                  "spatialHash.offsets": {
+                    "count": 30,
+                    "min": 0.243829,
+                    "p50": 0.244079,
+                    "p95": 0.244227,
+                    "max": 0.244456,
+                    "mean": 0.244041
+                  },
+                  "spatialHash.scatter": {
+                    "count": 30,
+                    "min": 0.483742,
+                    "p50": 0.484806,
+                    "p95": 0.485224,
+                    "max": 0.485283,
+                    "mean": 0.484731
+                  },
+                  "viscosity": {
+                    "count": 30,
+                    "min": 0.033167,
+                    "p50": 0.035333,
+                    "p95": 0.036701,
+                    "max": 0.036999,
+                    "mean": 0.035342
+                  }
+                }
+              },
+              "quality": {
+                "windowCount": 30,
+                "finiteAll": true,
+                "outsideDomain": {
+                  "count": 30,
+                  "min": 0,
+                  "p50": 0,
+                  "p95": 0,
+                  "max": 0,
+                  "mean": 0
+                },
+                "escapedOpenTop": {
+                  "count": 30,
+                  "min": 88,
+                  "p50": 92,
+                  "p95": 94,
+                  "max": 96,
+                  "mean": 92.066667
+                },
+                "coreAbsoluteRelativeErrorP95": {
+                  "count": 30,
+                  "min": 0.206395,
+                  "p50": 0.212454,
+                  "p95": 0.215339,
+                  "max": 0.215875,
+                  "mean": 0.212202
+                },
+                "surfaceAbsoluteRelativeErrorP95": {
+                  "count": 30,
+                  "min": 0.341812,
+                  "p50": 0.350399,
+                  "p95": 0.358174,
+                  "max": 0.365848,
+                  "mean": 0.35081
+                }
+              }
+            }
+          }
+        },
+        "physical": null,
+        "particleCountEvidence": "état commun injecté puis relu depuis les buffers Jean instrumentés",
+        "consistentAcrossRuns": true
+      },
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": "",
+        "subgroupMinSize": 32,
+        "subgroupMaxSize": 32,
+        "features": [
+          "bgra8unorm-storage",
+          "chromium-experimental-subgroup-matrix",
+          "clip-distances",
+          "core-features-and-limits",
+          "depth-clip-control",
+          "depth32float-stencil8",
+          "dual-source-blending",
+          "float32-blendable",
+          "float32-filterable",
+          "indirect-first-instance",
+          "primitive-index",
+          "rg11b10ufloat-renderable",
+          "shader-f16",
+          "subgroups",
+          "texture-component-swizzle",
+          "texture-compression-astc",
+          "texture-compression-astc-sliced-3d",
+          "texture-compression-bc",
+          "texture-compression-bc-sliced-3d",
+          "texture-compression-etc2",
+          "texture-formats-tier1",
+          "texture-formats-tier2",
+          "timestamp-query"
+        ]
+      },
+      "canvas": {
+        "width": 1280,
+        "height": 720,
+        "clientWidth": 1280,
+        "clientHeight": 720,
+        "boundingBox": {
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 720
+        }
+      },
+      "visual": {
+        "sampledWidth": 256,
+        "sampledHeight": 144,
+        "nonBlackPct": 44.794,
+        "meanLuma": 20.685,
+        "lumaStddev": 23.784,
+        "screenshot": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-08-g14/qualification/apple/cross-iterations2/cross-jean-timex-run1.png",
+        "sha256": "45b9013b7b37a9fdb520c74cc9ef4b94708f436a0329fcee95170d3b913b2d82",
+        "bytes": 89384
+      },
+      "algorithm": {
+        "dimension": "2D",
+        "solver": "Smoothed Particle Hydrodynamics (SPH) explicite",
+        "pressureModel": "densité + pression + near-pressure",
+        "neighborSearch": "grille régulière + bitonic sort WebGPU",
+        "renderer": "billboards/particules WebGPU avec gradient de vitesse",
+        "configuredSubstepsPerPresentationFrame": null,
+        "homologatedFixedStep": true
+      },
+      "deviceLost": null,
+      "gpuErrors": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "ok": true
+    }
+  },
+  "comparison": {
+    "particleCount": null,
+    "water2dPresentationP50Ms": 0,
+    "water2dPresentationP95Ms": 0,
+    "jeanTimexPresentationP50Ms": 16.7,
+    "jeanTimexPresentationP95Ms": 18.3,
+    "speedRatio": null,
+    "speedRatioReason": "Cadence produit seulement : solveur, intégration et renderer non équivalents.",
+    "physicsRatio": null,
+    "physicsRatioReason": "Readback Jean absent; activer --physics-readback pour auditer ses invariants.",
+    "commonScene": null
+  }
+}

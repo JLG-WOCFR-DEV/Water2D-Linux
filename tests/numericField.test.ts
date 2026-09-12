@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatNumeric, numericBounds, parseNumericCommit } from '../src/numericField';
+import { alignNumeric, formatNumeric, numericBounds, parseNumericCommit } from '../src/numericField';
 import { publishQuality, type QualitySnapshot } from '../src/visualQuality';
 
 describe('saisie numérique G3', () => {
@@ -21,6 +21,17 @@ describe('saisie numérique G3', () => {
     expect(numericBounds('300', '3000', '50')).toEqual({ min: 300, max: 3000, step: 50 });
     expect(formatNumeric(1500, 50)).toBe('1500');
     expect(formatNumeric(0.88, 0.01)).toBe('0.88');
+  });
+
+  it('aligne Volume 41 au pas 5 vers 40, sans changer le domaine', () => {
+    expect(alignNumeric(41, 10, 100, 5)).toBe(40);
+    expect(alignNumeric(10, 10, 100, 5)).toBe(10);
+    expect(alignNumeric(100, 10, 100, 5)).toBe(100);
+    expect(alignNumeric(12, 10, 100, 5)).toBe(10);
+    expect(alignNumeric(13, 10, 100, 5)).toBe(15);
+    expect(alignNumeric(0.07, 0, 1, 0.05)).toBe(0.05);
+    expect(alignNumeric(0.88, 0.35, 1.15, 0.01)).toBe(0.88);
+    expect(alignNumeric(1.151, 0.35, 1.15, 0.01)).toBe(1.15);
   });
 });
 

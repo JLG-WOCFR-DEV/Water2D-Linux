@@ -19,7 +19,7 @@ import {
   type PointerGesture3D, type PointerGestureReason3D,
 } from './cameraInput3d';
 import { applyCameraCommand3D } from './cameraCommands3d';
-import { isButtonLikeKeyboardTarget, isEditableKeyboardTarget } from './keyboardTarget';
+import { isButtonLikeKeyboardTarget, isEditableKeyboardTarget, isSceneShortcutSuppressed } from './keyboardTarget';
 import { resolveKeyboardAction } from './keyboardMap';
 import { hasExplicitScene3D, parseFlags3D } from './flags3d';
 import { ENV3_SLOT, estimateWaterLevel3, writeEnv3 } from './envUniform3d';
@@ -1936,6 +1936,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     markCameraDirty();
   }, { passive: false, signal });
   addEventListener('keydown', e => {
+    if (isSceneShortcutSuppressed(e.target)) return;
     if (isFieldTarget(e.target)) return;
     if (e.code === 'Space' && isButtonLikeKeyboardTarget(e.target)) return;
     if (e.code === 'KeyF'){
@@ -2192,7 +2193,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       sim.pour = null;
     }
     if (e.code !== 'Space') return;
-    if (isFieldTarget(e.target) || isButtonLikeKeyboardTarget(e.target)) return;
+    if (isSceneShortcutSuppressed(e.target) || isFieldTarget(e.target) || isButtonLikeKeyboardTarget(e.target)) return;
     e.preventDefault();
     const tapReset = spaceResetsFluid3D(spaceHeld, spaceUsedAsHand, 'keyup');
     spaceHeld = false;

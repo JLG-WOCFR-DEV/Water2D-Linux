@@ -1,5 +1,7 @@
 # Water2D — passation H1 à Grok
 
+**Historique H1.** La prochaine passation utilise [HANDOFF-GROK-2026-09-12.md](HANDOFF-GROK-2026-09-12.md), avec son propre checkpoint. Ne pas appliquer le patch H1 à l’état courant.
+
 **H1 autorisé pour G0–G6 par l’utilisateur le 8 septembre 2026.** La qualification de performance isolée est explicitement reportée : plusieurs applications tournent simultanément sur le Mac. Les durées observées restent archivées ; elles ne permettent pas de conclure sur le budget propre de l’app et ne bloquent plus cette passation UI. Aucun objectif numérique n’est déclaré atteint par cette décision.
 
 C0 est livré, C1 est contractualisé, la grille géométrique C2 passe 72/72 images dans son périmètre. C3 sépare rendu/physique, expose les mesures et conserve les préférences demandées. Les derniers essais BVH et régulation pilotée par le p95 ont été retirés pour remettre le candidat déjà vérifié fonctionnellement. L’ancien `GROK-HANDOFF.md` reste historique.

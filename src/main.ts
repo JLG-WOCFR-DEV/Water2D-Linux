@@ -49,7 +49,7 @@ import {
 import { FixedStepClock, MAX_CATCH_UP_TICKS, PHYSICS_TICK_SECONDS } from './fixedStepClock';
 import { StirCommand2D, applyStirCommand2D } from './stirCommand2d';
 import { applyCameraNavIntent2D, applyNumericPlaceIntent2D, pulseAimedStirIntent2D } from './aimedCommands2d';
-import { isButtonLikeKeyboardTarget, isEditableKeyboardTarget } from './keyboardTarget';
+import { isButtonLikeKeyboardTarget, isEditableKeyboardTarget, isSceneShortcutSuppressed } from './keyboardTarget';
 import { resolveKeyboardAction } from './keyboardMap';
 import { parseGuidedExperienceId } from './guidedExperience';
 import { installGuidedCoach } from './guidedCoach';
@@ -1638,6 +1638,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     scheduleScene();
   };
   addEventListener('keydown', e => {
+    if (isSceneShortcutSuppressed(e.target)) return;
     if (isFieldTarget(e.target)) return;
     if (e.code === 'Space'){
       if (isButtonLikeKeyboardTarget(e.target)) return;
@@ -1830,7 +1831,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       editHistory.endCoalesce();
     }
     if (e.code !== 'Space') return;
-    if (isFieldTarget(e.target)) return;
+    if (isSceneShortcutSuppressed(e.target) || isFieldTarget(e.target)) return;
     e.preventDefault();
     spaceHeld = false;
     if (panning && !handMode) panning = false;

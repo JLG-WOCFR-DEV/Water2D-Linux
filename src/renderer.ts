@@ -286,7 +286,7 @@ export class Renderer {
       ]
     });
 
-    const mkPipe = async (mod: GPUShaderModule, layout: GPUBindGroupLayout, targets: Iterable<GPUColorTargetState>, topology: GPUPrimitiveTopology) => {
+    const mkPipe = async (mod: GPUShaderModule, layout: GPUBindGroupLayout, targets: GPUColorTargetState[], topology: GPUPrimitiveTopology) => {
       signal?.throwIfAborted();
       try {
         // Module validation is not backend pipeline compilation. Await it here

@@ -140,27 +140,32 @@ export async function readGpuTextureRgba(device: GPUDevice, texture: GPUTexture)
     size: bytesPerRow * height,
     usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
   });
-  const enc = device.createCommandEncoder();
-  enc.copyTextureToBuffer({ texture }, { buffer, bytesPerRow, rowsPerImage: height }, [width, height]);
-  device.queue.submit([enc.finish()]);
-  await device.queue.onSubmittedWorkDone();
-  await buffer.mapAsync(GPUMapMode.READ);
-  const raw = new Uint8Array(buffer.getMappedRange());
-  const rgba = new Uint8ClampedArray(width * height * 4);
-  const bgra = texture.format.startsWith('bgra');
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const so = y * bytesPerRow + x * 4;
-      const di = (y * width + x) * 4;
-      rgba[di] = bgra ? raw[so + 2] : raw[so];
-      rgba[di + 1] = raw[so + 1];
-      rgba[di + 2] = bgra ? raw[so] : raw[so + 2];
-      rgba[di + 3] = 255;
+  let mapped = false;
+  try {
+    const enc = device.createCommandEncoder();
+    enc.copyTextureToBuffer({ texture }, { buffer, bytesPerRow, rowsPerImage: height }, [width, height]);
+    device.queue.submit([enc.finish()]);
+    await device.queue.onSubmittedWorkDone();
+    await buffer.mapAsync(GPUMapMode.READ);
+    mapped = true;
+    const raw = new Uint8Array(buffer.getMappedRange());
+    const rgba = new Uint8ClampedArray(width * height * 4);
+    const bgra = texture.format.startsWith('bgra');
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const so = y * bytesPerRow + x * 4;
+        const di = (y * width + x) * 4;
+        rgba[di] = bgra ? raw[so + 2] : raw[so];
+        rgba[di + 1] = raw[so + 1];
+        rgba[di + 2] = bgra ? raw[so] : raw[so + 2];
+        rgba[di + 3] = 255;
+      }
     }
+    return { rgba, width, height };
+  } finally {
+    try { if (mapped) buffer.unmap(); }
+    finally { buffer.destroy(); }
   }
-  buffer.unmap();
-  buffer.destroy();
-  return { rgba, width, height };
 }
 
 export function downloadPngDataUrl(filename: string, dataUrl: string): void {

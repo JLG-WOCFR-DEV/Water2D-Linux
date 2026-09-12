@@ -1,0 +1,163 @@
+{
+  "ticket": "G17",
+  "model": "grok-4.6",
+  "effort": "high",
+  "ok": true,
+  "startedAt": "2026-09-12T15:01:59.992Z",
+  "base": "http://127.0.0.1:4186",
+  "executablePath": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1243/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "checks": [
+    {
+      "name": "help-native-dialog",
+      "ok": true,
+      "detail": {
+        "tag": "DIALOG",
+        "open": true,
+        "active": "helpTitle",
+        "inside": true
+      }
+    },
+    {
+      "name": "help-tab-trap",
+      "ok": true,
+      "detail": [
+        {
+          "id": "helpClose",
+          "inside": true
+        },
+        {
+          "id": "helpClose",
+          "inside": true
+        },
+        {
+          "id": "helpClose",
+          "inside": true
+        },
+        {
+          "id": "helpClose",
+          "inside": true
+        },
+        {
+          "id": "helpClose",
+          "inside": true
+        },
+        {
+          "id": "helpClose",
+          "inside": true
+        }
+      ]
+    },
+    {
+      "name": "help-shift-tab-trap",
+      "ok": true,
+      "detail": {
+        "active": "helpClose"
+      }
+    },
+    {
+      "name": "help-shortcuts-blocked",
+      "ok": true,
+      "detail": {
+        "objects": 3,
+        "paused": false,
+        "helpOpen": true
+      }
+    },
+    {
+      "name": "help-escape-restores",
+      "ok": true,
+      "detail": {
+        "open": false,
+        "active": "helpBtn"
+      }
+    },
+    {
+      "name": "help-close-button",
+      "ok": true,
+      "detail": {
+        "helpCloseBtn": false
+      }
+    },
+    {
+      "name": "library-native-dialog",
+      "ok": true,
+      "detail": {
+        "tag": "DIALOG",
+        "open": true,
+        "helpOpen": false,
+        "active": "libraryTitle",
+        "inside": true
+      }
+    },
+    {
+      "name": "library-tab-trap",
+      "ok": true,
+      "detail": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "library-escape-restores",
+      "ok": true,
+      "detail": {
+        "open": false,
+        "active": "o_library"
+      }
+    },
+    {
+      "name": "add-menu-open",
+      "ok": true,
+      "detail": {
+        "menuOpen": true
+      }
+    },
+    {
+      "name": "add-menu-arrows",
+      "ok": true,
+      "detail": {
+        "first": "duck",
+        "second": "ball",
+        "last": "erase",
+        "home": "duck"
+      }
+    },
+    {
+      "name": "add-menu-escape",
+      "ok": true,
+      "detail": {
+        "hidden": true,
+        "active": "addBtn"
+      }
+    },
+    {
+      "name": "library-after-mode-changes",
+      "ok": true,
+      "detail": {
+        "open": true,
+        "mode": "3d"
+      }
+    },
+    {
+      "name": "one-escape-after-modes",
+      "ok": true,
+      "detail": {
+        "oneEscape": false
+      }
+    },
+    {
+      "name": "pageerror",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "errors": [],
+  "browser": "153.0.8010.12",
+  "finishedAt": "2026-09-12T15:02:05.059Z"
+}

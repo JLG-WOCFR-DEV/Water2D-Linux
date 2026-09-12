@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import {
   applyUiDepth, copyCanvasIdentity, graphicResetSkipIds, isGraphicResetId, isPlaceTool,
   loadUiDepth, parseUiDepth, resetControls, resetPanelControls, saveUiDepth, sectionResetLabel,
-  setInspectorSelection, setModeBarBusy, setPanelMode, setRendererSummaryTitle,
-  shouldDockSheetBottom, shouldShareOneSheet, syncChromeOffset, toolChromeLabel, UI_DEPTH_KEY, VIEW_OPTIONS_2D,
+  cycleMenuIndex, isCompactModebarNow, setInspectorSelection, setModeBarBusy, setModebarMoreOpen, setPanelMode,
+  setRendererSummaryTitle, shouldDockSheetBottom, shouldShareOneSheet, syncChromeOffset, toolChromeLabel,
+  UI_DEPTH_KEY, VIEW_OPTIONS_2D,
 } from '../src/panel';
 import { SSFR_VIEW_OPTIONS } from '../src/ssfr';
 
@@ -139,14 +141,23 @@ describe('reset du panneau', () => {
   it('conserve le nom accessible du canvas au remplacement', () => {
     const nextAttrs: Record<string, string> = {};
     copyCanvasIdentity(
-      { getAttribute(name: string) { return name === 'aria-label' ? 'Bassin aquatique interactif' : '0'; } },
+      {
+        getAttribute(name: string) {
+          if (name === 'aria-label') return 'Bassin aquatique interactif';
+          if (name === 'tabindex') return '0';
+          if (name === 'aria-describedby') return 'sceneSummary';
+          return null;
+        },
+      },
       { setAttribute(name: string, value: string) { nextAttrs[name] = value; } },
     );
     expect(nextAttrs['aria-label']).toBe('Bassin aquatique interactif');
     expect(nextAttrs.tabindex).toBe('0');
+    expect(nextAttrs['aria-describedby']).toBe('sceneSummary');
     const unnamed: Record<string, string> = {};
     copyCanvasIdentity(null, { setAttribute(name: string, value: string) { unnamed[name] = value; } });
     expect(unnamed['aria-label']).toBe('Bassin aquatique interactif');
+    expect(unnamed['aria-describedby']).toBe('sceneSummary');
   });
 
   it('bascule 2D/3D : no-op sans document (Node)', () => {
@@ -209,6 +220,55 @@ describe('hiérarchie Simple G2', () => {
     expect(isPlaceTool('select')).toBe(false);
     expect(toolChromeLabel('ball')).toBe('Balle');
     expect(toolChromeLabel('interact')).toBe('Agiter');
+  });
+});
+
+describe('barre compacte G16', () => {
+  it('place les actions principales dans la barre et Scène en secondaire', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const primary = html.slice(html.indexOf('id="modebarPrimary"'), html.indexOf('id="modebarSecondary"'));
+    const secondary = html.slice(html.indexOf('id="modebarSecondary"'), html.indexOf('id="sceneFile"'));
+    expect(primary).toContain('data-tool="interact"');
+    expect(primary).toContain('id="addBtn"');
+    expect(primary).toContain('id="o_pause"');
+    expect(primary).toContain('id="camRecenter"');
+    expect(primary).toContain('id="modebarMore"');
+    expect(primary).toContain('aria-controls="modebarSecondary"');
+    expect(primary).not.toContain('id="o_library"');
+    expect(primary).not.toContain('id="bootHome"');
+    expect(secondary).toContain('id="bootHome"');
+    expect(secondary).toContain('id="o_library"');
+    expect(secondary).toContain('id="o_resetWater"');
+    expect(secondary).toContain('id="mode2d"');
+    expect(html).toContain('--ui-hit:44px');
+    expect(html).toContain('#sceneFileStatus:empty');
+    expect(html).toContain('#modebar:not(.more-open) #modebarSecondary{display:none}');
+    expect(html).toContain('#insp:not([hidden]):not(.closed) ~ #hud');
+    expect(html).toContain('left:calc(12px + var(--ui-hit) + var(--ui-hud-gap))');
+  });
+
+  it('ne jette pas sans document', () => {
+    expect(() => setModebarMoreOpen(true)).not.toThrow();
+    expect(() => setModebarMoreOpen(false)).not.toThrow();
+    expect(typeof isCompactModebarNow()).toBe('boolean');
+  });
+});
+
+describe('dialogues et menu G17', () => {
+  it('déclare Aide et Bibliothèque comme dialogues natifs', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    expect(html).toMatch(/<dialog id="helpDialog"/);
+    expect(html).toMatch(/<dialog id="libraryDialog"/);
+    expect(html).toContain('id="helpTitle" tabindex="-1"');
+    expect(html).toContain('#addMenu');
+    expect(html).toContain('role="menu"');
+  });
+
+  it('cycle les items du menu Ajouter', () => {
+    expect(cycleMenuIndex(0, 1, 4)).toBe(1);
+    expect(cycleMenuIndex(3, 1, 4)).toBe(0);
+    expect(cycleMenuIndex(0, -1, 4)).toBe(3);
+    expect(cycleMenuIndex(0, 1, 0)).toBe(0);
   });
 });
 

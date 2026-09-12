@@ -1,0 +1,786 @@
+{
+  "schemaVersion": 2,
+  "baseSeed": 20260831,
+  "runsPerScene": 1,
+  "warmupFrames": 60,
+  "environment": {
+    "browser": "153.0.8010.12",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36",
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "device": "",
+      "description": "",
+      "subgroupMinSize": 32,
+      "subgroupMaxSize": 32,
+      "features": [
+        "depth32float-stencil8",
+        "chromium-experimental-subgroup-matrix",
+        "rg11b10ufloat-renderable",
+        "texture-formats-tier1",
+        "bgra8unorm-storage",
+        "texture-compression-bc",
+        "dual-source-blending",
+        "core-features-and-limits",
+        "float32-filterable",
+        "indirect-first-instance",
+        "texture-compression-astc-sliced-3d",
+        "float32-blendable",
+        "subgroup-size-control",
+        "texture-compression-unaligned",
+        "texture-compression-astc",
+        "texture-compression-etc2",
+        "depth-clip-control",
+        "texture-compression-bc-sliced-3d",
+        "shader-f16",
+        "timestamp-query",
+        "texture-formats-tier2",
+        "clip-distances",
+        "primitive-index",
+        "texture-component-swizzle",
+        "subgroups"
+      ]
+    },
+    "executable": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1243/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "headed": true,
+    "software": false,
+    "viewport": "960x540@1",
+    "renderStrideOverride": null,
+    "constraintIterationsOverride": null,
+    "jacobiPingPongRequested": false,
+    "densityTargetScaleOverride": null,
+    "ipbfRequested": false,
+    "ipbfInteriorRequested": false,
+    "ipbfDampingRequested": false,
+    "subgroupRequested": false
+  },
+  "scenes": [
+    {
+      "id": "rest-3d-pbf",
+      "label": "Repos PBF 3D",
+      "family": "pbf",
+      "mode": "3d-pbf",
+      "frames": 90,
+      "succeeded": 1,
+      "failed": 0,
+      "wallTimeMs": {
+        "count": 1,
+        "min": 3196.063834,
+        "p50": 3196.063834,
+        "p95": 3196.063834,
+        "max": 3196.063834,
+        "mean": 3196.063834
+      },
+      "frameTimeMs": {
+        "count": 90,
+        "min": 8.5,
+        "p50": 13.95,
+        "p95": 21.7,
+        "max": 22.7,
+        "mean": 14.351111
+      },
+      "interRunVariation": {
+        "frameP50": {
+          "count": 1,
+          "mean": 13.95,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        },
+        "frameP95": {
+          "count": 1,
+          "mean": 21.7,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        },
+        "cpuSolveP50": {
+          "count": 0,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        },
+        "cpuSolveP95": {
+          "count": 0,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        }
+      },
+      "runs": [
+        {
+          "index": 0,
+          "seed": 2493947164,
+          "ok": true,
+          "durationMs": 3196.063834,
+          "error": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "solver": "pbf",
+          "constraintIterations": 3,
+          "adaptiveIterations": false,
+          "jacobiPingPong": false,
+          "ipbfInteriorTension": false,
+          "ipbfDamping": false,
+          "frameTiming": {
+            "count": 90,
+            "min": 8.5,
+            "p50": 13.950000166893005,
+            "p95": 21.700000047683716,
+            "max": 22.700000047683716,
+            "mean": 14.351111144489712
+          },
+          "cpuSolveTiming": null,
+          "gpuTimestampSupported": true,
+          "gpuPassTiming": {
+            "sim.predict": {
+              "count": 90,
+              "min": 0.003917,
+              "p50": 0.004958000000000001,
+              "p95": 0.015503899999999998,
+              "max": 0.051749,
+              "mean": 0.007081922222222221
+            },
+            "sim.gridCountPredicted": {
+              "count": 90,
+              "min": 0.002208,
+              "p50": 0.0024584999999999997,
+              "p95": 0.017137499999999986,
+              "max": 0.312455,
+              "mean": 0.008867566666666667
+            },
+            "sim.gridScan0": {
+              "count": 90,
+              "min": 0.003666,
+              "p50": 0.003959,
+              "p95": 0.0105849,
+              "max": 0.227247,
+              "mean": 0.007831888888888888
+            },
+            "sim.gridScan1": {
+              "count": 90,
+              "min": 0.003541,
+              "p50": 0.0037495000000000002,
+              "p95": 0.007889399999999998,
+              "max": 0.017875,
+              "mean": 0.004393455555555554
+            },
+            "sim.gridScanAdd0": {
+              "count": 90,
+              "min": 0.001625,
+              "p50": 0.0018544999999999998,
+              "p95": 0.005541149999999998,
+              "max": 0.111664,
+              "mean": 0.003417566666666667
+            },
+            "sim.gridScanFinalize": {
+              "count": 90,
+              "min": 0.001708,
+              "p50": 0.0019375,
+              "p95": 0.006443349999999997,
+              "max": 0.026082,
+              "mean": 0.0028125000000000003
+            },
+            "sim.gridScatterPredicted": {
+              "count": 90,
+              "min": 0.002416,
+              "p50": 0.002625,
+              "p95": 0.01092065,
+              "max": 0.028167,
+              "mean": 0.003853222222222221
+            },
+            "sim.gridOrder": {
+              "count": 90,
+              "min": 0.007583,
+              "p50": 0.008625,
+              "p95": 0.015958550000000002,
+              "max": 0.028624,
+              "mean": 0.009531288888888887
+            },
+            "sim.gridReorderA": {
+              "count": 90,
+              "min": 0.002832,
+              "p50": 0.0032915,
+              "p95": 0.010509449999999997,
+              "max": 0.286453,
+              "mean": 0.008426244444444444
+            },
+            "sim.gridReorderB": {
+              "count": 90,
+              "min": 0.002499,
+              "p50": 0.0027495,
+              "p95": 0.012049849999999999,
+              "max": 0.286537,
+              "mean": 0.007110433333333332
+            },
+            "sim.lambda": {
+              "count": 90,
+              "min": 0.04104,
+              "p50": 0.042895,
+              "p95": 0.051780099999999996,
+              "max": 0.069207,
+              "mean": 0.04403227777777779
+            },
+            "sim.deltaCalc": {
+              "count": 90,
+              "min": 0.046083,
+              "p50": 0.04802,
+              "p95": 0.06164709999999999,
+              "max": 0.118331,
+              "mean": 0.05035474444444444
+            },
+            "sim.deltaApply": {
+              "count": 90,
+              "min": 0.002208,
+              "p50": 0.002375,
+              "p95": 0.008902299999999991,
+              "max": 0.153123,
+              "mean": 0.004699055555555556
+            },
+            "sim.lambda#2": {
+              "count": 90,
+              "min": 0.040958,
+              "p50": 0.042166,
+              "p95": 0.05464115,
+              "max": 0.103708,
+              "mean": 0.04418017777777778
+            },
+            "sim.deltaCalc#2": {
+              "count": 90,
+              "min": 0.04604,
+              "p50": 0.04754,
+              "p95": 0.06290539999999999,
+              "max": 0.255079,
+              "mean": 0.05129421111111111
+            },
+            "sim.deltaApply#2": {
+              "count": 90,
+              "min": 0.00225,
+              "p50": 0.002375,
+              "p95": 0.0050101999999999985,
+              "max": 0.023124,
+              "mean": 0.0030753444444444424
+            },
+            "sim.lambda#3": {
+              "count": 90,
+              "min": 0.040541,
+              "p50": 0.042165,
+              "p95": 0.05017225,
+              "max": 0.405534,
+              "mean": 0.04701047777777779
+            },
+            "sim.deltaCalc#3": {
+              "count": 90,
+              "min": 0.045833,
+              "p50": 0.047478,
+              "p95": 0.05312864999999999,
+              "max": 0.066624,
+              "mean": 0.04818573333333332
+            },
+            "sim.deltaApply#3": {
+              "count": 90,
+              "min": 0.002208,
+              "p50": 0.002333,
+              "p95": 0.004614399999999999,
+              "max": 0.006334,
+              "mean": 0.0026013777777777764
+            },
+            "sim.finalize": {
+              "count": 90,
+              "min": 0.002833,
+              "p50": 0.0035,
+              "p95": 0.0052311,
+              "max": 0.006875,
+              "mean": 0.0037110777777777763
+            },
+            "sim.velSave": {
+              "count": 90,
+              "min": 0.001833,
+              "p50": 0.002042,
+              "p95": 0.0050314,
+              "max": 0.031042,
+              "mean": 0.0027472555555555556
+            },
+            "sim.curl": {
+              "count": 90,
+              "min": 0.046625,
+              "p50": 0.048457,
+              "p95": 0.05801615,
+              "max": 0.201663,
+              "mean": 0.050990288888888895
+            },
+            "sim.vccCalc": {
+              "count": 90,
+              "min": 0.069124,
+              "p50": 0.0720825,
+              "p95": 0.08640540000000001,
+              "max": 0.183372,
+              "mean": 0.07480217777777778
+            },
+            "sim.vccApply": {
+              "count": 90,
+              "min": 0.002083,
+              "p50": 0.002208,
+              "p95": 0.0048252999999999985,
+              "max": 0.031415,
+              "mean": 0.0029147444444444434
+            },
+            "sim.wwEmit": {
+              "count": 90,
+              "min": 0.002875,
+              "p50": 0.0324995,
+              "p95": 0.0471804,
+              "max": 0.098791,
+              "mean": 0.03227955555555556
+            },
+            "sim.wwStep": {
+              "count": 90,
+              "min": 0.035999,
+              "p50": 0.049207,
+              "p95": 0.0673153,
+              "max": 0.383786,
+              "mean": 0.05235105555555555
+            },
+            "sim.aliveScan": {
+              "count": 90,
+              "min": 0.0065,
+              "p50": 0.006709,
+              "p95": 0.012539399999999996,
+              "max": 0.219163,
+              "mean": 0.009894277777777774
+            },
+            "sim.compactA": {
+              "count": 90,
+              "min": 0.001958,
+              "p50": 0.002083,
+              "p95": 0.005049399999999999,
+              "max": 0.022541,
+              "mean": 0.0027461888888888892
+            },
+            "sim.compactVelA": {
+              "count": 90,
+              "min": 0.001917,
+              "p50": 0.002125,
+              "p95": 0.005443749999999999,
+              "max": 0.016333,
+              "mean": 0.002714811111111111
+            },
+            "sim.compactB": {
+              "count": 90,
+              "min": 0.003792,
+              "p50": 0.0041455,
+              "p95": 0.005622249999999999,
+              "max": 0.012624,
+              "mean": 0.004440633333333332
+            },
+            "sim.compactVelB": {
+              "count": 90,
+              "min": 0.003583,
+              "p50": 0.003833,
+              "p95": 0.004757849999999999,
+              "max": 0.01725,
+              "mean": 0.004160644444444444
+            },
+            "sim.gridCountFinal": {
+              "count": 90,
+              "min": 0.002125,
+              "p50": 0.002375,
+              "p95": 0.0052732499999999976,
+              "max": 0.012166,
+              "mean": 0.0027670999999999998
+            },
+            "sim.gridScan0#2": {
+              "count": 90,
+              "min": 0.003625,
+              "p50": 0.003792,
+              "p95": 0.008662499999999998,
+              "max": 0.073498,
+              "mean": 0.005457288888888889
+            },
+            "sim.gridScan1#2": {
+              "count": 90,
+              "min": 0.003458,
+              "p50": 0.0036455000000000003,
+              "p95": 0.007419799999999998,
+              "max": 0.223704,
+              "mean": 0.0068836111111111094
+            },
+            "sim.gridScanAdd0#2": {
+              "count": 90,
+              "min": 0.001542,
+              "p50": 0.0017705,
+              "p95": 0.0070355999999999995,
+              "max": 0.037541,
+              "mean": 0.0031185000000000006
+            },
+            "sim.gridScanFinalize#2": {
+              "count": 90,
+              "min": 0.001625,
+              "p50": 0.001833,
+              "p95": 0.0058979499999999956,
+              "max": 0.28912,
+              "mean": 0.006598488888888888
+            },
+            "sim.gridScatterFinal": {
+              "count": 90,
+              "min": 0.002375,
+              "p50": 0.002542,
+              "p95": 0.008985899999999996,
+              "max": 0.311703,
+              "mean": 0.009518900000000002
+            },
+            "sim.gridOrder#2": {
+              "count": 90,
+              "min": 0.007416,
+              "p50": 0.00825,
+              "p95": 0.013970649999999998,
+              "max": 0.297328,
+              "mean": 0.013667855555555554
+            },
+            "sim.aniso": {
+              "count": 90,
+              "min": 0.047,
+              "p50": 0.0485625,
+              "p95": 0.06820799999999999,
+              "max": 0.197788,
+              "mean": 0.05225006666666667
+            },
+            "sim.renderPack": {
+              "count": 90,
+              "min": 0.0025,
+              "p50": 0.00275,
+              "p95": 0.00813519999999999,
+              "max": 0.102374,
+              "mean": 0.004503255555555556
+            },
+            "sim.fillIndirect": {
+              "count": 90,
+              "min": 0.001458,
+              "p50": 0.001625,
+              "p95": 0.005073099999999997,
+              "max": 0.021125,
+              "mean": 0.0023013333333333336
+            },
+            "render.depth": {
+              "count": 90,
+              "min": 0.478242,
+              "p50": 0.5192840000000001,
+              "p95": 0.6581022,
+              "max": 0.85732,
+              "mean": 0.5306918555555555
+            },
+            "render.backDepth": {
+              "count": 90,
+              "min": 0.440119,
+              "p50": 0.474389,
+              "p95": 0.6735165999999998,
+              "max": 0.865904,
+              "mean": 0.4969141555555554
+            },
+            "render.thickness": {
+              "count": 90,
+              "min": 0.22533,
+              "p50": 0.546117,
+              "p95": 0.6899411499999999,
+              "max": 0.828862,
+              "mean": 0.5494828222222221
+            },
+            "render.thicknessBlurH": {
+              "count": 90,
+              "min": 0.147206,
+              "p50": 0.37057850000000003,
+              "p95": 0.6569102499999999,
+              "max": 0.785279,
+              "mean": 0.40532294444444444
+            },
+            "render.thicknessBlurV": {
+              "count": 90,
+              "min": 0.026541,
+              "p50": 0.3789945,
+              "p95": 0.64388785,
+              "max": 0.815362,
+              "mean": 0.40675253333333344
+            },
+            "render.narrowRangeH": {
+              "count": 90,
+              "min": 0.032208,
+              "p50": 0.394515,
+              "p95": 0.69096255,
+              "max": 0.978527,
+              "mean": 0.4300782
+            },
+            "render.narrowRangeV": {
+              "count": 90,
+              "min": 0.043042,
+              "p50": 0.4023695,
+              "p95": 0.7214451,
+              "max": 1.008942,
+              "mean": 0.42935770000000006
+            },
+            "render.narrowRangeH#2": {
+              "count": 90,
+              "min": 0.04854,
+              "p50": 0.41474350000000004,
+              "p95": 0.7976301499999998,
+              "max": 1.011735,
+              "mean": 0.44111357777777777
+            },
+            "render.narrowRangeV#2": {
+              "count": 90,
+              "min": 0.043584,
+              "p50": 0.4115145,
+              "p95": 0.8105535999999998,
+              "max": 1.150107,
+              "mean": 0.44674554444444453
+            },
+            "render.curvatureH": {
+              "count": 90,
+              "min": 0.020792,
+              "p50": 0.4127225,
+              "p95": 0.7991238999999998,
+              "max": 1.204899,
+              "mean": 0.44295491111111107
+            },
+            "render.curvatureV": {
+              "count": 90,
+              "min": 0.015416,
+              "p50": 0.40174350000000003,
+              "p95": 0.7478383,
+              "max": 0.994485,
+              "mean": 0.40807806666666663
+            },
+            "render.curvatureH#2": {
+              "count": 90,
+              "min": 0.016167,
+              "p50": 0.39570249999999996,
+              "p95": 0.7813686999999998,
+              "max": 0.990276,
+              "mean": 0.4051563444444445
+            },
+            "render.curvatureV#2": {
+              "count": 90,
+              "min": 0.013791,
+              "p50": 0.38174399999999997,
+              "p95": 0.73388,
+              "max": 0.998318,
+              "mean": 0.38670514444444437
+            },
+            "render.curvatureH#3": {
+              "count": 90,
+              "min": 0.011709,
+              "p50": 0.34107849999999995,
+              "p95": 0.72985135,
+              "max": 1.018485,
+              "mean": 0.3635551444444444
+            },
+            "render.curvatureV#3": {
+              "count": 90,
+              "min": 0.013792,
+              "p50": 0.345557,
+              "p95": 0.7368032499999999,
+              "max": 1.014568,
+              "mean": 0.35811771111111107
+            },
+            "render.shade": {
+              "count": 90,
+              "min": 3.252201,
+              "p50": 4.4346825,
+              "p95": 6.9388626,
+              "max": 8.238917,
+              "mean": 4.760663955555555
+            },
+            "render.whitewater": {
+              "count": 90,
+              "min": 3.372657,
+              "p50": 4.448453000000001,
+              "p95": 7.09096935,
+              "max": 8.323998,
+              "mean": 4.823249588888888
+            },
+            "render.bloomBright": {
+              "count": 90,
+              "min": 0.977027,
+              "p50": 4.410140999999999,
+              "p95": 7.2624267,
+              "max": 8.435038,
+              "mean": 4.7323478111111115
+            },
+            "render.bloomBlurH": {
+              "count": 90,
+              "min": 1.015318,
+              "p50": 4.4274535,
+              "p95": 7.4173098,
+              "max": 8.613368,
+              "mean": 4.796693011111109
+            },
+            "render.bloomBlurV": {
+              "count": 90,
+              "min": 1.079151,
+              "p50": 4.4632445,
+              "p95": 7.541130549999999,
+              "max": 8.807823,
+              "mean": 4.879999244444444
+            },
+            "render.bloomComposite": {
+              "count": 90,
+              "min": 0.941985,
+              "p50": 4.5629935,
+              "p95": 7.49641015,
+              "max": 8.816158,
+              "mean": 4.993682622222222
+            },
+            "render.temporalResolve": {
+              "count": 90,
+              "min": 0.98386,
+              "p50": 4.6555955,
+              "p95": 7.523935,
+              "max": 8.870782,
+              "mean": 5.1086207
+            },
+            "heightfield.waveStep": {
+              "count": 90,
+              "min": 0.009959,
+              "p50": 0.012624,
+              "p95": 0.0170871,
+              "max": 0.081124,
+              "mean": 0.01389887777777778
+            }
+          },
+          "rendererKind": "hybrid",
+          "rendererTransition": null,
+          "renderParticleLod": {
+            "sourceCount": 6000,
+            "renderedCount": 6000,
+            "stride": 1,
+            "radiusScale": 1,
+            "thicknessScale": 1,
+            "mode": "uniform",
+            "surfaceCount": 0
+          },
+          "heightfield": {
+            "schemaVersion": 1,
+            "initial": {
+              "resolution": 256,
+              "finite": true,
+              "minHeight": 0,
+              "maxHeight": 0,
+              "maxAbsHeight": 0,
+              "meanAbsHeight": 0,
+              "rmsHeight": 0,
+              "meanAbsVelocity": 0,
+              "disturbanceCount": 0,
+              "objectDisturbanceCount": 0,
+              "pointerDisturbanceCount": 0,
+              "stepCount": 60,
+              "elapsedSeconds": 1.0000000000000013
+            },
+            "final": {
+              "resolution": 256,
+              "finite": true,
+              "minHeight": 0,
+              "maxHeight": 0,
+              "maxAbsHeight": 0,
+              "meanAbsHeight": 0,
+              "rmsHeight": 0,
+              "meanAbsVelocity": 0,
+              "disturbanceCount": 0,
+              "objectDisturbanceCount": 0,
+              "pointerDisturbanceCount": 0,
+              "stepCount": 150,
+              "elapsedSeconds": 2.499999999999996
+            },
+            "waveObserved": true,
+            "objectDisplacementObserved": false,
+            "objectDisplacementGatePassed": true,
+            "persistentStateBuffer": true
+          },
+          "vorticityPassActive": true,
+          "hierarchicalAliveScanActive": false,
+          "subgroupScanActive": false,
+          "capacity": 12000,
+          "capacityResizeCount": 0,
+          "capacityTransition": null,
+          "aliveCompaction": {
+            "hierarchicalSteps": 0,
+            "emittedTotal": 0,
+            "capacity": 12000
+          },
+          "gpuLongrun": null,
+          "gpuTraction": null,
+          "preset": {
+            "id": "med",
+            "controls": {
+              "o_pcount": "6000",
+              "o_sub": "2",
+              "o_blur": "2",
+              "o_cf": "3",
+              "o_res": "100",
+              "o_qual": "1.5",
+              "o_taa3": "0.68"
+            },
+            "effective": {
+              "particleCount": 6000,
+              "maximumParticleCount": 6000,
+              "substeps": 2,
+              "blurIterations": 2,
+              "curvatureFlowIterations": 3,
+              "resolutionScale": 1,
+              "dprCap": 1.5
+            }
+          },
+          "gpuStats": null,
+          "pixelStats": null,
+          "physical": {
+            "initial": {
+              "particleCount": 6000,
+              "totalVolume": 24576000,
+              "kineticEnergy": 8851190.616669286
+            },
+            "final": {
+              "particleCount": 6000,
+              "totalVolume": 24576000,
+              "kineticEnergy": 5793.867709376468
+            },
+            "drift": {
+              "particleCount": {
+                "initial": 6000,
+                "final": 6000,
+                "delta": 0,
+                "relativeDelta": 0
+              },
+              "totalVolume": {
+                "initial": 24576000,
+                "final": 24576000,
+                "delta": 0,
+                "relativeDelta": 0
+              },
+              "kineticEnergy": {
+                "initial": 8851190.616669286,
+                "final": 5793.867709376468,
+                "delta": -8845396.74895991,
+                "relativeDelta": -0.9993454137459807
+              }
+            },
+            "densityError": 0.2249777913093567
+          }
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "scenes": 1,
+    "runs": 1,
+    "succeeded": 1,
+    "failed": 0
+  }
+}

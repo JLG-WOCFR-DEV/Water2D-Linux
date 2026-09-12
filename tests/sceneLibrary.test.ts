@@ -76,7 +76,7 @@ describe('bibliothèque locale G13', () => {
     expect(extra.ok).toBe(false);
     if (!extra.ok) expect(extra.code).toBe('full');
     expect(loadLibraryIndex(store).entries).toHaveLength(LIBRARY_MAX_ITEMS);
-    expect(libraryUsedBytes(store)).toBeGreaterThan(utf8Index(store));
+    expect(libraryUsedBytes(store)).toBe(new TextEncoder().encode(store.getItem(LIBRARY_INDEX_KEY) ?? '').byteLength);
     expect(libraryStatusMessage('quota')).toMatch(/plein/i);
     expect(libraryStatusMessage('full')).toMatch(/pleine/i);
   });
@@ -105,6 +105,12 @@ describe('chrome G13', () => {
     expect(html).toContain('id="libraryUndo"');
     expect(html).toContain('1280×720');
     expect(html).toContain('Bibliothèque garde une scène nommée');
+    expect(html).toContain('Ajouter une copie');
+    expect(html).toContain('Image du bassin');
+    expect(html).toContain('Avec titre et légende');
+    expect(html).toContain('sans l’état instantané de l’eau');
+    expect(html).toContain('12 scènes pour tout l’atelier');
+    expect(bar).toContain('au total');
     expect(main).toContain('installSceneLibraryBar');
     expect(main3d).toContain('installSceneLibraryBar');
     expect(main3d).toContain('frameOnce(99, 99, FRAME_DT, false)');
@@ -116,7 +122,3 @@ describe('chrome G13', () => {
     expect(main3d).not.toMatch(/getElementById\('c'\)[\s\S]{0,80}toDataURL/);
   });
 });
-
-function utf8Index(store: KeyValueStore): number {
-  return (store.getItem(LIBRARY_INDEX_KEY) ?? '').length;
-}
