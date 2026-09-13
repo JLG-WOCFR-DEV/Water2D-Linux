@@ -45,8 +45,15 @@ Responsable : **Codex**, sauf décision utilisateur pour la perf isolée.
 | p95 C3 isolé 30/60 | reporté | H1 ; les FAIL G14 étaient sous charge concurrente |
 | Pack visuel / baseline GTX 1070 | rouge historique | Apple ≠ Pascal |
 | heightfield-calm `bodyStates[0]` | **corrigé** (`wy` NaN via `atan2(0,0)`) | rejeu OK, validateur inchangé |
-| longrun 3D (4 scènes) + traction PBF/IPBF itérations 2 | **OK** | enveloppe `bodyStates` |
-| cross 2 et 3 (Jean homologué, 2860) | **OK** | spawn Jean figé 65×44 ; Vite séquentiels |
+| longrun 3D (4 scènes) budgets 2/3/4 | **OK** | enveloppe `bodyStates` |
+| traction PBF itérations 2 | **OK** (3/3) | — |
+| traction PBF itérations 3 et 4 | **rouge** | `particule hors du domaine fermé` ; Codex |
+| traction IPBF clampé 2/3/4 | **OK** (3/3) | — |
+| cross 2, 3 et 4 (Jean homologué, 2860) | **OK** | spawn Jean figé 65×44 ; Vite séquentiels |
+| scale-100k selftest 2/3/4 | **OK** | la matrice p95 20 ms reste rouge sous charge |
+| matrice solver 2/3/4 | **rouge** | référence 3 non sûre (traction 3 + p95 100 k) |
+| product-selftest + 12 presets + renderer-switch | **OK** | rejeu C8 Apple / Chromium 153 |
+| heightfield-gate | **rouge** | visuel GTX absent ; p95 13,44 ms > 4 ms sous charge |
 | nvidia / amd / intel | non joué | une qualif Apple ne s’étend pas |
 | CI distante | non jouée | G15 l’a noté |
 | Test 4/5 utilisateurs en 60 s | protocole seulement | G21 ne le déclare pas réalisé |
@@ -79,10 +86,10 @@ Captures : `captures/undo-redo.png`, `captures/library-quota.png`.
 
 **p95 isolé non rejoué.** Autres serveurs Portly encore actifs (Blob Suite, SNES, Pattern_creator, Branding, Flame Lab, etc.) ; ils n’ont pas été arrêtés. Un p95 sous cette charge ne serait pas une qualification isolée.
 
-**Rouges G14 rejoués** — détail [g14-replay.md](g14-replay.md). Seuils non assouplis. `rest` / heightfield / longrun×4 / traction PBF+IPBF (itérations 2) / cross 2 et 3 **OK** sur Apple / Chromium 153.
+**Rouges G14 rejoués** — détail [g14-replay.md](g14-replay.md). Seuils non assouplis. Selftest, 12 presets, renderer-switch, heightfield calm, longrun 2/3/4, traction IPBF 2/3/4, traction PBF 2, cross 2/3/4, scale selftest 2/3/4 **OK** sur Apple / Chromium 153.
 
-**Encore ouverts :** p95 isolé, baseline GTX 1070, longrun/traction itérations 3–4, matrices solver/compat, nvidia/amd/intel, CI distante, protocole 4/5.
+**Encore ouverts :** traction PBF 3–4 hors domaine (Codex), heightfield-gate visuel/p95, matrice solver, p95 isolé 30/60 et 100 k ≤20 ms, baseline GTX 1070, matrice compat nvidia/amd/intel, CI distante, protocole 4/5, C7 picking.
 
 ## Suite
 
-Aucune action de merge. Prochain rejeu GPU possible sans arrêter les autres projets : longrun et traction à 3 puis 4 itérations. Le p95 reste reporté tant que d’autres previews Portly tournent.
+Plus de gate G14 jouable ici sans arrêter d’autres projets, abaisser un seuil, ou prétendre qu’Apple = GTX 1070. La traction PBF 3–4 revient à Codex avec [g14-traction-pbf-domain-dump.json](g14-traction-pbf-domain-dump.json).

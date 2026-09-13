@@ -1,0 +1,4113 @@
+{
+  "schemaVersion": 2,
+  "baseSeed": 20260831,
+  "runsPerScene": 1,
+  "warmupFrames": 0,
+  "environment": {
+    "browser": "153.0.8010.12",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36",
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "device": "",
+      "description": "",
+      "subgroupMinSize": 32,
+      "subgroupMaxSize": 32,
+      "features": [
+        "depth32float-stencil8",
+        "chromium-experimental-subgroup-matrix",
+        "rg11b10ufloat-renderable",
+        "bgra8unorm-storage",
+        "texture-formats-tier1",
+        "texture-compression-bc",
+        "dual-source-blending",
+        "core-features-and-limits",
+        "float32-filterable",
+        "indirect-first-instance",
+        "texture-compression-astc-sliced-3d",
+        "float32-blendable",
+        "subgroup-size-control",
+        "texture-compression-unaligned",
+        "texture-compression-astc",
+        "texture-compression-etc2",
+        "depth-clip-control",
+        "texture-compression-bc-sliced-3d",
+        "clip-distances",
+        "timestamp-query",
+        "shader-f16",
+        "texture-formats-tier2",
+        "primitive-index",
+        "texture-component-swizzle",
+        "subgroups"
+      ]
+    },
+    "executable": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1243/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "headed": true,
+    "software": false,
+    "viewport": "960x540@1",
+    "renderStrideOverride": null,
+    "constraintIterationsOverride": 4,
+    "jacobiPingPongRequested": false,
+    "densityTargetScaleOverride": null,
+    "ipbfRequested": false,
+    "ipbfInteriorRequested": false,
+    "ipbfDampingRequested": false,
+    "subgroupRequested": false
+  },
+  "scenes": [
+    {
+      "id": "gpu-longrun-rest-3d-pbf",
+      "label": "Long-run GPU PBF 3D — rest",
+      "family": "pbf",
+      "mode": "3d-pbf",
+      "frames": 10000,
+      "succeeded": 1,
+      "failed": 0,
+      "wallTimeMs": {
+        "count": 1,
+        "min": 19437.268875,
+        "p50": 19437.268875,
+        "p95": 19437.268875,
+        "max": 19437.268875,
+        "mean": 19437.268875
+      },
+      "frameTimeMs": {
+        "count": 0,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0,
+        "mean": 0
+      },
+      "interRunVariation": {
+        "frameP50": {
+          "count": 1,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        },
+        "frameP95": {
+          "count": 1,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        },
+        "cpuSolveP50": {
+          "count": 0,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        },
+        "cpuSolveP95": {
+          "count": 0,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        }
+      },
+      "runs": [
+        {
+          "index": 0,
+          "seed": 4047290533,
+          "ok": true,
+          "durationMs": 19437.268875,
+          "error": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "solver": "pbf",
+          "constraintIterations": 4,
+          "adaptiveIterations": false,
+          "jacobiPingPong": false,
+          "ipbfInteriorTension": false,
+          "ipbfDamping": false,
+          "frameTiming": {
+            "count": 0,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0
+          },
+          "cpuSolveTiming": null,
+          "gpuTimestampSupported": false,
+          "gpuPassTiming": {},
+          "rendererKind": null,
+          "rendererTransition": null,
+          "renderParticleLod": null,
+          "heightfield": null,
+          "vorticityPassActive": null,
+          "hierarchicalAliveScanActive": null,
+          "subgroupScanActive": null,
+          "capacity": null,
+          "capacityResizeCount": null,
+          "capacityTransition": null,
+          "aliveCompaction": null,
+          "gpuLongrun": {
+            "scene": "rest",
+            "steps": 10000,
+            "particles": 6000,
+            "constraintIterations": 4,
+            "adaptiveIterations": false,
+            "jacobiPingPong": false,
+            "densityTargetScale": 1,
+            "dt": 0.008333333333333333,
+            "runtimeMs": 18611.099999904633,
+            "initial": {
+              "particleCount": 6000,
+              "totalVolume": 24576000,
+              "kineticEnergy": 0,
+              "centerOfMass": [
+                3.944236626124489,
+                81.12202919197095,
+                3.572479957806654
+              ],
+              "finitePositions": true,
+              "finiteVelocities": true,
+              "finiteBodies": true,
+              "outsideDomain": 0,
+              "maxSpeed": 0,
+              "maxBodySpeed": 0
+            },
+            "final": {
+              "particleCount": 6000,
+              "totalVolume": 24576000,
+              "kineticEnergy": 0,
+              "centerOfMass": [
+                -0.08794690256938115,
+                49.10281733497065,
+                -0.0831676989022884
+              ],
+              "finitePositions": true,
+              "finiteVelocities": true,
+              "finiteBodies": true,
+              "outsideDomain": 0,
+              "maxSpeed": 0,
+              "maxBodySpeed": 0
+            },
+            "drift": {
+              "particleCount": {
+                "initial": 6000,
+                "final": 6000,
+                "delta": 0,
+                "relativeDelta": 0
+              },
+              "totalVolume": {
+                "initial": 24576000,
+                "final": 24576000,
+                "delta": 0,
+                "relativeDelta": 0
+              },
+              "kineticEnergy": {
+                "initial": 0,
+                "final": 0,
+                "delta": 0,
+                "relativeDelta": null
+              }
+            },
+            "samples": [
+              {
+                "step": 1,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 25903896.409311265,
+                  "centerOfMass": [
+                    3.9442366891028295,
+                    81.01786259762454,
+                    3.57248006871209
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 590.4543680207383,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.5933168530464172,
+                "densityIterationMeanAbsoluteRelativeError": 0.10630680338541666,
+                "densityPostProjectionMaximumRelativeError": 0.49517616629600525,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.08572310384114583,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.27851179242134094,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.05517668787301061,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.013204446079244031,
+                "densityPostProjectionInteriorParticleSamples": 3770
+              },
+              {
+                "step": 10,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 59904359.69498433,
+                  "centerOfMass": [
+                    3.9438104397885807,
+                    75.60615729157126,
+                    3.5726711218224425
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 1271.6276880428888,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.6952471137046814,
+                "densityIterationMeanAbsoluteRelativeError": 0.03145827229817708,
+                "densityPostProjectionMaximumRelativeError": 0.6855191588401794,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.029102091471354168,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.15908348560333252,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.02293561358420005,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.006505087454256549,
+                "densityPostProjectionInteriorParticleSamples": 3894
+              },
+              {
+                "step": 50,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 34493507.72372367,
+                  "centerOfMass": [
+                    1.9860192826367784,
+                    50.344334173918504,
+                    1.9963698373720618
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 1468.2890002695924,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.707817554473877,
+                "densityIterationMeanAbsoluteRelativeError": 0.05000893147786458,
+                "densityPostProjectionMaximumRelativeError": 0.707817554473877,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.04901529947916667,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.22567160427570343,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.05071893247792803,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.04887549068227537,
+                "densityPostProjectionInteriorParticleSamples": 4474
+              },
+              {
+                "step": 100,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 7087003.90276175,
+                  "centerOfMass": [
+                    0.12468067004128038,
+                    50.894483537595285,
+                    0.18457019043644754
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 821.9717118171178,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.707817554473877,
+                "densityIterationMeanAbsoluteRelativeError": 0.04113275146484375,
+                "densityPostProjectionMaximumRelativeError": 0.707817554473877,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.040458251953125,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.15431000292301178,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.039792738970588236,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.039019301470588234,
+                "densityPostProjectionInteriorParticleSamples": 4250
+              },
+              {
+                "step": 250,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 120835.15413349247,
+                  "centerOfMass": [
+                    -0.5450757325114712,
+                    48.95313713884415,
+                    -0.542123542875395
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 62.2766314663118,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17325159907341003,
+                "densityIterationMeanAbsoluteRelativeError": 0.06308974202473959,
+                "densityPostProjectionMaximumRelativeError": 0.16916270554065704,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.062210489908854166,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1588951051235199,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06944664856871312,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06944221569308896,
+                "densityPostProjectionInteriorParticleSamples": 4406
+              },
+              {
+                "step": 500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.41306896981783564,
+                    48.98038923740457,
+                    -0.40429307703422984
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.1744689643383026,
+                "densityIterationMeanAbsoluteRelativeError": 0.0631121826171875,
+                "densityPostProjectionMaximumRelativeError": 0.1703539788722992,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.062229817708333336,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.15639853477478027,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06938465552776212,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06938366465262119,
+                "densityPostProjectionInteriorParticleSamples": 4435
+              },
+              {
+                "step": 1000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.3282393234906068,
+                    49.00790902598756,
+                    -0.30364021839387256
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17609848082065582,
+                "densityIterationMeanAbsoluteRelativeError": 0.06308816528320313,
+                "densityPostProjectionMaximumRelativeError": 0.17198622226715088,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.062205525716145835,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.15403933823108673,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06944512933949504,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06944446890498196,
+                "densityPostProjectionInteriorParticleSamples": 4436
+              },
+              {
+                "step": 1500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.26397365574880016,
+                    49.0220805837321,
+                    -0.2443011631225306
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17528659105300903,
+                "densityIterationMeanAbsoluteRelativeError": 0.06312118530273438,
+                "densityPostProjectionMaximumRelativeError": 0.17117290198802948,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.062237589518229164,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.15625198185443878,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06963412368265329,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06963412368265329,
+                "densityPostProjectionInteriorParticleSamples": 4436
+              },
+              {
+                "step": 2000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.2205520458339371,
+                    49.0313049534169,
+                    -0.20918860302216036
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17373405396938324,
+                "densityIterationMeanAbsoluteRelativeError": 0.06313460286458333,
+                "densityPostProjectionMaximumRelativeError": 0.16960296034812927,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06225341796875,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.15633514523506165,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06984809370070978,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06984699347256647,
+                "densityPostProjectionInteriorParticleSamples": 4438
+              },
+              {
+                "step": 2500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.18023084291085925,
+                    49.03906878471438,
+                    -0.1839169825203925
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17057272791862488,
+                "densityIterationMeanAbsoluteRelativeError": 0.0631585693359375,
+                "densityPostProjectionMaximumRelativeError": 0.1663961261510849,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06227616373697917,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.15572533011436462,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06981486449347413,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06981486449347413,
+                "densityPostProjectionInteriorParticleSamples": 4463
+              },
+              {
+                "step": 3000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.1386934130610877,
+                    49.048343620777906,
+                    -0.16549050016777223
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17062325775623322,
+                "densityIterationMeanAbsoluteRelativeError": 0.06317088826497395,
+                "densityPostProjectionMaximumRelativeError": 0.16666172444820404,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.062288004557291665,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1550721377134323,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07005188631332661,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07005188631332661,
+                "densityPostProjectionInteriorParticleSamples": 4461
+              },
+              {
+                "step": 3500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.09689244141651077,
+                    49.06099037043322,
+                    -0.1517362423201685
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17090265452861786,
+                "densityIterationMeanAbsoluteRelativeError": 0.06320346069335937,
+                "densityPostProjectionMaximumRelativeError": 0.1669381558895111,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.062321695963541666,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.15476424992084503,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07008457333618465,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07008457333618465,
+                "densityPostProjectionInteriorParticleSamples": 4457
+              },
+              {
+                "step": 4000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.06359726214222619,
+                    49.07143097829879,
+                    -0.13716807513047027
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17107054591178894,
+                "densityIterationMeanAbsoluteRelativeError": 0.06319765218098958,
+                "densityPostProjectionMaximumRelativeError": 0.1669967770576477,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06231575520833333,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1557818055152893,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07015506761491032,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07015506761491032,
+                "densityPostProjectionInteriorParticleSamples": 4460
+              },
+              {
+                "step": 4500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.04031999491527636,
+                    49.07739279476865,
+                    -0.1286212550866982
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17155644297599792,
+                "densityIterationMeanAbsoluteRelativeError": 0.06322068277994791,
+                "densityPostProjectionMaximumRelativeError": 0.16758501529693604,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.062338134765625,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1561349630355835,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07033175986104885,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.0703313221369341,
+                "densityPostProjectionInteriorParticleSamples": 4462
+              },
+              {
+                "step": 5000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.030429684715968887,
+                    49.08287984768598,
+                    -0.12520253016356453
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.1719590574502945,
+                "densityIterationMeanAbsoluteRelativeError": 0.06327292887369791,
+                "densityPostProjectionMaximumRelativeError": 0.16798464953899384,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06239168294270833,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.156587153673172,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07031228099069298,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07031228099069298,
+                "densityPostProjectionInteriorParticleSamples": 4459
+              },
+              {
+                "step": 5500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.029894728132836425,
+                    49.088681547801514,
+                    -0.12351400409091784
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17189376056194305,
+                "densityIterationMeanAbsoluteRelativeError": 0.06329267374674478,
+                "densityPostProjectionMaximumRelativeError": 0.16792042553424835,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.062410359700520834,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.15745683014392853,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.0702357949405756,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.0702357949405756,
+                "densityPostProjectionInteriorParticleSamples": 4491
+              },
+              {
+                "step": 6000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.0362732960296187,
+                    49.091516176383365,
+                    -0.12223960513773963
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17168369889259338,
+                "densityIterationMeanAbsoluteRelativeError": 0.06328883870442709,
+                "densityPostProjectionMaximumRelativeError": 0.1677113175392151,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06240718587239583,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.15881788730621338,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07005916602258801,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07005916602258801,
+                "densityPostProjectionInteriorParticleSamples": 4488
+              },
+              {
+                "step": 6500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.04693403337336841,
+                    49.093733367602674,
+                    -0.1195127918607424
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17171312868595123,
+                "densityIterationMeanAbsoluteRelativeError": 0.06328180948893229,
+                "densityPostProjectionMaximumRelativeError": 0.16762088239192963,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0624017333984375,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16043703258037567,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06986298670021068,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06986298670021068,
+                "densityPostProjectionInteriorParticleSamples": 4509
+              },
+              {
+                "step": 7000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.05561615249017577,
+                    49.09613501866725,
+                    -0.11810217928133482
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.1719295084476471,
+                "densityIterationMeanAbsoluteRelativeError": 0.06327354939778645,
+                "densityPostProjectionMaximumRelativeError": 0.16783547401428223,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06239200846354167,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16131314635276794,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06990299825926542,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06990299825926542,
+                "densityPostProjectionInteriorParticleSamples": 4506
+              },
+              {
+                "step": 7500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.06233716183528417,
+                    49.09795608965622,
+                    -0.11682773000387198
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17210346460342407,
+                "densityIterationMeanAbsoluteRelativeError": 0.06326402791341146,
+                "densityPostProjectionMaximumRelativeError": 0.16801002621650696,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06238264973958333,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1618383675813675,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06978042356157377,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06978042356157377,
+                "densityPostProjectionInteriorParticleSamples": 4521
+              },
+              {
+                "step": 8000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.06806159942720919,
+                    49.09994391727514,
+                    -0.11405033354351041
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17226944863796234,
+                "densityIterationMeanAbsoluteRelativeError": 0.0632593485514323,
+                "densityPostProjectionMaximumRelativeError": 0.16817696392536163,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.062378173828125,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16232629120349884,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06993807902378318,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06993807902378318,
+                "densityPostProjectionInteriorParticleSamples": 4520
+              },
+              {
+                "step": 8500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.0727872157624613,
+                    49.10145445315106,
+                    -0.10927421933154585
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17243613302707672,
+                "densityIterationMeanAbsoluteRelativeError": 0.06325258382161458,
+                "densityPostProjectionMaximumRelativeError": 0.1683429479598999,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.062370076497395836,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16274534165859222,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06998395508460517,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06998395508460517,
+                "densityPostProjectionInteriorParticleSamples": 4521
+              },
+              {
+                "step": 9000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.07605723212441876,
+                    49.10235049867693,
+                    -0.10307762720304137
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17257791757583618,
+                "densityIterationMeanAbsoluteRelativeError": 0.06324574788411458,
+                "densityPostProjectionMaximumRelativeError": 0.16848306357860565,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0623642578125,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1630663424730301,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.0700603476649113,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.0700603476649113,
+                "densityPostProjectionInteriorParticleSamples": 4510
+              },
+              {
+                "step": 9500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.08090299245684082,
+                    49.10291578213459,
+                    -0.09544501113996709
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17268551886081696,
+                "densityIterationMeanAbsoluteRelativeError": 0.06323734537760417,
+                "densityPostProjectionMaximumRelativeError": 0.16858886182308197,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.062355265299479164,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16332095861434937,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06988224951496674,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06988224951496674,
+                "densityPostProjectionInteriorParticleSamples": 4510
+              },
+              {
+                "step": 10000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.08794690256938115,
+                    49.10281733497065,
+                    -0.0831676989022884
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17278072237968445,
+                "densityIterationMeanAbsoluteRelativeError": 0.06323923746744792,
+                "densityPostProjectionMaximumRelativeError": 0.1686806082725525,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06235648600260417,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16344177722930908,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06992541075494224,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06992541075494224,
+                "densityPostProjectionInteriorParticleSamples": 4502
+              }
+            ],
+            "densityIterationMaximumRelativeError": {
+              "count": 25,
+              "min": 0.17057272791862488,
+              "p50": 0.17243613302707672,
+              "p95": 0.7053034663200378,
+              "max": 0.707817554473877,
+              "mean": 0.25303187012672423
+            },
+            "densityIterationMeanAbsoluteRelativeError": {
+              "count": 25,
+              "min": 0.03145827229817708,
+              "p50": 0.06322068277994791,
+              "p95": 0.06329190673828125,
+              "max": 0.10630680338541666,
+              "mean": 0.062252479248046874
+            },
+            "densityPostProjectionMaximumRelativeError": {
+              "count": 25,
+              "min": 0.1663961261510849,
+              "p50": 0.1683429479598999,
+              "p95": 0.7033578753471373,
+              "max": 0.707817554473877,
+              "mean": 0.24530168890953064
+            },
+            "densityPostProjectionMeanAbsoluteRelativeError": {
+              "count": 25,
+              "min": 0.029102091471354168,
+              "p50": 0.062338134765625,
+              "p95": 0.062409724934895834,
+              "max": 0.08572310384114583,
+              "mean": 0.06052740885416666
+            },
+            "densityPostProjectionInteriorMaximumRelativeError": {
+              "count": 25,
+              "min": 0.15403933823108673,
+              "p50": 0.15881788730621338,
+              "p95": 0.21322563886642437,
+              "max": 0.27851179242134094,
+              "mean": 0.1659330642223358
+            },
+            "densityPostProjectionInteriorMeanAbsoluteRelativeError": {
+              "count": 25,
+              "min": 0.02293561358420005,
+              "p50": 0.06988224951496674,
+              "p95": 0.0702969837806695,
+              "max": 0.07033175986104885,
+              "mean": 0.06547057871448479
+            },
+            "densityPostProjectionInteriorMeanSignedRelativeError": {
+              "count": 25,
+              "min": 0.006505087454256549,
+              "p50": 0.06988224951496674,
+              "p95": 0.0702969837806695,
+              "max": 0.0703313221369341,
+              "mean": 0.06302948794020882
+            },
+            "densityPostProjectionInteriorSignedSamples": [
+              0.013204446079244031,
+              0.006505087454256549,
+              0.04887549068227537,
+              0.039019301470588234,
+              0.06944221569308896,
+              0.06938366465262119,
+              0.06944446890498196,
+              0.06963412368265329,
+              0.06984699347256647,
+              0.06981486449347413,
+              0.07005188631332661,
+              0.07008457333618465,
+              0.07015506761491032,
+              0.0703313221369341,
+              0.07031228099069298,
+              0.0702357949405756,
+              0.07005916602258801,
+              0.06986298670021068,
+              0.06990299825926542,
+              0.06978042356157377,
+              0.06993807902378318,
+              0.06998395508460517,
+              0.0700603476649113,
+              0.06988224951496674,
+              0.06992541075494224
+            ],
+            "countConserved": true,
+            "motionObserved": true,
+            "observedKineticEnergy": 59904359.69498433,
+            "observedBodySpeed": 0,
+            "settlingRatio": 0,
+            "finite": true,
+            "failures": []
+          },
+          "gpuTraction": null,
+          "preset": null,
+          "gpuStats": null,
+          "pixelStats": null,
+          "physical": null
+        }
+      ]
+    },
+    {
+      "id": "gpu-longrun-dam-break-3d-pbf",
+      "label": "Long-run GPU PBF 3D — dam-break",
+      "family": "pbf",
+      "mode": "3d-pbf",
+      "frames": 10000,
+      "succeeded": 1,
+      "failed": 0,
+      "wallTimeMs": {
+        "count": 1,
+        "min": 6691.702791,
+        "p50": 6691.702791,
+        "p95": 6691.702791,
+        "max": 6691.702791,
+        "mean": 6691.702791
+      },
+      "frameTimeMs": {
+        "count": 0,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0,
+        "mean": 0
+      },
+      "interRunVariation": {
+        "frameP50": {
+          "count": 1,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        },
+        "frameP95": {
+          "count": 1,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        },
+        "cpuSolveP50": {
+          "count": 0,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        },
+        "cpuSolveP95": {
+          "count": 0,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        }
+      },
+      "runs": [
+        {
+          "index": 0,
+          "seed": 2412631063,
+          "ok": true,
+          "durationMs": 6691.702791,
+          "error": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "solver": "pbf",
+          "constraintIterations": 4,
+          "adaptiveIterations": false,
+          "jacobiPingPong": false,
+          "ipbfInteriorTension": false,
+          "ipbfDamping": false,
+          "frameTiming": {
+            "count": 0,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0
+          },
+          "cpuSolveTiming": null,
+          "gpuTimestampSupported": false,
+          "gpuPassTiming": {},
+          "rendererKind": null,
+          "rendererTransition": null,
+          "renderParticleLod": null,
+          "heightfield": null,
+          "vorticityPassActive": null,
+          "hierarchicalAliveScanActive": null,
+          "subgroupScanActive": null,
+          "capacity": null,
+          "capacityResizeCount": null,
+          "capacityTransition": null,
+          "aliveCompaction": null,
+          "gpuLongrun": {
+            "scene": "dam-break",
+            "steps": 10000,
+            "particles": 6000,
+            "constraintIterations": 4,
+            "adaptiveIterations": false,
+            "jacobiPingPong": false,
+            "densityTargetScale": 1,
+            "dt": 0.008333333333333333,
+            "runtimeMs": 5944.400000095367,
+            "initial": {
+              "particleCount": 6000,
+              "totalVolume": 24576000,
+              "kineticEnergy": 0,
+              "centerOfMass": [
+                -98.06400000000068,
+                141.9893333333334,
+                -5.146666666666496
+              ],
+              "finitePositions": true,
+              "finiteVelocities": true,
+              "finiteBodies": true,
+              "outsideDomain": 0,
+              "maxSpeed": 0,
+              "maxBodySpeed": 0
+            },
+            "final": {
+              "particleCount": 6000,
+              "totalVolume": 24576000,
+              "kineticEnergy": 0,
+              "centerOfMass": [
+                0.37194542846021483,
+                48.500315933387284,
+                0.15434465576958226
+              ],
+              "finitePositions": true,
+              "finiteVelocities": true,
+              "finiteBodies": true,
+              "outsideDomain": 0,
+              "maxSpeed": 0,
+              "maxBodySpeed": 0
+            },
+            "drift": {
+              "particleCount": {
+                "initial": 6000,
+                "final": 6000,
+                "delta": 0,
+                "relativeDelta": 0
+              },
+              "totalVolume": {
+                "initial": 24576000,
+                "final": 24576000,
+                "delta": 0,
+                "relativeDelta": 0
+              },
+              "kineticEnergy": {
+                "initial": 0,
+                "final": 0,
+                "delta": 0,
+                "relativeDelta": null
+              }
+            },
+            "samples": [
+              {
+                "step": 1,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 6506462.090284641,
+                  "centerOfMass": [
+                    -98.0640005935851,
+                    141.88516629727408,
+                    -5.146666683435232
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 251.7832989826591,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.40346136689186096,
+                "densityIterationMeanAbsoluteRelativeError": 0.0684210205078125,
+                "densityPostProjectionMaximumRelativeError": 0.2781977653503418,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.060307820638020836,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1361551433801651,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.024478614145051397,
+                "densityPostProjectionInteriorMeanSignedRelativeError": -0.02348500907691848,
+                "densityPostProjectionInteriorParticleSamples": 4183
+              },
+              {
+                "step": 10,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 47043105.8937835,
+                  "centerOfMass": [
+                    -98.0640205514132,
+                    136.2979840553603,
+                    -5.1467667712766225
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 201.30780262982688,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.10280424356460571,
+                "densityIterationMeanAbsoluteRelativeError": 0.02907842000325521,
+                "densityPostProjectionMaximumRelativeError": 0.09956196695566177,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.027961222330729167,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.0822470635175705,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.02002064390816143,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.018500869981560326,
+                "densityPostProjectionInteriorParticleSamples": 4169
+              },
+              {
+                "step": 50,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 259007386.10100713,
+                  "centerOfMass": [
+                    -87.4829294604583,
+                    66.89401005991303,
+                    -4.543888310076757
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 775.0920368611273,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.6737772226333618,
+                "densityIterationMeanAbsoluteRelativeError": 0.20714089965820312,
+                "densityPostProjectionMaximumRelativeError": 0.6523376703262329,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.20382071940104166,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.6523376703262329,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.22771893828470752,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.2274151835644362,
+                "densityPostProjectionInteriorParticleSamples": 5197
+              },
+              {
+                "step": 100,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 162995741.47953263,
+                  "centerOfMass": [
+                    -15.480561888864228,
+                    51.935718730847746,
+                    1.187694831622947
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 1524.2895698365273,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.707817554473877,
+                "densityIterationMeanAbsoluteRelativeError": 0.10898792521158854,
+                "densityPostProjectionMaximumRelativeError": 0.707817554473877,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.10653031412760416,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.40892651677131653,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.11927153635607549,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.1177745239896924,
+                "densityPostProjectionInteriorParticleSamples": 4584
+              },
+              {
+                "step": 250,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 31035306.76140464,
+                  "centerOfMass": [
+                    12.931391793968077,
+                    49.28983144172111,
+                    -0.4626021914252482
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 1118.5001461009558,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.707817554473877,
+                "densityIterationMeanAbsoluteRelativeError": 0.07419468180338541,
+                "densityPostProjectionMaximumRelativeError": 0.707817554473877,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.073075439453125,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.21612106263637543,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07712846700117677,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07651995415468096,
+                "densityPostProjectionInteriorParticleSamples": 4780
+              },
+              {
+                "step": 500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 245470.54056654344,
+                  "centerOfMass": [
+                    4.633492627400903,
+                    48.394351352374606,
+                    0.5734551508882972
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 87.81859730174699,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.19491766393184662,
+                "densityIterationMeanAbsoluteRelativeError": 0.0674476318359375,
+                "densityPostProjectionMaximumRelativeError": 0.19091454148292542,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06655452473958333,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.18591734766960144,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.0744902957967078,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07447792614722101,
+                "densityPostProjectionInteriorParticleSamples": 4579
+              },
+              {
+                "step": 1000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    3.3418996887121675,
+                    48.420325280508195,
+                    0.4140574243776402
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.1876269280910492,
+                "densityIterationMeanAbsoluteRelativeError": 0.06713455200195312,
+                "densityPostProjectionMaximumRelativeError": 0.18349990248680115,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.066240234375,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16941148042678833,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07426581711065573,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07426496328551913,
+                "densityPostProjectionInteriorParticleSamples": 4575
+              },
+              {
+                "step": 1500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    2.5982492179333483,
+                    48.428729763190624,
+                    0.3633267130980895
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.18474169075489044,
+                "densityIterationMeanAbsoluteRelativeError": 0.06701132202148438,
+                "densityPostProjectionMaximumRelativeError": 0.18059344589710236,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06611739095052083,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1694057732820511,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07417819383297673,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07417819383297673,
+                "densityPostProjectionInteriorParticleSamples": 4557
+              },
+              {
+                "step": 2000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    2.0550750733806473,
+                    48.43449628098881,
+                    0.32166216368931355
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.1841667890548706,
+                "densityIterationMeanAbsoluteRelativeError": 0.06696493530273437,
+                "densityPostProjectionMaximumRelativeError": 0.18001151084899902,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.066068603515625,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16963978111743927,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07450222289364641,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07449984892955801,
+                "densityPostProjectionInteriorParticleSamples": 4525
+              },
+              {
+                "step": 2500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    1.6553227830004607,
+                    48.440830085755024,
+                    0.28480331206579185
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.18409588932991028,
+                "densityIterationMeanAbsoluteRelativeError": 0.06693467203776042,
+                "densityPostProjectionMaximumRelativeError": 0.17993251979351044,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06604081217447917,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.17019133269786835,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07450644090890252,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07450568538972702,
+                "densityPostProjectionInteriorParticleSamples": 4524
+              },
+              {
+                "step": 3000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    1.35621543181035,
+                    48.44840374660563,
+                    0.2550973858656429
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.18417537212371826,
+                "densityIterationMeanAbsoluteRelativeError": 0.06695628865559895,
+                "densityPostProjectionMaximumRelativeError": 0.1800069808959961,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06606160481770833,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.17103062570095062,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07487748127696946,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07487564441455521,
+                "densityPostProjectionInteriorParticleSamples": 4519
+              },
+              {
+                "step": 3500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    1.1390820173826068,
+                    48.45669925228837,
+                    0.23325699166887606
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.18439459800720215,
+                "densityIterationMeanAbsoluteRelativeError": 0.06697679646809895,
+                "densityPostProjectionMaximumRelativeError": 0.18023230135440826,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06608158365885416,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.17070510983467102,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.0748540017457135,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07485281345063606,
+                "densityPostProjectionInteriorParticleSamples": 4520
+              },
+              {
+                "step": 4000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.979111835168364,
+                    48.46357318337815,
+                    0.217291649710795
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.18460217118263245,
+                "densityIterationMeanAbsoluteRelativeError": 0.06698616536458334,
+                "densityPostProjectionMaximumRelativeError": 0.18044915795326233,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0660906982421875,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.17082318663597107,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07513823711898769,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07513823711898769,
+                "densityPostProjectionInteriorParticleSamples": 4470
+              },
+              {
+                "step": 4500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.8518709249474727,
+                    48.46831163517694,
+                    0.20521222437224634
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.1845741719007492,
+                "densityIterationMeanAbsoluteRelativeError": 0.066974853515625,
+                "densityPostProjectionMaximumRelativeError": 0.1804310530424118,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06607796223958333,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.17088037729263306,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07522271214090095,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.0752217296836575,
+                "densityPostProjectionInteriorParticleSamples": 4473
+              },
+              {
+                "step": 5000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.7523503674379667,
+                    48.47324524291416,
+                    0.1978151162158058
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.18449456989765167,
+                "densityIterationMeanAbsoluteRelativeError": 0.06697053019205729,
+                "densityPostProjectionMaximumRelativeError": 0.18036623299121857,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.066074462890625,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.17085643112659454,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07545646449693752,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07545624499536413,
+                "densityPostProjectionInteriorParticleSamples": 4449
+              },
+              {
+                "step": 5500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.6737049091191935,
+                    48.47782285610897,
+                    0.19296614331922177
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.18448016047477722,
+                "densityIterationMeanAbsoluteRelativeError": 0.06696507771809895,
+                "densityPostProjectionMaximumRelativeError": 0.18036825954914093,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0660697021484375,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.17092113196849823,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07537172731403803,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07537172731403803,
+                "densityPostProjectionInteriorParticleSamples": 4470
+              },
+              {
+                "step": 6000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.6121716880432038,
+                    48.48288641246228,
+                    0.1875854487407093
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.18469902873039246,
+                "densityIterationMeanAbsoluteRelativeError": 0.06697526041666667,
+                "densityPostProjectionMaximumRelativeError": 0.18059034645557404,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0660804443359375,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.17092756927013397,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.0752242598224273,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.0752242598224273,
+                "densityPostProjectionInteriorParticleSamples": 4470
+              },
+              {
+                "step": 6500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.559937166843562,
+                    48.48664502684351,
+                    0.17985223530328104
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.18476563692092896,
+                "densityIterationMeanAbsoluteRelativeError": 0.06697125244140625,
+                "densityPostProjectionMaximumRelativeError": 0.18063992261886597,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0660767822265625,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.17101168632507324,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07517065682284638,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07517065682284638,
+                "densityPostProjectionInteriorParticleSamples": 4446
+              },
+              {
+                "step": 7000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.5154676756169675,
+                    48.48930799468434,
+                    0.17307969749019794
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.1844254583120346,
+                "densityIterationMeanAbsoluteRelativeError": 0.06696549479166666,
+                "densityPostProjectionMaximumRelativeError": 0.1802656650543213,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.066069091796875,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.17113107442855835,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07509818364648965,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.0750979638979523,
+                "densityPostProjectionInteriorParticleSamples": 4444
+              },
+              {
+                "step": 7500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.4804436701579614,
+                    48.492024450461855,
+                    0.16762687664783632
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.18419240415096283,
+                "densityIterationMeanAbsoluteRelativeError": 0.06696293131510417,
+                "densityPostProjectionMaximumRelativeError": 0.18001258373260498,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0660675048828125,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.17133982479572296,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07507618066296401,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07507618066296401,
+                "densityPostProjectionInteriorParticleSamples": 4445
+              },
+              {
+                "step": 8000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.45329165872061966,
+                    48.49440241670683,
+                    0.16513289887431967
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.18404656648635864,
+                "densityIterationMeanAbsoluteRelativeError": 0.06695488484700521,
+                "densityPostProjectionMaximumRelativeError": 0.1798604279756546,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06605977376302083,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.17162472009658813,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07520854206649356,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07520854206649356,
+                "densityPostProjectionInteriorParticleSamples": 4429
+              },
+              {
+                "step": 8500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.42962727702560094,
+                    48.496392584642635,
+                    0.1626568979500342
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.18413712084293365,
+                "densityIterationMeanAbsoluteRelativeError": 0.0669530029296875,
+                "densityPostProjectionMaximumRelativeError": 0.17995324730873108,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06605692545572917,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.171980619430542,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07519091257884658,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07519091257884658,
+                "densityPostProjectionInteriorParticleSamples": 4439
+              },
+              {
+                "step": 9000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.4074549911792076,
+                    48.497827224414316,
+                    0.15959571383407126
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.1842854619026184,
+                "densityIterationMeanAbsoluteRelativeError": 0.06694647216796876,
+                "densityPostProjectionMaximumRelativeError": 0.18010695278644562,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06605049641927083,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.17224620282649994,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.0750132035793167,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.0750132035793167,
+                "densityPostProjectionInteriorParticleSamples": 4471
+              },
+              {
+                "step": 9500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.38852202854615664,
+                    48.49926042079994,
+                    0.15656519427044777
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.18453294038772583,
+                "densityIterationMeanAbsoluteRelativeError": 0.0669464111328125,
+                "densityPostProjectionMaximumRelativeError": 0.18036337196826935,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06604996744791666,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.17230233550071716,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07499580973070244,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07499580973070244,
+                "densityPostProjectionInteriorParticleSamples": 4463
+              },
+              {
+                "step": 10000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.37194542846021483,
+                    48.500315933387284,
+                    0.15434465576958226
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.18464994430541992,
+                "densityIterationMeanAbsoluteRelativeError": 0.06694022623697916,
+                "densityPostProjectionMaximumRelativeError": 0.18049301207065582,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06604471842447916,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.17239931225776672,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07499428119412159,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07499428119412159,
+                "densityPostProjectionInteriorParticleSamples": 4474
+              }
+            ],
+            "densityIterationMaximumRelativeError": {
+              "count": 25,
+              "min": 0.10280424356460571,
+              "p50": 0.18453294038772583,
+              "p95": 0.7010094881057738,
+              "max": 0.707817554473877,
+              "mean": 0.25190730035305026
+            },
+            "densityIterationMeanAbsoluteRelativeError": {
+              "count": 25,
+              "min": 0.02907842000325521,
+              "p50": 0.06697053019205729,
+              "p95": 0.10202927652994781,
+              "max": 0.20714089965820312,
+              "mean": 0.07311046834309896
+            },
+            "densityPostProjectionMaximumRelativeError": {
+              "count": 25,
+              "min": 0.09956196695566177,
+              "p50": 0.18036825954914093,
+              "p95": 0.696721577644348,
+              "max": 0.707817554473877,
+              "mean": 0.24259295791387558
+            },
+            "densityPostProjectionMeanAbsoluteRelativeError": {
+              "count": 25,
+              "min": 0.027961222330729167,
+              "p50": 0.0660697021484375,
+              "p95": 0.09983933919270824,
+              "max": 0.20382071940104166,
+              "mean": 0.07174915201822918
+            },
+            "densityPostProjectionInteriorMaximumRelativeError": {
+              "count": 25,
+              "min": 0.0822470635175705,
+              "p50": 0.17101168632507324,
+              "p95": 0.37036542594432775,
+              "max": 0.6523376703262329,
+              "mean": 0.1972213351726532
+            },
+            "densityPostProjectionInteriorMeanAbsoluteRelativeError": {
+              "count": 25,
+              "min": 0.02002064390816143,
+              "p50": 0.07507618066296401,
+              "p95": 0.11084292248509563,
+              "max": 0.22771893828470752,
+              "mean": 0.07869815297743268
+            },
+            "densityPostProjectionInteriorMeanSignedRelativeError": {
+              "count": 25,
+              "min": 0.018500869981560326,
+              "p50": 0.07507618066296401,
+              "p95": 0.10952361002269,
+              "max": 0.2274151835644362,
+              "mean": 0.07850041462740799
+            },
+            "densityPostProjectionInteriorSignedSamples": [
+              -0.02348500907691848,
+              0.018500869981560326,
+              0.2274151835644362,
+              0.1177745239896924,
+              0.07651995415468096,
+              0.07447792614722101,
+              0.07426496328551913,
+              0.07417819383297673,
+              0.07449984892955801,
+              0.07450568538972702,
+              0.07487564441455521,
+              0.07485281345063606,
+              0.07513823711898769,
+              0.0752217296836575,
+              0.07545624499536413,
+              0.07537172731403803,
+              0.0752242598224273,
+              0.07517065682284638,
+              0.0750979638979523,
+              0.07507618066296401,
+              0.07520854206649356,
+              0.07519091257884658,
+              0.0750132035793167,
+              0.07499580973070244,
+              0.07499428119412159
+            ],
+            "countConserved": true,
+            "motionObserved": true,
+            "observedKineticEnergy": 259007386.10100713,
+            "observedBodySpeed": 0,
+            "settlingRatio": 0,
+            "finite": true,
+            "failures": []
+          },
+          "gpuTraction": null,
+          "preset": null,
+          "gpuStats": null,
+          "pixelStats": null,
+          "physical": null
+        }
+      ]
+    },
+    {
+      "id": "gpu-longrun-rotation-3d-pbf",
+      "label": "Long-run GPU PBF 3D — rotation",
+      "family": "pbf",
+      "mode": "3d-pbf",
+      "frames": 10000,
+      "succeeded": 1,
+      "failed": 0,
+      "wallTimeMs": {
+        "count": 1,
+        "min": 6580.419042,
+        "p50": 6580.419042,
+        "p95": 6580.419042,
+        "max": 6580.419042,
+        "mean": 6580.419042
+      },
+      "frameTimeMs": {
+        "count": 0,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0,
+        "mean": 0
+      },
+      "interRunVariation": {
+        "frameP50": {
+          "count": 1,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        },
+        "frameP95": {
+          "count": 1,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        },
+        "cpuSolveP50": {
+          "count": 0,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        },
+        "cpuSolveP95": {
+          "count": 0,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        }
+      },
+      "runs": [
+        {
+          "index": 0,
+          "seed": 2089133213,
+          "ok": true,
+          "durationMs": 6580.419042,
+          "error": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "solver": "pbf",
+          "constraintIterations": 4,
+          "adaptiveIterations": false,
+          "jacobiPingPong": false,
+          "ipbfInteriorTension": false,
+          "ipbfDamping": false,
+          "frameTiming": {
+            "count": 0,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0
+          },
+          "cpuSolveTiming": null,
+          "gpuTimestampSupported": false,
+          "gpuPassTiming": {},
+          "rendererKind": null,
+          "rendererTransition": null,
+          "renderParticleLod": null,
+          "heightfield": null,
+          "vorticityPassActive": null,
+          "hierarchicalAliveScanActive": null,
+          "subgroupScanActive": null,
+          "capacity": null,
+          "capacityResizeCount": null,
+          "capacityTransition": null,
+          "aliveCompaction": null,
+          "gpuLongrun": {
+            "scene": "rotation",
+            "steps": 10000,
+            "particles": 6000,
+            "constraintIterations": 4,
+            "adaptiveIterations": false,
+            "jacobiPingPong": false,
+            "densityTargetScale": 1,
+            "dt": 0.008333333333333333,
+            "runtimeMs": 5892.099999904633,
+            "initial": {
+              "particleCount": 6000,
+              "totalVolume": 24576000,
+              "kineticEnergy": 62582651.06551496,
+              "centerOfMass": [
+                3.9111974650980788,
+                81.1328398811022,
+                3.6240455450726157
+              ],
+              "finitePositions": true,
+              "finiteVelocities": true,
+              "finiteBodies": true,
+              "outsideDomain": 0,
+              "maxSpeed": 247.8087169350679,
+              "maxBodySpeed": 0
+            },
+            "final": {
+              "particleCount": 6000,
+              "totalVolume": 24576000,
+              "kineticEnergy": 0,
+              "centerOfMass": [
+                -0.035063926838337096,
+                49.031564442476395,
+                0.028045333708853676
+              ],
+              "finitePositions": true,
+              "finiteVelocities": true,
+              "finiteBodies": true,
+              "outsideDomain": 0,
+              "maxSpeed": 0,
+              "maxBodySpeed": 0
+            },
+            "drift": {
+              "particleCount": {
+                "initial": 6000,
+                "final": 6000,
+                "delta": 0,
+                "relativeDelta": 0
+              },
+              "totalVolume": {
+                "initial": 24576000,
+                "final": 24576000,
+                "delta": 0,
+                "relativeDelta": 0
+              },
+              "kineticEnergy": {
+                "initial": 62582651.06551496,
+                "final": 0,
+                "delta": -62582651.06551496,
+                "relativeDelta": -1
+              }
+            },
+            "samples": [
+              {
+                "step": 1,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 87335899.45876245,
+                  "centerOfMass": [
+                    3.88552680022642,
+                    81.02867311334599,
+                    3.651749892137894
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 571.3931823728133,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.6554126143455505,
+                "densityIterationMeanAbsoluteRelativeError": 0.10549840291341146,
+                "densityPostProjectionMaximumRelativeError": 0.6221464276313782,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.08524300130208333,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.2436261624097824,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.055393796125461255,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.014126694698866632,
+                "densityPostProjectionInteriorParticleSamples": 3794
+              },
+              {
+                "step": 10,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 121174459.59101559,
+                  "centerOfMass": [
+                    3.654209683133913,
+                    75.61845079755798,
+                    3.878733617846908
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 1264.9521673040956,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.707817554473877,
+                "densityIterationMeanAbsoluteRelativeError": 0.03212620035807292,
+                "densityPostProjectionMaximumRelativeError": 0.707817554473877,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0294573974609375,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.19754017889499664,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.02294468461859142,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.005287116527432644,
+                "densityPostProjectionInteriorParticleSamples": 3823
+              },
+              {
+                "step": 50,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 74049330.65020275,
+                  "centerOfMass": [
+                    1.1463943679494144,
+                    50.340908404748276,
+                    2.7980178075780593
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 1400.3834184303473,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.707817554473877,
+                "densityIterationMeanAbsoluteRelativeError": 0.05029688517252604,
+                "densityPostProjectionMaximumRelativeError": 0.707817554473877,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0493455810546875,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.2911951243877411,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.050837309464164405,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.049204287321671196,
+                "densityPostProjectionInteriorParticleSamples": 4416
+              },
+              {
+                "step": 100,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 25050636.608815093,
+                  "centerOfMass": [
+                    -1.0489746668829172,
+                    51.515491470417196,
+                    0.9214089712798594
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 1339.9820038644284,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.707817554473877,
+                "densityIterationMeanAbsoluteRelativeError": 0.04750977579752604,
+                "densityPostProjectionMaximumRelativeError": 0.707817554473877,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.04671065266927083,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1743345707654953,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.04724848853414648,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.04635777893208547,
+                "densityPostProjectionInteriorParticleSamples": 4294
+              },
+              {
+                "step": 250,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 3215364.0845055263,
+                  "centerOfMass": [
+                    0.11734907636542813,
+                    48.96655573240973,
+                    -0.49389877155317546
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 696.9800868555994,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.707817554473877,
+                "densityIterationMeanAbsoluteRelativeError": 0.06181727091471354,
+                "densityPostProjectionMaximumRelativeError": 0.707817554473877,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0609495849609375,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1742839217185974,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06668871087601191,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06664512021798404,
+                "densityPostProjectionInteriorParticleSamples": 4447
+              },
+              {
+                "step": 500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.3159660238251102,
+                    48.89733673620286,
+                    0.6168040011302119
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17635132372379303,
+                "densityIterationMeanAbsoluteRelativeError": 0.06348105875651042,
+                "densityPostProjectionMaximumRelativeError": 0.17120875418186188,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06259138997395833,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.17120875418186188,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06979891149009146,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06979891149009146,
+                "densityPostProjectionInteriorParticleSamples": 4428
+              },
+              {
+                "step": 1000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.22278674746025176,
+                    48.92655812327135,
+                    0.42351953933025727
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.1729089319705963,
+                "densityIterationMeanAbsoluteRelativeError": 0.06350173950195312,
+                "densityPostProjectionMaximumRelativeError": 0.16849985718727112,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0626121826171875,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16555051505565643,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06979346173783905,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06979335228227976,
+                "densityPostProjectionInteriorParticleSamples": 4461
+              },
+              {
+                "step": 1500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.1607800925572674,
+                    48.94871712319118,
+                    0.3026292884970424
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17618903517723083,
+                "densityIterationMeanAbsoluteRelativeError": 0.06350687662760417,
+                "densityPostProjectionMaximumRelativeError": 0.17183370888233185,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06261576334635417,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16388002038002014,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06978450979939149,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06978450979939149,
+                "densityPostProjectionInteriorParticleSamples": 4396
+              },
+              {
+                "step": 2000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.12234982012833223,
+                    48.964614155610974,
+                    0.22600134561080518
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.1775020807981491,
+                "densityIterationMeanAbsoluteRelativeError": 0.063507568359375,
+                "densityPostProjectionMaximumRelativeError": 0.17317189276218414,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06261783854166666,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16246332228183746,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.0702564024260707,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07025551725725131,
+                "densityPostProjectionInteriorParticleSamples": 4413
+              },
+              {
+                "step": 2500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.09896615775923043,
+                    48.974416464170396,
+                    0.17245268350595974
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17732097208499908,
+                "densityIterationMeanAbsoluteRelativeError": 0.06349217732747396,
+                "densityPostProjectionMaximumRelativeError": 0.17298386991024017,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.062603515625,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1627117395401001,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07050100668838663,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07050100668838663,
+                "densityPostProjectionInteriorParticleSamples": 4441
+              },
+              {
+                "step": 3000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.08463698326974692,
+                    48.98283322970146,
+                    0.12730474960934038
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17734384536743164,
+                "densityIterationMeanAbsoluteRelativeError": 0.06347418212890625,
+                "densityPostProjectionMaximumRelativeError": 0.1730029433965683,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06258390299479166,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16271471977233887,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07030557324504616,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.0703039240176762,
+                "densityPostProjectionInteriorParticleSamples": 4441
+              },
+              {
+                "step": 3500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.07254698191907052,
+                    48.99133493773201,
+                    0.09393057131453644
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17737112939357758,
+                "densityIterationMeanAbsoluteRelativeError": 0.06348350016276041,
+                "densityPostProjectionMaximumRelativeError": 0.17302843928337097,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0625941162109375,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16264455020427704,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07039281449325469,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07039281449325469,
+                "densityPostProjectionInteriorParticleSamples": 4429
+              },
+              {
+                "step": 4000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.06359520789483997,
+                    48.99741700045332,
+                    0.07089714882106256
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17736779153347015,
+                "densityIterationMeanAbsoluteRelativeError": 0.06350327555338542,
+                "densityPostProjectionMaximumRelativeError": 0.1730230748653412,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06261470540364583,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16257639229297638,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07038744242308992,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07038744242308992,
+                "densityPostProjectionInteriorParticleSamples": 4437
+              },
+              {
+                "step": 4500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.0553190157548504,
+                    49.002380826155985,
+                    0.05140184042110575
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17736826837062836,
+                "densityIterationMeanAbsoluteRelativeError": 0.0635107930501302,
+                "densityPostProjectionMaximumRelativeError": 0.17302080988883972,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0626214599609375,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16245020925998688,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07037335584392655,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07037335584392655,
+                "densityPostProjectionInteriorParticleSamples": 4425
+              },
+              {
+                "step": 5000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.0503778592829306,
+                    49.007977073670176,
+                    0.035345042762381235
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17736636102199554,
+                "densityIterationMeanAbsoluteRelativeError": 0.06351254272460938,
+                "densityPostProjectionMaximumRelativeError": 0.17301759123802185,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06262361653645833,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16228625178337097,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07051566597465035,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07051566597465035,
+                "densityPostProjectionInteriorParticleSamples": 4433
+              },
+              {
+                "step": 5500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.04483656302342821,
+                    49.012785639445795,
+                    0.02671017500897764
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.1773582547903061,
+                "densityIterationMeanAbsoluteRelativeError": 0.06351729329427083,
+                "densityPostProjectionMaximumRelativeError": 0.1730092465877533,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.062628662109375,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16209955513477325,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07053192869549255,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07053192869549255,
+                "densityPostProjectionInteriorParticleSamples": 4426
+              },
+              {
+                "step": 6000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.037162327333665375,
+                    49.01649944098858,
+                    0.02589228091533067
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17734754085540771,
+                "densityIterationMeanAbsoluteRelativeError": 0.06351680501302083,
+                "densityPostProjectionMaximumRelativeError": 0.17299877107143402,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06262788899739584,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16193047165870667,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07067796643819178,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07067796643819178,
+                "densityPostProjectionInteriorParticleSamples": 4427
+              },
+              {
+                "step": 6500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.027793481778354258,
+                    49.019154196580935,
+                    0.026801886213146046
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17733502388000488,
+                "densityIterationMeanAbsoluteRelativeError": 0.06350215657552083,
+                "densityPostProjectionMaximumRelativeError": 0.17298446595668793,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06261238606770833,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16179703176021576,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07051148832514045,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07051148832514045,
+                "densityPostProjectionInteriorParticleSamples": 4450
+              },
+              {
+                "step": 7000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.01741890245800453,
+                    49.021084227403534,
+                    0.0273872128718698
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17733001708984375,
+                "densityIterationMeanAbsoluteRelativeError": 0.06349436442057292,
+                "densityPostProjectionMaximumRelativeError": 0.1729785054922104,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0626068115234375,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16172780096530914,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07033495348951324,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07033495348951324,
+                "densityPostProjectionInteriorParticleSamples": 4458
+              },
+              {
+                "step": 7500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.005929648025583059,
+                    49.02249084599855,
+                    0.02665475409524501
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17732562124729156,
+                "densityIterationMeanAbsoluteRelativeError": 0.06349711100260416,
+                "densityPostProjectionMaximumRelativeError": 0.17297481000423431,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06260709635416667,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1617128998041153,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07007674796407853,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07007674796407853,
+                "densityPostProjectionInteriorParticleSamples": 4482
+              },
+              {
+                "step": 8000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.00431528621291026,
+                    49.023903491179844,
+                    0.025730400965676616
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17732717096805573,
+                "densityIterationMeanAbsoluteRelativeError": 0.06349150594075521,
+                "densityPostProjectionMaximumRelativeError": 0.17297445237636566,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0626014404296875,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16173696517944336,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07007469643306669,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07007469643306669,
+                "densityPostProjectionInteriorParticleSamples": 4469
+              },
+              {
+                "step": 8500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.013105221490065391,
+                    49.02553918170992,
+                    0.025795844466627763
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17732395231723785,
+                "densityIterationMeanAbsoluteRelativeError": 0.063482421875,
+                "densityPostProjectionMaximumRelativeError": 0.17297160625457764,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06259175618489583,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1617499589920044,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07000983326002569,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07000983326002569,
+                "densityPostProjectionInteriorParticleSamples": 4476
+              },
+              {
+                "step": 9000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.02174198450893143,
+                    49.027371496042264,
+                    0.02680388506560405
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.177298441529274,
+                "densityIterationMeanAbsoluteRelativeError": 0.06347273763020833,
+                "densityPostProjectionMaximumRelativeError": 0.17294585704803467,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06258516438802084,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16170349717140198,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07003336515750783,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07003336515750783,
+                "densityPostProjectionInteriorParticleSamples": 4472
+              },
+              {
+                "step": 9500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.030226457193339558,
+                    49.02972086016404,
+                    0.027773721797502794
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.17725102603435516,
+                "densityIterationMeanAbsoluteRelativeError": 0.06345860799153646,
+                "densityPostProjectionMaximumRelativeError": 0.17289820313453674,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06256978352864584,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1616045981645584,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07000590352576656,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07000590352576656,
+                "densityPostProjectionInteriorParticleSamples": 4468
+              },
+              {
+                "step": 10000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.035063926838337096,
+                    49.031564442476395,
+                    0.028045333708853676
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0
+                },
+                "densityIterationMaximumRelativeError": 0.1771877557039261,
+                "densityIterationMeanAbsoluteRelativeError": 0.06345453898111979,
+                "densityPostProjectionMaximumRelativeError": 0.17283552885055542,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0625645751953125,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16147853434085846,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07008535204024906,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07008535204024906,
+                "densityPostProjectionInteriorParticleSamples": 4497
+              }
+            ],
+            "densityIterationMaximumRelativeError": {
+              "count": 25,
+              "min": 0.1729089319705963,
+              "p50": 0.17734384536743164,
+              "p95": 0.707817554473877,
+              "max": 0.707817554473877,
+              "mean": 0.2810742950439453
+            },
+            "densityIterationMeanAbsoluteRelativeError": {
+              "count": 25,
+              "min": 0.03212620035807292,
+              "p50": 0.06349217732747396,
+              "p95": 0.06351719563802083,
+              "max": 0.10549840291341146,
+              "mean": 0.0626843916829427
+            },
+            "densityPostProjectionMaximumRelativeError": {
+              "count": 25,
+              "min": 0.16849985718727112,
+              "p50": 0.17299877107143402,
+              "p95": 0.707817554473877,
+              "max": 0.707817554473877,
+              "mean": 0.2762311613559723
+            },
+            "densityPostProjectionMeanAbsoluteRelativeError": {
+              "count": 25,
+              "min": 0.0294573974609375,
+              "p50": 0.062603515625,
+              "p95": 0.06262850748697917,
+              "max": 0.08524300130208333,
+              "mean": 0.060951210937500014
+            },
+            "densityPostProjectionInteriorMaximumRelativeError": {
+              "count": 25,
+              "min": 0.16147853434085846,
+              "p50": 0.16246332228183746,
+              "p95": 0.23440896570682512,
+              "max": 0.2911951243877411,
+              "mean": 0.17348030984401702
+            },
+            "densityPostProjectionInteriorMeanAbsoluteRelativeError": {
+              "count": 25,
+              "min": 0.02294468461859142,
+              "p50": 0.07007674796407853,
+              "p95": 0.0705286761513241,
+              "max": 0.07067796643819178,
+              "mean": 0.0659025747627662
+            },
+            "densityPostProjectionInteriorMeanSignedRelativeError": {
+              "count": 25,
+              "min": 0.005287116527432644,
+              "p50": 0.07007674796407853,
+              "p95": 0.0705286761513241,
+              "max": 0.07067796643819178,
+              "mean": 0.06344278933188283
+            },
+            "densityPostProjectionInteriorSignedSamples": [
+              0.014126694698866632,
+              0.005287116527432644,
+              0.049204287321671196,
+              0.04635777893208547,
+              0.06664512021798404,
+              0.06979891149009146,
+              0.06979335228227976,
+              0.06978450979939149,
+              0.07025551725725131,
+              0.07050100668838663,
+              0.0703039240176762,
+              0.07039281449325469,
+              0.07038744242308992,
+              0.07037335584392655,
+              0.07051566597465035,
+              0.07053192869549255,
+              0.07067796643819178,
+              0.07051148832514045,
+              0.07033495348951324,
+              0.07007674796407853,
+              0.07007469643306669,
+              0.07000983326002569,
+              0.07003336515750783,
+              0.07000590352576656,
+              0.07008535204024906
+            ],
+            "countConserved": true,
+            "motionObserved": true,
+            "observedKineticEnergy": 121174459.59101559,
+            "observedBodySpeed": 0,
+            "settlingRatio": 0,
+            "finite": true,
+            "failures": []
+          },
+          "gpuTraction": null,
+          "preset": null,
+          "gpuStats": null,
+          "pixelStats": null,
+          "physical": null
+        }
+      ]
+    },
+    {
+      "id": "gpu-longrun-impact-3d-pbf",
+      "label": "Long-run GPU PBF 3D — impact",
+      "family": "pbf",
+      "mode": "3d-pbf",
+      "frames": 10000,
+      "succeeded": 1,
+      "failed": 0,
+      "wallTimeMs": {
+        "count": 1,
+        "min": 6732.570959,
+        "p50": 6732.570959,
+        "p95": 6732.570959,
+        "max": 6732.570959,
+        "mean": 6732.570959
+      },
+      "frameTimeMs": {
+        "count": 0,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0,
+        "mean": 0
+      },
+      "interRunVariation": {
+        "frameP50": {
+          "count": 1,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        },
+        "frameP95": {
+          "count": 1,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        },
+        "cpuSolveP50": {
+          "count": 0,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        },
+        "cpuSolveP95": {
+          "count": 0,
+          "mean": 0,
+          "stddev": 0,
+          "cvPct": 0,
+          "rangePct": 0,
+          "tolerancePct": 5,
+          "stable": null
+        }
+      },
+      "runs": [
+        {
+          "index": 0,
+          "seed": 4036048193,
+          "ok": true,
+          "durationMs": 6732.570959,
+          "error": null,
+          "pageErrors": [],
+          "consoleErrors": [],
+          "solver": "pbf",
+          "constraintIterations": 4,
+          "adaptiveIterations": false,
+          "jacobiPingPong": false,
+          "ipbfInteriorTension": false,
+          "ipbfDamping": false,
+          "frameTiming": {
+            "count": 0,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0
+          },
+          "cpuSolveTiming": null,
+          "gpuTimestampSupported": false,
+          "gpuPassTiming": {},
+          "rendererKind": null,
+          "rendererTransition": null,
+          "renderParticleLod": null,
+          "heightfield": null,
+          "vorticityPassActive": null,
+          "hierarchicalAliveScanActive": null,
+          "subgroupScanActive": null,
+          "capacity": null,
+          "capacityResizeCount": null,
+          "capacityTransition": null,
+          "aliveCompaction": null,
+          "gpuLongrun": {
+            "scene": "impact",
+            "steps": 10000,
+            "particles": 6000,
+            "constraintIterations": 4,
+            "adaptiveIterations": false,
+            "jacobiPingPong": false,
+            "densityTargetScale": 1,
+            "dt": 0.008333333333333333,
+            "runtimeMs": 6066.399999856949,
+            "initial": {
+              "particleCount": 6000,
+              "totalVolume": 24576000,
+              "kineticEnergy": 0,
+              "centerOfMass": [
+                3.9557830138883188,
+                81.12224912548055,
+                3.585920380327237
+              ],
+              "finitePositions": true,
+              "finiteVelocities": true,
+              "finiteBodies": true,
+              "outsideDomain": 0,
+              "maxSpeed": 0,
+              "maxBodySpeed": 720
+            },
+            "final": {
+              "particleCount": 6000,
+              "totalVolume": 24576000,
+              "kineticEnergy": 0,
+              "centerOfMass": [
+                0.0015556442588577912,
+                49.05548671611219,
+                -0.1510669508302132
+              ],
+              "finitePositions": true,
+              "finiteVelocities": true,
+              "finiteBodies": true,
+              "outsideDomain": 0,
+              "maxSpeed": 0,
+              "maxBodySpeed": 0.17635436356067657
+            },
+            "drift": {
+              "particleCount": {
+                "initial": 6000,
+                "final": 6000,
+                "delta": 0,
+                "relativeDelta": 0
+              },
+              "totalVolume": {
+                "initial": 24576000,
+                "final": 24576000,
+                "delta": 0,
+                "relativeDelta": 0
+              },
+              "kineticEnergy": {
+                "initial": 0,
+                "final": 0,
+                "delta": 0,
+                "relativeDelta": null
+              }
+            },
+            "samples": [
+              {
+                "step": 1,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 25680712.372727685,
+                  "centerOfMass": [
+                    3.9557829543277565,
+                    81.01808248217878,
+                    3.585920291799529
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 501.23461378432324,
+                  "maxBodySpeed": 732.5
+                },
+                "densityIterationMaximumRelativeError": 0.6101670861244202,
+                "densityIterationMeanAbsoluteRelativeError": 0.10549044799804687,
+                "densityPostProjectionMaximumRelativeError": 0.5328705906867981,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.08502286783854167,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.2369181513786316,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.05493472288433719,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.014375529121186217,
+                "densityPostProjectionInteriorParticleSamples": 3802
+              },
+              {
+                "step": 10,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 67370346.7996193,
+                  "centerOfMass": [
+                    3.9545067341349456,
+                    75.61516193024285,
+                    3.5868446295062095
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 1255.105007370942,
+                  "maxBodySpeed": 845
+                },
+                "densityIterationMaximumRelativeError": 0.7060068845748901,
+                "densityIterationMeanAbsoluteRelativeError": 0.032648529052734375,
+                "densityPostProjectionMaximumRelativeError": 0.7060145139694214,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.030140665690104165,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.15541136264801025,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.023317352302801447,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.007063121288406919,
+                "densityPostProjectionInteriorParticleSamples": 3873
+              },
+              {
+                "step": 50,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 36942699.34245426,
+                  "centerOfMass": [
+                    2.1679468997356808,
+                    50.4191598123715,
+                    2.171916882659007
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 1142.6899128663217,
+                  "maxBodySpeed": 141.38869376317317
+                },
+                "densityIterationMaximumRelativeError": 0.707817554473877,
+                "densityIterationMeanAbsoluteRelativeError": 0.04933186848958333,
+                "densityPostProjectionMaximumRelativeError": 0.707817554473877,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.04833284505208333,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.20909972488880157,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.05010464109518864,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.047864775590192005,
+                "densityPostProjectionInteriorParticleSamples": 4453
+              },
+              {
+                "step": 100,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 12387820.71656928,
+                  "centerOfMass": [
+                    0.04741900719535933,
+                    50.60384144306249,
+                    0.265731377751811
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 1635.3415721433582,
+                  "maxBodySpeed": 30.047428116888714
+                },
+                "densityIterationMaximumRelativeError": 0.707817554473877,
+                "densityIterationMeanAbsoluteRelativeError": 0.047803110758463545,
+                "densityPostProjectionMaximumRelativeError": 0.707817554473877,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.046976359049479166,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.17931614816188812,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.0452423834883218,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.0446437180111015,
+                "densityPostProjectionInteriorParticleSamples": 4335
+              },
+              {
+                "step": 250,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 649376.752454017,
+                  "centerOfMass": [
+                    -0.6700562253243593,
+                    48.919379577319525,
+                    -0.9982636102040593
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 620.6493052036888,
+                  "maxBodySpeed": 65.75848176575299
+                },
+                "densityIterationMaximumRelativeError": 0.2256213277578354,
+                "densityIterationMeanAbsoluteRelativeError": 0.06374172973632812,
+                "densityPostProjectionMaximumRelativeError": 0.20786848664283752,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06282401529947916,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.18386664986610413,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06947886637606097,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06942313447551374,
+                "densityPostProjectionInteriorParticleSamples": 4477
+              },
+              {
+                "step": 500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.5345491929637862,
+                    48.93585315895161,
+                    -0.7798194676897549
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 1.5365899162998418
+                },
+                "densityIterationMaximumRelativeError": 0.1774345189332962,
+                "densityIterationMeanAbsoluteRelativeError": 0.06334602864583333,
+                "densityPostProjectionMaximumRelativeError": 0.1718870848417282,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.062463216145833333,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1718870848417282,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.0694342711596554,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06943197670759678,
+                "densityPostProjectionInteriorParticleSamples": 4469
+              },
+              {
+                "step": 1000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.39893093725231976,
+                    48.95259059874273,
+                    -0.608213766237724
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 4.383301736206221
+                },
+                "densityIterationMaximumRelativeError": 0.1691347062587738,
+                "densityIterationMeanAbsoluteRelativeError": 0.06334320068359375,
+                "densityPostProjectionMaximumRelativeError": 0.16523227095603943,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06246028645833333,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1633473038673401,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.06998667179862808,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.06998645483295379,
+                "densityPostProjectionInteriorParticleSamples": 4501
+              },
+              {
+                "step": 1500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.3062583996796328,
+                    48.96348422177708,
+                    -0.49172722756406045
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.34703600406650464
+                },
+                "densityIterationMaximumRelativeError": 0.17029879987239838,
+                "densityIterationMeanAbsoluteRelativeError": 0.06338247680664062,
+                "densityPostProjectionMaximumRelativeError": 0.16470955312252045,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06250004069010416,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16470955312252045,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.0703319338102827,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07033182554393015,
+                "densityPostProjectionInteriorParticleSamples": 4510
+              },
+              {
+                "step": 2000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.23654518687228684,
+                    48.973515550296256,
+                    -0.40662278985563116
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.32136502861976624
+                },
+                "densityIterationMaximumRelativeError": 0.1706494688987732,
+                "densityIterationMeanAbsoluteRelativeError": 0.06337977091471354,
+                "densityPostProjectionMaximumRelativeError": 0.1650516390800476,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06249772135416667,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1650516390800476,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07054405381944444,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07054351128472222,
+                "densityPostProjectionInteriorParticleSamples": 4500
+              },
+              {
+                "step": 2500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.18489097099208374,
+                    48.982005228043356,
+                    -0.34113739058244774
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.23997730016708374
+                },
+                "densityIterationMaximumRelativeError": 0.17095127701759338,
+                "densityIterationMeanAbsoluteRelativeError": 0.06336775716145833,
+                "densityPostProjectionMaximumRelativeError": 0.16535034775733948,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06248470052083333,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16535034775733948,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07055615158301803,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07055615158301803,
+                "densityPostProjectionInteriorParticleSamples": 4493
+              },
+              {
+                "step": 3000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.14589432932405572,
+                    48.98926775948268,
+                    -0.29208490800609366
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.26133885979652405
+                },
+                "densityIterationMaximumRelativeError": 0.17144420742988586,
+                "densityIterationMeanAbsoluteRelativeError": 0.06337005615234376,
+                "densityPostProjectionMaximumRelativeError": 0.16583874821662903,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.062488037109375,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16583874821662903,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07046004135516626,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07045916961894666,
+                "densityPostProjectionInteriorParticleSamples": 4481
+              },
+              {
+                "step": 3500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.11307078035175785,
+                    48.99800293429762,
+                    -0.25550994556043444
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.11002923548221588
+                },
+                "densityIterationMaximumRelativeError": 0.1715957671403885,
+                "densityIterationMeanAbsoluteRelativeError": 0.06337752278645833,
+                "densityPostProjectionMaximumRelativeError": 0.1659887582063675,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0624954833984375,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1659887582063675,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07058493019507703,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07058460314802412,
+                "densityPostProjectionInteriorParticleSamples": 4479
+              },
+              {
+                "step": 4000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.0812649868802803,
+                    49.00724567620015,
+                    -0.23134294714168832
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.8686871528625488
+                },
+                "densityIterationMaximumRelativeError": 0.17170454561710358,
+                "densityIterationMeanAbsoluteRelativeError": 0.06337049357096354,
+                "densityPostProjectionMaximumRelativeError": 0.16609682142734528,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06248799641927083,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16609682142734528,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07070902406557057,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.0707080427053093,
+                "densityPostProjectionInteriorParticleSamples": 4478
+              },
+              {
+                "step": 4500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.05106896883705967,
+                    49.01360153961246,
+                    -0.21255766123373498
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.02285882830619812
+                },
+                "densityIterationMaximumRelativeError": 0.1719822883605957,
+                "densityIterationMeanAbsoluteRelativeError": 0.06337687174479166,
+                "densityPostProjectionMaximumRelativeError": 0.166375994682312,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06249409993489583,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.166375994682312,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07058396125335045,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07058199809442707,
+                "densityPostProjectionInteriorParticleSamples": 4477
+              },
+              {
+                "step": 5000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.025619503326716787,
+                    49.02108031845156,
+                    -0.19804445313021596
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.04612213745713234
+                },
+                "densityIterationMaximumRelativeError": 0.17240169644355774,
+                "densityIterationMeanAbsoluteRelativeError": 0.06340359497070312,
+                "densityPostProjectionMaximumRelativeError": 0.1667950451374054,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06252054850260416,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1667950451374054,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.0705626440829918,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.0705616705492634,
+                "densityPostProjectionInteriorParticleSamples": 4514
+              },
+              {
+                "step": 5500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.012447596581340307,
+                    49.02938311561011,
+                    -0.185465777351708
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.1886616051197052
+                },
+                "densityIterationMaximumRelativeError": 0.1729787439107895,
+                "densityIterationMeanAbsoluteRelativeError": 0.06341550699869791,
+                "densityPostProjectionMaximumRelativeError": 0.1673675775527954,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06253251139322917,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1673675775527954,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07034641441102583,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07034447336365393,
+                "densityPostProjectionInteriorParticleSamples": 4528
+              },
+              {
+                "step": 6000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.0125862185899165,
+                    49.03573394743682,
+                    -0.17536135351795296
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.21094755828380585
+                },
+                "densityIterationMaximumRelativeError": 0.17311589419841766,
+                "densityIterationMeanAbsoluteRelativeError": 0.06341058349609376,
+                "densityPostProjectionMaximumRelativeError": 0.16749779880046844,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06252657063802083,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16749779880046844,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07031677557290512,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07031569314938484,
+                "densityPostProjectionInteriorParticleSamples": 4511
+              },
+              {
+                "step": 6500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.014645279438543206,
+                    49.04015164502526,
+                    -0.16767471499567999
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.29676634073257446
+                },
+                "densityIterationMaximumRelativeError": 0.17310111224651337,
+                "densityIterationMeanAbsoluteRelativeError": 0.06340101114908854,
+                "densityPostProjectionMaximumRelativeError": 0.16748088598251343,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.0625189208984375,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16748088598251343,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07045277520597537,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07045201666874723,
+                "densityPostProjectionInteriorParticleSamples": 4506
+              },
+              {
+                "step": 7000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.014826563918342951,
+                    49.04233489815482,
+                    -0.16255883144584787
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.16267259418964386
+                },
+                "densityIterationMaximumRelativeError": 0.17334596812725067,
+                "densityIterationMeanAbsoluteRelativeError": 0.06339975992838541,
+                "densityPostProjectionMaximumRelativeError": 0.16772502660751343,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06251643880208334,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16772502660751343,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07045497851995565,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07045497851995565,
+                "densityPostProjectionInteriorParticleSamples": 4510
+              },
+              {
+                "step": 7500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.014942487385122785,
+                    49.04343125295688,
+                    -0.16150383273970204
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.22727935016155243
+                },
+                "densityIterationMaximumRelativeError": 0.1734698861837387,
+                "densityIterationMeanAbsoluteRelativeError": 0.06340831502278646,
+                "densityPostProjectionMaximumRelativeError": 0.1678473949432373,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06252677408854167,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1678473949432373,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07058735421857697,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07058659719338317,
+                "densityPostProjectionInteriorParticleSamples": 4515
+              },
+              {
+                "step": 8000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.0128646245766397,
+                    49.04486391480827,
+                    -0.16208729508176284
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.23605221509933472
+                },
+                "densityIterationMaximumRelativeError": 0.1737048476934433,
+                "densityIterationMeanAbsoluteRelativeError": 0.06340725708007812,
+                "densityPostProjectionMaximumRelativeError": 0.1680811643600464,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06252490234375,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1680811643600464,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07054896052558707,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.0705482033326872,
+                "densityPostProjectionInteriorParticleSamples": 4514
+              },
+              {
+                "step": 8500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.008866213311753024,
+                    49.048321192265135,
+                    -0.16031209463308427
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.18398243188858032
+                },
+                "densityIterationMaximumRelativeError": 0.173661008477211,
+                "densityIterationMeanAbsoluteRelativeError": 0.06340909830729166,
+                "densityPostProjectionMaximumRelativeError": 0.1680310070514679,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06252640787760416,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1680310070514679,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07064800447958113,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07064800447958113,
+                "densityPostProjectionInteriorParticleSamples": 4524
+              },
+              {
+                "step": 9000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.004739554051308423,
+                    49.05109747600619,
+                    -0.15854907770564125
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.10233595967292786
+                },
+                "densityIterationMaximumRelativeError": 0.17373262345790863,
+                "densityIterationMeanAbsoluteRelativeError": 0.06341297403971353,
+                "densityPostProjectionMaximumRelativeError": 0.168130025267601,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06253129069010417,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16777673363685608,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07065821738138686,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07065821738138686,
+                "densityPostProjectionInteriorParticleSamples": 4521
+              },
+              {
+                "step": 9500,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    -0.0010813127656770366,
+                    49.053268100739075,
+                    -0.155437881361187
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.07091894000768661
+                },
+                "densityIterationMaximumRelativeError": 0.1739150434732437,
+                "densityIterationMeanAbsoluteRelativeError": 0.06341826375325521,
+                "densityPostProjectionMaximumRelativeError": 0.1683133989572525,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06253658040364583,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.1683133989572525,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07067164812403015,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07067164812403015,
+                "densityPostProjectionInteriorParticleSamples": 4511
+              },
+              {
+                "step": 10000,
+                "constraintIterations": 4,
+                "jacobiPingPong": false,
+                "physical": {
+                  "particleCount": 6000,
+                  "totalVolume": 24576000,
+                  "kineticEnergy": 0,
+                  "centerOfMass": [
+                    0.0015556442588577912,
+                    49.05548671611219,
+                    -0.1510669508302132
+                  ],
+                  "finitePositions": true,
+                  "finiteVelocities": true,
+                  "finiteBodies": true,
+                  "outsideDomain": 0,
+                  "maxSpeed": 0,
+                  "maxBodySpeed": 0.17635436356067657
+                },
+                "densityIterationMaximumRelativeError": 0.17410126328468323,
+                "densityIterationMeanAbsoluteRelativeError": 0.06342147827148438,
+                "densityPostProjectionMaximumRelativeError": 0.16849985718727112,
+                "densityPostProjectionMeanAbsoluteRelativeError": 0.06253739420572917,
+                "densityPostProjectionParticleSamples": 6000,
+                "densityPostProjectionInteriorMaximumRelativeError": 0.16733278334140778,
+                "densityPostProjectionInteriorMeanAbsoluteRelativeError": 0.07053239359757779,
+                "densityPostProjectionInteriorMeanSignedRelativeError": 0.07053239359757779,
+                "densityPostProjectionInteriorParticleSamples": 4531
+              }
+            ],
+            "densityIterationMaximumRelativeError": {
+              "count": 25,
+              "min": 0.1691347062587738,
+              "p50": 0.17334596812725067,
+              "p95": 0.7074554204940796,
+              "max": 0.707817554473877,
+              "mean": 0.25640616297721863
+            },
+            "densityIterationMeanAbsoluteRelativeError": {
+              "count": 25,
+              "min": 0.032648529052734375,
+              "p50": 0.06339975992838541,
+              "p95": 0.06367767944335938,
+              "max": 0.10549044799804687,
+              "mean": 0.06267350830078126
+            },
+            "densityPostProjectionMaximumRelativeError": {
+              "count": 25,
+              "min": 0.16470955312252045,
+              "p50": 0.16772502660751343,
+              "p95": 0.7074569463729858,
+              "max": 0.707817554473877,
+              "mean": 0.2481875640153885
+            },
+            "densityPostProjectionMeanAbsoluteRelativeError": {
+              "count": 25,
+              "min": 0.030140665690104165,
+              "p50": 0.06251643880208334,
+              "p95": 0.06276669108072916,
+              "max": 0.08502286783854167,
+              "mean": 0.06093866699218749
+            },
+            "densityPostProjectionInteriorMaximumRelativeError": {
+              "count": 25,
+              "min": 0.15541136264801025,
+              "p50": 0.16748088598251343,
+              "p95": 0.204053109884262,
+              "max": 0.2369181513786316,
+              "mean": 0.17214028418064117
+            },
+            "densityPostProjectionInteriorMeanAbsoluteRelativeError": {
+              "count": 25,
+              "min": 0.023317352302801447,
+              "p50": 0.07046004135516626,
+              "p95": 0.07066896197550149,
+              "max": 0.07070902406557057,
+              "mean": 0.06608196685225987
+            },
+            "densityPostProjectionInteriorMeanSignedRelativeError": {
+              "count": 25,
+              "min": 0.007063121288406919,
+              "p50": 0.07045916961894666,
+              "p95": 0.07066896197550149,
+              "max": 0.0707080427053093,
+              "mean": 0.06369311633459919
+            },
+            "densityPostProjectionInteriorSignedSamples": [
+              0.014375529121186217,
+              0.007063121288406919,
+              0.047864775590192005,
+              0.0446437180111015,
+              0.06942313447551374,
+              0.06943197670759678,
+              0.06998645483295379,
+              0.07033182554393015,
+              0.07054351128472222,
+              0.07055615158301803,
+              0.07045916961894666,
+              0.07058460314802412,
+              0.0707080427053093,
+              0.07058199809442707,
+              0.0705616705492634,
+              0.07034447336365393,
+              0.07031569314938484,
+              0.07045201666874723,
+              0.07045497851995565,
+              0.07058659719338317,
+              0.0705482033326872,
+              0.07064800447958113,
+              0.07065821738138686,
+              0.07067164812403015,
+              0.07053239359757779
+            ],
+            "countConserved": true,
+            "motionObserved": true,
+            "observedKineticEnergy": 67370346.7996193,
+            "observedBodySpeed": 845,
+            "settlingRatio": 0,
+            "finite": true,
+            "failures": []
+          },
+          "gpuTraction": null,
+          "preset": null,
+          "gpuStats": null,
+          "pixelStats": null,
+          "physical": null
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "scenes": 4,
+    "runs": 4,
+    "succeeded": 4,
+    "failed": 0
+  }
+}

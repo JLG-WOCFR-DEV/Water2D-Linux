@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "passed": false,
+  "failures": [
+    "régression visuelle heightfield absente ou rouge",
+    "régression visuelle invalide: heightfield-calm-3d-pbf",
+    "régression visuelle invalide: heightfield-optics-3d-pbf",
+    "budget GPU p95 dépassé (13.440 ms)"
+  ],
+  "requirements": {
+    "schemaVersion": 1,
+    "sceneId": "heightfield-calm-3d-pbf",
+    "resolution": 256,
+    "minimumTimedFrames": 60,
+    "combinedGpuP95BudgetMs": 4,
+    "visualSceneIds": [
+      "heightfield-calm-3d-pbf",
+      "heightfield-optics-3d-pbf"
+    ],
+    "minimumVisualRunsPerScene": 3
+  },
+  "evidence": {
+    "sourceSchemaVersion": 2,
+    "environment": {
+      "browser": "153.0.8010.12",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36",
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": "",
+        "subgroupMinSize": 32,
+        "subgroupMaxSize": 32,
+        "features": [
+          "depth32float-stencil8",
+          "chromium-experimental-subgroup-matrix",
+          "rg11b10ufloat-renderable",
+          "bgra8unorm-storage",
+          "texture-formats-tier1",
+          "texture-compression-bc",
+          "dual-source-blending",
+          "core-features-and-limits",
+          "float32-filterable",
+          "indirect-first-instance",
+          "texture-compression-astc-sliced-3d",
+          "float32-blendable",
+          "subgroup-size-control",
+          "texture-compression-unaligned",
+          "texture-compression-astc",
+          "texture-compression-etc2",
+          "depth-clip-control",
+          "texture-compression-bc-sliced-3d",
+          "clip-distances",
+          "timestamp-query",
+          "shader-f16",
+          "texture-formats-tier2",
+          "primitive-index",
+          "texture-component-swizzle",
+          "subgroups"
+        ]
+      },
+      "executable": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1243/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+      "headed": true,
+      "software": false,
+      "viewport": "960x540@1",
+      "renderStrideOverride": null,
+      "constraintIterationsOverride": null,
+      "jacobiPingPongRequested": false,
+      "densityTargetScaleOverride": null,
+      "ipbfRequested": false,
+      "ipbfInteriorRequested": false,
+      "ipbfDampingRequested": false,
+      "subgroupRequested": false
+    },
+    "runs": 1,
+    "capturePath": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-12-c8/captures/g14-heightfield-calm-after.png",
+    "capturePresent": true,
+    "maximumCombinedGpuP95Ms": 13.440237799999998,
+    "budgetHeadroomMs": -9.440237799999998,
+    "visual": {
+      "passed": false,
+      "scenes": 0,
+      "runs": 0,
+      "reportRenderer": null
+    }
+  }
+}

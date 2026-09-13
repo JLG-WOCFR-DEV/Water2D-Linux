@@ -1,0 +1,2087 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-09-13T11:39:02.702Z",
+  "environment": {
+    "browser": "153.0.8010.12",
+    "executable": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1243/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "headed": true,
+    "software": false,
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3"
+    }
+  },
+  "sources": {
+    "cross-2": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-12-c8/g14-cross-2-retry.json",
+    "cross-3": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-12-c8/g14-cross-3-after.json",
+    "cross-4": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-12-c8/g14-cross-4-after.json",
+    "longrun-2": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-12-c8/g14-longrun-iterations2.json",
+    "longrun-3": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-12-c8/g14-longrun-iterations3.json",
+    "longrun-4": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-12-c8/g14-longrun-iterations4.json",
+    "traction-pbf-2": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-12-c8/g14-traction-pbf-iterations2.json",
+    "traction-pbf-3": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-12-c8/g14-traction-pbf-iterations3.json",
+    "traction-pbf-4": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-12-c8/g14-traction-pbf-iterations4.json",
+    "traction-clamped-2": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-12-c8/g14-traction-ipbf-iterations2.json",
+    "traction-clamped-3": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-12-c8/g14-traction-ipbf-iterations3.json",
+    "traction-clamped-4": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-12-c8/g14-traction-ipbf-iterations4.json",
+    "scale-2": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-12-c8/g14-scale-100k-iterations2.json",
+    "scale-3": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-12-c8/g14-scale-100k-iterations3.json",
+    "scale-4": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-12-c8/g14-scale-100k-iterations4.json"
+  },
+  "thresholds": {
+    "budgets": [
+      2,
+      3,
+      4
+    ],
+    "requiredSteadyWindows": 30,
+    "requiredLongrunSteps": 10000,
+    "requiredLongrunScenes": [
+      "rest",
+      "dam-break",
+      "rotation",
+      "impact"
+    ],
+    "requiredTractionRuns": 3,
+    "requiredTractionSteps": 240,
+    "requiredTractionParticles": 4096,
+    "requiredScaleRuns": 3,
+    "requiredScaleParticles": 100000,
+    "maximumScaleFrameP95Ms": 20,
+    "minimumLowerWallP95GainPct": 10,
+    "maximumLowerDensityDegradationPoints": 2,
+    "minimumHigherDensityImprovementPoints": 2,
+    "maximumHigherWallP95CostPct": 25,
+    "maximumTractionEnergyRatio": 2,
+    "maximumTractionSpeedRatio": 2,
+    "maximumTractionCvPct": 5,
+    "maximumJeanControlDeltaPct": 3
+  },
+  "evidence": {
+    "environment": {
+      "passed": true,
+      "reason": "15 preuves issues du même Chromium matériel headed",
+      "metrics": {
+        "identity": {
+          "browser": "153.0.8010.12",
+          "executable": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1243/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+          "headed": true,
+          "software": false,
+          "adapterVendor": "apple",
+          "adapterArchitecture": "metal-3"
+        },
+        "reports": 15
+      }
+    },
+    "jeanControl": {
+      "passed": true,
+      "reason": "témoin Jean Timex cohérent entre les trois campagnes",
+      "metrics": {
+        "wallP50Ms": [
+          214.5,
+          213.85,
+          213.8
+        ],
+        "deltaPct": 0.327409
+      }
+    },
+    "budget2": {
+      "passed": true,
+      "reason": "preuves 2 itérations complètes",
+      "metrics": {}
+    },
+    "budget3": {
+      "passed": false,
+      "reason": "preuves 3 itérations incomplètes",
+      "metrics": {}
+    },
+    "budget4": {
+      "passed": false,
+      "reason": "preuves 4 itérations incomplètes",
+      "metrics": {}
+    }
+  },
+  "reference": {
+    "budget": 3,
+    "safe": false,
+    "gates": {
+      "scale": {
+        "passed": false,
+        "reason": "référence 3 au-dessus du budget 100 k",
+        "metrics": {
+          "frameP95Ms": 30.5
+        }
+      },
+      "tractionRepeatability": {
+        "passed": true,
+        "reason": "référence traction répétable",
+        "metrics": {
+          "energyCvPct": 0,
+          "maximumSpeedCvPct": 0
+        }
+      }
+    }
+  },
+  "candidates": {
+    "lower2": {
+      "budget": 2,
+      "accepted": false,
+      "gates": {
+        "wall": {
+          "passed": true,
+          "reason": "gain p95 solveur suffisant",
+          "metrics": {
+            "gainPct": 14.021318
+          }
+        },
+        "density": {
+          "passed": false,
+          "reason": "dégradation de densité excessive",
+          "metrics": {
+            "coreDeltaPoints": 2.9005,
+            "surfaceDeltaPoints": 1.7058,
+            "worstLongrunDeltaPoints": 11.0797,
+            "longrun": [
+              {
+                "scene": "rest",
+                "deltaPoints": 11.0797
+              },
+              {
+                "scene": "dam-break",
+                "deltaPoints": 4.7106
+              },
+              {
+                "scene": "rotation",
+                "deltaPoints": 9.3067
+              },
+              {
+                "scene": "impact",
+                "deltaPoints": 10.6934
+              }
+            ]
+          }
+        },
+        "traction": {
+          "passed": true,
+          "reason": "traction répétable dans l’enveloppe",
+          "metrics": {
+            "energy": 0.135876,
+            "maximumSpeed": 0.944929,
+            "energyCvPct": 0,
+            "maximumSpeedCvPct": 0
+          }
+        },
+        "scale": {
+          "passed": false,
+          "reason": "100 k au-dessus du budget p95",
+          "metrics": {
+            "frameP95Ms": 29.21
+          }
+        }
+      }
+    },
+    "higher4": {
+      "budget": 4,
+      "accepted": false,
+      "gates": {
+        "wall": {
+          "passed": true,
+          "reason": "surcoût p95 solveur contenu",
+          "metrics": {
+            "costPct": 12.703488
+          }
+        },
+        "density": {
+          "passed": false,
+          "reason": "gain de densité insuffisant",
+          "metrics": {
+            "coreImprovementPoints": -0.0614,
+            "surfaceImprovementPoints": -0.7313,
+            "worstLongrunImprovementPoints": 1.2851,
+            "longrun": [
+              {
+                "scene": "rest",
+                "deltaPoints": -2.8744
+              },
+              {
+                "scene": "dam-break",
+                "deltaPoints": -1.2851
+              },
+              {
+                "scene": "rotation",
+                "deltaPoints": -2.7856
+              },
+              {
+                "scene": "impact",
+                "deltaPoints": -2.8184
+              }
+            ]
+          }
+        },
+        "traction": {
+          "passed": false,
+          "reason": "traction hors enveloppe ou non répétable",
+          "metrics": {
+            "energy": 2.070458,
+            "maximumSpeed": 0.998509,
+            "energyCvPct": 0,
+            "maximumSpeedCvPct": 0
+          }
+        },
+        "scale": {
+          "passed": false,
+          "reason": "100 k au-dessus du budget p95",
+          "metrics": {
+            "frameP95Ms": 32.805
+          }
+        }
+      }
+    }
+  },
+  "budgets": {
+    "2": {
+      "evidence": {
+        "cross": {
+          "passed": true,
+          "reason": "comparatif Jean Timex homologué",
+          "metrics": {
+            "iterations": 2,
+            "adaptiveIterations": false,
+            "windows": 30,
+            "wallP50Ms": 43.05,
+            "wallP95Ms": 44.365,
+            "wallCvPct": 2.428439,
+            "coreDensityP95": 0.053719,
+            "surfaceDensityP95": 0.094456,
+            "jeanWallP50Ms": 214.5,
+            "lambdaPasses": 2,
+            "deltaCalcPasses": 2
+          }
+        },
+        "longrun": {
+          "passed": true,
+          "reason": "oracle PBF 4 × 10 000 pas valide",
+          "metrics": {
+            "scenes": [
+              {
+                "name": "rest",
+                "ok": true,
+                "iterations": 2,
+                "adaptiveIterations": false,
+                "steps": 10000,
+                "particles": 6000,
+                "runtimeMs": 4395.9,
+                "finite": true,
+                "countConserved": true,
+                "outsideDomain": 0,
+                "settlingRatio": 0,
+                "failures": [],
+                "interiorMeanDensityP95": 0.209838
+              },
+              {
+                "name": "dam-break",
+                "ok": true,
+                "iterations": 2,
+                "adaptiveIterations": false,
+                "steps": 10000,
+                "particles": 6000,
+                "runtimeMs": 4414,
+                "finite": true,
+                "countConserved": true,
+                "outsideDomain": 0,
+                "settlingRatio": 0,
+                "failures": [],
+                "interiorMeanDensityP95": 0.1708
+              },
+              {
+                "name": "rotation",
+                "ok": true,
+                "iterations": 2,
+                "adaptiveIterations": false,
+                "steps": 10000,
+                "particles": 6000,
+                "runtimeMs": 4387.3,
+                "finite": true,
+                "countConserved": true,
+                "outsideDomain": 0,
+                "settlingRatio": 0,
+                "failures": [],
+                "interiorMeanDensityP95": 0.191452
+              },
+              {
+                "name": "impact",
+                "ok": true,
+                "iterations": 2,
+                "adaptiveIterations": false,
+                "steps": 10000,
+                "particles": 6000,
+                "runtimeMs": 4541.4,
+                "finite": true,
+                "countConserved": true,
+                "outsideDomain": 0,
+                "settlingRatio": 0,
+                "failures": [],
+                "interiorMeanDensityP95": 0.205787
+              }
+            ],
+            "totalRuntimeMs": 17738.6
+          }
+        },
+        "traction": {
+          "passed": true,
+          "reason": "traction PBF valide",
+          "metrics": {
+            "runs": 3,
+            "strainRecovery": {
+              "count": 0,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 0,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": null
+              }
+            },
+            "stiffness": {
+              "count": 3,
+              "min": 3.353712,
+              "p50": 3.353712,
+              "p95": 3.353712,
+              "max": 3.353712,
+              "mean": 3.353712,
+              "variation": {
+                "count": 3,
+                "mean": 3.353712,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "energy": {
+              "count": 3,
+              "min": 6743.768559,
+              "p50": 6743.768559,
+              "p95": 6743.768559,
+              "max": 6743.768559,
+              "mean": 6743.768559,
+              "variation": {
+                "count": 3,
+                "mean": 6743.768559,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "maximumSpeed": {
+              "count": 3,
+              "min": 2069.933364,
+              "p50": 2069.933364,
+              "p95": 2069.933364,
+              "max": 2069.933364,
+              "mean": 2069.933364,
+              "variation": {
+                "count": 3,
+                "mean": 2069.933364,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "maximumSevereClumpRatio": {
+              "count": 3,
+              "min": 0.640625,
+              "p50": 0.640625,
+              "p95": 0.640625,
+              "max": 0.640625,
+              "mean": 0.640625,
+              "variation": {
+                "count": 3,
+                "mean": 0.640625,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "finalInteriorDensityRatio": {
+              "count": 3,
+              "min": 1.0263,
+              "p50": 1.0263,
+              "p95": 1.0263,
+              "max": 1.0263,
+              "mean": 1.0263,
+              "variation": {
+                "count": 3,
+                "mean": 1.0263,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            }
+          }
+        },
+        "clamped": {
+          "passed": true,
+          "reason": "témoin no-tension statique valide",
+          "metrics": {
+            "runs": 3,
+            "strainRecovery": {
+              "count": 3,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 3,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "stiffness": {
+              "count": 3,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 3,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "energy": {
+              "count": 3,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 3,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "maximumSpeed": {
+              "count": 3,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 3,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "maximumSevereClumpRatio": {
+              "count": 3,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 3,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "finalInteriorDensityRatio": {
+              "count": 3,
+              "min": 0.825891,
+              "p50": 0.825891,
+              "p95": 0.825891,
+              "max": 0.825891,
+              "mean": 0.825891,
+              "variation": {
+                "count": 3,
+                "mean": 0.825891,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            }
+          }
+        },
+        "scale": {
+          "passed": true,
+          "reason": "preuve 100 k complète",
+          "metrics": {
+            "runs": 3,
+            "frameP50Ms": 25.1,
+            "frameP95Ms": 29.21
+          }
+        }
+      },
+      "metrics": {
+        "cross": {
+          "iterations": 2,
+          "adaptiveIterations": false,
+          "windows": 30,
+          "wallP50Ms": 43.05,
+          "wallP95Ms": 44.365,
+          "wallCvPct": 2.428439,
+          "coreDensityP95": 0.053719,
+          "surfaceDensityP95": 0.094456,
+          "jeanWallP50Ms": 214.5,
+          "lambdaPasses": 2,
+          "deltaCalcPasses": 2
+        },
+        "longrun": {
+          "scenes": [
+            {
+              "name": "rest",
+              "ok": true,
+              "iterations": 2,
+              "adaptiveIterations": false,
+              "steps": 10000,
+              "particles": 6000,
+              "runtimeMs": 4395.9,
+              "finite": true,
+              "countConserved": true,
+              "outsideDomain": 0,
+              "settlingRatio": 0,
+              "failures": [],
+              "interiorMeanDensityP95": 0.209838
+            },
+            {
+              "name": "dam-break",
+              "ok": true,
+              "iterations": 2,
+              "adaptiveIterations": false,
+              "steps": 10000,
+              "particles": 6000,
+              "runtimeMs": 4414,
+              "finite": true,
+              "countConserved": true,
+              "outsideDomain": 0,
+              "settlingRatio": 0,
+              "failures": [],
+              "interiorMeanDensityP95": 0.1708
+            },
+            {
+              "name": "rotation",
+              "ok": true,
+              "iterations": 2,
+              "adaptiveIterations": false,
+              "steps": 10000,
+              "particles": 6000,
+              "runtimeMs": 4387.3,
+              "finite": true,
+              "countConserved": true,
+              "outsideDomain": 0,
+              "settlingRatio": 0,
+              "failures": [],
+              "interiorMeanDensityP95": 0.191452
+            },
+            {
+              "name": "impact",
+              "ok": true,
+              "iterations": 2,
+              "adaptiveIterations": false,
+              "steps": 10000,
+              "particles": 6000,
+              "runtimeMs": 4541.4,
+              "finite": true,
+              "countConserved": true,
+              "outsideDomain": 0,
+              "settlingRatio": 0,
+              "failures": [],
+              "interiorMeanDensityP95": 0.205787
+            }
+          ],
+          "totalRuntimeMs": 17738.6
+        },
+        "traction": {
+          "runs": 3,
+          "strainRecovery": {
+            "count": 0,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 0,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": null
+            }
+          },
+          "stiffness": {
+            "count": 3,
+            "min": 3.353712,
+            "p50": 3.353712,
+            "p95": 3.353712,
+            "max": 3.353712,
+            "mean": 3.353712,
+            "variation": {
+              "count": 3,
+              "mean": 3.353712,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "energy": {
+            "count": 3,
+            "min": 6743.768559,
+            "p50": 6743.768559,
+            "p95": 6743.768559,
+            "max": 6743.768559,
+            "mean": 6743.768559,
+            "variation": {
+              "count": 3,
+              "mean": 6743.768559,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "maximumSpeed": {
+            "count": 3,
+            "min": 2069.933364,
+            "p50": 2069.933364,
+            "p95": 2069.933364,
+            "max": 2069.933364,
+            "mean": 2069.933364,
+            "variation": {
+              "count": 3,
+              "mean": 2069.933364,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "maximumSevereClumpRatio": {
+            "count": 3,
+            "min": 0.640625,
+            "p50": 0.640625,
+            "p95": 0.640625,
+            "max": 0.640625,
+            "mean": 0.640625,
+            "variation": {
+              "count": 3,
+              "mean": 0.640625,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "finalInteriorDensityRatio": {
+            "count": 3,
+            "min": 1.0263,
+            "p50": 1.0263,
+            "p95": 1.0263,
+            "max": 1.0263,
+            "mean": 1.0263,
+            "variation": {
+              "count": 3,
+              "mean": 1.0263,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          }
+        },
+        "clamped": {
+          "runs": 3,
+          "strainRecovery": {
+            "count": 3,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 3,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "stiffness": {
+            "count": 3,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 3,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "energy": {
+            "count": 3,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 3,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "maximumSpeed": {
+            "count": 3,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 3,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "maximumSevereClumpRatio": {
+            "count": 3,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 3,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "finalInteriorDensityRatio": {
+            "count": 3,
+            "min": 0.825891,
+            "p50": 0.825891,
+            "p95": 0.825891,
+            "max": 0.825891,
+            "mean": 0.825891,
+            "variation": {
+              "count": 3,
+              "mean": 0.825891,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          }
+        },
+        "scale": {
+          "runs": 3,
+          "frameP50Ms": 25.1,
+          "frameP95Ms": 29.21
+        }
+      }
+    },
+    "3": {
+      "evidence": {
+        "cross": {
+          "passed": true,
+          "reason": "comparatif Jean Timex homologué",
+          "metrics": {
+            "iterations": 3,
+            "adaptiveIterations": false,
+            "windows": 30,
+            "wallP50Ms": 49.75,
+            "wallP95Ms": 51.6,
+            "wallCvPct": 1.954229,
+            "coreDensityP95": 0.024714,
+            "surfaceDensityP95": 0.077398,
+            "jeanWallP50Ms": 213.85,
+            "lambdaPasses": 3,
+            "deltaCalcPasses": 3
+          }
+        },
+        "longrun": {
+          "passed": true,
+          "reason": "oracle PBF 4 × 10 000 pas valide",
+          "metrics": {
+            "scenes": [
+              {
+                "name": "rest",
+                "ok": true,
+                "iterations": 3,
+                "adaptiveIterations": false,
+                "steps": 10000,
+                "particles": 6000,
+                "runtimeMs": 7516.6,
+                "finite": true,
+                "countConserved": true,
+                "outsideDomain": 0,
+                "settlingRatio": 0,
+                "failures": [],
+                "interiorMeanDensityP95": 0.099041
+              },
+              {
+                "name": "dam-break",
+                "ok": true,
+                "iterations": 3,
+                "adaptiveIterations": false,
+                "steps": 10000,
+                "particles": 6000,
+                "runtimeMs": 7533.3,
+                "finite": true,
+                "countConserved": true,
+                "outsideDomain": 0,
+                "settlingRatio": 0,
+                "failures": [],
+                "interiorMeanDensityP95": 0.123694
+              },
+              {
+                "name": "rotation",
+                "ok": true,
+                "iterations": 3,
+                "adaptiveIterations": false,
+                "steps": 10000,
+                "particles": 6000,
+                "runtimeMs": 7429.2,
+                "finite": true,
+                "countConserved": true,
+                "outsideDomain": 0,
+                "settlingRatio": 0,
+                "failures": [],
+                "interiorMeanDensityP95": 0.098385
+              },
+              {
+                "name": "impact",
+                "ok": true,
+                "iterations": 3,
+                "adaptiveIterations": false,
+                "steps": 10000,
+                "particles": 6000,
+                "runtimeMs": 7896.9,
+                "finite": true,
+                "countConserved": true,
+                "outsideDomain": 0,
+                "settlingRatio": 0,
+                "failures": [],
+                "interiorMeanDensityP95": 0.098853
+              }
+            ],
+            "totalRuntimeMs": 30376
+          }
+        },
+        "traction": {
+          "passed": false,
+          "reason": "run 1: invariant refusé | run 1: échecs présents ou absents du rapport | run 2: invariant refusé | run 2: échecs présents ou absents du rapport | run 3: invariant refusé | run 3: échecs présents ou absents du rapport",
+          "metrics": {
+            "runs": 3,
+            "strainRecovery": {
+              "count": 0,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 0,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": null
+              }
+            },
+            "stiffness": {
+              "count": 3,
+              "min": 2.025206,
+              "p50": 2.025206,
+              "p95": 2.025206,
+              "max": 2.025206,
+              "mean": 2.025206,
+              "variation": {
+                "count": 3,
+                "mean": 2.025206,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "energy": {
+              "count": 3,
+              "min": 49631.756718,
+              "p50": 49631.756718,
+              "p95": 49631.756718,
+              "max": 49631.756718,
+              "mean": 49631.756718,
+              "variation": {
+                "count": 3,
+                "mean": 49631.756718,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "maximumSpeed": {
+              "count": 3,
+              "min": 2190.569641,
+              "p50": 2190.569641,
+              "p95": 2190.569641,
+              "max": 2190.569641,
+              "mean": 2190.569641,
+              "variation": {
+                "count": 3,
+                "mean": 2190.569641,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "maximumSevereClumpRatio": {
+              "count": 3,
+              "min": 0.70459,
+              "p50": 0.70459,
+              "p95": 0.70459,
+              "max": 0.70459,
+              "mean": 0.70459,
+              "variation": {
+                "count": 3,
+                "mean": 0.70459,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "finalInteriorDensityRatio": {
+              "count": 3,
+              "min": 1.016343,
+              "p50": 1.016343,
+              "p95": 1.016343,
+              "max": 1.016343,
+              "mean": 1.016343,
+              "variation": {
+                "count": 3,
+                "mean": 1.016343,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            }
+          }
+        },
+        "clamped": {
+          "passed": true,
+          "reason": "témoin no-tension statique valide",
+          "metrics": {
+            "runs": 3,
+            "strainRecovery": {
+              "count": 3,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 3,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "stiffness": {
+              "count": 3,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 3,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "energy": {
+              "count": 3,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 3,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "maximumSpeed": {
+              "count": 3,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 3,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "maximumSevereClumpRatio": {
+              "count": 3,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 3,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "finalInteriorDensityRatio": {
+              "count": 3,
+              "min": 0.825891,
+              "p50": 0.825891,
+              "p95": 0.825891,
+              "max": 0.825891,
+              "mean": 0.825891,
+              "variation": {
+                "count": 3,
+                "mean": 0.825891,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            }
+          }
+        },
+        "scale": {
+          "passed": true,
+          "reason": "preuve 100 k complète",
+          "metrics": {
+            "runs": 3,
+            "frameP50Ms": 27.4,
+            "frameP95Ms": 30.5
+          }
+        }
+      },
+      "metrics": {
+        "cross": {
+          "iterations": 3,
+          "adaptiveIterations": false,
+          "windows": 30,
+          "wallP50Ms": 49.75,
+          "wallP95Ms": 51.6,
+          "wallCvPct": 1.954229,
+          "coreDensityP95": 0.024714,
+          "surfaceDensityP95": 0.077398,
+          "jeanWallP50Ms": 213.85,
+          "lambdaPasses": 3,
+          "deltaCalcPasses": 3
+        },
+        "longrun": {
+          "scenes": [
+            {
+              "name": "rest",
+              "ok": true,
+              "iterations": 3,
+              "adaptiveIterations": false,
+              "steps": 10000,
+              "particles": 6000,
+              "runtimeMs": 7516.6,
+              "finite": true,
+              "countConserved": true,
+              "outsideDomain": 0,
+              "settlingRatio": 0,
+              "failures": [],
+              "interiorMeanDensityP95": 0.099041
+            },
+            {
+              "name": "dam-break",
+              "ok": true,
+              "iterations": 3,
+              "adaptiveIterations": false,
+              "steps": 10000,
+              "particles": 6000,
+              "runtimeMs": 7533.3,
+              "finite": true,
+              "countConserved": true,
+              "outsideDomain": 0,
+              "settlingRatio": 0,
+              "failures": [],
+              "interiorMeanDensityP95": 0.123694
+            },
+            {
+              "name": "rotation",
+              "ok": true,
+              "iterations": 3,
+              "adaptiveIterations": false,
+              "steps": 10000,
+              "particles": 6000,
+              "runtimeMs": 7429.2,
+              "finite": true,
+              "countConserved": true,
+              "outsideDomain": 0,
+              "settlingRatio": 0,
+              "failures": [],
+              "interiorMeanDensityP95": 0.098385
+            },
+            {
+              "name": "impact",
+              "ok": true,
+              "iterations": 3,
+              "adaptiveIterations": false,
+              "steps": 10000,
+              "particles": 6000,
+              "runtimeMs": 7896.9,
+              "finite": true,
+              "countConserved": true,
+              "outsideDomain": 0,
+              "settlingRatio": 0,
+              "failures": [],
+              "interiorMeanDensityP95": 0.098853
+            }
+          ],
+          "totalRuntimeMs": 30376
+        },
+        "traction": {
+          "runs": 3,
+          "strainRecovery": {
+            "count": 0,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 0,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": null
+            }
+          },
+          "stiffness": {
+            "count": 3,
+            "min": 2.025206,
+            "p50": 2.025206,
+            "p95": 2.025206,
+            "max": 2.025206,
+            "mean": 2.025206,
+            "variation": {
+              "count": 3,
+              "mean": 2.025206,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "energy": {
+            "count": 3,
+            "min": 49631.756718,
+            "p50": 49631.756718,
+            "p95": 49631.756718,
+            "max": 49631.756718,
+            "mean": 49631.756718,
+            "variation": {
+              "count": 3,
+              "mean": 49631.756718,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "maximumSpeed": {
+            "count": 3,
+            "min": 2190.569641,
+            "p50": 2190.569641,
+            "p95": 2190.569641,
+            "max": 2190.569641,
+            "mean": 2190.569641,
+            "variation": {
+              "count": 3,
+              "mean": 2190.569641,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "maximumSevereClumpRatio": {
+            "count": 3,
+            "min": 0.70459,
+            "p50": 0.70459,
+            "p95": 0.70459,
+            "max": 0.70459,
+            "mean": 0.70459,
+            "variation": {
+              "count": 3,
+              "mean": 0.70459,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "finalInteriorDensityRatio": {
+            "count": 3,
+            "min": 1.016343,
+            "p50": 1.016343,
+            "p95": 1.016343,
+            "max": 1.016343,
+            "mean": 1.016343,
+            "variation": {
+              "count": 3,
+              "mean": 1.016343,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          }
+        },
+        "clamped": {
+          "runs": 3,
+          "strainRecovery": {
+            "count": 3,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 3,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "stiffness": {
+            "count": 3,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 3,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "energy": {
+            "count": 3,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 3,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "maximumSpeed": {
+            "count": 3,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 3,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "maximumSevereClumpRatio": {
+            "count": 3,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 3,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "finalInteriorDensityRatio": {
+            "count": 3,
+            "min": 0.825891,
+            "p50": 0.825891,
+            "p95": 0.825891,
+            "max": 0.825891,
+            "mean": 0.825891,
+            "variation": {
+              "count": 3,
+              "mean": 0.825891,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          }
+        },
+        "scale": {
+          "runs": 3,
+          "frameP50Ms": 27.4,
+          "frameP95Ms": 30.5
+        }
+      }
+    },
+    "4": {
+      "evidence": {
+        "cross": {
+          "passed": true,
+          "reason": "comparatif Jean Timex homologué",
+          "metrics": {
+            "iterations": 4,
+            "adaptiveIterations": false,
+            "windows": 30,
+            "wallP50Ms": 56.95,
+            "wallP95Ms": 58.155,
+            "wallCvPct": 1.06255,
+            "coreDensityP95": 0.025328,
+            "surfaceDensityP95": 0.084711,
+            "jeanWallP50Ms": 213.8,
+            "lambdaPasses": 4,
+            "deltaCalcPasses": 4
+          }
+        },
+        "longrun": {
+          "passed": true,
+          "reason": "oracle PBF 4 × 10 000 pas valide",
+          "metrics": {
+            "scenes": [
+              {
+                "name": "rest",
+                "ok": true,
+                "iterations": 4,
+                "adaptiveIterations": false,
+                "steps": 10000,
+                "particles": 6000,
+                "runtimeMs": 18611.1,
+                "finite": true,
+                "countConserved": true,
+                "outsideDomain": 0,
+                "settlingRatio": 0,
+                "failures": [],
+                "interiorMeanDensityP95": 0.070297
+              },
+              {
+                "name": "dam-break",
+                "ok": true,
+                "iterations": 4,
+                "adaptiveIterations": false,
+                "steps": 10000,
+                "particles": 6000,
+                "runtimeMs": 5944.4,
+                "finite": true,
+                "countConserved": true,
+                "outsideDomain": 0,
+                "settlingRatio": 0,
+                "failures": [],
+                "interiorMeanDensityP95": 0.110843
+              },
+              {
+                "name": "rotation",
+                "ok": true,
+                "iterations": 4,
+                "adaptiveIterations": false,
+                "steps": 10000,
+                "particles": 6000,
+                "runtimeMs": 5892.1,
+                "finite": true,
+                "countConserved": true,
+                "outsideDomain": 0,
+                "settlingRatio": 0,
+                "failures": [],
+                "interiorMeanDensityP95": 0.070529
+              },
+              {
+                "name": "impact",
+                "ok": true,
+                "iterations": 4,
+                "adaptiveIterations": false,
+                "steps": 10000,
+                "particles": 6000,
+                "runtimeMs": 6066.4,
+                "finite": true,
+                "countConserved": true,
+                "outsideDomain": 0,
+                "settlingRatio": 0,
+                "failures": [],
+                "interiorMeanDensityP95": 0.070669
+              }
+            ],
+            "totalRuntimeMs": 36514
+          }
+        },
+        "traction": {
+          "passed": false,
+          "reason": "run 1: invariant refusé | run 1: échecs présents ou absents du rapport | run 2: invariant refusé | run 2: échecs présents ou absents du rapport | run 3: invariant refusé | run 3: échecs présents ou absents du rapport",
+          "metrics": {
+            "runs": 3,
+            "strainRecovery": {
+              "count": 0,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 0,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": null
+              }
+            },
+            "stiffness": {
+              "count": 3,
+              "min": 1.707101,
+              "p50": 1.707101,
+              "p95": 1.707101,
+              "max": 1.707101,
+              "mean": 1.707101,
+              "variation": {
+                "count": 3,
+                "mean": 1.707101,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "energy": {
+              "count": 3,
+              "min": 102760.464961,
+              "p50": 102760.464961,
+              "p95": 102760.464961,
+              "max": 102760.464961,
+              "mean": 102760.464961,
+              "variation": {
+                "count": 3,
+                "mean": 102760.464961,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "maximumSpeed": {
+              "count": 3,
+              "min": 2187.302596,
+              "p50": 2187.302596,
+              "p95": 2187.302596,
+              "max": 2187.302596,
+              "mean": 2187.302596,
+              "variation": {
+                "count": 3,
+                "mean": 2187.302596,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "maximumSevereClumpRatio": {
+              "count": 3,
+              "min": 0.742676,
+              "p50": 0.742676,
+              "p95": 0.742676,
+              "max": 0.742676,
+              "mean": 0.742676,
+              "variation": {
+                "count": 3,
+                "mean": 0.742676,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "finalInteriorDensityRatio": {
+              "count": 3,
+              "min": 1.041021,
+              "p50": 1.041021,
+              "p95": 1.041021,
+              "max": 1.041021,
+              "mean": 1.041021,
+              "variation": {
+                "count": 3,
+                "mean": 1.041021,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            }
+          }
+        },
+        "clamped": {
+          "passed": true,
+          "reason": "témoin no-tension statique valide",
+          "metrics": {
+            "runs": 3,
+            "strainRecovery": {
+              "count": 3,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 3,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "stiffness": {
+              "count": 3,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 3,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "energy": {
+              "count": 3,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 3,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "maximumSpeed": {
+              "count": 3,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 3,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "maximumSevereClumpRatio": {
+              "count": 3,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "max": 0,
+              "mean": 0,
+              "variation": {
+                "count": 3,
+                "mean": 0,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            },
+            "finalInteriorDensityRatio": {
+              "count": 3,
+              "min": 0.825891,
+              "p50": 0.825891,
+              "p95": 0.825891,
+              "max": 0.825891,
+              "mean": 0.825891,
+              "variation": {
+                "count": 3,
+                "mean": 0.825891,
+                "stddev": 0,
+                "cvPct": 0,
+                "rangePct": 0,
+                "tolerancePct": 5,
+                "stable": true
+              }
+            }
+          }
+        },
+        "scale": {
+          "passed": true,
+          "reason": "preuve 100 k complète",
+          "metrics": {
+            "runs": 3,
+            "frameP50Ms": 30.4,
+            "frameP95Ms": 32.805
+          }
+        }
+      },
+      "metrics": {
+        "cross": {
+          "iterations": 4,
+          "adaptiveIterations": false,
+          "windows": 30,
+          "wallP50Ms": 56.95,
+          "wallP95Ms": 58.155,
+          "wallCvPct": 1.06255,
+          "coreDensityP95": 0.025328,
+          "surfaceDensityP95": 0.084711,
+          "jeanWallP50Ms": 213.8,
+          "lambdaPasses": 4,
+          "deltaCalcPasses": 4
+        },
+        "longrun": {
+          "scenes": [
+            {
+              "name": "rest",
+              "ok": true,
+              "iterations": 4,
+              "adaptiveIterations": false,
+              "steps": 10000,
+              "particles": 6000,
+              "runtimeMs": 18611.1,
+              "finite": true,
+              "countConserved": true,
+              "outsideDomain": 0,
+              "settlingRatio": 0,
+              "failures": [],
+              "interiorMeanDensityP95": 0.070297
+            },
+            {
+              "name": "dam-break",
+              "ok": true,
+              "iterations": 4,
+              "adaptiveIterations": false,
+              "steps": 10000,
+              "particles": 6000,
+              "runtimeMs": 5944.4,
+              "finite": true,
+              "countConserved": true,
+              "outsideDomain": 0,
+              "settlingRatio": 0,
+              "failures": [],
+              "interiorMeanDensityP95": 0.110843
+            },
+            {
+              "name": "rotation",
+              "ok": true,
+              "iterations": 4,
+              "adaptiveIterations": false,
+              "steps": 10000,
+              "particles": 6000,
+              "runtimeMs": 5892.1,
+              "finite": true,
+              "countConserved": true,
+              "outsideDomain": 0,
+              "settlingRatio": 0,
+              "failures": [],
+              "interiorMeanDensityP95": 0.070529
+            },
+            {
+              "name": "impact",
+              "ok": true,
+              "iterations": 4,
+              "adaptiveIterations": false,
+              "steps": 10000,
+              "particles": 6000,
+              "runtimeMs": 6066.4,
+              "finite": true,
+              "countConserved": true,
+              "outsideDomain": 0,
+              "settlingRatio": 0,
+              "failures": [],
+              "interiorMeanDensityP95": 0.070669
+            }
+          ],
+          "totalRuntimeMs": 36514
+        },
+        "traction": {
+          "runs": 3,
+          "strainRecovery": {
+            "count": 0,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 0,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": null
+            }
+          },
+          "stiffness": {
+            "count": 3,
+            "min": 1.707101,
+            "p50": 1.707101,
+            "p95": 1.707101,
+            "max": 1.707101,
+            "mean": 1.707101,
+            "variation": {
+              "count": 3,
+              "mean": 1.707101,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "energy": {
+            "count": 3,
+            "min": 102760.464961,
+            "p50": 102760.464961,
+            "p95": 102760.464961,
+            "max": 102760.464961,
+            "mean": 102760.464961,
+            "variation": {
+              "count": 3,
+              "mean": 102760.464961,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "maximumSpeed": {
+            "count": 3,
+            "min": 2187.302596,
+            "p50": 2187.302596,
+            "p95": 2187.302596,
+            "max": 2187.302596,
+            "mean": 2187.302596,
+            "variation": {
+              "count": 3,
+              "mean": 2187.302596,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "maximumSevereClumpRatio": {
+            "count": 3,
+            "min": 0.742676,
+            "p50": 0.742676,
+            "p95": 0.742676,
+            "max": 0.742676,
+            "mean": 0.742676,
+            "variation": {
+              "count": 3,
+              "mean": 0.742676,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "finalInteriorDensityRatio": {
+            "count": 3,
+            "min": 1.041021,
+            "p50": 1.041021,
+            "p95": 1.041021,
+            "max": 1.041021,
+            "mean": 1.041021,
+            "variation": {
+              "count": 3,
+              "mean": 1.041021,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          }
+        },
+        "clamped": {
+          "runs": 3,
+          "strainRecovery": {
+            "count": 3,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 3,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "stiffness": {
+            "count": 3,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 3,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "energy": {
+            "count": 3,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 3,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "maximumSpeed": {
+            "count": 3,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 3,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "maximumSevereClumpRatio": {
+            "count": 3,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "variation": {
+              "count": 3,
+              "mean": 0,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          },
+          "finalInteriorDensityRatio": {
+            "count": 3,
+            "min": 0.825891,
+            "p50": 0.825891,
+            "p95": 0.825891,
+            "max": 0.825891,
+            "mean": 0.825891,
+            "variation": {
+              "count": 3,
+              "mean": 0.825891,
+              "stddev": 0,
+              "cvPct": 0,
+              "rangePct": 0,
+              "tolerancePct": 5,
+              "stable": true
+            }
+          }
+        },
+        "scale": {
+          "runs": 3,
+          "frameP50Ms": 30.4,
+          "frameP95Ms": 32.805
+        }
+      }
+    }
+  },
+  "decision": {
+    "passed": false,
+    "recommendation": "keep-fixed-3",
+    "productDefaultIterations": 3,
+    "reasons": [
+      "preuves incomplètes ou référence 3 non sûre"
+    ]
+  }
+}

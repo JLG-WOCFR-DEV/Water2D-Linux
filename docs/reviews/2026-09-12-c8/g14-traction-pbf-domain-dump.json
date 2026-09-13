@@ -1,0 +1,197 @@
+{
+  "note": "Traction PBF hors domaine: invariant curve.domainConserved, pas un trou d\u2019enveloppe bodyStates. IPBF clamp\u00e9 reste statique et vert. Ne pas assouplir l\u2019oracle. Reproducteur: npm run bench -- --scene gpu-traction-3d-pbf --runs 3 --warmup 0 --iterations 3 --headed",
+  "budgets": {
+    "pbf-3": {
+      "source": "docs/reviews/2026-09-12-c8/g14-traction-pbf-iterations3.json",
+      "adapter": "apple/metal-3",
+      "browser": "153.0.8010.12",
+      "runs": [
+        {
+          "ok": false,
+          "constraintIterations": 3,
+          "failures": [
+            "particule hors du domaine ferm\u00e9"
+          ],
+          "finalOutsideDomain": 0,
+          "domainConserved": false,
+          "finalAxialStrain": 0.811601,
+          "firstOutside": {
+            "step": 120,
+            "outsideDomain": 1,
+            "axialStrain": 0.317076,
+            "maxSpeed": 1525.295654,
+            "spanX": 432,
+            "kineticEnergyPerParticle": 19835.561137
+          },
+          "maxOutside": {
+            "step": 172,
+            "outsideDomain": 4
+          }
+        },
+        {
+          "ok": false,
+          "constraintIterations": 3,
+          "failures": [
+            "particule hors du domaine ferm\u00e9"
+          ],
+          "finalOutsideDomain": 0,
+          "domainConserved": false,
+          "finalAxialStrain": 0.811601,
+          "firstOutside": {
+            "step": 120,
+            "outsideDomain": 1,
+            "axialStrain": 0.317076,
+            "maxSpeed": 1525.295654,
+            "spanX": 432,
+            "kineticEnergyPerParticle": 19835.561137
+          },
+          "maxOutside": {
+            "step": 172,
+            "outsideDomain": 4
+          }
+        },
+        {
+          "ok": false,
+          "constraintIterations": 3,
+          "failures": [
+            "particule hors du domaine ferm\u00e9"
+          ],
+          "finalOutsideDomain": 0,
+          "domainConserved": false,
+          "finalAxialStrain": 0.811601,
+          "firstOutside": {
+            "step": 120,
+            "outsideDomain": 1,
+            "axialStrain": 0.317076,
+            "maxSpeed": 1525.295654,
+            "spanX": 432,
+            "kineticEnergyPerParticle": 19835.561137
+          },
+          "maxOutside": {
+            "step": 172,
+            "outsideDomain": 4
+          }
+        }
+      ]
+    },
+    "pbf-4": {
+      "source": "docs/reviews/2026-09-12-c8/g14-traction-pbf-iterations4.json",
+      "adapter": "apple/metal-3",
+      "browser": "153.0.8010.12",
+      "runs": [
+        {
+          "ok": false,
+          "constraintIterations": 4,
+          "failures": [
+            "particule hors du domaine ferm\u00e9"
+          ],
+          "finalOutsideDomain": 0,
+          "domainConserved": false,
+          "finalAxialStrain": 1.03744,
+          "firstOutside": {
+            "step": 24,
+            "outsideDomain": 3,
+            "axialStrain": 0.158485,
+            "maxSpeed": 1996.446893,
+            "spanX": 296.340836,
+            "kineticEnergyPerParticle": 10490.635896
+          },
+          "maxOutside": {
+            "step": 24,
+            "outsideDomain": 3
+          }
+        },
+        {
+          "ok": false,
+          "constraintIterations": 4,
+          "failures": [
+            "particule hors du domaine ferm\u00e9"
+          ],
+          "finalOutsideDomain": 0,
+          "domainConserved": false,
+          "finalAxialStrain": 1.03744,
+          "firstOutside": {
+            "step": 24,
+            "outsideDomain": 3,
+            "axialStrain": 0.158485,
+            "maxSpeed": 1996.446893,
+            "spanX": 296.340836,
+            "kineticEnergyPerParticle": 10490.635896
+          },
+          "maxOutside": {
+            "step": 24,
+            "outsideDomain": 3
+          }
+        },
+        {
+          "ok": false,
+          "constraintIterations": 4,
+          "failures": [
+            "particule hors du domaine ferm\u00e9"
+          ],
+          "finalOutsideDomain": 0,
+          "domainConserved": false,
+          "finalAxialStrain": 1.03744,
+          "firstOutside": {
+            "step": 24,
+            "outsideDomain": 3,
+            "axialStrain": 0.158485,
+            "maxSpeed": 1996.446893,
+            "spanX": 296.340836,
+            "kineticEnergyPerParticle": 10490.635896
+          },
+          "maxOutside": {
+            "step": 24,
+            "outsideDomain": 3
+          }
+        }
+      ]
+    },
+    "pbf-2": {
+      "source": "docs/reviews/2026-09-12-c8/g14-traction-pbf-iterations2.json",
+      "adapter": "apple/metal-3",
+      "browser": "153.0.8010.12",
+      "runs": [
+        {
+          "ok": true,
+          "constraintIterations": 2,
+          "failures": [],
+          "finalOutsideDomain": 0,
+          "domainConserved": true,
+          "finalAxialStrain": 0.348451,
+          "firstOutside": null,
+          "maxOutside": {
+            "step": 0,
+            "outsideDomain": 0
+          }
+        },
+        {
+          "ok": true,
+          "constraintIterations": 2,
+          "failures": [],
+          "finalOutsideDomain": 0,
+          "domainConserved": true,
+          "finalAxialStrain": 0.348451,
+          "firstOutside": null,
+          "maxOutside": {
+            "step": 0,
+            "outsideDomain": 0
+          }
+        },
+        {
+          "ok": true,
+          "constraintIterations": 2,
+          "failures": [],
+          "finalOutsideDomain": 0,
+          "domainConserved": true,
+          "finalAxialStrain": 0.348451,
+          "firstOutside": null,
+          "maxOutside": {
+            "step": 0,
+            "outsideDomain": 0
+          }
+        }
+      ]
+    }
+  }
+}
