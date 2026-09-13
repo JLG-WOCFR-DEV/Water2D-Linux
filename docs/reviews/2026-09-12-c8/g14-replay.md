@@ -29,4 +29,12 @@ Rejeu `--iterations 2`, Chromium 153, Apple/metal-3 :
 
 JSON : [g14-longrun-traction-after.json](g14-longrun-traction-after.json), [g14-longrun-impact-after.json](g14-longrun-impact-after.json), [g14-longrun-dam-rot-after.json](g14-longrun-dam-rot-after.json).
 
-Traction IPBF clampé, cross, baseline GTX 1070 et p95 isolé restent ouverts.
+Traction IPBF clampé (`--ipbf`, itérations 2) : **OK** — [g14-traction-ipbf-after.json](g14-traction-ipbf-after.json), job `tmp_63b294f2`. C’était le même trou d’enveloppe `bodyStates` que la traction PBF.
+
+Cross Water2D ↔ Jean itérations 2 : **toujours rouge**, mais plus le même signal G14. Job `tmp_cee949da` :
+
+- Water2D : `Target page, context or browser has been closed` pendant le ready (pas un écran noir mesuré)
+- Jean : `population Jean 8624 != 2860` (le démo Jean n’a pas pris le compte homologué 2860)
+- Captures absentes
+
+[g14-cross-2-after.json](g14-cross-2-after.json). Ne pas « corriger » Jean ni assouplir le contrat de population. Baseline GTX 1070 et p95 isolé restent ouverts.

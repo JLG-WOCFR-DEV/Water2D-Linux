@@ -1,0 +1,260 @@
+{
+  "schemaVersion": 5,
+  "generatedAt": "2026-09-13T11:14:08.758Z",
+  "protocol": {
+    "label": "Water2D ↔ Jean Timex — enveloppe navigateur SPH/PBF 2D",
+    "viewport": "1280x720@1",
+    "targetParticleCount": 2860,
+    "warmupPresentationFrames": 120,
+    "measuredPresentationFrames": 300,
+    "directlyComparable": [
+      "même exécutable et même contexte Chromium système",
+      "même machine, adaptateur, viewport et deviceScaleFactor",
+      "même nombre réel de particules au runtime",
+      "démarrage, cadence requestAnimationFrame, canvas, erreurs et perte de device"
+    ],
+    "deliberatelyNotCompared": [
+      "temps solveur et débit particule-pas : SPH explicite et PBF ne font pas le même travail",
+      "densité, énergie et dérive : Jean Timex ne les expose pas sans instrumentation éphémère",
+      "qualité visuelle : renderers, shaders, éclairage et cadrages différents",
+      "rapport de vitesse : aucune extrapolation à partir de la cadence de présentation"
+    ]
+  },
+  "environment": {
+    "browser": "153.0.8010.12",
+    "executable": "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1243/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "headed": true,
+    "software": false,
+    "viewport": "1280x720@1",
+    "sameBrowserContext": true,
+    "localViteServers": true,
+    "jeanEphemeralPhysicsInstrumentation": true,
+    "homologatedSolverWindows": 30,
+    "homologatedSettlingWindows": 2,
+    "waterLegacyPasses": false,
+    "waterPassParity": false,
+    "waterLegacyJacobi": false,
+    "waterJacobiParity": false,
+    "waterConstraintIterations": 2
+  },
+  "revisions": {
+    "water2d": {
+      "root": "/Volumes/Dev/Code/Water2D-Linux",
+      "commit": "d1da2c70a717cec6824cb35abd11e064d27ba065",
+      "remote": "https://github.com/JLG-WOCFR-DEV/Water2D-Linux.git",
+      "dirty": true
+    },
+    "jeanTimex": {
+      "root": "/tmp/jeantimex-fluid",
+      "commit": "9daf3ae2add7dedc3eadcc10da5e4a44ef1b771f",
+      "remote": "https://github.com/jeantimex/fluid.git",
+      "dirty": false
+    }
+  },
+  "contract": {
+    "sameParticleCount": true,
+    "sameAdapter": false,
+    "jeanPhysicsReadback": false,
+    "commonScene": false,
+    "sameInitialState": false,
+    "sameFixedStep": false,
+    "sameSteadyWindowCount": true,
+    "water2dPassed": false,
+    "jeanTimexPassed": false,
+    "passed": false,
+    "reasons": {
+      "water2d": [
+        "1 run(s) en échec",
+        "canvas absent ou vide",
+        "capture noire ou uniforme",
+        "aucune frame de présentation mesurée",
+        "compte de particules runtime invalide"
+      ],
+      "jeanTimex": [
+        "1 run(s) en échec",
+        "canvas absent ou vide",
+        "capture noire ou uniforme",
+        "aucune frame de présentation mesurée",
+        "compte de particules runtime invalide"
+      ]
+    }
+  },
+  "implementations": {
+    "water2d": {
+      "project": "Water2D",
+      "runsRequested": 1,
+      "succeeded": 0,
+      "failed": 1,
+      "runs": [
+        {
+          "project": "Water2D",
+          "runIndex": 0,
+          "url": "http://127.0.0.1:56103/?mode=2d&fps=60&homologated&prof&iterations=2&pingpongjacobi",
+          "error": "page.waitForFunction: Target page, context or browser has been closed",
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": [],
+          "deviceLost": null,
+          "gpuErrors": [],
+          "runtime": {
+            "particleCount": 0
+          },
+          "presentationFrameTiming": {
+            "count": 0,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0
+          },
+          "validation": {
+            "ok": false,
+            "reasons": [
+              "page.waitForFunction: Target page, context or browser has been closed"
+            ]
+          }
+        }
+      ],
+      "startup": {
+        "navigationToLoadMs": {
+          "count": 0,
+          "min": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "navigationToReadyMs": {
+          "count": 0,
+          "min": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "navigationToFirstAnimationFrameMs": {
+          "count": 0,
+          "min": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "mean": 0
+        }
+      },
+      "presentationFrameTiming": {
+        "count": 0,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0,
+        "mean": 0
+      },
+      "runtime": {
+        "particleCount": null,
+        "consistentAcrossRuns": false,
+        "commonScene": null
+      },
+      "adapter": null,
+      "deviceLost": null,
+      "gpuErrors": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "ok": false
+    },
+    "jeanTimex": {
+      "project": "jeantimex/fluid",
+      "runsRequested": 1,
+      "succeeded": 0,
+      "failed": 1,
+      "runs": [
+        {
+          "project": "jeantimex/fluid",
+          "runIndex": 0,
+          "url": "http://127.0.0.1:56104/fluid/src/sph/2d/webgpu/index.html",
+          "error": "page.evaluate: Error: population Jean 8624 != 2860\n    at eval (eval at evaluate (:311:30), <anonymous>:26:13)\n    at async <anonymous>:337:30",
+          "pageErrors": [],
+          "consoleErrors": [],
+          "failedRequests": [],
+          "deviceLost": null,
+          "gpuErrors": [],
+          "runtime": {
+            "particleCount": 0
+          },
+          "presentationFrameTiming": {
+            "count": 0,
+            "min": 0,
+            "p50": 0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0
+          },
+          "validation": {
+            "ok": false,
+            "reasons": [
+              "page.evaluate: Error: population Jean 8624 != 2860\n    at eval (eval at evaluate (:311:30), <anonymous>:26:13)\n    at async <anonymous>:337:30"
+            ]
+          }
+        }
+      ],
+      "startup": {
+        "navigationToLoadMs": {
+          "count": 0,
+          "min": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "navigationToReadyMs": {
+          "count": 0,
+          "min": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "navigationToFirstAnimationFrameMs": {
+          "count": 0,
+          "min": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "mean": 0
+        }
+      },
+      "presentationFrameTiming": {
+        "count": 0,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0,
+        "mean": 0
+      },
+      "runtime": {
+        "particleCount": null,
+        "consistentAcrossRuns": false,
+        "commonScene": null
+      },
+      "adapter": null,
+      "deviceLost": null,
+      "gpuErrors": [],
+      "pageErrors": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "ok": false
+    }
+  },
+  "comparison": {
+    "particleCount": null,
+    "water2dPresentationP50Ms": 0,
+    "water2dPresentationP95Ms": 0,
+    "jeanTimexPresentationP50Ms": 0,
+    "jeanTimexPresentationP95Ms": 0,
+    "speedRatio": null,
+    "speedRatioReason": "Cadence produit seulement : solveur, intégration et renderer non équivalents.",
+    "physicsRatio": null,
+    "physicsRatioReason": "Readback Jean absent; activer --physics-readback pour auditer ses invariants.",
+    "commonScene": null
+  }
+}
