@@ -45,7 +45,7 @@ Responsable : **Codex**, sauf décision utilisateur pour la perf isolée.
 | p95 C3 isolé 30/60 | reporté | H1 ; les FAIL G14 étaient sous charge concurrente |
 | Pack visuel / baseline GTX 1070 | rouge historique | Apple ≠ Pascal |
 | heightfield-calm `bodyStates[0]` | **corrigé** (`wy` NaN via `atan2(0,0)`) | rejeu OK, validateur inchangé |
-| longrun / traction / cross 2–3 | rouge historique, non rejoué ici | NaN, hors domaine, canvas vide |
+| longrun 3D (4 scènes) + traction PBF itérations 2 | **OK** après publication de `bodyStates` | IPBF clampé / cross / GTX 1070 encore ouverts |
 | nvidia / amd / intel | non joué | une qualif Apple ne s’étend pas |
 | CI distante | non jouée | G15 l’a noté |
 | Test 4/5 utilisateurs en 60 s | protocole seulement | G21 ne le déclare pas réalisé |

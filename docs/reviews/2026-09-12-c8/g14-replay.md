@@ -15,4 +15,18 @@ Cause reproduite : `wy` du canard posé tard était NaN (`atan2(vx,vz)` à vites
 
 Rejeu après garde : `heightfield-calm-3d-pbf` **OK** — [g14-heightfield-calm-after.json](g14-heightfield-calm-after.json), job `tmp_a030185e`.
 
-Longruns, traction, cross et baseline GTX 1070 restent hors de ce correctif.
+Longruns G14 échouaient aussi sur `bodyStates 3D absents` alors que le long-run `rest` était déjà fini et fini. Les sorties `gpulongrun` / `gputraction` publient maintenant `bodyStates` (tableau éventuellement vide). Seuils inchangés.
+
+Rejeu `--iterations 2`, Chromium 153, Apple/metal-3 :
+
+| Scène | Job | Résultat |
+| --- | --- | --- |
+| `gpu-longrun-rest-3d-pbf` | `tmp_07af696f` | OK |
+| `gpu-traction-3d-pbf` | `tmp_07af696f` | OK |
+| `gpu-longrun-impact-3d-pbf` | `tmp_8d142443` | OK |
+| `gpu-longrun-dam-break-3d-pbf` | `tmp_fad1dc56` | OK |
+| `gpu-longrun-rotation-3d-pbf` | `tmp_fad1dc56` | OK |
+
+JSON : [g14-longrun-traction-after.json](g14-longrun-traction-after.json), [g14-longrun-impact-after.json](g14-longrun-impact-after.json), [g14-longrun-dam-rot-after.json](g14-longrun-dam-rot-after.json).
+
+Traction IPBF clampé, cross, baseline GTX 1070 et p95 isolé restent ouverts.

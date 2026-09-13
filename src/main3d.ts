@@ -445,6 +445,22 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   if (flags.drain) sim.floorOn = 0;
   if (flags.rock) sim.randomRocks(6);
 
+  const snapshotBodyStates = () => sim.bodies.map(body => {
+    const quaternion = [body.qx, body.qy, body.qz, body.qw];
+    const localDown = qRotate([-body.qx, -body.qy, -body.qz, body.qw], [0, -1, 0]);
+    const floorExtent = body.type === 1 ? duckProxyExtent(localDown, body.r) : body.r;
+    return {
+      type: body.type,
+      radius: body.r,
+      position: [body.x, body.y, body.z],
+      velocity: [body.vx, body.vy, body.vz],
+      angularVelocity: [body.wx, body.wy, body.wz],
+      quaternion,
+      quaternionNorm: Math.hypot(...quaternion),
+      floorClearance: body.y - floorExtent - sim.boxMin[1],
+    };
+  });
+
   // mode rochers : O active/désactive, clic au sol pour poser, C efface
   let rockMode = false;
   const hud = (document.getElementById('hud') as HTMLElement);
@@ -2674,6 +2690,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         ipbfDamping: sim.ipbfDamping,
         simGpu: true,
         N: final.particleCount,
+        bodyStates: snapshotBodyStates(),
         gpuTraction: {
           schemaVersion: 1,
           steps,
@@ -2700,6 +2717,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         ok: false,
         error: `traction: ${error instanceof Error ? error.message : String(error)}`,
         dim: 3,
+        bodyStates: snapshotBodyStates(),
       };
     }
     window.__done = true;
@@ -2804,6 +2822,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       ipbfDamping: sim.ipbfDamping,
       simGpu: true,
       N: final.particleCount,
+      bodyStates: snapshotBodyStates(),
       gpuLongrun: {
         scene: gpuLongrunScene,
         steps,
@@ -2920,21 +2939,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     // Publie aussi l'état GPU réel des corps : les diagnostics limités aux
     // particules laissaient auparavant passer un canard ou une balle au sol.
     await sim.syncTelemetry();
-    const bodyStates = sim.bodies.map(body => {
-      const quaternion = [body.qx, body.qy, body.qz, body.qw];
-      const localDown = qRotate([-body.qx, -body.qy, -body.qz, body.qw], [0, -1, 0]);
-      const floorExtent = body.type === 1 ? duckProxyExtent(localDown, body.r) : body.r;
-      return {
-        type: body.type,
-        radius: body.r,
-        position: [body.x, body.y, body.z],
-        velocity: [body.vx, body.vy, body.vz],
-        angularVelocity: [body.wx, body.wy, body.wz],
-        quaternion,
-        quaternionNorm: Math.hypot(...quaternion),
-        floorClearance: body.y - floorExtent - sim.boxMin[1],
-      };
-    });
+    const bodyStates = snapshotBodyStates();
     const finalPhysical = await readPhysical();
     const finalHeightfield = heightfield ? await heightfield.getDiagnostics() : null;
     const completedRendererTransition = rendererTransition as Record<string, unknown> | null;

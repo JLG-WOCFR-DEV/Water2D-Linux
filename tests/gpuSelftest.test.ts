@@ -20,6 +20,10 @@ describe('validation du self-test GPU', () => {
     expect(validateGpuSelftestResult(valid3d).ok).toBe(true);
   });
 
+  it('accepte un 3D sans flotteur si bodyStates est un tableau vide', () => {
+    expect(validateGpuSelftestResult({ ok: true, dim: 3, bodyStates: [] }).ok).toBe(true);
+  });
+
   it.each([
     [{ ok: true, dim: 3 }, 'absents'],
     [{ ...valid3d, bodyStates: [{ ...valid3d.bodyStates[0], quaternionNorm: 0.8 }] }, 'quaternion'],
