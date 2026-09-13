@@ -46,7 +46,7 @@ Responsable : **Codex**, sauf décision utilisateur pour la perf isolée.
 | Pack visuel / baseline GTX 1070 | rouge historique | Apple ≠ Pascal |
 | heightfield-calm `bodyStates[0]` | **corrigé** (`wy` NaN via `atan2(0,0)`) | rejeu OK, validateur inchangé |
 | longrun 3D (4 scènes) + traction PBF/IPBF itérations 2 | **OK** | enveloppe `bodyStates` |
-| cross 2 (Jean homologué) | **rouge** | Water2D : page fermée au ready ; Jean : 8624 ≠ 2860 |
+| cross 2 et 3 (Jean homologué, 2860) | **OK** | spawn Jean figé 65×44 ; Vite séquentiels |
 | nvidia / amd / intel | non joué | une qualif Apple ne s’étend pas |
 | CI distante | non jouée | G15 l’a noté |
 | Test 4/5 utilisateurs en 60 s | protocole seulement | G21 ne le déclare pas réalisé |
@@ -79,10 +79,10 @@ Captures : `captures/undo-redo.png`, `captures/library-quota.png`.
 
 **p95 isolé non rejoué.** Autres serveurs Portly encore actifs (Blob Suite, SNES, Pattern_creator, Branding, Flame Lab, etc.) ; ils n’ont pas été arrêtés. Un p95 sous cette charge ne serait pas une qualification isolée.
 
-**Rouges G14 — rejeu court** (`tmp_2f022eb8`) : `rest-3d-pbf` **OK** ; `heightfield-calm-3d-pbf` **toujours** `bodyStates[0]: état non fini` (seed `935630995`). Capture avec eau et canard visibles. Détail : [g14-replay.md](g14-replay.md). Seuils non assouplis.
+**Rouges G14 rejoués** — détail [g14-replay.md](g14-replay.md). Seuils non assouplis. `rest` / heightfield / longrun×4 / traction PBF+IPBF (itérations 2) / cross 2 et 3 **OK** sur Apple / Chromium 153.
 
-**p95 isolé** et le reste du pack G14 (baseline GTX 1070, longruns, traction, cross) **non rejoués**.
+**Encore ouverts :** p95 isolé, baseline GTX 1070, longrun/traction itérations 3–4, matrices solver/compat, nvidia/amd/intel, CI distante, protocole 4/5.
 
 ## Suite
 
-Aucune action de merge. Pour élargir encore : p95 **isolé** (machine sans les autres previews), puis rouges G14 sur le GPU visé.
+Aucune action de merge. Prochain rejeu GPU possible sans arrêter les autres projets : longrun et traction à 3 puis 4 itérations. Le p95 reste reporté tant que d’autres previews Portly tournent.

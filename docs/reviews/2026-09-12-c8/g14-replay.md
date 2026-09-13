@@ -31,10 +31,18 @@ JSON : [g14-longrun-traction-after.json](g14-longrun-traction-after.json), [g14-
 
 Traction IPBF clampé (`--ipbf`, itérations 2) : **OK** — [g14-traction-ipbf-after.json](g14-traction-ipbf-after.json), job `tmp_63b294f2`. C’était le même trou d’enveloppe `bodyStates` que la traction PBF.
 
-Cross Water2D ↔ Jean itérations 2 : **toujours rouge**, mais plus le même signal G14. Job `tmp_cee949da` :
+Cross Water2D ↔ Jean itérations 2, premier essai : **rouge**, job `tmp_cee949da` — [g14-cross-2-after.json](g14-cross-2-after.json) :
 
-- Water2D : `Target page, context or browser has been closed` pendant le ready (pas un écran noir mesuré)
-- Jean : `population Jean 8624 != 2860` (le démo Jean n’a pas pris le compte homologué 2860)
-- Captures absentes
+- Water2D : `Target page, context or browser has been closed` pendant le ready
+- Jean : `population Jean 8624 != 2860` (régions GUI live, pas le barrage homologué)
 
-[g14-cross-2-after.json](g14-cross-2-after.json). Ne pas « corriger » Jean ni assouplir le contrat de population. Baseline GTX 1070 et p95 isolé restent ouverts.
+Le harness pinne maintenant `spawnDensity = 100` et `spawnRegions = [{x:0,y:0.66, size:6.42×4.39}]` (65×44 = 2860), et démarre les Vite l’un après l’autre. Contrat de population inchangé.
+
+Rejeu homologué, Chromium 153, Apple/metal-3, 2860 particules des deux côtés, `contract.passed` :
+
+| Itérations | Job | JSON | Captures |
+| --- | --- | --- | --- |
+| 2 | `tmp_c2cd6333` | [g14-cross-2-retry.json](g14-cross-2-retry.json) | [cross-iterations2/](cross-iterations2/) |
+| 3 | `tmp_fc5c57db` | [g14-cross-3-after.json](g14-cross-3-after.json) | [cross-iterations3/](cross-iterations3/) |
+
+Smoke isolé Water2D ready : [cross-water-ready.mjs](cross-water-ready.mjs). Cross 4 restait vert dans le pack G14 historique. Baseline GTX 1070 et p95 isolé restent ouverts.

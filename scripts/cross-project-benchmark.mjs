@@ -606,6 +606,10 @@ async function configureJeanCommonScene(page, state, scene = CROSS_PROJECT_COMMO
       x: boundsWidth,
       y: commonScene.bounds.height + 2 * paddingWorld,
     };
+    // Keep the homologated 65×44 dam (2860 particles). Reset uses spawnRegions
+    // × spawnDensity; leaving Jean's live GUI regions yields 8624.
+    config.spawnDensity = 100;
+    config.spawnRegions = [{ position: { x: 0, y: 0.66 }, size: { x: 6.42, y: 4.39 } }];
     config.timeScale = 1;
     config.maxTimestepFPS = Math.round(1 / commonScene.timestep);
     config.iterationsPerFrame = 1;
@@ -1136,10 +1140,8 @@ async function main() {
     gitMetadata(WATER_ROOT),
     gitMetadata(options.jeanRoot),
   ]);
-  const [waterServer, jeanServer] = await Promise.all([
-    startVite(WATER_ROOT, '/?mode=2d'),
-    startVite(options.jeanRoot, JEAN_DEMO_PATH),
-  ]);
+  const waterServer = await startVite(WATER_ROOT, '/?mode=2d');
+  const jeanServer = await startVite(options.jeanRoot, JEAN_DEMO_PATH);
   const browser = await chromium.launch({
     executablePath: options.chromiumPath,
     headless: !options.headed,
