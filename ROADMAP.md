@@ -2,7 +2,7 @@
 
 ## Exécution active depuis le bilan du 12 septembre 2026
 
-La [roadmap Codex/Grok du 12 septembre](PLAN-CODEX-GROK-2026-09-12.md) et le [handoff correspondant](HANDOFF-GROK-2026-09-12.md) décrivent la passe UX. **D0–D2, G16–G21, G15 et C8** sont enregistrés : [décision C8](docs/reviews/2026-09-12-c8/README.md). Version locale UX acceptée sur **Apple / metal-3 / Chromium 153**. Restent ouverts : p95 isolé (reporté), rouges G14, nvidia/amd/intel, CI distante. Le [bilan Impeccable](BILAN-2026-09-12.md) reste la preuve avant correction. Le smoke UI ne clôt pas le numérique.
+La [roadmap Codex/Grok du 12 septembre](PLAN-CODEX-GROK-2026-09-12.md) et le [handoff correspondant](HANDOFF-GROK-2026-09-12.md) décrivent la passe UX. **D0–D2, G16–G21, G15 et C8** sont enregistrés : [décision C8](docs/reviews/2026-09-12-c8/README.md). Version locale UX acceptée sur **Apple / metal-3 / Chromium 153**. Rejeu G14 Apple : longruns, cross 2–4, selftest, presets, IPBF verts ; traction PBF 3–4 hors domaine et matrice solver encore rouges. Restent ouverts : p95 isolé (reporté), baseline GTX 1070, nvidia/amd/intel, CI distante (Actions éteintes au dépôt). Le [bilan Impeccable](BILAN-2026-09-12.md) reste la preuve avant correction. Le smoke UI ne clôt pas le numérique.
 
 ## Séquence du 8 septembre — historique conservé
 

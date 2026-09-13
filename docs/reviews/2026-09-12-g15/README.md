@@ -15,7 +15,7 @@ Le `node_modules` du workspace de développement n’a pas été réutilisé.
 
 ## Workflows
 
-`.github/workflows/ci.yml` (Node 22, `npm ci`, test, typecheck, lint, build, smoke WebGPU) et `gpu-qualification.yml` sont présents. **Aucun push ni déclenchement distant.** La CI GitHub n’a pas été exécutée dans cette passe.
+`.github/workflows/ci.yml` (Node 22, `npm ci`, test, typecheck, lint, build, smoke WebGPU) et `gpu-qualification.yml` sont présents. **Aucun push ni déclenchement distant pendant G15.** Inspection C8 après les push de septembre : Actions **éteintes** au dépôt ; dernier run `34395300343` (9 septembre) encore rouge. Détail : [ci-remote.md](../2026-09-12-c8/ci-remote.md).
 
 Le warning Vite sur `configLoader: 'native'` et l’import JSON de `vite.config.ts` reste affiché, non masqué.
 
