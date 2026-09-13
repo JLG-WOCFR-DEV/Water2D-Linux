@@ -4,6 +4,7 @@ dist/
 playwright-report/
 test-results/
 coverage/
+.DS_Store
 
 # Dumps locaux (408 Mo). Les preuves grok-r* restent suivies.
 benchmarks/*

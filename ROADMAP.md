@@ -1,5 +1,9 @@
 # Roadmap — Water2D
 
+## Revue du 13 septembre 2026 — prochaine exécution
+
+[Bilan et revue du code](BILAN-2026-09-13.md) sur `0ccef76` : **788/788 tests, lint et build réussis**, aucune nouvelle campagne GPU. Ordre de reprise : traction PBF 3–4 hors domaine → annulation des opérations asynchrones bibliothèque/capture → CI distante (Actions toujours désactivées) → qualifications C8 restantes. Le p95 isolé reste reporté selon la décision utilisateur. Les séquences ci-dessous sont historiques ; ne pas reprendre G15 ou le son R8b comme prochain lot. Détail, critères de sortie et limites dans le nouveau bilan.
+
 ## Exécution active depuis le bilan du 12 septembre 2026
 
 La [roadmap Codex/Grok du 12 septembre](PLAN-CODEX-GROK-2026-09-12.md) et le [handoff correspondant](HANDOFF-GROK-2026-09-12.md) décrivent la passe UX. **D0–D2, G16–G21, G15 et C8** sont enregistrés : [décision C8](docs/reviews/2026-09-12-c8/README.md). Version locale UX acceptée sur **Apple / metal-3 / Chromium 153**. Rejeu G14 Apple : longruns, cross 2–4, selftest, presets, IPBF verts ; traction PBF 3–4 hors domaine et matrice solver encore rouges. Restent ouverts : p95 isolé (reporté), baseline GTX 1070, nvidia/amd/intel, CI distante (Actions éteintes au dépôt). Le [bilan Impeccable](BILAN-2026-09-12.md) reste la preuve avant correction. Le smoke UI ne clôt pas le numérique.
