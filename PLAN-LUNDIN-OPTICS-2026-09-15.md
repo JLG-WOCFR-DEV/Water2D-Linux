@@ -28,9 +28,9 @@ C8, G14, annulations bibliothèque/capture restent des files **séparées**.
 | --- | --- | --- | --- | --- | --- |
 | **O1 — Caustiques du bac** | P0, **livré** ([preuves](docs/reviews/2026-09-15-lundin-optics/README.md)) | Contrat : nappe plane → 1 ; foyer borné (comme HF `[0,38 ; 2,6]` / lampes `[0,55 ; 3,2]` par canal, **sans élargir**) ; `o_caustics=0` identité ; fade `sunEl`/`keyI` (midi inchangé) ; rubans corrélés à la nappe live sur carrelage, parois, canard. SSFR : plus de laplacien qui bouge tout seul. Hybrid et Eau calme, pause L1. Vue debug caustiques existante si présente, sinon capture A/B 0 vs 1. | **Sol / high** | 0 j restant | L5, R5a HF/SSFR, R8a lampes |
 | **O2 — Speculaire solaire de nappe** | P1, **livré** ([preuves](docs/reviews/2026-09-15-lundin-optics/o2.md)) | Eau calme + surface SSFR/Hybride : lobe solaire énergétique × `keyI`, roughness liée aux pentes (HF) / normales filtrées (SSFR), pas de hash. Midi 59° : reflet compact, pas un chemin océan. Nuit 12° : trait brisé lisible depuis un œil près de la surface. Pas de nouveau slider si `o_spec` / clé suffisent. | **Sol / high** | 0 j restant | O1 (même soleil) ; L5 |
-| **O3 — Cadrage nage / fenêtre** | P1 | Pas de nouveau kernel. En **Nager** sous la nappe : poser un look qui lit la fenêtre (ciel au centre, TIR autour) et le fond. Recentrer / F inchangés hors de l’eau. Parcours UI L4 nage : infobulle et résumé honnêtes. | **Terra / medium** | 0,3–0,5 j | R5a ; O1 pour le fond ; L4 nage |
+| **O3 — Cadrage nage / fenêtre** | P1, **livré** ([preuves](docs/reviews/2026-09-15-lundin-optics/o3.md)) | Pas de nouveau kernel. En **Nager** sous la nappe : poser un look qui lit la fenêtre (ciel au centre, TIR autour) et le fond. Recentrer / F inchangés hors de l’eau. Parcours UI L4 nage : infobulle et résumé honnêtes. | **Terra / medium** | 0 j restant | R5a ; O1 pour le fond ; L4 nage |
 
-O1 et O2 livrés localement ([O1](docs/reviews/2026-09-15-lundin-optics/README.md), [O2](docs/reviews/2026-09-15-lundin-optics/o2.md)). Prochain lot visuel : **O3** (cadrage nage). Ne pas importer FFT, Hillaire, SSR océan ni DOF cinématique.
+O1, O2 et O3 livrés localement ([O1](docs/reviews/2026-09-15-lundin-optics/README.md), [O2](docs/reviews/2026-09-15-lundin-optics/o2.md), [O3](docs/reviews/2026-09-15-lundin-optics/o3.md)). Plus de lot visuel Lundin. Ne pas importer FFT, Hillaire, SSR océan ni DOF cinématique.
 
 ## Contrats et preuves par lot
 
@@ -62,4 +62,4 @@ O1 et O2 livrés localement ([O1](docs/reviews/2026-09-15-lundin-optics/README.m
 
 Un lot à la fois. Contrats numériques Codex (caustiques HF/SSFR, lampes, Snell) : **ne pas élargir les bornes** pour faire du ruban. Un nouveau rouge bloquant arrête le lot. Portly, `--maxWorkers=1`. Preuves dans `docs/reviews/2026-09-15-lundin-optics/`. Pas de commit sauf demande.
 
-Prochaine action unique : **O3** (cadrage nage / fenêtre). O1 et O2 sont livrés.
+Prochaine action unique : hors plan Lundin. **O1–O3 livrés**. C8, G14, bibliothèque/capture et l’humain 4/5 restent ouverts.

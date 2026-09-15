@@ -18,7 +18,7 @@ import { GPU_CANONICAL_SCENES_3D, Sim3D, TUNE3, type GpuCanonicalScene3D } from 
 import { cameraPointerMode3D, clampFlyEye, type CameraPointerMode3D } from './render3d';
 import {
   CAMERA_MOVE_CODES_3D, moveCameraInTank3D, recenterCamera3D, setCameraMode3D,
-  SwimMotion3D, type CameraMode3D, type CameraPose3D, type CameraTank3D,
+  aimUnderwaterSnell3D, isEyeUnderSheet3D, SwimMotion3D, type CameraMode3D, type CameraPose3D, type CameraTank3D,
 } from './navigation3d';
 import {
   capturePointer3D, isTrackedPointer3D, releasePointer3D,
@@ -481,6 +481,19 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const sceneHud = () => (ren.flyEye ? HUD_SWIM : HUD_STIR);
   hud.textContent = sceneHud();
   const tank = (): CameraTank3D => ({ min: sim.boxMin, max: sim.boxMax });
+  const tankCenter = (): [number, number, number] => {
+    const t = tank();
+    return [
+      (t.min[0] + t.max[0]) / 2,
+      (t.min[1] + t.max[1]) / 2,
+      (t.min[2] + t.max[2]) / 2,
+    ];
+  };
+  const lightWaterY = (): number => (
+    heightfield?.waterLevel
+    ?? sim.measuredWaterLevel
+    ?? estimateWaterLevel3(sim.aliveN || sim.N, S3, sim.boxMin, sim.boxMax)
+  );
   const cameraPoseOf = (): CameraPose3D => ({
     yaw: ren.yaw,
     pitch: ren.pitch,
@@ -497,6 +510,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   };
   const swimMotion = new SwimMotion3D();
   const flyKeys = new Set<string>();
+  let swimWasAboveSheet = true;
   const gesture: PointerGesture3D = { pointerId: null };
   const padPointers = new Map<number, string>();
   const renderEdits = new RenderInvalidation();
@@ -1128,6 +1142,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     abortStirGesture();
     const pose = cameraPoseOf();
     setCameraMode3D(pose, mode);
+    if (mode === 'swim') {
+      const aimed = aimUnderwaterSnell3D(pose, lightWaterY(), tankCenter());
+      swimWasAboveSheet = !aimed;
+    } else {
+      swimWasAboveSheet = true;
+    }
     applyCameraPose(pose);
     swimMotion.reset();
     flyKeys.clear();
@@ -1141,7 +1161,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const recenterCamera = () => {
     const rect = canvas.getBoundingClientRect();
     const pose = cameraPoseOf();
-    recenterCamera3D(pose, tank(), Math.max(rect.width, 1) / Math.max(rect.height, 1));
+    const waterY = lightWaterY();
+    if (pose.flyEye && isEyeUnderSheet3D(pose.flyEye[1], waterY)) {
+      aimUnderwaterSnell3D(pose, waterY, tankCenter());
+    } else {
+      recenterCamera3D(pose, tank(), Math.max(rect.width, 1) / Math.max(rect.height, 1));
+    }
     applyCameraPose(pose);
     swimMotion.reset();
     flyKeys.clear();
@@ -1260,11 +1285,6 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let hideInsp3: () => void = () => {};
   let refreshSceneList: () => void = () => {};
   const lightBox = (): LightPlaceBox => ({ min: sim.boxMin, max: sim.boxMax });
-  const lightWaterY = (): number => (
-    heightfield?.waterLevel
-    ?? sim.measuredWaterLevel
-    ?? estimateWaterLevel3(sim.aliveN || sim.N, S3, sim.boxMin, sim.boxMax)
-  );
   const hideLightPreview = () => { hideGizmo(lightPreviewEl()); };
   const updateLightPreview = (eye?: number[] | null, rd?: number[] | null) => {
     if (tool !== 'light' || dragging || !lightPreviewArmed || lampCapabilityMessage(ren.kind)) {
@@ -1305,7 +1325,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (!next){
       hideGizmo(gizmoEl());
       hideInsp3();
-      if (!handMode) hud.textContent = toolHudMessage(tool);
+      if (!handMode) hud.textContent = ren.flyEye ? sceneHud() : toolHudMessage(tool);
       publishScene();
       syncChrome();
       return;
@@ -1502,7 +1522,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       b.classList.toggle('active', active);
       b.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
-    if (!handMode) hud.textContent = toolHudMessage(next);
+    if (!handMode) hud.textContent = ren.flyEye ? sceneHud() : toolHudMessage(next);
     syncToolChrome(next);
     syncCursor();
     publishScene();
@@ -3465,6 +3485,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       );
       if (next[0] !== prev[0] || next[1] !== prev[1] || next[2] !== prev[2]) {
         ren.flyEye = next;
+        const under = isEyeUnderSheet3D(next[1], lightWaterY());
+        if (swimWasAboveSheet && under) {
+          const pose = cameraPoseOf();
+          if (aimUnderwaterSnell3D(pose, lightWaterY(), tankCenter())) applyCameraPose(pose);
+        }
+        swimWasAboveSheet = !under;
         markCameraDirty();
       }
     }

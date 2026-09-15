@@ -1,6 +1,6 @@
 # Water2D — remise détaillée à Cursor / Grok
 
-**Arrêt Codex demandé par Jérôme. Jalon remis : L3 validé localement. L4, L5, U1, Q1, O1 et O2 ont depuis été livrés localement par Cursor/Grok. Suite visuelle bornée : O3 du plan Lundin (cadrage nage). Portes Codex inchangées : C8, G14, bibliothèque/capture, test humain 4/5.**
+**Arrêt Codex demandé par Jérôme. Jalon remis : L3 validé localement. L4, L5, U1, Q1, O1, O2 et O3 ont depuis été livrés localement par Cursor/Grok. Lots visuels Lundin clos. Portes Codex inchangées : C8, G14, bibliothèque/capture, test humain 4/5.**
 
 Préparé le 13 septembre 2026 après : « tu as bien avancé, mais tu t'arrêtes à la prochaine étape pour faire un handoff ultra détaillée pour cursor grok ». Codex s'arrête avant toute modification applicative L4. Le diagnostic statique L4 ci-dessous est une préparation, pas un correctif livré. Aucun agent Cursor/Grok n'a été lancé, aucun message externe envoyé, aucun commit/push/déploiement effectué dans cette passe.
 
@@ -18,7 +18,8 @@ U1                  livré localement (docs/reviews/2026-09-13-u1) ; 4/5 OPEN
 Q1                  livré localement Apple (docs/reviews/2026-09-13-q1) ; pas de patch produit
 O1                  livré localement (docs/reviews/2026-09-15-lundin-optics)
 O2                  livré localement (docs/reviews/2026-09-15-lundin-optics/o2.md)
-Suite visuelle      O2 livré ; prochain lot O3 cadrage nage
+O3                  livré localement (docs/reviews/2026-09-15-lundin-optics/o3.md)
+Suite visuelle      O1–O3 livrés ; pas de prochain lot Lundin
 Dettes Codex        C8 / G14 / bibliothèque-capture / 4/5 humain
 Plan UX 13 sept.    PLAN-CORRECTIONS-2026-09-13.md
 Plan optique        PLAN-LUNDIN-OPTICS-2026-09-15.md

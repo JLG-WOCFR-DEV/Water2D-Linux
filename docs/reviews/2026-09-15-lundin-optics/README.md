@@ -1,6 +1,6 @@
 # O1 — Caustiques du bac
 
-15 septembre 2026. Correctifs O1 et O2 livrés localement. Contrat O1/O2 respecté. Prochain lot visuel : **O3** (cadrage nage / fenêtre). C8, G14, bibliothèque/capture et l’humain 4/5 restent ouverts.
+15 septembre 2026. Correctifs O1, O2 et O3 livrés localement. Contrats O1/O2/O3 respectés. Plus de lot visuel Lundin. C8, G14, bibliothèque/capture et l’humain 4/5 restent ouverts.
 
 ## Cause et correction
 
@@ -41,8 +41,8 @@ Empreintes : [source-sha256.txt](source-sha256.txt). Job CPU `tmp_4fff4d3f`.
 
 ## Limites
 
-Le banc GPU est hors atelier (pas de bloom 0,6). `paneCaustic` verre HF (sinus) n’est pas dans O1. `objectCaustic` (anneaux d’occulteurs) inchangé. O3 non ouvert. Pas d’autre GPU, pas de tactile, pas de test humain. Pas de commit.
+Le banc GPU est hors atelier (pas de bloom 0,6). `paneCaustic` verre HF (sinus) n’est pas dans O1. `objectCaustic` (anneaux d’occulteurs) inchangé. O3 livré ([o3.md](o3.md)). Pas d’autre GPU, pas de tactile, pas de test humain. Pas de commit.
 
 ## Prochain lot
 
-**O2 — speculaire solaire de nappe** livré ([o2.md](o2.md)). **O3 — cadrage nage / fenêtre** ([plan Lundin](../../../PLAN-LUNDIN-OPTICS-2026-09-15.md)). C8 inchangé.
+**O2 — speculaire solaire de nappe** livré ([o2.md](o2.md)). **O3 — cadrage nage / fenêtre** livré ([o3.md](o3.md)). C8 inchangé.

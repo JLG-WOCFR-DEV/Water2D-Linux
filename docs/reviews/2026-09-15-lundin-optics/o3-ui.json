@@ -1,0 +1,99 @@
+{
+  "url": "http://127.0.0.1:4186/?mode=3d&renderer=heightfield&cameraangle=underwater&duck",
+  "adapterHint": "chrome / atelier 1280×720",
+  "first": {
+    "ok": true,
+    "frames": 1,
+    "kind": "heightfield",
+    "mode": "swim",
+    "pitch": 0.36
+  },
+  "help": "F : Orbite / Nager. Sous l’eau, Recentrer lit la fenêtre ; hors de l’eau il cadre le bac.",
+  "camSwimTitle": "Nager — sous l’eau, fenêtre vers le ciel — F",
+  "snell": {
+    "file": "o3-snell.png",
+    "cameraMode": "swim",
+    "pitch": 0.36,
+    "yaw": 0.08,
+    "eye": [
+      0,
+      42,
+      70
+    ],
+    "fwdY": 0.35227423327508994,
+    "paused": true,
+    "frames": 3,
+    "hud": "Nager : WASD. Sous la nappe, le ciel se lit au centre ; F revient en orbite.",
+    "swim": "true",
+    "orbit": "false"
+  },
+  "orbit": {
+    "file": "o3-orbit.png",
+    "cameraMode": "orbit",
+    "pitch": 0.36,
+    "yaw": 0.08,
+    "eye": [
+      7.105427357601002e-15,
+      42,
+      70.00000000000011
+    ],
+    "fwdY": 0.35227423327508994,
+    "paused": true,
+    "frames": 4,
+    "hud": "Glissez sur l'eau pour l'agiter.",
+    "swim": "false",
+    "orbit": "true"
+  },
+  "nager": {
+    "file": "o3-nager.png",
+    "cameraMode": "swim",
+    "pitch": 0.36,
+    "yaw": 1.015061051085856e-16,
+    "eye": [
+      7.105427357601002e-15,
+      42,
+      70.00000000000011
+    ],
+    "fwdY": 0.35227423327508994,
+    "paused": true,
+    "frames": 5,
+    "hud": "Nager : WASD. Sous la nappe, le ciel se lit au centre ; F revient en orbite.",
+    "swim": "true",
+    "orbit": "false"
+  },
+  "recenterSwim": {
+    "file": "o3-recenter-immerse.png",
+    "cameraMode": "swim",
+    "pitch": 0.36,
+    "yaw": 1.015061051085856e-16,
+    "eye": [
+      7.105427357601002e-15,
+      42,
+      70.00000000000011
+    ],
+    "fwdY": 0.35227423327508994,
+    "paused": true,
+    "frames": 6,
+    "hud": "Nager : WASD. Sous la nappe, le ciel se lit au centre ; F revient en orbite.",
+    "swim": "true",
+    "orbit": "false"
+  },
+  "recenterOrbit": {
+    "file": "o3-recenter-orbit.png",
+    "cameraMode": "orbit",
+    "pitch": -0.38,
+    "yaw": 0.52,
+    "eye": [
+      422.3772607654361,
+      489.52424005995806,
+      737.697203077231
+    ],
+    "fwdY": -0.37092046941298273,
+    "paused": true,
+    "frames": 8,
+    "hud": "Glissez sur l'eau pour l'agiter.",
+    "swim": "false",
+    "orbit": "true"
+  },
+  "log": []
+}

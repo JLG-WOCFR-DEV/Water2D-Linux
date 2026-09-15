@@ -1,7 +1,7 @@
 /** Textes d'aide contextuelle C1 : courts, sans jargon de solveur. */
 
 export const HUD_STIR = "Glissez sur l'eau pour l'agiter.";
-export const HUD_SWIM = 'Nager : WASD pour avancer, F pour revenir en orbite.';
+export const HUD_SWIM = 'Nager : WASD. Sous la nappe, le ciel se lit au centre ; F revient en orbite.';
 export const HUD_HAND = 'Main : glissez pour déplacer la vue. H pour revenir.';
 export const HUD_SCENE_CALM = 'Bac au repos : glissez pour agiter. Le robinet est fermé.';
 export const HUD_SCENE_FLOW = 'Écoulement : l’eau passe. Glissez pour agiter.';

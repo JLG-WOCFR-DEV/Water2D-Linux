@@ -64,6 +64,8 @@ describe('intégration main3d', () => {
     const src = readFileSync(new URL('../src/main3d.ts', import.meta.url), 'utf8');
     expect(src).toContain('setCameraMode3D');
     expect(src).toContain('recenterCamera3D');
+    expect(src).toContain('aimUnderwaterSnell3D');
+    expect(src).toContain('ren.flyEye ? sceneHud() : toolHudMessage');
     expect(src).toContain('new SwimMotion3D');
     expect(src).toContain('moveCameraInTank3D');
     expect(src).toContain('shouldRenderWhilePaused');
@@ -84,6 +86,7 @@ describe('chrome navigation 3D', () => {
     expect(html).toMatch(/<meta name="viewport" content="width=device-width/);
     expect(html).toContain('id="camOrbit"');
     expect(html).toContain('id="camSwim"');
+    expect(html).toMatch(/fenêtre/);
     expect(html).toContain('id="camRecenter"');
     expect(html).toContain('id="panelToggle"');
     expect(html).toMatch(/id="panelToggle"[^>]*aria-label="Réglages"/);

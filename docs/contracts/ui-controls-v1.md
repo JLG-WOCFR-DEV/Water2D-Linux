@@ -24,9 +24,9 @@ Inventaire de `index.html` au 8 septembre 2026. Bornes HTML indicatives : le bin
 | `mode2d` | 2D | `ExperiencePreset` | Accueil / barre Expérience | Lancement explicite du mode et cycle de vie GPU |
 | `mode3d` | Bassin 3D | `ExperiencePreset` | Accueil / barre Expérience | Lancement explicite du mode et cycle de vie GPU |
 | `modeflex` | Eau + objets | `ExperiencePreset` | Accueil / barre Expérience | Lancement explicite du mode et cycle de vie GPU |
-| `camOrbit` | Orbite | `ViewState` | Barre / Caméra | Orbite/Nager préserve la pose ; Recentrer cadre le bassin |
-| `camSwim` | Nager | `ViewState` | Barre / Caméra | Orbite/Nager préserve la pose ; Recentrer cadre le bassin |
-| `camRecenter` | Recentrer | `ViewState` | Barre / Caméra | Orbite/Nager préserve la pose ; Recentrer cadre le bassin |
+| `camOrbit` | Orbite | `ViewState` | Barre / Caméra | Orbite/Nager préserve la pose hors de l’eau ; Recentrer cadre le bassin |
+| `camSwim` | Nager | `ViewState` | Barre / Caméra | Sous la nappe : regard vers la fenêtre (O3) sans téléporter l’œil |
+| `camRecenter` | Recentrer | `ViewState` | Barre / Caméra | Hors de l’eau : cadre le bac ; immergé : lit la fenêtre, reste en nage |
 | `o_pause` | Pause | `RuntimeStatus` | Barre / Lecture | Pause/Reprendre ; désactivé après panne |
 | `o_resetWater` | Réinitialiser l’eau | `SimulationSettings` | Barre / Lecture | Réinitialise l’eau, conserve pause/caméra/rendu |
 | `data-tool=select` | Sélectionner ou inspecter | `ViewState` | Barre / Ajouter | Active l’outil de placement/action select |

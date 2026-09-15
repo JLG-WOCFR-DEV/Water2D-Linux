@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { camBasis, type Vec3 } from '../src/camera3d';
 import {
   cameraMotionStep3D, moveCameraInTank3D, recenterCamera3D, setCameraMode3D, SwimMotion3D,
+  aimUnderwaterSnell3D, SNELL_SWIM_PITCH_3D,
   type CameraPose3D,
 } from '../src/navigation3d';
 
@@ -129,5 +130,25 @@ describe('navigation 3D indépendante du renderer', () => {
     const next = moveCameraInTank3D([0, 80, -100], [0, 0, 200], tank);
     expect(next[2]).toBeCloseTo(100, 5);
     expect(next[0]).toBe(0);
+  });
+
+  it('vise la fenêtre sous la nappe sans téléporter, et ignore l’air', () => {
+    const waterY = 150;
+    const air = pose();
+    expect(aimUnderwaterSnell3D(air, waterY)).toBe(false);
+    expect(air.pitch).toBe(-0.4);
+    const p: CameraPose3D = {
+      yaw: 1.1, pitch: -0.5, dist: 400, target: [0, 40, 0], flyEye: [30, 42, 70],
+    };
+    const eyeBefore = p.flyEye!.slice();
+    expect(aimUnderwaterSnell3D(p, waterY)).toBe(true);
+    expect(p.flyEye).toEqual(eyeBefore);
+    expect(p.pitch).toBeCloseTo(SNELL_SWIM_PITCH_3D, 5);
+    const fwd = camBasis(p.yaw, p.pitch, p.dist, p.target, p.flyEye).fwd;
+    expect(fwd[1]).toBeGreaterThan(0.3);
+    setCameraMode3D(p, 'orbit');
+    const after = camBasis(p.yaw, p.pitch, p.dist, p.target, p.flyEye);
+    expect(after.eye[1]).toBeCloseTo(42, 5);
+    expect(after.fwd[1]).toBeGreaterThan(0.3);
   });
 });

@@ -9,6 +9,7 @@ describe('aide contextuelle', () => {
     expect(HUD_SCENE_CALM).not.toMatch(/PBF|SSFR|GI/);
     expect(HUD_SCENE_FLOW).not.toMatch(/PBF|SSFR|GI/);
     expect(HUD_SWIM.startsWith('Nager')).toBe(true);
+    expect(HUD_SWIM).toMatch(/fenêtre|nappe|ciel/i);
     expect(toolHudMessage('interact')).toBe(HUD_STIR);
     expect(interactHudForScene('calm')).toBe(HUD_SCENE_CALM);
     expect(interactHudForScene('flow')).toBe(HUD_SCENE_FLOW);

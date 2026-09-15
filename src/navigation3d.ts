@@ -1,5 +1,9 @@
 import { camBasis, clampFlyEye, type CameraBasis3D, type Vec3 } from './camera3d';
 
+/** Pitch Lundin / `cameraangle=underwater` : sous-face au centre, un peu de fond. */
+export const SNELL_SWIM_PITCH_3D = 0.36;
+export const SNELL_SHEET_MARGIN_3D = 8;
+
 export interface CameraPose3D {
   yaw: number;
   pitch: number;
@@ -25,6 +29,28 @@ export function setCameraMode3D(pose: CameraPose3D, mode: CameraMode3D): void {
     pose.target = eye.map((value, axis) => value + fwd[axis] * pose.dist) as Vec3;
     pose.flyEye = null;
   }
+}
+
+export function isEyeUnderSheet3D(eyeY: number, waterY: number): boolean {
+  return Number.isFinite(eyeY) && Number.isFinite(waterY) && eyeY < waterY - SNELL_SHEET_MARGIN_3D;
+}
+
+/**
+ * Sous la nappe : regard vers la fenêtre (ciel) et un peu de fond.
+ * L’œil ne bouge pas. No-op au-dessus de l’eau.
+ */
+export function aimUnderwaterSnell3D(
+  pose: CameraPose3D,
+  waterY: number,
+  tankCenter: readonly number[] = [0, 0, 0],
+): boolean {
+  const { eye } = camBasis(pose.yaw, pose.pitch, pose.dist, pose.target, pose.flyEye);
+  if (!isEyeUnderSheet3D(eye[1], waterY)) return false;
+  const aimX = eye[0] * 0.45 + (tankCenter[0] ?? 0) * 0.55;
+  const aimZ = eye[2] * 0.45 + (tankCenter[2] ?? 0) * 0.55;
+  pose.yaw = Math.atan2(eye[0] - aimX, eye[2] - aimZ);
+  pose.pitch = SNELL_SWIM_PITCH_3D;
+  return true;
 }
 
 /** Action explicite de récupération : cadre le bac, même en portrait. */
