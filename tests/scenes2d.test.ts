@@ -54,11 +54,11 @@ describe('scènes d’atelier 2D G11', () => {
     }
   });
 
-  it('Calme : robinet + drain (pas de débordement), flotteurs C5/0,82, lumière zénithale', () => {
+  it('Calme : robinet fermé, pas de drain, flotteurs C5/0,82, lumière zénithale', () => {
     const spec = scene2d('calm');
-    expect(spec.runtime.tapOn).toBe(true);
+    expect(spec.runtime.tapOn).toBe(false);
     expect(spec.runtime.holeW).toBe(SCENE2D_CALM_DRAIN);
-    expect(SCENE2D_CALM_DRAIN).toBeGreaterThan(0);
+    expect(SCENE2D_CALM_DRAIN).toBe(0);
     expect(SCENE2D_CALM_FILL).toBeLessThan(1);
     const doc = buildScene2dDocument('calm', tank);
     const duck = doc.objects.find(object => object.kind === 'duck');
@@ -118,7 +118,7 @@ describe('chrome G11', () => {
     expect(html).toContain('Calme');
     expect(html).toContain('Écoulement');
     expect(html).toContain('id="o_ambiance3"');
-    expect(html).toContain('En 2D, Calme et Écoulement sont dans la barre.');
+    expect(html).toContain('Calme : bac au repos, robinet fermé.');
     expect(html).toContain('id="bootHome"');
     expect(html).toContain('id="modebarPrimary"');
     expect(html).toContain('class="help-2d"');

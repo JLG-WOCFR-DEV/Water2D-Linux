@@ -1,3 +1,4 @@
+import { setPlaybackAction } from './actionIcons';
 import { replaceCanvas, setModeBarBusy, setPanelMode, wirePanelChrome } from './panel';
 import { isSceneShortcutSuppressed } from './keyboardTarget';
 import { announceAction } from './hudCopy';
@@ -201,6 +202,8 @@ function presentLoad(message: string | null, phase: 'loading' | 'error' | 'clear
 }
 
 export function presentRuntimeFailure(raw: string): void {
+  document.querySelectorAll<HTMLButtonElement | HTMLSelectElement | HTMLInputElement>('#fluidBar button, #fluidBar select, #fluidBar input')
+    .forEach(control => { control.disabled = true; });
   const kind = classifyRuntimeError(raw);
   const user = runtimeUserMessage(kind);
   presentLoad(user, 'error');
@@ -211,7 +214,7 @@ export function presentRuntimeFailure(raw: string): void {
   if (hud) hud.textContent = user;
   const pause = document.getElementById('o_pause') as HTMLButtonElement | null;
   if (pause) {
-    pause.textContent = 'Simulation arrêtée';
+    setPlaybackAction(pause, 'Simulation arrêtée');
     pause.disabled = true;
   }
 }
@@ -293,7 +296,7 @@ export async function startMode(mode: BootMode): Promise<void> {
     applyBootFocus('loading');
     setPanelMode(mode);
     const pause = document.getElementById('o_pause') as HTMLButtonElement | null;
-    if (pause) { pause.textContent = 'Pause'; pause.disabled = false; }
+    if (pause) { setPlaybackAction(pause, 'Pause'); pause.disabled = false; }
     if (isVolumeMode(mode)){
       const { boot3D } = await import('./main3d');
       if (my !== bootGen || ac.signal.aborted) return;

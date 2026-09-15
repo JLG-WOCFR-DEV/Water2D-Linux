@@ -1,0 +1,27 @@
+[
+  {
+    "intensity": "0",
+    "status": "PBF • 0 fps • 6000 part. • 640×360 • pause t=76.57s • Liquide (rendu final)"
+  },
+  {
+    "intensity": "1",
+    "status": "PBF • 4 fps • 6000 part. • 640×360 • pause t=76.57s • Liquide (rendu final)"
+  },
+  {
+    "intensity": "3",
+    "status": "PBF • 4 fps • 6000 part. • 640×360 • pause t=76.57s • Liquide (rendu final)"
+  },
+  {
+    "renderer": "ssfr",
+    "status": "PBF • 4 fps • 6000 part. • 640×360 • pause t=76.57s • Liquide (rendu final)"
+  },
+  {
+    "renderer": "heightfield",
+    "status": "PBF • 6 fps • 6000 part. • 640×360 • pause t=76.57s • Liquide (rendu final)"
+  },
+  {
+    "case": "body resize and undo paused",
+    "size": "30",
+    "status": "PBF • 2 fps • 6000 part. • 640×360 • pause t=91.80s • Liquide (rendu final)"
+  }
+]

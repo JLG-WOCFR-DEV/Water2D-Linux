@@ -1,0 +1,23 @@
+{
+  "base": "a99d9d3",
+  "scope": "L2 local workspace; U0 and L1 retained",
+  "files": {
+    "src/main3d.ts": "7027d2f07425dd42205e17633cac488480875adc180b97293bf52e53f0db54f3",
+    "src/panel.ts": "6002f6588da2d32330b734474e86485f624f2d19ffe6c92fb1559294453a1d75",
+    "src/lampCapability.ts": "7a0a44ec962ea1619cef75e4b8f547b5c81bf7a85548f3a56a69c52ff004c5ee",
+    "index.html": "3fdda7422e204023e1313c9da5848e721cfe801ea5a977e57839c7f9e89a110c",
+    "tests/lampCapability.test.ts": "e516926f9372d83016034283e9c76091174e5d4ab9ca022296c25f439e9ce50a",
+    "dist/assets/main3d-Crzu_mKx.js": "f1a5cccc0d0acd40d2903b521da7474d2b4936eff84f6ddb6df254b860bd39ed",
+    "dist/assets/index-DComPKvC.js": "8ab2c72cfe796f83507cd15f734f8b5ab05859b8b6ef9ea12188948300b04128"
+  },
+  "evidence": {
+    "import-heightfield.png": "5c6f292861659029f0c9c658978eff155037bb68376d4f23a7c7beca8825116e",
+    "import-lamp.json": "4cd1db7d3c44bbad45338b87155363f2463cde8168a367e8b875e39f0ba373d0",
+    "inspector-billboard.png": "92c1874f7fc7467c3d5fbf418d8b924113fe4472675dd71ff6325a94cd64e04d",
+    "library-heightfield.png": "4d1003df8eb1e61502a77d141a8de7f038ae2767366571ede96cb922d3e41be4",
+    "mobile-palette-heightfield.png": "59fe459287df113d143497f15c5b99ac57104e197155f70bb513428a7064dd63",
+    "palette-heightfield.png": "cd981483c7ea1999b9a3e39820b447b667c2f929186b1003641934870911b6a0",
+    "return-2d.png": "8cb524f443595312298f909c5bb49f711c47be4c154928142b950c7dfeb493c4",
+    "ui-evidence.json": "c799e902d32f7a466a9c83d821eeb2c0f0e028a44e29e320a0e04ea9823f9f96"
+  }
+}

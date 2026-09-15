@@ -1,0 +1,17 @@
+{
+  "paused": true,
+  "summary": "Bassin 3D, 1 objet, en pause.",
+  "renderer": "heightfield",
+  "specVisible": true,
+  "spec0": "0.00",
+  "spec1": "1.00",
+  "nuit": {
+    "pressed": true,
+    "sunAz": 210,
+    "sunEl": 12,
+    "keyI": 0.2,
+    "fillI": 0.15
+  },
+  "splashDisabled": true,
+  "note": "Laboratoire / Rendu 3D : o_ssfrSpec visible en Eau calme. Amount 0 éteint le lobe midi ; amount 1 tache compacte ; Nuit 12° sombre, chemin GPU hors cadrage atelier par défaut."
+}

@@ -3,7 +3,7 @@ import { clampStep, jacobiMomentumCorrect } from './jacobiMomentum';
 import { FLEX_MU, resolveDisks2 } from './flex';
 import { MAX_SOLID2, SHAPE_STIFF, SOLID2_PER, restOffsets2, shapeMatch2 } from './shapeMatch';
 import type { PhysicalState } from './benchmark';
-import { pbfDensityConstraint, pbfLambda, PBF_LAMBDA_EPSILON } from './pbfConstraint';
+import { pbfCompressionConstraint, pbfLambda, PBF_LAMBDA_EPSILON } from './pbfConstraint';
 import {
   BODY_CONTACT_MARGIN_2D, BODY_GRAVITY_SCALE, buoyancySampleRadius, buoyancyVerticalAcceleration,
   submergedShellFraction2D, verticalWakeDamping,
@@ -37,9 +37,6 @@ for (let dx = -HRAD; dx <= HRAD; dx += S) {
 const INTERIOR_NEIGHBOR_FLOOR_2D = Math.max(8, Math.floor(REST_NEIGHBORS_2D * 0.75));
 
 const LAMBDA_EPS = PBF_LAMBDA_EPSILON;
-const SCORR_K = 50;
-const SCORR_DQ2 = Math.pow(0.2 * HRAD, 2);
-const SCORR_W = poly6(SCORR_DQ2);
 const XSPH = 0.05;
 export const TUNE = { vortEps: 4, cohK: 45, grav: 1500, bodyGravMul: BODY_GRAVITY_SCALE };
 export const MAX_OBSTACLES = MAX_ROCKS;
@@ -460,12 +457,9 @@ export class Sim {
           const svy = b.vy + b.angV * (px - b.x);
           const rvx = this.vx[i] - svx, rvy = this.vy[i] - svy;
           const vn = rvx * nx + rvy * ny;
-          let vtx = rvx - nx * vn, vty = rvy - ny * vn;
-          vtx *= (1 - FLEX_MU); vty *= (1 - FLEX_MU);
+          const vtx = rvx - nx * vn, vty = rvy - ny * vn;
           this.vx[i] = svx + nx * Math.max(vn, 0) * 0.22 + vtx;
           this.vy[i] = svy + ny * Math.max(vn, 0) * 0.22 + vty;
-          this.vx[i] = this.vx[i] * 0.82 + svx * 0.18;
-          this.vy[i] = this.vy[i] * 0.82 + svy * 0.18;
           this.px[i] = px; this.py[i] = py;
         }
       }
@@ -573,22 +567,8 @@ export class Sim {
       }
       b.ang = theta;
     }
-    const nS = this.bodies.length * SOLID2_PER;
-    for (let i = 0; i < this.N; i++){
-      for (let s = 0; s < nS; s++){
-        const dx = this.px[i] - this.s2x[s], dy = this.py[i] - this.s2y[s];
-        const d2 = dx * dx + dy * dy;
-        if (d2 < rs2 && d2 > 1e-8){
-          const dist = Math.sqrt(d2);
-          const nx = dx / dist, ny = dy / dist;
-          this.px[i] += nx * (rs - dist);
-          this.py[i] += ny * (rs - dist);
-          const vn = this.vx[i] * nx + this.vy[i] * ny;
-          this.vx[i] -= nx * Math.min(vn, 0) * 0.52;
-          this.vy[i] -= ny * Math.min(vn, 0) * 0.52;
-        }
-      }
-    }
+    // The analytic circular contact already projects water in stepBodies.
+    // Shape samples orient the body; they must not create invisible footholds.
   }
   bodyPack(){
     const out = this._bp || (this._bp = new Float32Array(MAX_BODIES * 8));
@@ -737,7 +717,7 @@ export class Sim {
           sgx -= gx; sgy -= gy;
         }
         s2 += sgx*sgx + sgy*sgy;
-        lam[i] = pbfLambda(pbfDensityConstraint(rho, RHO0), s2, LAMBDA_EPS);
+        lam[i] = pbfLambda(pbfCompressionConstraint(rho, RHO0), s2, LAMBDA_EPS);
       }
       const dxs = this.tvx, dys = this.tvy;
       for (let i = 0; i < this.N; i++){
@@ -753,9 +733,7 @@ export class Sim {
           // (ancienne version) divisait Δp par r (5–26 px) : λ était juste mais
           // la correction 10× trop faible, d'où une colonne comprimée de 27 %.
           const g = K_SPKY * (HRAD - r) * (HRAD - r) / r;
-          let sc = 0;
-          if (SCORR_W > 0){ const t = poly6(r2) / SCORR_W; sc = -SCORR_K * t*t*t*t; }
-          const c = -(lam[i] + lam[j] + sc) / RHO0 * g;
+          const c = -(lam[i] + lam[j]) / RHO0 * g;
           dlx += c * dx; dly += c * dy;
         }
         const cl = Math.sqrt(dlx*dlx + dly*dly);

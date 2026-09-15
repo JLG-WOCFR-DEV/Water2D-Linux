@@ -169,6 +169,10 @@ export function gizmoEl(): HTMLElement | null {
   return typeof document === 'undefined' ? null : document.getElementById('gizmo');
 }
 
+export function lightPreviewEl(): HTMLElement | null {
+  return typeof document === 'undefined' ? null : document.getElementById('lightpreview');
+}
+
 export function sceneItemKey(s: Selection): string {
   return s.kind + ':' + s.index;
 }

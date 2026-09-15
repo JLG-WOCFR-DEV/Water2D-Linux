@@ -46,7 +46,8 @@ export class Renderer {
   format: GPUTextureFormat;
   lastErr: string | null = null;
   debug = false;
-  ptR = 27.0;
+  ptR = 18.0;
+  particleView = false;
   blurRange = 2.0;
   liquidFusion = 1.0;
   viewZoom = 1.0; viewCx = 0.0; viewCy = 0.0;
@@ -141,7 +142,7 @@ export class Renderer {
     });
     this.lastErr = null;
     this.debug = false;
-    this.ptR = 27.0;
+    this.ptR = 18.0;
     this.blurRange = 2.0;
     this.liquidFusion = 1.0;
     this.viewZoom = 1.0;
@@ -578,9 +579,9 @@ export class Renderer {
     const u = this._u || (this._u = new Float32Array(PARAMS_SIZE / 4));
     u[0] = this.cssW; u[1] = this.cssH;
     u[2] = 1 / this.bw; u[3] = 1 / this.bh;
-    u[4] = iso; u[5] = time; u[6] = liquidPointRadius2D(this.ptR, this.liquidFusion);
+    u[4] = iso; u[5] = time; u[6] = this.particleView ? 5.5 : liquidPointRadius2D(this.ptR, this.liquidFusion);
     u[7] = liquidBlurRange2D(this.blurRange, this.liquidFusion);
-    u[8] = obstN; u[9] = this.stretch ? 1 : 0;
+    u[8] = obstN; u[9] = this.particleView ? -1 : this.stretch ? 1 : 0;
     for (let k = 0; k < 8; k++) u[10 + k] = g[k];
     u[18] = this.viewZoom; u[19] = this.viewCx; u[20] = this.viewCy; u[21] = bodyN;
     u[22] = this.viewPanX; u[23] = this.viewPanY;

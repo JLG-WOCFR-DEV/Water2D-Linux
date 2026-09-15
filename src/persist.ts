@@ -271,8 +271,18 @@ export function settingsStorageKey(mode: string): string {
 export function loadSettings(mode: string): Settings | null {
   try {
     const raw = localStorage.getItem(settingsStorageKey(mode));
-    return raw ? JSON.parse(raw) as Settings : null;
+    return raw ? migrateSurfaceSettings(mode, JSON.parse(raw) as Settings) : null;
   } catch { return null; }
+}
+
+/** Migrate the former default once; retain custom radii and all other settings. */
+export function migrateSurfaceSettings(mode: string, settings: Settings): Settings {
+  if (mode !== '2d' || settings.surfaceContourVersion === '1') return settings;
+  return {
+    ...settings,
+    ...(settings.o_ptR === '27' ? { o_ptR: '18' } : {}),
+    surfaceContourVersion: '1',
+  };
 }
 
 const TRANSIENT_CONTROL_IDS = new Set(['o_tapOn', 'o_audioVol']);
@@ -302,7 +312,7 @@ export function attachPersist(
   const write = () => {
     // URL-owned and future-version keys belong to the user's saved profile;
     // visiting a reproducible scene must not erase those preferences.
-    const s: Settings = { ...loadSettings(mode) };
+    const s: Settings = { ...migrateSurfaceSettings(mode, loadSettings(mode) ?? {}) };
     for (const el of controls()){
       // Un paramètre porté par l'URL appartient à la scène reproductible en
       // cours, pas aux préférences locales de la prochaine session.

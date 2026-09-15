@@ -1,3 +1,5 @@
+import { lightingSkyScale3D } from './lightingAmbiance3d';
+
 /** IBL latlong procédural HDR (ciel + soleil + sol), baké en rgba16float. */
 
 export const IBL_SPEC_W = 256;
@@ -94,17 +96,24 @@ export function envColor(
   c[1] += mieTint[1] * aureole;
   c[2] += mieTint[2] * aureole;
 
+  // L5 : le ciel/sol suivent l’ambiance. Le disque solaire reste * clé seulement,
+  // pour ne pas écraser midi ni noyer une lampe locale derrière un ciel trop clair.
+  const skyScale = lightingSkyScale3D(Math.asin(Math.min(1, Math.max(-1, sy))) * 180 / Math.PI, k);
+  c[0] *= skyScale;
+  c[1] *= skyScale;
+  c[2] *= skyScale;
+
+  if (y < 0) {
+    const ground = mix3([0.18, 0.20, 0.21], [0.34, 0.38, 0.40], sunHeight);
+    const groundMix = smoothstep(0.06, -0.18, y);
+    c = mix3(c, [ground[0] * skyScale, ground[1] * skyScale, ground[2] * skyScale], groundMix);
+  }
+
   // Disque solaire élargi au minimum texel du latlong 256×128, toujours HDR.
   const disc = smoothstep(Math.cos(1.35 * Math.PI / 180), Math.cos(0.20 * Math.PI / 180), mu);
   c[0] += (9.8 * disc + 0.16 * Math.max(mu, 0)) * k;
   c[1] += (8.6 * disc + 0.13 * Math.max(mu, 0)) * k;
   c[2] += (6.6 * disc + 0.09 * Math.max(mu, 0)) * k;
-
-  if (y < 0) {
-    const ground = mix3([0.18, 0.20, 0.21], [0.34, 0.38, 0.40], sunHeight);
-    const groundMix = smoothstep(0.06, -0.18, y);
-    c = mix3(c, ground, groundMix);
-  }
   return [Math.max(0, c[0]), Math.max(0, c[1]), Math.max(0, c[2])];
 }
 

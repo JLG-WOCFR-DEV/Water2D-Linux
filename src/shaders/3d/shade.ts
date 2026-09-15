@@ -4,10 +4,13 @@ import { MAX_BODIES, MAX_LIGHTS, MAX_ROCKS } from '../../renderSafety';
 import { MAX_SOLID, SOLID_PER_BODY } from '../../shapeMatch';
 import { ENV_SKY_WGSL } from '../../env3d';
 import { ENV3_WGSL } from '../../envUniform3d';
+import { CAUSTIC_SUN_FADE_WGSL } from '../../lightingAmbiance3d';
+import { SHEET_SOLAR_SPEC_WGSL } from '../../sheetSpecular3d';
 import { BODY_SDF_WGSL } from './bodySdf';
 import { WATER_CONTACT_WGSL } from '../../waterContact3d';
 import { WATER_MEDIUM_WGSL } from '../../waterMedium3d';
 import { HYBRID_SHEET_WGSL } from '../../hybridSheet3d';
+import { LOCAL_LIGHTS_3D_WGSL } from '../../localLights3d';
 
 export const shade3Program = /* wgsl */`
 // src/shaders/3d/shade.wgsl
@@ -24,7 +27,7 @@ ${HYBRID_SHEET_WGSL}
 // Un uniforme = un terme. view isole ; w* pondère. Voir src/ssfr.ts.
 struct Ssfr {
   view     : u32,
-  pad0     : f32,
+  wCaustics: f32,
   range    : f32,
   ptR      : f32,
   wFresnel : f32,
@@ -57,6 +60,8 @@ struct Ssfr {
 @group(0) @binding(17) var<storage, read> waveState : array<vec2f>;
 @group(0) @binding(18) var texBack : texture_2d<f32>;
 ${ENV_SKY_WGSL}
+${CAUSTIC_SUN_FADE_WGSL}
+${SHEET_SOLAR_SPEC_WGSL}
 ${TAP_ASSET_WGSL}
 ${BODY_SDF_WGSL}
 ${WATER_CONTACT_WGSL}
@@ -96,26 +101,13 @@ fn solidCount() -> u32 { return min(${MAX_SOLID}u, u32(max(ENV.counts.w, 0.0)));
 fn lampDiffuse(p : vec3f, n : vec3f) -> vec3f {
   var c = vec3f(1.00, 0.96, 0.88) * max(dot(n, sunDir()), 0.0) * keyI();
   c += vec3f(0.50, 0.60, 0.78) * max(dot(n, fillDir()), 0.0) * fillI();
-  let nL = lampN();
-  for (var i = 0u; i < nL; i++) {
-    let a = lamps[i * 3u];
-    let b = lamps[i * 3u + 1u];
-    let col = lamps[i * 3u + 2u];
-    let toL = a.xyz - p;
-    let dist = length(toL);
-    if (dist < 2.0) { continue; }
-    let Ldir = toL / dist;
-    let att = b.x / (1.0 + (dist / 140.0) * (dist / 140.0));
-    var spot = 1.0;
-    if (a.w < 1.5) {
-      let aim = normalize(b.yzw);
-      let ang = degrees(acos(clamp(dot(-Ldir, aim), -1.0, 1.0)));
-      spot = 1.0 - smoothstep(col.x * 0.55, col.x, ang);
-    }
-    c += col.yzw * max(dot(n, Ldir), 0.0) * att * spot * (1.0 - lampBlocked(p, Ldir) * 0.70);
-  }
-  return c;
+  return c + localLampDiffuse3D(p, n, lampN());
 }
+${LOCAL_LIGHTS_3D_WGSL}
+fn localLampBlocked3D(p: vec3f, direction: vec3f, _distance: f32) -> f32 {
+  return lampBlocked(p, direction);
+}
+
 fn lampBlocked(p : vec3f, Ldir : vec3f) -> f32 {
   var sh = 0.0;
   let nBody = bodyCount();
@@ -131,26 +123,7 @@ fn lampBlocked(p : vec3f, Ldir : vec3f) -> f32 {
   return clamp(sh, 0.0, 1.0);
 }
 fn lampSpec(p : vec3f, n : vec3f, rd : vec3f) -> vec3f {
-  var s = vec3f(0.0);
-  let nL = lampN();
-  for (var i = 0u; i < nL; i++) {
-    let a = lamps[i * 3u];
-    let b = lamps[i * 3u + 1u];
-    let col = lamps[i * 3u + 2u];
-    let toL = a.xyz - p;
-    let dist = length(toL);
-    if (dist < 2.0) { continue; }
-    let Ldir = toL / dist;
-    let att = b.x / (1.0 + (dist / 140.0) * (dist / 140.0));
-    var spot = 1.0;
-    if (a.w < 1.5) {
-      let aim = normalize(b.yzw);
-      let ang = degrees(acos(clamp(dot(-Ldir, aim), -1.0, 1.0)));
-      spot = 1.0 - smoothstep(col.x * 0.55, col.x, ang);
-    }
-    s += col.yzw * pow(max(dot(reflect(rd, n), Ldir), 0.0), 48.0) * att * spot * 0.55 * (1.0 - lampBlocked(p, Ldir) * 0.55);
-  }
-  return s;
+  return localLampSpec3D(p, n, rd, lampN());
 }
 
 fn hash21(p : vec2f) -> f32 {
@@ -250,12 +223,12 @@ fn floorCol(p : vec3f) -> vec3f {
   let F = F0 + (vec3f(1.0) - F0) * pow(1.0 - VoH, 5.0);
   let spec = ggxD(NoH, r) * ggxG(NoV, NoL, r) * F / max(4.0 * NoV * NoL, 1e-4);
   let diff = albS.rgb * (vec3f(1.0) - F) * (1.0 / 3.14159265);
-  let amb = albS.rgb * (0.16 + 0.22 * hdrEnv(N));
+  let amb = albS.rgb * (0.16 * keyI() + 0.22 * hdrEnv(N));
   let fade = exp(-length(p.xz) * 0.0014);
   let ld = lampDiffuse(p, N);
   var lit = (amb + diff * (ld * 1.15) + spec * NoL * 2.2 + lampSpec(p, N, -V)) * (0.35 + 0.65 * fade);
   lit *= objectCaustic(p);
-  lit *= sheetCaustics(p);
+  lit *= tankCaustics(p);
   lit *= lampCaustics(p);
   lit *= tankContactAo(p) * mix(0.6, 1.0, scanned.ao);
   let outsideTank = p.x < ENV.bmin.x || p.x > ENV.bmax.x || p.z < ENV.bmin.z || p.z > ENV.bmax.z;
@@ -337,35 +310,6 @@ fn projectToFloor(wpos : vec3f, floorY : f32) -> vec2f {
   return land.xz;
 }
 
-fn projectedCaustics(hp : vec3f, uv : vec2f) -> f32 {
-  let dim = vec2f(textureDimensions(texSm));
-  let step = 4.2 / max(dim, vec2f(1.0));
-  let radius = select(2, 1, S.renderLod > 0.5);
-  var acc = 0.10;
-  var wsum = 0.10;
-  for (var iy = -2; iy <= 2; iy++) {
-    for (var ix = -2; ix <= 2; ix++) {
-      if (abs(ix) > radius || abs(iy) > radius) { continue; }
-      let u = uv + vec2f(f32(ix), f32(iy)) * step;
-      let d = textureSampleLevel(texSm, samp, u, 0.0).r;
-      if (d < 0.4) { continue; }
-      let wpos = posFromDepth(u, d);
-      let land = projectToFloor(wpos, hp.y);
-      let dist2 = dot(land - hp.xz, land - hp.xz);
-      let w = exp(-dist2 * 0.00038);
-      let ny = textureSampleLevel(texSm, samp, u + vec2f(step.x, 0.0), 0.0).r
-             + textureSampleLevel(texSm, samp, u - vec2f(step.x, 0.0), 0.0).r
-             + textureSampleLevel(texSm, samp, u + vec2f(0.0, step.y), 0.0).r
-             + textureSampleLevel(texSm, samp, u - vec2f(0.0, step.y), 0.0).r
-             - 4.0 * d;
-      let focus = 0.48 + 1.15 * clamp(-ny * 0.09, 0.0, 1.35);
-      acc += w * focus;
-      wsum += w;
-    }
-  }
-  return clamp(acc / max(wsum, 1e-4), 0.22, 2.6);
-}
-
 /** Caustiques corrélées à la nappe : photons solaires réfractés (aire projetée). */
 fn sheetCaustics(hp : vec3f) -> f32 {
   if (!hfAvailable()) { return 1.0; }
@@ -376,8 +320,10 @@ fn sheetCaustics(hp : vec3f) -> f32 {
   let radius2 = max(cell * cell * 5.8, 1.0);
   var acc = 0.16;
   var wsum = 0.16;
+  let radius = select(1, 0, S.renderLod > 0.5);
   for (var iz = -1; iz <= 1; iz++) {
     for (var ix = -1; ix <= 1; ix++) {
+      if (abs(ix) > radius || abs(iz) > radius) { continue; }
       let xz = hp.xz + vec2f(f32(ix), f32(iz)) * cell * 1.8;
       if (!inTankXZ(vec3f(xz.x, hp.y, xz.y), ENV.bmin.xyz, ENV.bmax.xyz)) { continue; }
       let n = hfNormalAt(xz);
@@ -399,9 +345,13 @@ fn sheetCaustics(hp : vec3f) -> f32 {
   return clamp(acc / max(wsum, 1e-4), 0.38, 2.6);
 }
 
-/** SSFR : nappe heightfield si présente, jamais du vnoise. */
+fn tankCaustics(hp : vec3f) -> f32 {
+  return tankCausticFromSheet(sheetCaustics(hp), S.wCaustics, causticSunFadeFrom(ENV.sun.y, ENV.light.x));
+}
+
+/** SSFR : nappe heightfield si présente, jamais du vnoise ni du laplacien écran. */
 fn termCaustics(hp : vec3f, n : vec3f) -> f32 {
-  return sheetCaustics(hp);
+  return tankCaustics(hp);
 }
 
 fn rayBox(ro : vec3f, rd : vec3f, cmin : vec3f, cmax : vec3f) -> f32 {
@@ -1205,11 +1155,9 @@ fn termBeer(th : f32, geometric : bool) -> vec3f {
   return exp(-vec3f(S.sigmaR, S.sigmaG, S.sigmaB) * t);
 }
 
-fn termSpecular(n : vec3f, H : vec3f) -> vec3f {
-  let ndh = max(dot(n, H), 0.0);
-  let sharp = pow(ndh, 480.0) * 0.55;
-  let wide  = pow(ndh, 64.0) * 0.08;
-  return vec3f(0.82, 0.91, 1.0) * (sharp + wide);
+fn termSpecular(n : vec3f, V : vec3f) -> vec3f {
+  let slope = clamp(1.0 - abs(n.y), 0.0, 1.0);
+  return sheetSolarSpecFrom(n, V, sunDir(), slope, S.wSpec, keyI());
 }
 
 fn termFoam(depthRaw : f32, depthSm : f32) -> f32 {
@@ -1234,10 +1182,10 @@ fn wallTileUV(hp : vec3f, wn : vec3f) -> vec2f {
   if (abs(wn.z) > 0.7) { return hp.xy / ${SCENE_TILE_MAP_WORLD_3D.toFixed(1)}; }
   return hp.xz / ${SCENE_TILE_MAP_WORLD_3D.toFixed(1)};
 }
-fn wallCausticCol(hp : vec3f, wn : vec3f, uv : vec2f) -> vec3f {
+fn wallCausticCol(hp : vec3f, wn : vec3f) -> vec3f {
   let albS = textureSampleLevel(scenePbrColor, scenePbrSampler, wallTileUV(hp, wn), 0, clamp(log2(max(length(hp - R.camPos.xyz) * 0.006, 1.0)), 0.0, 10.0));
   let wet = mix(albS.rgb, vec3f(0.38, 0.54, 0.62), 0.58);
-  let cau = termCaustics(hp, wn) * (0.48 + 0.52 * projectedCaustics(hp, uv)) * objectCaustic(hp);
+  let cau = termCaustics(hp, wn) * objectCaustic(hp);
   return wet * cau * lampCaustics(hp);
 }
 
@@ -1288,7 +1236,7 @@ fn interiorHitCol(world : vec3f, rdir : vec3f, bmin : vec3f, bmax : vec3f, uv : 
       let hp = world + rdir * t;
       if (inTankXZ(hp, bmin, bmax)) {
         best = t;
-        col = floorCol(hp) * projectedCaustics(hp, uv) * termCaustics(hp, vec3f(0.0, 1.0, 0.0));
+        col = floorCol(hp);
       }
     }
   }
@@ -1296,24 +1244,24 @@ fn interiorHitCol(world : vec3f, rdir : vec3f, bmin : vec3f, bmax : vec3f, uv : 
     let tx = (bmax.x - world.x) / rdir.x;
     let hpx = world + rdir * tx;
     if (tx > 0.02 && tx < best && hpx.y >= bmin.y && hpx.y <= bmax.y && hpx.z >= bmin.z && hpx.z <= bmax.z) {
-      best = tx; col = wallCausticCol(hpx, vec3f(-1.0, 0.0, 0.0), uv);
+      best = tx; col = wallCausticCol(hpx, vec3f(-1.0, 0.0, 0.0));
     }
     let txn = (bmin.x - world.x) / rdir.x;
     let hpxn = world + rdir * txn;
     if (txn > 0.02 && txn < best && hpxn.y >= bmin.y && hpxn.y <= bmax.y && hpxn.z >= bmin.z && hpxn.z <= bmax.z) {
-      best = txn; col = wallCausticCol(hpxn, vec3f(1.0, 0.0, 0.0), uv);
+      best = txn; col = wallCausticCol(hpxn, vec3f(1.0, 0.0, 0.0));
     }
   }
   if (abs(rdir.z) > 1e-4) {
     let tz = (bmax.z - world.z) / rdir.z;
     let hpz = world + rdir * tz;
     if (tz > 0.02 && tz < best && hpz.y >= bmin.y && hpz.y <= bmax.y && hpz.x >= bmin.x && hpz.x <= bmax.x) {
-      best = tz; col = wallCausticCol(hpz, vec3f(0.0, 0.0, -1.0), uv);
+      best = tz; col = wallCausticCol(hpz, vec3f(0.0, 0.0, -1.0));
     }
     let tzn = (bmin.z - world.z) / rdir.z;
     let hpzn = world + rdir * tzn;
     if (tzn > 0.02 && tzn < best && hpzn.y >= bmin.y && hpzn.y <= bmax.y && hpzn.x >= bmin.x && hpzn.x <= bmax.x) {
-      best = tzn; col = wallCausticCol(hpzn, vec3f(0.0, 0.0, 1.0), uv);
+      best = tzn; col = wallCausticCol(hpzn, vec3f(0.0, 0.0, 1.0));
     }
   }
   let refractedTap = sceneAssetSurface(world, rdir, best);
@@ -1438,11 +1386,6 @@ fn fs(in: VSOut) -> FOut {
       if (ENV.bmin.w > 0.5 || !inside) {
         tHit = tPlane;
         col = floorCol(hp);
-        if (inside) {
-          var cau = projectedCaustics(hp, uv);
-          if (under) { cau = cau * 1.85 + 0.22; }
-          col *= 0.78 * cau;
-        }
       } else {
         tHit = tPlane;
         col = vec3f(0.02, 0.03, 0.04);
@@ -1563,22 +1506,8 @@ fn fs(in: VSOut) -> FOut {
     tHit = tapHit.distance;
   }
 
-  {
-    let nL = lampN();
-    for (var i = 0u; i < nL; i++) {
-      let a = lamps[i * 3u];
-      let colL = lamps[i * 3u + 2u];
-      let tL = raySphere(ro, rd, a.xyz, 8.0);
-      if (tL > 0.02 && tL < tHit) {
-        let hp = ro + rd * tL;
-        var nn = normalize(hp - a.xyz);
-        if (dot(nn, rd) > 0.0) { nn = -nn; }
-        let glow = colL.yzw * (1.2 + lamps[i * 3u + 1u].x * 0.9);
-        col = glow + selRim(nn, rd, selLamp(i));
-        tHit = tL;
-      }
-    }
-  }
+  // L4 : pas de sphère émissive monde (rayon 8, glow 1.2+intensité).
+  // Le marqueur d'éditeur est DOM ; l'émission réelle vient de localLights3D.
 
   let tOpaque = tHit;
   let colOpaque = col;
@@ -1633,9 +1562,7 @@ fn fs(in: VSOut) -> FOut {
           reflect(rd, surfaceNormal), bmin, bmax, uv,
         );
         var surfaceCol = mix(refractedUw, reflectedUw, fresnelUw);
-        surfaceCol += termSpecular(
-          surfaceNormal, normalize(sunDir() + viewDir),
-        ) * S.wSpec * keyI() * fresnelUw;
+        surfaceCol += termSpecular(surfaceNormal, viewDir) * fresnelUw;
         let pathS = immersedPathLength(ro, surfacePoint, bmin, waterY, bmax);
         uwCol = waterRadianceLinear(surfaceCol, pathS);
         if (pathS > 0.02) {
@@ -1745,8 +1672,6 @@ fn fs(in: VSOut) -> FOut {
       n = normalize(mix(n, nH, sheetWeight));
     }
     let V = -rd;
-    let L = sunDir();
-    let Hv = normalize(L + V);
     let pairThickness = max(depthBack - surfaceDepth, 0.0);
     // Un max arrière global est exact dans le volume continu du bassin. Pour
     // une goutte devant le bassin, il engloberait aussi la poche d'air : le
@@ -1797,7 +1722,7 @@ fn fs(in: VSOut) -> FOut {
     n = mix(n, depthNormal(uv, depthRaw, rd), clamp(wallSheet, 0.0, 1.0) * 0.72 * (1.0 - sheetWeight));
     if (dot(n, n) < 0.01) { n = nWater; } else { n = normalize(n); }
     let F2 = termFresnelSide(n, V, waterToAir, kSnell) * S.wFresnel;
-    let spec2 = termSpecular(n, Hv) * S.wSpec;
+    let spec2 = termSpecular(n, V);
     let refr2 = termRefract(world, n, rd, bmin, bmax, uv);
     let opaqueOverlap = select(0.0, 1.0, tOpaque < 1e6 && surfaceDepth >= tOpaque - 0.5);
     let wrap = (0.52 + 0.48 * clamp(dot(lampDiffuse(world, n), vec3f(0.33)), 0.0, 1.6)) * (1.0 - 0.42 * occluderShadow(world));
@@ -1834,7 +1759,7 @@ fn fs(in: VSOut) -> FOut {
       var wcol = mix(absorb * wrap + refr2 * beer * S.wRefr, through, seeThrough);
       wcol += hdrEnv(n) * 0.08 * (1.0 - Fcl);
       wcol = mix(wcol, ssr, Fcl);
-      wcol += spec2 * keyI() * Fcl;
+      wcol += spec2 * Fcl;
       wcol += lampSpec(world, n, rd) * Fcl;
       wcol = mix(wcol, vec3f(0.9, 0.95, 0.98), clamp(foam, 0.0, 1.0) * hybridFoamAlbedoMix(sheetWeight));
       wcol = mix(wcol, colOpaque, poke * 0.92);
@@ -1865,13 +1790,13 @@ fn fs(in: VSOut) -> FOut {
       if (dot(nH, -rd) < 0.0) { nH = -nH; }
       let Fh = termFresnel(nH, -rd) * S.wFresnel;
       let refrH = termRefract(hit, nH, rd, bmin, bmax, uv);
-      let specH = termSpecular(nH, normalize(sunDir() + (-rd))) * S.wSpec;
+      let specH = termSpecular(nH, -rd);
       var wcol = mix(
         refrH,
         ssrScene(hit + nH * 0.85, reflect(rd, nH), 240.0, 0.055),
         clamp(Fh, 0.0, 1.0)
       );
-      wcol += specH * keyI() * Fh;
+      wcol += specH * Fh;
       col = wcol;
       tHit = tH;
     }

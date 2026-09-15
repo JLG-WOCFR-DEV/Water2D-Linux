@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { causticAreaRatio3D, causticSplat3D, ssfrCausticTerm3D } from '../src/causticArea3d';
+import { causticAreaRatio3D, causticSplat3D, ssfrCausticTerm3D, tankCausticTerm3D } from '../src/causticArea3d';
 import { heightfieldSurfaceProgram } from '../src/heightfieldRender3d';
+import { lightingAmbiance3D, causticSunFade3D } from '../src/lightingAmbiance3d';
 import { shade3Program } from '../src/wgsl3d';
 
 describe('caustiques d’aire heightfield', () => {
@@ -35,8 +36,32 @@ describe('caustiques SSFR sans bruit', () => {
     expect(ssfrCausticTerm3D(true, Number.NaN)).toBe(1);
   });
 
-  it('termCaustics relie la nappe, plus le vnoise', () => {
-    expect(shade3Program).toContain('fn termCaustics(hp : vec3f, n : vec3f) -> f32 {\n  return sheetCaustics(hp);\n}');
+  it('termCaustics relie la nappe, plus le vnoise ni le laplacien écran', () => {
+    expect(shade3Program).toContain('fn termCaustics(hp : vec3f, n : vec3f) -> f32 {\n  return tankCaustics(hp);\n}');
+    expect(shade3Program).toContain('fn tankCaustics');
     expect(shade3Program).not.toContain('hp.xz * 0.038 + w');
+    expect(shade3Program).not.toContain('fn projectedCaustics');
+  });
+});
+
+describe('caustiques du bac (O1)', () => {
+  it('identité à amount 0, nappe plane, fade midi / nuit / clé 0', () => {
+    const midi = lightingAmbiance3D('midi');
+    const nuit = lightingAmbiance3D('nuit');
+    expect(causticSunFade3D(midi.sunEl, midi.keyI)).toBeCloseTo(1, 5);
+    expect(causticSunFade3D(nuit.sunEl, nuit.keyI)).toBeLessThan(0.08);
+    expect(causticSunFade3D(nuit.sunEl, 0)).toBe(0);
+    expect(tankCausticTerm3D({ sheetAvailable: true, sheet: 2, amount: 0, sunEl: midi.sunEl, keyI: midi.keyI })).toBe(1);
+    expect(tankCausticTerm3D({ sheetAvailable: true, sheet: 1, amount: 1, sunEl: midi.sunEl, keyI: midi.keyI })).toBe(1);
+    expect(tankCausticTerm3D({ sheetAvailable: true, sheet: 2, amount: 1, sunEl: midi.sunEl, keyI: midi.keyI })).toBe(2);
+    expect(tankCausticTerm3D({ sheetAvailable: false, sheet: 2.4, amount: 1, sunEl: midi.sunEl, keyI: midi.keyI })).toBe(1);
+    const night = tankCausticTerm3D({ sheetAvailable: true, sheet: 2, amount: 1, sunEl: nuit.sunEl, keyI: nuit.keyI });
+    expect(night).toBeGreaterThan(1);
+    expect(night).toBeLessThan(1.08);
+  });
+
+  it('le heightfield applique fade et amount au sample, canard mouillé compris', () => {
+    expect(heightfieldSurfaceProgram).toContain('tankCausticFromSheet(sheet, params.optics.w, causticSunFadeFrom(params.scene.z, params.scene.w))');
+    expect(heightfieldSurfaceProgram).toContain('mix(1.0, cau, wet * 0.58)');
   });
 });

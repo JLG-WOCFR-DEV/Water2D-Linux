@@ -7,6 +7,7 @@ import {
   loadScene,
   loadView2D,
   loadView3D,
+  migrateSurfaceSettings,
   isPersistedControlId,
   saveScene,
   saveView2D,
@@ -17,6 +18,18 @@ import {
   type View2D,
   type View3D
 } from '../src/persist';
+
+it('migrates only the legacy 2D contour default and permits choosing it again', () => {
+  const legacy = { o_ptR: '27', o_iso: '1.05', o_gravity: '900' };
+  expect(migrateSurfaceSettings('2d', legacy)).toEqual({
+    ...legacy, o_ptR: '18', surfaceContourVersion: '1',
+  });
+  expect(legacy.o_ptR).toBe('27');
+  expect(migrateSurfaceSettings('2d', { o_ptR: '22' }).o_ptR).toBe('22');
+  expect(migrateSurfaceSettings('2d', { o_ptR: '27', surfaceContourVersion: '1' }).o_ptR).toBe('27');
+  expect(migrateSurfaceSettings('3d', legacy)).toBe(legacy);
+  expect(migrateSurfaceSettings('flex', legacy)).toBe(legacy);
+});
 
 function withStorage<T>(fn: () => T): T {
   const store: Record<string, string> = {};

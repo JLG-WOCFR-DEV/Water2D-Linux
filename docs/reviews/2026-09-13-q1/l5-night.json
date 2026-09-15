@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "adapter": { "vendor": "apple", "architecture": "metal-3" },
+  "errors": [],
+  "skyScale": { "midi": 1, "nuit": 0.05245679197038255 },
+  "hybrid": {
+    "skyMidiNuit": [182.54, 38.86],
+    "basinMidiNuit": [118.93, 58.51],
+    "midiVsNuit": 307200,
+    "extinction": 0,
+    "lamp1": 138058,
+    "lamp1White": 0,
+    "lamp3": 193430
+  },
+  "heightfield": {
+    "skyMidiNuit": [215.60, 62.43],
+    "basinMidiNuit": [163.73, 68.71],
+    "extinction": 0,
+    "lamp1": 40867,
+    "lamp1White": 0,
+    "lamp3": 45944
+  }
+}

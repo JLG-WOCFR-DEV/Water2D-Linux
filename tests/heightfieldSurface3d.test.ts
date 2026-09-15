@@ -15,5 +15,9 @@ describe('contrat de surface partagée', () => {
     surface.waterLevel = 84;
     expect(source.waterLevel).toBe(84);
     expect(source.resolution).toBe(256);
+    surface.setDomain(-220, 100, -220, 220);
+    expect([source.minX, source.maxX, source.minZ, source.maxZ]).toEqual([-220, 100, -220, 220]);
+    expect(source.stateBuffer).toBe(surface.stateBuffer);
+    expect(() => surface.setDomain(0, 0, -220, 220)).toThrow();
   });
 });

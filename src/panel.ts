@@ -1,3 +1,5 @@
+import { paintLampCapability } from './lampCapability';
+import { setPlaybackAction, setActionIcon, wireActionIcons } from './actionIcons';
 import { SSFR_VIEW_OPTIONS } from './ssfr';
 import { alignNumeric, formatNumeric, numericBounds, parseNumericCommit } from './numericField';
 import {
@@ -107,7 +109,7 @@ export function sectionResetLabel(summary: Element): string {
 
 const HIDE_IN_3D = ['Trou', 'Éclairage'];
 const HIDE_IDS_3D = [
-  'o_liquidSurface', 'o_caustics', 'o_refr', 'o_foamT', 'o_foamG', 'o_foamD', 'o_scatt',
+  'o_liquidSurface', 'o_refr', 'o_foamT', 'o_foamG', 'o_foamD', 'o_scatt',
   'o_iso', 'o_ptR', 'o_smth',
 ];
 const SHOW_ONLY_3D = ['o_cf', 'o_box3', 'o_sunAz3', 'o_sunEl3', 'o_keyI3', 'o_fillI3', 'o_cutaway', 'o_tapZ', 'o_ambiance3'];
@@ -116,6 +118,9 @@ const SHOW_SHAPE = ['o_shapeK', 'o_solidPts'];
 export const VIEW_OPTIONS_2D: { value: string; label: string }[] = [
   { value: 'liq', label: 'Liquide (rendu final)' },
   { value: 'part', label: 'Particules (boules)' },
+  { value: 'fieldNormals', label: 'Normales du champ 2D' },
+  { value: 'surfaceDepth2', label: 'Profondeur sous surface (coupe 2D)' },
+  { value: 'fieldDensity', label: 'Densité du champ 2D' },
   { value: 'spd', label: 'Vitesse' },
   { value: 'press', label: 'Pression λ' },
   { value: 'vort', label: 'Vorticité' },
@@ -196,7 +201,7 @@ export function setPanelSheetOpen(open: boolean, opts: { exclusive?: boolean } =
   const toggleLabel = document.getElementById('panelToggleLabel');
   panel?.classList.toggle('closed', !open);
   toggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
-  toggle?.setAttribute('aria-label', open ? 'Options graphiques' : 'Afficher les options graphiques');
+  toggle?.setAttribute('aria-label', open ? 'Réglages' : 'Afficher les réglages');
   if (toggleLabel) toggleLabel.textContent = open ? 'Masquer' : 'Afficher';
   document.body.classList.toggle('sheet-panel', open);
   if (open && opts.exclusive !== false && isCompactChromeNow()) {
@@ -288,8 +293,8 @@ export function toolChromeLabel(tool: string): string {
 export function visibleAddMenuButtons(root: ParentNode | Document | null = typeof document === 'undefined' ? null : document): HTMLButtonElement[] {
   if (!root) return [];
   const three = typeof document !== 'undefined' && document.body.classList.contains('mode3d');
-  return [...root.querySelectorAll('#addMenu button.tool')].filter((el): el is HTMLButtonElement => {
-    if (!(el instanceof HTMLButtonElement) || el.hidden) return false;
+  return [...root.querySelectorAll('#addMenu button')].filter((el): el is HTMLButtonElement => {
+    if (!(el instanceof HTMLButtonElement) || el.closest('[hidden]') || el.disabled) return false;
     if (el.getAttribute('data-dim') === '3d' && !three) return false;
     return true;
   });
@@ -363,6 +368,7 @@ function summaryTitle(det: Element): string {
 export function setPanelMode(mode: PanelMode): void {
   if (typeof document === 'undefined') return;
   const is3 = isVolumePanel(mode);
+  if (!is3) paintLampCapability('2d');
   document.body.classList.toggle('mode3d', is3);
   document.body.classList.toggle('modeflex', mode === 'flex');
   const tools = document.getElementById('tools');
@@ -407,7 +413,7 @@ export function setPanelMode(mode: PanelMode): void {
   const view = viewSel?.closest('label') as HTMLElement | null;
   if (view) view.style.display = '';
   const pauseBtn = document.getElementById('o_pause');
-  if (pauseBtn) pauseBtn.textContent = 'Pause';
+  if (pauseBtn) setPlaybackAction(pauseBtn, 'Pause');
   const det = document.getElementById('sec_tap')
     ?? [...document.querySelectorAll('#pbody details')].find(d => summaryTitle(d).startsWith('Robinet'));
   const posLabel = det?.querySelectorAll('.grp label')[1];
@@ -552,8 +558,9 @@ export function wirePanelChrome(): void {
       Bird, Circle, Eraser, GlassWater, Layers, Lightbulb, Mountain, MousePointer2, Plus,
       PanelLeftClose, SlidersHorizontal, Waves
     },
-    attrs: { 'stroke-width': 1.8 }
+    attrs: { 'stroke-width': 1.8, 'aria-hidden': 'true', focusable: 'false' }
   });
+  wireActionIcons();
   wireLightRocker();
   const panel = document.getElementById('panel');
   const toggle = document.getElementById('panelToggle') as HTMLButtonElement | null;
@@ -710,7 +717,7 @@ export function wirePanelChrome(): void {
     const label = sectionResetLabel(sum);
     btn.title = label;
     btn.setAttribute('aria-label', label);
-    btn.textContent = 'RàZ';
+    setActionIcon(btn, label, 'reset');
     btn.addEventListener('click', e => {
       e.preventDefault();
       e.stopPropagation();

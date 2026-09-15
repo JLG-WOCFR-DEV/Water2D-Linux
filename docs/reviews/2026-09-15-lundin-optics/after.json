@@ -1,0 +1,49 @@
+{
+  "ok": true,
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3"
+  },
+  "errors": [],
+  "fade": {
+    "midi": 1,
+    "nuit": 0.05245679197038255
+  },
+  "ssfrIdentity": {
+    "changed": 0,
+    "meanDelta": 0
+  },
+  "heightfield": {
+    "amount0vs1": {
+      "changed": 78295,
+      "meanDelta": 3.250119357638889
+    },
+    "dipVsPlane": {
+      "changed": 9020,
+      "meanDelta": 0.34349934895833334
+    },
+    "midiVsNuit": {
+      "changed": 307200,
+      "meanDelta": 139.51764105902777
+    },
+    "planarStd": 46.07210978225571,
+    "dipStd": 46.263699733170235,
+    "midiMean": 163.95943343450443,
+    "nuitMean": 71.80749295835204,
+    "lamp": {
+      "changed": 42017,
+      "meanDelta": 2.416252170138889
+    },
+    "lampRed": 81.98840773809523,
+    "nuitRed": 64.01592261904761
+  },
+  "hybridAmount": {
+    "changed": 45007,
+    "meanDelta": 0.5329361979166667
+  },
+  "cpu": {
+    "job": "tmp_4fff4d3f",
+    "tests": "815/815",
+    "files": 114
+  }
+}

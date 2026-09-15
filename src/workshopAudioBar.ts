@@ -1,3 +1,4 @@
+import { setActionIcon } from './actionIcons';
 import { announceAction } from './hudCopy';
 import {
   clampAudioVolume,
@@ -9,7 +10,8 @@ import {
 function paintAudioToggle(enabled: boolean): void {
   const btn = document.getElementById('audioToggle');
   btn?.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-  if (btn) btn.title = enabled ? 'Couper le son' : 'Activer le son (désactivé par défaut)';
+  if (btn) setActionIcon(btn, 'Son', enabled ? 'volume' : 'mute',
+    enabled ? 'Couper le son' : 'Activer le son (désactivé par défaut)');
 }
 
 function paintVolume(volume: number): void {

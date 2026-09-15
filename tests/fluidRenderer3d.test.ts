@@ -118,6 +118,8 @@ describe('fluid renderer 3D contract', () => {
     expect(heightfieldSurfaceProgram).not.toContain('sdfWidth * 2.6');
     expect(heightfieldSurfaceProgram).toContain('bodyDirectedWake(');
     expect(heightfieldSurfaceProgram).toContain('bodyVisualSdLocal(local, r, false)');
+    expect(heightfieldSurfaceProgram).toContain('key * (0.16 + 0.78 * max(dot(normal, sunDir()), 0.0))');
+    expect(heightfieldSurfaceProgram).toContain('key * (0.18 + 0.62 * nSun)');
     expect(heightfieldSurfaceProgram).toContain('let wet = bodyWetMask(hit.y, waterY, r)');
     expect(heightfieldSurfaceProgram).toContain('let scale = select(1.0, 1.62');
     expect(heightfieldSurfaceProgram).toContain('fn bodyEllipsoidHit');

@@ -1,0 +1,151 @@
+{
+  "scope": "Offline pixel evidence; not a runtime regression test or performance qualification.",
+  "paused_lamp_0_vs_3": {
+    "first": "04-lamp-night-zero.png",
+    "second": "05-lamp-night-max-paused.png",
+    "roi": [
+      280,
+      230,
+      970,
+      695
+    ],
+    "identical": true,
+    "changed_pixels": 0,
+    "mean_absolute_rgb_difference_255": 0.0
+  },
+  "paused_vs_resumed": {
+    "first": "05-lamp-night-max-paused.png",
+    "second": "06-lamp-night-running.png",
+    "roi": [
+      280,
+      230,
+      970,
+      695
+    ],
+    "identical": false,
+    "changed_pixels": 320847,
+    "mean_absolute_rgb_difference_255": 27.93895589839489
+  },
+  "captures": [
+    {
+      "file": "00-user-waterline.png",
+      "size": [
+        1390,
+        834
+      ],
+      "sha256": "7e6a3029e32f21b4cf8126643e58e0ecb956e1064c900c614659e834a8a361b3"
+    },
+    {
+      "file": "01-home.png",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "6cc36409a23fb8168705388df63e88c88dedefcdf5ed486c6daf5206c4d1ce7f"
+    },
+    {
+      "file": "02-basin-default.png",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "b56a197cca76f6a9e49625b389a0bf953b3b6ece1cd0c0f0cee0305588cdfa87"
+    },
+    {
+      "file": "03-lamp-added-day.png",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "05d860e618659a0c82e7edd332b311341cfa46f8d82a25f0e1b03264781b83a0"
+    },
+    {
+      "file": "04-lamp-night-zero.png",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "d03f7dc682a88f2fa65439c28b119bfcb9c9b781e16f8d4714f50971dc27bf3a"
+    },
+    {
+      "file": "05-lamp-night-max-paused.png",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "079f7a52d42375dc814a1be65b48ebd0e53c48e6c8b1e8b1393932ebc1bf3f84"
+    },
+    {
+      "file": "06-lamp-night-running.png",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "067e4648dc646e13f35fab73c157d2e0e729213c3009a34153d1ac414df0547f"
+    },
+    {
+      "file": "07-lamp-zero-running.png",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "06ab8192f4a8fc37fe8248ac15fcb1794429a6648f7ccdec049ed6ecd846c9e3"
+    },
+    {
+      "file": "08-water2d-start.png",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "7a81a762769681ed52bf353f4e8b24acc51198622808088af1deed40e73cbba4"
+    },
+    {
+      "file": "09-water2d-calm.png",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "1f278ee21a067130749f6ef15743c2eb462ba48efca24bae8422d57c72b354ee"
+    },
+    {
+      "file": "10-water2d-laboratory.png",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "0f70f9a589b29a0af4b673bea52938b5d03c618eb45b8ac13f6ee27010324775"
+    },
+    {
+      "file": "11-reference-jeantimex-2d.png",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "32fb555f7e5992f6b004f902890b845748e4dc63abc8ff75c188b68a1b11ec58"
+    },
+    {
+      "file": "12-reference-jeantimex-water.png",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "0f518377d7c9ac2cef30bbffb9e699c81887a6ef2e76376a4b7fad657502bd1b"
+    },
+    {
+      "file": "13-heightfield-switch-failure.png",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "0306452d0b7660226a9e7e250978f3fb19139ab484e3bec1202e5ac9ac88f344"
+    },
+    {
+      "file": "14-heightfield-lamp-max.png",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "60ccc0bd7a723a634c701fd8ee95252dfa14f5315a1fa80f883fa41e8d617732"
+    }
+  ]
+}

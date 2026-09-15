@@ -7,6 +7,13 @@ export function pbfDensityConstraint(density: number, restDensity: number): numb
   return density / restDensity - 1;
 }
 
+/** Free-surface liquid resists compression; cohesion is a separate force.
+ * The signed constraint above remains available for diagnostics and equality constraints.
+ */
+export function pbfCompressionConstraint(density: number, restDensity: number): number {
+  return Math.max(pbfDensityConstraint(density, restDensity), 0);
+}
+
 export function pbfLambda(constraint: number, gradConstraintSq: number, epsilon = PBF_LAMBDA_EPSILON): number {
   if (!Number.isFinite(constraint) || !Number.isFinite(gradConstraintSq) || !(epsilon >= 0)) return 0;
   return -constraint / (gradConstraintSq + epsilon);

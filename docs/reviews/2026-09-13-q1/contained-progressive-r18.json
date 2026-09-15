@@ -1,0 +1,27 @@
+{
+  "configuration": {
+    "probe": "baseline",
+    "insertion": "progressive",
+    "contained": true,
+    "adapter": { "vendor": "apple", "architecture": "metal-3", "device": "", "description": "" },
+    "n": 900,
+    "radius": 18,
+    "W": 640,
+    "H": 420
+  },
+  "statusPage": "ROUGE — eau dans la couronne sèche : deux balles retirées",
+  "note": "Le rouge W0 sur la paire jointive est le gate historique conservé. Le gate W1 contenu n’exige zéro couronne que pour balle sèche, retrait 2 s, balles écartées et poche libérée.",
+  "results": [
+    { "name": "repos", "aliveCount": 900, "gpuError": null, "escapeRecords": [], "referenceVolume": 108900, "density": { "finite": true, "maxCellOccupancy": 8, "interiorMeanSignedRelativeError": 0.014207287898682294, "occupiedVolume": 107374.49957160933 }, "filtered": { "crownParticles": 0, "crownWet": 0, "maxPenetration": 0, "wetArea": 107879 } },
+    { "name": "balle sèche", "aliveCount": 900, "gpuError": null, "escapeRecords": [], "referenceVolume": 108900, "density": { "finite": true, "maxCellOccupancy": 8, "interiorMeanSignedRelativeError": 0.014546347210309594, "occupiedVolume": 107338.61523373632 }, "filtered": { "crownParticles": 0, "crownWet": 0, "maxPenetration": 0, "wetArea": 107776 } },
+    { "name": "demi-immergée", "aliveCount": 900, "gpuError": null, "escapeRecords": [], "referenceVolume": 108900, "density": { "finite": true, "maxCellOccupancy": 8, "interiorMeanSignedRelativeError": 0.014881265132324191, "occupiedVolume": 107303.19273930167 }, "filtered": { "crownParticles": 0, "crownWet": 0, "maxPenetration": 0, "wetArea": 107869 } },
+    { "name": "immergée", "aliveCount": 900, "gpuError": null, "escapeRecords": [], "referenceVolume": 108900, "density": { "finite": true, "maxCellOccupancy": 8, "interiorMeanSignedRelativeError": 0.012862476349238709, "occupiedVolume": 107517.06430325973 }, "filtered": { "crownParticles": 0, "crownWet": 0, "maxPenetration": 0, "wetArea": 108176 } },
+    { "name": "deux balles", "aliveCount": 900, "gpuError": null, "escapeRecords": [], "referenceVolume": 108900, "density": { "finite": true, "maxCellOccupancy": 9, "interiorMeanSignedRelativeError": 0.015164471274151214, "occupiedVolume": 107273.25776415078 }, "filtered": { "crownParticles": 0, "crownWet": 0, "maxPenetration": 0, "wetArea": 107957 } },
+    { "name": "canard", "aliveCount": 900, "gpuError": null, "escapeRecords": [], "referenceVolume": 108900, "density": { "finite": true, "maxCellOccupancy": 8, "interiorMeanSignedRelativeError": 0.014783060364394406, "occupiedVolume": 107313.5769145533 }, "filtered": { "crownParticles": 0, "crownWet": 0, "maxPenetration": 0, "wetArea": 107904 } },
+    { "name": "retrait immédiat", "aliveCount": 900, "gpuError": null, "escapeRecords": [], "referenceVolume": 108900, "density": { "finite": true, "maxCellOccupancy": 8, "interiorMeanSignedRelativeError": 0.012306265855974642, "occupiedVolume": 107576.13942843421 }, "filtered": { "crownParticles": 1, "crownWet": 0, "maxPenetration": 0, "wetArea": 107960 } },
+    { "name": "retrait après 2 s", "aliveCount": 900, "gpuError": null, "escapeRecords": [], "referenceVolume": 108900, "density": { "finite": true, "maxCellOccupancy": 9, "interiorMeanSignedRelativeError": 0.014048465714672153, "occupiedVolume": 107391.31676832678 }, "filtered": { "crownParticles": 0, "crownWet": 0, "maxPenetration": 0, "wetArea": 107974 } },
+    { "name": "deux balles retirées", "aliveCount": 900, "gpuError": null, "escapeRecords": [], "referenceVolume": 108900, "density": { "finite": true, "maxCellOccupancy": 8, "interiorMeanSignedRelativeError": 0.013285301969400526, "occupiedVolume": 107472.19937794827 }, "filtered": { "crownParticles": 12, "crownWet": 1025, "maxPenetration": 0, "wetArea": 108102 } },
+    { "name": "deux balles écartées retirées", "aliveCount": 900, "gpuError": null, "escapeRecords": [], "referenceVolume": 108900, "density": { "finite": true, "maxCellOccupancy": 8, "interiorMeanSignedRelativeError": 0.014905542101394545, "occupiedVolume": 107300.62600162672 }, "filtered": { "crownParticles": 0, "crownWet": 0, "maxPenetration": 0, "wetArea": 108001 } },
+    { "name": "poche libérée par écartement", "aliveCount": 900, "gpuError": null, "escapeRecords": [], "referenceVolume": 108900, "density": { "finite": true, "maxCellOccupancy": 10, "interiorMeanSignedRelativeError": 0.013988973572951239, "occupiedVolume": 107397.61756607036 }, "filtered": { "crownParticles": 0, "crownWet": 0, "maxPenetration": 0, "wetArea": 108087 } }
+  ]
+}

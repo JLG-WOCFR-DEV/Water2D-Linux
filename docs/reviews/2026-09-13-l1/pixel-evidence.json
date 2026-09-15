@@ -1,0 +1,98 @@
+[
+  {
+    "first": "before-0.png",
+    "second": "before-3.png",
+    "roi": [
+      300,
+      540,
+      550,
+      680
+    ],
+    "changed_pixels": 0,
+    "mean_rgb_difference": 0.0
+  },
+  {
+    "first": "after-0.png",
+    "second": "after-3.png",
+    "roi": [
+      300,
+      540,
+      550,
+      680
+    ],
+    "changed_pixels": 16166,
+    "mean_rgb_difference": 0.9564952380952381
+  },
+  {
+    "first": "after-3.png",
+    "second": "after-3-idle.png",
+    "roi": [
+      300,
+      540,
+      550,
+      680
+    ],
+    "changed_pixels": 0,
+    "mean_rgb_difference": 0.0
+  },
+  {
+    "first": "after-midi.png",
+    "second": "after-nuit.png",
+    "roi": [
+      300,
+      540,
+      550,
+      680
+    ],
+    "changed_pixels": 34990,
+    "mean_rgb_difference": 14.807895238095236
+  },
+  {
+    "first": "ssfr-0.png",
+    "second": "ssfr-3.png",
+    "roi": [
+      300,
+      540,
+      550,
+      680
+    ],
+    "changed_pixels": 18195,
+    "mean_rgb_difference": 1.0392190476190477
+  },
+  {
+    "first": "ssfr-midi.png",
+    "second": "ssfr-nuit.png",
+    "roi": [
+      300,
+      540,
+      550,
+      680
+    ],
+    "changed_pixels": 34997,
+    "mean_rgb_difference": 14.933380952380952
+  },
+  {
+    "first": "heightfield-0.png",
+    "second": "heightfield-3.png",
+    "roi": [
+      300,
+      540,
+      550,
+      680
+    ],
+    "changed_pixels": 0,
+    "mean_rgb_difference": 0.0
+  },
+  {
+    "first": "heightfield-midi.png",
+    "second": "heightfield-nuit.png",
+    "roi": [
+      300,
+      540,
+      550,
+      680
+    ],
+    "changed_pixels": 35000,
+    "mean_rgb_difference": 17.29138095238095
+  }
+]

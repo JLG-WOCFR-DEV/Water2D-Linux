@@ -239,7 +239,7 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VSOut
   let p    = particles[ii].xy;
   let spd  = particles[ii].z;
   let q    = corner(vi);
-  let drop = mix(0.42, 1.0, clamp(1.0 - spd / 900.0, 0.0, 1.0));
+  let drop = select(mix(0.42, 1.0, clamp(1.0 - spd / 900.0, 0.0, 1.0)), 1.0, P.pad1 < -0.5);
   var off  = q * P.ptR * drop;
   // étirement anisotrope selon la vitesse (mode liquide uniquement)
   if (P.pad1 > 0.5 && spd > 40.0) {
@@ -978,6 +978,23 @@ fn fs(in: FSQOut) -> FOut {
   let base = sceneBG(p);
 
   let surface = smoothstep(P.iso - 0.30, P.iso + 0.30, Dt);
+  if (FX.dbgOn > 1.5) {
+    var color = vec3f(clamp(Dt / max(P.iso * 4.0, 0.01), 0.0, 1.0));
+    if (FX.dbgOn > 4.5) {
+      color = vec3f(0.15, 0.72, 0.90);
+    } else if (FX.dbgOn < 2.5) {
+      let e = P.texel * 2.2;
+      let dx = D(in.uv + vec2f(e.x, 0.0)) - D(in.uv - vec2f(e.x, 0.0));
+      let dy = D(in.uv + vec2f(0.0, e.y)) - D(in.uv - vec2f(0.0, e.y));
+      color = normalize(vec3f(-dx, -dy, 0.35)) * 0.5 + 0.5;
+    } else if (FX.dbgOn > 3.5) {
+      color = vec3f(clamp(surfDepth(in.uv, Dt) / max(P.tankFloor - P.tankTop, 1.0), 0.0, 1.0));
+    }
+    var debugOut: FOut;
+    let mask = select(surface, smoothstep(0.30, 0.80, Dt), FX.dbgOn > 4.5);
+    debugOut.col = vec4f(drawBodies(mix(base * 0.22, color, mask), p), 1.0);
+    return debugOut;
+  }
   if (FX.dbgOn > 0.5) {
     let mask = smoothstep(0.30, 0.80, Dt);
     var c3 : vec3f;
@@ -988,7 +1005,7 @@ fn fs(in: FSQOut) -> FOut {
       c3 = JET(clamp(spd, 0.0, 1.0));
     }
     var od : FOut;
-    od.col = vec4f(mix(base * 0.22, c3, mask), 1.0);
+    od.col = vec4f(drawBodies(mix(base * 0.22, c3, mask), p), 1.0);
     return od;
   }
   let giOn = FX.giMode > 0.5 && FX.lightSolo < 0.5

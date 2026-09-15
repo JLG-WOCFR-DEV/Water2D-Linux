@@ -1,0 +1,137 @@
+[
+  {
+    "icon": "pause",
+    "id": "o_pause",
+    "label": "Pause",
+    "svg": true
+  },
+  {
+    "icon": "play",
+    "id": "o_pause",
+    "label": "Reprendre",
+    "svg": true
+  },
+  {
+    "icon": "volume",
+    "id": "audioToggle",
+    "pressed": "true"
+  },
+  {
+    "icon": "mute",
+    "id": "audioToggle",
+    "pressed": "false"
+  },
+  {
+    "controls": [
+      {
+        "name": "Midi",
+        "svg": true
+      },
+      {
+        "name": "Nuit",
+        "svg": true
+      },
+      {
+        "name": "Orbite",
+        "svg": true
+      },
+      {
+        "name": "Nager",
+        "svg": true
+      }
+    ],
+    "mode": "3d",
+    "pause": "play"
+  },
+  {
+    "barHeight": 61,
+    "focus": "Poser une balle",
+    "overflow": false,
+    "palette": [
+      {
+        "height": 44,
+        "name": "Poser un canard",
+        "width": 44
+      },
+      {
+        "height": 44,
+        "name": "Poser une balle",
+        "width": 44
+      },
+      {
+        "height": 44,
+        "name": "Poser un rocher",
+        "width": 44
+      },
+      {
+        "height": 44,
+        "name": "Placer une lumière",
+        "width": 44
+      },
+      {
+        "height": 44,
+        "name": "Verser de l'eau",
+        "width": 44
+      },
+      {
+        "height": 44,
+        "name": "Effacer un objet",
+        "width": 44
+      }
+    ],
+    "viewport": [
+      360,
+      800
+    ]
+  },
+  {
+    "barHeight": 61,
+    "primary": [
+      {
+        "height": 44,
+        "name": "Agiter l'eau",
+        "right": 53.65625,
+        "width": 45.65625
+      },
+      {
+        "height": 44,
+        "name": "Sélectionner ou inspecter",
+        "right": 105.328125,
+        "width": 45.671875
+      },
+      {
+        "height": 44,
+        "name": "Ajouter un objet",
+        "right": 157,
+        "width": 45.671875
+      },
+      {
+        "height": 44,
+        "name": "Reprendre",
+        "right": 207,
+        "width": 44
+      },
+      {
+        "height": 44,
+        "name": "Recentrer",
+        "right": 258.65625,
+        "width": 44
+      },
+      {
+        "height": 44,
+        "name": "Modes, scène et réglages",
+        "right": 312,
+        "width": 45.671875
+      }
+    ],
+    "viewport": [
+      320,
+      800
+    ]
+  },
+  {
+    "hiddenUndo": "none",
+    "mobileLibraryOverflow": false,
+    "tooltipVisible": true
+  }
+]

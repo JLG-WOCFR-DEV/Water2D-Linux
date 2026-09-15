@@ -44,12 +44,13 @@ function copyPose(pose: StirPose2D): StirPose2D {
   return { x: pose.x, y: pose.y, radius: pose.radius, force: pose.force };
 }
 
-export function applyStirCommand2D(mouse: StirMouse2D, sample: StirTick2D): void {
+export function applyStirCommand2D(mouse: StirMouse2D, sample: StirTick2D, strength = 1): void {
+  const gain = Math.min(2, Math.max(0, Number.isFinite(strength) ? strength : 1));
   mouse.x = sample.pose.x;
   mouse.y = sample.pose.y;
-  mouse.vx = sample.vx;
-  mouse.vy = sample.vy;
-  mouse.active = sample.active;
+  mouse.vx = sample.vx * gain;
+  mouse.vy = sample.vy * gain;
+  mouse.active = sample.active && gain > 0;
 }
 
 /** Accumulateur 2D : les événements ajoutent un delta monde, le tick consomme une fois. */

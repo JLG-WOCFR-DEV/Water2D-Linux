@@ -69,12 +69,3 @@ export function spaceResetsFluid3D(
 ): boolean {
   return false;
 }
-
-export function shouldRenderCameraWhilePaused(
-  paused: boolean,
-  cameraDirty: boolean,
-  gpuBusy: boolean,
-  hidden: boolean,
-): boolean {
-  return paused && cameraDirty && !gpuBusy && !hidden;
-}

@@ -298,6 +298,7 @@ export class Sim3D {
   pour: { x: number; y: number; z: number } | null;
   bodies: Body3D[] = [];
   _bodyDirty = true;
+  private spawnRenderDirty = false;
   _rockDirty = true;
   mouse: { on: boolean; force: number; ro: [number, number, number]; rd: [number, number, number]; mv: [number, number, number]; rad: number };
   lastErr: string | null = null;
@@ -1078,6 +1079,7 @@ export class Sim3D {
   }
 
   spawn(frac = 1): void {
+    this.spawnRenderDirty = true;
     this.measuredWaterLevel = null;
     const f = Math.min(Math.max(frac, 0.02), 1);
     const target = Math.min(Math.round(this.maxN * f), this.CAP);
@@ -1405,6 +1407,35 @@ export class Sim3D {
     return c;
   }
 
+  /** Publish explicit scene edits without prediction, forces, emission or a tick. */
+  syncSceneForRender(): void {
+    const q = this.device.queue;
+    if (this._bodyDirty) {
+      this._writeBodies();
+      // Same layout/inactive sentinels as kBodyPack; no simulation dispatch.
+      const packed = this._bdArr.slice();
+      for (let i = this.bodies.length; i < MAX_BODIES_3; i++) {
+        packed[i * 16 + 3] = -1;
+        packed[i * 16 + 15] = 1;
+      }
+      q.writeBuffer(this.bOutBuf, 0, packed);
+    }
+    if (this.flex && this._solidDirty) this._writeSolids();
+    if (this._rockDirty) {
+      q.writeBuffer(this.obstBuf, 0, this.rocks);
+      this._rockDirty = false;
+    }
+    if (this.spawnRenderDirty) {
+      // spawn already wrote these exact positions and alive flags to the solver.
+      q.writeBuffer(this.outBuf, 0, this._spawnData);
+      q.writeBuffer(this.indirectBuf, 0, new Uint32Array([CORNERS_PER_PARTICLE, this.N, 0, 0]));
+      this.renderSelectionActive = false;
+      this.renderSelectedN = this.renderSurfaceN = this.N;
+      this.renderInteriorStride = 1;
+      this.spawnRenderDirty = false;
+    }
+  }
+
   step(dt: number, poll = true, prepareRender = true): void {
     this._maxPass = this._maxPass ?? 99;
     const q = this.device.queue;
@@ -1652,6 +1683,8 @@ export class Sim3D {
     this._passCount = pi;
     this._gpuProfiler.resolve(enc);
     q.submit([enc.finish()]);
+
+    if (prepareRender) this.spawnRenderDirty = false;
 
     // Un readback CPU par frame sérialise la queue sans aider la simulation
     // ni le rendu, qui restent entièrement GPU. 15 Hz suffit aux compteurs,

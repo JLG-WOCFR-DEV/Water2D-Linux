@@ -3,6 +3,7 @@ import {
   bakeIblIrr, bakeIblSpec, bakeIblSpecMipChain, dirFromEquirect, encodeRgba16Float, encodeRgba16FloatRows, envColor, equirectFromDir,
   ATMOSPHERE_TURBIDITY, float32ToFloat16Bits, IBL_IRR_H, IBL_IRR_W, IBL_SPEC_H, IBL_SPEC_MIP_COUNT, IBL_SPEC_W, sunDirFromDeg
 } from '../src/ibl';
+import { lightingAmbiance3D } from '../src/lightingAmbiance3d';
 
 describe('IBL latlong procédural', () => {
   it('sunDir suit azimut / élévation', () => {
@@ -39,6 +40,26 @@ describe('IBL latlong procédural', () => {
     const b = envColor([1, 0.301, 0.001], sun, 1, 0.42);
     expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeLessThan(0.01);
     expect(envColor(sun, sun, 1, 0.42)[0]).toBeGreaterThan(4);
+  });
+
+  it('la nuit assombrit ciel et sol sans casser le HDR de midi', () => {
+    const midi = lightingAmbiance3D('midi');
+    const nuit = lightingAmbiance3D('nuit');
+    const midiSun = sunDirFromDeg(midi.sunAz, midi.sunEl);
+    const nuitSun = sunDirFromDeg(nuit.sunAz, nuit.sunEl);
+    const lum = (c: readonly number[]) => 0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2];
+    const midiZenith = envColor([0, 1, 0], midiSun, midi.keyI, midi.fillI);
+    const nuitZenith = envColor([0, 1, 0], nuitSun, nuit.keyI, nuit.fillI);
+    const midiGround = envColor([0, -1, 0], midiSun, midi.keyI, midi.fillI);
+    const nuitGround = envColor([0, -1, 0], nuitSun, nuit.keyI, nuit.fillI);
+    const midiHorizon = envColor([1, 0.02, 0], midiSun, midi.keyI, midi.fillI);
+    const nuitHorizon = envColor([1, 0.02, 0], nuitSun, nuit.keyI, nuit.fillI);
+    expect(lum(nuitZenith)).toBeLessThan(lum(midiZenith) * 0.12);
+    expect(lum(nuitGround)).toBeLessThan(lum(midiGround) * 0.12);
+    expect(lum(nuitHorizon)).toBeLessThan(lum(midiHorizon) * 0.25);
+    expect(lum(nuitZenith)).toBeGreaterThan(0.002);
+    expect(envColor(midiSun, midiSun, midi.keyI, midi.fillI)[0]).toBeGreaterThan(4);
+    expect(lum(envColor(nuitSun, nuitSun, nuit.keyI, nuit.fillI))).toBeGreaterThan(lum(nuitZenith));
   });
 
   it('bake spec + irr : latlong HDR float, encodage f16', () => {

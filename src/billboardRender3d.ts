@@ -238,7 +238,9 @@ export class BillboardRenderer3D implements FluidRenderer3D {
     const tanF = Math.tan(50 * Math.PI / 360);
     const vp = perspectiveViewProjection3D(camera, this.bw / this.bh, tanF, this.view, this.projection, this.vp);
     writeR3P(this.cameraData, vp, camera, tanF, this.bw / this.bh, this.bw, this.bh);
-    this.paramsData.set([this.ptR * lod.radiusScale, lod.stride, count, lod.mode === 'surface' ? 1 : 0]);
+    // Debug particles stay individually readable at the nominal 16-unit spacing.
+    // Keep ptR itself untouched so returning to the liquid restores its settings.
+    this.paramsData.set([this.ptR * 0.35 * lod.radiusScale, lod.stride, count, lod.mode === 'surface' ? 1 : 0]);
     this.device.queue.writeBuffer(this.cameraBuffer, 0, this.cameraData);
     this.device.queue.writeBuffer(this.paramsBuffer, 0, this.paramsData);
     const encoder = this.device.createCommandEncoder();

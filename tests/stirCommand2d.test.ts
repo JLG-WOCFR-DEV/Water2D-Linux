@@ -76,6 +76,12 @@ describe('accumulateur d’agitation 2D', () => {
     applyStirCommand2D(mouse, stir.consume(DT, 1));
     expect(mouse.vx).toBeCloseTo(12 / DT, 12);
     expect(mouse.active).toBe(true);
+    applyStirCommand2D(mouse, stir.consume(DT, 1), 0.5);
+    expect(mouse.vx).toBeCloseTo(6 / DT, 12);
+    expect(mouse.vy).toBeCloseTo(-1.5 / DT, 12);
+    applyStirCommand2D(mouse, stir.consume(DT, 1), 0);
+    expect(mouse.active).toBe(false);
+    expect(mouse.vx).toBe(0);
   });
 
   it('alimente le même accumulateur depuis une commande clavier au point visé', () => {

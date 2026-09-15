@@ -1,0 +1,13 @@
+{
+  "paused": true,
+  "urlAmbianceQuery": "midi",
+  "select": "nuit",
+  "nuitPressed": true,
+  "slidersAfterNuit": { "sunAz": 210, "sunEl": 12, "keyI": 0.2, "fillI": 0.15 },
+  "help": "En 3D, Midi et Nuit changent le ciel et le soleil. Les lampes du bassin restent distinctes.",
+  "hint": "Midi et Nuit règlent ciel et soleil. Les lampes du bassin sont une lumière locale, dans Ajouter.",
+  "hybridPaused": "Bassin 3D, 2 objets, en pause.",
+  "lamp": { "kind": "point", "intensity": 1, "height": 250 },
+  "heightfieldRenderer": "heightfield",
+  "note": "Les observations DOM ne lisent pas les buffers physiques. URL ?ambiance=midi n'est pas réécrite au clic ; le select o_ambiance3 passe à nuit."
+}

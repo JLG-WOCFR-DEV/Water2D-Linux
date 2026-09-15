@@ -100,7 +100,7 @@ export const SSFR_SIZE = 64;
 /** 32-bit word offsets into the Ssfr uniform. `view` is u32, the rest are f32. */
 export const SSFR_SLOT = {
   view: 0,
-  pad0: 1,
+  wCaustics: 1,
   range: 2,
   ptR: 3,
   wFresnel: 4,
@@ -119,6 +119,7 @@ export const SSFR_SLOT = {
 
 export interface SsfrTerms {
   view: number;
+  wCaustics: number;
   range: number;
   ptR: number;
   wFresnel: number;
@@ -137,6 +138,7 @@ export interface SsfrTerms {
 
 export const SSFR_DEFAULTS: SsfrTerms = {
   view: SSFR_VIEW.final,
+  wCaustics: 1,
   range: 40,
   ptR: 15,
   wFresnel: 1,
@@ -164,7 +166,7 @@ export function writeSsfr(views: UniformViews, t: Partial<SsfrTerms> = {}): void
   }
   const d: SsfrTerms = { ...SSFR_DEFAULTS, ...t };
   views.u32[SSFR_SLOT.view] = clampInt(d.view, 0, SSFR_VIEW_MAX);
-  views.f32[SSFR_SLOT.pad0] = 0;
+  views.f32[SSFR_SLOT.wCaustics] = clampF(d.wCaustics, 0, 3);
   views.f32[SSFR_SLOT.range] = clampF(d.range, 0.5, 200);
   views.f32[SSFR_SLOT.ptR] = clampF(d.ptR, 1, 80);
   views.f32[SSFR_SLOT.wFresnel] = clampF(d.wFresnel, 0, 4);

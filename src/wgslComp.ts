@@ -21,9 +21,6 @@ for (let dy = -HRAD; dy <= HRAD; dy += S)
 for (let dx = -HRAD; dx <= HRAD; dx += S) RHO0 += poly6(dx*dx + dy*dy);
 
 const LAMBDA_EPS = 0.005;
-const SCORR_K = 50;
-const SCORR_DQ2 = Math.pow(0.2 * HRAD, 2);
-const SCORR_W = poly6(SCORR_DQ2);
 const XSPH = 0.05;
 const MAXSPD = 1800;
 const MARGIN = 4;
@@ -49,8 +46,6 @@ const HR2     : f32 = ${F(HR2)};
 const K_SPKY  : f32 = ${F(K_SPKY)};
 const RHO0    : f32 = ${F(RHO0)};
 const LAMBDA_EPS : f32 = ${F(LAMBDA_EPS)};
-const SCORR_K : f32 = ${F(SCORR_K)};
-const SCORR_W : f32 = ${F(SCORR_W)};
 const XSPH    : f32 = ${F(XSPH)};
 const MAXSPD  : f32 = ${F(MAXSPD)};
 const COH_NORM : f32 = ${F(COH_NORM)};
@@ -321,7 +316,9 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
     }
   }
   s2 += sgx * sgx + sgy * sgy;
-  lam[i] = -((rho / RHO0) - 1.0) / (s2 + LAMBDA_EPS);
+  // Unilateral incompressibility: missing neighbors at a free surface must not
+  // create tensile pressure that suspends water around an emerged solid.
+  lam[i] = -max((rho / RHO0) - 1.0, 0.0) / (s2 + LAMBDA_EPS);
   atomicMax(&counters[2], bitcast<u32>(abs(lam[i])));
   atomicMax(&counters[4], bitcast<u32>(abs((rho / RHO0) - 1.0)));
 }`;
@@ -335,6 +332,7 @@ export const kDeltaCalc = HEAD + NBRS + `
 @group(0) @binding(5) var<storage, read>       lam    : array<f32>;
 @group(0) @binding(6) var<storage, read_write> dOut   : array<vec4f>;
 @group(0) @binding(7) var<storage, read_write> qPrev  : array<vec4f>;
+@group(0) @binding(8) var<storage, read>       bodies : array<vec4f>;
 
 fn projectD(xIn : f32, yIn : f32) -> vec2f {
   var x = xIn; var y = yIn;
@@ -344,6 +342,18 @@ fn projectD(xIn : f32, yIn : f32) -> vec2f {
   if (y > P.tankFloor - MARGIN && x >= P.tankL - MARGIN && x <= P.tankR + MARGIN) {
     let inHole = P.holeOn > 0.5 && abs(x - P.holeX) < P.holeHalf;
     if (!inHole) { y = P.tankFloor - MARGIN; }
+  }
+  // Density corrections must respect the same solid boundary as prediction
+  // (and the CPU solver), before reconstructing particle velocity.
+  for (var b = 0u; b < min(P.bodyN, MAX_BODYC); b++) {
+    let bd = bodies[b * 2u];
+    let dxy = vec2f(x, y) - bd.xy;
+    let d2 = dot(dxy, dxy);
+    let rr = bd.z + 2.0;
+    if (d2 < rr * rr && d2 > 1e-9) {
+      let p = bd.xy + dxy * (rr / sqrt(d2));
+      x = p.x; y = p.y;
+    }
   }
   return vec2f(x, y);
 }
@@ -368,13 +378,8 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
         if (r2 >= HR2 || r2 < 1e-12) { continue; }
         let r = sqrt(r2);
         let g = K_SPKY * (HRAD - r) * (HRAD - r) / r;
-        var sc = 0.0;
-        if (SCORR_W > 0.0) {
-          let t = poly6(r2) / SCORR_W;
-          sc = -SCORR_K * t * t * t * t;
-        }
         // g contient déjà le 1/r de ∇W_spiky ; pas de second /r (parité CPU).
-        let cf = -(lam[i] + lam[j] + sc) / RHO0 * g;
+        let cf = -(lam[i] + lam[j]) / RHO0 * g;
         dlx += cf * dxy.x; dly += cf * dxy.y;
       }
     }
@@ -764,10 +769,8 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
       let vsurf = vec2f(svx, svy);
       var vrel = vel - vsurf;
       let vn = dot(vrel, n);
-      var vt = vrel - n * vn;
-      vt *= (1.0 - FLEX_MU);
+      let vt = vrel - n * vn;
       vel = vsurf + n * max(vn, 0.0) * 0.22 + vt;
-      vel = mix(vel, vsurf, vec2f(0.18));
       pos = vec2f(nx, ny);
     }
   }

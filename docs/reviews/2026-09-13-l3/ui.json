@@ -1,0 +1,18 @@
+{
+  "final": {
+    "capabilityNoticeVisible": false,
+    "disabled": false,
+    "intensity": "3",
+    "lamps": "— Objets de la scène —Canard 1Lampe 1Robinet",
+    "renderer": "heightfield",
+    "url": "http://localhost:4186/?mode=3d&renderer=heightfield&pcount=6000"
+  },
+  "verifiedSequence": [
+    "heightfield: intensity 0 at pause t=7.38s",
+    "heightfield: intensity 3 at pause t=7.38s",
+    "hybrid: pause t=7.38s, 6000 particles",
+    "ssfr: pause t=7.38s, 6000 particles",
+    "heightfield restored"
+  ],
+  "consoleErrors": []
+}

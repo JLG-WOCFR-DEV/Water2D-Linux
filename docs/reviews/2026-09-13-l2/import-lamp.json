@@ -1,0 +1,22 @@
+{
+  "schema": "water2d.scene",
+  "version": 1,
+  "units": "world",
+  "mode": "3d",
+  "id": "l2-import-lamp",
+  "title": "Vérification L2 — lampe importée",
+  "seed": 539363588,
+  "tank": { "kind": "3d", "min": [-220, 0, -220], "max": [220, 300, 220] },
+  "objects": [{
+    "kind": "light",
+    "id": "light-1",
+    "position": [0, 240, 0],
+    "lightKind": "point",
+    "intensity": 2.35,
+    "aim": [0, 120, 0],
+    "cone": 0.65,
+    "color": [1, 0.25, 0.1]
+  }],
+  "simulation": { "particleCount": 6000 },
+  "ambiance": "midi"
+}

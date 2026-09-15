@@ -1,0 +1,151 @@
+{
+  "ok": true,
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3"
+  },
+  "dt": 0.008333333333333333,
+  "results": [
+    {
+      "mode": "2d",
+      "count": 900,
+      "rise": 23.526976776123036,
+      "errors": [],
+      "captures": [
+        {
+          "name": "repos",
+          "left": 19.200000000000045,
+          "right": 620.8,
+          "count": 900,
+          "active": 900,
+          "meanY": 310.53625313652884,
+          "minX": 23.200000762939453,
+          "maxX": 616.7999877929688,
+          "finite": true,
+          "sameBuffer": true,
+          "error": null
+        },
+        {
+          "name": "compression 25 %",
+          "left": 19.200000000000045,
+          "right": 470.4,
+          "count": 900,
+          "active": 900,
+          "meanY": 287.0092763604058,
+          "minX": 23.200000762939453,
+          "maxX": 466.3999938964844,
+          "finite": true,
+          "sameBuffer": true,
+          "error": null
+        },
+        {
+          "name": "réouverture",
+          "left": 19.200000000000045,
+          "right": 620.8,
+          "count": 900,
+          "active": 900,
+          "meanY": 310.67621341281466,
+          "minX": 23.200000762939453,
+          "maxX": 616.7999877929688,
+          "finite": true,
+          "sameBuffer": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "mode": "pbf",
+      "count": 6000,
+      "rise": 11.971052057266235,
+      "errors": [],
+      "captures": [
+        {
+          "name": "repos",
+          "left": -220,
+          "right": 220,
+          "count": 6000,
+          "active": 6000,
+          "meanY": 47.73602087020874,
+          "minX": -216,
+          "maxX": 216,
+          "finite": true,
+          "sameBuffer": true,
+          "error": null
+        },
+        {
+          "name": "compression 25 %",
+          "left": -220,
+          "right": 110,
+          "count": 6000,
+          "active": 6000,
+          "meanY": 59.707072927474975,
+          "minX": -216,
+          "maxX": 106,
+          "finite": true,
+          "sameBuffer": true,
+          "error": null
+        },
+        {
+          "name": "réouverture",
+          "left": -220,
+          "right": 220,
+          "count": 6000,
+          "active": 6000,
+          "meanY": 47.89781983709335,
+          "minX": -216,
+          "maxX": 216,
+          "finite": true,
+          "sameBuffer": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "mode": "flex",
+      "count": 6000,
+      "rise": 12.033421927452082,
+      "errors": [],
+      "captures": [
+        {
+          "name": "repos",
+          "left": -220,
+          "right": 220,
+          "count": 6000,
+          "active": 6000,
+          "meanY": 47.74995026302338,
+          "minX": -216,
+          "maxX": 216,
+          "finite": true,
+          "sameBuffer": true,
+          "error": null
+        },
+        {
+          "name": "compression 25 %",
+          "left": -220,
+          "right": 110,
+          "count": 6000,
+          "active": 6000,
+          "meanY": 59.78337219047546,
+          "minX": -216,
+          "maxX": 106,
+          "finite": true,
+          "sameBuffer": true,
+          "error": null
+        },
+        {
+          "name": "réouverture",
+          "left": -220,
+          "right": 220,
+          "count": 6000,
+          "active": 6000,
+          "meanY": 47.91755166927973,
+          "minX": -216,
+          "maxX": 216,
+          "finite": true,
+          "sameBuffer": true,
+          "error": null
+        }
+      ]
+    }
+  ]
+}

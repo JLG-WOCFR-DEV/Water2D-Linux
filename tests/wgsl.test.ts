@@ -153,6 +153,8 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(shade3Program).toContain('ENV.light.z');
     expect(shade3Program).toContain('ENV.light.w');
     expect(shade3Program).toContain('lamps[i * 3u]');
+    expect(shade3Program).not.toContain('1.2 + lamps');
+    expect(shade3Program).not.toContain('raySphere(ro, rd, a.xyz, 8.0)');
     expect(kBodyInt).not.toContain('lamps[');
     expect(kBodyPush).toContain('bv.y < -55.0');
     expect(shade3Program).toContain('wet');
@@ -388,7 +390,8 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(shade3Program).toContain('fn termCrest');
     expect(shade3Program).toContain('fn filmicOut');
     expect(shade3Program).toContain('fn ACES');
-    expect(shade3Program).toContain('spec2 * keyI() * Fcl');
+    expect(shade3Program).toContain('spec2 * Fcl');
+    expect(shade3Program).toContain('fn sheetSolarSpecFrom');
   });
 
   it('SSFR 3D : IBL studio (clé+fill) et lampes posables', () => {
@@ -467,9 +470,9 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(gaussProgram(8)).toContain('1.0 - in.uv.y');
     expect(gaussProgram(8)).toContain('exp(-fk * fk * 0.08)');
     expect(shade3Program).toContain('fn termCaustics');
-    expect(shade3Program).toContain('return sheetCaustics(hp)');
+    expect(shade3Program).toContain('return tankCaustics(hp)');
     expect(shade3Program).not.toContain('hp.xz * 0.038 + w');
-    expect(shade3Program).toContain('fn projectedCaustics');
+    expect(shade3Program).not.toContain('fn projectedCaustics');
     expect(shade3Program).toContain('scenePbrColor: texture_2d_array<f32>');
     expect(shade3Program).toContain('scenePbrNormal: texture_2d_array<f32>');
     expect(shadeProgram).toContain('tilePBRTex');
@@ -549,7 +552,7 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(shade3Program).toContain('smoothstep(-0.02, 0.08, k)');
     expect(shade3Program).toContain('let tirRing = exp(-k * k * 90.0)');
     expect(shade3Program).toContain('fn sheetCaustics');
-    expect(shade3Program).toContain('lit *= sheetCaustics(p)');
+    expect(shade3Program).toContain('lit *= tankCaustics(p)');
     expect(shade3Program).toContain('lit *= lampCaustics(p)');
     expect(shade3Program).toContain('bodySurfaceWorld(world, rdir, i, r)');
     expect(shade3Program).toContain('for (var i = 0u; i < 3u; i++)');

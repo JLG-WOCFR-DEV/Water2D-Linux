@@ -1,4 +1,9 @@
-import { Sim, TUNE } from './sim';
+import { installStirControls } from './stirControls';
+import { WaterPiston, installPistonControls } from './waterPiston';
+import { setPlaybackAction } from './actionIcons';
+import { installFluidControls } from './fluidControls';
+import { GpuSplash, splashVelocity } from './splash';
+import { Sim, TUNE, S } from './sim';
 import { ResourceScope } from './resourceScope';
 import { SimGPU } from './simGpu';
 import { Renderer, screenToSim2D, simToScreen2D } from './renderer';
@@ -201,6 +206,8 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   }
   // après initialisation : références non-null pour tout le runtime
   const sim = _sim!;
+  const piston = new WaterPiston();
+  let syncPistonControls = () => {};
   const ren = _ren;
   let scheduleView = () => {};
 
@@ -297,7 +304,8 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     waterFrac = v / 100;
     sim.spawn(waterFrac);
   }, v => v + '%');
-  const VIEWS: Record<string, number[]> = { liq: [0, 0], spd: [1, 0], press: [2, 1], vort: [3, 1], nbr: [4, 0], part: [1, 0] };
+  const VIEWS: Record<string, number[]> = { liq: [0, 0], spd: [1, 0], press: [2, 1], vort: [3, 1], nbr: [4, 0], part: [0, 0] };
+  let syncFluidControls = () => {};
   const viewEl2d = document.getElementById('o_view') as HTMLSelectElement;
   const requestedBlurPasses = () => {
     const value = parseInt((document.getElementById('o_blur') as HTMLInputElement | null)?.value || '0', 10);
@@ -306,10 +314,14 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   viewEl2d.addEventListener('change', e => {
     const cfg = VIEWS[(e.target as HTMLInputElement).value] || VIEWS.liq;
     viewMode = cfg[0];
-    fx[FX_SLOT.dbgOn] = cfg[0] > 0 ? 1 : 0;
+    const view = (e.target as HTMLInputElement).value;
+    fx[FX_SLOT.dbgOn] = ({ fieldNormals: 2, fieldDensity: 3, surfaceDepth2: 4, part: 5 } as Record<string, number>)[view] ?? (cfg[0] > 0 ? 1 : 0);
     fx[FX_SLOT.dbgSigned] = cfg[1];
     ren.blurIterations = (e.target as HTMLInputElement).value === 'part' ? 0 : requestedBlurPasses();
-    ren.stretch = (e.target as HTMLInputElement).value === 'liq';
+    ren.stretch = ['liq', 'fieldNormals', 'fieldDensity', 'surfaceDepth2'].includes(view);
+    ren.particleView = view === 'part';
+    renderDirty = true;
+    syncFluidControls();
   }, so);
   bindOpt('o_tankW', 'v_tankW', v => { sim.tankCfg.w = v / 100; sim.applyTank(); }, v => v + '%');
   bindOpt('o_tankH', 'v_tankH', v => { sim.tankCfg.h = v / 100; sim.applyTank(); }, v => v + '%');
@@ -501,6 +513,8 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     scheduleScene();
   }, so);
   let paused = false;
+  let splashPending = false;
+  const splashGpu = sim.gpu ? resources.own(new GpuSplash(ren.device, 2)) : null;
   const clock = new FixedStepClock();
   const stirCommand = new StirCommand2D();
   let physicsTickCount = 0;
@@ -542,12 +556,25 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   const setPaused = (value: boolean) => {
     paused = value;
     clock.update(performance.now(), !paused && !document.hidden);
-    if (paused) abortStir();
-    pauseBtn.textContent = paused ? 'Reprendre' : 'Pause';
+    if (paused) { abortStir(); splashPending = false; }
+    setPlaybackAction(pauseBtn, paused ? 'Reprendre' : 'Pause');
+    syncFluidControls();
+    syncPistonControls();
     describeScene();
     hearWorld(0);
   };
   pauseBtn.addEventListener('click', () => { setPaused(!paused); }, so);
+  const stirControls = installStirControls(signal);
+  syncPistonControls = installPistonControls({ piston, bounds: () => ({ left: sim.tank.L, right: sim.tank.R }), paused: () => paused, signal }).sync;
+  syncFluidControls = installFluidControls({
+    mode: '2d', signal,
+    state: () => ({ view: viewEl2d.value, particles: viewEl2d.value === 'part', paused, busy: splashPending }),
+    change: (view, particles) => {
+      viewEl2d.value = particles ? 'part' : view;
+      viewEl2d.dispatchEvent(new Event('change'));
+    },
+    splash: () => { splashPending = true; },
+  }).sync;
   document.getElementById('o_resetWater')?.addEventListener('click', () => {
     sim.spawn(waterFrac);
     if (hudEl) hudEl.textContent = 'Eau réinitialisée';
@@ -1045,6 +1072,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     const iCone = document.getElementById('insp_cone') as HTMLInputElement | null;
     const labDir = document.getElementById('insp_dirLab');
     const labCone = document.getElementById('insp_coneLab');
+    const heightLab = document.getElementById('insp_heightLab');
     const vInt = document.getElementById('v_inspInt');
     const vDir = document.getElementById('v_inspDir');
     const vCone = document.getElementById('v_inspCone');
@@ -1074,6 +1102,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     refreshSceneList = paintPick;
     hideInsp = () => {
       if (lampG) lampG.hidden = true;
+      if (heightLab) heightLab.style.display = 'none';
       if (lampBox) lampBox.hidden = true;
       if (objBox) objBox.hidden = true;
       if (empty) empty.hidden = false;
@@ -1094,6 +1123,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       if (dupBtn) dupBtn.hidden = false;
       if (lampBox) lampBox.hidden = false;
       if (objBox) objBox.hidden = true;
+      if (heightLab) heightLab.style.display = 'none';
       if (title) title.textContent = 'Objets';
       if (hint) hint.textContent = 'Glissez la pastille cyan pour viser. Molette : tourner.';
       inspLock = true;
@@ -1381,6 +1411,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     }
   }, so);
   canvas.addEventListener('pointermove', ev => {
+    if (stirPointerId !== null && stirPointerId !== ev.pointerId) return;
     if (panning){
       ren.viewPanX += ev.clientX - lastPanX;
       ren.viewPanY += ev.clientY - lastPanY;
@@ -1436,6 +1467,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   let lastDown = false;
   let grabBody: import('./sim').Body2D | null = null, grabDX = 0, grabDY = 0;
   canvas.addEventListener('pointerdown', ev => {
+    if (stirPointerId !== null && stirPointerId !== ev.pointerId) return;
     lastDown = true;
     if (isHand() || ev.button === 1){
       panning = true;
@@ -1593,7 +1625,9 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     syncCursor();
     scheduleScene();
   }, so);
-  canvas.addEventListener('lostpointercapture', ev => { endStirPointer('release', ev.pointerId); }, so);
+  canvas.addEventListener('lostpointercapture', ev => {
+    if (stirPointerId !== null) endStirPointer('abort', ev.pointerId);
+  }, so);
   addEventListener('blur', () => {
     finishObjectDrag('abort');
     releaseObjectGrabs();
@@ -1864,17 +1898,44 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     const solveStarted = performance.now();
     let frameSplash = 0;
     for (let t = 0; t < ticks; t++){
+      if (splashPending) {
+        splashPending = false;
+        const radius = Math.min(110, (sim.tank.R - sim.tank.L) * 0.2);
+        const level = sim.tank.floor - sim.N * S * S / Math.max(sim.tank.R - sim.tank.L, 1);
+        const impulse = { center: [(sim.tank.L + sim.tank.R) * 0.5, Math.min(sim.tank.floor - 8, level + radius * 0.35)], radius, strength: 650 };
+        if (splashGpu) {
+          const gpu = sim as SimGPU;
+          splashGpu.apply(sim.N, gpu.pvBuf, gpu.aliveBuf, impulse);
+        } else {
+          const cpu = sim as Sim;
+          for (let i = 0; i < cpu.N; i++) {
+            const dv = splashVelocity([cpu.px[i], cpu.py[i]], impulse);
+            cpu.vx[i] += dv[0]; cpu.vy[i] += dv[1];
+          }
+        }
+        frameSplash += 65;
+        syncFluidControls();
+      }
       const sample = stirCommand.consume(FRAME_DT, physicsTickCount);
       frameSplash += Math.hypot(sample.impulse[0], sample.impulse[1]);
-      applyStirCommand2D(sim.mouse, sample);
+      applyStirCommand2D(sim.mouse, sample, stirControls.strength());
       physicsTickCount++;
       for (let ss = 0; ss < substeps; ss++){
+        const right = piston.advance(sdt, { left: sim.tank.L, right: sim.tank.R });
+        if (right !== sim.tank.R) {
+          sim.tank.R = right;
+          sim.tankCfg.w = (right - sim.tank.L) / sim.W;
+          sim.tankCfg.cx = (right + sim.tank.L) / (2 * sim.W);
+          setControlQuiet('o_tankW', sim.tankCfg.w * 100, 'v_tankW', v => `${Math.round(v)}%`);
+          setControlQuiet('o_tankX', sim.tankCfg.cx * 100, 'v_tankX', v => `${Math.round(v)}%`);
+        }
         const last = t === ticks - 1 && ss === substeps - 1;
         if (sim.gpu) (sim as SimGPU).step(sdt, last);
         else sim.step(sdt);
         time += sdt;
       }
     }
+    syncPistonControls();
     lastPhysicsEncodeMs = performance.now() - solveStarted;
     lastCpuSolveMs = sim.gpu ? 0 : lastPhysicsEncodeMs;
     hearWorld(frameSplash);
@@ -2387,9 +2448,10 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     if (devErr && onRuntimeError) { onRuntimeError(devErr); return; }
     if (devErr && !paused){
       paused = true;
+      syncPistonControls();
       abortStir();
       clock.update(performance.now(), false);
-      pauseBtn.textContent = 'Reprendre';
+      setPlaybackAction(pauseBtn, 'Reprendre');
       (document.getElementById('hud') as HTMLElement).textContent = '⚠ GPU arrêté : ' + devErr;
     }
     const gpuIdle = !gpuFramePending && !resizeDeferred && !resizeTimer;
@@ -2423,17 +2485,19 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
         clock.update(performance.now(), false);
         if (onRuntimeError) { onRuntimeError(lostReason); return; }
         paused = true;
-        pauseBtn.textContent = 'Reprendre';
+        syncPistonControls();
+        setPlaybackAction(pauseBtn, 'Reprendre');
         (document.getElementById('hud') as HTMLElement).textContent = '⚠ GPU arrêté : ' + lostReason;
       }
       lastRun = now;
       const busy = performance.now() - t0;
       if (busy > 4000 && !paused){
         paused = true;
+        syncPistonControls();
         abortStir();
         clock.update(performance.now(), false);
         const pb = (document.getElementById('o_pause') as HTMLButtonElement);
-        if (pb) pb.textContent = 'Reprendre';
+        if (pb) setPlaybackAction(pb, 'Reprendre');
         (document.getElementById('hud') as HTMLElement).textContent = '⚠ Frame de ' + (busy / 1000).toFixed(1) + 's — pause auto (machine saturée). Réduisez la charge.';
       }
       void ren.device.queue.onSubmittedWorkDone().then(

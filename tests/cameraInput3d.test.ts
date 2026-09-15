@@ -1,9 +1,10 @@
+import { shouldRenderWhilePaused } from '../src/renderInvalidation';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { FLY_BOUNDS } from '../src/camera3d';
 import {
   capturePointer3D, clampViewDist3, clampViewTarget3, isTrackedPointer3D,
-  releasePointer3D, shouldRenderCameraWhilePaused, spaceResetsFluid3D,
+  releasePointer3D, spaceResetsFluid3D,
   VIEW3_DIST_MAX, type PointerGesture3D,
 } from '../src/cameraInput3d';
 
@@ -37,11 +38,11 @@ describe('Espace et pause caméra', () => {
   });
 
   it('n’envoie une frame caméra en pause que si la pose a changé et le GPU est libre', () => {
-    expect(shouldRenderCameraWhilePaused(true, true, false, false)).toBe(true);
-    expect(shouldRenderCameraWhilePaused(false, true, false, false)).toBe(false);
-    expect(shouldRenderCameraWhilePaused(true, false, false, false)).toBe(false);
-    expect(shouldRenderCameraWhilePaused(true, true, true, false)).toBe(false);
-    expect(shouldRenderCameraWhilePaused(true, true, false, true)).toBe(false);
+    expect(shouldRenderWhilePaused(true, true, false, false)).toBe(true);
+    expect(shouldRenderWhilePaused(false, true, false, false)).toBe(false);
+    expect(shouldRenderWhilePaused(true, false, false, false)).toBe(false);
+    expect(shouldRenderWhilePaused(true, true, true, false)).toBe(false);
+    expect(shouldRenderWhilePaused(true, true, false, true)).toBe(false);
   });
 });
 
@@ -65,7 +66,7 @@ describe('intégration main3d', () => {
     expect(src).toContain('recenterCamera3D');
     expect(src).toContain('new SwimMotion3D');
     expect(src).toContain('moveCameraInTank3D');
-    expect(src).toContain('shouldRenderCameraWhilePaused');
+    expect(src).toContain('shouldRenderWhilePaused');
     expect(src).toContain('spaceResetsFluid3D');
     expect(src).toContain('frameOnce(99, 99, FRAME_DT, false)');
     expect(src).not.toContain('enterFly');
@@ -85,7 +86,9 @@ describe('chrome navigation 3D', () => {
     expect(html).toContain('id="camSwim"');
     expect(html).toContain('id="camRecenter"');
     expect(html).toContain('id="panelToggle"');
-    expect(html).toMatch(/id="panelToggle"[^>]*aria-label="Options graphiques"/);
+    expect(html).toMatch(/id="panelToggle"[^>]*aria-label="Réglages"/);
+    expect(html).toContain('id="panelTitle">Réglages');
+    expect(html).toContain('data-reset-group="Son"');
     expect(html).toContain('id="swimPad"');
     expect(html).toContain('data-code="KeyW"');
     expect(html).toContain('id="uiSimple"');

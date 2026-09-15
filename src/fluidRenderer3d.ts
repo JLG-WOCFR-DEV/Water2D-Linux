@@ -3,7 +3,7 @@ import { HeightfieldRenderer3D } from './heightfieldRender3d';
 import type { HeightfieldRenderSource3D } from './heightfieldSurface3d';
 import { Render3D, type SsfrParticleLod } from './render3d';
 import type { GpuPassTiming } from './gpuProfiler';
-import type { SsfrTerms } from './ssfr';
+import { SSFR_DEFAULTS, type SsfrTerms } from './ssfr';
 
 export const FLUID_RENDERER_KINDS_3D = ['ssfr', 'billboard', 'heightfield', 'hybrid'] as const;
 export type FluidRendererKind3D = typeof FLUID_RENDERER_KINDS_3D[number];
@@ -131,7 +131,7 @@ export function applyFluidRendererState3D(renderer: FluidRenderer3D, state: Flui
   renderer.cfIterations = state.cfIterations;
   renderer.bloomAmt = state.bloomAmt;
   renderer.temporalWeight = state.temporalWeight;
-  renderer.ssfr = { ...state.ssfr };
+  renderer.ssfr = { ...SSFR_DEFAULTS, ...state.ssfr };
   renderer.ssfrFullResolutionPixelBudget = state.ssfrFullResolutionPixelBudget;
   renderer.particleLodStrideOverride = state.particleLodStrideOverride;
 }

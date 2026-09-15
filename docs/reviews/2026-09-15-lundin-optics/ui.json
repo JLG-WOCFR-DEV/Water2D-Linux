@@ -1,0 +1,18 @@
+{
+  "paused": true,
+  "summary": "Bassin 3D, 1 objet, en pause.",
+  "renderer": "heightfield",
+  "causticsVisible": true,
+  "causticsDisplay": "grid",
+  "caustics0": "0.0",
+  "caustics1": "1.0",
+  "nuit": {
+    "pressed": true,
+    "sunAz": 210,
+    "sunEl": 12,
+    "keyI": 0.2,
+    "fillI": 0.15
+  },
+  "splashDisabled": true,
+  "note": "Laboratoire / Surface : o_caustics visible en 3D. Amount 0 fond plus uniforme ; amount 1 foyer sur le carrelage ; Nuit sans rubans de midi."
+}

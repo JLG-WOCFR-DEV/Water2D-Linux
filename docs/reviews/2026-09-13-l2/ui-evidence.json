@@ -1,0 +1,48 @@
+{
+  "before": {
+    "color": "#fff5d1",
+    "intensity": "3",
+    "objects": [
+      "— Objets de la scène —",
+      "Canard 1",
+      "Lampe 1",
+      "Robinet"
+    ]
+  },
+  "libraryRestored": {
+    "color": "#fff5d1",
+    "disabled": true,
+    "intensity": "3",
+    "objects": [
+      "— Objets de la scène —",
+      "Canard 1",
+      "Lampe 1",
+      "Robinet"
+    ],
+    "renderer": "heightfield"
+  },
+  "imported": {
+    "renderer": "heightfield",
+    "intensity": "2.35",
+    "color": "#ff401a",
+    "disabled": true
+  },
+  "focusAfterInspectorFallback": "insp_kind",
+  "focusAfterPaletteFallback": "addBtn",
+  "mobile": {
+    "width": 360,
+    "height": 800,
+    "scrollWidth": 360,
+    "menu": {
+      "left": 8,
+      "right": 232,
+      "bottom": 792
+    }
+  },
+  "return2d": {
+    "fieldsDisabled": false,
+    "lampDisabled": false,
+    "mode2d": "true",
+    "noticesHidden": true
+  }
+}

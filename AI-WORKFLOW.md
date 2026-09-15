@@ -1,5 +1,7 @@
 # Modèles et effort IA — Water2D
 
+Application active au 13 septembre : [corrections eau, lumière et ergonomie](PLAN-CORRECTIONS-2026-09-13.md), avec modèle/effort, dépendances et preuves attendues par lot. Cette recommandation ne change pas le modèle de la session courante.
+
 Politique proposée le 5 septembre 2026 pour exécuter [ROADMAP.md](ROADMAP.md). **Terra/medium est le point de départ d’un ticket d’implémentation courant.** Le nom du modèle désigne une capacité, pas un propriétaire permanent du rendu ou du solveur. Aucun agent supplémentaire n’est lancé par ce document.
 
 ## Routage par sous-ticket

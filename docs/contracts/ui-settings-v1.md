@@ -45,7 +45,7 @@ Affichage demandé : « Équilibré ». Si adaptation : « Équilibré · adapt�
 | Ajouter | Bouton aria-expanded ; liste de boutons Canard, Balle, Rocher, Lumière, Verser (3D). Choisir active un outil de placement, fermeture avec retour au canvas. Échap annule le placement | G2 |
 | Sélection | Sélectionner accessible près d'Agiter ; le clic sur objet ouvre son inspecteur ; l'outil actif garde son nom visible. Effacer reste une action explicite secondaire | G2 |
 | Inspecteur | Liste « Objets de la scène », type/nom puis paramètres pertinents. État vide « Sélectionnez un objet dans le bassin ou dans la liste. » Suppression « Supprimer l'objet ». Pas de paramètres globaux ici | G2/G4 |
-| Réglages Simple | Qualité visuelle, Adaptation automatique, Ambiance ; accès « Composer le bassin » pour niveau/bac ; lien Laboratoire. Cible et qualité effective sous Qualité | G2 |
+| Réglages Simple | Qualité visuelle, Adaptation automatique, Ambiance ; groupe Son (volume, hors image) ; accès « Composer le bassin » pour niveau/bac ; lien Laboratoire. Cible et qualité effective sous Qualité | G2 |
 | Laboratoire | Surface ; Couleur et absorption ; Reconstruction et stabilité ; Éclairage ; Physique ; Diagnostics. Unités/valeur numérique, resets par domaine | G3 |
 | Aide | « Glissez sur l'eau pour l'agiter. » puis contexte sélection, placement, nage ou pause. Aide clavier ouverte explicitement ; aucune longue liste technique permanente | G2/G5 |
 | Feedback | Une zone status, aria-live polite, réservée aux actions/transitions ; aucune annonce de fps chaque demi-seconde. Retour « Eau réinitialisée »/« Objet supprimé » | G6 |

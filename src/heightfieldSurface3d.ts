@@ -73,15 +73,18 @@ fn step(@builtin(global_invocation_id) gid: vec3u) {
     return;
   }
   let center = currentState[index];
-  let laplacian = stateAt(gid.x - 1u, gid.y, n).x
+  let laplacianX = stateAt(gid.x - 1u, gid.y, n).x
     + stateAt(gid.x + 1u, gid.y, n).x
-    + stateAt(gid.x, gid.y - 1u, n).x
+    - 2.0 * center.x;
+  let laplacianZ = stateAt(gid.x, gid.y - 1u, n).x
     + stateAt(gid.x, gid.y + 1u, n).x
-    - 4.0 * center.x;
+    - 2.0 * center.x;
   let dt = params.sizeDtSpeedDamping.y;
   let acceleration = params.sizeDtSpeedDamping.z;
   let damping = params.sizeDtSpeedDamping.w;
-  var velocity = (center.y + laplacian * acceleration * dt) * exp(-damping * dt);
+  // The piston changes dx while dz stays constant. Preserve wave speed in world units.
+  let aspect = params.domainAndCount.x / params.domainAndCount.y;
+  var velocity = (center.y + (laplacianX + laplacianZ * aspect * aspect) * acceleration * dt) * exp(-damping * dt);
   let uv = vec2f(f32(gid.x), f32(gid.y)) / f32(n - 1u);
   let count = min(u32(params.domainAndCount.w), ${HEIGHTFIELD_MAX_DISTURBANCES}u);
   for (var i = 0u; i < count; i++) {
@@ -115,10 +118,10 @@ export function normalizeHeightfieldDisturbance3D(
 export class HeightfieldSurface3D {
   readonly device: GPUDevice;
   readonly resolution: number;
-  readonly minX: number;
-  readonly maxX: number;
-  readonly minZ: number;
-  readonly maxZ: number;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
   waterLevel: number;
   readonly stateBuffer: GPUBuffer;
   private readonly scratchBuffer: GPUBuffer;
@@ -202,16 +205,22 @@ export class HeightfieldSurface3D {
   }
 
   renderSource(): HeightfieldRenderSource3D {
-    const readWaterLevel = () => this.waterLevel;
+    const readSurface = () => this;
     return {
       stateBuffer: this.stateBuffer,
       resolution: this.resolution,
-      minX: this.minX,
-      maxX: this.maxX,
-      minZ: this.minZ,
-      maxZ: this.maxZ,
-      get waterLevel() { return readWaterLevel(); },
+      get minX() { return readSurface().minX; },
+      get maxX() { return readSurface().maxX; },
+      get minZ() { return readSurface().minZ; },
+      get maxZ() { return readSurface().maxZ; },
+      get waterLevel() { return readSurface().waterLevel; },
     };
+  }
+
+  /** Keep the guide and every renderer on the current collision domain. */
+  setDomain(minX: number, maxX: number, minZ: number, maxZ: number): void {
+    if (![minX, maxX, minZ, maxZ].every(Number.isFinite) || maxX <= minX || maxZ <= minZ) throw new Error('Domaine de surface invalide');
+    this.minX = minX; this.maxX = maxX; this.minZ = minZ; this.maxZ = maxZ;
   }
 
   reset(): void {

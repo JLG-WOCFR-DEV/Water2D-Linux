@@ -20,9 +20,9 @@ export const SCENE2D_BALL_RATIO = 0.82;
 export const SCENE2D_FLOW_FILL = 0.7;
 /** Même passage que le coach Barrage : l’eau s’écoule. */
 export const SCENE2D_FLOW_GAP = GUIDED_GAP_WIDTH;
-/** Calme : le robinet coule en continu ; un drain au fond évite le débordement (CPU : ~2 200–3 000 particules stables). */
+/** Calme : bac au repos. Fill 0,6, robinet fermé, pas de drain. U1 remplace le jet G11. */
 export const SCENE2D_CALM_FILL = 0.6;
-export const SCENE2D_CALM_DRAIN = 80;
+export const SCENE2D_CALM_DRAIN = 0;
 
 export type Tank2D = { L: number; R: number; top: number; floor: number };
 
@@ -87,7 +87,7 @@ const SPECS: Record<Scene2dId, Scene2dSpec> = {
     id: 'calm',
     documentId: 'atelier-calm',
     title: 'Calme',
-    runtime: { holeW: SCENE2D_CALM_DRAIN, holeX: 0.5, tapOn: true },
+    runtime: { holeW: SCENE2D_CALM_DRAIN, holeX: 0.5, tapOn: false },
     look: LOOKS.calm,
   },
   flow: {

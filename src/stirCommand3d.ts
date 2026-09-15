@@ -1,4 +1,10 @@
 import { MAX_CATCH_UP_TICKS, PHYSICS_TICK_SECONDS } from './fixedStepClock';
+import type { PointerGestureReason3D } from './cameraInput3d';
+
+export function finishStirGesture3D(command: StirCommand3D, reason: PointerGestureReason3D): void {
+  if (reason === 'pointerup') command.release();
+  else command.abort();
+}
 
 export const STIR_PIXEL_GAIN_3D = 8;
 export const STIR_SHADER_GAIN_PBF = 14;
@@ -60,19 +66,19 @@ export function stirWorldDelta3D(
   ];
 }
 
-export function applyStirCommand3D(mouse: StirMouse3D, sample: StirTick3D): void {
+export function applyStirCommand3D(mouse: StirMouse3D, sample: StirTick3D, strength = 1): void {
   mouse.mv = copy3(sample.mv);
-  mouse.force = sample.force;
-  mouse.on = sample.force > 0.01;
+  mouse.force = sample.force * Math.min(2, Math.max(0, Number.isFinite(strength) ? strength : 1));
+  mouse.on = mouse.force > 0.01;
   mouse.ro = copy3(sample.pose.ro);
   mouse.rd = copy3(sample.pose.rd);
 }
 
-export function heightfieldStirFromTick3D(sample: StirTick3D): { radius: number; strength: number } | null {
+export function heightfieldStirFromTick3D(sample: StirTick3D, strength = 1, radius?: number): { radius: number; strength: number } | null {
   if (sample.force < 1 || sample.pixelDelta <= 1e-6) return null;
   return {
-    radius: 14 + Math.min(18, sample.pixelDelta * 0.5),
-    strength: Math.min(55, sample.pixelDelta * 1.8),
+    radius: radius ?? 14 + Math.min(18, sample.pixelDelta * 0.5),
+    strength: Math.min(55, sample.pixelDelta * 1.8) * Math.min(2, Math.max(0, Number.isFinite(strength) ? strength : 1)),
   };
 }
 

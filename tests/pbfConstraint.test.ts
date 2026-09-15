@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PBF_LAMBDA_EPSILON, pbfDensityConstraint, pbfLambda } from '../src/pbfConstraint';
+import { PBF_LAMBDA_EPSILON, pbfCompressionConstraint, pbfDensityConstraint, pbfLambda } from '../src/pbfConstraint';
 
 describe('oracle PBF (Macklin / Müller)', () => {
+  it('le liquide à surface libre ne génère pas de traction en déficit de densité', () => {
+    expect(pbfDensityConstraint(0.5, 1)).toBe(-0.5);
+    expect(pbfLambda(pbfCompressionConstraint(0.5, 1), 2.5)).toBeCloseTo(0, 12);
+    expect(pbfLambda(pbfCompressionConstraint(1.1, 1), 2.5)).toBeCloseTo(-0.1 / 2.505, 12);
+  });
   it('annule lambda à la densité de repos', () => {
     expect(pbfDensityConstraint(12, 12)).toBe(0);
     expect(pbfLambda(0, 4, PBF_LAMBDA_EPSILON)).toBeCloseTo(0, 12);

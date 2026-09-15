@@ -1,10 +1,17 @@
+import { installStirControls } from './stirControls';
+import { WaterPiston, installPistonControls } from './waterPiston';
+import { lampCapabilityMessage, paintLampCapability } from './lampCapability';
+import { RenderInvalidation, shouldRenderWhilePaused, watchRenderControls } from './renderInvalidation';
+import { setPlaybackAction } from './actionIcons';
+import { installFluidControls } from './fluidControls';
+import { GpuSplash } from './splash';
 import { pickTapMesh, pickDuckMesh } from './tapAsset3d';
 import { pickScene3D, PICK_LIGHT_RADIUS } from './pick3d';
 import { ResourceScope } from './resourceScope';
 import { createClockAudit3D } from './clockAudit3d';
 import { createStirAudit3D } from './stirAudit3d';
 import {
-  applyStirCommand3D, heightfieldStirFromTick3D, StirCommand3D,
+  applyStirCommand3D, heightfieldStirFromTick3D, StirCommand3D, finishStirGesture3D,
 } from './stirCommand3d';
 import { FixedStepClock, PhysicsTicks, PHYSICS_TICK_SECONDS } from './fixedStepClock';
 import { GPU_CANONICAL_SCENES_3D, Sim3D, TUNE3, type GpuCanonicalScene3D } from './sim3d';
@@ -15,7 +22,7 @@ import {
 } from './navigation3d';
 import {
   capturePointer3D, isTrackedPointer3D, releasePointer3D,
-  shouldRenderCameraWhilePaused, spaceResetsFluid3D, VIEW3_DIST_MAX, VIEW3_DIST_MIN,
+  spaceResetsFluid3D, VIEW3_DIST_MAX, VIEW3_DIST_MIN,
   type PointerGesture3D, type PointerGestureReason3D,
 } from './cameraInput3d';
 import { applyCameraCommand3D } from './cameraCommands3d';
@@ -58,18 +65,22 @@ import {
   posesEqual, selectionAfterRedo, selectionAfterUndo, syncEditChrome,
 } from './sceneEdit';
 import { defaultDuckPose3D, shouldSeedDefaultDuck3D } from './sceneVisible3d';
-import { setInspectorSelection, setRendererSummaryTitle, syncToolChrome } from './panel';
+import { setAddMenuOpen, setInspectorSelection, setRendererSummaryTitle, syncToolChrome } from './panel';
 import { HUD_HAND, HUD_STIR, HUD_SWIM, announceAction, publishSceneDescription, publishSceneFileStatus, sceneDescription, selectionHud, tapHud, toolHudMessage } from './hudCopy';
 import { fitParticleCapacity3D, gpuDeviceDescriptor, isSoftwareAdapterInfo, MAX_LIGHTS } from './renderSafety';
 import { ssfrViewId } from './ssfr';
 import { duckProxyExtent } from './duckProxy3d';
 import {
-  gizmoEl, gizmoSizePx, hideGizmo, parseSceneItemKey, placeGizmo,
+  gizmoEl, gizmoSizePx, hideGizmo, lightPreviewEl, parseSceneItemKey, placeGizmo,
   projectWorldToCss, shiftSelection, syncSceneSelect, type Selection
 } from './gizmo';
 import {
   LIGHT3_SLOT, LIGHT3_STRIDE, light3DirDeg, light3KindOf, setLight3DirDeg, writeLight3
 } from './light3d';
+import {
+  LIGHT_PLACE_MISS_HUD, clampLightHeight, clampLightToVolume, dragLightFromRay,
+  lightPlaceVolume, placeLightFromRay, type LightPlaceBox,
+} from './lightPlacement3d';
 import { hexToRgb, rgbToHex } from './light2d';
 import { measurePhysicalDrift, summarizeTimings, type PhysicalState } from './benchmark';
 import { MAX_CONSTRAINT_ITERATIONS } from './gpuParams';
@@ -180,6 +191,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     window.__visualSequenceFrames = undefined;
     resources.dispose();
     hideGizmo(gizmoEl());
+    hideGizmo(lightPreviewEl());
     const inspEl = document.getElementById('insp');
     if (inspEl) inspEl.hidden = true;
   };
@@ -305,6 +317,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   }
   // références runtime non-null
   const sim = _sim!;
+  const piston = new WaterPiston();
+  let syncPistonControls = () => {};
   let ren = _ren!;
   const requestedFieldBudget = ren.ssfrFullResolutionPixelBudget;
   if (ren.kind === 'heightfield' && flags.heightfieldClose){
@@ -485,7 +499,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const flyKeys = new Set<string>();
   const gesture: PointerGesture3D = { pointerId: null };
   const padPointers = new Map<number, string>();
-  let cameraDirty = false;
+  const renderEdits = new RenderInvalidation();
+  const markRenderDirty = renderEdits.invalidate;
+  watchRenderControls(
+    ['pbody', 'insp_body'].map(id => document.getElementById(id)).filter((el): el is HTMLElement => !!el),
+    markRenderDirty, signal,
+  );
   const pc = (document.getElementById('o_pcount') as HTMLInputElement);
   const boxEl = document.getElementById('o_box3') as HTMLInputElement | null;
   if (boxEl) boxEl.value = String(Math.ceil(sim.boxScale * 100));
@@ -592,6 +611,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   bindOpt('o_ww', 'v_ww', v => { sim.wwScale = v; }, v => v.toFixed(2));
   bindOpt('o_ssfrF', 'v_ssfrF', v => { ren.ssfr.wFresnel = v; }, v => v.toFixed(2));
   bindOpt('o_ssfrBeer', 'v_ssfrBeer', v => { ren.ssfr.wBeer = v; }, v => v.toFixed(2));
+  bindOpt('o_spec', 'v_spec', v => { ren.ssfr.wSpec = v; }, v => v.toFixed(2));
   bindOpt('o_ssfrSpec', 'v_ssfrSpec', v => { ren.ssfr.wSpec = v; }, v => v.toFixed(2));
   bindOpt('o_ssfrRefr', 'v_ssfrRefr', v => { ren.ssfr.wRefr = v; }, v => v.toFixed(2));
   bindOpt('o_ssfrAbs', 'v_ssfrAbs', v => { ren.ssfr.wAbsorb = v; }, v => v.toFixed(2));
@@ -624,6 +644,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   bindOpt('o_keyI3', 'v_keyI3', v => { keyI3 = v; }, v => v.toFixed(2));
   bindOpt('o_fillI3', 'v_fillI3', v => { fillI3 = v; }, v => v.toFixed(2));
   let bloom3 = 0.6;
+  bindOpt('o_caustics', 'v_caustics', v => { ren.ssfr.wCaustics = v; }, v => v.toFixed(1));
   bindOpt('o_bloom', 'v_bloom', v => { bloom3 = v; ren.bloomAmt = v; }, v => v.toFixed(1));
   const cutEl = document.getElementById('o_cutaway') as HTMLInputElement | null;
   if (cutEl){
@@ -633,15 +654,19 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     cutEl.addEventListener('change', () => { cutawayOff = cutEl.checked ? 1 : 0; }, so);
   }
   const viewEl = document.getElementById('o_view') as HTMLSelectElement | null;
+  let syncFluidControls = () => {};
   if (viewEl && flags.ssfrView) viewEl.value = flags.ssfrView;
   const applyView = () => {
     if (!viewEl) return;
     ren.ssfr.view = ssfrViewId(viewEl.value);
+    markRenderDirty();
+    syncFluidControls();
   };
   viewEl?.addEventListener('change', applyView, so);
   applyView();
   const rendererEl = document.getElementById('o_renderer3d') as HTMLSelectElement | null;
   const rendererSummary = document.getElementById('renderer3d_summary');
+  let syncLampTool = () => {};
   const syncRendererUi = () => {
     if (rendererEl) rendererEl.value = ren.kind;
     const title = ren.kind === 'ssfr'
@@ -654,19 +679,28 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (rendererSummary) setRendererSummaryTitle(rendererSummary, title);
     document.body.classList.toggle('renderer-billboard', ren.kind === 'billboard');
     document.body.classList.toggle('renderer-heightfield', ren.kind === 'heightfield');
-    for (const element of document.querySelectorAll('#sec_ssfr .grp > :not(#lab_renderer3d)')){
+    paintLampCapability(ren.kind);
+    syncFluidControls();
+    syncLampTool();
+    for (const element of document.querySelectorAll('#sec_ssfr .grp > :not(#lab_renderer3d):not(#lab_lampCapability):not(#lab_ssfrSpec)')){
       (element as HTMLElement).hidden = ren.kind !== 'ssfr' && ren.kind !== 'hybrid';
     }
   };
   rendererEl?.addEventListener('change', () => {
     const requested = fluidRendererKind3D(rendererEl.value);
+    const fallback = document.activeElement instanceof HTMLButtonElement
+      && document.activeElement.hasAttribute('data-lamp-renderer') ? document.activeElement : null;
+    const focusTarget = fallback?.closest('#insp_lamp') ? document.getElementById('insp_kind') : rendererEl;
+    let switched = false;
     rendererEl.disabled = true;
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-lamp-renderer]')) button.disabled = true;
     void switchRenderer(requested).then(() => {
       if (dead || signal?.aborted) return;
       const url = new URL(location.href);
       url.searchParams.set('renderer', ren.kind);
       history.replaceState(null, '', url);
       syncRendererUi();
+      switched = true;
       hud.textContent = sceneHud();
     }).catch(error => {
       if (dead || signal?.aborted) return;
@@ -674,9 +708,28 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       hud.textContent = rendererSwitchError + ' — le rendu précédent est conservé. Vous pouvez réessayer.';
       syncRendererUi();
     }).finally(() => {
-      if (!dead && !signal?.aborted) { rendererEl.disabled = false; markCameraDirty(); }
+      if (!dead && !signal?.aborted) {
+        rendererEl.disabled = false;
+        for (const button of document.querySelectorAll<HTMLButtonElement>('[data-lamp-renderer]')) button.disabled = false;
+        // Disabling the initiating button blurs it; restore focus after its replacement is enabled.
+        if (fallback && (document.activeElement === document.body || document.activeElement === fallback)) {
+          (switched ? focusTarget : fallback)?.focus();
+        }
+        markCameraDirty();
+      }
     });
   }, so);
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-lamp-renderer]')) {
+    button.addEventListener('click', () => {
+      if (!rendererEl || rendererEl.disabled || !lampCapabilityMessage(ren.kind)) return;
+      if (button.closest('#addMenu')) {
+        setAddMenuOpen(false);
+        document.getElementById('addBtn')?.focus();
+      }
+      rendererEl.value = 'hybrid';
+      rendererEl.dispatchEvent(new Event('change'));
+    }, so);
+  }
   syncRendererUi();
   const tapCk = (document.getElementById('o_tapOn') as HTMLInputElement);
   if (tapCk){
@@ -803,6 +856,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   }
 
   let paused = false;
+  let splashPending = false;
+  const splashGpu = resources.own(new GpuSplash(ren.device, 3));
+  let waterRenderer: FluidRendererKind3D = ren.kind === 'billboard' ? 'hybrid' : ren.kind;
   let describeScene = () => {};
   window.__gpuHealth = () => ({
     ready: !dead && !rendererSwitchPending && rendererFrameCount > 0 && !fatalGpuError && !ren.lastErr && !sim.lastErr,
@@ -849,18 +905,42 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     paused = !paused;
     clock.update(performance.now(), !paused && !document.hidden);
     if (paused) {
+      stirDrag = false;
+      splashPending = false;
       stirCommand.abort();
       sim.mouse.on = false;
       sim.mouse.force = 0;
       sim.mouse.mv = [0, 0, 0];
     }
-    pauseBtn.textContent = paused ? 'Reprendre' : 'Pause';
+    setPlaybackAction(pauseBtn, paused ? 'Reprendre' : 'Pause');
+    syncFluidControls();
+    syncPistonControls();
     describeScene();
     hearWorld(0);
   }, so);
+  const stirControls = installStirControls(signal);
+  syncPistonControls = installPistonControls({ piston, bounds: () => ({ left: sim.boxMin[0], right: sim.boxMax[0] }), paused: () => paused, signal }).sync;
+  syncFluidControls = installFluidControls({
+    mode: '3d', signal,
+    state: () => ({ view: viewEl?.value ?? 'final', particles: ren.kind === 'billboard', paused, busy: rendererSwitchPending || splashPending }),
+    change: async (view, particles) => {
+      if (particles && ren.kind !== 'billboard') waterRenderer = ren.kind;
+      let kind = particles ? 'billboard' as const : ren.kind === 'billboard' ? waterRenderer : ren.kind;
+      // The heightfield renderer does not expose the four SSFR diagnostic terms.
+      if (!particles && view !== 'final' && kind === 'heightfield') kind = 'hybrid';
+      await switchRenderer(kind);
+      if (dead || signal?.aborted) return;
+      if (viewEl) viewEl.value = view;
+      applyView(); syncRendererUi();
+      const url = new URL(location.href); url.searchParams.set('renderer', ren.kind); history.replaceState(null, '', url);
+      markRenderDirty();
+    },
+    splash: () => { splashPending = true; },
+  }).sync;
   document.getElementById('o_resetWater')?.addEventListener('click', () => {
     const value = Number((document.getElementById('o_water') as HTMLInputElement).value);
     sim.spawn(Math.min(1, Math.max(0.1, value / 100)));
+    markRenderDirty();
     hud.textContent = 'Eau réinitialisée';
     announceAction('Eau réinitialisée');
   }, so);
@@ -907,11 +987,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let keyboardPouring = false;
   let lastAimEye: number[] | null = null;
   let lastAimRd: number[] | null = null;
+  let lightPreviewArmed = false;
   let sel: Selection | null = null;
-  let scheduleScene = () => {};
+  let persistScene = () => {};
+  const scheduleScene = () => { markRenderDirty(); persistScene(); };
   let restoreSceneDocument = (_doc: SceneDocument, _opts: { applyCamera: boolean; selectId?: string | null }) => {};
   let scheduleView = () => {};
-  let pointerOnCanvas = false;
   const rockIds: string[] = [];
   const lightIds: string[] = [];
   let sceneDocId = `atelier-${persistModeToSceneMode(solver)}`;
@@ -1025,7 +1106,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let inspModify: { id: string; from: Partial<SceneObject> } | null = null;
   let syncChrome = () => syncEditChrome(editHistory, false);
   const markCameraDirty = () => {
-    cameraDirty = true;
+    markRenderDirty();
     scheduleView();
   };
   const syncCameraChrome = () => {
@@ -1044,6 +1125,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
   };
   const applyCameraMode = (mode: CameraMode3D) => {
+    abortStirGesture();
     const pose = cameraPoseOf();
     setCameraMode3D(pose, mode);
     applyCameraPose(pose);
@@ -1071,15 +1153,14 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     markCameraDirty();
   };
   const endPointerGesture = (reason: PointerGestureReason3D, pointerId?: number) => {
-    if (pointerId != null && !isTrackedPointer3D(gesture, pointerId)) return;
-    const commit = reason === 'pointerup' || reason === 'lostpointercapture';
+    if (pointerId != null && gesture.pointerId !== pointerId) return;
+    const commit = reason === 'pointerup';
     finishObjectDrag(commit ? 'commit' : 'abort');
     releasePointer3D(canvas, gesture, pointerId);
     dragging = false;
     cameraDrag = null;
     stirDrag = false;
-    if (reason === 'blur' || reason === 'hidden') stirCommand.abort();
-    else stirCommand.release();
+    finishStirGesture3D(stirCommand, reason);
     syncCursor();
     if (grabbed >= 0){
       const b = sim.bodies[grabbed];
@@ -1104,6 +1185,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       padPointers.clear();
       spaceHeld = false;
       spaceUsedAsHand = false;
+      lightPreviewArmed = false;
+      hideGizmo(lightPreviewEl());
     }
     scheduleScene();
   };
@@ -1143,6 +1226,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let spaceHeld = false;
   let spaceUsedAsHand = false;
   let stirDrag = false;
+  function abortStirGesture() {
+    stirDrag = false;
+    stirCommand.abort();
+    sim.mouse.on = false; sim.mouse.force = 0; sim.mouse.mv = [0, 0, 0];
+    lastMX = lastMY = null;
+  }
   const isFieldTarget = (t: EventTarget | null) => isEditableKeyboardTarget(t);
   const isHand = () => handMode || spaceHeld;
   const syncCursor = () => {
@@ -1170,6 +1259,32 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let fillInsp3: () => void = () => {};
   let hideInsp3: () => void = () => {};
   let refreshSceneList: () => void = () => {};
+  const lightBox = (): LightPlaceBox => ({ min: sim.boxMin, max: sim.boxMax });
+  const lightWaterY = (): number => (
+    heightfield?.waterLevel
+    ?? sim.measuredWaterLevel
+    ?? estimateWaterLevel3(sim.aliveN || sim.N, S3, sim.boxMin, sim.boxMax)
+  );
+  const hideLightPreview = () => { hideGizmo(lightPreviewEl()); };
+  const updateLightPreview = (eye?: number[] | null, rd?: number[] | null) => {
+    if (tool !== 'light' || dragging || !lightPreviewArmed || lampCapabilityMessage(ren.kind)) {
+      hideLightPreview();
+      return;
+    }
+    const origin = eye ?? lastAimEye;
+    const ray = rd ?? lastAimRd;
+    if (!origin || !ray) { hideLightPreview(); return; }
+    const placed = placeLightFromRay(origin, ray, lightBox(), { waterLevel: lightWaterY() });
+    const el = lightPreviewEl();
+    if (!placed.ok) { hideGizmo(el); return; }
+    const rect = { left: 0, top: 0, width: ren.cssW || innerWidth, height: ren.cssH || innerHeight };
+    const p = projectWorldToCss(placed.point, ren._camBasis(), rect);
+    if (!p.visible) { hideGizmo(el); return; }
+    placeGizmo(el, p.x, p.y, gizmoSizePx(8, p.depth, rect.height), { axes: 2 });
+  };
+  const placeLightFromAim = (eye: number[], rd: number[]) => (
+    placeLightFromRay(eye, rd, lightBox(), { waterLevel: lightWaterY() })
+  );
   const selName = (s: Selection) => s.kind === 'rock' ? 'Rocher'
     : s.kind === 'tap' ? 'Robinet'
     : s.kind === 'light' ? 'Lampe'
@@ -1186,6 +1301,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   };
   const selectObj = (next: Selection | null) => {
     sel = next;
+    markRenderDirty();
     if (!next){
       hideGizmo(gizmoEl());
       hideInsp3();
@@ -1332,7 +1448,13 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     );
     return p.visible ? { x: p.x, y: p.y } : null;
   };
-  const addLight3 = (x: number, y: number, z: number) => {
+  const addLight3 = (x: number, y: number, z: number): number | null => {
+    const unavailable = lampCapabilityMessage(ren.kind);
+    if (unavailable) {
+      hud.textContent = unavailable;
+      announceAction(unavailable);
+      return null;
+    }
     if (lightN3 >= MAX_LIGHTS){
       lights3.copyWithin(0, LIGHT3_STRIDE);
       lightIds.shift();
@@ -1364,9 +1486,17 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   };
   const setTool3 = (next: Tool3) => {
     tool = next;
+    if (next !== 'interact') {
+      stirDrag = false; stirCommand.abort();
+      sim.mouse.on = false; sim.mouse.force = 0; sim.mouse.mv = [0, 0, 0];
+    }
     rockMode = next === 'rock';
     pouring = false;
     sim.pour = null;
+    if (next !== 'light') {
+      lightPreviewArmed = false;
+      hideLightPreview();
+    }
     document.querySelectorAll('#tools [data-tool]').forEach(b => {
       const active = (b as HTMLElement).dataset.tool === next;
       b.classList.toggle('active', active);
@@ -1383,6 +1513,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (!t) return;
     setTool3(t as Tool3);
   }, so);
+  syncLampTool = () => { if (tool === 'light' && lampCapabilityMessage(ren.kind)) setTool3('interact'); };
   setTool3('interact');
   const deleteSel = () => {
     if (!sel) return;
@@ -1446,12 +1577,15 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     const iTap = document.getElementById('insp_tapOn') as HTMLInputElement | null;
     const iKind = document.getElementById('insp_kind') as HTMLSelectElement | null;
     const iInt = document.getElementById('insp_int') as HTMLInputElement | null;
+    const iHeight = document.getElementById('insp_height') as HTMLInputElement | null;
     const iCol = document.getElementById('insp_col') as HTMLInputElement | null;
     const iDir = document.getElementById('insp_dir') as HTMLInputElement | null;
     const iCone = document.getElementById('insp_cone') as HTMLInputElement | null;
     const labDir = document.getElementById('insp_dirLab');
     const labCone = document.getElementById('insp_coneLab');
+    const heightLab = document.getElementById('insp_heightLab');
     const vInt = document.getElementById('v_inspInt');
+    const vHeight = document.getElementById('v_inspHeight');
     const vDir = document.getElementById('v_inspDir');
     const vCone = document.getElementById('v_inspCone');
     const vRatio = document.getElementById('v_inspRatio');
@@ -1498,9 +1632,10 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       const isBody = sel.kind === 'body';
       const isRock = sel.kind === 'rock';
       if (lamp) lamp.hidden = !isLamp;
+      if (heightLab) heightLab.style.display = isLamp ? '' : 'none';
       if (obj) obj.hidden = isLamp;
       if (hint) hint.textContent = isLamp
-        ? 'Glisser pour déplacer. Spot : viser le bac. Point : omni.'
+        ? 'Glisser pour déplacer. Hauteur dans l’inspecteur. Spot : viser le bac. Point : omni.'
         : isTap
           ? 'Glisser pour déplacer. Case pour ouvrir ou fermer.'
           : isRock
@@ -1513,9 +1648,18 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       if (isLamp && sel.index >= 0 && sel.index < lightN3){
         const kind = light3KindOf(lights3, sel.index);
         const o = sel.index * LIGHT3_STRIDE;
+        const volume = lightPlaceVolume(sim.boxMin, sim.boxMax);
+        const height = clampLightHeight(lights3[o + 1], lightBox());
         if (iKind) iKind.value = kind;
         if (iInt) iInt.value = String(lights3[o + LIGHT3_SLOT.intensity]);
         if (vInt) vInt.textContent = Number(iInt?.value || 0).toFixed(2);
+        if (heightLab) heightLab.style.display = '';
+        if (iHeight) {
+          iHeight.min = String(Math.round(volume.min[1]));
+          iHeight.max = String(Math.round(volume.max[1]));
+          iHeight.value = String(Math.round(height));
+        }
+        if (vHeight) vHeight.textContent = String(Math.round(height));
         if (iCol) iCol.value = rgbToHex(lights3[o + LIGHT3_SLOT.r], lights3[o + LIGHT3_SLOT.g], lights3[o + LIGHT3_SLOT.b]);
         if (iDir) iDir.value = String(Math.round(light3DirDeg(lights3, sel.index)));
         if (vDir) vDir.textContent = Math.round(light3DirDeg(lights3, sel.index)) + '°';
@@ -1583,7 +1727,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         const kind = (iKind?.value === 'point' ? 'point' : 'spot') as 'spot' | 'point';
         const rgb = hexToRgb(iCol?.value || '#fff4d0');
         writeLight3(lights3, sel.index, {
-          x: lights3[o], y: lights3[o + 1], z: lights3[o + 2], kind,
+          x: lights3[o], y: clampLightHeight(parseFloat(iHeight?.value || String(lights3[o + 1])), lightBox()), z: lights3[o + 2], kind,
           intensity: parseFloat(iInt?.value || '1'),
           ax: lights3[o + LIGHT3_SLOT.ax], ay: lights3[o + LIGHT3_SLOT.ay], az: lights3[o + LIGHT3_SLOT.az],
           cone: parseFloat(iCone?.value || '32'),
@@ -1591,6 +1735,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         });
         if (iDir && kind === 'spot') setLight3DirDeg(lights3, sel.index, parseFloat(iDir.value));
         if (vInt) vInt.textContent = Number(iInt?.value || 0).toFixed(2);
+        if (vHeight) vHeight.textContent = String(Math.round(lights3[o + 1]));
         if (vDir) vDir.textContent = Math.round(parseFloat(iDir?.value || '90')) + '°';
         if (vCone) vCone.textContent = Math.round(parseFloat(iCone?.value || '32')) + '°';
         if (labDir) labDir.style.display = kind === 'spot' ? '' : 'none';
@@ -1608,10 +1753,11 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     iTap?.addEventListener('change', applyInsp3, so);
     iKind?.addEventListener('change', applyInsp3, so);
     iInt?.addEventListener('input', applyInsp3, so);
+    iHeight?.addEventListener('input', applyInsp3, so);
     iCol?.addEventListener('input', applyInsp3, so);
     iDir?.addEventListener('input', applyInsp3, so);
     iCone?.addEventListener('input', applyInsp3, so);
-    for (const el of [iRatio, iSize, iInt, iDir, iCone, iCol, iKind]) {
+    for (const el of [iRatio, iSize, iInt, iHeight, iDir, iCone, iCol, iKind]) {
       el?.addEventListener('pointerup', endInspModify, so);
       el?.addEventListener('change', endInspModify, so);
     }
@@ -1629,7 +1775,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const updateGizmo = () => {
     refreshSceneList();
     const el = gizmoEl();
-    if (!sel){ hideGizmo(el); return; }
+    if (!sel){ hideGizmo(el); updateLightPreview(); return; }
     let wx = 0, wy = 0, wz = 0, r = 20;
     if (sel.kind === 'tap'){
       const p = sim.holeCenter3();
@@ -1652,8 +1798,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     const rect = { left: 0, top: 0, width: ren.cssW || innerWidth, height: ren.cssH || innerHeight };
     const cam = ren._camBasis();
     const p = projectWorldToCss([wx, wy, wz], cam, rect);
-    if (!p.visible){ hideGizmo(el); return; }
+    if (!p.visible){ hideGizmo(el); updateLightPreview(); return; }
     placeGizmo(el, p.x, p.y, gizmoSizePx(r, p.depth, rect.height), { axes: 3 });
+    updateLightPreview();
   };
   const pick3D = (eye: number[], rd: number[]): { kind: 'body' | 'rock' | 'tap' | 'light'; index: number; t: number } | null => {
     const rocks = Array.from({ length: sim.rockN }, (_, i) => ({
@@ -1697,9 +1844,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     };
   };
   canvas.addEventListener('contextmenu', e => { e.preventDefault(); }, so);
-  canvas.addEventListener('pointerenter', () => { pointerOnCanvas = true; }, so);
   canvas.addEventListener('pointerleave', () => {
-    pointerOnCanvas = false;
+    lightPreviewArmed = false;
+    hideLightPreview();
     if (solver === 'flex' && !stirDrag){
       sim.mouse.on = false;
       sim.mouse.force = 0;
@@ -1711,7 +1858,6 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       e.preventDefault();
       return;
     }
-    pointerOnCanvas = true;
     sim.mouse.mv = [0, 0, 0];
     stirDrag = false;
     capturePointer3D(canvas, gesture, e.pointerId);
@@ -1750,6 +1896,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (tool === 'light'){
       const existing = pick3D(eye, rd);
       if (existing?.kind === 'light'){
+        hideLightPreview();
         selectObj(existing);
         dragLight = existing.index;
         dragging = true;
@@ -1757,14 +1904,21 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         beginObjectDrag(lightIds[existing.index] ?? null);
         return;
       }
-      const y = sim.boxMax[1] + 80;
-      const plane = hitPlaneY(eye, rd, y);
-      const p = plane ? { x: plane[0], y, z: plane[2] } : pourPoint(eye, rd);
-      const i = addLight3(p.x, y, p.z);
+      const placed = placeLightFromAim(eye, rd);
+      if (!placed.ok) {
+        hud.textContent = LIGHT_PLACE_MISS_HUD;
+        announceAction(LIGHT_PLACE_MISS_HUD);
+        hideLightPreview();
+        return;
+      }
+      const i = addLight3(placed.point[0], placed.point[1], placed.point[2]);
+      if (i === null) return;
+      hideLightPreview();
       selectObj({ kind: 'light', index: i });
       dragLight = i;
       dragging = true;
       lastX = e.clientX; lastY = e.clientY;
+      beginObjectDrag(lightIds[i] ?? null);
       return;
     }
     if (tool === 'duck' || tool === 'ball'){
@@ -1823,7 +1977,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       stirDrag = tool === 'interact' && e.button === 0 && !e.shiftKey;
       cameraDrag = stirDrag ? null : 'orbit';
     }
+    if (paused) stirDrag = false;
     if (stirDrag) {
+      lastMX = e.clientX; lastMY = e.clientY;
       stirCommand.begin();
       stirCommand.setPose({ ro: eye as [number, number, number], rd: rd as [number, number, number], force: 1 });
     }
@@ -1847,13 +2003,18 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     const { eye, rd } = rayFromEvent(e);
     lastAimEye = eye;
     lastAimRd = rd;
+    if (!dragging) {
+      const overCanvas = e.target === canvas || (e.target instanceof Node && canvas.contains(e.target));
+      lightPreviewArmed = overCanvas && tool === 'light';
+      if (overCanvas) updateLightPreview(eye, rd);
+      else if (tool === 'light') hideLightPreview();
+    }
     if (pouring || keyboardPouring) sim.pour = pourPoint(eye, rd);
     const stirring = dragging && grabbed < 0 && dragRock < 0 && dragLight < 0 && !dragTap && stirDrag && !isHand() && !pouring;
-    const hovering = solver === 'flex' && pointerOnCanvas && !dragging && grabbed < 0 && dragRock < 0 && dragLight < 0 && !dragTap && !isHand() && !pouring;
     stirCommand.setPose({
       ro: eye as [number, number, number],
       rd: rd as [number, number, number],
-      force: stirring ? 1 : hovering ? 0.55 : 0,
+      force: stirring && !paused ? 1 : 0,
     });
     if (stirring && !paused) {
       if (!stirCommand.isLive) stirCommand.begin();
@@ -1928,14 +2089,13 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (dragLight >= 0 && dragLight < lightN3){
       const o = dragLight * LIGHT3_STRIDE;
       const y = lights3[o + 1];
-      if (Math.abs(rd[1]) > 0.02){
-        const t = (y - eye[1]) / rd[1];
-        if (t > 0 && t < 3000){
-          lights3[o] = eye[0] + rd[0] * t;
-          lights3[o + 2] = eye[2] + rd[2] * t;
-        }
+      const dragged = dragLightFromRay(eye, rd, y, lightBox());
+      if (dragged.ok){
+        lights3[o] = dragged.x;
+        lights3[o + 2] = dragged.z;
       }
     }
+    if (grabbed >= 0 || dragTap || dragRock >= 0 || dragLight >= 0) markRenderDirty();
   }, so);
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
@@ -1975,7 +2135,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
     if (e.code === 'Space'){
       e.preventDefault();
-      if (!e.repeat){ spaceHeld = true; spaceUsedAsHand = false; syncCursor(); }
+      if (!e.repeat){ spaceHeld = true; spaceUsedAsHand = false; abortStirGesture(); syncCursor(); }
       return;
     }
     const action = resolveKeyboardAction(
@@ -1993,6 +2153,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
     if (action.type === 'hand') {
       handMode = !handMode;
+      if (handMode) abortStirGesture();
       hud.textContent = handMode ? HUD_HAND : sceneHud();
       syncCursor();
       return;
@@ -2009,12 +2170,15 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       sim.rockHeld = -1;
       dragLight = -1;
       dragTap = false;
+      stirDrag = false;
       stirCommand.abort();
       sim.mouse.on = false;
       sim.mouse.force = 0;
       sim.mouse.mv = [0, 0, 0];
       keyboardPouring = false;
       sim.pour = null;
+      lightPreviewArmed = false;
+      hideLightPreview();
       selectObj(null);
       return;
     }
@@ -2062,10 +2226,14 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         scheduleScene();
         return;
       }
-      const y = sim.boxMax[1] + 80;
-      const plane = hitPlaneY(eye, rd, y);
-      const p = plane ? { x: plane[0], y, z: plane[2] } : pourPoint(eye, rd);
-      const i = addLight3(p.x, y, p.z);
+      const placed = placeLightFromAim(eye, rd);
+      if (!placed.ok) {
+        hud.textContent = LIGHT_PLACE_MISS_HUD;
+        announceAction(LIGHT_PLACE_MISS_HUD);
+        return;
+      }
+      const i = addLight3(placed.point[0], placed.point[1], placed.point[2]);
+      if (i === null) return;
       selectObj({ kind: 'light', index: i });
       return;
     }
@@ -2121,8 +2289,10 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         sim._rockDirty = true;
       } else if (sel.kind === 'light') {
         const o = sel.index * LIGHT3_STRIDE;
-        lights3[o] += action.dx;
-        lights3[o + 2] += action.dy;
+        const next = clampLightToVolume(lights3[o] + action.dx, lights3[o + 1], lights3[o + 2] + action.dy, lightBox());
+        lights3[o] = next[0];
+        lights3[o + 1] = next[1];
+        lights3[o + 2] = next[2];
       } else {
         const bw = Math.max(1, sim.boxMax[0] - sim.boxMin[0]);
         const bd = Math.max(1, sim.boxMax[2] - sim.boxMin[2]);
@@ -2271,6 +2441,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
   };
 
+  let lastRenderTime: number | null = null;
   async function frameOnce(maxPass = 99, rmax = 99, frameDt = FRAME_DT, advanceSimulation = true){
     const physicsStarted = performance.now();
     sim._maxPass = maxPass;
@@ -2282,11 +2453,23 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         checkAlive() { if (dead || signal?.aborted || fatalGpuError) throw new DOMException('scène annulée', 'AbortError'); },
         solve(dt, prepareRender) {
           const encodeStarted = performance.now();
+          // The grid still covers the original width; its origin never moves.
+          sim.boxMax[0] = piston.advance(dt, { left: sim.boxMin[0], right: sim.boxMax[0] });
+          if (splashPending) {
+            splashPending = false;
+            const level = sim.measuredWaterLevel ?? estimateWaterLevel3(sim.aliveN || sim.N, S3, sim.boxMin, sim.boxMax);
+            const radius = Math.min(90, (sim.boxMax[0] - sim.boxMin[0]) * 0.2);
+            const x = (sim.boxMin[0] + sim.boxMax[0]) * 0.5, z = (sim.boxMin[2] + sim.boxMax[2]) * 0.5;
+            splashGpu.apply(sim.N, sim.pvBuf, sim.aliveBuf, { center: [x, level - radius * 0.1, z], radius, strength: 650 }, sim.velBuf);
+            heightfield?.disturbWorld({ x, z, radius: radius * 0.5, strength: 45, source: 'pointer' });
+            frameSplash += 42;
+            syncFluidControls();
+          }
           const sample = stirCommand.consume(PHYSICS_TICK_SECONDS, physicsTicks.completedTicks);
           frameSplash += Math.hypot(sample.impulse[0], sample.impulse[1], sample.impulse[2]);
-          applyStirCommand3D(sim.mouse, sample);
+          applyStirCommand3D(sim.mouse, sample, stirControls.strength());
           if (heightfield) {
-            const wave = heightfieldStirFromTick3D(sample);
+            const wave = heightfieldStirFromTick3D(sample, stirControls.strength(), sim.mouse.rad);
             if (wave) {
               const hit = hitPlaneY(sample.pose.ro, sample.pose.rd, heightfield.waterLevel);
               if (hit) heightfield.disturbWorld({ x: hit[0], z: hit[2], ...wave, source: 'pointer' });
@@ -2302,7 +2485,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         },
         guide(dt) {
           const encodeStarted = performance.now();
+          syncPistonControls();
           if (heightfield){
+            heightfield.setDomain(sim.boxMin[0], sim.boxMax[0], sim.boxMin[2], sim.boxMax[2]);
             heightfield.waterLevel = sim.measuredWaterLevel ?? estimateWaterLevel3(sim.aliveN || sim.N, S3, sim.boxMin, sim.boxMax);
             coupleBodiesToHeightfield();
             heightfield.step(dt);
@@ -2312,12 +2497,16 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         },
       });
     }
+    if (!advanceSimulation) sim.syncSceneForRender();
+    heightfield?.setDomain(sim.boxMin[0], sim.boxMax[0], sim.boxMin[2], sim.boxMax[2]);
     batchPhysicsWallMs += performance.now() - physicsStarted;
     const renderEncodeStarted = performance.now();
     const tap = sim.holeCenter3();
-    const renderTime = requestedVisualSequenceFrames > 0 || selftest !== null
+    const liveRenderTime = requestedVisualSequenceFrames > 0 || selftest !== null
       ? simulationElapsedTime
       : performance.now() / 1000;
+    if (!paused || lastRenderTime === null) lastRenderTime = liveRenderTime;
+    const renderTime = lastRenderTime;
     writeEnv3(env, {
       tap,
       tapOn: 1,
@@ -3129,7 +3318,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     for (const lamp of live.lights) {
       if (lightN3 >= MAX_LIGHTS) break;
       writeLight3(lights3, lightN3, {
-        x: lamp.x, y: lamp.y, z: lamp.z ?? (sim.boxMax[1] + 80),
+        x: lamp.x,
+        y: clampLightHeight(lamp.y, lightBox()),
+        z: lamp.z ?? (sim.boxMin[2] + sim.boxMax[2]) * 0.5,
         kind: lamp.kind, intensity: lamp.intensity,
         ax: lamp.ax, ay: lamp.ay, az: lamp.az ?? -1,
         cone: lamp.cone, r: lamp.r, g: lamp.g, b: lamp.b,
@@ -3181,7 +3372,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         signal,
         code => publishSceneFileStatus(sceneStatusMessage(code)),
       );
-      scheduleScene = persist.schedule;
+      persistScene = persist.schedule;
       skipViewRestore = !!(persist.restored?.camera && applyCameraFromDocument);
       if (shouldSeedDefaultDuck3D({
         explicitScene: false,
@@ -3284,19 +3475,21 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (devErr && onRuntimeError) { onRuntimeError(devErr); return; }
     if (devErr && !paused){
       paused = true;
-      if (pauseBtn) pauseBtn.textContent = 'Reprendre';
+      syncPistonControls();
+      if (pauseBtn) setPlaybackAction(pauseBtn, 'Reprendre');
       hud.textContent = '⚠ GPU arrêté : ' + devErr;
     }
     const gpuIdle = !gpuFramePending && !rendererSwitchPending && !capacityGrowBusy && !resizeDeferred && !resizeTimer;
     const ticks = clock.take(performance.now(), !paused && !document.hidden,
       gpuIdle && now - lastRun >= 1000 / fpsCap - 1.5);
-    const cameraOnly = ticks === 0 && shouldRenderCameraWhilePaused(paused, cameraDirty, !gpuIdle, document.hidden);
-    if (ticks > 0 || cameraOnly) {
+    const renderOnly = ticks === 0 && shouldRenderWhilePaused(paused, renderEdits.pending, !gpuIdle, document.hidden);
+    if (ticks > 0 || renderOnly) {
       const t0 = performance.now();
       lastRun = now;
-      cameraDirty = false;
+      const renderedRevision = renderEdits.capture();
       void runFrameAndWait(() => frameOnce(99, 99, ticks * FRAME_DT, ticks > 0)).then(() => {
         if (dead) return;
+        renderEdits.complete(renderedRevision);
         fpsN++;
         prof.tSim += performance.now() - t0;
         prof.n++;
@@ -3305,8 +3498,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         fatalGpuError = error instanceof Error ? error.message : String(error);
         if (onRuntimeError) { onRuntimeError(fatalGpuError); return; }
         paused = true;
+        syncPistonControls();
         clock.update(performance.now(), false);
-        if (pauseBtn) pauseBtn.textContent = 'Reprendre';
+        if (pauseBtn) setPlaybackAction(pauseBtn, 'Reprendre');
         hud.textContent = '⚠ GPU arrêté : ' + fatalGpuError;
       });
     }
@@ -3322,7 +3516,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         + (ren.resolutionLimited ? ' • résolution bornée' : '')
         + (paused ? ` • pause t=${simulationElapsedTime.toFixed(2)}s` : '')
         + (ren.flyEye ? ' • nager' : '')
-        + ' • ' + (viewEl?.selectedOptions[0]?.text ?? ren.kind);
+        + ' • ' + (ren.kind === 'billboard' ? 'Particules' : viewEl?.selectedOptions[0]?.text ?? ren.kind);
       if (wantProf && prof.dt.length > 10){
         const timing = summarizeTimings(prof.dt);
         const p50 = timing.p50.toFixed(1), p95 = timing.p95.toFixed(1), mx = timing.max.toFixed(1);

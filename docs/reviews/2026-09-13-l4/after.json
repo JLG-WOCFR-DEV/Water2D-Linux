@@ -1,0 +1,29 @@
+{
+  "ok": true,
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3"
+  },
+  "errors": [],
+  "shader": {
+    "hasCeilingGlow": false,
+    "hasLocalLights": true
+  },
+  "preferredHeight": 126,
+  "oldCeiling": 380,
+  "extinction": {
+    "changed": 0,
+    "meanDelta": 0,
+    "white": 0
+  },
+  "lighting": {
+    "changed": 226065,
+    "meanDelta": 4.336897786458334,
+    "white": 0
+  },
+  "heightChange": {
+    "changed": 80101,
+    "meanDelta": 0.74224609375,
+    "white": 0
+  }
+}

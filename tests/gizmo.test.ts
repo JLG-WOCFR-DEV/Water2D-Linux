@@ -5,6 +5,7 @@ import {
   gizmoSize2D,
   gizmoSizePx,
   isDeleteKey,
+  lightPreviewEl,
   parseSceneItemKey,
   placeGizmo,
   projectWorldToCss,
@@ -81,6 +82,7 @@ describe('sélection / gizmo', () => {
     expect(gizmoSize2D(400, 4)).toBe(108);
     expect(gizmoSizePx(20, 900, 720)).toBeGreaterThan(27);
     expect(gizmoSizePx(80, 40, 2000)).toBe(108);
+    expect(typeof lightPreviewEl).toBe('function');
   });
 
   it('placeGizmo écrit left/top/taille et masque si invisible', () => {

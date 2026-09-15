@@ -28,6 +28,7 @@ describe('contrat SSFR (passes / termes isolables)', () => {
     expect(ssfrViewId('bodyContact')).toBe(25);
     expect(SSFR_DEFAULTS.range).toBe(40);
     expect(SSFR_DEFAULTS.wFoam).toBeCloseTo(0.45);
+    expect(SSFR_DEFAULTS.wCaustics).toBe(1);
     expect(ssfrViewId('inconnu')).toBe(SSFR_VIEW.final);
   });
 
@@ -41,6 +42,7 @@ describe('contrat SSFR (passes / termes isolables)', () => {
     expect(views.f32[SSFR_SLOT.range]).toBeCloseTo(22);
     expect(views.f32[SSFR_SLOT.ior]).toBeCloseTo(1.333);
     expect(views.f32[SSFR_SLOT.wBeer]).toBeCloseTo(SSFR_DEFAULTS.wBeer);
+    expect(views.f32[SSFR_SLOT.wCaustics]).toBe(1);
     expect(views.f32[SSFR_SLOT.renderLod]).toBe(0);
   });
 
@@ -60,5 +62,9 @@ describe('contrat SSFR (passes / termes isolables)', () => {
     expect(views.f32[SSFR_SLOT.wSpec]).toBe(4);
     expect(views.f32[SSFR_SLOT.sigmaR]).toBeCloseTo(0.2);
     expect(views.f32[SSFR_SLOT.ior]).toBeCloseTo(1.01);
+    writeSsfr(views, { wCaustics: 9 });
+    expect(views.f32[SSFR_SLOT.wCaustics]).toBe(3);
+    writeSsfr(views, { wCaustics: 0 });
+    expect(views.f32[SSFR_SLOT.wCaustics]).toBe(0);
   });
 });

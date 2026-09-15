@@ -3,7 +3,7 @@
 export const HUD_STIR = "Glissez sur l'eau pour l'agiter.";
 export const HUD_SWIM = 'Nager : WASD pour avancer, F pour revenir en orbite.';
 export const HUD_HAND = 'Main : glissez pour déplacer la vue. H pour revenir.';
-export const HUD_SCENE_CALM = 'Bac calme : glissez pour agiter. Le robinet coule.';
+export const HUD_SCENE_CALM = 'Bac au repos : glissez pour agiter. Le robinet est fermé.';
 export const HUD_SCENE_FLOW = 'Écoulement : l’eau passe. Glissez pour agiter.';
 
 export function interactHudForScene(sceneId: string | null | undefined): string {
@@ -18,7 +18,7 @@ const PLACE: Record<string, string> = {
   duck: 'Cliquez dans le bassin pour poser un canard.',
   ball: 'Cliquez dans le bassin pour poser une balle.',
   rock: 'Cliquez pour poser un rocher.',
-  light: 'Cliquez pour placer une lumière.',
+  light: 'Cliquez dans le bassin pour placer une lumière.',
   pour: 'Maintenez le clic pour verser.',
   erase: 'Cliquez un objet pour l’effacer.',
 };

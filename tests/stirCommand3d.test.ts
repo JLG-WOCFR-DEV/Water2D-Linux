@@ -4,7 +4,7 @@ import { PHYSICS_TICK_SECONDS as DT } from '../src/fixedStepClock';
 import {
   STIR_IMPULSE_TOLERANCE, STIR_PIXEL_GAIN_3D, STIR_POSITION_TOLERANCE, STIR_SHADER_GAIN_PBF,
   StirCommand3D, applyStirCommand3D, bunchedStirEvents3D, driveStirCommand3D,
-  heightfieldStirFromTick3D, linearStirEvents3D, stirWorldDelta3D,
+  heightfieldStirFromTick3D, linearStirEvents3D, stirWorldDelta3D, finishStirGesture3D,
 } from '../src/stirCommand3d';
 
 const RIGHT = [1, 0, 0], UP = [0, 1, 0];
@@ -16,6 +16,20 @@ function closeRatio(value: number, expected: number, tol: number) {
 }
 
 describe('accumulateur d’agitation 3D', () => {
+  it('annule le reliquat si le système annule ou perd le geste tactile', () => {
+    for (const reason of ['pointercancel', 'lostpointercapture', 'blur', 'hidden'] as const) {
+      const stir = new StirCommand3D();
+      stir.begin(); stir.addPixelDelta(20, 0, RIGHT, UP);
+      finishStirGesture3D(stir, reason);
+      expect(stir.consume(DT, 0).impulse, reason).toEqual([0, 0, 0]);
+      expect(stir.isLive).toBe(false);
+    }
+    const stir = new StirCommand3D();
+    stir.begin(); stir.addPixelDelta(20, 0, RIGHT, UP);
+    finishStirGesture3D(stir, 'pointerup');
+    expect(stir.consume(DT, 0).impulse[0]).toBe(160);
+    expect(stir.consume(DT, 1).impulse[0]).toBe(0);
+  });
   it('convertit le delta écran comme l’ancien gain ×8', () => {
     expect(stirWorldDelta3D(10, -4, RIGHT, UP)).toEqual([80, 32, 0]);
   });
@@ -79,6 +93,12 @@ describe('accumulateur d’agitation 3D', () => {
     stir.addPixelDelta(10, 0, RIGHT, UP);
     const wave = heightfieldStirFromTick3D(stir.consume(DT, 1));
     expect(wave).toEqual({ radius: 19, strength: 18 });
+    applyStirCommand3D(mouse, stir.consume(DT, 1), 0.5);
+    expect(mouse.force).toBe(0.5);
+    expect(heightfieldStirFromTick3D(stir.consume(DT, 1), 0.5, 90)).toEqual({ radius: 90, strength: 9 });
+    applyStirCommand3D(mouse, stir.consume(DT, 1), 0);
+    expect(mouse.on).toBe(false);
+    expect(mouse.force).toBe(0);
   });
 });
 

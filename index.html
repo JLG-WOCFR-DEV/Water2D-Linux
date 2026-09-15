@@ -43,6 +43,24 @@ canvas{display:block;width:100vw;height:100vh;cursor:grab;touch-action:none}
 #modebar{position:fixed;top:0;left:0;right:0;min-height:52px;z-index:8;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px 12px;pointer-events:none;background:var(--ui-panel);border-bottom:1px solid var(--ui-line);box-shadow:0 8px 30px rgba(0,0,0,.22);overflow-x:clip}
 #modebarPrimary,#modebarSecondary{display:flex;align-items:center;flex-wrap:wrap;gap:var(--ui-space);pointer-events:none}
 #modebarSecondary{padding-top:6px;border-top:1px solid var(--ui-line)}
+#fluidBar{display:flex;align-items:center;gap:8px;pointer-events:auto;flex-wrap:wrap;grid-column:1 / -1}
+#fluidBar select{min-height:44px;max-width:100%;min-width:0;padding:0 10px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-control);background:var(--ui-surface)}
+#fluidDebugLabel{display:flex;flex:1;max-width:240px;min-width:130px}
+#fluidDebug{width:100%}
+#fluidFeedback{font-size:var(--ui-fs-meta);color:var(--ui-muted)}
+#fluidDebugLabel[hidden]{display:none!important}
+.piston-control{position:relative;font:var(--ui-fs)/var(--ui-lh) var(--ui-font);color:var(--ui-text)}
+.piston-control>summary{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid var(--ui-line);border-radius:10px;cursor:pointer;list-style:none}
+.piston-control>summary::-webkit-details-marker{display:none}
+.piston-control[open]>summary{background:var(--ui-accent);color:var(--ui-panel)}
+.piston-options{position:fixed;top:calc(var(--chrome-h, 135px) + 8px);right:12px;width:240px;max-width:calc(100vw - 32px);max-height:calc(100dvh - var(--chrome-h, 135px) - 20px);overflow-y:auto;overscroll-behavior:contain;padding:14px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-panel);box-shadow:0 8px 28px #0005}
+.piston-options label{display:flex;justify-content:space-between;gap:12px}
+.piston-options input{width:100%;min-height:44px}
+.piston-options .interaction-heading{font-weight:600;margin:8px 0}
+.stir-help-swim{display:none}
+body.cam-swim .stir-help-swim{display:inline}
+body.cam-swim .stir-help-orbit{display:none}
+.piston-options p{margin:4px 0 0;font-size:12px;line-height:1.5}
 #modebarMore{display:none;pointer-events:auto;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:8px 12px;border:1px solid var(--ui-line);border-radius:999px;background:var(--ui-surface);color:var(--ui-text);font:600 var(--ui-fs)/1 var(--ui-font);cursor:pointer}
 #modebarMore svg{width:18px;height:18px;flex:0 0 auto}
 #modebar.more-open #modebarMore{background:var(--ui-fill-strong);color:var(--ui-accent)}
@@ -146,7 +164,7 @@ body.ui-simple #pfps{display:none}
 #pbody summary.row{gap:6px}
 #pbody .grp{display:flex;flex-direction:column;gap:8px;padding:2px 0 12px}
 #pbody .hint{color:var(--ui-muted);font-size:var(--ui-fs-meta);line-height:var(--ui-lh);margin:0}
-body.menu #c,body.menu #hud,body.menu #panel,body.menu #debug,body.menu #tools,body.menu #modebar,body.menu #gizmo,body.menu #insp,body.menu #lampgizmo,body.menu #helpDialog,body.menu #libraryDialog{display:none!important}
+body.menu #c,body.menu #hud,body.menu #panel,body.menu #debug,body.menu #tools,body.menu #modebar,body.menu #gizmo,body.menu #lightpreview,body.menu #insp,body.menu #lampgizmo,body.menu #helpDialog,body.menu #libraryDialog{display:none!important}
 body.mode3d #lampgizmo{display:none!important}
 #insp{position:fixed;left:12px;top:calc(var(--chrome-h, 52px) + 12px);z-index:7;width:var(--ui-insp-w);max-height:calc(100dvh - var(--chrome-h, 52px) - 24px);padding:12px;overflow:auto;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:var(--ui-radius-panel);color:var(--ui-text);font:var(--ui-fs)/var(--ui-lh) var(--ui-font);box-shadow:var(--ui-shadow)}
 #insp[hidden]{display:none!important}
@@ -180,6 +198,11 @@ body.mode3d #lampgizmo{display:none!important}
 #lamp-handle:active{cursor:grabbing;background:#8fe3ff}
 body:not(.mode3d) #tools [data-dim="3d"]{display:none}
 body.mode3d #tools [data-dim="2d"]{display:none}
+#lightpreview{position:fixed;z-index:7;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 3px #0008);left:0;top:0;width:36px;height:36px}
+#lightpreview[hidden]{display:none!important}
+#lightpreview svg{width:100%;height:100%;overflow:visible}
+#lightpreview .ring{fill:none;stroke:#f0c14a;stroke-width:2;stroke-dasharray:5 3;opacity:.95}
+#lightpreview .hub{fill:#f0c14a;stroke:#041018;stroke-width:1.1}
 #gizmo{position:fixed;z-index:7;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 3px #0008);left:0;top:0;width:48px;height:48px}
 #gizmo svg{width:100%;height:100%;overflow:visible}
 #gizmo .ring{fill:none;stroke:#8fe3ff;stroke-width:1.7;opacity:.92}
@@ -211,7 +234,8 @@ body.mode3d .help-2d,body:not(.mode3d) .help-3d{display:none}
   #041018;color:#e8f4f8;font:16px/1.4 system-ui,sans-serif}
 #boot-inner{width:min(880px,94vw);padding:28px 28px 24px}
 #boot h1{margin:0 0 8px;font-size:clamp(28px,5vw,42px);font-weight:650;letter-spacing:-.02em;color:#e8f4f8}
-#boot-sub{margin:0 0 24px;color:#b8cbd3;line-height:1.45;max-width:36em;font-size:16px}
+#boot-sub{margin:0 0 8px;color:#b8cbd3;line-height:1.45;max-width:36em;font-size:16px}
+#boot-compare{margin:0 0 24px;color:#b8cbd3;line-height:1.45;max-width:40em;font-size:14px}
 #boot-row{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:12px;align-items:stretch}
 #boot-row button{appearance:none;display:flex;flex-direction:column;align-items:flex-start;text-align:left;cursor:pointer;border-radius:12px;padding:18px 16px 16px;border:1px solid rgba(120,220,255,.22);background:#14242e;color:#e8f4f8;min-width:0;width:100%;transition:border-color .15s,background .15s,transform .15s}
 #boot-row button:hover,#boot-row button:focus-visible{border-color:#67d7f3;background:#1c3340;outline:2px solid #67d7f3;outline-offset:2px;transform:translateY(-1px)}
@@ -278,7 +302,9 @@ body.menu #guidedCoach{display:none!important}
   #playbar button,.tap-bar,#camSwitch button,#scene2dSwitch button,#sceneIo button,#waterReset button,#modebarMore,#bootHome,#helpBtn,#audioToggle{min-height:var(--ui-hit)}
   #lightsw .rocker-lab{display:none}
   #lightsw .rocker-track button{width:32px;min-height:var(--ui-hit)}
-  #modebarPrimary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch;flex-wrap:unset}
+  #modebarPrimary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-items:stretch;flex-wrap:unset}
+  #fluidBar{gap:4px}
+  #fluidDebugLabel{min-width:90px}
   #modebarPrimary #tools,#modebarPrimary #playbar{display:contents}
   #modebarPrimary #tools > .tool,#modebarPrimary #addBtn,#playbar button,#modebarMore{
     pointer-events:auto;min-width:0;width:auto;min-height:var(--ui-hit);height:var(--ui-hit);justify-content:center;padding:0 6px;font-size:12px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-control);background:var(--ui-surface);color:var(--ui-text)
@@ -301,6 +327,36 @@ body.menu #guidedCoach{display:none!important}
 @media (max-width:720px) and (min-width:520px), (max-height:500px) and (min-width:520px){
   #modebarPrimary{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
+.lamp-capability{font:var(--ui-fs-meta)/1.45 var(--ui-font);color:var(--ui-text);padding:8px 0}
+.lamp-capability[hidden]{display:none!important}
+#insp:has(#insp_lamp:not([hidden]) [data-lamp-capability]:not([hidden])) #insp_hint{display:none}
+.lamp-capability p{margin:0 0 8px}
+.lamp-capability button{min-height:44px;padding:8px 10px;border:1px solid var(--ui-accent);border-radius:var(--ui-radius-control);background:var(--ui-surface);color:var(--ui-text);font:inherit;cursor:pointer}
+#addLampCapability{grid-column:1 / -1;width:200px;max-width:100%;pointer-events:auto}
+#addMenu:has(#addLampCapability:not([hidden])){grid-template-columns:repeat(3,1fr);width:224px}
+/* Compact actions; descriptive modes and settings keep their visible names. */
+.icon-action{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:44px;min-height:44px;gap:0}
+.icon-action[hidden]{display:none!important}
+.icon-action svg{display:block;width:20px;height:20px;flex:0 0 auto;pointer-events:none}
+#modebar .switch .icon-action,#waterReset #o_resetWater,#bootHome.icon-action,#helpBtn.icon-action,#audioToggle.icon-action{width:44px;padding:0}
+#tools button.tool,#addBtn{width:44px;height:44px;min-height:44px;padding:0;justify-content:center}
+#addMenu{min-width:168px;grid-template-columns:repeat(3,44px);justify-content:center;gap:6px}
+#addMenu:not([hidden]){display:grid}
+#addMenu button.tool{width:44px;height:44px;justify-content:center}
+#lightsw{margin-left:0}
+#lightsw .rocker-track button{width:44px;height:44px}
+.tap-bar.icon-action{gap:6px;padding:0 10px}
+#insp_actions{display:flex;gap:8px}
+#insp_actions .icon-action{width:44px;padding:0}
+#pbody summary .reset-btn{min-width:32px;min-height:32px;padding:0;margin:-7px 0 -7px 6px}
+#pbody summary .reset-btn svg{width:16px;height:16px}
+#panelToggleLabel{display:none}
+#o_resetAll.icon-action{min-width:32px;min-height:32px;padding:0}
+#helpClose.icon-action,#libraryClose.icon-action{position:absolute;right:12px;top:12px;padding:0}
+#helpDialog h2,#libraryDialog h2{padding-right:44px;min-height:44px;display:flex;align-items:center}
+#libraryActions .icon-action{padding:0;width:44px}
+.icon-help{position:fixed;inset:auto;margin:0;z-index:30;max-width:min(300px,calc(100vw - 16px));width:max-content;padding:7px 10px;border:1px solid var(--ui-line);border-radius:6px;background:var(--ui-panel);color:var(--ui-text);font:var(--ui-fs-meta)/1.4 var(--ui-font);box-shadow:var(--ui-shadow);pointer-events:auto}
+.icon-help[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
@@ -309,6 +365,7 @@ body.menu #guidedCoach{display:none!important}
   <div id="boot-inner">
     <h1 id="boot-title">Jouez avec l'eau</h1>
     <p id="boot-sub">Agitez la surface, ajoutez un objet et observez ce qui se passe.</p>
+    <p id="boot-compare">Trois façons de jouer : une coupe de profil, un bac 3D à visiter, ou de l’eau qui pousse les objets que vous posez.</p>
     <div id="boot-row">
       <div id="boot3d-wrap">
       <button type="button" id="boot3d">
@@ -326,7 +383,7 @@ body.menu #guidedCoach{display:none!important}
       </button>
       <button type="button" id="bootflex">
         <strong>Eau + objets</strong>
-        <span class="boot-copy">L'eau pousse et porte les objets que vous posez. Le bassin 3D, lui, reste un bac à visiter.</span>
+        <span class="boot-copy">L'eau pousse et porte les objets que vous posez. Ici vous les ajoutez ; le bassin recommandé se visite, canard déjà en place.</span>
         <span class="boot-cta">Ouvrir Eau + objets</span>
       </button>
     </div>
@@ -371,9 +428,13 @@ body.menu #guidedCoach{display:none!important}
       <option value="">— aucun objet —</option>
     </select>
   </label>
-  <p class="hint" id="insp_empty">Sélectionnez un objet dans le bassin ou dans la liste.</p>
+  <p class="hint" id="insp_empty">L’inspecteur décrit l’objet choisi. Sélectionnez-le dans le bassin ou dans la liste. Ciel et soleil : Midi/Nuit ; lampes : Ajouter.</p>
   <p class="hint" id="insp_hint" hidden>Glissez la pastille cyan pour viser. Molette : tourner.</p>
   <div id="insp_lamp" hidden>
+    <div class="lamp-capability" data-lamp-capability hidden>
+      <p data-lamp-capability-copy></p>
+      <button type="button" data-lamp-renderer>Utiliser le rendu Hybride</button>
+    </div>
     <label><span>Type</span>
       <select id="insp_kind">
         <option value="spot">Spot (dirigé)</option>
@@ -381,6 +442,7 @@ body.menu #guidedCoach{display:none!important}
       </select>
     </label>
     <label><span>Intensité <b id="v_inspInt">1.00</b></span><input id="insp_int" type="range" min="0" max="3" step="0.05" value="1"></label>
+    <label id="insp_heightLab"><span>Hauteur <b id="v_inspHeight">126</b></span><input id="insp_height" type="range" min="16" max="372" step="1" value="126" aria-label="Hauteur de la lampe"></label>
     <label class="row"><span>Couleur</span><input id="insp_col" type="color" value="#fff4d0"></label>
     <label id="insp_dirLab"><span>Direction <b id="v_inspDir">90°</b></span><input id="insp_dir" type="range" min="0" max="360" step="1" value="90"></label>
     <label id="insp_coneLab"><span>Ouverture <b id="v_inspCone">32°</b></span><input id="insp_cone" type="range" min="10" max="75" step="1" value="32"></label>
@@ -392,14 +454,20 @@ body.menu #guidedCoach{display:none!important}
     <label class="row" id="insp_tapLab"><span>Activer le robinet</span><input id="insp_tapOn" type="checkbox" aria-label="Activer le robinet"></label>
   </div>
   <div id="insp_actions">
-    <button type="button" id="insp_dup" hidden disabled title="Dupliquer (Ctrl+D ou Cmd+D)">Dupliquer</button>
-    <button type="button" id="insp_del">Supprimer l'objet</button>
+    <button type="button" id="insp_dup" data-action-icon="copy" hidden disabled title="Dupliquer (Ctrl+D ou Cmd+D)">Dupliquer</button>
+    <button type="button" id="insp_del" data-action-icon="trash">Supprimer l'objet</button>
   </div>
   </div>
 </aside>
 <div id="lampgizmo" hidden>
   <svg id="lampgizmoSvg" width="1" height="1" aria-hidden="true"></svg>
   <button type="button" id="lamp-handle" title="Orienter la lampe"></button>
+</div>
+<div id="lightpreview" hidden aria-hidden="true">
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <circle class="ring" cx="32" cy="32" r="20"></circle>
+    <circle class="hub" cx="32" cy="32" r="4.5"></circle>
+  </svg>
 </div>
 <div id="gizmo" hidden aria-hidden="true">
   <svg viewBox="0 -10 64 74" aria-hidden="true">
@@ -426,61 +494,87 @@ body.menu #guidedCoach{display:none!important}
       <button type="button" data-tool="light" class="tool" role="menuitem" aria-pressed="false" aria-label="Placer une lumière" title="Placer une lumière"><i data-lucide="lightbulb"></i><span class="tool-lab">Lumière</span></button>
       <button type="button" data-tool="pour" class="tool" data-dim="3d" role="menuitem" aria-pressed="false" aria-label="Verser de l'eau" title="Verser"><i data-lucide="glass-water"></i><span class="tool-lab">Verser</span></button>
       <button type="button" data-tool="erase" class="tool" role="menuitem" aria-pressed="false" aria-label="Effacer un objet" title="Effacer"><i data-lucide="eraser"></i><span class="tool-lab">Effacer</span></button>
+      <div id="addLampCapability" class="lamp-capability" data-lamp-capability hidden><p data-lamp-capability-copy></p><button type="button" data-lamp-renderer role="menuitem" aria-label="Utiliser le rendu Hybride" title="Utiliser le rendu Hybride">Utiliser le rendu Hybride</button></div>
     </div>
     <span id="toolStatus" class="sr-only">Outil : Agiter</span>
   </div>
   <div id="playbar" class="switch" role="group" aria-label="Lecture">
-    <button type="button" id="o_pause" title="Pause / reprendre">Pause</button>
-    <button type="button" id="camRecenter" title="Recentrer la vue sur le bac">Recentrer</button>
+    <button type="button" id="o_pause" data-action-icon="pause" title="Pause / reprendre">Pause</button>
+    <button type="button" id="camRecenter" data-action-icon="focus" title="Recentrer la vue sur le bac">Recentrer</button>
   </div>
   <button type="button" id="modebarMore" aria-expanded="false" aria-controls="modebarSecondary" title="Modes, scène et réglages">
     <i data-lucide="layers"></i><span class="tool-lab">Scène</span>
   </button>
+  <div id="fluidBar" role="group" aria-label="Eau et diagnostics">
+    <div class="switch" role="group" aria-label="Affichage de l'eau">
+      <button type="button" id="fluidWater" disabled data-action-icon="water" aria-pressed="true" title="Eau — rendu de surface">Eau</button>
+      <button type="button" id="fluidParticles" disabled data-action-icon="particles" aria-pressed="false" title="Particules — voir les éléments simulés">Particules</button>
+    </div>
+    <label id="fluidDebugLabel"><span class="sr-only">Vue de l'eau</span><select id="fluidDebug" disabled aria-label="Vue de l'eau"></select></label>
+    <div class="switch"><button type="button" id="fluidSplash" disabled data-action-icon="splash" title="Splash — soulever l'eau au centre du bac">Splash</button></div>
+    <details class="piston-control" id="fluidPistonMenu">
+      <summary data-action-icon="piston" title="Régler la poussée : rayon, force et piston">Poussée et piston</summary>
+      <div class="piston-options">
+        <p class="interaction-heading">Geste sur l’eau</p>
+        <label for="fluidStirRadius">Rayon <output id="fluidStirRadiusValue">62</output></label>
+        <input id="fluidStirRadius" aria-label="Rayon de poussée" type="range" min="25" max="160" step="5" value="62" disabled>
+        <label for="fluidStirForce">Force <output id="fluidStirForceValue">100 %</output></label>
+        <input id="fluidStirForce" aria-label="Force de poussée" type="range" min="25" max="200" step="25" value="100" disabled>
+        <p><span class="stir-help-orbit">Outil Agiter : glissez sur l’eau. Relâchez pour arrêter la poussée.</span><span class="stir-help-swim">En nage, glisser oriente la vue. Revenez à Orbite pour pousser l’eau par geste.</span></p>
+        <p class="interaction-heading">Paroi droite</p>
+        <label for="fluidPiston">Compression <output id="fluidPistonValue">0 %</output></label>
+        <input id="fluidPiston" aria-label="Compression du bac par la paroi droite" type="range" min="0" max="30" step="1" value="0" disabled aria-describedby="fluidPistonHelp">
+        <p id="fluidPistonHelp">La paroi droite pousse l’eau. Revenez à 0 % pour rouvrir le bac. La pause arrête le mouvement.</p>
+      </div>
+    </details>
+    <span id="fluidFeedback" class="sr-only" role="status" aria-live="polite"></span>
+  </div>
   </div>
   <div id="modebarSecondary">
-  <button type="button" id="bootHome" title="Retourner à l’accueil">Accueil</button>
+  <!-- Scene and experience controls remain in the secondary section. -->
+  <button type="button" id="bootHome" data-action-icon="home" title="Retourner à l’accueil">Accueil</button>
   <div class="switch" role="group" aria-label="Expérience">
-    <button type="button" id="mode2d" aria-pressed="false" title="Eau 2D">2D</button>
-    <button type="button" id="mode3d" aria-pressed="false" title="Bassin 3D">Bassin 3D</button>
-    <button type="button" id="modeflex" aria-pressed="false" title="Eau + objets">Eau + objets</button>
+    <button type="button" id="mode2d" aria-pressed="false" title="Eau 2D : coupe de profil">2D</button>
+    <button type="button" id="mode3d" aria-pressed="false" title="Bassin 3D : visiter le bac">Bassin 3D</button>
+    <button type="button" id="modeflex" aria-pressed="false" title="Eau + objets : l’eau pousse ce que vous posez">Eau + objets</button>
   </div>
-  <button type="button" id="helpBtn" aria-expanded="false" aria-controls="helpDialog">Aide</button>
-  <button type="button" id="audioToggle" aria-pressed="false" title="Activer le son (désactivé par défaut)">Son</button>
-  <div id="ambiance3Switch" class="switch" role="group" aria-label="Ambiance" hidden>
-    <button type="button" id="ambiance3Midi" aria-pressed="true" title="Midi : soleil haut">Midi</button>
-    <button type="button" id="ambiance3Nuit" aria-pressed="false" title="Nuit : soleil ras">Nuit</button>
+  <button type="button" id="helpBtn" data-action-icon="help" aria-expanded="false" aria-controls="helpDialog">Aide</button>
+  <button type="button" id="audioToggle" data-action-icon="mute" aria-pressed="false" title="Activer le son (désactivé par défaut)">Son</button>
+  <div id="ambiance3Switch" class="switch" role="group" aria-label="Ambiance du ciel" hidden>
+    <button type="button" id="ambiance3Midi" data-action-icon="sun" aria-pressed="true" title="Midi : ciel et soleil de jour">Midi</button>
+    <button type="button" id="ambiance3Nuit" data-action-icon="moon" aria-pressed="false" title="Nuit : ciel sombre, lampes locales inchangées">Nuit</button>
   </div>
   <div id="lightsw" class="rocker" role="group" aria-label="Lumière globale">
-    <span class="rocker-lab"><i data-lucide="lightbulb"></i>Lumière</span>
+    <span class="rocker-lab sr-only">Lumière globale</span>
     <div class="rocker-track">
-      <button type="button" id="lightOn" aria-pressed="true" title="Lumière globale allumée">ON</button>
-      <button type="button" id="lightOff" aria-pressed="false" title="Lumière globale éteinte">OFF</button>
+      <button type="button" id="lightOn" data-action-icon="light" aria-label="Lumière globale allumée" aria-pressed="true" title="Lumière globale allumée">ON</button>
+      <button type="button" id="lightOff" data-action-icon="light-off" aria-label="Lumière globale éteinte" aria-pressed="false" title="Lumière globale éteinte">OFF</button>
     </div>
   </div>
-  <label class="tap-bar" for="o_tapOn">
+  <label class="tap-bar icon-action" for="o_tapOn" title="Activer ou fermer le robinet">
     <input id="o_tapOn" type="checkbox" aria-label="Activer le robinet">
-    <span>Robinet</span>
+    <i data-lucide="glass-water" aria-hidden="true"></i><span class="sr-only">Robinet</span>
   </label>
   <div id="waterReset" class="switch" role="group" aria-label="Eau">
-    <button type="button" id="o_resetWater" title="Réinitialiser l'eau" aria-label="Réinitialiser l'eau">Réinitialiser l'eau</button>
+    <button type="button" id="o_resetWater" data-action-icon="reset" title="Réinitialiser l'eau" aria-label="Réinitialiser l'eau">Réinitialiser l'eau</button>
   </div>
   <div id="scene2dSwitch" class="switch" role="group" aria-label="Scène 2D">
-    <button type="button" id="scene2dCalm" aria-pressed="false" title="Bac calme : robinet et flotteurs">Calme</button>
-    <button type="button" id="scene2dFlow" aria-pressed="false" title="Écoulement : ouvre un passage">Écoulement</button>
+    <button type="button" id="scene2dCalm" aria-pressed="false" title="Bac au repos : robinet fermé, surface lisible">Calme</button>
+    <button type="button" id="scene2dFlow" aria-pressed="false" title="Écoulement : un passage s’ouvre, robinet ouvert">Écoulement</button>
   </div>
   <div id="editHistory" class="switch" role="group" aria-label="Édition">
-    <button type="button" id="o_undo" disabled title="Annuler (Ctrl+Z ou Cmd+Z)">Annuler</button>
-    <button type="button" id="o_redo" disabled title="Rétablir (Ctrl+Maj+Z)">Rétablir</button>
+    <button type="button" id="o_undo" data-action-icon="undo" disabled title="Annuler (Ctrl+Z ou Cmd+Z)">Annuler</button>
+    <button type="button" id="o_redo" data-action-icon="redo" disabled title="Rétablir (Ctrl+Maj+Z)">Rétablir</button>
   </div>
   <div id="sceneIo" class="switch" role="group" aria-label="Scène">
-    <button type="button" id="o_exportScene" title="Exporter les objets et la caméra, pas l’eau">Exporter</button>
-    <button type="button" id="o_importScene" title="Importer une scène (remplace les objets)">Importer</button>
-    <button type="button" id="o_library" aria-expanded="false" aria-controls="libraryDialog" title="Bibliothèque locale de scènes">Bibliothèque</button>
-    <button type="button" id="o_capturePng" title="Exporter un PNG 1280×720 du bac">Capturer</button>
+    <button type="button" id="o_exportScene" data-action-icon="download" title="Exporter les objets et la caméra, pas l’eau">Exporter</button>
+    <button type="button" id="o_importScene" data-action-icon="upload" title="Importer une scène (remplace les objets)">Importer</button>
+    <button type="button" id="o_library" data-action-icon="library" aria-expanded="false" aria-controls="libraryDialog" title="Bibliothèque locale de scènes">Bibliothèque</button>
+    <button type="button" id="o_capturePng" data-action-icon="camera" title="Exporter un PNG 1280×720 du bac">Capturer</button>
   </div>
   <div id="camSwitch" class="switch" role="group" aria-label="Caméra" hidden>
-    <button type="button" id="camOrbit" aria-pressed="true" title="Orbite — F">Orbite</button>
-    <button type="button" id="camSwim" aria-pressed="false" title="Nager — F">Nager</button>
+    <button type="button" id="camOrbit" data-action-icon="orbit" aria-pressed="true" title="Orbite — F">Orbite</button>
+    <button type="button" id="camSwim" data-action-icon="swim" aria-pressed="false" title="Nager — F">Nager</button>
   </div>
   </div>
   <input id="sceneFile" type="file" accept="application/json,.json" hidden>
@@ -526,7 +620,7 @@ body.menu #guidedCoach{display:none!important}
     <li>Glissez sur l'eau pour l'agiter.</li>
     <li>Ajouter pose un objet ; Échap annule.</li>
     <li class="help-3d">F : Orbite / Nager. Recentrer cadre le bassin.</li>
-    <li class="help-2d">Recentrer cadre le bac. Calme : robinet. Écoulement : un passage s’ouvre.</li>
+    <li class="help-2d">Recentrer cadre le bac. Calme : bac au repos, robinet fermé. Écoulement : un passage s’ouvre.</li>
     <li>Espace maintenu : déplacer la vue. H : main.</li>
     <li>D/B/O/L posent au viseur. G agite. Flèches déplacent. T cadre. Z recentre.</li>
     <li>Ctrl+Z ou Cmd+Z : annuler. Ctrl+Maj+Z : rétablir. Dupliquer dans Objets, ou Ctrl+D / Cmd+D.</li>
@@ -534,10 +628,11 @@ body.menu #guidedCoach{display:none!important}
     <li>Bibliothèque garde une scène nommée sur cet appareil : composition et réglages, sans l’état instantané de l’eau. Ajouter une copie crée toujours une nouvelle entrée. Image du bassin ou Avec titre et légende : PNG 1280×720.</li>
     <li>Flotte ou coule, Barrage et Vagues : trois actions, puis Atelier libre.</li>
     <li class="help-2d">En 2D, Calme et Écoulement sont dans la barre. Agiter, Ajouter, Robinet, Pause, Recentrer et Exporter restent les mêmes.</li>
-    <li class="help-3d">En 3D, Midi et Nuit sont dans la barre. Ils changent seulement la lumière.</li>
+    <li class="help-3d">En 3D, Midi et Nuit changent le ciel et le soleil. Les lampes du bassin restent distinctes.</li>
+    <li>Survolez une icône, ou placez le focus dessus avec Tab, pour lire son action. Le menu Ajouter regroupe les objets.</li>
     <li>Son : désactivé par défaut. Un clic l’allume ; pause et onglet masqué le coupent.</li>
   </ul>
-  <button type="button" id="helpClose">Fermer</button>
+  <button type="button" id="helpClose" data-action-icon="close">Fermer</button>
 </dialog>
 <dialog id="libraryDialog" aria-labelledby="libraryHeading" tabindex="-1">
   <h2 id="libraryHeading" tabindex="-1">Bibliothèque locale</h2>
@@ -545,12 +640,12 @@ body.menu #guidedCoach{display:none!important}
   <label for="libraryTitle">Nom</label>
   <input id="libraryTitle" type="text" maxlength="80" placeholder="Scène sans nom" autocomplete="off">
   <div id="libraryActions">
-    <button type="button" id="librarySave">Ajouter une copie</button>
-    <button type="button" id="libraryOpen">Ouvrir</button>
-    <button type="button" id="libraryDup">Dupliquer</button>
-    <button type="button" id="libraryRename">Renommer</button>
-    <button type="button" id="libraryRemove">Supprimer</button>
-    <button type="button" id="libraryUndo" hidden>Rétablir</button>
+    <button type="button" id="librarySave" data-action-icon="save">Ajouter une copie</button>
+    <button type="button" id="libraryOpen" data-action-icon="folder">Ouvrir</button>
+    <button type="button" id="libraryDup" data-action-icon="copy">Dupliquer</button>
+    <button type="button" id="libraryRename" data-action-icon="pencil">Renommer</button>
+    <button type="button" id="libraryRemove" data-action-icon="trash">Supprimer</button>
+    <button type="button" id="libraryUndo" data-action-icon="undo" hidden>Rétablir</button>
   </div>
   <div id="libraryCaptureRow">
     <button type="button" id="libraryCapture" title="PNG 1280×720 du bac, sans titre">Image du bassin</button>
@@ -559,19 +654,20 @@ body.menu #guidedCoach{display:none!important}
   </div>
   <div id="libraryList"></div>
   <p id="libraryStatus" role="status" aria-live="polite"></p>
-  <button type="button" id="libraryClose">Fermer</button>
+  <button type="button" id="libraryClose" data-action-icon="close">Fermer</button>
 </dialog>
-<div id="panel" aria-label="Options graphiques">
+<div id="panel" aria-label="Réglages">
   <div id="ptitle">
-    <button type="button" id="panelToggle" aria-expanded="true" aria-controls="pbody" aria-label="Options graphiques">
+    <button type="button" id="panelToggle" aria-expanded="true" aria-controls="pbody" aria-label="Réglages">
       <i data-lucide="sliders-horizontal"></i>
-      <span id="panelTitle">Options graphiques</span>
+      <span id="panelTitle">Réglages</span>
       <span id="panelToggleLabel">Masquer</span>
     </button>
-    <button type="button" id="o_resetAll" title="Réinitialiser les réglages graphiques" aria-label="Réinitialiser les réglages graphiques">Réinit.</button>
+    <button type="button" id="o_resetAll" data-action-icon="reset" title="Réinitialiser les réglages graphiques" aria-label="Réinitialiser les réglages graphiques">Réinit.</button>
   </div>
   <div id="pbody">
     <div class="quality-card">
+    <p class="hint">Image et qualité. La physique est dans Laboratoire. Le volume est dans Son.</p>
     <label><span>Qualité visuelle</span>
       <select id="o_preset">
         <option value="low">Fluidité</option>
@@ -590,8 +686,14 @@ body.menu #guidedCoach{display:none!important}
         <option value="nuit">Nuit</option>
       </select>
     </label>
-    <label id="lab_audioVol"><span>Volume <b id="v_audioVol">35 %</b></span><input id="o_audioVol" type="range" min="0" max="100" step="5" value="35"></label>
     </div>
+    <details data-reset-group="Son">
+      <summary>Son</summary>
+      <div class="grp">
+        <p class="hint">Indépendant de l’image. Désactivé tant que Son n’est pas allumé dans la barre.</p>
+        <label id="lab_audioVol"><span>Volume <b id="v_audioVol">35 %</b></span><input id="o_audioVol" type="range" min="0" max="100" step="5" value="35"></label>
+      </div>
+    </details>
     <div id="uiDepth" class="switch" role="group" aria-label="Niveau des réglages">
       <button type="button" id="uiSimple" aria-pressed="true">Simple</button>
       <button type="button" id="uiExpert" aria-pressed="false">Laboratoire</button>
@@ -671,11 +773,15 @@ body.menu #guidedCoach{display:none!important}
             <option value="heightfield">Heightfield 256² (eau calme)</option>
           </select>
         </label>
+        <div id="lab_lampCapability" class="lamp-capability" data-lamp-capability hidden>
+      <p data-lamp-capability-copy></p>
+      <button type="button" data-lamp-renderer>Utiliser le rendu Hybride</button>
+    </div>
+        <label id="lab_ssfrSpec"><span>Speculaire <b id="v_ssfrSpec"></b></span><input id="o_ssfrSpec" type="range" min="0" max="3" step="0.05" value="1"></label>
         <div data-expert>
         <p class="hint">Chaque curseur est un terme de la formule. La vue debug n'affiche que ce terme.</p>
         <label><span>Fresnel <b id="v_ssfrF"></b></span><input id="o_ssfrF" type="range" min="0" max="3" step="0.05" value="1"></label>
         <label><span>Beer-Lambert <b id="v_ssfrBeer"></b></span><input id="o_ssfrBeer" type="range" min="0" max="3" step="0.05" value="1"></label>
-        <label><span>Speculaire <b id="v_ssfrSpec"></b></span><input id="o_ssfrSpec" type="range" min="0" max="3" step="0.05" value="1"></label>
         <label><span>Réfraction <b id="v_ssfrRefr"></b></span><input id="o_ssfrRefr" type="range" min="0" max="3" step="0.05" value="1"></label>
         <label><span>Absorption (corps) <b id="v_ssfrAbs"></b></span><input id="o_ssfrAbs" type="range" min="0" max="3" step="0.05" value="1"></label>
         <label><span>Écume silhouette <b id="v_ssfrFoam"></b></span><input id="o_ssfrFoam" type="range" min="0" max="3" step="0.05" value="0.45"></label>
@@ -688,6 +794,7 @@ body.menu #guidedCoach{display:none!important}
         <label><span>Narrow-range <b id="v_ssfrRange"></b></span><input id="o_ssfrRange" type="range" min="4" max="80" step="1" value="40"></label>
         <label><span>Stabilité temporelle <b id="v_taa3"></b></span><input id="o_taa3" type="range" min="0" max="0.82" step="0.02" value="0.68"></label>
         <label><span>Adhérence aux parois <b id="v_ssfrWall"></b></span><input id="o_ssfrWall" type="range" min="0" max="1" step="0.05" value="0.45"></label>
+        <p class="hint">Midi et Nuit règlent ciel et soleil. Les lampes du bassin sont une lumière locale, dans Ajouter.</p>
         <label><span>Azimut soleil <b id="v_sunAz3"></b></span><input id="o_sunAz3" type="range" min="0" max="360" step="5" value="129"></label>
         <label><span>Élévation soleil <b id="v_sunEl3"></b></span><input id="o_sunEl3" type="range" min="8" max="80" step="1" value="59"></label>
         <label><span>Clé (soleil) <b id="v_keyI3"></b></span><input id="o_keyI3" type="range" min="0" max="2.5" step="0.05" value="1"></label>
@@ -740,7 +847,7 @@ body.menu #guidedCoach{display:none!important}
       <summary>Champ / sprites</summary>
       <div class="grp">
         <label><span>Seuil surface <b id="v_iso"></b></span><input id="o_iso" type="range" min="0.6" max="2.4" step="0.05" value="1.05"></label>
-        <label><span>Rayon particules 2D <b id="v_ptR"></b></span><input id="o_ptR" type="range" min="14" max="40" step="1" value="27"></label>
+        <label title="18 donne un contour proche du volume simulé. Un rayon plus grand épaissit visuellement l’eau sans ajouter de particules."><span>Rayon du contour 2D <b id="v_ptR"></b></span><input id="o_ptR" type="range" min="14" max="40" step="1" value="18"></label>
         <label><span>Lissage bilatéral <b id="v_smooth"></b></span><input id="o_smth" type="range" min="0.4" max="8" step="0.2" value="2.0"></label>
       </div>
     </details>
@@ -753,7 +860,7 @@ body.menu #guidedCoach{display:none!important}
         <label><span>Sous-pas physique <b id="v_sub"></b></span><input id="o_sub" type="range" min="1" max="4" step="1" value="2"></label>
         <label data-expert><span>Cohésion <b id="v_coh"></b></span><input id="o_coh" type="range" min="0" max="120" step="5" value="45"></label>
         <label><span>Gravité <b id="v_grav"></b></span><input id="o_grav" type="range" min="300" max="3000" step="50" value="1500"></label>
-        <label data-expert><span>Souris — rayon <b id="v_mR"></b></span><input id="o_mR" type="range" min="25" max="160" step="5" value="62"></label>
+        <label data-expert><span>Poussée — rayon <b id="v_mR"></b></span><input id="o_mR" type="range" min="25" max="160" step="5" value="62"></label>
         <label style="display:none"><span>Rigidité solide <b id="v_shapeK"></b></span><input id="o_shapeK" type="range" min="0.15" max="1" step="0.01" value="0.88"></label>
         <label class="row" style="display:none"><span>Sprites du cluster</span><input id="o_solidPts" type="checkbox"></label>
       </div>

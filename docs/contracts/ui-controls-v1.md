@@ -40,7 +40,7 @@ Inventaire de `index.html` au 8 septembre 2026. Bornes HTML indicatives : le bin
 | `lightOn` | ON | `RenderSettings` | Laboratoire / Éclairage | Éclairage global du mode |
 | `lightOff` | OFF | `RenderSettings` | Laboratoire / Éclairage | Éclairage global du mode |
 | `retryLoad` | Réessayer | `RuntimeStatus` | Erreur | Nouveau device et première image achevée |
-| `panelToggle` | Options graphiques | `ViewState` | Réglages | Ouvre, replie ou change l’exposition, zéro effet physique |
+| `panelToggle` | Réglages | `ViewState` | Réglages | Ouvre, replie ou change l’exposition, zéro effet physique |
 | `o_resetAll` | Réinitialiser les réglages graphiques | `RenderSettings + QualityIntent` | Réglages | Reset graphique uniquement, pas de traversée aveugle de pbody |
 | `o_preset` | Qualité visuelle | `QualityIntent` | Simple Qualité / Laboratoire Reconstruction | Rendu seul via C3 ; demande distincte de qualité effective |
 | `uiSimple` | Simple | `ViewState` | Réglages | Ouvre, replie ou change l’exposition, zéro effet physique |
@@ -64,7 +64,7 @@ Inventaire de `index.html` au 8 septembre 2026. Bornes HTML indicatives : le bin
 | `o_tapX` | Position | `SimulationSettings` | Composer / Robinet | Débit et position de l’émetteur ; 5…95, pas 1 |
 | `o_tapZ` | Profondeur Z | `SimulationSettings` | Composer / Robinet | Débit et position de l’émetteur ; 5…95, pas 1 |
 | `o_liquidSurface` | Surface continue (anti-boules) | `RenderSettings` | Laboratoire / Reconstruction | Surface visible seulement, binding existant conservé |
-| `o_caustics` | Caustiques | `RenderSettings` | Laboratoire / Surface, couleur et absorption | Effet optique ; préserver les limites C2 ; 0…3, pas 0.1 |
+| `o_caustics` | Caustiques | `RenderSettings` | Laboratoire / Surface, couleur et absorption | 2D FX et 3D foyer du bac ; 0 = identité ; 0…3, pas 0.1 |
 | `o_bloom` | Bloom | `RenderSettings` | Laboratoire / Surface, couleur et absorption | Effet optique ; préserver les limites C2 ; 0…3, pas 0.1 |
 | `o_refr` | Réfraction | `RenderSettings` | Laboratoire / Surface, couleur et absorption | Effet optique ; préserver les limites C2 ; 0…40, pas 1 |
 | `o_foamT` | Écume — seuil | `RenderSettings` | Laboratoire / Surface, couleur et absorption | Effet optique ; préserver les limites C2 ; 40…400, pas 10 |
@@ -77,7 +77,7 @@ Inventaire de `index.html` au 8 septembre 2026. Bornes HTML indicatives : le bin
 | `o_ambiance3` | Ambiance | `RenderSettings` | Simple / Ambiance | Midi ou Nuit ; aucun changement physique |
 | `o_ssfrF` | Fresnel | `RenderSettings` | Laboratoire / Surface, couleur et absorption | Effet optique ; préserver les limites C2 ; 0…3, pas 0.05 |
 | `o_ssfrBeer` | Absorption sur le trajet | `RenderSettings` | Laboratoire / Surface, couleur et absorption | Effet optique ; préserver les limites C2 ; 0…3, pas 0.05 |
-| `o_ssfrSpec` | Speculaire | `RenderSettings` | Laboratoire / Surface, couleur et absorption | Effet optique ; préserver les limites C2 ; 0…3, pas 0.05 |
+| `o_ssfrSpec` | Speculaire | `RenderSettings` | Laboratoire / Rendu 3D | Lobe solaire de nappe (HF/SSFR) ; 0 = éteint ; 0…3, pas 0.05 |
 | `o_ssfrRefr` | Réfraction | `RenderSettings` | Laboratoire / Surface, couleur et absorption | Effet optique ; préserver les limites C2 ; 0…3, pas 0.05 |
 | `o_ssfrAbs` | Absorption dans le volume | `RenderSettings` | Laboratoire / Surface, couleur et absorption | Effet optique ; préserver les limites C2 ; 0…3, pas 0.05 |
 | `o_ssfrFoam` | Écume silhouette | `RenderSettings` | Laboratoire / Surface, couleur et absorption | Effet optique ; préserver les limites C2 ; 0…3, pas 0.05 |
@@ -97,7 +97,7 @@ Inventaire de `index.html` au 8 septembre 2026. Bornes HTML indicatives : le bin
 | `o_cutaway` | Afficher toutes les parois | `RenderSettings` | Laboratoire / Surface | Visibilité des parois, collisions conservées |
 | `o_lightModel` | Modèle | `RenderSettings` | Laboratoire / Éclairage | Éclairage global du mode |
 | `o_giQual` | Qualité de l’éclairage indirect | `QualityIntent` | Simple Qualité / Laboratoire Reconstruction | Rendu seul via C3 ; demande distincte de qualité effective |
-| `o_spec` | Speculaire | `RenderSettings` | Laboratoire / Éclairage | Éclairage global du mode ; 0…2, pas 0.05 |
+| `o_spec` | Speculaire | `RenderSettings` | Laboratoire / Éclairage | 2D FX ; en 3D alias de `o_ssfrSpec` / `wSpec` ; 0…2, pas 0.05 |
 | `o_sun` | Disque solaire | `RenderSettings` | Laboratoire / Éclairage | Éclairage global du mode ; 0…2, pas 0.05 |
 | `o_glitter` | Paillettes | `RenderSettings` | Laboratoire / Éclairage | Éclairage global du mode ; 0…2, pas 0.05 |
 | `o_lightI` | Soleil direct | `RenderSettings` | Laboratoire / Éclairage | Éclairage global du mode ; 0…2.5, pas 0.05 |

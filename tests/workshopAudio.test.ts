@@ -46,6 +46,7 @@ describe('chrome G12', () => {
     expect(html).toContain('id="ambiance3Nuit"');
     expect(html).toContain('id="audioToggle"');
     expect(html).toContain('id="o_audioVol"');
+    expect(html).toContain('data-reset-group="Son"');
     expect(html).toContain('Son : désactivé par défaut');
     expect(main).toContain('installWorkshopAudioBar');
     expect(main3d).toContain('installWorkshopAudioBar');

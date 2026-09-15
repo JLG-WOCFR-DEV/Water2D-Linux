@@ -254,7 +254,7 @@ export class SimGPU {
     this.kGridScatter = await mkPipe(kGridScatter, ['u','r','r','w','w']);
     this.kPredict     = await mkPipe(kPredict,     ['u','r','w','r','r','r']);
     this.kLambda      = await mkPipe(kLambda,      ['u','r','r','r','r','w','w']);
-    this.kDeltaCalc   = await mkPipe(kDeltaCalc,   ['u','r','r','r','r','r','w','w']);
+    this.kDeltaCalc   = await mkPipe(kDeltaCalc,   ['u','r','r','r','r','r','w','w','r']);
     this.kDeltaApply  = await mkPipe(kDeltaApply,  ['u','w','r','r','w']);
     this.kFinalize    = await mkPipe(kFinalize,    ['u','w','r','w','r']);
     this.kVelSave     = await mkPipe(kVelSave,     ['u','r','w']);
@@ -291,8 +291,8 @@ export class SimGPU {
       predict:    [this.paramsBuf, this.pvBuf, this.qqBuf, this.aliveBuf, this.obstBuf, this.bodyBuf],
       lambda:     [this.paramsBuf, this.qqBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.lamBuf, this.statsBuf],
       lambdaAlt:  [this.paramsBuf, this.tmpBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.lamBuf, this.statsBuf],
-      deltaCalc:  [this.paramsBuf, this.qqBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.lamBuf, this.tmpBuf, this.velOldBuf],
-      deltaCalcAlt:[this.paramsBuf, this.tmpBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.lamBuf, this.qqBuf, this.velOldBuf],
+      deltaCalc:  [this.paramsBuf, this.qqBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.lamBuf, this.tmpBuf, this.velOldBuf, this.bodyBuf],
+      deltaCalcAlt:[this.paramsBuf, this.tmpBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.lamBuf, this.qqBuf, this.velOldBuf, this.bodyBuf],
       deltaApply: [this.paramsBuf, this.qqBuf, this.aliveBuf, this.tmpBuf, this.velOldBuf],
       finalize:   [this.paramsBuf, this.pvBuf, this.qqBuf, this.aliveBuf, this.obstBuf],
       finalizeAlt:[this.paramsBuf, this.pvBuf, this.tmpBuf, this.aliveBuf, this.obstBuf],
@@ -671,7 +671,8 @@ export class SimGPU {
         this._pass(enc, 'solid2Predict', this.kSolid2Predict, MAX_SOLID2);
         this._pass(enc, 'solid2Collide', this.kSolid2Collide, MAX_SOLID2);
         this._pass1(enc, 'shapeMatch2', this.kShapeMatch2);
-        this._pass(enc, 'solid2Push', this.kSolid2Push, nSim);
+        // The rendered 2D body has an analytic circular boundary. Project water
+        // once in bodyPush; the shape samples must not add eight invisible bumps.
       }
       this._pass(enc, 'bodyPush', this.kBodyPush, nSim);
     }

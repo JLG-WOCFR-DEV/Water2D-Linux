@@ -1,0 +1,430 @@
+{
+  "configuration": {
+    "probe": "baseline",
+    "insertion": "progressive",
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "device": "",
+      "description": ""
+    },
+    "W": 640,
+    "H": 420,
+    "n": 900,
+    "step": 0.008333333333333333,
+    "settle": 360,
+    "contact": 240,
+    "radius": 27,
+    "blur": 2,
+    "iso": 1.05,
+    "top": 227.26193237304688
+  },
+  "results": [
+    {
+      "name": "repos",
+      "particleCount": 900,
+      "aliveCount": 900,
+      "referenceVolume": 108900,
+      "density": {
+        "particleSamples": 900,
+        "interiorParticleSamples": 852,
+        "meanDensity": 0.00039556044361730905,
+        "interiorMeanDensity": 0.0003977758407322117,
+        "interiorMeanSignedRelativeError": 0.015040530428528421,
+        "interiorMeanAbsoluteRelativeError": 0.019121396395887443,
+        "interiorP95AbsoluteRelativeError": 0.039714821671064805,
+        "interiorMaximumRelativeError": 0.18184053858480487,
+        "occupiedVolume": 107286.35629360021,
+        "kineticEnergy": 99184.68984231359,
+        "finite": true,
+        "maxCellOccupancy": 8,
+        "maxNeighbors": 20
+      },
+      "raw": {
+        "farLevel": 215,
+        "wetArea": 120411,
+        "crownWet": 0,
+        "crownParticles": 0,
+        "maxPenetration": 0
+      },
+      "filtered": {
+        "farLevel": 215,
+        "wetArea": 120613,
+        "crownWet": 0,
+        "crownParticles": 0,
+        "maxPenetration": 0
+      },
+      "variants": [],
+      "gpuError": null
+    },
+    {
+      "name": "balle sèche",
+      "particleCount": 900,
+      "aliveCount": 900,
+      "referenceVolume": 108900,
+      "density": {
+        "particleSamples": 900,
+        "interiorParticleSamples": 866,
+        "meanDensity": 0.0003957022736628582,
+        "interiorMeanDensity": 0.00039750525718593665,
+        "interiorMeanSignedRelativeError": 0.014350057960841272,
+        "interiorMeanAbsoluteRelativeError": 0.019684991296083476,
+        "interiorP95AbsoluteRelativeError": 0.03995530514970458,
+        "interiorMaximumRelativeError": 0.21461665507013428,
+        "occupiedVolume": 107359.38657993748,
+        "kineticEnergy": 112507.57233413369,
+        "finite": true,
+        "maxCellOccupancy": 8,
+        "maxNeighbors": 20
+      },
+      "raw": {
+        "farLevel": 215,
+        "wetArea": 120367,
+        "crownWet": 0,
+        "crownParticles": 0,
+        "maxPenetration": 0
+      },
+      "filtered": {
+        "farLevel": 215,
+        "wetArea": 120521,
+        "crownWet": 0,
+        "crownParticles": 0,
+        "maxPenetration": 0
+      },
+      "variants": [],
+      "gpuError": null
+    },
+    {
+      "name": "demi-immergée",
+      "particleCount": 900,
+      "aliveCount": 900,
+      "referenceVolume": 108900,
+      "density": {
+        "particleSamples": 900,
+        "interiorParticleSamples": 862,
+        "meanDensity": 0.0003951841222689999,
+        "interiorMeanDensity": 0.000397684199216075,
+        "interiorMeanSignedRelativeError": 0.014806680496925005,
+        "interiorMeanAbsoluteRelativeError": 0.019807510537198997,
+        "interiorP95AbsoluteRelativeError": 0.04066917672992969,
+        "interiorMaximumRelativeError": 0.2213814704413195,
+        "occupiedVolume": 107311.07913743185,
+        "kineticEnergy": 86152.50006387758,
+        "finite": true,
+        "maxCellOccupancy": 8,
+        "maxNeighbors": 20
+      },
+      "raw": {
+        "farLevel": 214,
+        "wetArea": 120754,
+        "crownWet": 0,
+        "crownParticles": 0,
+        "maxPenetration": 0
+      },
+      "filtered": {
+        "farLevel": 214,
+        "wetArea": 120907,
+        "crownWet": 0,
+        "crownParticles": 0,
+        "maxPenetration": 0
+      },
+      "variants": [],
+      "gpuError": null
+    },
+    {
+      "name": "immergée",
+      "particleCount": 900,
+      "aliveCount": 900,
+      "referenceVolume": 108900,
+      "density": {
+        "particleSamples": 900,
+        "interiorParticleSamples": 857,
+        "meanDensity": 0.0003953605363275107,
+        "interiorMeanDensity": 0.0003976217074277592,
+        "interiorMeanSignedRelativeError": 0.014647214557910855,
+        "interiorMeanAbsoluteRelativeError": 0.020455799721908956,
+        "interiorP95AbsoluteRelativeError": 0.041003446924311404,
+        "interiorMaximumRelativeError": 0.20439698436169207,
+        "occupiedVolume": 107327.9445678551,
+        "kineticEnergy": 118848.35003580424,
+        "finite": true,
+        "maxCellOccupancy": 8,
+        "maxNeighbors": 20
+      },
+      "raw": {
+        "farLevel": 212,
+        "wetArea": 121730,
+        "crownWet": 0,
+        "crownParticles": 0,
+        "maxPenetration": 0
+      },
+      "filtered": {
+        "farLevel": 212,
+        "wetArea": 121949,
+        "crownWet": 0,
+        "crownParticles": 0,
+        "maxPenetration": 0
+      },
+      "variants": [],
+      "gpuError": null
+    },
+    {
+      "name": "deux balles",
+      "particleCount": 900,
+      "aliveCount": 900,
+      "referenceVolume": 108900,
+      "density": {
+        "particleSamples": 900,
+        "interiorParticleSamples": 860,
+        "meanDensity": 0.0003963538547258014,
+        "interiorMeanDensity": 0.0003980904468958868,
+        "interiorMeanSignedRelativeError": 0.01584333938410829,
+        "interiorMeanAbsoluteRelativeError": 0.020168763388473173,
+        "interiorP95AbsoluteRelativeError": 0.04128888731432959,
+        "interiorMaximumRelativeError": 0.16028050105463842,
+        "occupiedVolume": 107201.56915733157,
+        "kineticEnergy": 80986.58595090745,
+        "finite": true,
+        "maxCellOccupancy": 8,
+        "maxNeighbors": 20
+      },
+      "raw": {
+        "farLevel": 212,
+        "wetArea": 120755,
+        "crownWet": 0,
+        "crownParticles": 0,
+        "maxPenetration": 0
+      },
+      "filtered": {
+        "farLevel": 212,
+        "wetArea": 120948,
+        "crownWet": 0,
+        "crownParticles": 0,
+        "maxPenetration": 0
+      },
+      "variants": [],
+      "gpuError": null
+    },
+    {
+      "name": "canard",
+      "particleCount": 900,
+      "aliveCount": 900,
+      "referenceVolume": 108900,
+      "density": {
+        "particleSamples": 900,
+        "interiorParticleSamples": 858,
+        "meanDensity": 0.0003955923389224067,
+        "interiorMeanDensity": 0.00039756462637626123,
+        "interiorMeanSignedRelativeError": 0.014501555684603375,
+        "interiorMeanAbsoluteRelativeError": 0.020311287700068306,
+        "interiorP95AbsoluteRelativeError": 0.04067506100351452,
+        "interiorMaximumRelativeError": 0.253283556374158,
+        "occupiedVolume": 107343.35436924234,
+        "kineticEnergy": 78290.73656686331,
+        "finite": true,
+        "maxCellOccupancy": 8,
+        "maxNeighbors": 20
+      },
+      "raw": {
+        "farLevel": 214,
+        "wetArea": 120776,
+        "crownWet": 0,
+        "crownParticles": 0,
+        "maxPenetration": 0
+      },
+      "filtered": {
+        "farLevel": 214,
+        "wetArea": 120929,
+        "crownWet": 0,
+        "crownParticles": 0,
+        "maxPenetration": 0
+      },
+      "variants": [],
+      "gpuError": null
+    },
+    {
+      "name": "retrait immédiat",
+      "particleCount": 900,
+      "aliveCount": 900,
+      "referenceVolume": 108900,
+      "density": {
+        "particleSamples": 900,
+        "interiorParticleSamples": 853,
+        "meanDensity": 0.0003940638664528238,
+        "interiorMeanDensity": 0.0003972586668015794,
+        "interiorMeanSignedRelativeError": 0.013720811010912761,
+        "interiorMeanAbsoluteRelativeError": 0.02016778636875927,
+        "interiorP95AbsoluteRelativeError": 0.03987364579544437,
+        "interiorMaximumRelativeError": 0.2473490302553072,
+        "occupiedVolume": 107426.02777524292,
+        "kineticEnergy": 156581.9912594683,
+        "finite": true,
+        "maxCellOccupancy": 8,
+        "maxNeighbors": 20
+      },
+      "raw": {
+        "farLevel": 213,
+        "wetArea": 121202,
+        "crownWet": 454,
+        "crownParticles": 3,
+        "maxPenetration": 0
+      },
+      "filtered": {
+        "farLevel": 213,
+        "wetArea": 121362,
+        "crownWet": 451,
+        "crownParticles": 3,
+        "maxPenetration": 0
+      },
+      "variants": [],
+      "gpuError": null
+    },
+    {
+      "name": "retrait après 2 s",
+      "particleCount": 900,
+      "aliveCount": 900,
+      "referenceVolume": 108900,
+      "density": {
+        "particleSamples": 900,
+        "interiorParticleSamples": 854,
+        "meanDensity": 0.00039490110257450354,
+        "interiorMeanDensity": 0.00039741727220999576,
+        "interiorMeanSignedRelativeError": 0.014125538753028128,
+        "interiorMeanAbsoluteRelativeError": 0.020009589623927678,
+        "interiorP95AbsoluteRelativeError": 0.03940860813342191,
+        "interiorMaximumRelativeError": 0.23030098659387532,
+        "occupiedVolume": 107383.15508147424,
+        "kineticEnergy": 62393.21613332816,
+        "finite": true,
+        "maxCellOccupancy": 8,
+        "maxNeighbors": 20
+      },
+      "raw": {
+        "farLevel": 214,
+        "wetArea": 120989,
+        "crownWet": 485,
+        "crownParticles": 3,
+        "maxPenetration": 0
+      },
+      "filtered": {
+        "farLevel": 213,
+        "wetArea": 121149,
+        "crownWet": 484,
+        "crownParticles": 3,
+        "maxPenetration": 0
+      },
+      "variants": [
+        {
+          "radius": 18,
+          "blur": 2,
+          "iso": 1.05,
+          "metrics": {
+            "farLevel": 222,
+            "wetArea": 107922,
+            "crownWet": 209,
+            "crownParticles": 3,
+            "maxPenetration": 0
+          }
+        },
+        {
+          "radius": 36,
+          "blur": 2,
+          "iso": 1.05,
+          "metrics": {
+            "farLevel": 205,
+            "wetArea": 134384,
+            "crownWet": 896,
+            "crownParticles": 3,
+            "maxPenetration": 0
+          }
+        },
+        {
+          "radius": 27,
+          "blur": 0,
+          "iso": 1.05,
+          "metrics": {
+            "farLevel": 214,
+            "wetArea": 120989,
+            "crownWet": 485,
+            "crownParticles": 3,
+            "maxPenetration": 0
+          }
+        },
+        {
+          "radius": 27,
+          "blur": 4,
+          "iso": 1.05,
+          "metrics": {
+            "farLevel": 213,
+            "wetArea": 121535,
+            "crownWet": 484,
+            "crownParticles": 3,
+            "maxPenetration": 0
+          }
+        },
+        {
+          "radius": 27,
+          "blur": 2,
+          "iso": 0.85,
+          "metrics": {
+            "farLevel": 212,
+            "wetArea": 123518,
+            "crownWet": 607,
+            "crownParticles": 3,
+            "maxPenetration": 0
+          }
+        },
+        {
+          "radius": 27,
+          "blur": 2,
+          "iso": 1.25,
+          "metrics": {
+            "farLevel": 215,
+            "wetArea": 119206,
+            "crownWet": 394,
+            "crownParticles": 3,
+            "maxPenetration": 0
+          }
+        }
+      ],
+      "gpuError": null
+    },
+    {
+      "name": "deux balles retirées",
+      "particleCount": 900,
+      "aliveCount": 900,
+      "referenceVolume": 108900,
+      "density": {
+        "particleSamples": 900,
+        "interiorParticleSamples": 837,
+        "meanDensity": 0.0003942120767842809,
+        "interiorMeanDensity": 0.00039745136359952066,
+        "interiorMeanSignedRelativeError": 0.014212532829997866,
+        "interiorMeanAbsoluteRelativeError": 0.019639780891292667,
+        "interiorP95AbsoluteRelativeError": 0.03905657805439535,
+        "interiorMaximumRelativeError": 0.21218003688103937,
+        "occupiedVolume": 107373.94429166807,
+        "kineticEnergy": 103386.60760131624,
+        "finite": true,
+        "maxCellOccupancy": 9,
+        "maxNeighbors": 20
+      },
+      "raw": {
+        "farLevel": 217,
+        "wetArea": 122401,
+        "crownWet": 2167,
+        "crownParticles": 14,
+        "maxPenetration": 0
+      },
+      "filtered": {
+        "farLevel": 217,
+        "wetArea": 122579,
+        "crownWet": 2176,
+        "crownParticles": 14,
+        "maxPenetration": 0
+      },
+      "variants": [],
+      "gpuError": null
+    }
+  ]
+}

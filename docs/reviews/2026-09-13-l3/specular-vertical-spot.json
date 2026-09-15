@@ -1,0 +1,168 @@
+{
+  "ok": false,
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3"
+  },
+  "errors": [],
+  "fixedTime": 0,
+  "waveSteps": 0,
+  "results": [
+    {
+      "scene": "floor",
+      "intensity1": {
+        "changed": 36949,
+        "meanDelta": 2.7372146267361113,
+        "red": 2265475,
+        "green": 204476,
+        "blue": 52666
+      },
+      "intensity3": {
+        "changed": 43859,
+        "meanDelta": 5.257531467013889,
+        "red": 4115679,
+        "green": 575205,
+        "blue": 154457
+      },
+      "extinction": {
+        "changed": 0,
+        "meanDelta": 0,
+        "red": 0,
+        "green": 0,
+        "blue": 0
+      },
+      "removed": {
+        "changed": 0,
+        "meanDelta": 0,
+        "red": 0,
+        "green": 0,
+        "blue": 0
+      },
+      "aimChange": {
+        "changed": 25124,
+        "meanDelta": 2.961420355902778,
+        "red": 2318132,
+        "green": 325172,
+        "blue": 85941
+      },
+      "ok": true
+    },
+    {
+      "scene": "body",
+      "intensity1": {
+        "changed": 36980,
+        "meanDelta": 2.590651041666667,
+        "red": 2144557,
+        "green": 193132,
+        "blue": 49855
+      },
+      "intensity3": {
+        "changed": 43915,
+        "meanDelta": 5.020118272569444,
+        "red": 3936800,
+        "green": 543543,
+        "blue": 146198
+      },
+      "extinction": {
+        "changed": 0,
+        "meanDelta": 0,
+        "red": 0,
+        "green": 0,
+        "blue": 0
+      },
+      "removed": {
+        "changed": 0,
+        "meanDelta": 0,
+        "red": 0,
+        "green": 0,
+        "blue": 0
+      },
+      "aimChange": {
+        "changed": 25315,
+        "meanDelta": 2.826099175347222,
+        "red": 2216401,
+        "green": 306921,
+        "blue": 81211
+      },
+      "ok": true
+    },
+    {
+      "scene": "water",
+      "intensity1": {
+        "changed": 36111,
+        "meanDelta": 1.1905815972222222,
+        "red": 947800,
+        "green": 109383,
+        "blue": 40057
+      },
+      "intensity3": {
+        "changed": 42221,
+        "meanDelta": 2.8155653211805554,
+        "red": 2164134,
+        "green": 313891,
+        "blue": 116800
+      },
+      "extinction": {
+        "changed": 0,
+        "meanDelta": 0,
+        "red": 0,
+        "green": 0,
+        "blue": 0
+      },
+      "removed": {
+        "changed": 0,
+        "meanDelta": 0,
+        "red": 0,
+        "green": 0,
+        "blue": 0
+      },
+      "aimChange": {
+        "changed": 22940,
+        "meanDelta": 1.4065831163194444,
+        "red": 1077925,
+        "green": 157765,
+        "blue": 60617
+      },
+      "ok": true
+    },
+    {
+      "scene": "water-specular",
+      "intensity1": {
+        "changed": 3933,
+        "meanDelta": 0.04325954861111111,
+        "red": 32074,
+        "green": 5025,
+        "blue": 2769
+      },
+      "intensity3": {
+        "changed": 7479,
+        "meanDelta": 0.09184895833333333,
+        "red": 67228,
+        "green": 11917,
+        "blue": 5503
+      },
+      "extinction": {
+        "changed": 0,
+        "meanDelta": 0,
+        "red": 0,
+        "green": 0,
+        "blue": 0
+      },
+      "removed": {
+        "changed": 0,
+        "meanDelta": 0,
+        "red": 0,
+        "green": 0,
+        "blue": 0
+      },
+      "aimChange": {
+        "changed": 0,
+        "meanDelta": 0,
+        "red": 0,
+        "green": 0,
+        "blue": 0
+      },
+      "ok": false
+    }
+  ]
+}
