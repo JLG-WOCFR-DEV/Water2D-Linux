@@ -2408,9 +2408,11 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     grabPixels: async () => {
       const started = performance.now();
       while (gpuFramePending) {
+        signal?.throwIfAborted();
         if (performance.now() - started > 4000) throw new Error('GPU occupé');
         await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
       }
+      signal?.throwIfAborted();
       gpuFramePending = true;
       try {
         renderCurrent();

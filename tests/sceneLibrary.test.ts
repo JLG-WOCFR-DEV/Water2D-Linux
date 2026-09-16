@@ -115,6 +115,11 @@ describe('chrome G13', () => {
     expect(main3d).toContain('installSceneLibraryBar');
     expect(main3d).toContain('frameOnce(99, 99, FRAME_DT, false)');
     expect(bar).toContain('grabPixels');
+    expect(bar).toContain('freezeLibraryCopy');
+    expect(bar).toContain('throwIfLibraryAbandoned');
+    expect(bar).toContain('grabOptionalThumb');
+    expect(main).toContain('signal?.throwIfAborted()');
+    expect(main3d).toContain('signal?.throwIfAborted()');
     expect(bar).not.toMatch(/toDataURL/);
     expect(capture).toContain('copyTextureToBuffer');
     expect(capture).toContain('document.createElement(\'canvas\')');

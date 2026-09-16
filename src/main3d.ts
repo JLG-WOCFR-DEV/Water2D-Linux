@@ -3426,9 +3426,11 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       grabPixels: async () => {
         const started = performance.now();
         while (gpuFramePending) {
+          signal?.throwIfAborted();
           if (performance.now() - started > 4000) throw new Error('GPU occupé');
           await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
         }
+        signal?.throwIfAborted();
         gpuFramePending = true;
         try {
           await frameOnce(99, 99, FRAME_DT, false);

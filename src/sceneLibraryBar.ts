@@ -30,6 +30,9 @@ import {
 import { sceneStatusMessage } from './scenePersist';
 import type { SceneDocument, SceneMode } from './sceneDocument';
 import { closeWorkshopDialog, openWorkshopDialog } from './workshopDialog';
+import {
+  freezeLibraryCopy, grabOptionalThumb, grabRequiredFrame, isAbortError, throwIfLibraryAbandoned,
+} from './libraryOp';
 
 export type SceneLibraryHost = {
   mode: SceneMode;
@@ -188,13 +191,16 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
   };
 
   const withBusy = async (work: () => Promise<void>, pending?: string) => {
-    if (busy) return;
+    if (busy || signal?.aborted) return;
     busy = true;
     syncActions();
     if (pending) status(pending);
     try { await work(); }
-    catch (error) { status(libraryErrorMessage(error)); }
-    finally {
+    catch (error) {
+      if (signal?.aborted || isAbortError(error)) return;
+      status(libraryErrorMessage(error));
+    } finally {
+      if (signal?.aborted) return;
       busy = false;
       syncActions();
     }
@@ -204,14 +210,14 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
 
   document.getElementById('librarySave')?.addEventListener('click', () => {
     void withBusy(async () => {
-      let thumb: string | null = null;
-      try {
-        const pixels = await host.grabPixels();
-        thumb = rgbaToPngDataUrl(downsampleRgba(pixels, THUMB_WIDTH, THUMB_HEIGHT));
-      } catch {
-        thumb = null;
-      }
-      const written = saveLibraryDocument(host.captureDoc(), currentTitle(), thumb);
+      const frozen = freezeLibraryCopy(host.captureDoc(), currentTitle());
+      const thumb = await grabOptionalThumb(
+        () => host.grabPixels(),
+        pixels => rgbaToPngDataUrl(downsampleRgba(pixels, THUMB_WIDTH, THUMB_HEIGHT)),
+        signal,
+      );
+      throwIfLibraryAbandoned(signal);
+      const written = saveLibraryDocument(frozen.doc, frozen.title, thumb);
       if (!written.ok) {
         status(libraryStatusMessage(written.code));
         return;
@@ -225,14 +231,17 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
 
   const capture = (withUi: boolean) => {
     void withBusy(async () => {
+      const hud = host.hudText();
       try {
         if (typeof window !== 'undefined') window.__lastCaptureError = undefined;
-        const pixels = await host.grabPixels();
-        const dataUrl = encodeCapturePng(pixels, withUi ? { hud: host.hudText() } : undefined);
+        const pixels = await grabRequiredFrame(() => host.grabPixels(), signal);
+        const dataUrl = encodeCapturePng(pixels, withUi ? { hud } : undefined);
+        throwIfLibraryAbandoned(signal);
         rememberCapture(dataUrl, withUi);
         downloadPngDataUrl(captureFilename(withUi ? 'ui' : 'scene'), dataUrl);
         status(libraryStatusMessage('captured') + ` ${CAPTURE_WIDTH}×${CAPTURE_HEIGHT}.`);
       } catch (error) {
+        if (signal?.aborted || isAbortError(error)) throw error;
         if (typeof window !== 'undefined') {
           window.__lastCaptureError = error instanceof Error ? error.message : String(error);
         }

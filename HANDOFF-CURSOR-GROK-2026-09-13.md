@@ -1,6 +1,6 @@
 # Water2D — remise détaillée à Cursor / Grok
 
-**Arrêt Codex demandé par Jérôme. Jalon remis : L3 validé localement. L4, L5, U1, Q1, O1, O2 et O3 ont depuis été livrés localement par Cursor/Grok. Lots visuels Lundin clos. Portes Codex inchangées : C8, G14, bibliothèque/capture, test humain 4/5.**
+**Arrêt Codex demandé par Jérôme. Jalon remis : L3 validé localement. L4, L5, U1, Q1, O1, O2, O3 et R2 (abort bibliothèque) ont depuis été livrés localement par Cursor/Grok. Lots visuels Lundin clos. Portes Codex inchangées : C8, G14, R1 traction, R3 Actions, test humain 4/5.**
 
 Préparé le 13 septembre 2026 après : « tu as bien avancé, mais tu t'arrêtes à la prochaine étape pour faire un handoff ultra détaillée pour cursor grok ». Codex s'arrête avant toute modification applicative L4. Le diagnostic statique L4 ci-dessous est une préparation, pas un correctif livré. Aucun agent Cursor/Grok n'a été lancé, aucun message externe envoyé, aucun commit/push/déploiement effectué dans cette passe.
 
@@ -19,6 +19,7 @@ Q1                  livré localement Apple (docs/reviews/2026-09-13-q1) ; pas d
 O1                  livré localement (docs/reviews/2026-09-15-lundin-optics)
 O2                  livré localement (docs/reviews/2026-09-15-lundin-optics/o2.md)
 O3                  livré localement (docs/reviews/2026-09-15-lundin-optics/o3.md)
+R2                  livré localement (docs/reviews/2026-09-15-library-abort)
 Suite visuelle      O1–O3 livrés ; pas de prochain lot Lundin
 Dettes Codex        C8 / G14 / bibliothèque-capture / 4/5 humain
 Plan UX 13 sept.    PLAN-CORRECTIONS-2026-09-13.md
