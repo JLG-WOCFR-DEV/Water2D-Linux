@@ -49,5 +49,5 @@ Empreintes : [source-sha256.txt](source-sha256.txt).
 
 ## Prochain lot
 
-**R1 traction PBF 3/4** reste Codex. R3 (Actions) reste interdit tant que le dépôt les a éteintes. C8 / G14 / humain 4/5 ouverts.
+**R1 traction PBF 3/4** reste Codex. R3 (Actions) reste interdit tant que le dépôt les a éteintes. C7 headed livré. C8 / G14 / humain 4/5 ouverts.
 

@@ -11,6 +11,19 @@ export const PICK_WATER_OCCLUDES = false;
 /** Nager ne teste pas les canards : un flotteur ne devient pas un mur. */
 export const CAMERA_COLLIDES_WITH_BODIES = false;
 
+/**
+ * L’onde de nappe suit un clic dans le vide, pas une saisie d’objet, et jamais en pause.
+ */
+export function pointerMayDisturbHeightfield3D(input: {
+  paused: boolean;
+  tool: string;
+  button: number;
+  shiftKey: boolean;
+  hitPickable: boolean;
+}): boolean {
+  return !input.paused && input.tool === 'interact' && input.button === 0 && !input.shiftKey && !input.hitPickable;
+}
+
 export type PickKind3D = 'body' | 'rock' | 'tap' | 'light';
 export type PickVia3D = 'mesh' | 'sphere' | 'padded-sphere';
 

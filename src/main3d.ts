@@ -6,7 +6,7 @@ import { setPlaybackAction } from './actionIcons';
 import { installFluidControls } from './fluidControls';
 import { GpuSplash } from './splash';
 import { pickTapMesh, pickDuckMesh } from './tapAsset3d';
-import { pickScene3D, PICK_LIGHT_RADIUS } from './pick3d';
+import { pickScene3D, PICK_LIGHT_RADIUS, pointerMayDisturbHeightfield3D } from './pick3d';
 import { ResourceScope } from './resourceScope';
 import { createClockAudit3D } from './clockAudit3d';
 import { createStirAudit3D } from './stirAudit3d';
@@ -180,6 +180,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     window.__sceneDocument = undefined;
     window.__editHistory = undefined;
     window.__objectScreen = undefined;
+    window.__pickAudit = undefined;
+    window.__placePickPair = undefined;
     window.__renderSsfrDiagnostic = undefined;
     window.__readWaterContactProbe = undefined;
     window.__renderPlaneContactAudit = undefined;
@@ -1468,6 +1470,50 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     );
     return p.visible ? { x: p.x, y: p.y } : null;
   };
+  window.__pickAudit = () => ({
+    paused,
+    simulationElapsedTime,
+    physicsTicks: physicsTicks.completedTicks,
+    heightfieldElapsed: heightfield?.elapsedSeconds ?? null,
+    selectedId: selectedObjectId(),
+    selection: sel,
+    insp: (document.getElementById('insp_pick') as HTMLSelectElement | null)?.value ?? '',
+    bodies: sim.bodies.map((body, index) => ({
+      id: ensureBodyId(body),
+      index,
+      type: body.type,
+      x: body.x, y: body.y, z: body.z, r: body.r,
+    })),
+  });
+  window.__placePickPair = () => {
+    const cam = ren._camBasis();
+    const cx = (sim.boxMin[0] + sim.boxMax[0]) * 0.5;
+    const cy = sim.boxMin[1] + (sim.boxMax[1] - sim.boxMin[1]) * 0.32;
+    const cz = (sim.boxMin[2] + sim.boxMax[2]) * 0.5;
+    const along = (towardCamera: number) => sim.dropBody(
+      0,
+      cx - towardCamera * cam.fwd[0] * 90,
+      cy - towardCamera * cam.fwd[1] * 90,
+      cz - towardCamera * cam.fwd[2] * 90,
+    );
+    const front = along(1);
+    const frontId = ensureBodyId(front);
+    noteUserAddBody();
+    const back = along(-1);
+    const backId = ensureBodyId(back);
+    noteUserAddBody();
+    refreshSceneList();
+    scheduleScene();
+    selectObj(null);
+    return {
+      frontId,
+      backId,
+      frontIndex: sim.bodies.findIndex(body => body.id === frontId),
+      backIndex: sim.bodies.findIndex(body => body.id === backId),
+      frontScreen: window.__objectScreen?.(frontId) ?? null,
+      backScreen: window.__objectScreen?.(backId) ?? null,
+    };
+  };
   const addLight3 = (x: number, y: number, z: number): number | null => {
     const unavailable = lampCapabilityMessage(ren.kind);
     if (unavailable) {
@@ -1894,12 +1940,6 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     const { eye, rd } = rayFromEvent(e);
     lastAimEye = eye;
     lastAimRd = rd;
-    if (ren.kind === 'heightfield' && tool === 'interact' && e.button === 0 && !e.shiftKey && heightfield){
-      const hit = hitPlaneY(eye, rd, heightfield.waterLevel);
-      if (hit){
-        heightfield.disturbWorld({ x: hit[0], z: hit[2], radius: 18, strength: -28, source: 'pointer' });
-      }
-    }
     if (tool === 'pour'){
       pouring = true;
       sim.pour = pourPoint(eye, rd);
@@ -1979,6 +2019,14 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       }
       if (e.button !== 2) selectObj(null);
       if (tool === 'select') return;
+    }
+    if (heightfield && pointerMayDisturbHeightfield3D({
+      paused, tool, button: e.button, shiftKey: e.shiftKey, hitPickable: false,
+    })) {
+      const waveHit = hitPlaneY(eye, rd, heightfield.waterLevel);
+      if (waveHit) {
+        heightfield.disturbWorld({ x: waveHit[0], z: waveHit[2], radius: 18, strength: -28, source: 'pointer' });
+      }
     }
     if (tool === 'rock' || rockMode){
       const t = rd[1] < -0.01 ? -eye[1] / rd[1] : -1;

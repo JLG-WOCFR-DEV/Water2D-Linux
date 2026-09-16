@@ -28,4 +28,4 @@ Commandes pour G7 : `recenter`, `exit-immersion`, `focus` (`src/cameraCommands3d
 
 ## Hors périmètre GPU
 
-Qualification picking dans le bundle headed : ouverte (Mac partagé). Les oracles CPU couvrent avant/arrière, canard tourné, petit objet, coins, focus depuis l’immersion.
+Qualification picking headed **Apple / Chromium, heightfield** : [16 septembre 2026](../reviews/2026-09-16-c7-headed/README.md). Pas NVIDIA. Les oracles CPU couvrent avant/arrière, canard tourné, petit objet, coins, focus depuis l’immersion. Les coins headed ne sont pas rejoués.

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import {
   CAMERA_COLLIDES_WITH_BODIES,
   PICK_GLASS_OCCLUDES,
   PICK_WATER_OCCLUDES,
   pickRadiusForScreen,
   pickScene3D,
+  pointerMayDisturbHeightfield3D,
   type PickBody3D,
 } from '../src/pick3d';
 
@@ -85,5 +87,27 @@ describe('picking 3D', () => {
 
   it('n’ajoute pas de collision caméra/objet', () => {
     expect(CAMERA_COLLIDES_WITH_BODIES).toBe(false);
+  });
+
+  it('n’agite la nappe que dans le vide, hors pause', () => {
+    expect(pointerMayDisturbHeightfield3D({
+      paused: false, tool: 'interact', button: 0, shiftKey: false, hitPickable: false,
+    })).toBe(true);
+    expect(pointerMayDisturbHeightfield3D({
+      paused: true, tool: 'interact', button: 0, shiftKey: false, hitPickable: false,
+    })).toBe(false);
+    expect(pointerMayDisturbHeightfield3D({
+      paused: false, tool: 'interact', button: 0, shiftKey: false, hitPickable: true,
+    })).toBe(false);
+    expect(pointerMayDisturbHeightfield3D({
+      paused: false, tool: 'select', button: 0, shiftKey: false, hitPickable: false,
+    })).toBe(false);
+  });
+
+  it('chrome : pause et objet gagnent sur l’onde', () => {
+    const main3d = readFileSync(new URL('../src/main3d.ts', import.meta.url), 'utf8');
+    expect(main3d).toContain('pointerMayDisturbHeightfield3D');
+    expect(main3d).toContain('__pickAudit');
+    expect(main3d).toContain('__placePickPair');
   });
 });

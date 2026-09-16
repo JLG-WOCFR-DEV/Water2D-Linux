@@ -60,6 +60,24 @@ declare global {
       persist: boolean;
     };
     __objectScreen?: (id: string) => { x: number; y: number } | null;
+    __pickAudit?: () => {
+      paused: boolean;
+      simulationElapsedTime: number;
+      physicsTicks: number;
+      heightfieldElapsed: number | null;
+      selectedId: string | null;
+      selection: { kind: string; index: number } | null;
+      insp: string;
+      bodies: Array<{ id: string; index: number; type: number; x: number; y: number; z: number; r: number }>;
+    };
+    __placePickPair?: () => {
+      frontId: string;
+      backId: string;
+      frontIndex: number;
+      backIndex: number;
+      frontScreen: { x: number; y: number } | null;
+      backScreen: { x: number; y: number } | null;
+    } | null;
     __visualFrame?: number;
     __visualFrameAck?: number;
     __visualSequenceFrames?: number;

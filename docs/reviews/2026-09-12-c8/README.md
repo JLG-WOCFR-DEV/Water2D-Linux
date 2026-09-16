@@ -57,7 +57,7 @@ Responsable : **Codex**, sauf décision utilisateur pour la perf isolée.
 | nvidia / amd / intel | non joué | une qualif Apple ne s’étend pas |
 | CI distante | **éteinte** | Actions `enabled: false` ; dernier run 9 sept. timeout 5 s + smoke logiciel |
 | Test 4/5 utilisateurs en 60 s | protocole seulement | G21 ne le déclare pas réalisé |
-| C7 picking occlusion coins | hors lot UX | inchangé |
+| C7 picking occlusion coins | hors lot UX C8 | headed Apple [16 sept.](../2026-09-16-c7-headed/README.md) |
 
 ## Trois modes et captures de référence
 
@@ -88,7 +88,7 @@ Captures : `captures/undo-redo.png`, `captures/library-quota.png`.
 
 **Rouges G14 rejoués** — détail [g14-replay.md](g14-replay.md). Seuils non assouplis. Selftest, 12 presets, renderer-switch, heightfield calm, longrun 2/3/4, traction IPBF 2/3/4, traction PBF 2, cross 2/3/4, scale selftest 2/3/4 **OK** sur Apple / Chromium 153.
 
-**Encore ouverts :** traction PBF 3–4 hors domaine (Codex), heightfield-gate visuel/p95, matrice solver, p95 isolé 30/60 et 100 k ≤20 ms, baseline GTX 1070, matrice compat nvidia/amd/intel, CI distante (Actions éteintes), protocole 4/5, C7 picking.
+**Encore ouverts :** traction PBF 3–4 hors domaine (Codex), heightfield-gate visuel/p95, matrice solver, p95 isolé 30/60 et 100 k ≤20 ms, baseline GTX 1070, matrice compat nvidia/amd/intel, CI distante (Actions éteintes), protocole 4/5. C7 picking headed : [16 septembre](../2026-09-16-c7-headed/README.md).
 
 ## Suite
 
