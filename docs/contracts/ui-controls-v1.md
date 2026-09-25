@@ -16,7 +16,7 @@ Inventaire de `index.html` au 8 septembre 2026. Bornes HTML indicatives : le bin
 | `insp_col` | Couleur | `SceneObject` | Inspecteur / Lumière | Modifie la lampe sélectionnée |
 | `insp_dir` | Direction 90° | `SceneObject` | Inspecteur / Lumière | Modifie la lampe sélectionnée ; 0…360, pas 1 |
 | `insp_cone` | Ouverture 32° | `SceneObject` | Inspecteur / Lumière | Modifie la lampe sélectionnée ; 10…75, pas 1 |
-| `insp_ratio` | Densité 0.68 | `SceneObject` | Inspecteur / Objet | Densité relative ou taille, effet physique ; 0.35…1.15, pas 0.01 |
+| `insp_ratio` | Densité 0.68 | `SceneObject` | Inspecteur / Objet | Densité relative ; HTML 2D 0.35…1.15 ; 3D/flex min runtime 0,34 (canard nominal). Taille n’écrit pas ce champ. Voir [inspector-ratio-a17-1a-v1](inspector-ratio-a17-1a-v1.md) |
 | `insp_size` | Taille 30 | `SceneObject` | Inspecteur / Objet | Densité relative ou taille, effet physique ; 10…56, pas 1 |
 | `insp_tapOn` | Activer le robinet | `SimulationSettings temporaire` | Barre / Inspecteur Robinet | Même état ouvert, non persisté |
 | `insp_del` | Supprimer (Suppr) | `SceneObject` | Inspecteur | Supprime la sélection et actualise la liste |

@@ -1,0 +1,27 @@
+npm notice run water2d@1.0.0 build
+npm notice run tsc --noEmit && vite build
+[36mvite v8.3.0 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32m✓[0m 1962 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[0m[32mASSET-NOTICES.md                      [0m[1;2m    0.93 kB[0m
+[2mdist/[0m[32mLICENSE.txt                           [0m[1;2m    1.07 kB[0m[2m │ gzip:   0.65 kB[0m
+[2mdist/[0m[2massets/[0m[32mmanifest.json                  [0m[1;2m    3.52 kB[0m[2m │ gzip:   0.91 kB[0m
+[2mdist/[0m[2massets/[0m[32mboot/bassin-preview.jpg        [0m[1;2m   26.33 kB[0m
+[2mdist/[0m[32mindex.html                            [0m[1;2m   75.24 kB[0m[2m │ gzip:  16.63 kB[0m
+[2mdist/[0m[2massets/[0m[32mpbr/terrazzo_tiles/normal.jpg  [0m[1;2m   77.95 kB[0m
+[2mdist/[0m[2massets/[0m[32mbassin/bassin_frame.glb        [0m[1;2m  107.78 kB[0m
+[2mdist/[0m[2massets/[0m[32mpbr/tiles036/roughness.jpg     [0m[1;2m  352.86 kB[0m
+[2mdist/[0m[2massets/[0m[32mpbr/tiles036/albedo.jpg        [0m[1;2m  362.06 kB[0m
+[2mdist/[0m[2massets/[0m[32mrobinet/robinet_chrome.glb     [0m[1;2m  449.22 kB[0m
+[2mdist/[0m[2massets/[0m[32mpbr/terrazzo_tiles/arm.jpg     [0m[1;2m  477.96 kB[0m
+[2mdist/[0m[2massets/[0m[32mcanard/canard_vinyle.glb       [0m[1;2m  488.51 kB[0m
+[2mdist/[0m[2massets/[0m[32mpbr/tiles036/normal.jpg        [0m[1;2m1,049.22 kB[0m
+[2mdist/[0m[2massets/[0m[32mpbr/terrazzo_tiles/albedo.jpg  [0m[1;2m1,166.10 kB[0m
+[2mdist/[0m[2massets/[0m[36msceneLibraryBar-DNYoMAII.js    [0m[1;2m   67.36 kB[0m[2m │ gzip:  23.77 kB[0m
+[2mdist/[0m[2massets/[0m[36mindex-DzQyvHwg.js              [0m[1;2m   69.10 kB[0m[2m │ gzip:  23.31 kB[0m
+[2mdist/[0m[2massets/[0m[36mmain-M9RbCW6d.js               [0m[1;2m  210.98 kB[0m[2m │ gzip:  60.14 kB[0m
+[2mdist/[0m[2massets/[0m[36mmain3d-C1cd-9ES.js             [0m[1;2m  492.97 kB[0m[2m │ gzip: 136.80 kB[0m
+
+[32m✓ built in 239ms[39m

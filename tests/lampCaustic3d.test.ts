@@ -37,7 +37,8 @@ describe('caustiques de lampes teintées', () => {
   it('le shade multiplie le fond et les parois, sans toucher au fill', () => {
     expect(shade3Program).toContain('fn lampCaustics(hp : vec3f) -> vec3f');
     expect(shade3Program).toContain('lit *= lampCaustics(p)');
-    expect(shade3Program).toContain('return wet * cau * lampCaustics(hp)');
+    expect(shade3Program).toContain('let irradiance = lampDiffuse(hp, wn) * (1.0 / 3.14159265) + hdrEnv(wn) * 0.22');
+    expect(shade3Program).toContain('return wet * irradiance * cau * lampCaustics(hp)');
     expect(shade3Program).toContain('fn fillDir');
     expect(shade3Program).toContain('c += vec3f(0.50, 0.60, 0.78) * max(dot(n, fillDir()), 0.0) * fillI()');
   });

@@ -1,9 +1,31 @@
 # Water2D
 
-Reprise du développement : [roadmap active](ROADMAP.md),
-[critique du code au 5 septembre 2026](CODE-REVIEW-2026-09-05.md) et
+Reprise du développement : [roadmap active du 19 septembre](ROADMAP.md),
+[bilan actuel](BILAN-2026-09-19.md), [remise Grok](HANDOFF-GROK-2026-09-19.md) et
 [choix du modèle / effort IA](AI-WORKFLOW.md).
+Les qualifications matérielles décrites plus bas sont historiques et restent
+rattachées à leurs builds ; elles ne qualifient pas automatiquement le workspace actuel.
 Finition UX du 12 septembre : [G16–G21](docs/reviews/2026-09-12-g21/README.md), [G15](docs/reviews/2026-09-12-g15/README.md), [décision C8](docs/reviews/2026-09-12-c8/README.md). Périmètre local Apple / Chromium 153. La qualification de performance isolée est reportée.
+
+## Snapshot local du 18 septembre 2026
+
+Notice de **preuve locale**, pas une publication. HEAD `256f7d3d66def8a3ba4f4b89e7b0597da0d95c98` **plus** les fichiers du workspace ([A17-6](docs/reviews/2026-09-18-a17-6/README.md)). Un clone du seul HEAD omet ces correctifs. GitHub Actions restent éteintes.
+
+| Sujet | Cette preuve |
+| --- | --- |
+| Support | Apple / metal-3, Chromium 153 headed, 1280×720 |
+| GTX 1070, Pascal, p95 isolé | Campagnes **historiques** plus bas ; elles ne qualifient pas ce snapshot |
+| Bibliothèque | 12 scènes, 1 800 000 octets UTF-8, `localStorage` d’origine, pas de cloud. L’eau n’est pas conservée. |
+| Node | 22.13+ / 24 / ≥26 ; cette preuve : **v26.5.1** |
+
+```bash
+portly status
+portly temp 'npm ci && npm run lint && npm run build && npm test -- --maxWorkers=1' --path /Volumes/Dev/Code/Water2D-Linux --timeout 30m
+# Puis portly wait IDENTIFIANT_RETOURNE pour obtenir le vrai verdict.
+portly temp 'npm run preview -- --host 127.0.0.1 --port 4190 --strictPort' --path /Volumes/Dev/Code/Water2D-Linux --timeout 30m
+```
+
+Ne pas lancer le preview à la main ni dans un autre superviseur. `npm run dev` n’est pas la preuve de production : servir `dist`.
 
 Simulation de fluide temps réel dans le navigateur, **2D et 3D**, calculée et rendue intégralement en **WebGPU** — zéro dépendance runtime. Trois modes comparables :
 
@@ -24,8 +46,10 @@ Au démarrage, un menu choisit le mode **avant** de charger shaders et GPU. La b
 ## Démarrage
 
 ```bash
-npm ci             # lockfile ; Node 22.13+ (22.23.2 utilisé localement)
-npm run dev        # http://localhost:8000 — via Portly sur ce Mac
+portly status
+# Réutiliser Water2D/dev si sain ; sinon démarrer uniquement ce serveur :
+portly start Water2D/dev
+# Installation / validation / preview : jobs temporaires du bloc ci-dessus.
 ```
 
 | Commande | Rôle |
@@ -52,8 +76,7 @@ npm run dev        # http://localhost:8000 — via Portly sur ce Mac
 | `npm run lint` / `npm run typecheck` | ESLint / TypeScript strict |
 | `npm run format` | formatage Prettier |
 
-Pour ce smoke, lancer d’abord `npm run build`, puis dans un autre terminal
-`npm run preview -- --host 127.0.0.1 --port 4200 --strictPort`.
+Les commandes npm du tableau sont à exécuter dans `portly temp 'COMMANDE' --path /Volumes/Dev/Code/Water2D-Linux --timeout 30m`, puis `portly wait IDENTIFIANT_RETOURNE`. Pour ce smoke, terminer le job build avant de démarrer un preview temporaire Portly sur un port libre ; adapter l’URL du smoke à ce port. Ne pas lancer de serveur directement.
 Il vérifie le moteur actif, les erreurs GPU/page et les ressources de production.
 [Preuve locale R0b](benchmarks/grok-r0b-2026-09-05-production-003/README.md) :
 quatre scènes et 16 sélections sur NVIDIA Pascal ; la qualité de l’eau et les

@@ -1,0 +1,14 @@
+{
+  "date": "2026-09-19",
+  "lot": "A17-4-early",
+  "head": "256f7d3d66def8a3ba4f4b89e7b0597da0d95c98",
+  "ui_job": "tmp_538fb834",
+  "ui_job_first": "tmp_686ce48d",
+  "preview_job": "tmp_c6323f26",
+  "application_files": {
+    "docs/reviews/2026-09-19-a17-4-early/capture-a17-4-early.mjs": "1a7cc0535531841d7d3495524ed7ace4d3c116cca16eb0cab0a78213fbbda042"
+  },
+  "build_files": {
+    "dist/assets/index-DvKNa_cj.js": "9f690b4391dd2c5486eb75dcb8d8f3b6150d453677ace8e29c9585b7702dc3ce"
+  }
+}

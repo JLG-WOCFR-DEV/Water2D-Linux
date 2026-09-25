@@ -1,0 +1,225 @@
+{
+  "date": "2026-09-18",
+  "lot": "A17-1a",
+  "url": "http://127.0.0.1:4190/?mode=3d&renderer=heightfield",
+  "viewport": {
+    "width": 1280,
+    "height": 720,
+    "dpr": 1
+  },
+  "browser": "Chromium headed (Playwright channel=chrome)",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36",
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "device": "",
+    "description": ""
+  },
+  "renderer": "heightfield",
+  "shots": {
+    "open": "captures/01-open-duck.png",
+    "size": "captures/02-size-35.png",
+    "ratio": "captures/03-ratio-050.png"
+  },
+  "cases": [
+    {
+      "id": "open-duck",
+      "expect": "ratio 0.34 model=text=range",
+      "observed": {
+        "modelRatio": 0.34,
+        "modelRadius": 30,
+        "bodyId": "body-1",
+        "objectCount": 1,
+        "label": "0.34",
+        "rangeValue": "0.34",
+        "rangeValueAsNumber": 0.34,
+        "rangeMin": "0.34",
+        "rangeMax": "1.15",
+        "rangeStep": "0.01",
+        "preserved": false,
+        "ariaInvalid": null,
+        "ariaValueText": "0.34",
+        "hint": "Plus bas = plus ça flotte.",
+        "sizeValue": "30",
+        "sizeLabel": "30",
+        "adapter": null,
+        "renderer": "heightfield",
+        "paused": true,
+        "history": {
+          "undo": 0,
+          "redo": 0,
+          "selectedId": "body-1"
+        }
+      }
+    },
+    {
+      "id": "size-30-to-35",
+      "expect": "radius 35, ratio still 0.34",
+      "observed": {
+        "modelRatio": 0.34,
+        "modelRadius": 35,
+        "bodyId": "body-1",
+        "objectCount": 1,
+        "label": "0.34",
+        "rangeValue": "0.34",
+        "rangeValueAsNumber": 0.34,
+        "rangeMin": "0.34",
+        "rangeMax": "1.15",
+        "rangeStep": "0.01",
+        "preserved": false,
+        "ariaInvalid": null,
+        "ariaValueText": "0.34",
+        "hint": "Plus bas = plus ça flotte.",
+        "sizeValue": "35",
+        "sizeLabel": "35",
+        "adapter": null,
+        "renderer": "heightfield",
+        "paused": true,
+        "history": {
+          "undo": 1,
+          "redo": 0,
+          "selectedId": "body-1"
+        }
+      }
+    },
+    {
+      "id": "undo-size",
+      "expect": "radius 30, ratio 0.34",
+      "observed": {
+        "modelRatio": 0.34,
+        "modelRadius": 30,
+        "bodyId": "body-1",
+        "objectCount": 1,
+        "label": "0.34",
+        "rangeValue": "0.34",
+        "rangeValueAsNumber": 0.34,
+        "rangeMin": "0.34",
+        "rangeMax": "1.15",
+        "rangeStep": "0.01",
+        "preserved": false,
+        "ariaInvalid": null,
+        "ariaValueText": "0.34",
+        "hint": "Plus bas = plus ça flotte.",
+        "sizeValue": "30",
+        "sizeLabel": "30",
+        "adapter": null,
+        "renderer": "heightfield",
+        "paused": true,
+        "history": {
+          "undo": 0,
+          "redo": 1,
+          "selectedId": "body-1"
+        }
+      }
+    },
+    {
+      "id": "redo-size",
+      "expect": "radius 35, ratio 0.34",
+      "observed": {
+        "modelRatio": 0.34,
+        "modelRadius": 35,
+        "bodyId": "body-1",
+        "objectCount": 1,
+        "label": "0.34",
+        "rangeValue": "0.34",
+        "rangeValueAsNumber": 0.34,
+        "rangeMin": "0.34",
+        "rangeMax": "1.15",
+        "rangeStep": "0.01",
+        "preserved": false,
+        "ariaInvalid": null,
+        "ariaValueText": "0.34",
+        "hint": "Plus bas = plus ça flotte.",
+        "sizeValue": "35",
+        "sizeLabel": "35",
+        "adapter": null,
+        "renderer": "heightfield",
+        "paused": true,
+        "history": {
+          "undo": 1,
+          "redo": 0,
+          "selectedId": "body-1"
+        }
+      }
+    },
+    {
+      "id": "edit-ratio",
+      "expect": "ratio 0.50, radius still 35",
+      "observed": {
+        "modelRatio": 0.5,
+        "modelRadius": 35,
+        "bodyId": "body-1",
+        "objectCount": 1,
+        "label": "0.50",
+        "rangeValue": "0.5",
+        "rangeValueAsNumber": 0.5,
+        "rangeMin": "0.34",
+        "rangeMax": "1.15",
+        "rangeStep": "0.01",
+        "preserved": false,
+        "ariaInvalid": null,
+        "ariaValueText": "0.50",
+        "hint": "Plus bas = plus ça flotte.",
+        "sizeValue": "35",
+        "sizeLabel": "35",
+        "adapter": null,
+        "renderer": "heightfield",
+        "paused": true,
+        "history": {
+          "undo": 2,
+          "redo": 0,
+          "selectedId": "body-1"
+        }
+      }
+    },
+    {
+      "id": "undo-ratio",
+      "expect": "ratio 0.34, radius 35",
+      "observed": {
+        "modelRatio": 0.34,
+        "modelRadius": 35,
+        "bodyId": "body-1",
+        "objectCount": 1,
+        "label": "0.34",
+        "rangeValue": "0.34",
+        "rangeValueAsNumber": 0.34,
+        "rangeMin": "0.34",
+        "rangeMax": "1.15",
+        "rangeStep": "0.01",
+        "preserved": false,
+        "ariaInvalid": null,
+        "ariaValueText": "0.34",
+        "hint": "Plus bas = plus ça flotte.",
+        "sizeValue": "35",
+        "sizeLabel": "35",
+        "adapter": null,
+        "renderer": "heightfield",
+        "paused": true,
+        "history": {
+          "undo": 1,
+          "redo": 1,
+          "selectedId": "body-1"
+        }
+      }
+    },
+    {
+      "id": "3d-to-2d-range",
+      "expect": "min 0.35 after 2D boot",
+      "observed": {
+        "mode": "2d",
+        "rangeMin": "0.35",
+        "rangeMax": "1.15",
+        "rangeStep": "0.01"
+      }
+    }
+  ],
+  "verdict": {
+    "openConcordant": true,
+    "sizeKeepsRatio": true,
+    "undoSize": true,
+    "redoSize": true,
+    "ratioEdit": true,
+    "undoRatio": true,
+    "mode2dMin": true
+  }
+}

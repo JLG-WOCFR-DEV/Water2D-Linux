@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import {
   applyUiDepth, copyCanvasIdentity, graphicResetSkipIds, isGraphicResetId, isPlaceTool,
   loadUiDepth, parseUiDepth, resetControls, resetPanelControls, saveUiDepth, sectionResetLabel,
-  cycleMenuIndex, isCompactModebarNow, setInspectorSelection, setModeBarBusy, setModebarMoreOpen, setPanelMode,
+  addMenuReturnsFocusOnKey, cycleMenuIndex, isCompactModebarNow, setInspectorSelection, setModeBarBusy, setModebarMoreOpen, setPanelMode,
   setRendererSummaryTitle, shouldDockSheetBottom, shouldShareOneSheet, syncChromeOffset, toolChromeLabel,
   UI_DEPTH_KEY, VIEW_OPTIONS_2D,
 } from '../src/panel';
@@ -232,7 +232,10 @@ describe('barre compacte G16', () => {
     expect(primary).toContain('data-tool="interact"');
     expect(primary).toContain('id="addBtn"');
     expect(primary).toContain('id="o_pause"');
+    expect(primary).toContain('id="o_slow"');
+    expect(primary).toContain('id="o_step"');
     expect(primary).toContain('id="camRecenter"');
+    expect(html).toContain('id="insp_float"');
     expect(primary).toContain('id="modebarMore"');
     expect(primary).toContain('aria-controls="modebarSecondary"');
     expect(primary).not.toContain('id="o_library"');
@@ -245,6 +248,8 @@ describe('barre compacte G16', () => {
     expect(html).toContain('#sceneFileStatus:empty');
     expect(html).toContain('#modebar:not(.more-open) #modebarSecondary{display:none}');
     expect(html).toContain('#insp:not([hidden]):not(.closed) ~ #hud');
+    expect(html).toContain('#insp:not([hidden]):not(.closed) ~ #swimPad');
+    expect(html).toContain('body.sheet-insp #swimPad');
     expect(html).toContain('left:calc(12px + var(--ui-hit) + var(--ui-hud-gap))');
   });
 
@@ -270,6 +275,27 @@ describe('dialogues et menu G17', () => {
     expect(cycleMenuIndex(3, 1, 4)).toBe(0);
     expect(cycleMenuIndex(0, -1, 4)).toBe(3);
     expect(cycleMenuIndex(0, 1, 0)).toBe(0);
+  });
+
+  it('Tab et Échap rendent le focus au bouton Ajouter', () => {
+    expect(addMenuReturnsFocusOnKey('Tab')).toBe(true);
+    expect(addMenuReturnsFocusOnKey('Escape')).toBe(true);
+    expect(addMenuReturnsFocusOnKey('Enter')).toBe(false);
+    expect(addMenuReturnsFocusOnKey('ArrowDown')).toBe(false);
+  });
+
+  it('le menu Ajouter garde des libellés visibles, sans grille 44 px', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    expect(html).toContain('#addMenu:not([hidden]){display:flex;flex-direction:column}');
+    expect(html).toContain('#addMenu button.tool{width:100%');
+    expect(html).not.toContain('#addMenu{min-width:168px;grid-template-columns:repeat(3,44px)');
+    expect(html).toContain('id="fluidWater"');
+    expect(html).toContain('id="fluidParticles"');
+    expect(html).toContain('id="fluidSplash"');
+    const fluid = html.slice(html.indexOf('id="fluidBar"'), html.indexOf('id="modebarSecondary"'));
+    expect(fluid).toContain('id="fluidWater"');
+    expect(fluid.indexOf('id="fluidWater"')).toBeLessThan(fluid.indexOf('id="fluidParticles"'));
+    expect(fluid.indexOf('id="fluidParticles"')).toBeLessThan(fluid.indexOf('id="fluidSplash"'));
   });
 });
 

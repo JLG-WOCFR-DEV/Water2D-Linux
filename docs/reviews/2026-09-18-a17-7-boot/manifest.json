@@ -1,0 +1,18 @@
+{
+  "date": "2026-09-18",
+  "lot": "A17-7-boot",
+  "head": "256f7d3d66def8a3ba4f4b89e7b0597da0d95c98",
+  "cpu_job": null,
+  "ui_job": "tmp_668ba9b8",
+  "preview_job": "tmp_2727e408",
+  "waited_for": "tmp_94eb8074",
+  "application_files": {
+    "docs/reviews/2026-09-18-a17-7-boot/measure-a17-7-boot.mjs": "508956e3cb22f168f71edf197135ea646fca312dc013674704bf792697dc59b4"
+  },
+  "build_files": {
+    "dist/assets/index-CH1oY_dB.js": "ef56798800cfa1cdb90a8180f9dd0bbc9a8a47e2172256935cf09d416ff039fe",
+    "dist/assets/main-DjKEqmN6.js": "78535071a16b40bb86289f6606121a5a31549b833d60511862782541945a6d7b",
+    "dist/assets/main3d-DpJ0tMxL.js": "8f63a0ce3305b7d19473c207dfbbeaf7570199eb8489e6e6e940c268795c6cb4"
+  },
+  "decision": "do not pack textures or split chunks from this localhost first-frame measurement"
+}

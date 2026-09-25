@@ -2,6 +2,7 @@ import { setPlaybackAction } from './actionIcons';
 import { replaceCanvas, setModeBarBusy, setPanelMode, wirePanelChrome } from './panel';
 import { isSceneShortcutSuppressed } from './keyboardTarget';
 import { announceAction } from './hudCopy';
+import { invalidateModeActionStatus } from './actionStatus';
 import {
   RUNTIME_STOPPED_TITLE, classifyRuntimeError, runtimeUserMessage,
 } from './runtimeCopy';
@@ -217,6 +218,10 @@ export function presentRuntimeFailure(raw: string): void {
     setPlaybackAction(pause, 'Simulation arrêtée');
     pause.disabled = true;
   }
+  for (const id of ['o_step', 'o_slow']) {
+    const button = document.getElementById(id) as HTMLButtonElement | null;
+    if (button) button.disabled = true;
+  }
 }
 
 function copyDiagnostic(): void {
@@ -251,6 +256,7 @@ export async function startMode(mode: BootMode): Promise<void> {
   stripDeepLinksIfModeDiffers(mode);
   const my = ++bootGen;
   if (current) stopCurrent();
+  invalidateModeActionStatus();
   const ac = new AbortController();
   current = { mode, abort: ac };
   window.__bootState = { mode, phase: 'loading', startedAt: performance.now(), error: null };

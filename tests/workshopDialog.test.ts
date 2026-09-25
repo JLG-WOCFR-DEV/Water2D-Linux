@@ -24,6 +24,11 @@ describe('workshopDialog sans document', () => {
 });
 
 describe('HTML G17', () => {
+  it('reporte la restauration du focus après la fermeture native', () => {
+    const src = readFileSync(new URL('../src/workshopDialog.ts', import.meta.url), 'utf8');
+    expect(src).toContain('queueMicrotask(() => restoreWorkshopOpener(id))');
+  });
+
   it('n’utilise plus hidden+aria-modal seuls pour Aide et Bibliothèque', () => {
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
     expect(html).not.toMatch(/<div id="helpDialog"[^>]*aria-modal/);

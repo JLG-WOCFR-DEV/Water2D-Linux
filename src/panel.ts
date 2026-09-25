@@ -305,6 +305,11 @@ export function cycleMenuIndex(current: number, delta: number, length: number): 
   return ((current + delta) % length + length) % length;
 }
 
+/** Tab et Échap ferment le menu Ajouter et rendent le focus au bouton. */
+export function addMenuReturnsFocusOnKey(key: string): boolean {
+  return key === 'Tab' || key === 'Escape';
+}
+
 export function setAddMenuOpen(open: boolean): void {
   if (typeof document === 'undefined') return;
   const menu = document.getElementById('addMenu');
@@ -650,11 +655,7 @@ export function wirePanelChrome(): void {
         items[next]?.focus();
         return;
       }
-      if (e.key === 'Tab') {
-        setAddMenuOpen(false);
-        return;
-      }
-      if (e.key === 'Escape') {
+      if (addMenuReturnsFocusOnKey(e.key)) {
         e.preventDefault();
         e.stopImmediatePropagation();
         setAddMenuOpen(false);

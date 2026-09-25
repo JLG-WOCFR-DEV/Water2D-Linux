@@ -1,0 +1,23 @@
+{
+  "date": "2026-09-18",
+  "lot": "A17-9",
+  "head": "256f7d3d66def8a3ba4f4b89e7b0597da0d95c98",
+  "cpu_job": "tmp_35a0b8ed",
+  "cpu_tests": "881/881 in 123 files",
+  "targeted_job": "tmp_d3a89ad8",
+  "application_files": {
+    "src/gpuFrameGrab.ts": "a4baed94c8c0b88d06661de58c8019c5b6e6578e26c9906dc034b788e6774ed3",
+    "tests/gpuFrameGrab.test.ts": "86ec6bb78da1f2a199411ac66a57145e923b120db542fc587b3887a04274e22d",
+    "src/main.ts": "a383f7c8730c63f2c9362142dbb9a5548e1e5460be53c06d0e2c0d727dbddeab",
+    "src/main3d.ts": "68a7faf08b72ae04156fe818d695ed2bd34a8ca82f25b01bc29a85bdc851a90e"
+  },
+  "protected_untouched": [
+    "src/sceneLibrary.ts",
+    "src/frameCapture.ts"
+  ],
+  "build_files": {
+    "dist/assets/index-Drj7ujL3.js": "0f4cc877c8ac9d7488f8c0f2700f6ec7fb1fccb62c415d2965c6dc6883d7ec9b",
+    "dist/assets/main-dMuzkk81.js": "49438d31d98c4cebb3c8b1b53024d56635052e9ace1c0f9153b598251ad412f5",
+    "dist/assets/main3d-Mh77H20h.js": "659a04926adee89e618ae247967c19d3aa7d87d6f93006be40597dd748218afc"
+  }
+}

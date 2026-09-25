@@ -1,0 +1,46 @@
+--- a/src/floatReadout.ts
++++ b/src/floatReadout.ts
+@@ -53,7 +53,7 @@
+ function placeLabel(immersion: number): string {
+   if (immersion <= 0.02) return 'hors de l’eau';
+   if (immersion >= 0.98) return 'sous l’eau';
+-  return `ligne d’eau à ${Math.round(immersion * 100)} %`;
++  return `hauteur immergée ≈ ${Math.round(immersion * 100)} %`;
+ }
+ 
+ export function floatReadout(input: {
+--- a/tests/floatReadout.test.ts
++++ b/tests/floatReadout.test.ts
+@@ -26,7 +26,8 @@
+       maxDisplacement: displacementCeiling('3d', true, DUCK_PROXY_VOLUME_RATIO),
+     });
+     expect(floating?.tendency).toBe('flotte');
+-    expect(floating?.label).toContain('ligne d’eau à 25 %');
++    expect(floating?.immersion).toBeCloseTo(0.25);
++    expect(floating?.label).toContain('hauteur immergée ≈ 25 %');
+     const sinking = floatReadout({
+       ratio: 0.9,
+       centerY: 20,
+--- a/index.html
++++ b/index.html
+@@ -462,7 +462,10 @@
+     <p class="hint" id="insp_ratioHint">Plus bas = plus ça flotte.</p>
+     <div id="insp_float" class="float-readout" hidden>
+       <span id="insp_floatMark" class="float-mark" aria-hidden="true"></span>
+-      <span id="insp_floatText"></span>
++      <div>
++        <span id="insp_floatText"></span>
++        <p class="hint" id="insp_floatHint">Part estimée de la hauteur de l’objet sous le niveau moyen de l’eau, pas de son volume.</p>
++      </div>
+     </div>
+     <label id="insp_sizeLab"><span>Taille <b id="v_inspSize">30</b></span><input id="insp_size" type="range" min="10" max="56" step="1" value="30"></label>
+     <label class="row" id="insp_tapLab"><span>Activer le robinet</span><input id="insp_tapOn" type="checkbox" aria-label="Activer le robinet"></label>
+@@ -645,7 +648,7 @@
+     <li>Flotte ou coule, Barrage et Vagues : trois actions, puis Atelier libre.</li>
+     <li class="help-2d">En 2D, Calme et Écoulement sont dans la barre. Agiter, Ajouter, Robinet, Pause, Recentrer et Exporter restent les mêmes.</li>
+     <li class="help-3d">En 3D, Midi et Nuit changent le ciel et le soleil. Les lampes du bassin restent distinctes.</li>
+-    <li>Ralenti joue au quart de la vitesse. En pause, Pas avance d’une image. L’inspecteur dit si l’objet flotte ou coule, et où passe la ligne d’eau.</li>
++    <li>Ralenti joue au quart de la vitesse. En pause, Pas avance d’une image. L’inspecteur dit si l’objet flotte ou coule. La hauteur immergée est une estimation de la hauteur sous le niveau moyen, pas un volume.</li>
+     <li>Survolez une icône, ou placez le focus dessus avec Tab, pour lire son action. Le menu Ajouter regroupe les objets.</li>
+     <li>Son : désactivé par défaut. Un clic l’allume ; pause et onglet masqué le coupent.</li>
+   </ul>

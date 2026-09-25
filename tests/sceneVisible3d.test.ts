@@ -53,5 +53,12 @@ describe('scène visible 3D', () => {
     expect(main).toContain('attachSceneDocumentPersist');
     expect(main).toContain('localSceneKeyPresent');
     expect(tiles).toContain('export const TILE_WORLD = 96');
+    const seedAt = main.indexOf('if (shouldSeedDefaultDuck3D({');
+    expect(seedAt).toBeGreaterThan(0);
+    const seed = main.slice(seedAt, main.indexOf('bindSceneFileControls({', seedAt));
+    const drop = seed.indexOf('sim.dropBody(1, pose.x, pose.y, pose.z)');
+    expect(drop).toBeGreaterThan(0);
+    expect(seed.indexOf('publishScene()', drop)).toBeGreaterThan(drop);
+    expect(seed.indexOf('refreshSceneList()', drop)).toBeGreaterThan(drop);
   });
 });

@@ -1,0 +1,67 @@
+- main:
+  - img "Interactive water sphere simulation":
+    - generic "Interactive MLS-MPM water sphere"
+  - paragraph: MLS—MPM / WEBGPU
+  - heading "Water simulation" [level=1]:
+    - text: Water
+    - text: simulation
+  - generic "Frames per second":
+    - strong: "16"
+    - generic: FPS
+  - text: Particles
+  - status "Particles 250000 GPU supports full range": 50,000
+  - slider: "50000"
+  - generic: GPU supports full range
+  - button "▾ Water parameters" [expanded]
+  - button "▸ Simulation"
+  - button "▸ Interaction"
+  - button "▸ Grab object"
+  - text: ✓ ↕
+  - button "▸ Floating object"
+  - button "▾ Pour liquid" [expanded]
+  - generic: Enabled
+  - checkbox "Enabled" [checked]: ✓
+  - generic: Position X
+  - textbox "Position X": "10"
+  - generic: Position Y
+  - textbox "Position Y": "73.5"
+  - generic: Position Z
+  - textbox "Position Z": "39.5"
+  - generic: Rotation X
+  - textbox "Rotation X": "0"
+  - generic: Rotation Y
+  - textbox "Rotation Y": "0"
+  - generic: Rotation Z
+  - textbox "Rotation Z": "0"
+  - generic: Pressure
+  - textbox "Pressure": "5"
+  - generic: Stream width
+  - textbox "Stream width": "3"
+  - button "▾ Surface rendering" [expanded]
+  - generic: Particle radius
+  - textbox "Particle radius": "0.7"
+  - generic: Velocity stretch
+  - textbox "Velocity stretch": "2"
+  - generic: Density size
+  - textbox "Density size": "4"
+  - generic: Depth threshold
+  - textbox "Depth threshold": "10"
+  - generic: Blur radius
+  - textbox "Blur radius": "12"
+  - generic: Max blur size
+  - textbox "Max blur size": "100"
+  - generic: Thickness weight
+  - textbox "Thickness weight": "0.05"
+  - generic: Depth smoothing
+  - textbox "Depth smoothing": "4"
+  - generic: Thickness smoothing
+  - textbox "Thickness smoothing": "1"
+  - button "▸ Foam & bubbles"
+  - text: ▸ ✓ ▸ ✓
+  - button "▸ Material"
+  - button "▸ Toon shading"
+  - button "▸ Performance"
+  - paragraph:
+    - text: Grab sphere/cube or pour cylinder · GUI adjusts both
+    - text: Mouse pushes water · WASD moves center
+    - text: Drag orbit · Shift/right drag pan · Scroll zoom

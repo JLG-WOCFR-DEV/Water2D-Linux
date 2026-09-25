@@ -1,4 +1,4 @@
-import catalog from './sceneAssets.json';
+import catalog from './sceneAssets.json' with { type: 'json' };
 import { CAP2D_MAX, CAP3D_MAX, MAX_BODIES, MAX_LIGHTS, MAX_ROCKS } from './renderSafety';
 import { normalizeQuaternion } from './shapeMatch';
 import type { SceneState } from './persist';

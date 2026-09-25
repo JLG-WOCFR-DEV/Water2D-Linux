@@ -77,7 +77,7 @@ Empreintes : [source-sha256.txt](source-sha256.txt). Jobs CPU `tmp_6dfb8d82`, W1
 
 ## Limites
 
-Pas de nouveau patch. Pas de commit. Pas de campagne p95, pas d’autre famille GPU, pas de tactile matériel, pas de test humain 4/5. Bibliothèque et capture inchangées : le bilan du 13 septembre (annulations tardives) reste à traiter dans leur contrat, pas dans Q1. Le résumé HUD peut dire « aucun objet » tant que la pause n’a pas rafraîchi le compte du canard par défaut ; ce n’est pas un rouge introduit par L4–U1. CI distante toujours éteinte. Aucun déterminisme bit à bit entre runs GPU.
+Pas de nouveau patch. Pas de commit. Pas de campagne p95, pas d’autre famille GPU, pas de tactile matériel, pas de test humain 4/5. Bibliothèque et capture inchangées : le bilan du 13 septembre (annulations tardives) reste à traiter dans leur contrat, pas dans Q1. Le résumé HUD « aucun objet » au froid est **corrigé en U2** ([16 septembre](../2026-09-16-u2-summary/README.md)). CI distante toujours éteinte. Aucun déterminisme bit à bit entre runs GPU.
 
 ## Suite
 

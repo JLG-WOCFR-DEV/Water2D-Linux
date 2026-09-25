@@ -1,0 +1,68 @@
+[
+  {
+    "mode": "2d-320",
+    "hidden": false,
+    "hint": "Part estimée de la hauteur de l’objet sous le niveau moyen de l’eau, pas de son volume.",
+    "label": "Flotte · hauteur immergée ≈ 25 %",
+    "ratio": "0.45",
+    "rect": {
+      "bottom": 502.359375,
+      "height": 75.1875,
+      "left": 21,
+      "right": 284,
+      "top": 427.171875,
+      "width": 263,
+      "x": 21,
+      "y": 427.171875
+    },
+    "span": "25%",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "mode": "3d-320",
+    "hidden": false,
+    "hint": "Part estimée de la hauteur de l’objet sous le niveau moyen de l’eau, pas de son volume.",
+    "label": "Flotte · hauteur immergée ≈ 95 %",
+    "ratio": "0.34",
+    "rect": {
+      "bottom": 502.359375,
+      "height": 75.1875,
+      "left": 21,
+      "right": 284,
+      "top": 427.171875,
+      "width": 263,
+      "x": 21,
+      "y": 427.171875
+    },
+    "span": "95%",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "mode": "flex-320",
+    "hidden": false,
+    "hint": "Part estimée de la hauteur de l’objet sous le niveau moyen de l’eau, pas de son volume.",
+    "label": "Flotte · hauteur immergée ≈ 96 %",
+    "ratio": "0.34",
+    "rect": {
+      "bottom": 502.359375,
+      "height": 75.1875,
+      "left": 21,
+      "right": 284,
+      "top": 427.171875,
+      "width": 263,
+      "x": 21,
+      "y": 427.171875
+    },
+    "span": "96%",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  }
+]

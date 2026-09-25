@@ -83,4 +83,13 @@ describe('description de scène', () => {
     expect(text).toContain('pause');
     expect(text).not.toMatch(/particule|PBF|SSFR/i);
   });
+
+  it('compte le canard unique sans attendre la pause', () => {
+    expect(sceneDescription({
+      mode: '3d', objectCount: 1, selected: null, tool: 'interact', paused: false,
+    })).toBe('Bassin 3D, 1 objet.');
+    expect(sceneDescription({
+      mode: '3d', objectCount: 0, selected: null, tool: 'interact', paused: false,
+    })).toBe('Bassin 3D, aucun objet.');
+  });
 });

@@ -4,6 +4,9 @@ import {
   createUniformViews,
   SIM2D_U32,
   SIM3D_U32,
+  packSim3DModeFlags,
+  SIM3D_MODE_IPBF_INTERIOR,
+  SIM3D_MODE_TAP_APERTURE,
   writeSim2DU32,
   writeSim3DU32
 } from '../src/gpuParams';
@@ -37,6 +40,17 @@ describe('packing des uniformes GPU mixtes', () => {
     expect(views.u32[SIM3D_U32.bodyCount]).toBe(4);
     expect(views.u32[SIM3D_U32.obstacleCount]).toBe(16);
     expect(views.u32[SIM3D_U32.iterations]).toBe(3);
+  });
+
+  it('emballe les bits IPBF et puits du robinet dans SimParams.mode', () => {
+    const views = createUniformViews(128);
+    writeSim3DU32(
+      views.u32, 100, 0,
+      packSim3DModeFlags({ ipbfInteriorTension: true, tapAperture: true }),
+      8, 8, 8, 0, 0, 3,
+    );
+    expect(views.u32[SIM3D_U32.viewMode]).toBe(SIM3D_MODE_IPBF_INTERIOR | SIM3D_MODE_TAP_APERTURE);
+    expect(packSim3DModeFlags({})).toBe(0);
   });
 
   it('expose quatre itérations uniquement pour le protocole expérimental', () => {

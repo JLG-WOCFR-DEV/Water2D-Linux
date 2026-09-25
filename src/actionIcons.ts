@@ -14,16 +14,22 @@ const icons = {
 };
 type ActionIcon = keyof typeof icons;
 
+export function actionHasVisibleLabel(button: { dataset: { actionLabel?: string } }): boolean {
+  return button.dataset.actionLabel === 'visible';
+}
+
 /** Keep the action's name, help and glyph together, including asynchronous states. */
 export function setActionIcon(button: HTMLElement, label: string, icon: ActionIcon, help = label): void {
   button.dataset.actionIcon = icon;
   button.classList.add('icon-action');
+  const visible = actionHasVisibleLabel(button);
+  button.classList.toggle('icon-action-labeled', visible);
   button.setAttribute('aria-label', label);
   button.title = help;
   const svg = createElement(icons[icon], { width: 20, height: 20, 'stroke-width': 1.8,
     'aria-hidden': 'true', focusable: 'false' });
   const text = document.createElement('span');
-  text.className = 'sr-only';
+  text.className = visible ? 'action-label' : 'sr-only';
   text.textContent = label;
   button.replaceChildren(svg, text);
 }
@@ -40,6 +46,7 @@ export function wireActionIcons(): void {
     setActionIcon(button, label, icon, button.title || label);
   }
   for (const button of document.querySelectorAll<HTMLElement>('#tools button, #modebarMore, #inspToggle')) {
+    if (button.closest('#addMenu')) continue;
     button.classList.add('icon-action');
     if (!button.hasAttribute('aria-label')) button.setAttribute('aria-label', button.title);
     button.querySelector('.tool-lab')?.classList.add('sr-only');

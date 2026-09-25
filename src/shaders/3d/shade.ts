@@ -354,6 +354,26 @@ fn termCaustics(hp : vec3f, n : vec3f) -> f32 {
   return tankCaustics(hp);
 }
 
+/** Foyer de la surface visible, relatif à une eau plane. Amount 0 ou nuit → 1. */
+fn ssfrNormalFocus(n : vec3f) -> f32 {
+  let fade = causticSunFadeFrom(ENV.sun.y, ENV.light.x);
+  let amt = clamp(S.wCaustics, 0.0, 3.0);
+  if (amt <= 0.0 || fade <= 0.0) { return 1.0; }
+  var nn = n;
+  if (nn.y < 0.0) { nn = -nn; }
+  if (dot(nn, nn) < 1e-6) { return 1.0; }
+  nn = normalize(nn);
+  let L = sunDir();
+  let eta = 1.0 / max(S.ior, 1.01);
+  let bent = refract(-L, nn, eta);
+  let flat = refract(-L, vec3f(0.0, 1.0, 0.0), eta);
+  if (dot(bent, bent) < 1e-8 || dot(flat, flat) < 1e-8) { return 1.0; }
+  let focus = max(dot(nn, L), 0.0) / max(abs(bent.y), 0.12);
+  let focus0 = max(L.y, 0.0) / max(abs(flat.y), 0.12);
+  let gain = clamp(focus / max(focus0, 0.05), 0.55, 2.4);
+  return tankCausticFromSheet(gain, amt, fade);
+}
+
 fn rayBox(ro : vec3f, rd : vec3f, cmin : vec3f, cmax : vec3f) -> f32 {
   let inv = 1.0 / max(abs(rd), vec3f(1e-6)) * sign(rd + vec3f(1e-9));
   let t0 = (cmin - ro) * inv;
@@ -1186,7 +1206,11 @@ fn wallCausticCol(hp : vec3f, wn : vec3f) -> vec3f {
   let albS = textureSampleLevel(scenePbrColor, scenePbrSampler, wallTileUV(hp, wn), 0, clamp(log2(max(length(hp - R.camPos.xyz) * 0.006, 1.0)), 0.0, 10.0));
   let wet = mix(albS.rgb, vec3f(0.38, 0.54, 0.62), 0.58);
   let cau = termCaustics(hp, wn) * objectCaustic(hp);
-  return wet * cau * lampCaustics(hp);
+  // Une caustique module la lumière reçue, pas l'albedo seul. La paroi vue
+  // par réfraction restait auparavant aussi claire de nuit que de jour.
+  // Même éclairage diffus/environnement que le fond, dans l'espace linéaire.
+  let irradiance = lampDiffuse(hp, wn) * (1.0 / 3.14159265) + hdrEnv(wn) * 0.22;
+  return wet * irradiance * cau * lampCaustics(hp);
 }
 
 fn interiorHitCol(world : vec3f, rdir : vec3f, bmin : vec3f, bmax : vec3f, uv : vec2f) -> vec3f {
@@ -1723,9 +1747,10 @@ fn fs(in: VSOut) -> FOut {
     if (dot(n, n) < 0.01) { n = nWater; } else { n = normalize(n); }
     let F2 = termFresnelSide(n, V, waterToAir, kSnell) * S.wFresnel;
     let spec2 = termSpecular(n, V);
-    let refr2 = termRefract(world, n, rd, bmin, bmax, uv);
+    let refr2 = termRefract(world, n, rd, bmin, bmax, uv) * mix(1.0, ssfrNormalFocus(n), 1.0 - sheetWeight);
     let opaqueOverlap = select(0.0, 1.0, tOpaque < 1e6 && surfaceDepth >= tOpaque - 0.5);
-    let wrap = (0.52 + 0.48 * clamp(dot(lampDiffuse(world, n), vec3f(0.33)), 0.0, 1.6)) * (1.0 - 0.42 * occluderShadow(world));
+    let bodyShade = occluderShadow(world);
+    let wrap = (0.52 + 0.48 * clamp(dot(lampDiffuse(world, n), vec3f(0.33)), 0.0, 1.6)) * (1.0 - 0.42 * bodyShade);
     let refl = reflect(rd, n);
     let reflectionRoughness = clamp(0.055 + foam * 0.28, 0.04, 0.36);
     let ssr = ssrScene(
@@ -1761,7 +1786,10 @@ fn fs(in: VSOut) -> FOut {
       wcol = mix(wcol, ssr, Fcl);
       wcol += spec2 * Fcl;
       wcol += lampSpec(world, n, rd) * Fcl;
+      let crestThin = exp(-max(th, 0.0) / max(S.ptR * 7.0, 1.0));
+      wcol += vec3f(0.045, 0.16, 0.145) * crestThin * (1.0 - clamp(foam, 0.0, 1.0));
       wcol = mix(wcol, vec3f(0.9, 0.95, 0.98), clamp(foam, 0.0, 1.0) * hybridFoamAlbedoMix(sheetWeight));
+      wcol *= 1.0 - bodyShade * 0.30;
       wcol = mix(wcol, colOpaque, poke * 0.92);
       // Ligne d'eau sombre issue de la même SDF que l'objet visible. Elle
       // subsiste au repos, contrairement à l'écume de sillage.

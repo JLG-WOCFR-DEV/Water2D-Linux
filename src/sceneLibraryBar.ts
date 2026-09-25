@@ -1,4 +1,5 @@
 import { publishSceneFileStatus } from './hudCopy';
+import { libraryMessageKind, type ActionStatusKind } from './actionStatus';
 import {
   CAPTURE_HEIGHT,
   CAPTURE_WIDTH,
@@ -24,6 +25,7 @@ import {
   renameLibraryEntry,
   restoreLibraryTrash,
   saveLibraryDocument,
+  type KeyValueStore,
   type LibraryEntry,
   type LibraryTrash,
 } from './sceneLibrary';
@@ -40,6 +42,8 @@ export type SceneLibraryHost = {
   applyDoc: (doc: SceneDocument) => void;
   grabPixels: () => Promise<FramePixels>;
   hudText: () => string;
+  /** Isolated store for tests. Production omits this and uses defaultLibraryStore(). */
+  store?: KeyValueStore;
 };
 
 function modeLabel(mode: SceneMode): string {
@@ -76,6 +80,7 @@ function rememberCapture(dataUrl: string, withUi: boolean): void {
 
 export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSignal): void {
   if (typeof document === 'undefined') return;
+  const store = host.store;
   const dialog = document.getElementById('libraryDialog');
   const list = document.getElementById('libraryList');
   const title = document.getElementById('libraryTitle') as HTMLInputElement | null;
@@ -121,8 +126,8 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
   };
 
   const paint = () => {
-    const index = loadLibraryIndex();
-    if (index.error) status(libraryStatusMessage(index.error));
+    const index = loadLibraryIndex(store);
+    if (index.error) status(libraryStatusMessage(index.error), 'error');
     const all = index.entries;
     const entries = all.filter(entry => entry.mode === host.mode);
     const elsewhere = all.length - entries.length;
@@ -171,7 +176,7 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
     btn.className = 'library-row';
     btn.dataset.id = entry.id;
     btn.setAttribute('aria-pressed', entry.id === selectedId ? 'true' : 'false');
-    const thumb = readLibraryThumb(entry.id);
+    const thumb = readLibraryThumb(entry.id, store);
     const img = thumb
       ? `<img alt="" width="${THUMB_WIDTH}" height="${THUMB_HEIGHT}" src="${thumb}">`
       : '<span class="library-thumb" aria-hidden="true"></span>';
@@ -184,8 +189,8 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
     return btn;
   };
 
-  const status = (message: string) => {
-    publishSceneFileStatus(message);
+  const status = (message: string, kind: ActionStatusKind = 'success') => {
+    publishSceneFileStatus(message, kind);
     const live = document.getElementById('libraryStatus');
     if (live) live.textContent = message;
   };
@@ -194,11 +199,11 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
     if (busy || signal?.aborted) return;
     busy = true;
     syncActions();
-    if (pending) status(pending);
+    if (pending) status(pending, 'progress');
     try { await work(); }
     catch (error) {
       if (signal?.aborted || isAbortError(error)) return;
-      status(libraryErrorMessage(error));
+      status(libraryErrorMessage(error), 'error');
     } finally {
       if (signal?.aborted) return;
       busy = false;
@@ -217,9 +222,9 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
         signal,
       );
       throwIfLibraryAbandoned(signal);
-      const written = saveLibraryDocument(frozen.doc, frozen.title, thumb);
+      const written = saveLibraryDocument(frozen.doc, frozen.title, thumb, store);
       if (!written.ok) {
-        status(libraryStatusMessage(written.code));
+        status(libraryStatusMessage(written.code), libraryMessageKind(written.code));
         return;
       }
       selectedId = written.entry.id;
@@ -245,7 +250,7 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
         if (typeof window !== 'undefined') {
           window.__lastCaptureError = error instanceof Error ? error.message : String(error);
         }
-        status('Capture impossible sur ce GPU.');
+        status('Capture impossible sur ce GPU.', 'error');
       }
     }, 'Capture en cours…');
   };
@@ -259,13 +264,13 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
 
   document.getElementById('libraryOpen')?.addEventListener('click', () => {
     if (!selectedId) return;
-    const doc = readLibraryDocument(selectedId);
+    const doc = readLibraryDocument(selectedId, store);
     if (!doc) {
-      status(libraryStatusMessage('invalid-json'));
+      status(libraryStatusMessage('invalid-json'), 'error');
       return;
     }
     if (doc.mode !== host.mode) {
-      status(sceneStatusMessage('mode-mismatch'));
+      status(sceneStatusMessage('mode-mismatch'), 'error');
       return;
     }
     host.applyDoc(doc);
@@ -275,9 +280,9 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
 
   document.getElementById('libraryDup')?.addEventListener('click', () => {
     if (!selectedId) return;
-    const written = duplicateLibraryEntry(selectedId);
+    const written = duplicateLibraryEntry(selectedId, store);
     if (!written.ok) {
-      status(libraryStatusMessage(written.code));
+      status(libraryStatusMessage(written.code), libraryMessageKind(written.code));
       return;
     }
     selectedId = written.entry.id;
@@ -288,30 +293,30 @@ export function installSceneLibraryBar(host: SceneLibraryHost, signal?: AbortSig
   document.getElementById('libraryRename')?.addEventListener('click', () => {
     if (!selectedId) return;
     try {
-      const from = renameLibraryEntry(selectedId, currentTitle());
+      const from = renameLibraryEntry(selectedId, currentTitle(), store);
       if (from == null) return;
       status(libraryStatusMessage('renamed'));
       paint();
-    } catch (error) { status(libraryErrorMessage(error)); }
+    } catch (error) { status(libraryErrorMessage(error), 'error'); }
   }, opts);
 
   document.getElementById('libraryRemove')?.addEventListener('click', () => {
     if (!selectedId) return;
     try {
-      const removed = removeLibraryEntry(selectedId);
+      const removed = removeLibraryEntry(selectedId, store);
       if (!removed) return;
       trash = removed;
       selectedId = null;
       status(libraryStatusMessage('removed'));
       paint();
-    } catch (error) { status(libraryErrorMessage(error)); }
+    } catch (error) { status(libraryErrorMessage(error), 'error'); }
   }, opts);
 
   undoBtn?.addEventListener('click', () => {
     if (!trash) return;
-    const restored = restoreLibraryTrash(trash);
+    const restored = restoreLibraryTrash(trash, store);
     if (!restored.ok) {
-      status(libraryStatusMessage(restored.code));
+      status(libraryStatusMessage(restored.code), libraryMessageKind(restored.code));
       return;
     }
     selectedId = restored.entry.id;

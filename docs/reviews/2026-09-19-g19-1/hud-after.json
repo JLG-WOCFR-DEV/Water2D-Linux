@@ -1,0 +1,42 @@
+[
+  {
+    "label": "390-open",
+    "bottom": 228.59375,
+    "height": 844,
+    "left": 8,
+    "passed": true,
+    "right": 278,
+    "top": 177,
+    "width": 390
+  },
+  {
+    "label": "320-open",
+    "bottom": 228.59375,
+    "height": 568,
+    "left": 8,
+    "passed": true,
+    "right": 208,
+    "top": 177,
+    "width": 320
+  },
+  {
+    "label": "320-closed",
+    "bottom": 228.59375,
+    "height": 568,
+    "left": 60,
+    "passed": true,
+    "right": 260,
+    "top": 177,
+    "width": 320
+  },
+  {
+    "label": "1280-open",
+    "bottom": 176.796875,
+    "height": 720,
+    "left": 280,
+    "passed": true,
+    "right": 565.046875,
+    "top": 146,
+    "width": 1280
+  }
+]

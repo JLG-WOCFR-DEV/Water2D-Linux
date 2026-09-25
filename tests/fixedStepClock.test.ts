@@ -83,6 +83,24 @@ describe('horloge physique commune', () => {
     balanced(clock);
   });
 
+  it('ralentit le temps simulé sans changer le pas, et compte un pas manuel', () => {
+    const clock = new FixedStepClock();
+    clock.take(0, true, true, 4, 0.25);
+    let count = 0;
+    for (let frame = 1; frame <= 240; frame++) {
+      count += clock.take(frame * 1000 / 60, true, true, 4, 0.25);
+      balanced(clock);
+    }
+    expect(count).toBe(60);
+    clock.update(4000, false, 0.25);
+    clock.commitTick();
+    balanced(clock);
+    expect(clock.snapshot().scheduledSeconds).toBeCloseTo(61 * DT, 9);
+    const rejected = new FixedStepClock();
+    expect(() => rejected.take(0, true, true, 4, 0)).toThrow(/échelle/);
+    expect(() => rejected.take(0, true, true, 4, 2)).toThrow(/échelle/);
+  });
+
   it('refuse les horodatages et tailles de lot invalides', async () => {
     const clock = new FixedStepClock(); clock.take(100, true, true);
     expect(() => clock.take(NaN, true, true)).toThrow(/invalide/);

@@ -1,6 +1,6 @@
 # Water2D — remise détaillée à Cursor / Grok
 
-**Arrêt Codex demandé par Jérôme. Jalon remis : L3 validé localement. L4, L5, U1, Q1, O1, O2, O3, R2 (abort bibliothèque) et C7 headed (picking) ont depuis été livrés localement par Cursor/Grok. Lots visuels Lundin clos. Portes Codex inchangées : C8, G14, R1 traction, R3 Actions, test humain 4/5.**
+**Arrêt Codex demandé par Jérôme. Jalon remis : L3 validé localement. L4, L5, U1, Q1, O1, O2, O3, R2 (abort bibliothèque), C7 headed (picking), M9 (import JSON Vite), R1 (traction PBF domaine), U2 (résumé au froid), L4b (lampes en nage) et U3 (pad vs inspecteur) ont depuis été livrés localement par Cursor/Grok. Lots visuels Lundin clos. Portes encore ouvertes : C8 p95 / matrice / GTX, R3 Actions, test humain 4/5.**
 
 Préparé le 13 septembre 2026 après : « tu as bien avancé, mais tu t'arrêtes à la prochaine étape pour faire un handoff ultra détaillée pour cursor grok ». Codex s'arrête avant toute modification applicative L4. Le diagnostic statique L4 ci-dessous est une préparation, pas un correctif livré. Aucun agent Cursor/Grok n'a été lancé, aucun message externe envoyé, aucun commit/push/déploiement effectué dans cette passe.
 
@@ -21,8 +21,13 @@ O2                  livré localement (docs/reviews/2026-09-15-lundin-optics/o2.
 O3                  livré localement (docs/reviews/2026-09-15-lundin-optics/o3.md)
 R2                  livré localement (docs/reviews/2026-09-15-library-abort)
 C7 headed           livré localement (docs/reviews/2026-09-16-c7-headed)
+M9 JSON Vite        livré localement (docs/reviews/2026-09-16-vite-json)
+R1 traction domaine livré localement (docs/reviews/2026-09-16-r1-traction)
+U2 résumé au froid  livré localement (docs/reviews/2026-09-16-u2-summary)
+L4b lampes en nage  livré localement (docs/reviews/2026-09-16-l4b-swim-lamp)
+U3 pad / inspecteur livré localement (docs/reviews/2026-09-16-u3-swim-pad)
 Suite visuelle      O1–O3 livrés ; pas de prochain lot Lundin
-Dettes Codex        C8 / G14 / R1 traction / R3 Actions / 4/5 humain
+Dettes Codex        C8 p95 / matrice / GTX, R3 Actions, 4/5 humain
 Plan UX 13 sept.    PLAN-CORRECTIONS-2026-09-13.md
 Plan optique        PLAN-LUNDIN-OPTICS-2026-09-15.md
 Checkpoint          docs/reviews/2026-09-13-cursor-handoff/checkpoint-manifest.json
@@ -62,7 +67,9 @@ Capture utilisateur d'origine : `/Users/legoussejerome/Desktop/Capture d’écr
 | W1, contacts et contour | Correctif borné livré localement | `docs/reviews/2026-09-13-w1/reconstruction.md` | Apparence générale et interactions extrêmes ; paire W0 toujours rouge |
 | I1, commandes de référence | Livré localement | `docs/reviews/2026-09-13-i1/README.md`, `piston.md`, `stir.md` | Tactile réel, intégration et autres matériels ouverts |
 | L3, lampes Eau calme | Livré localement | `docs/reviews/2026-09-13-l3/README.md` | Pas de parité des caustiques/faisceaux |
-| L4, placement/symbole/extinction | Livré localement | `docs/reviews/2026-09-13-l4/README.md` | Nage UI ouverte |
+| L4, placement/symbole/extinction | Livré localement | `docs/reviews/2026-09-13-l4/README.md` | Nage UI → L4b |
+| L4b, lampes en nage | Livré localement | `docs/reviews/2026-09-16-l4b-swim-lamp/README.md` | Pad → U3 |
+| U3, pad vs inspecteur | Livré localement | `docs/reviews/2026-09-16-u3-swim-pad/README.md` | HUD compact vs bouton Réglages |
 | L5, nuit cohérente | Livré localement | `docs/reviews/2026-09-13-l5/README.md` | Parité caustiques ouverte |
 | U1, parcours ergonomiques | Livré localement | `docs/reviews/2026-09-13-u1/README.md` | Acceptation humaine 4/5 absente |
 | Q1, acceptation intégrée | Livré localement Apple | `docs/reviews/2026-09-13-q1/README.md` | Pas C8 ; 813 tests CPU ≠ p95 ; 4/5 OPEN ; W0 paire jointive toujours rouge |
@@ -209,7 +216,7 @@ dist/assets/index-CJEqYKh0.js
 dist/assets/sceneLibraryBar-CQFrSU81.js
 ```
 
-Le build Vite avertit toujours de l'import JSON sans attribut dans `vite.config.ts`, pour un futur `configLoader: native`. Le build passe ; aucun avertissement masqué. `docs/reviews/2026-09-13-l3/source-sha256.txt` et le checkpoint global donnent les empreintes. Les anciens noms de bundles des autres rapports sont des références historiques, pas des fichiers à recréer.
+Le build Vite avertit toujours de l'import JSON sans attribut dans `vite.config.ts`, pour un futur `configLoader: native`. Le build passe ; aucun avertissement masqué. `docs/reviews/2026-09-13-l3/source-sha256.txt` et le checkpoint global donnent les empreintes. Les anciens noms de bundles des autres rapports sont des références historiques, pas des fichiers à recréer. **M9 (16 septembre) a depuis déclaré `with { type: 'json' }`** ([preuves](docs/reviews/2026-09-16-vite-json/README.md)).
 
 ## 8. Première tâche Cursor/Grok : L4
 
@@ -296,8 +303,8 @@ Rattacher les preuves au build final. Un seul tableau de verdicts doit dire ce q
 Dettes historiques à garder visibles, pas à résoudre implicitement dans L4 :
 
 - C8 : p95 isolé reporté, autres familles GPU, qualification GTX 1070 absente.
-- G14 : traction PBF à trois/quatre itérations hors domaine pendant la courbe ; `final.outsideDomain=0` ne clôt pas le problème. Rapports dans `docs/reviews/2026-09-12-c8/`.
-- Bilan 13 septembre : annulations tardives bibliothèque/capture à reproduire et corriger dans leur contrat, et CI désactivée constatée à la date du bilan.
+- G14 : traction PBF 3/4 **domaine fermé le 16 septembre** ([R1](docs/reviews/2026-09-16-r1-traction/README.md)) ; dumps historiques conservés. Matrice solver / p95 100 k restent ouverts.
+- Bilan 13 septembre : R2 abort bibliothèque livré ; CI désactivée constatée à la date du bilan, toujours interdite (R3).
 - Pas de promesse de déterminisme bit à bit entre runs GPU ; comparer des états identiques pour un A/B de rendu et utiliser les invariants adaptés pour les physiques.
 
 ## 12. Commandes utiles, sans relancer toute la matrice

@@ -1,0 +1,13 @@
+{
+  "startedAt": "2026-09-25T09:47:51.570Z",
+  "stage": "device",
+  "passed": false,
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "device": "",
+    "description": ""
+  },
+  "error": "Error: probe timeout (10 s)",
+  "finishedAt": "2026-09-25T09:48:02.400Z"
+}

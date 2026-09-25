@@ -75,6 +75,26 @@ describe('parse / serialize', () => {
     expect(ball && 'angle' in ball ? ball.angle : null).toBe(0.4);
     expect(parseSceneDocument(serializeSceneDocument(parsed.document)).ok).toBe(true);
   });
+
+  it('conserve un ratio fini hors plage d’édition, sans clamp 0,35', () => {
+    const parsed = parseSceneDocument(readExample('valid-3d-duck.json'), { expectedMode: '3d' });
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const duck = parsed.document.objects[0];
+    if (!duck || (duck.kind !== 'duck' && duck.kind !== 'ball')) return;
+    const odd = { ...parsed.document, objects: [{ ...duck, ratio: 0.3437 }] };
+    const again = parseSceneDocument(serializeSceneDocument(odd), { expectedMode: '3d' });
+    expect(again.ok).toBe(true);
+    if (!again.ok) return;
+    const body = again.document.objects[0];
+    expect(body && 'ratio' in body ? body.ratio : null).toBe(0.3437);
+    const nominal = { ...parsed.document, objects: [{ ...duck, ratio: 0.34 }] };
+    const kept = parseSceneDocument(serializeSceneDocument(nominal), { expectedMode: '3d' });
+    expect(kept.ok).toBe(true);
+    if (!kept.ok) return;
+    const keptBody = kept.document.objects[0];
+    expect(keptBody && 'ratio' in keptBody ? keptBody.ratio : null).toBe(0.34);
+  });
 });
 
 describe('migration v0', () => {

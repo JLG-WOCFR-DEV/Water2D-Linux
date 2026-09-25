@@ -1,0 +1,55 @@
+[
+  {
+    "label": "Particles",
+    "value": "50000"
+  },
+  {
+    "label": "Gravity",
+    "value": "0"
+  },
+  {
+    "checked": true,
+    "label": "Enabled",
+    "value": "on"
+  },
+  {
+    "checked": false,
+    "label": "Enabled",
+    "value": "on"
+  },
+  {
+    "label": "Position Y",
+    "value": "69"
+  },
+  {
+    "label": "Rotation Z",
+    "value": "0"
+  },
+  {
+    "label": "Stream width",
+    "value": "1.5"
+  },
+  {
+    "label": "Velocity stretch",
+    "value": "2"
+  },
+  {
+    "label": "Blur radius",
+    "value": "12"
+  },
+  {
+    "checked": true,
+    "label": "Enabled",
+    "value": "on"
+  },
+  {
+    "checked": true,
+    "label": "Enabled",
+    "value": "on"
+  },
+  {
+    "checked": false,
+    "label": "Enabled",
+    "value": "on"
+  }
+]

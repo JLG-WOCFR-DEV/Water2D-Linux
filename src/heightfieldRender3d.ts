@@ -83,6 +83,22 @@ fn waveAt(x: u32, z: u32, n: u32) -> f32 {
   return waveState[min(z, n - 1u) * n + min(x, n - 1u)].x;
 }
 fn sunDir() -> vec3f { return envSunDir(params.scene.y, params.scene.z); }
+fn sheetBodyShade(p : vec3f) -> f32 {
+  let L = sunDir();
+  var sh = 0.0;
+  let nBody = min(u32(max(params.scene.x, 0.0)), 8u);
+  for (var i = 0u; i < nBody; i++) {
+    let b = bodies[i * 4u];
+    let r = abs(b.w);
+    if (r <= 0.01) { continue; }
+    let toC = b.xyz - p;
+    if (dot(toC, L) < 1.0) { continue; }
+    let closest = p + L * dot(toC, L);
+    let d = length(b.xyz - closest);
+    sh = max(sh, 1.0 - smoothstep(r * 0.72, r * 1.55, d));
+  }
+  return clamp(sh, 0.0, 1.0);
+}
 fn quadCorner(vertexIndex: u32) -> vec2u {
   let corners = array<vec2u, 6>(
     vec2u(0u, 0u), vec2u(1u, 0u), vec2u(0u, 1u),
@@ -441,6 +457,7 @@ struct CausticVert {
     colorUnder *= transmittedRipple;
     colorUnder = mix(colorUnder, vec3f(0.30, 0.47, 0.53), bodyWake * 0.07);
     colorUnder = mix(colorUnder, colorUnder * vec3f(0.54, 0.72, 0.76), bodyContact * 0.30);
+    colorUnder *= 1.0 - sheetBodyShade(in.world) * 0.30;
     return vec4f(envFilmic(colorUnder), 1.0);
   }
 
@@ -476,6 +493,7 @@ struct CausticVert {
   // forte transforme les bras du sillage en deux traits blancs artificiels.
   color = mix(color, vec3f(0.68, 0.78, 0.80), bodyWake * 0.12);
   color = mix(color, color * vec3f(0.50, 0.68, 0.73), bodyContact * 0.38);
+  color *= 1.0 - sheetBodyShade(in.world) * 0.30;
   return vec4f(clamp(color, vec3f(0.0), vec3f(1.0)), 1.0);
 }
 

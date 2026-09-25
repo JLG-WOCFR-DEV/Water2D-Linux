@@ -1,0 +1,126 @@
+- main:
+  - img "Interactive water sphere simulation":
+    - generic "Interactive MLS-MPM water sphere"
+  - paragraph: MLS—MPM / WEBGPU
+  - heading "Water simulation" [level=1]:
+    - text: Water
+    - text: simulation
+  - generic "Frames per second":
+    - strong: "17"
+    - generic: FPS
+  - text: Particles
+  - status "Particles 250000 GPU supports full range": 50,000
+  - slider: "50000"
+  - generic: GPU supports full range
+  - button "▾ Water parameters" [expanded]
+  - button "▾ Simulation" [expanded]
+  - generic: Particles
+  - textbox "Particles": "50000"
+  - generic: Auto radius
+  - checkbox "Auto radius"
+  - generic: Sphere radius
+  - textbox "Sphere radius": "35.2"
+  - generic: Water volume
+  - textbox "Water volume": "1"
+  - generic: Boundary size
+  - textbox "Boundary size": "79"
+  - generic: Boundary depth
+  - textbox "Boundary depth": "79"
+  - generic: WASD speed
+  - textbox "WASD speed": "12"
+  - generic: Incompressibility
+  - textbox "Incompressibility": "1"
+  - generic: Pressure
+  - textbox "Pressure": "9.9"
+  - generic: Pressure exponent
+  - textbox "Pressure exponent": "5"
+  - generic: Rest density
+  - textbox "Rest density": "4"
+  - generic: Viscosity
+  - textbox "Viscosity": "0.1"
+  - generic: Time step
+  - textbox "Time step": "0.2"
+  - generic: Max velocity
+  - textbox "Max velocity": "4.5"
+  - generic: Substeps
+  - textbox "Substeps": "2"
+  - generic: Core force
+  - textbox "Core force": "0.025"
+  - generic: Surface return
+  - textbox "Surface return": "0"
+  - generic: Wall friction
+  - textbox "Wall friction": "0.18"
+  - generic: Gravity
+  - textbox "Gravity": "0"
+  - button "Log current settings":
+    - generic: Log current settings
+  - button "▸ Interaction"
+  - button "▸ Grab object"
+  - text: ✓ ↕
+  - button "▸ Floating object"
+  - button "▸ Pour liquid"
+  - button "▾ Surface rendering" [expanded]
+  - generic: Particle radius
+  - textbox "Particle radius": "0.7"
+  - generic: Velocity stretch
+  - textbox "Velocity stretch": "2"
+  - generic: Density size
+  - textbox "Density size": "4"
+  - generic: Depth threshold
+  - textbox "Depth threshold": "10"
+  - generic: Blur radius
+  - textbox "Blur radius": "12"
+  - generic: Max blur size
+  - textbox "Max blur size": "100"
+  - generic: Thickness weight
+  - textbox "Thickness weight": "0.05"
+  - generic: Depth smoothing
+  - textbox "Depth smoothing": "4"
+  - generic: Thickness smoothing
+  - textbox "Thickness smoothing": "1"
+  - button "▸ Foam & bubbles"
+  - text: ▸ ✓ ▸ ✓
+  - button "▾ Material" [expanded]
+  - generic: Base color
+  - textbox "Base color": "#006b91"
+  - textbox "Base color": 006b91
+  - generic: Absorption
+  - textbox "Absorption": "#6b1d0e"
+  - textbox "Absorption": 6b1d0e
+  - generic: Opacity
+  - textbox "Opacity": "1"
+  - generic: Roughness
+  - textbox "Roughness": "0.08"
+  - generic: Metalness
+  - textbox "Metalness": "0"
+  - generic: Transmission
+  - textbox "Transmission": "1"
+  - generic: IOR
+  - textbox "IOR": "1.333"
+  - generic: Fresnel F0
+  - textbox "Fresnel F0": "0.02037"
+  - generic: Specular
+  - textbox "Specular": "0.75"
+  - generic: Reflection
+  - textbox "Reflection": "1"
+  - generic: Refraction
+  - textbox "Refraction": "1"
+  - generic: Environment
+  - textbox "Environment": "1"
+  - generic: Clearcoat
+  - textbox "Clearcoat": "0"
+  - generic: Coat roughness
+  - textbox "Coat roughness": "0.1"
+  - generic: Emissive
+  - textbox "Emissive": "#000000"
+  - textbox "Emissive": "000000"
+  - generic: Emission
+  - textbox "Emission": "0"
+  - generic: Brightness
+  - textbox "Brightness": "1"
+  - button "▸ Toon shading"
+  - button "▸ Performance"
+  - paragraph:
+    - text: Grab sphere/cube or pour cylinder · GUI adjusts both
+    - text: Mouse pushes water · WASD moves center
+    - text: Drag orbit · Shift/right drag pan · Scroll zoom

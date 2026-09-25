@@ -26,7 +26,7 @@ Historique d’édition, import C6 v1, plafonds 12 / 1 800 000 octets : inchang�
 
 | Ticket | Preuve | Limite conservée |
 | --- | --- | --- |
-| D0 | lockfile Vite 8 / Vitest 5 / TS 6 | warning `configLoader` non masqué |
+| D0 | lockfile Vite 8 / Vitest 5 / TS 6 | warning `configLoader` alors non masqué ; **M9** a depuis déclaré l’attribut JSON ([16 sept.](../2026-09-16-vite-json/README.md)) |
 | D1 / D2 | contrat + tests d’intégrité / durée de vie | pas de verrou inter-onglets |
 | G16 | 45/45, barre ≤168 px mobile | bureau 163 px (2 rangées secondaires) |
 | G17 | 15/15, `<dialog showModal>` | pas de lecteur d’écran réel |
@@ -47,11 +47,11 @@ Responsable : **Codex**, sauf décision utilisateur pour la perf isolée.
 | heightfield-calm `bodyStates[0]` | **corrigé** (`wy` NaN via `atan2(0,0)`) | rejeu OK, validateur inchangé |
 | longrun 3D (4 scènes) budgets 2/3/4 | **OK** | enveloppe `bodyStates` |
 | traction PBF itérations 2 | **OK** (3/3) | — |
-| traction PBF itérations 3 et 4 | **rouge** | `particule hors du domaine fermé` ; Codex |
+| traction PBF itérations 3 et 4 | **OK Apple 16 sept.** | puits robinet fermé ; [R1](../2026-09-16-r1-traction/README.md) |
 | traction IPBF clampé 2/3/4 | **OK** (3/3) | — |
 | cross 2, 3 et 4 (Jean homologué, 2860) | **OK** | spawn Jean figé 65×44 ; Vite séquentiels |
 | scale-100k selftest 2/3/4 | **OK** | la matrice p95 20 ms reste rouge sous charge |
-| matrice solver 2/3/4 | **rouge** | référence 3 non sûre (traction 3 + p95 100 k) |
+| matrice solver 2/3/4 | **rouge** | référence 3 : p95 100 k sous charge ; traction domaine désormais OK |
 | product-selftest + 12 presets + renderer-switch | **OK** | rejeu C8 Apple / Chromium 153 |
 | heightfield-gate | **rouge** | visuel GTX absent ; p95 13,44 ms > 4 ms sous charge |
 | nvidia / amd / intel | non joué | une qualif Apple ne s’étend pas |
@@ -88,8 +88,8 @@ Captures : `captures/undo-redo.png`, `captures/library-quota.png`.
 
 **Rouges G14 rejoués** — détail [g14-replay.md](g14-replay.md). Seuils non assouplis. Selftest, 12 presets, renderer-switch, heightfield calm, longrun 2/3/4, traction IPBF 2/3/4, traction PBF 2, cross 2/3/4, scale selftest 2/3/4 **OK** sur Apple / Chromium 153.
 
-**Encore ouverts :** traction PBF 3–4 hors domaine (Codex), heightfield-gate visuel/p95, matrice solver, p95 isolé 30/60 et 100 k ≤20 ms, baseline GTX 1070, matrice compat nvidia/amd/intel, CI distante (Actions éteintes), protocole 4/5. C7 picking headed : [16 septembre](../2026-09-16-c7-headed/README.md).
+**Encore ouverts :** heightfield-gate visuel/p95, matrice solver (p95 100 k), p95 isolé 30/60 et 100 k ≤20 ms, baseline GTX 1070, matrice compat nvidia/amd/intel, CI distante (Actions éteintes), protocole 4/5. Traction PBF 3–4 domaine : [16 septembre](../2026-09-16-r1-traction/README.md). C7 picking headed : [16 septembre](../2026-09-16-c7-headed/README.md).
 
 ## Suite
 
-Plus de gate G14 jouable ici sans arrêter d’autres projets, abaisser un seuil, ou prétendre qu’Apple = GTX 1070. CI : [ci-remote.md](ci-remote.md). Traction PBF 3–4 : [g14-traction-pbf-domain-dump.json](g14-traction-pbf-domain-dump.json). Pour relancer GitHub Actions, il faut les réactiver sur le dépôt.
+Plus de gate G14 jouable ici sans arrêter d’autres projets, abaisser un seuil, ou prétendre qu’Apple = GTX 1070. CI : [ci-remote.md](ci-remote.md). Traction PBF 3–4 historique : [g14-traction-pbf-domain-dump.json](g14-traction-pbf-domain-dump.json) ; correctif [R1](../2026-09-16-r1-traction/README.md). Pour relancer GitHub Actions, il faut les réactiver sur le dépôt.

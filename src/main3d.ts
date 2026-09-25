@@ -13,12 +13,16 @@ import { createStirAudit3D } from './stirAudit3d';
 import {
   applyStirCommand3D, heightfieldStirFromTick3D, StirCommand3D, finishStirGesture3D,
 } from './stirCommand3d';
-import { FixedStepClock, PhysicsTicks, PHYSICS_TICK_SECONDS } from './fixedStepClock';
+import { FixedStepClock, MAX_CATCH_UP_TICKS, PhysicsTicks, PHYSICS_TICK_SECONDS } from './fixedStepClock';
+import { applyFloatReadout, displacementCeiling, floatReadout } from './floatReadout';
+import { installPlaybackRate } from './playbackRate';
 import { GPU_CANONICAL_SCENES_3D, Sim3D, TUNE3, type GpuCanonicalScene3D } from './sim3d';
 import { cameraPointerMode3D, clampFlyEye, type CameraPointerMode3D } from './render3d';
 import {
   CAMERA_MOVE_CODES_3D, moveCameraInTank3D, recenterCamera3D, setCameraMode3D,
-  aimUnderwaterSnell3D, isEyeUnderSheet3D, SwimMotion3D, type CameraMode3D, type CameraPose3D, type CameraTank3D,
+  aimUnderwaterSnell3D, isEyeUnderSheet3D, SwimMotion3D,
+  adaptOverviewFraming3D, cssAspect3D, cssAspectChanged3D, shouldAdaptOverviewFraming3D,
+  type CameraFramingFollow3D, type CameraMode3D, type CameraPose3D, type CameraTank3D,
 } from './navigation3d';
 import {
   capturePointer3D, isTrackedPointer3D, releasePointer3D,
@@ -43,6 +47,16 @@ import {
 } from './fluidRenderer3d';
 import { attachPersist, attachView3Persist, loadSettings } from './persist';
 import {
+  applyBodyInspectorField,
+  beginInspectorField,
+  clearInspectorField,
+  commitInspectorField,
+  configureRatioControl,
+  syncRatioControl,
+  type InspectorModifyGesture,
+} from './inspectorRatio';
+import { captureErrorMessage, withGpuFrameLock } from './gpuFrameGrab';
+import {
   attachSceneDocumentPersist,
   bindSceneFileControls,
   buildSceneDocument,
@@ -66,10 +80,11 @@ import {
 } from './sceneEdit';
 import { defaultDuckPose3D, shouldSeedDefaultDuck3D } from './sceneVisible3d';
 import { setAddMenuOpen, setInspectorSelection, setRendererSummaryTitle, syncToolChrome } from './panel';
-import { HUD_HAND, HUD_STIR, HUD_SWIM, announceAction, publishSceneDescription, publishSceneFileStatus, sceneDescription, selectionHud, tapHud, toolHudMessage } from './hudCopy';
+import { HUD_HAND, HUD_STIR, HUD_SWIM, announceAction, contextHud3D, publishSceneDescription, publishSceneFileStatus, sceneDescription, selectionHud, tapHud } from './hudCopy';
+import { sceneStatusKind } from './actionStatus';
 import { fitParticleCapacity3D, gpuDeviceDescriptor, isSoftwareAdapterInfo, MAX_LIGHTS } from './renderSafety';
 import { ssfrViewId } from './ssfr';
-import { duckProxyExtent } from './duckProxy3d';
+import { DUCK_PROXY_VOLUME_RATIO, duckProxyExtent } from './duckProxy3d';
 import {
   gizmoEl, gizmoSizePx, hideGizmo, lightPreviewEl, parseSceneItemKey, placeGizmo,
   projectWorldToCss, shiftSelection, syncSceneSelect, type Selection
@@ -510,6 +525,11 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     ren.target = pose.target;
     ren.flyEye = pose.flyEye;
   };
+  let cameraFramingFollow: CameraFramingFollow3D = (flags.cameraAngle !== 'default' || flags.heightfieldClose)
+    ? 'free'
+    : 'overview';
+  let lastCssSize: { width: number; height: number } | null = null;
+  const noteVoluntaryCamera = () => { cameraFramingFollow = 'free'; };
   const swimMotion = new SwimMotion3D();
   const flyKeys = new Set<string>();
   let swimWasAboveSheet = true;
@@ -717,7 +737,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       history.replaceState(null, '', url);
       syncRendererUi();
       switched = true;
-      hud.textContent = sceneHud();
+      hud.textContent = helpHud();
     }).catch(error => {
       if (dead || signal?.aborted) return;
       rendererSwitchError = error instanceof Error ? error.message : String(error);
@@ -789,9 +809,23 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       try {
         const dpr = Math.min(devicePixelRatio || 1, dprCap) * resScale * autoScale;
         const requestedDpr = Math.min(devicePixelRatio || 1, dprCap) * resScale;
+        const css = canvas.getBoundingClientRect();
+        const nextCss = { width: css.width, height: css.height };
+        const cssChanged = cssAspectChanged3D(lastCssSize, nextCss);
+        lastCssSize = nextCss;
         ren.ssfrFullResolutionPixelBudget = automaticSsfrBudget3D(
           innerWidth * innerHeight * requestedDpr * requestedDpr, requestedFieldBudget, autoScale);
         ren.resize(innerWidth, innerHeight, dpr);
+        if (shouldAdaptOverviewFraming3D({
+          follow: cameraFramingFollow,
+          flyEye: ren.flyEye,
+          cssChanged,
+        }) && nextCss.width >= 2 && nextCss.height >= 2) {
+          const pose = cameraPoseOf();
+          if (adaptOverviewFraming3D(pose, tank(), cssAspect3D(nextCss.width, nextCss.height), cameraFramingFollow)) {
+            applyCameraPose(pose);
+          }
+        }
         markCameraDirty();
         completed = true;
       } catch (e){
@@ -907,6 +941,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     clock: clock.snapshot(),
   });
   const pauseBtn = (document.getElementById('o_pause') as HTMLButtonElement);
+  const playback = installPlaybackRate(signal);
+  let paintFloat = () => {};
   const audio = installWorkshopAudioBar(signal);
   const hearWorld = (splashImpulse = 0) => {
     syncWorkshopAudio(audio, {
@@ -919,7 +955,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   };
   pauseBtn?.addEventListener('click', () => {
     paused = !paused;
-    clock.update(performance.now(), !paused && !document.hidden);
+    clock.update(performance.now(), !paused && !document.hidden, playback.scale());
     if (paused) {
       stirDrag = false;
       splashPending = false;
@@ -929,6 +965,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       sim.mouse.mv = [0, 0, 0];
     }
     setPlaybackAction(pauseBtn, paused ? 'Reprendre' : 'Pause');
+    playback.sync(paused);
     syncFluidControls();
     syncPistonControls();
     describeScene();
@@ -979,7 +1016,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     rockMode = !rockMode;
     hud.textContent = rockMode
       ? 'Rochers : cliquez au sol pour poser • C : tout effacer'
-      : sceneHud();
+      : helpHud();
   }, so);
   (document.getElementById('o_clearRocks') as HTMLButtonElement)?.addEventListener('click', () => {
     sim.clearRocks();
@@ -989,7 +1026,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   }, so);
   (document.getElementById('o_drain') as HTMLButtonElement)?.addEventListener('click', () => {
     sim.floorOn = sim.floorOn > 0.5 ? 0.0 : 1.0;
-    hud.textContent = sim.floorOn > 0.5 ? sceneHud() : 'Vidange ! Le sol est ouvert — V pour refermer';
+    hud.textContent = helpHud();
   }, so);
 
   // 💧 : clic gauche = agiter, clic droit = orbite. H / Espace = déplacer la vue.
@@ -1119,7 +1156,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   window.__sceneDocument = () => captureSceneDocument();
   const editHistory = new EditHistory();
   let objectDrag: { id: string; from: SceneVec } | null = null;
-  let inspModify: { id: string; from: Partial<SceneObject> } | null = null;
+  let inspModify: InspectorModifyGesture<Partial<SceneObject>> | null = null;
   let syncChrome = () => syncEditChrome(editHistory, false);
   const markCameraDirty = () => {
     markRenderDirty();
@@ -1156,7 +1193,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (document.activeElement instanceof HTMLElement && document.activeElement !== canvas) {
       document.activeElement.blur();
     }
-    hud.textContent = sceneHud();
+    hud.textContent = helpHud();
     syncCameraChrome();
     markCameraDirty();
   };
@@ -1168,6 +1205,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       aimUnderwaterSnell3D(pose, waterY, tankCenter());
     } else {
       recenterCamera3D(pose, tank(), Math.max(rect.width, 1) / Math.max(rect.height, 1));
+      cameraFramingFollow = 'overview';
     }
     applyCameraPose(pose);
     swimMotion.reset();
@@ -1175,7 +1213,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (document.activeElement instanceof HTMLElement && document.activeElement !== canvas) {
       document.activeElement.blur();
     }
-    hud.textContent = sceneHud();
+    hud.textContent = helpHud();
     syncCameraChrome();
     markCameraDirty();
   };
@@ -1261,6 +1299,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   }
   const isFieldTarget = (t: EventTarget | null) => isEditableKeyboardTarget(t);
   const isHand = () => handMode || spaceHeld;
+  const helpHud = () => {
+    if (sim.floorOn <= 0.5) return 'Vidange ! Le sol est ouvert — V pour refermer';
+    if (handMode) return HUD_HAND;
+    if (rockMode) return 'Rochers : cliquez au sol pour poser • C : tout effacer';
+    return contextHud3D({ swim: !!ren.flyEye, tool });
+  };
   const syncCursor = () => {
     if (dragging && cameraDrag) canvas.style.cursor = 'grabbing';
     else if (isHand()) canvas.style.cursor = 'grab';
@@ -1327,7 +1371,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (!next){
       hideGizmo(gizmoEl());
       hideInsp3();
-      if (!handMode) hud.textContent = ren.flyEye ? sceneHud() : toolHudMessage(tool);
+      if (!handMode) hud.textContent = helpHud();
       publishScene();
       syncChrome();
       return;
@@ -1430,6 +1474,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const undoEdit = () => {
     const cmd = editHistory.peekUndo();
     if (!cmd) return;
+    inspModify = null;
     const next = editHistory.undo(captureSceneDocument());
     if (!next) return;
     applyHistoryDoc(next, cmd, selectionAfterUndo(cmd, selectedObjectId()));
@@ -1438,6 +1483,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const redoEdit = () => {
     const cmd = editHistory.peekRedo();
     if (!cmd) return;
+    inspModify = null;
     const next = editHistory.redo(captureSceneDocument());
     if (!next) return;
     applyHistoryDoc(next, cmd, selectionAfterRedo(cmd, selectedObjectId()));
@@ -1568,7 +1614,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       b.classList.toggle('active', active);
       b.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
-    if (!handMode) hud.textContent = ren.flyEye ? sceneHud() : toolHudMessage(next);
+    if (!handMode) hud.textContent = helpHud();
     syncToolChrome(next);
     syncCursor();
     publishScene();
@@ -1656,7 +1702,26 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     const vCone = document.getElementById('v_inspCone');
     const vRatio = document.getElementById('v_inspRatio');
     const vSize = document.getElementById('v_inspSize');
+    const floatRoot = document.getElementById('insp_float');
+    const floatMark = document.getElementById('insp_floatMark');
+    const floatText = document.getElementById('insp_floatText');
     let inspLock = false;
+    paintFloat = () => {
+      const body = sel?.kind === 'body' ? sim.bodies[sel.index] : undefined;
+      if (!body) {
+        applyFloatReadout(floatRoot, floatMark, floatText, null);
+        return;
+      }
+      applyFloatReadout(floatRoot, floatMark, floatText, floatReadout({
+        ratio: body.ratio,
+        centerY: body.y,
+        radius: body.r,
+        waterY: lightWaterY(),
+        yDown: false,
+        maxDisplacement: displacementCeiling('3d', body.type === 1, DUCK_PROXY_VOLUME_RATIO),
+      }));
+    };
+    if (iRatio) configureRatioControl(iRatio, '3d');
     const sceneItems = () => {
       const items: { sel: Selection; label: string }[] = [];
       for (let i = 0; i < sim.bodies.length; i++){
@@ -1682,6 +1747,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       if (title) title.textContent = 'Objets';
       paintPick();
       setInspectorSelection(false);
+      paintFloat();
     };
     fillInsp3 = () => {
       if (!sel){ hideInsp3(); return; }
@@ -1737,43 +1803,54 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       if (isBody){
         const b = sim.bodies[sel.index];
         if (b){
-          if (iRatio) iRatio.value = String(b.ratio);
-          if (vRatio) vRatio.textContent = b.ratio.toFixed(2);
+          syncRatioControl(iRatio, vRatio, b.ratio, '3d', ratioHint);
           if (iSize) iSize.value = String(Math.round(b.r));
           if (vSize) vSize.textContent = String(Math.round(b.r));
         }
-      } else if (isRock){
-        const r = sim.rocks[sel.index * 4 + 3];
-        if (iSize) iSize.value = String(Math.round(r));
-        if (vSize) vSize.textContent = String(Math.round(r));
-      } else if (isTap && iTap){
-        iTap.checked = sim.tap.on;
+      } else {
+        iRatio?.classList.remove('ratio-preserved');
+        if (isRock){
+          const r = sim.rocks[sel.index * 4 + 3];
+          if (iSize) iSize.value = String(Math.round(r));
+          if (vSize) vSize.textContent = String(Math.round(r));
+        } else if (isTap && iTap){
+          iTap.checked = sim.tap.on;
+        }
       }
       paintPick();
       inspLock = false;
+      paintFloat();
     };
-    const applyInsp3 = () => {
+    const applyInsp3 = (fields: { ratio?: boolean; size?: boolean } | Event = {}) => {
+      const which = fields instanceof Event ? {} : fields;
       if (inspLock || !sel) return;
       const skipHistory = sel.kind === 'tap';
       const id = skipHistory ? null : selectedObjectId();
       const before = id ? sceneObject(id) : undefined;
-      if (id && before && (!inspModify || inspModify.id !== id)) {
-        inspModify = { id, from: modifySnapshot(before) };
-        editHistory.beginCoalesce(`modify:${id}`);
+      const field = which.ratio ? 'ratio' : which.size ? 'size' : sel.kind;
+      let restartModify = false;
+      if (id && before) {
+        const next = beginInspectorField(inspModify, id, field, modifySnapshot(before), editHistory);
+        inspModify = next.gesture;
+        restartModify = next.restart;
       }
       if (sel.kind === 'body'){
         const b = sim.bodies[sel.index];
         if (!b) return;
-        if (iRatio){
-          b.ratio = Math.min(1.15, Math.max(0.35, parseFloat(iRatio.value) || b.ratio));
-          if (vRatio) vRatio.textContent = b.ratio.toFixed(2);
+        let wrote = false;
+        if (which.ratio && iRatio){
+          if (applyBodyInspectorField(b, 'ratio', iRatio.value, '3d').wrote) wrote = true;
+          syncRatioControl(iRatio, vRatio, b.ratio, '3d', ratioHint);
         }
-        if (iSize){
-          b.r = Math.min(56, Math.max(10, parseFloat(iSize.value) || b.r));
+        if (which.size && iSize){
+          if (applyBodyInspectorField(b, 'size', iSize.value, '3d').wrote) wrote = true;
           if (vSize) vSize.textContent = String(Math.round(b.r));
         }
-        sim._bodyDirty = true;
-        scheduleScene();
+        if (wrote) {
+          sim._bodyDirty = true;
+          scheduleScene();
+          paintFloat();
+        }
       } else if (sel.kind === 'rock'){
         const i = sel.index;
         if (i < 0 || i >= sim.rockN || !iSize) return;
@@ -1810,12 +1887,21 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       }
       if (inspModify) {
         const after = sceneObject(inspModify.id);
-        if (after) pushAndSync({ type: 'modify', id: inspModify.id, from: inspModify.from, to: modifySnapshot(after) });
+        commitInspectorField(
+          inspModify,
+          after ? modifySnapshot(after) : undefined,
+          restartModify,
+          {
+            endCoalesce: () => editHistory.endCoalesce(),
+            beginCoalesce: key => editHistory.beginCoalesce(key),
+            pushModify: (itemId, from, to) => pushAndSync({ type: 'modify', id: itemId, from, to }),
+          },
+        );
       }
     };
-    const endInspModify = () => { editHistory.endCoalesce(); inspModify = null; };
-    iRatio?.addEventListener('input', applyInsp3, so);
-    iSize?.addEventListener('input', applyInsp3, so);
+    const endInspModify = () => { inspModify = clearInspectorField(editHistory); };
+    iRatio?.addEventListener('input', () => applyInsp3({ ratio: true }), so);
+    iSize?.addEventListener('input', () => applyInsp3({ size: true }), so);
     iTap?.addEventListener('change', applyInsp3, so);
     iKind?.addEventListener('change', applyInsp3, so);
     iInt?.addEventListener('input', applyInsp3, so);
@@ -1933,6 +2019,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       e.preventDefault();
       dragging = true; lastX = e.clientX; lastY = e.clientY;
       if (cameraDrag === 'pan' && spaceHeld) spaceUsedAsHand = true;
+      noteVoluntaryCamera();
       sim.mouse.on = false;
       syncCursor();
       return;
@@ -2059,7 +2146,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   canvas.addEventListener('lostpointercapture', e => { endPointerGesture('lostpointercapture', e.pointerId); }, so);
   addEventListener('blur', () => { endPointerGesture('blur'); }, so);
   document.addEventListener('visibilitychange', () => {
-    clock.update(performance.now(), !paused && !document.hidden);
+    clock.update(performance.now(), !paused && !document.hidden, playback.scale());
     if (document.hidden) endPointerGesture('hidden');
     hearWorld(0);
   }, so);
@@ -2176,6 +2263,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       markCameraDirty();
       return;
     }
+    noteVoluntaryCamera();
     ren.dist = Math.min(VIEW3_DIST_MAX, Math.max(VIEW3_DIST_MIN, ren.dist * Math.exp(e.deltaY * 0.0012)));
     markCameraDirty();
   }, { passive: false, signal });
@@ -2222,7 +2310,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (action.type === 'hand') {
       handMode = !handMode;
       if (handMode) abortStirGesture();
-      hud.textContent = handMode ? HUD_HAND : sceneHud();
+      hud.textContent = helpHud();
       syncCursor();
       return;
     }
@@ -2316,17 +2404,19 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       if (!p) return;
       const rect = canvas.getBoundingClientRect();
       const pose = cameraPoseOf();
+      noteVoluntaryCamera();
       applyCameraCommand3D(pose, { kind: 'focus', x: p.x, y: p.y, z: p.z, radius: p.r }, tank(), Math.max(rect.width, 1) / Math.max(rect.height, 1));
       applyCameraPose(pose);
       swimMotion.reset();
       flyKeys.clear();
-      hud.textContent = sceneHud();
+      hud.textContent = helpHud();
       syncCameraChrome();
       markCameraDirty();
       return;
     }
     if (action.type === 'pan-view') {
       e.preventDefault();
+      noteVoluntaryCamera();
       const cam = ren._camBasis();
       const step = 24 * (ren.dist / 900);
       const sx = action.dx < 0 ? step : action.dx > 0 ? -step : 0;
@@ -2429,7 +2519,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
     if (action.type === 'drain') {
       sim.floorOn = sim.floorOn > 0.5 ? 0.0 : 1.0;
-      hud.textContent = sim.floorOn > 0.5 ? sceneHud() : 'Vidange ! Le sol est ouvert — V pour refermer';
+      hud.textContent = helpHud();
       return;
     }
     if (action.type === 'delete' && sel) {
@@ -3421,7 +3511,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       ren.dist = doc.camera.dist;
       ren.target = [doc.camera.tx, doc.camera.ty, doc.camera.tz];
       ren.flyEye = doc.camera.fly ? clampFlyEye([doc.camera.fx, doc.camera.fy, doc.camera.fz]) : null;
-      hud.textContent = sceneHud();
+      noteVoluntaryCamera();
+      hud.textContent = helpHud();
       syncCameraChrome();
     }
     sim._bodyDirty = true;
@@ -3438,7 +3529,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         captureSceneDocument,
         doc => restoreSceneDocument(doc, { applyCamera: applyCameraFromDocument }),
         signal,
-        code => publishSceneFileStatus(sceneStatusMessage(code)),
+        code => publishSceneFileStatus(sceneStatusMessage(code), sceneStatusKind(code)),
       );
       persistScene = persist.schedule;
       skipViewRestore = !!(persist.restored?.camera && applyCameraFromDocument);
@@ -3449,6 +3540,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         const pose = defaultDuckPose3D(sim.boxMin, sim.boxMax);
         sim.dropBody(1, pose.x, pose.y, pose.z);
         scheduleScene();
+        refreshSceneList();
+        publishScene();
       }
     }
     bindSceneFileControls({
@@ -3460,7 +3553,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         pushAndSync({ type: 'import', from, to: doc, restoreCamera: true });
       },
       write: doc => writeLocalSceneDocument(solver, doc),
-      onStatus: kind => publishSceneFileStatus(sceneStatusMessage(kind)),
+      onStatus: kind => publishSceneFileStatus(sceneStatusMessage(kind), sceneStatusKind(kind)),
       signal,
     });
     installSceneLibraryBar({
@@ -3471,27 +3564,18 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         restoreSceneDocument(doc, { applyCamera: applyCameraFromDocument });
         pushAndSync({ type: 'import', from, to: doc, restoreCamera: true });
       },
-      grabPixels: async () => {
-        const started = performance.now();
-        while (gpuFramePending) {
-          signal?.throwIfAborted();
-          if (performance.now() - started > 4000) throw new Error('GPU occupé');
-          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
-        }
-        signal?.throwIfAborted();
-        gpuFramePending = true;
-        try {
+      grabPixels: () => withGpuFrameLock({
+        pending: () => gpuFramePending,
+        setPending: value => { gpuFramePending = value; },
+        signal,
+        onError: error => { window.__lastCaptureError = captureErrorMessage(error); },
+        capture: async () => {
           await frameOnce(99, 99, FRAME_DT, false);
           const tex = ren.frameColorTex;
           if (!tex) throw new Error('aucune image à capturer');
           return await readGpuTextureRgba(ren.device, tex);
-        } catch (error) {
-          window.__lastCaptureError = error instanceof Error ? error.message : String(error);
-          throw error;
-        } finally {
-          gpuFramePending = false;
-        }
-      },
+        },
+      }),
       hudText: () => hud.textContent ?? 'Bassin 3D',
     }, signal);
     // Les vues nommées sont des plans de contrôle : elles ne doivent ni lire
@@ -3513,7 +3597,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         ren.dist = v.dist;
         ren.target = [v.tx, v.ty, v.tz];
         ren.flyEye = v.fly ? clampFlyEye([v.fx, v.fy, v.fz]) : null;
-        hud.textContent = sceneHud();
+        noteVoluntaryCamera();
+        hud.textContent = helpHud();
         syncCameraChrome();
       }, signal);
     }
@@ -3553,11 +3638,17 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       paused = true;
       syncPistonControls();
       if (pauseBtn) setPlaybackAction(pauseBtn, 'Reprendre');
+      playback.sync(true);
       hud.textContent = '⚠ GPU arrêté : ' + devErr;
     }
     const gpuIdle = !gpuFramePending && !rendererSwitchPending && !capacityGrowBusy && !resizeDeferred && !resizeTimer;
-    const ticks = clock.take(performance.now(), !paused && !document.hidden,
-      gpuIdle && now - lastRun >= 1000 / fpsCap - 1.5);
+    let ticks = clock.take(performance.now(), !paused && !document.hidden,
+      gpuIdle && now - lastRun >= 1000 / fpsCap - 1.5, MAX_CATCH_UP_TICKS, playback.scale());
+    if (ticks === 0 && playback.pullStep(paused && !document.hidden && gpuIdle)) {
+      clock.commitTick();
+      ticks = 1;
+    }
+    paintFloat();
     const renderOnly = ticks === 0 && shouldRenderWhilePaused(paused, renderEdits.pending, !gpuIdle, document.hidden);
     if (ticks > 0 || renderOnly) {
       const t0 = performance.now();
@@ -3575,8 +3666,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         if (onRuntimeError) { onRuntimeError(fatalGpuError); return; }
         paused = true;
         syncPistonControls();
-        clock.update(performance.now(), false);
+        clock.update(performance.now(), false, playback.scale());
         if (pauseBtn) setPlaybackAction(pauseBtn, 'Reprendre');
+        playback.sync(true);
         hud.textContent = '⚠ GPU arrêté : ' + fatalGpuError;
       });
     }

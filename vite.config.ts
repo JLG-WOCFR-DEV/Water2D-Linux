@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import { readFileSync } from 'node:fs';
 import { collectSceneAssets } from './scripts/sceneAssetPackage.mjs';
-import catalog from './src/sceneAssets.json';
+import catalog from './src/sceneAssets.json' with { type: 'json' };
 
 export default defineConfig({
   server: { port: 8000 },

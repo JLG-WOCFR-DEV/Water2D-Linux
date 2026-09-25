@@ -1,0 +1,49 @@
+ M AGENTS.md
+ M BILAN-2026-09-13.md
+ M HANDOFF-CURSOR-GROK-2026-09-13.md
+ M PLAN-CORRECTIONS-2026-09-13.md
+ M README.md
+ M ROADMAP.md
+ M docs/reviews/2026-09-12-c8/README.md
+ M docs/reviews/2026-09-12-c8/g14-replay.md
+ M docs/reviews/2026-09-13-l4/README.md
+ M docs/reviews/2026-09-13-q1/README.md
+ M docs/reviews/2026-09-16-c7-headed/README.md
+ M index.html
+ M src/assetLoading.ts
+ M src/gpuParams.ts
+ M src/hudCopy.ts
+ M src/main3d.ts
+ M src/sceneDocument.ts
+ M src/shaders/3d/head.ts
+ M src/shaders/3d/kernels.ts
+ M src/sim3d.ts
+ M tests/cameraInput3d.test.ts
+ M tests/gpuParams.test.ts
+ M tests/hudCopy.test.ts
+ M tests/keyboardMap.test.ts
+ M tests/panel.test.ts
+ M tests/sceneAssetPackage.test.ts
+ M tests/sceneVisible3d.test.ts
+ M tests/wgsl.test.ts
+ M vite.config.ts
+?? .impeccable/
+?? BILAN-2026-09-17.md
+?? HANDOFF-GROK-2026-09-18.md
+?? ROADMAP-ARCHIVE-2026-09-16.md
+?? docs/contracts/lamp-swim-l4b-v1.md
+?? docs/contracts/scene-summary-u2-v1.md
+?? docs/contracts/swim-pad-insp-u3-v1.md
+?? docs/contracts/traction-r1-v1.md
+?? docs/reviews/2026-09-13-cursor-handoff/checkpoint-dist.tar.gz
+?? docs/reviews/2026-09-13-cursor-handoff/checkpoint-new-files.tar.gz
+?? docs/reviews/2026-09-13-cursor-handoff/checkpoint.patch.gz
+?? docs/reviews/2026-09-16-l4b-swim-lamp/
+?? docs/reviews/2026-09-16-r1-traction/
+?? docs/reviews/2026-09-16-u2-summary/
+?? docs/reviews/2026-09-16-u3-swim-pad/
+?? docs/reviews/2026-09-16-vite-json/
+?? docs/reviews/2026-09-17-bilan/
+?? docs/reviews/2026-09-18-grok-handoff/
+?? src/confineBox3.ts
+?? tests/confineBox3.test.ts

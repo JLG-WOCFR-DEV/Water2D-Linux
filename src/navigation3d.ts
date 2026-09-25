@@ -53,6 +53,42 @@ export function aimUnderwaterSnell3D(
   return true;
 }
 
+/** Suit le cadrage général (défaut / Recentrer orbite) ou une vue volontaire. Non persisté. */
+export type CameraFramingFollow3D = 'overview' | 'free';
+
+export function cssAspect3D(width: number, height: number): number {
+  return Math.max(width, 1) / Math.max(height, 1);
+}
+
+export function cssAspectChanged3D(
+  prev: { width: number; height: number } | null,
+  next: { width: number; height: number },
+  eps = 1e-3,
+): boolean {
+  if (!prev) return true;
+  return Math.abs(cssAspect3D(prev.width, prev.height) - cssAspect3D(next.width, next.height)) > eps;
+}
+
+export function shouldAdaptOverviewFraming3D(input: {
+  follow: CameraFramingFollow3D;
+  flyEye: readonly number[] | null;
+  cssChanged: boolean;
+}): boolean {
+  return input.cssChanged && input.follow === 'overview' && !input.flyEye;
+}
+
+/** Recadre seulement une vue générale d’orbite. No-op nage / vue libre. */
+export function adaptOverviewFraming3D(
+  pose: CameraPose3D,
+  tank: CameraTank3D,
+  aspect: number,
+  follow: CameraFramingFollow3D,
+): boolean {
+  if (follow !== 'overview' || pose.flyEye) return false;
+  recenterCamera3D(pose, tank, aspect);
+  return true;
+}
+
 /** Action explicite de récupération : cadre le bac, même en portrait. */
 export function recenterCamera3D(pose: CameraPose3D, tank: CameraTank3D, aspect: number): void {
   const half = tank.max.map((value, axis) => (value - tank.min[axis]) / 2);

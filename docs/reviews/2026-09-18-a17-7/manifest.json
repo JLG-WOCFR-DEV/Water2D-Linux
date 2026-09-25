@@ -1,0 +1,16 @@
+{
+  "date": "2026-09-18",
+  "lot": "A17-7-visual",
+  "head": "256f7d3d66def8a3ba4f4b89e7b0597da0d95c98",
+  "ui_job": "tmp_43ea34f0",
+  "preview_job": "tmp_8d502a85",
+  "failed_swim_recenter": "tmp_d5a4a374",
+  "application_files": {
+    "docs/reviews/2026-09-18-a17-7/capture-a17-7.mjs": "53fcf37c0e324c34e20396d6534ef992c6b557d75ce82fee2492d25241ebb0c3"
+  },
+  "build_files": {
+    "dist/assets/index-CH1oY_dB.js": "ef56798800cfa1cdb90a8180f9dd0bbc9a8a47e2172256935cf09d416ff039fe",
+    "dist/assets/main3d-DpJ0tMxL.js": "8f63a0ce3305b7d19473c207dfbbeaf7570199eb8489e6e6e940c268795c6cb4"
+  },
+  "decision": "keep boot visual Fluidité (low); do not change default preset or renderer"
+}

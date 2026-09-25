@@ -66,6 +66,8 @@ const SCORR_W : f32 = ${F(SCORR_W3)};
 const XSPH    : f32 = ${F(XSPH3)};
 const MAXSPD  : f32 = ${F(MAXSPD3)};
 const COH_NORM : f32 = ${F(COH_NORM3)};
+const MODE_IPBF_INTERIOR : u32 = 1u;
+const MODE_TAP_APERTURE : u32 = 2u;
 const MAX_OBSTC : u32 = ${MAX_ROCKS}u;
 const MAX_BODYC : u32 = ${MAX_BODIES_3}u;
 const JACOBI_MOMENTUM_BETA : f32 = ${F(JACOBI_MOMENTUM_BETA)};
@@ -243,7 +245,9 @@ fn confineBox(xIn : vec3f) -> vec3f {
   if (P.floorOn > 0.5 && x.y < P.minY + MARGIN) { x.y = P.minY + MARGIN; }
   let dx = x.x - P.tapX;
   let dz = x.z - P.tapZ;
-  let overTap = x.y > P.maxY - 12.0 && (dx * dx + dz * dz) < 400.0;
+  let overTap = (P.mode & MODE_TAP_APERTURE) != 0u
+    && x.y > P.maxY - 12.0
+    && (dx * dx + dz * dz) < 400.0;
   if (!overTap && x.y > P.maxY - MARGIN) { x.y = P.maxY - MARGIN; }
   return x;
 }

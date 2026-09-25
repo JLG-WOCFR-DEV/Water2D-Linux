@@ -68,6 +68,19 @@ export const SIM3D_U32 = {
   iterations: 25
 } as const;
 
+/** Bit 0 of SimParams.mode : tension IPBF intérieure. */
+export const SIM3D_MODE_IPBF_INTERIOR = 1;
+/** Bit 1 : puits du plafond ouvert (robinet ou verseau). */
+export const SIM3D_MODE_TAP_APERTURE = 2;
+
+export function packSim3DModeFlags(options: {
+  ipbfInteriorTension?: boolean;
+  tapAperture?: boolean;
+}): number {
+  return (options.ipbfInteriorTension ? SIM3D_MODE_IPBF_INTERIOR : 0)
+    | (options.tapAperture ? SIM3D_MODE_TAP_APERTURE : 0);
+}
+
 export function writeSim3DU32(
   target: Uint32Array<ArrayBuffer>,
   particleCount: number,

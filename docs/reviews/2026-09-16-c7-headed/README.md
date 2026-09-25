@@ -45,4 +45,4 @@ Pas une qualification NVIDIA. Pas le protocole humain 4/5. Les coins headed ne s
 
 ## Prochain lot
 
-**R1 traction PBF 3/4** reste Codex. R3 (Actions) reste interdit. Humain 4/5 ouvert.
+**R1 traction PBF domaine livré.** R3 (Actions) reste interdit. M9 import JSON Vite livré. Humain 4/5 ouvert.

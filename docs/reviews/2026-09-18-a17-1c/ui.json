@@ -1,0 +1,27 @@
+{
+  "date": "2026-09-18",
+  "lot": "A17-1c",
+  "url": "http://127.0.0.1:4190",
+  "viewport": {
+    "width": 1280,
+    "height": 720,
+    "dpr": 1
+  },
+  "browser": "Chromium headed (Playwright channel=chrome)",
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3"
+  },
+  "boot": {
+    "flex": "L'eau pousse et porte les objets. Posez-en, éclairez, observez le contact.",
+    "basin": "Un bac à explorer, au-dessus et sous l'eau, avec un canard.",
+    "compare": "Trois façons de jouer : une coupe de profil, un bac 3D à visiter, ou de l’eau qui pousse les objets que vous posez."
+  },
+  "hud": "Canard sélectionné. Déplacez-le dans le bac.",
+  "verdict": {
+    "noFalseAddPromise": true,
+    "flexMentionsPush": true,
+    "hudHasNoOpenInspector": true,
+    "hudMentionsMove": true
+  }
+}

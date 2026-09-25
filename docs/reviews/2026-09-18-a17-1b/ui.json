@@ -1,0 +1,46 @@
+{
+  "date": "2026-09-18",
+  "lot": "A17-1b",
+  "url": "http://127.0.0.1:4190/?mode=3d&renderer=heightfield",
+  "viewport": {
+    "width": 1280,
+    "height": 720,
+    "dpr": 1
+  },
+  "browser": "Chromium headed (Playwright channel=chrome)",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36",
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3"
+  },
+  "elapsedMsAfterSaveBefore2dCheck": 561,
+  "afterSave": {
+    "toast": "Scène ajoutée à la bibliothèque.",
+    "live": "Scène ajoutée à la bibliothèque.",
+    "library": "Scène ajoutée à la bibliothèque.",
+    "toastDisplay": "block",
+    "mode": "3d-pbf",
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3"
+    }
+  },
+  "after2d": {
+    "toast": "",
+    "live": "Bac calme.",
+    "library": "",
+    "toastDisplay": "none",
+    "mode": "2d",
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3"
+    }
+  },
+  "verdict": {
+    "savedToast": true,
+    "toastCleared": true,
+    "oldSuccessGoneFromLive": true,
+    "switchedBeforeExpire": true,
+    "mode2d": true
+  }
+}

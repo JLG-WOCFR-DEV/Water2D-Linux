@@ -77,7 +77,8 @@ describe('accueil C1', () => {
     expect(html).toContain('Eau + objets');
     expect(html).toContain('id="boot-compare"');
     expect(html).toContain('une coupe de profil, un bac 3D à visiter');
-    expect(html).toContain("L'eau pousse et porte les objets que vous posez.");
+    expect(html).toContain("L'eau pousse et porte les objets.");
+    expect(html).not.toContain('Ici vous les ajoutez');
     expect(html).toContain('id="bootPreviewImg"');
     expect(html).toContain('assets/boot/bassin-preview.jpg');
     expect(html).toContain('id="bootPreviewRetry"');

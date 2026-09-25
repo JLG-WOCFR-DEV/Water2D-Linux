@@ -109,7 +109,7 @@ export function wireWorkshopDialogs(): void {
         openers.delete(id);
         return;
       }
-      restoreWorkshopOpener(id);
+      queueMicrotask(() => restoreWorkshopOpener(id));
     });
   }
 }

@@ -1,0 +1,27 @@
+{
+  "date": "2026-09-18",
+  "family": "apple",
+  "os": {
+    "product": "macOS",
+    "version": "27.0",
+    "build": "26A428"
+  },
+  "cpu": "Apple M4",
+  "arch": "arm64",
+  "display": {
+    "chipset": "Apple M4",
+    "vendor": "Apple (0x106b)",
+    "metal": "Metal 4"
+  },
+  "webgpu": {
+    "browser": "Chromium 153 headed (Playwright channel=chrome)",
+    "adapterVendor": "apple",
+    "adapterArchitecture": "metal-3"
+  },
+  "node": "v26.5.1",
+  "snapshot": {
+    "head": "256f7d3d66def8a3ba4f4b89e7b0597da0d95c98",
+    "indexJs": "dist/assets/index-CH1oY_dB.js",
+    "indexSha256": "ef56798800cfa1cdb90a8180f9dd0bbc9a8a47e2172256935cf09d416ff039fe"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "date": "2026-09-18",
+  "lot": "A17-8-apple",
+  "status": "partial",
+  "qualified_12_12": false,
+  "gates": [
+    {
+      "id": "hardwareProbe",
+      "thisSnapshot": "pass",
+      "note": "Adaptateur apple/metal-3 dans A17-4, A17-6, A17-7 visuel et boot"
+    },
+    {
+      "id": "environmentConsistency",
+      "thisSnapshot": "missing",
+      "note": "Pack gpu-compat non relancé sur ce hash"
+    },
+    {
+      "id": "productSelftests",
+      "thisSnapshot": "partial",
+      "note": "Smoke 3 modes A17-6 (hybrid) ; pas le self-test pack"
+    },
+    {
+      "id": "productPresetSmoke",
+      "thisSnapshot": "partial",
+      "note": "A17-7 visuel Fluidité/Équilibré/Détail hybrid ; pas 4 presets × 3 modes"
+    },
+    {
+      "id": "visualRegression",
+      "thisSnapshot": "missing",
+      "olderApple": "C8 / G21 sur un autre bundle"
+    },
+    {
+      "id": "rendererSwitchContinuity",
+      "thisSnapshot": "missing",
+      "olderApple": "C8 OK autre bundle"
+    },
+    {
+      "id": "billboardVisualRegression",
+      "thisSnapshot": "missing"
+    },
+    {
+      "id": "heightfieldCalmWater",
+      "thisSnapshot": "partial",
+      "note": "UI heightfield A17-1a et A17-4 ; pas le gate 256² ni p95 ≤4 ms"
+    },
+    {
+      "id": "scale100k",
+      "thisSnapshot": "missing",
+      "note": "p95 20 ms reporté (H1)"
+    },
+    {
+      "id": "pbfLongrun",
+      "thisSnapshot": "missing",
+      "olderApple": "C8 4 scènes autre bundle"
+    },
+    {
+      "id": "continuousStress20m",
+      "thisSnapshot": "missing",
+      "note": "H1 ; non relancé"
+    },
+    {
+      "id": "solverIterationMatrix",
+      "thisSnapshot": "missing",
+      "olderApple": "R1 domaine PBF 2/3/4 Apple 16 sept. autre bundle ; traction énergétique OPEN ; C8 matrice rouge"
+    }
+  ],
+  "otherFamilies": {
+    "nvidia": "untested (GTX 1070 preuves historiques, autre Chromium/build)",
+    "amd": "untested",
+    "intel": "untested"
+  }
+}

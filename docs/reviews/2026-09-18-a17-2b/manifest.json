@@ -1,0 +1,26 @@
+{
+  "date": "2026-09-18",
+  "lot": "A17-2b",
+  "head": "256f7d3d66def8a3ba4f4b89e7b0597da0d95c98",
+  "cpu_job": "tmp_b43c2b65",
+  "cpu_tests": "866/866 in 121 files",
+  "ui_job": "tmp_073f3879",
+  "preview_job": "tmp_58883cc6",
+  "application_files": {
+    "src/actionIcons.ts": "f6f57c12fbb4bd55c8c94dd29d73bdb6b1c8a287b206aef8150b8d2d6de42abd",
+    "src/panel.ts": "8473883b4b2f8b19da1efe35593f6d32bccc507396f9ec58189bd50e01868ded",
+    "src/workshopDialog.ts": "bdb7c224c248c0f9d3bf3929d7016dcf2b1fed977958107c29a0e2f7fb8f131a",
+    "index.html": "e24d3c5e7dd06107622f00fc8f305c243515a28036f67fda3dc78a571b2e55d4",
+    "tests/panel.test.ts": "e028ad5111cb3f6e78e35e00b19ecd75ed23ad65c0f2cec267873eda480b4e47",
+    "tests/actionIcons.test.ts": "afe5c022fd9d21b4d9c8533baab7c0f8e2a3ea1e1166f79689f6714027e208ea",
+    "tests/workshopDialog.test.ts": "902f6a9e8b7a99a8904d7d949218faac7ffe40579f0019bc6b261002f09ef113",
+    "tests/uiContrast.test.ts": "496faf3e45f30139d15fe3a428ea69a0e4286561b50f423ad67573605b00bb1c",
+    "docs/reviews/2026-09-18-a17-2b/capture-a17-2b.mjs": "4c2e673758a4ab565a320aba24fe8cf823c4e83928ccb0d1d67c1458f6702a2e"
+  },
+  "build_files": {
+    "dist/assets/index-CL8sNvB6.js": "856bdea6144c3d57cde19ce6e77de7efcda2d9017753dd1ca43f438956a203c1",
+    "dist/assets/main-Nz1pumdI.js": "ca0d0774acfafcc669dee01d39a28233ae5e0883b3f4cd0fe3641e0f98a620b4",
+    "dist/assets/main3d-CGnbitLl.js": "edb0d48a7066fe7e016ca3c1dda822f195299247dc009cf9d521f564bad22466",
+    "dist/assets/sceneLibraryBar-UiBSQVZx.js": "9f8ce6d202960ce5b8869c6b60bc26b6e722234640facd3cb6d75cb392c9b89d"
+  }
+}

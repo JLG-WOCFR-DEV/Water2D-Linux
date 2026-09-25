@@ -18,6 +18,16 @@ import {
 } from './light2d';
 import { attachPersist, attachView2Persist } from './persist';
 import {
+  applyBodyInspectorField,
+  beginInspectorField,
+  clearInspectorField,
+  commitInspectorField,
+  configureRatioControl,
+  syncRatioControl,
+  type InspectorModifyGesture,
+} from './inspectorRatio';
+import { captureErrorMessage, withGpuFrameLock } from './gpuFrameGrab';
+import {
   attachSceneDocumentPersist,
   bindSceneFileControls,
   buildSceneDocument,
@@ -39,6 +49,7 @@ import {
 } from './sceneEdit';
 import { setInspectorSelection, syncToolChrome } from './panel';
 import { HUD_HAND, HUD_STIR, announceAction, interactHudForScene, publishSceneDescription, publishSceneFileStatus, sceneDescription, selectionHud, toolHudMessage } from './hudCopy';
+import { sceneStatusKind } from './actionStatus';
 import { CAP2D_MAX, MAX_BLUR_PASSES, MAX_LIGHTS, MAX_ROCKS } from './renderSafety';
 import { FX_SLOT, GI_QUALITY } from './wgsl';
 import { measurePhysicalDrift, summarizeTimings, type PhysicalState } from './benchmark';
@@ -52,6 +63,8 @@ import {
   type QualityPresetId,
 } from './presets';
 import { FixedStepClock, MAX_CATCH_UP_TICKS, PHYSICS_TICK_SECONDS } from './fixedStepClock';
+import { applyFloatReadout, displacementCeiling, estimateWaterSurfaceYDown, floatReadout } from './floatReadout';
+import { installPlaybackRate } from './playbackRate';
 import { StirCommand2D, applyStirCommand2D } from './stirCommand2d';
 import { applyCameraNavIntent2D, applyNumericPlaceIntent2D, pulseAimedStirIntent2D } from './aimedCommands2d';
 import { isButtonLikeKeyboardTarget, isEditableKeyboardTarget, isSceneShortcutSuppressed } from './keyboardTarget';
@@ -553,11 +566,14 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       hidden: document.hidden,
     });
   };
+  const playback = installPlaybackRate(signal);
+  let paintFloat = () => {};
   const setPaused = (value: boolean) => {
     paused = value;
-    clock.update(performance.now(), !paused && !document.hidden);
+    clock.update(performance.now(), !paused && !document.hidden, playback.scale());
     if (paused) { abortStir(); splashPending = false; }
     setPlaybackAction(pauseBtn, paused ? 'Reprendre' : 'Pause');
+    playback.sync(paused);
     syncFluidControls();
     syncPistonControls();
     describeScene();
@@ -742,7 +758,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   window.__sceneDocument = () => captureSceneDocument();
   const editHistory = new EditHistory();
   let objectDrag: { id: string; from: SceneVec } | null = null;
-  let inspModify: { id: string; from: Partial<SceneObject> } | null = null;
+  let inspModify: InspectorModifyGesture<Partial<SceneObject>> | null = null;
   let syncChrome = () => syncEditChrome(editHistory, false);
   ren.lightData = lights;
   const hudEl = document.getElementById('hud');
@@ -986,6 +1002,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   const undoEdit = () => {
     const cmd = editHistory.peekUndo();
     if (!cmd) return;
+    inspModify = null;
     const next = editHistory.undo(captureSceneDocument());
     if (!next) return;
     applyHistoryDoc(next, cmd, selectionAfterUndo(cmd, selectedObjectId()));
@@ -994,6 +1011,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   const redoEdit = () => {
     const cmd = editHistory.peekRedo();
     if (!cmd) return;
+    inspModify = null;
     const next = editHistory.redo(captureSceneDocument());
     if (!next) return;
     applyHistoryDoc(next, cmd, selectionAfterRedo(cmd, selectedObjectId()));
@@ -1084,7 +1102,27 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     const iSize = document.getElementById('insp_size') as HTMLInputElement | null;
     const vRatio = document.getElementById('v_inspRatio');
     const vSize = document.getElementById('v_inspSize');
+    const floatRoot = document.getElementById('insp_float');
+    const floatMark = document.getElementById('insp_floatMark');
+    const floatText = document.getElementById('insp_floatText');
     let inspLock = false;
+    paintFloat = () => {
+      const body = sel?.kind === 'body' ? sim.bodies[sel.index] : undefined;
+      if (!body) {
+        applyFloatReadout(floatRoot, floatMark, floatText, null);
+        return;
+      }
+      const waterY = estimateWaterSurfaceYDown(sim.N, S, sim.tank.L, sim.tank.R, sim.tank.floor);
+      applyFloatReadout(floatRoot, floatMark, floatText, floatReadout({
+        ratio: body.ratio,
+        centerY: body.y,
+        radius: body.r,
+        waterY,
+        yDown: true,
+        maxDisplacement: displacementCeiling('2d', body.type === 1),
+      }));
+    };
+    if (iRatio) configureRatioControl(iRatio, '2d');
     const selectedLight = () => (sel?.kind === 'light' && sel.index >= 0 && sel.index < lightN) ? sel.index : -1;
     const sceneItems = () => {
       const items: { sel: Selection; label: string }[] = [];
@@ -1112,6 +1150,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       if (title) title.textContent = 'Objets';
       paintPick();
       setInspectorSelection(false);
+      paintFloat();
     };
     fillInsp = (i: number | null) => {
       if (i === null || i < 0 || i >= lightN){ hideInsp(); return; }
@@ -1142,15 +1181,18 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       if (lampG) lampG.hidden = kind !== 'spot';
       paintPick();
       inspLock = false;
+      paintFloat();
     };
     const applyInsp = () => {
       const i = selectedLight();
       if (inspLock || i < 0) return;
       const id = selectedObjectId();
       const before = id ? sceneObject(id) : undefined;
-      if (id && before && (!inspModify || inspModify.id !== id)) {
-        inspModify = { id, from: modifySnapshot(before) };
-        editHistory.beginCoalesce(`modify:${id}`);
+      let restartModify = false;
+      if (id && before) {
+        const next = beginInspectorField(inspModify, id, 'light', modifySnapshot(before), editHistory);
+        inspModify = next.gesture;
+        restartModify = next.restart;
       }
       const o = i * LIGHT_STRIDE;
       const kind = (iKind?.value === 'point' ? 'point' : 'spot') as 'spot' | 'point';
@@ -1174,7 +1216,16 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       scheduleScene();
       if (inspModify) {
         const after = sceneObject(inspModify.id);
-        if (after) pushAndSync({ type: 'modify', id: inspModify.id, from: inspModify.from, to: modifySnapshot(after) });
+        commitInspectorField(
+          inspModify,
+          after ? modifySnapshot(after) : undefined,
+          restartModify,
+          {
+            endCoalesce: () => editHistory.endCoalesce(),
+            beginCoalesce: key => editHistory.beginCoalesce(key),
+            pushModify: (itemId, from, to) => pushAndSync({ type: 'modify', id: itemId, from, to }),
+          },
+        );
       }
     };
     iKind?.addEventListener('change', applyInsp, so);
@@ -1207,40 +1258,52 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       if (isBody){
         const b = sim.bodies[sel.index];
         if (b){
-          if (iRatio) iRatio.value = String(b.ratio);
-          if (vRatio) vRatio.textContent = b.ratio.toFixed(2);
+          syncRatioControl(iRatio, vRatio, b.ratio, '2d', ratioHint);
           if (iSize) iSize.value = String(Math.round(b.r));
           if (vSize) vSize.textContent = String(Math.round(b.r));
         }
-      } else if (isRock){
-        const r = sim.obst[sel.index * 4 + 2];
-        if (iSize) iSize.value = String(Math.round(r));
-        if (vSize) vSize.textContent = String(Math.round(r));
+      } else {
+        iRatio?.classList.remove('ratio-preserved');
+        if (isRock){
+          const r = sim.obst[sel.index * 4 + 2];
+          if (iSize) iSize.value = String(Math.round(r));
+          if (vSize) vSize.textContent = String(Math.round(r));
+        }
       }
       paintPick();
       inspLock = false;
+      paintFloat();
     };
-    const applyObjInsp = () => {
+    const applyObjInsp = (fields: { ratio?: boolean; size?: boolean } | Event = {}) => {
+      const which = fields instanceof Event ? {} : fields;
       if (inspLock || !sel || sel.kind === 'light') return;
       const id = selectedObjectId();
       const before = id ? sceneObject(id) : undefined;
-      if (id && before && (!inspModify || inspModify.id !== id)) {
-        inspModify = { id, from: modifySnapshot(before) };
-        editHistory.beginCoalesce(`modify:${id}`);
+      const field = which.ratio ? 'ratio' : which.size ? 'size' : sel.kind;
+      let restartModify = false;
+      if (id && before) {
+        const next = beginInspectorField(inspModify, id, field, modifySnapshot(before), editHistory);
+        inspModify = next.gesture;
+        restartModify = next.restart;
       }
       if (sel.kind === 'body'){
         const b = sim.bodies[sel.index];
         if (!b) return;
-        if (iRatio){
-          b.ratio = Math.min(1.15, Math.max(0.35, parseFloat(iRatio.value) || b.ratio));
-          if (vRatio) vRatio.textContent = b.ratio.toFixed(2);
+        let wrote = false;
+        if (which.ratio && iRatio){
+          if (applyBodyInspectorField(b, 'ratio', iRatio.value, '2d').wrote) wrote = true;
+          syncRatioControl(iRatio, vRatio, b.ratio, '2d', ratioHint);
         }
-        if (iSize){
-          b.r = Math.min(56, Math.max(10, parseFloat(iSize.value) || b.r));
+        if (which.size && iSize){
+          if (applyBodyInspectorField(b, 'size', iSize.value, '2d').wrote) wrote = true;
           if (vSize) vSize.textContent = String(Math.round(b.r));
         }
-        const gpu = sim as { _bodyDirty?: boolean };
-        if ('_bodyDirty' in gpu) gpu._bodyDirty = true;
+        if (wrote) {
+          const gpu = sim as { _bodyDirty?: boolean };
+          if ('_bodyDirty' in gpu) gpu._bodyDirty = true;
+          scheduleScene();
+          paintFloat();
+        }
       } else if (sel.kind === 'rock' && iSize){
         const i = sel.index;
         if (i < 0 || i >= sim.obstN) return;
@@ -1248,16 +1311,25 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
         sim.obst[i * 4 + 2] = r;
         sim._rockDirty = true;
         if (vSize) vSize.textContent = String(Math.round(r));
+        scheduleScene();
       }
-      scheduleScene();
       if (inspModify) {
         const after = sceneObject(inspModify.id);
-        if (after) pushAndSync({ type: 'modify', id: inspModify.id, from: inspModify.from, to: modifySnapshot(after) });
+        commitInspectorField(
+          inspModify,
+          after ? modifySnapshot(after) : undefined,
+          restartModify,
+          {
+            endCoalesce: () => editHistory.endCoalesce(),
+            beginCoalesce: key => editHistory.beginCoalesce(key),
+            pushModify: (itemId, from, to) => pushAndSync({ type: 'modify', id: itemId, from, to }),
+          },
+        );
       }
     };
-    iRatio?.addEventListener('input', applyObjInsp, so);
-    iSize?.addEventListener('input', applyObjInsp, so);
-    const endInspModify = () => { editHistory.endCoalesce(); inspModify = null; };
+    iRatio?.addEventListener('input', () => applyObjInsp({ ratio: true }), so);
+    iSize?.addEventListener('input', () => applyObjInsp({ size: true }), so);
+    const endInspModify = () => { inspModify = clearInspectorField(editHistory); };
     for (const el of [iRatio, iSize, iInt, iDir, iCone, iCol, iKind]) {
       el?.addEventListener('pointerup', endInspModify, so);
       el?.addEventListener('change', endInspModify, so);
@@ -1634,7 +1706,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     endStirPointer('abort');
   }, so);
   document.addEventListener('visibilitychange', () => {
-    clock.update(performance.now(), !paused && !document.hidden);
+    clock.update(performance.now(), !paused && !document.hidden, playback.scale());
     if (document.hidden) {
       finishObjectDrag('abort');
       releaseObjectGrabs();
@@ -1865,7 +1937,9 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       editHistory.endCoalesce();
     }
     if (e.code !== 'Space') return;
-    if (isSceneShortcutSuppressed(e.target) || isFieldTarget(e.target)) return;
+    const targets = [e.target, document.activeElement, ...e.composedPath()];
+    if (e.defaultPrevented || e.isComposing || isSceneShortcutSuppressed(e.target)
+      || targets.some(target => isEditableKeyboardTarget(target) || isButtonLikeKeyboardTarget(target))) return;
     e.preventDefault();
     spaceHeld = false;
     if (panning && !handMode) panning = false;
@@ -2298,7 +2372,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     captureSceneDocument,
     doc => restoreSceneDocument(doc, { applyCamera: !qsView }),
     guidedId ? undefined : signal,
-    code => publishSceneFileStatus(sceneStatusMessage(code)),
+    code => publishSceneFileStatus(sceneStatusMessage(code), sceneStatusKind(code)),
     { restore: !guidedId && !urlScene },
   );
   let persistWrites = !guidedId;
@@ -2394,7 +2468,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       pushAndSync({ type: 'import', from, to: doc, restoreCamera: true });
     },
     write: doc => writeLocalSceneDocument('2d', doc),
-    onStatus: kind => publishSceneFileStatus(sceneStatusMessage(kind)),
+    onStatus: kind => publishSceneFileStatus(sceneStatusMessage(kind), sceneStatusKind(kind)),
     signal,
   });
   installSceneLibraryBar({
@@ -2405,27 +2479,18 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       restoreSceneDocument(doc, { applyCamera: true });
       pushAndSync({ type: 'import', from, to: doc, restoreCamera: true });
     },
-    grabPixels: async () => {
-      const started = performance.now();
-      while (gpuFramePending) {
-        signal?.throwIfAborted();
-        if (performance.now() - started > 4000) throw new Error('GPU occupé');
-        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
-      }
-      signal?.throwIfAborted();
-      gpuFramePending = true;
-      try {
+    grabPixels: () => withGpuFrameLock({
+      pending: () => gpuFramePending,
+      setPending: value => { gpuFramePending = value; },
+      signal,
+      onError: error => { window.__lastCaptureError = captureErrorMessage(error); },
+      capture: async () => {
         renderCurrent();
         const tex = ren.frameColorTex;
         if (!tex) throw new Error('aucune image à capturer');
         return await readGpuTextureRgba(ren.device, tex);
-      } catch (error) {
-        window.__lastCaptureError = error instanceof Error ? error.message : String(error);
-        throw error;
-      } finally {
-        gpuFramePending = false;
-      }
-    },
+      },
+    }),
     hudText: () => (document.getElementById('hud') as HTMLElement | null)?.textContent ?? 'Bac 2D',
   }, signal);
   const skipViewRestore = !!(persist.restored?.camera);
@@ -2452,19 +2517,26 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       paused = true;
       syncPistonControls();
       abortStir();
-      clock.update(performance.now(), false);
+      clock.update(performance.now(), false, playback.scale());
       setPlaybackAction(pauseBtn, 'Reprendre');
+      playback.sync(true);
       (document.getElementById('hud') as HTMLElement).textContent = '⚠ GPU arrêté : ' + devErr;
     }
     const gpuIdle = !gpuFramePending && !resizeDeferred && !resizeTimer;
     const fpsReady = now - lastRun >= 1000 / fpsCap - 1.5;
-    const ticks = clock.take(
+    let ticks = clock.take(
       performance.now(),
       !paused && !document.hidden,
       gpuIdle && fpsReady,
       ren.softwareAdapter ? 1 : MAX_CATCH_UP_TICKS,
+      playback.scale(),
     );
-    if (paused && renderDirty && !document.hidden && gpuIdle) {
+    if (ticks === 0 && playback.pullStep(paused && !document.hidden && gpuIdle)) {
+      clock.commitTick();
+      ticks = 1;
+    }
+    paintFloat();
+    if (ticks === 0 && paused && renderDirty && !document.hidden && gpuIdle) {
       renderDirty = false;
       void runFrameAndWait(() => renderCurrent()).catch(error => {
         if (dead || signal?.aborted) return;
@@ -2484,11 +2556,12 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
         gpuFramePending = false;
         lostReason = e instanceof Error ? e.message : String(e);
         abortStir();
-        clock.update(performance.now(), false);
+        clock.update(performance.now(), false, playback.scale());
         if (onRuntimeError) { onRuntimeError(lostReason); return; }
         paused = true;
         syncPistonControls();
         setPlaybackAction(pauseBtn, 'Reprendre');
+        playback.sync(true);
         (document.getElementById('hud') as HTMLElement).textContent = '⚠ GPU arrêté : ' + lostReason;
       }
       lastRun = now;
@@ -2497,9 +2570,10 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
         paused = true;
         syncPistonControls();
         abortStir();
-        clock.update(performance.now(), false);
+        clock.update(performance.now(), false, playback.scale());
         const pb = (document.getElementById('o_pause') as HTMLButtonElement);
         if (pb) setPlaybackAction(pb, 'Reprendre');
+        playback.sync(true);
         (document.getElementById('hud') as HTMLElement).textContent = '⚠ Frame de ' + (busy / 1000).toFixed(1) + 's — pause auto (machine saturée). Réduisez la charge.';
       }
       void ren.device.queue.onSubmittedWorkDone().then(

@@ -1085,7 +1085,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let spawned = atomicAdd(&counters[8], 1u);
   if (spawned >= MAX_WW_SPAWN) { return; }
   let slot = atomicAdd(&counters[9], 1u) % min(WP.cap, CAPWW);
-  if (ww[slot * 2u].w > 0.55) { return; }
+  if (ww[slot * 2u].w > 0.02) { return; }
   var typ = 2.0;
   if (n < 6u) { typ = 1.0; }
   else if (n > 16u) { typ = 3.0; }
@@ -1114,7 +1114,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let spawned = atomicAdd(&counters[8], 1u);
   if (spawned >= MAX_WW_SPAWN) { return; }
   let slot = atomicAdd(&counters[9], 1u) % min(WP.cap, CAPWW);
-  if (ww[slot * 2u].w > 0.55) { return; }
+  if (ww[slot * 2u].w > 0.02) { return; }
   let n = select(vec2f(0.0, -1.0), bm.xy / spd, spd > 1.0);
   let jitter = vec2f(h - 0.5, hash21(vec2f(WP.seed, f32(b))) - 0.5) * 7.0;
   let r = max(bd.z, 8.0);
@@ -1142,7 +1142,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let spawned = atomicAdd(&counters[8], 1u);
   if (spawned >= MAX_WW_SPAWN) { return; }
   let slot = atomicAdd(&counters[9], 1u) % min(WP.cap, CAPWW);
-  if (ww[slot * 2u].w > 0.55) { return; }
+  if (ww[slot * 2u].w > 0.02) { return; }
   let jitter = vec2f(h - 0.5, hash21(vec2f(WP.seed, f32(k) + 2.2)) - 0.5) * 6.0;
   ww[slot * 2u] = vec4f(o.xy + jitter, 1.0, 0.42 + I * 0.65);
   ww[slot * 2u + 1u] = vec4f(jitter * 10.0, 0.0, 0.0);
@@ -1183,7 +1183,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let spawned = atomicAdd(&counters[8], 1u);
   if (spawned >= MAX_WW_SPAWN) { return; }
   let slot = atomicAdd(&counters[9], 1u) % min(WP.cap, CAPWW);
-  if (ww[slot * 2u].w > 0.55) { return; }
+  if (ww[slot * 2u].w > 0.02) { return; }
   let jitter = vec2f(h - 0.5, hash21(vec2f(WP.seed, f32(i) + 7.3)) - 0.5) * 5.0;
   ww[slot * 2u] = vec4f(p.xy + jitter, 1.0, 0.40 + I * 0.7);
   ww[slot * 2u + 1u] = vec4f(v * 0.7 + jitter * 8.0, 0.0, 0.0);
@@ -1381,16 +1381,21 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   }
   if (n > 0u) { vF /= f32(n); }
   var typ = rec.z;
-  if (n < 5u) { typ = 1.0; }
-  else if (n > 16u) { typ = 3.0; }
-  else { typ = 2.0; }
+  if (typ < 1.5) {
+    if (n > 8u) { typ = 2.0; }
+  } else if (typ < 2.5) {
+    if (n < 2u) { typ = 1.0; }
+    else if (n > 20u) { typ = 3.0; }
+  } else if (n < 8u) {
+    typ = 2.0;
+  }
   if (typ < 1.5) {
     vel.y += P.grav * WP.dt;
     vel *= 0.992;
   } else if (typ < 2.5) {
-    vel = mix(vel, vF, vec2f(0.45));
-    vel.y += P.grav * WP.dt * 0.18;
-    vel *= 0.97;
+    vel = mix(vel, vec2f(vF.x, vel.y), vec2f(0.82));
+    vel.y *= 0.22;
+    vel *= 0.992;
   } else {
     vel = mix(vel, vF, vec2f(0.62));
     vel.y -= 420.0 * WP.dt;
@@ -1399,7 +1404,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   var sp = length(vel);
   if (sp > 1600.0) { vel *= 1600.0 / sp; }
   rec = vec4f(rec.xy + vel * WP.dt, typ, rec.w);
-  var decay = select(select(0.55, 0.85, typ < 2.5), 1.8, typ < 1.5);
+  var decay = select(select(0.40, 0.18, typ < 2.5), 1.8, typ < 1.5);
   rec.w -= WP.dt * decay;
   if (rec.x < -40.0 || rec.x > P.simW + 40.0 || rec.y < -80.0 || rec.y > P.simH + 80.0) {
     rec.w = 0.0;

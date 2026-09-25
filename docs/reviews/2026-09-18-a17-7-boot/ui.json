@@ -1,0 +1,761 @@
+{
+  "date": "2026-09-18",
+  "lot": "A17-7-boot",
+  "url": "http://127.0.0.1:4190",
+  "viewport": {
+    "width": 1280,
+    "height": 720,
+    "dpr": 1
+  },
+  "browser": "Chromium headed (Playwright channel=chrome)",
+  "note": "firstFrameMs = horloge GPU depuis le début de main/main3d, pas le p95 C3. wallMs inclut goto Playwright.",
+  "rows": [
+    {
+      "label": "2d-cold",
+      "mode": "2d",
+      "cacheDisabled": true,
+      "wallMs": 359,
+      "gpuFirstFrameMs": 284.59999999403954,
+      "healthElapsedMs": 286.09999999403954,
+      "bootToNowMs": 317,
+      "renderer": "2d",
+      "gpuMode": "2d",
+      "particles": 1920,
+      "frames": 1,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3"
+      },
+      "nav": {
+        "type": "navigate",
+        "transferSize": 16655,
+        "responseEnd": 6,
+        "domContentLoaded": 52,
+        "loadEventEnd": 54
+      },
+      "resources": [
+        {
+          "name": "main-DjKEqmN6.js",
+          "duration": 11,
+          "transfer": 59871,
+          "encoded": 59571
+        },
+        {
+          "name": "index-CH1oY_dB.js",
+          "duration": 9,
+          "transfer": 23426,
+          "encoded": 23126
+        },
+        {
+          "name": "sceneLibraryBar-cJsK7SLZ.js",
+          "duration": 8,
+          "transfer": 22878,
+          "encoded": 22578
+        },
+        {
+          "name": "bassin-preview.jpg",
+          "duration": 7,
+          "transfer": 26633,
+          "encoded": 26333
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
+    },
+    {
+      "label": "2d-warm",
+      "mode": "2d",
+      "cacheDisabled": false,
+      "wallMs": 316,
+      "gpuFirstFrameMs": 250.79999999701977,
+      "healthElapsedMs": 251,
+      "bootToNowMs": 290,
+      "renderer": "2d",
+      "gpuMode": "2d",
+      "particles": 1920,
+      "frames": 1,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3"
+      },
+      "nav": {
+        "type": "navigate",
+        "transferSize": 16655,
+        "responseEnd": 3,
+        "domContentLoaded": 33,
+        "loadEventEnd": 35
+      },
+      "resources": [
+        {
+          "name": "main-DjKEqmN6.js",
+          "duration": 26,
+          "transfer": 59871,
+          "encoded": 59571
+        },
+        {
+          "name": "sceneLibraryBar-cJsK7SLZ.js",
+          "duration": 23,
+          "transfer": 22878,
+          "encoded": 22578
+        },
+        {
+          "name": "index-CH1oY_dB.js",
+          "duration": 9,
+          "transfer": 23426,
+          "encoded": 23126
+        },
+        {
+          "name": "bassin-preview.jpg",
+          "duration": 7,
+          "transfer": 26633,
+          "encoded": 26333
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
+    },
+    {
+      "label": "2d-warm2",
+      "mode": "2d",
+      "cacheDisabled": false,
+      "wallMs": 297,
+      "gpuFirstFrameMs": 234.40000000596046,
+      "healthElapsedMs": 236.20000000298023,
+      "bootToNowMs": 267,
+      "renderer": "2d",
+      "gpuMode": "2d",
+      "particles": 1920,
+      "frames": 1,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3"
+      },
+      "nav": {
+        "type": "navigate",
+        "transferSize": 16655,
+        "responseEnd": 4,
+        "domContentLoaded": 34,
+        "loadEventEnd": 36
+      },
+      "resources": [
+        {
+          "name": "main-DjKEqmN6.js",
+          "duration": 19,
+          "transfer": 59871,
+          "encoded": 59571
+        },
+        {
+          "name": "sceneLibraryBar-cJsK7SLZ.js",
+          "duration": 13,
+          "transfer": 22878,
+          "encoded": 22578
+        },
+        {
+          "name": "index-CH1oY_dB.js",
+          "duration": 11,
+          "transfer": 23426,
+          "encoded": 23126
+        },
+        {
+          "name": "bassin-preview.jpg",
+          "duration": 7,
+          "transfer": 26633,
+          "encoded": 26333
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
+    },
+    {
+      "label": "3d-cold",
+      "mode": "3d",
+      "cacheDisabled": true,
+      "wallMs": 882,
+      "gpuFirstFrameMs": 810.2000000029802,
+      "healthElapsedMs": 816.1000000089407,
+      "bootToNowMs": 854,
+      "renderer": "hybrid",
+      "gpuMode": "3d-pbf",
+      "particles": 6000,
+      "frames": 1,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3"
+      },
+      "nav": {
+        "type": "navigate",
+        "transferSize": 16655,
+        "responseEnd": 6,
+        "domContentLoaded": 32,
+        "loadEventEnd": 34
+      },
+      "resources": [
+        {
+          "name": "main3d-DpJ0tMxL.js",
+          "duration": 24,
+          "transfer": 135380,
+          "encoded": 135080
+        },
+        {
+          "name": "arm.jpg",
+          "duration": 12,
+          "transfer": 478264,
+          "encoded": 477964
+        },
+        {
+          "name": "normal.jpg",
+          "duration": 11,
+          "transfer": 1049526,
+          "encoded": 1049226
+        },
+        {
+          "name": "albedo.jpg",
+          "duration": 11,
+          "transfer": 1166407,
+          "encoded": 1166107
+        },
+        {
+          "name": "sceneLibraryBar-cJsK7SLZ.js",
+          "duration": 9,
+          "transfer": 22878,
+          "encoded": 22578
+        },
+        {
+          "name": "roughness.jpg",
+          "duration": 9,
+          "transfer": 353167,
+          "encoded": 352867
+        },
+        {
+          "name": "index-CH1oY_dB.js",
+          "duration": 8,
+          "transfer": 23426,
+          "encoded": 23126
+        },
+        {
+          "name": "albedo.jpg",
+          "duration": 8,
+          "transfer": 362363,
+          "encoded": 362063
+        },
+        {
+          "name": "normal.jpg",
+          "duration": 7,
+          "transfer": 78254,
+          "encoded": 77954
+        },
+        {
+          "name": "robinet_chrome.glb",
+          "duration": 6,
+          "transfer": 449528,
+          "encoded": 449228
+        },
+        {
+          "name": "bassin-preview.jpg",
+          "duration": 5,
+          "transfer": 26633,
+          "encoded": 26333
+        },
+        {
+          "name": "canard_vinyle.glb",
+          "duration": 5,
+          "transfer": 488816,
+          "encoded": 488516
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
+    },
+    {
+      "label": "3d-warm",
+      "mode": "3d",
+      "cacheDisabled": false,
+      "wallMs": 838,
+      "gpuFirstFrameMs": 768.6000000089407,
+      "healthElapsedMs": 769.4000000059605,
+      "bootToNowMs": 810,
+      "renderer": "hybrid",
+      "gpuMode": "3d-pbf",
+      "particles": 6000,
+      "frames": 1,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3"
+      },
+      "nav": {
+        "type": "navigate",
+        "transferSize": 16655,
+        "responseEnd": 4,
+        "domContentLoaded": 35,
+        "loadEventEnd": 37
+      },
+      "resources": [
+        {
+          "name": "main3d-DpJ0tMxL.js",
+          "duration": 25,
+          "transfer": 135380,
+          "encoded": 135080
+        },
+        {
+          "name": "sceneLibraryBar-cJsK7SLZ.js",
+          "duration": 12,
+          "transfer": 22878,
+          "encoded": 22578
+        },
+        {
+          "name": "normal.jpg",
+          "duration": 11,
+          "transfer": 1049526,
+          "encoded": 1049226
+        },
+        {
+          "name": "albedo.jpg",
+          "duration": 11,
+          "transfer": 1166407,
+          "encoded": 1166107
+        },
+        {
+          "name": "index-CH1oY_dB.js",
+          "duration": 9,
+          "transfer": 23426,
+          "encoded": 23126
+        },
+        {
+          "name": "arm.jpg",
+          "duration": 9,
+          "transfer": 478264,
+          "encoded": 477964
+        },
+        {
+          "name": "roughness.jpg",
+          "duration": 8,
+          "transfer": 353167,
+          "encoded": 352867
+        },
+        {
+          "name": "bassin-preview.jpg",
+          "duration": 7,
+          "transfer": 26633,
+          "encoded": 26333
+        },
+        {
+          "name": "albedo.jpg",
+          "duration": 7,
+          "transfer": 362363,
+          "encoded": 362063
+        },
+        {
+          "name": "normal.jpg",
+          "duration": 6,
+          "transfer": 78254,
+          "encoded": 77954
+        },
+        {
+          "name": "robinet_chrome.glb",
+          "duration": 4,
+          "transfer": 449528,
+          "encoded": 449228
+        },
+        {
+          "name": "canard_vinyle.glb",
+          "duration": 4,
+          "transfer": 488816,
+          "encoded": 488516
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
+    },
+    {
+      "label": "3d-warm2",
+      "mode": "3d",
+      "cacheDisabled": false,
+      "wallMs": 817,
+      "gpuFirstFrameMs": 736.9000000059605,
+      "healthElapsedMs": 752.5,
+      "bootToNowMs": 793,
+      "renderer": "hybrid",
+      "gpuMode": "3d-pbf",
+      "particles": 6000,
+      "frames": 1,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3"
+      },
+      "nav": {
+        "type": "navigate",
+        "transferSize": 16655,
+        "responseEnd": 2,
+        "domContentLoaded": 32,
+        "loadEventEnd": 33
+      },
+      "resources": [
+        {
+          "name": "main3d-DpJ0tMxL.js",
+          "duration": 24,
+          "transfer": 135380,
+          "encoded": 135080
+        },
+        {
+          "name": "index-CH1oY_dB.js",
+          "duration": 14,
+          "transfer": 23426,
+          "encoded": 23126
+        },
+        {
+          "name": "arm.jpg",
+          "duration": 11,
+          "transfer": 478264,
+          "encoded": 477964
+        },
+        {
+          "name": "sceneLibraryBar-cJsK7SLZ.js",
+          "duration": 10,
+          "transfer": 22878,
+          "encoded": 22578
+        },
+        {
+          "name": "albedo.jpg",
+          "duration": 10,
+          "transfer": 1166407,
+          "encoded": 1166107
+        },
+        {
+          "name": "normal.jpg",
+          "duration": 8,
+          "transfer": 1049526,
+          "encoded": 1049226
+        },
+        {
+          "name": "roughness.jpg",
+          "duration": 7,
+          "transfer": 353167,
+          "encoded": 352867
+        },
+        {
+          "name": "normal.jpg",
+          "duration": 7,
+          "transfer": 78254,
+          "encoded": 77954
+        },
+        {
+          "name": "albedo.jpg",
+          "duration": 6,
+          "transfer": 362363,
+          "encoded": 362063
+        },
+        {
+          "name": "bassin-preview.jpg",
+          "duration": 5,
+          "transfer": 26633,
+          "encoded": 26333
+        },
+        {
+          "name": "robinet_chrome.glb",
+          "duration": 3,
+          "transfer": 449528,
+          "encoded": 449228
+        },
+        {
+          "name": "canard_vinyle.glb",
+          "duration": 3,
+          "transfer": 488816,
+          "encoded": 488516
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
+    },
+    {
+      "label": "flex-cold",
+      "mode": "flex",
+      "cacheDisabled": true,
+      "wallMs": 849,
+      "gpuFirstFrameMs": 768.1999999880791,
+      "healthElapsedMs": 775.1999999880791,
+      "bootToNowMs": 821,
+      "renderer": "hybrid",
+      "gpuMode": "3d-flex",
+      "particles": 6000,
+      "frames": 1,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3"
+      },
+      "nav": {
+        "type": "navigate",
+        "transferSize": 16655,
+        "responseEnd": 7,
+        "domContentLoaded": 39,
+        "loadEventEnd": 43
+      },
+      "resources": [
+        {
+          "name": "main3d-DpJ0tMxL.js",
+          "duration": 26,
+          "transfer": 135380,
+          "encoded": 135080
+        },
+        {
+          "name": "sceneLibraryBar-cJsK7SLZ.js",
+          "duration": 12,
+          "transfer": 22878,
+          "encoded": 22578
+        },
+        {
+          "name": "albedo.jpg",
+          "duration": 11,
+          "transfer": 362363,
+          "encoded": 362063
+        },
+        {
+          "name": "arm.jpg",
+          "duration": 11,
+          "transfer": 478264,
+          "encoded": 477964
+        },
+        {
+          "name": "albedo.jpg",
+          "duration": 10,
+          "transfer": 1166407,
+          "encoded": 1166107
+        },
+        {
+          "name": "normal.jpg",
+          "duration": 9,
+          "transfer": 1049526,
+          "encoded": 1049226
+        },
+        {
+          "name": "normal.jpg",
+          "duration": 8,
+          "transfer": 78254,
+          "encoded": 77954
+        },
+        {
+          "name": "roughness.jpg",
+          "duration": 7,
+          "transfer": 353167,
+          "encoded": 352867
+        },
+        {
+          "name": "index-CH1oY_dB.js",
+          "duration": 6,
+          "transfer": 23426,
+          "encoded": 23126
+        },
+        {
+          "name": "bassin-preview.jpg",
+          "duration": 5,
+          "transfer": 26633,
+          "encoded": 26333
+        },
+        {
+          "name": "robinet_chrome.glb",
+          "duration": 3,
+          "transfer": 449528,
+          "encoded": 449228
+        },
+        {
+          "name": "canard_vinyle.glb",
+          "duration": 3,
+          "transfer": 488816,
+          "encoded": 488516
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
+    },
+    {
+      "label": "flex-warm",
+      "mode": "flex",
+      "cacheDisabled": false,
+      "wallMs": 866,
+      "gpuFirstFrameMs": 784.5,
+      "healthElapsedMs": 798.2000000029802,
+      "bootToNowMs": 840,
+      "renderer": "hybrid",
+      "gpuMode": "3d-flex",
+      "particles": 6000,
+      "frames": 1,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3"
+      },
+      "nav": {
+        "type": "navigate",
+        "transferSize": 16655,
+        "responseEnd": 4,
+        "domContentLoaded": 37,
+        "loadEventEnd": 39
+      },
+      "resources": [
+        {
+          "name": "main3d-DpJ0tMxL.js",
+          "duration": 20,
+          "transfer": 135380,
+          "encoded": 135080
+        },
+        {
+          "name": "albedo.jpg",
+          "duration": 12,
+          "transfer": 1166407,
+          "encoded": 1166107
+        },
+        {
+          "name": "normal.jpg",
+          "duration": 11,
+          "transfer": 1049526,
+          "encoded": 1049226
+        },
+        {
+          "name": "arm.jpg",
+          "duration": 9,
+          "transfer": 478264,
+          "encoded": 477964
+        },
+        {
+          "name": "index-CH1oY_dB.js",
+          "duration": 8,
+          "transfer": 23426,
+          "encoded": 23126
+        },
+        {
+          "name": "roughness.jpg",
+          "duration": 8,
+          "transfer": 353167,
+          "encoded": 352867
+        },
+        {
+          "name": "normal.jpg",
+          "duration": 8,
+          "transfer": 78254,
+          "encoded": 77954
+        },
+        {
+          "name": "bassin-preview.jpg",
+          "duration": 6,
+          "transfer": 26633,
+          "encoded": 26333
+        },
+        {
+          "name": "albedo.jpg",
+          "duration": 6,
+          "transfer": 362363,
+          "encoded": 362063
+        },
+        {
+          "name": "robinet_chrome.glb",
+          "duration": 5,
+          "transfer": 449528,
+          "encoded": 449228
+        },
+        {
+          "name": "canard_vinyle.glb",
+          "duration": 5,
+          "transfer": 488816,
+          "encoded": 488516
+        },
+        {
+          "name": "sceneLibraryBar-cJsK7SLZ.js",
+          "duration": 4,
+          "transfer": 22878,
+          "encoded": 22578
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
+    },
+    {
+      "label": "flex-warm2",
+      "mode": "flex",
+      "cacheDisabled": false,
+      "wallMs": 869,
+      "gpuFirstFrameMs": 794.1999999880791,
+      "healthElapsedMs": 804.5,
+      "bootToNowMs": 851,
+      "renderer": "hybrid",
+      "gpuMode": "3d-flex",
+      "particles": 6000,
+      "frames": 1,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3"
+      },
+      "nav": {
+        "type": "navigate",
+        "transferSize": 16655,
+        "responseEnd": 3,
+        "domContentLoaded": 30,
+        "loadEventEnd": 32
+      },
+      "resources": [
+        {
+          "name": "main3d-DpJ0tMxL.js",
+          "duration": 23,
+          "transfer": 135380,
+          "encoded": 135080
+        },
+        {
+          "name": "canard_vinyle.glb",
+          "duration": 10,
+          "transfer": 488816,
+          "encoded": 488516
+        },
+        {
+          "name": "albedo.jpg",
+          "duration": 9,
+          "transfer": 1166407,
+          "encoded": 1166107
+        },
+        {
+          "name": "normal.jpg",
+          "duration": 7,
+          "transfer": 1049526,
+          "encoded": 1049226
+        },
+        {
+          "name": "index-CH1oY_dB.js",
+          "duration": 6,
+          "transfer": 23426,
+          "encoded": 23126
+        },
+        {
+          "name": "arm.jpg",
+          "duration": 6,
+          "transfer": 478264,
+          "encoded": 477964
+        },
+        {
+          "name": "sceneLibraryBar-cJsK7SLZ.js",
+          "duration": 5,
+          "transfer": 22878,
+          "encoded": 22578
+        },
+        {
+          "name": "albedo.jpg",
+          "duration": 5,
+          "transfer": 362363,
+          "encoded": 362063
+        },
+        {
+          "name": "roughness.jpg",
+          "duration": 5,
+          "transfer": 353167,
+          "encoded": 352867
+        },
+        {
+          "name": "normal.jpg",
+          "duration": 5,
+          "transfer": 78254,
+          "encoded": 77954
+        },
+        {
+          "name": "bassin-preview.jpg",
+          "duration": 4,
+          "transfer": 26633,
+          "encoded": 26333
+        },
+        {
+          "name": "robinet_chrome.glb",
+          "duration": 3,
+          "transfer": 449528,
+          "encoded": 449228
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
+    }
+  ]
+}

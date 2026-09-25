@@ -1,0 +1,50 @@
+{
+  "date": "2026-09-18",
+  "lot": "A17-2a",
+  "url": "http://127.0.0.1:4190",
+  "browser": "Chromium headed (Playwright channel=chrome)",
+  "desktop": {
+    "width": 1280,
+    "height": 720,
+    "measured": {
+      "text": "Ajouter une copie",
+      "srOnly": null,
+      "aria": "Ajouter une copie",
+      "width": 178,
+      "height": 44,
+      "overflow": false,
+      "display": "flex",
+      "labeled": true,
+      "otherOpenWidth": 44
+    },
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3"
+    }
+  },
+  "compact": {
+    "width": 390,
+    "height": 844,
+    "measured": {
+      "text": "Ajouter une copie",
+      "srOnly": null,
+      "aria": "Ajouter une copie",
+      "width": 218,
+      "height": 44,
+      "overflow": false,
+      "display": "flex",
+      "labeled": true,
+      "otherOpenWidth": 44
+    },
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3"
+    }
+  },
+  "verdict": {
+    "visibleLabel": true,
+    "notSrOnly": true,
+    "otherStillCompact": true,
+    "compactNotTruncated": true
+  }
+}

@@ -100,3 +100,7 @@ npm run bench -- --scene gpu-traction-3d-pbf --runs 3 --warmup 0 --iterations 3 
 ```
 
 Dump : [g14-traction-pbf-domain-dump.json](g14-traction-pbf-domain-dump.json). Ne pas assouplir l’oracle ni élargir le domaine.
+
+## Correctif R1 (16 septembre 2026)
+
+Le plafond se ferme hors robinet/verseau. Rejeu Apple : [R1](../2026-09-16-r1-traction/README.md). Les JSON de cette page restent la preuve du rouge historique.

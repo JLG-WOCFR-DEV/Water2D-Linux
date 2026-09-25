@@ -1,0 +1,19 @@
+{
+  "date": "2026-09-18",
+  "lot": "A17-9b",
+  "head": "256f7d3d66def8a3ba4f4b89e7b0597da0d95c98",
+  "cpu_job": "tmp_743e9a87",
+  "cpu_tests": "883/883 in 123 files",
+  "targeted_job": "tmp_946cfa94",
+  "application_files": {
+    "src/inspectorRatio.ts": "3e7e9a3b523f52f06ae10ee56fca222e2bd2bf51abafe09544345b9c102e6838",
+    "tests/inspectorRatio.test.ts": "163007916606c1c2153ce89d4bc2ed6de4c36c62a60fadbae8dcbc223188faa4",
+    "src/main.ts": "879541309ad2aa3b214f16f4ee7ba21cf5982c9fa401aed53d9dc6bcffab7436",
+    "src/main3d.ts": "8a146007523d8b3b4dbcbe4426066eb6b2d396f44ab6702f9bf2249690710e95"
+  },
+  "build_files": {
+    "dist/assets/index-DvKNa_cj.js": "9f690b4391dd2c5486eb75dcb8d8f3b6150d453677ace8e29c9585b7702dc3ce",
+    "dist/assets/main-D-JTIfTj.js": "8d8e0432f88933ebfae6017fba60b75f946c43382f0e7a02523b04905673a459",
+    "dist/assets/main3d-BvZIPeZC.js": "6fe39a4ba43790619658cbb6fcef6db8c7ebd17474db3883947d7c805b52c961"
+  }
+}

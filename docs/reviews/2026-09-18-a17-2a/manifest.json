@@ -1,0 +1,21 @@
+{
+  "date": "2026-09-18",
+  "lot": "A17-2a",
+  "head": "256f7d3d66def8a3ba4f4b89e7b0597da0d95c98",
+  "cpu_job": "tmp_08cc95ca",
+  "cpu_tests": "861/861 in 120 files",
+  "ui_job": "tmp_adc9a59d",
+  "preview_job": "tmp_6a3356cc",
+  "application_files": {
+    "src/actionIcons.ts": "8805e6e206f472f2ce71c01d6f48f5fb0d9df5abbde631d121a315076e3613f5",
+    "index.html": "322f038a5a22d93640aaadd58105ddb9235beef1ea927385ae80dea0f62bef41",
+    "tests/actionIcons.test.ts": "f15c086a38e21cb0e2cac32630689257bbbf699c04d5fab7a1b556872c0ef45e",
+    "docs/reviews/2026-09-18-a17-2a/capture-a17-2a.mjs": "62d61596ed7fafd0ef64b9545b5236f94f2f0d4c89563af0218046a826f825ab"
+  },
+  "build_files": {
+    "dist/assets/index-BHM2COmO.js": "858b69bec9311b93d0bdd3c273e55e1587440be859001f677e6b251d45d74658",
+    "dist/assets/main-Bh8_hUiu.js": "8d946b486b67c23e4232876c5028bcc039d45cc3f4ba123916c75151b9221a38",
+    "dist/assets/main3d-CZRVWIFL.js": "2c7556b1832d28489f76bc06bff25decf83af286ce4c16da9fd6cc97a7b047d0",
+    "dist/assets/sceneLibraryBar-BYMqtNXg.js": "2faa30a3ceb2a49a1ca5eac7fc764714bd9a1c4f34a9c7f9315ce4fb5f174818"
+  }
+}

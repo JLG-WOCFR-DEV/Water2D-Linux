@@ -1,0 +1,16 @@
+{
+  "text": "Je lis les quatre documents demandés, en lecture seule, pour préparer B25-4 sans toucher au code.Le libellé est produit dans `placeLabel`. Je cherche où cette chaîne et `floatReadout` sont repris, toujours en lecture seule.**Lu.** `Agents.md`, `HANDOFF-GROK-2026-09-19.md`, `src/floatReadout.ts` et `tests/floatReadout.test.ts`, en entier. En complément : le tableau B25-4 de `BILAN-2026-09-25-REALISME.md`, le bloc `#insp_float` d’`index.html`, et `paintFloat` dans `src/main.ts` et `src/main3d.ts`. La phrase d’aide « où passe la ligne d’eau » (`index.html`, ligne 648) vient d’une recherche. `lightWaterY()` n’a pas été ouvert. Aucun dossier `docs/reviews/2026-09-19-g19-1` ni `g19-2`. Aucun fichier modifié.\n\n**Constat.** `placeLabel` produit `ligne d’eau à N %`, avec `N = Math.round(immersion × 100)`. `verticalImmersion` est la part de hauteur du corps sous `waterY` (`submerged / (2 × radius)`). En 2D, `waterY` vient de `estimateWaterSurfaceYDown`, commentée comme surface moyenne. `Flotte` / `Neutre` / `Coule` compare le ratio au plafond de déplacement, à part de ce pourcentage. Le test attend `ligne d’eau à 25 %` pour une immersion de 0,25.\n\n**Proposition, libellé seul.** Cas intermédiaire : `immersion estimée 55 %` (donc `Flotte · immersion estimée 55 %`). Explication en `title` de `#insp_float` : « Part estimée de la hauteur du proxy sous le niveau moyen de l’eau. Ce n’est pas le volume déplacé. » Aligner la phrase d’aide de la ligne 648. Garder `hors de l’eau` et `sous l’eau`.\n\n**Fichiers.** `src/floatReadout.ts` (`placeLabel`, et le `title` dans `applyFloatReadout` si on l’y pose) ; `tests/floatReadout.test.ts` (la chaîne du 25 %) ; `index.html` (aide, ou le `title`). Laisser inchangés `verticalImmersion`, `tendencyOf`, `displacementCeiling`, `estimateWaterSurfaceYDown`, les seuils 0,02 et 0,98, `--float-span`, et les formules de `main.ts` / `main3d.ts`. Pas de shaders, solveur, GPU ni stockage.\n\n**Invariants.** Tendance et immersion restent deux grandeurs. Retour `null` si ratio, rayon ou plafond est ≤ 0. Le cas de test reste 25 % (centre 80, rayon 20, eau 70). `--float-span` suit l’immersion.\n\n**Vérifications, plus tard.** Test ciblé : libellé 25 %, `hors de l’eau`, `sous l’eau`, tendances inchangées, puis lecture inspecteur 2D et 3D. Cette note ne les lance pas.\n\n**Ordre.** `Agents.md` et le handoff imposent G19-1 puis G19-2. Aucune preuve de clôture de ces lots. Cette revue ne les clôt pas. B25-4 s’implémente après.",
+  "sessionId": "01a0d7eb-3ae5-7450-99a9-4bbc45fb1bc3",
+  "stopReason": "end_turn",
+  "num_turns": 5,
+  "modelUsage": {
+    "grok-4.7-build": {
+      "inputTokens": 29522,
+      "outputTokens": 6335,
+      "cacheReadInputTokens": 126208,
+      "cacheCreationInputTokens": 0,
+      "modelCalls": 5,
+      "costUSD": 0.05445372
+    }
+  }
+}

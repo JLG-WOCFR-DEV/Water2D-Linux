@@ -1,0 +1,26 @@
+{
+  "start": 1790347844415,
+  "success": {
+    "at": 1790347844425,
+    "library": "Scène renommée.",
+    "live": "Scène renommée.",
+    "summary": "Bassin 3D, 2 objets, en pause.",
+    "toast": "Scène renommée."
+  },
+  "error": {
+    "at": 1790347846872,
+    "library": "Fichier de scène incomplet. La scène actuelle n’a pas changé.",
+    "live": "Fichier de scène incomplet. La scène actuelle n’a pas changé.",
+    "summary": "Bassin 3D, 2 objets, en pause.",
+    "toast": "Fichier de scène incomplet. La scène actuelle n’a pas changé."
+  },
+  "elapsedMs": 2457,
+  "afterDeadline": {
+    "at": 1790347861280,
+    "library": "Fichier de scène incomplet. La scène actuelle n’a pas changé.",
+    "live": "Fichier de scène incomplet. La scène actuelle n’a pas changé.",
+    "summary": "Bassin 3D, 2 objets, en pause.",
+    "toast": "Fichier de scène incomplet. La scène actuelle n’a pas changé."
+  },
+  "afterElapsedMs": 16865
+}

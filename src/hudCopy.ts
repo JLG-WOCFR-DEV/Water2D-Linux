@@ -1,5 +1,11 @@
 /** Textes d'aide contextuelle C1 : courts, sans jargon de solveur. */
 
+import {
+  announceLiveAction,
+  publishActionStatus,
+  type ActionStatusKind,
+} from './actionStatus';
+
 export const HUD_STIR = "Glissez sur l'eau pour l'agiter.";
 export const HUD_SWIM = 'Nager : WASD. Sous la nappe, le ciel se lit au centre ; F revient en orbite.';
 export const HUD_HAND = 'Main : glissez pour déplacer la vue. H pour revenir.';
@@ -27,27 +33,28 @@ export function toolHudMessage(tool: string): string {
   return PLACE[tool] ?? HUD_STIR;
 }
 
+/** Nage recouvre l’agitation (O3), pas un outil de pose (L4b). */
+export function contextHud3D(input: { swim: boolean; tool: string }): string {
+  if (input.tool !== 'interact') return toolHudMessage(input.tool);
+  return input.swim ? HUD_SWIM : HUD_STIR;
+}
+
 export function selectionHud(name: string): string {
-  return name + ' sélectionné. Déplacez-le ou ouvrez l’inspecteur.';
+  return name + ' sélectionné. Déplacez-le dans le bac.';
 }
 
 export function tapHud(): string {
-  return 'Robinet sélectionné. Déplacez-le ou ouvrez l’inspecteur.';
+  return 'Robinet sélectionné. Déplacez-le dans le bac.';
 }
 
 /** Annonce ponctuelle (reset, erreur), jamais les fps. */
 export function announceAction(message: string): void {
-  if (typeof document === 'undefined') return;
-  const el = document.getElementById('actionStatus');
-  if (el) el.textContent = message;
+  announceLiveAction(message);
 }
 
 /** État visible d’export / import, plus l’annonce lecteurs d’écran. */
-export function publishSceneFileStatus(message: string): void {
-  if (typeof document === 'undefined') return;
-  const el = document.getElementById('sceneFileStatus');
-  if (el) el.textContent = message;
-  announceAction(message);
+export function publishSceneFileStatus(message: string, kind: ActionStatusKind = 'success'): void {
+  publishActionStatus(message, kind);
 }
 
 /** Description courte pour lecteurs d’écran. Pas les particules, pas chaque frame. */

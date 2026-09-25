@@ -119,6 +119,9 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(kBodyInt).not.toContain('0.55');
     expect(shade3Program).toContain('fn envMap');
     expect(shade3Program).toContain('fn occluderShadow');
+    expect(shade3Program).toContain('let bodyShade = occluderShadow(world)');
+    expect(shade3Program).toContain('wcol *= 1.0 - bodyShade * 0.30');
+    expect(shade3Program).toContain('vec3f(0.045, 0.16, 0.145)');
     expect(shade3Program).toContain('fn bodyWakeFoam');
     expect(shade3Program).toContain('fn bodyWaterContact');
     expect(shade3Program).toContain('let contour = bodyContactIsoPx(distance, pixelWorld)');
@@ -310,10 +313,12 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(kWwEmit).toContain('I_wc');
     expect(kWwStep).toContain('typ = 1.0');
     expect(kWwStep).toContain('typ = 3.0');
+    expect(kWwStep).toContain('vel.y *= 0.22');
+    expect(kWwEmit).toContain('ww[slot * 2u].w > 0.02');
     expect(kWwEmit3).toContain('MAX_WW_SPAWN');
     expect(kWwEmit3).toContain('I_tap');
     expect(kWwEmit3).toContain('spd < 48.0');
-    expect(wwBillboardProgram).toContain('14.0');
+    expect(wwBillboardProgram).toContain('vec3f(q.x, 0.04, q.y)');
     expect(shade3Program).toContain('fn interiorHitCol');
     expect(shade3Program).toContain('fn wallCausticCol');
     expect(shade3Program).toContain('fn tapSplashFoam');
@@ -360,6 +365,7 @@ describe('kernels WGSL (garde-fous de structure)', () => {
   it('3D : l’eau reste dans le bac (plafond + clip SSFR)', () => {
     expect(kPredict3).toContain('fn confineBox');
     expect(kPredict3).toContain('P.maxY - MARGIN');
+    expect(kPredict3).toContain('(P.mode & MODE_TAP_APERTURE) != 0u');
     expect(kBodyPush).toContain('confineBox(pos)');
     expect(sphereProgram).toContain('fn clipTank');
     expect(thickProgram).toContain('tankClipMax');

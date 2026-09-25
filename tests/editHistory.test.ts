@@ -128,6 +128,28 @@ describe('historique borné', () => {
     expect(q).toEqual(start);
   });
 
+  it('un second modify après endCoalesce fusionne encore si beginCoalesce précède le push', () => {
+    const history = new EditHistory();
+    history.beginCoalesce('modify:body-1');
+    history.push({ type: 'modify', id: 'body-1', from: { radius: 30 }, to: { radius: 35 } });
+    history.endCoalesce();
+    history.beginCoalesce('modify:body-1');
+    history.push({ type: 'modify', id: 'body-1', from: { ratio: 0.34 }, to: { ratio: 0.5 } });
+    expect(history.undoCount).toBe(1);
+  });
+
+  it('taille puis densité restent deux commandes si le beginCoalesce suit le push', () => {
+    const history = new EditHistory();
+    history.push({ type: 'modify', id: 'body-1', from: { radius: 30 }, to: { radius: 35 } });
+    history.beginCoalesce('modify:body-1');
+    history.push({ type: 'modify', id: 'body-1', from: { radius: 30 }, to: { radius: 40 } });
+    expect(history.undoCount).toBe(1);
+    history.endCoalesce();
+    history.push({ type: 'modify', id: 'body-1', from: { ratio: 0.34, radius: 40 }, to: { ratio: 0.5, radius: 40 } });
+    history.beginCoalesce('modify:body-1');
+    expect(history.undoCount).toBe(2);
+  });
+
   it('n’enregistre pas un « tick physique » : seule une commande explicite compte', () => {
     const history = new EditHistory();
     expect(history.undoCount).toBe(0);

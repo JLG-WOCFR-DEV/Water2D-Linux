@@ -40,6 +40,7 @@ canvas{display:block;width:100vw;height:100vh;cursor:grab;touch-action:none}
 #hud{position:fixed;left:calc(12px + var(--ui-hit) + var(--ui-hud-gap));right:auto;top:calc(var(--chrome-h, 52px) + 10px);max-width:min(28em,calc(100vw - 24px - 2 * (var(--ui-hit) + var(--ui-hud-gap))));width:max-content;padding:6px 14px;border:1px solid var(--ui-line);border-radius:999px;background:var(--ui-panel);font:var(--ui-fs-meta)/var(--ui-lh) var(--ui-font);color:var(--ui-text);pointer-events:none;user-select:none}
 #insp[hidden] ~ #hud{left:12px}
 #insp:not([hidden]):not(.closed) ~ #hud{left:calc(12px + var(--ui-insp-w) + 12px)}
+#insp:not([hidden]):not(.closed) ~ #swimPad{left:calc(12px + var(--ui-insp-w) + 12px)}
 #modebar{position:fixed;top:0;left:0;right:0;min-height:52px;z-index:8;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px 12px;pointer-events:none;background:var(--ui-panel);border-bottom:1px solid var(--ui-line);box-shadow:0 8px 30px rgba(0,0,0,.22);overflow-x:clip}
 #modebarPrimary,#modebarSecondary{display:flex;align-items:center;flex-wrap:wrap;gap:var(--ui-space);pointer-events:none}
 #modebarSecondary{padding-top:6px;border-top:1px solid var(--ui-line)}
@@ -182,9 +183,13 @@ body.mode3d #lampgizmo{display:none!important}
 #insp label.row{flex-direction:row;align-items:center;justify-content:space-between;gap:8px}
 #insp label span b{float:right;font-weight:400;color:var(--ui-accent);font-variant-numeric:tabular-nums}
 #insp input[type=range]{width:100%;accent-color:var(--ui-accent);height:16px;margin:0}
+#insp_ratio.ratio-preserved{accent-color:var(--ui-muted)}
 #insp input[type=color]{width:42px;height:24px;padding:0;border:1px solid var(--ui-line);border-radius:6px;background:transparent;cursor:pointer}
 #insp select{appearance:none;background:var(--ui-surface);border:1px solid var(--ui-line);color:var(--ui-text);border-radius:var(--ui-radius-control);padding:8px;font:var(--ui-fs)/var(--ui-lh) var(--ui-font)}
 #insp .hint{color:var(--ui-muted);font-size:var(--ui-fs-meta);line-height:var(--ui-lh);margin:0 0 8px}
+.float-readout{display:flex;align-items:center;gap:8px;margin:0 0 8px;color:var(--ui-text);font:600 var(--ui-fs-meta)/var(--ui-lh) var(--ui-font)}
+.float-mark{width:26px;height:26px;flex:0 0 26px;border-radius:50%;border:1px solid var(--ui-line);background:linear-gradient(to top,#1c6e86 0 var(--float-span,0%),#d7c4a2 var(--float-span,0%) 100%)}
+#o_slow,#o_step{white-space:nowrap}
 #insp_actions{display:flex;flex-direction:column;gap:8px;margin:8px 0 0}
 #insp_dup,#insp_del{width:100%;border-radius:var(--ui-radius-control);padding:8px 0;font:var(--ui-fs)/1 var(--ui-font);cursor:pointer;filter:none}
 #insp_dup{background:var(--ui-fill);border:1px solid var(--ui-line);color:var(--ui-text)}
@@ -298,6 +303,7 @@ body.menu #guidedCoach{display:none!important}
   #boot h1{font-size:32px}
   #modebar{min-height:0;padding:8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left))}
   #swimPad{left:max(8px, env(safe-area-inset-left));bottom:max(56px, env(safe-area-inset-bottom))}
+  body.sheet-insp #swimPad,body.sheet-panel #swimPad{display:none!important}
   #modebar .switch button{min-width:44px;min-height:var(--ui-hit);padding:8px 10px}
   #playbar button,.tap-bar,#camSwitch button,#scene2dSwitch button,#sceneIo button,#waterReset button,#modebarMore,#bootHome,#helpBtn,#audioToggle{min-height:var(--ui-hit)}
   #lightsw .rocker-lab{display:none}
@@ -309,9 +315,9 @@ body.menu #guidedCoach{display:none!important}
   #modebarPrimary #tools > .tool,#modebarPrimary #addBtn,#playbar button,#modebarMore{
     pointer-events:auto;min-width:0;width:auto;min-height:var(--ui-hit);height:var(--ui-hit);justify-content:center;padding:0 6px;font-size:12px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-control);background:var(--ui-surface);color:var(--ui-text)
   }
-  #modebarPrimary #tools > .tool.active,#modebarPrimary #addBtn.active,#modebar.more-open #modebarMore{border-color:var(--ui-accent);background:var(--ui-fill-strong);color:var(--ui-accent)}
+  #modebarPrimary #tools > .tool.active,#modebarPrimary #addBtn.active,#modebar.more-open #modebarMore,#modebarPrimary #o_slow[aria-pressed="true"]{border-color:var(--ui-accent);background:var(--ui-fill-strong);color:var(--ui-accent)}
   #hud,body:not(.mode3d) #hud{left:calc(max(8px, env(safe-area-inset-left)) + var(--ui-hit) + var(--ui-hud-gap));right:auto;top:calc(var(--chrome-h, 52px) + 8px);bottom:auto;padding:8px 12px;font-size:var(--ui-fs-meta);line-height:var(--ui-lh);max-width:calc(100vw - 16px - 2 * (var(--ui-hit) + var(--ui-hud-gap)))}
-  body.sheet-insp #hud{left:max(8px, env(safe-area-inset-left))}
+  body.sheet-insp #hud,#insp:not([hidden]):not(.closed) ~ #hud{left:max(8px, env(safe-area-inset-left))}
   #panel:not(.closed),#insp:not(.closed){left:max(8px, env(safe-area-inset-left));right:max(8px, env(safe-area-inset-right));top:auto;bottom:max(8px, env(safe-area-inset-bottom));width:auto;max-height:min(70dvh, calc(100dvh - var(--chrome-h, 52px) - 16px));z-index:12}
   #panel.closed{position:fixed;left:auto;right:max(8px, env(safe-area-inset-right));top:calc(var(--chrome-h, 52px) + 8px);bottom:auto;width:var(--ui-hit);height:var(--ui-hit)}
   #insp.closed,#insp.idle.closed{position:fixed;left:max(8px, env(safe-area-inset-left));right:auto;top:calc(var(--chrome-h, 52px) + 8px);bottom:auto;width:var(--ui-hit);height:var(--ui-hit)}
@@ -323,6 +329,7 @@ body.menu #guidedCoach{display:none!important}
   #insp label{margin-bottom:5px}
   #insp_empty{display:none}
   #sceneFileStatus{max-width:calc(100vw - 16px);white-space:normal}
+  #librarySave.icon-action-labeled{flex:1 1 100%;justify-content:center}
 }
 @media (max-width:720px) and (min-width:520px), (max-height:500px) and (min-width:520px){
   #modebarPrimary{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -333,16 +340,17 @@ body.menu #guidedCoach{display:none!important}
 .lamp-capability p{margin:0 0 8px}
 .lamp-capability button{min-height:44px;padding:8px 10px;border:1px solid var(--ui-accent);border-radius:var(--ui-radius-control);background:var(--ui-surface);color:var(--ui-text);font:inherit;cursor:pointer}
 #addLampCapability{grid-column:1 / -1;width:200px;max-width:100%;pointer-events:auto}
-#addMenu:has(#addLampCapability:not([hidden])){grid-template-columns:repeat(3,1fr);width:224px}
+#addMenu:has(#addLampCapability:not([hidden])){width:min(224px,100%)}
 /* Compact actions; descriptive modes and settings keep their visible names. */
 .icon-action{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:44px;min-height:44px;gap:0}
 .icon-action[hidden]{display:none!important}
 .icon-action svg{display:block;width:20px;height:20px;flex:0 0 auto;pointer-events:none}
 #modebar .switch .icon-action,#waterReset #o_resetWater,#bootHome.icon-action,#helpBtn.icon-action,#audioToggle.icon-action{width:44px;padding:0}
 #tools button.tool,#addBtn{width:44px;height:44px;min-height:44px;padding:0;justify-content:center}
-#addMenu{min-width:168px;grid-template-columns:repeat(3,44px);justify-content:center;gap:6px}
-#addMenu:not([hidden]){display:grid}
-#addMenu button.tool{width:44px;height:44px;justify-content:center}
+#addMenu{min-width:196px;grid-template-columns:none}
+#addMenu:not([hidden]){display:flex;flex-direction:column}
+#addMenu button.tool{width:100%;height:40px;justify-content:flex-start;padding:0 10px;gap:8px}
+#addMenu button.tool .tool-lab{font:600 var(--ui-fs)/1 var(--ui-font);white-space:nowrap}
 #lightsw{margin-left:0}
 #lightsw .rocker-track button{width:44px;height:44px}
 .tap-bar.icon-action{gap:6px;padding:0 10px}
@@ -355,6 +363,8 @@ body.menu #guidedCoach{display:none!important}
 #helpClose.icon-action,#libraryClose.icon-action{position:absolute;right:12px;top:12px;padding:0}
 #helpDialog h2,#libraryDialog h2{padding-right:44px;min-height:44px;display:flex;align-items:center}
 #libraryActions .icon-action{padding:0;width:44px}
+#libraryActions .icon-action-labeled{width:auto;min-width:44px;padding:8px 12px;gap:8px;display:inline-flex;align-items:center;flex:1 1 auto}
+#librarySave .action-label{font:var(--ui-fs)/1 var(--ui-font);white-space:nowrap}
 .icon-help{position:fixed;inset:auto;margin:0;z-index:30;max-width:min(300px,calc(100vw - 16px));width:max-content;padding:7px 10px;border:1px solid var(--ui-line);border-radius:6px;background:var(--ui-panel);color:var(--ui-text);font:var(--ui-fs-meta)/1.4 var(--ui-font);box-shadow:var(--ui-shadow);pointer-events:auto}
 .icon-help[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
@@ -383,7 +393,7 @@ body.menu #guidedCoach{display:none!important}
       </button>
       <button type="button" id="bootflex">
         <strong>Eau + objets</strong>
-        <span class="boot-copy">L'eau pousse et porte les objets que vous posez. Ici vous les ajoutez ; le bassin recommandé se visite, canard déjà en place.</span>
+        <span class="boot-copy">L'eau pousse et porte les objets. Posez-en, éclairez, observez le contact.</span>
         <span class="boot-cta">Ouvrir Eau + objets</span>
       </button>
     </div>
@@ -450,6 +460,13 @@ body.menu #guidedCoach{display:none!important}
   <div id="insp_obj" hidden>
     <label id="insp_ratioLab"><span>Densité <b id="v_inspRatio">0.68</b></span><input id="insp_ratio" type="range" min="0.35" max="1.15" step="0.01" value="0.68"></label>
     <p class="hint" id="insp_ratioHint">Plus bas = plus ça flotte.</p>
+    <div id="insp_float" class="float-readout" hidden>
+      <span id="insp_floatMark" class="float-mark" aria-hidden="true"></span>
+      <div>
+        <span id="insp_floatText"></span>
+        <p class="hint" id="insp_floatHint">Part estimée de la hauteur de l’objet sous le niveau moyen de l’eau, pas de son volume.</p>
+      </div>
+    </div>
     <label id="insp_sizeLab"><span>Taille <b id="v_inspSize">30</b></span><input id="insp_size" type="range" min="10" max="56" step="1" value="30"></label>
     <label class="row" id="insp_tapLab"><span>Activer le robinet</span><input id="insp_tapOn" type="checkbox" aria-label="Activer le robinet"></label>
   </div>
@@ -484,7 +501,7 @@ body.menu #guidedCoach{display:none!important}
   <div id="tools" role="group" aria-label="Actions">
     <button type="button" data-tool="interact" class="tool active" aria-pressed="true" aria-label="Agiter l'eau" title="Agiter l'eau"><i data-lucide="waves"></i><span class="tool-lab">Agiter</span></button>
     <button type="button" data-tool="select" class="tool" aria-pressed="false" aria-label="Sélectionner ou inspecter" title="Sélectionner"><i data-lucide="mouse-pointer-2"></i><span class="tool-lab">Sélectionner</span></button>
-    <button type="button" id="addBtn" aria-expanded="false" aria-controls="addMenu" aria-haspopup="true" aria-pressed="false" title="Ajouter un objet">
+    <button type="button" id="addBtn" aria-expanded="false" aria-controls="addMenu" aria-haspopup="true" aria-pressed="false" aria-label="Ajouter un objet" title="Ajouter un objet">
       <i data-lucide="plus"></i><span class="tool-lab">Ajouter</span>
     </button>
     <div id="addMenu" role="menu" aria-label="Objets à ajouter" hidden>
@@ -500,6 +517,8 @@ body.menu #guidedCoach{display:none!important}
   </div>
   <div id="playbar" class="switch" role="group" aria-label="Lecture">
     <button type="button" id="o_pause" data-action-icon="pause" title="Pause / reprendre">Pause</button>
+    <button type="button" id="o_slow" aria-pressed="false" title="Jouer au quart de la vitesse">Ralenti</button>
+    <button type="button" id="o_step" title="En pause, avancer d’une image" disabled>Pas</button>
     <button type="button" id="camRecenter" data-action-icon="focus" title="Recentrer la vue sur le bac">Recentrer</button>
   </div>
   <button type="button" id="modebarMore" aria-expanded="false" aria-controls="modebarSecondary" title="Modes, scène et réglages">
@@ -629,6 +648,7 @@ body.menu #guidedCoach{display:none!important}
     <li>Flotte ou coule, Barrage et Vagues : trois actions, puis Atelier libre.</li>
     <li class="help-2d">En 2D, Calme et Écoulement sont dans la barre. Agiter, Ajouter, Robinet, Pause, Recentrer et Exporter restent les mêmes.</li>
     <li class="help-3d">En 3D, Midi et Nuit changent le ciel et le soleil. Les lampes du bassin restent distinctes.</li>
+    <li>Ralenti joue au quart de la vitesse. En pause, Pas avance d’une image. L’inspecteur dit si l’objet flotte ou coule. La hauteur immergée est une estimation de la hauteur sous le niveau moyen, pas un volume.</li>
     <li>Survolez une icône, ou placez le focus dessus avec Tab, pour lire son action. Le menu Ajouter regroupe les objets.</li>
     <li>Son : désactivé par défaut. Un clic l’allume ; pause et onglet masqué le coupent.</li>
   </ul>
@@ -640,7 +660,7 @@ body.menu #guidedCoach{display:none!important}
   <label for="libraryTitle">Nom</label>
   <input id="libraryTitle" type="text" maxlength="80" placeholder="Scène sans nom" autocomplete="off">
   <div id="libraryActions">
-    <button type="button" id="librarySave" data-action-icon="save">Ajouter une copie</button>
+    <button type="button" id="librarySave" data-action-icon="save" data-action-label="visible">Ajouter une copie</button>
     <button type="button" id="libraryOpen" data-action-icon="folder">Ouvrir</button>
     <button type="button" id="libraryDup" data-action-icon="copy">Dupliquer</button>
     <button type="button" id="libraryRename" data-action-icon="pencil">Renommer</button>

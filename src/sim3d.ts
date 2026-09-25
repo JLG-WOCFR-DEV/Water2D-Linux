@@ -20,7 +20,7 @@ import {
   MAX_SOLID, SHAPE_STIFF, SOLID_PER_BODY, normalizeQuaternion, qRotate, restOffsets
 } from './shapeMatch';
 import {
-  MAX_CONSTRAINT_ITERATIONS, createUniformViews, writeSim3DU32, type UniformViews
+  MAX_CONSTRAINT_ITERATIONS, createUniformViews, packSim3DModeFlags, writeSim3DU32, type UniformViews
 } from './gpuParams';
 import { CAP_WW_MAX, GRID_CELL_MAX, MAX_ROCKS, fitParticleCapacity3D } from './renderSafety';
 import { mappedFloat32, type PhysicalState } from './benchmark';
@@ -1503,7 +1503,10 @@ export class Sim3D {
       prmViews.u32,
       Math.min(this.N, this.CAP),
       Math.min(emitK, this.CAP),
-      this.ipbfInteriorTension ? 1 : 0,
+      packSim3DModeFlags({
+        ipbfInteriorTension: this.ipbfInteriorTension,
+        tapAperture: !!(tp.on || this.pour),
+      }),
       this.gw,
       this.gh,
       this.gz,

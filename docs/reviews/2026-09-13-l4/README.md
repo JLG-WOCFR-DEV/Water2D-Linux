@@ -40,7 +40,7 @@ Empreintes : [source-sha256.txt](source-sha256.txt).
 
 ## Limites
 
-Le marqueur d'éditeur est DOM : une capture PNG du seul framebuffer GPU ne le montre pas. Picking inchangé (`PICK_LIGHT_RADIUS=14`, minimum 12 px). Pas de parité caustiques/faisceaux. La nage est couverte par les tests de rayon, pas par un parcours UI complet. Pas de tactile matériel, pas d'autre famille GPU, pas de test humain. L5 (nuit trop claire) reste ouvert. Q1 et C8 inchangés.
+Le marqueur d'éditeur est DOM : une capture PNG du seul framebuffer GPU ne le montre pas. Picking inchangé (`PICK_LIGHT_RADIUS=14`, minimum 12 px). Pas de parité caustiques/faisceaux. Le parcours UI nage + lampe est livré en [L4b](../2026-09-16-l4b-swim-lamp/README.md) ; le pad vs inspecteur en [U3](../2026-09-16-u3-swim-pad/README.md). Pas de tactile matériel, pas d'autre famille GPU, pas de test humain. L5 (nuit trop claire) a depuis été livré. Q1 et C8 inchangés.
 
 ## Prochain lot
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { causticAreaRatio3D, causticSplat3D, ssfrCausticTerm3D, tankCausticTerm3D } from '../src/causticArea3d';
+import { causticAreaRatio3D, causticSplat3D, ssfrCausticTerm3D, ssfrNormalFocus3D, tankCausticTerm3D } from '../src/causticArea3d';
 import { heightfieldSurfaceProgram } from '../src/heightfieldRender3d';
 import { lightingAmbiance3D, causticSunFade3D } from '../src/lightingAmbiance3d';
 import { shade3Program } from '../src/wgsl3d';
@@ -41,6 +41,34 @@ describe('caustiques SSFR sans bruit', () => {
     expect(shade3Program).toContain('fn tankCaustics');
     expect(shade3Program).not.toContain('hp.xz * 0.038 + w');
     expect(shade3Program).not.toContain('fn projectedCaustics');
+    expect(shade3Program).toContain('fn ssfrNormalFocus');
+    expect(shade3Program).toContain('mix(1.0, ssfrNormalFocus(n), 1.0 - sheetWeight)');
+  });
+
+  it('une eau plane ou un amount nul restent identiques, une pente concentre', () => {
+    const midi = lightingAmbiance3D('midi');
+    const fade = causticSunFade3D(midi.sunEl, midi.keyI);
+    const flat = ssfrNormalFocus3D({
+      normal: [0, 1, 0], sunAz: midi.sunAz, sunEl: midi.sunEl, ior: 1.33, amount: 1, fade,
+    });
+    const off = ssfrNormalFocus3D({
+      normal: [0.45, 0.8, 0.1], sunAz: midi.sunAz, sunEl: midi.sunEl, ior: 1.33, amount: 0, fade,
+    });
+    const slope = ssfrNormalFocus3D({
+      normal: [0.45, 0.8, 0.1], sunAz: midi.sunAz, sunEl: midi.sunEl, ior: 1.33, amount: 1, fade,
+    });
+    const night = ssfrNormalFocus3D({
+      normal: [0.45, 0.8, 0.1], sunAz: midi.sunAz, sunEl: midi.sunEl, ior: 1.33, amount: 1, fade: 0,
+    });
+    expect(flat).toBeCloseTo(1, 5);
+    expect(off).toBe(1);
+    expect(night).toBe(1);
+    expect(slope).not.toBeCloseTo(1, 2);
+    expect(slope).toBeGreaterThan(0.55);
+    expect(slope).toBeLessThanOrEqual(2.4);
+    expect(ssfrNormalFocus3D({
+      normal: [Number.NaN, 1, 0], sunAz: 0, sunEl: 45, ior: 1.33, amount: 1, fade: 1,
+    })).toBe(1);
   });
 });
 

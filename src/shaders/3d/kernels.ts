@@ -490,7 +490,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   }
   let signedError = (rho / rho0) - 1.0;
   let absoluteError = abs(signedError);
-  let keepInteriorTension = (P.mode & 1u) != 0u && neighborCount >= IPBF_INTERIOR_NEIGHBORS;
+  let keepInteriorTension = (P.mode & MODE_IPBF_INTERIOR) != 0u && neighborCount >= IPBF_INTERIOR_NEIGHBORS;
   constraint[i] = select(max(signedError, 0.0), signedError, keepInteriorTension);
   atomicMax(&counters[2], bitcast<u32>(abs(constraint[i])));
   atomicMax(&counters[4], bitcast<u32>(absoluteError));
@@ -1885,7 +1885,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let spawned = atomicAdd(&counters[8], 1u);
   if (spawned >= MAX_WW_SPAWN) { return; }
   let slot = atomicAdd(&counters[9], 1u) % min(WP.cap, CAPWW);
-  if (ww[slot * 2u].w > 0.55) { return; }
+  if (ww[slot * 2u].w > 0.02) { return; }
   let jitter = vec3f(h - 0.5, hash11(f32(i) + 9.1) - 0.5, hash11(f32(i) + WP.seed) - 0.5) * 5.0;
   ww[slot * 2u] = vec4f(p.xyz + jitter, 0.42 + I * 0.7);
   ww[slot * 2u + 1u] = vec4f(v * 0.7 + jitter * 8.0, 1.0);
@@ -2014,7 +2014,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let spawned = atomicAdd(&counters[8], 1u);
   if (spawned >= MAX_WW_SPAWN) { return; }
   let slot = atomicAdd(&counters[9], 1u) % min(WP.cap, CAPWW);
-  if (ww[slot * 2u].w > 0.55) { return; }
+  if (ww[slot * 2u].w > 0.02) { return; }
   var typ = 2.0;
   if (n < 6u || I_k > 0.55) { typ = 1.0; }
   else if (n > 18u || I_ta > 0.45) { typ = 3.0; }
@@ -2045,7 +2045,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let spawned = atomicAdd(&counters[8], 1u);
   if (spawned >= MAX_WW_SPAWN) { return; }
   let slot = atomicAdd(&counters[9], 1u) % min(WP.cap, CAPWW);
-  if (ww[slot * 2u].w > 0.55) { return; }
+  if (ww[slot * 2u].w > 0.02) { return; }
   let n = select(vec3f(0.0, 1.0, 0.0), v / spd, spd > 1.0);
   let jitter = vec3f(h - 0.5, hash11(f32(b) + 4.2) - 0.5, hash11(WP.seed + f32(b)) - 0.5) * 8.0;
   let r = max(abs(bd.w), 8.0);
@@ -2075,7 +2075,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let spawned = atomicAdd(&counters[8], 1u);
   if (spawned >= MAX_WW_SPAWN) { return; }
   let slot = atomicAdd(&counters[9], 1u) % min(WP.cap, CAPWW);
-  if (ww[slot * 2u].w > 0.55) { return; }
+  if (ww[slot * 2u].w > 0.02) { return; }
   let jitter = vec3f(h - 0.5, hash11(f32(k) + 5.1) - 0.5, hash11(WP.seed + f32(k)) - 0.5) * 7.0;
   ww[slot * 2u] = vec4f(o.xyz + jitter, 0.40 + I * 0.6);
   ww[slot * 2u + 1u] = vec4f(v * 0.7 + jitter * 8.0, 1.0);
@@ -2123,16 +2123,23 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
     }
   }
   if (n > 0u) { vF /= f32(n); }
-  if (n < 5u) { typ = 1.0; }
-  else if (n > 18u) { typ = 3.0; }
-  else { typ = 2.0; }
+  // Ihmsen 2012 : le type naît à l'émission. On ne change que les
+  // transitions nettes, pour que l'écume reste collée à la crête.
+  if (typ < 1.5) {
+    if (n > 8u) { typ = 2.0; }
+  } else if (typ < 2.5) {
+    if (n < 2u) { typ = 1.0; }
+    else if (n > 22u) { typ = 3.0; }
+  } else if (n < 8u) {
+    typ = 2.0;
+  }
   if (typ < 1.5) {
     vel.y -= P.grav * WP.dt;
     vel *= 0.992;
   } else if (typ < 2.5) {
-    vel = mix(vel, vF, vec3f(0.45));
-    vel.y -= P.grav * WP.dt * 0.15;
-    vel *= 0.97;
+    vel = mix(vel, vec3f(vF.x, vel.y, vF.z), vec3f(0.82));
+    vel.y *= 0.22;
+    vel *= 0.992;
   } else {
     vel = mix(vel, vF, vec3f(0.62));
     vel.y += 380.0 * WP.dt;
@@ -2141,7 +2148,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let sp = length(vel);
   if (sp > 1800.0) { vel *= 1800.0 / sp; }
   rec = vec4f(xi + vel * WP.dt, rec.w);
-  var decay = select(select(0.32, 0.40, typ < 2.5), 1.8, typ < 1.5);
+  var decay = select(select(0.28, 0.12, typ < 2.5), 1.8, typ < 1.5);
   rec.w -= WP.dt * decay;
   if (rec.y < P.minY - 40.0 || rec.y > P.maxY + 80.0) { rec.w = 0.0; }
   ww[i * 2u] = rec;

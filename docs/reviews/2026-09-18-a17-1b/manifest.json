@@ -1,0 +1,26 @@
+{
+  "date": "2026-09-18",
+  "lot": "A17-1b",
+  "head": "256f7d3d66def8a3ba4f4b89e7b0597da0d95c98",
+  "cpu_job": "tmp_f5928f4a",
+  "cpu_tests": "859/859 in 119 files",
+  "ui_job": "tmp_643dc2ab",
+  "preview_job": "tmp_1f8eeb20",
+  "application_files": {
+    "src/actionStatus.ts": "18742fb003b3158c73c15d1f5a7e76f5dfed82ef213358f0ccca82702321d73f",
+    "src/hudCopy.ts": "9a6471a50281a2a4b4283cfc3c5405d582f2600653a71b83dade08cfe419d28e",
+    "src/boot.ts": "40a67a7c53a5680c1c8cb31650e294299a38e701ce7bcb21475c74c0e7b81d4f",
+    "src/sceneLibraryBar.ts": "5aa7343468e2f53971f8514c3f6ea3b1c8d58ea63231d89ec80e24ced40693bd",
+    "src/main.ts": "dc00b4d176062a6ff96748282f1178d98cabdb0f69528eed4172a07645856177",
+    "src/main3d.ts": "ebc5be039861aaae86a1bcdd7e7dd0c7e7d2a0b7f80790e56005591412a87331",
+    "tests/actionStatus.test.ts": "4e8a3ae4f57543704b2cc31d1f079c3c87ec992e03eb39524783def41072a60d",
+    "docs/contracts/action-status-a17-1b-v1.md": "a5c59249282d5c2c3e8af3c32c98023c133db0c8a0373d2c10a844e935e39e64",
+    "docs/reviews/2026-09-18-a17-1b/capture-a17-1b.mjs": "fcaa1ce216d9e0f543e238cf80579fe6cf793c1ec96e761f80cf3fdb0e830f7c"
+  },
+  "build_files": {
+    "dist/assets/index-Cn2MJtVC.js": "23ca5548a6c345a5bead75554f129a86f96ece059ebf4eab677e89d08a46350e",
+    "dist/assets/main-CR4YhRLq.js": "e06fa205168ab447acbac66593f27c062fc9ca07c7bdb3f139c93a02c039cc9a",
+    "dist/assets/main3d-t4zlK5Uy.js": "7bdff9b395e625b433b96257af675257cf741c20465f2e0a5f7f0b1fd98687de",
+    "dist/assets/sceneLibraryBar-D-P49ZZu.js": "466f31b4411f0169dd92c9e110eb106076e57fa0c055c25a3267b4683561b6d4"
+  }
+}

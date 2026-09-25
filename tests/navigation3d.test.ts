@@ -3,6 +3,7 @@ import { camBasis, type Vec3 } from '../src/camera3d';
 import {
   cameraMotionStep3D, moveCameraInTank3D, recenterCamera3D, setCameraMode3D, SwimMotion3D,
   aimUnderwaterSnell3D, SNELL_SWIM_PITCH_3D,
+  adaptOverviewFraming3D, cssAspect3D, cssAspectChanged3D, shouldAdaptOverviewFraming3D,
   type CameraPose3D,
 } from '../src/navigation3d';
 
@@ -37,6 +38,30 @@ describe('navigation 3D indépendante du renderer', () => {
     closeVector(basis(p).fwd, before.fwd);
     setCameraMode3D(p, 'orbit');
     closeVector(basis(p).eye, before.eye);
+  });
+
+  it('ne recadre pas une vue libre, une nage, ni un simple changement de DPR', () => {
+    expect(cssAspect3D(1280, 720)).toBeCloseTo(16 / 9, 6);
+    expect(cssAspectChanged3D({ width: 1280, height: 720 }, { width: 640, height: 360 })).toBe(false);
+    expect(cssAspectChanged3D({ width: 1280, height: 720 }, { width: 390, height: 844 })).toBe(true);
+    expect(cssAspectChanged3D(null, { width: 390, height: 844 })).toBe(true);
+    expect(shouldAdaptOverviewFraming3D({ follow: 'overview', flyEye: null, cssChanged: true })).toBe(true);
+    expect(shouldAdaptOverviewFraming3D({ follow: 'overview', flyEye: null, cssChanged: false })).toBe(false);
+    expect(shouldAdaptOverviewFraming3D({ follow: 'free', flyEye: null, cssChanged: true })).toBe(false);
+    expect(shouldAdaptOverviewFraming3D({ follow: 'overview', flyEye: [0, 40, 90], cssChanged: true })).toBe(false);
+    const zoomed = pose();
+    zoomed.dist = 220;
+    const kept = zoomed.dist;
+    expect(adaptOverviewFraming3D(zoomed, tank, 390 / 844, 'free')).toBe(false);
+    expect(zoomed.dist).toBe(kept);
+    const swim = pose();
+    swim.flyEye = [10, 40, 80];
+    expect(adaptOverviewFraming3D(swim, tank, 0.5, 'overview')).toBe(false);
+    expect(swim.flyEye).toEqual([10, 40, 80]);
+    const overview = pose();
+    expect(adaptOverviewFraming3D(overview, tank, 390 / 844, 'overview')).toBe(true);
+    expect(overview.flyEye).toBeNull();
+    expect(overview.dist).not.toBe(900);
   });
 
   it.each([16 / 9, 1, 319 / 720])('recentre tout le bac dans le frustum, aspect %s', aspect => {

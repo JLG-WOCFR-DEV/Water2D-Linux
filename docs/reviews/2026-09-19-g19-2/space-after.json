@@ -1,0 +1,16 @@
+{
+  "pauseStart": "Pause",
+  "pauseAfter": "Reprendre",
+  "open": {
+    "before": "false",
+    "after": "true",
+    "expected": "true",
+    "passed": true
+  },
+  "close": {
+    "before": "true",
+    "after": "false",
+    "expected": "false",
+    "passed": true
+  }
+}

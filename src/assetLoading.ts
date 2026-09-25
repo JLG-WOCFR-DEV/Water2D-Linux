@@ -1,4 +1,4 @@
-import catalog from './sceneAssets.json';
+import catalog from './sceneAssets.json' with { type: 'json' };
 
 export type SceneAsset = typeof catalog[number];
 export function sceneAsset(id: string): SceneAsset {

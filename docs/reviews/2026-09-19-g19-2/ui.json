@@ -1,0 +1,1684 @@
+[
+  {
+    "label": "2d-keyboard-add",
+    "at": 1790331684838,
+    "body": "ui-simple sheet-insp",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 280,
+      "right": 551.890625,
+      "top": 146,
+      "width": 271.890625,
+      "x": 280,
+      "y": 146
+    },
+    "openDialogs": [],
+    "ratio": "0.82",
+    "summary": "Bac 2D, 4 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 720,
+      "width": 1280
+    }
+  },
+  {
+    "label": "2d-keyboard-ratio",
+    "at": 1790331684874,
+    "body": "ui-simple sheet-insp",
+    "focus": "insp_ratio",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 280,
+      "right": 551.890625,
+      "top": 146,
+      "width": 271.890625,
+      "x": 280,
+      "y": 146
+    },
+    "openDialogs": [],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 720,
+      "width": 1280
+    }
+  },
+  {
+    "label": "2d-keyboard-undo",
+    "at": 1790331684912,
+    "body": "ui-simple sheet-insp",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 280,
+      "right": 551.890625,
+      "top": 146,
+      "width": 271.890625,
+      "x": 280,
+      "y": 146
+    },
+    "openDialogs": [],
+    "ratio": "0.82",
+    "summary": "Bac 2D, 4 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 720,
+      "width": 1280
+    }
+  },
+  {
+    "label": "2d-keyboard-redo",
+    "at": 1790331684942,
+    "body": "ui-simple sheet-insp",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 280,
+      "right": 551.890625,
+      "top": 146,
+      "width": 271.890625,
+      "x": 280,
+      "y": 146
+    },
+    "openDialogs": [],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 720,
+      "width": 1280
+    }
+  },
+  {
+    "label": "input-b-does-not-add",
+    "at": 1790331704844,
+    "body": "ui-simple sheet-insp",
+    "focus": "libraryTitle",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 280,
+      "right": 551.890625,
+      "top": 146,
+      "width": 271.890625,
+      "x": 280,
+      "y": 146
+    },
+    "openDialogs": [
+      "libraryDialog"
+    ],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 720,
+      "width": 1280
+    }
+  },
+  {
+    "label": "input-undo-does-not-undo-scene",
+    "at": 1790331704870,
+    "body": "ui-simple sheet-insp",
+    "focus": "libraryTitle",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 280,
+      "right": 551.890625,
+      "top": 146,
+      "width": 271.890625,
+      "x": 280,
+      "y": 146
+    },
+    "openDialogs": [
+      "libraryDialog"
+    ],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 720,
+      "width": 1280
+    }
+  },
+  {
+    "label": "library-escape-returns-focus",
+    "at": 1790331705040,
+    "body": "ui-simple sheet-insp",
+    "focus": "o_library",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 280,
+      "right": 551.890625,
+      "top": 146,
+      "width": 271.890625,
+      "x": 280,
+      "y": 146
+    },
+    "openDialogs": [],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 720,
+      "width": 1280
+    }
+  },
+  {
+    "label": "keyboard-reopen-saved",
+    "at": 1790331719071,
+    "body": "ui-simple",
+    "focus": "o_library",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 64,
+      "right": 261.140625,
+      "top": 146,
+      "width": 197.140625,
+      "x": 64,
+      "y": 146
+    },
+    "openDialogs": [],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, en pause.",
+    "viewport": {
+      "height": 720,
+      "width": 1280
+    }
+  },
+  {
+    "label": "help-open",
+    "at": 1790331744116,
+    "body": "ui-simple",
+    "focus": "helpTitle",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 64,
+      "right": 261.140625,
+      "top": 146,
+      "width": 197.140625,
+      "x": 64,
+      "y": 146
+    },
+    "openDialogs": [
+      "helpDialog"
+    ],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, en pause.",
+    "viewport": {
+      "height": 720,
+      "width": 1280
+    }
+  },
+  {
+    "label": "help-tab-wrap",
+    "at": 1790331744150,
+    "body": "ui-simple",
+    "focus": "helpClose",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 64,
+      "right": 261.140625,
+      "top": 146,
+      "width": 197.140625,
+      "x": 64,
+      "y": 146
+    },
+    "openDialogs": [
+      "helpDialog"
+    ],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, en pause.",
+    "viewport": {
+      "height": 720,
+      "width": 1280
+    }
+  },
+  {
+    "label": "help-reverse-tab-wrap",
+    "at": 1790331744202,
+    "body": "ui-simple",
+    "focus": "helpClose",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 64,
+      "right": 261.140625,
+      "top": 146,
+      "width": 197.140625,
+      "x": 64,
+      "y": 146
+    },
+    "openDialogs": [
+      "helpDialog"
+    ],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, en pause.",
+    "viewport": {
+      "height": 720,
+      "width": 1280
+    }
+  },
+  {
+    "label": "help-escape",
+    "at": 1790331744263,
+    "body": "ui-simple",
+    "focus": "helpBtn",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 64,
+      "right": 261.140625,
+      "top": 146,
+      "width": 197.140625,
+      "x": 64,
+      "y": 146
+    },
+    "openDialogs": [],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, en pause.",
+    "viewport": {
+      "height": 720,
+      "width": 1280
+    }
+  },
+  {
+    "label": "inspector-enter",
+    "at": 1790331755724,
+    "body": "ui-simple sheet-insp",
+    "focus": "inspToggle",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 211.796875,
+      "height": 34.796875,
+      "left": 8,
+      "right": 201.140625,
+      "top": 177,
+      "width": 193.140625,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, en pause.",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  },
+  {
+    "label": "browser-zoom-200",
+    "at": 1790331950627,
+    "body": "ui-simple",
+    "focus": "inspToggle",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 64,
+      "right": 261.140625,
+      "top": 146,
+      "width": 197.140625,
+      "x": 64,
+      "y": 146
+    },
+    "openDialogs": [],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, en pause.",
+    "viewport": {
+      "height": 573,
+      "width": 1280
+    }
+  },
+  {
+    "label": "zoom-200-library",
+    "at": 1790331959984,
+    "body": "ui-simple",
+    "focus": "BUTTON",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 64,
+      "right": 261.140625,
+      "top": 146,
+      "width": 197.140625,
+      "x": 64,
+      "y": 146
+    },
+    "openDialogs": [
+      "libraryDialog"
+    ],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, en pause.",
+    "viewport": {
+      "height": 573,
+      "width": 1280
+    }
+  },
+  {
+    "label": "zoom-200-tab-wrap",
+    "at": 1790331960216,
+    "body": "ui-simple",
+    "focus": "libraryTitle",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 64,
+      "right": 261.140625,
+      "top": 146,
+      "width": 197.140625,
+      "x": 64,
+      "y": 146
+    },
+    "openDialogs": [
+      "libraryDialog"
+    ],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, en pause.",
+    "viewport": {
+      "height": 573,
+      "width": 1280
+    }
+  },
+  {
+    "label": "zoom-200-reverse-wrap",
+    "at": 1790331960371,
+    "body": "ui-simple",
+    "focus": "libraryClose",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 64,
+      "right": 261.140625,
+      "top": 146,
+      "width": 197.140625,
+      "x": 64,
+      "y": 146
+    },
+    "openDialogs": [
+      "libraryDialog"
+    ],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, en pause.",
+    "viewport": {
+      "height": 573,
+      "width": 1280
+    }
+  },
+  {
+    "label": "fixed-space-390",
+    "at": 1790332304825,
+    "body": "ui-simple",
+    "focus": "inspToggle",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 228.59375,
+      "height": 51.59375,
+      "left": 60,
+      "right": 330,
+      "top": 177,
+      "width": 270,
+      "x": 60,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.68",
+    "summary": "Bac 2D, 4 objets, en pause.",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  },
+  {
+    "label": "compact-320-edit",
+    "at": 1790332321091,
+    "body": "ui-simple sheet-insp",
+    "focus": "insp_ratio",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 228.59375,
+      "height": 51.59375,
+      "left": 8,
+      "right": 208,
+      "top": 177,
+      "width": 200,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "compact-320-tab",
+    "at": 1790332323562,
+    "body": "ui-simple sheet-insp",
+    "focus": "insp_size",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 228.59375,
+      "height": 51.59375,
+      "left": 8,
+      "right": 208,
+      "top": 177,
+      "width": 200,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "compact-320-escape",
+    "at": 1790332324819,
+    "body": "ui-simple",
+    "focus": "inspToggle",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 228.59375,
+      "height": 51.59375,
+      "left": 60,
+      "right": 260,
+      "top": 177,
+      "width": 200,
+      "x": 60,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "compact-320-undo",
+    "at": 1790332338284,
+    "body": "ui-simple sheet-insp",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 228.59375,
+      "height": 51.59375,
+      "left": 8,
+      "right": 208,
+      "top": 177,
+      "width": 200,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.82",
+    "summary": "Bac 2D, 4 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "compact-320-redo",
+    "at": 1790332338333,
+    "body": "ui-simple sheet-insp",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 228.59375,
+      "height": 51.59375,
+      "left": 8,
+      "right": 208,
+      "top": 177,
+      "width": 200,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "fixed-field-space-b",
+    "at": 1790332338684,
+    "body": "ui-simple",
+    "focus": "libraryTitle",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 473.59375,
+      "height": 51.59375,
+      "left": 60,
+      "right": 260,
+      "top": 422,
+      "width": 200,
+      "x": 60,
+      "y": 422
+    },
+    "openDialogs": [
+      "libraryDialog"
+    ],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "compact-320-library-open",
+    "at": 1790332346975,
+    "body": "ui-simple",
+    "focus": "o_library",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 456.796875,
+      "height": 34.796875,
+      "left": 60,
+      "right": 253.140625,
+      "top": 422,
+      "width": 193.140625,
+      "x": 60,
+      "y": 422
+    },
+    "openDialogs": [],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "fixed-canvas-space",
+    "at": 1790332347033,
+    "body": "ui-simple",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 456.796875,
+      "height": 34.796875,
+      "left": 60,
+      "right": 253.140625,
+      "top": 422,
+      "width": 193.140625,
+      "x": 60,
+      "y": 422
+    },
+    "openDialogs": [],
+    "ratio": "0.83",
+    "summary": "Bac 2D, 4 objets, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "3d-space-320",
+    "at": 1790332360601,
+    "body": "ui-simple mode3d",
+    "focus": "inspToggle",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 211.796875,
+      "height": 34.796875,
+      "left": 60,
+      "right": 253.140625,
+      "top": 177,
+      "width": 193.140625,
+      "x": 60,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.83",
+    "summary": "Bassin 3D, 1 objet, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "flex-space-320",
+    "at": 1790332379950,
+    "body": "ui-simple mode3d modeflex",
+    "focus": "inspToggle",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 211.796875,
+      "height": 34.796875,
+      "left": 60,
+      "right": 253.140625,
+      "top": 177,
+      "width": 193.140625,
+      "x": 60,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.83",
+    "summary": "Eau + objets, 1 objet, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "flex-320-inspector",
+    "at": 1790332380154,
+    "body": "ui-simple mode3d modeflex sheet-insp",
+    "focus": "inspToggle",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 211.796875,
+      "height": 34.796875,
+      "left": 8,
+      "right": 201.140625,
+      "top": 177,
+      "width": 193.140625,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.83",
+    "summary": "Eau + objets, 1 objet, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "flex-320-inspector-tab",
+    "at": 1790332395284,
+    "body": "ui-simple mode3d modeflex sheet-insp",
+    "focus": "insp_size",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 228.59375,
+      "height": 51.59375,
+      "left": 8,
+      "right": 208,
+      "top": 177,
+      "width": 200,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.34",
+    "summary": "Eau + objets, 1 objet, Canard sélectionné, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "flex-320-tab-duplicate",
+    "at": 1790332408617,
+    "body": "ui-simple mode3d modeflex sheet-insp",
+    "focus": "insp_dup",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 228.59375,
+      "height": 51.59375,
+      "left": 8,
+      "right": 208,
+      "top": 177,
+      "width": 200,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.34",
+    "summary": "Eau + objets, 1 objet, Canard sélectionné, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "flex-320-tab-delete",
+    "at": 1790332408674,
+    "body": "ui-simple mode3d modeflex sheet-insp",
+    "focus": "insp_del",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 228.59375,
+      "height": 51.59375,
+      "left": 8,
+      "right": 208,
+      "top": 177,
+      "width": 200,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.34",
+    "summary": "Eau + objets, 1 objet, Canard sélectionné, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "flex-320-escape",
+    "at": 1790332408964,
+    "body": "ui-simple mode3d modeflex",
+    "focus": "inspToggle",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 228.59375,
+      "height": 51.59375,
+      "left": 60,
+      "right": 260,
+      "top": 177,
+      "width": 200,
+      "x": 60,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.34",
+    "summary": "Eau + objets, 1 objet, Canard sélectionné, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "3d-390-edit",
+    "at": 1790347692585,
+    "body": "ui-simple mode3d sheet-insp",
+    "focus": "insp_ratio",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 211.796875,
+      "height": 34.796875,
+      "left": 8,
+      "right": 275.890625,
+      "top": 177,
+      "width": 267.890625,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Bassin 3D, 2 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  },
+  {
+    "label": "3d-390-undo",
+    "at": 1790347692613,
+    "body": "ui-simple mode3d sheet-insp",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 211.796875,
+      "height": 34.796875,
+      "left": 8,
+      "right": 275.890625,
+      "top": 177,
+      "width": 267.890625,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.58",
+    "summary": "Bassin 3D, 2 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  },
+  {
+    "label": "3d-390-redo",
+    "at": 1790347692633,
+    "body": "ui-simple mode3d sheet-insp",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 211.796875,
+      "height": 34.796875,
+      "left": 8,
+      "right": 275.890625,
+      "top": 177,
+      "width": 267.890625,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Bassin 3D, 2 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  },
+  {
+    "label": "3d-390-library-trap",
+    "at": 1790347702178,
+    "body": "ui-simple mode3d",
+    "focus": "libraryTitle",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 458.796875,
+      "height": 34.796875,
+      "left": 60,
+      "right": 327.890625,
+      "top": 424,
+      "width": 267.890625,
+      "x": 60,
+      "y": 424
+    },
+    "openDialogs": [
+      "libraryDialog"
+    ],
+    "ratio": "0.59",
+    "summary": "Bassin 3D, 2 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  },
+  {
+    "label": "3d-390-library-close",
+    "at": 1790347702228,
+    "body": "ui-simple mode3d",
+    "focus": "o_library",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 458.796875,
+      "height": 34.796875,
+      "left": 60,
+      "right": 327.890625,
+      "top": 424,
+      "width": 267.890625,
+      "x": 60,
+      "y": 424
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Bassin 3D, 2 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  },
+  {
+    "label": "3d-320-edit",
+    "at": 1790347702266,
+    "body": "ui-simple mode3d sheet-insp",
+    "focus": "insp_ratio",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 228.59375,
+      "height": 51.59375,
+      "left": 8,
+      "right": 208,
+      "top": 177,
+      "width": 200,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Bassin 3D, 3 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "3d-320-undo",
+    "at": 1790347702286,
+    "body": "ui-simple mode3d sheet-insp",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 228.59375,
+      "height": 51.59375,
+      "left": 8,
+      "right": 208,
+      "top": 177,
+      "width": 200,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.58",
+    "summary": "Bassin 3D, 3 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "3d-320-redo",
+    "at": 1790347702310,
+    "body": "ui-simple mode3d sheet-insp",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 228.59375,
+      "height": 51.59375,
+      "left": 8,
+      "right": 208,
+      "top": 177,
+      "width": 200,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Bassin 3D, 3 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "3d-320-retrieve",
+    "at": 1790347702468,
+    "body": "ui-simple mode3d",
+    "focus": "o_library",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 456.796875,
+      "height": 34.796875,
+      "left": 60,
+      "right": 253.140625,
+      "top": 422,
+      "width": 193.140625,
+      "x": 60,
+      "y": 422
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Bassin 3D, 2 objets, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "flex-390-edit",
+    "at": 1790347715225,
+    "body": "ui-simple mode3d modeflex sheet-insp",
+    "focus": "insp_ratio",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 211.796875,
+      "height": 34.796875,
+      "left": 8,
+      "right": 275.890625,
+      "top": 177,
+      "width": 267.890625,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Eau + objets, 2 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  },
+  {
+    "label": "flex-390-undo",
+    "at": 1790347715255,
+    "body": "ui-simple mode3d modeflex sheet-insp",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 211.796875,
+      "height": 34.796875,
+      "left": 8,
+      "right": 275.890625,
+      "top": 177,
+      "width": 267.890625,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.58",
+    "summary": "Eau + objets, 2 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  },
+  {
+    "label": "flex-390-redo",
+    "at": 1790347715289,
+    "body": "ui-simple mode3d modeflex sheet-insp",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 211.796875,
+      "height": 34.796875,
+      "left": 8,
+      "right": 275.890625,
+      "top": 177,
+      "width": 267.890625,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Eau + objets, 2 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  },
+  {
+    "label": "flex-390-library-save",
+    "at": 1790347715768,
+    "body": "ui-simple mode3d modeflex",
+    "focus": "BODY",
+    "focusRendered": true,
+    "focusVisible": false,
+    "hud": {
+      "bottom": 458.796875,
+      "height": 34.796875,
+      "left": 60,
+      "right": 327.890625,
+      "top": 424,
+      "width": 267.890625,
+      "x": 60,
+      "y": 424
+    },
+    "openDialogs": [
+      "libraryDialog"
+    ],
+    "ratio": "0.59",
+    "summary": "Eau + objets, 2 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  },
+  {
+    "label": "flex-390-after-save-settled",
+    "at": 1790347730844,
+    "body": "ui-simple mode3d modeflex",
+    "focus": "BUTTON",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 458.796875,
+      "height": 34.796875,
+      "left": 60,
+      "right": 327.890625,
+      "top": 424,
+      "width": 267.890625,
+      "x": 60,
+      "y": 424
+    },
+    "openDialogs": [
+      "libraryDialog"
+    ],
+    "ratio": "0.59",
+    "summary": "Eau + objets, 2 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  },
+  {
+    "label": "flex-390-library-close",
+    "at": 1790347751457,
+    "body": "ui-simple mode3d modeflex",
+    "focus": "o_library",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 458.796875,
+      "height": 34.796875,
+      "left": 60,
+      "right": 327.890625,
+      "top": 424,
+      "width": 267.890625,
+      "x": 60,
+      "y": 424
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Eau + objets, 2 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  },
+  {
+    "label": "flex-320-edit",
+    "at": 1790347751498,
+    "body": "ui-simple mode3d modeflex sheet-insp",
+    "focus": "insp_ratio",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 228.59375,
+      "height": 51.59375,
+      "left": 8,
+      "right": 208,
+      "top": 177,
+      "width": 200,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Eau + objets, 3 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "flex-320-undo",
+    "at": 1790347751520,
+    "body": "ui-simple mode3d modeflex sheet-insp",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 228.59375,
+      "height": 51.59375,
+      "left": 8,
+      "right": 208,
+      "top": 177,
+      "width": 200,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.58",
+    "summary": "Eau + objets, 3 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "flex-320-redo",
+    "at": 1790347751544,
+    "body": "ui-simple mode3d modeflex sheet-insp",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 228.59375,
+      "height": 51.59375,
+      "left": 8,
+      "right": 208,
+      "top": 177,
+      "width": 200,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Eau + objets, 3 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "flex-320-retrieve",
+    "at": 1790347751691,
+    "body": "ui-simple mode3d modeflex",
+    "focus": "o_library",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 456.796875,
+      "height": 34.796875,
+      "left": 60,
+      "right": 253.140625,
+      "top": 422,
+      "width": 193.140625,
+      "x": 60,
+      "y": 422
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Eau + objets, 2 objets, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  },
+  {
+    "label": "flex-zoom-200-start",
+    "at": 1790347763236,
+    "body": "ui-simple mode3d modeflex",
+    "focus": "o_library",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 64,
+      "right": 261.140625,
+      "top": 146,
+      "width": 197.140625,
+      "x": 64,
+      "y": 146
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Eau + objets, 2 objets, en pause.",
+    "viewport": {
+      "height": 573,
+      "width": 1280
+    }
+  },
+  {
+    "label": "flex-zoom-edit",
+    "at": 1790347763271,
+    "body": "ui-simple mode3d modeflex sheet-insp",
+    "focus": "insp_ratio",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 280,
+      "right": 551.8828125,
+      "top": 146,
+      "width": 271.8828125,
+      "x": 280,
+      "y": 146
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Eau + objets, 3 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 573,
+      "width": 1280
+    }
+  },
+  {
+    "label": "flex-zoom-undo",
+    "at": 1790347763289,
+    "body": "ui-simple mode3d modeflex sheet-insp",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 280,
+      "right": 551.8828125,
+      "top": 146,
+      "width": 271.8828125,
+      "x": 280,
+      "y": 146
+    },
+    "openDialogs": [],
+    "ratio": "0.58",
+    "summary": "Eau + objets, 3 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 573,
+      "width": 1280
+    }
+  },
+  {
+    "label": "flex-zoom-redo",
+    "at": 1790347763306,
+    "body": "ui-simple mode3d modeflex sheet-insp",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 280,
+      "right": 551.8828125,
+      "top": 146,
+      "width": 271.8828125,
+      "x": 280,
+      "y": 146
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Eau + objets, 3 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 573,
+      "width": 1280
+    }
+  },
+  {
+    "label": "flex-zoom-retrieve",
+    "at": 1790347763379,
+    "body": "ui-simple mode3d modeflex",
+    "focus": "o_library",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 64,
+      "right": 261.140625,
+      "top": 146,
+      "width": 197.140625,
+      "x": 64,
+      "y": 146
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Eau + objets, 2 objets, en pause.",
+    "viewport": {
+      "height": 573,
+      "width": 1280
+    }
+  },
+  {
+    "label": "flex-zoom-focus-wrap",
+    "at": 1790347772695,
+    "body": "ui-simple mode3d modeflex",
+    "focus": "libraryTitle",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 64,
+      "right": 261.140625,
+      "top": 146,
+      "width": 197.140625,
+      "x": 64,
+      "y": 146
+    },
+    "openDialogs": [
+      "libraryDialog"
+    ],
+    "ratio": "0.59",
+    "summary": "Eau + objets, 2 objets, en pause.",
+    "viewport": {
+      "height": 573,
+      "width": 1280
+    }
+  },
+  {
+    "label": "flex-zoom-focus-back",
+    "at": 1790347772709,
+    "body": "ui-simple mode3d modeflex",
+    "focus": "libraryClose",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 64,
+      "right": 261.140625,
+      "top": 146,
+      "width": 197.140625,
+      "x": 64,
+      "y": 146
+    },
+    "openDialogs": [
+      "libraryDialog"
+    ],
+    "ratio": "0.59",
+    "summary": "Eau + objets, 2 objets, en pause.",
+    "viewport": {
+      "height": 573,
+      "width": 1280
+    }
+  },
+  {
+    "label": "3d-zoom-edit",
+    "at": 1790347773146,
+    "body": "ui-simple mode3d sheet-insp",
+    "focus": "insp_ratio",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 280,
+      "right": 551.8828125,
+      "top": 146,
+      "width": 271.8828125,
+      "x": 280,
+      "y": 146
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Bassin 3D, 3 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 573,
+      "width": 1280
+    }
+  },
+  {
+    "label": "3d-zoom-undo",
+    "at": 1790347773165,
+    "body": "ui-simple mode3d sheet-insp",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 280,
+      "right": 551.8828125,
+      "top": 146,
+      "width": 271.8828125,
+      "x": 280,
+      "y": 146
+    },
+    "openDialogs": [],
+    "ratio": "0.58",
+    "summary": "Bassin 3D, 3 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 573,
+      "width": 1280
+    }
+  },
+  {
+    "label": "3d-zoom-redo",
+    "at": 1790347773184,
+    "body": "ui-simple mode3d sheet-insp",
+    "focus": "c",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 280,
+      "right": 551.8828125,
+      "top": 146,
+      "width": 271.8828125,
+      "x": 280,
+      "y": 146
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Bassin 3D, 3 objets, Balle sélectionné, en pause.",
+    "viewport": {
+      "height": 573,
+      "width": 1280
+    }
+  },
+  {
+    "label": "3d-zoom-retrieve",
+    "at": 1790347773237,
+    "body": "ui-simple mode3d",
+    "focus": "o_library",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 64,
+      "right": 261.140625,
+      "top": 146,
+      "width": 197.140625,
+      "x": 64,
+      "y": 146
+    },
+    "openDialogs": [],
+    "ratio": "0.59",
+    "summary": "Bassin 3D, 2 objets, en pause.",
+    "viewport": {
+      "height": 573,
+      "width": 1280
+    }
+  },
+  {
+    "label": "3d-zoom-focus-wrap",
+    "at": 1790347784474,
+    "body": "ui-simple mode3d",
+    "focus": "libraryTitle",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 64,
+      "right": 261.140625,
+      "top": 146,
+      "width": 197.140625,
+      "x": 64,
+      "y": 146
+    },
+    "openDialogs": [
+      "libraryDialog"
+    ],
+    "ratio": "0.59",
+    "summary": "Bassin 3D, 2 objets, en pause.",
+    "viewport": {
+      "height": 573,
+      "width": 1280
+    }
+  },
+  {
+    "label": "3d-zoom-focus-back",
+    "at": 1790347784490,
+    "body": "ui-simple mode3d",
+    "focus": "libraryClose",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 176.796875,
+      "height": 30.796875,
+      "left": 64,
+      "right": 261.140625,
+      "top": 146,
+      "width": 197.140625,
+      "x": 64,
+      "y": 146
+    },
+    "openDialogs": [
+      "libraryDialog"
+    ],
+    "ratio": "0.59",
+    "summary": "Bassin 3D, 2 objets, en pause.",
+    "viewport": {
+      "height": 573,
+      "width": 1280
+    }
+  },
+  {
+    "label": "b25-4-flex-320-last-control",
+    "at": 1790347979753,
+    "body": "ui-simple mode3d modeflex sheet-insp",
+    "focus": "insp_del",
+    "focusRendered": true,
+    "focusVisible": true,
+    "hud": {
+      "bottom": 228.59375,
+      "height": 51.59375,
+      "left": 8,
+      "right": 208,
+      "top": 177,
+      "width": 200,
+      "x": 8,
+      "y": 177
+    },
+    "openDialogs": [],
+    "ratio": "0.34",
+    "summary": "Eau + objets, 2 objets, Canard sélectionné, en pause.",
+    "viewport": {
+      "height": 568,
+      "width": 320
+    }
+  }
+]

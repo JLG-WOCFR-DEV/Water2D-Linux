@@ -42,8 +42,14 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VSOut
   }
   let q = corner(vi);
   let typ = ww[ii * 2u + 1u].w;
-  let rad = select(select(14.0, 10.0, typ > 2.5), 7.0, typ < 1.5);
-  let wp = rec.xyz + R.right.xyz * q.x * rad + R.up.xyz * q.y * rad;
+  let foam = typ > 1.5 && typ < 2.5;
+  let rad = select(select(16.0, 9.0, typ > 2.5), 7.0, typ < 1.5);
+  var wp = rec.xyz;
+  if (foam) {
+    wp += vec3f(q.x, 0.04, q.y) * rad;
+  } else {
+    wp += R.right.xyz * q.x * rad + R.up.xyz * q.y * rad;
+  }
   o.pos = R.vp * vec4f(wp, 1.0);
   o.uv = q;
   o.kind = typ;

@@ -1,0 +1,235 @@
+Browser tab: 1, Title: "Water2D — fluide WebGPU", URL: "http://127.0.0.1:4295/?mode=3d".
+0 AXWebArea Water2D — fluide WebGPU, URL: 127.0.0.1:4295/?mode=3d
+	1 image Description: Bassin aquatique interactif, ID: c
+	2 container Description: Objets de la scène, ID: insp
+		150 button (collapsed) Description: Ouvrir le menu Objets, ID: inspToggle, Secondary Actions: Expand
+	4 container Description: Commandes de l'atelier, ID: modebar
+		5 container modebarPrimary
+			6 container Description: Actions, ID: tools
+				7 checkbox Description: Agiter l'eau, Value: 0
+				8 checkbox Description: Sélectionner ou inspecter, Value: 0
+				9 checkbox (collapsed) Description: Ajouter un objet, Value: 1, ID: addBtn, Secondary Actions: Expand
+				111 text Outil : Lumière
+			11 container Description: Lecture, ID: playbar
+				12 button Description: Reprendre, ID: o_pause
+				13 checkbox Ralenti, Help: Jouer au quart de la vitesse, Value: 0, ID: o_slow
+				14 button Pas, Help: En pause, avancer d’une image, ID: o_step
+				15 button Description: Recentrer, Help: Recentrer la vue sur le bac, ID: camRecenter
+			16 container Description: Eau et diagnostics, ID: fluidBar
+				17 container Affichage de l'eau
+					18 checkbox Description: Eau, Help: Eau — rendu de surface, Value: 1, ID: fluidWater
+					19 checkbox Description: Particules, Help: Particules — voir les éléments simulés, Value: 0, ID: fluidParticles
+				20 container fluidDebugLabel
+					21 text Vue de l'eau
+					22 pop up button (collapsed, settable) Description: Vue de l'eau, Value: Surface, ID: fluidDebug, Secondary Actions: Expand
+						59 menu
+							60 (disabled) Surface
+							61 (disabled) Normales
+							62 (disabled) Profondeur
+							63 (disabled) Épaisseur
+				23 button (disabled) Description: Splash, Help: Splash — reprenez la simulation pour soulever l’eau, ID: fluidSplash
+				107 container fluidPistonMenu
+					108 button (collapsed) Description: Poussée et piston, Secondary Actions: Expand
+						109 text Poussée et piston
+		26 container modebarSecondary
+			27 button Description: Accueil, Help: Retourner à l’accueil, ID: bootHome
+			28 container Expérience
+				29 checkbox 2D, Help: Eau 2D : coupe de profil, Value: 0, ID: mode2d
+				30 checkbox Bassin 3D, Help: Bassin 3D : visiter le bac, Value: 1, ID: mode3d
+				31 checkbox Eau + objets, Help: Eau + objets : l’eau pousse ce que vous posez, Value: 0, ID: modeflex
+			32 button (collapsed) Description: Aide, ID: helpBtn, Secondary Actions: Expand
+			33 checkbox Description: Son, Help: Activer le son (désactivé par défaut), Value: 0, ID: audioToggle
+			34 container Description: Ambiance du ciel, ID: ambiance3Switch
+				35 checkbox Description: Midi, Help: Midi : ciel et soleil de jour, Value: 0, ID: ambiance3Midi
+				36 checkbox Description: Nuit, Help: Nuit : ciel sombre, lampes locales inchangées, Value: 1, ID: ambiance3Nuit
+			37 container Activer ou fermer le robinet
+				38 checkbox (settable, integer) Description: Activer le robinet, Value: 0, ID: o_tapOn
+				39 text Robinet
+			40 container Description: Eau, ID: waterReset
+				41 button Description: Réinitialiser l'eau, ID: o_resetWater
+			42 container Description: Édition, ID: editHistory
+				43 button Description: Annuler, Help: Annuler (Ctrl+Z ou Cmd+Z), ID: o_undo
+				44 button (disabled) Description: Rétablir, Help: Rétablir (Ctrl+Maj+Z), ID: o_redo
+			45 container Description: Scène, ID: sceneIo
+				46 button Description: Exporter, Help: Exporter les objets et la caméra, pas l’eau, ID: o_exportScene
+				47 button Description: Importer, Help: Importer une scène (remplace les objets), ID: o_importScene
+				48 button (collapsed) Description: Bibliothèque, Help: Bibliothèque locale de scènes, ID: o_library, Secondary Actions: Expand
+				49 button Description: Capturer, Help: Exporter un PNG 1280×720 du bac, ID: o_capturePng
+			50 container Description: Caméra, ID: camSwitch
+				51 checkbox Description: Orbite, Help: Orbite — F, Value: 1, ID: camOrbit
+				52 checkbox Description: Nager, Help: Nager — sous l’eau, fenêtre vers le ciel — F, Value: 0, ID: camSwim
+	148 text Lampe sélectionné. Déplacez-le dans le bac.
+	149 text Bassin 3D, 3 objets, Lampe sélectionné, en pause.
+	56 container Description: Réglages, ID: panel
+		151 container ptitle
+			152 button (expanded) Description: Réglages, ID: panelToggle, Secondary Actions: Collapse
+				153 text Réglages
+			154 button Description: Réinitialiser les réglages graphiques, ID: o_resetAll
+		155 container pbody
+			156 text Image et qualité. La physique est dans Laboratoire. Le volume est dans Son.
+			157 container
+				158 text Qualité visuelle
+				159 pop up button (collapsed, settable) Qualité visuelle, Value: Détail, ID: o_preset, Secondary Actions: Expand
+					160 menu
+						161 Fluidité
+						162 Équilibré
+						163 (selected) Détail
+						164 Détail maximal
+			165 text Détail
+			166 container
+				167 text Adapter automatiquement
+				168 checkbox (settable, integer) Description: Adapter automatiquement, Value: 0, ID: o_auto
+			169 container lab_fps
+				170 text Cadence cible
+				171 pop up button (collapsed, settable) Cadence cible, Value: 30 images/s, ID: o_fps, Secondary Actions: Expand
+					172 menu
+						173 (selected) 30 images/s
+						174 60 images/s
+			175 container lab_ambiance3
+				176 text Ambiance
+				177 pop up button (collapsed, settable) Ambiance, Value: Nuit, ID: o_ambiance3, Secondary Actions: Expand
+					178 menu
+						179 Midi
+						180 (selected) Nuit
+			181 button (collapsed) Son Réinitialiser Son, Secondary Actions: Expand
+				182 text Son
+				183 button Réinitialiser Son
+			184 container Description: Niveau des réglages, ID: uiDepth
+				185 checkbox Simple, Value: 0, ID: uiSimple
+				186 checkbox Laboratoire, Value: 1, ID: uiExpert
+			187 button (collapsed) Composer le bassin Réinitialiser Bac, Secondary Actions: Expand
+				188 text Composer le bassin
+				189 button Réinitialiser Bac
+			190 button (collapsed) Reconstruction et stabilité Réinitialiser Reconstruction, Secondary Actions: Expand
+				191 text Reconstruction et stabilité
+				192 button Réinitialiser Reconstruction
+			193 button (collapsed) Robinet Réinitialiser Robinet, Secondary Actions: Expand
+				194 text Robinet
+				195 button Réinitialiser Robinet
+			196 button (collapsed) Surface, couleur et absorption Réinitialiser Surface, Secondary Actions: Expand
+				197 text Surface, couleur et absorption
+				198 button Réinitialiser Surface
+			211 container sec_ssfr
+				212 button (expanded) Rendu 3D — hybride nappe+volume Réinitialiser Rendu 3D, ID: renderer3d_summary, Secondary Actions: Collapse
+					213 text Rendu 3D — hybride nappe+volume
+					214 button Réinitialiser Rendu 3D
+				215 container lab_renderer3d
+					216 text Renderer
+					217 pop up button (collapsed, settable) Renderer, Value: Hybride nappe + volume, ID: o_renderer3d, Secondary Actions: Expand
+						218 menu
+							219 (selected) Hybride nappe + volume
+							220 SSFR (surface)
+							221 Billboards (particules)
+							222 Heightfield 256² (eau calme)
+				223 container lab_ssfrSpec
+					224 text Speculaire
+					225 text 1.00
+					226 slider (settable, integer) Speculaire 1.00 1,00, Value: 1, ID: o_ssfrSpec
+					227 stepper (settable, integer) Description: Speculaire — valeur, Value: 1, Details: 1,00
+				228 text Chaque curseur est un terme de la formule. La vue debug n'affiche que ce terme.
+				229 container
+					230 text Fresnel
+					231 text 1.00
+					232 slider (settable, integer) Fresnel 1.00 1,00, Value: 1, ID: o_ssfrF
+					233 stepper (settable, integer) Description: Fresnel — valeur, Value: 1, Details: 1,00
+				234 container
+					235 text Beer-Lambert
+					236 text 1.00
+					237 slider (settable, integer) Beer-Lambert 1.00 1,00, Value: 1, ID: o_ssfrBeer
+					238 stepper (settable, integer) Description: Beer-Lambert — valeur, Value: 1, Details: 1,00
+				239 container
+					240 text Réfraction
+					241 text 1.00
+					242 slider (settable, integer) Réfraction 1.00 1,00, Value: 1, ID: o_ssfrRefr
+					243 stepper (settable, integer) Description: Réfraction — valeur, Value: 1, Details: 1,00
+				244 container
+					245 text Absorption (corps)
+					246 text 1.00
+					247 slider (settable, integer) Absorption (corps) 1.00 1,00, Value: 1, ID: o_ssfrAbs
+					248 stepper (settable, integer) Description: Absorption (corps) — valeur, Value: 1, Details: 1,00
+				249 container
+					250 text Écume silhouette
+					251 text 0.45
+					252 slider (settable, float) Écume silhouette 0.45 0,45, Value: 0.44999998807907104, Details: 0.45, ID: o_ssfrFoam
+					253 stepper (settable, float) Description: Écume silhouette — valeur, Value: 0.44999998807907104, Details: 0,45
+				254 container
+					255 text Épaisseur
+					256 text 1.00
+					257 slider (settable, integer) Épaisseur 1.00 1,00, Value: 1, ID: o_ssfrTh
+					258 stepper (settable, integer) Description: Épaisseur — valeur, Value: 1, Details: 1,00
+				259 container
+					260 text σ rouge
+					261 text 0.008
+					262 slider (settable, float) σ rouge 0.008 0,008, Value: 0.00800000037997961, Details: 0.008, ID: o_ssfrSigR
+					263 stepper (settable, float) Description: σ rouge — valeur, Value: 0.00800000037997961, Details: 0,008
+				264 container
+					265 text σ vert
+					266 text 0.004
+					267 slider (settable, float) σ vert 0.004 0,004, Value: 0.004000000189989805, Details: 0.004, ID: o_ssfrSigG
+					268 stepper (settable, float) Description: σ vert — valeur, Value: 0.004000000189989805, Details: 0,004
+				269 container
+					270 text σ bleu
+					271 text 0.002
+					272 slider (settable, float) σ bleu 0.002 0,002, Value: 0.0020000000949949026, Details: 0.002, ID: o_ssfrSigB
+					273 stepper (settable, float) Description: σ bleu — valeur, Value: 0.0020000000949949026, Details: 0,002
+				274 container
+					275 text Indice (IOR)
+					276 text 1.33
+					277 slider (settable, float) Indice (IOR) 1.33 1,33, Value: 1.3300000429153442, Details: 1.33, ID: o_ssfrIor
+					278 stepper (settable, float) Description: Indice (IOR) — valeur, Value: 1.3300000429153442, Details: 1,33
+				279 container
+					280 text Rayon reconstruction 3D
+					281 text 15.0
+					282 slider (settable, integer) Rayon reconstruction 3D 15.0 15,0, Value: 15, ID: o_ssfrRadius
+					283 stepper (settable, integer) Description: Rayon reconstruction 3D — valeur, Value: 15, Details: 15,0
+				284 container
+					285 text Narrow-range
+					286 text 40
+					287 slider (settable, integer) Narrow-range 40 40, Value: 40, ID: o_ssfrRange
+					288 stepper (settable, integer) Description: Narrow-range — valeur, Value: 40
+				289 container
+					290 text Stabilité temporelle
+					291 text 0.74
+					292 slider (settable, float) Stabilité temporelle 0.74 0,74, Value: 0.7400000095367432, Details: 0.74, ID: o_taa3
+					293 stepper (settable, float) Description: Stabilité temporelle — valeur, Value: 0.7400000095367432, Details: 0,74
+				294 container
+					295 text Adhérence aux parois
+					296 text 0.45
+					297 slider (settable, float) Adhérence aux parois 0.45 0,45, Value: 0.44999998807907104, Details: 0.45, ID: o_ssfrWall
+					298 stepper (settable, float) Description: Adhérence aux parois — valeur, Value: 0.44999998807907104, Details: 0,45
+				299 text Midi et Nuit règlent ciel et soleil. Les lampes du bassin sont une lumière locale, dans Ajouter.
+				300 container
+					301 text Azimut soleil
+					302 text 210°
+					303 slider (settable, integer) Azimut soleil 210° 210, Value: 210, ID: o_sunAz3
+					304 stepper (settable, integer) Description: Azimut soleil — valeur, Value: 210
+				305 container
+					306 text Élévation soleil
+					307 text 12°
+					308 slider (settable, integer) Élévation soleil 12° 12, Value: 12, ID: o_sunEl3
+					309 stepper (settable, integer) Description: Élévation soleil — valeur, Value: 12
+				310 container
+					311 text Clé (soleil)
+					312 text 0.20
+					313 slider (settable, float) Clé (soleil) 0.20 0,20, Value: 0.20000000298023224, Details: 0.2, ID: o_keyI3
+					314 stepper (settable, float) Description: Clé (soleil) — valeur, Value: 0.20000000298023224, Details: 0,20
+				315 container
+					316 text Fill studio
+					317 text 0.15
+					318 slider (settable, float) Fill studio 0.15 0,15, Value: 0.15000000596046448, Details: 0.15, ID: o_fillI3
+					319 stepper (settable, float) Description: Fill studio — valeur, Value: 0.15000000596046448, Details: 0,15
+				320 container
+					321 text Bac fermé (sans cutaway)
+					322 checkbox (settable, integer) Description: Bac fermé (sans cutaway), Value: 1, ID: o_cutaway
+			202 button (collapsed) Champ / sprites Réinitialiser Champ / sprites, Secondary Actions: Expand
+				203 text Champ / sprites
+				204 button Réinitialiser Champ / sprites
+			205 button (collapsed) Physique Réinitialiser Physique, Secondary Actions: Expand
+				206 text Physique
+				207 button Réinitialiser Physique
+			208 button (collapsed) Vues & objets Réinitialiser Vues et objets, Secondary Actions: Expand
+				209 text Vues & objets
+				210 button Réinitialiser Vues et objets
+			323 text PBF • 0 fps • 6000 part. • 1393×1238 • pause t=23.20s • Liquide (rendu final)
+
+The focused UI element is 212 button (expanded) Rendu 3D — hybride nappe+volume Réinitialiser Rendu 3D, ID: renderer3d_summary, Secondary Actions: Collapse

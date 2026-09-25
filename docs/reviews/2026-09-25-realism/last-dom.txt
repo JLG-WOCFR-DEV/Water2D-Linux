@@ -1,0 +1,107 @@
+- generic "Bassin aquatique interactif" [active]
+- complementary "Objets de la scène":
+  - heading "Objets" [level=2]
+  - button "Replier le menu Objets" [expanded]:
+  - generic: Dans la scène
+  - combobox "Objets de la scène":
+    - option "— Objets de la scène —"
+    - option "Canard 1"
+    - option "Lampe 1"
+    - option "Lampe 2"
+    - option "Lampe 3" [selected]
+    - option "Robinet"
+  - paragraph: "Glisser pour déplacer. Hauteur dans l’inspecteur. Spot : viser le bac. Point : omni."
+  - generic: Type
+  - combobox "Type":
+    - option "Spot (dirigé)"
+    - option "Point (omni)" [selected]
+  - text: Intensité
+  - generic: "1.15"
+  - slider "Intensité 1.15": "1.15"
+  - text: Hauteur
+  - generic: "134"
+  - slider "Hauteur de la lampe": "134"
+  - generic: Couleur
+  - textbox "Couleur": "#fff5d1"
+  - button "Dupliquer":
+    - generic: Dupliquer
+  - button "Supprimer l'objet":
+    - generic: Supprimer l'objet
+- navigation "Commandes de l'atelier":
+  - group "Actions":
+    - button "Agiter l'eau":
+      - generic: Agiter
+    - button "Sélectionner ou inspecter":
+      - generic: Sélectionner
+    - button "Ajouter un objet" [pressed]:
+      - generic: Ajouter
+    - generic: "Outil : Lumière"
+  - group "Lecture":
+    - button "Reprendre":
+      - generic: Reprendre
+    - button "Ralenti"
+    - button "Pas"
+    - button "Recentrer":
+      - generic: Recentrer
+  - group "Eau et diagnostics":
+    - group "Affichage de l'eau":
+      - button "Eau" [pressed]:
+        - generic: Eau
+      - button "Particules":
+        - generic: Particules
+    - generic: Vue de l'eau
+    - combobox "Vue de l'eau":
+      - option "Surface" [selected]
+      - option "Normales"
+      - option "Profondeur"
+      - option "Épaisseur"
+    - button "Splash" [disabled]:
+      - generic: Splash
+    - generic "Poussée et piston":
+      - generic: Poussée et piston
+    - status: Splash
+  - button "Accueil":
+    - generic: Accueil
+  - group "Expérience":
+    - button "2D"
+    - button "Bassin 3D" [pressed]
+    - button "Eau + objets"
+  - button "Aide":
+    - generic: Aide
+  - button "Son":
+    - generic: Son
+  - group "Ambiance du ciel":
+    - button "Midi" [pressed]:
+      - generic: Midi
+    - button "Nuit":
+      - generic: Nuit
+  - generic "Activer ou fermer le robinet":
+    - checkbox "Activer le robinet"
+    - generic: Robinet
+  - group "Eau":
+    - button "Réinitialiser l'eau":
+      - generic: Réinitialiser l'eau
+  - group "Édition":
+    - button "Annuler":
+      - generic: Annuler
+    - button "Rétablir" [disabled]:
+      - generic: Rétablir
+  - group "Scène":
+    - button "Exporter":
+      - generic: Exporter
+    - button "Importer":
+      - generic: Importer
+    - button "Bibliothèque":
+      - generic: Bibliothèque
+    - button "Capturer":
+      - generic: Capturer
+  - group "Caméra":
+    - button "Orbite" [pressed]:
+      - generic: Orbite
+    - button "Nager":
+      - generic: Nager
+- generic: Lampe sélectionné. Déplacez-le dans le bac.
+- status
+- paragraph: Bassin 3D, 4 objets, Lampe sélectionné, en pause.
+- generic "Réglages":
+  - button "Afficher les réglages":

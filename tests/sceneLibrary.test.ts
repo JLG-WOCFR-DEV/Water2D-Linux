@@ -120,6 +120,8 @@ describe('chrome G13', () => {
     expect(bar).toContain('grabOptionalThumb');
     expect(main).toContain('signal?.throwIfAborted()');
     expect(main3d).toContain('signal?.throwIfAborted()');
+    expect(main).toContain('withGpuFrameLock');
+    expect(main3d).toContain('withGpuFrameLock');
     expect(bar).not.toMatch(/toDataURL/);
     expect(capture).toContain('copyTextureToBuffer');
     expect(capture).toContain('document.createElement(\'canvas\')');

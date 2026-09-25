@@ -1,0 +1,20 @@
+{
+  "date": "2026-09-18",
+  "lot": "A17-6",
+  "head": "256f7d3d66def8a3ba4f4b89e7b0597da0d95c98",
+  "isolated_path": "/tmp/water2d-a17-6",
+  "node": "v26.5.1",
+  "cpu_job": "tmp_2841a062",
+  "cpu_tests": "876/876 in 122 files",
+  "preview_job": "tmp_b9b8aa1f",
+  "ui_job": "tmp_fd924325",
+  "application_files": {
+    "docs/reviews/2026-09-18-a17-6/capture-a17-6.mjs": "4709e9e1a8ebd2ee15b571c26f94d056623b1a63e94938ef0632af2c5a808269"
+  },
+  "build_files": {
+    "dist/assets/index-CH1oY_dB.js": "ef56798800cfa1cdb90a8180f9dd0bbc9a8a47e2172256935cf09d416ff039fe",
+    "dist/assets/main-DjKEqmN6.js": "78535071a16b40bb86289f6606121a5a31549b833d60511862782541945a6d7b",
+    "dist/assets/main3d-DpJ0tMxL.js": "8f63a0ce3305b7d19473c207dfbbeaf7570199eb8489e6e6e940c268795c6cb4",
+    "dist/assets/sceneLibraryBar-cJsK7SLZ.js": "22c7e1a9d084e037f8b781aa9ca42e1cf56dbe0065f3ba1687398df0a8b3eceb"
+  }
+}

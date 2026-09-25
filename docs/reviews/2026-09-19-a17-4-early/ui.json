@@ -1,0 +1,50 @@
+{
+  "date": "2026-09-19",
+  "lot": "A17-4-early",
+  "url": "http://127.0.0.1:4190/?mode=3d",
+  "browser": "Chromium headed (Playwright channel=chrome)",
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3"
+  },
+  "beforeBar": {
+    "phase": "loading",
+    "frames": 0,
+    "library": false
+  },
+  "atBar": {
+    "phase": "running",
+    "frames": 0,
+    "fatal": null,
+    "renderer": "hybrid",
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3"
+    }
+  },
+  "afterClick": {
+    "toast": "Capture en cours…",
+    "busy": true,
+    "frames": 0
+  },
+  "result": {
+    "toast": "Image PNG enregistrée. 1280×720.",
+    "error": null,
+    "capture": {
+      "width": 1280,
+      "height": 720,
+      "bytes": 1071810,
+      "png": true,
+      "withUi": false
+    },
+    "frames": 0,
+    "phase": "running"
+  },
+  "delayedAbortInjected": false,
+  "settled": "settled",
+  "verdict": {
+    "barBeforeLoopFrame": true,
+    "noFakeSuccess": true,
+    "finished": true
+  }
+}

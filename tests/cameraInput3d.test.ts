@@ -65,7 +65,9 @@ describe('intégration main3d', () => {
     expect(src).toContain('setCameraMode3D');
     expect(src).toContain('recenterCamera3D');
     expect(src).toContain('aimUnderwaterSnell3D');
-    expect(src).toContain('ren.flyEye ? sceneHud() : toolHudMessage');
+    expect(src).toContain('helpHud()');
+    expect(src).toContain('contextHud3D');
+    expect(src).not.toContain('ren.flyEye ? sceneHud() : toolHudMessage');
     expect(src).toContain('new SwimMotion3D');
     expect(src).toContain('moveCameraInTank3D');
     expect(src).toContain('shouldRenderWhilePaused');
