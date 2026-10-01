@@ -1,0 +1,774 @@
+{
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "device": "",
+    "description": "",
+    "isFallbackAdapter": false
+  },
+  "errors": [],
+  "fixture": {
+    "eye": [
+      200,
+      50,
+      0
+    ],
+    "ray": [
+      -1,
+      0,
+      0
+    ],
+    "opaqueDistance": 300,
+    "expectedPath": 200,
+    "candidate": [
+      0.09676515311002731,
+      0.24390053749084473,
+      0.3092292845249176,
+      1
+    ],
+    "empty": [
+      0.09676515311002731,
+      0.24390053749084473,
+      0.3092292845249176,
+      1
+    ],
+    "expected": [
+      0.09676513484370859,
+      0.2439005476796715,
+      0.3092292873762011
+    ],
+    "difference": 0,
+    "oracleError": 1.8266318721482655e-8
+  },
+  "occludedFixture": {
+    "opaqueDistance": 125,
+    "particleDistance": 150,
+    "expectedPath": 25,
+    "candidate": [
+      0.47126203775405884,
+      0.4530719518661499,
+      0.3863537013530731,
+      1
+    ],
+    "empty": [
+      0.47126203775405884,
+      0.4530719518661499,
+      0.3863537013530731,
+      1
+    ],
+    "expected": [
+      0.4712620557475576,
+      0.4530719812376204,
+      0.3863537127281384
+    ],
+    "error": 2.9371470477990158e-8,
+    "passed": true
+  },
+  "opticalFixtures": [
+    {
+      "side": "above",
+      "angle": 0,
+      "actual": [
+        0,
+        -1,
+        0,
+        1,
+        0.7518796920776367,
+        1,
+        0,
+        0
+      ],
+      "expectedEta": 0.7518796992481203,
+      "expectedK": 1,
+      "expectedRay": [
+        0,
+        -1,
+        0
+      ],
+      "error": 7.170483540264172e-9,
+      "passed": true
+    },
+    {
+      "side": "above",
+      "angle": 40,
+      "actual": [
+        0.4832988977432251,
+        -0.875455379486084,
+        0,
+        0.7664221525192261,
+        0.7518796920776367,
+        0.7660444378852844,
+        0,
+        0
+      ],
+      "expectedEta": 0.7518796992481203,
+      "expectedK": 0.7664221204327352,
+      "expectedRay": [
+        0.4832989546515332,
+        -0.8754553788930279,
+        0
+      ],
+      "error": 5.690830812143943e-8,
+      "passed": true
+    },
+    {
+      "side": "above",
+      "angle": 50,
+      "actual": [
+        0.5759732127189636,
+        -0.817468523979187,
+        0,
+        0.6682548522949219,
+        0.7518796920776367,
+        0.6427876353263855,
+        0,
+        0
+      ],
+      "expectedEta": 0.7518796992481203,
+      "expectedK": 0.6682547974258211,
+      "expectedRay": [
+        0.575973265502991,
+        -0.8174685299299423,
+        0
+      ],
+      "error": 5.486910081842211e-8,
+      "passed": true
+    },
+    {
+      "side": "above",
+      "angle": 80,
+      "actual": [
+        0.7404569387435913,
+        -0.6721038222312927,
+        0,
+        0.45172351598739624,
+        0.7518796920776367,
+        0.1736481785774231,
+        0,
+        0
+      ],
+      "expectedEta": 0.7518796992481203,
+      "expectedK": 0.4517234946051478,
+      "expectedRay": [
+        0.7404569571520361,
+        -0.672103782614819,
+        0
+      ],
+      "error": 3.961647376815591e-8,
+      "passed": true
+    },
+    {
+      "side": "reconstructed-top",
+      "angle": 0,
+      "actual": [
+        0,
+        -1,
+        0,
+        1,
+        0.7518796920776367,
+        1,
+        0,
+        0
+      ],
+      "expectedEta": 0.7518796992481203,
+      "expectedK": 1,
+      "expectedRay": [
+        0,
+        -1,
+        0
+      ],
+      "error": 7.170483540264172e-9,
+      "passed": true
+    },
+    {
+      "side": "reconstructed-top",
+      "angle": 40,
+      "actual": [
+        0.4832988977432251,
+        -0.875455379486084,
+        0,
+        0.7664221525192261,
+        0.7518796920776367,
+        0.7660444378852844,
+        0,
+        0
+      ],
+      "expectedEta": 0.7518796992481203,
+      "expectedK": 0.7664221204327352,
+      "expectedRay": [
+        0.4832989546515332,
+        -0.8754553788930279,
+        0
+      ],
+      "error": 5.690830812143943e-8,
+      "passed": true
+    },
+    {
+      "side": "reconstructed-top",
+      "angle": 50,
+      "actual": [
+        0.5759732127189636,
+        -0.817468523979187,
+        0,
+        0.6682548522949219,
+        0.7518796920776367,
+        0.6427876353263855,
+        0,
+        0
+      ],
+      "expectedEta": 0.7518796992481203,
+      "expectedK": 0.6682547974258211,
+      "expectedRay": [
+        0.575973265502991,
+        -0.8174685299299423,
+        0
+      ],
+      "error": 5.486910081842211e-8,
+      "passed": true
+    },
+    {
+      "side": "reconstructed-top",
+      "angle": 80,
+      "actual": [
+        0.7404569387435913,
+        -0.6721038222312927,
+        0,
+        0.45172351598739624,
+        0.7518796920776367,
+        0.1736481785774231,
+        0,
+        0
+      ],
+      "expectedEta": 0.7518796992481203,
+      "expectedK": 0.4517234946051478,
+      "expectedRay": [
+        0.7404569571520361,
+        -0.672103782614819,
+        0
+      ],
+      "error": 3.961647376815591e-8,
+      "passed": true
+    },
+    {
+      "side": "inside-below",
+      "angle": 0,
+      "actual": [
+        0,
+        1,
+        0,
+        1,
+        1.3300000429153442,
+        1,
+        1,
+        1
+      ],
+      "expectedEta": 1.33,
+      "expectedK": 1,
+      "expectedRay": [
+        0,
+        1,
+        0
+      ],
+      "error": 4.2915344167226976e-8,
+      "passed": true
+    },
+    {
+      "side": "inside-below",
+      "angle": 40,
+      "actual": [
+        0.8549075722694397,
+        0.5187803506851196,
+        0,
+        0.269133061170578,
+        1.3300000429153442,
+        0.7660444378852844,
+        1,
+        1
+      ],
+      "expectedEta": 1.33,
+      "expectedK": 0.26913313073751666,
+      "expectedRay": [
+        0.8549075208830973,
+        0.5187804263245835,
+        0
+      ],
+      "error": 7.563946391453413e-8,
+      "passed": true
+    },
+    {
+      "side": "inside-below",
+      "angle": 50,
+      "actual": [
+        0.7660444378852844,
+        -0.6427876353263855,
+        0,
+        -0.03803316876292229,
+        1.3300000429153442,
+        0.6427876353263855,
+        1,
+        1
+      ],
+      "expectedEta": 1.33,
+      "expectedK": -0.038033130737516574,
+      "expectedRay": [
+        0.766044443118978,
+        -0.6427876096865394,
+        0
+      ],
+      "error": 4.2915344167226976e-8,
+      "passed": true
+    },
+    {
+      "side": "inside-below",
+      "angle": 80,
+      "actual": [
+        0.9848077297210693,
+        -0.1736481785774231,
+        0,
+        -0.7155612707138062,
+        1.3300000429153442,
+        0.1736481785774231,
+        1,
+        1
+      ],
+      "expectedEta": 1.33,
+      "expectedK": -0.7155611384540967,
+      "expectedRay": [
+        0.984807753012208,
+        -0.17364817766693041,
+        0
+      ],
+      "error": 1.3225970940666798e-7,
+      "passed": true
+    },
+    {
+      "side": "outside-below",
+      "angle": 0,
+      "actual": [
+        0,
+        1,
+        0,
+        1,
+        1.3300000429153442,
+        1,
+        1,
+        0
+      ],
+      "expectedEta": 1.33,
+      "expectedK": 1,
+      "expectedRay": [
+        0,
+        1,
+        0
+      ],
+      "error": 4.2915344167226976e-8,
+      "passed": true
+    },
+    {
+      "side": "outside-below",
+      "angle": 40,
+      "actual": [
+        0.8549075722694397,
+        0.5187803506851196,
+        0,
+        0.269133061170578,
+        1.3300000429153442,
+        0.7660444378852844,
+        1,
+        0
+      ],
+      "expectedEta": 1.33,
+      "expectedK": 0.26913313073751666,
+      "expectedRay": [
+        0.8549075208830973,
+        0.5187804263245835,
+        0
+      ],
+      "error": 7.563946391453413e-8,
+      "passed": true
+    },
+    {
+      "side": "outside-below",
+      "angle": 50,
+      "actual": [
+        0.7660444378852844,
+        -0.6427876353263855,
+        0,
+        -0.03803316876292229,
+        1.3300000429153442,
+        0.6427876353263855,
+        1,
+        0
+      ],
+      "expectedEta": 1.33,
+      "expectedK": -0.038033130737516574,
+      "expectedRay": [
+        0.766044443118978,
+        -0.6427876096865394,
+        0
+      ],
+      "error": 4.2915344167226976e-8,
+      "passed": true
+    },
+    {
+      "side": "outside-below",
+      "angle": 80,
+      "actual": [
+        0.9848077297210693,
+        -0.1736481785774231,
+        0,
+        -0.7155612707138062,
+        1.3300000429153442,
+        0.1736481785774231,
+        1,
+        0
+      ],
+      "expectedEta": 1.33,
+      "expectedK": -0.7155611384540967,
+      "expectedRay": [
+        0.984807753012208,
+        -0.17364817766693041,
+        0
+      ],
+      "error": 1.3225970940666798e-7,
+      "passed": true
+    },
+    {
+      "side": "airborne-below",
+      "angle": 0,
+      "actual": [
+        0,
+        1,
+        0,
+        1,
+        0.7518796920776367,
+        1,
+        0,
+        1
+      ],
+      "expectedEta": 0.7518796992481203,
+      "expectedK": 1,
+      "expectedRay": [
+        0,
+        1,
+        0
+      ],
+      "error": 7.170483540264172e-9,
+      "passed": true
+    },
+    {
+      "side": "airborne-below",
+      "angle": 40,
+      "actual": [
+        0.4832988977432251,
+        0.875455379486084,
+        0,
+        0.7664221525192261,
+        0.7518796920776367,
+        0.7660444378852844,
+        0,
+        1
+      ],
+      "expectedEta": 0.7518796992481203,
+      "expectedK": 0.7664221204327352,
+      "expectedRay": [
+        0.4832989546515332,
+        0.8754553788930279,
+        0
+      ],
+      "error": 5.690830812143943e-8,
+      "passed": true
+    },
+    {
+      "side": "airborne-below",
+      "angle": 50,
+      "actual": [
+        0.5759732127189636,
+        0.817468523979187,
+        0,
+        0.6682548522949219,
+        0.7518796920776367,
+        0.6427876353263855,
+        0,
+        1
+      ],
+      "expectedEta": 0.7518796992481203,
+      "expectedK": 0.6682547974258211,
+      "expectedRay": [
+        0.575973265502991,
+        0.8174685299299423,
+        0
+      ],
+      "error": 5.486910081842211e-8,
+      "passed": true
+    },
+    {
+      "side": "airborne-below",
+      "angle": 80,
+      "actual": [
+        0.7404569387435913,
+        0.6721038222312927,
+        0,
+        0.45172351598739624,
+        0.7518796920776367,
+        0.1736481785774231,
+        0,
+        1
+      ],
+      "expectedEta": 0.7518796992481203,
+      "expectedK": 0.4517234946051478,
+      "expectedRay": [
+        0.7404569571520361,
+        0.672103782614819,
+        0
+      ],
+      "error": 3.961647376815591e-8,
+      "passed": true
+    }
+  ],
+  "cameraFixtures": [
+    {
+      "waveHeight": 0,
+      "delta": -0.001,
+      "actualUnderwater": true,
+      "expectedUnderwater": true,
+      "passed": true
+    },
+    {
+      "waveHeight": 0,
+      "delta": 0,
+      "actualUnderwater": false,
+      "expectedUnderwater": false,
+      "passed": true
+    },
+    {
+      "waveHeight": 0,
+      "delta": 0.001,
+      "actualUnderwater": false,
+      "expectedUnderwater": false,
+      "passed": true
+    },
+    {
+      "waveHeight": 10,
+      "delta": -0.001,
+      "actualUnderwater": true,
+      "expectedUnderwater": true,
+      "passed": true
+    },
+    {
+      "waveHeight": 10,
+      "delta": 0,
+      "actualUnderwater": false,
+      "expectedUnderwater": false,
+      "passed": true
+    },
+    {
+      "waveHeight": 10,
+      "delta": 0.001,
+      "actualUnderwater": false,
+      "expectedUnderwater": false,
+      "passed": true
+    }
+  ],
+  "transmissionFixtures": [
+    {
+      "frameY": null,
+      "sphereFirstHitY": 140,
+      "actual": [
+        0.800000011920929,
+        0.20000000298023224,
+        0.10000000149011612,
+        1
+      ],
+      "expected": [
+        0.8,
+        0.2,
+        0.1
+      ],
+      "error": 1.1920928910669204e-8,
+      "passed": true
+    },
+    {
+      "frameY": 120,
+      "sphereFirstHitY": 140,
+      "actual": [
+        0.10000000149011612,
+        0.699999988079071,
+        0.20000000298023224,
+        1
+      ],
+      "expected": [
+        0.1,
+        0.7,
+        0.2
+      ],
+      "error": 1.1920928910669204e-8,
+      "passed": true
+    },
+    {
+      "frameY": 180,
+      "sphereFirstHitY": 140,
+      "actual": [
+        0.800000011920929,
+        0.20000000298023224,
+        0.10000000149011612,
+        1
+      ],
+      "expected": [
+        0.8,
+        0.2,
+        0.1
+      ],
+      "error": 1.1920928910669204e-8,
+      "passed": true
+    }
+  ],
+  "foamFixtures": [
+    {
+      "waveHeight": 0,
+      "worldY": 5,
+      "relativeY": -95,
+      "actual": 0,
+      "expected": 0,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "waveHeight": 0,
+      "worldY": 50,
+      "relativeY": -50,
+      "actual": 0,
+      "expected": 0,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "waveHeight": 0,
+      "worldY": 82,
+      "relativeY": -18,
+      "actual": 0,
+      "expected": 0,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "waveHeight": 0,
+      "worldY": 95,
+      "relativeY": -5,
+      "actual": 1,
+      "expected": 1,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "waveHeight": 0,
+      "worldY": 100,
+      "relativeY": 0,
+      "actual": 1,
+      "expected": 1,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "waveHeight": 0,
+      "worldY": 105,
+      "relativeY": 5,
+      "actual": 1,
+      "expected": 1,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "waveHeight": 0,
+      "worldY": 118,
+      "relativeY": 18,
+      "actual": 0,
+      "expected": 0,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "waveHeight": 0,
+      "worldY": 150,
+      "relativeY": 50,
+      "actual": 0,
+      "expected": 0,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "waveHeight": 10,
+      "worldY": 15,
+      "relativeY": -95,
+      "actual": 0,
+      "expected": 0,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "waveHeight": 10,
+      "worldY": 60,
+      "relativeY": -50,
+      "actual": 0,
+      "expected": 0,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "waveHeight": 10,
+      "worldY": 92,
+      "relativeY": -18,
+      "actual": 0,
+      "expected": 0,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "waveHeight": 10,
+      "worldY": 105,
+      "relativeY": -5,
+      "actual": 1,
+      "expected": 1,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "waveHeight": 10,
+      "worldY": 110,
+      "relativeY": 0,
+      "actual": 1,
+      "expected": 1,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "waveHeight": 10,
+      "worldY": 115,
+      "relativeY": 5,
+      "actual": 1,
+      "expected": 1,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "waveHeight": 10,
+      "worldY": 128,
+      "relativeY": 18,
+      "actual": 0,
+      "expected": 0,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "waveHeight": 10,
+      "worldY": 160,
+      "relativeY": 50,
+      "actual": 0,
+      "expected": 0,
+      "error": 0,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "shaderSha256": "a406769660e81e2b2a15074557061894c87bf5be98eb1203b8998f74009659a4"
+}

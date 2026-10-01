@@ -160,8 +160,8 @@ function poseTowardReflectedSun(az: number, el: number, dist: number, target: [n
   const ssfr = await Render3D.create(canvas, device, { hybrid: false });
   ssfr.attachParticles(particles);
   ssfr.attachBodies(body);
-  ssfr.resize(W, H, 1);
-  ssfr.setHeadless();
+  await ssfr.resize(W, H, 1);
+  await ssfr.setHeadless();
   ssfr.temporalWeight = 0;
   ssfr.bloomAmt = 0;
   Object.assign(ssfr, poseStudio);
@@ -178,8 +178,8 @@ function poseTowardReflectedSun(az: number, el: number, dist: number, target: [n
   const heightfield = await HeightfieldRenderer3D.create(canvas, device);
   heightfield.attachBodies(body);
   heightfield.attachHeightfield(source);
-  heightfield.resize(W, H, 1);
-  heightfield.setHeadless();
+  await heightfield.resize(W, H, 1);
+  await heightfield.setHeadless();
   heightfield.bloomAmt = 0;
   const envHf = makeEnv();
 
@@ -214,8 +214,8 @@ function poseTowardReflectedSun(az: number, el: number, dist: number, target: [n
   hybrid.attachParticles(particles);
   hybrid.attachBodies(body);
   hybrid.attachHeightfield(source);
-  hybrid.resize(W, H, 1);
-  hybrid.setHeadless();
+  await hybrid.resize(W, H, 1);
+  await hybrid.setHeadless();
   hybrid.temporalWeight = 0;
   hybrid.bloomAmt = 0;
   Object.assign(hybrid, poseMidi);

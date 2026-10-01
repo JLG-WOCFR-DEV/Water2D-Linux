@@ -1,4 +1,5 @@
 import { GpuPassProfiler, type GpuPassTiming } from './gpuProfiler';
+import { checkedRenderTargetAllocation3D } from './renderTargetAllocation3d';
 
 export const HEIGHTFIELD_RESOLUTION_3D = 256;
 export const HEIGHTFIELD_MAX_DISTURBANCES = 16;
@@ -123,14 +124,14 @@ export class HeightfieldSurface3D {
   minZ: number;
   maxZ: number;
   waterLevel: number;
-  readonly stateBuffer: GPUBuffer;
-  private readonly scratchBuffer: GPUBuffer;
-  private readonly paramsBuffer: GPUBuffer;
-  private readonly disturbanceBuffer: GPUBuffer;
-  private readonly pipeline: GPUComputePipeline;
-  private readonly bindGroup: GPUBindGroup;
+  stateBuffer!: GPUBuffer;
+  private scratchBuffer!: GPUBuffer;
+  private paramsBuffer!: GPUBuffer;
+  private disturbanceBuffer!: GPUBuffer;
+  private pipeline!: GPUComputePipeline;
+  private bindGroup!: GPUBindGroup;
   private readonly profiler: GpuPassProfiler;
-  private readonly readbackBuffer: GPUBuffer;
+  private readbackBuffer!: GPUBuffer;
   private readonly queued: Required<HeightfieldDisturbance3D>[] = [];
   private readonly params = new Float32Array(8);
   private readonly packedDisturbances = new Float32Array(HEIGHTFIELD_MAX_DISTURBANCES * 4);
@@ -143,9 +144,18 @@ export class HeightfieldSurface3D {
   static async create(
     device: GPUDevice,
     options: Partial<Pick<HeightfieldSurface3D, 'resolution' | 'minX' | 'maxX' | 'minZ' | 'maxZ' | 'waterLevel'>> = {},
+    signal?: AbortSignal,
   ): Promise<HeightfieldSurface3D> {
+    signal?.throwIfAborted();
     const surface = new HeightfieldSurface3D(device, options);
-    try { await surface.validateShader(); } catch (error) { surface.destroy(); throw error; }
+    try {
+      await surface.profiler.allocate(signal);
+      await surface.allocateSurfaceBuffers(signal);
+      surface.buildCompute();
+      surface.reset();
+      await surface.validateShader();
+      signal?.throwIfAborted();
+    } catch (error) { surface.destroy(); throw error; }
     return surface;
   }
 
@@ -160,22 +170,46 @@ export class HeightfieldSurface3D {
     this.minZ = options.minZ ?? -HEIGHTFIELD_DOMAIN_SIZE_3D / 2;
     this.maxZ = options.maxZ ?? HEIGHTFIELD_DOMAIN_SIZE_3D / 2;
     this.waterLevel = options.waterLevel ?? 150;
+    this.profiler = new GpuPassProfiler(device, 4);
+  }
+
+  /**
+   * État, travail, paramètres, perturbations et lecture. Publiés après les
+   * scopes, hors plafond 384/768. Le pipeline est construit ensuite.
+   */
+  async allocateSurfaceBuffers(signal?: AbortSignal): Promise<void> {
+    if (this.stateBuffer && this.readbackBuffer) return;
+    signal?.throwIfAborted();
+    const device = this.device;
+    const created: GPUBuffer[] = [];
     const bytes = this.resolution * this.resolution * 8;
     const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST;
-    this.stateBuffer = device.createBuffer({ size: bytes, usage: storage });
-    this.scratchBuffer = device.createBuffer({ size: bytes, usage: storage });
-    this.paramsBuffer = device.createBuffer({
-      size: 32,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-    });
-    this.disturbanceBuffer = device.createBuffer({
-      size: HEIGHTFIELD_MAX_DISTURBANCES * 16,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-    });
-    this.readbackBuffer = device.createBuffer({
-      size: bytes,
-      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
-    });
+    const make = (size: number, usage: GPUBufferUsageFlags) => {
+      const buffer = device.createBuffer({ size, usage });
+      created.push(buffer);
+      return buffer;
+    };
+    const owned = await checkedRenderTargetAllocation3D(device, () => ({
+      stateBuffer: make(bytes, storage),
+      scratchBuffer: make(bytes, storage),
+      paramsBuffer: make(32, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST),
+      disturbanceBuffer: make(HEIGHTFIELD_MAX_DISTURBANCES * 16, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST),
+      readbackBuffer: make(bytes, GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ),
+    }), () => { for (const buffer of created) buffer.destroy(); }, signal);
+    try { signal?.throwIfAborted(); }
+    catch (error) {
+      for (const buffer of created) buffer.destroy();
+      throw error;
+    }
+    this.stateBuffer = owned.stateBuffer;
+    this.scratchBuffer = owned.scratchBuffer;
+    this.paramsBuffer = owned.paramsBuffer;
+    this.disturbanceBuffer = owned.disturbanceBuffer;
+    this.readbackBuffer = owned.readbackBuffer;
+  }
+
+  private buildCompute(): void {
+    const device = this.device;
     const module = device.createShaderModule({ code: heightfieldWaveProgram });
     const layout = device.createBindGroupLayout({ entries: [
       { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
@@ -183,18 +217,18 @@ export class HeightfieldSurface3D {
       { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
       { binding: 3, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
     ] });
-    this.pipeline = device.createComputePipeline({
+    const pipeline = device.createComputePipeline({
       layout: device.createPipelineLayout({ bindGroupLayouts: [layout] }),
       compute: { module, entryPoint: 'step' },
     });
-    this.bindGroup = device.createBindGroup({ layout, entries: [
+    const bindGroup = device.createBindGroup({ layout, entries: [
       { binding: 0, resource: { buffer: this.paramsBuffer } },
       { binding: 1, resource: { buffer: this.stateBuffer } },
       { binding: 2, resource: { buffer: this.scratchBuffer } },
       { binding: 3, resource: { buffer: this.disturbanceBuffer } },
     ] });
-    this.profiler = new GpuPassProfiler(device, 4);
-    this.reset();
+    this.pipeline = pipeline;
+    this.bindGroup = bindGroup;
   }
 
   private async validateShader(): Promise<void> {
@@ -335,11 +369,11 @@ export class HeightfieldSurface3D {
   }
 
   destroy(): void {
-    this.profiler.destroy();
-    this.stateBuffer.destroy();
-    this.scratchBuffer.destroy();
-    this.paramsBuffer.destroy();
-    this.disturbanceBuffer.destroy();
-    this.readbackBuffer.destroy();
+    this.profiler?.destroy();
+    this.stateBuffer?.destroy();
+    this.scratchBuffer?.destroy();
+    this.paramsBuffer?.destroy();
+    this.disturbanceBuffer?.destroy();
+    this.readbackBuffer?.destroy();
   }
 }

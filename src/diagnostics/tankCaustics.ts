@@ -136,8 +136,8 @@ async function run() {
   const ssfr = await Render3D.create(canvas, device, { hybrid: false });
   ssfr.attachParticles(particles);
   ssfr.attachBodies(body);
-  ssfr.resize(W, H, 1);
-  ssfr.setHeadless();
+  await ssfr.resize(W, H, 1);
+  await ssfr.setHeadless();
   ssfr.temporalWeight = 0;
   ssfr.bloomAmt = 0;
   ssfr.yaw = 0.62;
@@ -157,8 +157,8 @@ async function run() {
   const heightfield = await HeightfieldRenderer3D.create(canvas, device);
   heightfield.attachBodies(body);
   heightfield.attachHeightfield(source);
-  heightfield.resize(W, H, 1);
-  heightfield.setHeadless();
+  await heightfield.resize(W, H, 1);
+  await heightfield.setHeadless();
   heightfield.bloomAmt = 0;
   heightfield.yaw = 0.62;
   heightfield.pitch = -0.36;
@@ -188,8 +188,8 @@ async function run() {
   hybrid.attachParticles(particles);
   hybrid.attachBodies(body);
   hybrid.attachHeightfield(source);
-  hybrid.resize(W, H, 1);
-  hybrid.setHeadless();
+  await hybrid.resize(W, H, 1);
+  await hybrid.setHeadless();
   hybrid.temporalWeight = 0;
   hybrid.bloomAmt = 0;
   hybrid.yaw = 0.62;

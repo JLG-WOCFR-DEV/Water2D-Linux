@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-09-30T23:22:30.983Z",
+        "reason": "Agent: source and isolated detector runs prove the sole remaining nested-card match is the anchored #addMenu popover inside #tools; absolute desktop positioning and fixed mobile positioning make it a separate menu layer, not a nested content card. The quality block is already flat. Rule emits no selector-specific value; exception scoped to index.html only."
+      }
+    ]
+  }
+}

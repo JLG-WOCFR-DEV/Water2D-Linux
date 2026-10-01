@@ -302,13 +302,13 @@ describe('dialogues et menu G17', () => {
 describe('parcours U1', () => {
   it('sépare image, son et laboratoire sans renommer les IDs persistés', () => {
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-    const cardStart = html.indexOf('class="quality-card"');
+    const qualityStart = html.indexOf('class="quality-controls"');
     const sonStart = html.indexOf('data-reset-group="Son"');
     const volStart = html.indexOf('id="o_audioVol"');
-    expect(cardStart).toBeGreaterThan(0);
-    expect(sonStart).toBeGreaterThan(cardStart);
+    expect(qualityStart).toBeGreaterThan(0);
+    expect(sonStart).toBeGreaterThan(qualityStart);
     expect(volStart).toBeGreaterThan(sonStart);
-    expect(html.slice(cardStart, sonStart)).not.toContain('id="o_audioVol"');
+    expect(html.slice(qualityStart, sonStart)).not.toContain('id="o_audioVol"');
     expect(html).toContain('id="panelTitle">Réglages');
     expect(html).not.toMatch(/id="panelTitle">Options graphiques/);
     expect(html).toContain('id="o_preset"');

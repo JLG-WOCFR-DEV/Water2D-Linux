@@ -21,6 +21,7 @@ export const GRAPHIC_RESET_IDS: readonly string[] = Object.freeze([
   'o_renderer3d', 'o_ambiance3',
   'o_ssfrF', 'o_ssfrBeer', 'o_ssfrSpec', 'o_ssfrRefr', 'o_ssfrAbs', 'o_ssfrFoam', 'o_ssfrTh',
   'o_ssfrSigR', 'o_ssfrSigG', 'o_ssfrSigB', 'o_ssfrIor', 'o_ssfrRadius', 'o_ssfrRange', 'o_ssfrWall',
+  'o_depthRadiusScale', 'o_depthMaxRadiusPx', 'o_thicknessBlur',
   'o_sunAz3', 'o_sunEl3', 'o_keyI3', 'o_fillI3', 'o_cutaway',
   'o_lightModel', 'o_spec', 'o_sun', 'o_glitter', 'o_lightI', 'o_skyI', 'o_skyDay', 'o_skyWarm',
   'o_spotI', 'o_lightAz', 'o_lightEl', 'o_lightKind', 'o_lightSolo', 'o_spotCone',
@@ -493,7 +494,7 @@ function wireNumericCompanions(root: ParentNode): void {
     err.className = 'num-err';
     err.id = `${range.id}-num-err`;
     err.hidden = true;
-    num.setAttribute('aria-describedby', err.id);
+    num.setAttribute('aria-describedby', [range.getAttribute('aria-describedby'), err.id].filter(Boolean).join(' '));
     num.setAttribute('aria-invalid', 'false');
     let last = num.value;
     const syncFromRange = () => {

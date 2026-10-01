@@ -40,6 +40,7 @@ import {
   DEFAULT_DUCK_DISPLACEMENT_RATIO_3D,
 } from './buoyancy';
 import { measuredWaterLevel3D, WATER_LEVEL_CELLS_3D } from './waterLevel3d';
+import { checkedRenderTargetAllocation3D } from './renderTargetAllocation3d';
 
 const HRAD = 28;
 export const TUNE3 = {
@@ -222,58 +223,57 @@ export interface GpuDensityDiagnostics3D {
   interiorParticleSamples: number;
 }
 
+function destroyBuffers(buffers: Iterable<GPUBuffer>): void {
+  for (const buffer of buffers) buffer.destroy();
+}
+
 function allocateParticleCapacityGpuSet(
   device: GPUDevice,
   capacity: number,
   aniso: boolean,
+  created: GPUBuffer[],
 ): ParticleCapacityGpuSet {
   const usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
-  const created: GPUBuffer[] = [];
   const make = (size: number, bufferUsage: GPUBufferUsageFlags = usage) => {
     const buffer = device.createBuffer({ size, usage: bufferUsage });
     created.push(buffer);
     return buffer;
   };
-  try {
-    const pvBuf = make(capacity * 16);
-    const velBuf = make(capacity * 16);
-    const qqBuf = make(capacity * 16);
-    const qvBuf = make(capacity * 16);
-    const tmpBuf = make(capacity * 16);
-    const tmp2Buf = make(capacity * 16);
-    const velOldBuf = make(capacity * 16);
-    const accBuf = make(capacity * 16);
-    const outBuf = make(capacity * 16);
-    const curlVBuf = make(capacity * 16);
-    const lamBuf = make(capacity * 4);
-    const aliveBuf = make(capacity * 4);
-    const aliveDstBuf = make(capacity * 4);
-    const sidxBuf = make(capacity * 4);
-    const renderIndexBuf = make(capacity * 4);
-    const smoothBuf = aniso ? make(capacity * 16) : undefined;
-    const gBuf = aniso ? make(capacity * 32) : undefined;
-    const aliveScanLevels: GridScanGpuLevel[] = [];
-    let aliveScanInput = sidxBuf;
-    for (const level of hierarchicalScanPlan(capacity)){
-      const output = aliveScanLevels.length === 0 ? aliveDstBuf : make(level.count * 4);
-      const blockSums = make(level.blockCount * 4);
-      const params = make(16, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
-      aliveScanLevels.push({ ...level, params, input: aliveScanInput, output, blockSums });
-      aliveScanInput = blockSums;
-    }
-    const stageA = make(
-      capacity * 16,
-      GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
-    );
-    return {
-      pvBuf, velBuf, qqBuf, qvBuf, tmpBuf, tmp2Buf, velOldBuf, accBuf,
-      outBuf, curlVBuf, lamBuf, aliveBuf, aliveDstBuf, sidxBuf,
-      renderIndexBuf, smoothBuf, gBuf, aliveScanLevels, stageA,
-    };
-  } catch (error) {
-    for (const buffer of created) buffer.destroy();
-    throw error;
+  const pvBuf = make(capacity * 16);
+  const velBuf = make(capacity * 16);
+  const qqBuf = make(capacity * 16);
+  const qvBuf = make(capacity * 16);
+  const tmpBuf = make(capacity * 16);
+  const tmp2Buf = make(capacity * 16);
+  const velOldBuf = make(capacity * 16);
+  const accBuf = make(capacity * 16);
+  const outBuf = make(capacity * 16);
+  const curlVBuf = make(capacity * 16);
+  const lamBuf = make(capacity * 4);
+  const aliveBuf = make(capacity * 4);
+  const aliveDstBuf = make(capacity * 4);
+  const sidxBuf = make(capacity * 4);
+  const renderIndexBuf = make(capacity * 4);
+  const smoothBuf = aniso ? make(capacity * 16) : undefined;
+  const gBuf = aniso ? make(capacity * 32) : undefined;
+  const aliveScanLevels: GridScanGpuLevel[] = [];
+  let aliveScanInput = sidxBuf;
+  for (const level of hierarchicalScanPlan(capacity)){
+    const output = aliveScanLevels.length === 0 ? aliveDstBuf : make(level.count * 4);
+    const blockSums = make(level.blockCount * 4);
+    const params = make(16, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
+    aliveScanLevels.push({ ...level, params, input: aliveScanInput, output, blockSums });
+    aliveScanInput = blockSums;
   }
+  const stageA = make(
+    capacity * 16,
+    GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+  );
+  return {
+    pvBuf, velBuf, qqBuf, qvBuf, tmpBuf, tmp2Buf, velOldBuf, accBuf,
+    outBuf, curlVBuf, lamBuf, aliveBuf, aliveDstBuf, sidxBuf,
+    renderIndexBuf, smoothBuf, gBuf, aliveScanLevels, stageA,
+  };
 }
 
 export interface Body3D {
@@ -369,6 +369,7 @@ export class Sim3D {
   _maxPass?: number;
   _passCount = 0;
   _capacityResizePromise?: Promise<CapacityResizeResult3D>;
+  _regridPromise?: Promise<void>;
 
   kGridCount!: GPPipe; kGridScan!: GPPipe; kGridScanSubgroup?: GPPipe; kGridScanAdd!: GPPipe;
   kGridScanFinalize!: GPPipe; kGridScatter!: GPPipe; kGridOrder!: GPPipe;
@@ -447,46 +448,7 @@ export class Sim3D {
     });
 
     const cap = this.CAP;
-    const U = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
-    const B = (size: number) => device.createBuffer({ size, usage: U });
-    const capacitySet = allocateParticleCapacityGpuSet(device, cap, this.aniso);
-    this.pvBuf = capacitySet.pvBuf;
-    this.velBuf = capacitySet.velBuf;
-    this.qqBuf = capacitySet.qqBuf;
-    this.qvBuf = capacitySet.qvBuf;
-    this.tmpBuf = capacitySet.tmpBuf;
-    this.tmp2Buf = capacitySet.tmp2Buf;
-    this.velOldBuf = capacitySet.velOldBuf;
-    this.accBuf = capacitySet.accBuf;
-    this.outBuf = capacitySet.outBuf;
-    this.curlVBuf = capacitySet.curlVBuf;
-    this.lamBuf = capacitySet.lamBuf;
-    this.aliveBuf = capacitySet.aliveBuf;
-    this.aliveDstBuf = capacitySet.aliveDstBuf;
-    this.sidxBuf = capacitySet.sidxBuf;
-    this.renderIndexBuf = capacitySet.renderIndexBuf;
-    this.smoothBuf = capacitySet.smoothBuf;
-    this.gBuf = capacitySet.gBuf;
-    this._aliveScanLevels = capacitySet.aliveScanLevels;
-    this._stageA = capacitySet.stageA;
-    this.statsBuf    = B(64);
-    this.surfaceColumnsBuf = B(WATER_LEVEL_CELLS_3D * 4);
-    this.paramsBuf   = device.createBuffer({ size: SIMPARAMS3_SIZE, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-    this.mouseBuf    = device.createBuffer({ size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-    this.bStateBuf   = B(MAX_BODIES_3 * 4 * 16);
-    this.bCtlBuf     = B(MAX_BODIES_3 * 4 * 4);
-    this.bOutBuf     = B(MAX_BODIES_3 * 64);
-    this.bAccBuf     = B(MAX_BODIES_3 * 8 * 4);
-    this.obstBuf     = B(MAX_ROCKS * 16);
-    this.rockVelBuf = B(MAX_ROCKS * 16);
-    this.rAccBuf    = B(MAX_ROCKS * 8 * 4);
-    this.rCtlBuf    = B(MAX_ROCKS * 16);
     this._rCtlArr   = new Float32Array(MAX_ROCKS * 4);
-    if (this.flex){
-      this.solidBuf     = B(MAX_SOLID * 16);
-      this.solidVelBuf  = B(MAX_SOLID * 16);
-      this.solidRestBuf = B(MAX_SOLID * 16);
-    }
     this.rocks = new Float32Array(MAX_ROCKS * 4);
     this.rockN = 0;
     this.floorOn = 1.0;
@@ -494,19 +456,9 @@ export class Sim3D {
     this._errStreak = 0;
     this.densityErr = 0;
     this.densityMeanError = 0;
-    this.wwBuf = B(CAP_WW_MAX * 32);
-    this.wwPrmBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.wwScale = 1;
     this._zeroWw = new Float32Array(CAP_WW_MAX * 8);
     this._wwZero = new Uint32Array([0]);
-    this.indirectBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.INDIRECT | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-    this.renderStatsBuf = B(16);
-    this.renderIndirectBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.INDIRECT | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-
-    device.queue.writeBuffer(this.indirectBuf, 0, new Uint32Array([CORNERS_PER_PARTICLE, 0, 0, 0]));
-    device.queue.writeBuffer(this.renderIndirectBuf, 0, new Uint32Array([CORNERS_PER_PARTICLE, 0, 0, 0]));
-    device.queue.writeBuffer(this.renderStatsBuf, 0, new Uint32Array(4));
-    device.queue.writeBuffer(this.statsBuf, 0, new Uint32Array(16));
 
     this.gw = 1; this.gh = 1; this.gz = 1;
     this._nc = 0;
@@ -525,15 +477,116 @@ export class Sim3D {
   }
 
   async _init(signal?: AbortSignal){
-    const device = this.device;
+    await this._gpuProfiler.allocate(signal);
+    await this.allocateSimulationBuffers(signal);
     await this._mkPipelines(signal);
     signal?.throwIfAborted();
-    this.regrid();
+    await this.regrid(signal);
     if (this._nc === 0) throw new Error(this.lastErr || 'allocation grille 3D impossible');
-    this._stageB = device.createBuffer({
-      size: 64 + MAX_BODIES_3 * 64 + MAX_ROCKS * 32 + WATER_LEVEL_CELLS_3D * 4,
-      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ
-    });
+  }
+
+  /**
+   * Buffers de simulation initiaux. Publiés après les scopes, hors plafond
+   * 384/768. La grille, le profiler et les buffers GPU de la simulation 2D
+   * passent par les mêmes scopes et restent hors de ce plafond. Le profiler
+   * n'alloue que si `timestamp-query` est actif.
+   */
+  async allocateSimulationBuffers(signal?: AbortSignal): Promise<void> {
+    if (this.pvBuf && this._stageB) return;
+    signal?.throwIfAborted();
+    const device = this.device;
+    const created: GPUBuffer[] = [];
+    const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
+    const uniform = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST;
+    const make = (size: number, usage: GPUBufferUsageFlags = storage) => {
+      const buffer = device.createBuffer({ size, usage });
+      created.push(buffer);
+      return buffer;
+    };
+    const owned = await checkedRenderTargetAllocation3D(device, () => {
+      const particles = allocateParticleCapacityGpuSet(device, this.CAP, this.aniso, created);
+      const statsBuf = make(64);
+      const surfaceColumnsBuf = make(WATER_LEVEL_CELLS_3D * 4);
+      const paramsBuf = make(SIMPARAMS3_SIZE, uniform);
+      const mouseBuf = make(48, uniform);
+      const bStateBuf = make(MAX_BODIES_3 * 4 * 16);
+      const bCtlBuf = make(MAX_BODIES_3 * 4 * 4);
+      const bOutBuf = make(MAX_BODIES_3 * 64);
+      const bAccBuf = make(MAX_BODIES_3 * 8 * 4);
+      const obstBuf = make(MAX_ROCKS * 16);
+      const rockVelBuf = make(MAX_ROCKS * 16);
+      const rAccBuf = make(MAX_ROCKS * 8 * 4);
+      const rCtlBuf = make(MAX_ROCKS * 16);
+      const solidBuf = this.flex ? make(MAX_SOLID * 16) : undefined;
+      const solidVelBuf = this.flex ? make(MAX_SOLID * 16) : undefined;
+      const solidRestBuf = this.flex ? make(MAX_SOLID * 16) : undefined;
+      const wwBuf = make(CAP_WW_MAX * 32);
+      const wwPrmBuf = make(16, uniform);
+      const indirectBuf = make(16, GPUBufferUsage.INDIRECT | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST);
+      const renderStatsBuf = make(16);
+      const renderIndirectBuf = make(16, GPUBufferUsage.INDIRECT | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST);
+      const stageB = make(
+        64 + MAX_BODIES_3 * 64 + MAX_ROCKS * 32 + WATER_LEVEL_CELLS_3D * 4,
+        GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+      );
+      const corners = new Uint32Array([CORNERS_PER_PARTICLE, 0, 0, 0]);
+      device.queue.writeBuffer(indirectBuf, 0, corners);
+      device.queue.writeBuffer(renderIndirectBuf, 0, corners);
+      device.queue.writeBuffer(renderStatsBuf, 0, new Uint32Array(4));
+      device.queue.writeBuffer(statsBuf, 0, new Uint32Array(16));
+      return {
+        particles, statsBuf, surfaceColumnsBuf, paramsBuf, mouseBuf,
+        bStateBuf, bCtlBuf, bOutBuf, bAccBuf, obstBuf, rockVelBuf, rAccBuf, rCtlBuf,
+        solidBuf, solidVelBuf, solidRestBuf, wwBuf, wwPrmBuf,
+        indirectBuf, renderStatsBuf, renderIndirectBuf, stageB,
+      };
+    }, () => { destroyBuffers(created); }, signal);
+    try { signal?.throwIfAborted(); }
+    catch (error) { destroyBuffers(created); throw error; }
+    this.adoptParticleCapacity(owned.particles);
+    this.statsBuf = owned.statsBuf;
+    this.surfaceColumnsBuf = owned.surfaceColumnsBuf;
+    this.paramsBuf = owned.paramsBuf;
+    this.mouseBuf = owned.mouseBuf;
+    this.bStateBuf = owned.bStateBuf;
+    this.bCtlBuf = owned.bCtlBuf;
+    this.bOutBuf = owned.bOutBuf;
+    this.bAccBuf = owned.bAccBuf;
+    this.obstBuf = owned.obstBuf;
+    this.rockVelBuf = owned.rockVelBuf;
+    this.rAccBuf = owned.rAccBuf;
+    this.rCtlBuf = owned.rCtlBuf;
+    this.solidBuf = owned.solidBuf;
+    this.solidVelBuf = owned.solidVelBuf;
+    this.solidRestBuf = owned.solidRestBuf;
+    this.wwBuf = owned.wwBuf;
+    this.wwPrmBuf = owned.wwPrmBuf;
+    this.indirectBuf = owned.indirectBuf;
+    this.renderStatsBuf = owned.renderStatsBuf;
+    this.renderIndirectBuf = owned.renderIndirectBuf;
+    this._stageB = owned.stageB;
+  }
+
+  private adoptParticleCapacity(set: ParticleCapacityGpuSet): void {
+    this.pvBuf = set.pvBuf;
+    this.velBuf = set.velBuf;
+    this.qqBuf = set.qqBuf;
+    this.qvBuf = set.qvBuf;
+    this.tmpBuf = set.tmpBuf;
+    this.tmp2Buf = set.tmp2Buf;
+    this.velOldBuf = set.velOldBuf;
+    this.accBuf = set.accBuf;
+    this.outBuf = set.outBuf;
+    this.curlVBuf = set.curlVBuf;
+    this.lamBuf = set.lamBuf;
+    this.aliveBuf = set.aliveBuf;
+    this.aliveDstBuf = set.aliveDstBuf;
+    this.sidxBuf = set.sidxBuf;
+    this.renderIndexBuf = set.renderIndexBuf;
+    this.smoothBuf = set.smoothBuf;
+    this.gBuf = set.gBuf;
+    this._aliveScanLevels = set.aliveScanLevels;
+    this._stageA = set.stageA;
   }
 
   /**
@@ -541,9 +594,10 @@ export class Sim3D {
    * canonical particle state. Derived/predicted/render data is rebuilt by the
    * next step, so it never needs a CPU readback.
    */
-  async growCapacity(requested: number): Promise<CapacityResizeResult3D> {
+  async growCapacity(requested: number, signal?: AbortSignal): Promise<CapacityResizeResult3D> {
     if (this._capacityResizePromise) await this._capacityResizePromise;
-    const pending = this._growCapacity(requested);
+    signal?.throwIfAborted();
+    const pending = this._growCapacity(requested, signal);
     this._capacityResizePromise = pending;
     try {
       return await pending;
@@ -552,7 +606,8 @@ export class Sim3D {
     }
   }
 
-  private async _growCapacity(requested: number): Promise<CapacityResizeResult3D> {
+  private async _growCapacity(requested: number, signal?: AbortSignal): Promise<CapacityResizeResult3D> {
+    signal?.throwIfAborted();
     const previousCapacity = this.CAP;
     const capacity = fitParticleCapacity3D(requested, this.device.limits);
     const preservedCount = Math.min(this.aliveN || this.N, previousCapacity, capacity);
@@ -561,8 +616,16 @@ export class Sim3D {
     }
 
     if (this._pollPromise) await this._pollPromise;
+    signal?.throwIfAborted();
     await this.device.queue.onSubmittedWorkDone();
-    const next = allocateParticleCapacityGpuSet(this.device, capacity, this.aniso);
+    signal?.throwIfAborted();
+    const created: GPUBuffer[] = [];
+    const next = await checkedRenderTargetAllocation3D(
+      this.device,
+      () => allocateParticleCapacityGpuSet(this.device, capacity, this.aniso, created),
+      () => { destroyBuffers(created); },
+      signal,
+    );
     const oldBuffers = new Set<GPUBuffer>([
       this.pvBuf, this.velBuf, this.qqBuf, this.qvBuf,
       this.tmpBuf, this.tmp2Buf, this.velOldBuf, this.accBuf,
@@ -589,6 +652,7 @@ export class Sim3D {
         this.device.queue.submit([encoder.finish()]);
         await this.device.queue.onSubmittedWorkDone();
       }
+      signal?.throwIfAborted();
     } catch (error) {
       const nextBuffers = new Set<GPUBuffer>([
         next.pvBuf, next.velBuf, next.qqBuf, next.qvBuf,
@@ -610,26 +674,8 @@ export class Sim3D {
     }
 
     this.CAP = capacity;
-    this.pvBuf = next.pvBuf;
-    this.velBuf = next.velBuf;
-    this.qqBuf = next.qqBuf;
-    this.qvBuf = next.qvBuf;
-    this.tmpBuf = next.tmpBuf;
-    this.tmp2Buf = next.tmp2Buf;
-    this.velOldBuf = next.velOldBuf;
-    this.accBuf = next.accBuf;
-    this.outBuf = next.outBuf;
-    this.curlVBuf = next.curlVBuf;
-    this.lamBuf = next.lamBuf;
-    this.aliveBuf = next.aliveBuf;
-    this.aliveDstBuf = next.aliveDstBuf;
-    this.sidxBuf = next.sidxBuf;
-    this.renderIndexBuf = next.renderIndexBuf;
-    this.smoothBuf = next.smoothBuf;
-    this.gBuf = next.gBuf;
-    this._aliveScanLevels = next.aliveScanLevels;
+    this.adoptParticleCapacity(next);
     this._aliveScanActiveLevels = 0;
-    this._stageA = next.stageA;
     this._spawnData = new Float32Array(capacity * 4);
     this._spawnAlive = new Uint32Array(capacity);
     this._zeroVel = new Float32Array(capacity * 4);
@@ -988,11 +1034,30 @@ export class Sim3D {
     for (const buffer of buffers) buffer.destroy();
   }
 
-  regrid(): void {
-    const [mnx, , mnz] = this.boxMin, [mxx, , mxz] = this.boxMax;
-    const gw = Math.ceil((mxx - mnx) / HRAD) + 1;
-    const gh = Math.ceil((this.boxMax[1] - this.boxMin[1]) / HRAD) + 1;
-    const gz = Math.ceil((mxz - mnz) / HRAD) + 1;
+  async regrid(
+    signal?: AbortSignal,
+    boxMin: readonly [number, number, number] = this.boxMin,
+    boxMax: readonly [number, number, number] = this.boxMax,
+  ): Promise<void> {
+    if (this._regridPromise) {
+      try { await this._regridPromise; }
+      catch { /* l'appel en cours a déjà conservé ou publié sa grille */ }
+    }
+    signal?.throwIfAborted();
+    const pending = this._regridOnce(signal, boxMin, boxMax);
+    this._regridPromise = pending;
+    try { await pending; }
+    finally { if (this._regridPromise === pending) this._regridPromise = undefined; }
+  }
+
+  private async _regridOnce(
+    signal: AbortSignal | undefined,
+    boxMin: readonly [number, number, number],
+    boxMax: readonly [number, number, number],
+  ): Promise<void> {
+    const gw = Math.ceil((boxMax[0] - boxMin[0]) / HRAD) + 1;
+    const gh = Math.ceil((boxMax[1] - boxMin[1]) / HRAD) + 1;
+    const gz = Math.ceil((boxMax[2] - boxMin[2]) / HRAD) + 1;
     const nc = gw * gh * gz;
     const maxCells = maxGridCells3D(this.device.limits);
     // Validate before changing dimensions: every active bind group must keep
@@ -1018,28 +1083,33 @@ export class Sim3D {
       created.push(buffer);
       return buffer;
     };
-    let nextCount: GPUBuffer | undefined;
-    let nextStart: GPUBuffer | undefined;
-    let nextCur: GPUBuffer | undefined;
-    const nextLevels: GridScanGpuLevel[] = [];
+    let owned: {
+      nextCount: GPUBuffer; nextStart: GPUBuffer; nextCur: GPUBuffer; nextLevels: GridScanGpuLevel[];
+    } | undefined;
     try {
-      nextCount = make(nc * 4, U);
-      nextStart = make((nc + 1) * 4, U);
-      nextCur = make(nc * 4, U);
-      const plan = hierarchicalScanPlan(nc);
-      let input = nextCount;
-      for (let i = 0; i < plan.length; i++){
-        const level = plan[i];
-        const output = i === 0 ? nextStart : make(level.count * 4, S);
-        const blockSums = make(level.blockCount * 4, S);
-        const params = make(16, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
-        this.device.queue.writeBuffer(params, 0, new Uint32Array([level.count, 0, 0, 0]));
-        nextLevels.push({ ...level, params, input, output, blockSums });
-        input = blockSums;
-      }
+      owned = await checkedRenderTargetAllocation3D(this.device, () => {
+        const nextCount = make(nc * 4, U);
+        const nextStart = make((nc + 1) * 4, U);
+        const nextCur = make(nc * 4, U);
+        const nextLevels: GridScanGpuLevel[] = [];
+        const plan = hierarchicalScanPlan(nc);
+        let input = nextCount;
+        for (let i = 0; i < plan.length; i++){
+          const level = plan[i];
+          const output = i === 0 ? nextStart : make(level.count * 4, S);
+          const blockSums = make(level.blockCount * 4, S);
+          const params = make(16, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
+          this.device.queue.writeBuffer(params, 0, new Uint32Array([level.count, 0, 0, 0]));
+          nextLevels.push({ ...level, params, input, output, blockSums });
+          input = blockSums;
+        }
+        return { nextCount, nextStart, nextCur, nextLevels };
+      }, () => { destroyBuffers(created); }, signal);
+      signal?.throwIfAborted();
     } catch (error) {
-      for (const buffer of created) buffer.destroy();
+      if (owned) this._destroyGridSet(owned.nextCount, owned.nextStart, owned.nextCur, owned.nextLevels);
       this.lastErr = 'allocation grille 3D: ' + (error instanceof Error ? error.message : String(error));
+      if (signal?.aborted) throw error;
       return;
     }
 
@@ -1049,10 +1119,10 @@ export class Sim3D {
     const oldLevels = this._gridScanLevels;
     this.gw = gw; this.gh = gh; this.gz = gz;
     this._nc = nc;
-    this._gcount = nextCount;
-    this._gstart = nextStart;
-    this._gcur = nextCur;
-    this._gridScanLevels = nextLevels;
+    this._gcount = owned.nextCount;
+    this._gstart = owned.nextStart;
+    this._gcur = owned.nextCur;
+    this._gridScanLevels = owned.nextLevels;
     this._buildEntries();
     this._destroyGridSet(oldCount, oldStart, oldCur, oldLevels);
   }
@@ -1062,20 +1132,24 @@ export class Sim3D {
   }
 
   /** Fits a larger domain while preserving the 16-unit physical spacing. */
-  fitBoxForParticleCount(count: number): number {
-    this.setBoxScale(boxScaleForParticleCount3D(count, this.CAP));
+  async fitBoxForParticleCount(count: number): Promise<number> {
+    await this.setBoxScale(boxScaleForParticleCount3D(count, this.CAP));
     return this.boxScale;
   }
 
-  setBoxScale(scale: number): void {
-    this.measuredWaterLevel = null;
+  async setBoxScale(scale: number): Promise<void> {
     const s = Math.min(BOX_SCALE_MAX_3D, Math.max(0.7, Number.isFinite(scale) ? scale : 1));
-    this.boxScale = s;
-    this.boxMin = [-220 * s, 0, -220 * s];
-    this.boxMax = [220 * s, 300 * s, 220 * s];
-    this.spawnMax = this.spawnCapacity(s);
+    const nextMin: [number, number, number] = [-220 * s, 0, -220 * s];
+    const nextMax: [number, number, number] = [220 * s, 300 * s, 220 * s];
     this.lastErr = null;
-    this.regrid();
+    // Le domaine publié ne change qu'après les scopes : une frame ne doit pas
+    // voir la nouvelle boîte avec l'ancienne grille.
+    await this.regrid(undefined, nextMin, nextMax);
+    this.measuredWaterLevel = null;
+    this.boxScale = s;
+    this.boxMin = nextMin;
+    this.boxMax = nextMax;
+    this.spawnMax = this.spawnCapacity(s);
   }
 
   spawn(frac = 1): void {

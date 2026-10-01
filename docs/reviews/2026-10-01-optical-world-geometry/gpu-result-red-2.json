@@ -1,0 +1,26 @@
+{
+  "ok": false,
+  "errors": [
+    "page.evaluate: RenderAllocationError3D: Allocation des cibles de rendu 3D (validation) : Error while parsing WGSL: :9:3 error: 'meta' is a reserved keyword\n  meta:vec4f, diagnostic:vec4f, events:array<vec4f,16>, normals:array<vec4f,16>\n  ^^^^\n\n:128:7 error: 'meta' is a reserved keyword\n  out.meta=vec4f(0.0);\n      ^^^^\n\n:129:7 error: expected identifier for member accessor\n  out.diagnostic=vec4f(0.0);\n      ^^^^^^^^^^\n\n:134:9 error: 'meta' is a reserved keyword\n    out.meta.x=3.0;\n        ^^^^\n\n:138:7 error: 'meta' is a reserved keyword\n  out.meta.y=medium(ro);\n      ^^^^\n\n:139:10 error: 'meta' is a reserved keyword\n  if(out.meta.y==2.0){\n         ^^^^\n\n:140:9 error: expected identifier for member accessor\n    out.diagnostic.w=1.0;\n        ^^^^^^^^^^\n\n:255:18 error: mixing '||' and '&&' requires parenthesis\n            if(nr==0u||worldT!=roots[nr-1u]&&!(cuts[j]==0.0&&lastRootFace&&lastRootCell!=iter)){\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n:325:10 error: expected '=' for assignment\n  shared cell faces are deduplicated.\n         ^^^^\n\n:390:7 error: 'meta' is a reserved keyword\n  out.meta=vec4f(status,out.meta.y,select(lengthWater,-1.0,status!=0.0),f32(ne));\n      ^^^^\n\n:391:7 error: expected identifier for member accessor\n  out.diagnostic=vec4f(f32(cells),residual,f32(nr),end);\n      ^^^^^^^^^^\n\n\n - While calling [Device].CreateShaderModule([ShaderModuleDescriptor \"\"R31 world geometry\"\"]).\n\n    at checkedRenderTargetAllocation3D (http://127.0.0.1:4186/src/renderTargetAllocation3d.ts:105:30)\n    at async OpticalWorldGeometry.create (http://127.0.0.1:4186/src/opticalWorldGeometry.ts:202:21)\n    at async eval (eval at evaluate (:311:30), <anonymous>:299:28)\n    at async <anonymous>:337:30\n    at /Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-10-01-optical-world-geometry/probe.mjs:30:23"
+  ],
+  "finishedAt": "2026-10-01T07:04:25.256Z",
+  "sourceHashes": {
+    "src/opticalWorldGeometry.ts": "d4a585c47d43a12737cbf48c73f24b29f2fcc7f52d9d633db80667de5a163ea4",
+    "src/opticalWorldGeometryWgsl.ts": "0b1cf538138420d457ee504ed41b3912b91e560e0e416eecfd6955e2ca6b4759",
+    "docs/reviews/2026-10-01-optical-world-geometry/oracle.mjs": "92dca7456cf82c52ac1552399aa7588eaf52e50502469fcfbc6a62106c4d92ff",
+    "docs/reviews/2026-10-01-optical-world-geometry/probe.mjs": "02180cd3b1b5fb614523353cdb586a9aee8251c3b8928aacc115e12670d7f3fb",
+    "src/sim3d.ts": "c289f3ef10c6f56cfbc18846e3eb5f539cd0a8d3b58b492502eac3a7ab803f1f",
+    "src/wgsl3d.ts": "fd3bcaf900a22f90c04686bc59010502ef8858af8da4c486d01fbc248e797fdc",
+    "docs/contracts/optical-world-geometry-r31.md": "0f53cea9de9892dca1559ce918ae1582c6d4139a710e5b33f38668b22f96f555"
+  },
+  "sourceHashesBefore": {
+    "src/opticalWorldGeometry.ts": "d4a585c47d43a12737cbf48c73f24b29f2fcc7f52d9d633db80667de5a163ea4",
+    "src/opticalWorldGeometryWgsl.ts": "0b1cf538138420d457ee504ed41b3912b91e560e0e416eecfd6955e2ca6b4759",
+    "docs/reviews/2026-10-01-optical-world-geometry/oracle.mjs": "92dca7456cf82c52ac1552399aa7588eaf52e50502469fcfbc6a62106c4d92ff",
+    "docs/reviews/2026-10-01-optical-world-geometry/probe.mjs": "02180cd3b1b5fb614523353cdb586a9aee8251c3b8928aacc115e12670d7f3fb",
+    "src/sim3d.ts": "c289f3ef10c6f56cfbc18846e3eb5f539cd0a8d3b58b492502eac3a7ab803f1f",
+    "src/wgsl3d.ts": "fd3bcaf900a22f90c04686bc59010502ef8858af8da4c486d01fbc248e797fdc",
+    "docs/contracts/optical-world-geometry-r31.md": "0f53cea9de9892dca1559ce918ae1582c6d4139a710e5b33f38668b22f96f555"
+  },
+  "sourcesUnchanged": true
+}

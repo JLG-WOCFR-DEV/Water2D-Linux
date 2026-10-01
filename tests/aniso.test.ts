@@ -58,8 +58,10 @@ describe('packing G (Yu & Turk)', () => {
     expect(isolatedFilterDepth3D(100, 40, 1)).toBeCloseTo(40, 5);
     expect(isolatedFilterDepth3D(100, 40, 0)).toBeCloseTo(100, 5);
     expect(isolatedFilterDepth3D(100, 40, 0.5)).toBeCloseTo(70, 5);
-    expect(sphereProgram).toContain('o.dist  = vec4f(tHit, in.isolation, 0.0, 1.0)');
-    expect(ellipsoidProgram).toContain('o.dist = vec4f(tHit, in.isolation, 0.0, 1.0)');
+    // R30 preserves isolation in G while B carries the kernel's provenance.
+    // Real producer/filter GPU fixtures verify that these fields survive.
+    expect(sphereProgram).toContain('o.dist  = vec4f(tHit, in.isolation, owner, 1.0)');
+    expect(ellipsoidProgram).toContain('o.dist = vec4f(tHit, in.isolation, owner, 1.0)');
     expect(blurDProgram(12)).toContain('mix(filtered, c.r, isolation)');
     expect(blurDProgram(12)).toContain('(1.0 - clamp(s.g, 0.0, 1.0))');
     expect(curvatureFlowProgram).toContain('mix(c.r + k, c.r, isolation)');

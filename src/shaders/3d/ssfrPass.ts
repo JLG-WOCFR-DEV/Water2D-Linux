@@ -1,6 +1,32 @@
 import { HRAD3 } from './head';
 import { MAX_BODIES } from '../../renderSafety';
 import { ISOLATED_DROP_WGSL } from '../../aniso';
+import { ENV3_WGSL } from '../../envUniform3d';
+import { HEIGHTFIELD_GUIDE_WGSL } from './heightfieldGuide';
+
+// Distinct from exact solid clipping: this is a dense wall kernel whose
+// SOURCE centre belongs to the local guide volume. It cannot expose its
+// artificial cap as a separate air interface. Dense jets above a wave and
+// explicitly selected free surfaces retain their free provenance.
+const BULK_WALL_SUPPORT_WGSL = /* wgsl */`
+${ENV3_WGSL}
+@group(0) @binding(5) var<uniform> ENV : Env;
+@group(0) @binding(6) var<storage, read> waveState : array<vec2f>;
+${HEIGHTFIELD_GUIDE_WGSL}
+fn bulkWallSupport(id: u32, source: vec3f, code: u32) -> bool {
+  if (Sph.mode > 0.5 || !hfAvailable() || ENV.hf.y <= ENV.bmin.y + 0.02) { return false; }
+  let bmin = ENV.bmin.xyz; let bmax = ENV.bmax.xyz;
+  if (source.x < bmin.x || source.x > bmax.x || source.z < bmin.z || source.z > bmax.z
+      || source.y <= bmin.y || source.y >= ENV.hf.y + hfHeightAt(source.xz)) { return false; }
+  if (surfaceSelection()) { return (code & 0x40000000u) != 0u; }
+  let slot = id * 2u + 1u;
+  if (slot >= arrayLength(&gdata) || gdata[slot].w <= 20.0) { return false; }
+  let wallBand = 8.0;
+  return source.x-bmin.x <= wallBand || bmax.x-source.x <= wallBand
+    || source.y-bmin.y <= wallBand
+    || source.z-bmin.z <= wallBand || bmax.z-source.z <= wallBand;
+}
+`;
 
 const F = (v: number) => {
   const s = String(v);
@@ -68,9 +94,13 @@ fn fs(in: VSOut) -> FOut {
   let uv = vec2f(in.pos.x / fw, in.pos.y / fh);
   let wd = textureSampleLevel(texSm, samp, uv, 0.0).r;
   if (wd > 0.4 && in.dist > wd + 6.0) { discard; }
-  let g = exp(-r2 * 3.1) * clamp(in.life, 0.0, 1.2) * 1.22;
+  // Coverage is an optical density, not an alpha value: young particles can
+  // exceed one. Convert to transmittance so premultiplied compositing stays
+  // bounded and overlapping foam does not subtract the scene behind it.
+  let coverage = exp(-r2 * 3.1) * clamp(in.life, 0.0, 1.2) * 1.22;
+  let g = 1.0 - exp(-coverage);
   var rgb = vec3f(0.93, 0.97, 1.0);
-  if (in.kind < 1.5) { rgb = vec3f(1.0, 1.0, 1.0) * 1.22; }
+  if (in.kind < 1.5) { rgb = vec3f(1.0); }
   else if (in.kind > 2.5) { rgb = vec3f(0.55, 0.78, 1.0); }
   return FOut(vec4f(rgb * g, g));
 }`;
@@ -101,6 +131,7 @@ struct SphParams {
 @group(0) @binding(3) var<storage, read> gdata : array<vec4f>;
 @group(0) @binding(4) var<storage, read> renderIndices : array<u32>;
 ${ISOLATED_DROP_WGSL}
+${BULK_WALL_SUPPORT_WGSL}
 fn particleDropScale(id: u32) -> f32 {
   let slot = id * 2u + 1u;
   if (slot >= arrayLength(&gdata)) { return 1.0; }
@@ -211,6 +242,7 @@ struct SphVS {
   @location(3) @interpolate(flat) weight  : u32,
   @location(4) @interpolate(flat) surface : u32,
   @location(5) @interpolate(flat) isolation : f32,
+  @location(6) @interpolate(flat) bulkWall : u32,
 };
 @vertex
 fn vs(@builtin(vertex_index) ci: u32, @builtin(instance_index) pi: u32) -> SphVS {
@@ -224,6 +256,7 @@ fn vs(@builtin(vertex_index) ci: u32, @builtin(instance_index) pi: u32) -> SphVS
   o.weight = weight;
   o.surface = select(0u, 1u, (code & 0x80000000u) != 0u);
   o.isolation = particleDropIsolation(id);
+  o.bulkWall = select(0u, 1u, bulkWallSupport(id, rawC, code));
   if (rad <= 0.0 || c.y < -9000.0) {
     o.pos = vec4f(2.0, 2.0, 2.0, 1.0);
     return o;
@@ -256,7 +289,12 @@ fn fs(in: SphVS) -> FSOut {
   let hit = ro + rd * tHit;
   let clip = R.vp * vec4f(hit, 1.0);
   var o : FSOut;
-  o.dist  = vec4f(tHit, in.isolation, 0.0, 1.0);
+  // B records a solid clipping face, never the open upper boundary.
+  let solidClip = tHit != ts.x && (hit.y <= Sph.bmin.y + 0.01
+    || hit.x <= Sph.bmin.x + 0.01 || hit.x >= Sph.bmax.x - 0.01
+    || hit.z <= Sph.bmin.z + 0.01 || hit.z >= Sph.bmax.z - 0.01);
+  let owner = select(select(0.0, 2.0, in.bulkWall != 0u), 1.0, solidClip);
+  o.dist  = vec4f(tHit, in.isolation, owner, 1.0);
   o.depth = clip.z / max(clip.w, 1e-6);
   return o;
 }
@@ -300,6 +338,7 @@ struct SphParams {
 @group(0) @binding(3) var<storage, read> gdata : array<vec4f>;
 @group(0) @binding(4) var<storage, read> renderIndices : array<u32>;
 ${ISOLATED_DROP_WGSL}
+${BULK_WALL_SUPPORT_WGSL}
 const FLEX_H : f32 = ${F(HRAD3)};
 fn sphBox(ro : vec3f, rd : vec3f, cmin : vec3f, cmax : vec3f) -> vec2f {
   let inv = 1.0 / max(abs(rd), vec3f(1e-6)) * sign(rd + vec3f(1e-9));
@@ -373,6 +412,7 @@ struct FlexVS {
   @location(3) @interpolate(flat) id : u32,
   @location(4) @interpolate(flat) surface : u32,
   @location(5) @interpolate(flat) isolation : f32,
+  @location(6) @interpolate(flat) bulkWall : u32,
 };
 @vertex
 fn vs(@builtin(vertex_index) ci: u32, @builtin(instance_index) pi: u32) -> FlexVS {
@@ -391,6 +431,7 @@ fn vs(@builtin(vertex_index) ci: u32, @builtin(instance_index) pi: u32) -> FlexV
   o.center = c;
   o.world = c;
   o.isolation = isolatedDropWeight(gdata[id * 2u + 1u].w);
+  o.bulkWall = select(0u, 1u, bulkWallSupport(id, rawC, code));
   if (c.y < -9000.0) {
     o.pos = vec4f(2.0, 2.0, 2.0, 1.0);
     return o;
@@ -447,7 +488,11 @@ fn fs(in: FlexVS) -> FSOut {
   }
   let hit = ro + rd * tHit;
   let clip = R.vp * vec4f(hit, 1.0);
-  o.dist = vec4f(tHit, in.isolation, 0.0, 1.0);
+  let solidClip = !inside && (hit.y <= bmin.y + 0.01
+    || hit.x <= bmin.x + 0.01 || hit.x >= bmax.x - 0.01
+    || hit.z <= bmin.z + 0.01 || hit.z >= bmax.z - 0.01);
+  let owner = select(select(0.0, 2.0, in.bulkWall != 0u), 1.0, solidClip);
+  o.dist = vec4f(tHit, in.isolation, owner, 1.0);
   o.depth = clip.z / max(clip.w, 1e-6);
   return o;
 }
@@ -512,8 +557,8 @@ struct Dir {
   ptR : f32,
   focal : f32,
   gaussStep : f32,
-  _pad0 : f32,
-  _pad1 : f32,
+  depthRadiusScale : f32,
+  depthMaxRadiusPx : f32,
 };
 `;
 
@@ -543,19 +588,25 @@ fn fs(in: VSOut) -> FOut {
   // interpolé depuis le NDC a v=0 en bas. Sans ce retournement le flou
   // lit la rangée opposée.
   let uv = vec2f(in.uv.x, 1.0 - in.uv.y);
-  let c  = textureSampleLevel(tex, samp, uv, 0.0);
+  let dim = vec2i(textureDimensions(tex));
+  let c = textureLoad(tex, clamp(vec2i(uv * vec2f(dim)), vec2i(0), dim - 1), 0);
   if (c.r < 0.4) { return FOut(vec4f(0.0)); }
   let isolation = clamp(c.g, 0.0, 1.0);
+  let owner = clamp(round(c.b), 0.0, 2.0);
+  if (owner > 0.5) { return FOut(vec4f(c.r, isolation, owner, 1.0)); }
   let lim = max(D.range, 0.5);
-  let radiusPx = clamp(D.focal * max(D.ptR, 1.0) / max(c.r, 1.0), 2.0, 16.0);
+  let radiusPx = clamp(
+    D.focal * max(D.ptR, 1.0) / max(c.r, 1.0) * D.depthRadiusScale,
+    2.0, D.depthMaxRadiusPx);
   let tapScale = radiusPx / f32(${taps});
   var sd = c.r;
   var sw = 1.0;
   for (var k : i32 = -${taps}; k <= ${taps}; k++) {
     if (k == 0) { continue; }
     let fk = f32(k);
-    let s  = textureSampleLevel(tex, samp, uv + D.off * fk * tapScale, 0.0);
-    if (s.r < 0.4) { continue; }
+    let suv = uv + D.off * fk * tapScale;
+    let s = textureLoad(tex, clamp(vec2i(suv * vec2f(dim)), vec2i(0), dim - 1), 0);
+    if (s.r < 0.4 || s.b > 0.5) { continue; }
     let dd = abs(s.r - c.r);
     // Porte étroite : un voisin hors range (silhouette, discontinuité) est ignoré.
     let gate = 1.0 - smoothstep(lim * 0.32, lim * 0.85, dd);
@@ -565,7 +616,7 @@ fn fs(in: VSOut) -> FOut {
     sw += w;
   }
   let filtered = sd / max(sw, 1e-4);
-  return FOut(vec4f(mix(filtered, c.r, isolation), isolation, 0.0, 1.0));
+  return FOut(vec4f(mix(filtered, c.r, isolation), isolation, owner, 1.0));
 }`;
 
 export const narrowRangeProgram = blurDProgram;
@@ -593,9 +644,12 @@ struct FOut { @location(0) col : vec4f };
 @fragment
 fn fs(in: VSOut) -> FOut {
   let uv = vec2f(in.uv.x, 1.0 - in.uv.y);
-  let c  = textureSampleLevel(tex, samp, uv, 0.0);
+  let dim = vec2i(textureDimensions(tex));
+  let c = textureLoad(tex, clamp(vec2i(uv * vec2f(dim)), vec2i(0), dim - 1), 0);
   if (c.r < 0.4) { return FOut(vec4f(0.0)); }
   let isolation = clamp(c.g, 0.0, 1.0);
+  let owner = clamp(round(c.b), 0.0, 2.0);
+  if (owner > 0.5) { return FOut(vec4f(c.r, isolation, owner, 1.0)); }
   let lim = max(D.range, 0.5);
   let rPx = D.focal * max(D.ptR, 1.0) / max(c.r, 1.0);
   let cfPx = clamp(rPx * 0.28, 2.2, 4.0);
@@ -603,14 +657,14 @@ fn fs(in: VSOut) -> FOut {
   let oy = vec2f(0.0, D.off.y) * cfPx;
   var sum = 0.0;
   var n = 0.0;
-  let sR = textureSampleLevel(tex, samp, uv + ox, 0.0);
-  let sL = textureSampleLevel(tex, samp, uv - ox, 0.0);
-  let sU = textureSampleLevel(tex, samp, uv + oy, 0.0);
-  let sD = textureSampleLevel(tex, samp, uv - oy, 0.0);
-  if (sR.r > 0.4 && abs(sR.r - c.r) < lim) { sum += sR.r; n += 1.0; }
-  if (sL.r > 0.4 && abs(sL.r - c.r) < lim) { sum += sL.r; n += 1.0; }
-  if (sU.r > 0.4 && abs(sU.r - c.r) < lim) { sum += sU.r; n += 1.0; }
-  if (sD.r > 0.4 && abs(sD.r - c.r) < lim) { sum += sD.r; n += 1.0; }
+  let sR = textureLoad(tex, clamp(vec2i((uv + ox) * vec2f(dim)), vec2i(0), dim - 1), 0);
+  let sL = textureLoad(tex, clamp(vec2i((uv - ox) * vec2f(dim)), vec2i(0), dim - 1), 0);
+  let sU = textureLoad(tex, clamp(vec2i((uv + oy) * vec2f(dim)), vec2i(0), dim - 1), 0);
+  let sD = textureLoad(tex, clamp(vec2i((uv - oy) * vec2f(dim)), vec2i(0), dim - 1), 0);
+  if (sR.r > 0.4 && sR.b < 0.5 && abs(sR.r - c.r) < lim) { sum += sR.r; n += 1.0; }
+  if (sL.r > 0.4 && sL.b < 0.5 && abs(sL.r - c.r) < lim) { sum += sL.r; n += 1.0; }
+  if (sU.r > 0.4 && sU.b < 0.5 && abs(sU.r - c.r) < lim) { sum += sU.r; n += 1.0; }
+  if (sD.r > 0.4 && sD.b < 0.5 && abs(sD.r - c.r) < lim) { sum += sD.r; n += 1.0; }
   if (n < 3.5) { return FOut(vec4f(c.r, isolation, 0.0, 1.0)); }
   let lap = sum - n * c.r;
   let k = clamp(max(lap, 0.0) * 0.40, 0.0, max(D.ptR, 1.0) * 0.42);

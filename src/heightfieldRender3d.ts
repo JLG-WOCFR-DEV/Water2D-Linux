@@ -3,6 +3,7 @@ import { perspectiveViewProjection3D } from './camera3d';
 import { ENV_SKY_WGSL } from './env3d';
 import type { FluidRenderer3D } from './fluidRenderer3d';
 import { GpuPassProfiler, type GpuPassTiming } from './gpuProfiler';
+import { checkedRenderTargetAllocation3D, checkRenderTargetBudget3D, configureCanvasSwapchain, heightfieldRenderTargetBytes3D } from './renderTargetAllocation3d';
 import type { HeightfieldRenderSource3D } from './heightfieldSurface3d';
 import {
   bakeIblIrr,
@@ -870,15 +871,14 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
       this.lastErr = (event.error && event.error.message) || String(event.error || event);
     };
     device.addEventListener?.('uncapturederror', this.deviceErrorHandler);
-    this.ctx.configure({
-      device,
-      format: this.format,
-      alphaMode: 'opaque',
-      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
-    });
   }
 
   private async init(signal?: AbortSignal): Promise<void> {
+    await this.profiler.allocate(signal);
+    await configureCanvasSwapchain(this.device, this.ctx, [{
+      device: this.device, format: this.format, alphaMode: 'opaque',
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+    }], signal);
     this.sceneAsset = await SceneAsset3D.acquire(this.device, signal);
     signal?.throwIfAborted();
     const shader = this.device.createShaderModule({ label: 'heightfield.surface', code: heightfieldSurfaceProgram });
@@ -886,20 +886,26 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
     signal?.throwIfAborted();
     const error = info.messages.find(message => message.type === 'error');
     if (error) throw new Error(`heightfield render ${error.lineNum}:${error.linePos} ${error.message}`);
-    const uniformUsage = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST;
-    this.cameraBuffer = this.device.createBuffer({ label: 'heightfield.camera', size: 128, usage: uniformUsage });
-    this.paramsBuffer = this.device.createBuffer({ label: 'heightfield.params', size: 96, usage: uniformUsage });
-    this.lightBuffer = this.device.createBuffer({ label: 'heightfield.lights', size: MAX_LIGHTS * 48,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-    this.dummyBodyBuffer = this.device.createBuffer({
-      size: 64, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    await this.allocateOwnedBuffers(signal);
+    await this.allocatePipelines(shader, signal);
+    this.iblSamp = this.device.createSampler({
+      magFilter: 'linear', minFilter: 'linear',
+      mipmapFilter: 'linear',
+      addressModeU: 'repeat', addressModeV: 'clamp-to-edge',
     });
-    this.waterlineBuffer = this.device.createBuffer({
-      label: 'heightfield.waterline',
-      size: WATERLINE_BUFFER_FLOATS * 4,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    this.cauSamp = this.device.createSampler({
+      magFilter: 'linear', minFilter: 'linear',
+      addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge',
     });
-    this.layout = this.device.createBindGroupLayout({ entries: [
+    await this.allocateFixedTextures(signal);
+  }
+
+  /** Pipelines du heightfield. Pas de plafond en octets. */
+  async allocatePipelines(shader: GPUShaderModule, signal?: AbortSignal): Promise<void> {
+    if (this.skyPipeline && this.causticPipeline) return;
+    signal?.throwIfAborted();
+    const pipelines = await checkedRenderTargetAllocation3D(this.device, () => {
+    const layoutGroup = this.device.createBindGroupLayout({ entries: [
       { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
       { binding: 1, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
       { binding: 2, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
@@ -913,13 +919,13 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
       { binding: 10, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
       { binding: 11, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
     ] });
-    const layout = this.device.createPipelineLayout({ bindGroupLayouts: [this.layout, this.sceneAsset.layout] });
+    const layout = this.device.createPipelineLayout({ bindGroupLayouts: [layoutGroup, this.sceneAsset.layout] });
     const common = {
       layout,
       primitive: { topology: 'triangle-list' as const },
       depthStencil: { format: 'depth24plus' as const, depthWriteEnabled: true, depthCompare: 'less' as const },
     };
-    this.skyPipeline = this.device.createRenderPipeline({
+    const skyPipeline = this.device.createRenderPipeline({
       label: 'heightfield.sky',
       layout,
       primitive: { topology: 'triangle-list' },
@@ -927,18 +933,18 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
       vertex: { module: shader, entryPoint: 'vsSky' },
       fragment: { module: shader, entryPoint: 'fsSky', targets: [{ format: this.format }] },
     });
-    this.tapPipeline = this.device.createRenderPipeline({
+    const tapPipeline = this.device.createRenderPipeline({
       label: 'heightfield.tap', ...common,
       vertex: { module: shader, entryPoint: 'vsSky' },
       fragment: { module: shader, entryPoint: 'fsTap', targets: [{ format: this.format }] },
     });
-    this.bottomPipeline = this.device.createRenderPipeline({
+    const bottomPipeline = this.device.createRenderPipeline({
       label: 'heightfield.bottom',
       ...common,
       vertex: { module: shader, entryPoint: 'vsBottom' },
       fragment: { module: shader, entryPoint: 'fsBottom', targets: [{ format: this.format }] },
     });
-    this.wallPipeline = this.device.createRenderPipeline({
+    const wallPipeline = this.device.createRenderPipeline({
       label: 'heightfield.wall',
       layout,
       primitive: { topology: 'triangle-list' },
@@ -956,19 +962,19 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
         }],
       },
     });
-    this.waterPipeline = this.device.createRenderPipeline({
+    const waterPipeline = this.device.createRenderPipeline({
       label: 'heightfield.water',
       ...common,
       vertex: { module: shader, entryPoint: 'vsWater' },
       fragment: { module: shader, entryPoint: 'fsWater', targets: [{ format: this.format }] },
     });
-    this.bodyPipeline = this.device.createRenderPipeline({
+    const bodyPipeline = this.device.createRenderPipeline({
       label: 'heightfield.body',
       ...common,
       vertex: { module: shader, entryPoint: 'vsBody' },
       fragment: { module: shader, entryPoint: 'fsBody', targets: [{ format: this.format }] },
     });
-    this.causticPipeline = this.device.createRenderPipeline({
+    const causticPipeline = this.device.createRenderPipeline({
       label: 'heightfield.caustic',
       layout,
       primitive: { topology: 'triangle-list' },
@@ -984,42 +990,92 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
         }],
       },
     });
-    this.iblSamp = this.device.createSampler({
-      magFilter: 'linear', minFilter: 'linear',
-      mipmapFilter: 'linear',
-      addressModeU: 'repeat', addressModeV: 'clamp-to-edge',
-    });
-    this.cauSamp = this.device.createSampler({
-      magFilter: 'linear', minFilter: 'linear',
-      addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge',
-    });
+    return {
+      layout: layoutGroup, skyPipeline, tapPipeline, bottomPipeline, wallPipeline, waterPipeline, bodyPipeline, causticPipeline,
+    };
+    }, () => {}, signal);
+    this.layout = pipelines.layout;
+    this.skyPipeline = pipelines.skyPipeline;
+    this.tapPipeline = pipelines.tapPipeline;
+    this.bottomPipeline = pipelines.bottomPipeline;
+    this.wallPipeline = pipelines.wallPipeline;
+    this.waterPipeline = pipelines.waterPipeline;
+    this.bodyPipeline = pipelines.bodyPipeline;
+    this.causticPipeline = pipelines.causticPipeline;
+  }
+
+  /** Buffers propres au heightfield. Hors plafond 384/768 et hors buffers de simulation. */
+  async allocateOwnedBuffers(signal?: AbortSignal): Promise<void> {
+    if (this.cameraBuffer && this.paramsBuffer && this.lightBuffer && this.dummyBodyBuffer && this.waterlineBuffer) return;
+    signal?.throwIfAborted();
+    const created: GPUBuffer[] = [];
+    const make = (descriptor: GPUBufferDescriptor): GPUBuffer => {
+      const buffer = this.device.createBuffer(descriptor);
+      created.push(buffer);
+      return buffer;
+    };
+    const uniformUsage = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST;
+    const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST;
+    const owned = await checkedRenderTargetAllocation3D(this.device, () => ({
+      cameraBuffer: make({ label: 'heightfield.camera', size: 128, usage: uniformUsage }),
+      paramsBuffer: make({ label: 'heightfield.params', size: 96, usage: uniformUsage }),
+      lightBuffer: make({ label: 'heightfield.lights', size: MAX_LIGHTS * 48, usage: storage }),
+      dummyBodyBuffer: make({ size: 64, usage: storage }),
+      waterlineBuffer: make({
+        label: 'heightfield.waterline', size: WATERLINE_BUFFER_FLOATS * 4, usage: storage,
+      }),
+    }), () => { for (const buffer of created) buffer.destroy(); }, signal);
+    try { signal?.throwIfAborted(); }
+    catch (error) { for (const buffer of created) buffer.destroy(); throw error; }
+    this.cameraBuffer = owned.cameraBuffer;
+    this.paramsBuffer = owned.paramsBuffer;
+    this.lightBuffer = owned.lightBuffer;
+    this.dummyBodyBuffer = owned.dummyBodyBuffer;
+    this.waterlineBuffer = owned.waterlineBuffer;
+  }
+
+  /** IBL, caustique 512 et textures factices. Hors du plafond 384/768. */
+  async allocateFixedTextures(signal?: AbortSignal): Promise<void> {
+    if (this.iblSpecTex && this.iblIrrTex && this.causticTexture && this.dummyCauTex && this.dummySceneTex) return;
+    signal?.throwIfAborted();
+    const created: GPUTexture[] = [];
+    const make = (descriptor: GPUTextureDescriptor): GPUTexture => {
+      const texture = this.device.createTexture(descriptor);
+      created.push(texture);
+      return texture;
+    };
     const iblUsage = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST;
-    this.iblSpecTex = this.device.createTexture({
-      size: [IBL_SPEC_W, IBL_SPEC_H], format: 'rgba16float',
-      mipLevelCount: IBL_SPEC_MIP_COUNT, usage: iblUsage,
-    });
-    this.iblIrrTex = this.device.createTexture({ size: [IBL_IRR_W, IBL_IRR_H], format: 'rgba16float', usage: iblUsage });
-    this.causticTexture = this.device.createTexture({
-      size: [512, 512], format: 'rgba16float',
-      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
-    });
-    this.dummyCauTex = this.device.createTexture({
-      size: [1, 1], format: 'rgba16float',
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
-    });
-    this.dummySceneTex = this.device.createTexture({
-      size: [1, 1], format: this.format,
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
-    });
-    const dummyCau = new Uint16Array(128);
-    dummyCau[0] = dummyCau[1] = dummyCau[2] = 0x3c00;
-    dummyCau[3] = 0x3c00;
-    this.device.queue.writeTexture(
-      { texture: this.dummyCauTex },
-      dummyCau,
-      { bytesPerRow: 256 },
-      [1, 1]
-    );
+    const fixed = await checkedRenderTargetAllocation3D(this.device, () => {
+      const spec = make({
+        size: [IBL_SPEC_W, IBL_SPEC_H], format: 'rgba16float',
+        mipLevelCount: IBL_SPEC_MIP_COUNT, usage: iblUsage,
+      });
+      const irr = make({ size: [IBL_IRR_W, IBL_IRR_H], format: 'rgba16float', usage: iblUsage });
+      const caustic = make({
+        size: [512, 512], format: 'rgba16float',
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+      });
+      const dummyCau = make({
+        size: [1, 1], format: 'rgba16float',
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+      });
+      const dummyScene = make({
+        size: [1, 1], format: this.format,
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+      });
+      const clear = new Uint16Array(128);
+      clear[0] = clear[1] = clear[2] = 0x3c00;
+      clear[3] = 0x3c00;
+      this.device.queue.writeTexture({ texture: dummyCau }, clear, { bytesPerRow: 256 }, [1, 1]);
+      return { spec, irr, caustic, dummyCau, dummyScene };
+    }, () => { for (const texture of created) texture.destroy(); }, signal);
+    try { signal?.throwIfAborted(); }
+    catch (error) { for (const texture of created) texture.destroy(); throw error; }
+    this.iblSpecTex = fixed.spec;
+    this.iblIrrTex = fixed.irr;
+    this.causticTexture = fixed.caustic;
+    this.dummyCauTex = fixed.dummyCau;
+    this.dummySceneTex = fixed.dummyScene;
     this.setIbl(129, 59, 1, 0.42);
   }
 
@@ -1080,34 +1136,56 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
     ] });
   }
 
-  resize(cssW: number, cssH: number, dpr: number): void {
+  async resize(cssW: number, cssH: number, dpr: number, signal?: AbortSignal): Promise<void> {
     const fitted = fitRenderSize(cssW, cssH, dpr, this.device.limits.maxTextureDimension2D);
-    this.cssW = fitted.cssWidth;
-    this.cssH = fitted.cssHeight;
-    this.resolutionLimited = fitted.limited;
-    if (this.bw === fitted.width && this.bh === fitted.height) return;
-    this.bw = fitted.width;
-    this.bh = fitted.height;
-    this.canvas.width = this.bw;
-    this.canvas.height = this.bh;
-    this.depthTexture?.destroy();
-    this.sceneDepthTexture?.destroy();
-    this.sceneColorTexture?.destroy();
-    this.depthTexture = this.device.createTexture({
-      size: [this.bw, this.bh], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT,
-    });
-    this.sceneDepthTexture = this.device.createTexture({
-      size: [this.bw, this.bh], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT,
-    });
-    this.sceneColorTexture = this.device.createTexture({
-      size: [this.bw, this.bh], format: this.format,
-      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
-    });
-    this.rebuildBindGroup();
-    if (this.offscreen){
-      this.offscreenTexture?.destroy();
-      this.offscreenTexture = this.makeOffscreenTexture();
+    signal?.throwIfAborted();
+    if (this.bw === fitted.width && this.bh === fitted.height) {
+      this.cssW = fitted.cssWidth; this.cssH = fitted.cssHeight;
+      this.resolutionLimited = fitted.limited;
+      return;
     }
+    const bw = fitted.width, bh = fitted.height;
+    checkRenderTargetBudget3D(
+      this.bw ? heightfieldRenderTargetBytes3D(this.bw, this.bh, this.offscreen) : 0,
+      heightfieldRenderTargetBytes3D(bw, bh, this.offscreen),
+    );
+    const old = [this.depthTexture, this.sceneDepthTexture, this.sceneColorTexture, this.offscreenTexture];
+    const created: GPUTexture[] = [];
+    const make = (descriptor: GPUTextureDescriptor) => {
+      const texture = this.device.createTexture(descriptor);
+      created.push(texture);
+      return texture;
+    };
+    const stage = await checkedRenderTargetAllocation3D(this.device, () => {
+      const next = Object.create(this) as HeightfieldRenderer3D;
+      next.bw = bw; next.bh = bh;
+      next.depthTexture = make({ size: [bw, bh], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
+      next.sceneDepthTexture = make({ size: [bw, bh], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
+      next.sceneColorTexture = make({
+        size: [bw, bh], format: this.format,
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+      });
+      if (this.offscreen) next.offscreenTexture = make({
+        size: [bw, bh], format: this.format,
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+      });
+      next.rebuildBindGroup();
+      return next;
+    }, () => { for (const texture of created) texture.destroy(); }, signal);
+    try { signal?.throwIfAborted(); }
+    catch (error) { for (const texture of created) texture.destroy(); throw error; }
+    this.depthTexture = stage.depthTexture;
+    this.sceneDepthTexture = stage.sceneDepthTexture;
+    this.sceneColorTexture = stage.sceneColorTexture;
+    this.offscreenTexture = stage.offscreenTexture;
+    this.bindGroup = stage.bindGroup;
+    this.causticBindGroup = stage.causticBindGroup;
+    this.sceneCaptureBindGroup = stage.sceneCaptureBindGroup;
+    this.cssW = fitted.cssWidth; this.cssH = fitted.cssHeight;
+    this.resolutionLimited = fitted.limited;
+    this.bw = bw; this.bh = bh;
+    this.canvas.width = bw; this.canvas.height = bh;
+    for (const texture of old) texture?.destroy();
   }
 
   attachParticles(_buffer: GPUBuffer): void {}
@@ -1130,12 +1208,30 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
     this.device.queue.writeBuffer(this.lightBuffer, 0, packed);
   }
 
-  setHeadless(): void {
+  async setHeadless(signal?: AbortSignal): Promise<void> {
     if (this.bw < 8 || this.bh < 8) throw new Error('setHeadless doit être appelé après resize');
+    signal?.throwIfAborted();
+    if (this.offscreen && this.offscreenTexture) {
+      this.headlessSet = true;
+      return;
+    }
+    checkRenderTargetBudget3D(
+      heightfieldRenderTargetBytes3D(this.bw, this.bh, false),
+      heightfieldRenderTargetBytes3D(this.bw, this.bh, true),
+    );
+    const previous = this.offscreenTexture;
+    const created: GPUTexture[] = [];
+    const candidate = await checkedRenderTargetAllocation3D(this.device, () => {
+      const texture = this.makeOffscreenTexture();
+      created.push(texture);
+      return texture;
+    }, () => { for (const texture of created) texture.destroy(); }, signal);
+    try { signal?.throwIfAborted(); }
+    catch (error) { candidate.destroy(); throw error; }
+    this.offscreenTexture = candidate;
     this.offscreen = true;
     this.headlessSet = true;
-    this.offscreenTexture?.destroy();
-    this.offscreenTexture = this.makeOffscreenTexture();
+    if (previous && previous !== candidate) previous.destroy();
   }
 
   frame(count: number, time: number, env: Float32Array<ArrayBuffer> | null, maxPass = 99): void {

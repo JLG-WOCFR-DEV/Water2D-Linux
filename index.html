@@ -140,7 +140,7 @@ body.ui-simple #pfps{display:none}
 #panel.closed #panelToggle{justify-content:center}
 #panel.closed #panelTitle,#panel.closed #panelToggleLabel,#panel.closed #o_resetAll{display:none}
 #panelToggle svg{width:17px;height:17px;flex:0 0 auto}
-.quality-card{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-control);background:var(--ui-surface)}
+.quality-controls{display:flex;flex-direction:column;gap:8px;padding:0 0 12px;border-bottom:1px solid var(--ui-line)}
 #qualityStatus{font:var(--ui-fs-meta)/var(--ui-lh) var(--ui-font);color:var(--ui-muted);margin:0}
 #pbody label{display:flex;flex-direction:column;gap:4px;color:var(--ui-text)}
 #pbody label.row{flex-direction:row;align-items:center;justify-content:space-between}
@@ -593,7 +593,7 @@ body.menu #guidedCoach{display:none!important}
   </div>
   <div id="camSwitch" class="switch" role="group" aria-label="Caméra" hidden>
     <button type="button" id="camOrbit" data-action-icon="orbit" aria-pressed="true" title="Orbite — F">Orbite</button>
-    <button type="button" id="camSwim" data-action-icon="swim" aria-pressed="false" title="Nager — sous l’eau, fenêtre vers le ciel — F">Nager</button>
+    <button type="button" id="camSwim" data-action-icon="swim" aria-pressed="false" title="Nager — déplacement libre — F">Nager</button>
   </div>
   </div>
   <input id="sceneFile" type="file" accept="application/json,.json" hidden>
@@ -686,19 +686,20 @@ body.menu #guidedCoach{display:none!important}
     <button type="button" id="o_resetAll" data-action-icon="reset" title="Réinitialiser les réglages graphiques" aria-label="Réinitialiser les réglages graphiques">Réinit.</button>
   </div>
   <div id="pbody">
-    <div class="quality-card">
+    <div class="quality-controls">
     <p class="hint">Image et qualité. La physique est dans Laboratoire. Le volume est dans Son.</p>
     <label><span>Qualité visuelle</span>
-      <select id="o_preset">
+      <select id="o_preset" aria-describedby="qualityHelp">
         <option value="low">Fluidité</option>
         <option value="med" selected>Équilibré</option>
         <option value="high">Détail</option>
         <option value="ultra">Détail maximal</option>
       </select>
     </label>
+    <p id="qualityHelp" class="hint">Ces réglages concernent l’image affichée, sans changer la physique ni les objets. L’adaptation automatique conserve votre demande ; le rendu appliqué peut en différer.</p>
     <p id="qualityStatus">Qualité demandée appliquée</p>
     <p id="qualityEffective" class="hint" hidden></p>
-    <label class="row"><span>Adapter automatiquement</span><input id="o_auto" type="checkbox"></label>
+    <label class="row"><span>Adapter automatiquement</span><input id="o_auto" type="checkbox" aria-describedby="qualityHelp"></label>
     <label id="lab_fps" hidden><span>Cadence cible</span><select id="o_fps"><option value="30" selected>30 images/s</option><option value="60">60 images/s</option></select></label>
     <label id="lab_ambiance3"><span>Ambiance</span>
       <select id="o_ambiance3">
@@ -797,23 +798,35 @@ body.menu #guidedCoach{display:none!important}
       <p data-lamp-capability-copy></p>
       <button type="button" data-lamp-renderer>Utiliser le rendu Hybride</button>
     </div>
-        <label id="lab_ssfrSpec"><span>Speculaire <b id="v_ssfrSpec"></b></span><input id="o_ssfrSpec" type="range" min="0" max="3" step="0.05" value="1"></label>
+        <label id="lab_ssfrSpec"><span>Spéculaire <b id="v_ssfrSpec"></b></span><input id="o_ssfrSpec" type="range" min="0" max="3" step="0.05" value="1"></label>
         <div data-expert>
-        <p class="hint">Chaque curseur est un terme de la formule. La vue debug n'affiche que ce terme.</p>
-        <label><span>Fresnel <b id="v_ssfrF"></b></span><input id="o_ssfrF" type="range" min="0" max="3" step="0.05" value="1"></label>
-        <label><span>Beer-Lambert <b id="v_ssfrBeer"></b></span><input id="o_ssfrBeer" type="range" min="0" max="3" step="0.05" value="1"></label>
+        <p class="hint">Réglez l’apparence de l’eau. Les vues de diagnostic permettent d’examiner séparément certains effets.</p>
+        <label><span>Reflets selon l’angle <b id="v_ssfrF"></b></span><input id="o_ssfrF" type="range" min="0" max="3" step="0.05" value="1" aria-describedby="h_ssfrFresnel"></label>
+        <label><span>Atténuation avec l’épaisseur <b id="v_ssfrBeer"></b></span><input id="o_ssfrBeer" type="range" min="0" max="3" step="0.05" value="1"></label>
         <label><span>Réfraction <b id="v_ssfrRefr"></b></span><input id="o_ssfrRefr" type="range" min="0" max="3" step="0.05" value="1"></label>
-        <label><span>Absorption (corps) <b id="v_ssfrAbs"></b></span><input id="o_ssfrAbs" type="range" min="0" max="3" step="0.05" value="1"></label>
-        <label><span>Écume silhouette <b id="v_ssfrFoam"></b></span><input id="o_ssfrFoam" type="range" min="0" max="3" step="0.05" value="0.45"></label>
-        <label><span>Épaisseur <b id="v_ssfrTh"></b></span><input id="o_ssfrTh" type="range" min="0" max="3" step="0.05" value="1"></label>
-        <label><span>σ rouge <b id="v_ssfrSigR"></b></span><input id="o_ssfrSigR" type="range" min="0" max="0.08" step="0.001" value="0.008"></label>
-        <label><span>σ vert <b id="v_ssfrSigG"></b></span><input id="o_ssfrSigG" type="range" min="0" max="0.08" step="0.001" value="0.004"></label>
-        <label><span>σ bleu <b id="v_ssfrSigB"></b></span><input id="o_ssfrSigB" type="range" min="0" max="0.08" step="0.001" value="0.002"></label>
-        <label><span>Indice (IOR) <b id="v_ssfrIor"></b></span><input id="o_ssfrIor" type="range" min="1.05" max="1.8" step="0.01" value="1.33"></label>
-        <label><span>Rayon reconstruction 3D <b id="v_ssfrRadius"></b></span><input id="o_ssfrRadius" type="range" min="10" max="28" step="0.5" value="15"></label>
-        <label><span>Narrow-range <b id="v_ssfrRange"></b></span><input id="o_ssfrRange" type="range" min="4" max="80" step="1" value="40"></label>
+        <label><span>Couleur du volume <b id="v_ssfrAbs"></b></span><input id="o_ssfrAbs" type="range" min="0" max="3" step="0.05" value="1" aria-describedby="h_ssfrAbsorption"></label>
+        <label><span>Écume de surface <b id="v_ssfrFoam"></b></span><input id="o_ssfrFoam" type="range" min="0" max="3" step="0.05" value="0.45"></label>
+        <label><span>Épaisseur optique <b id="v_ssfrTh"></b></span><input id="o_ssfrTh" type="range" min="0" max="3" step="0.05" value="1"></label>
+        <label><span>Absorption — rouge <b id="v_ssfrSigR"></b></span><input id="o_ssfrSigR" type="range" min="0" max="0.08" step="0.001" value="0.008" aria-describedby="h_ssfrAbsorption"></label>
+        <label><span>Absorption — vert <b id="v_ssfrSigG"></b></span><input id="o_ssfrSigG" type="range" min="0" max="0.08" step="0.001" value="0.004" aria-describedby="h_ssfrAbsorption"></label>
+        <label><span>Absorption — bleu <b id="v_ssfrSigB"></b></span><input id="o_ssfrSigB" type="range" min="0" max="0.08" step="0.001" value="0.002" aria-describedby="h_ssfrAbsorption"></label>
+        <p class="hint" id="h_ssfrAbsorption">Augmenter un canal retire davantage de cette couleur à la lumière qui traverse l’eau. La couleur du volume règle une contribution distincte.</p>
+        <label><span>Indice de réfraction <b id="v_ssfrIor"></b></span><input id="o_ssfrIor" type="range" min="1.05" max="1.8" step="0.01" value="1.33" aria-describedby="h_ssfrFresnel"></label>
+        <p class="hint" id="h_ssfrFresnel">L’indice de réfraction règle la déviation de la lumière et les reflets selon l’angle. Le réglage des reflets en dose l’intensité.</p>
+        <label><span>Rayon visuel de surface <b id="v_ssfrRadius"></b></span><input id="o_ssfrRadius" type="range" min="10" max="28" step="0.5" value="15" aria-describedby="h_ssfrRadius"></label>
+        <p class="hint" id="h_ssfrRadius">Ce rayon change la surface reconstruite à l’écran, sans modifier les particules simulées ni le volume d’eau.</p>
+        <label><span>Tolérance de profondeur <b id="v_ssfrRange"></b></span><input id="o_ssfrRange" type="range" min="4" max="80" step="1" value="40" aria-describedby="h_ssfrDepthRange"></label>
+        <p class="hint" id="h_ssfrDepthRange">Écarte du lissage les points trop éloignés en profondeur. Ce seuil est distinct du rayon de lissage en pixels.</p>
+        <label><span>Rayon du lissage de profondeur <b id="v_depthRadiusScale"></b></span><input id="o_depthRadiusScale" type="range" min="0.5" max="1" step="0.05" value="1" aria-describedby="h_depthRadiusScale"></label>
+        <p class="hint" id="h_depthRadiusScale">Réduit la zone de lissage autour de chaque point de surface. Agit sur l’image, sans changer le volume d’eau.</p>
+        <label><span>Rayon maximal du lissage <b id="v_depthMaxRadiusPx"></b></span><input id="o_depthMaxRadiusPx" type="range" min="2" max="16" step="1" value="16" aria-describedby="h_depthMaxRadiusPx"></label>
+        <p class="hint" id="h_depthMaxRadiusPx">Plafond en pixels de l’image interne. Un rayon plus faible préserve les détails, mais peut rendre le grain plus visible.</p>
+        <label><span>Lissage de l’épaisseur <b id="v_thicknessBlur"></b></span><input id="o_thicknessBlur" type="range" min="0" max="3" step="1" value="1" aria-describedby="h_thicknessBlur h_reconstructionSave"></label>
+        <p class="hint" id="h_thicknessBlur">0 désactive ce lissage. Chaque passage filtre dans les deux directions. Son effet concerne surtout les gouttes et nappes séparées ; il peut être discret dans un volume continu.</p>
+        <p class="hint" id="h_reconstructionSave">Ces trois réglages sont conservés sur cet appareil, par mode, mais ne sont pas inclus dans les scènes exportées.</p>
         <label><span>Stabilité temporelle <b id="v_taa3"></b></span><input id="o_taa3" type="range" min="0" max="0.82" step="0.02" value="0.68"></label>
-        <label><span>Adhérence aux parois <b id="v_ssfrWall"></b></span><input id="o_ssfrWall" type="range" min="0" max="1" step="0.05" value="0.45"></label>
+        <label><span>Raccord eau/paroi <b id="v_ssfrWall"></b></span><input id="o_ssfrWall" type="range" min="0" max="1" step="0.05" value="0.45" aria-describedby="h_ssfrWall"></label>
+        <p class="hint" id="h_ssfrWall">Ajuste le raccord visuel entre l’eau et la vitre, sans changer la friction physique.</p>
         <p class="hint">Midi et Nuit règlent ciel et soleil. Les lampes du bassin sont une lumière locale, dans Ajouter.</p>
         <label><span>Azimut soleil <b id="v_sunAz3"></b></span><input id="o_sunAz3" type="range" min="0" max="360" step="5" value="129"></label>
         <label><span>Élévation soleil <b id="v_sunEl3"></b></span><input id="o_sunEl3" type="range" min="8" max="80" step="1" value="59"></label>

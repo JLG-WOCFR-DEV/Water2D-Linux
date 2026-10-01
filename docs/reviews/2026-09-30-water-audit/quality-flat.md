@@ -1,0 +1,18 @@
+# Réglages : bloc qualité sans carte intérieure — 1er octobre 2026
+
+L’utilisateur a autorisé la retouche du bloc « Image et qualité » après le signalement `nested-cards` du hook Impeccable. Le fond, le contour complet, les coins arrondis et le retrait intérieur du bloc ont été supprimés. `.quality-controls` conserve le groupement des commandes ; une séparation inférieure discrète et l’espacement suffisent à distinguer Son. IDs persistés, libellés, valeurs et comportement conservés. Le test U1 utilise le nouveau nom de classe ; aucun nouveau test de style ajouté.
+
+- Portly `tmp_98dde6fc`, code 0 : build et 19 tests du panneau.
+- Portly `tmp_7731dd51`, puis confirmation des captures `tmp_5830791e`, codes 0 : trois tailles 1280×800, 390×844 et 320×568 ; panel/contrôles dans le viewport, focus clavier du preset vers l’adaptation automatique, Ambiance accessible par défilement, aucune erreur console/app. [Rapport](quality-flat.json), [capture desktop](quality-flat-captures/1280.png), [mobile](quality-flat-captures/390.png).
+- La première sonde `tmp_1a150c52` échouait dans le harnais : elle tentait d’atteindre Ambiance en 2D, où le contrôle est volontairement caché. [Rapport conservé](quality-flat-harness-error.json). La recette a été exécutée en Eau + objets, sans changement du produit ni allongement du délai.
+- Inspection visuelle bornée : desktop et deux tailles mobiles, puis confirmation après déplacement du pointeur pour retirer une infobulle de reset qui masquait la capture. `git diff --check` propre. Serveur Portly :4186 conservé ; contextes de recette fermés. Objets/caméra exportés avant HMR ; app rouverte en Eau + objets/Nuit/Nager, un objet, robinet et lecture actifs, panneau visible. L’export ne restaure pas l’état exact de l’eau.
+
+Les autres signalements de halo/débordement du hook étaient déjà présents avant cette retouche. Ils ne sont ni attribués à ce changement ni supprimés par un ignore ; leur traitement exige un périmètre UX distinct. Aucun shader, solveur, commit, push ou déploiement dans ce lot.
+
+## Alerte nested-cards restante : faux positif confirmé
+
+Le scan ciblé `tmp_26c8677d` (code 2 attendu pour des findings) émet une seule alerte globale `Card inside card (div)`, sans identifiant de conteneur. L’isolation dans des copies temporaires du HTML courant (`tmp_e619d732`, code 0) conserve cette alerte quand seul le style de `.quality-controls`, `#uiDepth` ou `.lamp-capability` est retiré ; elle disparaît quand le style de `#tools` est retiré. La confirmation `tmp_e0dc9291`, code 0, retire uniquement les règles de `#addMenu` dans une copie et fait également disparaître l’alerte. Aucun fichier applicatif n’a changé pendant ce diagnostic.
+
+Le couple est donc la barre `#tools` et son menu enfant `#addMenu`. Le menu est caché au repos, porte `role="menu"` et s’affiche dans une couche positionnée en absolu sur desktop ou fixée au viewport sur mobile. Cette filiation DOM sert à l’ancrage ; elle ne crée pas de carte de contenu à l’intérieur d’une carte visible. Le bloc qualité n’est pas responsable de ce signalement restant.
+
+Exception persistée par le CLI Impeccable, `tmp_d6095a32`, code 0 : `hooks ignore-value nested-cards "*" --file index.html`, avec cette justification. Le détecteur n’expose pas de valeur propre au sélecteur ; la portée est cette règle dans ce fichier, sans `ignore-rule` global ni `ignore-file`. Configuration vérifiée dans `.impeccable/config.json`. Les autres règles restent actives ; toute future vraie carte imbriquée dans ce fichier doit être revue manuellement ou l’exception retirée lorsque le détecteur sait distinguer les popovers.

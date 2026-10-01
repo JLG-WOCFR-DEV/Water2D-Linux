@@ -135,8 +135,8 @@ async function run() {
     renderer: Render3D | HeightfieldRenderer3D,
     extra: (env: Float32Array) => void,
   ) => {
-    renderer.resize(W, H, 1);
-    renderer.setHeadless();
+    await renderer.resize(W, H, 1);
+    await renderer.setHeadless();
     renderer.yaw = 0.62;
     renderer.pitch = -0.36;
     renderer.dist = 820;

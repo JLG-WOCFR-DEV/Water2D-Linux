@@ -14,7 +14,7 @@ async function run() {
   const sharedShader = await device.createShaderModule({ code: shade3Program }).getCompilationInfo();
   errors.push(...sharedShader.messages.filter(m => m.type === 'error').map(m => m.message));
   const renderer = await HeightfieldRenderer3D.create(document.querySelector<HTMLCanvasElement>('#live')!, device);
-  renderer.resize(W, H, 1); renderer.setHeadless();
+  await renderer.resize(W, H, 1); await renderer.setHeadless();
   const wave = device.createBuffer({ size: 32 * 32 * 8, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
   const body = device.createBuffer({ size: 8 * 64, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
   const bodies = new Float32Array(8 * 16); bodies.set([-100, 180, 0, -36]); bodies[15] = 1;

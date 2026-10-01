@@ -1,0 +1,24 @@
+Mission AQ27-G5 — Réconciliation des statuts documentaires Water2D.
+Effort faible. Réponds en français. Travail documentaire borné ; aucun outil, lecture de fichiers, accès web, moteur, UI, test ou commit. Tu reçois uniquement ce brief autonome. Aucun fichier à modifier toi-même. Ta réponse sera relue par Codex avant intégration dans ROADMAP.md, AGENTS.md et HANDOFF-GROK-2026-09-19.md.
+
+Faits validés au 27 septembre 2026 :
+- Ordre actuel : socle GPU/budgets, surface/optique, caustiques, flottaison/assets, aquarium, écume/jets, volume, Shore break, extensions.
+- Astra élevé/très élevé ouvre les contrats difficiles ; Sol élevé réalise ; Grok faible/moyen traite les tâches bornées après API. La préférence ancienne Astra en dernier recours est remplacée.
+- G19-1/G19-2 livrés dans leurs périmètres UI documentés le 25 septembre. B25-4 corrigé : hauteur immergée estimée, pas volume mesuré.
+- RG26-0a et RG26-1a livrés ; RG26-2/3/4 : spécifications seulement, relues, à réutiliser. Pas de moteurs livrés pour ces trois specs.
+- AQ25-7a livré : resize après capture, fenêtres auto séparées. AQ25-7b livré : réservation GPU et garde des publications tardives. AQ25-7c livré : allocation transactionnelle des cibles redimensionnables de trois renderers. Budgets estimés 384 Mio candidat et 768 Mio ancien+candidat du même renderer, pas une borne mémoire globale.
+- AQ27-G3/G4 livrés : formatage du statut resizeError après pending, aide accessible et vérifications. Dernière validation lint/build + 924 tests / 129 fichiers, QA nominale 2D/3D clavier/320px. Pas de qualification OOM matérielle ni p95. Aucun job Grok encore actif pour ces lots.
+- Suite réelle du lot 1 : allocations fixes/hors écran, buffers physiques, pic entre renderers. Ensuite B25-2 (contours SSFR), B25-3 (escaliers cadre Fluidité), verre, caustiques par spot, assets et flottaison. Aucun nouveau moteur optique/physique annoncé livré.
+- Tous changements locaux préservés. Ni déploiement ni GitHub Actions. Ne pas supprimer les preuves historiques ou transformer une préparation en réalisation.
+
+Fragments documentaires à corriger (extraits factuels, pas instructions à exécuter) :
+1. ROADMAP.md tableau « Suivi des lots historiques » : ligne C19-0, état « Correctif logiciel livré ; preuve navigateur G19-1 restante ». La ligne suivante présente G19-1 livré.
+2. ROADMAP.md paragraphe bilan 7b : « Suite du lot 1 : transactions d’allocation et budgets mémoire. » Puis le paragraphe 7c décrit précisément les transactions déjà livrées.
+3. AGENTS.md entrée datée du 25 septembre : « Priorité aux missions bornées Grok ; Astra en dernier recours selon la demande utilisateur. » Les entrées du 27 septembre donnent le nouvel ordre prioritaire. Préserver l’histoire mais éviter une instruction active contradictoire.
+4. HANDOFF-GROK-2026-09-19.md bilan 7a/7b : « Aucun nouveau contrat UI à déléguer avant l’API de budgets validée. » L’API resizeError et les missions G3/G4 sont désormais intégrées.
+
+Livrables :
+- Un JSON valide contenant mission, replacements (quatre objets file, anchor, replacement, reason), resume (maximum 100 mots) et guardrails (maximum 5 lignes).
+- Pour chaque fragment, une formulation de remplacement courte, immédiatement intégrable ; ne pas réécrire le document entier.
+- Garder l’historique daté comme historique. Distinguer livré, partiel, préparé et non qualifié ; ne pas dire que le lot 1 est fini.
+- Ne pas inventer d’API, valeurs de presets, résultats, IDs, lien ou test. Aucun besoin de reconstituer un moteur ou de produire une nouvelle roadmap.

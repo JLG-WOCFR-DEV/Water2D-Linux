@@ -1,0 +1,120 @@
+{
+  "label": "after",
+  "browser": "153.0.8010.12",
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3"
+  },
+  "cases": [
+    {
+      "name": "spray",
+      "life": 1.2,
+      "minAlpha": 0,
+      "maxAlpha": 0.7517795562744141,
+      "maxRadiance": 0.7517795562744141,
+      "visible": true,
+      "bounded": true
+    },
+    {
+      "name": "spray",
+      "life": 0.5,
+      "minAlpha": 0,
+      "maxAlpha": 0.4404369592666626,
+      "maxRadiance": 0.4404369592666626,
+      "visible": true,
+      "bounded": true
+    },
+    {
+      "name": "spray",
+      "life": 0.03,
+      "minAlpha": 0,
+      "maxAlpha": 0.034236133098602295,
+      "maxRadiance": 0.034236133098602295,
+      "visible": true,
+      "bounded": true
+    },
+    {
+      "name": "spray",
+      "life": 0,
+      "minAlpha": 0,
+      "maxAlpha": 0,
+      "maxRadiance": 0,
+      "visible": true,
+      "bounded": true
+    },
+    {
+      "name": "foam",
+      "life": 1.2,
+      "minAlpha": 0,
+      "maxAlpha": 0.7654805779457092,
+      "maxRadiance": 0.7654805779457092,
+      "visible": true,
+      "bounded": true
+    },
+    {
+      "name": "foam",
+      "life": 0.5,
+      "minAlpha": 0,
+      "maxAlpha": 0.45351970195770264,
+      "maxRadiance": 0.45351970195770264,
+      "visible": true,
+      "bounded": true
+    },
+    {
+      "name": "foam",
+      "life": 0.03,
+      "minAlpha": 0,
+      "maxAlpha": 0.03560608625411987,
+      "maxRadiance": 0.03560608625411987,
+      "visible": true,
+      "bounded": true
+    },
+    {
+      "name": "foam",
+      "life": 0,
+      "minAlpha": 0,
+      "maxAlpha": 0,
+      "maxRadiance": 0,
+      "visible": true,
+      "bounded": true
+    },
+    {
+      "name": "bubble",
+      "life": 1.2,
+      "minAlpha": 0,
+      "maxAlpha": 0.7584950923919678,
+      "maxRadiance": 0.7584950923919678,
+      "visible": true,
+      "bounded": true
+    },
+    {
+      "name": "bubble",
+      "life": 0.5,
+      "minAlpha": 0,
+      "maxAlpha": 0.44679534435272217,
+      "maxRadiance": 0.44679534435272217,
+      "visible": true,
+      "bounded": true
+    },
+    {
+      "name": "bubble",
+      "life": 0.03,
+      "minAlpha": 0,
+      "maxAlpha": 0.034898221492767334,
+      "maxRadiance": 0.034898221492767334,
+      "visible": true,
+      "bounded": true
+    },
+    {
+      "name": "bubble",
+      "life": 0,
+      "minAlpha": 0,
+      "maxAlpha": 0,
+      "maxRadiance": 0,
+      "visible": true,
+      "bounded": true
+    }
+  ],
+  "errors": [],
+  "ok": true
+}

@@ -1,0 +1,170 @@
+{
+  "title": "Water2D RG26-2 — Spécification UI matériau",
+  "status": "preparation",
+  "groups": [
+    {
+      "name": "Lecture du panneau",
+      "controls": [
+        {
+          "key": "detailLevel",
+          "label": "Simple ou expert",
+          "help": "Simple est la disposition compacte : corps artistique et lecture seule du F0 dérivé. Expert révèle les canaux moteur déjà définis. Masquer le niveau inactif, sans bouton désactivé.",
+          "kind": "segmented",
+          "availability": "ui-chrome",
+          "apiNeeded": false
+        },
+        {
+          "key": "shadingMode",
+          "label": "Réaliste ou override artistique",
+          "help": "Réaliste applique le F0 physique dérivé de l’IOR. L’override artistique se substitue à cette lecture pour l’opacité et, si l’API le permet plus tard, pour un F0 non physique. Revenir au réaliste conserve les overrides stockés et cesse de les appliquer.",
+          "kind": "segmented",
+          "availability": "ui-chrome",
+          "apiNeeded": false
+        }
+      ]
+    },
+    {
+      "name": "Corps artistique",
+      "controls": [
+        {
+          "key": "baseColor",
+          "label": "Couleur de base",
+          "help": "Couleur artistique du corps déjà interprétée par le moteur. Ce n’est pas l’absorption RVB et ce n’est pas un coefficient de Beer-Lambert.",
+          "kind": "color",
+          "availability": "ship-now",
+          "apiNeeded": false
+        },
+        {
+          "key": "opacity",
+          "label": "Opacité",
+          "help": "Override artistique de couverture. En simple, une seule commande. En expert, elle reste distincte de la transmission physique. Ne pas l’afficher tant que l’API n’est pas définie.",
+          "kind": "factor",
+          "availability": "pending-api-do-not-render",
+          "apiNeeded": true
+        }
+      ]
+    },
+    {
+      "name": "Optique déjà portée par le moteur",
+      "controls": [
+        {
+          "key": "absorptionRgb",
+          "label": "Absorption RVB",
+          "help": "Coefficients d’absorption RVB existants, liés à Beer-Lambert. Le libellé ne change pas ce rôle et ne reprend pas la couleur de base.",
+          "kind": "rgb",
+          "availability": "ship-now-expert",
+          "apiNeeded": false
+        },
+        {
+          "key": "ior",
+          "label": "IOR",
+          "help": "Indice de réfraction existant, sens inchangé. Source unique du F0 physique en mode réaliste.",
+          "kind": "factor",
+          "availability": "ship-now-expert",
+          "apiNeeded": false
+        },
+        {
+          "key": "fresnelF0",
+          "label": "Fresnel F0",
+          "help": "En mode réaliste, valeur affichée dérivée de l’IOR, non éditable. Un override artistique, s’il est un jour validé, remplace cette lecture sans devenir un second réglage physique simultané.",
+          "kind": "derived-readonly",
+          "availability": "derived-from-ior",
+          "apiNeeded": false
+        },
+        {
+          "key": "specular",
+          "label": "Spéculaire",
+          "help": "Pondération spéculaire existante. Le libellé ne crée pas un nouveau terme optique.",
+          "kind": "factor",
+          "availability": "ship-now-expert",
+          "apiNeeded": false
+        },
+        {
+          "key": "reflection",
+          "label": "Réflexion",
+          "help": "Nom du trajet déjà porté par la pondération spéculaire et le Fresnel. Pas un coefficient supplémentaire.",
+          "kind": "alias",
+          "availability": "alias-of-specular-and-fresnel",
+          "apiNeeded": false
+        },
+        {
+          "key": "refraction",
+          "label": "Réfraction",
+          "help": "Terme de réfraction existant, sens inchangé. Le masquer si la transmission est absente ou le matériau traité comme opaque, plutôt que le désactiver.",
+          "kind": "factor",
+          "availability": "ship-now-expert-conditional",
+          "apiNeeded": false
+        }
+      ]
+    },
+    {
+      "name": "En attente d’API Codex",
+      "controls": [
+        {
+          "key": "roughness",
+          "label": "Rugosité",
+          "help": "Rugosité de base. API, unité et bornes encore à définir. Ne pas rendre de commande.",
+          "kind": "factor",
+          "availability": "pending-api-do-not-render",
+          "apiNeeded": true
+        },
+        {
+          "key": "transmission",
+          "label": "Transmission",
+          "help": "Transparence physique. Distincte de l’override artistique d’opacité. API non validée : ne pas rendre de commande.",
+          "kind": "factor",
+          "availability": "pending-api-do-not-render",
+          "apiNeeded": true
+        },
+        {
+          "key": "environment",
+          "label": "Environnement",
+          "help": "Intensité ou exposition d’environnement du matériau. API non définie. N’agit pas sur les lampes ni les caustiques.",
+          "kind": "factor",
+          "availability": "pending-api-do-not-render",
+          "apiNeeded": true
+        },
+        {
+          "key": "brightness",
+          "label": "Luminosité",
+          "help": "Gain à définir par l’API. Ne pas le fusionner avec Environnement tant que Codex n’a pas dit s’il s’agit ou non de l’exposition. N’agit pas sur les lampes ni les caustiques.",
+          "kind": "factor",
+          "availability": "pending-api-do-not-render",
+          "apiNeeded": true
+        }
+      ]
+    }
+  ],
+  "rules": [
+    "Le moteur local PBF et le rendu SSFR ou hybride conservent le sens actuel de l’IOR, des coefficients d’absorption RVB, des pondérations spéculaires, du Fresnel, de la réfraction, de Beer-Lambert et de la couleur du corps.",
+    "La couleur de base est artistique. L’absorption RVB est physique. Les deux restent des commandes et des descriptions séparées.",
+    "Le F0 physique est dérivé de l’IOR. Le panneau n’offre jamais deux sources physiques indépendantes. En réaliste, F0 est en lecture seule. Un override artistique ultérieur est exclusif de cette dérivation et porte un libellé non physique.",
+    "Revenir au mode réaliste réapplique le F0 dérivé et conserve les overrides artistiques en mémoire, sans les appliquer et sans les effacer.",
+    "L’opacité simple est un discours artistique unique. En expert, elle ne se confond pas avec la transmission. Sans API, Opacité n’est pas affichée.",
+    "Rugosité de base, transmission, environnement et luminosité restent à spécifier par Codex, bornes comprises. Cette spécification n’invente aucune plage.",
+    "La réflexion n’ajoute pas de poids : elle désigne le trajet spéculaire déjà modulé par Fresnel.",
+    "Preset Eau claire : intention d’une eau peu teintée, à absorption faible et à transmission lisible. Critère : la teinte de corps reste neutre et claire, et l’absorption ne sert pas à peindre cette teinte. Aucune valeur, aucune garantie visuelle, aucun bouton tant qu’un profil validé n’existe pas.",
+    "Preset Turquoise : intention d’une teinte artistique bleu-vert. Critère : la couleur de base porte la teinte, l’absorption RVB reste un canal séparé. Aucune valeur, aucune garantie visuelle, aucun bouton inerte.",
+    "Preset Sombre : intention d’une eau plus absorbante et plus sombre. Critère : l’assombrissement passe par l’absorption et la couleur de corps selon leurs rôles, jamais par les lampes ou les caustiques. Aucune valeur, aucune garantie visuelle, aucun bouton inerte.",
+    "Un mode non applicable se masque : expert hors du mode simple, édition du F0 en réaliste, réfraction et lecture de Beer-Lambert si la transmission manque ou si le matériau est traité comme opaque, et toute commande dont l’API n’est pas validée. Aucun bouton inactif n’est livré comme fonction.",
+    "Le reset d’un groupe restaure seulement les défauts moteur des commandes déjà disponibles de ce groupe. Il ne supprime pas les overrides stockés. Un groupe encore sans API n’a pas de reset.",
+    "Métal, clearcoat, émission et Toon sont hors de ce lot et réservés à RG26-7. Ils n’ont pas d’entrée dans le panneau.",
+    "Aucun réglage de matériau ne modifie les lampes ni les caustiques.",
+    "Le format de scène v1 ne conserve pas ces paramètres. Une persistance locale existante n’est pas un export de scène.",
+    "Chaque commande visible est atteignable au clavier dans la disposition compacte. Le nom accessible est le label. La description accessible est le help, y compris pour expliquer une valeur dérivée ou une commande masquée."
+  ],
+  "acceptance": [
+    "Les douze options de référence ont chacune une clé : baseColor, absorptionRgb, opacity, roughness, transmission, ior, fresnelF0, specular, reflection, refraction, environment, brightness.",
+    "Les libellés ne redéfinissent pas l’IOR, l’absorption, le spéculaire, le Fresnel, la réfraction, Beer-Lambert ni la couleur du corps.",
+    "Le panneau réaliste ne présente pas un éditeur de F0 à côté d’un éditeur d’IOR comme deux physiques indépendants.",
+    "Couleur de base et absorption RVB ont des aides distinctes.",
+    "Toute commande apiNeeded vraie a une disponibilité qui interdit son rendu tant que Codex n’a pas validé l’API.",
+    "Réflexion est documentée comme alias du trajet spéculaire et Fresnel, sans second poids.",
+    "Les presets Eau claire, Turquoise et Sombre figurent dans les règles, avec intention et critère, sans nombre et sans promesse d’image.",
+    "Métal, clearcoat, émission et Toon sont cités uniquement comme futur RG26-7.",
+    "Les règles couvrent le masquage des modes non applicables, le reset de groupe et le retour au réaliste sans perte des overrides.",
+    "Les règles interdisent de faire porter lampes ou caustiques par un réglage de matériau, et distinguent persistance locale et format de scène v1.",
+    "Chaque contrôle a un help utilisable comme description accessible.",
+    "Cette livraison est une spécification en préparation : elle ne prétend ni à une API validée, ni à des bornes, ni à un test."
+  ]
+}

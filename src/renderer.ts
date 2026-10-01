@@ -4,6 +4,7 @@ import { MAX_SOLID2 } from './shapeMatch';
 import { LIGHT_BYTES, LIGHT_STRIDE } from './light2d';
 import { generateTileMaps, uploadTileTexture } from './tileTex';
 import { GpuPassProfiler, type GpuPassTiming } from './gpuProfiler';
+import { checkedRenderTargetAllocation3D, configureCanvasSwapchain } from './renderTargetAllocation3d';
 
 export function simToScreen2D(
   wx: number, wy: number, cx: number, cy: number, zoom: number, panX: number, panY: number
@@ -134,12 +135,6 @@ export class Renderer {
     this._gpuProfiler = new GpuPassProfiler(device, 32);
     this.ctx = canvas.getContext('webgpu') as GPUCanvasContext;
     this.format = navigator.gpu.getPreferredCanvasFormat();
-    this.ctx.configure({
-      device,
-      format: this.format,
-      alphaMode: 'opaque',
-      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
-    });
     this.lastErr = null;
     this.debug = false;
     this.ptR = 18.0;
@@ -154,53 +149,11 @@ export class Renderer {
     this.stretch = true;
     this.onLost = null;
     device.lost?.then(info => { if (this.onLost) this.onLost(info.reason || 'unknown'); });
-
-    this.particleBuf = device.createBuffer({
-      size: MAX_PARTICLES * 16,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
-    });
-    this.paramsBuf = device.createBuffer({
-      size: PARAMS_SIZE,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
-    });
-    this.obstacleBuf = device.createBuffer({
-      size: MAX_OBST * 16,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
-    });
-    this.fxBuf = device.createBuffer({
-      size: FX_SIZE,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
-    });
-    this.bodyBuf = device.createBuffer({
-      size: 4 * 8 * 16,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
-    });
-    this.solidBuf = device.createBuffer({
-      size: MAX_SOLID2 * 16,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
-    });
-    this.dummyWw = device.createBuffer({
-      size: 16,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
-    });
-    device.queue.writeBuffer(this.dummyWw, 0, new Float32Array(4));
-    this.lightBuf = device.createBuffer({
-      size: MAX_LIGHTS * LIGHT_BYTES,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
-    });
-    device.queue.writeBuffer(this.lightBuf, 0, new Float32Array(MAX_LIGHTS * LIGHT_STRIDE));
-    this.dirBufs = {};
     device.addEventListener('uncapturederror', e => {
       const msg = (e.error && e.error.message) || String(e.error || e);
       if (this._allocating && /out of (device )?memory|VK_ERROR_OUT_OF_DEVICE_MEMORY/i.test(msg)) return;
       this.lastErr = msg;
     });
-    for (const name of ['fh','fv','bh','bv']){
-      this.dirBufs[name] = device.createBuffer({
-        size: 16,
-        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
-      });
-    }
     this.sampler = device.createSampler({
       magFilter: 'linear', minFilter: 'linear',
       addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge'
@@ -210,14 +163,90 @@ export class Renderer {
       mipmapFilter: 'linear',
       addressModeU: 'repeat', addressModeV: 'repeat'
     });
-    const maps = generateTileMaps();
-    this.tileAlbedoTex = uploadTileTexture(device, maps.albedo, maps.size);
-    this.tileNormalTex = uploadTileTexture(device, maps.normal, maps.size, 'rgba8unorm', true);
   }
   mkModule(code: string, name: string): GPUShaderModule {
     return this.device.createShaderModule({ code, label: 'render2d.' + name });
   }
+
+  /**
+   * Particules, paramètres, obstacles, effets, corps, solides, écume de
+   * secours, lumières et directions de flou. Publiés après les scopes, hors
+   * plafond 384/768.
+   */
+  async allocateOwnedBuffers(signal?: AbortSignal): Promise<void> {
+    if (this.particleBuf && this.dirBufs?.bv) return;
+    signal?.throwIfAborted();
+    const device = this.device;
+    const created: GPUBuffer[] = [];
+    const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST;
+    const uniform = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST;
+    const make = (size: number, usage: GPUBufferUsageFlags) => {
+      const buffer = device.createBuffer({ size, usage });
+      created.push(buffer);
+      return buffer;
+    };
+    const owned = await checkedRenderTargetAllocation3D(device, () => {
+      const particleBuf = make(MAX_PARTICLES * 16, storage);
+      const paramsBuf = make(PARAMS_SIZE, uniform);
+      const obstacleBuf = make(MAX_OBST * 16, storage);
+      const fxBuf = make(FX_SIZE, uniform);
+      const bodyBuf = make(4 * 8 * 16, storage);
+      const solidBuf = make(MAX_SOLID2 * 16, storage);
+      const dummyWw = make(16, storage);
+      device.queue.writeBuffer(dummyWw, 0, new Float32Array(4));
+      const lightBuf = make(MAX_LIGHTS * LIGHT_BYTES, storage);
+      device.queue.writeBuffer(lightBuf, 0, new Float32Array(MAX_LIGHTS * LIGHT_STRIDE));
+      const dirBufs: Record<string, GPUBuffer> = {};
+      for (const name of ['fh', 'fv', 'bh', 'bv']) dirBufs[name] = make(16, uniform);
+      return { particleBuf, paramsBuf, obstacleBuf, fxBuf, bodyBuf, solidBuf, dummyWw, lightBuf, dirBufs };
+    }, () => { for (const buffer of created) buffer.destroy(); }, signal);
+    try { signal?.throwIfAborted(); }
+    catch (error) {
+      for (const buffer of created) buffer.destroy();
+      throw error;
+    }
+    this.particleBuf = owned.particleBuf;
+    this.paramsBuf = owned.paramsBuf;
+    this.obstacleBuf = owned.obstacleBuf;
+    this.fxBuf = owned.fxBuf;
+    this.bodyBuf = owned.bodyBuf;
+    this.solidBuf = owned.solidBuf;
+    this.dummyWw = owned.dummyWw;
+    this.lightBuf = owned.lightBuf;
+    this.dirBufs = owned.dirBufs;
+  }
+
+  /** Albedo et normales du carrelage. Publiés après les scopes, hors plafond 384/768. */
+  async allocateTileTextures(signal?: AbortSignal): Promise<void> {
+    if (this.tileAlbedoTex && this.tileNormalTex) return;
+    signal?.throwIfAborted();
+    const device = this.device;
+    const maps = generateTileMaps();
+    const created: GPUTexture[] = [];
+    const owned = await checkedRenderTargetAllocation3D(device, () => {
+      const albedo = uploadTileTexture(device, maps.albedo, maps.size);
+      created.push(albedo);
+      const normal = uploadTileTexture(device, maps.normal, maps.size, 'rgba8unorm', true);
+      created.push(normal);
+      return { albedo, normal };
+    }, () => { for (const texture of created) texture.destroy(); }, signal);
+    try { signal?.throwIfAborted(); }
+    catch (error) {
+      for (const texture of created) texture.destroy();
+      throw error;
+    }
+    this.tileAlbedoTex = owned.albedo;
+    this.tileNormalTex = owned.normal;
+  }
+
   async initPipelines(signal?: AbortSignal): Promise<void> {
+    await this._gpuProfiler.allocate(signal);
+    await configureCanvasSwapchain(this.device, this.ctx, [{
+      device: this.device,
+      format: this.format,
+      alphaMode: 'opaque',
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+    }], signal);
     const d = this.device;
     const mods = {
       particles: this.mkModule(particlesProgram, 'particles'),
@@ -236,6 +265,8 @@ export class Renderer {
       }
     }
     if (errs.length) throw new Error(errs.join('\n'));
+    await this.allocateOwnedBuffers(signal);
+    await this.allocateTileTextures(signal);
 
     const L_particles = d.createBindGroupLayout({
       entries: [

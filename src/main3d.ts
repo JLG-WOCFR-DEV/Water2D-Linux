@@ -55,7 +55,9 @@ import {
   syncRatioControl,
   type InspectorModifyGesture,
 } from './inspectorRatio';
-import { captureErrorMessage, withGpuFrameLock } from './gpuFrameGrab';
+import { captureErrorMessage, GPU_GRAB_BUSY_MESSAGE, GPU_GRAB_BUSY_MS } from './gpuFrameGrab';
+import { GpuExclusive3D } from './gpuExclusive3d';
+import { RenderAllocationError3D } from './renderTargetAllocation3d';
 import {
   attachSceneDocumentPersist,
   bindSceneFileControls,
@@ -110,10 +112,11 @@ import {
   type QualityPresetId,
 } from './presets';
 import {
+  AutoQualityWindow3D,
   frameBudgetProfile3D,
   automaticSsfrBudget3D,
-  stepAutoQuality3D,
 } from './autoQuality3d';
+import { DeferredResize3D } from './deferredResize3d';
 import { lightingAmbiance3D, type LightingAmbiance3D } from './lightingAmbiance3d';
 import { installAmbiance3Bar, paintAmbiance3Switch } from './ambiance3Bar';
 import { installWorkshopAudioBar, syncWorkshopAudio } from './workshopAudioBar';
@@ -159,13 +162,16 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let _ren: FluidRenderer3D | null = null;
   let _heightfield: HeightfieldSurface3D | null = null;
   let fatalGpuError: string | null = null;
+  let resizeError: string | null = null;
+  let resizeInFlight = false;
   let gpuFramePending = false;
-  let frameWork: Promise<void> = Promise.resolve();
   const clock = new FixedStepClock();
   const physicsTicks = new PhysicsTicks();
   const stirCommand = new StirCommand3D();
   let rendererSwitchPending = false;
-  let resizeDeferred = false;
+  let resizeController: DeferredResize3D | null = null;
+  const autoQualityWindow = new AutoQualityWindow3D();
+  let capturePending = false;
   let raf = 0;
   let dead = false;
   const healthStartedAt = performance.now();
@@ -179,14 +185,31 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   window.__frameMetrics = after => frameMetrics.read(after);
   let rendererFrameCount = 0;
   let rendererSwitchError: string | null = null;
-  let resizeTimer: ReturnType<typeof setTimeout> | null = null;
   let flushDeferredResize = () => {};
+  const session = new AbortController();
+  const gpuGate = new GpuExclusive3D(() => flushDeferredResize());
+  const assertSessionAlive = () => {
+    if (dead || signal?.aborted || session.signal.aborted || fatalGpuError || _ren?.lastErr || _sim?.lastErr) {
+      throw new DOMException('scène annulée', 'AbortError');
+    }
+  };
+  const terminateGpu = (error: string) => {
+    if (fatalGpuError) return;
+    fatalGpuError = error;
+    session.abort();
+    gpuGate.close();
+    autoQualityWindow.invalidate();
+  };
   const so: AddEventListenerOptions | undefined = signal ? { signal } : undefined;
+  document.addEventListener('visibilitychange', () => autoQualityWindow.invalidate(), so);
   const teardown = () => {
     if (dead) return;
     dead = true;
+    session.abort();
+    gpuGate.close();
+    autoQualityWindow.invalidate();
     if (raf) cancelAnimationFrame(raf);
-    if (resizeTimer){ clearTimeout(resizeTimer); resizeTimer = null; }
+    resizeController?.dispose();
     window.__gpuHealth = undefined;
     window.__quality = undefined;
     window.__frameMetrics = undefined;
@@ -243,8 +266,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (signal?.aborted){ try { device.destroy(); } catch { /* ignore */ } teardown(); return; }
     void device.lost.then(info => {
       if (!dead) {
-        fatalGpuError = 'device lost: ' + (info.reason || 'unknown');
-        onRuntimeError?.(fatalGpuError);
+        const error = 'device lost: ' + (info.reason || 'unknown');
+        terminateGpu(error);
+        onRuntimeError?.(error);
       }
     });
     _ren = resources.own(await createFluidRenderer3D(requestedRendererKind, canvas, device, signal));
@@ -286,7 +310,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
     rr.surfaceRenderSelection = ![1, 2, 4, 8].includes(requestedRenderStride);
     if (!soft && requestedParticleCount > rr.spawnMax){
-      rr.fitBoxForParticleCount(requestedParticleCount);
+      await rr.fitBoxForParticleCount(requestedParticleCount);
     }
     if (requestedParticleCount > 0){
       rr.maxN = Math.min(requestedParticleCount, rr.CAP, soft ? 800 : rr.CAP);
@@ -299,7 +323,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       minX: rr.boxMin[0], maxX: rr.boxMax[0],
       minZ: rr.boxMin[2], maxZ: rr.boxMax[2],
       waterLevel: estimateWaterLevel3(rr.maxN, S3, rr.boxMin, rr.boxMax),
-    }));
+    }, signal));
     signal?.throwIfAborted();
     if (flags.heightfieldImpact){
       _heightfield.disturbWorld({ x: -80, z: -35, radius: 26, strength: 28, source: 'scripted' });
@@ -317,8 +341,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       indirect: rr.indirectBuf,
       heightfield: _heightfield?.renderSource(),
     });
-    _ren.resize(innerWidth, innerHeight, devicePixelRatio || 1);
-    if (selftest !== null && !flags.visible) _ren.setHeadless();
+    await _ren.resize(innerWidth, innerHeight, devicePixelRatio || 1, session.signal);
+    assertSessionAlive();
+    if (selftest !== null && !flags.visible) await _ren.setHeadless(session.signal);
     if (soft){
       _sim.maxN = Math.min(_sim.maxN, 800);
     }
@@ -389,13 +414,16 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let heightfield = _heightfield;
   window.__simRef = () => sim;
   const ensureHeightfield = async () => {
+    assertSessionAlive();
     if (heightfield) return heightfield;
-    heightfield = resources.own(await HeightfieldSurface3D.create(sim.device, {
+    const candidate = await HeightfieldSurface3D.create(sim.device, {
       resolution: 256,
       minX: sim.boxMin[0], maxX: sim.boxMax[0],
       minZ: sim.boxMin[2], maxZ: sim.boxMax[2],
       waterLevel: 150,
-    }));
+    }, session.signal);
+    try { assertSessionAlive(); } catch (error) { candidate.destroy(); throw error; }
+    heightfield = resources.own(candidate);
     _heightfield = heightfield;
     if (flags.heightfieldImpact){
       heightfield.disturbWorld({ x: -80, z: -35, radius: 26, strength: 28, source: 'scripted' });
@@ -418,28 +446,37 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const rebindParticleCapacity = () => {
     bindFluidRenderer3D(ren, rendererBindings());
   };
-  const applyCapacityGrowth = async (requested: number) => {
-    await frameWork;
-    signal?.throwIfAborted();
-    const result = await sim.growCapacity(requested);
-    if (result.changed) rebindParticleCapacity();
-    return result;
+  const applyCapacityGrowth = async (requested: number, onCommitted?: () => void | Promise<void>) => {
+    const lease = await gpuGate.acquire('capacity', { signal: session.signal });
+    try {
+      assertSessionAlive();
+      const result = await sim.growCapacity(requested, session.signal);
+      gpuGate.check(lease);
+      assertSessionAlive();
+      if (result.changed) rebindParticleCapacity();
+      await onCommitted?.();
+      return result;
+    } finally { gpuGate.release(lease); }
   };
   let capacityTransition: Record<string, unknown> | null = null;
   let rendererTransition: Record<string, unknown> | null = null;
 
   const switchRenderer = async (kind: FluidRendererKind3D) => {
     if (rendererSwitchPending || ren.kind === kind) return ren;
+    autoQualityWindow.invalidate();
     rendererSwitchPending = true;
     rendererSwitchError = null;
-    const previous = ren;
-    const particleCountBefore = sim.aliveN || sim.N;
-    const simulationIdentity = sim;
-    const particleBufferIdentity = sim.outBuf;
+    let lease: Awaited<ReturnType<typeof gpuGate.acquire>> | null = null;
     try {
-      await frameWork;
-      signal?.throwIfAborted();
+      lease = await gpuGate.acquire('switch', { signal: session.signal });
+      assertSessionAlive();
+      const previous = ren;
+      const particleCountBefore = sim.aliveN || sim.N;
+      const simulationIdentity = sim;
+      const particleBufferIdentity = sim.outBuf;
       if (kind === 'heightfield' || kind === 'hybrid') await ensureHeightfield();
+      gpuGate.check(lease);
+      assertSessionAlive();
       const cssWidth = previous.cssW || innerWidth;
       const cssHeight = previous.cssH || innerHeight;
       const effectiveDpr = previous.cssW > 0 ? previous.bw / previous.cssW : (devicePixelRatio || 1);
@@ -448,7 +485,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         cssHeight,
         dpr: effectiveDpr,
         headless: previous.headlessSet,
-      }, signal);
+      }, session.signal);
+      try { gpuGate.check(lease); assertSessionAlive(); }
+      catch (error) { if (next !== previous) next.destroy(); throw error; }
       resources.own(next);
       resources.release(previous);
       ren = next;
@@ -466,7 +505,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       return next;
     } finally {
       rendererSwitchPending = false;
-      flushDeferredResize();
+      if (lease) gpuGate.release(lease);
     }
   };
 
@@ -532,7 +571,6 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const noteVoluntaryCamera = () => { cameraFramingFollow = 'free'; };
   const swimMotion = new SwimMotion3D();
   const flyKeys = new Set<string>();
-  let swimWasAboveSheet = true;
   const gesture: PointerGesture3D = { pointerId: null };
   const padPointers = new Map<number, string>();
   const renderEdits = new RenderInvalidation();
@@ -572,19 +610,24 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     Math.max(Math.trunc(parseFloat(pc?.value ?? '')) || 1, 1),
     safeParticleMax,
   );
+  let particleSpawnChain: Promise<void> = Promise.resolve();
   const spawnRequestedParticles = (value: number) => {
-    if (value > sim.spawnMax){
-      sim.fitBoxForParticleCount(value);
-      if (boxEl) boxEl.value = String(Math.ceil(sim.boxScale * 100));
-    }
-    sim.maxN = Math.min(value, sim.CAP);
-    sim.spawn();
+    const run = particleSpawnChain.then(async () => {
+      if (value > sim.spawnMax){
+        await sim.fitBoxForParticleCount(value);
+        if (boxEl) boxEl.value = String(Math.ceil(sim.boxScale * 100));
+      }
+      sim.maxN = Math.min(value, sim.CAP);
+      sim.spawn();
+    });
+    particleSpawnChain = run.then(() => undefined, () => undefined);
+    return run;
   };
   pc?.addEventListener('input', () => {
     const value = requestedParticleValue();
     if (+pc.value !== value) pc.value = String(value);
     if (particleCountLabel) particleCountLabel.textContent = String(value);
-    if (value <= sim.CAP) spawnRequestedParticles(value);
+    if (value <= sim.CAP) void spawnRequestedParticles(value).catch(() => undefined);
     else hud.textContent = `Relâchez pour agrandir la capacité GPU à ${value.toLocaleString('fr-FR')}`;
   }, so);
   pc?.addEventListener('change', () => {
@@ -592,16 +635,19 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (value <= sim.CAP) return;
     capacityGrowBusy = true;
     hud.textContent = `Redimensionnement GPU ${sim.CAP.toLocaleString('fr-FR')} → ${value.toLocaleString('fr-FR')}…`;
-    void applyCapacityGrowth(value).then(result => {
-      spawnRequestedParticles(value);
+    void applyCapacityGrowth(value, async () => {
+      await spawnRequestedParticles(value);
       refreshParticleLimit();
+    }).then(result => {
+      if (dead || session.signal.aborted) return;
       hud.textContent = `Capacité GPU ${result.capacity.toLocaleString('fr-FR')} — état rebindi, eau réinitialisée à ${sim.N.toLocaleString('fr-FR')}`;
     }).catch(error => {
+      if (dead || session.signal.aborted) return;
       hud.textContent = 'Échec du redimensionnement GPU : ' + (error instanceof Error ? error.message : String(error));
       pc.value = String(Math.min(sim.maxN, sim.CAP));
       if (particleCountLabel) particleCountLabel.textContent = pc.value;
     }).finally(() => {
-      capacityGrowBusy = false;
+      if (!dead && !session.signal.aborted) capacityGrowBusy = false;
     });
   }, so);
   if (particleCountLabel) particleCountLabel.textContent = String(sim.maxN);
@@ -624,22 +670,29 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       cohEl.dispatchEvent(new Event('input'));
     }
   }
-  bindOpt('o_ssfrRadius', 'v_ssfrRadius', v => { ren.ptR = v; }, v => v.toFixed(1));
+  bindOpt('o_ssfrRadius', 'v_ssfrRadius', v => { autoQualityWindow.invalidate(); ren.ptR = v; }, v => v.toFixed(1));
   bindOpt('o_water', 'v_water', v => { sim.spawn(v / 100); }, v => v + '%');
-  bindOpt('o_box3', 'v_box3', v => {
-    sim.setBoxScale(v / 100);
+  let boxScaleChain: Promise<void> = Promise.resolve();
+  const applyBoxScale = async (scale: number) => {
+    await sim.setBoxScale(scale);
     refreshParticleLimit();
     sim.maxN = Math.min(sim.maxN, safeParticleMax);
     const waterEl = document.getElementById('o_water') as HTMLInputElement | null;
     const frac = waterEl ? (parseFloat(waterEl.value) || 100) / 100 : 1;
     sim.spawn(frac);
+  };
+  bindOpt('o_box3', 'v_box3', v => {
+    const run = boxScaleChain.then(() => applyBoxScale(v / 100), () => applyBoxScale(v / 100));
+    boxScaleChain = run.then(() => undefined, () => undefined);
   }, v => Math.round(v) + '%');
   const qualityIntent = { cf: 3, blur: 2 };
   bindOpt('o_blur', 'v_blur', v => {
+    autoQualityWindow.invalidate();
     ren.blurIterations = Math.min(Math.max(v | 0, 0), 4);
     qualityIntent.blur = ren.blurIterations;
   });
   bindOpt('o_cf', 'v_cf', v => {
+    autoQualityWindow.invalidate();
     ren.cfIterations = Math.min(Math.max(v | 0, 0), 4);
     qualityIntent.cf = ren.cfIterations;
   });
@@ -658,7 +711,10 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   bindOpt('o_ssfrSigB', 'v_ssfrSigB', v => { ren.ssfr.sigmaB = v; }, v => v.toFixed(3));
   bindOpt('o_ssfrIor', 'v_ssfrIor', v => { ren.ssfr.ior = v; }, v => v.toFixed(2));
   bindOpt('o_ssfrRange', 'v_ssfrRange', v => { ren.ssfr.range = v; });
-  bindOpt('o_taa3', 'v_taa3', v => { ren.temporalWeight = Math.min(0.82, Math.max(0, v)); }, v => v.toFixed(2));
+  bindOpt('o_depthRadiusScale', 'v_depthRadiusScale', v => { autoQualityWindow.invalidate(); ren.depthRadiusScale = v; }, v => v.toFixed(2).replace('.', ',') + ' ×');
+  bindOpt('o_depthMaxRadiusPx', 'v_depthMaxRadiusPx', v => { autoQualityWindow.invalidate(); ren.depthMaxRadiusPx = v; }, v => v + ' px');
+  bindOpt('o_thicknessBlur', 'v_thicknessBlur', v => { autoQualityWindow.invalidate(); ren.thicknessBlurIterations = v; }, v => v === 0 ? 'arrêt' : v + (v === 1 ? ' passage' : ' passages'));
+  bindOpt('o_taa3', 'v_taa3', v => { autoQualityWindow.invalidate(); ren.temporalWeight = Math.min(0.82, Math.max(0, v)); }, v => v.toFixed(2));
   bindOpt('o_ssfrWall', 'v_ssfrWall', v => { ren.wallAdhesion = v; }, v => v.toFixed(2));
   let sunAz = 129;
   let sunEl = 59;
@@ -731,7 +787,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     rendererEl.disabled = true;
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-lamp-renderer]')) button.disabled = true;
     void switchRenderer(requested).then(() => {
-      if (dead || signal?.aborted) return;
+      if (dead || session.signal.aborted) return;
       const url = new URL(location.href);
       url.searchParams.set('renderer', ren.kind);
       history.replaceState(null, '', url);
@@ -739,12 +795,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       switched = true;
       hud.textContent = helpHud();
     }).catch(error => {
-      if (dead || signal?.aborted) return;
+      if (dead || session.signal.aborted) return;
       rendererSwitchError = error instanceof Error ? error.message : String(error);
       hud.textContent = rendererSwitchError + ' — le rendu précédent est conservé. Vous pouvez réessayer.';
       syncRendererUi();
     }).finally(() => {
-      if (!dead && !signal?.aborted) {
+      if (!dead && !session.signal.aborted) {
         rendererEl.disabled = false;
         for (const button of document.querySelectorAll<HTMLButtonElement>('[data-lamp-renderer]')) button.disabled = false;
         // Disabling the initiating button blurs it; restore focus after its replacement is enabled.
@@ -782,10 +838,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let resScale = 1.0;
   let dprCap = 1.5;
   let autoScale = 1.0;
-  let autoPoorStreak = 0, autoGoodStreak = 0;
   autoEl?.addEventListener('change', e => {
+    autoQualityWindow.invalidate();
     autoQ = (e.target as HTMLInputElement).checked;
-    autoPoorStreak = autoGoodStreak = 0;
     if (!autoQ) {
       autoScale = 1;
       ren.cfIterations = qualityIntent.cf;
@@ -796,26 +851,32 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const qualEl = document.getElementById('o_qual') as HTMLSelectElement | null;
   dprCap = parseFloat(qualEl?.value || '1') || 1;
   const applyRes3 = () => {
-    if (resizeTimer) clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      resizeTimer = null;
-      if (gpuFramePending || rendererSwitchPending){
-        resizeDeferred = true;
-        return;
-      }
-      resizeDeferred = false;
+    autoQualityWindow.invalidate();
+    resizeController?.schedule();
+  };
+  resizeController = new DeferredResize3D({
+    alive: () => !dead && !session.signal.aborted && !fatalGpuError && !ren.lastErr && !sim.lastErr,
+    canRun: () => gpuGate.idle,
+    run: async () => {
+      const lease = gpuGate.tryAcquire('resize');
+      if (!lease) return;
       gpuFramePending = true;
+      resizeInFlight = true;
       let completed = false;
       try {
+        assertSessionAlive();
         const dpr = Math.min(devicePixelRatio || 1, dprCap) * resScale * autoScale;
         const requestedDpr = Math.min(devicePixelRatio || 1, dprCap) * resScale;
         const css = canvas.getBoundingClientRect();
         const nextCss = { width: css.width, height: css.height };
         const cssChanged = cssAspectChanged3D(lastCssSize, nextCss);
-        lastCssSize = nextCss;
         ren.ssfrFullResolutionPixelBudget = automaticSsfrBudget3D(
           innerWidth * innerHeight * requestedDpr * requestedDpr, requestedFieldBudget, autoScale);
-        ren.resize(innerWidth, innerHeight, dpr);
+        await ren.resize(innerWidth, innerHeight, dpr, session.signal);
+        assertSessionAlive();
+        lastCssSize = nextCss;
+        if (resizeError) hud.textContent = helpHud();
+        resizeError = null;
         if (shouldAdaptOverviewFraming3D({
           follow: cameraFramingFollow,
           flyEye: ren.flyEye,
@@ -829,17 +890,23 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         markCameraDirty();
         completed = true;
       } catch (e){
-        fatalGpuError = 'resize: ' + (e instanceof Error ? e.message : String(e));
+        if (!dead && !session.signal.aborted && e instanceof RenderAllocationError3D && ren.bw > 0) {
+          resizeError = 'Cette résolution n’a pas pu être appliquée. Le rendu précédent est conservé. Réduisez la résolution pour réessayer.';
+          autoQualityWindow.invalidate();
+          hud.textContent = resizeError;
+        } else if (!dead && !session.signal.aborted) {
+          terminateGpu('resize: ' + (e instanceof Error ? e.message : String(e)));
+        }
       } finally {
         gpuFramePending = false;
+        resizeInFlight = false;
+        gpuGate.release(lease);
         if (completed) flushDeferredResize();
       }
-    }, 100);
-  };
+    },
+  });
   flushDeferredResize = () => {
-    if (!resizeDeferred) return;
-    resizeDeferred = false;
-    applyRes3();
+    resizeController?.flush();
   };
   addEventListener('resize', applyRes3, so);
   bindOpt('o_res', 'v_res', v => { resScale = v / 100; applyRes3(); }, v => v + '%');
@@ -882,7 +949,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     const p = id ? VISUAL_QUALITY_3D[id] : null;
     if (!p) return;
     autoScale = 1;
-    autoPoorStreak = autoGoodStreak = 0;
+    autoQualityWindow.invalidate();
     for (const k in p) setOpt(k, p[k]);
   }, so);
   const requestedPreset = qualityPresetId(flags.preset);
@@ -895,14 +962,18 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   if (Number.isSafeInteger(requestedParticleCount) && requestedParticleCount > 0) {
     setOpt('o_pcount', Math.min(requestedParticleCount, safeParticleMax));
   }
-  if (selftest !== null && resizeTimer) {
-    clearTimeout(resizeTimer);
-    resizeTimer = null;
-    ren.resize(
-      innerWidth,
-      innerHeight,
-      Math.min(devicePixelRatio || 1, dprCap) * resScale * autoScale,
-    );
+  if (selftest !== null && resizeController.scheduled) {
+    resizeController.cancelScheduled();
+    const lease = await gpuGate.acquire('resize', { signal: session.signal });
+    try {
+      await ren.resize(
+        innerWidth,
+        innerHeight,
+        Math.min(devicePixelRatio || 1, dprCap) * resScale * autoScale,
+        session.signal,
+      );
+      assertSessionAlive();
+    } finally { gpuGate.release(lease); }
   }
 
   let paused = false;
@@ -926,7 +997,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     capacity: sim.CAP,
     paused,
     hidden: document.hidden,
-    queuePending: gpuFramePending || rendererSwitchPending,
+    queuePending: gpuGate.busy,
     fatalGpuError,
     rendererError: ren.lastErr,
     simulationError: sim.lastErr,
@@ -954,6 +1025,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     });
   };
   pauseBtn?.addEventListener('click', () => {
+    autoQualityWindow.invalidate();
     paused = !paused;
     clock.update(performance.now(), !paused && !document.hidden, playback.scale());
     if (paused) {
@@ -1181,12 +1253,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     abortStirGesture();
     const pose = cameraPoseOf();
     setCameraMode3D(pose, mode);
-    if (mode === 'swim') {
-      const aimed = aimUnderwaterSnell3D(pose, lightWaterY(), tankCenter());
-      swimWasAboveSheet = !aimed;
-    } else {
-      swimWasAboveSheet = true;
-    }
+    // Entering swim changes navigation mode, never the user's chosen view.
     applyCameraPose(pose);
     swimMotion.reset();
     flyKeys.clear();
@@ -1772,7 +1839,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
           ? 'Glisser pour déplacer. Case pour ouvrir ou fermer.'
           : isRock
             ? 'Glisser pour déplacer. Taille : rayon au sol.'
-            : 'Glisser pour déplacer. Densité plus basse = ça flotte plus.';
+            : 'Glisser pour déplacer.';
       if (ratioLab) ratioLab.style.display = isBody ? '' : 'none';
       if (ratioHint) ratioHint.style.display = isBody ? '' : 'none';
       if (sizeLab) sizeLab.style.display = (isBody || isRock) ? '' : 'none';
@@ -2655,6 +2722,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         },
       });
     }
+    assertSessionAlive();
     if (!advanceSimulation) sim.syncSceneForRender();
     heightfield?.setDomain(sim.boxMin[0], sim.boxMax[0], sim.boxMin[2], sim.boxMax[2]);
     batchPhysicsWallMs += performance.now() - physicsStarted;
@@ -2701,31 +2769,29 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   }
 
   const gpuFrameTimeoutMs = soft ? 30_000 : 5_000;
-  const waitForGpu = (timeoutMs = gpuFrameTimeoutMs) => new Promise<void>((resolve, reject) => {
-    const timer = window.setTimeout(() => reject(new Error('GPU timeout')), timeoutMs);
-    ren.device.queue.onSubmittedWorkDone().then(
-      () => { window.clearTimeout(timer); resolve(); },
-      error => { window.clearTimeout(timer); reject(error); },
-    );
-  });
+  const waitForGpu = () => ren.device.queue.onSubmittedWorkDone();
   const runFrameAndWait = (run: () => void | Promise<void>, timeoutMs = gpuFrameTimeoutMs): Promise<void> => {
-    if (gpuFramePending) return Promise.reject(new Error('une frame GPU est déjà en cours'));
-    gpuFramePending = true;
-    const startedAt = performance.now(), ticksBefore = physicsTicks.completedTicks;
-    batchPhysicsWallMs = batchCpuEncodeMs = batchTelemetryWaitMs = 0;
+    const reservation = gpuGate.acquire('frame', { signal: session.signal });
     const work = (async () => {
+      const lease = await reservation;
+      gpuFramePending = true;
+      const startedAt = performance.now(), ticksBefore = physicsTicks.completedTicks;
+      batchPhysicsWallMs = batchCpuEncodeMs = batchTelemetryWaitMs = 0;
       let completed = false;
       const framesBefore = submittedFrameCount;
       try {
+        assertSessionAlive();
         let timer: ReturnType<typeof setTimeout> | undefined;
         try {
           await Promise.race([
-            (async () => { await run(); await waitForGpu(timeoutMs); })(),
+            (async () => { await run(); gpuGate.check(lease); assertSessionAlive(); await waitForGpu(); })(),
             new Promise<never>((_, reject) => { timer = setTimeout(() => {
-              fatalGpuError = 'GPU timeout'; reject(new Error(fatalGpuError));
+              terminateGpu('GPU timeout'); reject(new Error('GPU timeout'));
             }, timeoutMs); }),
           ]);
         } finally { clearTimeout(timer); }
+        gpuGate.check(lease);
+        assertSessionAlive();
         if (fatalGpuError || ren.lastErr || sim.lastErr) throw new Error(fatalGpuError || ren.lastErr || sim.lastErr || 'GPU error');
         completed = true;
         if (!dead && submittedFrameCount > framesBefore) {
@@ -2739,10 +2805,10 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         }
       } finally {
         gpuFramePending = false;
+        gpuGate.release(lease);
         if (completed) flushDeferredResize();
       }
     })();
-    frameWork = work;
     return work;
   };
   window.__renderSsfrDiagnostic = async (view: string) => {
@@ -2905,7 +2971,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   };
   // Controlled fixture for live-loop measurements. Never called by product UI.
   window.__prepareQualityAudit = async () => {
-    if (!paused || gpuFramePending || rendererSwitchPending || resizeDeferred || resizeTimer) {
+    if (!paused || gpuFramePending || rendererSwitchPending || resizeController.pending) {
       throw new Error('qualification : pause et GPU inactif requis');
     }
     const random = Math.random;
@@ -2965,7 +3031,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       const resize = await applyCapacityGrowth(requestedResizeCapacity);
       const after = await sim.getPhysicalState();
       const target = Math.min(requestedResizeCapacity, sim.CAP);
-      if (target > sim.spawnMax) sim.fitBoxForParticleCount(target);
+      if (target > sim.spawnMax) await sim.fitBoxForParticleCount(target);
       sim.maxN = target;
       sim.spawn();
       await sim.device.queue.onSubmittedWorkDone();
@@ -3403,12 +3469,13 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   document.getElementById('lab_fps')!.hidden = false;
   capControl.value = fpsCap >= 45 ? '60' : '30';
   capControl.addEventListener('change', () => {
+    autoQualityWindow.invalidate();
     fpsCap = soft ? 15 : capControl.value === '60' ? 60 : 30;
     qualityProfile = frameBudgetProfile3D({ softwareAdapter: soft, fpsCap });
-    autoPoorStreak = autoGoodStreak = 0;
   }, so);
   window.__quality = () => ({ mode: '3d', preset: presetEl?.value ?? 'med', automatic: autoQ,
-    automaticScale: autoScale, pending: !!resizeTimer || resizeDeferred, limited: ren.resolutionLimited,
+    automaticScale: autoScale, pending: resizeController.pending || resizeInFlight, limited: ren.resolutionLimited,
+    resizeError,
     targetFps: Math.min(qualityProfile, fpsCap),
     requested: { scale: resScale, dprCap, ...qualityIntent,
       taa: Number((document.getElementById('o_taa3') as HTMLInputElement).value) },
@@ -3564,18 +3631,36 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         restoreSceneDocument(doc, { applyCamera: applyCameraFromDocument });
         pushAndSync({ type: 'import', from, to: doc, restoreCamera: true });
       },
-      grabPixels: () => withGpuFrameLock({
-        pending: () => gpuFramePending,
-        setPending: value => { gpuFramePending = value; },
-        signal,
-        onError: error => { window.__lastCaptureError = captureErrorMessage(error); },
-        capture: async () => {
+      grabPixels: async () => {
+        autoQualityWindow.invalidate();
+        let lease: Awaited<ReturnType<typeof gpuGate.acquire>> | null = null;
+        try {
+          lease = await gpuGate.acquire('capture', {
+            signal: session.signal, timeoutMs: GPU_GRAB_BUSY_MS, timeoutMessage: GPU_GRAB_BUSY_MESSAGE,
+          });
+          assertSessionAlive();
+          gpuFramePending = capturePending = true;
+          const captureRenderer = ren;
           await frameOnce(99, 99, FRAME_DT, false);
-          const tex = ren.frameColorTex;
+          gpuGate.check(lease);
+          assertSessionAlive();
+          const tex = captureRenderer.frameColorTex;
           if (!tex) throw new Error('aucune image à capturer');
-          return await readGpuTextureRgba(ren.device, tex);
-        },
-      }),
+          const pixels = await readGpuTextureRgba(captureRenderer.device, tex);
+          gpuGate.check(lease);
+          assertSessionAlive();
+          return pixels;
+        } catch (error) {
+          if (!dead && !session.signal.aborted) window.__lastCaptureError = captureErrorMessage(error);
+          throw error;
+        } finally {
+          if (lease) {
+            gpuFramePending = capturePending = false;
+            autoQualityWindow.invalidate();
+            gpuGate.release(lease);
+          }
+        }
+      },
       hudText: () => hud.textContent ?? 'Bassin 3D',
     }, signal);
     // Les vues nommées sont des plans de contrôle : elles ne doivent ni lire
@@ -3606,7 +3691,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   applyRes3();
   const fpsEl = (document.getElementById('pfps') as HTMLElement);
   function loop(now: number){
-    if (dead || signal?.aborted) return;
+    const resize = resizeController;
+    if (dead || signal?.aborted || !resize) return;
     const dtms = now - lastT;
     lastT = now;
     if (ren.flyEye){
@@ -3620,12 +3706,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       );
       if (next[0] !== prev[0] || next[1] !== prev[1] || next[2] !== prev[2]) {
         ren.flyEye = next;
-        const under = isEyeUnderSheet3D(next[1], lightWaterY());
-        if (swimWasAboveSheet && under) {
-          const pose = cameraPoseOf();
-          if (aimUnderwaterSnell3D(pose, lightWaterY(), tankCenter())) applyCameraPose(pose);
-        }
-        swimWasAboveSheet = !under;
+        // Crossing the optical medium cannot redirect a movement in progress.
         markCameraDirty();
       }
     }
@@ -3633,6 +3714,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     frameMetrics.animationFrame(now, dtms);
     if (prof.dt.length > 120) prof.dt.shift();
     const devErr = fatalGpuError || sim.lastErr || ren.lastErr;
+    if (devErr) terminateGpu(devErr);
     if (devErr && onRuntimeError) { onRuntimeError(devErr); return; }
     if (devErr && !paused){
       paused = true;
@@ -3641,7 +3723,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       playback.sync(true);
       hud.textContent = '⚠ GPU arrêté : ' + devErr;
     }
-    const gpuIdle = !gpuFramePending && !rendererSwitchPending && !capacityGrowBusy && !resizeDeferred && !resizeTimer;
+    const gpuIdle = gpuGate.idle && !capacityGrowBusy && !resize.pending;
     let ticks = clock.take(performance.now(), !paused && !document.hidden,
       gpuIdle && now - lastRun >= 1000 / fpsCap - 1.5, MAX_CATCH_UP_TICKS, playback.scale());
     if (ticks === 0 && playback.pullStep(paused && !document.hidden && gpuIdle)) {
@@ -3652,18 +3734,21 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     const renderOnly = ticks === 0 && shouldRenderWhilePaused(paused, renderEdits.pending, !gpuIdle, document.hidden);
     if (ticks > 0 || renderOnly) {
       const t0 = performance.now();
+      const qualityGeneration = autoQualityWindow.token();
       lastRun = now;
       const renderedRevision = renderEdits.capture();
       void runFrameAndWait(() => frameOnce(99, 99, ticks * FRAME_DT, ticks > 0)).then(() => {
         if (dead) return;
         renderEdits.complete(renderedRevision);
         fpsN++;
+        autoQualityWindow.frameCompleted(qualityGeneration);
         prof.tSim += performance.now() - t0;
         prof.n++;
       }).catch(error => {
-        if (dead || signal?.aborted) return;
-        fatalGpuError = error instanceof Error ? error.message : String(error);
-        if (onRuntimeError) { onRuntimeError(fatalGpuError); return; }
+        if (dead || session.signal.aborted) return;
+        const message = error instanceof Error ? error.message : String(error);
+        terminateGpu(message);
+        if (onRuntimeError) { onRuntimeError(message); return; }
         paused = true;
         syncPistonControls();
         clock.update(performance.now(), false, playback.scale());
@@ -3717,41 +3802,24 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       }
       const gpuMsg = fatalGpuError || ren.lastErr || sim.lastErr;
       if (gpuMsg) hud.textContent = formatGpuErrorOverlay('ssfr', gpuMsg);
-      if (autoQ && !paused){
-        const stepped = stepAutoQuality3D({
-          enabled: true,
-          fps,
-          profile: qualityProfile,
-          fpsCap,
-          autoScale,
-          cf: ren.cfIterations,
-          blur: ren.blurIterations,
-          requestedScale: 1,
-          requestedCf: qualityIntent.cf,
-          requestedBlur: qualityIntent.blur,
-          poorStreak: autoPoorStreak,
-          goodStreak: autoGoodStreak,
-        });
-        autoPoorStreak = stepped.poorStreak;
-        autoGoodStreak = stepped.goodStreak;
-        if (stepped.cf !== ren.cfIterations) {
-          ren.cfIterations = stepped.cf;
-        }
-        if (stepped.blur !== ren.blurIterations) {
-          ren.blurIterations = stepped.blur;
-        }
-        if (stepped.applyScale) {
-          autoScale = stepped.autoScale;
-          applyRes3();
-        } else {
-          autoScale = stepped.autoScale;
-        }
-        if (stepped.transition && flags.debug && fpsEl) {
-          fpsEl.textContent += `\nqualité ${stepped.transition} · cible ${qualityProfile}`;
-        }
-      }
+      else if (resizeError) hud.textContent = resizeError;
       publishQuality(window.__quality!());
       fpsAcc = 0; fpsN = 0;
+    }
+    const stepped = autoQualityWindow.sample(now,
+      autoQ && !resizeError && !paused && !document.hidden && !capturePending && !rendererSwitchPending
+        && !capacityGrowBusy && !resize.pending && !resizeInFlight && !fatalGpuError && !ren.lastErr && !sim.lastErr,
+      { enabled: autoQ, profile: qualityProfile, fpsCap, autoScale,
+        cf: ren.cfIterations, blur: ren.blurIterations,
+        requestedScale: 1, requestedCf: qualityIntent.cf, requestedBlur: qualityIntent.blur });
+    if (stepped) {
+      ren.cfIterations = stepped.cf;
+      ren.blurIterations = stepped.blur;
+      autoScale = stepped.autoScale;
+      if (stepped.applyScale) applyRes3();
+      if (stepped.transition && flags.debug && fpsEl) {
+        fpsEl.textContent += `\nqualité ${stepped.transition} · cible ${qualityProfile}`;
+      }
     }
     updateGizmo();
     raf = requestAnimationFrame(loop);

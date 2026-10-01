@@ -1,7 +1,7 @@
-import { ResourceScope } from './resourceScope';
 import { SCENE_TILE_MAP_WORLD_3D } from './sceneVisible3d';
 import { buildRgba8MipChain } from './tileTex';
 import { cacheCompleted, loadAsset, sceneAsset } from './assetLoading';
+import { checkedRenderTargetAllocation3D } from './renderTargetAllocation3d';
 
 /** Linear albedo+roughness and tangent-space normal+AO, two reusable materials. */
 type Maps = { color: Uint8Array<ArrayBuffer>; normal: Uint8Array<ArrayBuffer>; size: number };
@@ -43,52 +43,81 @@ const loadMaps = cacheCompleted<Maps[]>(async signal =>
     ),
 );
 export class PbrTextures3D {
-  readonly color: GPUTexture;
-  readonly normal: GPUTexture;
-  readonly sampler: GPUSampler;
+  color!: GPUTexture;
+  normal!: GPUTexture;
+  sampler!: GPUSampler;
   static async create(device: GPUDevice, signal?: AbortSignal): Promise<PbrTextures3D> {
     const maps = await loadMaps(signal);
     signal?.throwIfAborted();
-    return new PbrTextures3D(device, maps);
-  }
-  private constructor(device: GPUDevice, maps: Maps[]) {
-    const resources = new ResourceScope();
+    const textures = new PbrTextures3D(device);
     try {
+      await textures.allocate(maps, signal);
+      return textures;
+    } catch (error) {
+      textures.destroy();
+      throw error;
+    }
+  }
+  private constructor(private readonly device: GPUDevice) {}
+
+  /**
+   * Couleur et normales, une couche par matériau. Publiées après les scopes,
+   * hors plafond 384/768. L'échantillonneur n'est créé qu'ensuite.
+   * Une carte de 1024 garde 11 niveaux.
+   */
+  async allocate(maps: readonly Maps[], signal?: AbortSignal): Promise<void> {
+    if (this.color && this.normal) return;
+    signal?.throwIfAborted();
+    const prepared = maps.map(map => ({
+      color: buildRgba8MipChain(map.color, map.size, false),
+      normal: buildRgba8MipChain(map.normal, map.size, true),
+    }));
+    const created: GPUTexture[] = [];
+    const usage = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST;
+    const size = maps[0].size;
+    const owned = await checkedRenderTargetAllocation3D(this.device, () => {
       const upload = (channel: 'color' | 'normal') => {
-        const texture = resources.own(device.createTexture({
+        const texture = this.device.createTexture({
           label: `scene.pbr.${channel}`,
-          size: [1024, 1024, maps.length],
+          size: [size, size, maps.length],
           format: 'rgba8unorm',
-          mipLevelCount: 11,
-          usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
-        }));
-        maps.forEach((map, layer) =>
-          buildRgba8MipChain(map[channel], map.size, channel === 'normal').forEach((mip, level) => {
-            device.queue.writeTexture(
+          mipLevelCount: prepared[0][channel].length,
+          usage,
+        });
+        created.push(texture);
+        prepared.forEach((map, layer) => {
+          map[channel].forEach((mip, level) => {
+            this.device.queue.writeTexture(
               { texture, mipLevel: level, origin: [0, 0, layer] },
               mip.data,
               { bytesPerRow: mip.size * 4 },
               [mip.size, mip.size],
             );
-          }),
-        );
+          });
+        });
         return texture;
       };
-      this.color = upload('color');
-      this.normal = upload('normal');
-      this.sampler = device.createSampler({
-        addressModeU: 'repeat',
-        addressModeV: 'repeat',
-        magFilter: 'linear',
-        minFilter: 'linear',
-        mipmapFilter: 'linear',
-        maxAnisotropy: 4,
-      });
-    } catch (error) { resources.dispose(); throw error; }
+      return { color: upload('color'), normal: upload('normal') };
+    }, () => { for (const texture of created) texture.destroy(); }, signal);
+    try { signal?.throwIfAborted(); }
+    catch (error) {
+      for (const texture of created) texture.destroy();
+      throw error;
+    }
+    this.color = owned.color;
+    this.normal = owned.normal;
+    this.sampler = this.device.createSampler({
+      addressModeU: 'repeat',
+      addressModeV: 'repeat',
+      magFilter: 'linear',
+      minFilter: 'linear',
+      mipmapFilter: 'linear',
+      maxAnisotropy: 4,
+    });
   }
   destroy(): void {
-    this.color.destroy();
-    this.normal.destroy();
+    this.color?.destroy();
+    this.normal?.destroy();
   }
 }
 export const PBR_TEXTURES_WGSL = /* wgsl */ `

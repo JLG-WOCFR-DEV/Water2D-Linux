@@ -15,6 +15,7 @@ import { createUniformViews, writeSim2DU32, type UniformViews } from './gpuParam
 import { CAP2D_MAX, CAP_WW_MAX, MAX_BODIES, MAX_ROCKS, fitGrid2D, gpuDeviceDescriptor } from './renderSafety';
 import { mappedFloat32, type PhysicalState } from './benchmark';
 import { GpuPassProfiler, type GpuPassTiming } from './gpuProfiler';
+import { checkedRenderTargetAllocation3D } from './renderTargetAllocation3d';
 import { planJacobiProjection, planSim2DPasses } from './simPassPlan';
 
 export const S = 11;
@@ -69,6 +70,7 @@ export class SimGPU {
   tank!: { L: number; R: number; top: number; floor: number };
 
   gw = 1; gh = 1; _nc = 0;
+  private _regridPromise?: Promise<void>;
   _gcount!: GPUBuffer; _gstart!: GPUBuffer; _gcur!: GPUBuffer;
   _zeroG?: U32;
   _bodyDirty = true;
@@ -148,42 +150,14 @@ export class SimGPU {
       this.lastErr = (e.error && e.error.message) || String(e.error || e);
     });
 
-    const U = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
-    const B = (size: number) => device.createBuffer({ size, usage: U });
-    this.pvBuf       = B(CAP * 16);
-    this.qqBuf       = B(CAP * 16);
-    this.tmpBuf      = B(CAP * 16);
-    this.velOldBuf   = B(CAP * 16);
-    this.outBuf      = B(CAP * 16);
-    this.lamBuf      = B(CAP * 4);
-    this.curlBuf     = B(CAP * 4);
-    this.aliveBuf    = B(CAP * 4);
-    this.aliveDstBuf = B(CAP * 4);
-    this.sidxBuf     = B(CAP * 4);
-    this.bodyBuf     = B(MAX_BODIES * 8 * 4);
-    this.bodyCtlBuf  = B(MAX_BODIES * 4 * 4);
-    this.bAccBuf     = B(MAX_BODIES * 4 * 4);
-    this.obstBuf     = B(MAX_OBST * 4 * 4);
-    this.rockVelBuf  = B(MAX_OBST * 16);
-    this.rAccBuf     = B(MAX_OBST * 4 * 4);
-    this.rCtlBuf     = B(MAX_OBST * 16);
-    this.solid2Buf     = B(MAX_SOLID2 * 16);
-    this.solid2VelBuf  = B(MAX_SOLID2 * 16);
-    this.solid2RestBuf = B(MAX_SOLID2 * 16);
     this._s2Pos = new Float32Array(MAX_SOLID2 * 4);
     this._s2Vel = new Float32Array(MAX_SOLID2 * 4);
     this._s2Rest = new Float32Array(MAX_SOLID2 * 4);
     this._solid2Dirty = true;
-    this.statsBuf    = B(64);
-    this.paramsBuf   = device.createBuffer({ size: SIMPARAMS_SIZE, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-    this.wwBuf        = B(CAP_WW_MAX * 32);
-    this.wwPrmBuf     = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.wwScale = 1;
     this.wwN = 0;
     this._zeroWw = new Float32Array(CAP_WW_MAX * 8);
     this._wwZero = new Uint32Array([0]);
-    this.indirectBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST });
-
     // tampons réutilisés (aucune allocation par frame)
     this._zeroStats = new Uint32Array(16);
     this._zeroBAcc  = new Uint32Array(MAX_BODIES * 4);
@@ -191,9 +165,6 @@ export class SimGPU {
     this._rCtlArr   = new Float32Array(MAX_OBST * 4);
     this._spawnData = new Float32Array(CAP * 4);
     this._spawnAlive = new Uint32Array(CAP);
-
-    device.queue.writeBuffer(this.indirectBuf, 0, new Uint32Array([6, 0, 0, 0]));
-    device.queue.writeBuffer(this.statsBuf, 0, new Uint32Array(16));
 
     this.gw = 1; this.gh = 1;
     this._nc = 0;
@@ -205,14 +176,103 @@ export class SimGPU {
   }
 
   async _init(signal?: AbortSignal){
-    const device = this.device;
+    await this._gpuProfiler.allocate(signal);
+    await this.allocateSimulationBuffers(signal);
     await this._mkPipelines(signal);
     signal?.throwIfAborted();
-    this.regrid();
-    this.applyTank();
-    this._stageA = device.createBuffer({ size: CAP * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
-    this._stageB = device.createBuffer({ size: 64 + 128 + MAX_ROCKS * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
-    this._stageC = device.createBuffer({ size: BODY_BYTES, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    await this.regrid(signal);
+    if (this._nc === 0) throw new Error(this.lastErr || 'allocation grille 2D impossible');
+  }
+
+  /**
+   * Particules, corps, rochers, solides, écume, indirect et lectures.
+   * Publiés après les scopes, hors plafond 384/768. La grille passe par les
+   * mêmes scopes. Le profiler est déjà alloué à part.
+   */
+  async allocateSimulationBuffers(signal?: AbortSignal): Promise<void> {
+    if (this.pvBuf && this._stageC) return;
+    signal?.throwIfAborted();
+    const device = this.device;
+    const created: GPUBuffer[] = [];
+    const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
+    const uniform = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST;
+    const readback = GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ;
+    const make = (size: number, usage: GPUBufferUsageFlags = storage) => {
+      const buffer = device.createBuffer({ size, usage });
+      created.push(buffer);
+      return buffer;
+    };
+    const owned = await checkedRenderTargetAllocation3D(device, () => {
+      const pvBuf = make(CAP * 16);
+      const qqBuf = make(CAP * 16);
+      const tmpBuf = make(CAP * 16);
+      const velOldBuf = make(CAP * 16);
+      const outBuf = make(CAP * 16);
+      const lamBuf = make(CAP * 4);
+      const curlBuf = make(CAP * 4);
+      const aliveBuf = make(CAP * 4);
+      const aliveDstBuf = make(CAP * 4);
+      const sidxBuf = make(CAP * 4);
+      const bodyBuf = make(MAX_BODIES * 8 * 4);
+      const bodyCtlBuf = make(MAX_BODIES * 4 * 4);
+      const bAccBuf = make(MAX_BODIES * 4 * 4);
+      const obstBuf = make(MAX_OBST * 4 * 4);
+      const rockVelBuf = make(MAX_OBST * 16);
+      const rAccBuf = make(MAX_OBST * 4 * 4);
+      const rCtlBuf = make(MAX_OBST * 16);
+      const solid2Buf = make(MAX_SOLID2 * 16);
+      const solid2VelBuf = make(MAX_SOLID2 * 16);
+      const solid2RestBuf = make(MAX_SOLID2 * 16);
+      const statsBuf = make(64);
+      const paramsBuf = make(SIMPARAMS_SIZE, uniform);
+      const wwBuf = make(CAP_WW_MAX * 32);
+      const wwPrmBuf = make(16, uniform);
+      const indirectBuf = make(16, GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST);
+      const stageA = make(CAP * 16, readback);
+      const stageB = make(64 + 128 + MAX_ROCKS * 16, readback);
+      const stageC = make(BODY_BYTES, readback);
+      device.queue.writeBuffer(indirectBuf, 0, new Uint32Array([6, 0, 0, 0]));
+      device.queue.writeBuffer(statsBuf, 0, new Uint32Array(16));
+      return {
+        pvBuf, qqBuf, tmpBuf, velOldBuf, outBuf, lamBuf, curlBuf, aliveBuf, aliveDstBuf, sidxBuf,
+        bodyBuf, bodyCtlBuf, bAccBuf, obstBuf, rockVelBuf, rAccBuf, rCtlBuf,
+        solid2Buf, solid2VelBuf, solid2RestBuf, statsBuf, paramsBuf, wwBuf, wwPrmBuf, indirectBuf,
+        stageA, stageB, stageC,
+      };
+    }, () => { for (const buffer of created) buffer.destroy(); }, signal);
+    try { signal?.throwIfAborted(); }
+    catch (error) {
+      for (const buffer of created) buffer.destroy();
+      throw error;
+    }
+    this.pvBuf = owned.pvBuf;
+    this.qqBuf = owned.qqBuf;
+    this.tmpBuf = owned.tmpBuf;
+    this.velOldBuf = owned.velOldBuf;
+    this.outBuf = owned.outBuf;
+    this.lamBuf = owned.lamBuf;
+    this.curlBuf = owned.curlBuf;
+    this.aliveBuf = owned.aliveBuf;
+    this.aliveDstBuf = owned.aliveDstBuf;
+    this.sidxBuf = owned.sidxBuf;
+    this.bodyBuf = owned.bodyBuf;
+    this.bodyCtlBuf = owned.bodyCtlBuf;
+    this.bAccBuf = owned.bAccBuf;
+    this.obstBuf = owned.obstBuf;
+    this.rockVelBuf = owned.rockVelBuf;
+    this.rAccBuf = owned.rAccBuf;
+    this.rCtlBuf = owned.rCtlBuf;
+    this.solid2Buf = owned.solid2Buf;
+    this.solid2VelBuf = owned.solid2VelBuf;
+    this.solid2RestBuf = owned.solid2RestBuf;
+    this.statsBuf = owned.statsBuf;
+    this.paramsBuf = owned.paramsBuf;
+    this.wwBuf = owned.wwBuf;
+    this.wwPrmBuf = owned.wwPrmBuf;
+    this.indirectBuf = owned.indirectBuf;
+    this._stageA = owned.stageA;
+    this._stageB = owned.stageB;
+    this._stageC = owned.stageC;
   }
 
   async _mkPipelines(signal?: AbortSignal){
@@ -352,24 +412,76 @@ export class SimGPU {
     p.end();
   }
 
-  regrid(): void {
-    const fitted = fitGrid2D(this.W, this.H, HRAD);
-    this.gw = fitted.gw;
-    this.gh = fitted.gh;
-    const nc = fitted.nc;
-    if (this._nc !== nc){
-      this._nc = nc;
-      this._zeroG = new Uint32Array(nc);
-      this._gcount?.destroy(); this._gstart?.destroy(); this._gcur?.destroy();
-      const U = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST;
-      this._gcount = this.device.createBuffer({ size: nc * 4, usage: U });
-      this._gstart = this.device.createBuffer({ size: (nc + 1) * 4, usage: U });
-      this._gcur   = this.device.createBuffer({ size: nc * 4, usage: U });
-      this._buildEntries();
+  async regrid(signal?: AbortSignal, width?: number, height?: number): Promise<void> {
+    if (this._regridPromise) {
+      try { await this._regridPromise; }
+      catch { /* la grille publiée est restée en place */ }
     }
+    signal?.throwIfAborted();
+    const pending = this.regridOnce(signal, width ?? this.W, height ?? this.H);
+    this._regridPromise = pending;
+    try { await pending; }
+    finally { if (this._regridPromise === pending) this._regridPromise = undefined; }
   }
 
-  applyTank(): void {
+  private async regridOnce(signal: AbortSignal | undefined, width: number, height: number): Promise<void> {
+    const fitted = fitGrid2D(width, height, HRAD);
+    const { gw, gh, nc } = fitted;
+    if (this._nc === nc) {
+      this.commitDomain(width, height, gw, gh);
+      return;
+    }
+    const usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST;
+    const created: GPUBuffer[] = [];
+    const make = (size: number) => {
+      const buffer = this.device.createBuffer({ size, usage });
+      created.push(buffer);
+      return buffer;
+    };
+    let owned: { count: GPUBuffer; start: GPUBuffer; cur: GPUBuffer } | undefined;
+    try {
+      owned = await checkedRenderTargetAllocation3D(this.device, () => ({
+        count: make(nc * 4),
+        start: make((nc + 1) * 4),
+        cur: make(nc * 4),
+      }), () => { for (const buffer of created) buffer.destroy(); }, signal);
+      signal?.throwIfAborted();
+    } catch (error) {
+      if (owned) {
+        owned.count.destroy();
+        owned.start.destroy();
+        owned.cur.destroy();
+      }
+      this.lastErr = 'allocation grille 2D: ' + (error instanceof Error ? error.message : String(error));
+      if (signal?.aborted) throw error;
+      return;
+    }
+    const oldCount = this._gcount;
+    const oldStart = this._gstart;
+    const oldCur = this._gcur;
+    this._nc = nc;
+    this._zeroG = new Uint32Array(nc);
+    this._gcount = owned.count;
+    this._gstart = owned.start;
+    this._gcur = owned.cur;
+    this.commitDomain(width, height, gw, gh);
+    this._buildEntries();
+    const previous = new Set<GPUBuffer>();
+    if (oldCount) previous.add(oldCount);
+    if (oldStart) previous.add(oldStart);
+    if (oldCur) previous.add(oldCur);
+    for (const buffer of previous) buffer.destroy();
+  }
+
+  private commitDomain(width: number, height: number, gw: number, gh: number): void {
+    this.W = width;
+    this.H = height;
+    this.gw = gw;
+    this.gh = gh;
+    this.writeTank();
+  }
+
+  private writeTank(): void {
     const W = this.W, H = this.H, c = this.tankCfg;
     const w = Math.max(140, W * c.w), h = Math.max(100, H * c.h);
     const cx = W * c.cx;
@@ -380,12 +492,19 @@ export class SimGPU {
       top: Math.max(30, floor - h),
       floor
     };
-    this.regrid();
+  }
+
+  applyTank(): void {
+    this.writeTank();
+    void this.regrid().catch(() => undefined);
   }
 
   async resize(fx: number, fy: number): Promise<void> {
-    this.W *= fx; this.H *= fy;
-    this.applyTank();
+    const nextW = this.W * fx;
+    const nextH = this.H * fy;
+    this.lastErr = null;
+    await this.regrid(undefined, nextW, nextH);
+    if (this.lastErr) throw new Error(this.lastErr);
     await this._doGpuResize(fx, fy);
   }
 
@@ -833,7 +952,15 @@ export class SimGPU {
     const generation = this._gen;
     try {
       await this.device.queue.onSubmittedWorkDone();
-      down = this.device.createBuffer({ size: CAP * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+      const created: GPUBuffer[] = [];
+      down = await checkedRenderTargetAllocation3D(this.device, () => {
+        const buffer = this.device.createBuffer({
+          size: CAP * 16,
+          usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+        });
+        created.push(buffer);
+        return buffer;
+      }, () => { for (const buffer of created) buffer.destroy(); });
       const enc = this.device.createCommandEncoder();
       enc.copyBufferToBuffer(this.pvBuf, 0, down, 0, CAP * 16);
       this.device.queue.submit([enc.finish()]);

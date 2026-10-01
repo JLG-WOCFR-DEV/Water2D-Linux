@@ -1,8 +1,14 @@
 # Water2D
 
-Reprise du développement : [roadmap active du 19 septembre](ROADMAP.md),
-[bilan actuel](BILAN-2026-09-19.md), [remise Grok](HANDOFF-GROK-2026-09-19.md) et
-[choix du modèle / effort IA](AI-WORKFLOW.md).
+Reprise du développement : [roadmap active](ROADMAP.md),
+[audit et corrections eau du 30 septembre](docs/reviews/2026-09-30-water-audit/README.md),
+[état de l'art](docs/reviews/2026-09-30-water-audit/etat-art.md) et [remise Grok du 30 septembre](PLAN-GROK-2026-09-30.md).
+Le [bilan du 29 septembre](BILAN-2026-09-29.md) et son [plan Grok](PLAN-GROK-2026-09-29.md) conservent leur valeur datée.
+Le [complément 3D et ses 27 chantiers](docs/reviews/2026-09-30-water-audit/RECONSTRUIRE-3D.md) précise les choix de reconstruction et les sources fiables pour la transition air/eau, le verre et l'écume.
+Le [prototype de géométrie monde R31-a](docs/reviews/2026-10-01-optical-world-geometry/README.md), validé le 1er octobre, fournit un champ particulaire, des milieux et plusieurs intervalles liquides dans un harnais isolé. Son intégration dans le renderer aquarium reste ouverte ; les preuves GPU et limites sont distinctes du rendu produit.
+Le [checkpoint R31-b du 2 octobre](docs/reviews/2026-10-01-optical-world-integration/README.md) prépare la comparaison native SSFR/hybride et un consommateur cohérent des trajets réfractés. Lint/build et 983 tests passent ; sa première campagne GPU reste à exécuter après le commit/push demandé.
+L’ordre IA / effort du 27 septembre dans la roadmap prévaut sur les préférences
+historiques de [AI-WORKFLOW](AI-WORKFLOW.md). La [remise précédente](HANDOFF-GROK-2026-09-19.md) conserve les contrats et preuves datés.
 Les qualifications matérielles décrites plus bas sont historiques et restent
 rattachées à leurs builds ; elles ne qualifient pas automatiquement le workspace actuel.
 Finition UX du 12 septembre : [G16–G21](docs/reviews/2026-09-12-g21/README.md), [G15](docs/reviews/2026-09-12-g15/README.md), [décision C8](docs/reviews/2026-09-12-c8/README.md). Périmètre local Apple / Chromium 153. La qualification de performance isolée est reportée.

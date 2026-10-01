@@ -106,9 +106,10 @@ describe('contrat shader', () => {
     expect(html).toContain('value="hybrid" selected');
     const shade = readFileSync(new URL('../src/shaders/3d/shade.ts', import.meta.url), 'utf8');
     expect(shade).toContain('HYBRID_SHEET_WGSL');
-    expect(shade).toContain('hybridAirborneSplash(surfaceDepth, tH, worldW.y, sheetY, S.ptR)');
-    expect(shade).toContain('skipParticle');
-    expect(shade).toContain('(worldW.y - sheetY) <= hybridOnSheetBand(S.ptR)');
+    // R30 GPU witnesses cover resolved ownership and the actual air/guide path.
+    expect(shade).toContain('fn resolveSurface');
+    expect(shade).toContain('hybridAirborneSplash(depth,sheet.w,point.y,sheetY,S.ptR)');
+    expect(shade).toContain('point.y-sheetY <= hybridOnSheetBand(S.ptR)');
     expect(shade).toContain('hybridFoamSilhouette(');
     expect(shade).toContain('hybridFoamAlbedoMix(sheetWeight)');
     expect(shade).toContain('meniscusRaw * 0.22 * (1.0 - sheetWeight)');

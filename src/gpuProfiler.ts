@@ -1,3 +1,5 @@
+import { checkedRenderTargetAllocation3D } from './renderTargetAllocation3d';
+
 export interface GpuPassTiming {
   readonly name: string;
   readonly ms: number;
@@ -19,10 +21,11 @@ export function decodeGpuTimestamps(
 }
 
 /**
- * Profiler optionnel : aucune ressource n'est créée si `timestamp-query` n'a
- * pas été activé lors de requestDevice. Un readback en cours bloque simplement
- * l'instrumentation de la frame suivante au lieu de rendre un buffer mappé
- * destination d'une copie GPU.
+ * Profiler optionnel. Le constructeur n'alloue rien : `allocate` crée le
+ * query set et les deux buffers seulement si `timestamp-query` est actif, et
+ * seulement après les scopes WebGPU. Ces buffers restent hors des plafonds
+ * 384/768 Mio. Un readback en cours bloque l'instrumentation de la frame
+ * suivante au lieu de copier vers un buffer encore mappé.
  */
 export class GpuPassProfiler {
   readonly supported: boolean;
@@ -36,22 +39,59 @@ export class GpuPassProfiler {
   private names: string[] = [];
   private pendingNames: string[] = [];
   private seen = new Map<string, number>();
+  private allocatePromise?: Promise<void>;
 
   constructor(device: GPUDevice, maxPasses = 64) {
     this.device = device;
     this.maxPasses = Math.max(1, Math.min(Math.trunc(maxPasses), 128));
     this.supported = device.features.has('timestamp-query');
-    if (!this.supported) return;
+  }
+
+  async allocate(signal?: AbortSignal): Promise<void> {
+    if (!this.supported || this.resolveBuffer) return;
+    if (this.allocatePromise) {
+      await this.allocatePromise;
+      signal?.throwIfAborted();
+      return;
+    }
+    signal?.throwIfAborted();
+    const pending = this.allocateOnce(signal);
+    this.allocatePromise = pending;
+    try { await pending; }
+    finally { if (this.allocatePromise === pending) this.allocatePromise = undefined; }
+  }
+
+  private async allocateOnce(signal?: AbortSignal): Promise<void> {
     const bytes = this.maxPasses * 2 * 8;
-    this.querySet = device.createQuerySet({ type: 'timestamp', count: this.maxPasses * 2 });
-    this.resolveBuffer = device.createBuffer({
-      size: bytes,
-      usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC,
-    });
-    this.readBuffer = device.createBuffer({
-      size: bytes,
-      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
-    });
+    const created: { query?: GPUQuerySet; buffers: GPUBuffer[] } = { buffers: [] };
+    const owned = await checkedRenderTargetAllocation3D(this.device, () => {
+      const querySet = this.device.createQuerySet({ type: 'timestamp', count: this.maxPasses * 2 });
+      created.query = querySet;
+      const resolveBuffer = this.device.createBuffer({
+        size: bytes,
+        usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC,
+      });
+      created.buffers.push(resolveBuffer);
+      const readBuffer = this.device.createBuffer({
+        size: bytes,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+      });
+      created.buffers.push(readBuffer);
+      return { querySet, resolveBuffer, readBuffer };
+    }, () => {
+      created.query?.destroy();
+      for (const buffer of created.buffers) buffer.destroy();
+    }, signal);
+    try { signal?.throwIfAborted(); }
+    catch (error) {
+      owned.querySet.destroy();
+      owned.resolveBuffer.destroy();
+      owned.readBuffer.destroy();
+      throw error;
+    }
+    this.querySet = owned.querySet;
+    this.resolveBuffer = owned.resolveBuffer;
+    this.readBuffer = owned.readBuffer;
   }
 
   beginFrame(): boolean {

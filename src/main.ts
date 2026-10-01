@@ -1249,7 +1249,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       if (title) title.textContent = 'Objets';
       if (hint) hint.textContent = isRock
         ? 'Glisser pour déplacer. Taille : rayon.'
-        : 'Glisser pour déplacer. Densité plus basse = ça flotte plus.';
+        : 'Glisser pour déplacer.';
       if (ratioLab) ratioLab.style.display = isBody ? '' : 'none';
       if (ratioHint) ratioHint.style.display = isBody ? '' : 'none';
       if (sizeLab) sizeLab.style.display = (isBody || isRock) ? '' : 'none';

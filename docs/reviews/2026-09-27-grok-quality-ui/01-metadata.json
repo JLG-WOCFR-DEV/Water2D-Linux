@@ -1,0 +1,22 @@
+{
+  "sessionId": "01a0e396-5eb8-7cf3-afb9-2d6ec9fd1258",
+  "stopReason": "end_turn",
+  "num_turns": 1,
+  "modelUsage": {
+    "grok-4.7-build": {
+      "inputTokens": 19513,
+      "outputTokens": 3279,
+      "cacheReadInputTokens": 1152,
+      "cacheCreationInputTokens": 0,
+      "modelCalls": 1,
+      "costUSD": 0.02015384
+    }
+  },
+  "eventCounts": {
+    "available_commands": 3,
+    "thought": 87,
+    "text": 1194,
+    "usage": 1,
+    "end": 1
+  }
+}

@@ -28,7 +28,7 @@ function rendererState(overrides: Partial<FluidRenderer3D> = {}): FluidRenderer3
     gpuTimestampSupported: false,
     resize() {}, attachParticles() {}, attachBodies() {}, attachWhitewater() {}, attachSolids() {},
     attachRocks() {}, attachAniso() {}, attachSurfaceSelection() {}, setSurfaceSelectionCounts() {},
-    setHeadless() {}, setLights() {}, frame() {}, async readGpuProfile() { return null; },
+    async setHeadless() {}, setLights() {}, frame() {}, async readGpuProfile() { return null; },
     _camBasis() { return { eye: [0, 0, 0], fwd: [0, 0, -1], right: [1, 0, 0], up: [0, 1, 0] }; },
     destroy() {},
     ...overrides,
@@ -67,6 +67,18 @@ describe('fluid renderer 3D contract', () => {
     expect(billboardFluidProgram).toContain('selectedIndices: array<u32>');
     expect(billboardFluidProgram).toContain('instanceIndex * stride');
     expect(billboardFluidProgram).toContain('selectedIndices[instanceIndex]');
+  });
+
+  it('conserve les filtres SSFR après un détour par les billboards', () => {
+    const source = rendererState({ depthRadiusScale: 0.7, depthMaxRadiusPx: 8, thicknessBlurIterations: 0 });
+    const billboard = rendererState({ kind: 'billboard' });
+    applyFluidRendererState3D(billboard, snapshotFluidRendererState3D(source));
+    const restored = rendererState({ kind: 'hybrid' });
+    applyFluidRendererState3D(restored, snapshotFluidRendererState3D(billboard));
+    expect(restored).toMatchObject({ depthRadiusScale: 0.7, depthMaxRadiusPx: 8, thicknessBlurIterations: 0 });
+    expect(snapshotFluidRendererState3D(rendererState())).toMatchObject({
+      depthRadiusScale: 1, depthMaxRadiusPx: 16, thicknessBlurIterations: 1,
+    });
   });
 
   it('le heightfield est une vraie grille GPU 256² avec propagation et optique', () => {

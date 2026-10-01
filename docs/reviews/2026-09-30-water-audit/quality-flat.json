@@ -1,0 +1,114 @@
+{
+  "cases": [
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "style": {
+        "background": "rgba(0, 0, 0, 0)",
+        "borderTop": "0px",
+        "borderBottom": "1px",
+        "radius": "0px",
+        "padding": "0px 0px 12px"
+      },
+      "geometry": {
+        "panelFits": true,
+        "controls": [
+          {
+            "id": "o_preset",
+            "visible": true,
+            "fits": true
+          },
+          {
+            "id": "o_auto",
+            "visible": true,
+            "fits": true
+          },
+          {
+            "id": "o_ambiance3",
+            "visible": true,
+            "fits": true
+          }
+        ]
+      },
+      "keyboardFocus": "o_auto",
+      "ambienceReachable": true,
+      "passed": true
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "style": {
+        "background": "rgba(0, 0, 0, 0)",
+        "borderTop": "0px",
+        "borderBottom": "1px",
+        "radius": "0px",
+        "padding": "0px 0px 12px"
+      },
+      "geometry": {
+        "panelFits": true,
+        "controls": [
+          {
+            "id": "o_preset",
+            "visible": true,
+            "fits": true
+          },
+          {
+            "id": "o_auto",
+            "visible": true,
+            "fits": true
+          },
+          {
+            "id": "o_ambiance3",
+            "visible": true,
+            "fits": true
+          }
+        ]
+      },
+      "keyboardFocus": "o_auto",
+      "ambienceReachable": true,
+      "passed": true
+    },
+    {
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "style": {
+        "background": "rgba(0, 0, 0, 0)",
+        "borderTop": "0px",
+        "borderBottom": "1px",
+        "radius": "0px",
+        "padding": "0px 0px 12px"
+      },
+      "geometry": {
+        "panelFits": true,
+        "controls": [
+          {
+            "id": "o_preset",
+            "visible": true,
+            "fits": true
+          },
+          {
+            "id": "o_auto",
+            "visible": true,
+            "fits": true
+          },
+          {
+            "id": "o_ambiance3",
+            "visible": true,
+            "fits": true
+          }
+        ]
+      },
+      "keyboardFocus": "o_auto",
+      "ambienceReachable": true,
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "ok": true
+}

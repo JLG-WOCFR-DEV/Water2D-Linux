@@ -1,0 +1,482 @@
+{
+  "mission": "G29-1",
+  "startedAt": "2026-09-29T19:33:28.411Z",
+  "base": "http://127.0.0.1:4319",
+  "browser": "153.0.8010.12",
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "device": "",
+    "description": ""
+  },
+  "bundle": [
+    {
+      "path": "/Volumes/Dev/Code/Water2D-Linux/dist/index.html",
+      "bytes": 78466,
+      "sha256": "a864f8ce38bcf4becc202fccdbee8997bed654d7a277bc90bc4f1c273ac851e0"
+    },
+    {
+      "path": "/Volumes/Dev/Code/Water2D-Linux/dist/assets/index-CBLDkeFm.js",
+      "bytes": 69219,
+      "sha256": "c68f9bf350215705bbeb7da1b7c58ed5e364634ca0badf42762eec581146714e"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "1-modes-produit",
+      "status": "PASS",
+      "steps": [
+        "Ouvrir chaque bouton du menu",
+        "Attendre deux frames",
+        "Cliquer Pause",
+        "Revenir à l’accueil avant le mode suivant"
+      ],
+      "expected": "Trois modes successifs, rendu visible, pause utilisable, aucune erreur page.",
+      "observed": [
+        {
+          "button": "boot3d",
+          "mode": "3d-pbf",
+          "boot": {
+            "mode": "pbf",
+            "phase": "running",
+            "startedAt": 74.70000000298023,
+            "error": null
+          },
+          "canvas": {
+            "width": 640,
+            "height": 360,
+            "clientWidth": 1280,
+            "clientHeight": 720
+          },
+          "pause": {
+            "disabled": false,
+            "text": "Pause",
+            "width": 44,
+            "height": 44
+          },
+          "pausedAfterClick": true,
+          "frames": 2,
+          "particles": 6000,
+          "renderer": "hybrid",
+          "image": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g1/captures/s1-bassin-3d.png",
+          "errors": []
+        },
+        {
+          "button": "boot2d",
+          "mode": "2d",
+          "boot": {
+            "mode": "2d",
+            "phase": "running",
+            "startedAt": 66.20000000298023,
+            "error": null
+          },
+          "canvas": {
+            "width": 1280,
+            "height": 720,
+            "clientWidth": 1280,
+            "clientHeight": 720
+          },
+          "pause": {
+            "disabled": false,
+            "text": "Pause",
+            "width": 44,
+            "height": 44
+          },
+          "pausedAfterClick": true,
+          "frames": 2,
+          "particles": 1920,
+          "renderer": "2d",
+          "image": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g1/captures/s1-eau-2d.png",
+          "errors": []
+        },
+        {
+          "button": "bootflex",
+          "mode": "3d-flex",
+          "boot": {
+            "mode": "flex",
+            "phase": "running",
+            "startedAt": 49.599999994039536,
+            "error": null
+          },
+          "canvas": {
+            "width": 640,
+            "height": 360,
+            "clientWidth": 1280,
+            "clientHeight": 720
+          },
+          "pause": {
+            "disabled": false,
+            "text": "Pause",
+            "width": 44,
+            "height": 44
+          },
+          "pausedAfterClick": true,
+          "frames": 2,
+          "particles": 6000,
+          "renderer": "hybrid",
+          "image": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g1/captures/s1-eau-objets.png",
+          "errors": []
+        }
+      ]
+    },
+    {
+      "id": "2-transitions-rendu",
+      "status": "PASS",
+      "steps": [
+        "Pause",
+        "Lissage d’épaisseur à 2",
+        "SSFR, heightfield, billboards, hybride",
+        "Reprise"
+      ],
+      "expected": "Pause stable, quatre bascules, caméra/objets/réglages conservés, puis reprise.",
+      "observed": {
+        "booted": {
+          "canvas": {
+            "width": 1024,
+            "height": 576,
+            "clientWidth": 1280,
+            "clientHeight": 720
+          },
+          "particles": 3000,
+          "preset": "low"
+        },
+        "baseline": {
+          "kind": "hybrid",
+          "mode": "3d-pbf",
+          "paused": true,
+          "time": 0.18333333333333332,
+          "particles": 3000,
+          "capacity": 12000,
+          "yaw": 0.52,
+          "pitch": -0.38,
+          "cameraMode": "orbit",
+          "eye": [
+            422.3772607654361,
+            489.52424005995806,
+            737.697203077231
+          ],
+          "transition": null,
+          "rendererSwitchError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "fatalGpuError": null,
+          "controls": {
+            "depthRadiusScale": "1",
+            "depthMaxRadiusPx": "16",
+            "thicknessBlur": "2",
+            "preset": "low"
+          },
+          "bodies": [
+            {
+              "type": 1,
+              "radius": 30,
+              "position": [
+                0,
+                159,
+                0
+              ],
+              "quaternion": [
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "hud": "Glissez sur l'eau pour l'agiter."
+        },
+        "switches": [
+          {
+            "requested": "ssfr",
+            "delta": {
+              "kind": "ssfr",
+              "time": 0.18333333333333332,
+              "particles": 3000,
+              "cameraMode": "orbit",
+              "yawDelta": 0,
+              "pitchDelta": 0,
+              "eyeDelta": 0,
+              "bodyCount": {
+                "before": 1,
+                "after": 1
+              },
+              "maxBodyPositionDelta": 0,
+              "controls": {
+                "depthRadiusScale": "1",
+                "depthMaxRadiusPx": "16",
+                "thicknessBlur": "2",
+                "preset": "low"
+              },
+              "transition": {
+                "from": "hybrid",
+                "to": "ssfr",
+                "sameSimulation": true,
+                "sameParticleBuffer": true,
+                "particleCountBefore": 3000,
+                "particleCountAfter": 3000,
+                "countConserved": true
+              },
+              "errors": []
+            },
+            "image": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g1/captures/s2-ssfr.png"
+          },
+          {
+            "requested": "heightfield",
+            "delta": {
+              "kind": "heightfield",
+              "time": 0.18333333333333332,
+              "particles": 3000,
+              "cameraMode": "orbit",
+              "yawDelta": 0,
+              "pitchDelta": 0,
+              "eyeDelta": 0,
+              "bodyCount": {
+                "before": 1,
+                "after": 1
+              },
+              "maxBodyPositionDelta": 0,
+              "controls": {
+                "depthRadiusScale": "1",
+                "depthMaxRadiusPx": "16",
+                "thicknessBlur": "2",
+                "preset": "low"
+              },
+              "transition": {
+                "from": "ssfr",
+                "to": "heightfield",
+                "sameSimulation": true,
+                "sameParticleBuffer": true,
+                "particleCountBefore": 3000,
+                "particleCountAfter": 3000,
+                "countConserved": true
+              },
+              "errors": []
+            },
+            "image": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g1/captures/s2-heightfield.png"
+          },
+          {
+            "requested": "billboard",
+            "delta": {
+              "kind": "billboard",
+              "time": 0.18333333333333332,
+              "particles": 3000,
+              "cameraMode": "orbit",
+              "yawDelta": 0,
+              "pitchDelta": 0,
+              "eyeDelta": 0,
+              "bodyCount": {
+                "before": 1,
+                "after": 1
+              },
+              "maxBodyPositionDelta": 0,
+              "controls": {
+                "depthRadiusScale": "1",
+                "depthMaxRadiusPx": "16",
+                "thicknessBlur": "2",
+                "preset": "low"
+              },
+              "transition": {
+                "from": "heightfield",
+                "to": "billboard",
+                "sameSimulation": true,
+                "sameParticleBuffer": true,
+                "particleCountBefore": 3000,
+                "particleCountAfter": 3000,
+                "countConserved": true
+              },
+              "errors": []
+            },
+            "image": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g1/captures/s2-billboard.png"
+          },
+          {
+            "requested": "hybrid",
+            "delta": {
+              "kind": "hybrid",
+              "time": 0.18333333333333332,
+              "particles": 3000,
+              "cameraMode": "orbit",
+              "yawDelta": 0,
+              "pitchDelta": 0,
+              "eyeDelta": 0,
+              "bodyCount": {
+                "before": 1,
+                "after": 1
+              },
+              "maxBodyPositionDelta": 0,
+              "controls": {
+                "depthRadiusScale": "1",
+                "depthMaxRadiusPx": "16",
+                "thicknessBlur": "2",
+                "preset": "low"
+              },
+              "transition": {
+                "from": "billboard",
+                "to": "hybrid",
+                "sameSimulation": true,
+                "sameParticleBuffer": true,
+                "particleCountBefore": 3000,
+                "particleCountAfter": 3000,
+                "countConserved": true
+              },
+              "errors": []
+            },
+            "image": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g1/captures/s2-hybrid.png"
+          }
+        ],
+        "resumedTime": 0.26666666666666666,
+        "problems": []
+      }
+    },
+    {
+      "id": "3-capture-resize-modes",
+      "status": "PASS",
+      "steps": [
+        "Pause",
+        "Capturer",
+        "Viewport 980×660",
+        "Reprendre",
+        "2D",
+        "Bassin 3D"
+      ],
+      "expected": "PNG 1280×720 décodable et non vide, canvas suivi du viewport, reprise, puis 3D→2D→3D.",
+      "observed": {
+        "captured": {
+          "error": null,
+          "status": "Image PNG enregistrée. 1280×720.",
+          "png": true,
+          "bytes": 662796,
+          "width": 1280,
+          "height": 720,
+          "samples": 57600,
+          "opaque": 57600,
+          "min": 33,
+          "max": 255
+        },
+        "pngPath": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g1/captures/s3-capture-utilisateur.png",
+        "downloadPath": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g1/captures/s3-telechargement.png",
+        "resized": {
+          "width": 1024,
+          "height": 576,
+          "clientWidth": 980,
+          "clientHeight": 660
+        },
+        "beforeResumeTime": 0.3,
+        "afterResumeTime": 0.3833333333333333,
+        "mode2d": {
+          "canvas": {
+            "width": 352,
+            "height": 237,
+            "clientWidth": 980,
+            "clientHeight": 660
+          },
+          "particles": 720
+        },
+        "mode3d": {
+          "canvas": {
+            "width": 784,
+            "height": 528,
+            "clientWidth": 980,
+            "clientHeight": 660
+          },
+          "particles": 3000,
+          "paused": false
+        },
+        "problems": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "4-population",
+      "status": "PASS",
+      "steps": [
+        "Curseur à 12100",
+        "Attendre la capacité",
+        "Observer la reprise",
+        "Réinit. graphique"
+      ],
+      "expected": "Demande UI au-dessus de la capacité observée, effectif lisible, reprise, reset graphique. Buffers internes non mesurés.",
+      "observed": {
+        "requested": 12100,
+        "label": "12100",
+        "before": {
+          "capacity": 12000,
+          "particles": 3000,
+          "time": 0.16666666666666666
+        },
+        "grown": {
+          "capacity": 12288,
+          "particles": 12100,
+          "hud": "Capacité GPU 12 288 — état rebindi, eau réinitialisée à 12 100",
+          "paused": false
+        },
+        "resumed": true,
+        "reset": {
+          "capacity": 12288,
+          "particles": 12100,
+          "preset": "med",
+          "hud": "Capacité GPU 12 288 — état rebindi, eau réinitialisée à 12 100"
+        },
+        "bufferCopyMeasured": false,
+        "errors": [],
+        "problems": []
+      }
+    },
+    {
+      "id": "5-qualite-focus",
+      "status": "PASS",
+      "steps": [
+        "320×568",
+        "Ouvrir Réglages",
+        "Focus sélecteur",
+        "Tab",
+        "1280×720",
+        "Même focus"
+      ],
+      "expected": "Statut qualité lisible et Tab du sélecteur vers la case automatique, à 320×568 puis 1280×720.",
+      "observed": {
+        "narrow": {
+          "status": "Qualité demandée appliquée",
+          "detailHidden": true,
+          "detail": "",
+          "preset": "low",
+          "presetDescribedBy": "qualityHelp",
+          "autoDescribedBy": "qualityHelp",
+          "activeId": "o_auto",
+          "activeTag": "INPUT",
+          "viewport": {
+            "width": 320,
+            "height": 568
+          },
+          "image": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g1/captures/s5-320.png"
+        },
+        "wide": {
+          "status": "Qualité demandée appliquée",
+          "detailHidden": true,
+          "detail": "",
+          "preset": "low",
+          "presetDescribedBy": "qualityHelp",
+          "autoDescribedBy": "qualityHelp",
+          "activeId": "o_auto",
+          "activeTag": "INPUT",
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "image": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g1/captures/s5-1280.png"
+        },
+        "problems": [],
+        "errors": [],
+        "resizeRefusal": "NOT RUN — refus de resize laissé aux tests logiciels, GPU non saturé"
+      }
+    }
+  ],
+  "setHeadless": {
+    "status": "NOT RUN",
+    "reason": "Le parcours utilisateur capture via #o_capturePng et __lastPngCapture. setHeadless n’est pas appelé par ce bouton. Aucune page diagnostic n’a été ouverte."
+  },
+  "runnersNotRun": [
+    "scripts/navigation-smoke.mjs",
+    "scripts/production-lifecycle-smoke.mjs"
+  ],
+  "finishedAt": "2026-09-29T19:33:52.654Z"
+}

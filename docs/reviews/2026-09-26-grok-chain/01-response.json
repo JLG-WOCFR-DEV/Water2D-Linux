@@ -1,0 +1,88 @@
+{
+  "entries": [
+    {
+      "id": "o_ssfrSpec",
+      "label": "Spéculaire",
+      "help": "Dose les reflets brillants de l’eau : 1 garde le poids habituel, 0 les éteint."
+    },
+    {
+      "id": "o_ssfrF",
+      "label": "Fresnel",
+      "help": "Dose le reflet selon l’angle de vue : 1 poids habituel, 0 effet éteint ; l’indice fixe le comportement de face."
+    },
+    {
+      "id": "o_ssfrBeer",
+      "label": "Beer-Lambert",
+      "help": "Dose l’assombrissement de la lumière avec l’épaisseur traversée : 1 poids habituel, 0 terme éteint."
+    },
+    {
+      "id": "o_ssfrRefr",
+      "label": "Réfraction",
+      "help": "Dose la lumière déviée à travers l’eau : 1 poids habituel, 0 composante éteinte."
+    },
+    {
+      "id": "o_ssfrAbs",
+      "label": "Absorption (corps)",
+      "help": "Dose la couleur du volume d’eau, à part des sigmas : 1 poids habituel, 0 contribution éteinte."
+    },
+    {
+      "id": "o_ssfrFoam",
+      "label": "Écume silhouette",
+      "help": "Dose l’écume de surface dessinée par le rendu : 1 poids habituel, 0 écume éteinte."
+    },
+    {
+      "id": "o_ssfrTh",
+      "label": "Épaisseur",
+      "help": "Dose l’épaisseur vue à l’écran : 1 poids habituel, 0 terme éteint, sans changer le volume d’eau."
+    },
+    {
+      "id": "o_ssfrSigR",
+      "label": "Sigma rouge",
+      "help": "Coefficient d’absorption du rouge : une valeur plus haute retire davantage de lumière rouge."
+    },
+    {
+      "id": "o_ssfrSigG",
+      "label": "Sigma vert",
+      "help": "Coefficient d’absorption du vert : une valeur plus haute retire davantage de lumière verte."
+    },
+    {
+      "id": "o_ssfrSigB",
+      "label": "Sigma bleu",
+      "help": "Coefficient d’absorption du bleu : une valeur plus haute retire davantage de lumière bleue."
+    },
+    {
+      "id": "o_ssfrIor",
+      "label": "Indice (IOR)",
+      "help": "Indice de réfraction eau/air, 1,333 pour l’eau, d’où se déduit le reflet selon l’angle."
+    },
+    {
+      "id": "o_ssfrRadius",
+      "label": "Rayon reconstruction 3D",
+      "help": "Étendue visuelle de la reconstruction de la surface, sans taille physique d’objet."
+    },
+    {
+      "id": "o_ssfrRange",
+      "label": "Narrow-range",
+      "help": "Tolérance d’écart de profondeur : les voisins trop éloignés en profondeur sortent du lissage."
+    },
+    {
+      "id": "o_taa3",
+      "label": "Stabilité temporelle",
+      "help": "Mélange les images successives pour réduire le scintillement ; fort, il peut laisser des traînées."
+    },
+    {
+      "id": "o_ssfrWall",
+      "label": "Adhérence aux parois",
+      "help": "Raccord visuel entre l’eau et les parois : 1 poids habituel, 0 raccord éteint."
+    }
+  ],
+  "acceptance": [
+    "Chaque identifiant du contrat apparaît une seule fois, sans option ajoutée.",
+    "Libellé court en français et une seule phrase d’aide visible, sans formule ni calcul.",
+    "Le texte parle uniquement du rendu de l’eau : la physique, le niveau et le volume restent inchangés.",
+    "Pour les pondérations optiques, 1 signifie le poids habituel et 0 le terme éteint.",
+    "Les sigmas sont des coefficients de canal, l’IOR un indice, le rayon une étendue visuelle, le narrow-range une tolérance de profondeur.",
+    "Ces réglages sont locaux au mode de rendu et ne voyagent pas avec les scènes.",
+    "Contrôle de texte et de cohérence seulement, sans protocole GPU ni lecture de pièce jointe."
+  ]
+}

@@ -1,6 +1,6 @@
 # Simone Andreotti — jets et coulées interactifs
 
-Référence proposée par l’utilisateur le 25 septembre, pour une possibilité future : [Water simulation](https://lab.simone-dev.com/water-simulation). **Piste exploratoire, pas changement de priorité ni décision de remplacer le solveur.**
+Référence proposée par l’utilisateur le 25 septembre, pour une possibilité future : [Water simulation](https://lab.simone-dev.com/water-simulation). **Extension demandée le 26 septembre : toutes les options manquantes et une qualité comparable.** Voir l’[inventaire complet, les écarts et les lots RG26](options-2026-09-26.md), désormais intégrés à A17-13 dans la roadmap. Aucun remplacement du solveur décidé. Les essais ci-dessous restent les observations datées du 25 septembre.
 
 ## Ce qui a été vérifié
 
@@ -29,7 +29,9 @@ Réglages de test restaurés : gravité 0, buse désactivée, position Y 69, rot
 - Le produit utilise PBF. L’oracle APIC/PIC/FLIP de `APIC.md` est expérimental, CPU 2D et isolé du produit ; il ne fournit pas un moteur MLS-MPM 3D prêt à intégrer.
 - Une surface décrite uniquement par une hauteur ne suffit pas à représenter les jets libres, surplombs et gouttes détachées : conserver leur représentation volumique/particulaire dans le prototype.
 
-## Proposition de futur lot A17-13
+## Proposition initiale A17-13 — 25 septembre
+
+Cette proposition initiale de prototype est complétée par les lots RG26 du 26 septembre. La priorité de délégation actuelle reste Grok pour l’UI bornée, Sol pour les moteurs et Astra en dernier recours.
 
 1. **Astra — contrat et scène témoin.** Un jet vers un bac, puis vers un obstacle ; débit, section, direction/vitesse d’injection et gravité explicites. Suivre eau injectée, retenue et sortie ; borner la population sans disparition silencieuse. Fixer avant patch les critères de stabilité et de collision.
 2. **Sol — physique et rendu.** Généraliser l’émetteur existant à une buse orientable ; comparer reconstruction actuelle et variante adaptée aux jets. Préserver la section apparente, les gouttes détachées, l’épaisseur et la réfraction, sans fusion visuelle à travers un obstacle. Ajouter ensuite projections et écume localisée à l’impact si les critères passent.

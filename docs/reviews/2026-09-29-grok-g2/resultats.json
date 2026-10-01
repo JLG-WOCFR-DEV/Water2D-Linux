@@ -1,0 +1,1066 @@
+{
+  "mission": "G29-2",
+  "startedAt": "2026-09-29T21:08:48.035Z",
+  "base": "http://127.0.0.1:4327",
+  "browser": "153.0.8010.12",
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "device": "",
+    "description": ""
+  },
+  "bundle": [
+    {
+      "path": "/Volumes/Dev/Code/Water2D-Linux/dist/index.html",
+      "bytes": 78466,
+      "sha256": "a864f8ce38bcf4becc202fccdbee8997bed654d7a277bc90bc4f1c273ac851e0"
+    },
+    {
+      "path": "/Volumes/Dev/Code/Water2D-Linux/dist/assets/index-CBLDkeFm.js",
+      "bytes": 69219,
+      "sha256": "c68f9bf350215705bbeb7da1b7c58ed5e364634ca0badf42762eec581146714e"
+    },
+    {
+      "path": "/Volumes/Dev/Code/Water2D-Linux/dist/assets/main3d-bXqn-6ks.js",
+      "bytes": 504203,
+      "sha256": "52208023e025bae033733b500b8a290bca0ceb7b14497c8eb2aca6828226b252"
+    },
+    {
+      "path": "/Volumes/Dev/Code/Water2D-Linux/dist/assets/main-ColzcMIN.js",
+      "bytes": 211128,
+      "sha256": "ae780e9fa26e124644babeac7f5bba83d852ce6a35d6a3dc68f796e270dc1a46"
+    },
+    {
+      "path": "/Volumes/Dev/Code/Water2D-Linux/dist/assets/sceneLibraryBar-Dx6vvwrl.js",
+      "bytes": 69096,
+      "sha256": "915d6354060334971d45b07267e45f9f16fbdaa4134b8864e36caa580e4fcf67"
+    }
+  ],
+  "servedScript": [
+    "http://127.0.0.1:4327/assets/index-CBLDkeFm.js"
+  ],
+  "sheets": [
+    {
+      "id": "B25-2",
+      "url": "http://127.0.0.1:4327/?mode=3d&cameraangle=grazing&ambiance=nuit",
+      "status": "CAPTURED",
+      "steps": [
+        "Ouvrir la scène nuit, angle rasant, renderer hybride produit",
+        "Passer le select Qualité à Détail pendant la lecture, puis mettre en pause",
+        "Capturer la vue finale et les vues diagnostic",
+        "Basculer vers SSFR sans bouger la caméra ni le viewport",
+        "Répéter les vues",
+        "Témoin unique : rayon maximal de lissage 16 puis 8 puis 16, SSFR en pause",
+        "Reprendre quelques images sur SSFR"
+      ],
+      "observed": {
+        "runningDetail": {
+          "particles": 6000,
+          "quality": {
+            "mode": "3d",
+            "preset": "high",
+            "automatic": false,
+            "automaticScale": 1,
+            "pending": false,
+            "limited": false,
+            "resizeError": null,
+            "targetFps": 30,
+            "requested": {
+              "scale": 1,
+              "dprCap": 1.5,
+              "cf": 3,
+              "blur": 3,
+              "taa": 0.74
+            },
+            "effective": {
+              "scale": 1,
+              "dpr": 1,
+              "cf": 3,
+              "blur": 3,
+              "taa": 0.74,
+              "width": 1280,
+              "height": 720,
+              "fieldWidth": 640,
+              "fieldHeight": 360
+            }
+          },
+          "status": "Détail",
+          "canvas": {
+            "width": 1280,
+            "height": 720,
+            "clientWidth": 1280,
+            "clientHeight": 720
+          },
+          "ambiance": "nuit"
+        },
+        "pause": {
+          "first": 9.850000000000069,
+          "second": 9.850000000000069,
+          "frozen": true
+        },
+        "hybrid": {
+          "pose": {
+            "boot": {
+              "mode": "pbf",
+              "phase": "running",
+              "startedAt": 35.600000001490116,
+              "error": null
+            },
+            "kind": "hybrid",
+            "mode": "3d-pbf",
+            "paused": true,
+            "time": 9.850000000000069,
+            "particles": 6000,
+            "capacity": 12000,
+            "yaw": 0.56,
+            "pitch": -0.055,
+            "cameraMode": "orbit",
+            "eye": [
+              318.2297887828071,
+              137.98336501624064,
+              489.5843763981073
+            ],
+            "transition": null,
+            "errors": [],
+            "frames": 281,
+            "bodies": [
+              {
+                "type": 1,
+                "radius": 30,
+                "position": [
+                  3.673259973526001,
+                  156.70571899414062,
+                  -10.690427780151367
+                ]
+              }
+            ],
+            "lightArrays": [],
+            "quality": {
+              "mode": "3d",
+              "preset": "high",
+              "automatic": false,
+              "automaticScale": 1,
+              "pending": false,
+              "limited": false,
+              "resizeError": null,
+              "targetFps": 30,
+              "requested": {
+                "scale": 1,
+                "dprCap": 1.5,
+                "cf": 3,
+                "blur": 3,
+                "taa": 0.74
+              },
+              "effective": {
+                "scale": 1,
+                "dpr": 1,
+                "cf": 3,
+                "blur": 3,
+                "taa": 0.74,
+                "width": 1280,
+                "height": 720,
+                "fieldWidth": 640,
+                "fieldHeight": 360
+              }
+            },
+            "status": "Détail",
+            "qualityDetail": "",
+            "qualityDetailHidden": true,
+            "view": "final",
+            "ambiance": "nuit",
+            "controls": {
+              "preset": "high",
+              "auto": false,
+              "res": "100",
+              "qual": "1.5",
+              "blur": "3",
+              "cf": "3",
+              "taa": "0.74",
+              "depthRadiusScale": "1",
+              "depthMaxRadiusPx": "16",
+              "thicknessBlur": "1",
+              "wall": "0.45",
+              "depthMaxLabel": "16 px"
+            },
+            "canvas": {
+              "width": 1280,
+              "height": 720,
+              "clientWidth": 1280,
+              "clientHeight": 720
+            },
+            "viewport": {
+              "width": 1280,
+              "height": 720,
+              "dpr": 1
+            },
+            "scripts": [
+              "http://127.0.0.1:4327/assets/index-CBLDkeFm.js"
+            ]
+          },
+          "page": {
+            "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-hybrid-page.png",
+            "bytes": 633591,
+            "sha256": "bdab14349f347a850b64417a391696efbeae7c21a1c55f547a9b157e5039e066"
+          }
+        },
+        "hybridViews": [
+          {
+            "view": "final",
+            "image": {
+              "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-hybrid-final.png",
+              "bytes": 632876,
+              "sha256": "fd53e1e3ec5d5a513e6242519f686672cbcc06b9dbf5dda1e507d846c84d958e"
+            },
+            "state": {
+              "view": "final",
+              "paused": true,
+              "time": 9.850000000000069,
+              "kind": "hybrid",
+              "frames": 281,
+              "canvas": {
+                "width": 1280,
+                "height": 720,
+                "clientWidth": 1280,
+                "clientHeight": 720
+              }
+            }
+          },
+          {
+            "view": "normals",
+            "image": {
+              "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-hybrid-normals.png",
+              "bytes": 43442,
+              "sha256": "3ac2a8b0d83b69d71c9734d1fcac435453c977778861bc4c0e0b418fb80b83af"
+            },
+            "state": {
+              "view": "normals",
+              "paused": true,
+              "time": 9.850000000000069,
+              "kind": "hybrid",
+              "frames": 282,
+              "canvas": {
+                "width": 1280,
+                "height": 720,
+                "clientWidth": 1280,
+                "clientHeight": 720
+              }
+            }
+          },
+          {
+            "view": "filteredDepth",
+            "image": {
+              "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-hybrid-filteredDepth.png",
+              "bytes": 22979,
+              "sha256": "bdf6b1aea73b1c40fe60167c934eb2852ade3d5f942a33703023ba70a9956227"
+            },
+            "state": {
+              "view": "filteredDepth",
+              "paused": true,
+              "time": 9.850000000000069,
+              "kind": "hybrid",
+              "frames": 283,
+              "canvas": {
+                "width": 1280,
+                "height": 720,
+                "clientWidth": 1280,
+                "clientHeight": 720
+              }
+            }
+          },
+          {
+            "view": "thickness",
+            "image": {
+              "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-hybrid-thickness.png",
+              "bytes": 31192,
+              "sha256": "c6d1e0c4e90f39e90e013eb5ea94f438ed60edbe9f55ee32828918b61747ccfc"
+            },
+            "state": {
+              "view": "thickness",
+              "paused": true,
+              "time": 9.850000000000069,
+              "kind": "hybrid",
+              "frames": 284,
+              "canvas": {
+                "width": 1280,
+                "height": 720,
+                "clientWidth": 1280,
+                "clientHeight": 720
+              }
+            }
+          },
+          {
+            "view": "waterMask",
+            "image": {
+              "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-hybrid-waterMask.png",
+              "bytes": 7345,
+              "sha256": "2e5ba5340c1ac899da6ff5de25a84fdca82d40a54c29addebc2e42e11fb5cfb5"
+            },
+            "state": {
+              "view": "waterMask",
+              "paused": true,
+              "time": 9.850000000000069,
+              "kind": "hybrid",
+              "frames": 285,
+              "canvas": {
+                "width": 1280,
+                "height": 720,
+                "clientWidth": 1280,
+                "clientHeight": 720
+              }
+            }
+          },
+          {
+            "view": "foamMeniscus",
+            "image": {
+              "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-hybrid-foamMeniscus.png",
+              "bytes": 7359,
+              "sha256": "86b696932db7252add6a19c66bba513d5a23c4a1885894fdd13a76ff0627e754"
+            },
+            "state": {
+              "view": "foamMeniscus",
+              "paused": true,
+              "time": 9.850000000000069,
+              "kind": "hybrid",
+              "frames": 286,
+              "canvas": {
+                "width": 1280,
+                "height": 720,
+                "clientWidth": 1280,
+                "clientHeight": 720
+              }
+            }
+          },
+          {
+            "view": "wallSheet",
+            "image": {
+              "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-hybrid-wallSheet.png",
+              "bytes": 7380,
+              "sha256": "ede852b42277fefefdbc0519bb8506d04a2556f652f70fe71b0c1fd238dbcee1"
+            },
+            "state": {
+              "view": "wallSheet",
+              "paused": true,
+              "time": 9.850000000000069,
+              "kind": "hybrid",
+              "frames": 287,
+              "canvas": {
+                "width": 1280,
+                "height": 720,
+                "clientWidth": 1280,
+                "clientHeight": 720
+              }
+            }
+          }
+        ],
+        "switchDelta": {
+          "yawDelta": 0,
+          "pitchDelta": 0,
+          "eyeDelta": 0,
+          "particles": {
+            "before": 6000,
+            "after": 6000
+          },
+          "time": {
+            "before": 9.850000000000069,
+            "after": 9.850000000000069
+          },
+          "paused": true,
+          "kind": "ssfr",
+          "canvas": {
+            "before": {
+              "width": 1280,
+              "height": 720,
+              "clientWidth": 1280,
+              "clientHeight": 720
+            },
+            "after": {
+              "width": 1280,
+              "height": 720,
+              "clientWidth": 1280,
+              "clientHeight": 720
+            }
+          },
+          "viewport": {
+            "before": {
+              "width": 1280,
+              "height": 720,
+              "dpr": 1
+            },
+            "after": {
+              "width": 1280,
+              "height": 720,
+              "dpr": 1
+            }
+          },
+          "transition": {
+            "from": "hybrid",
+            "to": "ssfr",
+            "sameSimulation": true,
+            "sameParticleBuffer": true,
+            "particleCountBefore": 6000,
+            "particleCountAfter": 6000,
+            "countConserved": true
+          },
+          "errors": []
+        },
+        "ssfr": {
+          "pose": {
+            "boot": {
+              "mode": "pbf",
+              "phase": "running",
+              "startedAt": 35.600000001490116,
+              "error": null
+            },
+            "kind": "ssfr",
+            "mode": "3d-pbf",
+            "paused": true,
+            "time": 9.850000000000069,
+            "particles": 6000,
+            "capacity": 12000,
+            "yaw": 0.56,
+            "pitch": -0.055,
+            "cameraMode": "orbit",
+            "eye": [
+              318.2297887828071,
+              137.98336501624064,
+              489.5843763981073
+            ],
+            "transition": {
+              "from": "hybrid",
+              "to": "ssfr",
+              "sameSimulation": true,
+              "sameParticleBuffer": true,
+              "particleCountBefore": 6000,
+              "particleCountAfter": 6000,
+              "countConserved": true
+            },
+            "errors": [],
+            "frames": 289,
+            "bodies": [
+              {
+                "type": 1,
+                "radius": 30,
+                "position": [
+                  3.673259973526001,
+                  156.70571899414062,
+                  -10.690427780151367
+                ]
+              }
+            ],
+            "lightArrays": [],
+            "quality": {
+              "mode": "3d",
+              "preset": "high",
+              "automatic": false,
+              "automaticScale": 1,
+              "pending": false,
+              "limited": false,
+              "resizeError": null,
+              "targetFps": 30,
+              "requested": {
+                "scale": 1,
+                "dprCap": 1.5,
+                "cf": 3,
+                "blur": 3,
+                "taa": 0.74
+              },
+              "effective": {
+                "scale": 1,
+                "dpr": 1,
+                "cf": 3,
+                "blur": 3,
+                "taa": 0.74,
+                "width": 1280,
+                "height": 720,
+                "fieldWidth": 640,
+                "fieldHeight": 360
+              }
+            },
+            "status": "Détail",
+            "qualityDetail": "",
+            "qualityDetailHidden": true,
+            "view": "final",
+            "ambiance": "nuit",
+            "controls": {
+              "preset": "high",
+              "auto": false,
+              "res": "100",
+              "qual": "1.5",
+              "blur": "3",
+              "cf": "3",
+              "taa": "0.74",
+              "depthRadiusScale": "1",
+              "depthMaxRadiusPx": "16",
+              "thicknessBlur": "1",
+              "wall": "0.45",
+              "depthMaxLabel": "16 px"
+            },
+            "canvas": {
+              "width": 1280,
+              "height": 720,
+              "clientWidth": 1280,
+              "clientHeight": 720
+            },
+            "viewport": {
+              "width": 1280,
+              "height": 720,
+              "dpr": 1
+            },
+            "scripts": [
+              "http://127.0.0.1:4327/assets/index-CBLDkeFm.js"
+            ]
+          },
+          "page": {
+            "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-ssfr-page.png",
+            "bytes": 728869,
+            "sha256": "2b6938f98333e5909dc70ce20f1b9f74febf8296f0ade25e8b46a7e8d942af7d"
+          }
+        },
+        "ssfrViews": [
+          {
+            "view": "final",
+            "image": {
+              "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-ssfr-final.png",
+              "bytes": 737613,
+              "sha256": "4ead3c862a5f1f6161a0bcedd57ba614c25ef77cfb010f1ea2edb9600690ccff"
+            },
+            "state": {
+              "view": "final",
+              "paused": true,
+              "time": 9.850000000000069,
+              "kind": "ssfr",
+              "frames": 289,
+              "canvas": {
+                "width": 1280,
+                "height": 720,
+                "clientWidth": 1280,
+                "clientHeight": 720
+              }
+            }
+          },
+          {
+            "view": "normals",
+            "image": {
+              "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-ssfr-normals.png",
+              "bytes": 357114,
+              "sha256": "a5b4295016911f6a258171357932fb9eb5bae6328ba15bd658e42aa63e2abdb2"
+            },
+            "state": {
+              "view": "normals",
+              "paused": true,
+              "time": 9.850000000000069,
+              "kind": "ssfr",
+              "frames": 290,
+              "canvas": {
+                "width": 1280,
+                "height": 720,
+                "clientWidth": 1280,
+                "clientHeight": 720
+              }
+            }
+          },
+          {
+            "view": "filteredDepth",
+            "image": {
+              "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-ssfr-filteredDepth.png",
+              "bytes": 70351,
+              "sha256": "8aefcbae68f57c0b40a3c6275a3f4e85e9fec194379511fdd2e4194f3ebdf884"
+            },
+            "state": {
+              "view": "filteredDepth",
+              "paused": true,
+              "time": 9.850000000000069,
+              "kind": "ssfr",
+              "frames": 291,
+              "canvas": {
+                "width": 1280,
+                "height": 720,
+                "clientWidth": 1280,
+                "clientHeight": 720
+              }
+            }
+          },
+          {
+            "view": "thickness",
+            "image": {
+              "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-ssfr-thickness.png",
+              "bytes": 84217,
+              "sha256": "03116e1ce6b287f6524f3e0f0a5b01be1b753b743033668bdd8f378c006ddf10"
+            },
+            "state": {
+              "view": "thickness",
+              "paused": true,
+              "time": 9.850000000000069,
+              "kind": "ssfr",
+              "frames": 292,
+              "canvas": {
+                "width": 1280,
+                "height": 720,
+                "clientWidth": 1280,
+                "clientHeight": 720
+              }
+            }
+          },
+          {
+            "view": "waterMask",
+            "image": {
+              "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-ssfr-waterMask.png",
+              "bytes": 11735,
+              "sha256": "689b87d4290a097fc83395180a1bf871cbc179be207e8ae85c7660d5b5dfe3bf"
+            },
+            "state": {
+              "view": "waterMask",
+              "paused": true,
+              "time": 9.850000000000069,
+              "kind": "ssfr",
+              "frames": 293,
+              "canvas": {
+                "width": 1280,
+                "height": 720,
+                "clientWidth": 1280,
+                "clientHeight": 720
+              }
+            }
+          },
+          {
+            "view": "foamMeniscus",
+            "image": {
+              "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-ssfr-foamMeniscus.png",
+              "bytes": 14657,
+              "sha256": "afc6ca23cfe66e21f4fca307ef999adb95d27b5661b7d0ae1c62feecda534953"
+            },
+            "state": {
+              "view": "foamMeniscus",
+              "paused": true,
+              "time": 9.850000000000069,
+              "kind": "ssfr",
+              "frames": 294,
+              "canvas": {
+                "width": 1280,
+                "height": 720,
+                "clientWidth": 1280,
+                "clientHeight": 720
+              }
+            }
+          },
+          {
+            "view": "wallSheet",
+            "image": {
+              "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-ssfr-wallSheet.png",
+              "bytes": 16952,
+              "sha256": "9ea5883db76f61c9717f711e76078cf1329f808843b1980b3c2cde8cc0d9f798"
+            },
+            "state": {
+              "view": "wallSheet",
+              "paused": true,
+              "time": 9.850000000000069,
+              "kind": "ssfr",
+              "frames": 295,
+              "canvas": {
+                "width": 1280,
+                "height": 720,
+                "clientWidth": 1280,
+                "clientHeight": 720
+              }
+            }
+          }
+        ],
+        "radiusWitness": {
+          "variable": "o_depthMaxRadiusPx",
+          "renderer": "ssfr",
+          "before": {
+            "preset": "high",
+            "auto": false,
+            "res": "100",
+            "qual": "1.5",
+            "blur": "3",
+            "cf": "3",
+            "taa": "0.74",
+            "depthRadiusScale": "1",
+            "depthMaxRadiusPx": "16",
+            "thicknessBlur": "1",
+            "wall": "0.45",
+            "depthMaxLabel": "16 px"
+          },
+          "at8": {
+            "controls": {
+              "preset": "high",
+              "auto": false,
+              "res": "100",
+              "qual": "1.5",
+              "blur": "3",
+              "cf": "3",
+              "taa": "0.74",
+              "depthRadiusScale": "1",
+              "depthMaxRadiusPx": "8",
+              "thicknessBlur": "1",
+              "wall": "0.45",
+              "depthMaxLabel": "8 px"
+            },
+            "time": 9.850000000000069,
+            "paused": true,
+            "canvas": {
+              "width": 1280,
+              "height": 720,
+              "clientWidth": 1280,
+              "clientHeight": 720
+            }
+          },
+          "image": {
+            "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-ssfr-radius8.png",
+            "bytes": 670720,
+            "sha256": "33dd32abd11346be822c5a2a2e4c11c99730047f59c12c58ec86bf4e2fe89bf9"
+          },
+          "restored": {
+            "preset": "high",
+            "auto": false,
+            "res": "100",
+            "qual": "1.5",
+            "blur": "3",
+            "cf": "3",
+            "taa": "0.74",
+            "depthRadiusScale": "1",
+            "depthMaxRadiusPx": "16",
+            "thicknessBlur": "1",
+            "wall": "0.45",
+            "depthMaxLabel": "16 px"
+          }
+        },
+        "motion": [
+          {
+            "index": 1,
+            "time": 10.283333333333424,
+            "paused": false,
+            "kind": "ssfr",
+            "frames": 311,
+            "image": {
+              "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-ssfr-motion-1.png",
+              "bytes": 554754,
+              "sha256": "297a77d475e6a701d19c08dad80079e17de5a0709457ad4ae8c095f162319520"
+            }
+          },
+          {
+            "index": 2,
+            "time": 10.950000000000124,
+            "paused": false,
+            "kind": "ssfr",
+            "frames": 330,
+            "image": {
+              "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-ssfr-motion-2.png",
+              "bytes": 463108,
+              "sha256": "92aa264326d3db22d696e3a5aa5270e5d6dce98edab5fe0a3d3146e35f586639"
+            }
+          },
+          {
+            "index": 3,
+            "time": 11.550000000000153,
+            "paused": false,
+            "kind": "ssfr",
+            "frames": 348,
+            "image": {
+              "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-2-ssfr-motion-3.png",
+              "bytes": 460669,
+              "sha256": "ce2f355829234f54b2caee84a91db77bd32f5777f69d16df22af71d4a905dcb0"
+            }
+          }
+        ]
+      },
+      "errors": []
+    },
+    {
+      "id": "B25-3",
+      "url": "http://127.0.0.1:4327/?mode=3d&cameraangle=oblique&ambiance=midi",
+      "status": "CAPTURED",
+      "steps": [
+        "Ouvrir le bassin midi, cadrage oblique, hybride, Fluidité produit",
+        "Pause et capture",
+        "Passer le select à Détail",
+        "Si le bitmap ne suit pas en pause, reprendre le temps d’appliquer la qualité puis reposer la pause",
+        "Capturer Détail comme témoin de budget distinct"
+      ],
+      "observed": {
+        "pauseLow": {
+          "first": 1.0500000000000012,
+          "second": 1.0500000000000012,
+          "frozen": true
+        },
+        "resumedForResize": false,
+        "low": {
+          "state": {
+            "boot": {
+              "mode": "pbf",
+              "phase": "running",
+              "startedAt": 17.600000001490116,
+              "error": null
+            },
+            "kind": "hybrid",
+            "mode": "3d-pbf",
+            "paused": true,
+            "time": 1.0500000000000012,
+            "particles": 6000,
+            "capacity": 12000,
+            "yaw": 0.72,
+            "pitch": -0.44,
+            "cameraMode": "orbit",
+            "eye": [
+              536.9214408011462,
+              493.34551855939964,
+              612.1777354726698
+            ],
+            "transition": null,
+            "errors": [],
+            "frames": 29,
+            "bodies": [
+              {
+                "type": 1,
+                "radius": 30,
+                "position": [
+                  -0.705323338508606,
+                  104.54139709472656,
+                  -1.983506441116333
+                ]
+              }
+            ],
+            "lightArrays": [],
+            "quality": {
+              "mode": "3d",
+              "preset": "low",
+              "automatic": false,
+              "automaticScale": 1,
+              "pending": false,
+              "limited": false,
+              "resizeError": null,
+              "targetFps": 30,
+              "requested": {
+                "scale": 0.5,
+                "dprCap": 1,
+                "cf": 2,
+                "blur": 1,
+                "taa": 0.48
+              },
+              "effective": {
+                "scale": 0.5,
+                "dpr": 0.5,
+                "cf": 2,
+                "blur": 1,
+                "taa": 0.48,
+                "width": 640,
+                "height": 360,
+                "fieldWidth": 640,
+                "fieldHeight": 360
+              }
+            },
+            "status": "Fluidité",
+            "qualityDetail": "",
+            "qualityDetailHidden": true,
+            "view": "final",
+            "ambiance": "midi",
+            "controls": {
+              "preset": "low",
+              "auto": false,
+              "res": "50",
+              "qual": "1",
+              "blur": "1",
+              "cf": "2",
+              "taa": "0.48",
+              "depthRadiusScale": "1",
+              "depthMaxRadiusPx": "16",
+              "thicknessBlur": "1",
+              "wall": "0.45",
+              "depthMaxLabel": "16 px"
+            },
+            "canvas": {
+              "width": 640,
+              "height": 360,
+              "clientWidth": 1280,
+              "clientHeight": 720
+            },
+            "viewport": {
+              "width": 1280,
+              "height": 720,
+              "dpr": 1
+            },
+            "scripts": [
+              "http://127.0.0.1:4327/assets/index-CBLDkeFm.js"
+            ]
+          },
+          "page": {
+            "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-3-fluidite-page.png",
+            "bytes": 394907,
+            "sha256": "b2b6669df9611f106b61f43eb3832dbb9a1dbc9951aa0ae60c90f5d8315e83d7"
+          },
+          "canvas": {
+            "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-3-fluidite.png",
+            "bytes": 361305,
+            "sha256": "0e7da08df73fca51f215f583d3480de24eb42dd03d78ffb3f25ce5dd436023d4"
+          }
+        },
+        "high": {
+          "state": {
+            "boot": {
+              "mode": "pbf",
+              "phase": "running",
+              "startedAt": 17.600000001490116,
+              "error": null
+            },
+            "kind": "hybrid",
+            "mode": "3d-pbf",
+            "paused": true,
+            "time": 1.0500000000000012,
+            "particles": 6000,
+            "capacity": 12000,
+            "yaw": 0.72,
+            "pitch": -0.44,
+            "cameraMode": "orbit",
+            "eye": [
+              536.9214408011462,
+              493.34551855939964,
+              612.1777354726698
+            ],
+            "transition": null,
+            "errors": [],
+            "frames": 30,
+            "bodies": [
+              {
+                "type": 1,
+                "radius": 30,
+                "position": [
+                  -0.705323338508606,
+                  104.54139709472656,
+                  -1.983506441116333
+                ]
+              }
+            ],
+            "lightArrays": [],
+            "quality": {
+              "mode": "3d",
+              "preset": "high",
+              "automatic": false,
+              "automaticScale": 1,
+              "pending": false,
+              "limited": false,
+              "resizeError": null,
+              "targetFps": 30,
+              "requested": {
+                "scale": 1,
+                "dprCap": 1.5,
+                "cf": 3,
+                "blur": 3,
+                "taa": 0.74
+              },
+              "effective": {
+                "scale": 1,
+                "dpr": 1,
+                "cf": 3,
+                "blur": 3,
+                "taa": 0.74,
+                "width": 1280,
+                "height": 720,
+                "fieldWidth": 640,
+                "fieldHeight": 360
+              }
+            },
+            "status": "Détail",
+            "qualityDetail": "",
+            "qualityDetailHidden": true,
+            "view": "final",
+            "ambiance": "midi",
+            "controls": {
+              "preset": "high",
+              "auto": false,
+              "res": "100",
+              "qual": "1.5",
+              "blur": "3",
+              "cf": "3",
+              "taa": "0.74",
+              "depthRadiusScale": "1",
+              "depthMaxRadiusPx": "16",
+              "thicknessBlur": "1",
+              "wall": "0.45",
+              "depthMaxLabel": "16 px"
+            },
+            "canvas": {
+              "width": 1280,
+              "height": 720,
+              "clientWidth": 1280,
+              "clientHeight": 720
+            },
+            "viewport": {
+              "width": 1280,
+              "height": 720,
+              "dpr": 1
+            },
+            "scripts": [
+              "http://127.0.0.1:4327/assets/index-CBLDkeFm.js"
+            ]
+          },
+          "page": {
+            "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-3-detail-page.png",
+            "bytes": 633861,
+            "sha256": "b92539330e5fd5ffd3e461858a50dafb522a574f2c5630f761bfb6a4c0bca62d"
+          },
+          "canvas": {
+            "path": "/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-09-29-grok-g2/captures/b25-3-detail.png",
+            "bytes": 663084,
+            "sha256": "418e03211bf0bb016d45af04d3db7341e1d1a81eae62dba006933b1537e5c17d"
+          }
+        },
+        "poseDelta": {
+          "yawDelta": 0,
+          "pitchDelta": 0,
+          "eyeDelta": 0,
+          "particles": {
+            "before": 6000,
+            "after": 6000
+          },
+          "time": {
+            "before": 1.0500000000000012,
+            "after": 1.0500000000000012
+          },
+          "paused": true,
+          "kind": "hybrid",
+          "canvas": {
+            "before": {
+              "width": 640,
+              "height": 360,
+              "clientWidth": 1280,
+              "clientHeight": 720
+            },
+            "after": {
+              "width": 1280,
+              "height": 720,
+              "clientWidth": 1280,
+              "clientHeight": 720
+            }
+          },
+          "viewport": {
+            "before": {
+              "width": 1280,
+              "height": 720,
+              "dpr": 1
+            },
+            "after": {
+              "width": 1280,
+              "height": 720,
+              "dpr": 1
+            }
+          },
+          "transition": null,
+          "errors": []
+        },
+        "particleDelta": 0
+      },
+      "errors": []
+    }
+  ],
+  "notRun": [
+    "setHeadless",
+    "scripts/water-realism-audit.mjs",
+    "oracle de contact C2",
+    "saturation GPU / refus de resize",
+    "p95",
+    "OOM matériel"
+  ],
+  "finishedAt": "2026-09-29T21:09:12.262Z",
+  "fatal": null
+}

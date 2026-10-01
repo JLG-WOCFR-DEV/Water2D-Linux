@@ -11,6 +11,7 @@ import { WATER_CONTACT_WGSL } from '../../waterContact3d';
 import { WATER_MEDIUM_WGSL } from '../../waterMedium3d';
 import { HYBRID_SHEET_WGSL } from '../../hybridSheet3d';
 import { LOCAL_LIGHTS_3D_WGSL } from '../../localLights3d';
+import { HEIGHTFIELD_GUIDE_WGSL } from './heightfieldGuide';
 
 export const shade3Program = /* wgsl */`
 // src/shaders/3d/shade.wgsl
@@ -59,6 +60,7 @@ struct Ssfr {
 @group(0) @binding(16) var iblIrr  : texture_2d<f32>;
 @group(0) @binding(17) var<storage, read> waveState : array<vec2f>;
 @group(0) @binding(18) var texBack : texture_2d<f32>;
+${HEIGHTFIELD_GUIDE_WGSL}
 ${ENV_SKY_WGSL}
 ${CAUSTIC_SUN_FADE_WGSL}
 ${SHEET_SOLAR_SPEC_WGSL}
@@ -140,50 +142,77 @@ fn vnoise(p : vec2f) -> f32 {
 fn sky(d : vec3f) -> vec3f { return envSky(d); }
 fn hdrEnv(d : vec3f) -> vec3f { return envIrr(d); }
 fn envMap(d : vec3f) -> vec3f { return envSkyRough(d, 0.055); }
-fn hfAvailable() -> bool { return ENV.hf.x > 1.5; }
-fn hfEnabled() -> bool { return hfAvailable() && ENV.hf.z > 0.5; }
-fn hfHeightAt(xz : vec2f) -> f32 {
+// Evaluate the same bilinear patch as hfHeightAt, with the cell chosen at t.
+// Expanding f(t) locally avoids subtracting two world heights near the eye.
+// Never extrapolate the origin's patch across cell boundaries.
+fn hfRayResidual(ro: vec3f, rd: vec3f, t: f32) -> vec3f {
   let n = u32(ENV.hf.x);
-  if (n < 2u) { return 0.0; }
-  let spanX = max(ENV.bmax.x - ENV.bmin.x, 1.0);
-  let spanZ = max(ENV.bmax.z - ENV.bmin.z, 1.0);
-  let u = clamp((xz.x - ENV.bmin.x) / spanX, 0.0, 1.0);
-  let v = clamp((xz.y - ENV.bmin.z) / spanZ, 0.0, 1.0);
-  // Bilinéaire : la cellule (≈1,7 u) fait ~1,6 px à distance d'orbite ; au
-  // plus-proche-voisin les normales étaient facettées pixel à pixel (speckle).
-  let fx = u * f32(n - 1u);
-  let fz = v * f32(n - 1u);
-  let x0 = min(u32(fx), n - 2u);
-  let z0 = min(u32(fz), n - 2u);
-  let tx = clamp(fx - f32(x0), 0.0, 1.0);
-  let tz = clamp(fz - f32(z0), 0.0, 1.0);
-  let h00 = waveState[z0 * n + x0].x;
-  let h10 = waveState[z0 * n + x0 + 1u].x;
-  let h01 = waveState[(z0 + 1u) * n + x0].x;
-  let h11 = waveState[(z0 + 1u) * n + x0 + 1u].x;
-  return mix(mix(h00, h10, tx), mix(h01, h11, tx), tz);
-}
-fn hfNormalAt(xz : vec2f) -> vec3f {
-  // Différences centrées au pas de la grille (pas plus fin : rien à y lire).
-  let n = max(ENV.hf.x, 2.0);
-  let e = max((ENV.bmax.x - ENV.bmin.x) / (n - 1.0), 1.0);
-  let hL = hfHeightAt(xz - vec2f(e, 0.0));
-  let hR = hfHeightAt(xz + vec2f(e, 0.0));
-  let hD = hfHeightAt(xz - vec2f(0.0, e));
-  let hU = hfHeightAt(xz + vec2f(0.0, e));
-  return normalize(vec3f(hL - hR, 2.0 * e, hD - hU));
+  let span = max(ENV.bmax.xz-ENV.bmin.xz,vec2f(1.0));
+  let step = span/f32(n-1u);
+  let p = ro.xz+rd.xz*t;
+  let grid = clamp((p-ENV.bmin.xz)/step,vec2f(0.0),vec2f(f32(n-1u)));
+  var cell = vec2u(grid);
+  // At a node/edge the departure side owns the directional derivative.
+  if (rd.x < 0.0 && grid.x == floor(grid.x) && cell.x > 0u) { cell.x -= 1u; }
+  if (rd.z < 0.0 && grid.y == floor(grid.y) && cell.y > 0u) { cell.y -= 1u; }
+  cell = min(cell,vec2u(n-2u));
+  let origin = ENV.bmin.xz+vec2f(cell)*step;
+  let q = (ro.xz-origin)/step;
+  let v = rd.xz/step;
+  let h00 = waveState[cell.y*n+cell.x].x;
+  let h10 = waveState[cell.y*n+cell.x+1u].x;
+  let h01 = waveState[(cell.y+1u)*n+cell.x].x;
+  let h11 = waveState[(cell.y+1u)*n+cell.x+1u].x;
+  let bx = h10-h00;
+  let bz = h01-h00;
+  let crossTerm = h11-h10-h01+h00;
+  let c0 = (ro.y-ENV.hf.y-h00)-bx*q.x-bz*q.y-crossTerm*q.x*q.y;
+  let c1 = rd.y-bx*v.x-bz*v.y-crossTerm*(q.x*v.y+q.y*v.x);
+  let c2 = -crossTerm*v.x*v.y;
+  // Arithmetic scale bounds cancellation locally, instead of a world epsilon.
+  let scale = abs(ro.y-ENV.hf.y-h00)+abs(bx*q.x)+abs(bz*q.y)
+    +abs(crossTerm*q.x*q.y)+abs(c1*t)+abs(c2*t*t);
+  return vec3f((c2*t+c1)*t+c0,2.0*c2*t+c1,scale*4.7683716e-7);
 }
 fn hfRayHit(ro : vec3f, rd : vec3f) -> vec4f {
-  if (abs(rd.y) <= 1e-4) { return vec4f(0.0, 0.0, 0.0, -1.0); }
-  var tH = (ENV.hf.y - ro.y) / rd.y;
-  // Trois itérations : une nappe agitée déplace xz, donc le premier hit
-  // plan n'est qu'une amorce. Ça lisse aussi la ligne d'eau vue d'en bas.
-  for (var i = 0u; i < 3u; i++) {
-    let hp = ro + rd * tH;
-    let ySheet = ENV.hf.y + hfHeightAt(hp.xz);
-    tH = (ySheet - ro.y) / rd.y;
+  let miss = vec4f(0.0, 0.0, 0.0, -1.0);
+  if (!hfAvailable() || ENV.hf.y <= ENV.bmin.y + 0.02) { return miss; }
+  let interval = rayAabbInterval(ro, rd, ENV.bmin.xyz, ENV.bmax.xyz);
+  let begin = max(interval.x, 0.0);
+  let end = interval.y;
+  if (end < begin || end > 1e7) { return miss; }
+  var a = begin;
+  let initial = hfRayResidual(ro,rd,a);
+  var fa = initial.x;
+  // At the exact boundary the eye is in air. Only entry toward water owns
+  // the zero hit; a tangent or a ray departing toward air keeps searching.
+  if (fa == 0.0 && (a > 0.0 || initial.y < 0.0)) { return vec4f(ro+rd*a,a); }
+  let tolerance = min(0.02,abs(fa)*0.00001);
+  // Bounded search: first sign-changing interval among 16, then at most
+  // eight safeguarded secant refinements. Subinterval multiple crossings
+  // and tangent roots are deliberately not claimed as a complete solution.
+  for (var i = 1u; i <= 16u; i++) {
+    var b = mix(begin, end, f32(i) / 16.0);
+    var fb = hfRayResidual(ro,rd,b).x;
+    if (fb == 0.0 && fa != 0.0 && b > 0.0) { return vec4f(ro+rd*b,b); }
+    if (fa * fb < 0.0) {
+      for (var j = 0u; j < 8u; j++) {
+        let fraction = clamp(fa / (fa - fb), 0.0, 1.0);
+        var t = a+(b-a)*fraction;
+        if (t <= a || t >= b) { t = (a+b)*0.5; }
+        if (t <= a || t >= b) { return miss; }
+        let p = ro + rd * t;
+        let residual = hfRayResidual(ro,rd,t);
+        let f = residual.x;
+        let refinedTolerance = min(0.02,max(tolerance,max(initial.z,residual.z)));
+        if (abs(f) <= refinedTolerance) { return vec4f(p, t); }
+        if (fa * f < 0.0) { b = t; fb = f; } else { a = t; fa = f; }
+      }
+      return miss;
+    }
+    a = b; fa = fb;
   }
-  return vec4f(ro + rd * tH, tH);
+  return miss;
 }
 fn ggxD(NoH : f32, r : f32) -> f32 {
   let a = r * r;
@@ -720,7 +749,7 @@ fn contactWaterDepth(uv: vec2f) -> f32 {
   if (!hfEnabled()) { return depth; }
   let rd = rdOf(ndcOf(uv));
   let sheet = hfRayHit(R.camPos.xyz, rd);
-  if (sheet.w <= 0.08 || !inTankXZ(sheet.xyz, ENV.bmin.xyz, ENV.bmax.xyz)) { return depth; }
+  if (sheet.w < 0.0 || !inTankXZ(sheet.xyz, ENV.bmin.xyz, ENV.bmax.xyz)) { return depth; }
   let world = R.camPos.xyz + rd * depth;
   let sheetY = ENV.hf.y + hfHeightAt(world.xz);
   if (depth > 0.4 && hybridAirborneSplash(depth, sheet.w, world.y, sheetY, S.ptR)) { return depth; }
@@ -947,7 +976,10 @@ fn cutPlaneFoam(world : vec3f, bmin : vec3f, bmax : vec3f) -> f32 {
   if (cutaway(vec3f(0.0, 0.0, -1.0), vec3f(midX, midY, bmin.z), cam)) { d = min(d, abs(world.z - bmin.z)); }
   if (cutaway(vec3f(0.0, 0.0, 1.0), vec3f(midX, midY, bmax.z), cam)) { d = min(d, abs(world.z - bmax.z)); }
   let inY = step(bmin.y - 2.0, world.y) * step(world.y, bmax.y + 2.0);
-  return (1.0 - smoothstep(0.5, 12.0, d)) * inY;
+  // A cut boundary only meets the free surface near the local waterline.
+  // The former inY-only mask painted foam down the whole submerged wall.
+  let surfaceBand = 1.0 - smoothstep(5.0, 18.0, abs(world.y - bodyWaterY(world)));
+  return (1.0 - smoothstep(0.5, 12.0, d)) * inY * surfaceBand;
 }
 
 fn inTankXZ(p : vec3f, bmin : vec3f, bmax : vec3f) -> bool {
@@ -1020,6 +1052,92 @@ fn sampleBilateralR(tex: texture_2d<f32>, uv: vec2f, empty: f32, lim: f32) -> f3
   return acc / wsum;
 }
 
+// Depth and provenance travel together. The categorical clipping owner is
+// selected from one texel; only depths of that same owner are interpolated.
+fn sampleSurfaceField(tex: texture_2d<f32>, uv: vec2f, lim: f32) -> vec3f {
+  let dim = vec2i(textureDimensions(tex));
+  let p = uv * vec2f(dim) - vec2f(0.5);
+  let base = vec2i(floor(p));
+  let f = fract(p);
+  let offsets = array<vec2i, 4>(vec2i(0, 0), vec2i(1, 0), vec2i(0, 1), vec2i(1, 1));
+  let weights = array<f32, 4>((1.0-f.x)*(1.0-f.y), f.x*(1.0-f.y), (1.0-f.x)*f.y, f.x*f.y);
+  var values: array<vec4f, 4>;
+  var guide = vec4f(0.0);
+  var score = -1.0;
+  for (var i = 0u; i < 4u; i++) {
+    values[i] = textureLoad(tex, clamp(base + offsets[i], vec2i(0), dim - 1), 0);
+    if (values[i].r > 0.4 && weights[i] >= score) { guide = values[i]; score = weights[i]; }
+  }
+  if (score < 0.0) { return vec3f(0.0); }
+  let owner = clamp(round(guide.b), 0.0, 2.0);
+  var depth = 0.0;
+  var weight = 0.0;
+  for (var i = 0u; i < 4u; i++) {
+    let value = values[i];
+    if (value.r <= 0.4 || round(value.b) != owner) { continue; }
+    let w = weights[i] * (1.0 - smoothstep(max(lim, 0.5)*0.35, max(lim, 0.5), abs(value.r-guide.r)));
+    depth += value.r*w; weight += w;
+  }
+  return vec3f(select(guide.r, depth/max(weight, 1e-4), weight > 1e-4), clamp(guide.g, 0.0, 1.0), owner);
+}
+
+struct ResolvedSurface {
+  valid: bool,
+  depth: f32,
+  point: vec3f,
+  sheetWeight: f32,
+  splash: f32,
+  owner: f32,
+  rawWeight: f32,
+  simpleSheet: bool,
+}
+fn resolveSurface(ro: vec3f, rd: vec3f, raw: vec3f, filtered: vec3f, opaqueDepth: f32) -> ResolvedSurface {
+  let bmin = ENV.bmin.xyz;
+  let bmax = ENV.bmax.xyz;
+  let rawPoint = ro + rd * raw.x;
+  let wallDistance = min(min(rawPoint.x-bmin.x, bmax.x-rawPoint.x), min(rawPoint.z-bmin.z, bmax.z-rawPoint.z));
+  let boundaryUse = (1.0-smoothstep(0.5,10.0,wallDistance))*smoothstep(1.5,16.0,abs(filtered.x-raw.x));
+  let sameOwner = raw.z == filtered.z;
+  let rawWeight = select(1.0, max(boundaryUse, raw.y), sameOwner);
+  let depth = mix(filtered.x, raw.x, rawWeight);
+  let point = ro + rd*depth;
+  let sheetY = bodyWaterY(point);
+  // Exact solid clips (1) and locally certified bulk wall support (2) are
+  // volume boundaries, never the exposed cap of an air interface.
+  let solidContact = raw.z > 0.5;
+  // The optical bulk was already entered through this wet solid face. A later
+  // particle cap still inside that bulk cannot create a second air entry.
+  // A dry wall entry, the open top, and a free hit before the tank stay free.
+  let tankInterval = rayAabbInterval(ro,rd,bmin,bmax);
+  let entry = ro + rd*tankInterval.x;
+  let solidEntry = min(min(abs(entry.x-bmin.x),abs(entry.x-bmax.x)),
+    min(min(abs(entry.z-bmin.z),abs(entry.z-bmax.z)),abs(entry.y-bmin.y))) < 0.02;
+  let wetEntry = tankInterval.y > tankInterval.x && tankInterval.x > 0.08
+    && tankInterval.x < depth-0.02 && solidEntry
+    && entry.y >= bmin.y && entry.y < bodyWaterY(entry);
+  let internalCap = hfAvailable() && wetEntry && inTankXZ(point,bmin,bmax)
+    && point.y > bmin.y && point.y < sheetY;
+  let candidate = raw.x > 0.4 && filtered.x > 0.4 && inTankLiquid(point,bmin,bmax)
+    && !solidContact && !internalCap;
+  var result = ResolvedSurface(candidate && depth < opaqueDepth, depth, point, 0.0, 1.0, raw.z, rawWeight, false);
+  let underwater = camUnderwater(ro, bmin, bmax);
+  if (hfEnabled() || underwater || ((solidContact || internalCap) && hfAvailable())) {
+    var sheet = vec4f(0.0, 0.0, 0.0, -1.0);
+    if (hfAvailable()) { sheet = hfRayHit(ro,rd); }
+    else if (rd.y > 1e-8) {
+      let t = (waterLevelY(bmin,bmax)-ro.y)/rd.y;
+      sheet = vec4f(ro+rd*t,t);
+    }
+    let sheetOk = sheet.w >= 0.0 && sheet.w < opaqueDepth && inTankXZ(sheet.xyz,bmin,bmax);
+    if (sheetOk && (!candidate || !hybridAirborneSplash(depth,sheet.w,point.y,sheetY,S.ptR))) {
+      result = ResolvedSurface(true,sheet.w,sheet.xyz,1.0,0.0,0.0,0.0,underwater || !candidate);
+    } else if (!sheetOk && point.y-sheetY <= hybridOnSheetBand(S.ptR)) {
+      result.valid = false;
+    }
+  }
+  return result;
+}
+
 /** Niveau de la surface libre : heightfield si actif, sinon estimation
  *  volumique CPU (ENV.hf.w) ; repli sur le haut du bac si rien n'est fourni. */
 fn waterLevelY(bmin : vec3f, bmax : vec3f) -> f32 {
@@ -1037,7 +1155,47 @@ fn cameraWaterBlend(cam : vec3f, bmin : vec3f, bmax : vec3f) -> f32 {
 /** Caméra immergée = sous la surface libre, pas simplement dans la boîte du bac
  *  (sinon brouillard, Beer et poussières s'appliquaient aussi au-dessus de l'eau). */
 fn camUnderwater(cam : vec3f, bmin : vec3f, bmax : vec3f) -> bool {
-  return cameraWaterBlend(cam, bmin, bmax) > 0.02;
+  return inTankXZ(cam, bmin, bmax) && cam.y > bmin.y && cam.y < bodyWaterY(cam);
+}
+
+// The transition blend affects continuous effects, never the incident IOR.
+// In particular, an outside camera can reach the underside after crossing
+// a transparent wall; an airborne drop seen from below still starts in air.
+struct WaterInterface {
+  normal: vec3f,
+  eta: f32,
+  cosI: f32,
+  k: f32,
+  waterToAir: bool,
+  direction: vec3f,
+}
+fn resolveWaterInterface(world: vec3f, shadingNormal: vec3f, rd: vec3f, bmin: vec3f, bmax: vec3f) -> WaterInterface {
+  let incident = world - rd * 0.05;
+  // SSFR may place its top skin below the guide. Being inside that guide is
+  // insufficient to identify an exit: use its geometric normal toward air,
+  // before face orientation or reconstruction changes to the shading normal.
+  var airNormal = vec3f(0.0, 1.0, 0.0);
+  if (hfAvailable()) { airNormal = hfNormalAt(world.xz); }
+  let waterToAir = inTankXZ(incident, bmin, bmax)
+    && incident.y > bmin.y && incident.y < bodyWaterY(incident)
+    && dot(rd, airNormal) > 0.0;
+  return waterInterfaceForSide(shadingNormal,rd,waterToAir);
+}
+fn waterInterfaceForSide(shadingNormal: vec3f, rd: vec3f, waterToAir: bool) -> WaterInterface {
+  var n = normalize(shadingNormal);
+  if (dot(n, -rd) < 0.0) { n = -n; }
+  let eta = select(1.0 / max(S.ior, 1.01), max(S.ior, 1.01), waterToAir);
+  let cosI = clamp(dot(n, -rd), 0.0, 1.0);
+  let k = 1.0 - eta * eta * (1.0 - cosI * cosI);
+  var direction = reflect(rd, n);
+  if (k > 0.0) { direction = normalize(eta * rd + (eta * cosI - sqrt(k)) * n); }
+  return WaterInterface(n, eta, cosI, k, waterToAir, direction);
+}
+fn resolvePrimaryWaterInterface(world: vec3f, shadingNormal: vec3f, rd: vec3f, bmin: vec3f, bmax: vec3f, depth: f32) -> WaterInterface {
+  // A zero primary hit exists only for a certified entry from the exact air
+  // boundary. An offset sample across another cell cannot turn it into TIR.
+  if (depth == 0.0) { return waterInterfaceForSide(shadingNormal,rd,false); }
+  return resolveWaterInterface(world,shadingNormal,rd,bmin,bmax);
 }
 
 fn viewBeer(dist : f32) -> vec3f {
@@ -1097,15 +1255,20 @@ fn heatDepth(d : f32) -> vec3f {
 }
 
 // Terme : normale depuis le depth. Une goutte isolée retombe sur −rd.
-fn depthNormal(uvFb : vec2f, depth : f32, rd : vec3f) -> vec3f {
-  let dim = vec2f(textureDimensions(texSm));
+fn depthNormal(tex: texture_2d<f32>, uvFb : vec2f, depth : f32, rd : vec3f) -> vec3f {
+  let dim = vec2f(textureDimensions(tex));
   let texel = 1.25 / max(dim, vec2f(1.0));
   let limN = max(S.range, 0.5);
-  let isolation = clamp(textureSampleLevel(texSm, samp, uvFb, 0.0).g, 0.0, 1.0);
-  let dR = sampleBilateralR(texSm, uvFb + vec2f(texel.x, 0.0), 0.4, limN);
-  let dL = sampleBilateralR(texSm, uvFb - vec2f(texel.x, 0.0), 0.4, limN);
-  let dU = sampleBilateralR(texSm, uvFb + vec2f(0.0, texel.y), 0.4, limN);
-  let dD = sampleBilateralR(texSm, uvFb - vec2f(0.0, texel.y), 0.4, limN);
+  let center = sampleSurfaceField(tex, uvFb, limN);
+  let isolation = center.y;
+  let r = sampleSurfaceField(tex, uvFb + vec2f(texel.x, 0.0), limN);
+  let l = sampleSurfaceField(tex, uvFb - vec2f(texel.x, 0.0), limN);
+  let u = sampleSurfaceField(tex, uvFb + vec2f(0.0, texel.y), limN);
+  let d = sampleSurfaceField(tex, uvFb - vec2f(0.0, texel.y), limN);
+  let dR = select(0.0,r.x,r.z == center.z);
+  let dL = select(0.0,l.x,l.z == center.z);
+  let dU = select(0.0,u.x,u.z == center.z);
+  let dD = select(0.0,d.x,d.z == center.z);
   let lim = max(S.range, 0.5) * 2.5;
   var dx : vec3f;
   if (dR > 0.4 && abs(dR - depth) < lim) {
@@ -1180,7 +1343,8 @@ fn termSpecular(n : vec3f, V : vec3f) -> vec3f {
   return sheetSolarSpecFrom(n, V, sunDir(), slope, S.wSpec, keyI());
 }
 
-fn termFoam(depthRaw : f32, depthSm : f32) -> f32 {
+fn termFoam(depthRaw : f32, depthSm : f32, rawOwner: f32, filteredOwner: f32) -> f32 {
+  if (rawOwner != filteredOwner) { return 0.0; }
   return smoothstep(14.0, 60.0, abs(depthRaw - depthSm));
 }
 /** Écume de crête : laplacien de profondeur (proxy Jacobien, spectral-ocean). */
@@ -1188,10 +1352,13 @@ fn termCrest(uvFb : vec2f, depth : f32) -> f32 {
   let dim = vec2f(textureDimensions(texSm));
   let texel = 2.0 / max(dim, vec2f(1.0));
   let lim = max(S.range, 0.5);
-  let dR = sampleBilateralR(texSm, uvFb + vec2f(texel.x, 0.0), 0.4, lim);
-  let dL = sampleBilateralR(texSm, uvFb - vec2f(texel.x, 0.0), 0.4, lim);
-  let dU = sampleBilateralR(texSm, uvFb + vec2f(0.0, texel.y), 0.4, lim);
-  let dD = sampleBilateralR(texSm, uvFb - vec2f(0.0, texel.y), 0.4, lim);
+  let center = sampleSurfaceField(texSm, uvFb, lim);
+  let r = sampleSurfaceField(texSm, uvFb + vec2f(texel.x, 0.0), lim);
+  let l = sampleSurfaceField(texSm, uvFb - vec2f(texel.x, 0.0), lim);
+  let u = sampleSurfaceField(texSm, uvFb + vec2f(0.0, texel.y), lim);
+  let d = sampleSurfaceField(texSm, uvFb - vec2f(0.0, texel.y), lim);
+  if (center.z != 0.0 || r.z != center.z || l.z != center.z || u.z != center.z || d.z != center.z) { return 0.0; }
+  let dR = r.x; let dL = l.x; let dU = u.x; let dD = d.x;
   if (min(min(dR, dL), min(dU, dD)) < 0.4) { return 0.0; }
   let lap = abs((dR + dL + dU + dD) - 4.0 * depth);
   return smoothstep(5.0, 22.0, lap);
@@ -1213,9 +1380,9 @@ fn wallCausticCol(hp : vec3f, wn : vec3f) -> vec3f {
   return wet * irradiance * cau * lampCaustics(hp);
 }
 
-fn interiorHitCol(world : vec3f, rdir : vec3f, bmin : vec3f, bmax : vec3f, uv : vec2f) -> vec3f {
+fn sceneHitCol(world : vec3f, rdir : vec3f, bmin : vec3f, bmax : vec3f, uv : vec2f, inWater: bool, background: vec3f) -> vec3f {
   var best = 1e7;
-  var col = sky(rdir);
+  var col = background;
   // Objets vus à travers la surface (réfraction) et dans le TIR (rebond).
   let nBody = bodyCount();
   for (var i = 0u; i < nBody; i++) {
@@ -1254,7 +1421,7 @@ fn interiorHitCol(world : vec3f, rdir : vec3f, bmin : vec3f, bmax : vec3f, uv : 
       col = pbrMaterialView(hp, n, rcol, mix(0.82, 0.34, wetR), 0.0, -rdir);
     }
   }
-  if (abs(rdir.y) > 1e-4) {
+  if (inWater && abs(rdir.y) > 1e-4) {
     let t = (bmin.y - world.y) / rdir.y;
     if (t > 0.02 && t < best) {
       let hp = world + rdir * t;
@@ -1264,7 +1431,7 @@ fn interiorHitCol(world : vec3f, rdir : vec3f, bmin : vec3f, bmax : vec3f, uv : 
       }
     }
   }
-  if (abs(rdir.x) > 1e-4) {
+  if (inWater && abs(rdir.x) > 1e-4) {
     let tx = (bmax.x - world.x) / rdir.x;
     let hpx = world + rdir * tx;
     if (tx > 0.02 && tx < best && hpx.y >= bmin.y && hpx.y <= bmax.y && hpx.z >= bmin.z && hpx.z <= bmax.z) {
@@ -1276,7 +1443,7 @@ fn interiorHitCol(world : vec3f, rdir : vec3f, bmin : vec3f, bmax : vec3f, uv : 
       best = txn; col = wallCausticCol(hpxn, vec3f(1.0, 0.0, 0.0));
     }
   }
-  if (abs(rdir.z) > 1e-4) {
+  if (inWater && abs(rdir.z) > 1e-4) {
     let tz = (bmax.z - world.z) / rdir.z;
     let hpz = world + rdir * tz;
     if (tz > 0.02 && tz < best && hpz.y >= bmin.y && hpz.y <= bmax.y && hpz.x >= bmin.x && hpz.x <= bmax.x) {
@@ -1294,9 +1461,14 @@ fn interiorHitCol(world : vec3f, rdir : vec3f, bmin : vec3f, bmax : vec3f, uv : 
     col = sceneAssetMaterial(refractedTap, rdir, sunDir(), keyI(), fillI());
   }
   if (best < 1e6) {
-    col = waterRadianceLinear(col, best);
+    let path = immersedPathLength(world, world + rdir * best, bmin, waterLevelY(bmin, bmax), bmax);
+    col = waterRadianceLinear(col, path);
   }
   return col;
+}
+
+fn interiorHitCol(world : vec3f, rdir : vec3f, bmin : vec3f, bmax : vec3f, uv : vec2f) -> vec3f {
+  return sceneHitCol(world, rdir, bmin, bmax, uv, true, sky(rdir));
 }
 
 fn tapSplashFoam(world : vec3f, bmax : vec3f) -> f32 {
@@ -1308,22 +1480,17 @@ fn tapSplashFoam(world : vec3f, bmax : vec3f) -> f32 {
 }
 
 fn termRefract(world : vec3f, n : vec3f, rd : vec3f, bmin : vec3f, bmax : vec3f, uv : vec2f) -> vec3f {
-  let fromBelow = n.y < -0.12;
-  let cam = R.camPos.xyz;
-  let immersion = cameraWaterBlend(cam, bmin, bmax);
-  let inside = immersion > 0.02;
-  let waterToAir = fromBelow && inside;
-  let etaAirToWater = 1.0 / max(S.ior, 1.01);
-  let eta = select(etaAirToWater, mix(etaAirToWater, max(S.ior, 1.01), immersion), waterToAir);
-  let ndi = max(dot(n, -rd), 0.0);
-  let k = 1.0 - eta * eta * (1.0 - ndi * ndi);
-  var rdir = reflect(rd, n);
-  if (k > 0.0) {
-    rdir = normalize(eta * rd + (eta * ndi - sqrt(k)) * n);
-  }
+  let optical = resolveWaterInterface(world, n, rd, bmin, bmax);
+  return termRefractResolved(world, optical, rd, bmin, bmax, uv);
+}
+fn termRefractResolved(world: vec3f, optical: WaterInterface, rd: vec3f, bmin: vec3f, bmax: vec3f, uv: vec2f) -> vec3f {
+  let fromBelow = optical.waterToAir;
+  let n = optical.normal;
+  let k = optical.k;
+  let rdir = optical.direction;
   if (fromBelow) {
     // Fenêtre de Snell : ciel transmis au centre, TIR (sol + caustiques) autour.
-    let window = smoothstep(-0.02, 0.08, k);
+    let window = smoothstep(0.0, 0.08, k);
     var trans = sky(rdir);
     let edge = 1.0 - abs(window * 2.0 - 1.0);
     trans.r = mix(trans.r, sky(normalize(rdir + R.right.xyz * 0.018)).r, edge * 0.55);
@@ -1331,16 +1498,13 @@ fn termRefract(world : vec3f, n : vec3f, rd : vec3f, bmin : vec3f, bmax : vec3f,
     trans *= vec3f(1.08, 1.02, 0.90);
     // Lobe solaire transmis dans la fenêtre de Snell (énergie conservée).
     trans += vec3f(1.0, 0.95, 0.82) * pow(max(dot(normalize(rdir), sunDir()), 0.0), 72.0) * 0.72 * keyI() * window;
-    let transmittedTap = sceneAssetSurface(world, rdir, 1e6);
-    if (k > 0.0 && transmittedTap.distance > 0.04) {
-      trans = sceneAssetMaterial(transmittedTap, rdir, sunDir(), keyI(), fillI());
-    }
+    if (k > 0.0) { trans = sceneHitCol(world + rdir * 0.05, rdir, bmin, bmax, uv, false, trans); }
     let bounce = reflect(rd, n);
     let tir = interiorHitCol(world, bounce, bmin, bmax, uv);
     var mixed = mix(tir, trans, window);
     // Anneau TIR : concentration au voisinage de l'angle critique (k≈0).
     let tirRing = exp(-k * k * 90.0);
-    mixed += (tir * 0.22 + trans * 0.10) * tirRing;
+    mixed += (tir * 0.22 + trans * window * 0.10) * tirRing;
     return mixed;
   }
   return interiorHitCol(world, rdir, bmin, bmax, uv);
@@ -1398,7 +1562,7 @@ fn fs(in: VSOut) -> FOut {
   var tHit = 1e7;
   var col = hdrEnv(rd);
   let underBlend = cameraWaterBlend(ro, bmin, bmax);
-  let under = underBlend > 0.02;
+  let under = camUnderwater(ro, bmin, bmax);
 
   // sol du bac (y = bmin.y). Vu d'en dessous : fond vitré, on voit l'eau / le ciel.
   let fromBelow = ro.y < bmin.y && rd.y > 0.0;
@@ -1536,82 +1700,8 @@ fn fs(in: VSOut) -> FOut {
   let tOpaque = tHit;
   let colOpaque = col;
 
-  // Une caméra immergée se trouve à l'intérieur des noyaux ellipsoïdaux : la
-  // depth-map SSFR "front faces only" ne peut alors pas reconstruire la sortie
-  // du volume. On utilise le guide basse fréquence pour la surface libre, puis
-  // on conserve les particules pour les projections, impacts et éclaboussures.
-  if (under && S.view == 0u) {
-    var uwHit = tOpaque;
-    var uwCol = colOpaque;
-    var sawSurface = false;
-    let waterY = waterLevelY(bmin, bmax);
-    var tSurf = -1.0;
-    var surfacePoint = vec3f(0.0);
-    if (hfAvailable() && abs(rd.y) > 1e-4) {
-      let sheet = hfRayHit(ro, rd);
-      if (sheet.w > 0.05 && sheet.w < uwHit && inTankXZ(sheet.xyz, bmin, bmax)) {
-        tSurf = sheet.w;
-        surfacePoint = sheet.xyz;
-      }
-    }
-    if (tSurf < 0.0) {
-      let waterMax = vec3f(bmax.x, waterY, bmax.z);
-      let waterIt = rayAabbInterval(ro, rd, bmin, waterMax);
-      let tExit = waterIt.y;
-      // Sortie par la face supérieure seulement : un hit de paroi n'est pas
-      // la surface libre (sinon ligne d'eau en créneaux AABB).
-      if (tExit > 0.05 && tExit < uwHit && waterIt.x <= waterIt.y) {
-        let p = ro + rd * tExit;
-        if (abs(p.y - waterY) < 8.0 && inTankXZ(p, bmin, bmax)) {
-          tSurf = tExit;
-          surfacePoint = p;
-        }
-      }
-    }
-    if (tSurf > 0.05) {
-        var surfaceNormal = vec3f(0.0, 1.0, 0.0);
-        if (hfAvailable()) { surfaceNormal = hfNormalAt(surfacePoint.xz); }
-        if (dot(surfaceNormal, -rd) < 0.0) { surfaceNormal = -surfaceNormal; }
-        let viewDir = -rd;
-        let etaUw = max(S.ior, 1.01);
-        let ndiUw = max(dot(surfaceNormal, viewDir), 0.0);
-        let kUw = 1.0 - etaUw * etaUw * (1.0 - ndiUw * ndiUw);
-        let fresnelUw = clamp(
-          termFresnelSide(surfaceNormal, viewDir, true, kUw) * S.wFresnel,
-          0.0, 1.0,
-        );
-        let refractedUw = termRefract(surfacePoint, surfaceNormal, rd, bmin, bmax, uv);
-        let reflectedUw = interiorHitCol(
-          surfacePoint + surfaceNormal * 0.4,
-          reflect(rd, surfaceNormal), bmin, bmax, uv,
-        );
-        var surfaceCol = mix(refractedUw, reflectedUw, fresnelUw);
-        surfaceCol += termSpecular(surfaceNormal, viewDir) * fresnelUw;
-        let pathS = immersedPathLength(ro, surfacePoint, bmin, waterY, bmax);
-        uwCol = waterRadianceLinear(surfaceCol, pathS);
-        if (pathS > 0.02) {
-          uwCol += underwaterVolumeVariation(ro, rd, pathS) * underBlend;
-          uwCol += sunShafts(ro, rd, min(pathS, 380.0)) * underBlend;
-          uwCol += lampShafts(ro, rd, min(pathS, 380.0)) * underBlend;
-          uwCol += motes(ro, rd, min(pathS, 380.0)) * underBlend;
-        }
-        uwHit = length(surfacePoint - ro);
-        sawSurface = true;
-    }
-    if (!sawSurface) {
-      let hitP = ro + rd * min(uwHit, 1e6);
-      let pathUw = immersedPathLength(ro, hitP, bmin, waterY, bmax);
-      uwCol = waterRadianceLinear(colOpaque, pathUw);
-      if (pathUw > 0.02) {
-        uwCol += underwaterVolumeVariation(ro, rd, pathUw) * underBlend;
-        uwCol += sunShafts(ro, rd, min(pathUw, 380.0)) * underBlend;
-        uwCol += lampShafts(ro, rd, min(pathUw, 380.0)) * underBlend;
-        uwCol += motes(ro, rd, min(pathUw, 380.0)) * underBlend;
-      }
-    }
-    uwCol = applyGlass(ro, rd, bmin, bmax, tGlass, uwHit, uwCol);
-    return FOut(vec4f(filmicOut(uwCol), 1.0));
-  }
+  // Une caméra immergée résout aussi sa sortie via resolveSurface : le champ
+  // SSFR front-only n'y suffit pas. Final et diagnostics partagent ce choix.
 
   let depthRawFast = textureSampleLevel(texRaw, samp, uv, 0.0).r;
   let isolation = clamp(textureSampleLevel(texSm, samp, uv, 0.0).g, 0.0, 1.0);
@@ -1621,52 +1711,23 @@ fn fs(in: VSOut) -> FOut {
   var depthSm = 0.0;
   var depthBack = 0.0;
   var thSamp = 0.0;
+  var rawField = vec3f(0.0);
+  var smoothField = vec3f(0.0);
   if (needWater) {
-    depthRaw = sampleBilateralR(texRaw, uv, 0.4, limUp);
-    let depthSmFilt = sampleBilateralR(texSm, uv, 0.4, limUp);
-    let depthSmCenter = textureSampleLevel(texSm, samp, uv, 0.0).r;
-    depthSm  = mix(depthSmFilt, depthSmCenter, isolation);
+    rawField = sampleSurfaceField(texRaw, uv, limUp);
+    smoothField = sampleSurfaceField(texSm, uv, limUp);
+    depthRaw = rawField.x;
+    depthSm = smoothField.x;
     depthBack = sampleBilateralR(texBack, uv, 0.4, max(limUp * 2.0, S.ptR * 8.0));
     thSamp   = sampleBilateralR(texTh, uv, 0.01, max(S.ptR, 1.0));
   }
-  // Le filtre écran ne connaît pas le domaine du bac. Près d'une paroi il
-  // étalait donc la profondeur du liquide sur le verre et fabriquait une
-  // épaisse frange blanche. Quand raw et filtré divergent à la frontière, la
-  // profondeur non filtrée redevient l'ancre géométrique.
-  let rawWorld = ro + rd * depthRaw;
-  let wallDistance = min(
-    min(rawWorld.x - bmin.x, bmax.x - rawWorld.x),
-    min(rawWorld.z - bmin.z, bmax.z - rawWorld.z),
-  );
-  let boundaryUse = select(
-    0.0,
-    (1.0 - smoothstep(0.5, 10.0, wallDistance))
-      * smoothstep(1.5, 16.0, abs(depthSm - depthRaw)),
-    depthRaw > 0.4 && depthSm > 0.4,
-  );
-  var surfaceDepth = mix(depthSm, depthRaw, max(boundaryUse, isolation));
-  let worldW = ro + rd * surfaceDepth;
-  let isWater = depthRaw > 0.4 && depthSm > 0.4 && inTankLiquid(worldW, bmin, bmax);
-  var sheetWeight = 0.0;
-  var splash = 1.0;
-  var skipParticle = false;
-  if (hfEnabled() && isWater) {
-    let sheet = hfRayHit(ro, rd);
-    let tH = sheet.w;
-    let hit = sheet.xyz;
-    let sheetY = ENV.hf.y + hfHeightAt(worldW.xz);
-    let sheetOk = tH > 0.08 && tH < tOpaque && inTankXZ(hit, bmin, bmax);
-    if (sheetOk && hybridAirborneSplash(surfaceDepth, tH, worldW.y, sheetY, S.ptR)) {
-      splash = 1.0;
-      sheetWeight = 0.0;
-    } else if (sheetOk) {
-      sheetWeight = 1.0;
-      splash = 0.0;
-      surfaceDepth = tH;
-    } else if ((worldW.y - sheetY) <= hybridOnSheetBand(S.ptR)) {
-      skipParticle = true;
-    }
-  }
+  // Select material ownership and occlusion once, before every diagnostic.
+  let surface = resolveSurface(ro, rd, rawField, smoothField, tOpaque);
+  let surfaceDepth = surface.depth;
+  let worldW = surface.point;
+  let isWater = surface.valid;
+  let sheetWeight = surface.sheetWeight;
+  let splash = surface.splash;
   if (S.view == 24u) {
     return FOut(vec4f(heatDepth(depthBack), 1.0));
   }
@@ -1683,11 +1744,17 @@ fn fs(in: VSOut) -> FOut {
     if (S.view == 26u) { return FOut(vec4f(bodyContact, waterContact, 0.0, 1.0)); }
     return FOut(vec4f(vec3f(max(bodyContact, waterContact)), 1.0));
   }
-  // fwidth exige un flot uniforme : filterNormal hors du if (needWater).
+  // Match the normal's depth/owner source; derivatives stay in uniform flow.
   var nSrc = -rd;
-  if (needWater) { nSrc = depthNormal(uv, depthSm, rd); }
+  var nRaw = -rd;
+  if (needWater) {
+    nRaw = depthNormal(texRaw, uv, depthRaw, rd);
+    let nSm = depthNormal(texSm, uv, depthSm, rd);
+    nSrc = normalize(mix(nSm, nRaw, surface.rawWeight));
+  }
   let nWater = filterNormal(nSrc, rd);
-  if (isWater && !skipParticle && (S.view != 0u || surfaceDepth < tOpaque)) {
+  var surfaceComposed = false;
+  if (isWater) {
     var world = ro + rd * surfaceDepth;
     var n = nWater;
     if (sheetWeight > 0.01) {
@@ -1714,12 +1781,6 @@ fn fs(in: VSOut) -> FOut {
       }
     }
     let beer = termBeer(th, geometricTh);
-    let fromBelowN = n.y < -0.12;
-    let waterToAir = fromBelowN && under;
-    let eta = select(1.0 / max(S.ior, 1.01), max(S.ior, 1.01), waterToAir);
-    let ndi = max(dot(n, -rd), 0.0);
-    let kSnell = 1.0 - eta * eta * (1.0 - ndi * ndi);
-    let F = termFresnelSide(n, V, waterToAir, kSnell) * S.wFresnel;
     let absorb = termAbsorb(world, beer);
     let foamCrest = termCrest(uv, depthSm) * 0.55 * (1.0 - sheetWeight) * (1.0 - isolation);
     let foamWake = bodyWakeFoam(world) * 0.9;
@@ -1730,51 +1791,55 @@ fn fs(in: VSOut) -> FOut {
     let foamCutPlane = cutPlaneFoam(world, bmin, bmax) * 0.40;
     let foamTap = tapSplashFoam(world, bmax) * 0.7;
     let wallSheet = meniscusRaw * (1.0 - smoothstep(0.25, 0.65, abs(n.y)));
-    let foamSilhouette = hybridFoamSilhouette(termFoam(depthRaw, depthSm), sheetWeight, wallSheet);
+    let foamSilhouette = hybridFoamSilhouette(termFoam(depthRaw, depthSm, rawField.z, smoothField.z), sheetWeight, wallSheet);
     var foam = foamUnion(foamSilhouette, foamCrest);
     foam = foamUnion(foam, foamWake);
     foam = foamUnion(foam, foamMeniscus);
     foam = foamUnion(foam, foamCutPlane);
     foam = foamUnion(foam, foamTap) * clamp(S.wFoam, 0.0, 1.0);
-    let punchWall = wallSheet > 0.55 && abs(n.y) < 0.40 && sheetWeight < 0.5;
-    if (hfAvailable() && !hfEnabled()) {
+    if (hfAvailable() && !hfEnabled() && sheetWeight < 0.5) {
       let nHf = hfNormalAt(world.xz);
       let sheetY = ENV.hf.y + hfHeightAt(world.xz);
       let splashSsfr = clamp(smoothstep(5.0, 20.0, abs(world.y - sheetY)) + foam * 0.55 + wallSheet * 0.4, 0.0, 1.0);
       n = normalize(mix(nHf, n, splashSsfr));
     }
-    n = mix(n, depthNormal(uv, depthRaw, rd), clamp(wallSheet, 0.0, 1.0) * 0.72 * (1.0 - sheetWeight));
+    n = mix(n, nRaw, clamp(wallSheet, 0.0, 1.0) * 0.72 * (1.0 - sheetWeight));
     if (dot(n, n) < 0.01) { n = nWater; } else { n = normalize(n); }
+    let optical = resolvePrimaryWaterInterface(world, n, rd, bmin, bmax, surfaceDepth);
+    n = optical.normal;
+    let waterToAir = optical.waterToAir;
+    let kSnell = optical.k;
     let F2 = termFresnelSide(n, V, waterToAir, kSnell) * S.wFresnel;
     let spec2 = termSpecular(n, V);
-    let refr2 = termRefract(world, n, rd, bmin, bmax, uv) * mix(1.0, ssfrNormalFocus(n), 1.0 - sheetWeight);
+    let refr2 = termRefractResolved(world, optical, rd, bmin, bmax, uv) * mix(1.0, ssfrNormalFocus(n), 1.0 - sheetWeight);
     let opaqueOverlap = select(0.0, 1.0, tOpaque < 1e6 && surfaceDepth >= tOpaque - 0.5);
     let bodyShade = occluderShadow(world);
     let wrap = (0.52 + 0.48 * clamp(dot(lampDiffuse(world, n), vec3f(0.33)), 0.0, 1.6)) * (1.0 - 0.42 * bodyShade);
     let refl = reflect(rd, n);
-    let reflectionRoughness = clamp(0.055 + foam * 0.28, 0.04, 0.36);
-    let ssr = ssrScene(
+    let reflectionRoughness = select(clamp(0.055 + foam * 0.28, 0.04, 0.36), 0.055, surface.simpleSheet);
+    var ssr = ssrScene(
       world + n * 0.85,
       refl,
-      min(240.0, select(240.0, tOpaque, tOpaque < 1e6)),
+      select(min(240.0, select(240.0, tOpaque, tOpaque < 1e6)), 240.0, surface.simpleSheet),
       reflectionRoughness
     );
+    if (waterToAir) { ssr = interiorHitCol(world + n * select(0.05, 0.4, under && surface.simpleSheet), refl, bmin, bmax, uv); }
     if (S.view == 21u) { return FOut(vec4f(ssr, 1.0)); }
     if (S.view == 22u) {
       return FOut(vec4f(viewBeer(surfaceDepth) + motes(ro, rd, min(surfaceDepth, 380.0)), 1.0));
     }
     if (S.view == 23u) {
-      return FOut(vec4f(select(0.0, sheetWeight, hfEnabled()), splash, clamp(wallSheet, 0.0, 1.0), 1.0));
+      return FOut(vec4f(sheetWeight, splash, clamp(wallSheet, 0.0, 1.0), 1.0));
     }
     if (S.view != 0u) {
       return FOut(vec4f(isolateView(
-        depthRaw, depthSm, th * S.wThick, n, F, beer,
+        depthRaw, depthSm, th * S.wThick, n, F2, beer,
         spec2, refr2 * S.wRefr, absorb, foam,
         foamSilhouette, foamCrest, foamWake, foamMeniscus, foamCutPlane, foamTap,
         wallSheet, opaqueOverlap
       ), 1.0));
     }
-    if (!punchWall) {
+    {
       let gap = max(tOpaque - surfaceDepth, 0.0);
       let poke = 1.0 - smoothstep(2.0, 20.0, gap);
       let vbPath = exp(-vec3f(S.sigmaR, S.sigmaG, S.sigmaB) * gap * 0.032 * max(S.wBeer, 0.15));
@@ -1794,50 +1859,35 @@ fn fs(in: VSOut) -> FOut {
       // Ligne d'eau sombre issue de la même SDF que l'objet visible. Elle
       // subsiste au repos, contrairement à l'écume de sillage.
       wcol = mix(wcol, wcol * vec3f(0.50, 0.68, 0.73), bodyContact * 0.38);
-      if (under) {
-        let pathW = immersedPathLength(ro, world, bmin, waterLevelY(bmin, bmax), bmax);
-        wcol = waterRadianceLinear(wcol, pathW);
-        if (pathW > 0.02) {
+      // Preserve the established guide-only/underwater radiance contract:
+      // outgoing transmission/reflection, then ONE incident-volume integral.
+      // SSFR thickness, near-opaque blend and crest albedo do not belong here.
+      if (surface.simpleSheet) { wcol = mix(refr2, ssr, Fcl) + spec2 * Fcl; }
+      let pathW = immersedPathLength(ro, world, bmin, waterLevelY(bmin, bmax), bmax);
+      wcol = waterRadianceLinear(wcol, pathW);
+      if (under && pathW > 0.02) {
           wcol += underwaterVolumeVariation(ro, rd, pathW) * underBlend;
           wcol += sunShafts(ro, rd, min(pathW, 380.0)) * underBlend;
           wcol += lampShafts(ro, rd, min(pathW, 380.0)) * underBlend;
           wcol += motes(ro, rd, min(pathW, 380.0)) * underBlend;
-        }
       }
       col = wcol;
       tHit = surfaceDepth;
-    }
-  } else if (S.view != 0u) {
-    return FOut(vec4f(0.03, 0.03, 0.04, 1.0));
-  } else if (hfEnabled() && S.view == 0u) {
-    let sheet = hfRayHit(ro, rd);
-    let tH = sheet.w;
-    let hit = sheet.xyz;
-    if (tH > 0.08 && tH < tHit && inTankXZ(hit, bmin, bmax)) {
-      var nH = hfNormalAt(hit.xz);
-      if (dot(nH, -rd) < 0.0) { nH = -nH; }
-      let Fh = termFresnel(nH, -rd) * S.wFresnel;
-      let refrH = termRefract(hit, nH, rd, bmin, bmax, uv);
-      let specH = termSpecular(nH, -rd);
-      var wcol = mix(
-        refrH,
-        ssrScene(hit + nH * 0.85, reflect(rd, nH), 240.0, 0.055),
-        clamp(Fh, 0.0, 1.0)
-      );
-      wcol += specH * Fh;
-      col = wcol;
-      tHit = tH;
+      surfaceComposed = true;
     }
   }
-
-  if (S.view == 0u && !isWater) {
+  // Keep the final-volume continuation independent of the surface branch.
+  if (S.view != 0u && !isWater) {
+    return FOut(vec4f(0.03, 0.03, 0.04, 1.0));
+  }
+  if (S.view == 0u && !surfaceComposed) {
     let hitP = ro + rd * min(tHit, 1e6);
     let path = immersedPathLength(ro, hitP, bmin, waterLevelY(bmin, bmax), bmax);
     if (path > 0.02) {
       col = waterRadianceLinear(col, path);
     }
   }
-  if (under && S.view == 0u && !isWater) {
+  if (under && S.view == 0u && !surfaceComposed) {
     let hitP = ro + rd * min(tHit, 1e6);
     let farPath = immersedPathLength(ro, hitP, bmin, waterLevelY(bmin, bmax), bmax);
     if (farPath > 0.02) {

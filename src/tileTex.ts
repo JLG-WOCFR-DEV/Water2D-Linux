@@ -144,14 +144,19 @@ export function uploadTileTexture(
     mipLevelCount: mips.length,
     usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST
   });
-  for (let level = 0; level < mips.length; level++) {
-    const mip = mips[level];
-    device.queue.writeTexture(
-      { texture: tex, mipLevel: level },
-      mip.data,
-      { bytesPerRow: mip.size * 4 },
-      [mip.size, mip.size]
-    );
+  try {
+    for (let level = 0; level < mips.length; level++) {
+      const mip = mips[level];
+      device.queue.writeTexture(
+        { texture: tex, mipLevel: level },
+        mip.data,
+        { bytesPerRow: mip.size * 4 },
+        [mip.size, mip.size]
+      );
+    }
+  } catch (error) {
+    tex.destroy();
+    throw error;
   }
   return tex;
 }

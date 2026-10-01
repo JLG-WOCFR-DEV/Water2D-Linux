@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   AUTO_QUALITY_SCALE_MIN_3D,
+  AutoQualityWindow3D,
   frameBudgetProfile3D,
   frameBudgetTarget3D,
   automaticSsfrBudget3D,
@@ -42,6 +42,53 @@ function pump(fps: number, windows: number, start: AutoQualityInput3D): AutoQual
 }
 
 describe('régulation auto-qualité 3D', () => {
+  const windowInput = { enabled: true, profile: 60 as const, fpsCap: 60,
+    autoScale: 1, cf: 3, blur: 2, requestedScale: 1, requestedCf: 3, requestedBlur: 2 };
+
+  it('annule la fenêtre et les streaks à une interruption, puis ignore les anciennes complétions', () => {
+    const quality = new AutoQualityWindow3D();
+    quality.sample(0, true, windowInput);
+    const oldFrame = quality.token();
+    expect(quality.sample(500, true, windowInput)?.poorStreak).toBe(1);
+    quality.invalidate();
+    quality.frameCompleted(oldFrame);
+    expect(quality.sample(900, true, windowInput)).toBeNull();
+    expect(quality.sample(1400, true, windowInput)?.poorStreak).toBe(1);
+    expect(quality.sample(1900, true, windowInput)?.transition).toBe('degrade-scale');
+  });
+
+  it('une période inadmissible réinitialise une fenêtre pauvre avant reprise', () => {
+    const quality = new AutoQualityWindow3D();
+    quality.sample(0, true, windowInput);
+    expect(quality.sample(500, true, windowInput)?.poorStreak).toBe(1);
+    expect(quality.sample(750, false, windowInput)).toBeNull();
+    expect(quality.sample(1000, true, windowInput)).toBeNull();
+    expect(quality.sample(1500, true, windowInput)?.poorStreak).toBe(1);
+    expect(quality.sample(2000, true, windowInput)?.transition).toBe('degrade-scale');
+  });
+
+  it('restaure après trois fenêtres fraîches, et compte un GPU lent sans exclure frame pending', () => {
+    const quality = new AutoQualityWindow3D();
+    quality.sample(0, true, windowInput);
+    const token = quality.token();
+    quality.frameCompleted(token);
+    expect(quality.sample(500, true, windowInput)?.transition).toBeNull();
+    quality.frameCompleted(token);
+    const degraded = quality.sample(1000, true, windowInput);
+    expect(degraded?.transition).toBe('degrade-scale');
+    quality.invalidate(); // resize caused by the automatic transition
+    const low = { ...windowInput, autoScale: degraded!.autoScale };
+    quality.sample(1100, true, low);
+    for (const end of [1600, 2100]) {
+      const fresh = quality.token();
+      for (let i = 0; i < 30; i++) quality.frameCompleted(fresh);
+      expect(quality.sample(end, true, low)?.transition).toBeNull();
+    }
+    const fresh = quality.token();
+    for (let i = 0; i < 30; i++) quality.frameCompleted(fresh);
+    expect(quality.sample(2600, true, low)?.transition).toBe('restore-scale');
+  });
+
   it('does not promote the SSFR field when auto crosses the output-resolution threshold', () => {
     const scales = [1, .92, .8464, .778688, .71639296, .7];
     let previous = Infinity;
@@ -110,12 +157,4 @@ describe('régulation auto-qualité 3D', () => {
     expect(stepAutoQuality3D({ ...med, enabled: false, fps: 8, poorStreak: 8 }).transition).toBeNull();
   });
 
-  it('main3d n’utilise plus les seuils 18/14/12', () => {
-    const main = readFileSync(new URL('../src/main3d.ts', import.meta.url), 'utf8');
-    expect(main).toContain('stepAutoQuality3D');
-    expect(main).toContain('frameBudgetProfile3D');
-    expect(main).not.toContain('fps < 18');
-    expect(main).not.toContain('fps < 14');
-    expect(main).not.toContain('fps < 12');
-  });
 });

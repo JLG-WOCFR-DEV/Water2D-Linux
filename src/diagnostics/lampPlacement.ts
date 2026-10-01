@@ -26,8 +26,8 @@ async function run() {
   const body = device.createBuffer({ size: 8 * 64, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC });
   renderer.attachParticles(particles);
   renderer.attachBodies(body);
-  renderer.resize(W, H, 1);
-  renderer.setHeadless();
+  await renderer.resize(W, H, 1);
+  await renderer.setHeadless();
   renderer.yaw = 0;
   renderer.pitch = 0;
   renderer.dist = 90;

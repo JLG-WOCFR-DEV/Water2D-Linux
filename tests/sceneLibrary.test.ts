@@ -121,7 +121,9 @@ describe('chrome G13', () => {
     expect(main).toContain('signal?.throwIfAborted()');
     expect(main3d).toContain('signal?.throwIfAborted()');
     expect(main).toContain('withGpuFrameLock');
-    expect(main3d).toContain('withGpuFrameLock');
+    // 3D uses a session-wide reservation; its readback/switch ordering is
+    // exercised behaviorally in gpuExclusive3d and rendererReplacement tests.
+    expect(main3d).toContain("gpuGate.acquire('capture'");
     expect(bar).not.toMatch(/toDataURL/);
     expect(capture).toContain('copyTextureToBuffer');
     expect(capture).toContain('document.createElement(\'canvas\')');

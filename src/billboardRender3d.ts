@@ -1,4 +1,5 @@
 import { GpuPassProfiler, type GpuPassTiming } from './gpuProfiler';
+import { billboardRenderTargetBytes3D, checkedRenderTargetAllocation3D, checkRenderTargetBudget3D, configureCanvasSwapchain } from './renderTargetAllocation3d';
 import { fitRenderSize } from './renderSafety';
 import { camBasis, ssfrParticleLod, writeR3P, type SsfrParticleLod } from './render3d';
 import { SSFR_DEFAULTS, type SsfrTerms } from './ssfr';
@@ -135,62 +136,108 @@ export class BillboardRenderer3D implements FluidRenderer3D {
       this.lastErr = (event.error && event.error.message) || String(event.error || event);
     };
     device.addEventListener?.('uncapturederror', this.deviceErrorHandler);
-    this.ctx.configure({
-      device,
-      format: this.format,
-      alphaMode: 'opaque',
-      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
-    });
   }
 
   private async init(): Promise<void> {
+    await this.profiler.allocate();
+    await configureCanvasSwapchain(this.device, this.ctx, [{
+      device: this.device, format: this.format, alphaMode: 'opaque',
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+    }]);
     const shader = this.device.createShaderModule({ label: 'billboard.fluid', code: billboardFluidProgram });
     const info = await shader.getCompilationInfo();
     const error = info.messages.find(message => message.type === 'error');
     if (error) throw new Error(`billboard ${error.lineNum}:${error.linePos} ${error.message}`);
-    const uniformUsage = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST;
-    this.cameraBuffer = this.device.createBuffer({ size: 128, usage: uniformUsage });
-    this.paramsBuffer = this.device.createBuffer({ size: 16, usage: uniformUsage });
-    this.dummyIndexBuffer = this.device.createBuffer({
-      size: 16,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-    });
-    this.layout = this.device.createBindGroupLayout({ entries: [
-      { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
-      { binding: 2, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-      { binding: 3, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
-    ] });
-    this.pipeline = this.device.createRenderPipeline({
-      label: 'billboard.fluid',
-      layout: this.device.createPipelineLayout({ bindGroupLayouts: [this.layout] }),
-      vertex: { module: shader, entryPoint: 'vs' },
-      fragment: { module: shader, entryPoint: 'fs', targets: [{ format: this.format }] },
-      primitive: { topology: 'triangle-list' },
-      depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' },
-    });
+    await this.allocateOwnedBuffers();
+    await this.allocatePipelines(shader);
   }
 
-  resize(cssW: number, cssH: number, dpr: number): void {
+  /** Pipeline du billboard. Pas de plafond en octets. */
+  async allocatePipelines(shader: GPUShaderModule, signal?: AbortSignal): Promise<void> {
+    if (this.pipeline) return;
+    signal?.throwIfAborted();
+    const pipelines = await checkedRenderTargetAllocation3D(this.device, () => {
+      const layout = this.device.createBindGroupLayout({ entries: [
+        { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+        { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } },
+        { binding: 2, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
+        { binding: 3, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
+      ] });
+      const pipeline = this.device.createRenderPipeline({
+        label: 'billboard.fluid',
+        layout: this.device.createPipelineLayout({ bindGroupLayouts: [layout] }),
+        vertex: { module: shader, entryPoint: 'vs' },
+        fragment: { module: shader, entryPoint: 'fs', targets: [{ format: this.format }] },
+        primitive: { topology: 'triangle-list' },
+        depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' },
+      });
+      return { layout, pipeline };
+    }, () => {}, signal);
+    this.layout = pipelines.layout;
+    this.pipeline = pipelines.pipeline;
+  }
+
+  /** Buffers propres au billboard. Hors plafond 384/768 et hors buffers de simulation. */
+  async allocateOwnedBuffers(signal?: AbortSignal): Promise<void> {
+    if (this.cameraBuffer && this.paramsBuffer && this.dummyIndexBuffer) return;
+    signal?.throwIfAborted();
+    const created: GPUBuffer[] = [];
+    const make = (descriptor: GPUBufferDescriptor): GPUBuffer => {
+      const buffer = this.device.createBuffer(descriptor);
+      created.push(buffer);
+      return buffer;
+    };
+    const uniformUsage = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST;
+    const owned = await checkedRenderTargetAllocation3D(this.device, () => ({
+      cameraBuffer: make({ size: 128, usage: uniformUsage }),
+      paramsBuffer: make({ size: 16, usage: uniformUsage }),
+      dummyIndexBuffer: make({
+        size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+      }),
+    }), () => { for (const buffer of created) buffer.destroy(); }, signal);
+    try { signal?.throwIfAborted(); }
+    catch (error) { for (const buffer of created) buffer.destroy(); throw error; }
+    this.cameraBuffer = owned.cameraBuffer;
+    this.paramsBuffer = owned.paramsBuffer;
+    this.dummyIndexBuffer = owned.dummyIndexBuffer;
+  }
+
+  async resize(cssW: number, cssH: number, dpr: number, signal?: AbortSignal): Promise<void> {
     const fitted = fitRenderSize(cssW, cssH, dpr, this.device.limits.maxTextureDimension2D);
-    this.cssW = fitted.cssWidth;
-    this.cssH = fitted.cssHeight;
-    this.resolutionLimited = fitted.limited;
-    if (this.bw === fitted.width && this.bh === fitted.height) return;
-    this.bw = fitted.width;
-    this.bh = fitted.height;
-    this.canvas.width = this.bw;
-    this.canvas.height = this.bh;
-    this.depthTexture?.destroy();
-    this.depthTexture = this.device.createTexture({
-      size: [this.bw, this.bh],
-      format: 'depth24plus',
-      usage: GPUTextureUsage.RENDER_ATTACHMENT,
-    });
-    if (this.offscreen){
-      this.offscreenTexture?.destroy();
-      this.offscreenTexture = this.makeOffscreenTexture();
+    signal?.throwIfAborted();
+    if (this.bw === fitted.width && this.bh === fitted.height) {
+      this.cssW = fitted.cssWidth; this.cssH = fitted.cssHeight;
+      this.resolutionLimited = fitted.limited;
+      return;
     }
+    const bw = fitted.width, bh = fitted.height;
+    checkRenderTargetBudget3D(
+      this.bw ? billboardRenderTargetBytes3D(this.bw, this.bh, this.offscreen) : 0,
+      billboardRenderTargetBytes3D(bw, bh, this.offscreen),
+    );
+    const old = [this.depthTexture, this.offscreenTexture];
+    const created: GPUTexture[] = [];
+    const make = (descriptor: GPUTextureDescriptor) => {
+      const texture = this.device.createTexture(descriptor);
+      created.push(texture);
+      return texture;
+    };
+    const candidate = await checkedRenderTargetAllocation3D(this.device, () => ({
+      depth: make({ size: [bw, bh], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT }),
+      offscreen: this.offscreen ? make({
+        size: [bw, bh], format: this.format,
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+      }) : undefined,
+    }), () => { for (const texture of created) texture.destroy(); }, signal);
+    try { signal?.throwIfAborted(); }
+    catch (error) { for (const texture of created) texture.destroy(); throw error; }
+    this.depthTexture = candidate.depth;
+    this.offscreenTexture = candidate.offscreen;
+    this.cssW = fitted.cssWidth; this.cssH = fitted.cssHeight;
+    this.resolutionLimited = fitted.limited;
+    this.bw = bw; this.bh = bh;
+    this.canvas.width = bw; this.canvas.height = bh;
+    for (const texture of old) texture?.destroy();
   }
 
   attachParticles(buffer: GPUBuffer): void { this.particleBuffer = buffer; this.rebuildBindGroup(); }
@@ -212,12 +259,30 @@ export class BillboardRenderer3D implements FluidRenderer3D {
       : 1;
   }
 
-  setHeadless(): void {
+  async setHeadless(signal?: AbortSignal): Promise<void> {
     if (this.bw < 8 || this.bh < 8) throw new Error('setHeadless doit être appelé après resize');
+    signal?.throwIfAborted();
+    if (this.offscreen && this.offscreenTexture) {
+      this.headlessSet = true;
+      return;
+    }
+    checkRenderTargetBudget3D(
+      billboardRenderTargetBytes3D(this.bw, this.bh, false),
+      billboardRenderTargetBytes3D(this.bw, this.bh, true),
+    );
+    const previous = this.offscreenTexture;
+    const created: GPUTexture[] = [];
+    const candidate = await checkedRenderTargetAllocation3D(this.device, () => {
+      const texture = this.makeOffscreenTexture();
+      created.push(texture);
+      return texture;
+    }, () => { for (const texture of created) texture.destroy(); }, signal);
+    try { signal?.throwIfAborted(); }
+    catch (error) { candidate.destroy(); throw error; }
+    this.offscreenTexture = candidate;
     this.offscreen = true;
     this.headlessSet = true;
-    this.offscreenTexture?.destroy();
-    this.offscreenTexture = this.makeOffscreenTexture();
+    if (previous && previous !== candidate) previous.destroy();
   }
 
   setLights(_data: Float32Array, _count: number): void {}

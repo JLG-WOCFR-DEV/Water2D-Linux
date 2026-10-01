@@ -21,6 +21,7 @@ export interface QualitySnapshot {
   automaticScale: number;
   pending: boolean;
   limited: boolean;
+  resizeError?: string | null;
   targetFps: number;
   requested: { scale: number; dprCap: number; blur: number; cf?: number; taa?: number };
   effective: {
@@ -43,35 +44,40 @@ const PRESET_FR: Record<string, string> = {
   ultra: 'Détail maximal',
 };
 
-export function publishQuality(snapshot: QualitySnapshot): void {
-  const element = document.getElementById('qualityStatus');
-  if (!element) return;
+export function formatQualityStatus(snapshot: QualitySnapshot): { label: string; detail: string | null } {
+  if (snapshot.pending) return { label: 'Application de la qualité…', detail: null };
+  if (snapshot.resizeError) return { label: 'Résolution non appliquée', detail: snapshot.resizeError };
+
   const name = PRESET_FR[snapshot.preset] ?? snapshot.preset;
   const adjusted =
     Math.abs(snapshot.requested.scale - snapshot.effective.scale) > 0.001 ||
     snapshot.requested.blur !== snapshot.effective.blur ||
     snapshot.requested.cf !== snapshot.effective.cf;
-  const label = snapshot.pending
-    ? 'Application de la qualité…'
-    : snapshot.limited && snapshot.automaticScale === 1
-      ? `${name} · résolution bornée par le GPU`
-      : adjusted
-        ? snapshot.automatic
-          ? `${name} · adapté automatiquement`
-          : `${name} · qualité effective`
-        : name;
+  const label = snapshot.limited && snapshot.automaticScale === 1
+    ? `${name} · résolution bornée par le GPU`
+    : adjusted
+      ? snapshot.automatic
+        ? `${name} · adapté automatiquement`
+        : `${name} · qualité effective`
+      : name;
+  if (!adjusted) return { label, detail: null };
+
+  const asked = Math.max(snapshot.requested.scale, 1e-6);
+  const pct = Math.round((100 * snapshot.effective.scale) / asked);
+  return {
+    label,
+    detail: `Résolution ${pct} % de la demande ; lissage ${snapshot.effective.blur}/${snapshot.requested.blur}`,
+  };
+}
+
+export function publishQuality(snapshot: QualitySnapshot): void {
+  const element = document.getElementById('qualityStatus');
+  if (!element) return;
+  const { label, detail: detailText } = formatQualityStatus(snapshot);
   if (element.textContent !== label) element.textContent = label;
   const detail = document.getElementById('qualityEffective');
   if (!detail) return;
-  if (snapshot.pending || !adjusted) {
-    detail.hidden = true;
-    detail.textContent = '';
-    return;
-  }
-  const asked = Math.max(snapshot.requested.scale, 1e-6);
-  const pct = Math.round((100 * snapshot.effective.scale) / asked);
-  const blur = snapshot.effective.blur;
-  const blurReq = snapshot.requested.blur;
-  detail.hidden = false;
-  detail.textContent = `Résolution ${pct} % de la demande ; lissage ${blur}/${blurReq}`;
+  detail.hidden = detailText === null;
+  const nextDetail = detailText ?? '';
+  if (detail.textContent !== nextDetail) detail.textContent = nextDetail;
 }

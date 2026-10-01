@@ -1,0 +1,180 @@
+{
+  "title": "Buse persistante Water2D RG26-4 — spécification UI en préparation",
+  "status": "Préparation uniquement. API moteur non validée par Codex. Aucun panneau, contrôle ni émetteur n'est livré. Aucune preuve d'accessibilité réelle.",
+  "controls": [
+    {
+      "key": "nozzle.enabled",
+      "label": "Buse active",
+      "help": "Active ou coupe une buse persistante, distincte de l'émission transitoire de Verser. L'activation n'a lieu qu'après acceptation moteur.",
+      "kind": "interrupteur",
+      "availability": "Future, après API validée. Absente tant que le moteur ne publie pas l'état effectif.",
+      "apiNeeded": "Création, arrêt, reprise, possession de l'émetteur et état effectif."
+    },
+    {
+      "key": "nozzle.position.x",
+      "label": "Position X",
+      "help": "Demande de position sur l'axe X. La valeur appliquée peut différer si le domaine admissible la borne.",
+      "kind": "axe",
+      "availability": "Future. Le périmètre XYZ n'est pas réduit au sol par la UI.",
+      "apiNeeded": "Domaine admissible selon largeur et orientation, valeur demandée et valeur appliquée."
+    },
+    {
+      "key": "nozzle.position.y",
+      "label": "Position Y",
+      "help": "Demande de position sur l'axe Y, avec la même règle de borne explicite.",
+      "kind": "axe",
+      "availability": "Future. Axe conservé même si une vue courante est au sol.",
+      "apiNeeded": "Sémantique de Y et domaine admissible."
+    },
+    {
+      "key": "nozzle.position.z",
+      "label": "Position Z",
+      "help": "Demande de position sur l'axe Z. Une limite éventuelle au plan du sol doit venir de l'API et rester visible.",
+      "kind": "axe",
+      "availability": "Future. Non retirée silencieusement.",
+      "apiNeeded": "Prise en charge réelle de Z ou refus motivé."
+    },
+    {
+      "key": "nozzle.rotation.x",
+      "label": "Rotation X",
+      "help": "Orientation demandée autour de X. L'orientation participe au domaine admissible.",
+      "kind": "axe",
+      "availability": "Future.",
+      "apiNeeded": "Repère, sens et bornes d'orientation."
+    },
+    {
+      "key": "nozzle.rotation.y",
+      "label": "Rotation Y",
+      "help": "Orientation demandée autour de Y.",
+      "kind": "axe",
+      "availability": "Future.",
+      "apiNeeded": "Repère, sens et bornes d'orientation."
+    },
+    {
+      "key": "nozzle.rotation.z",
+      "label": "Rotation Z",
+      "help": "Orientation demandée autour de Z.",
+      "kind": "axe",
+      "availability": "Future.",
+      "apiNeeded": "Repère, sens et bornes d'orientation."
+    },
+    {
+      "key": "nozzle.pose.direct",
+      "label": "Déplacement et orientation directs",
+      "help": "Geste de placement ou d'orientation de la buse. Le geste prépare une demande. Seule la réponse moteur crée ou met à jour l'émetteur.",
+      "kind": "geste",
+      "availability": "Future. Annulation et fin de geste définies dans les règles.",
+      "apiNeeded": "Transaction de pose, validation et rejet sans émetteur partiel."
+    },
+    {
+      "key": "nozzle.pose.keyboard",
+      "label": "Équivalents clavier de la pose",
+      "help": "Chaque axe de position et de rotation a un équivalent clavier nommable. Les touches exactes restent à attribuer lors de l'UI future.",
+      "kind": "clavier",
+      "availability": "Future. Aucun raccourci inventé ici.",
+      "apiNeeded": "Mêmes demandes et mêmes valeurs appliquées que les contrôles directs."
+    },
+    {
+      "key": "nozzle.jet.width",
+      "label": "Largeur de jet",
+      "help": "Mesure demandée du jet. L'API choisit explicitement rayon ou diamètre avant toute UI. La UI reprend ce choix, son unité et n'emploie pas l'autre terme.",
+      "kind": "grandeur",
+      "availability": "Future, libellé bloqué tant que rayon ou diamètre n'est pas choisi.",
+      "apiNeeded": "Choix unique rayon ou diamètre, unité, domaine lié à l'orientation."
+    },
+    {
+      "key": "nozzle.flow",
+      "label": "Débit",
+      "help": "Débit demandé. Le robinet existant n'est pas réinterprété. Le lien éventuel est uniquement celui déclaré par l'API.",
+      "kind": "grandeur",
+      "availability": "Future.",
+      "apiNeeded": "Définition du débit, cohérence avec vitesse et section, valeur demandée et appliquée."
+    },
+    {
+      "key": "nozzle.injectionSpeed",
+      "label": "Vitesse d'injection",
+      "help": "Équivalent honnête du contrôle tiers Pressure seulement si l'API garantit que Pressure commande cette vitesse. Sans cette garantie, Pressure reste non relié. Aucune conversion pression-vitesse n'est proposée.",
+      "kind": "grandeur",
+      "availability": "Future et conditionnelle à la garantie API.",
+      "apiNeeded": "Garantie sémantique Pressure vers vitesse d'injection, unité, cohérence débit-vitesse-section."
+    },
+    {
+      "key": "nozzle.pause",
+      "label": "Pause",
+      "help": "Suspend l'émission sans la confondre avec l'arrêt ni avec une limite. Reprise seulement sur état moteur.",
+      "kind": "interrupteur",
+      "availability": "Future.",
+      "apiNeeded": "Pause, reprise, quantité et capacité pendant la suspension."
+    },
+    {
+      "key": "nozzle.applied",
+      "label": "Valeurs demandées et appliquées",
+      "help": "Pour chaque grandeur bornée, affiche la demande, la valeur appliquée et la raison moteur. Aucun message ne présente la demande comme appliquée si elles diffèrent.",
+      "kind": "lecture",
+      "availability": "Future. La UI n'invente ni l'écart ni la raison.",
+      "apiNeeded": "État effectif, raison de limitation, quantités et capacité."
+    }
+  ],
+  "states": [
+    {
+      "name": "désactivée",
+      "behavior": "Aucun émetteur de buse. Les réglages éditables préparent une demande et n'injectent rien.",
+      "message": "Buse désactivée."
+    },
+    {
+      "name": "active",
+      "behavior": "L'émetteur existe uniquement parce que le moteur confirme l'émission, avec pose et grandeurs appliquées.",
+      "message": "Buse active. Les valeurs appliquées sont celles retournées par le moteur."
+    },
+    {
+      "name": "pause",
+      "behavior": "L'émission est suspendue sans destruction implicite de la buse. La reprise repart de l'état moteur.",
+      "message": "Émission en pause."
+    },
+    {
+      "name": "limite de capacité",
+      "behavior": "L'injection qui dépasserait la capacité est refusée ou ajustée selon l'API. Les particules déjà présentes ne disparaissent pas silencieusement.",
+      "message": "Capacité atteinte. Quantité injectée, capacité et effet exact sont ceux déclarés par le moteur."
+    },
+    {
+      "name": "hors domaine",
+      "behavior": "Position, orientation ou largeur refusée ou bornée. La demande reste visible à côté de la valeur appliquée et de la raison.",
+      "message": "Demande hors domaine. Valeur appliquée et raison affichées sans équivalence inventée."
+    },
+    {
+      "name": "indisponible en mode",
+      "behavior": "Le mode ou l'outil courant ne permet pas la buse. L'émetteur n'est pas conservé hors de la possession confirmée.",
+      "message": "Buse indisponible dans ce mode."
+    },
+    {
+      "name": "erreur",
+      "behavior": "Échec moteur de création, mise à jour, pause, reprise ou arrêt. L'UI conserve le dernier état confirmé et n'affiche pas un succès.",
+      "message": "La demande n'a pas abouti. Raison moteur associée au contrôle concerné."
+    }
+  ],
+  "rules": [
+    "Verser continue de positionner une émission seulement pendant son geste. Cette émission transitoire n'est pas une buse et n'est pas restaurée au lancement suivant.",
+    "La fin du geste Verser arrête son émission. Annulation, Échap ou perte de focus pendant ce geste l'arrête aussi. Aucun émetteur fantôme ne subsiste.",
+    "Le placement direct de la buse est une demande. Échap ou annulation avant acceptation moteur ne crée rien. La perte de focus abandonne la saisie en cours et ne crée pas d'émetteur.",
+    "Un changement de mode ou d'outil ferme ou transfère la buse seulement selon la possession retournée par le moteur. Sans confirmation, l'UI retire sa présentation et considère l'émetteur arrêté.",
+    "Position X, Y et Z ainsi que rotations X, Y et Z restent toutes dans le périmètre. Une contrainte au sol est une limitation moteur explicite, jamais une simplification d'interface.",
+    "La largeur attend le choix API entre rayon et diamètre. Débit, vitesse et section ne sont affichés comme cohérents que si l'API fournit cette relation. La UI ne calcule pas la grandeur manquante.",
+    "Pressure reçoit pour seul équivalent la vitesse d'injection, et seulement avec garantie API. Sinon le contrôle tiers reste non mappé. Aucune conversion arbitraire n'est spécifiée.",
+    "Toute borne distingue valeur demandée et valeur appliquée et cite la raison moteur. Le message ne dit pas qu'une valeur refusée a été obtenue.",
+    "La quantité injectée, la capacité, la collision et le comportement à saturation viennent du moteur. Atteindre la capacité n'autorise pas une disparition silencieuse de particules.",
+    "Pause, arrêt et reprise sont des opérations distinctes. Leur résultat visible est l'état effectif retourné, pas l'intention locale.",
+    "La sauvegarde de position et de réglages exige un schéma validé. La relecture de ce schéma ne promet ni émission immédiate ni restauration de l'état transitoire.",
+    "L'UI future n'est construite qu'après API validée. Cette spécification n'autorise aucun panneau provisoire présenté comme fonctionnel.",
+    "Les contrôles futurs ont un label, une unité fournie par l'API, une erreur associée, un accès clavier et un comportement tactile encore à qualifier par une personne. Aucune conformité réelle n'est affirmée."
+  ],
+  "acceptance": [
+    "Le document ne contient aucun paramètre numérique inventé, aucun choix non tranché entre rayon et diamètre et aucune formule pression-vitesse.",
+    "Chaque contrôle déclare son besoin d'API et reste indisponible tant que cette API n'est pas validée.",
+    "Les six axes sont présents. Leur réduction au déplacement au sol est impossible sans raison moteur visible.",
+    "Les états désactivée, active, pause, limite de capacité, hors domaine, indisponible en mode et erreur ont un comportement et un message non trompeurs.",
+    "Annulation, Échap, perte de focus et changement de mode ou d'outil ont une issue sans émetteur fantôme.",
+    "L'émission transitoire de Verser n'est pas restaurée, et la persistance éventuelle ne promet pas d'eau au prochain lancement.",
+    "La capacité atteinte expose quantité, limite et raison, sans perte silencieuse de particules.",
+    "L'accessibilité est une exigence future à qualifier humainement, sans preuve annoncée."
+  ]
+}

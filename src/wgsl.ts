@@ -138,6 +138,26 @@ fn tankCavity(p: vec2f) -> bool {
   if (P.tankOn < 0.5) { return true; }
   return p.x > P.tankL + 2.0 && p.x < P.tankR - 2.0 && p.y < P.tankFloor - 2.0;
 }
+/** Continue the optical field into a solid contact's truncated splat support.
+ * The density mask and particle field remain untouched. The rim and drain are open. */
+fn tankOpticalUv2D(uv: vec2f) -> vec2f {
+  if (P.tankOn < 0.5) { return uv; }
+  let zs = max(P.viewZoom, 0.001);
+  let screen = vec2f(uv.x * P.cssSize.x, (1.0 - uv.y) * P.cssSize.y);
+  let center = vec2f(P.viewCx, P.viewCy);
+  let pan = vec2f(P.panX, P.panY);
+  let p = (screen - center - pan) / zs + center;
+  let support = min(P.ptR, max((P.tankR - P.tankL) * 0.25, 1.0));
+  // Derivative taps may fall just inside the solid. Continue through that
+  // support too, otherwise the last fluid pixel still sees an air boundary.
+  if (p.y < P.tankTop || p.y > P.tankFloor + support || p.x < P.tankL - support || p.x > P.tankR + support) { return uv; }
+  var q = p;
+  q.x = clamp(q.x, P.tankL + support, P.tankR - support);
+  let nearDrain = P.holeOn > 0.5 && abs(p.x - P.holeX) < P.holeHalf + support;
+  if (!nearDrain) { q.y = min(q.y, P.tankFloor - support); }
+  let s = (q - center) * zs + center + pan;
+  return vec2f(s.x / P.cssSize.x, 1.0 - s.y / P.cssSize.y);
+}
 fn tankOccludes(a: vec2f, b: vec2f) -> bool {
   if (P.tankOn < 0.5) { return false; }
   if (tankCavity(a) && tankCavity(b)) { return false; }
@@ -374,15 +394,19 @@ ${FSQ}
 @group(0) @binding(2) var<uniform> P : Params;
 
 struct FOut { @location(0) col : vec4f };
+fn opticalD2D(uv: vec2f) -> f32 {
+  let interior = textureSampleLevel(tex, samp, tankOpticalUv2D(uv), 0.0).r;
+  // A dry contact or isolated drop must retain its actual free boundary.
+  if (interior > P.iso + 0.30) { return interior; }
+  return textureSampleLevel(tex, samp, uv, 0.0).r;
+}
 @fragment
 fn fs(in: FSQOut) -> FOut {
   let t  = textureSampleLevel(tex, samp, in.uv, 0.0);
   let Dt = t.r;
   let e  = P.texel * 2.0;
-  let dx = textureSampleLevel(tex, samp, in.uv + vec2f(e.x, 0.0), 0.0).r
-         - textureSampleLevel(tex, samp, in.uv - vec2f(e.x, 0.0), 0.0).r;
-  let dy = textureSampleLevel(tex, samp, in.uv + vec2f(0.0, e.y), 0.0).r
-         - textureSampleLevel(tex, samp, in.uv - vec2f(0.0, e.y), 0.0).r;
+  let dx = opticalD2D(in.uv + vec2f(e.x, 0.0)) - opticalD2D(in.uv - vec2f(e.x, 0.0));
+  let dy = opticalD2D(in.uv + vec2f(0.0, e.y)) - opticalD2D(in.uv - vec2f(0.0, e.y));
   let n  = normalize(vec3f(-dx, -dy, 0.35));
   let fres = pow(1.0 - max(n.z, 0.0), 6.0);
   let edge = smoothstep(P.iso - 0.12, P.iso, Dt) * (1.0 - smoothstep(P.iso, P.iso + 0.45, Dt));
@@ -450,6 +474,11 @@ struct Fx {
 
 fn D(uv: vec2f) -> f32 {
   return textureSampleLevel(ftex, fsamp, uv, 0.0).r;
+}
+fn opticalD2D(uv: vec2f) -> f32 {
+  let interior = D(tankOpticalUv2D(uv));
+  if (interior > P.iso + 0.30) { return interior; }
+  return D(uv);
 }
 /** Profondeur sous la surface libre (px simulation) : marche verticale dans le
  *  champ, pas quadratiques (fins près de la surface, larges en profondeur).
@@ -984,8 +1013,8 @@ fn fs(in: FSQOut) -> FOut {
       color = vec3f(0.15, 0.72, 0.90);
     } else if (FX.dbgOn < 2.5) {
       let e = P.texel * 2.2;
-      let dx = D(in.uv + vec2f(e.x, 0.0)) - D(in.uv - vec2f(e.x, 0.0));
-      let dy = D(in.uv + vec2f(0.0, e.y)) - D(in.uv - vec2f(0.0, e.y));
+      let dx = opticalD2D(in.uv + vec2f(e.x, 0.0)) - opticalD2D(in.uv - vec2f(e.x, 0.0));
+      let dy = opticalD2D(in.uv + vec2f(0.0, e.y)) - opticalD2D(in.uv - vec2f(0.0, e.y));
       color = normalize(vec3f(-dx, -dy, 0.35)) * 0.5 + 0.5;
     } else if (FX.dbgOn > 3.5) {
       color = vec3f(clamp(surfDepth(in.uv, Dt) / max(P.tankFloor - P.tankTop, 1.0), 0.0, 1.0));
@@ -1026,8 +1055,8 @@ fn fs(in: FSQOut) -> FOut {
   }
 
   let e  = P.texel * 2.2;
-  let dx = D(in.uv + vec2f(e.x, 0.0)) - D(in.uv - vec2f(e.x, 0.0));
-  let dy = D(in.uv + vec2f(0.0, e.y)) - D(in.uv - vec2f(0.0, e.y));
+  let dx = opticalD2D(in.uv + vec2f(e.x, 0.0)) - opticalD2D(in.uv - vec2f(e.x, 0.0));
+  let dy = opticalD2D(in.uv + vec2f(0.0, e.y)) - opticalD2D(in.uv - vec2f(0.0, e.y));
   let n  = normalize(vec3f(-dx, -dy, 0.35));
 
   let V  = vec3f(0.0, 0.0, 1.0);
@@ -1038,9 +1067,9 @@ fn fs(in: FSQOut) -> FOut {
 
   let depthT = max(Dt - P.iso, 0.0);
   let e2 = P.texel * 3.0;
-  let lap = D(in.uv - vec2f(e2.x, 0.0)) + D(in.uv + vec2f(e2.x, 0.0))
-          + D(in.uv - vec2f(0.0, e2.y)) + D(in.uv + vec2f(0.0, e2.y))
-          - 4.0 * Dt;
+  let lap = opticalD2D(in.uv - vec2f(e2.x, 0.0)) + opticalD2D(in.uv + vec2f(e2.x, 0.0))
+          + opticalD2D(in.uv - vec2f(0.0, e2.y)) + opticalD2D(in.uv + vec2f(0.0, e2.y))
+          - 4.0 * opticalD2D(in.uv);
 
   let viewOff = n.xy * FX.refr * surface;
   let amtC = clamp(FX.caustics, 0.0, 3.0);

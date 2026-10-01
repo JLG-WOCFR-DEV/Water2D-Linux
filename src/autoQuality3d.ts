@@ -52,6 +52,52 @@ export type AutoQualityResult3D = {
   transition: AutoQualityTransition3D | null;
 };
 
+/** Samples only uninterrupted, eligible time; HUD accounting remains separate. */
+export class AutoQualityWindow3D {
+  private generation = 0;
+  private lastAt: number | null = null;
+  private elapsed = 0;
+  private completed = 0;
+  private poorStreak = 0;
+  private goodStreak = 0;
+
+  token(): number { return this.generation; }
+
+  invalidate(): void {
+    this.generation += 1;
+    this.lastAt = null;
+    this.elapsed = 0;
+    this.completed = 0;
+    this.poorStreak = 0;
+    this.goodStreak = 0;
+  }
+
+  frameCompleted(token: number): void {
+    if (token === this.generation) this.completed += 1;
+  }
+
+  sample(now: number, eligible: boolean, input: Omit<AutoQualityInput3D, 'fps' | 'poorStreak' | 'goodStreak'>): AutoQualityResult3D | null {
+    if (!eligible || !input.enabled) {
+      if (this.lastAt !== null || this.completed || this.poorStreak || this.goodStreak) this.invalidate();
+      return null;
+    }
+    if (this.lastAt === null) {
+      this.lastAt = now;
+      return null;
+    }
+    this.elapsed += Math.max(0, now - this.lastAt);
+    this.lastAt = now;
+    if (this.elapsed < 500) return null;
+    const fps = Math.round(1000 * this.completed / this.elapsed);
+    this.elapsed = 0;
+    this.completed = 0;
+    const result = stepAutoQuality3D({ ...input, fps, poorStreak: this.poorStreak, goodStreak: this.goodStreak });
+    this.poorStreak = result.poorStreak;
+    this.goodStreak = result.goodStreak;
+    return result;
+  }
+}
+
 export function frameBudgetProfile3D(input: {
   softwareAdapter: boolean;
   fpsCap: number;
