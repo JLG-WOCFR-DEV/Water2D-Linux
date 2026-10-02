@@ -1,0 +1,169 @@
+{
+  "checked_at_utc": "2026-10-02T20:33:19.552733+00:00",
+  "baseline": "github-snapshot.json",
+  "scope": "Public GitHub default-branch heads, metadata and latest five SPlisHSPlasH releases. No branch/PR/fork exhaustiveness or demo benchmark.",
+  "repositories": [
+    {
+      "repository": "jeantimex/fluid",
+      "previous_sha": "9daf3ae2add7dedc3eadcc10da5e4a44ef1b771f",
+      "default_branch": "main",
+      "head_sha": "9daf3ae2add7dedc3eadcc10da5e4a44ef1b771f",
+      "head_committer_date_utc": "2026-04-17T05:31:20Z",
+      "head_subject": "fix device tilt",
+      "commit_url": "https://github.com/jeantimex/fluid/commit/9daf3ae2add7dedc3eadcc10da5e4a44ef1b771f",
+      "api_url": "https://api.github.com/repos/jeantimex/fluid/commits?sha=main&per_page=1",
+      "pushed_at_utc": "2026-04-17T05:31:23Z",
+      "license_spdx_detected": "MIT",
+      "equals_previous_snapshot": true
+    },
+    {
+      "repository": "jeantimex/webgpu-water",
+      "previous_sha": "59d680ce4d39d62758fb10820dc754adedf622c9",
+      "default_branch": "main",
+      "head_sha": "59d680ce4d39d62758fb10820dc754adedf622c9",
+      "head_committer_date_utc": "2026-06-21T15:40:54Z",
+      "head_subject": "updated npm packages",
+      "commit_url": "https://github.com/jeantimex/webgpu-water/commit/59d680ce4d39d62758fb10820dc754adedf622c9",
+      "api_url": "https://api.github.com/repos/jeantimex/webgpu-water/commits?sha=main&per_page=1",
+      "pushed_at_utc": "2026-06-21T15:40:57Z",
+      "license_spdx_detected": "MIT",
+      "equals_previous_snapshot": true
+    },
+    {
+      "repository": "jeantimex/threejs-water",
+      "previous_sha": "f35a700a16fe386beac997806ed4471018c93ef7",
+      "default_branch": "main",
+      "head_sha": "f35a700a16fe386beac997806ed4471018c93ef7",
+      "head_committer_date_utc": "2026-09-07T05:02:38Z",
+      "head_subject": "improve knot's waveform",
+      "commit_url": "https://github.com/jeantimex/threejs-water/commit/f35a700a16fe386beac997806ed4471018c93ef7",
+      "api_url": "https://api.github.com/repos/jeantimex/threejs-water/commits?sha=main&per_page=1",
+      "pushed_at_utc": "2026-09-07T05:02:40Z",
+      "license_spdx_detected": "NOASSERTION",
+      "equals_previous_snapshot": true
+    },
+    {
+      "repository": "matsuoka-601/Splash",
+      "previous_sha": "3df5d621e6f153d7269037cbd8606bd83796f3fd",
+      "default_branch": "main",
+      "head_sha": "3df5d621e6f153d7269037cbd8606bd83796f3fd",
+      "head_committer_date_utc": "2025-04-22T16:53:40Z",
+      "head_subject": "Merge remote-tracking branch 'refs/remotes/origin/main'",
+      "commit_url": "https://github.com/matsuoka-601/Splash/commit/3df5d621e6f153d7269037cbd8606bd83796f3fd",
+      "api_url": "https://api.github.com/repos/matsuoka-601/Splash/commits?sha=main&per_page=1",
+      "pushed_at_utc": "2025-04-22T16:53:46Z",
+      "license_spdx_detected": "MIT",
+      "equals_previous_snapshot": true
+    },
+    {
+      "repository": "matsuoka-601/Particles4All",
+      "previous_sha": "58d6fa6d2c50e3f58da5c7a6f9b885ce26c485f0",
+      "default_branch": "main",
+      "head_sha": "58d6fa6d2c50e3f58da5c7a6f9b885ce26c485f0",
+      "head_committer_date_utc": "2026-08-24T14:00:35Z",
+      "head_subject": "Update README.md",
+      "commit_url": "https://github.com/matsuoka-601/Particles4All/commit/58d6fa6d2c50e3f58da5c7a6f9b885ce26c485f0",
+      "api_url": "https://api.github.com/repos/matsuoka-601/Particles4All/commits?sha=main&per_page=1",
+      "pushed_at_utc": "2026-08-24T14:00:36Z",
+      "license_spdx_detected": "MIT",
+      "equals_previous_snapshot": true
+    },
+    {
+      "repository": "matsuoka-601/WebGPU-Ocean",
+      "previous_sha": "3bd932778650b5e756ba2590969ed618313843ad",
+      "default_branch": "main",
+      "head_sha": "3bd932778650b5e756ba2590969ed618313843ad",
+      "head_committer_date_utc": "2025-06-09T14:32:57Z",
+      "head_subject": "Update README.md",
+      "commit_url": "https://github.com/matsuoka-601/WebGPU-Ocean/commit/3bd932778650b5e756ba2590969ed618313843ad",
+      "api_url": "https://api.github.com/repos/matsuoka-601/WebGPU-Ocean/commits?sha=main&per_page=1",
+      "pushed_at_utc": "2025-06-09T14:32:57Z",
+      "license_spdx_detected": "MIT",
+      "equals_previous_snapshot": true
+    },
+    {
+      "repository": "shuya-tamaru/fluid-simulation-tsl",
+      "previous_sha": "b43acd6bd698e79e1f5321e56ca9f0d4f9015939",
+      "default_branch": "main",
+      "head_sha": "b43acd6bd698e79e1f5321e56ca9f0d4f9015939",
+      "head_committer_date_utc": "2026-09-06T05:59:19Z",
+      "head_subject": "fix",
+      "commit_url": "https://github.com/shuya-tamaru/fluid-simulation-tsl/commit/b43acd6bd698e79e1f5321e56ca9f0d4f9015939",
+      "api_url": "https://api.github.com/repos/shuya-tamaru/fluid-simulation-tsl/commits?sha=main&per_page=1",
+      "pushed_at_utc": "2026-09-06T06:46:29Z",
+      "license_spdx_detected": null,
+      "equals_previous_snapshot": true
+    },
+    {
+      "repository": "ScottieFox/caustic-volume",
+      "previous_sha": "d87351bff19831aa9d11c0679605fad6797b133f",
+      "default_branch": "main",
+      "head_sha": "d87351bff19831aa9d11c0679605fad6797b133f",
+      "head_committer_date_utc": "2026-09-26T14:18:23Z",
+      "head_subject": "CAUSTIC//VOLUME v2.2.0: real-time water caustics in three.js (lite + sandbox)",
+      "commit_url": "https://github.com/ScottieFox/caustic-volume/commit/d87351bff19831aa9d11c0679605fad6797b133f",
+      "api_url": "https://api.github.com/repos/ScottieFox/caustic-volume/commits?sha=main&per_page=1",
+      "pushed_at_utc": "2026-09-26T14:21:46Z",
+      "license_spdx_detected": "MIT",
+      "equals_previous_snapshot": true
+    },
+    {
+      "repository": "InteractiveComputerGraphics/SPlisHSPlasH",
+      "previous_sha": "f3f677140761db7637b5443beb54f19f1f835ed4",
+      "error": "HTTP Error 403: rate limit exceeded"
+    },
+    {
+      "repository": "PavelDoGreat/WebGL-Fluid-Simulation",
+      "previous_sha": "a2d292931f19d9b3b9f564e23e6c32729d2121c3",
+      "error": "HTTP Error 403: rate limit exceeded"
+    },
+    {
+      "repository": "SebLague/Fluid-Sim",
+      "previous_sha": "4717b7259718d349b0001c82836f24ce5fec81d7",
+      "error": "HTTP Error 403: rate limit exceeded"
+    },
+    {
+      "repository": "dli/fluid",
+      "previous_sha": "ac3ee551ee33caaf4c0aa38da21e2be5562fd5ab",
+      "error": "HTTP Error 403: rate limit exceeded"
+    },
+    {
+      "repository": "evanw/webgl-water",
+      "previous_sha": "73eda8be832b649367b25ea5690c1f0181bb56ad",
+      "error": "HTTP Error 403: rate limit exceeded"
+    },
+    {
+      "repository": "matthias-research/pages",
+      "previous_sha": "568d9a9040a5e44e9b737decc63f7cc4c546b2c5",
+      "error": "HTTP Error 403: rate limit exceeded"
+    },
+    {
+      "repository": "rlguy/GridFluidSim3D",
+      "previous_sha": "5dbd0ca028fc6a7ec8d9e9db56501a814c0f09f1",
+      "error": "HTTP Error 403: rate limit exceeded"
+    },
+    {
+      "repository": "sakamotoyan/TiSPH_multiphase",
+      "previous_sha": "c472c1a8e4e6233aae5864dfa914f258bdb6cdf0",
+      "error": "HTTP Error 403: rate limit exceeded"
+    },
+    {
+      "repository": "jeroenwjb/webgpu-fluid-sim",
+      "previous_sha": "b46a72ee3822cae9b4c20ce6da93a9a3a61e372c",
+      "error": "HTTP Error 403: rate limit exceeded"
+    },
+    {
+      "repository": "LinzhouLi/WebGPU-Fluid-Simulation",
+      "previous_sha": "32105334f03705cd8d34ed0400be420052f32ece",
+      "error": "HTTP Error 403: rate limit exceeded"
+    },
+    {
+      "repository": "rlguy/Blender-FLIP-Fluids",
+      "previous_sha": "70a0e954018fe39e1f9c3631264989569752bb7a",
+      "error": "HTTP Error 403: rate limit exceeded"
+    }
+  ],
+  "checked": 8,
+  "changed": 0,
+  "errors": 11
+}
