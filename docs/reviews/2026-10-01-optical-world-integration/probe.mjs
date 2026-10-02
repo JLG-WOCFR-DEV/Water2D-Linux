@@ -120,4 +120,6 @@ process.stdout.write(
     gpuErrors: report.gpuErrors,
   }) + '\n',
 );
-process.exitCode = report.ok ? 0 : 1;
+// Fail explicitly after the saved report as well as exposing its JSON verdict.
+// The supervisor's status alone is not the geometry/transport acceptance gate.
+if (!report.ok) throw Error('R31-b acceptance failed; see gpu-result.json');

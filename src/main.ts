@@ -111,6 +111,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     window.__objectScreen = undefined;
     if (raf) cancelAnimationFrame(raf);
     if (resizeTimer) { clearTimeout(resizeTimer); resizeTimer = null; }
+    _sim?.destroyPassiveInk();
     resources.dispose();
     hideGizmo(gizmoEl());
     const inspEl = document.getElementById('insp');
@@ -219,12 +220,25 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   }
   // après initialisation : références non-null pour tout le runtime
   const sim = _sim!;
+  const spawnWater = (fraction: number) => {
+    if (sim.gpu && sim.materialEnabled) {
+      void (sim as SimGPU).resetPassiveInkWater(fraction).then(() => { renderDirty = true; }).catch(error => {
+        if (!dead && !signal?.aborted) lostReason = errMsg(error);
+      });
+    } else sim.spawn(fraction);
+  };
   const piston = new WaterPiston();
   let syncPistonControls = () => {};
   const ren = _ren;
   let scheduleView = () => {};
 
   window.__simRef = () => sim;
+  // Development-only data transport. Appearance and permanent UI belong to M2.
+  const enableDevelopmentInk = async () => { if (qs.has('passiveInk')) {
+    const enabled = await sim.enablePassiveInk({ schema:1, speciesId:1, reference:'artistic-dilute',
+      absorptionPerUnitAtReference:[0.04,0.02,0.01], diffusionPerSecond:0 }, signal);
+    if (!enabled.ok) throw new Error('Passive ink activation: ' + enabled.reason);
+  } };
   window.__simIsGpu = !!sim.gpu;
   if (qs.has('duck')) sim.dropBody(1, W * 0.5, 80);
   if (qs.has('ball')) sim.dropBody(0, W * 0.6, 80);
@@ -315,7 +329,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   bindOpt('o_foamG', 'v_foamG', v => { fx[FX_SLOT.foamGain] = v; }, v => v.toFixed(2));
   bindOpt('o_water', 'v_water', v => {
     waterFrac = v / 100;
-    sim.spawn(waterFrac);
+    spawnWater(waterFrac);
   }, v => v + '%');
   const VIEWS: Record<string, number[]> = { liq: [0, 0], spd: [1, 0], press: [2, 1], vort: [3, 1], nbr: [4, 0], part: [0, 0] };
   let syncFluidControls = () => {};
@@ -463,7 +477,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   }
   bindOpt('o_pcount', 'v_pcount', v => {
     sim.maxN = Math.min(Math.max(Math.trunc(v) || 1, 1), CAP2D_MAX);
-    sim.spawn(waterFrac);
+    spawnWater(waterFrac);
   });
   bindOpt('o_sub', 'v_sub', v => { substeps = Math.min(Math.max(v | 0, 1), 4); });
   bindOpt('o_blur', 'v_blur', v => {
@@ -592,7 +606,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     splash: () => { splashPending = true; },
   }).sync;
   document.getElementById('o_resetWater')?.addEventListener('click', () => {
-    sim.spawn(waterFrac);
+    spawnWater(waterFrac);
     if (hudEl) hudEl.textContent = 'Eau réinitialisée';
     announceAction('Eau réinitialisée');
   }, so);
@@ -1968,6 +1982,9 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
    *  L’agitation est consommée une fois par tick, pas par événement ni par sous-pas. */
   function frameOnce(maxPass = 99, steps = 1){
     const ticks = Math.max(0, Math.min(steps | 0, MAX_CATCH_UP_TICKS));
+    if (sim.materialBusy || (sim.gpu && !(sim as SimGPU).canMaterialBatch(ticks * substeps, ticks * FRAME_DT))) {
+      throw new Error('Passive ink batch must be reserved before advancing commands');
+    }
     const sdt = FRAME_DT / substeps;
     const solveStarted = performance.now();
     let frameSplash = 0;
@@ -2030,6 +2047,11 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     let completed = false;
     const framesBefore = submittedFrameCount;
     try {
+      if (sim.materialNeedsFlush) {
+        const flushed = await sim.flushMaterialCommands(signal);
+        if (!flushed.ok) throw new Error('Passive ink flush: ' + flushed.reason);
+      }
+      if (sim.materialBusy) throw new Error('Passive ink operation is in progress');
       run();
       await waitForGpu(timeoutMs);
       if (lostReason || ren.lastErr || sim.lastErr) {
@@ -2056,12 +2078,22 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       if (!Number.isSafeInteger(steps) || steps < 0 || steps > 100_000) throw new Error('nombre de pas benchmark invalide');
       setPaused(true);
       const started = performance.now();
-      await runFrameAndWait(() => {
-        for (let i = 0; i < steps; i++) {
-          (sim as SimGPU).step(dt, false, i === steps - 1);
-          time += dt;
+      if (steps === 0) await runFrameAndWait(() => {}, Math.max(gpuFrameTimeoutMs, 60_000));
+      // Bounded batches allow an enabled material journal to drain between submissions.
+      const batchSize = sim.materialEnabled ? 512 : Math.max(steps, 1);
+      for (let base = 0; base < steps; base += batchSize) {
+        const count = Math.min(batchSize, steps - base);
+        if (!(sim as SimGPU).canMaterialBatch(count, dt * count)) {
+          const flushed = await sim.flushMaterialCommands(signal);
+          if (!flushed.ok || !(sim as SimGPU).canMaterialBatch(count, dt * count)) throw new Error('Passive ink batch unavailable');
         }
-      }, Math.max(gpuFrameTimeoutMs, 60_000));
+        await runFrameAndWait(() => {
+          for (let i = 0; i < count; i++) {
+            (sim as SimGPU).step(dt, false, base + i === steps - 1);
+            time += dt;
+          }
+        }, Math.max(gpuFrameTimeoutMs, 60_000));
+      }
       const wallMs = performance.now() - started;
       const simulation = sim as SimGPU;
       const gpuPassTimings = steps > 0 ? await simulation.readGpuProfile() : null;
@@ -2081,6 +2113,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   };
 
   if (selftest !== null){
+    await enableDevelopmentInk();
     const sp = new URLSearchParams(location.search);
     ren.debug = sp.has('scopes');
     ren.skipShadeDbg = sp.has('noshade');
@@ -2407,7 +2440,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     installGuidedCoach({
       tank: () => sim.tank,
       restore: doc => restoreSceneDocument(doc, { applyCamera: false }),
-      resetWater: () => { sim.spawn(waterFrac); },
+      resetWater: () => { spawnWater(waterFrac); },
       setHole: setHole2d,
       setTap: setTap2d,
       setPaused,
@@ -2440,7 +2473,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   installScene2dBar({
     tank: () => sim.tank,
     restore: doc => restoreSceneDocument(doc, { applyCamera: false }),
-    resetWater: () => { sim.spawn(waterFrac); },
+    resetWater: () => { spawnWater(waterFrac); },
     setHole: setHole2d,
     setTap: setTap2d,
     applyLook: applyLook2d,
@@ -2506,6 +2539,8 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     },
     signal
   );
+  if (selftest === null) await enableDevelopmentInk();
+  let materialFlushPending = false;
   function loop(now: number){
     if (dead || signal?.aborted) return;
     const dtms = now - lastT;
@@ -2522,11 +2557,25 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       playback.sync(true);
       (document.getElementById('hud') as HTMLElement).textContent = '⚠ GPU arrêté : ' + devErr;
     }
-    const gpuIdle = !gpuFramePending && !resizeDeferred && !resizeTimer;
+    const materialBatchReady = !sim.gpu || (sim as SimGPU).canMaterialBatch(MAX_CATCH_UP_TICKS * substeps, MAX_CATCH_UP_TICKS * FRAME_DT);
+    if (!materialBatchReady && !sim.materialBusy && !materialFlushPending && !gpuFramePending) {
+      materialFlushPending = true;
+      void sim.flushMaterialCommands(signal).then(result => {
+        if (!result.ok) {
+          if (result.reason === 'stale' || result.reason === 'aborted') return;
+          throw new Error('Passive ink flush: ' + result.reason);
+        }
+        if (sim.gpu && !(sim as SimGPU).canMaterialBatch(MAX_CATCH_UP_TICKS * substeps, MAX_CATCH_UP_TICKS * FRAME_DT)) {
+          throw new Error('Passive ink batch capacity exhausted');
+        }
+      }).catch(error => { if (!dead && !signal?.aborted) lostReason = errMsg(error); })
+        .finally(() => { materialFlushPending = false; });
+    }
+    const gpuIdle = !gpuFramePending && !resizeDeferred && !resizeTimer && !sim.materialBusy && !materialFlushPending && materialBatchReady;
     const fpsReady = now - lastRun >= 1000 / fpsCap - 1.5;
     let ticks = clock.take(
       performance.now(),
-      !paused && !document.hidden,
+      !paused && !document.hidden && !sim.materialBusy && !materialFlushPending && materialBatchReady,
       gpuIdle && fpsReady,
       ren.softwareAdapter ? 1 : MAX_CATCH_UP_TICKS,
       playback.scale(),

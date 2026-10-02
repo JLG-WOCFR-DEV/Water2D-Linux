@@ -53,6 +53,7 @@ export interface WorldContinuation {
   tubeRadius: number;
   lengthErrorBound: number;
   waterLengthErrorBound: number;
+  sourceOccurrences: number;
 }
 export interface WorldTransmissionPath {
   status: WorldPathStatus;
@@ -499,10 +500,35 @@ export class OpticalWorldTransport {
               s.expected === 'water'
                 ? startSample.value < -fieldError && seedSample.value > fieldError
                 : startSample.value > fieldError && seedSample.value < -fieldError;
+            // A root on a cell face can be emitted twice by the f32 query:
+            // the crossing followed by a rounded tangent on its outgoing side.
+            // Strict signs and the derivative bound over the whole tube prove
+            // exactly one physical zero; only those representations of this
+            // certified source may be consumed, never a second crossing.
+            const sourceOccurrences =
+              !!b &&
+              q.originMedium === b.mediumBefore &&
+              q.boundaries.length > 0 &&
+              q.boundaries
+                .slice(1)
+                .every(
+                  (duplicate) =>
+                    duplicate.kind === 'tangent' &&
+                    duplicate.mediumBefore === s.expected &&
+                    duplicate.mediumAfter === s.expected &&
+                    duplicate.outwardNormal &&
+                    b.outwardNormal &&
+                    source.outwardNormal &&
+                    dot(duplicate.outwardNormal, b.outwardNormal) >= 0.999 &&
+                    dot(duplicate.outwardNormal, source.outwardNormal) >= 0.999 &&
+                    duplicate.t >= b.t &&
+                    duplicate.t - b.t <= Math.min(this.geometry.toleranceT, r.positionErrorBound) &&
+                    Math.abs(duplicate.t - r.delta) <= r.positionErrorBound,
+                );
             if (
               q.status === 'complete' &&
               finalWithinBounds &&
-              q.boundaries.length === 1 &&
+              sourceOccurrences &&
               identity &&
               strictOpposite &&
               seedSample.medium === s.expected &&
@@ -527,6 +553,7 @@ export class OpticalWorldTransport {
                 tubeRadius: rho,
                 lengthErrorBound,
                 waterLengthErrorBound,
+                sourceOccurrences: q.boundaries.length,
               };
               s.path.continuations.push(s.prefix);
               attenuate(s, water);
@@ -606,6 +633,36 @@ export class OpticalWorldTransport {
             s.path.status = 'complete';
             s.active = false;
             continue;
+          }
+          if (hit.kind === 'airWater') {
+            // Check the original nodal field before Beer or Snell. A small
+            // residual in an extrapolated DDA polynomial is not a certificate
+            // that its hit lies on this field's actual interface.
+            const grid = this.geometry.grid;
+            const step = grid.min.map((v, j) => (grid.max[j] - v) / (grid.nodes - 1));
+            const lipschitz = 2 * this.nodeMagnitude * step.reduce((sum, h) => sum + 1 / h, 0);
+            const coordinateMagnitude = Math.max(
+              1,
+              Math.abs(hit.t),
+              ...hit.point.map(Math.abs),
+              ...s.origin.map(Math.abs),
+              ...grid.min.map(Math.abs),
+              ...grid.max.map(Math.abs),
+            );
+            // Covers f32 point multiply/add, grid subtraction/division and
+            // reconstruction in world coordinates, with the existing t budget.
+            const positionBudget = this.geometry.toleranceT + 8 * 2 ** -23 * coordinateMagnitude;
+            const coordinateCondition =
+              1 + Math.max(...grid.min.map((v, j) => Math.max(Math.abs(v), Math.abs(grid.max[j])) / step[j]));
+            const residualBound =
+              lipschitz * positionBudget + 1024 * Number.EPSILON * this.nodeMagnitude * coordinateCondition;
+            const residual = finiteVector(hit.point)
+              ? Math.abs(this.geometry.point(hit.point).value)
+              : Infinity;
+            if (!Number.isFinite(residual) || !(residual <= residualBound)) {
+              fail(s, 'unresolvedGeometry', 'air-water hit incompatible with frozen nodal field');
+              continue;
+            }
           }
           const water = q.waterIntervals.reduce(
             (sum, [a, b]) => sum + Math.max(0, Math.min(hit.t, b) - a),

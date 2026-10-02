@@ -166,8 +166,10 @@ fn medium(p:vec3f)->f32{
     let start=(ro+rd*t-P.lo.xyz)/P.step.xyz;
     var c=vec3i(floor(start));
     for(var axis=0u;axis<3u;axis++){
-      if(rd[axis]<0.0&&abs(start[axis]-round(start[axis]))<1e-5){
-        c[axis]=c[axis]-1;
+      if(rd[axis]<0.0){
+        // Negative rays own the lower cell only at an exact face. A seed
+        // already below the face must not be decremented a second time.
+        c[axis]=i32(ceil(start[axis]))-1;
       }
     }
     c=clamp(c,vec3i(0),vec3i(i32(P.counts.x-2u)));

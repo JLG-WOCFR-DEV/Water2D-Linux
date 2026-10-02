@@ -12,6 +12,8 @@ import {
   MAX_CELL_CANDIDATES, interiorDensityReport, neighborSaturationReport, occupiedVolumeFromInteriorDensity,
   referenceVolume,
 } from './fluidDiagnostics';
+import { MaterialError, PassiveInkCpu, equalInkProfile, nextMaterialEpoch, validateInkProfile, type InkCommand, type InkProfile, type MaterialResult } from './fluidMaterial';
+import { materialSnapshot, type MaterialSnapshotV1 } from './fluidMaterialSnapshot';
 
 export const S = 11;
 export const HRAD = 26;
@@ -68,6 +70,46 @@ export interface Body2D {
 }
 
 export class Sim {
+  private ink?: PassiveInkCpu;
+  private materialEpoch = nextMaterialEpoch();
+  private simulatedSeconds = 0;
+  private inkClosed = false;
+  get materialBusy(): boolean { return false; }
+  get materialEnabled(): boolean { return !!this.ink; }
+  get materialNeedsFlush(): boolean { return false; }
+  async enablePassiveInk(profile: InkProfile, signal?: AbortSignal): Promise<MaterialResult> {
+    if (this.inkClosed) return { ok: false, reason: 'aborted' };
+    if (signal?.aborted) return { ok: false, reason: 'aborted' };
+    const invalid = validateInkProfile(profile);
+    if (invalid) return { ok: false, reason: invalid };
+    if (this.ink) return equalInkProfile(this.ink.profile, profile) ? this.ink.result() : { ok: false, reason: 'unsupported' };
+    try {
+      const candidate = new PassiveInkCpu(this.materialEpoch, profile, CAP, this.N);
+      if (signal?.aborted) return { ok: false, reason: 'aborted' };
+      this.ink = candidate;
+      return candidate.result();
+    } catch { return { ok: false, reason: 'allocation' }; }
+  }
+  setEmitterConcentration(value: number): MaterialResult { return this.ink?.setEmitter(value) ?? { ok: false, reason: this.inkClosed ? 'aborted' : 'unsupported' }; }
+  addInk(command: InkCommand): MaterialResult { return this.ink?.add(command) ?? { ok: false, reason: this.inkClosed ? 'aborted' : 'unsupported' }; }
+  async flushMaterialCommands(signal?: AbortSignal): Promise<MaterialResult> {
+    if (this.ink?.closed) return { ok: false, reason: 'aborted' };
+    if (signal?.aborted) return { ok: false, reason: 'aborted' };
+    if (!this.ink) return { ok: false, reason: this.inkClosed ? 'aborted' : 'unsupported' };
+    this.ink.flush(this.N, this.px, this.py);
+    return this.ink.result();
+  }
+  async readMaterialSnapshot(signal?: AbortSignal): Promise<MaterialSnapshotV1> {
+    if (this.ink?.closed) throw new MaterialError('aborted');
+    if (signal?.aborted) throw new MaterialError('aborted');
+    if (!this.ink) throw new MaterialError(this.inkClosed ? 'aborted' : 'unsupported');
+    this.ink.flush(this.N, this.px, this.py);
+    const physical = new Float32Array(CAP * 4);
+    for (let i = 0; i < this.N; i++) physical.set([this.px[i], this.py[i], this.vx[i], this.vy[i]], i * 4);
+    return materialSnapshot(this.ink.epoch, this.ink.executedRevision, this.ink.profile, CAP, this.N, S, this.simulatedSeconds,
+      physical, this.ink.copyWords(), this.ink.ledger());
+  }
+  destroyPassiveInk(): void { this.inkClosed = true; if (this.ink) { this.ink.closed = true; this.ink.commands.length = 0; } }
   gpu = false;
   lastErr: string | null = null;
   W: number; H: number; N = 0;
@@ -169,6 +211,8 @@ export class Sim {
     this.applyTank();
   }
   spawn(frac = 1){
+    this.materialEpoch = nextMaterialEpoch();
+    this.simulatedSeconds = 0;
     const t = this.tank, M = MARGIN + S;
     const cols = Math.max(4, Math.floor((t.R - t.L - 2 * M) / S));
     const rowsMax = Math.max(2, Math.floor((t.floor - t.top - M) / S));
@@ -187,6 +231,7 @@ export class Sim {
       this.vx[i] = 0; this.vy[i] = 0;
     }
     this.lamScale = 1e-6; this.curlScale = 1e-6;
+    if (this.ink) { this.ink.reset(this.materialEpoch); this.ink.initialize(n); }
   }
   cellOf(x: number, y: number){
     let cx = x / HRAD | 0, cy = y / HRAD | 0;
@@ -641,6 +686,8 @@ export class Sim {
   emitTap(dt: number){
     const tp = this.tap;
     if (!tp.on || tp.rate <= 0) { tp.acc = 0; return; }
+    const before = this.N;
+    const reserved = this.ink?.reserveIds(Math.max(0, Math.min(Math.floor(tp.acc + tp.rate * dt), CAP - this.N))) ?? 0;
     tp.acc += tp.rate * dt;
     while (tp.acc >= 1 && this.N < CAP){
       tp.acc -= 1;
@@ -650,14 +697,22 @@ export class Sim {
       this.vx[i] = (Math.random() - 0.5) * 70;
       this.vy[i] = 220;
       this.lam[i] = 0; this.curl[i] = 0; this.nbrC[i] = 0;
+      this.ink?.birth(i, reserved + i - before);
     }
     if (tp.acc > 60) tp.acc = 0;
+    if (this.ink && this.N !== before) {
+      this.ink.record({ revision: ++this.ink.revision, kind: 'transport', acceptedQ: 0, clippedQ: 0,
+        emittedQ: (this.N - before) * this.ink.emitter, removedQ: 0 });
+      this.ink.executedRevision = this.ink.revision;
+    }
   }
   cull(){
     let n = this.N;
+    let removedQ = 0;
     for (let i = 0; i < n; i++){
       if (this.py[i] > this.H + 130 || this.px[i] < -180 || this.px[i] > this.W + 180){
         n--;
+        removedQ += this.ink?.remove(i, n) ?? 0;
         if (i !== n){
           this.px[i] = this.px[n]; this.py[i] = this.py[n];
           this.vx[i] = this.vx[n]; this.vy[i] = this.vy[n];
@@ -672,8 +727,14 @@ export class Sim {
       }
     }
     this.N = n;
+    if (this.ink && removedQ > 0) {
+      this.ink.record({ revision: ++this.ink.revision, kind: 'transport', acceptedQ: 0, clippedQ: 0, emittedQ: 0, removedQ });
+      this.ink.executedRevision = this.ink.revision;
+    }
   }
   step(dt: number){
+    if (this.ink?.closed) throw new MaterialError('aborted');
+    this.ink?.flush(this.N, this.px, this.py);
     const px = this.px, py = this.py, vx = this.vx, vy = this.vy;
     const qx = this.qx, qy = this.qy, lam = this.lam;
     const nbr = this.nbr, nbrC = this.nbrC;
@@ -865,6 +926,8 @@ export class Sim {
     let mCurl = 1e-6;
     for (let i = 0; i < this.N; i++) mCurl = Math.max(mCurl, Math.abs(this.curl[i]));
     this.curlScale = Math.min(Math.max(this.curlScale * 0.98, mCurl), 1e9);
+    this.simulatedSeconds += dt;
+    if (this.ink) { this.ink.revision++; this.ink.executedRevision = this.ink.revision; }
   }
   geoPack(){
     const t = this.tank, h = this.hole;

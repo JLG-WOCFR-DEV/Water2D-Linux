@@ -1,0 +1,472 @@
+{
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "description": ""
+  },
+  "resourceBytes": 584552,
+  "source": {
+    "point": [
+      -15.999995974613057,
+      -11.982620769768346,
+      0
+    ],
+    "outwardNormal": [
+      -1,
+      0,
+      0
+    ]
+  },
+  "sample": {
+    "value": 0.000003814697265625,
+    "gradient": [
+      1,
+      0,
+      0
+    ],
+    "medium": "water"
+  },
+  "attempts": [
+    {
+      "attempt": 0,
+      "origin": [
+        -15.99985408782959,
+        -11.982763290405273,
+        0
+      ],
+      "direction": [
+        -0.7071068286895752,
+        0.7071067690849304,
+        0
+      ],
+      "tMax": 0.00040261432877741754,
+      "delta": 0.00020130716438870877,
+      "centerT": 0.00020095616866949153,
+      "positionErrorBound": 0.00010065358147056698,
+      "rho": 0.0000011194293207430947,
+      "derivativeMinimum": 0.7071068285272304,
+      "fieldError": 0.000094032495861898,
+      "startSample": {
+        "value": 0.00014591217041015625,
+        "gradient": [
+          1,
+          0,
+          0
+        ],
+        "medium": "water"
+      },
+      "seedSample": {
+        "value": -0.0001392364501953125,
+        "gradient": [
+          1,
+          0,
+          0
+        ],
+        "medium": "air"
+      },
+      "q": {
+        "status": "complete",
+        "originMedium": "water",
+        "firstBoundary": {
+          "t": 0.0002050022449111566,
+          "point": [
+            -15.999999046316864,
+            -11.982618331930219,
+            0
+          ],
+          "outwardNormal": [
+            -1,
+            0,
+            0
+          ],
+          "kind": "airWater",
+          "mediumBefore": "water",
+          "mediumAfter": "air"
+        },
+        "boundaries": [
+          {
+            "t": 0.0002050022449111566,
+            "point": [
+              -15.999999046316864,
+              -11.982618331930219,
+              0
+            ],
+            "outwardNormal": [
+              -1,
+              0,
+              0
+            ],
+            "kind": "airWater",
+            "mediumBefore": "water",
+            "mediumAfter": "air"
+          },
+          {
+            "t": 0.00020500227401498705,
+            "point": [
+              -15.999999046337443,
+              -11.98261833190964,
+              0
+            ],
+            "outwardNormal": [
+              -1,
+              0,
+              0
+            ],
+            "kind": "tangent",
+            "mediumBefore": "air",
+            "mediumAfter": "air"
+          }
+        ],
+        "waterIntervals": [
+          [
+            0,
+            0.0002050022449111566
+          ]
+        ],
+        "waterLength": 0.0002050022449111566,
+        "diagnostics": {
+          "cells": 2,
+          "residual": 2.7284858400422607e-12,
+          "roots": 2,
+          "end": 0.00040261432877741754
+        }
+      },
+      "identity": true,
+      "strictOpposite": true
+    },
+    {
+      "attempt": 1,
+      "origin": [
+        -15.999711036682129,
+        -11.982906341552734,
+        0
+      ],
+      "direction": [
+        -0.7071068286895752,
+        0.7071067690849304,
+        0
+      ],
+      "tMax": 0.0008052286575548351,
+      "delta": 0.00040261432877741754,
+      "centerT": 0.0004032610364575702,
+      "positionErrorBound": 0.00010065358147056698,
+      "rho": 5.280139237978204e-7,
+      "derivativeMinimum": 0.7071068285272304,
+      "fieldError": 0.000044353602518494956,
+      "startSample": {
+        "value": 0.00028896331787109375,
+        "gradient": [
+          1,
+          0,
+          0
+        ],
+        "medium": "water"
+      },
+      "seedSample": {
+        "value": -0.0002803802490234375,
+        "gradient": [
+          1,
+          0,
+          0
+        ],
+        "medium": "air"
+      },
+      "q": {
+        "status": "complete",
+        "originMedium": "water",
+        "firstBoundary": {
+          "t": 0.0004100044898223132,
+          "point": [
+            -16.000000953656677,
+            -11.982616424602625,
+            0
+          ],
+          "outwardNormal": [
+            -1,
+            0,
+            0
+          ],
+          "kind": "airWater",
+          "mediumBefore": "water",
+          "mediumAfter": "air"
+        },
+        "boundaries": [
+          {
+            "t": 0.0004100044898223132,
+            "point": [
+              -16.000000953656677,
+              -11.982616424602625,
+              0
+            ],
+            "outwardNormal": [
+              -1,
+              0,
+              0
+            ],
+            "kind": "airWater",
+            "mediumBefore": "water",
+            "mediumAfter": "air"
+          },
+          {
+            "t": 0.0004100045480299741,
+            "point": [
+              -16.000000953697835,
+              -11.982616424561467,
+              0
+            ],
+            "outwardNormal": [
+              -1,
+              0,
+              0
+            ],
+            "kind": "tangent",
+            "mediumBefore": "air",
+            "mediumAfter": "air"
+          }
+        ],
+        "waterIntervals": [
+          [
+            0,
+            0.0004100044898223132
+          ]
+        ],
+        "waterLength": 0.0004100044898223132,
+        "diagnostics": {
+          "cells": 2,
+          "residual": 5.456971680084521e-12,
+          "roots": 2,
+          "end": 0.0008052286575548351
+        }
+      },
+      "identity": true,
+      "strictOpposite": true
+    },
+    {
+      "attempt": 2,
+      "origin": [
+        -15.99942684173584,
+        -11.983190536499023,
+        0
+      ],
+      "direction": [
+        -0.7071068286895752,
+        0.7071067690849304,
+        0
+      ],
+      "tMax": 0.0016104573151096702,
+      "delta": 0.0008052286575548351,
+      "centerT": 0.0008051733737965533,
+      "positionErrorBound": 0.00010065358147056698,
+      "rho": 0.0000013516703065534956,
+      "derivativeMinimum": 0.7071068285272304,
+      "fieldError": 0.00011354073866997167,
+      "startSample": {
+        "value": 0.0005731582641601562,
+        "gradient": [
+          1,
+          0,
+          0
+        ],
+        "medium": "water"
+      },
+      "seedSample": {
+        "value": -0.0005664825439453125,
+        "gradient": [
+          1,
+          0,
+          0
+        ],
+        "medium": "air"
+      },
+      "q": {
+        "status": "complete",
+        "originMedium": "water",
+        "firstBoundary": {
+          "t": 0.0008092193747870624,
+          "point": [
+            -15.99999904628166,
+            -11.982618332001437,
+            0
+          ],
+          "outwardNormal": [
+            -1,
+            0,
+            0
+          ],
+          "kind": "airWater",
+          "mediumBefore": "water",
+          "mediumAfter": "air"
+        },
+        "boundaries": [
+          {
+            "t": 0.0008092193747870624,
+            "point": [
+              -15.99999904628166,
+              -11.982618332001437,
+              0
+            ],
+            "outwardNormal": [
+              -1,
+              0,
+              0
+            ],
+            "kind": "airWater",
+            "mediumBefore": "water",
+            "mediumAfter": "air"
+          },
+          {
+            "t": 0.0008092194912023842,
+            "point": [
+              -15.999999046363978,
+              -11.982618331919118,
+              0
+            ],
+            "outwardNormal": [
+              -1,
+              0,
+              0
+            ],
+            "kind": "tangent",
+            "mediumBefore": "air",
+            "mediumAfter": "air"
+          }
+        ],
+        "waterIntervals": [
+          [
+            0,
+            0.0008092193747870624
+          ]
+        ],
+        "waterLength": 0.0008092193747870624,
+        "diagnostics": {
+          "cells": 2,
+          "residual": 1.0004448658396115e-11,
+          "roots": 2,
+          "end": 0.0016104573151096702
+        }
+      },
+      "identity": true,
+      "strictOpposite": true
+    },
+    {
+      "attempt": 3,
+      "origin": [
+        -15.998857498168945,
+        -11.983759880065918,
+        0
+      ],
+      "direction": [
+        -0.7071068286895752,
+        0.7071067690849304,
+        0
+      ],
+      "tMax": 0.0032209146302193403,
+      "delta": 0.0016104573151096702,
+      "centerT": 0.0016103467475931067,
+      "positionErrorBound": 0.00010065358147056698,
+      "rho": 6.93916106628549e-7,
+      "derivativeMinimum": 0.7071068285272304,
+      "fieldError": 0.00005828938587627616,
+      "startSample": {
+        "value": 0.0011425018310546875,
+        "gradient": [
+          1,
+          0,
+          0
+        ],
+        "medium": "water"
+      },
+      "seedSample": {
+        "value": -0.0011348724365234375,
+        "gradient": [
+          1,
+          0,
+          0
+        ],
+        "medium": "air"
+      },
+      "q": {
+        "status": "complete",
+        "originMedium": "water",
+        "firstBoundary": {
+          "t": 0.0016184387495741248,
+          "point": [
+            -16.000001907260586,
+            -11.982615471070744,
+            0
+          ],
+          "outwardNormal": [
+            -1,
+            0,
+            0
+          ],
+          "kind": "airWater",
+          "mediumBefore": "water",
+          "mediumAfter": "air"
+        },
+        "boundaries": [
+          {
+            "t": 0.0016184387495741248,
+            "point": [
+              -16.000001907260586,
+              -11.982615471070744,
+              0
+            ],
+            "outwardNormal": [
+              -1,
+              0,
+              0
+            ],
+            "kind": "airWater",
+            "mediumBefore": "water",
+            "mediumAfter": "air"
+          },
+          {
+            "t": 0.0016184389824047685,
+            "point": [
+              -16.000001907425222,
+              -11.982615470906108,
+              0
+            ],
+            "outwardNormal": [
+              -1,
+              0,
+              0
+            ],
+            "kind": "tangent",
+            "mediumBefore": "air",
+            "mediumAfter": "air"
+          }
+        ],
+        "waterIntervals": [
+          [
+            0,
+            0.0016184387495741248
+          ]
+        ],
+        "waterLength": 0.0016184387495741248,
+        "diagnostics": {
+          "cells": 2,
+          "residual": 2.000889731679223e-11,
+          "roots": 2,
+          "end": 0.0032209146302193403
+        }
+      },
+      "identity": true,
+      "strictOpposite": true
+    }
+  ],
+  "gpuErrors": [],
+  "sourceHashesBefore": {
+    "src/opticalWorldTransport.ts": "73ce5bb09b4de8c7627740f92c2ef7df07f8a5fca1f29417caa10ea4fc6b8d3f",
+    "src/opticalWorldGeometry.ts": "4bfb04759288ba7b2ec2760b11cc63668864704e3d6d06eb6acf0e09ae05ef89",
+    "src/opticalWorldGeometryWgsl.ts": "bcb4b7f296a87d6f0895b3d3c9e47a9244ccc8b1cda8b62a6a60e3654130dc44"
+  },
+  "sourceHashesAfter": {
+    "src/opticalWorldTransport.ts": "73ce5bb09b4de8c7627740f92c2ef7df07f8a5fca1f29417caa10ea4fc6b8d3f",
+    "src/opticalWorldGeometry.ts": "4bfb04759288ba7b2ec2760b11cc63668864704e3d6d06eb6acf0e09ae05ef89",
+    "src/opticalWorldGeometryWgsl.ts": "bcb4b7f296a87d6f0895b3d3c9e47a9244ccc8b1cda8b62a6a60e3654130dc44"
+  },
+  "sourcesUnchanged": true,
+  "pageErrors": []
+}

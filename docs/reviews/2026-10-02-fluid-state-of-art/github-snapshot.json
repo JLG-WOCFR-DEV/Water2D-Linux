@@ -1,0 +1,256 @@
+{
+  "checked_on": "2026-10-02",
+  "timezone": "Europe/Paris",
+  "scope": "Default branch head for 15 fluid-related repositories cited in local Markdown; exact SHA comparison only where a prior SHA was recorded. No execution, exhaustive branch/tag/PR scan or hardware benchmark.",
+  "repositories": [
+    {
+      "repository": "jeantimex/fluid",
+      "default_branch": "main",
+      "head_sha": "9daf3ae2add7dedc3eadcc10da5e4a44ef1b771f",
+      "head_committer_date_utc": "2026-04-17T05:31:20Z",
+      "head_subject": "fix device tilt",
+      "commit_url": "https://github.com/jeantimex/fluid/commit/9daf3ae2add7dedc3eadcc10da5e4a44ef1b771f",
+      "api_url": "https://api.github.com/repos/jeantimex/fluid/commits?per_page=1",
+      "pushed_at_utc": "2026-04-17T05:31:23Z",
+      "license_spdx_detected": "MIT",
+      "baseline": {
+        "sha": "9daf3ae2add7dedc3eadcc10da5e4a44ef1b771f",
+        "date": "2026-09-01",
+        "source": "ROADMAP-HISTORY.md"
+      },
+      "equals_baseline": true
+    },
+    {
+      "repository": "jeantimex/webgpu-water",
+      "default_branch": "main",
+      "head_sha": "59d680ce4d39d62758fb10820dc754adedf622c9",
+      "head_committer_date_utc": "2026-06-21T15:40:54Z",
+      "head_subject": "updated npm packages",
+      "commit_url": "https://github.com/jeantimex/webgpu-water/commit/59d680ce4d39d62758fb10820dc754adedf622c9",
+      "api_url": "https://api.github.com/repos/jeantimex/webgpu-water/commits?per_page=1",
+      "pushed_at_utc": "2026-06-21T15:40:57Z",
+      "license_spdx_detected": "MIT",
+      "baseline": null,
+      "equals_baseline": null
+    },
+    {
+      "repository": "jeantimex/threejs-water",
+      "default_branch": "main",
+      "head_sha": "f35a700a16fe386beac997806ed4471018c93ef7",
+      "head_committer_date_utc": "2026-09-07T05:02:38Z",
+      "head_subject": "improve knot's waveform",
+      "commit_url": "https://github.com/jeantimex/threejs-water/commit/f35a700a16fe386beac997806ed4471018c93ef7",
+      "api_url": "https://api.github.com/repos/jeantimex/threejs-water/commits?per_page=1",
+      "pushed_at_utc": "2026-09-07T05:02:40Z",
+      "license_spdx_detected": "NOASSERTION",
+      "baseline": null,
+      "equals_baseline": null
+    },
+    {
+      "repository": "matsuoka-601/Splash",
+      "default_branch": "main",
+      "head_sha": "3df5d621e6f153d7269037cbd8606bd83796f3fd",
+      "head_committer_date_utc": "2025-04-22T16:53:40Z",
+      "head_subject": "Merge remote-tracking branch 'refs/remotes/origin/main'",
+      "commit_url": "https://github.com/matsuoka-601/Splash/commit/3df5d621e6f153d7269037cbd8606bd83796f3fd",
+      "api_url": "https://api.github.com/repos/matsuoka-601/Splash/commits?per_page=1",
+      "pushed_at_utc": "2025-04-22T16:53:46Z",
+      "license_spdx_detected": "MIT",
+      "baseline": null,
+      "equals_baseline": null
+    },
+    {
+      "repository": "matsuoka-601/Particles4All",
+      "default_branch": "main",
+      "head_sha": "58d6fa6d2c50e3f58da5c7a6f9b885ce26c485f0",
+      "head_committer_date_utc": "2026-08-24T14:00:35Z",
+      "head_subject": "Update README.md",
+      "commit_url": "https://github.com/matsuoka-601/Particles4All/commit/58d6fa6d2c50e3f58da5c7a6f9b885ce26c485f0",
+      "api_url": "https://api.github.com/repos/matsuoka-601/Particles4All/commits?per_page=1",
+      "pushed_at_utc": "2026-08-24T14:00:36Z",
+      "license_spdx_detected": "MIT",
+      "baseline": null,
+      "equals_baseline": null
+    },
+    {
+      "repository": "matsuoka-601/WebGPU-Ocean",
+      "default_branch": "main",
+      "head_sha": "3bd932778650b5e756ba2590969ed618313843ad",
+      "head_committer_date_utc": "2025-06-09T14:32:57Z",
+      "head_subject": "Update README.md",
+      "commit_url": "https://github.com/matsuoka-601/WebGPU-Ocean/commit/3bd932778650b5e756ba2590969ed618313843ad",
+      "api_url": "https://api.github.com/repos/matsuoka-601/WebGPU-Ocean/commits?per_page=1",
+      "pushed_at_utc": "2025-06-09T14:32:57Z",
+      "license_spdx_detected": "MIT",
+      "baseline": null,
+      "equals_baseline": null
+    },
+    {
+      "repository": "shuya-tamaru/fluid-simulation-tsl",
+      "default_branch": "main",
+      "head_sha": "b43acd6bd698e79e1f5321e56ca9f0d4f9015939",
+      "head_committer_date_utc": "2026-09-06T05:59:19Z",
+      "head_subject": "fix",
+      "commit_url": "https://github.com/shuya-tamaru/fluid-simulation-tsl/commit/b43acd6bd698e79e1f5321e56ca9f0d4f9015939",
+      "api_url": "https://api.github.com/repos/shuya-tamaru/fluid-simulation-tsl/commits?per_page=1",
+      "pushed_at_utc": "2026-09-06T06:46:29Z",
+      "license_spdx_detected": null,
+      "baseline": {
+        "sha": "b43acd6bd698e79e1f5321e56ca9f0d4f9015939",
+        "date": "2026-09-13",
+        "source": "docs/reviews/2026-09-13-water-ux-audit/reference-tsl.md"
+      },
+      "equals_baseline": true
+    },
+    {
+      "repository": "ScottieFox/caustic-volume",
+      "default_branch": "main",
+      "head_sha": "d87351bff19831aa9d11c0679605fad6797b133f",
+      "head_committer_date_utc": "2026-09-26T14:18:23Z",
+      "head_subject": "CAUSTIC//VOLUME v2.2.0: real-time water caustics in three.js (lite + sandbox)",
+      "commit_url": "https://github.com/ScottieFox/caustic-volume/commit/d87351bff19831aa9d11c0679605fad6797b133f",
+      "api_url": "https://api.github.com/repos/ScottieFox/caustic-volume/commits?per_page=1",
+      "pushed_at_utc": "2026-09-26T14:21:46Z",
+      "license_spdx_detected": "MIT",
+      "baseline": {
+        "sha": "d87351bff19831aa9d11c0679605fad6797b133f",
+        "date": "2026-09-27",
+        "source": "docs/references/2026-09-27-caustic-volume/README.md"
+      },
+      "equals_baseline": true
+    },
+    {
+      "repository": "InteractiveComputerGraphics/SPlisHSPlasH",
+      "default_branch": "master",
+      "head_sha": "f3f677140761db7637b5443beb54f19f1f835ed4",
+      "head_committer_date_utc": "2026-09-01T10:25:40Z",
+      "head_subject": "- fixes",
+      "commit_url": "https://github.com/InteractiveComputerGraphics/SPlisHSPlasH/commit/f3f677140761db7637b5443beb54f19f1f835ed4",
+      "api_url": "https://api.github.com/repos/InteractiveComputerGraphics/SPlisHSPlasH/commits?per_page=1",
+      "pushed_at_utc": "2026-09-01T10:57:03Z",
+      "license_spdx_detected": "MIT",
+      "baseline": null,
+      "equals_baseline": null
+    },
+    {
+      "repository": "PavelDoGreat/WebGL-Fluid-Simulation",
+      "default_branch": "master",
+      "head_sha": "a2d292931f19d9b3b9f564e23e6c32729d2121c3",
+      "head_committer_date_utc": "2024-11-12T13:29:22Z",
+      "head_subject": "Merge pull request #91 from pbrubaker/main",
+      "commit_url": "https://github.com/PavelDoGreat/WebGL-Fluid-Simulation/commit/a2d292931f19d9b3b9f564e23e6c32729d2121c3",
+      "api_url": "https://api.github.com/repos/PavelDoGreat/WebGL-Fluid-Simulation/commits?per_page=1",
+      "pushed_at_utc": "2024-11-12T13:29:23Z",
+      "license_spdx_detected": "MIT",
+      "baseline": null,
+      "equals_baseline": null
+    },
+    {
+      "repository": "SebLague/Fluid-Sim",
+      "default_branch": "main",
+      "head_sha": "4717b7259718d349b0001c82836f24ce5fec81d7",
+      "head_committer_date_utc": "2025-10-19T19:32:45Z",
+      "head_subject": "Fix mistake in comments",
+      "commit_url": "https://github.com/SebLague/Fluid-Sim/commit/4717b7259718d349b0001c82836f24ce5fec81d7",
+      "api_url": "https://api.github.com/repos/SebLague/Fluid-Sim/commits?per_page=1",
+      "pushed_at_utc": "2025-10-19T19:32:45Z",
+      "license_spdx_detected": "MIT",
+      "baseline": null,
+      "equals_baseline": null
+    },
+    {
+      "repository": "dli/fluid",
+      "default_branch": "master",
+      "head_sha": "ac3ee551ee33caaf4c0aa38da21e2be5562fd5ab",
+      "head_committer_date_utc": "2016-06-29T22:06:44Z",
+      "head_subject": "Update README",
+      "commit_url": "https://github.com/dli/fluid/commit/ac3ee551ee33caaf4c0aa38da21e2be5562fd5ab",
+      "api_url": "https://api.github.com/repos/dli/fluid/commits?per_page=1",
+      "pushed_at_utc": "2020-09-11T08:01:28Z",
+      "license_spdx_detected": "MIT",
+      "baseline": null,
+      "equals_baseline": null
+    },
+    {
+      "repository": "evanw/webgl-water",
+      "default_branch": "master",
+      "head_sha": "73eda8be832b649367b25ea5690c1f0181bb56ad",
+      "head_committer_date_utc": "2016-01-07T15:50:56Z",
+      "head_subject": "link to medium post",
+      "commit_url": "https://github.com/evanw/webgl-water/commit/73eda8be832b649367b25ea5690c1f0181bb56ad",
+      "api_url": "https://api.github.com/repos/evanw/webgl-water/commits?per_page=1",
+      "pushed_at_utc": "2022-12-31T11:43:00Z",
+      "license_spdx_detected": null,
+      "baseline": null,
+      "equals_baseline": null
+    },
+    {
+      "repository": "matthias-research/pages",
+      "default_branch": "master",
+      "head_sha": "568d9a9040a5e44e9b737decc63f7cc4c546b2c5",
+      "head_committer_date_utc": "2026-06-20T10:57:38Z",
+      "head_subject": "white cross solver",
+      "commit_url": "https://github.com/matthias-research/pages/commit/568d9a9040a5e44e9b737decc63f7cc4c546b2c5",
+      "api_url": "https://api.github.com/repos/matthias-research/pages/commits?per_page=1",
+      "pushed_at_utc": "2026-06-20T10:57:42Z",
+      "license_spdx_detected": null,
+      "baseline": null,
+      "equals_baseline": null
+    },
+    {
+      "repository": "rlguy/GridFluidSim3D",
+      "default_branch": "master",
+      "head_sha": "5dbd0ca028fc6a7ec8d9e9db56501a814c0f09f1",
+      "head_committer_date_utc": "2017-10-24T18:32:26Z",
+      "head_subject": "Fixed integer overflow error with cl_device_global_mem_size and cl_device_max_mem_alloc_size being assigned to a 'unsigned long int' instead of a 'cl_ulong'",
+      "commit_url": "https://github.com/rlguy/GridFluidSim3D/commit/5dbd0ca028fc6a7ec8d9e9db56501a814c0f09f1",
+      "api_url": "https://api.github.com/repos/rlguy/GridFluidSim3D/commits?per_page=1",
+      "pushed_at_utc": "2017-10-24T18:32:35Z",
+      "license_spdx_detected": "Zlib",
+      "baseline": null,
+      "equals_baseline": null
+    }
+  ],
+  "additional_candidates": [
+    {
+      "repository": "sakamotoyan/TiSPH_multiphase",
+      "head_sha": "c472c1a8e4e6233aae5864dfa914f258bdb6cdf0",
+      "head_committer_date_utc": "2024-03-21T13:59:57Z",
+      "head_subject": "Update README.md",
+      "commit_url": "https://github.com/sakamotoyan/TiSPH_multiphase/commit/c472c1a8e4e6233aae5864dfa914f258bdb6cdf0"
+    },
+    {
+      "repository": "jeroenwjb/webgpu-fluid-sim",
+      "head_sha": "b46a72ee3822cae9b4c20ce6da93a9a3a61e372c",
+      "head_committer_date_utc": "2026-09-08T20:38:04Z",
+      "head_subject": "Updated readme",
+      "commit_url": "https://github.com/jeroenwjb/webgpu-fluid-sim/commit/b46a72ee3822cae9b4c20ce6da93a9a3a61e372c"
+    },
+    {
+      "repository": "LinzhouLi/WebGPU-Fluid-Simulation",
+      "head_sha": "32105334f03705cd8d34ed0400be420052f32ece",
+      "head_committer_date_utc": "2026-08-11T13:06:18Z",
+      "head_subject": "gitignore",
+      "commit_url": "https://github.com/LinzhouLi/WebGPU-Fluid-Simulation/commit/32105334f03705cd8d34ed0400be420052f32ece"
+    },
+    {
+      "repository": "rlguy/Blender-FLIP-Fluids",
+      "head_sha": "70a0e954018fe39e1f9c3631264989569752bb7a",
+      "head_committer_date_utc": "2026-08-24T22:35:14Z",
+      "head_subject": "Updated Discord invite link",
+      "commit_url": "https://github.com/rlguy/Blender-FLIP-Fluids/commit/70a0e954018fe39e1f9c3631264989569752bb7a"
+    }
+  ],
+  "path_specific_check": {
+    "repository": "matthias-research/pages",
+    "path": "tenMinutePhysics/18-flip.html",
+    "latest_commit_sha": "b5239f60d0a3d0b9b57db0db25a85374ccc84aee",
+    "latest_committer_date_utc": "2022-12-31T15:49:15Z"
+  },
+  "release_check": {
+    "repository": "InteractiveComputerGraphics/SPlisHSPlasH",
+    "tag": "2.18.1",
+    "published_at_utc": "2026-09-01T10:43:39Z",
+    "url": "https://github.com/InteractiveComputerGraphics/SPlisHSPlasH/releases/tag/2.18.1"
+  }
+}

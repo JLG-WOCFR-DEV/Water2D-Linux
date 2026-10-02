@@ -70,6 +70,82 @@ function scalarGradient(field, grid, p) {
     return (sample(field, grid, b).value - sample(field, grid, a).value) / step;
   });
 }
+// Independent interval bound from the twelve edge slopes of every intersected
+// cell. A trilinear gradient component is a convex combination of four edges.
+function prefixSlopeMinimum(field, grid, a, b, direction, after) {
+  const n = grid.nodes,
+    h = grid.min.map((v, i) => (grid.max[i] - v) / (n - 1)),
+    lo = a.map((v, i) => Math.min(v, b[i])),
+    hi = a.map((v, i) => Math.max(v, b[i]));
+  if (lo.some((v, i) => v < grid.min[i]) || hi.some((v, i) => v > grid.max[i])) return -Infinity;
+  const first = lo.map((v, i) => Math.max(0, Math.floor((v - grid.min[i]) / h[i]))),
+    last = hi.map((v, i) => Math.min(n - 2, Math.floor((v - grid.min[i]) / h[i]))),
+    sign = after === 'water' ? 1 : -1;
+  let minimum = Infinity;
+  for (let z = first[2]; z <= last[2]; z++)
+    for (let y = first[1]; y <= last[1]; y++)
+      for (let x = first[0]; x <= last[0]; x++) {
+        let bound = 0;
+        for (let axis = 0; axis < 3; axis++) {
+          const other = [0, 1, 2].filter((i) => i !== axis),
+            slopes = [];
+          for (let j = 0; j < 4; j++) {
+            const c = [x, y, z];
+            c[other[0]] += j & 1;
+            c[other[1]] += (j >> 1) & 1;
+            const index = c[0] + n * (c[1] + n * c[2]),
+              stride = n ** axis;
+            slopes.push((sign * direction[axis] * (field[index + stride] - field[index])) / h[axis]);
+          }
+          bound += Math.min(...slopes);
+        }
+        minimum = Math.min(minimum, bound);
+      }
+  return minimum;
+}
+export function isolateOracleSource(field, grid, origin, direction, source) {
+  const local = sample(field, grid, origin),
+    gradient = scalarGradient(field, grid, origin),
+    slope = Math.abs(dot(gradient, direction)),
+    step = Math.min(...grid.min.map((v, i) => (grid.max[i] - v) / (grid.nodes - 1))),
+    magnitude = field.reduce((m, v) => Math.max(m, Math.abs(v)), 0),
+    scalarError = 1024 * Number.EPSILON * magnitude * (1 + Math.max(...origin.map(Math.abs)) / step);
+  if (!(slope > scalarError / step)) return null;
+  // traceCpu/Cardano R31-a classifies whole-cell coefficients below 1e-10
+  // as degenerate. Keep the certified seed beyond that oracle's resolution;
+  // this is a compatibility margin, not a changed comparison tolerance.
+  const scalarMargin = Math.max(scalarError, 16 * 1e-10),
+    uncertainty =
+      (4 * (Math.abs(local.value) + scalarMargin)) / slope +
+      128 * Number.EPSILON * Math.max(1, ...origin.map(Math.abs));
+  if (!(uncertainty > 0 && uncertainty < step * 0.01)) return null;
+  const a = at(origin, direction, -uncertainty),
+    b = at(origin, direction, uncertainty),
+    sign = source.after === 'water' ? 1 : -1,
+    minimum = prefixSlopeMinimum(field, grid, a, b, direction, source.after);
+  if (
+    !(minimum > scalarError / step) ||
+    !(sign * sample(field, grid, a).value < -scalarError) ||
+    !(sign * sample(field, grid, b).value > scalarMargin)
+  )
+    return null;
+  // The strictly monotone interval has exactly one root. Bisect its scalar
+  // samples directly: Cardano's whole-cell coefficient floor is unsuitable for
+  // a double-precision prefix whose total field amplitude is below 1e-10.
+  let left = -uncertainty,
+    right = uncertainty;
+  for (let i = 0; i < 64; i++) {
+    const middle = (left + right) / 2;
+    if (middle === left || middle === right) break;
+    if (sign * sample(field, grid, at(origin, direction, middle)).value > 0) right = middle;
+    else left = middle;
+  }
+  const root = (left + right) / 2,
+    outward = sample(field, grid, at(origin, direction, root)).normal;
+  if (!outward || dot(outward, source.outwardNormal) <= 0.999999) return null;
+  const water = source.after === 'water' ? uncertainty - Math.max(0, root) : Math.max(0, root);
+  return { seed: b, advance: uncertainty, water };
+}
 /** Independent double CPU transport: cell-slab/Cardano geometry and angle-law Snell. */
 export function transportOracle(field, grid, ray, settings) {
   let origin = [...ray.origin],
@@ -81,54 +157,22 @@ export function transportOracle(field, grid, ray, settings) {
     source = null;
   const events = [];
   for (let count = 0; count <= 8; count++) {
+    if (source) {
+      const prefix = isolateOracleSource(field, grid, origin, direction, source);
+      if (
+        !prefix ||
+        prefix.advance >= Math.min(boxDistance(origin, direction, settings.receiver), ray.tMax - distance)
+      )
+        return { status: 'unresolved', events, reason: 'oracle source not uniquely isolated' };
+      waterLength += prefix.water;
+      distance += prefix.advance;
+      origin = prefix.seed;
+    }
     const receiver = boxDistance(origin, direction, settings.receiver);
     const tMax = Math.min(receiver, ray.tMax - distance);
     const q = traceCpu(field, grid, { origin, direction, tMax });
     if (q.status !== 'complete') return { status: 'unresolved', events };
-    let boundary = q.boundaries[0];
-    if (source) {
-      const local = sample(field, grid, origin),
-        gradient = scalarGradient(field, grid, origin),
-        slope = Math.abs(dot(gradient, direction));
-      const step = Math.min(...grid.min.map((v, i) => (grid.max[i] - v) / (grid.nodes - 1)));
-      const magnitude = field.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-      const scalarError = 1024 * Number.EPSILON * magnitude * (1 + Math.max(...origin.map(Math.abs)) / step);
-      if (!(slope > scalarError / step))
-        return { status: 'unresolved', events, reason: 'oracle grazing source' };
-      const uncertainty =
-        (4 * (Math.abs(local.value) + scalarError)) / slope +
-        128 * Number.EPSILON * Math.max(1, ...origin.map(Math.abs));
-      if (!(uncertainty < step * 0.01))
-        return { status: 'unresolved', events, reason: 'oracle source uncertainty' };
-      const prefixOrigin = at(origin, direction, -uncertainty),
-        prefix = traceCpu(field, grid, { origin: prefixOrigin, direction, tMax: 2 * uncertainty });
-      const isolated = prefix.boundaries[0];
-      const compatible = (b) =>
-        b.kind === 'airWater' &&
-        b.mediumAfter === source.after &&
-        b.outwardNormal &&
-        dot(b.outwardNormal, source.outwardNormal) > 0.999999;
-      const capA = sample(field, grid, prefixOrigin).value,
-        capB = sample(field, grid, at(origin, direction, uncertainty)).value;
-      const opposite =
-        source.after === 'water'
-          ? capA < -scalarError && capB > scalarError
-          : capA > scalarError && capB < -scalarError;
-      if (
-        prefix.status !== 'complete' ||
-        prefix.boundaries.length !== 1 ||
-        !isolated ||
-        !compatible(isolated) ||
-        !opposite
-      )
-        return { status: 'unresolved', events, reason: 'oracle source not uniquely isolated' };
-      const candidates = q.boundaries.filter((b) => b.t <= uncertainty);
-      if (candidates.length > 1 || candidates.some((b) => !compatible(b)))
-        return { status: 'unresolved', events, reason: 'oracle competing source roots' };
-      // Only the single identity-certified source event may be omitted. The
-      // prefix proof excludes a second interface; all later roots remain.
-      boundary = candidates.length ? q.boundaries[1] : q.boundaries[0];
-    }
+    const boundary = q.boundaries[0];
     const end = boundary?.t ?? tMax;
     waterLength += q.intervals.reduce((s, [a, b]) => s + Math.max(0, Math.min(end, b) - a), 0);
     distance += end;

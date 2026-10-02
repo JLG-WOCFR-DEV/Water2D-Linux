@@ -17,6 +17,9 @@ import { mappedFloat32, type PhysicalState } from './benchmark';
 import { GpuPassProfiler, type GpuPassTiming } from './gpuProfiler';
 import { checkedRenderTargetAllocation3D } from './renderTargetAllocation3d';
 import { planJacobiProjection, planSim2DPasses } from './simPassPlan';
+import { MaterialError, equalInkProfile, nextMaterialEpoch, validateInkProfile, type InkCommand, type InkProfile, type MaterialResult } from './fluidMaterial';
+import { MaterialBusyError, PassiveInkGpu } from './fluidMaterialGpu';
+import type { MaterialSnapshotV1 } from './fluidMaterialSnapshot';
 
 export const S = 11;
 const HRAD = 26;
@@ -32,6 +35,78 @@ type F32 = Float32Array<ArrayBuffer>;
 type U32 = Uint32Array<ArrayBuffer>;
 
 export class SimGPU {
+  private ink?: PassiveInkGpu;
+  private inkActivating = false;
+  private inkClosed = false;
+  private materialEpoch = nextMaterialEpoch();
+  private simulatedSeconds = 0;
+  private pollPromise?: Promise<void>;
+  private legacyReads = new Set<Promise<unknown>>();
+  private trackLegacyRead<T>(promise: Promise<T>): Promise<T> {
+    this.legacyReads.add(promise);
+    void promise.finally(() => this.legacyReads.delete(promise)).catch(() => {});
+    return promise;
+  }
+  get materialBusy(): boolean { return this.inkActivating || !!this.ink?.busy; }
+  get materialEnabled(): boolean { return !!this.ink; }
+  get materialNeedsFlush(): boolean { return !!this.ink?.needsFlush; }
+  /** Host admission occurs before splash/stir/piston/tick mutations. */
+  canMaterialBatch(steps: number, simulatedDelta: number): boolean {
+    if (this.materialBusy) return false;
+    if (!this.ink) return true;
+    const emission = this.tap.on && this.tap.rate > 0 ? Math.max(0, Math.floor(this.tap.acc + this.tap.rate * simulatedDelta)) : 0;
+    return this.ink.canBatch(steps, Math.min(emission, steps * CAP));
+  }
+  private assertMaterialMutable(): void {
+    if (this.inkActivating) throw new MaterialBusyError();
+    this.ink?.assertMutable();
+  }
+  async enablePassiveInk(profile: InkProfile, signal?: AbortSignal): Promise<MaterialResult> {
+    if (this.inkClosed || signal?.aborted) return { ok: false, reason: 'aborted' };
+    const invalid = validateInkProfile(profile); if (invalid) return { ok: false, reason: invalid };
+    if (this.ink) return equalInkProfile(this.ink.profile, profile) ? this.ink.result() : { ok: false, reason: 'unsupported' };
+    if (this.inkActivating) return { ok: false, reason: 'budget' };
+    this.inkActivating = true;
+    const epoch = this.materialEpoch;
+    const candidate = new PassiveInkGpu(epoch, profile, this.device, CAP,
+      { pv:this.pvBuf, alive:this.aliveBuf, aliveDst:this.aliveDstBuf, counters:this.statsBuf });
+    try {
+      await this.pollPromise;
+      await Promise.allSettled([...this.legacyReads]);
+      if (this.inkClosed || signal?.aborted) throw new MaterialError('aborted');
+      await candidate.initialize(signal);
+      if (this.inkClosed || signal?.aborted) throw new MaterialError('aborted');
+      if (epoch !== this.materialEpoch) throw new MaterialError('stale');
+      this.N = candidate.initialLiveCount;
+      this.ink = candidate; return candidate.result();
+    } catch (error) {
+      candidate.destroy();
+      return { ok:false, reason:signal?.aborted ? 'aborted' : error instanceof MaterialError ? error.reason
+        : error && typeof error==='object' && 'reason' in error && error.reason==='budget' ? 'budget' : 'allocation' };
+    } finally { this.inkActivating = false; }
+  }
+  setEmitterConcentration(value: number): MaterialResult { return this.ink?.setEmitter(value) ?? { ok:false, reason:this.inkClosed?'aborted':'unsupported' }; }
+  addInk(command: InkCommand): MaterialResult { return this.ink?.add(command) ?? { ok:false, reason:this.inkClosed?'aborted':'unsupported' }; }
+  async flushMaterialCommands(signal?: AbortSignal): Promise<MaterialResult> {
+    if (!this.ink) return { ok:false, reason:this.inkClosed?'aborted':'unsupported' };
+    try { await this.ink.flush(signal); return { ok:true, epoch:this.ink.epoch, revision:this.ink.executedRevision }; }
+    catch (error) { return { ok:false, reason:this.inkClosed || this.ink.closed || signal?.aborted?'aborted':error instanceof MaterialError?error.reason:'allocation' }; }
+  }
+  async readMaterialSnapshot(signal?: AbortSignal): Promise<MaterialSnapshotV1> {
+    if (!this.ink) throw new MaterialError(this.inkClosed?'aborted':'unsupported');
+    return await this.ink.snapshot(S,()=>this.simulatedSeconds,signal);
+  }
+  destroyPassiveInk(): void { this.inkClosed=true;this.ink?.destroy(); }
+  /** Awaitable reset for the app; direct synchronous spawn remains fail-before-effect under an async owner. */
+  async resetPassiveInkWater(frac = 1): Promise<void> {
+    if (!this.ink) { this.spawn(frac); return; }
+    this.ink.invalidateReads();
+    await this.ink.owned('material-reset', async () => {
+      await this.device.queue.onSubmittedWorkDone();
+      if (this.inkClosed) throw new MaterialError('aborted');
+      this.spawnUnreserved(frac);
+    });
+  }
   device: GPUDevice;
   W: number; H: number; N = 0;
   CAP = CAP;
@@ -145,7 +220,7 @@ export class SimGPU {
     this.maxN = 3200;
     this.lastErr = null;
 
-    device.lost?.then(info => { this.lastErr = 'lost: ' + (info.reason || 'unknown'); });
+    device.lost?.then(info => { this.lastErr = 'lost: ' + (info.reason || 'unknown'); this.destroyPassiveInk(); });
     device.addEventListener?.('uncapturederror', e => {
       this.lastErr = (e.error && e.error.message) || String(e.error || e);
     });
@@ -500,6 +575,11 @@ export class SimGPU {
   }
 
   async resize(fx: number, fy: number): Promise<void> {
+    if (this.ink) return await this.ink.owned('material-resize',()=>this.resizeUnreserved(fx,fy));
+    this.assertMaterialMutable();
+    await this.resizeUnreserved(fx,fy);
+  }
+  private async resizeUnreserved(fx: number, fy: number): Promise<void> {
     const nextW = this.W * fx;
     const nextH = this.H * fy;
     this.lastErr = null;
@@ -509,6 +589,12 @@ export class SimGPU {
   }
 
   spawn(frac = 1): void {
+    this.ink?.invalidateReads();
+    this.assertMaterialMutable();
+    this.spawnUnreserved(frac);
+  }
+  private spawnUnreserved(frac: number): void {
+    this.materialEpoch = nextMaterialEpoch();this.simulatedSeconds=0;
     const t = this.tank, M = MARGIN + S;
     const cols = Math.max(4, Math.floor((t.R - t.L - 2 * M) / S));
     const rowsMax = Math.max(2, Math.floor((t.floor - t.top - M) / S));
@@ -533,11 +619,15 @@ export class SimGPU {
     const q = this.device.queue;
     q.writeBuffer(this.pvBuf, 0, data);
     q.writeBuffer(this.aliveBuf, 0, alive);
-    this.clearWhitewater();
+    this.ink?.resetParticles(this.materialEpoch);
+    this.clearWhitewaterUnreserved();
     this._bodyDirty = true;
   }
 
   clearWhitewater(): void {
+    this.clearWhitewaterUnreserved();
+  }
+  private clearWhitewaterUnreserved(): void {
     if (this._zeroWw) this.device.queue.writeBuffer(this.wwBuf, 0, this._zeroWw);
     this.wwN = 0;
   }
@@ -679,7 +769,12 @@ export class SimGPU {
   get stretchAngle(){ return this._viewMode === 0; }
 
   step(dt: number, poll = true, profileGpu = true): void {
+    this.assertMaterialMutable();
     const q = this.device.queue;
+    if (this.ink) {
+      const projected = this.tap.on && this.tap.rate > 0 ? Math.max(0,Math.min(Math.floor(this.tap.acc+this.tap.rate*dt),CAP-this.N)) : 0;
+      this.ink.prepareStep(Math.min(this.N+projected,CAP),projected);
+    }
     let emitK = 0;
     const tp = this.tap;
     if (tp.on && tp.rate > 0){
@@ -747,6 +842,7 @@ export class SimGPU {
     if (this._zeroG) q.writeBuffer(this._gcount, 0, this._zeroG);
 
     const enc = this.device.createCommandEncoder();
+    this.ink?.encodeInjections(enc);
     if (profileGpu) this._gpuProfiler.beginFrame();
     const nSim = Math.min(Math.max(this.N, 1), CAP);
     this._pass(enc, 'gridCount', this.kGridCount, nSim);
@@ -801,12 +897,15 @@ export class SimGPU {
       this._pass1(enc, 'rockInt', this.kRockInt2);
     }
     this._pass1(enc, 'aliveScan', this.kAliveScan);
+    this.ink?.encodeCompact(enc);
     this._pass(enc, 'compactA', this.kCompactA, nSim);
     this._pass(enc, 'compactB', this.kCompactB, nSim);
+    this.ink?.encodePublish(enc);
     this._pass(enc, 'renderPack', this.kRenderPack, nSim);
     enc.copyBufferToBuffer(this.statsBuf, 0, this.indirectBuf, 4, 4);
     this._gpuProfiler.resolve(enc);
     q.submit([enc.finish()]);
+    this.simulatedSeconds += dt;
 
     if (poll) this._poll();
 
@@ -819,6 +918,11 @@ export class SimGPU {
   }
 
   async getAvgSpeed(){
+    if (this.inkActivating) throw new MaterialBusyError();
+    if (this.ink) return await this.ink.owned('material-speed-read',()=>this.getAvgSpeedUnreserved());
+    return await this.trackLegacyRead(this.getAvgSpeedUnreserved());
+  }
+  private async getAvgSpeedUnreserved(){
     try {
       await this.device.queue.onSubmittedWorkDone();
       const bytes = Math.min(this.N || 0, CAP) * 16;
@@ -841,6 +945,11 @@ export class SimGPU {
 
   /** Snapshot physique lu après achèvement de la queue GPU. */
   async getPhysicalState(): Promise<PhysicalState> {
+    if (this.inkActivating) throw new MaterialBusyError();
+    if (this.ink) return await this.ink.owned('material-physical-read',()=>this.getPhysicalStateUnreserved());
+    return await this.trackLegacyRead(this.getPhysicalStateUnreserved());
+  }
+  private async getPhysicalStateUnreserved(): Promise<PhysicalState> {
     try {
       await this.device.queue.onSubmittedWorkDone();
       const n = Math.min(this.N || 0, CAP);
@@ -868,6 +977,11 @@ export class SimGPU {
   }
 
   async readBodies(){
+    if (this.inkActivating) throw new MaterialBusyError();
+    if (this.ink) return await this.ink.owned('material-body-read',()=>this.readBodiesUnreserved());
+    return await this.trackLegacyRead(this.readBodiesUnreserved());
+  }
+  private async readBodiesUnreserved(){
     try {
       const enc = this.device.createCommandEncoder();
       enc.copyBufferToBuffer(this.bodyBuf, 0, this._stageC, 0, BODY_BYTES);
@@ -943,7 +1057,7 @@ export class SimGPU {
         this._stageB.unmap();
       }
     };
-    run().catch(e => { if (!this.lastErr) this.lastErr = 'poll: ' + (e && e.message || e); })
+    this.pollPromise = (this.ink ? this.ink.owned('material-poll', run) : run()).catch(e => { if (!this.lastErr) this.lastErr = 'poll: ' + (e && e.message || e); })
          .finally(() => { this._pollBusy = false; });
   }
 

@@ -7,6 +7,8 @@ import {
 import {
   OpticalWorldGeometry,
   worldBeerTransmission,
+  worldSample,
+  type WorldBoundary,
   type WorldRay,
   type WorldTrace,
   type WorldVec3,
@@ -122,6 +124,144 @@ describe('R31-b optical transport: independent plane oracles', () => {
     }
     expect(() => resolveWorldOpticalInterface([0, 0, -1], [0, 0, 1], 'solid', 'water')).toThrow();
   });
+});
+
+// This exercises the real continuation orchestration and nodal tube proof;
+// only GPU readback is replaced. The genuine cell-face witness is recorded
+// separately in continuation-diagnostic-result.json.
+describe('R31-b source occurrences in a certified monotone tube', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  async function continuationFixture(
+    change?: (duplicate: WorldBoundary, delta: number) => void,
+    sourceOffset = 0,
+  ) {
+    const grid = {
+      min: [-128, -128, -128] as WorldVec3,
+      max: [128, 128, 128] as WorldVec3,
+      nodes: 33 as const,
+    };
+    const field = new Float32Array(33 ** 3);
+    for (let z = 0; z < 33; z++)
+      for (let y = 0; y < 33; y++)
+        for (let x = 0; x < 33; x++) {
+          const px = -128 + 8 * x;
+          field[x + 33 * (y + 33 * z)] = Math.min(16 - px, px + 16);
+        }
+    const source: WorldBoundary = {
+      t: 1,
+      point: [-16 + sourceOffset, -12, 0],
+      outwardNormal: [-1, 0, 0],
+      kind: 'airWater',
+      mediumBefore: 'water',
+      mediumAfter: 'air',
+    };
+    let call = 0;
+    const geometry = {
+      grid,
+      toleranceT: 8e-5,
+      injectField: vi.fn(async () => {}),
+      destroy: vi.fn(),
+      point: (p: WorldVec3) => worldSample(field, grid, p),
+      trace: vi.fn(async (rays: readonly WorldRay[]): Promise<WorldTrace[]> => {
+        call++;
+        return rays.map((ray) => {
+          let boundaries: WorldBoundary[] = [],
+            waterIntervals: [number, number][] = [];
+          const originMedium = worldSample(field, grid, ray.origin).medium;
+          if (call === 1) {
+            boundaries = [source];
+            waterIntervals = [[0, 1]];
+          } else if (ray.tMax < 1) {
+            const t = (ray.origin[0] + 16) / -ray.direction[0];
+            const crossing = { ...source, t, point: [-16, ray.origin[1], 0] as WorldVec3 };
+            const duplicate: WorldBoundary = {
+              ...crossing,
+              t: t + t * 2 ** -23,
+              kind: 'tangent',
+              mediumBefore: 'air',
+              mediumAfter: 'air',
+            };
+            change?.(duplicate, ray.tMax / 2);
+            boundaries = [crossing, duplicate];
+            waterIntervals = [[0, t]];
+          }
+          return {
+            status: 'complete',
+            originMedium,
+            firstBoundary: boundaries[0] ?? null,
+            boundaries,
+            waterIntervals,
+            waterLength: waterIntervals.reduce((sum, [a, b]) => sum + b - a, 0),
+            diagnostics: { cells: 2, residual: 0, roots: boundaries.length, end: ray.tMax },
+          };
+        });
+      }),
+    };
+    vi.spyOn(OpticalWorldGeometry, 'create').mockResolvedValue(geometry as unknown as OpticalWorldGeometry);
+    const transport = await OpticalWorldTransport.createFromField(
+      {} as GPUDevice,
+      grid,
+      field,
+      'source-cell-face',
+    );
+    const [path] = await transport.trace([{ origin: [-15, -12, 0], direction: [-1, 0, 0], tMax: 1024 }], {
+      nAir: 1,
+      nWater: ior,
+      sigmaA: [0.01, 0.0048, 0.0022],
+      receiver: { min: [-120, -120, -120], max: [120, 120, 120], radiance: [1, 1, 1] },
+    });
+    transport.destroy();
+    return path;
+  }
+
+  it('consumes one source crossing with its outgoing rounded tangent and retains Beer once', async () => {
+    const path = await continuationFixture();
+    expect(path.status).toBe('complete');
+    expect(path.events).toHaveLength(1);
+    expect(path.continuations).toHaveLength(1);
+    expect(path.continuations[0].sourceOccurrences).toBe(2);
+    expect(path.continuations[0].derivativeMinimum).toBeGreaterThan(0);
+    expect(path.waterLength).toBeCloseTo(1, 10);
+    expect(path.radiance![0]).toBeCloseTo(Math.exp(-0.01) * (48 / 49) * ior ** 2, 10);
+  });
+
+  it('refuses a GPU hit off the nodal interface before applying Beer or Snell', async () => {
+    // The readback advertises residual zero, as the faulty extrapolated DDA
+    // cell did. Its point has actual field residual 0.5 on the owned grid.
+    const path = await continuationFixture(undefined, 0.5);
+    expect(path.status).toBe('unresolvedGeometry');
+    expect(path.reason).toBe('air-water hit incompatible with frozen nodal field');
+    expect(path.events).toHaveLength(0);
+    expect(path.continuations).toHaveLength(0);
+    expect(path.waterLength).toBe(0);
+    expect(path.distance).toBe(0);
+    expect(path.energyTransmission).toBe(1);
+    expectVector(path.throughput, [1, 1, 1]);
+    expect(path.radiance).toBeNull();
+  });
+
+  it.each(['crossing', 'incident tangent', 'wrong normal', 'separate root', 'outside source bracket'])(
+    'refuses an extra %s instead of consuming it as the source',
+    async (kind) => {
+      const path = await continuationFixture((duplicate, delta) => {
+        if (kind === 'crossing') {
+          duplicate.kind = 'airWater';
+          duplicate.mediumAfter = 'water';
+        } else if (kind === 'incident tangent') {
+          duplicate.mediumBefore = 'water';
+          duplicate.mediumAfter = 'water';
+        } else if (kind === 'wrong normal') duplicate.outwardNormal = [0, 1, 0];
+        else if (kind === 'separate root') duplicate.t += 9e-5;
+        else duplicate.t = delta * 1.9;
+      });
+      expect(path.status).toBe('unresolvedContinuation');
+      expect(path.radiance).toBeNull();
+      expect(path.events).toHaveLength(1);
+      expect(path.continuations).toHaveLength(0);
+      expect(path.waterLength).toBe(1);
+    },
+  );
 });
 
 // These tests isolate orchestration/lifecycle from intersection accuracy. Real

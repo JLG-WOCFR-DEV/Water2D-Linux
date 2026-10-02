@@ -1,0 +1,34 @@
+{
+  "scope": "Saved actual GPU data; D=0; no product ink appearance or performance claim",
+  "gpuResultSHA256": "4d25e0edc3744c6aa3dd58439f8d9c048b3227f8df96e8d0884edd6b2ba5e4ba",
+  "appResultSHA256": "4a4606c958072acee6e498ed053f28f1340e8c28443e3699b81c506b64510ee8",
+  "plotRuntime": {
+    "python": "3.12.14",
+    "matplotlib": "3.11.2",
+    "numpy": "2.3.5"
+  },
+  "campaigns": [
+    {
+      "population": 3200,
+      "finalLiveCount": 4397,
+      "finalQLive": 385.0719037010298,
+      "independentFinalQ": 385.0719037010298,
+      "maximumAbsRawTransportBudgetError": 2.842170943040401e-14,
+      "maximumScaledRawTransportBudgetError": 1.1038761740731653e-16,
+      "journalFinalQ": 385.0719082890846,
+      "finalJournalBudgetError": 4.588054821397236e-06,
+      "budget": "1e-6 * max(1, initialQ + emittedQ + removedQ)"
+    },
+    {
+      "population": 12000,
+      "finalLiveCount": 12000,
+      "finalQLive": 265.820778932068,
+      "independentFinalQ": 265.8207789320681,
+      "maximumAbsRawTransportBudgetError": 1.1368683772161603e-13,
+      "maximumScaledRawTransportBudgetError": 4.198384446246277e-16,
+      "journalFinalQ": 265.8207865795521,
+      "finalJournalBudgetError": 7.64748409665117e-06,
+      "budget": "1e-6 * max(1, initialQ + emittedQ + removedQ)"
+    }
+  ]
+}
