@@ -1,3 +1,5 @@
+import { InkDiffusionGpu2D } from './inkDiffusionGpu2d';
+import { checkInkDiffusionBudget, diffusionCoefficient, inkDiffusionLayout2D, offInkDiffusionStatus, InkDiffusionError, type InkDiffusionBudgetContext, type InkDiffusionStatus, type InkDiffusionSolid2D } from './inkDiffusion2d';
 import { GpuExclusive3D } from './gpuExclusive3d';
 import { checkedRenderTargetAllocation3D, checkRenderTargetBudget3D } from './renderTargetAllocation3d';
 import {
@@ -20,7 +22,7 @@ export class MaterialBusyError extends Error {
   }
 }
 type Kernel = { pipe: GPUComputePipeline; layout: GPUBindGroupLayout };
-type Sources = { pv: GPUBuffer; alive: GPUBuffer; aliveDst: GPUBuffer; counters: GPUBuffer };
+type Sources = { pv: GPUBuffer; alive: GPUBuffer; aliveDst: GPUBuffer; counters: GPUBuffer; obstacles?:GPUBuffer };
 const WG = 64;
 const HEADER = `
 struct Mat { id:u32, material:u32, c:f32, reserved:u32 };
@@ -141,7 +143,11 @@ export class PassiveInkGpu extends PassiveInkState {
   private submittedRevision = 0;
   private pendingStep?: { n: number; idBase: number; revision: number; emitter: number };
   private stride: number;
-  readonly residentBytes: number;
+  private readonly baseResidentBytes: number;
+  private diffusion?:InkDiffusionGpu2D;
+  get residentBytes():number{return this.baseResidentBytes+(this.diffusion?.residentBytes??0);}
+  override get terminalFaulted():boolean{return this.diffusion?.faulted??false;}
+  get diffusionState():Readonly<InkDiffusionStatus>{return this.diffusion?.state??offInkDiffusionStatus(this.epoch,this.configurationRevision);}
   initialLiveCount = 0;
   constructor(
     epoch: number,
@@ -152,7 +158,7 @@ export class PassiveInkGpu extends PassiveInkState {
   ) {
     super(epoch, profile);
     this.stride = Math.max(64, device.limits.minUniformBufferOffsetAlignment);
-    this.residentBytes =
+    this.baseResidentBytes =
       capacity * 48 + Math.ceil(capacity / WG) * 16 + MATERIAL_JOURNAL_LIMIT * 32 + 33 * this.stride + 64;
   }
   get busy(): boolean {
@@ -168,6 +174,7 @@ export class PassiveInkGpu extends PassiveInkState {
   }
   assertMutable(): void {
     if (this.closed) throw new MaterialError('aborted');
+    if(this.terminalFaulted)throw new MaterialError('faulted');
     if (this.lock.busy) throw new MaterialBusyError();
   }
   /** Synchronous borrowing ends after encoding/submission on this same queue. */
@@ -188,7 +195,7 @@ export class PassiveInkGpu extends PassiveInkState {
   }
   canBatch(steps: number, emitReservation: number): boolean {
     return (
-      !this.busy &&
+      !this.busy && !this.terminalFaulted &&
       this.journalCount + this.commands.length + steps <= MATERIAL_JOURNAL_LIMIT &&
       this.nextId + emitReservation <= 0x100000000 &&
       this.sequence + this.commands.length + steps <= 0xffffffff &&
@@ -200,6 +207,8 @@ export class PassiveInkGpu extends PassiveInkState {
     try {
       this.lock.check(lease);
       signal?.throwIfAborted();
+      if(this.terminalFaulted&&kind!=='material-reset')throw new MaterialError('faulted');
+      if(['material-speed-read','material-physical-read','material-body-read'].includes(kind))await this.validateDiffusion();
       const value = await operation();
       this.lock.check(lease);
       signal?.throwIfAborted();
@@ -208,7 +217,59 @@ export class PassiveInkGpu extends PassiveInkState {
       this.lock.release(lease);
     }
   }
+  private diffusionSource(obstacleCount=0){return {pv:this.sources.pv,alive:this.sources.alive,material:this.current,obstacles:this.sources.obstacles,obstacleCount};}
+  async refreshDiffusionDiagnostics(signal?:AbortSignal):Promise<Readonly<InkDiffusionStatus>> {
+    if(this.closed||signal?.aborted)throw new MaterialError('aborted');
+    if(!this.diffusion||this.terminalFaulted)return this.diffusionState;
+    return this.owned('material-diffusion-read',async()=>{
+      signal?.throwIfAborted();await this.diffusion!.readDiagnostics();signal?.throwIfAborted();return this.diffusionState;
+    },signal);
+  }
+  private async validateDiffusion():Promise<void>{
+    if(!this.diffusion)return;
+    try{await this.diffusion.validateSubmission();}catch(error){
+      if(this.closed)throw new MaterialError('aborted');
+      if(error instanceof InkDiffusionError&&error.reason==='aborted')throw new MaterialError('stale');
+      throw new MaterialError(this.terminalFaulted?'faulted':'stale');
+    }
+  }
+  async configureDiffusion(D:number,context?:InkDiffusionBudgetContext,signal?:AbortSignal):Promise<MaterialResult>{
+    if(this.closed||signal?.aborted)return {ok:false,reason:'aborted'};
+    if(this.busy)return {ok:false,reason:'busy'};
+    if(this.terminalFaulted)return {ok:false,reason:'faulted'};
+    let candidate:InkDiffusionGpu2D|undefined;
+    try{
+      diffusionCoefficient(D);
+      return await this.owned('material-diffusion-configure',async()=>{
+        if(this.commands.length>0)return {ok:false,reason:'busy'} as MaterialResult;
+        if(D===this.profile.diffusionPerSecond)return this.result();
+        if(this.revision>=0xffffffff||this.configurationRevision>=0xffffffff)return {ok:false,reason:'budget'} as MaterialResult;
+        const epoch=this.epoch,generation=this.readGeneration;
+        const bytes=D>0?inkDiffusionLayout2D(this.capacity).residentBytes:0;
+        checkInkDiffusionBudget(this.baseResidentBytes,this.diffusion?.residentBytes??0,bytes,this.capacity,context);
+        await this.device.queue.onSubmittedWorkDone();
+        await this.validateDiffusion();
+        signal?.throwIfAborted();
+        if(this.closed)throw new MaterialError('aborted');
+        if(epoch!==this.epoch||generation!==this.readGeneration)throw new MaterialError('stale');
+        if(D>0)candidate=await InkDiffusionGpu2D.create(this.device,{capacity:this.capacity,D,epoch,configurationRevision:this.configurationRevision+1,source:this.diffusionSource()},signal);
+        signal?.throwIfAborted();
+        if(this.closed)throw new MaterialError('aborted');
+        if(epoch!==this.epoch||generation!==this.readGeneration||this.commands.length>0)throw new MaterialError('stale');
+        const old=this.diffusion;this.commitDiffusionProfile(D);this.diffusion=candidate;candidate=undefined;
+        this.submittedRevision=this.revision;this.executedRevision=this.revision;old?.destroy();
+        return this.result();
+      },signal);
+    }catch(error){candidate?.destroy();return {ok:false,reason:signal?.aborted||this.closed?'aborted':error instanceof MaterialError?error.reason
+      :error instanceof InkDiffusionError&&error.reason==='invalid'?'invalid'
+      :error&&typeof error==='object'&&'reason' in error&&error.reason==='budget'?'budget':'allocation'};}
+  }
+  encodeDiffusion(enc:GPUCommandEncoder,dt:number,solids:readonly InkDiffusionSolid2D[],obstacleCount:number):void {
+    if(this.diffusion)this.diffusion.encode(enc,this.diffusionSource(obstacleCount),dt,solids,this.pendingStep?.revision??this.revision);
+  }
   async initialize(signal?: AbortSignal): Promise<void> {
+    if(this.profile.diffusionPerSecond>0)checkInkDiffusionBudget(this.baseResidentBytes,0,inkDiffusionLayout2D(this.capacity).residentBytes,this.capacity);
+
     checkRenderTargetBudget3D(0, this.residentBytes, {
       candidateBytes: MATERIAL_RESIDENT_LIMIT,
       transitionBytes: MATERIAL_PEAK_LIMIT,
@@ -310,6 +371,8 @@ export class PassiveInkGpu extends PassiveInkState {
         },
         signal,
       );
+      if(this.profile.diffusionPerSecond>0)this.diffusion=await InkDiffusionGpu2D.create(this.device,{capacity:this.capacity,D:this.profile.diffusionPerSecond,
+        epoch:this.epoch,configurationRevision:this.configurationRevision,source:this.diffusionSource()},signal);
     } catch (error) {
       this.destroy();
       throw error;
@@ -317,6 +380,7 @@ export class PassiveInkGpu extends PassiveInkState {
   }
   resetParticles(epoch: number): void {
     super.reset(epoch);
+    this.diffusion?.reset(epoch);
     this.journalCount = 0;
     this.sequence = 0;
     this.lastConsumedSequence = 0;
@@ -515,6 +579,7 @@ export class PassiveInkGpu extends PassiveInkState {
   private async drain(signal?: AbortSignal): Promise<void> {
     const count = this.journalCount;
     if (count === 0) return;
+    await this.validateDiffusion();
     await this.stage(
       count * 32,
       (enc, b) => enc.copyBufferToBuffer(this.journal, 0, b, 0, count * 32),
@@ -528,6 +593,7 @@ export class PassiveInkGpu extends PassiveInkState {
       'material-flush',
       async () => {
         if (generation !== this.readGeneration) throw new MaterialError('stale');
+        await this.validateDiffusion();
         if (this.journalCount + this.commands.length > MATERIAL_JOURNAL_LIMIT) await this.drain(signal);
         if (this.commands.length) {
           const enc = this.device.createCommandEncoder();
@@ -550,6 +616,7 @@ export class PassiveInkGpu extends PassiveInkState {
       'material-snapshot',
       async () => {
         if (generation !== this.readGeneration) throw new MaterialError('stale');
+        await this.validateDiffusion();
         if (this.journalCount + this.commands.length > MATERIAL_JOURNAL_LIMIT) await this.drain(signal);
         const enc = this.device.createCommandEncoder();
         this.encodeInjections(enc);
@@ -592,6 +659,7 @@ export class PassiveInkGpu extends PassiveInkState {
               physical,
               material,
               this.ledger(),
+              this.diffusion?this.diffusionState:undefined,
             );
             this.consumeJournal(data, journalOffset, count);
             this.executedRevision = revision;
@@ -612,6 +680,7 @@ export class PassiveInkGpu extends PassiveInkState {
     this.commands.length = 0;
     this.invalidateReads();
     this.lock.close();
+    this.diffusion?.destroy();this.diffusion=undefined;
     this.destroyBuffers();
   }
 }

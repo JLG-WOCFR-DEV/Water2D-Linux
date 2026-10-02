@@ -101,6 +101,17 @@ declare global {
       setView(view: { zoom: number; cx: number; cy: number; panX: number; panY: number }): Promise<void>;
       capture(): Promise<import('./frameCapture').FramePixels>;
     };
+    __inkDiffusion2D?: {
+      state(): Readonly<import('./inkDiffusion2d').InkDiffusionStatus> & {
+        refusal: Extract<import('./inkDiffusion2d').InkDiffusionPreflight, { ok: false }> | null;
+      };
+      preflight(steps: number, dt: number): import('./inkDiffusion2d').InkDiffusionPreflight;
+      retry(): import('./inkDiffusion2d').InkDiffusionPreflight;
+      configure(D: number): Promise<import('./fluidMaterial').MaterialResult>;
+      diagnostics(): Promise<Readonly<import('./inkDiffusion2d').InkDiffusionStatus>>;
+      advance(dt: number, steps: number): Promise<Readonly<import('./inkDiffusion2d').InkDiffusionStatus>>;
+      stepTicks(ticks: number): Promise<Readonly<import('./inkDiffusion2d').InkDiffusionStatus>>;
+    };
     __benchmark2D?: {
       setPaused(value: boolean): void;
       solveExact(dt: number, steps: number): Promise<{

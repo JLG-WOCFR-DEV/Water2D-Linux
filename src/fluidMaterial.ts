@@ -1,3 +1,4 @@
+import { diffusionCoefficient, InkDiffusionCpu2D, offInkDiffusionStatus, type InkDiffusionStatus } from './inkDiffusion2d';
 /** Passive, dilute aqueous dye. Units remain those of the owning solver. */
 export const MATERIAL_STRIDE = 16;
 export const MATERIAL_COMMAND_LIMIT = 32;
@@ -5,7 +6,7 @@ export const MATERIAL_JOURNAL_LIMIT = 1024;
 export const MATERIAL_RESIDENT_LIMIT = 2 * 1024 * 1024;
 export const MATERIAL_PEAK_LIMIT = 4 * 1024 * 1024;
 export type MaterialReason =
-  'invalid' | 'unsupported' | 'budget' | 'allocation' | 'aborted' | 'stale' | 'id-exhausted';
+  'invalid' | 'unsupported' | 'budget' | 'allocation' | 'aborted' | 'stale' | 'id-exhausted' | 'busy' | 'faulted';
 export type MaterialResult =
   { ok: true; epoch: number; revision: number } | { ok: false; reason: MaterialReason };
 export type InkProfile = Readonly<{
@@ -66,7 +67,7 @@ export function validateInkProfile(profile: InkProfile): MaterialReason | null {
     profile.diffusionPerSecond < 0
   )
     return 'invalid';
-  return profile.diffusionPerSecond === 0 ? null : 'unsupported';
+  try { diffusionCoefficient(profile.diffusionPerSecond);return null; } catch { return 'invalid'; }
 }
 export function copyInkProfile(profile: InkProfile): InkProfile {
   return Object.freeze({
@@ -106,6 +107,7 @@ export function validInkCommand(command: InkCommand): boolean {
 /** Shared admissions/ledger; attributes remain owned privately by each backend. */
 export class PassiveInkState {
   profile: InkProfile;
+  configurationRevision = 0;
   revision = 0;
   executedRevision = 0;
   emitter = 0;
@@ -122,19 +124,27 @@ export class PassiveInkState {
   ) {
     this.profile = copyInkProfile(profile);
   }
+  get terminalFaulted(): boolean { return false; }
+  commitDiffusionProfile(D:number): void {
+    this.profile=copyInkProfile({...this.profile,diffusionPerSecond:D});
+    this.configurationRevision++;this.revision++;
+  }
   result(): MaterialResult {
+    if(this.terminalFaulted)return {ok:false,reason:'faulted'};
     return this.closed
       ? { ok: false, reason: 'aborted' }
       : { ok: true, epoch: this.epoch, revision: this.revision };
   }
   setEmitter(value: number): MaterialResult {
     if (this.closed) return { ok: false, reason: 'aborted' };
+    if(this.terminalFaulted)return {ok:false,reason:'faulted'};
     if (!validConcentration(value)) return { ok: false, reason: 'invalid' };
     this.emitter = Math.fround(value);
     return this.result();
   }
   add(command: InkCommand): MaterialResult {
     if (this.closed) return { ok: false, reason: 'aborted' };
+    if(this.terminalFaulted)return {ok:false,reason:'faulted'};
     if (!validInkCommand(command)) return { ok: false, reason: 'invalid' };
     if (command.epoch !== this.epoch) return { ok: false, reason: 'stale' };
     if (this.commands.length >= MATERIAL_COMMAND_LIMIT) return { ok: false, reason: 'budget' };
@@ -192,6 +202,12 @@ export class PassiveInkState {
 }
 
 export class PassiveInkCpu extends PassiveInkState {
+  diffusion?:InkDiffusionCpu2D;
+  private materialFaulted=false;
+  markTerminalFault():void{this.materialFaulted=true;this.diffusion?.markFault('source-invalid');}
+  override get terminalFaulted():boolean{return this.materialFaulted||this.diffusion?.state.state==='faulted';}
+  get diffusionState():Readonly<InkDiffusionStatus>{const state=this.diffusion?.state??offInkDiffusionStatus(this.epoch,this.configurationRevision);return this.materialFaulted?{...state,state:'faulted',reason:'source-invalid'}:state;}
+  assertHealthy():void{if(this.closed)throw new MaterialError('aborted');if(this.terminalFaulted)throw new MaterialError('faulted');}
   private readonly words: Uint32Array<ArrayBuffer>;
   private readonly floats: Float32Array<ArrayBuffer>;
   constructor(
@@ -205,7 +221,9 @@ export class PassiveInkCpu extends PassiveInkState {
     this.words = new Uint32Array(data);
     this.floats = new Float32Array(data);
     this.initialize(count);
+    if(profile.diffusionPerSecond>0)this.diffusion=new InkDiffusionCpu2D(capacity,profile.diffusionPerSecond,epoch,this.configurationRevision);
   }
+  override reset(epoch:number):void{super.reset(epoch);this.materialFaulted=false;this.diffusion?.reset(epoch);}
   initialize(count: number): void {
     this.words.fill(0);
     const first = this.reserveIds(count);
@@ -225,6 +243,7 @@ export class PassiveInkCpu extends PassiveInkState {
     return removed;
   }
   flush(count: number, px: Float32Array, py: Float32Array): void {
+    this.assertHealthy();
     for (const command of this.commands.splice(0)) {
       let acceptedQ = 0,
         clippedQ = 0;
@@ -251,8 +270,10 @@ export class PassiveInkCpu extends PassiveInkState {
     this.executedRevision = this.revision;
   }
   copyWords(): Uint32Array<ArrayBuffer> {
-    return this.words.slice();
+    this.assertHealthy();return this.words.slice();
   }
   /** Internal renderer access: scalar only, no mutable attribute array escapes. */
+  idAt(index:number):number{return this.words[index*4];}
+  publishConcentration(index:number,c:number):void{this.floats[index*4+2]=c;}
   concentrationAt(index: number): number { return this.floats[index * 4 + 2]; }
 }

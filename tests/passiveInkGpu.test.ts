@@ -163,15 +163,15 @@ function journal(epoch: number, quantities: number[][], first = 1): ArrayBuffer 
 }
 
 describe('M1 optional GPU ownership, transactions and journal admissions', () => {
-  it('keeps the real SimGPU default free of optional allocations and refuses D before allocation', async () => {
+  it('keeps the real SimGPU default free of optional allocations and refuses unrepresentable D before allocation', async () => {
     const f = gpu();
     const before = f.raw.createBuffer.mock.calls.length;
     const sim = new SimGPU(1280, 800, f.device);
     expect(f.raw.createBuffer).toHaveBeenCalledTimes(before);
     expect(sim.materialEnabled).toBe(false);
-    expect(await sim.enablePassiveInk({ ...profile, diffusionPerSecond: 0.1 })).toEqual({
+    expect(await sim.enablePassiveInk({ ...profile, diffusionPerSecond: Number.MIN_VALUE })).toEqual({
       ok: false,
-      reason: 'unsupported',
+      reason: 'invalid',
     });
     expect(f.raw.createBuffer).toHaveBeenCalledTimes(before);
     expect(f.raw.createComputePipeline).not.toHaveBeenCalled();

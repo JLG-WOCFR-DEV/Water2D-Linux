@@ -1,3 +1,4 @@
+import { diffusionCoefficient, diffusionTankSolids, validDiffusionSolids, offInkDiffusionStatus, preflightInkDiffusion, type InkDiffusionBudgetContext, type InkDiffusionPreflight, type InkDiffusionStatus } from './inkDiffusion2d';
 import {
   SIMPARAMS_SIZE, MAX_OBST,
   kGridCount, kGridScan, kGridScatter,
@@ -49,7 +50,44 @@ export class SimGPU {
   }
   get materialBusy(): boolean { return this.inkActivating || !!this.ink?.busy; }
   get materialEnabled(): boolean { return !!this.ink; }
+  get inkMaterialResidentBytes():number{return this.ink?.residentBytes??0;}
   get materialNeedsFlush(): boolean { return !!this.ink?.needsFlush; }
+  get inkDiffusionState():Readonly<InkDiffusionStatus>{return this.ink?.diffusionState??offInkDiffusionStatus(this.materialEpoch);}
+  private diffusionStatics(){return diffusionTankSolids(this.tank,this.holeCenter(),this.hole.w/2);}
+  private diffusionGeometrySupported():boolean {
+    if(this.bodies.length>0||!Number.isSafeInteger(this.obstN)||this.obstN<0||this.obstN>this.obst.length/4
+      ||(this.obstN>0&&(!this.obstBuf||this.obstBuf.size<this.obstN*16))
+      ||this.obstN+this.diffusionStatics().length>32||!validDiffusionSolids(this.diffusionStatics()))return false;
+    // When dirty, these host values will be uploaded before diffusion. Otherwise GPU obstacles are authoritative.
+    if(this._rockDirty)for(let i=0;i<this.obstN;i++){
+      const o=i*4;if(!Number.isFinite(this.obst[o+3]))return false;
+      if(!validDiffusionSolids([{kind:'circle',x:this.obst[o],y:this.obst[o+1],radius:this.obst[o+2]}]))return false;
+    }
+    return true;
+  }
+  preflightMaterialBatch(steps:number,dtPerStep:number):InkDiffusionPreflight {
+    if(!Number.isSafeInteger(steps)||steps<0)return {ok:false,reason:'invalid',detail:'parameter'};
+    const ink=this.ink,admission=preflightInkDiffusion(ink?.profile.diffusionPerSecond??0,dtPerStep,CAP,ink?.configurationRevision??0);
+    if(!admission.ok)return admission;
+    if(this.inkClosed||ink?.closed||ink?.terminalFaulted)return {ok:false,reason:'faulted',detail:'terminal'};
+    if(this.materialBusy)return {ok:false,reason:'busy',detail:'resources'};
+    if(!ink||steps===0||dtPerStep===0)return admission;
+    if(ink.profile.diffusionPerSecond>0&&!this.diffusionGeometrySupported())return {ok:false,reason:'unsupported',detail:'geometry'};
+    const emission=this.tap.on&&this.tap.rate>0?Math.max(0,Math.floor(this.tap.acc+this.tap.rate*steps*dtPerStep)):0;
+    if(!ink.canBatch(steps,Math.min(emission,steps*CAP)))return {ok:false,reason:'budget',detail:'journal'};
+    return admission;
+  }
+  async configureInkDiffusion(D:number,budgetContext?:InkDiffusionBudgetContext,signal?:AbortSignal):Promise<MaterialResult>{
+    if(!this.ink)return {ok:false,reason:this.inkClosed?'aborted':'unsupported'};
+    try{diffusionCoefficient(D);}catch{return {ok:false,reason:'invalid'};}
+    if(D>0&&!this.diffusionGeometrySupported())return {ok:false,reason:'unsupported'};
+    return this.ink.configureDiffusion(D,budgetContext,signal);
+  }
+  async refreshInkDiffusionDiagnostics(signal?:AbortSignal):Promise<Readonly<InkDiffusionStatus>>{
+    if(this.inkClosed||signal?.aborted)throw new MaterialError('aborted');
+    return this.ink?this.ink.refreshDiffusionDiagnostics(signal):this.inkDiffusionState;
+  }
+
   /** Final PV/alive/material after publication; never the visual renderPack. */
   withInkRenderSource<T>(operation: (source: import('./inkField2d').InkGpuSource2D) => T): T {
     if (!this.ink || this.inkActivating || this.inkClosed) throw new MaterialBusyError();
@@ -57,6 +95,7 @@ export class SimGPU {
   }
   /** Host admission occurs before splash/stir/piston/tick mutations. */
   canMaterialBatch(steps: number, simulatedDelta: number): boolean {
+    if(this.ink?.profile.diffusionPerSecond)return this.preflightMaterialBatch(steps,steps>0?simulatedDelta/steps:0).ok;
     if (this.materialBusy) return false;
     if (!this.ink) return true;
     const emission = this.tap.on && this.tap.rate > 0 ? Math.max(0, Math.floor(this.tap.acc + this.tap.rate * simulatedDelta)) : 0;
@@ -72,9 +111,10 @@ export class SimGPU {
     if (this.ink) return equalInkProfile(this.ink.profile, profile) ? this.ink.result() : { ok: false, reason: 'unsupported' };
     if (this.inkActivating) return { ok: false, reason: 'budget' };
     this.inkActivating = true;
+    if(profile.diffusionPerSecond>0&&!this.diffusionGeometrySupported()){this.inkActivating=false;return {ok:false,reason:'unsupported'};}
     const epoch = this.materialEpoch;
     const candidate = new PassiveInkGpu(epoch, profile, this.device, CAP,
-      { pv:this.pvBuf, alive:this.aliveBuf, aliveDst:this.aliveDstBuf, counters:this.statsBuf });
+      { pv:this.pvBuf, alive:this.aliveBuf, aliveDst:this.aliveDstBuf, counters:this.statsBuf,obstacles:this.obstBuf });
     try {
       await this.pollPromise;
       await Promise.allSettled([...this.legacyReads]);
@@ -774,6 +814,12 @@ export class SimGPU {
   get stretchAngle(){ return this._viewMode === 0; }
 
   step(dt: number, poll = true, profileGpu = true): void {
+    if(this.ink?.profile.diffusionPerSecond){
+      const admission=this.preflightMaterialBatch(1,dt);
+      if(!admission.ok){if(admission.reason==='busy')throw new MaterialBusyError();
+        throw new MaterialError(admission.reason==='faulted'?'faulted':admission.reason==='unsupported'?'unsupported':admission.reason==='budget'?'budget':'invalid');}
+      if(dt===0)return;
+    }
     this.assertMaterialMutable();
     const q = this.device.queue;
     if (this.ink) {
@@ -848,6 +894,7 @@ export class SimGPU {
 
     const enc = this.device.createCommandEncoder();
     this.ink?.encodeInjections(enc);
+    if(this.ink?.profile.diffusionPerSecond)this.ink.encodeDiffusion(enc,dt,this.diffusionStatics(),this.obstN);
     if (profileGpu) this._gpuProfiler.beginFrame();
     const nSim = Math.min(Math.max(this.N, 1), CAP);
     this._pass(enc, 'gridCount', this.kGridCount, nSim);
@@ -915,6 +962,9 @@ export class SimGPU {
     if (poll) this._poll();
 
   }
+
+  /** Existing telemetry readback, scheduled by main after the render source borrow. */
+  pollFrameTelemetry():void{this._poll();}
 
   get gpuTimestampSupported(): boolean { return this._gpuProfiler.supported; }
 

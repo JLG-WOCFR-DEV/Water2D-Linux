@@ -146,11 +146,11 @@ describe('M1 passive ink on the real CPU Sim', () => {
     expect(zero).toEqual(off);
   });
 
-  it('refuses unsupported diffusion and unknown/invalid profiles before enabling material', async () => {
+  it('refuses unrepresentable diffusion and unknown/invalid profiles before enabling material', async () => {
     const sim = smallSim();
-    expect(await sim.enablePassiveInk({ ...profile(), diffusionPerSecond: 0.01 })).toEqual({
+    expect(await sim.enablePassiveInk({ ...profile(), diffusionPerSecond: Number.MIN_VALUE })).toEqual({
       ok: false,
-      reason: 'unsupported',
+      reason: 'invalid',
     });
     for (const invalid of [
       { ...profile(), speciesId: 2 },

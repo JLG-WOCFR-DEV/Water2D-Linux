@@ -9,6 +9,7 @@ import { InkField2D, INK_NODE_SPACING, type InkAppearanceOptions, type InkAppear
 import { inkShadeProgram2D } from './inkShade2d';
 import { GpuExclusive3D } from './gpuExclusive3d';
 import { readGpuFrameRgba, type FramePixels } from './frameCapture';
+import type { MaterialResult } from './fluidMaterial';
 
 export function simToScreen2D(
   wx: number, wy: number, cx: number, cy: number, zoom: number, panX: number, panY: number
@@ -58,6 +59,7 @@ export class Renderer {
   private _inkLock?: GpuExclusive3D;
   private _inkGeneration = 0;
   private _inkClosed = false;
+  private _inkMaterialBudgeted = false;
   private _inkRetired: InkField2D[] = [];
   private _inkPipe?: GPURenderPipeline;
   private _inkBg?: GPUBindGroup;
@@ -139,10 +141,39 @@ export class Renderer {
       owner.destroy();this._inkRetired.splice(this._inkRetired.indexOf(owner),1);
     }
   }
+  /** Reserve the real M2 owners while the material owner admits a diffusion candidate. */
+  async withInkMaterialConfiguration(sim:InkRenderSourceOwner2D & {readonly inkMaterialResidentBytes:number},
+    configure:(budget:{externalResidentBytes:number;externalTransitionBytes:number})=>Promise<MaterialResult>,
+    signal?:AbortSignal):Promise<MaterialResult>{
+    signal?.throwIfAborted();
+    if(this._inkClosed)throw new DOMException('Ink appearance closed','AbortError');
+    if(this._inkSim&&this._inkSim!==sim&&(this._inkField||this._inkRetired.length))
+      throw new DOMException('Ink material owner changed','AbortError');
+    this._inkSim=sim;
+    this._inkMaterialBudgeted=true;
+    const lock=this._inkLock??=new GpuExclusive3D();
+    const lease=await lock.acquire('ink2d-material-configure',{signal});
+    try{
+      signal?.throwIfAborted();
+      if(this._inkClosed)throw new DOMException('Ink appearance closed','AbortError');
+      const currentBytes=this._inkField?.residentBytes??0;
+      const allBytes=currentBytes+this._inkRetired.reduce((bytes,owner)=>bytes+owner.residentBytes,0);
+      const result=await configure({externalResidentBytes:currentBytes,externalTransitionBytes:allBytes});
+      signal?.throwIfAborted();
+      if(this._inkClosed)throw new DOMException('Ink appearance closed','AbortError');
+      if(result.ok&&this._inkSim===sim&&this._inkState.requested){
+        const materialBytes=sim.inkMaterialResidentBytes;
+        this._inkState={...this._inkState,residentBytes:materialBytes+(this._inkField?.residentBytes??0),
+          transitionBytes:materialBytes+(this._inkField?.residentBytes??0)
+            +this._inkRetired.reduce((bytes,owner)=>bytes+owner.residentBytes,0)};
+      }
+      return result;
+    }finally{lock.release(lease);this._disposeRetiredInk();}
+  }
   async withInkCapture<T>(capture:()=>Promise<T>,signal?:AbortSignal):Promise<T>{
     signal?.throwIfAborted();
     if(this._inkClosed)throw new DOMException('Ink appearance closed','AbortError');
-    if(!this._inkState.requested&&!this._inkField&&this._inkRetired.length===0)return await capture();
+    if(!this._inkState.requested&&!this._inkField&&this._inkRetired.length===0&&!this._inkMaterialBudgeted)return await capture();
     if(this._inkState.pending||this._inkLegacyRequired)
       throw new DOMException('Ink appearance validation or fallback pending','InvalidStateError');
     const generation=this._inkGeneration;
@@ -157,6 +188,11 @@ export class Renderer {
       signal?.throwIfAborted();
       if(this._inkClosed||generation!==this._inkGeneration)
         throw new DOMException('Ink appearance capture stale','AbortError');
+      if(this._inkMaterialBudgeted){
+        const reserved=this._inkSim?.withInkRenderSource(s=>({epoch:s.epoch,revision:s.revision,residentBytes:s.residentBytes}));
+        if(!reserved||reserved.epoch!==epoch||reserved.revision!==revision||reserved.residentBytes!==initial.materialResidentBytes)
+          throw new DOMException('Ink material changed before capture reservation','AbortError');
+      }
       if(this._inkState.pending||this._inkLegacyRequired)
         throw new DOMException('Ink appearance validation or fallback pending','InvalidStateError');
       if(this._inkState.effective&&(epoch!==this._inkState.epoch||revision!==this._inkState.revision))

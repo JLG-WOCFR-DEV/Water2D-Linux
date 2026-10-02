@@ -1,3 +1,4 @@
+import { InkDiffusionCpu2D, InkDiffusionError, diffusionCoefficient, diffusionTankSolids, validDiffusionSolids, offInkDiffusionStatus, preflightInkDiffusion, type InkDiffusionBudgetContext, type InkDiffusionPreflight, type InkDiffusionStatus, type InkDiffusionCpuSource, type InkDiffusionSolid2D } from './inkDiffusion2d';
 import { CAP2D_MAX, MAX_BODIES, MAX_ROCKS, fitGrid2D } from './renderSafety';
 import { clampStep, jacobiMomentumCorrect } from './jacobiMomentum';
 import { FLEX_MU, resolveDisks2 } from './flex';
@@ -76,11 +77,76 @@ export class Sim {
   private inkClosed = false;
   get materialBusy(): boolean { return false; }
   get materialEnabled(): boolean { return !!this.ink; }
+  get inkMaterialResidentBytes():number{return 0;}
   get materialNeedsFlush(): boolean { return false; }
+  get inkDiffusionState():Readonly<InkDiffusionStatus>{return this.ink?.diffusionState??offInkDiffusionStatus(this.materialEpoch);}
+  private diffusionSource():InkDiffusionCpuSource {
+    const ink=this.ink!;return {count:this.N,px:this.px,py:this.py,idAt:i=>ink.idAt(i),
+      concentrationAt:i=>ink.concentrationAt(i),publishConcentration:(i,c)=>ink.publishConcentration(i,c)};
+  }
+  private assertDiffusionSource():void {
+    const ink=this.ink;if(!ink?.diffusion)return;ink.assertHealthy();
+    if(!ink.diffusion.validateSource(this.diffusionSource())||this.vx.subarray(0,this.N).some(v=>!Number.isFinite(v))
+      ||this.vy.subarray(0,this.N).some(v=>!Number.isFinite(v))){ink.markTerminalFault();throw new MaterialError('faulted');}
+  }
+  private diffusionSolids():InkDiffusionSolid2D[]{
+    const solids=diffusionTankSolids(this.tank,this.holeCenter(),this.hole.w/2);
+    for(let i=0;i<this.obstN;i++){
+      const o=i*4;if(this.obst[o+2]>0)solids.push({kind:'circle',x:this.obst[o],y:this.obst[o+1],radius:this.obst[o+2]});
+    }
+    return solids;
+  }
+  private diffusionGeometrySupported():boolean {
+    if(this.bodies.length>0||!Number.isSafeInteger(this.obstN)||this.obstN<0||this.obstN>this.obst.length/4)return false;
+    for(let i=0;i<this.obstN;i++){
+      const o=i*4;if(this.obst.subarray(o,o+4).some(v=>!Number.isFinite(v))||this.obst[o+2]<0)return false;
+    }
+    return validDiffusionSolids(this.diffusionSolids());
+  }
+  preflightMaterialBatch(steps:number,dtPerStep:number):InkDiffusionPreflight {
+    if(!Number.isSafeInteger(steps)||steps<0)return {ok:false,reason:'invalid',detail:'parameter'};
+    const ink=this.ink,admission=preflightInkDiffusion(ink?.profile.diffusionPerSecond??0,dtPerStep,CAP,ink?.configurationRevision??0);
+    if(!admission.ok)return admission;
+    if(this.inkClosed||ink?.closed||ink?.terminalFaulted)return {ok:false,reason:'faulted',detail:'terminal'};
+    if(!ink||steps===0||dtPerStep===0)return admission;
+    const emission=this.tap.on&&this.tap.rate>0?Math.max(0,Math.floor(this.tap.acc+this.tap.rate*steps*dtPerStep)):0;
+    if(ink.revision+3*steps+ink.commands.length>0xffffffff||ink.nextId+Math.min(emission,steps*CAP)>0x100000000)
+      return {ok:false,reason:'budget',detail:'journal'};
+    if(ink.diffusion){
+      if(!this.diffusionGeometrySupported())return {ok:false,reason:'unsupported',detail:'geometry'};
+      if(!ink.diffusion.validateSource(this.diffusionSource())||this.vx.subarray(0,this.N).some(v=>!Number.isFinite(v))
+        ||this.vy.subarray(0,this.N).some(v=>!Number.isFinite(v)))return {ok:false,reason:'faulted',detail:'terminal'};
+    }
+    return admission;
+  }
+  async configureInkDiffusion(D:number,_budgetContext?:InkDiffusionBudgetContext,signal?:AbortSignal):Promise<MaterialResult>{
+    const ink=this.ink;if(!ink)return {ok:false,reason:this.inkClosed?'aborted':'unsupported'};
+    if(signal?.aborted||ink.closed)return {ok:false,reason:'aborted'};
+    try{this.assertDiffusionSource();}catch{return {ok:false,reason:'faulted'};}
+    if(ink.terminalFaulted)return {ok:false,reason:'faulted'};
+    if(ink.commands.length>0)return {ok:false,reason:'busy'};
+    try{
+      diffusionCoefficient(D);
+      if(D===ink.profile.diffusionPerSecond)return ink.result();
+      if(ink.revision>=0xffffffff||ink.configurationRevision>=0xffffffff)return {ok:false,reason:'budget'};
+      if(D>0&&(!this.diffusionGeometrySupported()))return {ok:false,reason:'unsupported'};
+      const candidate=D>0?new InkDiffusionCpu2D(CAP,D,ink.epoch,ink.configurationRevision+1):undefined;
+      if(candidate&&CAP*16+candidate.hostBytes>2*1024*1024)return {ok:false,reason:'budget'};
+      if(signal?.aborted)return {ok:false,reason:'aborted'};
+      ink.commitDiffusionProfile(D);ink.diffusion=candidate;ink.executedRevision=ink.revision;return ink.result();
+    }catch(error){return {ok:false,reason:error instanceof InkDiffusionError&&error.reason==='invalid'?'invalid':'allocation'};}
+  }
+  async refreshInkDiffusionDiagnostics(signal?:AbortSignal):Promise<Readonly<InkDiffusionStatus>>{
+    if(this.inkClosed||signal?.aborted)throw new MaterialError('aborted');
+    try{this.assertDiffusionSource();}catch(error){if(error instanceof MaterialError&&error.reason==='aborted')throw error;}
+    return this.inkDiffusionState;
+  }
+
   /** Internal synchronous scalar visitor, independent of renderPack and snapshots. */
   withInkRenderSource<T>(operation: (source: import('./inkField2d').InkCpuSource2D) => T): T {
     if (!this.ink || this.inkClosed) throw new MaterialError('aborted');
     const ink = this.ink;
+    this.assertDiffusionSource();
     ink.flush(this.N, this.px, this.py);
     return operation({ kind: 'cpu', capacity: CAP, epoch: ink.epoch, revision: ink.executedRevision,
       profile: ink.profile, width: this.W, height: this.H, residentBytes: 0,
@@ -93,6 +159,7 @@ export class Sim {
     if (invalid) return { ok: false, reason: invalid };
     if (this.ink) return equalInkProfile(this.ink.profile, profile) ? this.ink.result() : { ok: false, reason: 'unsupported' };
     try {
+      if(profile.diffusionPerSecond>0&&(!this.diffusionGeometrySupported()))return {ok:false,reason:'unsupported'};
       const candidate = new PassiveInkCpu(this.materialEpoch, profile, CAP, this.N);
       if (signal?.aborted) return { ok: false, reason: 'aborted' };
       this.ink = candidate;
@@ -105,18 +172,19 @@ export class Sim {
     if (this.ink?.closed) return { ok: false, reason: 'aborted' };
     if (signal?.aborted) return { ok: false, reason: 'aborted' };
     if (!this.ink) return { ok: false, reason: this.inkClosed ? 'aborted' : 'unsupported' };
-    this.ink.flush(this.N, this.px, this.py);
-    return this.ink.result();
+    try{this.assertDiffusionSource();this.ink.flush(this.N,this.px,this.py);return this.ink.result();}
+    catch(error){if(error instanceof MaterialError)return {ok:false,reason:error.reason};throw error;}
   }
   async readMaterialSnapshot(signal?: AbortSignal): Promise<MaterialSnapshotV1> {
     if (this.ink?.closed) throw new MaterialError('aborted');
     if (signal?.aborted) throw new MaterialError('aborted');
     if (!this.ink) throw new MaterialError(this.inkClosed ? 'aborted' : 'unsupported');
+    this.assertDiffusionSource();
     this.ink.flush(this.N, this.px, this.py);
     const physical = new Float32Array(CAP * 4);
     for (let i = 0; i < this.N; i++) physical.set([this.px[i], this.py[i], this.vx[i], this.vy[i]], i * 4);
     return materialSnapshot(this.ink.epoch, this.ink.executedRevision, this.ink.profile, CAP, this.N, S, this.simulatedSeconds,
-      physical, this.ink.copyWords(), this.ink.ledger());
+      physical, this.ink.copyWords(), this.ink.ledger(), this.ink.diffusion?this.ink.diffusionState:undefined);
   }
   destroyPassiveInk(): void { this.inkClosed = true; if (this.ink) { this.ink.closed = true; this.ink.commands.length = 0; } }
   gpu = false;
@@ -286,6 +354,7 @@ export class Sim {
   }
   /** Snapshot déterministe pour les benchmarks CPU (masse particulaire unitaire). */
   getPhysicalState(): PhysicalState {
+    this.assertDiffusionSource();
     if (this.N <= 0) {
       return { particleCount: 0, totalVolume: 0, referenceVolume: 0, occupiedVolume: 0, meanDensity: 0, kineticEnergy: 0 };
     }
@@ -742,8 +811,16 @@ export class Sim {
     }
   }
   step(dt: number){
+    if(this.ink?.closed)throw new MaterialError('aborted');
+    if(this.ink?.diffusion){
+      const admission=this.preflightMaterialBatch(1,dt);
+      if(!admission.ok){if(admission.reason==='faulted')this.ink.markTerminalFault();
+        throw new MaterialError(admission.reason==='faulted'?'faulted':admission.reason==='unsupported'?'unsupported':admission.reason==='budget'?'budget':'invalid');}
+      if(dt===0)return;
+    }
     if (this.ink?.closed) throw new MaterialError('aborted');
     this.ink?.flush(this.N, this.px, this.py);
+    this.ink?.diffusion?.execute(this.diffusionSource(),dt,this.diffusionSolids(),this.ink.revision+1);
     const px = this.px, py = this.py, vx = this.vx, vy = this.vy;
     const qx = this.qx, qy = this.qy, lam = this.lam;
     const nbr = this.nbr, nbrC = this.nbrC;
@@ -936,7 +1013,7 @@ export class Sim {
     for (let i = 0; i < this.N; i++) mCurl = Math.max(mCurl, Math.abs(this.curl[i]));
     this.curlScale = Math.min(Math.max(this.curlScale * 0.98, mCurl), 1e9);
     this.simulatedSeconds += dt;
-    if (this.ink) { this.ink.revision++; this.ink.executedRevision = this.ink.revision; }
+    if (this.ink) { this.ink.revision++; this.ink.executedRevision = this.ink.revision;this.ink.diffusion?.noteRevision(this.ink.revision); }
   }
   geoPack(){
     const t = this.tank, h = this.hole;

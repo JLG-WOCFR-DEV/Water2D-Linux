@@ -29,6 +29,13 @@ export class FixedStepClock {
     if (!running) { this.suspended += this.pending; this.pending = 0; }
   }
 
+  /** Hold an unadmitted batch without consuming ticks or accumulating its wall time. */
+  hold(nowMs: number): void {
+    if (!Number.isFinite(nowMs) || (this.lastTime !== null && nowMs < this.lastTime)) throw new Error('horodatage physique invalide');
+    this.lastTime = nowMs;
+    this.running = false;
+  }
+
   /** Un pas demandé à la main, pendant la pause. Le pas reste PHYSICS_TICK_SECONDS. */
   commitTick(): void {
     this.active += PHYSICS_TICK_SECONDS;

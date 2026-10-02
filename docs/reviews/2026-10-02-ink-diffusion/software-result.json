@@ -1,0 +1,1596 @@
+{
+  "ok": true,
+  "units": {
+    "length": "u",
+    "time": "simulated s",
+    "D": "u²/s"
+  },
+  "calibration": {
+    "spacing": 11,
+    "support": 26,
+    "moment": 143.4916776312518,
+    "rationalNominal": 143.49167763125183,
+    "weightSum": 3.3730111472196245,
+    "tensor": [
+      1.0000000000000004,
+      1.721525785027804e-17,
+      1.0000000000000002
+    ],
+    "offsets": [
+      {
+        "x": -22,
+        "y": -11,
+        "w": 0.001158603826047396
+      },
+      {
+        "x": -22,
+        "y": 0,
+        "w": 0.02291203153056191
+      },
+      {
+        "x": -22,
+        "y": 11,
+        "w": 0.001158603826047396
+      },
+      {
+        "x": -11,
+        "y": -22,
+        "w": 0.001158603826047396
+      },
+      {
+        "x": -11,
+        "y": -11,
+        "w": 0.2646239213111603
+      },
+      {
+        "x": -11,
+        "y": 0,
+        "w": 0.5533996263110889
+      },
+      {
+        "x": -11,
+        "y": 11,
+        "w": 0.2646239213111603
+      },
+      {
+        "x": -11,
+        "y": 22,
+        "w": 0.001158603826047396
+      },
+      {
+        "x": 0,
+        "y": -22,
+        "w": 0.02291203153056191
+      },
+      {
+        "x": 0,
+        "y": -11,
+        "w": 0.5533996263110889
+      },
+      {
+        "x": 0,
+        "y": 11,
+        "w": 0.5533996263110889
+      },
+      {
+        "x": 0,
+        "y": 22,
+        "w": 0.02291203153056191
+      },
+      {
+        "x": 11,
+        "y": -22,
+        "w": 0.001158603826047396
+      },
+      {
+        "x": 11,
+        "y": -11,
+        "w": 0.2646239213111603
+      },
+      {
+        "x": 11,
+        "y": 0,
+        "w": 0.5533996263110889
+      },
+      {
+        "x": 11,
+        "y": 11,
+        "w": 0.2646239213111603
+      },
+      {
+        "x": 11,
+        "y": 22,
+        "w": 0.001158603826047396
+      },
+      {
+        "x": 22,
+        "y": -11,
+        "w": 0.001158603826047396
+      },
+      {
+        "x": 22,
+        "y": 0,
+        "w": 0.02291203153056191
+      },
+      {
+        "x": 22,
+        "y": 11,
+        "w": 0.001158603826047396
+      }
+    ]
+  },
+  "tolerances": {
+    "support": 26,
+    "spacing": 11,
+    "epsilon": 0.0001,
+    "cycles": 64,
+    "safety": 0.9,
+    "admissionSafety": 0.89,
+    "canonicalTolerance": 0.000002,
+    "conservation": 0.00001,
+    "oneCycle": 0.000002,
+    "manySteps": 0.00002,
+    "parity": 0.00002,
+    "variance": 0.000002,
+    "tensor": 1e-12,
+    "radialRelative": 0.01,
+    "minimumNormalF32": 1.1754943508222875e-38
+  },
+  "cases": [
+    {
+      "name": "calibration",
+      "pass": true,
+      "moment": 143.4916776312518,
+      "rational": 143.49167763125183,
+      "tensor": [
+        1.0000000000000004,
+        1.721525785027804e-17,
+        1.0000000000000002
+      ],
+      "units": "u²"
+    },
+    {
+      "name": "admission-D20-dt0.016666666666666666",
+      "pass": true,
+      "D": 20,
+      "dt": 0.016666666666666666,
+      "expected": true,
+      "ok": true,
+      "beta64": 0.13938090577905468,
+      "beta32": 0.13938090205192566,
+      "betaAdmission": 0.13938090577905468,
+      "kCap": 32,
+      "bound": 31.318943364550115,
+      "effectiveDt": 0.01666666753590107,
+      "capacity": 12000
+    },
+    {
+      "name": "admission-D20-dt0.008333333333333333",
+      "pass": true,
+      "D": 20,
+      "dt": 0.008333333333333333,
+      "expected": true,
+      "ok": true,
+      "beta64": 0.13938090577905468,
+      "beta32": 0.13938090205192566,
+      "betaAdmission": 0.13938090577905468,
+      "kCap": 16,
+      "bound": 15.659471682275058,
+      "effectiveDt": 0.008333333767950535,
+      "capacity": 12000
+    },
+    {
+      "name": "admission-D20-dt0.004166666666666667",
+      "pass": true,
+      "D": 20,
+      "dt": 0.004166666666666667,
+      "expected": true,
+      "ok": true,
+      "beta64": 0.13938090577905468,
+      "beta32": 0.13938090205192566,
+      "betaAdmission": 0.13938090577905468,
+      "kCap": 8,
+      "bound": 7.829735841137529,
+      "effectiveDt": 0.004166666883975267,
+      "capacity": 12000
+    },
+    {
+      "name": "admission-cycles64",
+      "pass": true,
+      "D": 81.73958521530642,
+      "dt": 0.008333333333333333,
+      "expected": true,
+      "ok": true,
+      "beta64": 0.5696468712656818,
+      "beta32": 0.5696468949317932,
+      "betaAdmission": 0.5696468949317932,
+      "kCap": 64,
+      "bound": 63.99993865889219,
+      "effectiveDt": 0.008333333767950535,
+      "capacity": 12000
+    },
+    {
+      "name": "admission-cycles65",
+      "pass": true,
+      "D": 81.73974869464033,
+      "dt": 0.008333333333333333,
+      "expected": false,
+      "ok": false,
+      "beta64": 0.5696480105605636,
+      "beta32": 0.569648027420044,
+      "betaAdmission": 0.569648027420044,
+      "reason": "budget",
+      "kCap": 65,
+      "bound": 64.00006589416587,
+      "effectiveDt": 0.008333333767950535,
+      "capacity": 12000
+    },
+    {
+      "name": "admission-dt0",
+      "pass": true,
+      "D": 20,
+      "dt": 0,
+      "expected": true,
+      "ok": true,
+      "beta64": 0.13938090577905468,
+      "beta32": 0.13938090205192566,
+      "betaAdmission": 0.13938090577905468,
+      "kCap": 0,
+      "effectiveDt": 0,
+      "capacity": 12000
+    },
+    {
+      "name": "admission-D0",
+      "pass": true,
+      "D": 0,
+      "dt": 0.008333333333333333,
+      "expected": true,
+      "ok": true,
+      "beta64": 0,
+      "beta32": 0,
+      "betaAdmission": 0,
+      "kCap": 0,
+      "effectiveDt": 0.008333333767950535,
+      "capacity": 12000
+    },
+    {
+      "name": "admission-negative-dt",
+      "pass": true,
+      "D": "20",
+      "dt": "-0.008333333333333333",
+      "expected": false,
+      "ok": false,
+      "reason": "invalid",
+      "kCap": null
+    },
+    {
+      "name": "admission-NaN-dt",
+      "pass": true,
+      "D": "20",
+      "dt": "NaN",
+      "expected": false,
+      "ok": false,
+      "reason": "invalid",
+      "kCap": null
+    },
+    {
+      "name": "admission-infinite-dt",
+      "pass": true,
+      "D": "20",
+      "dt": "Infinity",
+      "expected": false,
+      "ok": false,
+      "reason": "invalid",
+      "kCap": null
+    },
+    {
+      "name": "admission-negative-D",
+      "pass": true,
+      "D": "-1",
+      "dt": "0.008333333333333333",
+      "expected": false,
+      "ok": false,
+      "reason": "invalid",
+      "kCap": null
+    },
+    {
+      "name": "admission-NaN-D",
+      "pass": true,
+      "D": "NaN",
+      "dt": "0.008333333333333333",
+      "expected": false,
+      "ok": false,
+      "reason": "invalid",
+      "kCap": null
+    },
+    {
+      "name": "admission-infinite-D",
+      "pass": true,
+      "D": "Infinity",
+      "dt": "0.008333333333333333",
+      "expected": false,
+      "ok": false,
+      "reason": "invalid",
+      "kCap": null
+    },
+    {
+      "name": "admission-underflow-D",
+      "pass": true,
+      "D": "1e-50",
+      "dt": "0.008333333333333333",
+      "expected": false,
+      "ok": false,
+      "reason": "invalid",
+      "kCap": null
+    },
+    {
+      "name": "admission-subnormal-beta",
+      "pass": true,
+      "D": "1.0542103527846833e-37",
+      "dt": "0.008333333333333333",
+      "expected": false,
+      "ok": false,
+      "reason": "invalid",
+      "kCap": null
+    },
+    {
+      "name": "admission-overflow-beta",
+      "pass": true,
+      "D": "1.7976931348623157e+308",
+      "dt": "0.008333333333333333",
+      "expected": false,
+      "ok": false,
+      "reason": "invalid",
+      "kCap": null
+    },
+    {
+      "name": "pair-one",
+      "pass": true,
+      "particles": 2,
+      "edgeCount": 1,
+      "maxDegree": 1,
+      "kActual": 1,
+      "maxRate": 0.04138975162919761,
+      "analyticalError": 2.7755575615628914e-17,
+      "before": {
+        "Q": 0.9999999776482582,
+        "min": 0.10000000149011612,
+        "max": 0.8999999761581421,
+        "mean": 0.4999999888241291,
+        "variance": 0.31999997973442107,
+        "centroid": [
+          1.5000000558793558,
+          0
+        ],
+        "radial": 20.250000670552264
+      },
+      "after": {
+        "Q": 0.9999999776482582,
+        "min": 0.10027593315890673,
+        "max": 0.8997240444893515,
+        "mean": 0.4999999888241291,
+        "variance": 0.31955864135490764,
+        "centroid": [
+          1.5041390310037284,
+          0
+        ],
+        "radial": 20.299651240467085
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "pair-600",
+      "pass": true,
+      "particles": 2,
+      "edgeCount": 1,
+      "maxDegree": 1,
+      "kActual": 1,
+      "maxRate": 0.04138975162919761,
+      "analyticalError": 4.884981308350689e-15,
+      "before": {
+        "Q": 0.9999999776482582,
+        "min": 0.10000000149011612,
+        "max": 0.8999999761581421,
+        "mean": 0.4999999888241291,
+        "variance": 0.31999997973442107,
+        "centroid": [
+          1.5000000558793558,
+          0
+        ],
+        "radial": 20.250000670552264
+      },
+      "after": {
+        "Q": 0.9999999776482583,
+        "min": 0.23561028272270304,
+        "max": 0.7643896949255553,
+        "mean": 0.49999998882412916,
+        "variance": 0.13980383338479696,
+        "centroid": [
+          3.53415431983505,
+          0
+        ],
+        "radial": 40.52206804111701
+      },
+      "largestMassError": 5.551115123125783e-16,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "chain-one",
+      "pass": true,
+      "particles": 3,
+      "edgeCount": 2,
+      "maxDegree": 2,
+      "kActual": 1,
+      "maxRate": 0.08277950325839523,
+      "analyticalError": 2.7755575615628914e-17,
+      "before": {
+        "Q": 1,
+        "min": 0,
+        "max": 1,
+        "mean": 0.3333333333333333,
+        "variance": 0.6666666666666667,
+        "centroid": [
+          0,
+          0
+        ],
+        "radial": 0
+      },
+      "after": {
+        "Q": 1,
+        "min": 0,
+        "max": 0.99965508540309,
+        "mean": 0.3333333333333333,
+        "variance": 0.665977075405005,
+        "centroid": [
+          0.005173718953649702,
+          0
+        ],
+        "radial": 0.07757901693693417
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "chain-600",
+      "pass": true,
+      "particles": 3,
+      "edgeCount": 2,
+      "maxDegree": 2,
+      "kActual": 1,
+      "maxRate": 0.08277950325839523,
+      "analyticalError": 7.549516567451064e-15,
+      "before": {
+        "Q": 1,
+        "min": 0,
+        "max": 1,
+        "mean": 0.3333333333333333,
+        "variance": 0.6666666666666667,
+        "centroid": [
+          0,
+          0
+        ],
+        "radial": 0
+      },
+      "after": {
+        "Q": 1.0000000000000016,
+        "min": 0.016369963575766377,
+        "max": 0.8294022510938819,
+        "mean": 0.33333333333333387,
+        "variance": 0.3786289462616418,
+        "centroid": [
+          2.8045156872282875,
+          0
+        ],
+        "radial": 41.568910677609615
+      },
+      "largestMassError": 1.5543122344752192e-15,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "uniform-0",
+      "pass": true,
+      "particles": 128,
+      "edgeCount": 8128,
+      "maxDegree": 127,
+      "kActual": 1,
+      "maxRate": 17.175189440958732,
+      "analyticalError": 0,
+      "before": {
+        "Q": 0,
+        "min": 0,
+        "max": 0,
+        "mean": 0,
+        "variance": 0,
+        "centroid": null,
+        "radial": null
+      },
+      "after": {
+        "Q": 0,
+        "min": 0,
+        "max": 0,
+        "mean": 0,
+        "variance": 0,
+        "centroid": null,
+        "radial": null
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "uniform-0.375",
+      "pass": true,
+      "particles": 128,
+      "edgeCount": 8128,
+      "maxDegree": 127,
+      "kActual": 1,
+      "maxRate": 17.175189440958732,
+      "analyticalError": 0,
+      "before": {
+        "Q": 48,
+        "min": 0.375,
+        "max": 0.375,
+        "mean": 0.375,
+        "variance": 0,
+        "centroid": [
+          0,
+          0
+        ],
+        "radial": 6.625
+      },
+      "after": {
+        "Q": 48,
+        "min": 0.375,
+        "max": 0.375,
+        "mean": 0.375,
+        "variance": 0,
+        "centroid": [
+          0,
+          0
+        ],
+        "radial": 6.625
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "uniform-1",
+      "pass": true,
+      "particles": 128,
+      "edgeCount": 8128,
+      "maxDegree": 127,
+      "kActual": 1,
+      "maxRate": 17.175189440958732,
+      "analyticalError": 0,
+      "before": {
+        "Q": 128,
+        "min": 1,
+        "max": 1,
+        "mean": 1,
+        "variance": 0,
+        "centroid": [
+          0,
+          0
+        ],
+        "radial": 6.625
+      },
+      "after": {
+        "Q": 128,
+        "min": 1,
+        "max": 1,
+        "mean": 1,
+        "variance": 0,
+        "centroid": [
+          0,
+          0
+        ],
+        "radial": 6.625
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "empty",
+      "pass": true,
+      "particles": 0,
+      "edgeCount": 0,
+      "maxDegree": 0,
+      "kActual": 1,
+      "maxRate": 0,
+      "analyticalError": 0,
+      "before": {
+        "Q": 0,
+        "min": 0,
+        "max": 0,
+        "mean": 0,
+        "variance": 0,
+        "centroid": null,
+        "radial": null
+      },
+      "after": {
+        "Q": 0,
+        "min": 0,
+        "max": 0,
+        "mean": 0,
+        "variance": 0,
+        "centroid": null,
+        "radial": null
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "isolated",
+      "pass": true,
+      "particles": 3,
+      "edgeCount": 0,
+      "maxDegree": 0,
+      "kActual": 1,
+      "maxRate": 0,
+      "analyticalError": 0,
+      "before": {
+        "Q": 1.300000011920929,
+        "min": 0,
+        "max": 1,
+        "mean": 0.4333333373069763,
+        "variance": 0.5266666634877524,
+        "centroid": [
+          23.07692378230348,
+          23.07692378230348
+        ],
+        "radial": 3550.2959339522085
+      },
+      "after": {
+        "Q": 1.300000011920929,
+        "min": 0,
+        "max": 1,
+        "mean": 0.4333333373069763,
+        "variance": 0.5266666634877524,
+        "centroid": [
+          23.07692378230348,
+          23.07692378230348
+        ],
+        "radial": 3550.2959339522085
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "dense128",
+      "pass": true,
+      "particles": 128,
+      "edgeCount": 8128,
+      "maxDegree": 127,
+      "kActual": 1,
+      "maxRate": 17.175189440958732,
+      "analyticalError": 0,
+      "before": {
+        "Q": 56.10000065714121,
+        "min": 0,
+        "max": 1,
+        "mean": 0.4382812551339157,
+        "variance": 14.362421893531014,
+        "centroid": [
+          -0.015597148265421539,
+          -0.00668449199991587
+        ],
+        "radial": 6.648776215607443
+      },
+      "after": {
+        "Q": 56.1000006571412,
+        "min": 0.29952522705752044,
+        "max": 0.6162878435805148,
+        "mean": 0.43828125513391564,
+        "variance": 1.2861358113394534,
+        "centroid": [
+          -0.004312701844941121,
+          -0.0027923280962414664
+        ],
+        "radial": 6.632088615282245
+      },
+      "largestMassError": 2.1316282072803006e-14,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "dense128-permuted",
+      "pass": true,
+      "particles": 128,
+      "edgeCount": 8128,
+      "maxDegree": 127,
+      "kActual": 1,
+      "maxRate": 17.175189440958732,
+      "analyticalError": 0,
+      "before": {
+        "Q": 56.10000065714121,
+        "min": 0,
+        "max": 1,
+        "mean": 0.4382812551339157,
+        "variance": 14.362421893531014,
+        "centroid": [
+          -0.015597148265421539,
+          -0.00668449199991587
+        ],
+        "radial": 6.648776215607443
+      },
+      "after": {
+        "Q": 56.10000065714121,
+        "min": 0.2995252270575204,
+        "max": 0.6162878435805148,
+        "mean": 0.4382812551339157,
+        "variance": 1.2861358113394528,
+        "centroid": [
+          -0.004312701844941182,
+          -0.0027923280962416286
+        ],
+        "radial": 6.632088615282245
+      },
+      "largestMassError": 2.842170943040401e-14,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "dead-slot-ignored",
+      "pass": true,
+      "particles": 128,
+      "edgeCount": 8128,
+      "maxDegree": 127,
+      "kActual": 1,
+      "maxRate": 17.175189440958732,
+      "analyticalError": 0,
+      "before": {
+        "Q": 56.10000065714121,
+        "min": 0,
+        "max": 1,
+        "mean": 0.4382812551339157,
+        "variance": 14.362421893531014,
+        "centroid": [
+          -0.015597148265421539,
+          -0.00668449199991587
+        ],
+        "radial": 6.648776215607443
+      },
+      "after": {
+        "Q": 56.100000657141216,
+        "min": 0.058693345201310046,
+        "max": 0.9248387813239035,
+        "mean": 0.43828125513391575,
+        "variance": 10.620711508727332,
+        "centroid": [
+          -0.013291244915712026,
+          -0.0060266349233232515
+        ],
+        "radial": 6.645446574744496
+      },
+      "largestMassError": 7.105427357601002e-15,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "thin-wall",
+      "pass": true,
+      "particles": 2,
+      "edgeCount": 0,
+      "maxDegree": 0,
+      "kActual": 1,
+      "maxRate": 0,
+      "analyticalError": 0,
+      "before": {
+        "Q": 1,
+        "min": 0,
+        "max": 1,
+        "mean": 0.5,
+        "variance": 0.5,
+        "centroid": [
+          -5,
+          0
+        ],
+        "radial": 0
+      },
+      "after": {
+        "Q": 1,
+        "min": 0,
+        "max": 1,
+        "mean": 0.5,
+        "variance": 0.5,
+        "centroid": [
+          -5,
+          0
+        ],
+        "radial": 0
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "thin-wall-passage",
+      "pass": true,
+      "particles": 2,
+      "edgeCount": 1,
+      "maxDegree": 1,
+      "kActual": 1,
+      "maxRate": 0.08622449211513547,
+      "analyticalError": 0,
+      "before": {
+        "Q": 1,
+        "min": 0,
+        "max": 1,
+        "mean": 0.5,
+        "variance": 0.5,
+        "centroid": [
+          -5,
+          21
+        ],
+        "radial": 0
+      },
+      "after": {
+        "Q": 1,
+        "min": 0.005719469845828344,
+        "max": 0.9942805301541717,
+        "mean": 0.5,
+        "variance": 0.4886264849789781,
+        "centroid": [
+          -4.942805301541717,
+          21
+        ],
+        "radial": 0.5686757510511005
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "aabb-corner-tangent",
+      "pass": true,
+      "particles": 2,
+      "edgeCount": 0,
+      "maxDegree": 0,
+      "kActual": 1,
+      "maxRate": 0,
+      "analyticalError": 0,
+      "before": {
+        "Q": 1,
+        "min": 0,
+        "max": 1,
+        "mean": 0.5,
+        "variance": 0.5,
+        "centroid": [
+          -5,
+          5
+        ],
+        "radial": 0
+      },
+      "after": {
+        "Q": 1,
+        "min": 0,
+        "max": 1,
+        "mean": 0.5,
+        "variance": 0.5,
+        "centroid": [
+          -5,
+          5
+        ],
+        "radial": 0
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "disk-tangent",
+      "pass": true,
+      "particles": 2,
+      "edgeCount": 0,
+      "maxDegree": 0,
+      "kActual": 1,
+      "maxRate": 0,
+      "analyticalError": 0,
+      "before": {
+        "Q": 1,
+        "min": 0,
+        "max": 1,
+        "mean": 0.5,
+        "variance": 0.5,
+        "centroid": [
+          -5,
+          1
+        ],
+        "radial": 0
+      },
+      "after": {
+        "Q": 1,
+        "min": 0,
+        "max": 1,
+        "mean": 0.5,
+        "variance": 0.5,
+        "centroid": [
+          -5,
+          1
+        ],
+        "radial": 0
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "disk-epsilon-inside",
+      "pass": true,
+      "particles": 2,
+      "edgeCount": 0,
+      "maxDegree": 0,
+      "kActual": 1,
+      "maxRate": 0,
+      "analyticalError": 0,
+      "before": {
+        "Q": 1,
+        "min": 0,
+        "max": 1,
+        "mean": 0.5,
+        "variance": 0.5,
+        "centroid": [
+          -5,
+          1.0000499486923218
+        ],
+        "radial": 0
+      },
+      "after": {
+        "Q": 1,
+        "min": 0,
+        "max": 1,
+        "mean": 0.5,
+        "variance": 0.5,
+        "centroid": [
+          -5,
+          1.0000499486923218
+        ],
+        "radial": 0
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "disk-epsilon-outside",
+      "pass": true,
+      "particles": 2,
+      "edgeCount": 1,
+      "maxDegree": 1,
+      "kActual": 1,
+      "maxRate": 0.08622449211513547,
+      "analyticalError": 0,
+      "before": {
+        "Q": 1,
+        "min": 0,
+        "max": 1,
+        "mean": 0.5,
+        "variance": 0.5,
+        "centroid": [
+          -5,
+          1.0003000497817993
+        ],
+        "radial": 0
+      },
+      "after": {
+        "Q": 1,
+        "min": 0.0007185374342927956,
+        "max": 0.9992814625657072,
+        "mean": 0.5,
+        "variance": 0.4985639577235033,
+        "centroid": [
+          -4.992814625657072,
+          1.0003000497817993
+        ],
+        "radial": 0.07180211382483155
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "disk-tangent-permuted",
+      "pass": true,
+      "particles": 2,
+      "edgeCount": 0,
+      "maxDegree": 0,
+      "kActual": 1,
+      "maxRate": 0,
+      "analyticalError": 0,
+      "before": {
+        "Q": 1,
+        "min": 0,
+        "max": 1,
+        "mean": 0.5,
+        "variance": 0.5,
+        "centroid": [
+          -5,
+          1
+        ],
+        "radial": 0
+      },
+      "after": {
+        "Q": 1,
+        "min": 0,
+        "max": 1,
+        "mean": 0.5,
+        "variance": 0.5,
+        "centroid": [
+          -5,
+          1
+        ],
+        "radial": 0
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "far-finite-saturated-cells",
+      "pass": true,
+      "particles": 4,
+      "edgeCount": 2,
+      "maxDegree": 1,
+      "kActual": 1,
+      "maxRate": 0.1393809057790547,
+      "analyticalError": 0,
+      "before": {
+        "Q": 1.800000049173832,
+        "min": 0.10000000149011612,
+        "max": 0.800000011920929,
+        "mean": 0.450000012293458,
+        "variance": 0.29000001087784794,
+        "centroid": [
+          -12417.633938108947,
+          -12417.633938108947
+        ],
+        "radial": 1.9999999836159995e+24
+      },
+      "after": {
+        "Q": 1.800000049173832,
+        "min": 0.10081305678594274,
+        "max": 0.7991869566251023,
+        "mean": 0.450000012293458,
+        "variance": 0.2886542270272536,
+        "centroid": [
+          -12417.634005925785,
+          -12417.634005925785
+        ],
+        "radial": 1.9999999836159998e+24
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "D0-exact",
+      "pass": true,
+      "particles": 128,
+      "edgeCount": 8128,
+      "maxDegree": 127,
+      "kActual": 0,
+      "maxRate": 0,
+      "analyticalError": 0,
+      "before": {
+        "Q": 56.10000065714121,
+        "min": 0,
+        "max": 1,
+        "mean": 0.4382812551339157,
+        "variance": 14.362421893531014,
+        "centroid": [
+          -0.015597148265421539,
+          -0.00668449199991587
+        ],
+        "radial": 6.648776215607443
+      },
+      "after": {
+        "Q": 56.10000065714121,
+        "min": 0,
+        "max": 1,
+        "mean": 0.4382812551339157,
+        "variance": 14.362421893531014,
+        "centroid": [
+          -0.015597148265421539,
+          -0.00668449199991587
+        ],
+        "radial": 6.648776215607443
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "dt0-noop",
+      "pass": true,
+      "particles": 128,
+      "edgeCount": 8128,
+      "maxDegree": 127,
+      "kActual": 0,
+      "maxRate": 17.175189440958732,
+      "analyticalError": 0,
+      "before": {
+        "Q": 56.10000065714121,
+        "min": 0,
+        "max": 1,
+        "mean": 0.4382812551339157,
+        "variance": 14.362421893531014,
+        "centroid": [
+          -0.015597148265421539,
+          -0.00668449199991587
+        ],
+        "radial": 6.648776215607443
+      },
+      "after": {
+        "Q": 56.10000065714121,
+        "min": 0,
+        "max": 1,
+        "mean": 0.4382812551339157,
+        "variance": 14.362421893531014,
+        "centroid": [
+          -0.015597148265421539,
+          -0.00668449199991587
+        ],
+        "radial": 6.648776215607443
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "oscillating-pair",
+      "pass": true,
+      "particles": 2,
+      "edgeCount": 1,
+      "maxDegree": 1,
+      "kActual": 1,
+      "maxRate": 1,
+      "analyticalError": 0,
+      "before": {
+        "Q": 1,
+        "min": 0,
+        "max": 1,
+        "mean": 0.5,
+        "variance": 0.5,
+        "centroid": [
+          0,
+          0
+        ],
+        "radial": 0
+      },
+      "after": {
+        "Q": 1,
+        "min": 0.10999999999999999,
+        "max": 0.89,
+        "mean": 0.5,
+        "variance": 0.3042,
+        "centroid": [
+          0,
+          0
+        ],
+        "radial": 0
+      },
+      "largestMassError": 0,
+      "maxVarianceRise": 0
+    },
+    {
+      "name": "rest-s11-h26",
+      "pass": true,
+      "particles": 1849,
+      "steps": 8,
+      "kActual": 1,
+      "moment": 143.4916776312518,
+      "tensor": [
+        1.0000000000000004,
+        1.721525785027804e-17,
+        1.0000000000000002
+      ],
+      "boundaryDistance": 231,
+      "maximumInfluence": 208,
+      "expected": 5.333333333333333,
+      "measured": 5.333333333333339,
+      "relative": 1.1657341758564144e-15
+    },
+    {
+      "name": "rest-s5.5-h13",
+      "pass": true,
+      "particles": 1849,
+      "steps": 8,
+      "kActual": 1,
+      "moment": 35.87291940781295,
+      "tensor": [
+        1.0000000000000004,
+        1.721525785027804e-17,
+        1.0000000000000002
+      ],
+      "boundaryDistance": 115.5,
+      "maximumInfluence": 104,
+      "expected": 5.333333333333333,
+      "measured": 5.333333333333335,
+      "relative": 3.3306690738754696e-16
+    },
+    {
+      "name": "clique-reference-3200",
+      "pass": true,
+      "particles": 3200,
+      "beta": 0.0006969045498408377,
+      "kActual": 1,
+      "maxRate": 2.22939765494084,
+      "pairEvaluationsPerGpuRatePass": 10236800,
+      "after": {
+        "Q": 1333.5000000000327,
+        "min": 0.015344781646558503,
+        "max": 0.9785219085539547,
+        "mean": 0.41671875000001024,
+        "variance": 536.1520503960775,
+        "centroid": null,
+        "radial": null
+      },
+      "execution": "analytic-reference-only"
+    },
+    {
+      "name": "clique-reference-12000",
+      "pass": true,
+      "particles": 12000,
+      "beta": 0.0006969045498408377,
+      "kActual": 1,
+      "maxRate": 8.362157693540212,
+      "pairEvaluationsPerGpuRatePass": 143988000,
+      "after": {
+        "Q": 5000.00000000014,
+        "min": 0.05605172935511621,
+        "max": 0.9215275789028372,
+        "mean": 0.41666666666667834,
+        "variance": 1622.9382999921468,
+        "centroid": null,
+        "radial": null
+      },
+      "execution": "analytic-reference-only"
+    }
+  ],
+  "reds": [
+    {
+      "name": "neighbors40",
+      "detected": true,
+      "operatorError": 0.055591268677264716,
+      "massError": 0.002151012138355668
+    },
+    {
+      "name": "neighbors64",
+      "detected": true,
+      "operatorError": 0.0404320145708561,
+      "massError": 0.048660133413399365
+    },
+    {
+      "name": "row-normalized",
+      "detected": true,
+      "operatorError": 0.07633384341566207,
+      "massError": 0.000049776646100951893
+    },
+    {
+      "name": "in-place",
+      "detected": true,
+      "operatorError": 0.005533074998998022,
+      "massError": 2.842170943040401e-14
+    },
+    {
+      "name": "solid-omitted",
+      "detected": true,
+      "operatorError": 0.005719469845828344
+    }
+  ],
+  "scope": "full",
+  "phase": "software",
+  "base": "http://127.0.0.1:4186",
+  "sourceHashesBefore": {
+    "src/actionIcons.ts": "f6f57c12fbb4bd55c8c94dd29d73bdb6b1c8a287b206aef8150b8d2d6de42abd",
+    "src/actionStatus.ts": "52e7ab42893be7c41d3c2a64a4ae0a3624d2216ef82e8c1daff097a522770655",
+    "src/aimedCommands2d.ts": "3931e635638340eb61aaf30863fd3b3a2c93b6a35a2437ac7e148021658cfb34",
+    "src/ambiance3Bar.ts": "72fc7ef80739f0fc8e6b60aa1bb9d3076d2ec1b4e99133076afe5706bb603996",
+    "src/aniso.ts": "95a973dcb7a67abffb10e14263ba1a7f288a31bced4fa24454adfb13940b6eef",
+    "src/apicBenchmark2d.ts": "1994bbb8c12adb7bc8de16847a401f7d5b69aff275fc51d71309f132360880ec",
+    "src/apicFlip2d.ts": "84f7efc458f82d81e114e1d863b07174e75a1a6b07d87a24e9765b405f9b9abd",
+    "src/assetLoading.ts": "e7c9eca59dcc16e926bc2ea6586c8c57e32a565666d79a2af9b927f48dc42bf6",
+    "src/autoQuality3d.ts": "705625c5965ab020014714e2004bbdce134166197aebaac54c15efa2fb840ec3",
+    "src/benchmark.ts": "d2680037fcb36e1c463682511237e15c1d36b0e1d665dd07e789e2631c999156",
+    "src/billboardRender3d.ts": "9a2108d18b34a760d7721fe4d6acc6839999aa423be5fa261c5f992be80e9c99",
+    "src/bisect3d.ts": "0080f97c07d32c5f4a8e90ed3ad59efccd595bbe2abcd06e1a54956329daac83",
+    "src/boot.ts": "cd47a6e854dde8b7e6bd46e74306af53b4fbdd153a9aa8ed083cd964360dd892",
+    "src/buoyancy.ts": "4a7cc4b23df9893d50c9e54832218346b7523088300b13bb2fe85841f3bb515a",
+    "src/camera3d.ts": "7e1e85ece74ac2171b7ffcef47b4873d7b3103c3fee58a18420f679d3403fda6",
+    "src/cameraCommands3d.ts": "dd3ed14b8f4fbb70f9287476a96bdf5910be38a4eac8f6b399bb43217c397e08",
+    "src/cameraInput3d.ts": "06a768589f18c0971822e24db1231f06f7f106e59298f87872b74ba7b6102757",
+    "src/causticArea3d.ts": "a1e4a941b0a66a1fafc619763bc54ef39c529148741f0901e096de33d1f23aec",
+    "src/clockAudit3d.ts": "74435101601755d500067c0d80e2f16fc5742084dc40acee86bfa11bf2f3c391",
+    "src/confineBox3.ts": "57a3bc6b760c439b57d11c0449a03971e1df99eb4fb3f15e32f96230a3727410",
+    "src/debugHud3d.ts": "67c3c5cf1c75bacedb032d514f4463cff80d85c06720a2f2164a852532a02b7b",
+    "src/deferredResize3d.ts": "199db1fdc210ae78afd7e573385ec0ca267e56734ab79c9d2480a0ea94093b49",
+    "src/diagnostics/basinContact2d.ts": "e1bbc555db87de75d240df295e3533e5c8fe9bac4ff84166d80b2401a00fc0e5",
+    "src/diagnostics/heightfieldLamps.ts": "d9ceed5f0d9d3fcee4e064fd951b34c27e842b355060d2ead703b67bafd806e2",
+    "src/diagnostics/lampPlacement.ts": "4ceed862cb0a4ba1207bdd2bbc6c2f4ea94f7c2671e29be5e0a4d1f31df16fd6",
+    "src/diagnostics/nightAmbiance.ts": "bbcd5e96f42be927c186810a01f74e315c1eddbda3ab8ec112a64bdce6727556",
+    "src/diagnostics/piston.ts": "cb8e2833247c91c60bc67eafabf9b362efc8fb803682e4e964b16e94df7fdf01",
+    "src/diagnostics/sheetSpecular.ts": "1ac47c0563f06ccedc262e9ab6741266831b3e2d107451c7377ef2117f0eeb8f",
+    "src/diagnostics/splash.ts": "f18cafc7e9143d72a24f8164b22384d7adf05a67ea54ea37e362517952f498c7",
+    "src/diagnostics/stir.ts": "e67788c5f969996c209dcc118d48366f8c61c12620f74555f6429e46cead56fd",
+    "src/diagnostics/tankCaustics.ts": "05fe4ec982f9cb683877a42fa1035bfe4f6239708e7e116f361daa4ef931cbed",
+    "src/diagnostics/waterContact2d.ts": "0982b58be12829258bb3cd3a46631331099ef3bcb7278c38adf50f61e2daf353",
+    "src/duckProxy3d.ts": "ff6609c78fb8f32b44e705086d293c51afdc3b8b4ae7c45678c283a333876f0c",
+    "src/editHistory.ts": "a2277313dc0edf40c00aa1680f6438de858c36d81a812926d6e8798988b8991b",
+    "src/env3d.ts": "2b225acf2d0c542b23bcf859ad091eab26366ec588d34282dc18998ddd2a8494",
+    "src/envUniform3d.ts": "bdff55dc244a7c78f095a4a9407e7699207b58e1343a4ab4453e48de7a14427d",
+    "src/fixedStepClock.ts": "c5f40f5f582c87206be68484802f439f0ba35abf514d490e801426e27052ab32",
+    "src/flags3d.ts": "19b1eb50f95e86aa0d2c3762e46d4706cf697f631d36d9ea79ecee9719e68892",
+    "src/flex.ts": "a9f55d047b7726a19205485c1d35c50efedd64fc17c7d68ceed48f84f90c1e28",
+    "src/floatReadout.ts": "1cd2d6346f155713a82edcfc6132d6570574f946a93deef1eb04507386bcee59",
+    "src/fluidControls.ts": "f0d98e09e06ce7f85757dc1a9d9625184147910136734b0ed8901145cd40ccf2",
+    "src/fluidDiagnostics.ts": "26858fb8cd599b4e38de1e3ebc4a69435d4042da458535004256cb526e86a2b5",
+    "src/fluidMaterial.ts": "c952c2f1f850492e1fd7ff4ef374cd2c1362be6425421dca0fee9ac9b9807ad8",
+    "src/fluidMaterialGpu.ts": "08d9bf2de4c7c59399f01690e50196671ef5350d383de19d6e0ff0e4fd8e0d00",
+    "src/fluidMaterialSnapshot.ts": "95b0bbf6319296af4d9706db5460346aed829021241660d938721eecd3b4868e",
+    "src/fluidRenderer3d.ts": "44ad19582015148b38842b741a4bf8cb9291c5e46fdb1569c8b91ae2726d326a",
+    "src/frameCapture.ts": "10f23db6bdc13947c64f1d25f751b256ca5fe5924848d31b85952a4ffec5645b",
+    "src/frameMetrics.ts": "c2efbceb8ee87e820158c520d2087fd25534fc97d699faa27beecef28a2318ae",
+    "src/gizmo.ts": "2eaf32894c189d6af08bc2474a189be3ebbe6971be8e88e423e34e37758cceea",
+    "src/glbMesh.ts": "88a53604797c7b77a954d9274d432bb68831303a7768c77e5193e0ff64a8256e",
+    "src/globals.d.ts": "a44cf7cb30ef092538d390555bb398dd0a00735d6d1c7ce195f717361ff54824",
+    "src/gpuExclusive3d.ts": "b281ef7118e211ae94e1d59029c3eb6554821caed4d1cc51d4d75bdc7042f439",
+    "src/gpuFrameGrab.ts": "a4baed94c8c0b88d06661de58c8019c5b6e6578e26c9906dc034b788e6774ed3",
+    "src/gpuParams.ts": "a00b818bf9f7074932d82adb9c3dbd6329f79f8f3e4e3efc195356153c14791b",
+    "src/gpuProfiler.ts": "18325e974ef2f18bb3e092c3e32bebabd91ad91358d96759e74d38b8eba8509f",
+    "src/guidedCoach.ts": "6e1b999660aeee938c8107c4f99eaf1bcc3f1434904013cbfa1224b8f9baa725",
+    "src/guidedExperience.ts": "f41606c3f8cb597507c6081b443f1070de74bde9d4bfb3ef4411d35ff0c18236",
+    "src/heightfieldRender3d.ts": "115912b969538ee44f1cac0de8bb3975c31464138428b001daf9cd52b6727010",
+    "src/heightfieldSurface3d.ts": "7048c9077480ae146c097d7cf4707a55532ada9c0339af52f55bad4ff8a900b6",
+    "src/hudCopy.ts": "357c8bb315fcb4396d187b53233f4c78571a5eb5d155b8a5d4fe79503281a234",
+    "src/hybridSheet3d.ts": "72e3d8f4fbc5b35e71d29cb8fa96a67853ba24e917ae9ce88681cc48c18a41f2",
+    "src/ibl.ts": "2e71c08d3c67808034f8690bae560c34f9c649e3bd3b7f67115090060d0620b0",
+    "src/inkDiffusion2d.ts": "6df7726ce98013639cfb737c2461e3dc3ac27e7d38faf3051a46bf4ed9388dc9",
+    "src/inkDiffusionGpu2d.ts": "685933b409a2ce5ae878fa2d7d207c7784229414f29828d98a062629d3ca3285",
+    "src/inkField2d.ts": "2f6408d1fbf9b5431ce0eaf5b0e0824ea843907784b17e430cd30038dbabd983",
+    "src/inkOptics2d.ts": "5cd3a4317029c93724ba0db72f277baf8629d32506d23e824eceb82d528498fd",
+    "src/inkShade2d.ts": "e1b9f7f09b41e7dec1919849571d6b103288af2a97648085a353561dfef4a205",
+    "src/inspectorRatio.ts": "3e7e9a3b523f52f06ae10ee56fca222e2bd2bf51abafe09544345b9c102e6838",
+    "src/ipbf.ts": "2ac1d32263081dd238f122ff4faeae6d160e9693ce8eca65d0f74e12b71b9c10",
+    "src/jacobiMomentum.ts": "3beba21dc6da48fe01dc96a011ddd7918abc42de6e2691466b8650654edaeed2",
+    "src/keyboardMap.ts": "695ba49fdfa5a012b3b443812382e16fcf20ea16613cf229c75eb91a50c90c7e",
+    "src/keyboardTarget.ts": "0337c07861278e706a138fbfce83f80c98b8d839e1c0d7d7d8e658856029a059",
+    "src/lampCapability.ts": "1792bf02ac318042bc00a36820a088fdb97376363212dc755407e024d6292526",
+    "src/lampCaustic3d.ts": "b45950bb4d08fb9ed64f36e96bb79736dd5d20cf03142fc67bcbcbc1be36bc2c",
+    "src/libraryOp.ts": "d01dde547f6a2d778c5cafdf1464f1ad36869195b367c66f00502d9e1b7b35f1",
+    "src/light2d.ts": "d55b0cc4017353427ab4d3f1e1574b2b9c733a0e59876aa497ab9099878f0db7",
+    "src/light3d.ts": "1a759a67fccc1418a3e03361c35d81a308169b768dbc451d47b614966b79751f",
+    "src/lightPlacement3d.ts": "4f924f31050433f62f6c222880e2b6bac8e8efebf556818242be8f71a7a6f5cd",
+    "src/lightingAmbiance3d.ts": "d019e00e5c28343c8b8fe40c045ce2f5278ec3e36cc74a0322c51fc63abad0d4",
+    "src/localLights3d.ts": "2cc5e9a1a64c7c6dc52227b64fc9e940935bd65f020ec38ed59635bf25e92a62",
+    "src/main.ts": "f726b2b1afd3c9984d75c1fcdc6bcd3f74c5a6dc32fc1bfbad99365d41859469",
+    "src/main3d.ts": "a39691a65fd0b9fcaa3da81f306f5c91cb8177d4ee001a3a3938ed2bb1ffd511",
+    "src/meshWaterline3d.ts": "d98659afea5a02744abbac49b645f80553b290eb7f42677b7c600ecb86584cbc",
+    "src/navigation3d.ts": "29945b1dda383ecfd6a6b3dfbb7ef08468ae4dda69f274f0e9500382453e1121",
+    "src/numericField.ts": "dd2e5f7cfb64ca34a18a2076748cd656e5bce9f29697aea158843d898e39aa15",
+    "src/opticalWorldGeometry.ts": "4bfb04759288ba7b2ec2760b11cc63668864704e3d6d06eb6acf0e09ae05ef89",
+    "src/opticalWorldGeometryWgsl.ts": "f17d8e10e49e60c369494c21bef5edc18380616f9f9581231f8d8b1c142ed7d9",
+    "src/opticalWorldTransport.ts": "336ec6e2fb8b2569435ca518a33bd6767258a43c195bfeab3517caa733c9e593",
+    "src/panel.ts": "57d0795cd50d41f5229b3b66a63c90cad45a82ec18382b4c1344fda1847899f6",
+    "src/pbfConstraint.ts": "ae4371eb5f303245802b5dc69e1395f9966e4cc9245df59404b2f5d05f0a3264",
+    "src/pbrTextures3d.ts": "66ef32ba87d826c557b739caaeb2a3ba9545d19e749df130a3edbaf4279bf6f8",
+    "src/persist.ts": "d60a91869dc02834c68ef4000f343fbb05a44cda1666c887b9ea17cfd5b23b9b",
+    "src/pick3d.ts": "45980230fd025fe15d54fe1689a292603eb3f9a84a259a2b3e60678875f0f25f",
+    "src/playbackRate.ts": "3401a9c9d02ae7563466d1050b8e550d92f0851d8e16ca8815904ce3d59f8274",
+    "src/presets.ts": "c8d1fc1188a03ca1d452cb377bb7ed4e239b475bb91fce4669cf23ba035f36eb",
+    "src/reconstruction3d.ts": "8cc2d3a446db9549ac7cda2fe6522f0a2d36f5c0e2e8eaaaecd435ce9f157491",
+    "src/render3d.ts": "8fec0e55c4fb4d9582d169896d9a76cbd30ce77b5a370f9be56de7c0188fce38",
+    "src/renderInvalidation.ts": "89eec2ab1f348c88d8d0995285171e7892a84fc66e29761f4637d3383a529eed",
+    "src/renderSafety.ts": "a371930b8435b73be666fbf79a7fe08a6e1163eb2ae224105be5970641f31765",
+    "src/renderTargetAllocation3d.ts": "d4fc9b6d0b7818e1ed85ed94de15e51a1ea7fa85591ad59bba03284e2136aad4",
+    "src/renderer.ts": "528adc67fc691371f5653f18bc4279a8d31f3b0666dd1fe66978bd3449766bad",
+    "src/resourceScope.ts": "8beefa90952f627138bf9dfff5bcc02b04c108dc0bd9481dde67df4fb585c1a6",
+    "src/runtimeCopy.ts": "fd14d88de6221643b3fb4f1bbca3a00ee39a8d64166269e72a119233c546e0c5",
+    "src/sceneCommands.ts": "9e3e9a8228cb204a2f79fa5672ea31c396ece2c3624209649371958755f75ddb",
+    "src/sceneDocument.ts": "c350d27b7f589ee84db8b0638728a0048c8e6780a878f2082eb3471224afd009",
+    "src/sceneEdit.ts": "4c1f89d6b8edfc23b4bfeb81350ba8dad7b065a30c7521b9abf330832a042637",
+    "src/sceneLibrary.ts": "3f3f4206418d05ec652494afa705f79d952b25b8f1973d782db758fdb29d4d72",
+    "src/sceneLibraryBar.ts": "4dfade0e5e58b77aff1c6650a61f62a0e7ec8141889c4b73315052bcf54903ae",
+    "src/scenePersist.ts": "bec2b6d6d4cbd0cd5ad3306339695acbed6104bdf3b3580f24cbcab7a087f421",
+    "src/sceneVisible3d.ts": "709bbef000a15129d77a5c16b91f2d61ce6ac9f7480e72c26c78ddb4a63e581b",
+    "src/scenes2d.ts": "6bc70828cee9141c7d97b7298241eb84018409bc1f3e4a3ab498cd0638a23e1d",
+    "src/scenes2dBar.ts": "16259db4ef2f8d6c45b38f9567b568f09a1866216d5614f8035ce42d348b8534",
+    "src/shaders/3d/bodySdf.ts": "d10570847854676bdb54403da2b6befd077bf6307211a4ccce7dd17cfbcef288",
+    "src/shaders/3d/entryPoints.ts": "1bc40fed886b4a28aca4dbb324c585a4afff506a51982ebe10fd0d20c51677d4",
+    "src/shaders/3d/head.ts": "5800bd5ce873e5ee9deaf29f52cd925c270d131180bf49679316923079a8c71c",
+    "src/shaders/3d/heightfieldGuide.ts": "191f8954db3b2e71cc44afcdf066dd1264dc828678417c4f6db08fc7c2b31818",
+    "src/shaders/3d/kernels.ts": "eb10809065ca523ca8ef67618db4e90cf4ab28c60cf56fe311b04ed4660e2843",
+    "src/shaders/3d/shade.ts": "10b73663a406cff30384cf12fa945bc0d61b958401ce754df2c614a7a31290d6",
+    "src/shaders/3d/ssfrPass.ts": "b775e3aeff7bb5862058aafec5b9676924f9bf15301d29c4e29353f5a9eb6cdc",
+    "src/shapeMatch.ts": "295a904a294002ea10237fd6ae8a8e5a9bc77231e4369b9fc6324e9090ad2d63",
+    "src/sheetSpecular3d.ts": "0073e31b4aebc6f8ae970acd3d4530155b864b4216d9fa44a4194f7287e55e30",
+    "src/sim.ts": "10e831f4fcdc20f3715e37c120f2ff9b82d5eb244dc1d530672b2ede7fba62f7",
+    "src/sim3d.ts": "c289f3ef10c6f56cfbc18846e3eb5f539cd0a8d3b58b492502eac3a7ab803f1f",
+    "src/simGpu.ts": "28784d1a203ca046508ca755486eabf740fc009cd407dab0c85f4cc8a1ade8ee",
+    "src/simPassPlan.ts": "e489996e5b29d7535c61427b1c616d706729a4e3d5d15dd077e373c9b252f766",
+    "src/splash.ts": "8df709d242015f04b547960d1175d2408836b2ea46933f8a15db7dd709c9cd67",
+    "src/ssfr.ts": "1bab30d8bfac279c6682b9b7425e85fa2eb9487349d35b65b598cb2e643c4d53",
+    "src/stirAudit3d.ts": "f5d4dae052af0de1b16c22f7fddf0b7af63a9c93de992800b050b2712093ec7b",
+    "src/stirCommand2d.ts": "2a1e757a584364f186344354371eabbaca861daf1c12fa6cf5c9140e98d4c495",
+    "src/stirCommand3d.ts": "39953b06c9dcad96a282afaf72b0662dfe3409755542cc1544886960bbc35d0e",
+    "src/stirControls.ts": "d0bb8b7a3be06a36292da70ecc1ec7b306bf326697ced97a98930fc8d6598ea5",
+    "src/tapAsset3d.ts": "b71f33b31e7eec8d3a2ce813ea1f948fb04b7c168c820aee8dbf89c3870296d0",
+    "src/tapPlacement3d.ts": "edd806fc99253ea3310f0487b4605d051910a99f4883ca062e073c714e86b5c5",
+    "src/tileTex.ts": "53be20a2d331a41fbacca64f6b565458ee14bb6fe8bd95840e49f0df6cb7a041",
+    "src/traction.ts": "2b2dba12722a4bcb27eeba9fd8a5d4fc26739a26f61888da35381630c2c1715c",
+    "src/visualQuality.ts": "ed0cabda0d6ede34c161a4c14227f3b7eaaa013554b974bdf005137315d9ec1f",
+    "src/waterContact3d.ts": "b78669819cbee4a877a80e94c36311a92cacfd743dcd4a9520dacf7a09952444",
+    "src/waterLevel3d.ts": "bac72d767c7621bee04cf3d413f3f52051e4abea8bb58db96ac80008f2e2c40b",
+    "src/waterMedium3d.ts": "e13cb80531c02b05a3910d850e5e1ca963b73e1c7d0103f79c839e9155077d29",
+    "src/waterPiston.ts": "d9c87753ac340732c01d592f2ad27e99410f373c1715e055ac3c7635f7434b9d",
+    "src/wgsl.ts": "091b1877472efec80037b04c883d3c9f4cef693bc7bdf7c9af9a8891e255f8ff",
+    "src/wgsl3d.ts": "fd3bcaf900a22f90c04686bc59010502ef8858af8da4c486d01fbc248e797fdc",
+    "src/wgslAudit.ts": "e390a9c9bcd8598dc83fe01239c5fbd33529817bdd04f1a3c40e05db0ca5f047",
+    "src/wgslComp.ts": "c90db08f997e87dce55f855699790fe3af45897b929160ec3f26c46ed649e90f",
+    "src/workshopAudio.ts": "7251af618d74b78bf420a85cc5f5be3285c3f01d0b663bb691feecf7e837532d",
+    "src/workshopAudioBar.ts": "24677fe1b2b4c34a0c9b8057259be1fb6fccabf7f12c82dd8c6ec5140c450e18",
+    "src/workshopDialog.ts": "bdb7c224c248c0f9d3bf3929d7016dcf2b1fed977958107c29a0e2f7fb8f131a",
+    "docs/reviews/2026-10-02-ink-diffusion//astra-review.md": "821b1fff56f392c66195b9788ba3ee423476ea540294d8e3f0dd09f4d722cfe2",
+    "docs/reviews/2026-10-02-ink-diffusion//browser-probe.mjs": "773bd45f1ee574a6c9ff1c21626f10834cce9b1e779148c66f8ba58d6f636cab",
+    "docs/reviews/2026-10-02-ink-diffusion//implementation-ready.md": "62447c12782eb538c5dd0b514540d5386722e69bb6655acfbd24a57469cf418d",
+    "docs/reviews/2026-10-02-ink-diffusion//oracle-cases.mjs": "938aabcc32b109c110c495a5c7ec804a3a09bd22cf1b4b74f5fb5455cdcf80d6",
+    "docs/reviews/2026-10-02-ink-diffusion//oracle.mjs": "ee262b57891ff9b234d2124e1140ada250fefd789fb6374ab6b90aafe55940de",
+    "docs/reviews/2026-10-02-ink-diffusion//probe.html": "c0fa8b40396a295b25382332e140e45c3c96fe8832191f2a40158c925f35fb41",
+    "docs/reviews/2026-10-02-ink-diffusion//probe.mjs": "531da09e782ae910f8f6d13692de6713ac1ccfc6666ee62e8967fe1dd78cf359",
+    "docs/reviews/2026-10-02-ink-diffusion//protocol.md": "3091b5e17e7875f29a6a125170fb2c17809ac871847265a4d5279086587dc797",
+    "docs/reviews/2026-10-02-ink-diffusion//verify-validation-copy.mjs": "bd724f59bb5af6b5d4c123bc262e1d197bdfa73d93e67021e2271dd8d297423f",
+    "docs/contracts/ink-diffusion-m3-2026-10-02.md": "fc1c75f1e43fdf87c1bb391f7a714c06db0ff474017e732bc90161743a0dd89b",
+    "docs/contracts/fluid-material-ink-2026-10-02.md": "58b7b2e9132ee32f2ee93574a05e6e0348a158e950e0c24fb4bca590aecc4478",
+    "docs/contracts/ink-appearance-m2-2026-10-02.md": "b1dc4301103c2529390ca917c86d6e054f317cf77fe5f77c1a6a7b1e5940ff44"
+  },
+  "sourceHashesAfter": {
+    "src/actionIcons.ts": "f6f57c12fbb4bd55c8c94dd29d73bdb6b1c8a287b206aef8150b8d2d6de42abd",
+    "src/actionStatus.ts": "52e7ab42893be7c41d3c2a64a4ae0a3624d2216ef82e8c1daff097a522770655",
+    "src/aimedCommands2d.ts": "3931e635638340eb61aaf30863fd3b3a2c93b6a35a2437ac7e148021658cfb34",
+    "src/ambiance3Bar.ts": "72fc7ef80739f0fc8e6b60aa1bb9d3076d2ec1b4e99133076afe5706bb603996",
+    "src/aniso.ts": "95a973dcb7a67abffb10e14263ba1a7f288a31bced4fa24454adfb13940b6eef",
+    "src/apicBenchmark2d.ts": "1994bbb8c12adb7bc8de16847a401f7d5b69aff275fc51d71309f132360880ec",
+    "src/apicFlip2d.ts": "84f7efc458f82d81e114e1d863b07174e75a1a6b07d87a24e9765b405f9b9abd",
+    "src/assetLoading.ts": "e7c9eca59dcc16e926bc2ea6586c8c57e32a565666d79a2af9b927f48dc42bf6",
+    "src/autoQuality3d.ts": "705625c5965ab020014714e2004bbdce134166197aebaac54c15efa2fb840ec3",
+    "src/benchmark.ts": "d2680037fcb36e1c463682511237e15c1d36b0e1d665dd07e789e2631c999156",
+    "src/billboardRender3d.ts": "9a2108d18b34a760d7721fe4d6acc6839999aa423be5fa261c5f992be80e9c99",
+    "src/bisect3d.ts": "0080f97c07d32c5f4a8e90ed3ad59efccd595bbe2abcd06e1a54956329daac83",
+    "src/boot.ts": "cd47a6e854dde8b7e6bd46e74306af53b4fbdd153a9aa8ed083cd964360dd892",
+    "src/buoyancy.ts": "4a7cc4b23df9893d50c9e54832218346b7523088300b13bb2fe85841f3bb515a",
+    "src/camera3d.ts": "7e1e85ece74ac2171b7ffcef47b4873d7b3103c3fee58a18420f679d3403fda6",
+    "src/cameraCommands3d.ts": "dd3ed14b8f4fbb70f9287476a96bdf5910be38a4eac8f6b399bb43217c397e08",
+    "src/cameraInput3d.ts": "06a768589f18c0971822e24db1231f06f7f106e59298f87872b74ba7b6102757",
+    "src/causticArea3d.ts": "a1e4a941b0a66a1fafc619763bc54ef39c529148741f0901e096de33d1f23aec",
+    "src/clockAudit3d.ts": "74435101601755d500067c0d80e2f16fc5742084dc40acee86bfa11bf2f3c391",
+    "src/confineBox3.ts": "57a3bc6b760c439b57d11c0449a03971e1df99eb4fb3f15e32f96230a3727410",
+    "src/debugHud3d.ts": "67c3c5cf1c75bacedb032d514f4463cff80d85c06720a2f2164a852532a02b7b",
+    "src/deferredResize3d.ts": "199db1fdc210ae78afd7e573385ec0ca267e56734ab79c9d2480a0ea94093b49",
+    "src/diagnostics/basinContact2d.ts": "e1bbc555db87de75d240df295e3533e5c8fe9bac4ff84166d80b2401a00fc0e5",
+    "src/diagnostics/heightfieldLamps.ts": "d9ceed5f0d9d3fcee4e064fd951b34c27e842b355060d2ead703b67bafd806e2",
+    "src/diagnostics/lampPlacement.ts": "4ceed862cb0a4ba1207bdd2bbc6c2f4ea94f7c2671e29be5e0a4d1f31df16fd6",
+    "src/diagnostics/nightAmbiance.ts": "bbcd5e96f42be927c186810a01f74e315c1eddbda3ab8ec112a64bdce6727556",
+    "src/diagnostics/piston.ts": "cb8e2833247c91c60bc67eafabf9b362efc8fb803682e4e964b16e94df7fdf01",
+    "src/diagnostics/sheetSpecular.ts": "1ac47c0563f06ccedc262e9ab6741266831b3e2d107451c7377ef2117f0eeb8f",
+    "src/diagnostics/splash.ts": "f18cafc7e9143d72a24f8164b22384d7adf05a67ea54ea37e362517952f498c7",
+    "src/diagnostics/stir.ts": "e67788c5f969996c209dcc118d48366f8c61c12620f74555f6429e46cead56fd",
+    "src/diagnostics/tankCaustics.ts": "05fe4ec982f9cb683877a42fa1035bfe4f6239708e7e116f361daa4ef931cbed",
+    "src/diagnostics/waterContact2d.ts": "0982b58be12829258bb3cd3a46631331099ef3bcb7278c38adf50f61e2daf353",
+    "src/duckProxy3d.ts": "ff6609c78fb8f32b44e705086d293c51afdc3b8b4ae7c45678c283a333876f0c",
+    "src/editHistory.ts": "a2277313dc0edf40c00aa1680f6438de858c36d81a812926d6e8798988b8991b",
+    "src/env3d.ts": "2b225acf2d0c542b23bcf859ad091eab26366ec588d34282dc18998ddd2a8494",
+    "src/envUniform3d.ts": "bdff55dc244a7c78f095a4a9407e7699207b58e1343a4ab4453e48de7a14427d",
+    "src/fixedStepClock.ts": "c5f40f5f582c87206be68484802f439f0ba35abf514d490e801426e27052ab32",
+    "src/flags3d.ts": "19b1eb50f95e86aa0d2c3762e46d4706cf697f631d36d9ea79ecee9719e68892",
+    "src/flex.ts": "a9f55d047b7726a19205485c1d35c50efedd64fc17c7d68ceed48f84f90c1e28",
+    "src/floatReadout.ts": "1cd2d6346f155713a82edcfc6132d6570574f946a93deef1eb04507386bcee59",
+    "src/fluidControls.ts": "f0d98e09e06ce7f85757dc1a9d9625184147910136734b0ed8901145cd40ccf2",
+    "src/fluidDiagnostics.ts": "26858fb8cd599b4e38de1e3ebc4a69435d4042da458535004256cb526e86a2b5",
+    "src/fluidMaterial.ts": "c952c2f1f850492e1fd7ff4ef374cd2c1362be6425421dca0fee9ac9b9807ad8",
+    "src/fluidMaterialGpu.ts": "08d9bf2de4c7c59399f01690e50196671ef5350d383de19d6e0ff0e4fd8e0d00",
+    "src/fluidMaterialSnapshot.ts": "95b0bbf6319296af4d9706db5460346aed829021241660d938721eecd3b4868e",
+    "src/fluidRenderer3d.ts": "44ad19582015148b38842b741a4bf8cb9291c5e46fdb1569c8b91ae2726d326a",
+    "src/frameCapture.ts": "10f23db6bdc13947c64f1d25f751b256ca5fe5924848d31b85952a4ffec5645b",
+    "src/frameMetrics.ts": "c2efbceb8ee87e820158c520d2087fd25534fc97d699faa27beecef28a2318ae",
+    "src/gizmo.ts": "2eaf32894c189d6af08bc2474a189be3ebbe6971be8e88e423e34e37758cceea",
+    "src/glbMesh.ts": "88a53604797c7b77a954d9274d432bb68831303a7768c77e5193e0ff64a8256e",
+    "src/globals.d.ts": "a44cf7cb30ef092538d390555bb398dd0a00735d6d1c7ce195f717361ff54824",
+    "src/gpuExclusive3d.ts": "b281ef7118e211ae94e1d59029c3eb6554821caed4d1cc51d4d75bdc7042f439",
+    "src/gpuFrameGrab.ts": "a4baed94c8c0b88d06661de58c8019c5b6e6578e26c9906dc034b788e6774ed3",
+    "src/gpuParams.ts": "a00b818bf9f7074932d82adb9c3dbd6329f79f8f3e4e3efc195356153c14791b",
+    "src/gpuProfiler.ts": "18325e974ef2f18bb3e092c3e32bebabd91ad91358d96759e74d38b8eba8509f",
+    "src/guidedCoach.ts": "6e1b999660aeee938c8107c4f99eaf1bcc3f1434904013cbfa1224b8f9baa725",
+    "src/guidedExperience.ts": "f41606c3f8cb597507c6081b443f1070de74bde9d4bfb3ef4411d35ff0c18236",
+    "src/heightfieldRender3d.ts": "115912b969538ee44f1cac0de8bb3975c31464138428b001daf9cd52b6727010",
+    "src/heightfieldSurface3d.ts": "7048c9077480ae146c097d7cf4707a55532ada9c0339af52f55bad4ff8a900b6",
+    "src/hudCopy.ts": "357c8bb315fcb4396d187b53233f4c78571a5eb5d155b8a5d4fe79503281a234",
+    "src/hybridSheet3d.ts": "72e3d8f4fbc5b35e71d29cb8fa96a67853ba24e917ae9ce88681cc48c18a41f2",
+    "src/ibl.ts": "2e71c08d3c67808034f8690bae560c34f9c649e3bd3b7f67115090060d0620b0",
+    "src/inkDiffusion2d.ts": "6df7726ce98013639cfb737c2461e3dc3ac27e7d38faf3051a46bf4ed9388dc9",
+    "src/inkDiffusionGpu2d.ts": "685933b409a2ce5ae878fa2d7d207c7784229414f29828d98a062629d3ca3285",
+    "src/inkField2d.ts": "2f6408d1fbf9b5431ce0eaf5b0e0824ea843907784b17e430cd30038dbabd983",
+    "src/inkOptics2d.ts": "5cd3a4317029c93724ba0db72f277baf8629d32506d23e824eceb82d528498fd",
+    "src/inkShade2d.ts": "e1b9f7f09b41e7dec1919849571d6b103288af2a97648085a353561dfef4a205",
+    "src/inspectorRatio.ts": "3e7e9a3b523f52f06ae10ee56fca222e2bd2bf51abafe09544345b9c102e6838",
+    "src/ipbf.ts": "2ac1d32263081dd238f122ff4faeae6d160e9693ce8eca65d0f74e12b71b9c10",
+    "src/jacobiMomentum.ts": "3beba21dc6da48fe01dc96a011ddd7918abc42de6e2691466b8650654edaeed2",
+    "src/keyboardMap.ts": "695ba49fdfa5a012b3b443812382e16fcf20ea16613cf229c75eb91a50c90c7e",
+    "src/keyboardTarget.ts": "0337c07861278e706a138fbfce83f80c98b8d839e1c0d7d7d8e658856029a059",
+    "src/lampCapability.ts": "1792bf02ac318042bc00a36820a088fdb97376363212dc755407e024d6292526",
+    "src/lampCaustic3d.ts": "b45950bb4d08fb9ed64f36e96bb79736dd5d20cf03142fc67bcbcbc1be36bc2c",
+    "src/libraryOp.ts": "d01dde547f6a2d778c5cafdf1464f1ad36869195b367c66f00502d9e1b7b35f1",
+    "src/light2d.ts": "d55b0cc4017353427ab4d3f1e1574b2b9c733a0e59876aa497ab9099878f0db7",
+    "src/light3d.ts": "1a759a67fccc1418a3e03361c35d81a308169b768dbc451d47b614966b79751f",
+    "src/lightPlacement3d.ts": "4f924f31050433f62f6c222880e2b6bac8e8efebf556818242be8f71a7a6f5cd",
+    "src/lightingAmbiance3d.ts": "d019e00e5c28343c8b8fe40c045ce2f5278ec3e36cc74a0322c51fc63abad0d4",
+    "src/localLights3d.ts": "2cc5e9a1a64c7c6dc52227b64fc9e940935bd65f020ec38ed59635bf25e92a62",
+    "src/main.ts": "f726b2b1afd3c9984d75c1fcdc6bcd3f74c5a6dc32fc1bfbad99365d41859469",
+    "src/main3d.ts": "a39691a65fd0b9fcaa3da81f306f5c91cb8177d4ee001a3a3938ed2bb1ffd511",
+    "src/meshWaterline3d.ts": "d98659afea5a02744abbac49b645f80553b290eb7f42677b7c600ecb86584cbc",
+    "src/navigation3d.ts": "29945b1dda383ecfd6a6b3dfbb7ef08468ae4dda69f274f0e9500382453e1121",
+    "src/numericField.ts": "dd2e5f7cfb64ca34a18a2076748cd656e5bce9f29697aea158843d898e39aa15",
+    "src/opticalWorldGeometry.ts": "4bfb04759288ba7b2ec2760b11cc63668864704e3d6d06eb6acf0e09ae05ef89",
+    "src/opticalWorldGeometryWgsl.ts": "f17d8e10e49e60c369494c21bef5edc18380616f9f9581231f8d8b1c142ed7d9",
+    "src/opticalWorldTransport.ts": "336ec6e2fb8b2569435ca518a33bd6767258a43c195bfeab3517caa733c9e593",
+    "src/panel.ts": "57d0795cd50d41f5229b3b66a63c90cad45a82ec18382b4c1344fda1847899f6",
+    "src/pbfConstraint.ts": "ae4371eb5f303245802b5dc69e1395f9966e4cc9245df59404b2f5d05f0a3264",
+    "src/pbrTextures3d.ts": "66ef32ba87d826c557b739caaeb2a3ba9545d19e749df130a3edbaf4279bf6f8",
+    "src/persist.ts": "d60a91869dc02834c68ef4000f343fbb05a44cda1666c887b9ea17cfd5b23b9b",
+    "src/pick3d.ts": "45980230fd025fe15d54fe1689a292603eb3f9a84a259a2b3e60678875f0f25f",
+    "src/playbackRate.ts": "3401a9c9d02ae7563466d1050b8e550d92f0851d8e16ca8815904ce3d59f8274",
+    "src/presets.ts": "c8d1fc1188a03ca1d452cb377bb7ed4e239b475bb91fce4669cf23ba035f36eb",
+    "src/reconstruction3d.ts": "8cc2d3a446db9549ac7cda2fe6522f0a2d36f5c0e2e8eaaaecd435ce9f157491",
+    "src/render3d.ts": "8fec0e55c4fb4d9582d169896d9a76cbd30ce77b5a370f9be56de7c0188fce38",
+    "src/renderInvalidation.ts": "89eec2ab1f348c88d8d0995285171e7892a84fc66e29761f4637d3383a529eed",
+    "src/renderSafety.ts": "a371930b8435b73be666fbf79a7fe08a6e1163eb2ae224105be5970641f31765",
+    "src/renderTargetAllocation3d.ts": "d4fc9b6d0b7818e1ed85ed94de15e51a1ea7fa85591ad59bba03284e2136aad4",
+    "src/renderer.ts": "528adc67fc691371f5653f18bc4279a8d31f3b0666dd1fe66978bd3449766bad",
+    "src/resourceScope.ts": "8beefa90952f627138bf9dfff5bcc02b04c108dc0bd9481dde67df4fb585c1a6",
+    "src/runtimeCopy.ts": "fd14d88de6221643b3fb4f1bbca3a00ee39a8d64166269e72a119233c546e0c5",
+    "src/sceneCommands.ts": "9e3e9a8228cb204a2f79fa5672ea31c396ece2c3624209649371958755f75ddb",
+    "src/sceneDocument.ts": "c350d27b7f589ee84db8b0638728a0048c8e6780a878f2082eb3471224afd009",
+    "src/sceneEdit.ts": "4c1f89d6b8edfc23b4bfeb81350ba8dad7b065a30c7521b9abf330832a042637",
+    "src/sceneLibrary.ts": "3f3f4206418d05ec652494afa705f79d952b25b8f1973d782db758fdb29d4d72",
+    "src/sceneLibraryBar.ts": "4dfade0e5e58b77aff1c6650a61f62a0e7ec8141889c4b73315052bcf54903ae",
+    "src/scenePersist.ts": "bec2b6d6d4cbd0cd5ad3306339695acbed6104bdf3b3580f24cbcab7a087f421",
+    "src/sceneVisible3d.ts": "709bbef000a15129d77a5c16b91f2d61ce6ac9f7480e72c26c78ddb4a63e581b",
+    "src/scenes2d.ts": "6bc70828cee9141c7d97b7298241eb84018409bc1f3e4a3ab498cd0638a23e1d",
+    "src/scenes2dBar.ts": "16259db4ef2f8d6c45b38f9567b568f09a1866216d5614f8035ce42d348b8534",
+    "src/shaders/3d/bodySdf.ts": "d10570847854676bdb54403da2b6befd077bf6307211a4ccce7dd17cfbcef288",
+    "src/shaders/3d/entryPoints.ts": "1bc40fed886b4a28aca4dbb324c585a4afff506a51982ebe10fd0d20c51677d4",
+    "src/shaders/3d/head.ts": "5800bd5ce873e5ee9deaf29f52cd925c270d131180bf49679316923079a8c71c",
+    "src/shaders/3d/heightfieldGuide.ts": "191f8954db3b2e71cc44afcdf066dd1264dc828678417c4f6db08fc7c2b31818",
+    "src/shaders/3d/kernels.ts": "eb10809065ca523ca8ef67618db4e90cf4ab28c60cf56fe311b04ed4660e2843",
+    "src/shaders/3d/shade.ts": "10b73663a406cff30384cf12fa945bc0d61b958401ce754df2c614a7a31290d6",
+    "src/shaders/3d/ssfrPass.ts": "b775e3aeff7bb5862058aafec5b9676924f9bf15301d29c4e29353f5a9eb6cdc",
+    "src/shapeMatch.ts": "295a904a294002ea10237fd6ae8a8e5a9bc77231e4369b9fc6324e9090ad2d63",
+    "src/sheetSpecular3d.ts": "0073e31b4aebc6f8ae970acd3d4530155b864b4216d9fa44a4194f7287e55e30",
+    "src/sim.ts": "10e831f4fcdc20f3715e37c120f2ff9b82d5eb244dc1d530672b2ede7fba62f7",
+    "src/sim3d.ts": "c289f3ef10c6f56cfbc18846e3eb5f539cd0a8d3b58b492502eac3a7ab803f1f",
+    "src/simGpu.ts": "28784d1a203ca046508ca755486eabf740fc009cd407dab0c85f4cc8a1ade8ee",
+    "src/simPassPlan.ts": "e489996e5b29d7535c61427b1c616d706729a4e3d5d15dd077e373c9b252f766",
+    "src/splash.ts": "8df709d242015f04b547960d1175d2408836b2ea46933f8a15db7dd709c9cd67",
+    "src/ssfr.ts": "1bab30d8bfac279c6682b9b7425e85fa2eb9487349d35b65b598cb2e643c4d53",
+    "src/stirAudit3d.ts": "f5d4dae052af0de1b16c22f7fddf0b7af63a9c93de992800b050b2712093ec7b",
+    "src/stirCommand2d.ts": "2a1e757a584364f186344354371eabbaca861daf1c12fa6cf5c9140e98d4c495",
+    "src/stirCommand3d.ts": "39953b06c9dcad96a282afaf72b0662dfe3409755542cc1544886960bbc35d0e",
+    "src/stirControls.ts": "d0bb8b7a3be06a36292da70ecc1ec7b306bf326697ced97a98930fc8d6598ea5",
+    "src/tapAsset3d.ts": "b71f33b31e7eec8d3a2ce813ea1f948fb04b7c168c820aee8dbf89c3870296d0",
+    "src/tapPlacement3d.ts": "edd806fc99253ea3310f0487b4605d051910a99f4883ca062e073c714e86b5c5",
+    "src/tileTex.ts": "53be20a2d331a41fbacca64f6b565458ee14bb6fe8bd95840e49f0df6cb7a041",
+    "src/traction.ts": "2b2dba12722a4bcb27eeba9fd8a5d4fc26739a26f61888da35381630c2c1715c",
+    "src/visualQuality.ts": "ed0cabda0d6ede34c161a4c14227f3b7eaaa013554b974bdf005137315d9ec1f",
+    "src/waterContact3d.ts": "b78669819cbee4a877a80e94c36311a92cacfd743dcd4a9520dacf7a09952444",
+    "src/waterLevel3d.ts": "bac72d767c7621bee04cf3d413f3f52051e4abea8bb58db96ac80008f2e2c40b",
+    "src/waterMedium3d.ts": "e13cb80531c02b05a3910d850e5e1ca963b73e1c7d0103f79c839e9155077d29",
+    "src/waterPiston.ts": "d9c87753ac340732c01d592f2ad27e99410f373c1715e055ac3c7635f7434b9d",
+    "src/wgsl.ts": "091b1877472efec80037b04c883d3c9f4cef693bc7bdf7c9af9a8891e255f8ff",
+    "src/wgsl3d.ts": "fd3bcaf900a22f90c04686bc59010502ef8858af8da4c486d01fbc248e797fdc",
+    "src/wgslAudit.ts": "e390a9c9bcd8598dc83fe01239c5fbd33529817bdd04f1a3c40e05db0ca5f047",
+    "src/wgslComp.ts": "c90db08f997e87dce55f855699790fe3af45897b929160ec3f26c46ed649e90f",
+    "src/workshopAudio.ts": "7251af618d74b78bf420a85cc5f5be3285c3f01d0b663bb691feecf7e837532d",
+    "src/workshopAudioBar.ts": "24677fe1b2b4c34a0c9b8057259be1fb6fccabf7f12c82dd8c6ec5140c450e18",
+    "src/workshopDialog.ts": "bdb7c224c248c0f9d3bf3929d7016dcf2b1fed977958107c29a0e2f7fb8f131a",
+    "docs/reviews/2026-10-02-ink-diffusion//astra-review.md": "821b1fff56f392c66195b9788ba3ee423476ea540294d8e3f0dd09f4d722cfe2",
+    "docs/reviews/2026-10-02-ink-diffusion//browser-probe.mjs": "773bd45f1ee574a6c9ff1c21626f10834cce9b1e779148c66f8ba58d6f636cab",
+    "docs/reviews/2026-10-02-ink-diffusion//implementation-ready.md": "62447c12782eb538c5dd0b514540d5386722e69bb6655acfbd24a57469cf418d",
+    "docs/reviews/2026-10-02-ink-diffusion//oracle-cases.mjs": "938aabcc32b109c110c495a5c7ec804a3a09bd22cf1b4b74f5fb5455cdcf80d6",
+    "docs/reviews/2026-10-02-ink-diffusion//oracle.mjs": "ee262b57891ff9b234d2124e1140ada250fefd789fb6374ab6b90aafe55940de",
+    "docs/reviews/2026-10-02-ink-diffusion//probe.html": "c0fa8b40396a295b25382332e140e45c3c96fe8832191f2a40158c925f35fb41",
+    "docs/reviews/2026-10-02-ink-diffusion//probe.mjs": "531da09e782ae910f8f6d13692de6713ac1ccfc6666ee62e8967fe1dd78cf359",
+    "docs/reviews/2026-10-02-ink-diffusion//protocol.md": "3091b5e17e7875f29a6a125170fb2c17809ac871847265a4d5279086587dc797",
+    "docs/reviews/2026-10-02-ink-diffusion//verify-validation-copy.mjs": "bd724f59bb5af6b5d4c123bc262e1d197bdfa73d93e67021e2271dd8d297423f",
+    "docs/contracts/ink-diffusion-m3-2026-10-02.md": "fc1c75f1e43fdf87c1bb391f7a714c06db0ff474017e732bc90161743a0dd89b",
+    "docs/contracts/fluid-material-ink-2026-10-02.md": "58b7b2e9132ee32f2ee93574a05e6e0348a158e950e0c24fb4bca590aecc4478",
+    "docs/contracts/ink-appearance-m2-2026-10-02.md": "b1dc4301103c2529390ca917c86d6e054f317cf77fe5f77c1a6a7b1e5940ff44"
+  },
+  "sourcesUnchanged": true,
+  "pageErrors": [],
+  "gpuErrors": []
+}

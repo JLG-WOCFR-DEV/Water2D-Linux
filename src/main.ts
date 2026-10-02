@@ -7,6 +7,7 @@ import { Sim, TUNE, S } from './sim';
 import { ResourceScope } from './resourceScope';
 import { SimGPU } from './simGpu';
 import { MaterialBusyError } from './fluidMaterialGpu';
+import type { InkDiffusionPreflight } from './inkDiffusion2d';
 import { Renderer, screenToSim2D, simToScreen2D } from './renderer';
 import {
   gizmoEl, gizmoSize2D, hideGizmo, parseSceneItemKey, placeGizmo,
@@ -107,6 +108,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     window.__frameMetrics = undefined;
     window.__simRef = undefined;
     window.__inkAppearance2D = undefined;
+    window.__inkDiffusion2D = undefined;
     window.__sceneDocument = undefined;
     window.__editHistory = undefined;
     window.__objectScreen = undefined;
@@ -558,6 +560,41 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   const clock = new FixedStepClock();
   const stirCommand = new StirCommand2D();
   let physicsTickCount = 0;
+  type InkBatchRefusal = Extract<InkDiffusionPreflight, { ok: false }>;
+  let diffusionRefusal: InkBatchRefusal | null = null;
+  let diffusionRefusalEpoch: number | null = null;
+  const publishDiffusionRefusal = () => {
+    if (!diffusionRefusal) return;
+    const causes: Record<InkBatchRefusal['reason'], string> = {
+      invalid: 'paramètre invalide', unsupported: 'géométrie non prise en charge',
+      budget: 'budget de diffusion dépassé', busy: 'opération matière en cours',
+      faulted: 'faute de diffusion ; réinitialisation requise',
+    };
+    const hud = document.getElementById('hud');
+    if (hud) hud.textContent = 'Diffusion suspendue : ' + causes[diffusionRefusal.reason]
+      + (diffusionRefusal.kCap !== undefined ? ` (K demandé ${diffusionRefusal.kCap}, maximum 64)` : '') + '.';
+  };
+  const rememberDiffusionRefusal = (admission: InkBatchRefusal) => {
+    if (admission.reason !== 'busy' && admission.detail !== 'journal') {
+      diffusionRefusal = { ...admission };
+      diffusionRefusalEpoch = sim.inkDiffusionState.epoch;
+      publishDiffusionRefusal();
+    }
+  };
+  class InkBatchError extends Error {
+    constructor(readonly admission: InkBatchRefusal) {
+      super(`Diffusion batch: ${admission.reason}/${admission.detail}`);
+      this.name = 'InkBatchError';
+    }
+  }
+  const requireMaterialBatch = (steps: number, dtPerStep: number) => {
+    const admission = sim.preflightMaterialBatch(steps, dtPerStep);
+    if (!admission.ok) {
+      rememberDiffusionRefusal(admission);
+      throw new InkBatchError(admission);
+    }
+    return admission;
+  };
   let stirPointerId: number | null = null;
   const abortStir = () => {
     stirPointerId = null;
@@ -596,6 +633,17 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   const playback = installPlaybackRate(signal);
   let paintFloat = () => {};
   const setPaused = (value: boolean) => {
+    if (!value) {
+      const admission = sim.preflightMaterialBatch(MAX_CATCH_UP_TICKS * substeps, FRAME_DT / substeps);
+      if (!admission.ok) {
+        rememberDiffusionRefusal(admission);
+        clock.hold(performance.now());
+        return;
+      }
+      // An explicit resume retries a condition changed by the user.
+      diffusionRefusal = null;
+      diffusionRefusalEpoch = null;
+    }
     paused = value;
     clock.update(performance.now(), !paused && !document.hidden, playback.scale());
     if (paused) { abortStir(); splashPending = false; }
@@ -2009,6 +2057,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     const solids = sim.gpu ? null : (sim as Sim).solidPack();
     ren.frame(data, sim.N, time, isoV, sim.mouse, maxPass, sim.obst, sim.obstN, fx, sim.geoPack(), sim.bodyPack(), sim.bodies.length, solids);
     publishInkAdmission();
+    publishDiffusionRefusal();
     submittedFrameCount++;
     lastFrameAt = performance.now();
     updateGizmo();
@@ -2018,10 +2067,8 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
    *  L’agitation est consommée une fois par tick, pas par événement ni par sous-pas. */
   function frameOnce(maxPass = 99, steps = 1){
     const ticks = Math.max(0, Math.min(steps | 0, MAX_CATCH_UP_TICKS));
-    if (sim.materialBusy || (sim.gpu && !(sim as SimGPU).canMaterialBatch(ticks * substeps, ticks * FRAME_DT))) {
-      throw new Error('Passive ink batch must be reserved before advancing commands');
-    }
     const sdt = FRAME_DT / substeps;
+    requireMaterialBatch(ticks * substeps, sdt);
     const solveStarted = performance.now();
     let frameSplash = 0;
     for (let t = 0; t < ticks; t++){
@@ -2057,7 +2104,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
           setControlQuiet('o_tankX', sim.tankCfg.cx * 100, 'v_tankX', v => `${Math.round(v)}%`);
         }
         const last = t === ticks - 1 && ss === substeps - 1;
-        if (sim.gpu) (sim as SimGPU).step(sdt, last);
+        if (sim.gpu) (sim as SimGPU).step(sdt, last && !sim.materialEnabled);
         else sim.step(sdt);
         time += sdt;
       }
@@ -2067,6 +2114,9 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     lastCpuSolveMs = sim.gpu ? 0 : lastPhysicsEncodeMs;
     hearWorld(frameSplash);
     renderCurrent(maxPass);
+    // Encode M2 while the synchronous material source is available. The existing
+    // telemetry read may reserve M1 only after this frame has borrowed it.
+    if (sim.gpu && sim.materialEnabled && ticks > 0) (sim as SimGPU).pollFrameTelemetry();
   }
 
   const gpuFrameTimeoutMs = ren.softwareAdapter ? 30_000 : 5_000;
@@ -2080,6 +2130,12 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   // Validate the candidate image before API/capture delivery. A rejected field
   // is latched by Renderer; its next frame is the complete historical image.
   const settleInkFrame = async (timeoutMs = gpuFrameTimeoutMs) => {
+    const diffusion = await sim.refreshInkDiffusionDiagnostics(signal);
+    if (diffusion.state === 'faulted') {
+      const refusal: InkBatchRefusal = { ok: false, reason: 'faulted', detail: 'terminal' };
+      rememberDiffusionRefusal(refusal);
+      throw new InkBatchError(refusal);
+    }
     await ren.refreshInkDiagnostics();
     // A poll may have coalesced an older staging copy; the frame lock now
     // prevents another encode, so one fresh read completes this exact image.
@@ -2090,8 +2146,17 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     }
     publishInkAdmission();
   };
-  const runFrameAndWait = async (run: () => void, timeoutMs = gpuFrameTimeoutMs) => {
+  const runFrameAndWait = async (run: () => void, timeoutMs = gpuFrameTimeoutMs,
+    batch?: { steps: number; dt: number }) => {
     if (gpuFramePending) throw new Error('une frame GPU est déjà en cours');
+    // Structural diffusion admission precedes flush, pause, or any frame effect.
+    if (batch) {
+      const admission = sim.preflightMaterialBatch(batch.steps, batch.dt);
+      if (!admission.ok && admission.detail !== 'journal') {
+        rememberDiffusionRefusal(admission);
+        throw new InkBatchError(admission);
+      }
+    }
     gpuFramePending = true;
     let completed = false;
     const framesBefore = submittedFrameCount;
@@ -2101,6 +2166,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
         if (!flushed.ok) throw new Error('Passive ink flush: ' + flushed.reason);
       }
       if (sim.materialBusy) throw new Error('Passive ink operation is in progress');
+      if (batch) requireMaterialBatch(batch.steps, batch.dt);
       run();
       await waitForGpu(timeoutMs);
       await settleInkFrame(timeoutMs);
@@ -2126,6 +2192,11 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       if (!sim.gpu) throw new Error('solveExact requiert le solveur WebGPU');
       if (!Number.isFinite(dt) || dt <= 0) throw new Error('dt benchmark invalide');
       if (!Number.isSafeInteger(steps) || steps < 0 || steps > 100_000) throw new Error('nombre de pas benchmark invalide');
+      const firstAdmission = sim.preflightMaterialBatch(Math.min(steps, sim.materialEnabled ? 512 : Math.max(steps, 1)), dt);
+      if (!firstAdmission.ok && firstAdmission.detail !== 'journal') {
+        rememberDiffusionRefusal(firstAdmission);
+        throw new InkBatchError(firstAdmission);
+      }
       setPaused(true);
       const started = performance.now();
       if (steps === 0) await runFrameAndWait(() => {}, Math.max(gpuFrameTimeoutMs, 60_000));
@@ -2133,16 +2204,12 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       const batchSize = sim.materialEnabled ? 512 : Math.max(steps, 1);
       for (let base = 0; base < steps; base += batchSize) {
         const count = Math.min(batchSize, steps - base);
-        if (!(sim as SimGPU).canMaterialBatch(count, dt * count)) {
-          const flushed = await sim.flushMaterialCommands(signal);
-          if (!flushed.ok || !(sim as SimGPU).canMaterialBatch(count, dt * count)) throw new Error('Passive ink batch unavailable');
-        }
         await runFrameAndWait(() => {
           for (let i = 0; i < count; i++) {
             (sim as SimGPU).step(dt, false, base + i === steps - 1);
             time += dt;
           }
-        }, Math.max(gpuFrameTimeoutMs, 60_000));
+        }, Math.max(gpuFrameTimeoutMs, 60_000), { steps: count, dt });
       }
       const wallMs = performance.now() - started;
       const simulation = sim as SimGPU;
@@ -2221,6 +2288,68 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
         return await ren.captureFrameRgba(signal);
       },
     }).finally(flushDeferredResize),
+  };
+  window.__inkDiffusion2D = {
+    state: () => ({ ...sim.inkDiffusionState, refusal: diffusionRefusal ? { ...diffusionRefusal } : null }),
+    preflight: (steps, dt) => sim.preflightMaterialBatch(steps, dt),
+    retry: () => {
+      const admission = sim.preflightMaterialBatch(MAX_CATCH_UP_TICKS * substeps, FRAME_DT / substeps);
+      if (admission.ok) { diffusionRefusal = null; diffusionRefusalEpoch = null; describeScene(); }
+      else rememberDiffusionRefusal(admission);
+      return admission;
+    },
+    configure: async D => {
+      if (!sim.materialEnabled) return { ok: false, reason: 'unsupported' };
+      try {
+        return await withGpuFrameLock({ pending: () => gpuFramePending,
+          setPending: value => { gpuFramePending = value; }, signal,
+          capture: async () => {
+            const result = await ren.withInkMaterialConfiguration(sim,
+              budget => sim.configureInkDiffusion(D, budget, signal), signal);
+            if (result.ok) {
+              diffusionRefusal = null;
+              diffusionRefusalEpoch = null;
+              renderCurrent();
+              await waitForGpu();
+              await settleInkFrame();
+            }
+            return result;
+          },
+        });
+      } finally { flushDeferredResize(); }
+    },
+    diagnostics: () => sim.refreshInkDiffusionDiagnostics(signal),
+    advance: async (dt, steps) => {
+      if (!Number.isFinite(dt) || dt < 0 || !Number.isSafeInteger(steps) || steps < 0 || steps > 100_000) {
+        throw new Error('Lot de diffusion invalide');
+      }
+      const admission = sim.preflightMaterialBatch(Math.min(steps, 512), dt);
+      if (!admission.ok && admission.detail !== 'journal') {
+        rememberDiffusionRefusal(admission);
+        throw new InkBatchError(admission);
+      }
+      if (dt === 0 || steps === 0) return { ...sim.inkDiffusionState };
+      setPaused(true);
+      for (let base = 0; base < steps; base += 512) {
+        const count = Math.min(512, steps - base);
+        await runFrameAndWait(() => {
+          for (let i = 0; i < count; i++) {
+            if (sim.gpu) (sim as SimGPU).step(dt, false, base + i === steps - 1);
+            else sim.step(dt);
+            time += dt;
+          }
+          renderCurrent();
+          if (sim.gpu) (sim as SimGPU).pollFrameTelemetry();
+        }, Math.max(gpuFrameTimeoutMs, 60_000), { steps: count, dt });
+      }
+      return { ...sim.inkDiffusionState };
+    },
+    stepTicks: async ticks => {
+      if (!Number.isInteger(ticks) || ticks < 1 || ticks > MAX_CATCH_UP_TICKS) throw new Error('Nombre de ticks invalide');
+      await runFrameAndWait(() => frameOnce(99, ticks), gpuFrameTimeoutMs,
+        { steps: ticks * substeps, dt: FRAME_DT / substeps });
+      return { ...sim.inkDiffusionState };
+    },
   };
   // A paused M2 image must also follow object and lighting edits.
   const dirtyInkImage = (event: Event) => {
@@ -2663,6 +2792,14 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   let lastInkDiagnosticsAt = 0;
   function loop(now: number){
     if (dead || signal?.aborted) return;
+    // Reset publishes a new epoch only after its transaction succeeds. A refusal
+    // from the previous water cannot keep the new material owner suspended.
+    if (diffusionRefusal && diffusionRefusalEpoch !== sim.inkDiffusionState.epoch
+      && sim.inkDiffusionState.state !== 'faulted') {
+      diffusionRefusal = null;
+      diffusionRefusalEpoch = null;
+      describeScene();
+    }
     // A snapshot can release its material reservation while the scene is paused.
     // Resume the deferred resize without relying on a future physics frame.
     flushDeferredResize();
@@ -2680,8 +2817,13 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       playback.sync(true);
       (document.getElementById('hud') as HTMLElement).textContent = '⚠ GPU arrêté : ' + devErr;
     }
-    const materialBatchReady = !sim.gpu || (sim as SimGPU).canMaterialBatch(MAX_CATCH_UP_TICKS * substeps, MAX_CATCH_UP_TICKS * FRAME_DT);
-    if (!materialBatchReady && !sim.materialBusy && !materialFlushPending && !gpuFramePending) {
+    const batchAdmission = sim.preflightMaterialBatch(MAX_CATCH_UP_TICKS * substeps, FRAME_DT / substeps);
+    if (!batchAdmission.ok) rememberDiffusionRefusal(batchAdmission);
+    const materialBatchReady = batchAdmission.ok && !diffusionRefusal;
+    // A full M1 journal can drain independently. A structural M3 refusal cannot
+    // consume queued injection commands while trying to recover a physics batch.
+    if (!batchAdmission.ok && batchAdmission.detail === 'journal'
+      && !sim.materialBusy && !materialFlushPending && !gpuFramePending) {
       materialFlushPending = true;
       void sim.flushMaterialCommands(signal).then(result => {
         if (!result.ok) {
@@ -2696,14 +2838,21 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     }
     const gpuIdle = !gpuFramePending && !resizeDeferred && !resizeTimer && !sim.materialBusy && !materialFlushPending && materialBatchReady;
     const fpsReady = now - lastRun >= 1000 / fpsCap - 1.5;
-    let ticks = clock.take(
-      performance.now(),
-      !paused && !document.hidden && !sim.materialBusy && !materialFlushPending && materialBatchReady,
-      gpuIdle && fpsReady,
-      ren.softwareAdapter ? 1 : MAX_CATCH_UP_TICKS,
-      playback.scale(),
-    );
-    if (ticks === 0 && playback.pullStep(paused && !document.hidden && gpuIdle)) {
+    let ticks = 0;
+    if (diffusionRefusal || (sim.inkDiffusionState.requestedD > 0 && !batchAdmission.ok)) {
+      // Preserve every public clock counter and pending tick on an unadmitted batch.
+      clock.hold(performance.now());
+      publishDiffusionRefusal();
+    } else {
+      ticks = clock.take(
+        performance.now(),
+        !paused && !document.hidden && !sim.materialBusy && !materialFlushPending && materialBatchReady,
+        gpuIdle && fpsReady,
+        ren.softwareAdapter ? 1 : MAX_CATCH_UP_TICKS,
+        playback.scale(),
+      );
+    }
+    if (ticks === 0 && !diffusionRefusal && playback.pullStep(paused && !document.hidden && gpuIdle)) {
       clock.commitTick();
       ticks = 1;
     }
@@ -2726,6 +2875,13 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
         submitted = true;
       } catch (e){
         gpuFramePending = false;
+        if (e instanceof InkBatchError || sim.inkDiffusionState.state === 'faulted') {
+          rememberDiffusionRefusal(e instanceof InkBatchError ? e.admission
+            : { ok: false, reason: 'faulted', detail: 'terminal' });
+          clock.hold(performance.now());
+          raf = requestAnimationFrame(loop);
+          return;
+        }
         lostReason = e instanceof Error ? e.message : String(e);
         abortStir();
         clock.update(performance.now(), false, playback.scale());
@@ -2757,18 +2913,29 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
           }
           gpuFramePending = false;
           flushDeferredResize();
-          if (ren.inkAppearance.requested && !inkDiagnosticsPending && now - lastInkDiagnosticsAt >= 500) {
+          if ((ren.inkAppearance.requested || sim.inkDiffusionState.requestedD > 0)
+            && !inkDiagnosticsPending && now - lastInkDiagnosticsAt >= 500) {
             lastInkDiagnosticsAt = now;
             inkDiagnosticsPending = true;
-            void ren.refreshInkDiagnostics().then(() => {
+            void (async () => {
+              const diffusion = await sim.refreshInkDiffusionDiagnostics(signal);
+              if (diffusion.state === 'faulted') {
+                rememberDiffusionRefusal({ ok: false, reason: 'faulted', detail: 'terminal' });
+                return;
+              }
+              if (ren.inkAppearance.requested) await ren.refreshInkDiagnostics();
+            })().then(() => {
               if (!dead) {
                 publishInkAdmission();
                 if (ren.inkFallbackRequired) renderDirty = true;
+                publishDiffusionRefusal();
               }
             })
               .catch(error => {
                 if (!dead && !signal?.aborted && !(error instanceof DOMException && error.name === 'AbortError')) {
-                  lostReason = errMsg(error);
+                  if (sim.inkDiffusionState.state === 'faulted') {
+                    rememberDiffusionRefusal({ ok: false, reason: 'faulted', detail: 'terminal' });
+                  } else lostReason = errMsg(error);
                 }
               }).finally(() => { inkDiagnosticsPending = false; });
           }

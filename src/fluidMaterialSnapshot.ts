@@ -1,3 +1,4 @@
+import type { InkDiffusionStatus } from './inkDiffusion2d';
 import { MATERIAL_STRIDE, copyInkProfile, type InkProfile, type MaterialLedger } from './fluidMaterial';
 
 export interface MaterialSnapshotV1 {
@@ -19,6 +20,7 @@ export interface MaterialSnapshotV1 {
   concentrations: Float32Array<ArrayBuffer>;
   QLive: number;
   ledger: MaterialLedger;
+  diffusion?:Readonly<InkDiffusionStatus>;
 }
 
 export function materialSnapshot(
@@ -32,6 +34,7 @@ export function materialSnapshot(
   physical: Float32Array<ArrayBuffer>,
   material: Uint32Array<ArrayBuffer>,
   ledger: MaterialLedger,
+  diffusion?:Readonly<InkDiffusionStatus>,
 ): MaterialSnapshotV1 {
   if (
     material.byteLength !== capacity * MATERIAL_STRIDE ||
@@ -83,5 +86,6 @@ export function materialSnapshot(
     concentrations,
     QLive,
     ledger,
+    ...(diffusion?{diffusion:{...diffusion}}:{}),
   };
 }
