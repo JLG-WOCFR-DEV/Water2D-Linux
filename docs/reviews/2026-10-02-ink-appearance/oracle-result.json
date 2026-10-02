@@ -1,0 +1,1909 @@
+{
+  "profile": {
+    "supportRadius": 26,
+    "nodeSpacing": 5.5,
+    "supportThreshold": 0.0001,
+    "liquidThreshold": 0.05,
+    "slabDepth": 22,
+    "solidEpsilon": 0.0001,
+    "constantTransmissionTolerance": 0.0001,
+    "interpolatedTransmissionTolerance": 0.001
+  },
+  "units": {
+    "length": "solver u",
+    "sigma": "u^-1",
+    "concentration": "[0,1]"
+  },
+  "proofKind": "independent binary64 software reference, no GPU execution",
+  "analytic": [
+    {
+      "name": "zero-neutral",
+      "description": "Exact T=1 at c=0; renderer native off/on equality requires separate capture.",
+      "query": {
+        "x": 3.19,
+        "y": 49.3
+      },
+      "source": {
+        "status": "complete",
+        "integral": 0,
+        "liquidLength": 49.3,
+        "errorBound": 0,
+        "intervals": 9,
+        "blocked": false,
+        "firstOpaque": null,
+        "beerTransmission": [
+          1,
+          1,
+          1
+        ],
+        "transmission": [
+          1,
+          1,
+          1
+        ],
+        "evaluations": 45,
+        "maxEvaluations": 100000,
+        "absoluteTolerance": 1e-9
+      },
+      "camera": {
+        "status": "complete",
+        "integral": 0,
+        "transmission": [
+          1,
+          1,
+          1
+        ],
+        "sample": {
+          "status": "supported",
+          "a": 0,
+          "b": 0.8,
+          "c": 0,
+          "liquid": true,
+          "retainedBase": 1
+        }
+      },
+      "expectedChecks": {
+        "sourceIntegral": {
+          "pass": true,
+          "maximumError": 0,
+          "worstIndex": -1,
+          "tolerance": 0.0001,
+          "count": 1
+        },
+        "sourceTransmission": {
+          "pass": true,
+          "maximumError": 0,
+          "worstIndex": -1,
+          "tolerance": 0.0001,
+          "count": 3
+        },
+        "cameraTransmission": {
+          "pass": true,
+          "maximumError": 0,
+          "worstIndex": -1,
+          "tolerance": 0.0001,
+          "count": 3
+        }
+      },
+      "pass": true,
+      "doubled": {
+        "source": {
+          "status": "complete",
+          "integral": 0,
+          "liquidLength": 49.3,
+          "errorBound": 0,
+          "intervals": 9,
+          "blocked": false,
+          "firstOpaque": null,
+          "beerTransmission": [
+            1,
+            1,
+            1
+          ],
+          "transmission": [
+            1,
+            1,
+            1
+          ],
+          "evaluations": 45,
+          "maxEvaluations": 200000,
+          "absoluteTolerance": 5e-10
+        }
+      },
+      "convergence": {
+        "pass": true,
+        "maximumError": 0,
+        "worstIndex": -1,
+        "tolerance": 1e-8,
+        "count": 3
+      }
+    },
+    {
+      "name": "constant-nonnodal",
+      "description": "Closed-form Beer, x and y both non-nodal.",
+      "query": {
+        "x": 3.19,
+        "y": 49.3
+      },
+      "source": {
+        "status": "complete",
+        "integral": 18.240999999999996,
+        "liquidLength": 49.3,
+        "errorBound": 0,
+        "intervals": 9,
+        "blocked": false,
+        "firstOpaque": null,
+        "beerTransmission": [
+          0.11203768399918693,
+          0.5281182827525567,
+          0.8642199247792226
+        ],
+        "transmission": [
+          0.11203768399918693,
+          0.5281182827525567,
+          0.8642199247792226
+        ],
+        "evaluations": 45,
+        "maxEvaluations": 100000,
+        "absoluteTolerance": 1e-9
+      },
+      "camera": {
+        "status": "complete",
+        "integral": 8.139999999999999,
+        "transmission": [
+          0.37651401801189005,
+          0.7520894595050112,
+          0.936955022028414
+        ],
+        "sample": {
+          "status": "supported",
+          "a": 0.296,
+          "b": 0.8,
+          "c": 0.36999999999999994,
+          "liquid": true,
+          "retainedBase": 1
+        }
+      },
+      "expectedChecks": {
+        "sourceIntegral": {
+          "pass": true,
+          "maximumError": 3.552713678800501e-15,
+          "worstIndex": 0,
+          "tolerance": 0.0001,
+          "count": 1
+        },
+        "sourceTransmission": {
+          "pass": true,
+          "maximumError": 1.1102230246251565e-16,
+          "worstIndex": 1,
+          "tolerance": 0.0001,
+          "count": 3
+        },
+        "cameraTransmission": {
+          "pass": true,
+          "maximumError": 5.551115123125783e-17,
+          "worstIndex": 0,
+          "tolerance": 0.0001,
+          "count": 3
+        }
+      },
+      "pass": true,
+      "doubled": {
+        "source": {
+          "status": "complete",
+          "integral": 18.240999999999996,
+          "liquidLength": 49.3,
+          "errorBound": 0,
+          "intervals": 9,
+          "blocked": false,
+          "firstOpaque": null,
+          "beerTransmission": [
+            0.11203768399918693,
+            0.5281182827525567,
+            0.8642199247792226
+          ],
+          "transmission": [
+            0.11203768399918693,
+            0.5281182827525567,
+            0.8642199247792226
+          ],
+          "evaluations": 45,
+          "maxEvaluations": 200000,
+          "absoluteTolerance": 5e-10
+        }
+      },
+      "convergence": {
+        "pass": true,
+        "maximumError": 0,
+        "worstIndex": -1,
+        "tolerance": 1e-8,
+        "count": 3
+      }
+    },
+    {
+      "name": "constant-slab-double",
+      "description": "Doubling the absent-axis slab changes camera Beer only.",
+      "query": {
+        "x": 3.19,
+        "y": 49.3
+      },
+      "source": {
+        "status": "complete",
+        "integral": 18.240999999999996,
+        "liquidLength": 49.3,
+        "errorBound": 0,
+        "intervals": 9,
+        "blocked": false,
+        "firstOpaque": null,
+        "beerTransmission": [
+          0.11203768399918693,
+          0.5281182827525567,
+          0.8642199247792226
+        ],
+        "transmission": [
+          0.11203768399918693,
+          0.5281182827525567,
+          0.8642199247792226
+        ],
+        "evaluations": 45,
+        "maxEvaluations": 100000,
+        "absoluteTolerance": 1e-9
+      },
+      "camera": {
+        "status": "complete",
+        "integral": 16.279999999999998,
+        "transmission": [
+          0.14176280575945785,
+          0.5656385550985399,
+          0.8778847133042658
+        ],
+        "sample": {
+          "status": "supported",
+          "a": 0.296,
+          "b": 0.8,
+          "c": 0.36999999999999994,
+          "liquid": true,
+          "retainedBase": 1
+        }
+      },
+      "expectedChecks": {
+        "sourceIntegral": {
+          "pass": true,
+          "maximumError": 3.552713678800501e-15,
+          "worstIndex": 0,
+          "tolerance": 0.0001,
+          "count": 1
+        },
+        "cameraTransmission": {
+          "pass": true,
+          "maximumError": 1.1102230246251565e-16,
+          "worstIndex": 1,
+          "tolerance": 0.0001,
+          "count": 3
+        }
+      },
+      "pass": true,
+      "doubled": {
+        "source": {
+          "status": "complete",
+          "integral": 18.240999999999996,
+          "liquidLength": 49.3,
+          "errorBound": 0,
+          "intervals": 9,
+          "blocked": false,
+          "firstOpaque": null,
+          "beerTransmission": [
+            0.11203768399918693,
+            0.5281182827525567,
+            0.8642199247792226
+          ],
+          "transmission": [
+            0.11203768399918693,
+            0.5281182827525567,
+            0.8642199247792226
+          ],
+          "evaluations": 45,
+          "maxEvaluations": 200000,
+          "absoluteTolerance": 5e-10
+        }
+      },
+      "convergence": {
+        "pass": true,
+        "maximumError": 0,
+        "worstIndex": -1,
+        "tolerance": 1e-8,
+        "count": 3
+      }
+    },
+    {
+      "name": "affine-concentration",
+      "description": "Linear c has a polynomial exact integral; c(hit)*length is a discriminating red.",
+      "query": {
+        "x": 3.19,
+        "y": 49.3
+      },
+      "source": {
+        "status": "complete",
+        "integral": 17.08245,
+        "liquidLength": 49.3,
+        "errorBound": 7.123931074678087e-17,
+        "intervals": 9,
+        "blocked": false,
+        "firstOpaque": null,
+        "beerTransmission": [
+          0.12874855021084275,
+          0.549973188569115,
+          0.8722670953213543
+        ],
+        "transmission": [
+          0.12874855021084275,
+          0.549973188569115,
+          0.8722670953213543
+        ],
+        "evaluations": 45,
+        "maxEvaluations": 100000,
+        "absoluteTolerance": 1e-9
+      },
+      "camera": {
+        "status": "complete",
+        "integral": 13.045999999999998,
+        "transmission": [
+          0.20897931567023303,
+          0.6334273285550097,
+          0.9008937075280362
+        ],
+        "sample": {
+          "status": "supported",
+          "a": 0.47439999999999993,
+          "b": 0.8,
+          "c": 0.5929999999999999,
+          "liquid": true,
+          "retainedBase": 1
+        }
+      },
+      "expectedChecks": {
+        "sourceIntegral": {
+          "pass": true,
+          "maximumError": 0,
+          "worstIndex": -1,
+          "tolerance": 0.001,
+          "count": 1
+        }
+      },
+      "pass": true,
+      "doubled": {
+        "source": {
+          "status": "complete",
+          "integral": 17.08245,
+          "liquidLength": 49.3,
+          "errorBound": 7.123931074678087e-17,
+          "intervals": 9,
+          "blocked": false,
+          "firstOpaque": null,
+          "beerTransmission": [
+            0.12874855021084275,
+            0.549973188569115,
+            0.8722670953213543
+          ],
+          "transmission": [
+            0.12874855021084275,
+            0.549973188569115,
+            0.8722670953213543
+          ],
+          "evaluations": 45,
+          "maxEvaluations": 200000,
+          "absoluteTolerance": 5e-10
+        }
+      },
+      "convergence": {
+        "pass": true,
+        "maximumError": 0,
+        "worstIndex": -1,
+        "tolerance": 1e-8,
+        "count": 3
+      }
+    },
+    {
+      "name": "affine-ab-ratio",
+      "description": "Affine A and B give a logarithmic analytic ratio integral.",
+      "query": {
+        "x": 3.19,
+        "y": 49.3
+      },
+      "source": {
+        "status": "complete",
+        "integral": 9.585816080816386,
+        "liquidLength": 49.3,
+        "errorBound": 1.8871287236580746e-10,
+        "intervals": 9,
+        "blocked": false,
+        "firstOpaque": null,
+        "beerTransmission": [
+          0.3165424479332647,
+          0.7149779593633026,
+          0.9261801390477766
+        ],
+        "transmission": [
+          0.3165424479332647,
+          0.7149779593633026,
+          0.9261801390477766
+        ],
+        "evaluations": 77,
+        "maxEvaluations": 100000,
+        "absoluteTolerance": 1e-9
+      },
+      "camera": {
+        "status": "complete",
+        "integral": 5.108166419581743,
+        "transmission": [
+          0.5417341097389878,
+          0.8362849918190137,
+          0.9599583975385232
+        ],
+        "sample": {
+          "status": "supported",
+          "a": 0.22083299999999997,
+          "b": 0.9510899999999999,
+          "c": 0.23218938270826106,
+          "liquid": true,
+          "retainedBase": 1
+        }
+      },
+      "expectedChecks": {
+        "sourceIntegral": {
+          "pass": true,
+          "maximumError": 7.105427357601002e-15,
+          "worstIndex": 0,
+          "tolerance": 0.001,
+          "count": 1
+        }
+      },
+      "pass": true,
+      "doubled": {
+        "source": {
+          "status": "complete",
+          "integral": 9.585816080816407,
+          "liquidLength": 49.3,
+          "errorBound": 9.71171646805639e-11,
+          "intervals": 9,
+          "blocked": false,
+          "firstOpaque": null,
+          "beerTransmission": [
+            0.3165424479332639,
+            0.7149779593633019,
+            0.9261801390477764
+          ],
+          "transmission": [
+            0.3165424479332639,
+            0.7149779593633019,
+            0.9261801390477764
+          ],
+          "evaluations": 81,
+          "maxEvaluations": 200000,
+          "absoluteTolerance": 5e-10
+        }
+      },
+      "convergence": {
+        "pass": true,
+        "maximumError": 7.771561172376096e-16,
+        "worstIndex": 0,
+        "tolerance": 1e-8,
+        "count": 3
+      }
+    },
+    {
+      "name": "void",
+      "description": "Absence of support remains explicit even if air source transmission is one.",
+      "query": {
+        "x": 3.19,
+        "y": 49.3
+      },
+      "source": {
+        "status": "complete",
+        "integral": 0,
+        "liquidLength": 0,
+        "errorBound": 0,
+        "intervals": 0,
+        "blocked": false,
+        "firstOpaque": null,
+        "beerTransmission": [
+          1,
+          1,
+          1
+        ],
+        "transmission": [
+          1,
+          1,
+          1
+        ],
+        "evaluations": 0,
+        "maxEvaluations": 100000,
+        "absoluteTolerance": 1e-9
+      },
+      "camera": {
+        "status": "unsupported",
+        "integral": 0,
+        "transmission": [
+          1,
+          1,
+          1
+        ],
+        "sample": {
+          "status": "unsupported",
+          "a": 0,
+          "b": 0,
+          "c": null,
+          "liquid": false,
+          "retainedBase": 1
+        }
+      },
+      "expectedChecks": {
+        "sourceIntegral": {
+          "pass": true,
+          "maximumError": 0,
+          "worstIndex": -1,
+          "tolerance": 0.0001,
+          "count": 1
+        },
+        "sourceTransmission": {
+          "pass": true,
+          "maximumError": 0,
+          "worstIndex": -1,
+          "tolerance": 0.0001,
+          "count": 3
+        },
+        "cameraStatus": {
+          "pass": true,
+          "actual": "unsupported",
+          "expected": "unsupported"
+        }
+      },
+      "pass": true,
+      "doubled": {
+        "source": {
+          "status": "complete",
+          "integral": 0,
+          "liquidLength": 0,
+          "errorBound": 0,
+          "intervals": 0,
+          "blocked": false,
+          "firstOpaque": null,
+          "beerTransmission": [
+            1,
+            1,
+            1
+          ],
+          "transmission": [
+            1,
+            1,
+            1
+          ],
+          "evaluations": 0,
+          "maxEvaluations": 200000,
+          "absoluteTolerance": 5e-10
+        }
+      },
+      "convergence": {
+        "pass": true,
+        "maximumError": 0,
+        "worstIndex": -1,
+        "tolerance": 1e-8,
+        "count": 3
+      }
+    },
+    {
+      "name": "ratio-through-void",
+      "description": "Interpolating c nodally assigns zero to empty corners and yields the wrong ratio.",
+      "query": {
+        "x": 1.1,
+        "y": 49.3
+      },
+      "source": {
+        "status": "complete",
+        "integral": 34.50999999999999,
+        "liquidLength": 49.3,
+        "errorBound": 0,
+        "intervals": 9,
+        "blocked": false,
+        "firstOpaque": null,
+        "beerTransmission": [
+          0.015903755542574977,
+          0.2988390932833221,
+          0.7587522281549172
+        ],
+        "transmission": [
+          0.015903755542574977,
+          0.2988390932833221,
+          0.7587522281549172
+        ],
+        "evaluations": 45,
+        "maxEvaluations": 100000,
+        "absoluteTolerance": 1e-9
+      },
+      "camera": {
+        "status": "complete",
+        "integral": 15.399999999999997,
+        "transmission": [
+          0.15755195533034197,
+          0.5833312920976389,
+          0.884086827512403
+        ],
+        "sample": {
+          "status": "supported",
+          "a": 0.13999999999999999,
+          "b": 0.2,
+          "c": 0.6999999999999998,
+          "liquid": true,
+          "retainedBase": 1
+        }
+      },
+      "expectedChecks": {
+        "sourceIntegral": {
+          "pass": true,
+          "maximumError": 7.105427357601002e-15,
+          "worstIndex": 0,
+          "tolerance": 0.001,
+          "count": 1
+        },
+        "cameraConcentration": {
+          "pass": true,
+          "maximumError": 1.1102230246251565e-16,
+          "worstIndex": 0,
+          "tolerance": 0.001,
+          "count": 1
+        }
+      },
+      "pass": true,
+      "doubled": {
+        "source": {
+          "status": "complete",
+          "integral": 34.50999999999999,
+          "liquidLength": 49.3,
+          "errorBound": 0,
+          "intervals": 9,
+          "blocked": false,
+          "firstOpaque": null,
+          "beerTransmission": [
+            0.015903755542574977,
+            0.2988390932833221,
+            0.7587522281549172
+          ],
+          "transmission": [
+            0.015903755542574977,
+            0.2988390932833221,
+            0.7587522281549172
+          ],
+          "evaluations": 45,
+          "maxEvaluations": 200000,
+          "absoluteTolerance": 5e-10
+        }
+      },
+      "convergence": {
+        "pass": true,
+        "maximumError": 0,
+        "worstIndex": -1,
+        "tolerance": 1e-8,
+        "count": 3
+      }
+    },
+    {
+      "name": "two-pockets",
+      "description": "Both disconnected liquid intervals contribute; reversing their concentrations preserves I.",
+      "query": {
+        "x": 13.19,
+        "y": 60.3
+      },
+      "source": {
+        "status": "complete",
+        "integral": 20.246875000000006,
+        "liquidLength": 42.625,
+        "errorBound": 5.088522196198634e-17,
+        "intervals": 8,
+        "blocked": false,
+        "firstOpaque": null,
+        "beerTransmission": [
+          0.08806985258545452,
+          0.4923129807525449,
+          0.8504624658361115
+        ],
+        "transmission": [
+          0.08806985258545452,
+          0.4923129807525449,
+          0.8504624658361115
+        ],
+        "evaluations": 40,
+        "maxEvaluations": 100000,
+        "absoluteTolerance": 1e-9
+      },
+      "camera": {
+        "status": "unsupported",
+        "integral": 0,
+        "transmission": [
+          1,
+          1,
+          1
+        ],
+        "sample": {
+          "status": "unsupported",
+          "a": 0,
+          "b": 0,
+          "c": null,
+          "liquid": false,
+          "retainedBase": 1
+        }
+      },
+      "expectedChecks": {
+        "sourceIntegral": {
+          "pass": true,
+          "maximumError": 3.552713678800501e-15,
+          "worstIndex": 0,
+          "tolerance": 0.001,
+          "count": 1
+        },
+        "liquidLength": {
+          "pass": true,
+          "maximumError": 0,
+          "worstIndex": -1,
+          "tolerance": 0.001,
+          "count": 1
+        }
+      },
+      "pass": true,
+      "doubled": {
+        "source": {
+          "status": "complete",
+          "integral": 20.246875000000006,
+          "liquidLength": 42.625,
+          "errorBound": 5.088522196198634e-17,
+          "intervals": 8,
+          "blocked": false,
+          "firstOpaque": null,
+          "beerTransmission": [
+            0.08806985258545452,
+            0.4923129807525449,
+            0.8504624658361115
+          ],
+          "transmission": [
+            0.08806985258545452,
+            0.4923129807525449,
+            0.8504624658361115
+          ],
+          "evaluations": 40,
+          "maxEvaluations": 200000,
+          "absoluteTolerance": 5e-10
+        }
+      },
+      "convergence": {
+        "pass": true,
+        "maximumError": 0,
+        "worstIndex": -1,
+        "tolerance": 1e-8,
+        "count": 3
+      }
+    },
+    {
+      "name": "two-pockets-reversed",
+      "description": "Both disconnected liquid intervals contribute; reversing their concentrations preserves I.",
+      "query": {
+        "x": 13.19,
+        "y": 60.3
+      },
+      "source": {
+        "status": "complete",
+        "integral": 20.246875,
+        "liquidLength": 42.625,
+        "errorBound": 6.10622663543836e-17,
+        "intervals": 8,
+        "blocked": false,
+        "firstOpaque": null,
+        "beerTransmission": [
+          0.0880698525854546,
+          0.49231298075254504,
+          0.8504624658361116
+        ],
+        "transmission": [
+          0.0880698525854546,
+          0.49231298075254504,
+          0.8504624658361116
+        ],
+        "evaluations": 40,
+        "maxEvaluations": 100000,
+        "absoluteTolerance": 1e-9
+      },
+      "camera": {
+        "status": "unsupported",
+        "integral": 0,
+        "transmission": [
+          1,
+          1,
+          1
+        ],
+        "sample": {
+          "status": "unsupported",
+          "a": 0,
+          "b": 0,
+          "c": null,
+          "liquid": false,
+          "retainedBase": 1
+        }
+      },
+      "expectedChecks": {
+        "sourceIntegral": {
+          "pass": true,
+          "maximumError": 3.552713678800501e-15,
+          "worstIndex": 0,
+          "tolerance": 0.001,
+          "count": 1
+        },
+        "liquidLength": {
+          "pass": true,
+          "maximumError": 0,
+          "worstIndex": -1,
+          "tolerance": 0.001,
+          "count": 1
+        }
+      },
+      "pass": true,
+      "doubled": {
+        "source": {
+          "status": "complete",
+          "integral": 20.246875,
+          "liquidLength": 42.625,
+          "errorBound": 6.10622663543836e-17,
+          "intervals": 8,
+          "blocked": false,
+          "firstOpaque": null,
+          "beerTransmission": [
+            0.0880698525854546,
+            0.49231298075254504,
+            0.8504624658361116
+          ],
+          "transmission": [
+            0.0880698525854546,
+            0.49231298075254504,
+            0.8504624658361116
+          ],
+          "evaluations": 40,
+          "maxEvaluations": 200000,
+          "absoluteTolerance": 5e-10
+        }
+      },
+      "convergence": {
+        "pass": true,
+        "maximumError": 0,
+        "worstIndex": -1,
+        "tolerance": 1e-8,
+        "count": 3
+      }
+    },
+    {
+      "name": "opaque-before",
+      "description": "Analytic opaque first-hit; interior residual is not asserted black.",
+      "query": {
+        "x": 13.19,
+        "y": 49.3
+      },
+      "source": {
+        "status": "complete",
+        "integral": 1.3199399999999997,
+        "liquidLength": 2.1999,
+        "errorBound": 1.5472040073420993e-17,
+        "intervals": 5,
+        "blocked": true,
+        "firstOpaque": {
+          "t": 0.04462271805273834,
+          "solidIndex": 0,
+          "x": 13.19,
+          "y": 2.1999
+        },
+        "beerTransmission": [
+          0.8535144556365277,
+          0.954852978086991,
+          0.9894960360110917
+        ],
+        "transmission": [
+          0,
+          0,
+          0
+        ],
+        "evaluations": 25,
+        "maxEvaluations": 100000,
+        "absoluteTolerance": 1e-9
+      },
+      "camera": {
+        "status": "complete",
+        "integral": 13.2,
+        "transmission": [
+          0.20515284341797718,
+          0.6300223399419123,
+          0.8997844898987211
+        ],
+        "sample": {
+          "status": "supported",
+          "a": 0.48,
+          "b": 0.8,
+          "c": 0.6,
+          "liquid": true,
+          "retainedBase": 1
+        }
+      },
+      "expectedChecks": {
+        "sourceBlocked": {
+          "pass": true,
+          "actual": true,
+          "expected": true
+        },
+        "sourceTransmission": {
+          "pass": true,
+          "maximumError": 0,
+          "worstIndex": -1,
+          "tolerance": 0.001,
+          "count": 3
+        }
+      },
+      "pass": true,
+      "doubled": {
+        "source": {
+          "status": "complete",
+          "integral": 1.3199399999999997,
+          "liquidLength": 2.1999,
+          "errorBound": 1.5472040073420993e-17,
+          "intervals": 5,
+          "blocked": true,
+          "firstOpaque": {
+            "t": 0.04462271805273834,
+            "solidIndex": 0,
+            "x": 13.19,
+            "y": 2.1999
+          },
+          "beerTransmission": [
+            0.8535144556365277,
+            0.954852978086991,
+            0.9894960360110917
+          ],
+          "transmission": [
+            0,
+            0,
+            0
+          ],
+          "evaluations": 25,
+          "maxEvaluations": 200000,
+          "absoluteTolerance": 5e-10
+        }
+      },
+      "convergence": {
+        "pass": true,
+        "maximumError": 0,
+        "worstIndex": -1,
+        "tolerance": 1e-8,
+        "count": 3
+      }
+    },
+    {
+      "name": "opaque-between-pockets",
+      "description": "A subcell opaque between air-separated pockets blocks the lower direct term.",
+      "query": {
+        "x": 13.19,
+        "y": 60.3
+      },
+      "source": {
+        "status": "complete",
+        "integral": 3.1968750000000004,
+        "liquidLength": 21.312500000000004,
+        "errorBound": 1.3408788588078091e-17,
+        "intervals": 34,
+        "blocked": true,
+        "firstOpaque": {
+          "t": 0.4195671641791045,
+          "solidIndex": 0,
+          "x": 13.19,
+          "y": 25.2999
+        },
+        "beerTransmission": [
+          0.68138689936278,
+          0.8941420489388932,
+          0.9747492700289381
+        ],
+        "transmission": [
+          0,
+          0,
+          0
+        ],
+        "evaluations": 170,
+        "maxEvaluations": 100000,
+        "absoluteTolerance": 1e-9
+      },
+      "camera": {
+        "status": "unsupported",
+        "integral": 0,
+        "transmission": [
+          1,
+          1,
+          1
+        ],
+        "sample": {
+          "status": "unsupported",
+          "a": 0,
+          "b": 0,
+          "c": null,
+          "liquid": false,
+          "retainedBase": 1
+        }
+      },
+      "expectedChecks": {
+        "sourceBlocked": {
+          "pass": true,
+          "actual": true,
+          "expected": true
+        },
+        "sourceTransmission": {
+          "pass": true,
+          "maximumError": 0,
+          "worstIndex": -1,
+          "tolerance": 0.001,
+          "count": 3
+        },
+        "sourceIntegral": {
+          "pass": true,
+          "maximumError": 4.440892098500626e-16,
+          "worstIndex": 0,
+          "tolerance": 0.001,
+          "count": 1
+        }
+      },
+      "pass": true,
+      "doubled": {
+        "source": {
+          "status": "complete",
+          "integral": 3.1968750000000004,
+          "liquidLength": 21.312500000000004,
+          "errorBound": 1.3408788588078091e-17,
+          "intervals": 34,
+          "blocked": true,
+          "firstOpaque": {
+            "t": 0.4195671641791045,
+            "solidIndex": 0,
+            "x": 13.19,
+            "y": 25.2999
+          },
+          "beerTransmission": [
+            0.68138689936278,
+            0.8941420489388932,
+            0.9747492700289381
+          ],
+          "transmission": [
+            0,
+            0,
+            0
+          ],
+          "evaluations": 170,
+          "maxEvaluations": 200000,
+          "absoluteTolerance": 5e-10
+        }
+      },
+      "convergence": {
+        "pass": true,
+        "maximumError": 0,
+        "worstIndex": -1,
+        "tolerance": 1e-8,
+        "count": 3
+      }
+    },
+    {
+      "name": "opaque-after-sample",
+      "description": "A blocker downstream of the query has no source hit.",
+      "query": {
+        "x": 13.19,
+        "y": 49.3
+      },
+      "source": {
+        "status": "complete",
+        "integral": 29.579999999999995,
+        "liquidLength": 49.3,
+        "errorBound": 0,
+        "intervals": 79,
+        "blocked": false,
+        "firstOpaque": null,
+        "beerTransmission": [
+          0.02873613180837874,
+          0.3551198289942628,
+          0.7892753760140673
+        ],
+        "transmission": [
+          0.02873613180837874,
+          0.3551198289942628,
+          0.7892753760140673
+        ],
+        "evaluations": 395,
+        "maxEvaluations": 100000,
+        "absoluteTolerance": 1e-9
+      },
+      "camera": {
+        "status": "complete",
+        "integral": 13.2,
+        "transmission": [
+          0.20515284341797718,
+          0.6300223399419123,
+          0.8997844898987211
+        ],
+        "sample": {
+          "status": "supported",
+          "a": 0.48,
+          "b": 0.8,
+          "c": 0.6,
+          "liquid": true,
+          "retainedBase": 1
+        }
+      },
+      "expectedChecks": {
+        "sourceBlocked": {
+          "pass": true,
+          "actual": false,
+          "expected": false
+        },
+        "sourceIntegral": {
+          "pass": true,
+          "maximumError": 3.552713678800501e-15,
+          "worstIndex": 0,
+          "tolerance": 0.001,
+          "count": 1
+        }
+      },
+      "pass": true,
+      "doubled": {
+        "source": {
+          "status": "complete",
+          "integral": 29.579999999999995,
+          "liquidLength": 49.3,
+          "errorBound": 0,
+          "intervals": 79,
+          "blocked": false,
+          "firstOpaque": null,
+          "beerTransmission": [
+            0.02873613180837874,
+            0.3551198289942628,
+            0.7892753760140673
+          ],
+          "transmission": [
+            0.02873613180837874,
+            0.3551198289942628,
+            0.7892753760140673
+          ],
+          "evaluations": 395,
+          "maxEvaluations": 200000,
+          "absoluteTolerance": 5e-10
+        }
+      },
+      "convergence": {
+        "pass": true,
+        "maximumError": 0,
+        "worstIndex": -1,
+        "tolerance": 1e-8,
+        "count": 3
+      }
+    },
+    {
+      "name": "thin-vertical-cloison",
+      "description": "Δ/10 wall removes opposite-side corners from both A and B, without renormalizing B.",
+      "query": {
+        "x": 2.1,
+        "y": 49.3
+      },
+      "source": {
+        "status": "complete",
+        "integral": 0,
+        "liquidLength": 49.3,
+        "errorBound": 0,
+        "intervals": 36,
+        "blocked": false,
+        "firstOpaque": null,
+        "beerTransmission": [
+          1,
+          1,
+          1
+        ],
+        "transmission": [
+          1,
+          1,
+          1
+        ],
+        "evaluations": 180,
+        "maxEvaluations": 100000,
+        "absoluteTolerance": 1e-9
+      },
+      "camera": {
+        "status": "complete",
+        "integral": 0,
+        "transmission": [
+          1,
+          1,
+          1
+        ],
+        "sample": {
+          "status": "supported",
+          "a": 0,
+          "b": 0.6181818181818182,
+          "c": 0,
+          "liquid": true,
+          "retainedBase": 0.6181818181818182
+        }
+      },
+      "expectedChecks": {
+        "cameraConcentration": {
+          "pass": true,
+          "maximumError": 0,
+          "worstIndex": -1,
+          "tolerance": 0.001,
+          "count": 1
+        },
+        "sourceIntegral": {
+          "pass": true,
+          "maximumError": 0,
+          "worstIndex": -1,
+          "tolerance": 0.001,
+          "count": 1
+        }
+      },
+      "pass": true,
+      "doubled": {
+        "source": {
+          "status": "complete",
+          "integral": 0,
+          "liquidLength": 49.3,
+          "errorBound": 0,
+          "intervals": 36,
+          "blocked": false,
+          "firstOpaque": null,
+          "beerTransmission": [
+            1,
+            1,
+            1
+          ],
+          "transmission": [
+            1,
+            1,
+            1
+          ],
+          "evaluations": 180,
+          "maxEvaluations": 200000,
+          "absoluteTolerance": 5e-10
+        }
+      },
+      "convergence": {
+        "pass": true,
+        "maximumError": 0,
+        "worstIndex": -1,
+        "tolerance": 1e-8,
+        "count": 3
+      }
+    },
+    {
+      "name": "circle-corner-visibility",
+      "description": "Nonnodal source misses disk by 0.09u but corner visibility changes across tangent lines.",
+      "query": {
+        "x": 8.19,
+        "y": 49.3
+      },
+      "source": {
+        "status": "complete",
+        "integral": 29.579999999999995,
+        "liquidLength": 49.3,
+        "errorBound": 1.1256988912436774e-18,
+        "intervals": 51,
+        "blocked": false,
+        "firstOpaque": null,
+        "beerTransmission": [
+          0.02873613180837874,
+          0.3551198289942628,
+          0.7892753760140673
+        ],
+        "transmission": [
+          0.02873613180837874,
+          0.3551198289942628,
+          0.7892753760140673
+        ],
+        "evaluations": 255,
+        "maxEvaluations": 100000,
+        "absoluteTolerance": 1e-9
+      },
+      "camera": {
+        "status": "complete",
+        "integral": 13.2,
+        "transmission": [
+          0.20515284341797718,
+          0.6300223399419123,
+          0.8997844898987211
+        ],
+        "sample": {
+          "status": "supported",
+          "a": 0.48,
+          "b": 0.8,
+          "c": 0.6,
+          "liquid": true,
+          "retainedBase": 1
+        }
+      },
+      "expectedChecks": {
+        "sourceBlocked": {
+          "pass": true,
+          "actual": false,
+          "expected": false
+        }
+      },
+      "pass": true,
+      "doubled": {
+        "source": {
+          "status": "complete",
+          "integral": 29.579999999999995,
+          "liquidLength": 49.3,
+          "errorBound": 1.1256988912436774e-18,
+          "intervals": 51,
+          "blocked": false,
+          "firstOpaque": null,
+          "beerTransmission": [
+            0.02873613180837874,
+            0.3551198289942628,
+            0.7892753760140673
+          ],
+          "transmission": [
+            0.02873613180837874,
+            0.3551198289942628,
+            0.7892753760140673
+          ],
+          "evaluations": 255,
+          "maxEvaluations": 200000,
+          "absoluteTolerance": 5e-10
+        }
+      },
+      "convergence": {
+        "pass": true,
+        "maximumError": 0,
+        "worstIndex": -1,
+        "tolerance": 1e-8,
+        "count": 3
+      }
+    },
+    {
+      "name": "opaque-camera",
+      "description": "No colored camera layer is composited over an opaque pixel.",
+      "query": {
+        "x": 13.19,
+        "y": 25.6
+      },
+      "source": {
+        "status": "complete",
+        "integral": 15.179939999999998,
+        "liquidLength": 25.2999,
+        "errorBound": 2.0497084413923147e-17,
+        "intervals": 41,
+        "blocked": true,
+        "firstOpaque": {
+          "t": 0.98827734375,
+          "solidIndex": 0,
+          "x": 13.19,
+          "y": 25.2999
+        },
+        "beerTransmission": [
+          0.16176788173933795,
+          0.5878415148394002,
+          0.8856446155154775
+        ],
+        "transmission": [
+          0,
+          0,
+          0
+        ],
+        "evaluations": 205,
+        "maxEvaluations": 100000,
+        "absoluteTolerance": 1e-9
+      },
+      "camera": {
+        "status": "opaque",
+        "integral": null,
+        "transmission": null,
+        "sample": {
+          "status": "opaque",
+          "a": 0,
+          "b": 0,
+          "c": null,
+          "liquid": false
+        }
+      },
+      "expectedChecks": {
+        "cameraStatus": {
+          "pass": true,
+          "actual": "opaque",
+          "expected": "opaque"
+        },
+        "sourceBlocked": {
+          "pass": true,
+          "actual": true,
+          "expected": true
+        }
+      },
+      "pass": true,
+      "doubled": {
+        "source": {
+          "status": "complete",
+          "integral": 15.179939999999998,
+          "liquidLength": 25.2999,
+          "errorBound": 2.0497084413923147e-17,
+          "intervals": 41,
+          "blocked": true,
+          "firstOpaque": {
+            "t": 0.98827734375,
+            "solidIndex": 0,
+            "x": 13.19,
+            "y": 25.2999
+          },
+          "beerTransmission": [
+            0.16176788173933795,
+            0.5878415148394002,
+            0.8856446155154775
+          ],
+          "transmission": [
+            0,
+            0,
+            0
+          ],
+          "evaluations": 205,
+          "maxEvaluations": 200000,
+          "absoluteTolerance": 5e-10
+        }
+      },
+      "convergence": {
+        "pass": true,
+        "maximumError": 0,
+        "worstIndex": -1,
+        "tolerance": 1e-8,
+        "count": 3
+      }
+    },
+    {
+      "name": "low-b-support",
+      "description": "Supported concentration at Bsupport does not make the independent Bliquid geometry liquid.",
+      "query": {
+        "x": 3.19,
+        "y": 49.3
+      },
+      "source": {
+        "status": "complete",
+        "integral": 0,
+        "liquidLength": 0,
+        "errorBound": 0,
+        "intervals": 0,
+        "blocked": false,
+        "firstOpaque": null,
+        "beerTransmission": [
+          1,
+          1,
+          1
+        ],
+        "transmission": [
+          1,
+          1,
+          1
+        ],
+        "evaluations": 0,
+        "maxEvaluations": 100000,
+        "absoluteTolerance": 1e-9
+      },
+      "camera": {
+        "status": "supported",
+        "integral": 0,
+        "transmission": [
+          1,
+          1,
+          1
+        ],
+        "sample": {
+          "status": "supported",
+          "a": 0.00007,
+          "b": 0.0001,
+          "c": 0.7,
+          "liquid": false,
+          "retainedBase": 1
+        }
+      },
+      "expectedChecks": {
+        "cameraStatus": {
+          "pass": true,
+          "actual": "supported",
+          "expected": "supported"
+        },
+        "sourceIntegral": {
+          "pass": true,
+          "maximumError": 0,
+          "worstIndex": -1,
+          "tolerance": 0.0001,
+          "count": 1
+        },
+        "cameraTransmission": {
+          "pass": true,
+          "maximumError": 0,
+          "worstIndex": -1,
+          "tolerance": 0.0001,
+          "count": 3
+        }
+      },
+      "pass": true,
+      "doubled": {
+        "source": {
+          "status": "complete",
+          "integral": 0,
+          "liquidLength": 0,
+          "errorBound": 0,
+          "intervals": 0,
+          "blocked": false,
+          "firstOpaque": null,
+          "beerTransmission": [
+            1,
+            1,
+            1
+          ],
+          "transmission": [
+            1,
+            1,
+            1
+          ],
+          "evaluations": 0,
+          "maxEvaluations": 200000,
+          "absoluteTolerance": 5e-10
+        }
+      },
+      "convergence": {
+        "pass": true,
+        "maximumError": 0,
+        "worstIndex": -1,
+        "tolerance": 1e-8,
+        "count": 3
+      }
+    },
+    {
+      "name": "liquid-threshold-inclusive",
+      "description": "Equality to the declared liquid threshold is liquid.",
+      "query": {
+        "x": 3.19,
+        "y": 49.3
+      },
+      "source": {
+        "status": "complete",
+        "integral": 34.50999999999999,
+        "liquidLength": 49.3,
+        "errorBound": 0,
+        "intervals": 9,
+        "blocked": false,
+        "firstOpaque": null,
+        "beerTransmission": [
+          0.015903755542574977,
+          0.2988390932833221,
+          0.7587522281549172
+        ],
+        "transmission": [
+          0.015903755542574977,
+          0.2988390932833221,
+          0.7587522281549172
+        ],
+        "evaluations": 45,
+        "maxEvaluations": 100000,
+        "absoluteTolerance": 1e-9
+      },
+      "camera": {
+        "status": "complete",
+        "integral": 15.399999999999997,
+        "transmission": [
+          0.15755195533034197,
+          0.5833312920976389,
+          0.884086827512403
+        ],
+        "sample": {
+          "status": "supported",
+          "a": 0.034999999999999996,
+          "b": 0.05,
+          "c": 0.6999999999999998,
+          "liquid": true,
+          "retainedBase": 1
+        }
+      },
+      "expectedChecks": {
+        "sourceIntegral": {
+          "pass": true,
+          "maximumError": 7.105427357601002e-15,
+          "worstIndex": 0,
+          "tolerance": 0.0001,
+          "count": 1
+        },
+        "cameraConcentration": {
+          "pass": true,
+          "maximumError": 1.1102230246251565e-16,
+          "worstIndex": 0,
+          "tolerance": 0.0001,
+          "count": 1
+        }
+      },
+      "pass": true,
+      "doubled": {
+        "source": {
+          "status": "complete",
+          "integral": 34.50999999999999,
+          "liquidLength": 49.3,
+          "errorBound": 0,
+          "intervals": 9,
+          "blocked": false,
+          "firstOpaque": null,
+          "beerTransmission": [
+            0.015903755542574977,
+            0.2988390932833221,
+            0.7587522281549172
+          ],
+          "transmission": [
+            0.015903755542574977,
+            0.2988390932833221,
+            0.7587522281549172
+          ],
+          "evaluations": 45,
+          "maxEvaluations": 200000,
+          "absoluteTolerance": 5e-10
+        }
+      },
+      "convergence": {
+        "pass": true,
+        "maximumError": 0,
+        "worstIndex": -1,
+        "tolerance": 1e-8,
+        "count": 3
+      }
+    }
+  ],
+  "carriers": [
+    {
+      "name": "dense-all-128",
+      "aliveCount": 128,
+      "samples": [
+        {
+          "x": 33,
+          "y": 33,
+          "a": 57.593073588755615,
+          "b": 127.98558887178785,
+          "candidates": 128,
+          "accepted": 128
+        },
+        {
+          "x": 30.25,
+          "y": 35.75,
+          "a": 53.90055804737008,
+          "b": 119.56876279675429,
+          "candidates": 128,
+          "accepted": 128
+        },
+        {
+          "x": 8.25,
+          "y": 33,
+          "a": 0.04893210472693421,
+          "b": 0.10894419137514097,
+          "candidates": 128,
+          "accepted": 128
+        }
+      ],
+      "permutation": {
+        "pass": true,
+        "maximumError": 2.842170943040401e-14,
+        "worstIndex": 1,
+        "tolerance": 1e-8,
+        "count": 6
+      },
+      "pass": true
+    },
+    {
+      "name": "dense-all-3200",
+      "aliveCount": 3200,
+      "samples": [
+        {
+          "x": 33,
+          "y": 33,
+          "a": 2668.5093718917324,
+          "b": 3199.6518221694178,
+          "candidates": 3200,
+          "accepted": 3200
+        },
+        {
+          "x": 30.25,
+          "y": 35.75,
+          "a": 2493.3673875708046,
+          "b": 2989.5297387066785,
+          "candidates": 3200,
+          "accepted": 3200
+        },
+        {
+          "x": 8.25,
+          "y": 33,
+          "a": 2.25210856639131,
+          "b": 2.700916499215592,
+          "candidates": 3200,
+          "accepted": 3200
+        }
+      ],
+      "permutation": {
+        "pass": true,
+        "maximumError": 9.094947017729282e-13,
+        "worstIndex": 1,
+        "tolerance": 1e-8,
+        "count": 6
+      },
+      "pass": true
+    },
+    {
+      "name": "dense-all-12000",
+      "aliveCount": 12000,
+      "samples": [
+        {
+          "x": 33,
+          "y": 33,
+          "a": 10147.695384929824,
+          "b": 11998.694190448605,
+          "candidates": 12000,
+          "accepted": 12000
+        },
+        {
+          "x": 30.25,
+          "y": 35.75,
+          "a": 9481.744355373605,
+          "b": 11211.149700827778,
+          "candidates": 12000,
+          "accepted": 12000
+        },
+        {
+          "x": 8.25,
+          "y": 33,
+          "a": 8.564768985540068,
+          "b": 10.127575815861054,
+          "candidates": 12000,
+          "accepted": 12000
+        }
+      ],
+      "permutation": {
+        "pass": true,
+        "maximumError": 3.637978807091713e-12,
+        "worstIndex": 1,
+        "tolerance": 1e-8,
+        "count": 6
+      },
+      "pass": true
+    },
+    {
+      "name": "two-spots-carriers",
+      "aliveCount": 160,
+      "samples": [
+        {
+          "x": 19.25,
+          "y": 33,
+          "a": 9.577019890750726,
+          "b": 79.80849908958943,
+          "candidates": 80,
+          "accepted": 80
+        },
+        {
+          "x": 35.75,
+          "y": 33,
+          "a": 17.04797655298319,
+          "b": 34.09595310596637,
+          "candidates": 160,
+          "accepted": 160
+        },
+        {
+          "x": 52.25,
+          "y": 33,
+          "a": 70.23147919883868,
+          "b": 79.80849908958943,
+          "candidates": 80,
+          "accepted": 80
+        }
+      ],
+      "permutation": {
+        "pass": true,
+        "maximumError": 7.105427357601002e-15,
+        "worstIndex": 2,
+        "tolerance": 1e-8,
+        "count": 6
+      },
+      "pass": true
+    },
+    {
+      "name": "two-spots-solid-clipping",
+      "aliveCount": 160,
+      "samples": [
+        {
+          "x": 33,
+          "y": 33,
+          "a": 3.5832674618890406,
+          "b": 29.860562182408668,
+          "candidates": 160,
+          "accepted": 80
+        },
+        {
+          "x": 38.5,
+          "y": 33,
+          "a": 26.277294720519627,
+          "b": 29.860562182408668,
+          "candidates": 160,
+          "accepted": 80
+        },
+        {
+          "x": 35.75,
+          "y": 33,
+          "a": 0,
+          "b": 0,
+          "candidates": 0,
+          "accepted": 0
+        }
+      ],
+      "permutation": {
+        "pass": true,
+        "maximumError": 3.552713678800501e-15,
+        "worstIndex": 2,
+        "tolerance": 1e-8,
+        "count": 6
+      },
+      "pass": true
+    }
+  ],
+  "redDiscriminants": [
+    {
+      "name": "surfDepth-times-hit-c",
+      "comparison": {
+        "pass": false,
+        "maximumError": 0.1905380358651097,
+        "worstIndex": 1,
+        "tolerance": 0.001,
+        "count": 3
+      },
+      "discriminates": true
+    },
+    {
+      "name": "interpolate-nodal-ratio-through-void",
+      "comparison": {
+        "pass": false,
+        "maximumError": 0.5334587243053828,
+        "worstIndex": 0,
+        "tolerance": 0.001,
+        "count": 3
+      },
+      "discriminates": true
+    },
+    {
+      "name": "opaque-solid-omitted",
+      "comparison": {
+        "pass": false,
+        "maximumError": 0.8504624658361115,
+        "worstIndex": 2,
+        "tolerance": 0.001,
+        "count": 3
+      },
+      "discriminates": true
+    },
+    {
+      "name": "64-candidate-truncation",
+      "comparison": {
+        "pass": false,
+        "maximumError": 0.5715079041516588,
+        "worstIndex": 0,
+        "tolerance": 0.001,
+        "count": 3
+      },
+      "discriminates": true
+    },
+    {
+      "name": "reflection-attenuated-by-camera",
+      "comparison": {
+        "pass": false,
+        "maximumError": 0.23730620529893007,
+        "worstIndex": 0,
+        "tolerance": 0.001,
+        "count": 3
+      },
+      "discriminates": true
+    }
+  ],
+  "pass": true,
+  "ok": true
+}

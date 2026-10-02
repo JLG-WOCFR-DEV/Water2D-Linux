@@ -253,4 +253,6 @@ export class PassiveInkCpu extends PassiveInkState {
   copyWords(): Uint32Array<ArrayBuffer> {
     return this.words.slice();
   }
+  /** Internal renderer access: scalar only, no mutable attribute array escapes. */
+  concentrationAt(index: number): number { return this.floats[index * 4 + 2]; }
 }

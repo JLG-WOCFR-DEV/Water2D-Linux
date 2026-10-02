@@ -1,0 +1,35 @@
+{
+  "ok": false,
+  "appReportSha256": "da70360ac937bc1add2069d6855681c35052f14def747bd441a8fff2e596fdac",
+  "scope": "Archived native 8-bit pixels only. Positive grayscale concentration excludes black opaque pixels; whole-frame changes include opaque composition. This analysis is not a shader oracle or performance measurement.",
+  "cases": [
+    {
+      "name": "cpu-3200",
+      "width": 1800,
+      "height": 1500,
+      "positiveConcentrationPixels": 26115,
+      "coloredInteriorChangedPixels": 19188,
+      "maxInteriorByteChange": 19,
+      "increasedInteriorChannels": 0,
+      "airChangedPixels": 0,
+      "inputs": [
+        {
+          "path": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-colored-ink-on.png",
+          "ownedRgbaSha256": "df655323cb93afc7a19b2d47f5d851dcb5baf044ec5b596965c2e2bb29f7c6a8",
+          "pngSha256": "f50af813e5f2653b069482d66d03c0cdbb2b084e9445dfbc5349faa5f7ef77dd"
+        },
+        {
+          "path": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-colored-water-off.png",
+          "ownedRgbaSha256": "143c690ceb9710f780c529d2d2d5a9ae4abe066bfce1c1f6b16542170ac7aa5f",
+          "pngSha256": "73033d2cbb5bad15df0f4272325aaf71113a4e07d44272ee332defb4a6c2afb7"
+        },
+        {
+          "path": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-rest-concentration.png",
+          "ownedRgbaSha256": "dcbfa23e29246035ce92c4882ecc63f3e2e275f30b666fd65e51528f39374c49",
+          "pngSha256": "fdcef5997571f832aa5241648b4350e86d604e68673b4c5076d5aab76769766d"
+        }
+      ]
+    }
+  ],
+  "failure": "Error: Native rest pixels differ from the paired colored snapshot\n    at assert (file:///Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-10-02-ink-appearance/pixel-check.mjs:8:48)\n    at file:///Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-10-02-ink-appearance/pixel-check.mjs:17:5"
+}

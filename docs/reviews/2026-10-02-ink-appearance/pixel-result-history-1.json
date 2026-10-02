@@ -1,0 +1,7 @@
+{
+  "ok": false,
+  "appReportSha256": "da70360ac937bc1add2069d6855681c35052f14def747bd441a8fff2e596fdac",
+  "scope": "Archived native 8-bit pixels only. Positive grayscale concentration excludes black opaque pixels; whole-frame changes include opaque composition. This analysis is not a shader oracle or performance measurement.",
+  "cases": [],
+  "failure": "page.evaluate: TypeError: Cannot read properties of undefined (reading 'digest')\n    at eval (eval at evaluate (:311:30), <anonymous>:6:68)\n    at async <anonymous>:337:30\n    at /Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-10-02-ink-appearance/pixel-check.mjs:22:30"
+}

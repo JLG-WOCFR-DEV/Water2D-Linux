@@ -1,10 +1,14 @@
-import { PARAMS_SIZE, FX_SIZE, particlesProgram, blurProgram, brightProgram, shadeProgram, giProgram, wwProgram } from './wgsl';
+import { PARAMS_SIZE, FX_SIZE, FX_SLOT, particlesProgram, blurProgram, brightProgram, shadeProgram, giProgram, wwProgram } from './wgsl';
 import { CAP2D_MAX, CAP_WW_MAX, fitRenderSize, gpuDeviceDescriptor, isSoftwareAdapterInfo, MAX_BLUR_PASSES, MAX_LIGHTS, MAX_ROCKS, RENDER_PIXEL_BUDGET_2D } from './renderSafety';
 import { MAX_SOLID2 } from './shapeMatch';
 import { LIGHT_BYTES, LIGHT_STRIDE } from './light2d';
 import { generateTileMaps, uploadTileTexture } from './tileTex';
 import { GpuPassProfiler, type GpuPassTiming } from './gpuProfiler';
-import { checkedRenderTargetAllocation3D, configureCanvasSwapchain } from './renderTargetAllocation3d';
+import { checkedRenderTargetAllocation3D, checkRenderTargetBudget3D, configureCanvasSwapchain } from './renderTargetAllocation3d';
+import { InkField2D, INK_NODE_SPACING, type InkAppearanceOptions, type InkAppearanceReason, type InkAppearanceState, type InkRenderSourceOwner2D, type InkSolid2D } from './inkField2d';
+import { inkShadeProgram2D } from './inkShade2d';
+import { GpuExclusive3D } from './gpuExclusive3d';
+import { readGpuFrameRgba, type FramePixels } from './frameCapture';
 
 export function simToScreen2D(
   wx: number, wy: number, cx: number, cy: number, zoom: number, panX: number, panY: number
@@ -40,7 +44,210 @@ const MAX_PARTICLES = CAP2D_MAX;
 const MAX_OBST = MAX_ROCKS;
 const FIELD_FORMAT = 'rgba16float';
 
+type ShadeSnapshot2D = {
+  submission:number;generation:number;allocationGeneration:number;width:number;height:number;
+  bg:GPUBindGroup;pipeline:GPURenderPipeline;inkBg?:GPUBindGroup;owner?:InkField2D;fieldRevision:number;
+};
+
 export class Renderer {
+  private _inkField?: InkField2D;
+  private _inkSim?: InkRenderSourceOwner2D;
+  private _inkOptions: InkAppearanceOptions = {};
+  private _inkState: InkAppearanceState = { requested:false,effective:false,pending:false,epoch:0,revision:0,fieldRevision:0,
+    physicalRevision:0,geometryRevision:0,ownerGeneration:0,slabDepthUnits:22,nodeSpacingUnits:INK_NODE_SPACING,residentBytes:0,transitionBytes:0 };
+  private _inkLock?: GpuExclusive3D;
+  private _inkGeneration = 0;
+  private _inkClosed = false;
+  private _inkRetired: InkField2D[] = [];
+  private _inkPipe?: GPURenderPipeline;
+  private _inkBg?: GPUBindGroup;
+  private _inkRefusal?: InkAppearanceReason;
+  private _inkLegacyRequired = false;
+  private _frameSubmission = 0;
+  private _lastShade?:ShadeSnapshot2D;
+  inkDiagnosticMode = 0;
+  get inkField(): InkField2D | undefined { return this._inkField; }
+  get inkAppearance(): Readonly<InkAppearanceState> { return { ...this._inkState }; }
+  get inkFallbackRequired():boolean { return !!this._inkLegacyRequired; }
+  private _refuseInk(reason:InkAppearanceReason,latch=false):void {
+    this._inkState={...this._inkState,effective:false,pending:false,reason};
+    if(latch)this._inkRefusal=reason;
+    this._inkLegacyRequired=true;
+  }
+
+  async enablePassiveInkRender(sim:InkRenderSourceOwner2D,options:InkAppearanceOptions={},signal?:AbortSignal):Promise<Readonly<InkAppearanceState>> {
+    this._inkSim=sim;this._inkOptions={...options};this._inkState.requested=true;
+    this._inkLock??=new GpuExclusive3D();
+    await this.prepareInkAppearance(signal);return this.inkAppearance;
+  }
+  async prepareInkAppearance(signal?:AbortSignal):Promise<void> {
+    if(!this._inkState.requested||!this._inkSim||this._inkClosed)return;
+    let generation:number|undefined;
+    const lock=this._inkLock??=new GpuExclusive3D();
+    const lease=await lock.acquire('ink2d-configure',{signal});let candidate:InkField2D|undefined;
+    try {
+      signal?.throwIfAborted();
+      if(this._inkClosed||!this._inkState.requested)return;
+      const info=this._inkSim.withInkRenderSource(source=>({width:source.width,height:source.height,capacity:source.capacity,
+        profile:source.profile,cpu:source.kind==='cpu',materialResidentBytes:source.residentBytes}));
+      // A temporary M1 read reservation cannot invalidate the current owner or image.
+      generation=++this._inkGeneration;
+      candidate=await InkField2D.create(this.device,{...info,...this._inkOptions,renderWidth:this.bw,
+        previousBytes:(this._inkField?.residentBytes??0)+this._inkRetired.reduce((n,owner)=>n+owner.residentBytes,0)},signal);
+      let pipeline=this._inkPipe;
+      if(!pipeline){
+        const module=await checkedRenderTargetAllocation3D(this.device,()=>this.mkModule(inkShadeProgram2D(),'ink-shade'),()=>{},signal);
+        const compilation=await module.getCompilationInfo();
+        const errors=compilation.messages.filter(m=>m.type==='error');if(errors.length)throw new Error(errors.map(m=>m.message).join('\n'));
+        const optics=this.device.createBindGroupLayout({entries:[
+          {binding:0,visibility:GPUShaderStage.FRAGMENT,buffer:{type:'uniform'}},
+          ...[1,2,3].map(binding=>({binding,visibility:GPUShaderStage.FRAGMENT,buffer:{type:'read-only-storage' as const}})),
+          {binding:4,visibility:GPUShaderStage.FRAGMENT,buffer:{type:'storage'}}]});
+        pipeline=await checkedRenderTargetAllocation3D(this.device,()=>this.device.createRenderPipelineAsync({label:'render2d.ink-shade',
+          layout:this.device.createPipelineLayout({bindGroupLayouts:[this.pipeShade.getBindGroupLayout(0),optics]}),
+          vertex:{module,entryPoint:'vs'},fragment:{module,entryPoint:'fs',targets:[{format:this.format}]},primitive:{topology:'triangle-strip'}}),()=>{},signal);
+      }
+      signal?.throwIfAborted();
+      if(this._inkClosed||generation!==this._inkGeneration)throw new DOMException('Ink appearance stale','AbortError');
+      const bg=await checkedRenderTargetAllocation3D(this.device,()=>this.device.createBindGroup({layout:pipeline!.getBindGroupLayout(1),entries:candidate!.opticsEntries(true)}),()=>{},signal);
+      signal?.throwIfAborted();
+      if(this._inkClosed||generation!==this._inkGeneration)throw new DOMException('Ink appearance stale','AbortError');
+      if(this._inkField)this._inkRetired.push(this._inkField);
+      this._inkField=candidate;candidate=undefined;this._inkPipe=pipeline;this._inkBg=bg;
+      this._inkRefusal=undefined;this._inkLegacyRequired=false;
+      this._inkState={...this._inkState,effective:false,pending:false,reason:undefined,ownerGeneration:this._inkField.generation,
+        slabDepthUnits:this._inkField.options.slabDepthUnits!,residentBytes:info.materialResidentBytes+this._inkField.residentBytes,
+        transitionBytes:this._inkField.transitionBytes};
+    }catch(error){
+      candidate?.destroy();
+      if(generation===undefined&&this._inkSim?.materialBusy&&error instanceof Error&&error.name==='MaterialBusyError')throw error;
+      if(generation===undefined||generation===this._inkGeneration)this._refuseInk(signal?.aborted||this._inkClosed?'aborted'
+        :error&&typeof error==='object'&&'reason'in error&&error.reason==='budget'?'budget':'allocation',true);
+    }finally{lock.release(lease);this._disposeRetiredInk();}
+  }
+  disablePassiveInkRender():void {
+    // State bytes describe the active consumer; retired owners remain resident until leases/maps finish.
+    this._inkGeneration++;this._inkRefusal=undefined;this._inkLegacyRequired=false;this._inkState={...this._inkState,requested:false,effective:false,pending:false,reason:undefined,residentBytes:0,transitionBytes:0};
+    if(this._inkField){this._inkRetired.push(this._inkField);this._inkField=undefined;}
+    this._inkPipe=undefined;this._inkBg=undefined;this._disposeRetiredInk();
+  }
+  destroyPassiveInkRender():void {this._inkClosed=true;this.disablePassiveInkRender();}
+  private _disposeRetiredInk():void{
+    if(this._inkLock?.busy)return;
+    for(const owner of [...this._inkRetired]){
+      if(owner.diagnosticBusy){void owner.waitForDiagnostics().finally(()=>this._disposeRetiredInk()).catch(()=>{});continue;}
+      owner.destroy();this._inkRetired.splice(this._inkRetired.indexOf(owner),1);
+    }
+  }
+  async withInkCapture<T>(capture:()=>Promise<T>,signal?:AbortSignal):Promise<T>{
+    signal?.throwIfAborted();
+    if(this._inkClosed)throw new DOMException('Ink appearance closed','AbortError');
+    if(!this._inkState.requested&&!this._inkField&&this._inkRetired.length===0)return await capture();
+    if(this._inkState.pending||this._inkLegacyRequired)
+      throw new DOMException('Ink appearance validation or fallback pending','InvalidStateError');
+    const generation=this._inkGeneration;
+    let initial:{epoch:number;revision:number;capacity:number;materialResidentBytes:number}|undefined;
+    try{initial=this._inkSim?.withInkRenderSource(s=>({epoch:s.epoch,revision:s.revision,capacity:s.capacity,materialResidentBytes:s.residentBytes}));}
+    catch{throw new DOMException('Ink appearance source unavailable','AbortError');}
+    if(!initial)throw new DOMException('Ink appearance source unavailable','AbortError');
+    const epoch=initial.epoch,revision=initial.revision;
+    const lock=this._inkLock??=new GpuExclusive3D();
+    const lease=await lock.acquire('ink2d-capture',{signal});
+    try{
+      signal?.throwIfAborted();
+      if(this._inkClosed||generation!==this._inkGeneration)
+        throw new DOMException('Ink appearance capture stale','AbortError');
+      if(this._inkState.pending||this._inkLegacyRequired)
+        throw new DOMException('Ink appearance validation or fallback pending','InvalidStateError');
+      if(this._inkState.effective&&(epoch!==this._inkState.epoch||revision!==this._inkState.revision))
+        throw new DOMException('Ink appearance image stale','AbortError');
+      const rgbaStaging=Math.ceil(this.bw*4/256)*256*this.bh;
+      const captureResident=initial.materialResidentBytes+(this._inkField?.residentBytes??0)
+        +this._inkRetired.reduce((bytes,owner)=>bytes+owner.residentBytes,0);
+      const possibleM1Snapshot=initial.capacity*32+32832;
+      checkRenderTargetBudget3D(captureResident,rgbaStaging+possibleM1Snapshot,
+        {candidateBytes:32*1024*1024,transitionBytes:32*1024*1024});
+      const result=await capture();signal?.throwIfAborted();
+      // Terminal invalidation precedes borrowing the Sim, which may already be closed.
+      if(this._inkClosed||generation!==this._inkGeneration)
+        throw new DOMException('Ink appearance capture stale','AbortError');
+      if(this._inkState.pending||this._inkLegacyRequired)
+        throw new DOMException('Ink appearance validation or fallback pending','InvalidStateError');
+      let source:{epoch:number;revision:number}|undefined;
+      try{source=this._inkSim?.withInkRenderSource(s=>({epoch:s.epoch,revision:s.revision}));}
+      catch{throw new DOMException('Ink appearance source unavailable','AbortError');}
+      if(source?.epoch!==epoch||source?.revision!==revision)
+        throw new DOMException('Ink appearance capture stale','AbortError');
+      return result;
+    }catch(error){
+      signal?.throwIfAborted();
+      if(this._inkClosed||generation!==this._inkGeneration)
+        throw new DOMException('Ink appearance capture stale','AbortError');
+      throw error;
+    }finally{lock.release(lease);this._disposeRetiredInk();}
+  }
+  private _assertCaptureShade(shade:ShadeSnapshot2D):void {
+    if(this._inkClosed||shade!==this._lastShade||shade.submission!==this._frameSubmission
+      ||shade.generation!==this._inkGeneration||shade.allocationGeneration!==this._allocGen
+      ||shade.width!==this.bw||shade.height!==this.bh||shade.bg!==this.bgShade
+      ||(shade.owner&&(shade.owner!==this._inkField||shade.fieldRevision!==shade.owner.fieldRevision||!this._inkState.effective)))
+      throw new DOMException('Capture image identity changed','AbortError');
+    if(this._inkState.pending||this._inkLegacyRequired)
+      throw new DOMException('Capture image validation pending','InvalidStateError');
+  }
+  /** Copy a newly acquired swapchain image in the same encoder as its settled final shade. */
+  async captureFrameRgba(signal?:AbortSignal):Promise<FramePixels> {
+    return await this.withInkCapture(async()=>{
+      const shade=this._lastShade;
+      if(!shade)throw new DOMException('No complete frame to capture','InvalidStateError');
+      this._assertCaptureShade(shade);
+      try{
+        const pixels=await readGpuFrameRgba(this.device,shade.width,shade.height,this.format,encoder=>{
+          this._assertCaptureShade(shade);
+          const texture=this.headless?this.offTex!:this.ctx.getCurrentTexture();
+          const pass=encoder.beginRenderPass({label:'capture-settled-shade',colorAttachments:[{
+            view:texture.createView(),clearValue:{r:0.02,g:0.04,b:0.06,a:1},loadOp:'clear',storeOp:'store',
+          }]});
+          pass.setPipeline(shade.pipeline);pass.setBindGroup(0,shade.bg);
+          if(shade.inkBg)pass.setBindGroup(1,shade.inkBg);
+          pass.draw(4);pass.end();this.frameColorTex=texture;
+          return texture;
+        });
+        signal?.throwIfAborted();this._assertCaptureShade(shade);
+        return pixels;
+      }catch(error){
+        // Device teardown can reject mapping/getMappedRange before the post-map checks.
+        signal?.throwIfAborted();this._assertCaptureShade(shade);
+        throw error;
+      }
+    },signal);
+  }
+  async refreshInkDiagnostics():Promise<Uint32Array<ArrayBuffer>|undefined>{
+    const owner=this._inkField;
+    if(!owner||!this._inkState.pending||owner.fieldRevision===0||this._inkRefusal)return;
+    const generation=this._inkGeneration;
+    let epoch=owner.epoch,fieldRevision=owner.fieldRevision;
+    let values:Uint32Array<ArrayBuffer>;
+    try{
+      const reading=owner.readDiagnostics();
+      const identity=owner.diagnosticReadIdentity;
+      if(identity){epoch=identity.epoch;fieldRevision=identity.fieldRevision;}
+      values=await reading;
+    }
+    catch{
+      if(this._inkClosed||this._inkField!==owner||generation!==this._inkGeneration)return;
+      this._refuseInk('allocation',true);return;
+    }
+    if(this._inkField!==owner||generation!==this._inkGeneration||epoch!==owner.epoch||this._inkRefusal)return values;
+    // A negative from this owner/epoch remains decisive even if newer frames exist.
+    if(values[1]>0||values[2]>0)this._refuseInk('support',true);
+    else if(values[8]>0||values[9]>0||values[10]>0)this._refuseInk('unresolved',true);
+    else if(values[12]>0)this._refuseInk('support',true);
+    else if(this._inkState.pending&&fieldRevision===owner.fieldRevision&&this._inkState.fieldRevision===fieldRevision){
+      this._inkState={...this._inkState,effective:true,pending:false,reason:undefined};
+    }
+    return values;
+  }
   canvas: HTMLCanvasElement;
   device: GPUDevice;
   ctx: GPUCanvasContext;
@@ -477,6 +684,14 @@ export class Renderer {
   }
 
   async resize(cssW: number, cssH: number, dpr: number): Promise<void> {
+    if(!this._inkState.requested){await this._resizeWater(cssW,cssH,dpr);return;}
+    // Keep the captured texture and field alive through its mapping, then reconfigure.
+    const lock=this._inkLock??=new GpuExclusive3D();
+    const lease=await lock.acquire('ink2d-viewport-resize');
+    try{await this._resizeWater(cssW,cssH,dpr);}finally{lock.release(lease);this._disposeRetiredInk();}
+    await this.prepareInkAppearance();
+  }
+  private async _resizeWater(cssW: number, cssH: number, dpr: number): Promise<void> {
     const fitted = fitRenderSize(
       cssW,
       cssH,
@@ -596,6 +811,54 @@ export class Renderer {
   }
 
   frame(data: Float32Array<ArrayBuffer> | null, count: number, time: number, iso: number, _mouse: unknown, maxPass = 99, obst: Float32Array<ArrayBuffer> | null = null, obstN = 0, fx: Float32Array<ArrayBuffer> | null = null, geo: Float32Array<ArrayBuffer> | null = null, bodies: Float32Array<ArrayBuffer> | null = null, bodyN = 0, solids: Float32Array<ArrayBuffer> | null = null): void {
+    if(this._inkState.requested){
+      if(this._inkLock?.busy)return;
+      const owner=this._inkField;
+      if(this._inkRefusal||(owner&&owner.layout.renderWidth!==this.bw)){
+        const previous=this._inkState.reason;
+        this._refuseInk(this._inkRefusal??(previous==='budget'||previous==='allocation'?previous:'stale'),true);
+      }else if(this._inkSim&&owner){
+        const unsupportedGeometry=bodyN>0;
+        const az=fx?((fx[FX_SLOT.lightAz]%360)+360)%360:0;
+        const unsupportedLighting=!fx||this.giEnabled||fx[FX_SLOT.giMode]>0.5||fx[FX_SLOT.lightN]>0||fx[FX_SLOT.spotMode]>0.5
+          ||fx[FX_SLOT.lightSolo]>0.5||Math.abs(fx[FX_SLOT.lightEl])>0.0001||Math.abs(az-270)>0.0001;
+        if(unsupportedGeometry||unsupportedLighting){
+          this._refuseInk(unsupportedGeometry?'unsupported-geometry':'unsupported-lighting');
+        }else{
+          const primitives:InkSolid2D[]=[];
+          if(obst)for(let i=0;i<obstN;i++)if(obst[i*4+2]>0)primitives.push({kind:'circle',x:obst[i*4],y:obst[i*4+1],radius:obst[i*4+2]});
+          const g=geo;
+          if(g&&g[0]>0.5){
+            const left=g[1],right=g[2],top=g[3],floor=g[4],wall=9;
+            primitives.push({kind:'aabb',minX:left-wall,minY:top,maxX:left,maxY:floor},
+              {kind:'aabb',minX:right,minY:top,maxX:right+wall,maxY:floor});
+            if(g[7]>0.5){
+              primitives.push({kind:'aabb',minX:left-wall,minY:floor,maxX:g[5]-g[6],maxY:floor+wall},
+                {kind:'aabb',minX:g[5]+g[6],minY:floor,maxX:right+wall,maxY:floor+wall});
+            }else primitives.push({kind:'aabb',minX:left-wall,minY:floor,maxX:right+wall,maxY:floor+wall});
+          }
+          try{this._inkSim.withInkRenderSource(source=>{
+            if(source.width!==owner.options.width||source.height!==owner.options.height||source.capacity!==owner.options.capacity){
+              const previous=this._inkState.reason;
+              this._refuseInk(previous==='budget'||previous==='allocation'?previous:'stale',true);
+              this._frameWater(data,count,time,iso,_mouse,maxPass,obst,obstN,fx,geo,bodies,bodyN,solids);
+              return;
+            }
+            this._frameInkSource={source,primitives};
+            this._frameWater(data,count,time,iso,_mouse,maxPass,obst,obstN,fx,geo,bodies,bodyN,solids);
+          });}catch{
+            this._frameInkSource=undefined;
+            this._refuseInk(this._inkRefusal??'stale');
+            this._frameWater(data,count,time,iso,_mouse,maxPass,obst,obstN,fx,geo,bodies,bodyN,solids);
+          }finally{this._frameInkSource=undefined;}
+          return;
+        }
+      }
+    }
+    this._frameWater(data,count,time,iso,_mouse,maxPass,obst,obstN,fx,geo,bodies,bodyN,solids);
+  }
+  private _frameInkSource?:{source:import('./inkField2d').InkSource2D;primitives:InkSolid2D[]};
+  private _frameWater(data: Float32Array<ArrayBuffer> | null, count: number, time: number, iso: number, _mouse: unknown, maxPass = 99, obst: Float32Array<ArrayBuffer> | null = null, obstN = 0, fx: Float32Array<ArrayBuffer> | null = null, geo: Float32Array<ArrayBuffer> | null = null, bodies: Float32Array<ArrayBuffer> | null = null, bodyN = 0, solids: Float32Array<ArrayBuffer> | null = null):void {
     if (!this.fieldA || !this.fieldAView || !this.wwView) return;
     const d = this.device;
     const nDraw = Math.min(Math.max(count | 0, 0), MAX_PARTICLES);
@@ -619,6 +882,13 @@ export class Renderer {
     d.queue.writeBuffer(this.paramsBuf, 0, u);
 
     const enc = d.createCommandEncoder();
+    const ink=this._frameInkSource;
+    if(ink&&this._inkField){
+      this._inkField.encode(enc,ink.source,{solids:ink.primitives,viewCx:this.viewCx,viewZoom:this.viewZoom,
+        viewPanX:this.viewPanX,cssWidth:this.cssW,diagnosticMode:this.inkDiagnosticMode});
+      this._inkState={...this._inkState,effective:false,pending:true,reason:undefined,epoch:this._inkField.epoch,revision:this._inkField.revision,
+        fieldRevision:this._inkField.fieldRevision,physicalRevision:this._inkField.physicalRevision,geometryRevision:this._inkField.geometryRevision};
+    }
     this._gpuProfiler.beginFrame();
     const pass = (name: string, colorView: GPUTextureView, loadValue: GPUColor, pipe: GPURenderPipeline, bg: GPUBindGroup, drawArgs: number[]) => {
       const p = enc.beginRenderPass(this._gpuProfiler.renderPassDescriptor(name, {
@@ -673,6 +943,7 @@ export class Renderer {
     if (++pi <= maxPass) pass('bloomBlurV', this.bloomAView, { r:0,g:0,b:0,a:0 }, this.pipeBlur, this.bgBloomBlurBA_V, [4]);
 
     pi++;
+    let shade:ShadeSnapshot2D|undefined;
     if (pi <= maxPass){
       const colorTex = this.headless ? this.offTex! : this.ctx.getCurrentTexture();
       this.frameColorTex = colorTex;
@@ -685,8 +956,12 @@ export class Renderer {
           storeOp: 'store'
         }]
       }));
-      p.setPipeline(this.pipeShade);
+      shade={submission:0,generation:this._inkGeneration,allocationGeneration:this._allocGen,width:this.bw,height:this.bh,
+        bg:this.bgShade,pipeline:ink&&this._inkPipe?this._inkPipe:this.pipeShade,
+        inkBg:ink?this._inkBg:undefined,owner:ink?this._inkField:undefined,fieldRevision:ink?this._inkField!.fieldRevision:0};
+      p.setPipeline(shade.pipeline);
       p.setBindGroup(0, this.bgShade);
+      if(ink&&this._inkBg)p.setBindGroup(1,this._inkBg);
       p.draw(4);
       p.end();
     }
@@ -694,6 +969,9 @@ export class Renderer {
     this._gpuProfiler.resolve(enc);
     if (this.debug) d.pushErrorScope('validation');
     d.queue.submit([enc.finish()]);
+    this._frameSubmission++;
+    if(shade){shade.submission=this._frameSubmission;this._lastShade=shade;}
+    if(!ink&&maxPass>=99)this._inkLegacyRequired=false;
     if (this.debug){
       d.popErrorScope().then(info => {
         if (info && !this.lastErr) this.lastErr = 'scope: ' + info.message;

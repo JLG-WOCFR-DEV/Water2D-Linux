@@ -1,0 +1,3998 @@
+{
+  "ok": false,
+  "base": "http://127.0.0.1:4186",
+  "startedAt": "2026-10-02T19:07:07.456Z",
+  "cases": [
+    {
+      "name": "cpu-3200",
+      "backend": "cpu",
+      "countRequested": 3200,
+      "viewport": {
+        "width": 1800,
+        "height": 1500
+      },
+      "steps": {
+        "fullWater": {
+          "before": {
+            "health": {
+              "ready": true,
+              "mode": "2d",
+              "rendererKind": "2d",
+              "elapsedMs": 466,
+              "frameCount": 2,
+              "completedFrameCount": 2,
+              "firstFrameMs": 379.19999999925494,
+              "lastFrameAt": 936.7999999970198,
+              "particleCount": 1920,
+              "capacity": 1920,
+              "paused": true,
+              "hidden": false,
+              "queuePending": false,
+              "fatalGpuError": null,
+              "rendererError": null,
+              "simulationError": null,
+              "simulationElapsedTime": 0.13333333333333333,
+              "physicsTicks": 8,
+              "clock": {
+                "tickSeconds": 0.016666666666666666,
+                "maxTicksPerBatch": 4,
+                "activeSeconds": 0.26729999999701975,
+                "scheduledSeconds": 0.13333333333333333,
+                "pendingSeconds": 0,
+                "droppedSeconds": 0.13396666666368645,
+                "overloadSeconds": 0.1092666666644315,
+                "suspensionSeconds": 0.024699999999254943
+              },
+              "stirImpulse": [
+                0,
+                0
+              ],
+              "stirPath": 0
+            },
+            "boot": {
+              "mode": "2d",
+              "phase": "running",
+              "startedAt": 279.3999999985099,
+              "error": null
+            },
+            "appearance": {
+              "requested": false,
+              "effective": false,
+              "pending": false,
+              "epoch": 0,
+              "revision": 0,
+              "fieldRevision": 0,
+              "physicalRevision": 0,
+              "geometryRevision": 0,
+              "ownerGeneration": 0,
+              "slabDepthUnits": 22,
+              "nodeSpacingUnits": 5.5,
+              "residentBytes": 0,
+              "transitionBytes": 0
+            },
+            "hud": "Bac au repos : glissez pour agiter. Le robinet est fermé.",
+            "viewport": {
+              "width": 1800,
+              "height": 1500,
+              "dpr": 1
+            },
+            "canvas": {
+              "width": 1800,
+              "height": 1500
+            },
+            "simulation": {
+              "W": 1800,
+              "H": 1500,
+              "N": 1920,
+              "maxN": 3200,
+              "gpu": false,
+              "materialEnabled": true,
+              "materialBusy": false,
+              "bodies": 2,
+              "rocks": 0,
+              "tap": {
+                "on": false,
+                "x": 0.3,
+                "rate": 240,
+                "acc": 0
+              },
+              "hole": {
+                "w": 0,
+                "x": 0.5
+              }
+            },
+            "lighting": {
+              "o_lightAz": "40",
+              "o_lightEl": "58",
+              "o_lightModel": "classic",
+              "o_lightKind": "dir",
+              "o_spotI": "1",
+              "o_lightI": "1",
+              "o_skyI": "1",
+              "o_auto": false,
+              "o_res": "100",
+              "o_qual": "1.5"
+            }
+          },
+          "applied": {
+            "o_water": "100",
+            "o_auto": false,
+            "o_qual": "1",
+            "o_res": "100"
+          },
+          "after": {
+            "health": {
+              "ready": true,
+              "mode": "2d",
+              "rendererKind": "2d",
+              "elapsedMs": 521.0999999977648,
+              "frameCount": 3,
+              "completedFrameCount": 3,
+              "firstFrameMs": 379.19999999925494,
+              "lastFrameAt": 1016.7999999970198,
+              "particleCount": 3200,
+              "capacity": 3200,
+              "paused": true,
+              "hidden": false,
+              "queuePending": false,
+              "fatalGpuError": null,
+              "rendererError": null,
+              "simulationError": null,
+              "simulationElapsedTime": 0.13333333333333333,
+              "physicsTicks": 8,
+              "clock": {
+                "tickSeconds": 0.016666666666666666,
+                "maxTicksPerBatch": 4,
+                "activeSeconds": 0.26729999999701975,
+                "scheduledSeconds": 0.13333333333333333,
+                "pendingSeconds": 0,
+                "droppedSeconds": 0.13396666666368645,
+                "overloadSeconds": 0.1092666666644315,
+                "suspensionSeconds": 0.024699999999254943
+              },
+              "stirImpulse": [
+                0,
+                0
+              ],
+              "stirPath": 0
+            },
+            "boot": {
+              "mode": "2d",
+              "phase": "running",
+              "startedAt": 279.3999999985099,
+              "error": null
+            },
+            "appearance": {
+              "requested": false,
+              "effective": false,
+              "pending": false,
+              "epoch": 0,
+              "revision": 0,
+              "fieldRevision": 0,
+              "physicalRevision": 0,
+              "geometryRevision": 0,
+              "ownerGeneration": 0,
+              "slabDepthUnits": 22,
+              "nodeSpacingUnits": 5.5,
+              "residentBytes": 0,
+              "transitionBytes": 0
+            },
+            "hud": "Bac au repos : glissez pour agiter. Le robinet est fermé.",
+            "viewport": {
+              "width": 1800,
+              "height": 1500,
+              "dpr": 1
+            },
+            "canvas": {
+              "width": 1800,
+              "height": 1500
+            },
+            "simulation": {
+              "W": 1800,
+              "H": 1500,
+              "N": 3200,
+              "maxN": 3200,
+              "gpu": false,
+              "materialEnabled": true,
+              "materialBusy": false,
+              "bodies": 2,
+              "rocks": 0,
+              "tap": {
+                "on": false,
+                "x": 0.3,
+                "rate": 240,
+                "acc": 0
+              },
+              "hole": {
+                "w": 0,
+                "x": 0.5
+              }
+            },
+            "lighting": {
+              "o_lightAz": "40",
+              "o_lightEl": "58",
+              "o_lightModel": "classic",
+              "o_lightKind": "dir",
+              "o_spotI": "1",
+              "o_lightI": "1",
+              "o_skyI": "1",
+              "o_auto": false,
+              "o_res": "100",
+              "o_qual": "1"
+            }
+          }
+        },
+        "sceneCleanup": {
+          "method": "real inspector object selection and Supprimer button",
+          "before": {
+            "health": {
+              "ready": true,
+              "mode": "2d",
+              "rendererKind": "2d",
+              "elapsedMs": 522.3999999985099,
+              "frameCount": 3,
+              "completedFrameCount": 3,
+              "firstFrameMs": 379.19999999925494,
+              "lastFrameAt": 1016.7999999970198,
+              "particleCount": 3200,
+              "capacity": 3200,
+              "paused": true,
+              "hidden": false,
+              "queuePending": false,
+              "fatalGpuError": null,
+              "rendererError": null,
+              "simulationError": null,
+              "simulationElapsedTime": 0.13333333333333333,
+              "physicsTicks": 8,
+              "clock": {
+                "tickSeconds": 0.016666666666666666,
+                "maxTicksPerBatch": 4,
+                "activeSeconds": 0.26729999999701975,
+                "scheduledSeconds": 0.13333333333333333,
+                "pendingSeconds": 0,
+                "droppedSeconds": 0.13396666666368645,
+                "overloadSeconds": 0.1092666666644315,
+                "suspensionSeconds": 0.024699999999254943
+              },
+              "stirImpulse": [
+                0,
+                0
+              ],
+              "stirPath": 0
+            },
+            "boot": {
+              "mode": "2d",
+              "phase": "running",
+              "startedAt": 279.3999999985099,
+              "error": null
+            },
+            "appearance": {
+              "requested": false,
+              "effective": false,
+              "pending": false,
+              "epoch": 0,
+              "revision": 0,
+              "fieldRevision": 0,
+              "physicalRevision": 0,
+              "geometryRevision": 0,
+              "ownerGeneration": 0,
+              "slabDepthUnits": 22,
+              "nodeSpacingUnits": 5.5,
+              "residentBytes": 0,
+              "transitionBytes": 0
+            },
+            "hud": "Bac au repos : glissez pour agiter. Le robinet est fermé.",
+            "viewport": {
+              "width": 1800,
+              "height": 1500,
+              "dpr": 1
+            },
+            "canvas": {
+              "width": 1800,
+              "height": 1500
+            },
+            "simulation": {
+              "W": 1800,
+              "H": 1500,
+              "N": 3200,
+              "maxN": 3200,
+              "gpu": false,
+              "materialEnabled": true,
+              "materialBusy": false,
+              "bodies": 2,
+              "rocks": 0,
+              "tap": {
+                "on": false,
+                "x": 0.3,
+                "rate": 240,
+                "acc": 0
+              },
+              "hole": {
+                "w": 0,
+                "x": 0.5
+              }
+            },
+            "lighting": {
+              "o_lightAz": "40",
+              "o_lightEl": "58",
+              "o_lightModel": "classic",
+              "o_lightKind": "dir",
+              "o_spotI": "1",
+              "o_lightI": "1",
+              "o_skyI": "1",
+              "o_auto": false,
+              "o_res": "100",
+              "o_qual": "1"
+            }
+          },
+          "removals": [
+            {
+              "selected": {
+                "value": "body:0",
+                "label": "Canard 1"
+              },
+              "remaining": [
+                {
+                  "value": "body:0",
+                  "label": "Balle 1"
+                },
+                {
+                  "value": "light:0",
+                  "label": "Lampe 1"
+                }
+              ]
+            },
+            {
+              "selected": {
+                "value": "body:0",
+                "label": "Balle 1"
+              },
+              "remaining": [
+                {
+                  "value": "light:0",
+                  "label": "Lampe 1"
+                }
+              ]
+            },
+            {
+              "selected": {
+                "value": "light:0",
+                "label": "Lampe 1"
+              },
+              "remaining": []
+            }
+          ],
+          "remaining": [],
+          "localLampCount": 0,
+          "after": {
+            "health": {
+              "ready": true,
+              "mode": "2d",
+              "rendererKind": "2d",
+              "elapsedMs": 2325.89999999851,
+              "frameCount": 7,
+              "completedFrameCount": 7,
+              "firstFrameMs": 379.19999999925494,
+              "lastFrameAt": 2799.5,
+              "particleCount": 3200,
+              "capacity": 3200,
+              "paused": true,
+              "hidden": false,
+              "queuePending": false,
+              "fatalGpuError": null,
+              "rendererError": null,
+              "simulationError": null,
+              "simulationElapsedTime": 0.13333333333333333,
+              "physicsTicks": 8,
+              "clock": {
+                "tickSeconds": 0.016666666666666666,
+                "maxTicksPerBatch": 4,
+                "activeSeconds": 0.26729999999701975,
+                "scheduledSeconds": 0.13333333333333333,
+                "pendingSeconds": 0,
+                "droppedSeconds": 0.13396666666368645,
+                "overloadSeconds": 0.1092666666644315,
+                "suspensionSeconds": 0.024699999999254943
+              },
+              "stirImpulse": [
+                0,
+                0
+              ],
+              "stirPath": 0
+            },
+            "boot": {
+              "mode": "2d",
+              "phase": "running",
+              "startedAt": 279.3999999985099,
+              "error": null
+            },
+            "appearance": {
+              "requested": false,
+              "effective": false,
+              "pending": false,
+              "epoch": 0,
+              "revision": 0,
+              "fieldRevision": 0,
+              "physicalRevision": 0,
+              "geometryRevision": 0,
+              "ownerGeneration": 0,
+              "slabDepthUnits": 22,
+              "nodeSpacingUnits": 5.5,
+              "residentBytes": 0,
+              "transitionBytes": 0
+            },
+            "hud": "Glissez sur l'eau pour l'agiter.",
+            "viewport": {
+              "width": 1800,
+              "height": 1500,
+              "dpr": 1
+            },
+            "canvas": {
+              "width": 1800,
+              "height": 1500
+            },
+            "simulation": {
+              "W": 1800,
+              "H": 1500,
+              "N": 3200,
+              "maxN": 3200,
+              "gpu": false,
+              "materialEnabled": true,
+              "materialBusy": false,
+              "bodies": 0,
+              "rocks": 0,
+              "tap": {
+                "on": false,
+                "x": 0.3,
+                "rate": 240,
+                "acc": 0
+              },
+              "hole": {
+                "w": 0,
+                "x": 0.5
+              }
+            },
+            "lighting": {
+              "o_lightAz": "40",
+              "o_lightEl": "58",
+              "o_lightModel": "classic",
+              "o_lightKind": "dir",
+              "o_spotI": "1",
+              "o_lightI": "1",
+              "o_skyI": "1",
+              "o_auto": false,
+              "o_res": "100",
+              "o_qual": "1"
+            }
+          },
+          "preservation": {
+            "materialEnabled": true,
+            "epoch": 7,
+            "revision": 0,
+            "QLive": 0,
+            "liveCount": 3200,
+            "pausedPhysicalAndMaterialConserved": true
+          },
+          "images": [
+            "output/playwright/ink-appearance/app-1790968027454-cpu-3200-default-scene.png",
+            "output/playwright/ink-appearance/app-1790968027454-cpu-3200-cleanup-0-inspector.png",
+            "output/playwright/ink-appearance/app-1790968027454-cpu-3200-cleanup-1-inspector.png",
+            "output/playwright/ink-appearance/app-1790968027454-cpu-3200-cleanup-2-inspector.png"
+          ]
+        },
+        "initial": {
+          "snapshot": {
+            "epoch": 7,
+            "revision": 0,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 0,
+            "simulatedSeconds": 0,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 0,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 0,
+              "historyToSequence": 0,
+              "lastConsumedSequence": 0,
+              "events": []
+            },
+            "hashes": {
+              "physical": "b48e7e785fe9c97ca2e38c55761bc5aa55585c50df352e9a9c63ef23a8435b3d",
+              "material": "d2c07d0f1e277cb2df61107b24ff275b91c8d6683652a96ffccbee91e8030f87",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "59ec91dcb7dc65b5f928091cb0e25c26729a0a4453ebe7d8244fc1ceae7d9712"
+            }
+          },
+          "runtime": {
+            "health": {
+              "ready": true,
+              "mode": "2d",
+              "rendererKind": "2d",
+              "elapsedMs": 2394.5,
+              "frameCount": 7,
+              "completedFrameCount": 7,
+              "firstFrameMs": 379.19999999925494,
+              "lastFrameAt": 2799.5,
+              "particleCount": 3200,
+              "capacity": 3200,
+              "paused": true,
+              "hidden": false,
+              "queuePending": false,
+              "fatalGpuError": null,
+              "rendererError": null,
+              "simulationError": null,
+              "simulationElapsedTime": 0.13333333333333333,
+              "physicsTicks": 8,
+              "clock": {
+                "tickSeconds": 0.016666666666666666,
+                "maxTicksPerBatch": 4,
+                "activeSeconds": 0.26729999999701975,
+                "scheduledSeconds": 0.13333333333333333,
+                "pendingSeconds": 0,
+                "droppedSeconds": 0.13396666666368645,
+                "overloadSeconds": 0.1092666666644315,
+                "suspensionSeconds": 0.024699999999254943
+              },
+              "stirImpulse": [
+                0,
+                0
+              ],
+              "stirPath": 0
+            },
+            "boot": {
+              "mode": "2d",
+              "phase": "running",
+              "startedAt": 279.3999999985099,
+              "error": null
+            },
+            "appearance": {
+              "requested": false,
+              "effective": false,
+              "pending": false,
+              "epoch": 0,
+              "revision": 0,
+              "fieldRevision": 0,
+              "physicalRevision": 0,
+              "geometryRevision": 0,
+              "ownerGeneration": 0,
+              "slabDepthUnits": 22,
+              "nodeSpacingUnits": 5.5,
+              "residentBytes": 0,
+              "transitionBytes": 0
+            },
+            "hud": "Bac au repos : glissez pour agiter. Le robinet est fermé.",
+            "viewport": {
+              "width": 1800,
+              "height": 1500,
+              "dpr": 1
+            },
+            "canvas": {
+              "width": 1800,
+              "height": 1500
+            },
+            "simulation": {
+              "W": 1800,
+              "H": 1500,
+              "N": 3200,
+              "maxN": 3200,
+              "gpu": false,
+              "materialEnabled": true,
+              "materialBusy": false,
+              "bodies": 0,
+              "rocks": 0,
+              "tap": {
+                "on": false,
+                "x": 0.3,
+                "rate": 240,
+                "acc": 0
+              },
+              "hole": {
+                "w": 0,
+                "x": 0.5
+              }
+            },
+            "lighting": {
+              "o_lightAz": "40",
+              "o_lightEl": "58",
+              "o_lightModel": "classic",
+              "o_lightKind": "dir",
+              "o_spotI": "1",
+              "o_lightI": "1",
+              "o_skyI": "1",
+              "o_auto": false,
+              "o_res": "100",
+              "o_qual": "1"
+            }
+          }
+        },
+        "defaultLightingRefusal": {
+          "before": {
+            "health": {
+              "ready": true,
+              "mode": "2d",
+              "rendererKind": "2d",
+              "elapsedMs": 2402.099999997765,
+              "frameCount": 7,
+              "completedFrameCount": 7,
+              "firstFrameMs": 379.19999999925494,
+              "lastFrameAt": 2799.5,
+              "particleCount": 3200,
+              "capacity": 3200,
+              "paused": true,
+              "hidden": false,
+              "queuePending": false,
+              "fatalGpuError": null,
+              "rendererError": null,
+              "simulationError": null,
+              "simulationElapsedTime": 0.13333333333333333,
+              "physicsTicks": 8,
+              "clock": {
+                "tickSeconds": 0.016666666666666666,
+                "maxTicksPerBatch": 4,
+                "activeSeconds": 0.26729999999701975,
+                "scheduledSeconds": 0.13333333333333333,
+                "pendingSeconds": 0,
+                "droppedSeconds": 0.13396666666368645,
+                "overloadSeconds": 0.1092666666644315,
+                "suspensionSeconds": 0.024699999999254943
+              },
+              "stirImpulse": [
+                0,
+                0
+              ],
+              "stirPath": 0
+            },
+            "boot": {
+              "mode": "2d",
+              "phase": "running",
+              "startedAt": 279.3999999985099,
+              "error": null
+            },
+            "appearance": {
+              "requested": false,
+              "effective": false,
+              "pending": false,
+              "epoch": 0,
+              "revision": 0,
+              "fieldRevision": 0,
+              "physicalRevision": 0,
+              "geometryRevision": 0,
+              "ownerGeneration": 0,
+              "slabDepthUnits": 22,
+              "nodeSpacingUnits": 5.5,
+              "residentBytes": 0,
+              "transitionBytes": 0
+            },
+            "hud": "Bac au repos : glissez pour agiter. Le robinet est fermé.",
+            "viewport": {
+              "width": 1800,
+              "height": 1500,
+              "dpr": 1
+            },
+            "canvas": {
+              "width": 1800,
+              "height": 1500
+            },
+            "simulation": {
+              "W": 1800,
+              "H": 1500,
+              "N": 3200,
+              "maxN": 3200,
+              "gpu": false,
+              "materialEnabled": true,
+              "materialBusy": false,
+              "bodies": 0,
+              "rocks": 0,
+              "tap": {
+                "on": false,
+                "x": 0.3,
+                "rate": 240,
+                "acc": 0
+              },
+              "hole": {
+                "w": 0,
+                "x": 0.5
+              }
+            },
+            "lighting": {
+              "o_lightAz": "40",
+              "o_lightEl": "58",
+              "o_lightModel": "classic",
+              "o_lightKind": "dir",
+              "o_spotI": "1",
+              "o_lightI": "1",
+              "o_skyI": "1",
+              "o_auto": false,
+              "o_res": "100",
+              "o_qual": "1"
+            }
+          },
+          "after": {
+            "health": {
+              "ready": true,
+              "mode": "2d",
+              "rendererKind": "2d",
+              "elapsedMs": 2467.699999999255,
+              "frameCount": 8,
+              "completedFrameCount": 7,
+              "firstFrameMs": 379.19999999925494,
+              "lastFrameAt": 2987.599999997765,
+              "particleCount": 3200,
+              "capacity": 3200,
+              "paused": true,
+              "hidden": false,
+              "queuePending": false,
+              "fatalGpuError": null,
+              "rendererError": null,
+              "simulationError": null,
+              "simulationElapsedTime": 0.13333333333333333,
+              "physicsTicks": 8,
+              "clock": {
+                "tickSeconds": 0.016666666666666666,
+                "maxTicksPerBatch": 4,
+                "activeSeconds": 0.26729999999701975,
+                "scheduledSeconds": 0.13333333333333333,
+                "pendingSeconds": 0,
+                "droppedSeconds": 0.13396666666368645,
+                "overloadSeconds": 0.1092666666644315,
+                "suspensionSeconds": 0.024699999999254943
+              },
+              "stirImpulse": [
+                0,
+                0
+              ],
+              "stirPath": 0
+            },
+            "boot": {
+              "mode": "2d",
+              "phase": "running",
+              "startedAt": 279.3999999985099,
+              "error": null
+            },
+            "appearance": {
+              "requested": true,
+              "effective": false,
+              "pending": false,
+              "epoch": 0,
+              "revision": 0,
+              "fieldRevision": 0,
+              "physicalRevision": 0,
+              "geometryRevision": 0,
+              "ownerGeneration": 1,
+              "slabDepthUnits": 22,
+              "nodeSpacingUnits": 5.5,
+              "residentBytes": 9206228,
+              "transitionBytes": 9206228,
+              "reason": "unsupported-lighting"
+            },
+            "hud": "Encre indisponible : cet éclairage reste à qualifier.",
+            "viewport": {
+              "width": 1800,
+              "height": 1500,
+              "dpr": 1
+            },
+            "canvas": {
+              "width": 1800,
+              "height": 1500
+            },
+            "simulation": {
+              "W": 1800,
+              "H": 1500,
+              "N": 3200,
+              "maxN": 3200,
+              "gpu": false,
+              "materialEnabled": true,
+              "materialBusy": false,
+              "bodies": 0,
+              "rocks": 0,
+              "tap": {
+                "on": false,
+                "x": 0.3,
+                "rate": 240,
+                "acc": 0
+              },
+              "hole": {
+                "w": 0,
+                "x": 0.5
+              }
+            },
+            "lighting": {
+              "o_lightAz": "40",
+              "o_lightEl": "58",
+              "o_lightModel": "classic",
+              "o_lightKind": "dir",
+              "o_spotI": "1",
+              "o_lightI": "1",
+              "o_skyI": "1",
+              "o_auto": false,
+              "o_res": "100",
+              "o_qual": "1"
+            }
+          },
+          "admission": {
+            "requested": true,
+            "effective": false,
+            "pending": false,
+            "epoch": 0,
+            "revision": 0,
+            "fieldRevision": 0,
+            "physicalRevision": 0,
+            "geometryRevision": 0,
+            "ownerGeneration": 1,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 9206228,
+            "reason": "unsupported-lighting"
+          },
+          "snapshot": {
+            "epoch": 7,
+            "revision": 0,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 0,
+            "simulatedSeconds": 0,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 0,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 0,
+              "historyToSequence": 0,
+              "lastConsumedSequence": 0,
+              "events": []
+            },
+            "hashes": {
+              "physical": "b48e7e785fe9c97ca2e38c55761bc5aa55585c50df352e9a9c63ef23a8435b3d",
+              "material": "d2c07d0f1e277cb2df61107b24ff275b91c8d6683652a96ffccbee91e8030f87",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "59ec91dcb7dc65b5f928091cb0e25c26729a0a4453ebe7d8244fc1ceae7d9712"
+            }
+          }
+        },
+        "fallbackCapture": {
+          "name": "cpu-3200-fallback",
+          "path": "output/playwright/ink-appearance/app-1790968027454-cpu-3200-fallback.png",
+          "width": 1800,
+          "height": 1500,
+          "byteLength": 10800000,
+          "sha256": "9006f7ed3b3a6ab63bf6df75f8c68ab80732fb53af1e19c950c91212818604d8",
+          "diagnostic": 0,
+          "appearance": {
+            "requested": true,
+            "effective": false,
+            "pending": false,
+            "epoch": 0,
+            "revision": 0,
+            "fieldRevision": 0,
+            "physicalRevision": 0,
+            "geometryRevision": 0,
+            "ownerGeneration": 1,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 9206228,
+            "reason": "unsupported-lighting"
+          },
+          "snapshot": {
+            "epoch": 7,
+            "revision": 0,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 0,
+            "simulatedSeconds": 0,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 0,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 0,
+              "historyToSequence": 0,
+              "lastConsumedSequence": 0,
+              "events": []
+            },
+            "hashes": {
+              "physical": "b48e7e785fe9c97ca2e38c55761bc5aa55585c50df352e9a9c63ef23a8435b3d",
+              "material": "d2c07d0f1e277cb2df61107b24ff275b91c8d6683652a96ffccbee91e8030f87",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "59ec91dcb7dc65b5f928091cb0e25c26729a0a4453ebe7d8244fc1ceae7d9712"
+            }
+          },
+          "health": {
+            "ready": true,
+            "mode": "2d",
+            "rendererKind": "2d",
+            "elapsedMs": 2643.5,
+            "frameCount": 10,
+            "completedFrameCount": 7,
+            "firstFrameMs": 379.19999999925494,
+            "lastFrameAt": 3023.39999999851,
+            "particleCount": 3200,
+            "capacity": 3200,
+            "paused": true,
+            "hidden": false,
+            "queuePending": false,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "simulationElapsedTime": 0.13333333333333333,
+            "physicsTicks": 8,
+            "clock": {
+              "tickSeconds": 0.016666666666666666,
+              "maxTicksPerBatch": 4,
+              "activeSeconds": 0.26729999999701975,
+              "scheduledSeconds": 0.13333333333333333,
+              "pendingSeconds": 0,
+              "droppedSeconds": 0.13396666666368645,
+              "overloadSeconds": 0.1092666666644315,
+              "suspensionSeconds": 0.024699999999254943
+            },
+            "stirImpulse": [
+              0,
+              0
+            ],
+            "stirPath": 0
+          }
+        },
+        "fallbackHudImage": "output/playwright/ink-appearance/app-1790968027454-cpu-3200-fallback-hud.png",
+        "qualifiedLighting": {
+          "options": [
+            {
+              "value": "classic",
+              "label": "Classique (lisse)"
+            },
+            {
+              "value": "gi",
+              "label": "GI 2D (rebond)"
+            }
+          ],
+          "applied": {
+            "o_lightModel": "classic",
+            "o_lightAz": "270",
+            "o_lightEl": "0",
+            "o_lightKind": "dir",
+            "o_auto": false
+          }
+        },
+        "qualifiedAdmission": {
+          "before": {
+            "health": {
+              "ready": true,
+              "mode": "2d",
+              "rendererKind": "2d",
+              "elapsedMs": 2947,
+              "frameCount": 11,
+              "completedFrameCount": 8,
+              "firstFrameMs": 379.19999999925494,
+              "lastFrameAt": 3420,
+              "particleCount": 3200,
+              "capacity": 3200,
+              "paused": true,
+              "hidden": false,
+              "queuePending": false,
+              "fatalGpuError": null,
+              "rendererError": null,
+              "simulationError": null,
+              "simulationElapsedTime": 0.13333333333333333,
+              "physicsTicks": 8,
+              "clock": {
+                "tickSeconds": 0.016666666666666666,
+                "maxTicksPerBatch": 4,
+                "activeSeconds": 0.26729999999701975,
+                "scheduledSeconds": 0.13333333333333333,
+                "pendingSeconds": 0,
+                "droppedSeconds": 0.13396666666368645,
+                "overloadSeconds": 0.1092666666644315,
+                "suspensionSeconds": 0.024699999999254943
+              },
+              "stirImpulse": [
+                0,
+                0
+              ],
+              "stirPath": 0
+            },
+            "boot": {
+              "mode": "2d",
+              "phase": "running",
+              "startedAt": 279.3999999985099,
+              "error": null
+            },
+            "appearance": {
+              "requested": true,
+              "effective": true,
+              "pending": false,
+              "epoch": 7,
+              "revision": 0,
+              "fieldRevision": 1,
+              "physicalRevision": 1,
+              "geometryRevision": 1,
+              "ownerGeneration": 1,
+              "slabDepthUnits": 22,
+              "nodeSpacingUnits": 5.5,
+              "residentBytes": 9206228,
+              "transitionBytes": 9206228
+            },
+            "hud": "Encre en préparation.",
+            "viewport": {
+              "width": 1800,
+              "height": 1500,
+              "dpr": 1
+            },
+            "canvas": {
+              "width": 1800,
+              "height": 1500
+            },
+            "simulation": {
+              "W": 1800,
+              "H": 1500,
+              "N": 3200,
+              "maxN": 3200,
+              "gpu": false,
+              "materialEnabled": true,
+              "materialBusy": false,
+              "bodies": 0,
+              "rocks": 0,
+              "tap": {
+                "on": false,
+                "x": 0.3,
+                "rate": 240,
+                "acc": 0
+              },
+              "hole": {
+                "w": 0,
+                "x": 0.5
+              }
+            },
+            "lighting": {
+              "o_lightAz": "270",
+              "o_lightEl": "0",
+              "o_lightModel": "classic",
+              "o_lightKind": "dir",
+              "o_spotI": "1",
+              "o_lightI": "1",
+              "o_skyI": "1",
+              "o_auto": false,
+              "o_res": "100",
+              "o_qual": "1"
+            }
+          },
+          "after": {
+            "health": {
+              "ready": true,
+              "mode": "2d",
+              "rendererKind": "2d",
+              "elapsedMs": 2998,
+              "frameCount": 12,
+              "completedFrameCount": 8,
+              "firstFrameMs": 379.19999999925494,
+              "lastFrameAt": 3479,
+              "particleCount": 3200,
+              "capacity": 3200,
+              "paused": true,
+              "hidden": false,
+              "queuePending": false,
+              "fatalGpuError": null,
+              "rendererError": null,
+              "simulationError": null,
+              "simulationElapsedTime": 0.13333333333333333,
+              "physicsTicks": 8,
+              "clock": {
+                "tickSeconds": 0.016666666666666666,
+                "maxTicksPerBatch": 4,
+                "activeSeconds": 0.26729999999701975,
+                "scheduledSeconds": 0.13333333333333333,
+                "pendingSeconds": 0,
+                "droppedSeconds": 0.13396666666368645,
+                "overloadSeconds": 0.1092666666644315,
+                "suspensionSeconds": 0.024699999999254943
+              },
+              "stirImpulse": [
+                0,
+                0
+              ],
+              "stirPath": 0
+            },
+            "boot": {
+              "mode": "2d",
+              "phase": "running",
+              "startedAt": 279.3999999985099,
+              "error": null
+            },
+            "appearance": {
+              "requested": true,
+              "effective": true,
+              "pending": false,
+              "epoch": 7,
+              "revision": 0,
+              "fieldRevision": 1,
+              "physicalRevision": 1,
+              "geometryRevision": 1,
+              "ownerGeneration": 2,
+              "slabDepthUnits": 22,
+              "nodeSpacingUnits": 5.5,
+              "residentBytes": 9206228,
+              "transitionBytes": 18412456
+            },
+            "hud": "Encre en préparation.",
+            "viewport": {
+              "width": 1800,
+              "height": 1500,
+              "dpr": 1
+            },
+            "canvas": {
+              "width": 1800,
+              "height": 1500
+            },
+            "simulation": {
+              "W": 1800,
+              "H": 1500,
+              "N": 3200,
+              "maxN": 3200,
+              "gpu": false,
+              "materialEnabled": true,
+              "materialBusy": false,
+              "bodies": 0,
+              "rocks": 0,
+              "tap": {
+                "on": false,
+                "x": 0.3,
+                "rate": 240,
+                "acc": 0
+              },
+              "hole": {
+                "w": 0,
+                "x": 0.5
+              }
+            },
+            "lighting": {
+              "o_lightAz": "270",
+              "o_lightEl": "0",
+              "o_lightModel": "classic",
+              "o_lightKind": "dir",
+              "o_spotI": "1",
+              "o_lightI": "1",
+              "o_skyI": "1",
+              "o_auto": false,
+              "o_res": "100",
+              "o_qual": "1"
+            }
+          },
+          "admission": {
+            "requested": true,
+            "effective": true,
+            "pending": false,
+            "epoch": 7,
+            "revision": 0,
+            "fieldRevision": 1,
+            "physicalRevision": 1,
+            "geometryRevision": 1,
+            "ownerGeneration": 2,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 18412456
+          },
+          "snapshot": {
+            "epoch": 7,
+            "revision": 0,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 0,
+            "simulatedSeconds": 0,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 0,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 0,
+              "historyToSequence": 0,
+              "lastConsumedSequence": 0,
+              "events": []
+            },
+            "hashes": {
+              "physical": "b48e7e785fe9c97ca2e38c55761bc5aa55585c50df352e9a9c63ef23a8435b3d",
+              "material": "d2c07d0f1e277cb2df61107b24ff275b91c8d6683652a96ffccbee91e8030f87",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "59ec91dcb7dc65b5f928091cb0e25c26729a0a4453ebe7d8244fc1ceae7d9712"
+            }
+          }
+        },
+        "neutral": {
+          "off": {
+            "name": "cpu-3200-neutral-off",
+            "path": "output/playwright/ink-appearance/app-1790968027454-cpu-3200-neutral-off.png",
+            "width": 1800,
+            "height": 1500,
+            "byteLength": 10800000,
+            "sha256": "0d34be14e0bc43b4be7af812782dcad0b0f78c1baf4f1902e8c947fcc197becb"
+          },
+          "on": {
+            "name": "cpu-3200-neutral-on",
+            "path": "output/playwright/ink-appearance/app-1790968027454-cpu-3200-neutral-on.png",
+            "width": 1800,
+            "height": 1500,
+            "byteLength": 10800000,
+            "sha256": "0d34be14e0bc43b4be7af812782dcad0b0f78c1baf4f1902e8c947fcc197becb"
+          },
+          "changedBytes": 0,
+          "maxByteError": 0,
+          "offState": {
+            "requested": false,
+            "effective": false,
+            "pending": false,
+            "epoch": 7,
+            "revision": 0,
+            "fieldRevision": 1,
+            "physicalRevision": 1,
+            "geometryRevision": 1,
+            "ownerGeneration": 2,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 0,
+            "transitionBytes": 0
+          },
+          "onState": {
+            "requested": true,
+            "effective": true,
+            "pending": false,
+            "epoch": 7,
+            "revision": 0,
+            "fieldRevision": 1,
+            "physicalRevision": 1,
+            "geometryRevision": 1,
+            "ownerGeneration": 3,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 9206228
+          },
+          "snapshot": {
+            "epoch": 7,
+            "revision": 0,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 0,
+            "simulatedSeconds": 0,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 0,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 0,
+              "historyToSequence": 0,
+              "lastConsumedSequence": 0,
+              "events": []
+            },
+            "hashes": {
+              "physical": "b48e7e785fe9c97ca2e38c55761bc5aa55585c50df352e9a9c63ef23a8435b3d",
+              "material": "d2c07d0f1e277cb2df61107b24ff275b91c8d6683652a96ffccbee91e8030f87",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "59ec91dcb7dc65b5f928091cb0e25c26729a0a4453ebe7d8244fc1ceae7d9712"
+            }
+          }
+        },
+        "pauseInjection": {
+          "commands": [
+            {
+              "command": {
+                "epoch": 7,
+                "center": [
+                  1251.2020263671875,
+                  1182
+                ],
+                "radius": 66,
+                "dose01": 0.65
+              },
+              "result": {
+                "ok": true,
+                "epoch": 7,
+                "revision": 1
+              }
+            },
+            {
+              "command": {
+                "epoch": 7,
+                "center": [
+                  1603.58740234375,
+                  1358
+                ],
+                "radius": 66,
+                "dose01": 0.65
+              },
+              "result": {
+                "ok": true,
+                "epoch": 7,
+                "revision": 2
+              }
+            }
+          ],
+          "before": {
+            "epoch": 7,
+            "revision": 0,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 0,
+            "simulatedSeconds": 0,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 0,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 0,
+              "historyToSequence": 0,
+              "lastConsumedSequence": 0,
+              "events": []
+            },
+            "hashes": {
+              "physical": "b48e7e785fe9c97ca2e38c55761bc5aa55585c50df352e9a9c63ef23a8435b3d",
+              "material": "d2c07d0f1e277cb2df61107b24ff275b91c8d6683652a96ffccbee91e8030f87",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "59ec91dcb7dc65b5f928091cb0e25c26729a0a4453ebe7d8244fc1ceae7d9712"
+            }
+          },
+          "after": {
+            "epoch": 7,
+            "revision": 2,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 33.060477845524254,
+            "simulatedSeconds": 0,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 33.060477845524254,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2,
+              "events": [
+                {
+                  "revision": 1,
+                  "kind": "injection",
+                  "acceptedQ": 16.046614846214723,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 1
+                },
+                {
+                  "revision": 2,
+                  "kind": "injection",
+                  "acceptedQ": 17.01386299930953,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 2
+                }
+              ]
+            },
+            "hashes": {
+              "physical": "b48e7e785fe9c97ca2e38c55761bc5aa55585c50df352e9a9c63ef23a8435b3d",
+              "material": "392cd228c83aaa33e670913d75ef4645e4830b4eb50e9c2e478e50fd84c18138",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "5b34585163c153a176f9a6378103fc91c3203f6384bed409593324a8e52bad68"
+            }
+          },
+          "appearance": {
+            "requested": true,
+            "effective": true,
+            "pending": false,
+            "epoch": 7,
+            "revision": 2,
+            "fieldRevision": 3,
+            "physicalRevision": 3,
+            "geometryRevision": 3,
+            "ownerGeneration": 4,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 18412456
+          },
+          "health": {
+            "ready": true,
+            "mode": "2d",
+            "rendererKind": "2d",
+            "elapsedMs": 3579,
+            "frameCount": 19,
+            "completedFrameCount": 9,
+            "firstFrameMs": 379.19999999925494,
+            "lastFrameAt": 4058.099999997765,
+            "particleCount": 3200,
+            "capacity": 3200,
+            "paused": true,
+            "hidden": false,
+            "queuePending": false,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "simulationElapsedTime": 0.13333333333333333,
+            "physicsTicks": 8,
+            "clock": {
+              "tickSeconds": 0.016666666666666666,
+              "maxTicksPerBatch": 4,
+              "activeSeconds": 0.26729999999701975,
+              "scheduledSeconds": 0.13333333333333333,
+              "pendingSeconds": 0,
+              "droppedSeconds": 0.13396666666368645,
+              "overloadSeconds": 0.1092666666644315,
+              "suspensionSeconds": 0.024699999999254943
+            },
+            "stirImpulse": [
+              0,
+              0
+            ],
+            "stirPath": 0
+          }
+        },
+        "refusedSourceBudget": {
+          "proofKind": "real optical-budget exhaustion",
+          "requestedSourceCellBudget": 1,
+          "admission": {
+            "requested": true,
+            "effective": false,
+            "pending": false,
+            "epoch": 7,
+            "revision": 2,
+            "fieldRevision": 1,
+            "physicalRevision": 1,
+            "geometryRevision": 1,
+            "ownerGeneration": 5,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 18412456,
+            "reason": "unresolved"
+          },
+          "subsequent": [
+            {
+              "requested": true,
+              "effective": false,
+              "pending": false,
+              "epoch": 7,
+              "revision": 2,
+              "fieldRevision": 1,
+              "physicalRevision": 1,
+              "geometryRevision": 1,
+              "ownerGeneration": 5,
+              "slabDepthUnits": 22,
+              "nodeSpacingUnits": 5.5,
+              "residentBytes": 9206228,
+              "transitionBytes": 18412456,
+              "reason": "unresolved"
+            },
+            {
+              "requested": true,
+              "effective": false,
+              "pending": false,
+              "epoch": 7,
+              "revision": 2,
+              "fieldRevision": 1,
+              "physicalRevision": 1,
+              "geometryRevision": 1,
+              "ownerGeneration": 5,
+              "slabDepthUnits": 22,
+              "nodeSpacingUnits": 5.5,
+              "residentBytes": 9206228,
+              "transitionBytes": 18412456,
+              "reason": "unresolved"
+            }
+          ],
+          "refusedState": {
+            "requested": true,
+            "effective": false,
+            "pending": false,
+            "epoch": 7,
+            "revision": 2,
+            "fieldRevision": 1,
+            "physicalRevision": 1,
+            "geometryRevision": 1,
+            "ownerGeneration": 5,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 18412456,
+            "reason": "unresolved"
+          },
+          "fallback": {
+            "name": "cpu-3200-source-budget-refused",
+            "path": "output/playwright/ink-appearance/app-1790968027454-cpu-3200-source-budget-refused.png",
+            "width": 1800,
+            "height": 1500,
+            "byteLength": 10800000,
+            "sha256": "0d34be14e0bc43b4be7af812782dcad0b0f78c1baf4f1902e8c947fcc197becb"
+          },
+          "waterOff": {
+            "name": "cpu-3200-source-budget-water-off",
+            "path": "output/playwright/ink-appearance/app-1790968027454-cpu-3200-source-budget-water-off.png",
+            "width": 1800,
+            "height": 1500,
+            "byteLength": 10800000,
+            "sha256": "0d34be14e0bc43b4be7af812782dcad0b0f78c1baf4f1902e8c947fcc197becb"
+          },
+          "changedBytes": 0,
+          "maxByteError": 0,
+          "restored": {
+            "requested": true,
+            "effective": true,
+            "pending": false,
+            "epoch": 7,
+            "revision": 2,
+            "fieldRevision": 1,
+            "physicalRevision": 1,
+            "geometryRevision": 1,
+            "ownerGeneration": 6,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 9206228
+          },
+          "snapshot": {
+            "epoch": 7,
+            "revision": 2,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 33.060477845524254,
+            "simulatedSeconds": 0,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 33.060477845524254,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2,
+              "events": [
+                {
+                  "revision": 1,
+                  "kind": "injection",
+                  "acceptedQ": 16.046614846214723,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 1
+                },
+                {
+                  "revision": 2,
+                  "kind": "injection",
+                  "acceptedQ": 17.01386299930953,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 2
+                }
+              ]
+            },
+            "hashes": {
+              "physical": "b48e7e785fe9c97ca2e38c55761bc5aa55585c50df352e9a9c63ef23a8435b3d",
+              "material": "392cd228c83aaa33e670913d75ef4645e4830b4eb50e9c2e478e50fd84c18138",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "5b34585163c153a176f9a6378103fc91c3203f6384bed409593324a8e52bad68"
+            }
+          },
+          "health": {
+            "ready": true,
+            "mode": "2d",
+            "rendererKind": "2d",
+            "elapsedMs": 4076,
+            "frameCount": 27,
+            "completedFrameCount": 11,
+            "firstFrameMs": 379.19999999925494,
+            "lastFrameAt": 4353.89999999851,
+            "particleCount": 3200,
+            "capacity": 3200,
+            "paused": true,
+            "hidden": false,
+            "queuePending": false,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "simulationElapsedTime": 0.13333333333333333,
+            "physicsTicks": 8,
+            "clock": {
+              "tickSeconds": 0.016666666666666666,
+              "maxTicksPerBatch": 4,
+              "activeSeconds": 0.26729999999701975,
+              "scheduledSeconds": 0.13333333333333333,
+              "pendingSeconds": 0,
+              "droppedSeconds": 0.13396666666368645,
+              "overloadSeconds": 0.1092666666644315,
+              "suspensionSeconds": 0.024699999999254943
+            },
+            "stirImpulse": [
+              0,
+              0
+            ],
+            "stirPath": 0
+          }
+        },
+        "singleStepUi": {
+          "before": {
+            "ready": true,
+            "mode": "2d",
+            "rendererKind": "2d",
+            "elapsedMs": 5018.599999997765,
+            "frameCount": 38,
+            "completedFrameCount": 11,
+            "firstFrameMs": 379.19999999925494,
+            "lastFrameAt": 5503,
+            "particleCount": 3200,
+            "capacity": 3200,
+            "paused": true,
+            "hidden": false,
+            "queuePending": false,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "simulationElapsedTime": 0.13333333333333333,
+            "physicsTicks": 8,
+            "clock": {
+              "tickSeconds": 0.016666666666666666,
+              "maxTicksPerBatch": 4,
+              "activeSeconds": 0.26729999999701975,
+              "scheduledSeconds": 0.13333333333333333,
+              "pendingSeconds": 0,
+              "droppedSeconds": 0.13396666666368645,
+              "overloadSeconds": 0.1092666666644315,
+              "suspensionSeconds": 0.024699999999254943
+            },
+            "stirImpulse": [
+              0,
+              0
+            ],
+            "stirPath": 0
+          },
+          "after": {
+            "ready": true,
+            "mode": "2d",
+            "rendererKind": "2d",
+            "elapsedMs": 5190.699999999255,
+            "frameCount": 39,
+            "completedFrameCount": 12,
+            "firstFrameMs": 379.19999999925494,
+            "lastFrameAt": 5656.099999997765,
+            "particleCount": 3200,
+            "capacity": 3200,
+            "paused": true,
+            "hidden": false,
+            "queuePending": false,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "simulationElapsedTime": 0.15,
+            "physicsTicks": 9,
+            "clock": {
+              "tickSeconds": 0.016666666666666666,
+              "maxTicksPerBatch": 4,
+              "activeSeconds": 0.2839666666636864,
+              "scheduledSeconds": 0.15,
+              "pendingSeconds": 0,
+              "droppedSeconds": 0.13396666666368645,
+              "overloadSeconds": 0.1092666666644315,
+              "suspensionSeconds": 0.024699999999254943
+            },
+            "stirImpulse": [
+              0,
+              0
+            ],
+            "stirPath": 0
+          }
+        },
+        "singleStep": {
+          "before": {
+            "epoch": 7,
+            "revision": 2,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 33.060477845524254,
+            "simulatedSeconds": 0,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 33.060477845524254,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2,
+              "events": [
+                {
+                  "revision": 1,
+                  "kind": "injection",
+                  "acceptedQ": 16.046614846214723,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 1
+                },
+                {
+                  "revision": 2,
+                  "kind": "injection",
+                  "acceptedQ": 17.01386299930953,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 2
+                }
+              ]
+            },
+            "hashes": {
+              "physical": "b48e7e785fe9c97ca2e38c55761bc5aa55585c50df352e9a9c63ef23a8435b3d",
+              "material": "392cd228c83aaa33e670913d75ef4645e4830b4eb50e9c2e478e50fd84c18138",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "5b34585163c153a176f9a6378103fc91c3203f6384bed409593324a8e52bad68"
+            }
+          },
+          "after": {
+            "epoch": 7,
+            "revision": 4,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 33.060477845524254,
+            "simulatedSeconds": 0.016666666666666666,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 33.060477845524254,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2,
+              "events": [
+                {
+                  "revision": 1,
+                  "kind": "injection",
+                  "acceptedQ": 16.046614846214723,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 1
+                },
+                {
+                  "revision": 2,
+                  "kind": "injection",
+                  "acceptedQ": 17.01386299930953,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 2
+                }
+              ]
+            },
+            "hashes": {
+              "physical": "8982ec9d026224bddae0126c76eff99e7cab7b67e89c2ea0d5b6d7aa4b6db1e9",
+              "material": "392cd228c83aaa33e670913d75ef4645e4830b4eb50e9c2e478e50fd84c18138",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "5b34585163c153a176f9a6378103fc91c3203f6384bed409593324a8e52bad68"
+            }
+          },
+          "appearance": {
+            "requested": true,
+            "effective": true,
+            "pending": false,
+            "epoch": 7,
+            "revision": 4,
+            "fieldRevision": 13,
+            "physicalRevision": 13,
+            "geometryRevision": 13,
+            "ownerGeneration": 6,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 9206228
+          },
+          "health": {
+            "ready": true,
+            "mode": "2d",
+            "rendererKind": "2d",
+            "elapsedMs": 5193.699999999255,
+            "frameCount": 39,
+            "completedFrameCount": 12,
+            "firstFrameMs": 379.19999999925494,
+            "lastFrameAt": 5656.099999997765,
+            "particleCount": 3200,
+            "capacity": 3200,
+            "paused": true,
+            "hidden": false,
+            "queuePending": false,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "simulationElapsedTime": 0.15,
+            "physicsTicks": 9,
+            "clock": {
+              "tickSeconds": 0.016666666666666666,
+              "maxTicksPerBatch": 4,
+              "activeSeconds": 0.2839666666636864,
+              "scheduledSeconds": 0.15,
+              "pendingSeconds": 0,
+              "droppedSeconds": 0.13396666666368645,
+              "overloadSeconds": 0.1092666666644315,
+              "suspensionSeconds": 0.024699999999254943
+            },
+            "stirImpulse": [
+              0,
+              0
+            ],
+            "stirPath": 0
+          }
+        },
+        "stirPlayback": {
+          "uiTool": "Agiter",
+          "pointerDrag": [
+            [
+              880,
+              1040
+            ],
+            [
+              1020,
+              920
+            ]
+          ],
+          "before": {
+            "epoch": 7,
+            "revision": 4,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 33.060477845524254,
+            "simulatedSeconds": 0.016666666666666666,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 33.060477845524254,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2,
+              "events": [
+                {
+                  "revision": 1,
+                  "kind": "injection",
+                  "acceptedQ": 16.046614846214723,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 1
+                },
+                {
+                  "revision": 2,
+                  "kind": "injection",
+                  "acceptedQ": 17.01386299930953,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 2
+                }
+              ]
+            },
+            "hashes": {
+              "physical": "8982ec9d026224bddae0126c76eff99e7cab7b67e89c2ea0d5b6d7aa4b6db1e9",
+              "material": "392cd228c83aaa33e670913d75ef4645e4830b4eb50e9c2e478e50fd84c18138",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "5b34585163c153a176f9a6378103fc91c3203f6384bed409593324a8e52bad68"
+            }
+          },
+          "after": {
+            "epoch": 7,
+            "revision": 30,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 33.060477845524254,
+            "simulatedSeconds": 0.2333333333333333,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 33.060477845524254,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2,
+              "events": [
+                {
+                  "revision": 1,
+                  "kind": "injection",
+                  "acceptedQ": 16.046614846214723,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 1
+                },
+                {
+                  "revision": 2,
+                  "kind": "injection",
+                  "acceptedQ": 17.01386299930953,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 2
+                }
+              ]
+            },
+            "hashes": {
+              "physical": "b667b1093a291da6a17d9115d4d67939c62cc3ca244e7039827e62b654506b8b",
+              "material": "392cd228c83aaa33e670913d75ef4645e4830b4eb50e9c2e478e50fd84c18138",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "5b34585163c153a176f9a6378103fc91c3203f6384bed409593324a8e52bad68"
+            }
+          },
+          "appearance": {
+            "requested": true,
+            "effective": true,
+            "pending": false,
+            "epoch": 7,
+            "revision": 30,
+            "fieldRevision": 19,
+            "physicalRevision": 19,
+            "geometryRevision": 19,
+            "ownerGeneration": 6,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 9206228
+          },
+          "health": {
+            "ready": true,
+            "mode": "2d",
+            "rendererKind": "2d",
+            "elapsedMs": 5757.39999999851,
+            "frameCount": 45,
+            "completedFrameCount": 18,
+            "firstFrameMs": 379.19999999925494,
+            "lastFrameAt": 6217.39999999851,
+            "particleCount": 3200,
+            "capacity": 3200,
+            "paused": true,
+            "hidden": false,
+            "queuePending": false,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "simulationElapsedTime": 0.366666666666667,
+            "physicsTicks": 22,
+            "clock": {
+              "tickSeconds": 0.016666666666666666,
+              "maxTicksPerBatch": 4,
+              "activeSeconds": 0.6316666666666666,
+              "scheduledSeconds": 0.36666666666666664,
+              "pendingSeconds": 0,
+              "droppedSeconds": 0.265,
+              "overloadSeconds": 0.18589999999850992,
+              "suspensionSeconds": 0.07910000000149012
+            },
+            "stirImpulse": [
+              0,
+              0
+            ],
+            "stirPath": 0
+          }
+        },
+        "toggle": {
+          "disabled": {
+            "requested": false,
+            "effective": false,
+            "pending": false,
+            "epoch": 7,
+            "revision": 30,
+            "fieldRevision": 22,
+            "physicalRevision": 22,
+            "geometryRevision": 22,
+            "ownerGeneration": 6,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 0,
+            "transitionBytes": 0
+          },
+          "enabled": {
+            "requested": true,
+            "effective": true,
+            "pending": false,
+            "epoch": 7,
+            "revision": 30,
+            "fieldRevision": 1,
+            "physicalRevision": 1,
+            "geometryRevision": 1,
+            "ownerGeneration": 7,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 9206228
+          },
+          "snapshot": {
+            "epoch": 7,
+            "revision": 30,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 33.060477845524254,
+            "simulatedSeconds": 0.2333333333333333,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 33.060477845524254,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2,
+              "events": [
+                {
+                  "revision": 1,
+                  "kind": "injection",
+                  "acceptedQ": 16.046614846214723,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 1
+                },
+                {
+                  "revision": 2,
+                  "kind": "injection",
+                  "acceptedQ": 17.01386299930953,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 2
+                }
+              ]
+            },
+            "hashes": {
+              "physical": "b667b1093a291da6a17d9115d4d67939c62cc3ca244e7039827e62b654506b8b",
+              "material": "392cd228c83aaa33e670913d75ef4645e4830b4eb50e9c2e478e50fd84c18138",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "5b34585163c153a176f9a6378103fc91c3203f6384bed409593324a8e52bad68"
+            }
+          }
+        },
+        "giControls": {
+          "o_lightModel": "gi"
+        },
+        "giRefusal": {
+          "appearance": {
+            "requested": true,
+            "effective": false,
+            "pending": false,
+            "epoch": 7,
+            "revision": 30,
+            "fieldRevision": 1,
+            "physicalRevision": 1,
+            "geometryRevision": 1,
+            "ownerGeneration": 7,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 9206228,
+            "reason": "unsupported-lighting"
+          },
+          "runtime": {
+            "health": {
+              "ready": true,
+              "mode": "2d",
+              "rendererKind": "2d",
+              "elapsedMs": 6126.599999997765,
+              "frameCount": 52,
+              "completedFrameCount": 21,
+              "firstFrameMs": 379.19999999925494,
+              "lastFrameAt": 6630.199999999255,
+              "particleCount": 3200,
+              "capacity": 3200,
+              "paused": true,
+              "hidden": false,
+              "queuePending": false,
+              "fatalGpuError": null,
+              "rendererError": null,
+              "simulationError": null,
+              "simulationElapsedTime": 0.366666666666667,
+              "physicsTicks": 22,
+              "clock": {
+                "tickSeconds": 0.016666666666666666,
+                "maxTicksPerBatch": 4,
+                "activeSeconds": 0.6316666666666666,
+                "scheduledSeconds": 0.36666666666666664,
+                "pendingSeconds": 0,
+                "droppedSeconds": 0.265,
+                "overloadSeconds": 0.18589999999850992,
+                "suspensionSeconds": 0.07910000000149012
+              },
+              "stirImpulse": [
+                0,
+                0
+              ],
+              "stirPath": 0
+            },
+            "boot": {
+              "mode": "2d",
+              "phase": "running",
+              "startedAt": 279.3999999985099,
+              "error": null
+            },
+            "appearance": {
+              "requested": true,
+              "effective": false,
+              "pending": false,
+              "epoch": 7,
+              "revision": 30,
+              "fieldRevision": 1,
+              "physicalRevision": 1,
+              "geometryRevision": 1,
+              "ownerGeneration": 7,
+              "slabDepthUnits": 22,
+              "nodeSpacingUnits": 5.5,
+              "residentBytes": 9206228,
+              "transitionBytes": 9206228,
+              "reason": "unsupported-lighting"
+            },
+            "hud": "Encre indisponible : cet éclairage reste à qualifier.",
+            "viewport": {
+              "width": 1800,
+              "height": 1500,
+              "dpr": 1
+            },
+            "canvas": {
+              "width": 1800,
+              "height": 1500
+            },
+            "simulation": {
+              "W": 1800,
+              "H": 1500,
+              "N": 3200,
+              "maxN": 3200,
+              "gpu": false,
+              "materialEnabled": true,
+              "materialBusy": false,
+              "bodies": 0,
+              "rocks": 0,
+              "tap": {
+                "on": false,
+                "x": 0.3,
+                "rate": 240,
+                "acc": 0
+              },
+              "hole": {
+                "w": 0,
+                "x": 0.5
+              }
+            },
+            "lighting": {
+              "o_lightAz": "270",
+              "o_lightEl": "0",
+              "o_lightModel": "gi",
+              "o_lightKind": "dir",
+              "o_spotI": "1",
+              "o_lightI": "1",
+              "o_skyI": "1",
+              "o_auto": false,
+              "o_res": "100",
+              "o_qual": "1"
+            }
+          },
+          "snapshot": {
+            "epoch": 7,
+            "revision": 30,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 33.060477845524254,
+            "simulatedSeconds": 0.2333333333333333,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 33.060477845524254,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2,
+              "events": [
+                {
+                  "revision": 1,
+                  "kind": "injection",
+                  "acceptedQ": 16.046614846214723,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 1
+                },
+                {
+                  "revision": 2,
+                  "kind": "injection",
+                  "acceptedQ": 17.01386299930953,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 2
+                }
+              ]
+            },
+            "hashes": {
+              "physical": "b667b1093a291da6a17d9115d4d67939c62cc3ca244e7039827e62b654506b8b",
+              "material": "392cd228c83aaa33e670913d75ef4645e4830b4eb50e9c2e478e50fd84c18138",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "5b34585163c153a176f9a6378103fc91c3203f6384bed409593324a8e52bad68"
+            }
+          }
+        },
+        "afterGiRestore": {
+          "before": {
+            "health": {
+              "ready": true,
+              "mode": "2d",
+              "rendererKind": "2d",
+              "elapsedMs": 6210.099999997765,
+              "frameCount": 54,
+              "completedFrameCount": 23,
+              "firstFrameMs": 379.19999999925494,
+              "lastFrameAt": 6690,
+              "particleCount": 3200,
+              "capacity": 3200,
+              "paused": true,
+              "hidden": false,
+              "queuePending": false,
+              "fatalGpuError": null,
+              "rendererError": null,
+              "simulationError": null,
+              "simulationElapsedTime": 0.366666666666667,
+              "physicsTicks": 22,
+              "clock": {
+                "tickSeconds": 0.016666666666666666,
+                "maxTicksPerBatch": 4,
+                "activeSeconds": 0.6316666666666666,
+                "scheduledSeconds": 0.36666666666666664,
+                "pendingSeconds": 0,
+                "droppedSeconds": 0.265,
+                "overloadSeconds": 0.18589999999850992,
+                "suspensionSeconds": 0.07910000000149012
+              },
+              "stirImpulse": [
+                0,
+                0
+              ],
+              "stirPath": 0
+            },
+            "boot": {
+              "mode": "2d",
+              "phase": "running",
+              "startedAt": 279.3999999985099,
+              "error": null
+            },
+            "appearance": {
+              "requested": true,
+              "effective": true,
+              "pending": false,
+              "epoch": 7,
+              "revision": 30,
+              "fieldRevision": 2,
+              "physicalRevision": 2,
+              "geometryRevision": 2,
+              "ownerGeneration": 7,
+              "slabDepthUnits": 22,
+              "nodeSpacingUnits": 5.5,
+              "residentBytes": 9206228,
+              "transitionBytes": 9206228
+            },
+            "hud": "Encre en préparation.",
+            "viewport": {
+              "width": 1800,
+              "height": 1500,
+              "dpr": 1
+            },
+            "canvas": {
+              "width": 1800,
+              "height": 1500
+            },
+            "simulation": {
+              "W": 1800,
+              "H": 1500,
+              "N": 3200,
+              "maxN": 3200,
+              "gpu": false,
+              "materialEnabled": true,
+              "materialBusy": false,
+              "bodies": 0,
+              "rocks": 0,
+              "tap": {
+                "on": false,
+                "x": 0.3,
+                "rate": 240,
+                "acc": 0
+              },
+              "hole": {
+                "w": 0,
+                "x": 0.5
+              }
+            },
+            "lighting": {
+              "o_lightAz": "270",
+              "o_lightEl": "0",
+              "o_lightModel": "classic",
+              "o_lightKind": "dir",
+              "o_spotI": "1",
+              "o_lightI": "1",
+              "o_skyI": "1",
+              "o_auto": false,
+              "o_res": "100",
+              "o_qual": "1"
+            }
+          },
+          "after": {
+            "health": {
+              "ready": true,
+              "mode": "2d",
+              "rendererKind": "2d",
+              "elapsedMs": 6253.099999997765,
+              "frameCount": 55,
+              "completedFrameCount": 23,
+              "firstFrameMs": 379.19999999925494,
+              "lastFrameAt": 6741.29999999702,
+              "particleCount": 3200,
+              "capacity": 3200,
+              "paused": true,
+              "hidden": false,
+              "queuePending": false,
+              "fatalGpuError": null,
+              "rendererError": null,
+              "simulationError": null,
+              "simulationElapsedTime": 0.366666666666667,
+              "physicsTicks": 22,
+              "clock": {
+                "tickSeconds": 0.016666666666666666,
+                "maxTicksPerBatch": 4,
+                "activeSeconds": 0.6316666666666666,
+                "scheduledSeconds": 0.36666666666666664,
+                "pendingSeconds": 0,
+                "droppedSeconds": 0.265,
+                "overloadSeconds": 0.18589999999850992,
+                "suspensionSeconds": 0.07910000000149012
+              },
+              "stirImpulse": [
+                0,
+                0
+              ],
+              "stirPath": 0
+            },
+            "boot": {
+              "mode": "2d",
+              "phase": "running",
+              "startedAt": 279.3999999985099,
+              "error": null
+            },
+            "appearance": {
+              "requested": true,
+              "effective": true,
+              "pending": false,
+              "epoch": 7,
+              "revision": 30,
+              "fieldRevision": 1,
+              "physicalRevision": 1,
+              "geometryRevision": 1,
+              "ownerGeneration": 8,
+              "slabDepthUnits": 22,
+              "nodeSpacingUnits": 5.5,
+              "residentBytes": 9206228,
+              "transitionBytes": 18412456
+            },
+            "hud": "Encre en préparation.",
+            "viewport": {
+              "width": 1800,
+              "height": 1500,
+              "dpr": 1
+            },
+            "canvas": {
+              "width": 1800,
+              "height": 1500
+            },
+            "simulation": {
+              "W": 1800,
+              "H": 1500,
+              "N": 3200,
+              "maxN": 3200,
+              "gpu": false,
+              "materialEnabled": true,
+              "materialBusy": false,
+              "bodies": 0,
+              "rocks": 0,
+              "tap": {
+                "on": false,
+                "x": 0.3,
+                "rate": 240,
+                "acc": 0
+              },
+              "hole": {
+                "w": 0,
+                "x": 0.5
+              }
+            },
+            "lighting": {
+              "o_lightAz": "270",
+              "o_lightEl": "0",
+              "o_lightModel": "classic",
+              "o_lightKind": "dir",
+              "o_spotI": "1",
+              "o_lightI": "1",
+              "o_skyI": "1",
+              "o_auto": false,
+              "o_res": "100",
+              "o_qual": "1"
+            }
+          },
+          "admission": {
+            "requested": true,
+            "effective": true,
+            "pending": false,
+            "epoch": 7,
+            "revision": 30,
+            "fieldRevision": 1,
+            "physicalRevision": 1,
+            "geometryRevision": 1,
+            "ownerGeneration": 8,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 18412456
+          },
+          "snapshot": {
+            "epoch": 7,
+            "revision": 30,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 33.060477845524254,
+            "simulatedSeconds": 0.2333333333333333,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 33.060477845524254,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2,
+              "events": [
+                {
+                  "revision": 1,
+                  "kind": "injection",
+                  "acceptedQ": 16.046614846214723,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 1
+                },
+                {
+                  "revision": 2,
+                  "kind": "injection",
+                  "acceptedQ": 17.01386299930953,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 2
+                }
+              ]
+            },
+            "hashes": {
+              "physical": "b667b1093a291da6a17d9115d4d67939c62cc3ca244e7039827e62b654506b8b",
+              "material": "392cd228c83aaa33e670913d75ef4645e4830b4eb50e9c2e478e50fd84c18138",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "5b34585163c153a176f9a6378103fc91c3203f6384bed409593324a8e52bad68"
+            }
+          }
+        },
+        "obliqueRefusal": {
+          "appearance": {
+            "requested": true,
+            "effective": false,
+            "pending": false,
+            "epoch": 7,
+            "revision": 30,
+            "fieldRevision": 1,
+            "physicalRevision": 1,
+            "geometryRevision": 1,
+            "ownerGeneration": 9,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 18412456,
+            "reason": "unsupported-lighting"
+          },
+          "runtime": {
+            "health": {
+              "ready": true,
+              "mode": "2d",
+              "rendererKind": "2d",
+              "elapsedMs": 6310.79999999702,
+              "frameCount": 57,
+              "completedFrameCount": 25,
+              "firstFrameMs": 379.19999999925494,
+              "lastFrameAt": 6816,
+              "particleCount": 3200,
+              "capacity": 3200,
+              "paused": true,
+              "hidden": false,
+              "queuePending": false,
+              "fatalGpuError": null,
+              "rendererError": null,
+              "simulationError": null,
+              "simulationElapsedTime": 0.366666666666667,
+              "physicsTicks": 22,
+              "clock": {
+                "tickSeconds": 0.016666666666666666,
+                "maxTicksPerBatch": 4,
+                "activeSeconds": 0.6316666666666666,
+                "scheduledSeconds": 0.36666666666666664,
+                "pendingSeconds": 0,
+                "droppedSeconds": 0.265,
+                "overloadSeconds": 0.18589999999850992,
+                "suspensionSeconds": 0.07910000000149012
+              },
+              "stirImpulse": [
+                0,
+                0
+              ],
+              "stirPath": 0
+            },
+            "boot": {
+              "mode": "2d",
+              "phase": "running",
+              "startedAt": 279.3999999985099,
+              "error": null
+            },
+            "appearance": {
+              "requested": true,
+              "effective": false,
+              "pending": false,
+              "epoch": 7,
+              "revision": 30,
+              "fieldRevision": 1,
+              "physicalRevision": 1,
+              "geometryRevision": 1,
+              "ownerGeneration": 9,
+              "slabDepthUnits": 22,
+              "nodeSpacingUnits": 5.5,
+              "residentBytes": 9206228,
+              "transitionBytes": 18412456,
+              "reason": "unsupported-lighting"
+            },
+            "hud": "Encre indisponible : cet éclairage reste à qualifier.",
+            "viewport": {
+              "width": 1800,
+              "height": 1500,
+              "dpr": 1
+            },
+            "canvas": {
+              "width": 1800,
+              "height": 1500
+            },
+            "simulation": {
+              "W": 1800,
+              "H": 1500,
+              "N": 3200,
+              "maxN": 3200,
+              "gpu": false,
+              "materialEnabled": true,
+              "materialBusy": false,
+              "bodies": 0,
+              "rocks": 0,
+              "tap": {
+                "on": false,
+                "x": 0.3,
+                "rate": 240,
+                "acc": 0
+              },
+              "hole": {
+                "w": 0,
+                "x": 0.5
+              }
+            },
+            "lighting": {
+              "o_lightAz": "240",
+              "o_lightEl": "0",
+              "o_lightModel": "classic",
+              "o_lightKind": "dir",
+              "o_spotI": "1",
+              "o_lightI": "1",
+              "o_skyI": "1",
+              "o_auto": false,
+              "o_res": "100",
+              "o_qual": "1"
+            }
+          },
+          "snapshot": {
+            "epoch": 7,
+            "revision": 30,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 33.060477845524254,
+            "simulatedSeconds": 0.2333333333333333,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 33.060477845524254,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2,
+              "events": [
+                {
+                  "revision": 1,
+                  "kind": "injection",
+                  "acceptedQ": 16.046614846214723,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 1
+                },
+                {
+                  "revision": 2,
+                  "kind": "injection",
+                  "acceptedQ": 17.01386299930953,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 2
+                }
+              ]
+            },
+            "hashes": {
+              "physical": "b667b1093a291da6a17d9115d4d67939c62cc3ca244e7039827e62b654506b8b",
+              "material": "392cd228c83aaa33e670913d75ef4645e4830b4eb50e9c2e478e50fd84c18138",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "5b34585163c153a176f9a6378103fc91c3203f6384bed409593324a8e52bad68"
+            }
+          }
+        }
+      },
+      "images": [
+        {
+          "name": "cpu-3200-rest-native",
+          "path": "output/playwright/ink-appearance/app-1790968027454-cpu-3200-rest-native.png",
+          "width": 1800,
+          "height": 1500,
+          "byteLength": 10800000,
+          "sha256": "b9e89f960856d8ef49d102100f5176e38b5748ceecff4409eb96f3c4d610c0f2",
+          "diagnostic": 0,
+          "appearance": {
+            "requested": true,
+            "effective": true,
+            "pending": false,
+            "epoch": 7,
+            "revision": 2,
+            "fieldRevision": 3,
+            "physicalRevision": 3,
+            "geometryRevision": 3,
+            "ownerGeneration": 6,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 9206228
+          },
+          "snapshot": {
+            "epoch": 7,
+            "revision": 2,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 33.060477845524254,
+            "simulatedSeconds": 0,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 33.060477845524254,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2,
+              "events": [
+                {
+                  "revision": 1,
+                  "kind": "injection",
+                  "acceptedQ": 16.046614846214723,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 1
+                },
+                {
+                  "revision": 2,
+                  "kind": "injection",
+                  "acceptedQ": 17.01386299930953,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 2
+                }
+              ]
+            },
+            "hashes": {
+              "physical": "b48e7e785fe9c97ca2e38c55761bc5aa55585c50df352e9a9c63ef23a8435b3d",
+              "material": "392cd228c83aaa33e670913d75ef4645e4830b4eb50e9c2e478e50fd84c18138",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "5b34585163c153a176f9a6378103fc91c3203f6384bed409593324a8e52bad68"
+            }
+          },
+          "health": {
+            "ready": true,
+            "mode": "2d",
+            "rendererKind": "2d",
+            "elapsedMs": 4310.599999997765,
+            "frameCount": 29,
+            "completedFrameCount": 11,
+            "firstFrameMs": 379.19999999925494,
+            "lastFrameAt": 4667.79999999702,
+            "particleCount": 3200,
+            "capacity": 3200,
+            "paused": true,
+            "hidden": false,
+            "queuePending": false,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "simulationElapsedTime": 0.13333333333333333,
+            "physicsTicks": 8,
+            "clock": {
+              "tickSeconds": 0.016666666666666666,
+              "maxTicksPerBatch": 4,
+              "activeSeconds": 0.26729999999701975,
+              "scheduledSeconds": 0.13333333333333333,
+              "pendingSeconds": 0,
+              "droppedSeconds": 0.13396666666368645,
+              "overloadSeconds": 0.1092666666644315,
+              "suspensionSeconds": 0.024699999999254943
+            },
+            "stirImpulse": [
+              0,
+              0
+            ],
+            "stirPath": 0
+          }
+        },
+        {
+          "name": "cpu-3200-rest-concentration",
+          "path": "output/playwright/ink-appearance/app-1790968027454-cpu-3200-rest-concentration.png",
+          "width": 1800,
+          "height": 1500,
+          "byteLength": 10800000,
+          "sha256": "6197bc1fe55d9bc2b88d60d1d1807e9bb2badf001ac1799641006e1908bcb5dc",
+          "diagnostic": 1,
+          "appearance": {
+            "requested": true,
+            "effective": true,
+            "pending": false,
+            "epoch": 7,
+            "revision": 2,
+            "fieldRevision": 5,
+            "physicalRevision": 5,
+            "geometryRevision": 5,
+            "ownerGeneration": 6,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 9206228
+          },
+          "snapshot": {
+            "epoch": 7,
+            "revision": 2,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 33.060477845524254,
+            "simulatedSeconds": 0,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 33.060477845524254,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2,
+              "events": [
+                {
+                  "revision": 1,
+                  "kind": "injection",
+                  "acceptedQ": 16.046614846214723,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 1
+                },
+                {
+                  "revision": 2,
+                  "kind": "injection",
+                  "acceptedQ": 17.01386299930953,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 2
+                }
+              ]
+            },
+            "hashes": {
+              "physical": "b48e7e785fe9c97ca2e38c55761bc5aa55585c50df352e9a9c63ef23a8435b3d",
+              "material": "392cd228c83aaa33e670913d75ef4645e4830b4eb50e9c2e478e50fd84c18138",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "5b34585163c153a176f9a6378103fc91c3203f6384bed409593324a8e52bad68"
+            }
+          },
+          "health": {
+            "ready": true,
+            "mode": "2d",
+            "rendererKind": "2d",
+            "elapsedMs": 4458.199999999255,
+            "frameCount": 31,
+            "completedFrameCount": 11,
+            "firstFrameMs": 379.19999999925494,
+            "lastFrameAt": 4886.79999999702,
+            "particleCount": 3200,
+            "capacity": 3200,
+            "paused": true,
+            "hidden": false,
+            "queuePending": false,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "simulationElapsedTime": 0.13333333333333333,
+            "physicsTicks": 8,
+            "clock": {
+              "tickSeconds": 0.016666666666666666,
+              "maxTicksPerBatch": 4,
+              "activeSeconds": 0.26729999999701975,
+              "scheduledSeconds": 0.13333333333333333,
+              "pendingSeconds": 0,
+              "droppedSeconds": 0.13396666666368645,
+              "overloadSeconds": 0.1092666666644315,
+              "suspensionSeconds": 0.024699999999254943
+            },
+            "stirImpulse": [
+              0,
+              0
+            ],
+            "stirPath": 0
+          }
+        },
+        {
+          "name": "cpu-3200-rest-tcam",
+          "path": "output/playwright/ink-appearance/app-1790968027454-cpu-3200-rest-tcam.png",
+          "width": 1800,
+          "height": 1500,
+          "byteLength": 10800000,
+          "sha256": "f3dc4413e2b7407f2582a209c30d4da2cae0cad0e448952d759964ba83785e73",
+          "diagnostic": 2,
+          "appearance": {
+            "requested": true,
+            "effective": true,
+            "pending": false,
+            "epoch": 7,
+            "revision": 2,
+            "fieldRevision": 7,
+            "physicalRevision": 7,
+            "geometryRevision": 7,
+            "ownerGeneration": 6,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 9206228
+          },
+          "snapshot": {
+            "epoch": 7,
+            "revision": 2,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 33.060477845524254,
+            "simulatedSeconds": 0,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 33.060477845524254,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2,
+              "events": [
+                {
+                  "revision": 1,
+                  "kind": "injection",
+                  "acceptedQ": 16.046614846214723,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 1
+                },
+                {
+                  "revision": 2,
+                  "kind": "injection",
+                  "acceptedQ": 17.01386299930953,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 2
+                }
+              ]
+            },
+            "hashes": {
+              "physical": "b48e7e785fe9c97ca2e38c55761bc5aa55585c50df352e9a9c63ef23a8435b3d",
+              "material": "392cd228c83aaa33e670913d75ef4645e4830b4eb50e9c2e478e50fd84c18138",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "5b34585163c153a176f9a6378103fc91c3203f6384bed409593324a8e52bad68"
+            }
+          },
+          "health": {
+            "ready": true,
+            "mode": "2d",
+            "rendererKind": "2d",
+            "elapsedMs": 4624.39999999851,
+            "frameCount": 33,
+            "completedFrameCount": 11,
+            "firstFrameMs": 379.19999999925494,
+            "lastFrameAt": 5043.89999999851,
+            "particleCount": 3200,
+            "capacity": 3200,
+            "paused": true,
+            "hidden": false,
+            "queuePending": false,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "simulationElapsedTime": 0.13333333333333333,
+            "physicsTicks": 8,
+            "clock": {
+              "tickSeconds": 0.016666666666666666,
+              "maxTicksPerBatch": 4,
+              "activeSeconds": 0.26729999999701975,
+              "scheduledSeconds": 0.13333333333333333,
+              "pendingSeconds": 0,
+              "droppedSeconds": 0.13396666666368645,
+              "overloadSeconds": 0.1092666666644315,
+              "suspensionSeconds": 0.024699999999254943
+            },
+            "stirImpulse": [
+              0,
+              0
+            ],
+            "stirPath": 0
+          }
+        },
+        {
+          "name": "cpu-3200-rest-tsource",
+          "path": "output/playwright/ink-appearance/app-1790968027454-cpu-3200-rest-tsource.png",
+          "width": 1800,
+          "height": 1500,
+          "byteLength": 10800000,
+          "sha256": "623a7dd024f31fbda5707776786b8dbb81e1adc63dd652b686d05e3aa57d4e92",
+          "diagnostic": 3,
+          "appearance": {
+            "requested": true,
+            "effective": true,
+            "pending": false,
+            "epoch": 7,
+            "revision": 2,
+            "fieldRevision": 9,
+            "physicalRevision": 9,
+            "geometryRevision": 9,
+            "ownerGeneration": 6,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 9206228
+          },
+          "snapshot": {
+            "epoch": 7,
+            "revision": 2,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 33.060477845524254,
+            "simulatedSeconds": 0,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 33.060477845524254,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2,
+              "events": [
+                {
+                  "revision": 1,
+                  "kind": "injection",
+                  "acceptedQ": 16.046614846214723,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 1
+                },
+                {
+                  "revision": 2,
+                  "kind": "injection",
+                  "acceptedQ": 17.01386299930953,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 2
+                }
+              ]
+            },
+            "hashes": {
+              "physical": "b48e7e785fe9c97ca2e38c55761bc5aa55585c50df352e9a9c63ef23a8435b3d",
+              "material": "392cd228c83aaa33e670913d75ef4645e4830b4eb50e9c2e478e50fd84c18138",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "5b34585163c153a176f9a6378103fc91c3203f6384bed409593324a8e52bad68"
+            }
+          },
+          "health": {
+            "ready": true,
+            "mode": "2d",
+            "rendererKind": "2d",
+            "elapsedMs": 4790.199999999255,
+            "frameCount": 35,
+            "completedFrameCount": 11,
+            "firstFrameMs": 379.19999999925494,
+            "lastFrameAt": 5203.099999997765,
+            "particleCount": 3200,
+            "capacity": 3200,
+            "paused": true,
+            "hidden": false,
+            "queuePending": false,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "simulationElapsedTime": 0.13333333333333333,
+            "physicsTicks": 8,
+            "clock": {
+              "tickSeconds": 0.016666666666666666,
+              "maxTicksPerBatch": 4,
+              "activeSeconds": 0.26729999999701975,
+              "scheduledSeconds": 0.13333333333333333,
+              "pendingSeconds": 0,
+              "droppedSeconds": 0.13396666666368645,
+              "overloadSeconds": 0.1092666666644315,
+              "suspensionSeconds": 0.024699999999254943
+            },
+            "stirImpulse": [
+              0,
+              0
+            ],
+            "stirPath": 0
+          }
+        },
+        {
+          "name": "cpu-3200-rest-direct",
+          "path": "output/playwright/ink-appearance/app-1790968027454-cpu-3200-rest-direct.png",
+          "width": 1800,
+          "height": 1500,
+          "byteLength": 10800000,
+          "sha256": "6a0c215dddb0d795b8708645ad911eef0cdce72845cffa05e94c6ada5828235a",
+          "diagnostic": 4,
+          "appearance": {
+            "requested": true,
+            "effective": true,
+            "pending": false,
+            "epoch": 7,
+            "revision": 2,
+            "fieldRevision": 11,
+            "physicalRevision": 11,
+            "geometryRevision": 11,
+            "ownerGeneration": 6,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 9206228
+          },
+          "snapshot": {
+            "epoch": 7,
+            "revision": 2,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 33.060477845524254,
+            "simulatedSeconds": 0,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 33.060477845524254,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2,
+              "events": [
+                {
+                  "revision": 1,
+                  "kind": "injection",
+                  "acceptedQ": 16.046614846214723,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 1
+                },
+                {
+                  "revision": 2,
+                  "kind": "injection",
+                  "acceptedQ": 17.01386299930953,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 2
+                }
+              ]
+            },
+            "hashes": {
+              "physical": "b48e7e785fe9c97ca2e38c55761bc5aa55585c50df352e9a9c63ef23a8435b3d",
+              "material": "392cd228c83aaa33e670913d75ef4645e4830b4eb50e9c2e478e50fd84c18138",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "5b34585163c153a176f9a6378103fc91c3203f6384bed409593324a8e52bad68"
+            }
+          },
+          "health": {
+            "ready": true,
+            "mode": "2d",
+            "rendererKind": "2d",
+            "elapsedMs": 4966.89999999851,
+            "frameCount": 37,
+            "completedFrameCount": 11,
+            "firstFrameMs": 379.19999999925494,
+            "lastFrameAt": 5382.099999997765,
+            "particleCount": 3200,
+            "capacity": 3200,
+            "paused": true,
+            "hidden": false,
+            "queuePending": false,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "simulationElapsedTime": 0.13333333333333333,
+            "physicsTicks": 8,
+            "clock": {
+              "tickSeconds": 0.016666666666666666,
+              "maxTicksPerBatch": 4,
+              "activeSeconds": 0.26729999999701975,
+              "scheduledSeconds": 0.13333333333333333,
+              "pendingSeconds": 0,
+              "droppedSeconds": 0.13396666666368645,
+              "overloadSeconds": 0.1092666666644315,
+              "suspensionSeconds": 0.024699999999254943
+            },
+            "stirImpulse": [
+              0,
+              0
+            ],
+            "stirPath": 0
+          }
+        },
+        {
+          "name": "cpu-3200-stir-native",
+          "path": "output/playwright/ink-appearance/app-1790968027454-cpu-3200-stir-native.png",
+          "width": 1800,
+          "height": 1500,
+          "byteLength": 10800000,
+          "sha256": "813d910b8ef0ef80e22f460a6262365df4b75949358a5eb375007142297a94e1",
+          "diagnostic": 0,
+          "appearance": {
+            "requested": true,
+            "effective": false,
+            "pending": true,
+            "epoch": 7,
+            "revision": 30,
+            "fieldRevision": 22,
+            "physicalRevision": 22,
+            "geometryRevision": 22,
+            "ownerGeneration": 6,
+            "slabDepthUnits": 22,
+            "nodeSpacingUnits": 5.5,
+            "residentBytes": 9206228,
+            "transitionBytes": 9206228
+          },
+          "snapshot": {
+            "epoch": 7,
+            "revision": 30,
+            "capacity": 12000,
+            "liveCount": 3200,
+            "QLive": 33.060477845524254,
+            "simulatedSeconds": 0.2333333333333333,
+            "spacing": 11,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 33.060477845524254,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2,
+              "events": [
+                {
+                  "revision": 1,
+                  "kind": "injection",
+                  "acceptedQ": 16.046614846214723,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 1
+                },
+                {
+                  "revision": 2,
+                  "kind": "injection",
+                  "acceptedQ": 17.01386299930953,
+                  "clippedQ": 0,
+                  "emittedQ": 0,
+                  "removedQ": 0,
+                  "sequence": 2
+                }
+              ]
+            },
+            "hashes": {
+              "physical": "b667b1093a291da6a17d9115d4d67939c62cc3ca244e7039827e62b654506b8b",
+              "material": "392cd228c83aaa33e670913d75ef4645e4830b4eb50e9c2e478e50fd84c18138",
+              "ids": "363b5550327add2d70979173128d018f89eee1b45a8d5b87220dfd6c35ac5cf6",
+              "concentration": "5b34585163c153a176f9a6378103fc91c3203f6384bed409593324a8e52bad68"
+            }
+          },
+          "health": {
+            "ready": true,
+            "mode": "2d",
+            "rendererKind": "2d",
+            "elapsedMs": 5982.599999997765,
+            "frameCount": 48,
+            "completedFrameCount": 18,
+            "firstFrameMs": 379.19999999925494,
+            "lastFrameAt": 6479.099999997765,
+            "particleCount": 3200,
+            "capacity": 3200,
+            "paused": true,
+            "hidden": false,
+            "queuePending": true,
+            "fatalGpuError": null,
+            "rendererError": null,
+            "simulationError": null,
+            "simulationElapsedTime": 0.366666666666667,
+            "physicsTicks": 22,
+            "clock": {
+              "tickSeconds": 0.016666666666666666,
+              "maxTicksPerBatch": 4,
+              "activeSeconds": 0.6316666666666666,
+              "scheduledSeconds": 0.36666666666666664,
+              "pendingSeconds": 0,
+              "droppedSeconds": 0.265,
+              "overloadSeconds": 0.18589999999850992,
+              "suspensionSeconds": 0.07910000000149012
+            },
+            "stirImpulse": [
+              0,
+              0
+            ],
+            "stirPath": 0
+          }
+        }
+      ],
+      "urlAppearanceOptIn": false,
+      "url": "http://127.0.0.1:4186/?mode=2d&pcount=3200&passiveInk=1&cpu=1",
+      "failure": "page.evaluate: Error: une frame GPU est déjà en cours\n    at runFrameAndWait (http://127.0.0.1:4186/src/main.ts?t=1790967675969:2514:30)\n    at Object.renderCurrent (http://127.0.0.1:4186/src/main.ts?t=1790967675969:2580:10)\n    at eval (eval at evaluate (:311:30), <anonymous>:1:26)\n    at UtilityScript.evaluate (<anonymous>:313:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)\n    at render (/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-10-02-ink-appearance/app-probe.mjs:32:40)\n    at /Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-10-02-ink-appearance/app-probe.mjs:151:43",
+      "failureRuntime": {
+        "health": {
+          "ready": true,
+          "mode": "2d",
+          "rendererKind": "2d",
+          "elapsedMs": 6331.699999999255,
+          "frameCount": 58,
+          "completedFrameCount": 25,
+          "firstFrameMs": 379.19999999925494,
+          "lastFrameAt": 6850.89999999851,
+          "particleCount": 3200,
+          "capacity": 3200,
+          "paused": true,
+          "hidden": false,
+          "queuePending": true,
+          "fatalGpuError": null,
+          "rendererError": null,
+          "simulationError": null,
+          "simulationElapsedTime": 0.366666666666667,
+          "physicsTicks": 22,
+          "clock": {
+            "tickSeconds": 0.016666666666666666,
+            "maxTicksPerBatch": 4,
+            "activeSeconds": 0.6316666666666666,
+            "scheduledSeconds": 0.36666666666666664,
+            "pendingSeconds": 0,
+            "droppedSeconds": 0.265,
+            "overloadSeconds": 0.18589999999850992,
+            "suspensionSeconds": 0.07910000000149012
+          },
+          "stirImpulse": [
+            0,
+            0
+          ],
+          "stirPath": 0
+        },
+        "boot": {
+          "mode": "2d",
+          "phase": "running",
+          "startedAt": 279.3999999985099,
+          "error": null
+        },
+        "appearance": {
+          "requested": true,
+          "effective": false,
+          "pending": false,
+          "epoch": 7,
+          "revision": 30,
+          "fieldRevision": 1,
+          "physicalRevision": 1,
+          "geometryRevision": 1,
+          "ownerGeneration": 9,
+          "slabDepthUnits": 22,
+          "nodeSpacingUnits": 5.5,
+          "residentBytes": 9206228,
+          "transitionBytes": 18412456,
+          "reason": "unsupported-lighting"
+        },
+        "hud": "Encre indisponible : cet éclairage reste à qualifier.",
+        "viewport": {
+          "width": 1800,
+          "height": 1500,
+          "dpr": 1
+        },
+        "canvas": {
+          "width": 1800,
+          "height": 1500
+        },
+        "simulation": {
+          "W": 1800,
+          "H": 1500,
+          "N": 3200,
+          "maxN": 3200,
+          "gpu": false,
+          "materialEnabled": true,
+          "materialBusy": false,
+          "bodies": 0,
+          "rocks": 0,
+          "tap": {
+            "on": false,
+            "x": 0.3,
+            "rate": 240,
+            "acc": 0
+          },
+          "hole": {
+            "w": 0,
+            "x": 0.5
+          }
+        },
+        "lighting": {
+          "o_lightAz": "270",
+          "o_lightEl": "0",
+          "o_lightModel": "classic",
+          "o_lightKind": "dir",
+          "o_spotI": "1",
+          "o_lightI": "1",
+          "o_skyI": "1",
+          "o_auto": false,
+          "o_res": "100",
+          "o_qual": "1"
+        }
+      },
+      "failureImage": "output/playwright/ink-appearance/app-1790968027454-cpu-3200-failure.png"
+    }
+  ],
+  "pageErrors": [],
+  "gpuErrors": [],
+  "imageFiles": [
+    "output/playwright/ink-appearance/app-1790968027454-cpu-3200-default-scene.png",
+    "output/playwright/ink-appearance/app-1790968027454-cpu-3200-cleanup-0-inspector.png",
+    "output/playwright/ink-appearance/app-1790968027454-cpu-3200-cleanup-1-inspector.png",
+    "output/playwright/ink-appearance/app-1790968027454-cpu-3200-cleanup-2-inspector.png",
+    "output/playwright/ink-appearance/app-1790968027454-cpu-3200-fallback.png",
+    "output/playwright/ink-appearance/app-1790968027454-cpu-3200-fallback-hud.png",
+    "output/playwright/ink-appearance/app-1790968027454-cpu-3200-neutral-off.png",
+    "output/playwright/ink-appearance/app-1790968027454-cpu-3200-neutral-on.png",
+    "output/playwright/ink-appearance/app-1790968027454-cpu-3200-source-budget-refused.png",
+    "output/playwright/ink-appearance/app-1790968027454-cpu-3200-source-budget-water-off.png",
+    "output/playwright/ink-appearance/app-1790968027454-cpu-3200-rest-native.png",
+    "output/playwright/ink-appearance/app-1790968027454-cpu-3200-rest-concentration.png",
+    "output/playwright/ink-appearance/app-1790968027454-cpu-3200-rest-tcam.png",
+    "output/playwright/ink-appearance/app-1790968027454-cpu-3200-rest-tsource.png",
+    "output/playwright/ink-appearance/app-1790968027454-cpu-3200-rest-direct.png",
+    "output/playwright/ink-appearance/app-1790968027454-cpu-3200-stir-native.png",
+    "output/playwright/ink-appearance/app-1790968027454-cpu-3200-failure.png"
+  ],
+  "scope": "Actual 2D CPU/GPU appearance at authoritative 3200/12000 living carriers. Native paused images and lifecycle. No free-trajectory parity, natural-hole drainage, diffusion, p95, other GPU, 3D material or deployment qualification.",
+  "instrumentation": "HMR disabled; fresh contexts/localStorage cleared. Device uncaptured errors observed. Only cull fixture writes physical pv (or CPU x/y/v), never alive/material/index/A/B/I/T. Capture lifecycle delays after one real frame map completed, then releases after three rAF. No solver replacement.",
+  "browserVersion": "153.0.8010.12",
+  "failure": "page.evaluate: Error: une frame GPU est déjà en cours\n    at runFrameAndWait (http://127.0.0.1:4186/src/main.ts?t=1790967675969:2514:30)\n    at Object.renderCurrent (http://127.0.0.1:4186/src/main.ts?t=1790967675969:2580:10)\n    at eval (eval at evaluate (:311:30), <anonymous>:1:26)\n    at UtilityScript.evaluate (<anonymous>:313:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)\n    at render (/Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-10-02-ink-appearance/app-probe.mjs:32:40)\n    at /Volumes/Dev/Code/Water2D-Linux/docs/reviews/2026-10-02-ink-appearance/app-probe.mjs:151:43",
+  "sourceHashesBefore": {
+    "src/actionIcons.ts": "f6f57c12fbb4bd55c8c94dd29d73bdb6b1c8a287b206aef8150b8d2d6de42abd",
+    "src/actionStatus.ts": "52e7ab42893be7c41d3c2a64a4ae0a3624d2216ef82e8c1daff097a522770655",
+    "src/aimedCommands2d.ts": "3931e635638340eb61aaf30863fd3b3a2c93b6a35a2437ac7e148021658cfb34",
+    "src/ambiance3Bar.ts": "72fc7ef80739f0fc8e6b60aa1bb9d3076d2ec1b4e99133076afe5706bb603996",
+    "src/aniso.ts": "95a973dcb7a67abffb10e14263ba1a7f288a31bced4fa24454adfb13940b6eef",
+    "src/apicBenchmark2d.ts": "1994bbb8c12adb7bc8de16847a401f7d5b69aff275fc51d71309f132360880ec",
+    "src/apicFlip2d.ts": "84f7efc458f82d81e114e1d863b07174e75a1a6b07d87a24e9765b405f9b9abd",
+    "src/assetLoading.ts": "e7c9eca59dcc16e926bc2ea6586c8c57e32a565666d79a2af9b927f48dc42bf6",
+    "src/autoQuality3d.ts": "705625c5965ab020014714e2004bbdce134166197aebaac54c15efa2fb840ec3",
+    "src/benchmark.ts": "d2680037fcb36e1c463682511237e15c1d36b0e1d665dd07e789e2631c999156",
+    "src/billboardRender3d.ts": "9a2108d18b34a760d7721fe4d6acc6839999aa423be5fa261c5f992be80e9c99",
+    "src/bisect3d.ts": "0080f97c07d32c5f4a8e90ed3ad59efccd595bbe2abcd06e1a54956329daac83",
+    "src/boot.ts": "cd47a6e854dde8b7e6bd46e74306af53b4fbdd153a9aa8ed083cd964360dd892",
+    "src/buoyancy.ts": "4a7cc4b23df9893d50c9e54832218346b7523088300b13bb2fe85841f3bb515a",
+    "src/camera3d.ts": "7e1e85ece74ac2171b7ffcef47b4873d7b3103c3fee58a18420f679d3403fda6",
+    "src/cameraCommands3d.ts": "dd3ed14b8f4fbb70f9287476a96bdf5910be38a4eac8f6b399bb43217c397e08",
+    "src/cameraInput3d.ts": "06a768589f18c0971822e24db1231f06f7f106e59298f87872b74ba7b6102757",
+    "src/causticArea3d.ts": "a1e4a941b0a66a1fafc619763bc54ef39c529148741f0901e096de33d1f23aec",
+    "src/clockAudit3d.ts": "74435101601755d500067c0d80e2f16fc5742084dc40acee86bfa11bf2f3c391",
+    "src/confineBox3.ts": "57a3bc6b760c439b57d11c0449a03971e1df99eb4fb3f15e32f96230a3727410",
+    "src/debugHud3d.ts": "67c3c5cf1c75bacedb032d514f4463cff80d85c06720a2f2164a852532a02b7b",
+    "src/deferredResize3d.ts": "199db1fdc210ae78afd7e573385ec0ca267e56734ab79c9d2480a0ea94093b49",
+    "src/diagnostics/basinContact2d.ts": "e1bbc555db87de75d240df295e3533e5c8fe9bac4ff84166d80b2401a00fc0e5",
+    "src/diagnostics/heightfieldLamps.ts": "d9ceed5f0d9d3fcee4e064fd951b34c27e842b355060d2ead703b67bafd806e2",
+    "src/diagnostics/lampPlacement.ts": "4ceed862cb0a4ba1207bdd2bbc6c2f4ea94f7c2671e29be5e0a4d1f31df16fd6",
+    "src/diagnostics/nightAmbiance.ts": "bbcd5e96f42be927c186810a01f74e315c1eddbda3ab8ec112a64bdce6727556",
+    "src/diagnostics/piston.ts": "cb8e2833247c91c60bc67eafabf9b362efc8fb803682e4e964b16e94df7fdf01",
+    "src/diagnostics/sheetSpecular.ts": "1ac47c0563f06ccedc262e9ab6741266831b3e2d107451c7377ef2117f0eeb8f",
+    "src/diagnostics/splash.ts": "f18cafc7e9143d72a24f8164b22384d7adf05a67ea54ea37e362517952f498c7",
+    "src/diagnostics/stir.ts": "e67788c5f969996c209dcc118d48366f8c61c12620f74555f6429e46cead56fd",
+    "src/diagnostics/tankCaustics.ts": "05fe4ec982f9cb683877a42fa1035bfe4f6239708e7e116f361daa4ef931cbed",
+    "src/diagnostics/waterContact2d.ts": "0982b58be12829258bb3cd3a46631331099ef3bcb7278c38adf50f61e2daf353",
+    "src/duckProxy3d.ts": "ff6609c78fb8f32b44e705086d293c51afdc3b8b4ae7c45678c283a333876f0c",
+    "src/editHistory.ts": "a2277313dc0edf40c00aa1680f6438de858c36d81a812926d6e8798988b8991b",
+    "src/env3d.ts": "2b225acf2d0c542b23bcf859ad091eab26366ec588d34282dc18998ddd2a8494",
+    "src/envUniform3d.ts": "bdff55dc244a7c78f095a4a9407e7699207b58e1343a4ab4453e48de7a14427d",
+    "src/fixedStepClock.ts": "e20823712de25b3c0a978fe3dca2c088b067a4f7828d81f4b56804d60049df96",
+    "src/flags3d.ts": "19b1eb50f95e86aa0d2c3762e46d4706cf697f631d36d9ea79ecee9719e68892",
+    "src/flex.ts": "a9f55d047b7726a19205485c1d35c50efedd64fc17c7d68ceed48f84f90c1e28",
+    "src/floatReadout.ts": "1cd2d6346f155713a82edcfc6132d6570574f946a93deef1eb04507386bcee59",
+    "src/fluidControls.ts": "f0d98e09e06ce7f85757dc1a9d9625184147910136734b0ed8901145cd40ccf2",
+    "src/fluidDiagnostics.ts": "26858fb8cd599b4e38de1e3ebc4a69435d4042da458535004256cb526e86a2b5",
+    "src/fluidMaterial.ts": "29d16093919d096495a96dbf6b56619d63252dd5c0bcda80e7f61291feadcbc7",
+    "src/fluidMaterialGpu.ts": "c86602e99cce77dc3beee3cac980e4041d8cc59a08e689d4be1d7bccfd3f5c2f",
+    "src/fluidMaterialSnapshot.ts": "f6960aaf397d6a00faf7a734e3cdb29e663d6a1573bf37780deb93c50bbd0ef3",
+    "src/fluidRenderer3d.ts": "44ad19582015148b38842b741a4bf8cb9291c5e46fdb1569c8b91ae2726d326a",
+    "src/frameCapture.ts": "10f23db6bdc13947c64f1d25f751b256ca5fe5924848d31b85952a4ffec5645b",
+    "src/frameMetrics.ts": "c2efbceb8ee87e820158c520d2087fd25534fc97d699faa27beecef28a2318ae",
+    "src/gizmo.ts": "2eaf32894c189d6af08bc2474a189be3ebbe6971be8e88e423e34e37758cceea",
+    "src/glbMesh.ts": "88a53604797c7b77a954d9274d432bb68831303a7768c77e5193e0ff64a8256e",
+    "src/globals.d.ts": "3fe61d5ae93a583eba3fd1f9866ec0f298757127d771d9bfefb4c4c9b2c1785a",
+    "src/gpuExclusive3d.ts": "b281ef7118e211ae94e1d59029c3eb6554821caed4d1cc51d4d75bdc7042f439",
+    "src/gpuFrameGrab.ts": "a4baed94c8c0b88d06661de58c8019c5b6e6578e26c9906dc034b788e6774ed3",
+    "src/gpuParams.ts": "a00b818bf9f7074932d82adb9c3dbd6329f79f8f3e4e3efc195356153c14791b",
+    "src/gpuProfiler.ts": "18325e974ef2f18bb3e092c3e32bebabd91ad91358d96759e74d38b8eba8509f",
+    "src/guidedCoach.ts": "6e1b999660aeee938c8107c4f99eaf1bcc3f1434904013cbfa1224b8f9baa725",
+    "src/guidedExperience.ts": "f41606c3f8cb597507c6081b443f1070de74bde9d4bfb3ef4411d35ff0c18236",
+    "src/heightfieldRender3d.ts": "115912b969538ee44f1cac0de8bb3975c31464138428b001daf9cd52b6727010",
+    "src/heightfieldSurface3d.ts": "7048c9077480ae146c097d7cf4707a55532ada9c0339af52f55bad4ff8a900b6",
+    "src/hudCopy.ts": "357c8bb315fcb4396d187b53233f4c78571a5eb5d155b8a5d4fe79503281a234",
+    "src/hybridSheet3d.ts": "72e3d8f4fbc5b35e71d29cb8fa96a67853ba24e917ae9ce88681cc48c18a41f2",
+    "src/ibl.ts": "2e71c08d3c67808034f8690bae560c34f9c649e3bd3b7f67115090060d0620b0",
+    "src/inkField2d.ts": "403b434649baf80b4f1fc3f4ef4ccdc41c76790dd181ce352a5ac89fec5f94fc",
+    "src/inkOptics2d.ts": "5cd3a4317029c93724ba0db72f277baf8629d32506d23e824eceb82d528498fd",
+    "src/inkShade2d.ts": "e1b9f7f09b41e7dec1919849571d6b103288af2a97648085a353561dfef4a205",
+    "src/inspectorRatio.ts": "3e7e9a3b523f52f06ae10ee56fca222e2bd2bf51abafe09544345b9c102e6838",
+    "src/ipbf.ts": "2ac1d32263081dd238f122ff4faeae6d160e9693ce8eca65d0f74e12b71b9c10",
+    "src/jacobiMomentum.ts": "3beba21dc6da48fe01dc96a011ddd7918abc42de6e2691466b8650654edaeed2",
+    "src/keyboardMap.ts": "695ba49fdfa5a012b3b443812382e16fcf20ea16613cf229c75eb91a50c90c7e",
+    "src/keyboardTarget.ts": "0337c07861278e706a138fbfce83f80c98b8d839e1c0d7d7d8e658856029a059",
+    "src/lampCapability.ts": "1792bf02ac318042bc00a36820a088fdb97376363212dc755407e024d6292526",
+    "src/lampCaustic3d.ts": "b45950bb4d08fb9ed64f36e96bb79736dd5d20cf03142fc67bcbcbc1be36bc2c",
+    "src/libraryOp.ts": "d01dde547f6a2d778c5cafdf1464f1ad36869195b367c66f00502d9e1b7b35f1",
+    "src/light2d.ts": "d55b0cc4017353427ab4d3f1e1574b2b9c733a0e59876aa497ab9099878f0db7",
+    "src/light3d.ts": "1a759a67fccc1418a3e03361c35d81a308169b768dbc451d47b614966b79751f",
+    "src/lightPlacement3d.ts": "4f924f31050433f62f6c222880e2b6bac8e8efebf556818242be8f71a7a6f5cd",
+    "src/lightingAmbiance3d.ts": "d019e00e5c28343c8b8fe40c045ce2f5278ec3e36cc74a0322c51fc63abad0d4",
+    "src/localLights3d.ts": "2cc5e9a1a64c7c6dc52227b64fc9e940935bd65f020ec38ed59635bf25e92a62",
+    "src/main.ts": "8fdcdfa2a330d4836613902e9fff1c4e9fed7ccc312d22b31d3573ed1ab995a9",
+    "src/main3d.ts": "a39691a65fd0b9fcaa3da81f306f5c91cb8177d4ee001a3a3938ed2bb1ffd511",
+    "src/meshWaterline3d.ts": "d98659afea5a02744abbac49b645f80553b290eb7f42677b7c600ecb86584cbc",
+    "src/navigation3d.ts": "29945b1dda383ecfd6a6b3dfbb7ef08468ae4dda69f274f0e9500382453e1121",
+    "src/numericField.ts": "dd2e5f7cfb64ca34a18a2076748cd656e5bce9f29697aea158843d898e39aa15",
+    "src/opticalWorldGeometry.ts": "4bfb04759288ba7b2ec2760b11cc63668864704e3d6d06eb6acf0e09ae05ef89",
+    "src/opticalWorldGeometryWgsl.ts": "f17d8e10e49e60c369494c21bef5edc18380616f9f9581231f8d8b1c142ed7d9",
+    "src/opticalWorldTransport.ts": "336ec6e2fb8b2569435ca518a33bd6767258a43c195bfeab3517caa733c9e593",
+    "src/panel.ts": "57d0795cd50d41f5229b3b66a63c90cad45a82ec18382b4c1344fda1847899f6",
+    "src/pbfConstraint.ts": "ae4371eb5f303245802b5dc69e1395f9966e4cc9245df59404b2f5d05f0a3264",
+    "src/pbrTextures3d.ts": "66ef32ba87d826c557b739caaeb2a3ba9545d19e749df130a3edbaf4279bf6f8",
+    "src/persist.ts": "d60a91869dc02834c68ef4000f343fbb05a44cda1666c887b9ea17cfd5b23b9b",
+    "src/pick3d.ts": "45980230fd025fe15d54fe1689a292603eb3f9a84a259a2b3e60678875f0f25f",
+    "src/playbackRate.ts": "3401a9c9d02ae7563466d1050b8e550d92f0851d8e16ca8815904ce3d59f8274",
+    "src/presets.ts": "c8d1fc1188a03ca1d452cb377bb7ed4e239b475bb91fce4669cf23ba035f36eb",
+    "src/reconstruction3d.ts": "8cc2d3a446db9549ac7cda2fe6522f0a2d36f5c0e2e8eaaaecd435ce9f157491",
+    "src/render3d.ts": "8fec0e55c4fb4d9582d169896d9a76cbd30ce77b5a370f9be56de7c0188fce38",
+    "src/renderInvalidation.ts": "89eec2ab1f348c88d8d0995285171e7892a84fc66e29761f4637d3383a529eed",
+    "src/renderSafety.ts": "a371930b8435b73be666fbf79a7fe08a6e1163eb2ae224105be5970641f31765",
+    "src/renderTargetAllocation3d.ts": "d4fc9b6d0b7818e1ed85ed94de15e51a1ea7fa85591ad59bba03284e2136aad4",
+    "src/renderer.ts": "389bfea80519f90b659c3c0bd4d0191caac96c92bdb6fed1b225dfb1503c12d3",
+    "src/resourceScope.ts": "8beefa90952f627138bf9dfff5bcc02b04c108dc0bd9481dde67df4fb585c1a6",
+    "src/runtimeCopy.ts": "fd14d88de6221643b3fb4f1bbca3a00ee39a8d64166269e72a119233c546e0c5",
+    "src/sceneCommands.ts": "9e3e9a8228cb204a2f79fa5672ea31c396ece2c3624209649371958755f75ddb",
+    "src/sceneDocument.ts": "c350d27b7f589ee84db8b0638728a0048c8e6780a878f2082eb3471224afd009",
+    "src/sceneEdit.ts": "4c1f89d6b8edfc23b4bfeb81350ba8dad7b065a30c7521b9abf330832a042637",
+    "src/sceneLibrary.ts": "3f3f4206418d05ec652494afa705f79d952b25b8f1973d782db758fdb29d4d72",
+    "src/sceneLibraryBar.ts": "4dfade0e5e58b77aff1c6650a61f62a0e7ec8141889c4b73315052bcf54903ae",
+    "src/scenePersist.ts": "bec2b6d6d4cbd0cd5ad3306339695acbed6104bdf3b3580f24cbcab7a087f421",
+    "src/sceneVisible3d.ts": "709bbef000a15129d77a5c16b91f2d61ce6ac9f7480e72c26c78ddb4a63e581b",
+    "src/scenes2d.ts": "6bc70828cee9141c7d97b7298241eb84018409bc1f3e4a3ab498cd0638a23e1d",
+    "src/scenes2dBar.ts": "16259db4ef2f8d6c45b38f9567b568f09a1866216d5614f8035ce42d348b8534",
+    "src/shaders/3d/bodySdf.ts": "d10570847854676bdb54403da2b6befd077bf6307211a4ccce7dd17cfbcef288",
+    "src/shaders/3d/entryPoints.ts": "1bc40fed886b4a28aca4dbb324c585a4afff506a51982ebe10fd0d20c51677d4",
+    "src/shaders/3d/head.ts": "5800bd5ce873e5ee9deaf29f52cd925c270d131180bf49679316923079a8c71c",
+    "src/shaders/3d/heightfieldGuide.ts": "191f8954db3b2e71cc44afcdf066dd1264dc828678417c4f6db08fc7c2b31818",
+    "src/shaders/3d/kernels.ts": "eb10809065ca523ca8ef67618db4e90cf4ab28c60cf56fe311b04ed4660e2843",
+    "src/shaders/3d/shade.ts": "10b73663a406cff30384cf12fa945bc0d61b958401ce754df2c614a7a31290d6",
+    "src/shaders/3d/ssfrPass.ts": "b775e3aeff7bb5862058aafec5b9676924f9bf15301d29c4e29353f5a9eb6cdc",
+    "src/shapeMatch.ts": "295a904a294002ea10237fd6ae8a8e5a9bc77231e4369b9fc6324e9090ad2d63",
+    "src/sheetSpecular3d.ts": "0073e31b4aebc6f8ae970acd3d4530155b864b4216d9fa44a4194f7287e55e30",
+    "src/sim.ts": "9efd179766cf94efa1c38ea607ab1a332d012e2e034fc6b707555f6a58be9626",
+    "src/sim3d.ts": "c289f3ef10c6f56cfbc18846e3eb5f539cd0a8d3b58b492502eac3a7ab803f1f",
+    "src/simGpu.ts": "328ed674d2fd1eafb06d672405f2c3ba601a5f21f794c39808b3e5b8475857e4",
+    "src/simPassPlan.ts": "e489996e5b29d7535c61427b1c616d706729a4e3d5d15dd077e373c9b252f766",
+    "src/splash.ts": "8df709d242015f04b547960d1175d2408836b2ea46933f8a15db7dd709c9cd67",
+    "src/ssfr.ts": "1bab30d8bfac279c6682b9b7425e85fa2eb9487349d35b65b598cb2e643c4d53",
+    "src/stirAudit3d.ts": "f5d4dae052af0de1b16c22f7fddf0b7af63a9c93de992800b050b2712093ec7b",
+    "src/stirCommand2d.ts": "2a1e757a584364f186344354371eabbaca861daf1c12fa6cf5c9140e98d4c495",
+    "src/stirCommand3d.ts": "39953b06c9dcad96a282afaf72b0662dfe3409755542cc1544886960bbc35d0e",
+    "src/stirControls.ts": "d0bb8b7a3be06a36292da70ecc1ec7b306bf326697ced97a98930fc8d6598ea5",
+    "src/tapAsset3d.ts": "b71f33b31e7eec8d3a2ce813ea1f948fb04b7c168c820aee8dbf89c3870296d0",
+    "src/tapPlacement3d.ts": "edd806fc99253ea3310f0487b4605d051910a99f4883ca062e073c714e86b5c5",
+    "src/tileTex.ts": "53be20a2d331a41fbacca64f6b565458ee14bb6fe8bd95840e49f0df6cb7a041",
+    "src/traction.ts": "2b2dba12722a4bcb27eeba9fd8a5d4fc26739a26f61888da35381630c2c1715c",
+    "src/visualQuality.ts": "ed0cabda0d6ede34c161a4c14227f3b7eaaa013554b974bdf005137315d9ec1f",
+    "src/waterContact3d.ts": "b78669819cbee4a877a80e94c36311a92cacfd743dcd4a9520dacf7a09952444",
+    "src/waterLevel3d.ts": "bac72d767c7621bee04cf3d413f3f52051e4abea8bb58db96ac80008f2e2c40b",
+    "src/waterMedium3d.ts": "e13cb80531c02b05a3910d850e5e1ca963b73e1c7d0103f79c839e9155077d29",
+    "src/waterPiston.ts": "d9c87753ac340732c01d592f2ad27e99410f373c1715e055ac3c7635f7434b9d",
+    "src/wgsl.ts": "091b1877472efec80037b04c883d3c9f4cef693bc7bdf7c9af9a8891e255f8ff",
+    "src/wgsl3d.ts": "fd3bcaf900a22f90c04686bc59010502ef8858af8da4c486d01fbc248e797fdc",
+    "src/wgslAudit.ts": "e390a9c9bcd8598dc83fe01239c5fbd33529817bdd04f1a3c40e05db0ca5f047",
+    "src/wgslComp.ts": "c90db08f997e87dce55f855699790fe3af45897b929160ec3f26c46ed649e90f",
+    "src/workshopAudio.ts": "7251af618d74b78bf420a85cc5f5be3285c3f01d0b663bb691feecf7e837532d",
+    "src/workshopAudioBar.ts": "24677fe1b2b4c34a0c9b8057259be1fb6fccabf7f12c82dd8c6ec5140c450e18",
+    "src/workshopDialog.ts": "bdb7c224c248c0f9d3bf3929d7016dcf2b1fed977958107c29a0e2f7fb8f131a",
+    "docs/reviews/2026-10-02-ink-appearance/app-probe.mjs": "7339630b043c57be1508a8127861faac722ca7e106b9b90d78e9aea19ff149f2",
+    "docs/reviews/2026-10-02-ink-appearance/browser-app.mjs": "d0252cda9fab5f0b7021939b5bf8f39d5a4dec1363c516c1e1d06184c5223d6c",
+    "index.html": "0fd70c397702ff7d3d1680a5e0ff418d724cf385520a50f5d7b2bb2550df8994",
+    "docs/contracts/ink-appearance-m2-2026-10-02.md": "b1dc4301103c2529390ca917c86d6e054f317cf77fe5f77c1a6a7b1e5940ff44",
+    "docs/contracts/fluid-material-ink-2026-10-02.md": "58b7b2e9132ee32f2ee93574a05e6e0348a158e950e0c24fb4bca590aecc4478"
+  },
+  "sourceHashesAfter": {
+    "src/actionIcons.ts": "f6f57c12fbb4bd55c8c94dd29d73bdb6b1c8a287b206aef8150b8d2d6de42abd",
+    "src/actionStatus.ts": "52e7ab42893be7c41d3c2a64a4ae0a3624d2216ef82e8c1daff097a522770655",
+    "src/aimedCommands2d.ts": "3931e635638340eb61aaf30863fd3b3a2c93b6a35a2437ac7e148021658cfb34",
+    "src/ambiance3Bar.ts": "72fc7ef80739f0fc8e6b60aa1bb9d3076d2ec1b4e99133076afe5706bb603996",
+    "src/aniso.ts": "95a973dcb7a67abffb10e14263ba1a7f288a31bced4fa24454adfb13940b6eef",
+    "src/apicBenchmark2d.ts": "1994bbb8c12adb7bc8de16847a401f7d5b69aff275fc51d71309f132360880ec",
+    "src/apicFlip2d.ts": "84f7efc458f82d81e114e1d863b07174e75a1a6b07d87a24e9765b405f9b9abd",
+    "src/assetLoading.ts": "e7c9eca59dcc16e926bc2ea6586c8c57e32a565666d79a2af9b927f48dc42bf6",
+    "src/autoQuality3d.ts": "705625c5965ab020014714e2004bbdce134166197aebaac54c15efa2fb840ec3",
+    "src/benchmark.ts": "d2680037fcb36e1c463682511237e15c1d36b0e1d665dd07e789e2631c999156",
+    "src/billboardRender3d.ts": "9a2108d18b34a760d7721fe4d6acc6839999aa423be5fa261c5f992be80e9c99",
+    "src/bisect3d.ts": "0080f97c07d32c5f4a8e90ed3ad59efccd595bbe2abcd06e1a54956329daac83",
+    "src/boot.ts": "cd47a6e854dde8b7e6bd46e74306af53b4fbdd153a9aa8ed083cd964360dd892",
+    "src/buoyancy.ts": "4a7cc4b23df9893d50c9e54832218346b7523088300b13bb2fe85841f3bb515a",
+    "src/camera3d.ts": "7e1e85ece74ac2171b7ffcef47b4873d7b3103c3fee58a18420f679d3403fda6",
+    "src/cameraCommands3d.ts": "dd3ed14b8f4fbb70f9287476a96bdf5910be38a4eac8f6b399bb43217c397e08",
+    "src/cameraInput3d.ts": "06a768589f18c0971822e24db1231f06f7f106e59298f87872b74ba7b6102757",
+    "src/causticArea3d.ts": "a1e4a941b0a66a1fafc619763bc54ef39c529148741f0901e096de33d1f23aec",
+    "src/clockAudit3d.ts": "74435101601755d500067c0d80e2f16fc5742084dc40acee86bfa11bf2f3c391",
+    "src/confineBox3.ts": "57a3bc6b760c439b57d11c0449a03971e1df99eb4fb3f15e32f96230a3727410",
+    "src/debugHud3d.ts": "67c3c5cf1c75bacedb032d514f4463cff80d85c06720a2f2164a852532a02b7b",
+    "src/deferredResize3d.ts": "199db1fdc210ae78afd7e573385ec0ca267e56734ab79c9d2480a0ea94093b49",
+    "src/diagnostics/basinContact2d.ts": "e1bbc555db87de75d240df295e3533e5c8fe9bac4ff84166d80b2401a00fc0e5",
+    "src/diagnostics/heightfieldLamps.ts": "d9ceed5f0d9d3fcee4e064fd951b34c27e842b355060d2ead703b67bafd806e2",
+    "src/diagnostics/lampPlacement.ts": "4ceed862cb0a4ba1207bdd2bbc6c2f4ea94f7c2671e29be5e0a4d1f31df16fd6",
+    "src/diagnostics/nightAmbiance.ts": "bbcd5e96f42be927c186810a01f74e315c1eddbda3ab8ec112a64bdce6727556",
+    "src/diagnostics/piston.ts": "cb8e2833247c91c60bc67eafabf9b362efc8fb803682e4e964b16e94df7fdf01",
+    "src/diagnostics/sheetSpecular.ts": "1ac47c0563f06ccedc262e9ab6741266831b3e2d107451c7377ef2117f0eeb8f",
+    "src/diagnostics/splash.ts": "f18cafc7e9143d72a24f8164b22384d7adf05a67ea54ea37e362517952f498c7",
+    "src/diagnostics/stir.ts": "e67788c5f969996c209dcc118d48366f8c61c12620f74555f6429e46cead56fd",
+    "src/diagnostics/tankCaustics.ts": "05fe4ec982f9cb683877a42fa1035bfe4f6239708e7e116f361daa4ef931cbed",
+    "src/diagnostics/waterContact2d.ts": "0982b58be12829258bb3cd3a46631331099ef3bcb7278c38adf50f61e2daf353",
+    "src/duckProxy3d.ts": "ff6609c78fb8f32b44e705086d293c51afdc3b8b4ae7c45678c283a333876f0c",
+    "src/editHistory.ts": "a2277313dc0edf40c00aa1680f6438de858c36d81a812926d6e8798988b8991b",
+    "src/env3d.ts": "2b225acf2d0c542b23bcf859ad091eab26366ec588d34282dc18998ddd2a8494",
+    "src/envUniform3d.ts": "bdff55dc244a7c78f095a4a9407e7699207b58e1343a4ab4453e48de7a14427d",
+    "src/fixedStepClock.ts": "e20823712de25b3c0a978fe3dca2c088b067a4f7828d81f4b56804d60049df96",
+    "src/flags3d.ts": "19b1eb50f95e86aa0d2c3762e46d4706cf697f631d36d9ea79ecee9719e68892",
+    "src/flex.ts": "a9f55d047b7726a19205485c1d35c50efedd64fc17c7d68ceed48f84f90c1e28",
+    "src/floatReadout.ts": "1cd2d6346f155713a82edcfc6132d6570574f946a93deef1eb04507386bcee59",
+    "src/fluidControls.ts": "f0d98e09e06ce7f85757dc1a9d9625184147910136734b0ed8901145cd40ccf2",
+    "src/fluidDiagnostics.ts": "26858fb8cd599b4e38de1e3ebc4a69435d4042da458535004256cb526e86a2b5",
+    "src/fluidMaterial.ts": "29d16093919d096495a96dbf6b56619d63252dd5c0bcda80e7f61291feadcbc7",
+    "src/fluidMaterialGpu.ts": "c86602e99cce77dc3beee3cac980e4041d8cc59a08e689d4be1d7bccfd3f5c2f",
+    "src/fluidMaterialSnapshot.ts": "f6960aaf397d6a00faf7a734e3cdb29e663d6a1573bf37780deb93c50bbd0ef3",
+    "src/fluidRenderer3d.ts": "44ad19582015148b38842b741a4bf8cb9291c5e46fdb1569c8b91ae2726d326a",
+    "src/frameCapture.ts": "10f23db6bdc13947c64f1d25f751b256ca5fe5924848d31b85952a4ffec5645b",
+    "src/frameMetrics.ts": "c2efbceb8ee87e820158c520d2087fd25534fc97d699faa27beecef28a2318ae",
+    "src/gizmo.ts": "2eaf32894c189d6af08bc2474a189be3ebbe6971be8e88e423e34e37758cceea",
+    "src/glbMesh.ts": "88a53604797c7b77a954d9274d432bb68831303a7768c77e5193e0ff64a8256e",
+    "src/globals.d.ts": "3fe61d5ae93a583eba3fd1f9866ec0f298757127d771d9bfefb4c4c9b2c1785a",
+    "src/gpuExclusive3d.ts": "b281ef7118e211ae94e1d59029c3eb6554821caed4d1cc51d4d75bdc7042f439",
+    "src/gpuFrameGrab.ts": "a4baed94c8c0b88d06661de58c8019c5b6e6578e26c9906dc034b788e6774ed3",
+    "src/gpuParams.ts": "a00b818bf9f7074932d82adb9c3dbd6329f79f8f3e4e3efc195356153c14791b",
+    "src/gpuProfiler.ts": "18325e974ef2f18bb3e092c3e32bebabd91ad91358d96759e74d38b8eba8509f",
+    "src/guidedCoach.ts": "6e1b999660aeee938c8107c4f99eaf1bcc3f1434904013cbfa1224b8f9baa725",
+    "src/guidedExperience.ts": "f41606c3f8cb597507c6081b443f1070de74bde9d4bfb3ef4411d35ff0c18236",
+    "src/heightfieldRender3d.ts": "115912b969538ee44f1cac0de8bb3975c31464138428b001daf9cd52b6727010",
+    "src/heightfieldSurface3d.ts": "7048c9077480ae146c097d7cf4707a55532ada9c0339af52f55bad4ff8a900b6",
+    "src/hudCopy.ts": "357c8bb315fcb4396d187b53233f4c78571a5eb5d155b8a5d4fe79503281a234",
+    "src/hybridSheet3d.ts": "72e3d8f4fbc5b35e71d29cb8fa96a67853ba24e917ae9ce88681cc48c18a41f2",
+    "src/ibl.ts": "2e71c08d3c67808034f8690bae560c34f9c649e3bd3b7f67115090060d0620b0",
+    "src/inkField2d.ts": "403b434649baf80b4f1fc3f4ef4ccdc41c76790dd181ce352a5ac89fec5f94fc",
+    "src/inkOptics2d.ts": "5cd3a4317029c93724ba0db72f277baf8629d32506d23e824eceb82d528498fd",
+    "src/inkShade2d.ts": "e1b9f7f09b41e7dec1919849571d6b103288af2a97648085a353561dfef4a205",
+    "src/inspectorRatio.ts": "3e7e9a3b523f52f06ae10ee56fca222e2bd2bf51abafe09544345b9c102e6838",
+    "src/ipbf.ts": "2ac1d32263081dd238f122ff4faeae6d160e9693ce8eca65d0f74e12b71b9c10",
+    "src/jacobiMomentum.ts": "3beba21dc6da48fe01dc96a011ddd7918abc42de6e2691466b8650654edaeed2",
+    "src/keyboardMap.ts": "695ba49fdfa5a012b3b443812382e16fcf20ea16613cf229c75eb91a50c90c7e",
+    "src/keyboardTarget.ts": "0337c07861278e706a138fbfce83f80c98b8d839e1c0d7d7d8e658856029a059",
+    "src/lampCapability.ts": "1792bf02ac318042bc00a36820a088fdb97376363212dc755407e024d6292526",
+    "src/lampCaustic3d.ts": "b45950bb4d08fb9ed64f36e96bb79736dd5d20cf03142fc67bcbcbc1be36bc2c",
+    "src/libraryOp.ts": "d01dde547f6a2d778c5cafdf1464f1ad36869195b367c66f00502d9e1b7b35f1",
+    "src/light2d.ts": "d55b0cc4017353427ab4d3f1e1574b2b9c733a0e59876aa497ab9099878f0db7",
+    "src/light3d.ts": "1a759a67fccc1418a3e03361c35d81a308169b768dbc451d47b614966b79751f",
+    "src/lightPlacement3d.ts": "4f924f31050433f62f6c222880e2b6bac8e8efebf556818242be8f71a7a6f5cd",
+    "src/lightingAmbiance3d.ts": "d019e00e5c28343c8b8fe40c045ce2f5278ec3e36cc74a0322c51fc63abad0d4",
+    "src/localLights3d.ts": "2cc5e9a1a64c7c6dc52227b64fc9e940935bd65f020ec38ed59635bf25e92a62",
+    "src/main.ts": "8fdcdfa2a330d4836613902e9fff1c4e9fed7ccc312d22b31d3573ed1ab995a9",
+    "src/main3d.ts": "a39691a65fd0b9fcaa3da81f306f5c91cb8177d4ee001a3a3938ed2bb1ffd511",
+    "src/meshWaterline3d.ts": "d98659afea5a02744abbac49b645f80553b290eb7f42677b7c600ecb86584cbc",
+    "src/navigation3d.ts": "29945b1dda383ecfd6a6b3dfbb7ef08468ae4dda69f274f0e9500382453e1121",
+    "src/numericField.ts": "dd2e5f7cfb64ca34a18a2076748cd656e5bce9f29697aea158843d898e39aa15",
+    "src/opticalWorldGeometry.ts": "4bfb04759288ba7b2ec2760b11cc63668864704e3d6d06eb6acf0e09ae05ef89",
+    "src/opticalWorldGeometryWgsl.ts": "f17d8e10e49e60c369494c21bef5edc18380616f9f9581231f8d8b1c142ed7d9",
+    "src/opticalWorldTransport.ts": "336ec6e2fb8b2569435ca518a33bd6767258a43c195bfeab3517caa733c9e593",
+    "src/panel.ts": "57d0795cd50d41f5229b3b66a63c90cad45a82ec18382b4c1344fda1847899f6",
+    "src/pbfConstraint.ts": "ae4371eb5f303245802b5dc69e1395f9966e4cc9245df59404b2f5d05f0a3264",
+    "src/pbrTextures3d.ts": "66ef32ba87d826c557b739caaeb2a3ba9545d19e749df130a3edbaf4279bf6f8",
+    "src/persist.ts": "d60a91869dc02834c68ef4000f343fbb05a44cda1666c887b9ea17cfd5b23b9b",
+    "src/pick3d.ts": "45980230fd025fe15d54fe1689a292603eb3f9a84a259a2b3e60678875f0f25f",
+    "src/playbackRate.ts": "3401a9c9d02ae7563466d1050b8e550d92f0851d8e16ca8815904ce3d59f8274",
+    "src/presets.ts": "c8d1fc1188a03ca1d452cb377bb7ed4e239b475bb91fce4669cf23ba035f36eb",
+    "src/reconstruction3d.ts": "8cc2d3a446db9549ac7cda2fe6522f0a2d36f5c0e2e8eaaaecd435ce9f157491",
+    "src/render3d.ts": "8fec0e55c4fb4d9582d169896d9a76cbd30ce77b5a370f9be56de7c0188fce38",
+    "src/renderInvalidation.ts": "89eec2ab1f348c88d8d0995285171e7892a84fc66e29761f4637d3383a529eed",
+    "src/renderSafety.ts": "a371930b8435b73be666fbf79a7fe08a6e1163eb2ae224105be5970641f31765",
+    "src/renderTargetAllocation3d.ts": "d4fc9b6d0b7818e1ed85ed94de15e51a1ea7fa85591ad59bba03284e2136aad4",
+    "src/renderer.ts": "389bfea80519f90b659c3c0bd4d0191caac96c92bdb6fed1b225dfb1503c12d3",
+    "src/resourceScope.ts": "8beefa90952f627138bf9dfff5bcc02b04c108dc0bd9481dde67df4fb585c1a6",
+    "src/runtimeCopy.ts": "fd14d88de6221643b3fb4f1bbca3a00ee39a8d64166269e72a119233c546e0c5",
+    "src/sceneCommands.ts": "9e3e9a8228cb204a2f79fa5672ea31c396ece2c3624209649371958755f75ddb",
+    "src/sceneDocument.ts": "c350d27b7f589ee84db8b0638728a0048c8e6780a878f2082eb3471224afd009",
+    "src/sceneEdit.ts": "4c1f89d6b8edfc23b4bfeb81350ba8dad7b065a30c7521b9abf330832a042637",
+    "src/sceneLibrary.ts": "3f3f4206418d05ec652494afa705f79d952b25b8f1973d782db758fdb29d4d72",
+    "src/sceneLibraryBar.ts": "4dfade0e5e58b77aff1c6650a61f62a0e7ec8141889c4b73315052bcf54903ae",
+    "src/scenePersist.ts": "bec2b6d6d4cbd0cd5ad3306339695acbed6104bdf3b3580f24cbcab7a087f421",
+    "src/sceneVisible3d.ts": "709bbef000a15129d77a5c16b91f2d61ce6ac9f7480e72c26c78ddb4a63e581b",
+    "src/scenes2d.ts": "6bc70828cee9141c7d97b7298241eb84018409bc1f3e4a3ab498cd0638a23e1d",
+    "src/scenes2dBar.ts": "16259db4ef2f8d6c45b38f9567b568f09a1866216d5614f8035ce42d348b8534",
+    "src/shaders/3d/bodySdf.ts": "d10570847854676bdb54403da2b6befd077bf6307211a4ccce7dd17cfbcef288",
+    "src/shaders/3d/entryPoints.ts": "1bc40fed886b4a28aca4dbb324c585a4afff506a51982ebe10fd0d20c51677d4",
+    "src/shaders/3d/head.ts": "5800bd5ce873e5ee9deaf29f52cd925c270d131180bf49679316923079a8c71c",
+    "src/shaders/3d/heightfieldGuide.ts": "191f8954db3b2e71cc44afcdf066dd1264dc828678417c4f6db08fc7c2b31818",
+    "src/shaders/3d/kernels.ts": "eb10809065ca523ca8ef67618db4e90cf4ab28c60cf56fe311b04ed4660e2843",
+    "src/shaders/3d/shade.ts": "10b73663a406cff30384cf12fa945bc0d61b958401ce754df2c614a7a31290d6",
+    "src/shaders/3d/ssfrPass.ts": "b775e3aeff7bb5862058aafec5b9676924f9bf15301d29c4e29353f5a9eb6cdc",
+    "src/shapeMatch.ts": "295a904a294002ea10237fd6ae8a8e5a9bc77231e4369b9fc6324e9090ad2d63",
+    "src/sheetSpecular3d.ts": "0073e31b4aebc6f8ae970acd3d4530155b864b4216d9fa44a4194f7287e55e30",
+    "src/sim.ts": "9efd179766cf94efa1c38ea607ab1a332d012e2e034fc6b707555f6a58be9626",
+    "src/sim3d.ts": "c289f3ef10c6f56cfbc18846e3eb5f539cd0a8d3b58b492502eac3a7ab803f1f",
+    "src/simGpu.ts": "328ed674d2fd1eafb06d672405f2c3ba601a5f21f794c39808b3e5b8475857e4",
+    "src/simPassPlan.ts": "e489996e5b29d7535c61427b1c616d706729a4e3d5d15dd077e373c9b252f766",
+    "src/splash.ts": "8df709d242015f04b547960d1175d2408836b2ea46933f8a15db7dd709c9cd67",
+    "src/ssfr.ts": "1bab30d8bfac279c6682b9b7425e85fa2eb9487349d35b65b598cb2e643c4d53",
+    "src/stirAudit3d.ts": "f5d4dae052af0de1b16c22f7fddf0b7af63a9c93de992800b050b2712093ec7b",
+    "src/stirCommand2d.ts": "2a1e757a584364f186344354371eabbaca861daf1c12fa6cf5c9140e98d4c495",
+    "src/stirCommand3d.ts": "39953b06c9dcad96a282afaf72b0662dfe3409755542cc1544886960bbc35d0e",
+    "src/stirControls.ts": "d0bb8b7a3be06a36292da70ecc1ec7b306bf326697ced97a98930fc8d6598ea5",
+    "src/tapAsset3d.ts": "b71f33b31e7eec8d3a2ce813ea1f948fb04b7c168c820aee8dbf89c3870296d0",
+    "src/tapPlacement3d.ts": "edd806fc99253ea3310f0487b4605d051910a99f4883ca062e073c714e86b5c5",
+    "src/tileTex.ts": "53be20a2d331a41fbacca64f6b565458ee14bb6fe8bd95840e49f0df6cb7a041",
+    "src/traction.ts": "2b2dba12722a4bcb27eeba9fd8a5d4fc26739a26f61888da35381630c2c1715c",
+    "src/visualQuality.ts": "ed0cabda0d6ede34c161a4c14227f3b7eaaa013554b974bdf005137315d9ec1f",
+    "src/waterContact3d.ts": "b78669819cbee4a877a80e94c36311a92cacfd743dcd4a9520dacf7a09952444",
+    "src/waterLevel3d.ts": "bac72d767c7621bee04cf3d413f3f52051e4abea8bb58db96ac80008f2e2c40b",
+    "src/waterMedium3d.ts": "e13cb80531c02b05a3910d850e5e1ca963b73e1c7d0103f79c839e9155077d29",
+    "src/waterPiston.ts": "d9c87753ac340732c01d592f2ad27e99410f373c1715e055ac3c7635f7434b9d",
+    "src/wgsl.ts": "091b1877472efec80037b04c883d3c9f4cef693bc7bdf7c9af9a8891e255f8ff",
+    "src/wgsl3d.ts": "fd3bcaf900a22f90c04686bc59010502ef8858af8da4c486d01fbc248e797fdc",
+    "src/wgslAudit.ts": "e390a9c9bcd8598dc83fe01239c5fbd33529817bdd04f1a3c40e05db0ca5f047",
+    "src/wgslComp.ts": "c90db08f997e87dce55f855699790fe3af45897b929160ec3f26c46ed649e90f",
+    "src/workshopAudio.ts": "7251af618d74b78bf420a85cc5f5be3285c3f01d0b663bb691feecf7e837532d",
+    "src/workshopAudioBar.ts": "24677fe1b2b4c34a0c9b8057259be1fb6fccabf7f12c82dd8c6ec5140c450e18",
+    "src/workshopDialog.ts": "bdb7c224c248c0f9d3bf3929d7016dcf2b1fed977958107c29a0e2f7fb8f131a",
+    "docs/reviews/2026-10-02-ink-appearance/app-probe.mjs": "7339630b043c57be1508a8127861faac722ca7e106b9b90d78e9aea19ff149f2",
+    "docs/reviews/2026-10-02-ink-appearance/browser-app.mjs": "d0252cda9fab5f0b7021939b5bf8f39d5a4dec1363c516c1e1d06184c5223d6c",
+    "index.html": "0fd70c397702ff7d3d1680a5e0ff418d724cf385520a50f5d7b2bb2550df8994",
+    "docs/contracts/ink-appearance-m2-2026-10-02.md": "b1dc4301103c2529390ca917c86d6e054f317cf77fe5f77c1a6a7b1e5940ff44",
+    "docs/contracts/fluid-material-ink-2026-10-02.md": "58b7b2e9132ee32f2ee93574a05e6e0348a158e950e0c24fb4bca590aecc4478"
+  },
+  "sourcesUnchanged": true,
+  "finishedAt": "2026-10-02T19:07:16.907Z",
+  "previousReportArchive": "docs/reviews/2026-10-02-ink-appearance/app-result-history-3.json"
+}

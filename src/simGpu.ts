@@ -50,6 +50,11 @@ export class SimGPU {
   get materialBusy(): boolean { return this.inkActivating || !!this.ink?.busy; }
   get materialEnabled(): boolean { return !!this.ink; }
   get materialNeedsFlush(): boolean { return !!this.ink?.needsFlush; }
+  /** Final PV/alive/material after publication; never the visual renderPack. */
+  withInkRenderSource<T>(operation: (source: import('./inkField2d').InkGpuSource2D) => T): T {
+    if (!this.ink || this.inkActivating || this.inkClosed) throw new MaterialBusyError();
+    return this.ink.withRenderSource(source => operation({ ...source, kind: 'gpu', width: this.W, height: this.H }));
+  }
   /** Host admission occurs before splash/stir/piston/tick mutations. */
   canMaterialBatch(steps: number, simulatedDelta: number): boolean {
     if (this.materialBusy) return false;

@@ -170,6 +170,19 @@ export class PassiveInkGpu extends PassiveInkState {
     if (this.closed) throw new MaterialError('aborted');
     if (this.lock.busy) throw new MaterialBusyError();
   }
+  /** Synchronous borrowing ends after encoding/submission on this same queue. */
+  withRenderSource<T>(operation: (source: {
+    pv: GPUBuffer; alive: GPUBuffer; material: GPUBuffer;
+    capacity: number; epoch: number; revision: number; profile: InkProfile; residentBytes: number;
+  }) => T): T {
+    this.assertMutable();
+    const lease = this.lock.tryAcquire('material-render-encode');
+    if (!lease) throw new MaterialBusyError();
+    try {
+      return operation({ ...this.sources, material: this.current, capacity: this.capacity,
+        epoch: this.epoch, revision: this.submittedRevision, profile: this.profile, residentBytes: this.residentBytes });
+    } finally { this.lock.release(lease); }
+  }
   invalidateReads(): void {
     this.readGeneration++;
   }

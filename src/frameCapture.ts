@@ -132,9 +132,15 @@ export function encodeCapturePng(pixels: FramePixels, ui?: { hud: string }): str
   return cnv.toDataURL('image/png');
 }
 
-export async function readGpuTextureRgba(device: GPUDevice, texture: GPUTexture): Promise<FramePixels> {
-  const width = texture.width;
-  const height = texture.height;
+export function readGpuTextureRgba(device: GPUDevice, texture: GPUTexture): Promise<FramePixels> {
+  return readGpuFrameRgba(device, texture.width, texture.height, texture.format, () => texture);
+}
+
+/** Encode the final frame and its copy synchronously after staging allocation. */
+export async function readGpuFrameRgba(
+  device: GPUDevice, width: number, height: number, format: GPUTextureFormat,
+  encodeFrame: (encoder: GPUCommandEncoder) => GPUTexture,
+): Promise<FramePixels> {
   const bytesPerRow = Math.ceil((width * 4) / 256) * 256;
   const buffer = device.createBuffer({
     size: bytesPerRow * height,
@@ -143,6 +149,7 @@ export async function readGpuTextureRgba(device: GPUDevice, texture: GPUTexture)
   let mapped = false;
   try {
     const enc = device.createCommandEncoder();
+    const texture = encodeFrame(enc);
     enc.copyTextureToBuffer({ texture }, { buffer, bytesPerRow, rowsPerImage: height }, [width, height]);
     device.queue.submit([enc.finish()]);
     await device.queue.onSubmittedWorkDone();
@@ -150,7 +157,7 @@ export async function readGpuTextureRgba(device: GPUDevice, texture: GPUTexture)
     mapped = true;
     const raw = new Uint8Array(buffer.getMappedRange());
     const rgba = new Uint8ClampedArray(width * height * 4);
-    const bgra = texture.format.startsWith('bgra');
+    const bgra = format.startsWith('bgra');
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const so = y * bytesPerRow + x * 4;

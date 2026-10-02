@@ -11,6 +11,24 @@
         ],
         "createdAt": "2026-09-30T23:22:30.983Z",
         "reason": "Agent: source and isolated detector runs prove the sole remaining nested-card match is the anchored #addMenu popover inside #tools; absolute desktop positioning and fixed mobile positioning make it a separate menu layer, not a nested content card. The quality block is already flat. Rule emits no selector-specific value; exception scoped to index.html only."
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-10-02T17:38:34.731Z",
+        "reason": "Codex: seul halo détecté, poignée de lampe représentant une source lumineuse; pas de refonte des styles existants dans le branchement optique."
+      },
+      {
+        "rule": "clipped-overflow-container",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-10-02T17:39:58.873Z",
+        "reason": "Codex: application canvas plein écran à viewport fixe; les overlays restent dans le viewport, les menus mobiles sont fixed et les popovers icon-help sont dans la top layer; overflow-x clip du nav conserve son débordement vertical visible."
       }
     ]
   }

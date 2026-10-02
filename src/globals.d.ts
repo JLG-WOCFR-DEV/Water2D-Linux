@@ -92,6 +92,15 @@ declare global {
       linear(durationS: number, pixels: number, eventHz: number): unknown[];
     };
     __simIsGpu?: boolean;
+    __inkAppearance2D?: {
+      state(): import('./renderer').Renderer['inkAppearance'];
+      enable(options?: Parameters<import('./renderer').Renderer['enablePassiveInkRender']>[1]): Promise<import('./renderer').Renderer['inkAppearance']>;
+      disable(): Promise<void>;
+      inject(command: import('./fluidMaterial').InkCommand): Promise<import('./fluidMaterial').MaterialResult>;
+      setDiagnostic(mode: 0 | 1 | 2 | 3 | 4): Promise<void>;
+      setView(view: { zoom: number; cx: number; cy: number; panX: number; panY: number }): Promise<void>;
+      capture(): Promise<import('./frameCapture').FramePixels>;
+    };
     __benchmark2D?: {
       setPaused(value: boolean): void;
       solveExact(dt: number, steps: number): Promise<{

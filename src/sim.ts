@@ -77,6 +77,15 @@ export class Sim {
   get materialBusy(): boolean { return false; }
   get materialEnabled(): boolean { return !!this.ink; }
   get materialNeedsFlush(): boolean { return false; }
+  /** Internal synchronous scalar visitor, independent of renderPack and snapshots. */
+  withInkRenderSource<T>(operation: (source: import('./inkField2d').InkCpuSource2D) => T): T {
+    if (!this.ink || this.inkClosed) throw new MaterialError('aborted');
+    const ink = this.ink;
+    ink.flush(this.N, this.px, this.py);
+    return operation({ kind: 'cpu', capacity: CAP, epoch: ink.epoch, revision: ink.executedRevision,
+      profile: ink.profile, width: this.W, height: this.H, residentBytes: 0,
+      visit: visit => { for (let i = 0; i < this.N; i++) visit(i, this.px[i], this.py[i], ink.concentrationAt(i)); } });
+  }
   async enablePassiveInk(profile: InkProfile, signal?: AbortSignal): Promise<MaterialResult> {
     if (this.inkClosed) return { ok: false, reason: 'aborted' };
     if (signal?.aborted) return { ok: false, reason: 'aborted' };

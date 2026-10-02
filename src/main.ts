@@ -6,6 +6,7 @@ import { GpuSplash, splashVelocity } from './splash';
 import { Sim, TUNE, S } from './sim';
 import { ResourceScope } from './resourceScope';
 import { SimGPU } from './simGpu';
+import { MaterialBusyError } from './fluidMaterialGpu';
 import { Renderer, screenToSim2D, simToScreen2D } from './renderer';
 import {
   gizmoEl, gizmoSize2D, hideGizmo, parseSceneItemKey, placeGizmo,
@@ -75,7 +76,6 @@ import { inferScene2dId, parseScene2dId, replaceScene2dUrl, scene2d, type Look2D
 import { adoptScene2dId, installScene2dBar } from './scenes2dBar';
 import { installWorkshopAudioBar, syncWorkshopAudio } from './workshopAudioBar';
 import { installSceneLibraryBar } from './sceneLibraryBar';
-import { readGpuTextureRgba } from './frameCapture';
 
 const FRAME_DT = PHYSICS_TICK_SECONDS;
 const DPR_CAP = 1.0;
@@ -106,11 +106,13 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     window.__quality = undefined;
     window.__frameMetrics = undefined;
     window.__simRef = undefined;
+    window.__inkAppearance2D = undefined;
     window.__sceneDocument = undefined;
     window.__editHistory = undefined;
     window.__objectScreen = undefined;
     if (raf) cancelAnimationFrame(raf);
     if (resizeTimer) { clearTimeout(resizeTimer); resizeTimer = null; }
+    _ren?.destroyPassiveInkRender();
     _sim?.destroyPassiveInk();
     resources.dispose();
     hideGizmo(gizmoEl());
@@ -149,6 +151,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
 
   let lostReason: string | null = null;
   let gpuFramePending = false;
+  let materialFlushPending = false;
   let resizeDeferred = false;
   const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -233,11 +236,14 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   let scheduleView = () => {};
 
   window.__simRef = () => sim;
-  // Development-only data transport. Appearance and permanent UI belong to M2.
-  const enableDevelopmentInk = async () => { if (qs.has('passiveInk')) {
-    const enabled = await sim.enablePassiveInk({ schema:1, speciesId:1, reference:'artistic-dilute',
-      absorptionPerUnitAtReference:[0.04,0.02,0.01], diffusionPerSecond:0 }, signal);
+  const developmentInkProfile = { schema:1 as const, speciesId:1 as const,
+    reference:'artistic-dilute' as const,
+    absorptionPerUnitAtReference:[0.04,0.02,0.01] as const, diffusionPerSecond:0 };
+  // Explicit development opt-ins; appearance never rewrites scene lighting.
+  const enableDevelopmentInk = async () => { if (qs.has('passiveInk') || qs.has('passiveInkRender')) {
+    const enabled = await sim.enablePassiveInk(developmentInkProfile, signal);
     if (!enabled.ok) throw new Error('Passive ink activation: ' + enabled.reason);
+    if (qs.has('passiveInkRender')) await ren.enablePassiveInkRender(sim, {}, signal);
   } };
   window.__simIsGpu = !!sim.gpu;
   if (qs.has('duck')) sim.dropBody(1, W * 0.5, 80);
@@ -277,7 +283,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     resizeTimer = setTimeout(async () => {
       resizeTimer = null;
       if (dead || signal?.aborted) return;
-      if (gpuFramePending){
+      if (gpuFramePending || sim.materialBusy || materialFlushPending){
         resizeDeferred = true;
         return;
       }
@@ -297,7 +303,10 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
         renderDirty = true;
         completed = true;
       } catch (e){
-        lostReason = 'resize: ' + errMsg(e);
+        if (e instanceof MaterialBusyError) {
+          resizeDeferred = true;
+          renderDirty = true;
+        } else lostReason = 'resize: ' + errMsg(e);
       } finally {
         gpuFramePending = false;
         if (completed) flushDeferredResize();
@@ -305,7 +314,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     }, 100);
   };
   const flushDeferredResize = () => {
-    if (!resizeDeferred) return;
+    if (!resizeDeferred || gpuFramePending || sim.materialBusy || materialFlushPending) return;
     resizeDeferred = false;
     scheduleResize(false);
   };
@@ -316,7 +325,11 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     const el = document.getElementById(id) as HTMLInputElement | null;
     if (!el) return;
     const lab = document.getElementById(vid);
-    const upd = () => { const v = parseFloat(el.value); fn(v); if (lab) lab.textContent = fmt ? fmt(v) : String(v); };
+    const upd = () => {
+      const v = parseFloat(el.value); fn(v);
+      if (lab) lab.textContent = fmt ? fmt(v) : String(v);
+      if (ren.inkAppearance.requested) renderDirty = true;
+    };
     el.addEventListener('input', upd, so);
     upd();
   };
@@ -1964,6 +1977,28 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
   let time = 0;
   let lastCpuSolveMs = 0;
   let lastPhysicsEncodeMs = 0;
+  let lastInkRefusal = '';
+  function publishInkAdmission(){
+    const state = ren.inkAppearance;
+    const reason = state.requested && !state.effective ? state.pending ? 'pending' : state.reason ?? 'support' : '';
+    if (reason === lastInkRefusal) return;
+    const previous = lastInkRefusal;
+    lastInkRefusal = reason;
+    if (reason) {
+      const copy: Record<string, string> = {
+        'unsupported-lighting': 'cet éclairage reste à qualifier',
+        'unsupported-geometry': 'ces objets restent à qualifier',
+        support: 'le champ ne couvre pas ce trajet',
+        unresolved: 'le trajet dépasse le budget optique',
+        budget: 'le champ dépasse le budget mémoire',
+        allocation: 'la préparation du champ a échoué',
+        stale: 'la scène a changé pendant la préparation',
+        aborted: 'la préparation a été interrompue',
+      };
+      const hud = document.getElementById('hud');
+      if (hud) hud.textContent = reason === 'pending' ? 'Encre en préparation.' : 'Encre indisponible : ' + (copy[reason] ?? reason) + '.';
+    } else if (previous) describeScene();
+  }
 
   function renderCurrent(maxPass = 99){
     fx[FX_SLOT.tapOn] = sim.tap.on ? 1 : 0;
@@ -1973,6 +2008,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     else { (sim as Sim).packInto(pack, viewMode); data = pack as Float32Array<ArrayBuffer>; }
     const solids = sim.gpu ? null : (sim as Sim).solidPack();
     ren.frame(data, sim.N, time, isoV, sim.mouse, maxPass, sim.obst, sim.obstN, fx, sim.geoPack(), sim.bodyPack(), sim.bodies.length, solids);
+    publishInkAdmission();
     submittedFrameCount++;
     lastFrameAt = performance.now();
     updateGizmo();
@@ -2041,6 +2077,19 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       error => { window.clearTimeout(timer); reject(error); },
     );
   });
+  // Validate the candidate image before API/capture delivery. A rejected field
+  // is latched by Renderer; its next frame is the complete historical image.
+  const settleInkFrame = async (timeoutMs = gpuFrameTimeoutMs) => {
+    await ren.refreshInkDiagnostics();
+    // A poll may have coalesced an older staging copy; the frame lock now
+    // prevents another encode, so one fresh read completes this exact image.
+    if (ren.inkAppearance.pending) await ren.refreshInkDiagnostics();
+    if (ren.inkFallbackRequired) {
+      renderCurrent();
+      await waitForGpu(timeoutMs);
+    }
+    publishInkAdmission();
+  };
   const runFrameAndWait = async (run: () => void, timeoutMs = gpuFrameTimeoutMs) => {
     if (gpuFramePending) throw new Error('une frame GPU est déjà en cours');
     gpuFramePending = true;
@@ -2054,6 +2103,7 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       if (sim.materialBusy) throw new Error('Passive ink operation is in progress');
       run();
       await waitForGpu(timeoutMs);
+      await settleInkFrame(timeoutMs);
       if (lostReason || ren.lastErr || sim.lastErr) {
         throw new Error(lostReason || ren.lastErr || sim.lastErr || 'GPU error');
       }
@@ -2111,6 +2161,75 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       await runFrameAndWait(() => renderCurrent(), Math.max(gpuFrameTimeoutMs, 30_000));
     },
   };
+
+  // Development API operates through the real renderer and frame reservation.
+  // It exposes owned pixels and state, never borrowed material/GPU buffers.
+  const inkOperation = async <T>(operation: () => Promise<T>): Promise<T> => {
+    try {
+      return await withGpuFrameLock({ pending: () => gpuFramePending,
+        setPending: value => { gpuFramePending = value; }, signal,
+        capture: async () => {
+          const value = await operation();
+          if (dead || signal?.aborted) throw new DOMException('Scène fermée', 'AbortError');
+          renderCurrent();
+          await waitForGpu();
+          await settleInkFrame();
+          return value;
+        },
+      });
+    } finally { flushDeferredResize(); }
+  };
+  window.__inkAppearance2D = {
+    state: () => ({ ...ren.inkAppearance }),
+    enable: async options => {
+      await inkOperation(async () => {
+        if (!sim.materialEnabled) {
+          const enabled = await sim.enablePassiveInk(developmentInkProfile, signal);
+          if (!enabled.ok) throw new Error('Passive ink activation: ' + enabled.reason);
+        }
+        await ren.enablePassiveInkRender(sim, options, signal);
+      });
+      return { ...ren.inkAppearance };
+    },
+    disable: async () => {
+      // Cancel delivery immediately; resource retirement waits for capture leases.
+      ren.disablePassiveInkRender();
+      await inkOperation(async () => {});
+    },
+    inject: command => inkOperation(async () => {
+      const accepted = sim.addInk(command);
+      if (!accepted.ok) return accepted;
+      return await sim.flushMaterialCommands(signal);
+    }),
+    setDiagnostic: mode => inkOperation(async () => {
+      if (!Number.isInteger(mode) || mode < 0 || mode > 4) throw new Error('Vue encre invalide');
+      ren.inkDiagnosticMode = mode;
+    }),
+    setView: view => inkOperation(async () => {
+      if (![view.zoom, view.cx, view.cy, view.panX, view.panY].every(Number.isFinite) || view.zoom <= 0) {
+        throw new Error('Vue monde invalide');
+      }
+      ren.viewZoom = view.zoom; ren.viewCx = view.cx; ren.viewCy = view.cy;
+      ren.viewPanX = view.panX; ren.viewPanY = view.panY;
+    }),
+    capture: () => withGpuFrameLock({ pending: () => gpuFramePending,
+      setPending: value => { gpuFramePending = value; }, signal,
+      capture: async () => {
+        renderCurrent();
+        await waitForGpu();
+        await settleInkFrame();
+        return await ren.captureFrameRgba(signal);
+      },
+    }).finally(flushDeferredResize),
+  };
+  // A paused M2 image must also follow object and lighting edits.
+  const dirtyInkImage = (event: Event) => {
+    if (event instanceof PointerEvent && event.type === 'pointermove' && event.buttons === 0 && !panning) return;
+    if (ren.inkAppearance.requested) renderDirty = true;
+  };
+  for (const event of ['input', 'change', 'pointermove', 'wheel', 'click', 'keydown']) {
+    document.addEventListener(event, dirtyInkImage, so);
+  }
 
   if (selftest !== null){
     await enableDevelopmentInk();
@@ -2519,9 +2638,9 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
       onError: error => { window.__lastCaptureError = captureErrorMessage(error); },
       capture: async () => {
         renderCurrent();
-        const tex = ren.frameColorTex;
-        if (!tex) throw new Error('aucune image à capturer');
-        return await readGpuTextureRgba(ren.device, tex);
+        await waitForGpu();
+        await settleInkFrame();
+        return await ren.captureFrameRgba(signal);
       },
     }),
     hudText: () => (document.getElementById('hud') as HTMLElement | null)?.textContent ?? 'Bac 2D',
@@ -2540,9 +2659,13 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
     signal
   );
   if (selftest === null) await enableDevelopmentInk();
-  let materialFlushPending = false;
+  let inkDiagnosticsPending = false;
+  let lastInkDiagnosticsAt = 0;
   function loop(now: number){
     if (dead || signal?.aborted) return;
+    // A snapshot can release its material reservation while the scene is paused.
+    // Resume the deferred resize without relying on a future physics frame.
+    flushDeferredResize();
     const dtms = now - lastT;
     frameMetrics.animationFrame(now, dtms);
     lastT = now;
@@ -2634,6 +2757,21 @@ export async function boot2D(dbg: (t: string) => void, signal?: AbortSignal, onR
           }
           gpuFramePending = false;
           flushDeferredResize();
+          if (ren.inkAppearance.requested && !inkDiagnosticsPending && now - lastInkDiagnosticsAt >= 500) {
+            lastInkDiagnosticsAt = now;
+            inkDiagnosticsPending = true;
+            void ren.refreshInkDiagnostics().then(() => {
+              if (!dead) {
+                publishInkAdmission();
+                if (ren.inkFallbackRequired) renderDirty = true;
+              }
+            })
+              .catch(error => {
+                if (!dead && !signal?.aborted && !(error instanceof DOMException && error.name === 'AbortError')) {
+                  lostReason = errMsg(error);
+                }
+              }).finally(() => { inkDiagnosticsPending = false; });
+          }
         },
         e => {
           lostReason = e instanceof Error ? e.message : String(e);
