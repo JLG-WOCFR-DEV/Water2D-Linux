@@ -1,0 +1,31 @@
+{
+  "name": "boundaries-hybrid-12000-bulk",
+  "phase": "real-injection",
+  "command": {
+    "epoch": 11,
+    "center": [
+      -106.8636703491211,
+      50.95703887939453,
+      -1.3793509006500244
+    ],
+    "radius": 32,
+    "dose01": 0.9
+  },
+  "anchor": {
+    "originalSlot": 6000,
+    "stableId": 3699,
+    "liveCount": 12000,
+    "epoch": 11,
+    "source": "actual pre-injection snapshot position/ID, before addInk and next frame"
+  },
+  "addResult": {
+    "ok": true,
+    "epoch": 11,
+    "revision": 41
+  },
+  "flushResult": {
+    "ok": true,
+    "epoch": 11,
+    "revision": 41
+  }
+}

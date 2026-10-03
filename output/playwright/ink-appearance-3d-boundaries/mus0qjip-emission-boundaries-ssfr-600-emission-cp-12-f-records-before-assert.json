@@ -1,0 +1,7450 @@
+{
+  "name": "boundaries-ssfr-600-emission-cp-12",
+  "profile": "birth-near-12",
+  "checkpoint": 12,
+  "actualPopulation": 600,
+  "kind": "ssfr",
+  "nominalReplayed": false,
+  "nativeSupport": false,
+  "nativeRayWinner": false,
+  "G": false,
+  "O": false,
+  "memoryPhases": [
+    {
+      "phase": "pre-input-copy-and-map",
+      "materialResidentBytes": 668352,
+      "materialSimultaneousBytes": 668352,
+      "otherResidentBytes": 2016576,
+      "otherSimultaneousBytes": 4032992,
+      "proxyResidentBytes": 960576,
+      "combinedResidentBytes": 3645504,
+      "combinedSimultaneousBytes": 5661920,
+      "hostCopiesSeparate": true,
+      "retiredOwners": 0
+    },
+    {
+      "phase": "field-f-and-source-copy-live",
+      "materialResidentBytes": 668352,
+      "materialSimultaneousBytes": 668352,
+      "otherResidentBytes": 10484028,
+      "otherSimultaneousBytes": 12646876,
+      "proxyResidentBytes": 960576,
+      "combinedResidentBytes": 12112956,
+      "combinedSimultaneousBytes": 14275804,
+      "hostCopiesSeparate": true,
+      "retiredOwners": 0
+    },
+    {
+      "phase": "field-f-stage-and-node-stage-live",
+      "materialResidentBytes": 668352,
+      "materialSimultaneousBytes": 668352,
+      "otherResidentBytes": 8467452,
+      "otherSimultaneousBytes": 8613884,
+      "proxyResidentBytes": 960576,
+      "combinedResidentBytes": 10096380,
+      "combinedSimultaneousBytes": 10242812,
+      "hostCopiesSeparate": true,
+      "retiredOwners": 0
+    }
+  ],
+  "preInputs": {
+    "capacity": 12000,
+    "kind": "ssfr",
+    "sourceIdentity": {
+      "sessionGeneration": 1,
+      "ownerGeneration": 1,
+      "materialEpoch": 2,
+      "submittedMaterialRevision": 13,
+      "physicalRevision": 17,
+      "geometryRevision": 17,
+      "renderProducerRevision": 17,
+      "capacity": 12000
+    },
+    "sourceReady": true,
+    "boundRanges": [
+      {
+        "binding": 0,
+        "offset": 0,
+        "size": 128,
+        "usage": 72,
+        "label": "ssfr.r3p"
+      },
+      {
+        "binding": 1,
+        "offset": 0,
+        "size": 64,
+        "usage": 72,
+        "label": "ssfr.sph"
+      },
+      {
+        "binding": 2,
+        "offset": 0,
+        "size": 192000,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 3,
+        "offset": 0,
+        "size": 384000,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 4,
+        "offset": 0,
+        "size": 48000,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 5,
+        "offset": 0,
+        "size": 128,
+        "usage": 72,
+        "label": "ssfr.env"
+      },
+      {
+        "binding": 6,
+        "offset": 0,
+        "size": 16,
+        "usage": 136,
+        "label": ""
+      }
+    ],
+    "draw": {
+      "kind": 1,
+      "stride": 1,
+      "offset": 0,
+      "bufferBytes": 16
+    },
+    "boxMin": [
+      -220,
+      0,
+      -220
+    ],
+    "boxMax": [
+      220,
+      300,
+      220
+    ],
+    "emitter": [
+      -88,
+      390.64,
+      144
+    ],
+    "seconds": 0.10833333333333332
+  },
+  "preRaw": {
+    "file": "output/playwright/ink-appearance-3d-boundaries/mus0qjip-emission-boundaries-ssfr-600-emission-cp-12-inputs-before-pose.u32",
+    "bytes": 2016416,
+    "sha256": "2b2b34b7fd628b474f69c638205dea06b96709cc8541ef37b168b9e1baa0d1ee"
+  },
+  "preRawPacketRegion": "not populated; excluded from candidates/reference",
+  "liveCount": 600,
+  "candidates": {
+    "profile": "birth-near-12",
+    "selectedIndices": [
+      407,
+      283,
+      0,
+      503,
+      550
+    ],
+    "selected": [
+      {
+        "instanceIndex": 407,
+        "slot": 407,
+        "code": 407,
+        "weight": 1,
+        "rawCenter": [
+          -127.31693267822266,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "center": [
+          -127.31693267822266,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "sc": 4.326876643236573,
+        "G": [
+          0.035606227815151215,
+          0.00000726070356904529,
+          0.00031513022258877754,
+          0.00000726070356904529,
+          0.03609256073832512,
+          -0.000004703658305516001,
+          0.00031513022258877754,
+          -0.000004703658305516001,
+          0.03588851913809776
+        ],
+        "neighbors": 5,
+        "isolation": 0.9803240740740741,
+        "recR": 6.471180555555555,
+        "det": 0.00004611746461709879,
+        "extents": [
+          6.49157442976312,
+          6.403358669480583,
+          6.440516832992655
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      },
+      {
+        "instanceIndex": 283,
+        "slot": 283,
+        "code": 283,
+        "weight": 1,
+        "rawCenter": [
+          137.39492797851562,
+          14.238615036010742,
+          2.9521989822387695
+        ],
+        "center": [
+          137.39492797851562,
+          9.856238385899246,
+          2.9521989822387695
+        ],
+        "sc": 1.8666666666666667,
+        "G": [
+          0.02118871733546257,
+          -0.0013179122470319271,
+          -0.00015938261640258133,
+          -0.0013179122470319271,
+          0.05487646907567978,
+          0.0007691871142014861,
+          -0.00015938261640258133,
+          0.0007691871142014861,
+          0.019871272146701813
+        ],
+        "neighbors": 17,
+        "isolation": 0,
+        "recR": 15,
+        "det": 0.000023057438552360842,
+        "extents": [
+          25.329895545702126,
+          9.807824104742995,
+          26.9783321109051
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      },
+      {
+        "instanceIndex": 0,
+        "slot": 0,
+        "code": 0,
+        "weight": 1,
+        "rawCenter": [
+          -195.4973602294922,
+          18.758094787597656,
+          -216
+        ],
+        "center": [
+          -195.4973602294922,
+          18.758094787597656,
+          -216
+        ],
+        "sc": 4.444444444444445,
+        "G": [
+          0.0357142873108387,
+          0,
+          0,
+          0,
+          0.0357142873108387,
+          0,
+          0,
+          0,
+          0.0357142873108387
+        ],
+        "neighbors": 1,
+        "isolation": 1,
+        "recR": 6.3,
+        "det": 0.00004555394196931745,
+        "extents": [
+          6.299999718368066,
+          6.299999718368066,
+          6.299999718368066
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      },
+      {
+        "instanceIndex": 503,
+        "slot": 503,
+        "code": 503,
+        "weight": 1,
+        "rawCenter": [
+          -105.12611389160156,
+          15.740426063537598,
+          156.02371215820312
+        ],
+        "center": [
+          -105.12611389160156,
+          12.530140955620963,
+          156.02371215820312
+        ],
+        "sc": 2.3875647668393785,
+        "G": [
+          0.02701888233423233,
+          0.0017846961272880435,
+          0.004667721688747406,
+          0.0017846961272880435,
+          0.04755733162164688,
+          -0.0004025873204227537,
+          0.004667721688747406,
+          -0.0004025873204227537,
+          0.04665832966566086
+        ],
+        "neighbors": 11,
+        "isolation": 0.37615740740740733,
+        "recR": 11.727430555555555,
+        "det": 0.00005875757033317332,
+        "extents": [
+          15.9070277796209,
+          8.852817421203804,
+          9.274566512019387
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      },
+      {
+        "instanceIndex": 550,
+        "slot": 550,
+        "code": 550,
+        "weight": 1,
+        "rawCenter": [
+          -96.59083557128906,
+          16.749183654785156,
+          168.11117553710938
+        ],
+        "center": [
+          -96.59083557128906,
+          15.622880476703168,
+          168.11117553710938
+        ],
+        "sc": 2.6291079812206575,
+        "G": [
+          0.03972652181982994,
+          -0.00029075544443912804,
+          -0.005539127625524998,
+          -0.00029075544443912804,
+          0.045066408812999725,
+          -0.0018058707937598228,
+          -0.005539127625524998,
+          -0.0018058707937598228,
+          0.03056350350379944
+        ],
+        "neighbors": 10,
+        "isolation": 0.5,
+        "recR": 10.649999999999999,
+        "det": 0.00005319812820537887,
+        "extents": [
+          9.98714296457453,
+          8.479124868179719,
+          12.934939020553353
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      }
+    ],
+    "pose": {
+      "eye": [
+        -133.80849766117734,
+        102.1856918334961,
+        89.66197967529297
+      ],
+      "target": [
+        -127.31693267822266,
+        102.1856918334961,
+        89.66197967529297
+      ],
+      "lookDirection": [
+        1,
+        0,
+        0
+      ],
+      "instanceIndex": 407,
+      "axis": 0,
+      "near": 5,
+      "far": 6000,
+      "profile": "birth-near-12"
+    },
+    "poseStatus": "radial-input-admissible",
+    "candidateCount": 600,
+    "admissibleCount": 600,
+    "newbornCandidateCount": 32,
+    "selectedBeforeFragmentAndFieldResults": true,
+    "colorSelection": false,
+    "coverageClaim": false,
+    "quotas": [
+      {
+        "name": "primary",
+        "first": 407,
+        "status": "selected",
+        "listCount": 32
+      },
+      {
+        "name": "reach",
+        "first": 283,
+        "status": "selected",
+        "listCount": 600
+      },
+      {
+        "name": "isolationMin",
+        "first": 283,
+        "status": "duplicate-not-refilled",
+        "listCount": 600
+      },
+      {
+        "name": "isolationMax",
+        "first": 0,
+        "status": "selected",
+        "listCount": 600
+      },
+      {
+        "name": "lipInside",
+        "first": 503,
+        "status": "selected",
+        "listCount": 8
+      },
+      {
+        "name": "lipOutside",
+        "first": 550,
+        "status": "selected",
+        "listCount": 592
+      }
+    ],
+    "rankArchive": {
+      "file": "output/playwright/ink-appearance-3d-boundaries/mus0qjip-emission-boundaries-ssfr-600-emission-cp-12-candidate-ranks-before-frame.u32",
+      "bytes": 19328,
+      "sha256": "912f9d3271fa45e18a4522aff4b2ff0e74672e3e11af0a16513e259a2eb10d47"
+    },
+    "rankSections": [
+      {
+        "label": "list-bulk",
+        "offsetBytes": 0,
+        "count": 0,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-reach",
+        "offsetBytes": 0,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-isolationMin",
+        "offsetBytes": 2400,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-isolationMax",
+        "offsetBytes": 4800,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-lipInside",
+        "offsetBytes": 7200,
+        "count": 8,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-lipOutside",
+        "offsetBytes": 7232,
+        "count": 592,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-primary",
+        "offsetBytes": 9600,
+        "count": 32,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-reach",
+        "offsetBytes": 9728,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-isolationMin",
+        "offsetBytes": 12128,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-isolationMax",
+        "offsetBytes": 14528,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-lipInside",
+        "offsetBytes": 16928,
+        "count": 8,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-lipOutside",
+        "offsetBytes": 16960,
+        "count": 592,
+        "strideBytes": 4
+      }
+    ],
+    "wallArchive": {
+      "file": "output/playwright/ink-appearance-3d-boundaries/mus0qjip-emission-boundaries-ssfr-600-emission-cp-12-wall-rank-input-scores.u32",
+      "bytes": 896,
+      "sha256": "9b76f05cae2b9dcc33a34a7f46f7d369312b612a91937fb989f4ee5fe42efa21"
+    },
+    "wallLayout": {
+      "strideBytes": 32,
+      "columns": [
+        "pi:u32",
+        "faceOrder:u32",
+        "axis:u32",
+        "high:u32",
+        "signedDistance:f64",
+        "face:f64"
+      ]
+    },
+    "listCount": 28,
+    "fullListsPreserved": true
+  },
+  "predictiveShape": {
+    "sph": [
+      15,
+      0,
+      80,
+      1,
+      -220,
+      0,
+      -220,
+      -88,
+      220,
+      300,
+      220,
+      144,
+      0.44999998807907104,
+      0,
+      0,
+      0
+    ],
+    "env": [
+      -88,
+      414.6400146484375,
+      182,
+      1,
+      -220,
+      0,
+      -220,
+      1,
+      220,
+      300,
+      220,
+      0,
+      225,
+      38,
+      1,
+      -1,
+      1,
+      0.41999998688697815,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "provenance": "declared scenario f32 inputs; not observed GPU uploads"
+  },
+  "fieldPlan": {
+    "capacity": 12000,
+    "domain": {
+      "min": [
+        -256,
+        -32,
+        -256
+      ],
+      "max": [
+        256,
+        488,
+        256
+      ]
+    },
+    "nx": 65,
+    "ny": 66,
+    "nz": 65,
+    "nodes": 278850,
+    "cx": 19,
+    "cy": 19,
+    "cz": 19,
+    "cells": 6859,
+    "solidCount": 0,
+    "solids": [],
+    "uniformBytes": 256,
+    "headsOffset": 64,
+    "linksOffset": 6923,
+    "solidsOffset": 18923,
+    "packageBytes": 75692,
+    "residentBytes": 2306812,
+    "resources": [
+      {
+        "name": "AB",
+        "bytes": 2230800,
+        "kind": "texture"
+      },
+      {
+        "name": "index-census-solids-diagnostic",
+        "bytes": 75692,
+        "kind": "storage"
+      },
+      {
+        "name": "params",
+        "bytes": 256,
+        "kind": "uniform"
+      },
+      {
+        "name": "diagnostic-stage",
+        "bytes": 64,
+        "kind": "staging"
+      }
+    ],
+    "domainDeclaration": {
+      "origin": [
+        -256,
+        -32,
+        -256
+      ],
+      "spacing": 8,
+      "counts": [
+        65,
+        66,
+        65
+      ],
+      "max": [
+        256,
+        488,
+        256
+      ],
+      "birthRegions": [
+        {
+          "label": "actual-emitter-declared-64",
+          "min": [
+            -152,
+            326.64,
+            80
+          ],
+          "max": [
+            -24,
+            454.64,
+            208
+          ]
+        },
+        {
+          "label": "all-draw-proxy-envelope-unclipped-q108",
+          "min": [
+            -220.3738184062695,
+            -0.9959740532256447,
+            -222.54715175992987
+          ],
+          "max": [
+            222.54715175992987,
+            126.88225765592595,
+            222.54715175992987
+          ]
+        }
+      ],
+      "scope": "aligned physical+live-kernel+observed-proxy+declared-birth union, not viewport",
+      "allDrawProxyEnvelope": {
+        "declared": 600,
+        "included": 600,
+        "unresolved": [],
+        "clipped": false,
+        "sourceAliveSelection": false,
+        "extentsCertified": false
+      }
+    }
+  },
+  "memoryBeforeField": {
+    "materialResidentBytes": 668352,
+    "materialSimultaneousBytes": 668352,
+    "otherResidentBytes": 2977152,
+    "otherSimultaneousBytes": 4993568,
+    "f": {
+      "Q": 48,
+      "U": 256,
+      "width": 640,
+      "height": 480,
+      "queries": 768,
+      "records": 15360,
+      "controls": 512,
+      "targets": 6144000,
+      "resident": 6160640,
+      "stage": 15360,
+      "nodalStage": 131072,
+      "depthByteBasis": "4B/texel logical estimate; not driver measurement",
+      "groupsAndPipelinesBytesUnknown": true
+    }
+  },
+  "poseRaw": {
+    "file": "output/playwright/ink-appearance-3d-boundaries/mus0qjip-emission-boundaries-ssfr-600-emission-cp-12-same-frame-source-packet.u32",
+    "bytes": 2016416,
+    "sha256": "2dccd3fbc483b93520f09f9d99baed0a0bee7e6defa0c0447c30fcf875d4a0f4"
+  },
+  "identity": {
+    "source": {
+      "sessionGeneration": 1,
+      "ownerGeneration": 1,
+      "materialEpoch": 2,
+      "submittedMaterialRevision": 13,
+      "physicalRevision": 17,
+      "geometryRevision": 17,
+      "renderProducerRevision": 17,
+      "capacity": 12000
+    },
+    "renderer": "actual-renderer-object",
+    "allocationRevision": 8,
+    "serial": 2,
+    "kind": "ssfr",
+    "guideOwner": 0,
+    "guideRevision": 0,
+    "fw": 640,
+    "fh": 480,
+    "bw": 640,
+    "bh": 480
+  },
+  "uniformRaw": {
+    "file": "output/playwright/ink-appearance-3d-boundaries/mus0qjip-emission-boundaries-ssfr-600-emission-cp-12-actual-host-upload-uniforms.u32",
+    "bytes": 320,
+    "sha256": "76bbf4372b2caedc3900e30919fb10b7f044d5f701ce48fadf8a7436e8495fbb"
+  },
+  "uniformProvenance": "host exact f32 copies of actual uploads; not GPU uniform readback",
+  "uniforms": {
+    "sph": [
+      15,
+      0,
+      80,
+      1,
+      -220,
+      0,
+      -220,
+      -88,
+      220,
+      300,
+      220,
+      144,
+      0.44999998807907104,
+      0,
+      0,
+      0
+    ],
+    "env": [
+      -88,
+      414.6400146484375,
+      182,
+      1,
+      -220,
+      0,
+      -220,
+      1,
+      220,
+      300,
+      220,
+      0,
+      225,
+      38,
+      1,
+      -1,
+      1,
+      0.41999998688697815,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "r": [
+      9.848488473672702e-17,
+      0,
+      1.0008339881896973,
+      1,
+      0,
+      2.1445069313049316,
+      0,
+      0,
+      1.6083801984786987,
+      0,
+      -6.128340945155497e-17,
+      -6.123234262925839e-17,
+      -144.21055603027344,
+      -219.13792419433594,
+      128.91592407226562,
+      133.80850219726562,
+      -133.80850219726562,
+      102.1856918334961,
+      89.66197967529297,
+      0.466307669878006,
+      6.123234262925839e-17,
+      0,
+      1,
+      1.3333333730697632,
+      0,
+      1,
+      0,
+      640,
+      1,
+      0,
+      -6.123234262925839e-17,
+      480
+    ]
+  },
+  "sameSource": [
+    {
+      "key": "pv",
+      "equal": true
+    },
+    {
+      "key": "alive",
+      "equal": true
+    },
+    {
+      "key": "material",
+      "equal": true
+    },
+    {
+      "key": "materialState",
+      "equal": true
+    },
+    {
+      "key": "counters",
+      "equal": true
+    },
+    {
+      "key": "parts",
+      "equal": true
+    },
+    {
+      "key": "g",
+      "equal": true
+    },
+    {
+      "key": "index",
+      "equal": true
+    },
+    {
+      "key": "wave",
+      "equal": true
+    },
+    {
+      "key": "draw",
+      "equal": true
+    }
+  ],
+  "descriptorComparison": {
+    "ok": true,
+    "failureCount": 0,
+    "failures": [],
+    "maximumOrdinaryError": 0.000009680439291059884,
+    "maximumExtentError": 0.00000447862160157797,
+    "instancesCompared": 600,
+    "capacityTailCategoriesCompared": 11400,
+    "scope": "all actual draw descriptors; no pixel contribution claim"
+  },
+  "fieldDiagnostic": {
+    "status": "complete",
+    "visibilityCertified": true,
+    "faultFlags": 0,
+    "identity": {
+      "sessionGeneration": 1,
+      "ownerGeneration": 1,
+      "materialEpoch": 2,
+      "submittedMaterialRevision": 13,
+      "physicalRevision": 17,
+      "geometryRevision": 17,
+      "renderProducerRevision": 17,
+      "capacity": 12000
+    },
+    "fieldRevision": 1,
+    "words": [
+      600,
+      0,
+      2,
+      1,
+      13,
+      600,
+      600,
+      278850,
+      719097,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "identityGuardLayers": {
+      "internalOwnerBeforeRange": true,
+      "sharedLeaseHeld": true,
+      "authoritativeSourceCheckedAfterAwait": true,
+      "sourceCanMutateDuringLease": false
+    }
+  },
+  "fieldDiagnosticRaw": {
+    "file": "output/playwright/ink-appearance-3d-boundaries/mus0qjip-emission-boundaries-ssfr-600-emission-cp-12-field-di.u32",
+    "bytes": 64,
+    "sha256": "2465172d23ce075f9db5925cbe6aebec27a372a9bb26eaa4fb38c09dc76b367c"
+  },
+  "proxyDiagnostic": {
+    "status": "complete",
+    "faultFlags": 0,
+    "words": [
+      1,
+      0,
+      2,
+      600,
+      600,
+      0,
+      0,
+      11400,
+      0,
+      0,
+      0,
+      12000,
+      2,
+      13,
+      17,
+      0
+    ],
+    "identity": {
+      "source": {
+        "sessionGeneration": 1,
+        "ownerGeneration": 1,
+        "materialEpoch": 2,
+        "submittedMaterialRevision": 13,
+        "physicalRevision": 17,
+        "geometryRevision": 17,
+        "renderProducerRevision": 17,
+        "capacity": 12000
+      },
+      "renderer": {
+        "proxyBound": {
+          "bg": {},
+          "entries": [
+            {
+              "binding": 0,
+              "resource": {
+                "buffer": {}
+              }
+            },
+            {
+              "binding": 1,
+              "resource": {
+                "buffer": {}
+              }
+            },
+            {
+              "binding": 2,
+              "resource": {
+                "buffer": {}
+              }
+            },
+            {
+              "binding": 3,
+              "resource": {
+                "buffer": {}
+              }
+            },
+            {
+              "binding": 4,
+              "resource": {
+                "buffer": {}
+              }
+            },
+            {
+              "binding": 5,
+              "resource": {
+                "buffer": {}
+              }
+            },
+            {
+              "binding": 6,
+              "resource": {
+                "buffer": {}
+              }
+            }
+          ]
+        },
+        "proxyCallback": false,
+        "proxyClosed": false,
+        "proxySerial": 2,
+        "proxyAllocationRevision": 8,
+        "proxyEnvDefault": false,
+        "proxyEnvShadow": [
+          -88,
+          414.6400146484375,
+          182,
+          1,
+          -220,
+          0,
+          -220,
+          1,
+          220,
+          300,
+          220,
+          0,
+          225,
+          38,
+          1,
+          -1,
+          1,
+          0.41999998688697815,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kind": "ssfr",
+        "canvas": "ref: <Node>",
+        "device": {},
+        "ctx": {},
+        "format": "bgra8unorm",
+        "lastErr": null,
+        "ptR": 15,
+        "wallAdhesion": 0.45,
+        "blurIterations": 2,
+        "cfIterations": 3,
+        "depthRadiusScale": 1,
+        "depthMaxRadiusPx": 16,
+        "thicknessBlurIterations": 1,
+        "ssfr": {
+          "view": 0,
+          "wCaustics": 1,
+          "range": 40,
+          "ptR": 15,
+          "wFresnel": 1,
+          "wBeer": 1,
+          "wSpec": 1,
+          "wRefr": 1,
+          "wAbsorb": 1,
+          "wFoam": 0.45,
+          "wThick": 1,
+          "sigmaR": 0.008,
+          "sigmaG": 0.004,
+          "sigmaB": 0.002,
+          "ior": 1.333,
+          "renderLod": 0
+        },
+        "yaw": -1.5707963267948966,
+        "pitch": 0,
+        "dist": 820,
+        "target": [
+          -127.31693267822266,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "flyEye": [
+          -133.80849766117734,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "r3pBuf": {},
+        "sphBuf": {},
+        "dirBufH": {},
+        "dirBufV": {},
+        "dirBufCf": {},
+        "envBuf": {},
+        "ssfrBuf": {},
+        "icoBuf": {},
+        "sphBufBody": {},
+        "dummySolidBuf": {},
+        "dummyClusterBuf": {},
+        "lightBuf": {},
+        "pipeSph": {},
+        "pipeBack": {},
+        "pipeThick": {},
+        "pipeBlur": {},
+        "pipeGauss": {},
+        "pipeCf": {},
+        "pipeShade": {},
+        "pipeWw": {},
+        "pipeTemporal": {},
+        "L_cam": {},
+        "L_blur": {},
+        "L_shade": {},
+        "L_ww": {},
+        "L_temporal": {},
+        "bgWw": {},
+        "dummyWw": {},
+        "sampler": {},
+        "particleBuf": {},
+        "bgSph": {},
+        "bgBlurAH": {},
+        "bgBlurBV": {},
+        "bgGaussThH": {},
+        "sceneAsset": {
+          "device": {},
+          "pbr": {
+            "device": {},
+            "color": {},
+            "normal": {},
+            "sampler": {}
+          },
+          "layout": {},
+          "bindGroup": {},
+          "nodes": {},
+          "triangles": {},
+          "params": {},
+          "data": {
+            "0": -88,
+            "1": 307,
+            "2": 228,
+            "3": 400,
+            "4": 1,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0,
+            "9": 0,
+            "10": 0,
+            "11": 1,
+            "12": 1,
+            "13": 1,
+            "14": 1,
+            "15": 0,
+            "16": 0,
+            "17": 8191,
+            "18": 8191,
+            "19": 10238,
+            "20": 10238,
+            "21": 18429,
+            "22": 0,
+            "23": 0
+          },
+          "triangleCount": 45850,
+          "ranges": [
+            [
+              0,
+              8191
+            ],
+            [
+              8191,
+              10238
+            ],
+            [
+              10238,
+              18429
+            ]
+          ],
+          "refs": 1,
+          "alive": true
+        },
+        "bgCfA": {},
+        "bgCfB": {},
+        "bgShade": {},
+        "cssW": 640,
+        "cssH": 480,
+        "bw": 640,
+        "bh": 480,
+        "fw": 640,
+        "fh": 480,
+        "resolutionLimited": false,
+        "ssfrFullResolutionPixelBudget": 500000,
+        "particleLodStrideOverride": 0,
+        "lastParticleLod": {
+          "sourceCount": 600,
+          "renderedCount": 600,
+          "stride": 1,
+          "radiusScale": 1,
+          "thicknessScale": 1,
+          "mode": "uniform",
+          "surfaceCount": 0
+        },
+        "surfaceIndexBuf": {},
+        "surfaceIndirectBuf": {},
+        "surfaceSelectedCount": 600,
+        "surfaceParticleCount": 600,
+        "surfaceInteriorStride": 1,
+        "fieldA": {},
+        "fieldB": {},
+        "fieldRaw": {},
+        "fieldBack": {},
+        "fieldThick": {},
+        "depthTex": {},
+        "viewA": {},
+        "viewB": {},
+        "viewRaw": {},
+        "viewBack": {},
+        "viewThick": {},
+        "viewDepth": {},
+        "offscreen": true,
+        "offTex": {},
+        "headlessSet": true,
+        "frameColorTex": {},
+        "indirectBuf": {},
+        "_r3p": {
+          "0": 9.848488473672702e-17,
+          "1": 0,
+          "2": 1.0008339881896973,
+          "3": 1,
+          "4": 0,
+          "5": 2.1445069313049316,
+          "6": 0,
+          "7": 0,
+          "8": 1.6083801984786987,
+          "9": 0,
+          "10": -6.128340945155497e-17,
+          "11": -6.123234262925839e-17,
+          "12": -144.21055603027344,
+          "13": -219.13792419433594,
+          "14": 128.91592407226562,
+          "15": 133.80850219726562,
+          "16": -133.80850219726562,
+          "17": 102.1856918334961,
+          "18": 89.66197967529297,
+          "19": 0.466307669878006,
+          "20": 6.123234262925839e-17,
+          "21": 0,
+          "22": 1,
+          "23": 1.3333333730697632,
+          "24": 0,
+          "25": 1,
+          "26": 0,
+          "27": 640,
+          "28": 1,
+          "29": 0,
+          "30": -6.123234262925839e-17,
+          "31": 480
+        },
+        "_sph16": {
+          "0": 15,
+          "1": 0,
+          "2": 80,
+          "3": 1,
+          "4": -220,
+          "5": 0,
+          "6": -220,
+          "7": -88,
+          "8": 220,
+          "9": 300,
+          "10": 220,
+          "11": 144,
+          "12": 0.44999998807907104,
+          "13": 0,
+          "14": 0,
+          "15": 0
+        },
+        "_ssfrViews": {
+          "f32": {
+            "0": 0,
+            "1": 1,
+            "2": 40,
+            "3": 15,
+            "4": 1,
+            "5": 1,
+            "6": 1,
+            "7": 1,
+            "8": 1,
+            "9": 0.44999998807907104,
+            "10": 1,
+            "11": 0.00800000037997961,
+            "12": 0.004000000189989805,
+            "13": 0.0020000000949949026,
+            "14": 1.3329999446868896,
+            "15": 0
+          },
+          "u32": {
+            "0": 0,
+            "1": 1065353216,
+            "2": 1109393408,
+            "3": 1097859072,
+            "4": 1065353216,
+            "5": 1065353216,
+            "6": 1065353216,
+            "7": 1065353216,
+            "8": 1065353216,
+            "9": 1055286886,
+            "10": 1065353216,
+            "11": 1006834287,
+            "12": 998445679,
+            "13": 990057071,
+            "14": 1068146622,
+            "15": 0
+          }
+        },
+        "_maxPass": 99,
+        "_renderPassCount": 21,
+        "_gpuProfiler": {
+          "supported": false,
+          "device": {},
+          "maxPasses": 48,
+          "querySet": null,
+          "resolveBuffer": null,
+          "readBuffer": null,
+          "active": false,
+          "readBusy": false,
+          "names": [],
+          "pendingNames": [],
+          "seen": {}
+        },
+        "aniso": true,
+        "gBuf": {},
+        "bloomAmt": 0.6,
+        "bloomOk": true,
+        "bloomA": {},
+        "bloomB": {},
+        "viewBloomA": {},
+        "viewBloomB": {},
+        "pipeBright3": {},
+        "pipeBloomBlur": {},
+        "pipeBloomComp": {},
+        "L_bright": {},
+        "dirBufBloomH": {},
+        "dirBufBloomV": {},
+        "bloomW": 160,
+        "bloomH": 120,
+        "sceneTex": {},
+        "viewScene": {},
+        "historyColor": [
+          {},
+          {}
+        ],
+        "historyDepth": [
+          {},
+          {}
+        ],
+        "temporalBuf": {},
+        "previousBodyBuf": {},
+        "temporalIndex": 0,
+        "temporalFrame": 2,
+        "temporalValid": true,
+        "temporalWeight": 0,
+        "_prevTemporalCamera": {
+          "0": 9.848488473672702e-17,
+          "1": 0,
+          "2": 1.0008339881896973,
+          "3": 1,
+          "4": 0,
+          "5": 2.1445069313049316,
+          "6": 0,
+          "7": 0,
+          "8": 1.6083801984786987,
+          "9": 0,
+          "10": -6.128340945155497e-17,
+          "11": -6.123234262925839e-17,
+          "12": -144.21055603027344,
+          "13": -219.13792419433594,
+          "14": 128.91592407226562,
+          "15": 133.80850219726562,
+          "16": -133.80850219726562,
+          "17": 102.1856918334961,
+          "18": 89.66197967529297,
+          "19": 0.466307669878006,
+          "20": 6.123234262925839e-17,
+          "21": 0,
+          "22": 1,
+          "23": 1.3333333730697632,
+          "24": 0,
+          "25": 1,
+          "26": 0,
+          "27": 640,
+          "28": 1,
+          "29": 0,
+          "30": -6.123234262925839e-17,
+          "31": 480
+        },
+        "_temporalParams": {
+          "0": 0,
+          "1": 3,
+          "2": 0,
+          "3": 0,
+          "4": 9.848488473672702e-17,
+          "5": 0,
+          "6": 1.0008339881896973,
+          "7": 1,
+          "8": 0,
+          "9": 2.1445069313049316,
+          "10": 0,
+          "11": 0,
+          "12": 1.6083801984786987,
+          "13": 0,
+          "14": -6.128340945155497e-17,
+          "15": -6.123234262925839e-17,
+          "16": -232.37132263183594,
+          "17": -837.730224609375,
+          "18": 96.62808990478516,
+          "19": 101.54756927490234,
+          "20": -101.54756927490234,
+          "21": 390.6400146484375,
+          "22": 144.47537231445312,
+          "23": 1
+        },
+        "_prevTemporalView": 0,
+        "_prevTemporalBodyCount": 0,
+        "iblSamp": {},
+        "iblSpecTex": {},
+        "iblIrrTex": {},
+        "_iblKey": "225.0,38.0,1.00,0.42",
+        "dummyHfBuf": {},
+        "_vpV": {
+          "0": 6.123234262925839e-17,
+          "1": 0,
+          "2": -1,
+          "3": 0,
+          "4": 0,
+          "5": 1,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 6.123234262925839e-17,
+          "11": 0,
+          "12": -89.66197967529297,
+          "13": -102.1856918334961,
+          "14": -133.80850219726562,
+          "15": 1
+        },
+        "_vpP": {
+          "0": 1.6083801984786987,
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 2.1445069313049316,
+          "6": 0,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": -1.0008339881896973,
+          "11": -1,
+          "12": 0,
+          "13": 0,
+          "14": -5.004169940948486,
+          "15": 0
+        },
+        "_vpO": {
+          "0": 9.848488473672702e-17,
+          "1": 0,
+          "2": 1.0008339881896973,
+          "3": 1,
+          "4": 0,
+          "5": 2.1445069313049316,
+          "6": 0,
+          "7": 0,
+          "8": 1.6083801984786987,
+          "9": 0,
+          "10": -6.128340945155497e-17,
+          "11": -6.123234262925839e-17,
+          "12": -144.21055603027344,
+          "13": -219.13792419433594,
+          "14": 128.91592407226562,
+          "15": 133.80850219726562
+        }
+      },
+      "allocationRevision": 8,
+      "serial": 2,
+      "kind": "ssfr",
+      "guideOwner": 0,
+      "guideRevision": 0,
+      "fw": 640,
+      "fh": 480,
+      "bw": 640,
+      "bh": 480
+    }
+  },
+  "proxyDiagnosticRaw": {
+    "file": "output/playwright/ink-appearance-3d-boundaries/mus0qjip-emission-boundaries-ssfr-600-emission-cp-12-proxy-di.u32",
+    "bytes": 64,
+    "sha256": "8bd9bca519decac9c75c709f5e91b3acb8b4e701e9102c79e6f5863df2b2cf8d"
+  },
+  "declaration": {
+    "queries": [
+      {
+        "index": 0,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          319,
+          239
+        ],
+        "instanceIndex": 407,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -127.31693267822266,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 1,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          319,
+          239
+        ],
+        "instanceIndex": 407,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -127.31693267822266,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 2,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          536,
+          239
+        ],
+        "instanceIndex": 407,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -127.31693267822266,
+          102.1856918334961,
+          92.38844093579348
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 3,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          536,
+          239
+        ],
+        "instanceIndex": 407,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -127.31693267822266,
+          102.1856918334961,
+          92.38844093579348
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 4,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          319,
+          23
+        ],
+        "instanceIndex": 407,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -127.31693267822266,
+          104.91215309399661,
+          89.66197967529297
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 5,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          319,
+          23
+        ],
+        "instanceIndex": 407,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -127.31693267822266,
+          104.91215309399661,
+          89.66197967529297
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 6,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          103,
+          456
+        ],
+        "instanceIndex": 407,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -127.31693267822266,
+          99.45923057299558,
+          86.93551841479245
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 7,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          103,
+          456
+        ],
+        "instanceIndex": 407,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -127.31693267822266,
+          99.45923057299558,
+          86.93551841479245
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 8,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          155,
+          415
+        ],
+        "instanceIndex": 283,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          137.39492797851562,
+          9.856238385899246,
+          2.9521989822387695
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 9,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          155,
+          415
+        ],
+        "instanceIndex": 283,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          137.39492797851562,
+          9.856238385899246,
+          2.9521989822387695
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 10,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          175,
+          415
+        ],
+        "instanceIndex": 283,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          137.39492797851562,
+          9.856238385899246,
+          13.590755111433662
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 11,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          175,
+          415
+        ],
+        "instanceIndex": 283,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          137.39492797851562,
+          9.856238385899246,
+          13.590755111433662
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 12,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          155,
+          395
+        ],
+        "instanceIndex": 283,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          137.39492797851562,
+          20.49479451509414,
+          2.9521989822387695
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 13,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          155,
+          395
+        ],
+        "instanceIndex": 283,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          137.39492797851562,
+          20.49479451509414,
+          2.9521989822387695
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 14,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          135,
+          435
+        ],
+        "instanceIndex": 283,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          137.39492797851562,
+          -0.7823177432956463,
+          -7.686357146956123
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 15,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          135,
+          435
+        ],
+        "instanceIndex": 283,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          137.39492797851562,
+          -0.7823177432956463,
+          -7.686357146956123
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 16,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          -1,
+          -1
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -195.4973602294922,
+          18.758094787597656,
+          -216
+        ],
+        "inViewport": false,
+        "projectionStatus": "behind-camera",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 17,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          -1,
+          -1
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -195.4973602294922,
+          18.758094787597656,
+          -216
+        ],
+        "inViewport": false,
+        "projectionStatus": "behind-camera",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 18,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          -1,
+          -1
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -195.4973602294922,
+          18.758094787597656,
+          -213.3540001182854
+        ],
+        "inViewport": false,
+        "projectionStatus": "behind-camera",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 19,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          -1,
+          -1
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -195.4973602294922,
+          18.758094787597656,
+          -213.3540001182854
+        ],
+        "inViewport": false,
+        "projectionStatus": "behind-camera",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 20,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          -1,
+          -1
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -195.4973602294922,
+          21.404094669312244,
+          -216
+        ],
+        "inViewport": false,
+        "projectionStatus": "behind-camera",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 21,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          -1,
+          -1
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -195.4973602294922,
+          21.404094669312244,
+          -216
+        ],
+        "inViewport": false,
+        "projectionStatus": "behind-camera",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 22,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          -1,
+          -1
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -195.4973602294922,
+          16.11209490588307,
+          -218.6459998817146
+        ],
+        "inViewport": false,
+        "projectionStatus": "behind-camera",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 23,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          -1,
+          -1
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -195.4973602294922,
+          16.11209490588307,
+          -218.6459998817146
+        ],
+        "inViewport": false,
+        "projectionStatus": "behind-camera",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 24,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          1510,
+          1848
+        ],
+        "instanceIndex": 503,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -105.12611389160156,
+          12.530140955620963,
+          156.02371215820312
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 25,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          1510,
+          1848
+        ],
+        "instanceIndex": 503,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -105.12611389160156,
+          12.530140955620963,
+          156.02371215820312
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 26,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          1630,
+          1848
+        ],
+        "instanceIndex": 503,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -105.12611389160156,
+          12.530140955620963,
+          162.7046638256439
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 27,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          1630,
+          1848
+        ],
+        "instanceIndex": 503,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -105.12611389160156,
+          12.530140955620963,
+          162.7046638256439
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 28,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          1510,
+          1728
+        ],
+        "instanceIndex": 503,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -105.12611389160156,
+          19.21109262306174,
+          156.02371215820312
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 29,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          1510,
+          1728
+        ],
+        "instanceIndex": 503,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -105.12611389160156,
+          19.21109262306174,
+          156.02371215820312
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 30,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          1390,
+          1968
+        ],
+        "instanceIndex": 503,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -105.12611389160156,
+          5.8491892881801855,
+          149.34276049076234
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 31,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          1390,
+          1968
+        ],
+        "instanceIndex": 503,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -105.12611389160156,
+          5.8491892881801855,
+          149.34276049076234
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 32,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          1404,
+          1437
+        ],
+        "instanceIndex": 550,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -96.59083557128906,
+          15.622880476703168,
+          168.11117553710938
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 33,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          1404,
+          1437
+        ],
+        "instanceIndex": 550,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -96.59083557128906,
+          15.622880476703168,
+          168.11117553710938
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 34,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          1462,
+          1437
+        ],
+        "instanceIndex": 550,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -96.59083557128906,
+          15.622880476703168,
+          172.30577558223067
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 35,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          1462,
+          1437
+        ],
+        "instanceIndex": 550,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -96.59083557128906,
+          15.622880476703168,
+          172.30577558223067
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 36,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          1404,
+          1379
+        ],
+        "instanceIndex": 550,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -96.59083557128906,
+          19.81748052182447,
+          168.11117553710938
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 37,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          1404,
+          1379
+        ],
+        "instanceIndex": 550,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -96.59083557128906,
+          19.81748052182447,
+          168.11117553710938
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 38,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          1346,
+          1495
+        ],
+        "instanceIndex": 550,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -96.59083557128906,
+          11.428280431581864,
+          163.91657549198808
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      {
+        "index": 39,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          1346,
+          1495
+        ],
+        "instanceIndex": 550,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -96.59083557128906,
+          11.428280431581864,
+          163.91657549198808
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      }
+    ],
+    "width": 640,
+    "height": 480,
+    "maxQueries": 48,
+    "absoluteMaxQueries": 96,
+    "profile": "birth-near-12",
+    "quotas": [
+      {
+        "name": "primary",
+        "first": 407,
+        "status": "selected",
+        "listCount": 32
+      },
+      {
+        "name": "reach",
+        "first": 283,
+        "status": "selected",
+        "listCount": 600
+      },
+      {
+        "name": "isolationMin",
+        "first": 283,
+        "status": "duplicate-not-refilled",
+        "listCount": 600
+      },
+      {
+        "name": "isolationMax",
+        "first": 0,
+        "status": "selected",
+        "listCount": 600
+      },
+      {
+        "name": "lipInside",
+        "first": 503,
+        "status": "selected",
+        "listCount": 8
+      },
+      {
+        "name": "lipOutside",
+        "first": 550,
+        "status": "selected",
+        "listCount": 592
+      }
+    ],
+    "selectedIndices": [
+      407,
+      283,
+      0,
+      503,
+      550
+    ],
+    "selection": "inputs and independent descriptors before F outputs, no A/B/c selection",
+    "nativeQueries": false
+  },
+  "assetHostRaw": {
+    "file": "output/playwright/ink-appearance-3d-boundaries/mus0qjip-emission-boundaries-ssfr-600-emission-cp-12-actual-scene-asset-host-upload.u32",
+    "bytes": 96,
+    "sha256": "2f080ac52966881457881948ac6fd143d6261e8fffe9338ab2fb8cf1a920d659"
+  },
+  "opaqueCensus": {
+    "bodies": 0,
+    "rocks": 0,
+    "envBodies": 0,
+    "envRocks": 0,
+    "assets": {
+      "objectPresent": true,
+      "triangleCount": 45850,
+      "ranges": [
+        [
+          0,
+          8191
+        ],
+        [
+          8191,
+          10238
+        ],
+        [
+          10238,
+          18429
+        ]
+      ],
+      "hostUploadBytes": 96,
+      "hostUploadRaw": {
+        "file": "output/playwright/ink-appearance-3d-boundaries/mus0qjip-emission-boundaries-ssfr-600-emission-cp-12-actual-scene-asset-host-upload.u32",
+        "bytes": 96,
+        "sha256": "2f080ac52966881457881948ac6fd143d6261e8fffe9338ab2fb8cf1a920d659"
+      }
+    },
+    "tank": true,
+    "tap": [
+      -88,
+      390.64,
+      144
+    ],
+    "fieldSolids": [],
+    "sceneVisibilityQualified": false
+  },
+  "fragmentRaw": {
+    "file": "output/playwright/ink-appearance-3d-boundaries/mus0qjip-emission-boundaries-ssfr-600-emission-cp-12-f80-before-assert.u32",
+    "bytes": 15360,
+    "sha256": "d91eccf6d80c656f37bd170db094ecd426e7251d78d8cca61ab2cabfb73046f6"
+  },
+  "cameraBits": [
+    {
+      "queryIndex": 0,
+      "channels": [
+        {
+          "actual": 3271937786,
+          "expected": 3271937786,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1120689939,
+          "expected": 1120689939,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1119048431,
+          "expected": 1119048431,
+          "status": "same-upload-bits"
+        }
+      ],
+      "mismatch": false
+    },
+    {
+      "queryIndex": 1,
+      "channels": [
+        {
+          "actual": 3271937786,
+          "expected": 3271937786,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1120689939,
+          "expected": 1120689939,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1119048431,
+          "expected": 1119048431,
+          "status": "same-upload-bits"
+        }
+      ],
+      "mismatch": false
+    },
+    {
+      "queryIndex": 2,
+      "channels": [
+        {
+          "actual": 3271937786,
+          "expected": 3271937786,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1120689939,
+          "expected": 1120689939,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1119048431,
+          "expected": 1119048431,
+          "status": "same-upload-bits"
+        }
+      ],
+      "mismatch": false
+    },
+    {
+      "queryIndex": 3,
+      "channels": [
+        {
+          "actual": 3271937786,
+          "expected": 3271937786,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1120689939,
+          "expected": 1120689939,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1119048431,
+          "expected": 1119048431,
+          "status": "same-upload-bits"
+        }
+      ],
+      "mismatch": false
+    },
+    {
+      "queryIndex": 4,
+      "channels": [
+        {
+          "actual": 3271937786,
+          "expected": 3271937786,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1120689939,
+          "expected": 1120689939,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1119048431,
+          "expected": 1119048431,
+          "status": "same-upload-bits"
+        }
+      ],
+      "mismatch": false
+    },
+    {
+      "queryIndex": 5,
+      "channels": [
+        {
+          "actual": 3271937786,
+          "expected": 3271937786,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1120689939,
+          "expected": 1120689939,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1119048431,
+          "expected": 1119048431,
+          "status": "same-upload-bits"
+        }
+      ],
+      "mismatch": false
+    },
+    {
+      "queryIndex": 6,
+      "channels": [
+        {
+          "actual": 3271937786,
+          "expected": 3271937786,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1120689939,
+          "expected": 1120689939,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1119048431,
+          "expected": 1119048431,
+          "status": "same-upload-bits"
+        }
+      ],
+      "mismatch": false
+    },
+    {
+      "queryIndex": 7,
+      "channels": [
+        {
+          "actual": 3271937786,
+          "expected": 3271937786,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1120689939,
+          "expected": 1120689939,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1119048431,
+          "expected": 1119048431,
+          "status": "same-upload-bits"
+        }
+      ],
+      "mismatch": false
+    },
+    {
+      "queryIndex": 8,
+      "channels": [
+        {
+          "actual": 3271937786,
+          "expected": 3271937786,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1120689939,
+          "expected": 1120689939,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1119048431,
+          "expected": 1119048431,
+          "status": "same-upload-bits"
+        }
+      ],
+      "mismatch": false
+    },
+    {
+      "queryIndex": 9,
+      "channels": [
+        {
+          "actual": 3271937786,
+          "expected": 3271937786,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1120689939,
+          "expected": 1120689939,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1119048431,
+          "expected": 1119048431,
+          "status": "same-upload-bits"
+        }
+      ],
+      "mismatch": false
+    },
+    {
+      "queryIndex": 10,
+      "channels": [
+        {
+          "actual": 3271937786,
+          "expected": 3271937786,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1120689939,
+          "expected": 1120689939,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1119048431,
+          "expected": 1119048431,
+          "status": "same-upload-bits"
+        }
+      ],
+      "mismatch": false
+    },
+    {
+      "queryIndex": 11,
+      "channels": [
+        {
+          "actual": 3271937786,
+          "expected": 3271937786,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1120689939,
+          "expected": 1120689939,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1119048431,
+          "expected": 1119048431,
+          "status": "same-upload-bits"
+        }
+      ],
+      "mismatch": false
+    },
+    {
+      "queryIndex": 12,
+      "channels": [
+        {
+          "actual": 3271937786,
+          "expected": 3271937786,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1120689939,
+          "expected": 1120689939,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1119048431,
+          "expected": 1119048431,
+          "status": "same-upload-bits"
+        }
+      ],
+      "mismatch": false
+    },
+    {
+      "queryIndex": 13,
+      "channels": [
+        {
+          "actual": 3271937786,
+          "expected": 3271937786,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1120689939,
+          "expected": 1120689939,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1119048431,
+          "expected": 1119048431,
+          "status": "same-upload-bits"
+        }
+      ],
+      "mismatch": false
+    },
+    {
+      "queryIndex": 14,
+      "channels": [
+        {
+          "actual": 3271937786,
+          "expected": 3271937786,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1120689939,
+          "expected": 1120689939,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1119048431,
+          "expected": 1119048431,
+          "status": "same-upload-bits"
+        }
+      ],
+      "mismatch": false
+    },
+    {
+      "queryIndex": 15,
+      "channels": [
+        {
+          "actual": 3271937786,
+          "expected": 3271937786,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1120689939,
+          "expected": 1120689939,
+          "status": "same-upload-bits"
+        },
+        {
+          "actual": 1119048431,
+          "expected": 1119048431,
+          "status": "same-upload-bits"
+        }
+      ],
+      "mismatch": false
+    }
+  ],
+  "fragments": [
+    {
+      "query": {
+        "index": 0,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          319,
+          239
+        ],
+        "instanceIndex": 407,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -127.31693267822266,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 0,
+        "pixel": [
+          319,
+          239
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 407,
+        "variant": "diagnostic-f32-fragment",
+        "status": "discarded",
+        "invocationCount": 1,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": [
+          -127.31693267822266,
+          102.19198608398438,
+          89.6556625366211
+        ],
+        "origin": [
+          -133.80850219726562,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": 407,
+        "actualInstance": 407,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false,
+        "originZeroSignAmbiguous": false
+      },
+      "fragment": {
+        "ok": true,
+        "kind": "matched-discard",
+        "referenceDiscardReason": "near-discard",
+        "gpuDiscardReasonObserved": false,
+        "reference": {
+          "status": "near-discard",
+          "t": 0.0010045540083567033
+        },
+        "ray": {
+          "origin": [
+            -133.80850219726562,
+            102.1856918334961,
+            89.66197967529297
+          ],
+          "direction": [
+            0.9999990564449263,
+            0.0009696028873826505,
+            -0.000973128716064042
+          ],
+          "side": "front"
+        },
+        "provenance": {
+          "ok": true,
+          "status": "discard-input-provenance"
+        },
+        "supportPointQualified": true,
+        "scope": "historical-body diagnostic fragment only; not native winning pixel"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [
+        "isolation-intermediate"
+      ],
+      "evidence": [
+        {
+          "category": "near-lip-clip-residual",
+          "referenceStatus": "near-discard",
+          "q": null,
+          "clipExercised": false,
+          "lipInput": false,
+          "status": "not-acquired-f32-boundary",
+          "reason": "F80 no branch trace; no complete VS/sc/interpolation sign enclosure",
+          "gpuBranchObserved": false
+        }
+      ],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 1,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          319,
+          239
+        ],
+        "instanceIndex": 407,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -127.31693267822266,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 1,
+        "pixel": [
+          319,
+          239
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 407,
+        "variant": "diagnostic-f32-fragment",
+        "status": "accepted",
+        "invocationCount": 1,
+        "acceptedCount": 1,
+        "nonfiniteCount": 0,
+        "admitted": true,
+        "endpoint": [
+          -127.31693267822266,
+          102.19198608398438,
+          89.6556625366211
+        ],
+        "origin": [
+          -133.80850219726562,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "t": 12.982343673706055,
+        "point": [
+          -120.826171875,
+          102.19828033447266,
+          89.64934539794922
+        ],
+        "owner": 0,
+        "direction": [
+          0.9999990463256836,
+          0.0009696029010228813,
+          -0.0009731287136673927
+        ],
+        "sourceSlot": 407,
+        "actualInstance": 407,
+        "depth": 0,
+        "isolation": 0.9803240895271301,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false,
+        "originZeroSignAmbiguous": false
+      },
+      "fragment": {
+        "ok": true,
+        "error": 0.0000026184559871467172,
+        "limit": 0.00045964682110500134,
+        "ownerActual": 0,
+        "ownerReference": 0,
+        "scope": "historical-body diagnostic fragment only; not native winning pixel",
+        "reference": {
+          "status": "accepted",
+          "t": 12.982341055250068,
+          "point": [
+            -120.82617339156933,
+            102.19827954886826,
+            89.64934618641037
+          ],
+          "q": 0.9999999999999993,
+          "owner": 0,
+          "isolation": 0,
+          "scope": "analytic fragment law; raster sample coverage unqualified"
+        },
+        "ray": {
+          "origin": [
+            -133.80850219726562,
+            102.1856918334961,
+            89.66197967529297
+          ],
+          "direction": [
+            0.9999990564449263,
+            0.0009696028873826505,
+            -0.000973128716064042
+          ],
+          "side": "back"
+        },
+        "provenance": {
+          "ok": true,
+          "status": "diagnostic-point-provenance",
+          "failures": [],
+          "normalization": {
+            "status": "bounded-wgsl-normalize",
+            "direction": [
+              [
+                0.9999982118606567,
+                0.9999998807907104
+              ],
+              [
+                0.0009696020861156285,
+                0.0009696037159301341
+              ],
+              [
+                -0.0009731295285746455,
+                -0.0009731278987601399
+              ]
+            ],
+            "components": [
+              [
+                6.4915690422058105,
+                6.491569995880127
+              ],
+              [
+                0.006294250022619963,
+                0.006294250953942537
+              ],
+              [
+                -0.006317139137536287,
+                -0.006317138206213713
+              ]
+            ],
+            "dot": [
+              42.14054489135742,
+              42.140567779541016
+            ],
+            "inv": [
+              0.15404574573040009,
+              0.15404586493968964
+            ],
+            "length": [
+              6.49157190322876,
+              6.491579532623291
+            ],
+            "accuracy": {
+              "inverseSqrtULP": 2,
+              "divisionULP": 2.5
+            },
+            "scope": "diagnostic interpolated endpoint only; not native raster interpolation"
+          },
+          "pointCandidates": [
+            [
+              -120.826171875,
+              -120.82616424560547
+            ],
+            [
+              102.19827270507812,
+              102.19828033447266
+            ],
+            [
+              89.64934539794922,
+              89.64935302734375
+            ]
+          ],
+          "scope": "observed materialized operand BigInt, adjacent f32 rounding, local multiply/add or fused FMA, permitted FTZ; no certificate of contractions through normalize or tHit, no distance tolerance change"
+        },
+        "supportPointQualified": true
+      },
+      "supportPointQualified": true,
+      "referenceCategories": [],
+      "evidence": [
+        {
+          "category": "near-lip-clip-residual",
+          "referenceStatus": "accepted",
+          "q": 0.9999999999999993,
+          "clipExercised": false,
+          "lipInput": false,
+          "status": "not-acquired-f32-boundary",
+          "reason": "F80 no branch trace; no complete VS/sc/interpolation sign enclosure",
+          "gpuBranchObserved": false
+        }
+      ],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 2,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          536,
+          239
+        ],
+        "instanceIndex": 407,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -127.31693267822266,
+          102.1856918334961,
+          92.38844093579348
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 2,
+        "pixel": [
+          536,
+          239
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 407,
+        "variant": "diagnostic-f32-fragment",
+        "status": "discarded",
+        "invocationCount": 1,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": [
+          -127.31693267822266,
+          102.19198608398438,
+          92.39263916015625
+        ],
+        "origin": [
+          -133.80850219726562,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": 407,
+        "actualInstance": 407,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false,
+        "originZeroSignAmbiguous": false
+      },
+      "fragment": {
+        "ok": true,
+        "kind": "matched-discard",
+        "referenceDiscardReason": "near-discard",
+        "gpuDiscardReasonObserved": false,
+        "reference": {
+          "status": "near-discard",
+          "t": 0.001081720902738568
+        },
+        "ray": {
+          "origin": [
+            -133.80850219726562,
+            102.1856918334961,
+            89.66197967529297
+          ],
+          "direction": [
+            0.9217686637630121,
+            0.0008937504011861899,
+            0.3877392573815185
+          ],
+          "side": "front"
+        },
+        "provenance": {
+          "ok": true,
+          "status": "discard-input-provenance"
+        },
+        "supportPointQualified": true,
+        "scope": "historical-body diagnostic fragment only; not native winning pixel"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [
+        "isolation-intermediate"
+      ],
+      "evidence": [
+        {
+          "category": "near-lip-clip-residual",
+          "referenceStatus": "near-discard",
+          "q": null,
+          "clipExercised": false,
+          "lipInput": false,
+          "status": "not-acquired-f32-boundary",
+          "reason": "F80 no branch trace; no complete VS/sc/interpolation sign enclosure",
+          "gpuBranchObserved": false
+        }
+      ],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 3,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          536,
+          239
+        ],
+        "instanceIndex": 407,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -127.31693267822266,
+          102.1856918334961,
+          92.38844093579348
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 3,
+        "pixel": [
+          536,
+          239
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 407,
+        "variant": "diagnostic-f32-fragment",
+        "status": "accepted",
+        "invocationCount": 1,
+        "acceptedCount": 1,
+        "nonfiniteCount": 0,
+        "admitted": true,
+        "endpoint": [
+          -127.31693267822266,
+          102.19198608398438,
+          92.39263916015625
+        ],
+        "origin": [
+          -133.80850219726562,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "t": 11.876527786254883,
+        "point": [
+          -122.86109161376953,
+          102.19630432128906,
+          94.26697540283203
+        ],
+        "owner": 0,
+        "direction": [
+          0.9217686653137207,
+          0.000893750402610749,
+          0.38773924112319946
+        ],
+        "sourceSlot": 407,
+        "actualInstance": 407,
+        "depth": 0,
+        "isolation": 0.9803240895271301,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false,
+        "originZeroSignAmbiguous": false
+      },
+      "fragment": {
+        "ok": true,
+        "error": 3.4853912467269765e-7,
+        "limit": 0.0004375305626958802,
+        "ownerActual": 0,
+        "ownerReference": 0,
+        "scope": "historical-body diagnostic fragment only; not native winning pixel",
+        "reference": {
+          "status": "accepted",
+          "t": 11.876528134794007,
+          "point": [
+            -122.86109072831273,
+            102.19630648528127,
+            94.2669758745487
+          ],
+          "q": 1.0000000000000002,
+          "owner": 0,
+          "isolation": 0,
+          "scope": "analytic fragment law; raster sample coverage unqualified"
+        },
+        "ray": {
+          "origin": [
+            -133.80850219726562,
+            102.1856918334961,
+            89.66197967529297
+          ],
+          "direction": [
+            0.9217686637630121,
+            0.0008937504011861899,
+            0.3877392573815185
+          ],
+          "side": "back"
+        },
+        "provenance": {
+          "ok": true,
+          "status": "diagnostic-point-provenance",
+          "failures": [],
+          "normalization": {
+            "status": "bounded-wgsl-normalize",
+            "direction": [
+              [
+                0.9217678904533386,
+                0.9217694997787476
+              ],
+              [
+                0.0008937496459111571,
+                0.0008937512175180018
+              ],
+              [
+                0.3877389132976532,
+                0.3877396285533905
+              ]
+            ],
+            "components": [
+              [
+                6.4915690422058105,
+                6.491569995880127
+              ],
+              [
+                0.006294250022619963,
+                0.006294250953942537
+              ],
+              [
+                2.730659246444702,
+                2.7306597232818604
+              ]
+            ],
+            "dot": [
+              49.59700393676758,
+              49.59703063964844
+            ],
+            "inv": [
+              0.1419946700334549,
+              0.14199478924274445
+            ],
+            "length": [
+              7.042510509490967,
+              7.0425190925598145
+            ],
+            "accuracy": {
+              "inverseSqrtULP": 2,
+              "divisionULP": 2.5
+            },
+            "scope": "diagnostic interpolated endpoint only; not native raster interpolation"
+          },
+          "pointCandidates": [
+            [
+              -122.86109161376953,
+              -122.861083984375
+            ],
+            [
+              102.19630432128906,
+              102.1963119506836
+            ],
+            [
+              94.26697540283203,
+              94.26698303222656
+            ]
+          ],
+          "scope": "observed materialized operand BigInt, adjacent f32 rounding, local multiply/add or fused FMA, permitted FTZ; no certificate of contractions through normalize or tHit, no distance tolerance change"
+        },
+        "supportPointQualified": true
+      },
+      "supportPointQualified": true,
+      "referenceCategories": [
+        "peripheral-reach"
+      ],
+      "evidence": [
+        {
+          "category": "near-lip-clip-residual",
+          "referenceStatus": "accepted",
+          "q": 1.0000000000000002,
+          "clipExercised": false,
+          "lipInput": false,
+          "status": "not-acquired-f32-boundary",
+          "reason": "F80 no branch trace; no complete VS/sc/interpolation sign enclosure",
+          "gpuBranchObserved": false
+        }
+      ],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 4,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          319,
+          23
+        ],
+        "instanceIndex": 407,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -127.31693267822266,
+          104.91215309399661,
+          89.66197967529297
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 4,
+        "pixel": [
+          319,
+          23
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 407,
+        "variant": "diagnostic-f32-fragment",
+        "status": "discarded",
+        "invocationCount": 1,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": [
+          -127.31693267822266,
+          104.91634368896484,
+          89.6556625366211
+        ],
+        "origin": [
+          -133.80850219726562,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": 407,
+        "actualInstance": 407,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false,
+        "originZeroSignAmbiguous": false
+      },
+      "fragment": {
+        "ok": true,
+        "kind": "matched-discard",
+        "referenceDiscardReason": "near-discard",
+        "gpuDiscardReasonObserved": false,
+        "reference": {
+          "status": "near-discard",
+          "t": 0.0010896380278437319
+        },
+        "ray": {
+          "origin": [
+            -133.80850219726562,
+            102.1856918334961,
+            89.66197967529297
+          ],
+          "direction": [
+            0.9217690482702872,
+            0.387738335789093,
+            -0.0008970007768204727
+          ],
+          "side": "front"
+        },
+        "provenance": {
+          "ok": true,
+          "status": "discard-input-provenance"
+        },
+        "supportPointQualified": true,
+        "scope": "historical-body diagnostic fragment only; not native winning pixel"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [
+        "isolation-intermediate"
+      ],
+      "evidence": [
+        {
+          "category": "near-lip-clip-residual",
+          "referenceStatus": "near-discard",
+          "q": null,
+          "clipExercised": false,
+          "lipInput": false,
+          "status": "not-acquired-f32-boundary",
+          "reason": "F80 no branch trace; no complete VS/sc/interpolation sign enclosure",
+          "gpuBranchObserved": false
+        }
+      ],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 5,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          319,
+          23
+        ],
+        "instanceIndex": 407,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -127.31693267822266,
+          104.91215309399661,
+          89.66197967529297
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 5,
+        "pixel": [
+          319,
+          23
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 407,
+        "variant": "diagnostic-f32-fragment",
+        "status": "accepted",
+        "invocationCount": 1,
+        "acceptedCount": 1,
+        "nonfiniteCount": 0,
+        "admitted": true,
+        "endpoint": [
+          -127.31693267822266,
+          104.91634368896484,
+          89.6556625366211
+        ],
+        "origin": [
+          -133.80850219726562,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "t": 11.915948867797852,
+        "point": [
+          -122.82475280761719,
+          106.80596160888672,
+          89.65129089355469
+        ],
+        "owner": 0,
+        "direction": [
+          0.9217690229415894,
+          0.38773834705352783,
+          -0.0008970007766038179
+        ],
+        "sourceSlot": 407,
+        "actualInstance": 407,
+        "depth": 0,
+        "isolation": 0.9803240895271301,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false,
+        "originZeroSignAmbiguous": false
+      },
+      "fragment": {
+        "ok": true,
+        "error": 7.501927008490838e-7,
+        "limit": 0.00043831896235210305,
+        "ownerActual": 0,
+        "ownerReference": 0,
+        "scope": "historical-body diagnostic fragment only; not native winning pixel",
+        "reference": {
+          "status": "accepted",
+          "t": 11.91594811760515,
+          "point": [
+            -122.82475004166261,
+            106.80596172596549,
+            89.65129106057492
+          ],
+          "q": 0.9999999999999981,
+          "owner": 0,
+          "isolation": 0,
+          "scope": "analytic fragment law; raster sample coverage unqualified"
+        },
+        "ray": {
+          "origin": [
+            -133.80850219726562,
+            102.1856918334961,
+            89.66197967529297
+          ],
+          "direction": [
+            0.9217690482702872,
+            0.387738335789093,
+            -0.0008970007768204727
+          ],
+          "side": "back"
+        },
+        "provenance": {
+          "ok": true,
+          "status": "diagnostic-point-provenance",
+          "failures": [],
+          "normalization": {
+            "status": "bounded-wgsl-normalize",
+            "direction": [
+              [
+                0.9217682480812073,
+                0.9217698574066162
+              ],
+              [
+                0.3877379894256592,
+                0.3877387046813965
+              ],
+              [
+                -0.0008970015915110707,
+                -0.0008969999616965652
+              ]
+            ],
+            "components": [
+              [
+                6.4915690422058105,
+                6.491569995880127
+              ],
+              [
+                2.730651617050171,
+                2.730652093887329
+              ],
+              [
+                -0.006317139137536287,
+                -0.006317138206213713
+              ]
+            ],
+            "dot": [
+              49.596961975097656,
+              49.596988677978516
+            ],
+            "inv": [
+              0.14199472963809967,
+              0.14199484884738922
+            ],
+            "length": [
+              7.042507648468018,
+              7.042516231536865
+            ],
+            "accuracy": {
+              "inverseSqrtULP": 2,
+              "divisionULP": 2.5
+            },
+            "scope": "diagnostic interpolated endpoint only; not native raster interpolation"
+          },
+          "pointCandidates": [
+            [
+              -122.82475280761719,
+              -122.82474517822266
+            ],
+            [
+              106.80596160888672,
+              106.80596923828125
+            ],
+            [
+              89.65129089355469,
+              89.65129852294922
+            ]
+          ],
+          "scope": "observed materialized operand BigInt, adjacent f32 rounding, local multiply/add or fused FMA, permitted FTZ; no certificate of contractions through normalize or tHit, no distance tolerance change"
+        },
+        "supportPointQualified": true
+      },
+      "supportPointQualified": true,
+      "referenceCategories": [
+        "peripheral-reach"
+      ],
+      "evidence": [
+        {
+          "category": "near-lip-clip-residual",
+          "referenceStatus": "accepted",
+          "q": 0.9999999999999981,
+          "clipExercised": false,
+          "lipInput": false,
+          "status": "not-acquired-f32-boundary",
+          "reason": "F80 no branch trace; no complete VS/sc/interpolation sign enclosure",
+          "gpuBranchObserved": false
+        }
+      ],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 6,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          103,
+          456
+        ],
+        "instanceIndex": 407,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -127.31693267822266,
+          99.45923057299558,
+          86.93551841479245
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 6,
+        "pixel": [
+          103,
+          456
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 407,
+        "variant": "diagnostic-f32-fragment",
+        "status": "discarded",
+        "invocationCount": 1,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": [
+          -127.31693267822266,
+          99.45501708984375,
+          86.9312973022461
+        ],
+        "origin": [
+          -133.80850219726562,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": 407,
+        "actualInstance": 407,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false,
+        "originZeroSignAmbiguous": false
+      },
+      "fragment": {
+        "ok": true,
+        "kind": "matched-discard",
+        "referenceDiscardReason": "near-discard",
+        "gpuDiscardReasonObserved": false,
+        "reference": {
+          "status": "near-discard",
+          "t": 0.0011778875630593418
+        },
+        "ray": {
+          "origin": [
+            -133.80850219726562,
+            102.1856918334961,
+            89.66197967529297
+          ],
+          "direction": [
+            0.8594247571396434,
+            -0.36151649789876333,
+            -0.36151750796120247
+          ],
+          "side": "front"
+        },
+        "provenance": {
+          "ok": true,
+          "status": "discard-input-provenance"
+        },
+        "supportPointQualified": true,
+        "scope": "historical-body diagnostic fragment only; not native winning pixel"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [
+        "isolation-intermediate"
+      ],
+      "evidence": [
+        {
+          "category": "near-lip-clip-residual",
+          "referenceStatus": "near-discard",
+          "q": null,
+          "clipExercised": false,
+          "lipInput": false,
+          "status": "not-acquired-f32-boundary",
+          "reason": "F80 no branch trace; no complete VS/sc/interpolation sign enclosure",
+          "gpuBranchObserved": false
+        }
+      ],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 7,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          103,
+          456
+        ],
+        "instanceIndex": 407,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -127.31693267822266,
+          99.45923057299558,
+          86.93551841479245
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 7,
+        "pixel": [
+          103,
+          456
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 407,
+        "variant": "diagnostic-f32-fragment",
+        "status": "accepted",
+        "invocationCount": 1,
+        "acceptedCount": 1,
+        "nonfiniteCount": 0,
+        "admitted": true,
+        "endpoint": [
+          -127.31693267822266,
+          99.45501708984375,
+          86.9312973022461
+        ],
+        "origin": [
+          -133.80850219726562,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "t": 11.135018348693848,
+        "point": [
+          -124.2387924194336,
+          98.16020202636719,
+          85.636474609375
+        ],
+        "owner": 0,
+        "direction": [
+          0.8594247698783875,
+          -0.3615165054798126,
+          -0.3615174889564514
+        ],
+        "sourceSlot": 407,
+        "actualInstance": 407,
+        "depth": 0,
+        "isolation": 0.9803240895271301,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false,
+        "originZeroSignAmbiguous": false
+      },
+      "fragment": {
+        "ok": true,
+        "error": 0.0000010589332042343358,
+        "limit": 0.0004227003457952129,
+        "ownerActual": 0,
+        "ownerReference": 0,
+        "scope": "historical-body diagnostic fragment only; not native winning pixel",
+        "reference": {
+          "status": "accepted",
+          "t": 11.135017289760643,
+          "point": [
+            -124.23879266726735,
+            98.16019937885964,
+            85.6364759735938
+          ],
+          "q": 0.9999999999999991,
+          "owner": 0,
+          "isolation": 0,
+          "scope": "analytic fragment law; raster sample coverage unqualified"
+        },
+        "ray": {
+          "origin": [
+            -133.80850219726562,
+            102.1856918334961,
+            89.66197967529297
+          ],
+          "direction": [
+            0.8594247571396434,
+            -0.36151649789876333,
+            -0.36151750796120247
+          ],
+          "side": "back"
+        },
+        "provenance": {
+          "ok": true,
+          "status": "diagnostic-point-provenance",
+          "failures": [],
+          "normalization": {
+            "status": "bounded-wgsl-normalize",
+            "direction": [
+              [
+                0.8594239950180054,
+                0.8594255447387695
+              ],
+              [
+                -0.3615168333053589,
+                -0.36151614785194397
+              ],
+              [
+                -0.36151784658432007,
+                -0.36151716113090515
+              ]
+            ],
+            "components": [
+              [
+                6.4915690422058105,
+                6.491569995880127
+              ],
+              [
+                -2.730674982070923,
+                -2.7306745052337646
+              ],
+              [
+                -2.730682611465454,
+                -2.730682134628296
+              ]
+            ],
+            "dot": [
+              57.053672790527344,
+              57.05370330810547
+            ],
+            "inv": [
+              0.1323908418416977,
+              0.13239096105098724
+            ],
+            "length": [
+              7.553384304046631,
+              7.553393840789795
+            ],
+            "accuracy": {
+              "inverseSqrtULP": 2,
+              "divisionULP": 2.5
+            },
+            "scope": "diagnostic interpolated endpoint only; not native raster interpolation"
+          },
+          "pointCandidates": [
+            [
+              -124.2387924194336,
+              -124.23878479003906
+            ],
+            [
+              98.16019439697266,
+              98.16020202636719
+            ],
+            [
+              85.636474609375,
+              85.63648223876953
+            ]
+          ],
+          "scope": "observed materialized operand BigInt, adjacent f32 rounding, local multiply/add or fused FMA, permitted FTZ; no certificate of contractions through normalize or tHit, no distance tolerance change"
+        },
+        "supportPointQualified": true
+      },
+      "supportPointQualified": true,
+      "referenceCategories": [
+        "peripheral-reach"
+      ],
+      "evidence": [
+        {
+          "category": "near-lip-clip-residual",
+          "referenceStatus": "accepted",
+          "q": 0.9999999999999991,
+          "clipExercised": false,
+          "lipInput": false,
+          "status": "not-acquired-f32-boundary",
+          "reason": "F80 no branch trace; no complete VS/sc/interpolation sign enclosure",
+          "gpuBranchObserved": false
+        }
+      ],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 8,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          155,
+          415
+        ],
+        "instanceIndex": 283,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          137.39492797851562,
+          9.856238385899246,
+          2.9521989822387695
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 8,
+        "pixel": [
+          155,
+          415
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 283,
+        "variant": "diagnostic-f32-fragment",
+        "status": "accepted",
+        "invocationCount": 1,
+        "acceptedCount": 1,
+        "nonfiniteCount": 0,
+        "admitted": true,
+        "endpoint": [
+          137.39492797851562,
+          9.709071159362793,
+          2.981015682220459
+        ],
+        "origin": [
+          -133.80850219726562,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "t": 279.748291015625,
+        "point": [
+          119.62725067138672,
+          15.76760196685791,
+          8.65985107421875
+        ],
+        "owner": 0,
+        "direction": [
+          0.9059420824050903,
+          -0.3089137375354767,
+          -0.28955361247062683
+        ],
+        "sourceSlot": 283,
+        "actualInstance": 283,
+        "depth": 0.9810886383056641,
+        "isolation": 0,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false,
+        "originZeroSignAmbiguous": false
+      },
+      "fragment": {
+        "ok": true,
+        "error": 0.0002614025569869227,
+        "limit": 0.00579497104836364,
+        "ownerActual": 0,
+        "ownerReference": 0,
+        "scope": "historical-body diagnostic fragment only; not native winning pixel",
+        "reference": {
+          "status": "accepted",
+          "t": 279.748552418182,
+          "point": [
+            119.62747861750063,
+            15.767525780827185,
+            8.65977733104127
+          ],
+          "q": 0.9999999999999578,
+          "owner": 0,
+          "isolation": 0,
+          "scope": "analytic fragment law; raster sample coverage unqualified"
+        },
+        "ray": {
+          "origin": [
+            -133.80850219726562,
+            102.1856918334961,
+            89.66197967529297
+          ],
+          "direction": [
+            0.9059420634138532,
+            -0.30891372021645624,
+            -0.28955360678029746
+          ],
+          "side": "front"
+        },
+        "provenance": {
+          "ok": true,
+          "status": "diagnostic-point-provenance",
+          "failures": [],
+          "normalization": {
+            "status": "bounded-wgsl-normalize",
+            "direction": [
+              [
+                0.9059411883354187,
+                0.9059428572654724
+              ],
+              [
+                -0.3089140057563782,
+                -0.3089134097099304
+              ],
+              [
+                -0.2895538806915283,
+                -0.28955331444740295
+              ]
+            ],
+            "components": [
+              [
+                271.2033996582031,
+                271.2034606933594
+              ],
+              [
+                -92.47662353515625,
+                -92.47661590576172
+              ],
+              [
+                -86.68096923828125,
+                -86.68096160888672
+              ]
+            ],
+            "dot": [
+              89616.7890625,
+              89616.84375
+            ],
+            "inv": [
+              0.0033404510468244553,
+              0.003340453142300248
+            ],
+            "length": [
+              299.3605041503906,
+              299.3608703613281
+            ],
+            "accuracy": {
+              "inverseSqrtULP": 2,
+              "divisionULP": 2.5
+            },
+            "scope": "diagnostic interpolated endpoint only; not native raster interpolation"
+          },
+          "pointCandidates": [
+            [
+              119.62724304199219,
+              119.62725067138672,
+              119.62725830078125
+            ],
+            [
+              15.767601013183594,
+              15.76760196685791,
+              15.767608642578125
+            ],
+            [
+              8.65985107421875,
+              8.659852027893066,
+              8.659858703613281
+            ]
+          ],
+          "scope": "observed materialized operand BigInt, adjacent f32 rounding, local multiply/add or fused FMA, permitted FTZ; no certificate of contractions through normalize or tHit, no distance tolerance change"
+        },
+        "supportPointQualified": true
+      },
+      "supportPointQualified": true,
+      "referenceCategories": [
+        "isolation-high"
+      ],
+      "evidence": [
+        {
+          "category": "near-lip-clip-residual",
+          "referenceStatus": "accepted",
+          "q": 0.9999999999999578,
+          "clipExercised": false,
+          "lipInput": false,
+          "status": "not-acquired-f32-boundary",
+          "reason": "F80 no branch trace; no complete VS/sc/interpolation sign enclosure",
+          "gpuBranchObserved": false
+        }
+      ],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 9,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          155,
+          415
+        ],
+        "instanceIndex": 283,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          137.39492797851562,
+          9.856238385899246,
+          2.9521989822387695
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 9,
+        "pixel": [
+          155,
+          415
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 283,
+        "variant": "diagnostic-f32-fragment",
+        "status": "accepted",
+        "invocationCount": 1,
+        "acceptedCount": 1,
+        "nonfiniteCount": 0,
+        "admitted": true,
+        "endpoint": [
+          137.39492797851562,
+          9.709071159362793,
+          2.981015682220459
+        ],
+        "origin": [
+          -133.80850219726562,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "t": 318.58203125,
+        "point": [
+          154.80836486816406,
+          3.7713258266448975,
+          -2.5845983028411865
+        ],
+        "owner": 0,
+        "direction": [
+          0.9059420824050903,
+          -0.3089137375354767,
+          -0.28955361247062683
+        ],
+        "sourceSlot": 283,
+        "actualInstance": 283,
+        "depth": 0,
+        "isolation": 0,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false,
+        "originZeroSignAmbiguous": false
+      },
+      "fragment": {
+        "ok": true,
+        "error": 0.0003266788401674603,
+        "limit": 0.006571634091423197,
+        "ownerActual": 0,
+        "ownerReference": 0,
+        "scope": "historical-body diagnostic fragment only; not native winning pixel",
+        "reference": {
+          "status": "accepted",
+          "t": 318.58170457115983,
+          "point": [
+            154.8080646078335,
+            3.771432281519111,
+            -2.5845019375015426
+          ],
+          "q": 0.9999999999999465,
+          "owner": 0,
+          "isolation": 0,
+          "scope": "analytic fragment law; raster sample coverage unqualified"
+        },
+        "ray": {
+          "origin": [
+            -133.80850219726562,
+            102.1856918334961,
+            89.66197967529297
+          ],
+          "direction": [
+            0.9059420634138532,
+            -0.30891372021645624,
+            -0.28955360678029746
+          ],
+          "side": "back"
+        },
+        "provenance": {
+          "ok": true,
+          "status": "diagnostic-point-provenance",
+          "failures": [],
+          "normalization": {
+            "status": "bounded-wgsl-normalize",
+            "direction": [
+              [
+                0.9059411883354187,
+                0.9059428572654724
+              ],
+              [
+                -0.3089140057563782,
+                -0.3089134097099304
+              ],
+              [
+                -0.2895538806915283,
+                -0.28955331444740295
+              ]
+            ],
+            "components": [
+              [
+                271.2033996582031,
+                271.2034606933594
+              ],
+              [
+                -92.47662353515625,
+                -92.47661590576172
+              ],
+              [
+                -86.68096923828125,
+                -86.68096160888672
+              ]
+            ],
+            "dot": [
+              89616.7890625,
+              89616.84375
+            ],
+            "inv": [
+              0.0033404510468244553,
+              0.003340453142300248
+            ],
+            "length": [
+              299.3605041503906,
+              299.3608703613281
+            ],
+            "accuracy": {
+              "inverseSqrtULP": 2,
+              "divisionULP": 2.5
+            },
+            "scope": "diagnostic interpolated endpoint only; not native raster interpolation"
+          },
+          "pointCandidates": [
+            [
+              154.80836486816406,
+              154.80838012695312,
+              154.808349609375
+            ],
+            [
+              3.7713258266448975,
+              3.7713260650634766,
+              3.7713241577148438,
+              3.771331787109375
+            ],
+            [
+              -2.5845985412597656,
+              -2.5845983028411865,
+              -2.5846023559570312,
+              -2.5845947265625
+            ]
+          ],
+          "scope": "observed materialized operand BigInt, adjacent f32 rounding, local multiply/add or fused FMA, permitted FTZ; no certificate of contractions through normalize or tHit, no distance tolerance change"
+        },
+        "supportPointQualified": true
+      },
+      "supportPointQualified": true,
+      "referenceCategories": [],
+      "evidence": [
+        {
+          "category": "near-lip-clip-residual",
+          "referenceStatus": "accepted",
+          "q": 0.9999999999999465,
+          "clipExercised": false,
+          "lipInput": false,
+          "status": "not-acquired-f32-boundary",
+          "reason": "F80 no branch trace; no complete VS/sc/interpolation sign enclosure",
+          "gpuBranchObserved": false
+        }
+      ],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 10,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          175,
+          415
+        ],
+        "instanceIndex": 283,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          137.39492797851562,
+          9.856238385899246,
+          13.590755111433662
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 10,
+        "pixel": [
+          175,
+          415
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 283,
+        "variant": "diagnostic-f32-fragment",
+        "status": "accepted",
+        "invocationCount": 1,
+        "acceptedCount": 1,
+        "nonfiniteCount": 0,
+        "admitted": true,
+        "endpoint": [
+          137.39492797851562,
+          9.709071159362793,
+          13.519845008850098
+        ],
+        "origin": [
+          -133.80850219726562,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "t": 280.1540222167969,
+        "point": [
+          122.46016693115234,
+          14.801613807678223,
+          17.712875366210938
+        ],
+        "owner": 0,
+        "direction": [
+          0.9147420525550842,
+          -0.3119144141674042,
+          -0.25681981444358826
+        ],
+        "sourceSlot": 283,
+        "actualInstance": 283,
+        "depth": 0.9813069105148315,
+        "isolation": 0,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false,
+        "originZeroSignAmbiguous": false
+      },
+      "fragment": {
+        "ok": true,
+        "error": 0.000007194621957751224,
+        "limit": 0.005803080588228377,
+        "ownerActual": 0,
+        "ownerReference": 0,
+        "scope": "historical-body diagnostic fragment only; not native winning pixel",
+        "reference": {
+          "status": "accepted",
+          "t": 280.15402941141883,
+          "point": [
+            122.4601664153218,
+            14.801618399797505,
+            17.7128768794974
+          ],
+          "q": 0.9999999999999424,
+          "owner": 0,
+          "isolation": 0,
+          "scope": "analytic fragment law; raster sample coverage unqualified"
+        },
+        "ray": {
+          "origin": [
+            -133.80850219726562,
+            102.1856918334961,
+            89.66197967529297
+          ],
+          "direction": [
+            0.9147420408372756,
+            -0.3119143908702135,
+            -0.25681980354505296
+          ],
+          "side": "front"
+        },
+        "provenance": {
+          "ok": true,
+          "status": "diagnostic-point-provenance",
+          "failures": [],
+          "normalization": {
+            "status": "bounded-wgsl-normalize",
+            "direction": [
+              [
+                0.9147412180900574,
+                0.9147428870201111
+              ],
+              [
+                -0.31191468238830566,
+                -0.3119140863418579
+              ],
+              [
+                -0.25682005286216736,
+                -0.25681954622268677
+              ]
+            ],
+            "components": [
+              [
+                271.2033996582031,
+                271.2034606933594
+              ],
+              [
+                -92.47662353515625,
+                -92.47661590576172
+              ],
+              [
+                -76.14213562011719,
+                -76.14212799072266
+              ]
+            ],
+            "dot": [
+              87900.8203125,
+              87900.8828125
+            ],
+            "inv": [
+              0.003372898790985346,
+              0.0033729011192917824
+            ],
+            "length": [
+              296.4805908203125,
+              296.48095703125
+            ],
+            "accuracy": {
+              "inverseSqrtULP": 2,
+              "divisionULP": 2.5
+            },
+            "scope": "diagnostic interpolated endpoint only; not native raster interpolation"
+          },
+          "pointCandidates": [
+            [
+              122.46015930175781,
+              122.46016693115234,
+              122.46014404296875,
+              122.46017456054688
+            ],
+            [
+              14.801613807678223,
+              14.801614761352539,
+              14.801612854003906,
+              14.801620483398438
+            ],
+            [
+              17.712875366210938,
+              17.71287727355957,
+              17.71288299560547
+            ]
+          ],
+          "scope": "observed materialized operand BigInt, adjacent f32 rounding, local multiply/add or fused FMA, permitted FTZ; no certificate of contractions through normalize or tHit, no distance tolerance change"
+        },
+        "supportPointQualified": true
+      },
+      "supportPointQualified": true,
+      "referenceCategories": [
+        "peripheral-reach",
+        "isolation-high"
+      ],
+      "evidence": [
+        {
+          "category": "near-lip-clip-residual",
+          "referenceStatus": "accepted",
+          "q": 0.9999999999999424,
+          "clipExercised": false,
+          "lipInput": false,
+          "status": "not-acquired-f32-boundary",
+          "reason": "F80 no branch trace; no complete VS/sc/interpolation sign enclosure",
+          "gpuBranchObserved": false
+        }
+      ],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 11,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          175,
+          415
+        ],
+        "instanceIndex": 283,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          137.39492797851562,
+          9.856238385899246,
+          13.590755111433662
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 11,
+        "pixel": [
+          175,
+          415
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 283,
+        "variant": "diagnostic-f32-fragment",
+        "status": "accepted",
+        "invocationCount": 1,
+        "acceptedCount": 1,
+        "nonfiniteCount": 0,
+        "admitted": true,
+        "endpoint": [
+          137.39492797851562,
+          9.709071159362793,
+          13.519845008850098
+        ],
+        "origin": [
+          -133.80850219726562,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "t": 315.89306640625,
+        "point": [
+          155.1521759033203,
+          3.6540911197662354,
+          8.534380912780762
+        ],
+        "owner": 0,
+        "direction": [
+          0.9147420525550842,
+          -0.3119144141674042,
+          -0.25681981444358826
+        ],
+        "sourceSlot": 283,
+        "actualInstance": 283,
+        "depth": 0,
+        "isolation": 0,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false,
+        "originZeroSignAmbiguous": false
+      },
+      "fragment": {
+        "ok": true,
+        "error": 0.00004930586783302715,
+        "limit": 0.006517862314242357,
+        "ownerActual": 0,
+        "ownerReference": 0,
+        "scope": "historical-body diagnostic fragment only; not native winning pixel",
+        "reference": {
+          "status": "accepted",
+          "t": 315.89311571211783,
+          "point": [
+            155.15221115568272,
+            3.654083066056998,
+            8.53437175687219
+          ],
+          "q": 0.9999999999999315,
+          "owner": 0,
+          "isolation": 0,
+          "scope": "analytic fragment law; raster sample coverage unqualified"
+        },
+        "ray": {
+          "origin": [
+            -133.80850219726562,
+            102.1856918334961,
+            89.66197967529297
+          ],
+          "direction": [
+            0.9147420408372756,
+            -0.3119143908702135,
+            -0.25681980354505296
+          ],
+          "side": "back"
+        },
+        "provenance": {
+          "ok": true,
+          "status": "diagnostic-point-provenance",
+          "failures": [],
+          "normalization": {
+            "status": "bounded-wgsl-normalize",
+            "direction": [
+              [
+                0.9147412180900574,
+                0.9147428870201111
+              ],
+              [
+                -0.31191468238830566,
+                -0.3119140863418579
+              ],
+              [
+                -0.25682005286216736,
+                -0.25681954622268677
+              ]
+            ],
+            "components": [
+              [
+                271.2033996582031,
+                271.2034606933594
+              ],
+              [
+                -92.47662353515625,
+                -92.47661590576172
+              ],
+              [
+                -76.14213562011719,
+                -76.14212799072266
+              ]
+            ],
+            "dot": [
+              87900.8203125,
+              87900.8828125
+            ],
+            "inv": [
+              0.003372898790985346,
+              0.0033729011192917824
+            ],
+            "length": [
+              296.4805908203125,
+              296.48095703125
+            ],
+            "accuracy": {
+              "inverseSqrtULP": 2,
+              "divisionULP": 2.5
+            },
+            "scope": "diagnostic interpolated endpoint only; not native raster interpolation"
+          },
+          "pointCandidates": [
+            [
+              155.15216064453125,
+              155.1521759033203,
+              155.15219116210938
+            ],
+            [
+              3.6540908813476562,
+              3.6540911197662354,
+              3.6540985107421875
+            ],
+            [
+              8.534380912780762,
+              8.534381866455078,
+              8.534378051757812,
+              8.534385681152344
+            ]
+          ],
+          "scope": "observed materialized operand BigInt, adjacent f32 rounding, local multiply/add or fused FMA, permitted FTZ; no certificate of contractions through normalize or tHit, no distance tolerance change"
+        },
+        "supportPointQualified": true
+      },
+      "supportPointQualified": true,
+      "referenceCategories": [
+        "peripheral-reach"
+      ],
+      "evidence": [
+        {
+          "category": "near-lip-clip-residual",
+          "referenceStatus": "accepted",
+          "q": 0.9999999999999315,
+          "clipExercised": false,
+          "lipInput": false,
+          "status": "not-acquired-f32-boundary",
+          "reason": "F80 no branch trace; no complete VS/sc/interpolation sign enclosure",
+          "gpuBranchObserved": false
+        }
+      ],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 12,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          155,
+          395
+        ],
+        "instanceIndex": 283,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          137.39492797851562,
+          20.49479451509414,
+          2.9521989822387695
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 12,
+        "pixel": [
+          155,
+          395
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 283,
+        "variant": "diagnostic-f32-fragment",
+        "status": "accepted",
+        "invocationCount": 1,
+        "acceptedCount": 1,
+        "nonfiniteCount": 0,
+        "admitted": true,
+        "endpoint": [
+          137.39492797851562,
+          20.247543334960938,
+          2.981015682220459
+        ],
+        "origin": [
+          -133.80850219726562,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "t": 298.40142822265625,
+        "point": [
+          139.3416290283203,
+          19.65938949584961,
+          2.3588175773620605
+        ],
+        "owner": 0,
+        "direction": [
+          0.9153780937194824,
+          -0.27656134963035583,
+          -0.29256951808929443
+        ],
+        "sourceSlot": 283,
+        "actualInstance": 283,
+        "depth": 0.9825136661529541,
+        "isolation": 0,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false,
+        "originZeroSignAmbiguous": false
+      },
+      "fragment": {
+        "ok": true,
+        "error": 0.00002802056764039662,
+        "limit": 0.006168029124864478,
+        "ownerActual": 0,
+        "ownerReference": 0,
+        "scope": "historical-body diagnostic fragment only; not native winning pixel",
+        "reference": {
+          "status": "accepted",
+          "t": 298.4014562432239,
+          "point": [
+            139.34163299174412,
+            19.65938925315831,
+            2.358817552029322
+          ],
+          "q": 0.9999999999999746,
+          "owner": 0,
+          "isolation": 0,
+          "scope": "analytic fragment law; raster sample coverage unqualified"
+        },
+        "ray": {
+          "origin": [
+            -133.80850219726562,
+            102.1856918334961,
+            89.66197967529297
+          ],
+          "direction": [
+            0.9153780233779019,
+            -0.2765613265408178,
+            -0.29256949085430656
+          ],
+          "side": "front"
+        },
+        "provenance": {
+          "ok": true,
+          "status": "diagnostic-point-provenance",
+          "failures": [],
+          "normalization": {
+            "status": "bounded-wgsl-normalize",
+            "direction": [
+              [
+                0.9153770804405212,
+                0.9153788685798645
+              ],
+              [
+                -0.2765616178512573,
+                -0.27656102180480957
+              ],
+              [
+                -0.2925697863101959,
+                -0.29256919026374817
+              ]
+            ],
+            "components": [
+              [
+                271.2033996582031,
+                271.2034606933594
+              ],
+              [
+                -81.93815612792969,
+                -81.93814086914062
+              ],
+              [
+                -86.68096923828125,
+                -86.68096160888672
+              ]
+            ],
+            "dot": [
+              87778.71875,
+              87778.78125
+            ],
+            "inv": [
+              0.0033752438612282276,
+              0.003375246189534664
+            ],
+            "length": [
+              296.27459716796875,
+              296.2749938964844
+            ],
+            "accuracy": {
+              "inverseSqrtULP": 2,
+              "divisionULP": 2.5
+            },
+            "scope": "diagnostic interpolated endpoint only; not native raster interpolation"
+          },
+          "pointCandidates": [
+            [
+              139.34161376953125,
+              139.3416290283203,
+              139.34164428710938
+            ],
+            [
+              19.65938949584961,
+              19.659391403198242,
+              19.659385681152344,
+              19.659393310546875
+            ],
+            [
+              2.3588175773620605,
+              2.3588178157806396,
+              2.3588104248046875,
+              2.3588180541992188
+            ]
+          ],
+          "scope": "observed materialized operand BigInt, adjacent f32 rounding, local multiply/add or fused FMA, permitted FTZ; no certificate of contractions through normalize or tHit, no distance tolerance change"
+        },
+        "supportPointQualified": true
+      },
+      "supportPointQualified": true,
+      "referenceCategories": [
+        "peripheral-reach",
+        "isolation-high"
+      ],
+      "evidence": [
+        {
+          "category": "near-lip-clip-residual",
+          "referenceStatus": "accepted",
+          "q": 0.9999999999999746,
+          "clipExercised": false,
+          "lipInput": false,
+          "status": "not-acquired-f32-boundary",
+          "reason": "F80 no branch trace; no complete VS/sc/interpolation sign enclosure",
+          "gpuBranchObserved": false
+        }
+      ],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 13,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          155,
+          395
+        ],
+        "instanceIndex": 283,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          137.39492797851562,
+          20.49479451509414,
+          2.9521989822387695
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 13,
+        "pixel": [
+          155,
+          395
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 283,
+        "variant": "diagnostic-f32-fragment",
+        "status": "accepted",
+        "invocationCount": 1,
+        "acceptedCount": 1,
+        "nonfiniteCount": 0,
+        "admitted": true,
+        "endpoint": [
+          137.39492797851562,
+          20.247543334960938,
+          2.981015682220459
+        ],
+        "origin": [
+          -133.80850219726562,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "t": 321.88714599609375,
+        "point": [
+          160.83993530273438,
+          13.164148330688477,
+          -4.512387275695801
+        ],
+        "owner": 0,
+        "direction": [
+          0.9153780937194824,
+          -0.27656134963035583,
+          -0.29256951808929443
+        ],
+        "sourceSlot": 283,
+        "actualInstance": 283,
+        "depth": 0,
+        "isolation": 0,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false,
+        "originZeroSignAmbiguous": false
+      },
+      "fragment": {
+        "ok": true,
+        "error": 0.000006961978954223014,
+        "limit": 0.006637743059161454,
+        "ownerActual": 0,
+        "ownerReference": 0,
+        "scope": "historical-body diagnostic fragment only; not native winning pixel",
+        "reference": {
+          "status": "accepted",
+          "t": 321.8871529580727,
+          "point": [
+            160.83992362823534,
+            13.164153814964394,
+            -4.512380778192664
+          ],
+          "q": 0.9999999999999729,
+          "owner": 0,
+          "isolation": 0,
+          "scope": "analytic fragment law; raster sample coverage unqualified"
+        },
+        "ray": {
+          "origin": [
+            -133.80850219726562,
+            102.1856918334961,
+            89.66197967529297
+          ],
+          "direction": [
+            0.9153780233779019,
+            -0.2765613265408178,
+            -0.29256949085430656
+          ],
+          "side": "back"
+        },
+        "provenance": {
+          "ok": true,
+          "status": "diagnostic-point-provenance",
+          "failures": [],
+          "normalization": {
+            "status": "bounded-wgsl-normalize",
+            "direction": [
+              [
+                0.9153770804405212,
+                0.9153788685798645
+              ],
+              [
+                -0.2765616178512573,
+                -0.27656102180480957
+              ],
+              [
+                -0.2925697863101959,
+                -0.29256919026374817
+              ]
+            ],
+            "components": [
+              [
+                271.2033996582031,
+                271.2034606933594
+              ],
+              [
+                -81.93815612792969,
+                -81.93814086914062
+              ],
+              [
+                -86.68096923828125,
+                -86.68096160888672
+              ]
+            ],
+            "dot": [
+              87778.71875,
+              87778.78125
+            ],
+            "inv": [
+              0.0033752438612282276,
+              0.003375246189534664
+            ],
+            "length": [
+              296.27459716796875,
+              296.2749938964844
+            ],
+            "accuracy": {
+              "inverseSqrtULP": 2,
+              "divisionULP": 2.5
+            },
+            "scope": "diagnostic interpolated endpoint only; not native raster interpolation"
+          },
+          "pointCandidates": [
+            [
+              160.83993530273438,
+              160.83995056152344,
+              160.8399658203125
+            ],
+            [
+              13.16414737701416,
+              13.164148330688477,
+              13.164146423339844,
+              13.164154052734375
+            ],
+            [
+              -4.512387752532959,
+              -4.512387275695801,
+              -4.51239013671875,
+              -4.512382507324219
+            ]
+          ],
+          "scope": "observed materialized operand BigInt, adjacent f32 rounding, local multiply/add or fused FMA, permitted FTZ; no certificate of contractions through normalize or tHit, no distance tolerance change"
+        },
+        "supportPointQualified": true
+      },
+      "supportPointQualified": true,
+      "referenceCategories": [
+        "peripheral-reach"
+      ],
+      "evidence": [
+        {
+          "category": "near-lip-clip-residual",
+          "referenceStatus": "accepted",
+          "q": 0.9999999999999729,
+          "clipExercised": false,
+          "lipInput": false,
+          "status": "not-acquired-f32-boundary",
+          "reason": "F80 no branch trace; no complete VS/sc/interpolation sign enclosure",
+          "gpuBranchObserved": false
+        }
+      ],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 14,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          135,
+          435
+        ],
+        "instanceIndex": 283,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          137.39492797851562,
+          -0.7823177432956463,
+          -7.686357146956123
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 14,
+        "pixel": [
+          135,
+          435
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 283,
+        "variant": "diagnostic-f32-fragment",
+        "status": "accepted",
+        "invocationCount": 1,
+        "acceptedCount": 1,
+        "nonfiniteCount": 0,
+        "admitted": true,
+        "endpoint": [
+          137.39492797851562,
+          -0.8294009566307068,
+          -7.55781364440918
+        ],
+        "origin": [
+          -133.80850219726562,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "t": 277.4221496582031,
+        "point": [
+          112.09423828125,
+          8.780921936035156,
+          1.511858582496643
+        ],
+        "owner": 0,
+        "direction": [
+          0.8863846659660339,
+          -0.33668822050094604,
+          -0.31774723529815674
+        ],
+        "sourceSlot": 283,
+        "actualInstance": 283,
+        "depth": 0.9804837703704834,
+        "isolation": 0,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false,
+        "originZeroSignAmbiguous": false
+      },
+      "fragment": {
+        "ok": true,
+        "error": 0.00009206789405880045,
+        "limit": 0.005748444834521944,
+        "ownerActual": 0,
+        "ownerReference": 0,
+        "scope": "historical-body diagnostic fragment only; not native winning pixel",
+        "reference": {
+          "status": "accepted",
+          "t": 277.4222417260972,
+          "point": [
+            112.0943162963197,
+            8.780893641778562,
+            1.5118365329903156
+          ],
+          "q": 1.000000000000002,
+          "owner": 0,
+          "isolation": 0,
+          "scope": "analytic fragment law; raster sample coverage unqualified"
+        },
+        "ray": {
+          "origin": [
+            -133.80850219726562,
+            102.1856918334961,
+            89.66197967529297
+          ],
+          "direction": [
+            0.8863846567009165,
+            -0.3366882107597464,
+            -0.3177472094300734
+          ],
+          "side": "front"
+        },
+        "provenance": {
+          "ok": true,
+          "status": "diagnostic-point-provenance",
+          "failures": [],
+          "normalization": {
+            "status": "bounded-wgsl-normalize",
+            "direction": [
+              [
+                0.8863838315010071,
+                0.8863855600357056
+              ],
+              [
+                -0.3366885483264923,
+                -0.3366878926753998
+              ],
+              [
+                -0.3177475333213806,
+                -0.3177469074726105
+              ]
+            ],
+            "components": [
+              [
+                271.2033996582031,
+                271.2034606933594
+              ],
+              [
+                -103.01509857177734,
+                -103.01509094238281
+              ],
+              [
+                -97.21979522705078,
+                -97.21978759765625
+              ]
+            ],
+            "dot": [
+              93615.0625,
+              93615.1328125
+            ],
+            "inv": [
+              0.0032683375757187605,
+              0.003268339904025197
+            ],
+            "length": [
+              305.96563720703125,
+              305.9660339355469
+            ],
+            "accuracy": {
+              "inverseSqrtULP": 2,
+              "divisionULP": 2.5
+            },
+            "scope": "diagnostic interpolated endpoint only; not native raster interpolation"
+          },
+          "pointCandidates": [
+            [
+              112.09423065185547,
+              112.09423828125,
+              112.09422302246094
+            ],
+            [
+              8.780921936035156,
+              8.780922889709473,
+              8.780929565429688
+            ],
+            [
+              1.511858582496643,
+              1.5118587017059326,
+              1.5118560791015625,
+              1.5118637084960938
+            ]
+          ],
+          "scope": "observed materialized operand BigInt, adjacent f32 rounding, local multiply/add or fused FMA, permitted FTZ; no certificate of contractions through normalize or tHit, no distance tolerance change"
+        },
+        "supportPointQualified": true
+      },
+      "supportPointQualified": true,
+      "referenceCategories": [
+        "peripheral-reach",
+        "isolation-high"
+      ],
+      "evidence": [
+        {
+          "category": "near-lip-clip-residual",
+          "referenceStatus": "accepted",
+          "q": 1.000000000000002,
+          "clipExercised": false,
+          "lipInput": false,
+          "status": "not-acquired-f32-boundary",
+          "reason": "F80 no branch trace; no complete VS/sc/interpolation sign enclosure",
+          "gpuBranchObserved": false
+        }
+      ],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 15,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          135,
+          435
+        ],
+        "instanceIndex": 283,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          137.39492797851562,
+          -0.7823177432956463,
+          -7.686357146956123
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 15,
+        "pixel": [
+          135,
+          435
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 283,
+        "variant": "diagnostic-f32-fragment",
+        "status": "accepted",
+        "invocationCount": 1,
+        "acceptedCount": 1,
+        "nonfiniteCount": 0,
+        "admitted": true,
+        "endpoint": [
+          137.39492797851562,
+          -0.8294009566307068,
+          -7.55781364440918
+        ],
+        "origin": [
+          -133.80850219726562,
+          102.1856918334961,
+          89.66197967529297
+        ],
+        "t": 301.0582580566406,
+        "point": [
+          133.044921875,
+          0.8229226469993591,
+          -5.998449325561523
+        ],
+        "owner": 0,
+        "direction": [
+          0.8863846659660339,
+          -0.33668822050094604,
+          -0.31774723529815674
+        ],
+        "sourceSlot": 283,
+        "actualInstance": 283,
+        "depth": 0,
+        "isolation": 0,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false,
+        "originZeroSignAmbiguous": false
+      },
+      "fragment": {
+        "ok": true,
+        "error": 0.00012100424430627754,
+        "limit": 0.006221162741047927,
+        "ownerActual": 0,
+        "ownerReference": 0,
+        "scope": "historical-body diagnostic fragment only; not native winning pixel",
+        "reference": {
+          "status": "accepted",
+          "t": 301.0581370523963,
+          "point": [
+            133.04481126094015,
+            0.8229663346622544,
+            -5.99840324932255
+          ],
+          "q": 0.9999999999999976,
+          "owner": 0,
+          "isolation": 0,
+          "scope": "analytic fragment law; raster sample coverage unqualified"
+        },
+        "ray": {
+          "origin": [
+            -133.80850219726562,
+            102.1856918334961,
+            89.66197967529297
+          ],
+          "direction": [
+            0.8863846567009165,
+            -0.3366882107597464,
+            -0.3177472094300734
+          ],
+          "side": "back"
+        },
+        "provenance": {
+          "ok": true,
+          "status": "diagnostic-point-provenance",
+          "failures": [],
+          "normalization": {
+            "status": "bounded-wgsl-normalize",
+            "direction": [
+              [
+                0.8863838315010071,
+                0.8863855600357056
+              ],
+              [
+                -0.3366885483264923,
+                -0.3366878926753998
+              ],
+              [
+                -0.3177475333213806,
+                -0.3177469074726105
+              ]
+            ],
+            "components": [
+              [
+                271.2033996582031,
+                271.2034606933594
+              ],
+              [
+                -103.01509857177734,
+                -103.01509094238281
+              ],
+              [
+                -97.21979522705078,
+                -97.21978759765625
+              ]
+            ],
+            "dot": [
+              93615.0625,
+              93615.1328125
+            ],
+            "inv": [
+              0.0032683375757187605,
+              0.003268339904025197
+            ],
+            "length": [
+              305.96563720703125,
+              305.9660339355469
+            ],
+            "accuracy": {
+              "inverseSqrtULP": 2,
+              "divisionULP": 2.5
+            },
+            "scope": "diagnostic interpolated endpoint only; not native raster interpolation"
+          },
+          "pointCandidates": [
+            [
+              133.04490661621094,
+              133.044921875,
+              133.04489135742188
+            ],
+            [
+              0.8229226469993591,
+              0.8229227066040039,
+              0.8229217529296875,
+              0.8229293823242188
+            ],
+            [
+              -5.998449802398682,
+              -5.998449325561523,
+              -5.998451232910156,
+              -5.998443603515625
+            ]
+          ],
+          "scope": "observed materialized operand BigInt, adjacent f32 rounding, local multiply/add or fused FMA, permitted FTZ; no certificate of contractions through normalize or tHit, no distance tolerance change"
+        },
+        "supportPointQualified": true
+      },
+      "supportPointQualified": true,
+      "referenceCategories": [
+        "peripheral-reach"
+      ],
+      "evidence": [
+        {
+          "category": "near-lip-clip-residual",
+          "referenceStatus": "accepted",
+          "q": 0.9999999999999976,
+          "clipExercised": false,
+          "lipInput": false,
+          "status": "not-acquired-f32-boundary",
+          "reason": "F80 no branch trace; no complete VS/sc/interpolation sign enclosure",
+          "gpuBranchObserved": false
+        }
+      ],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 16,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          -1,
+          -1
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -195.4973602294922,
+          18.758094787597656,
+          -216
+        ],
+        "inViewport": false,
+        "projectionStatus": "behind-camera",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 16,
+        "pixel": [
+          -1,
+          -1
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 0,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 17,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          -1,
+          -1
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -195.4973602294922,
+          18.758094787597656,
+          -216
+        ],
+        "inViewport": false,
+        "projectionStatus": "behind-camera",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 17,
+        "pixel": [
+          -1,
+          -1
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 0,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 18,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          -1,
+          -1
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -195.4973602294922,
+          18.758094787597656,
+          -213.3540001182854
+        ],
+        "inViewport": false,
+        "projectionStatus": "behind-camera",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 18,
+        "pixel": [
+          -1,
+          -1
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 0,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 19,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          -1,
+          -1
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -195.4973602294922,
+          18.758094787597656,
+          -213.3540001182854
+        ],
+        "inViewport": false,
+        "projectionStatus": "behind-camera",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 19,
+        "pixel": [
+          -1,
+          -1
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 0,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 20,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          -1,
+          -1
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -195.4973602294922,
+          21.404094669312244,
+          -216
+        ],
+        "inViewport": false,
+        "projectionStatus": "behind-camera",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 20,
+        "pixel": [
+          -1,
+          -1
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 0,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 21,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          -1,
+          -1
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -195.4973602294922,
+          21.404094669312244,
+          -216
+        ],
+        "inViewport": false,
+        "projectionStatus": "behind-camera",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 21,
+        "pixel": [
+          -1,
+          -1
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 0,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 22,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          -1,
+          -1
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -195.4973602294922,
+          16.11209490588307,
+          -218.6459998817146
+        ],
+        "inViewport": false,
+        "projectionStatus": "behind-camera",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 22,
+        "pixel": [
+          -1,
+          -1
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 0,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 23,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          -1,
+          -1
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -195.4973602294922,
+          16.11209490588307,
+          -218.6459998817146
+        ],
+        "inViewport": false,
+        "projectionStatus": "behind-camera",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 23,
+        "pixel": [
+          -1,
+          -1
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 0,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 24,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          1510,
+          1848
+        ],
+        "instanceIndex": 503,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -105.12611389160156,
+          12.530140955620963,
+          156.02371215820312
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 24,
+        "pixel": [
+          1510,
+          1848
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 503,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 25,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          1510,
+          1848
+        ],
+        "instanceIndex": 503,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -105.12611389160156,
+          12.530140955620963,
+          156.02371215820312
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 25,
+        "pixel": [
+          1510,
+          1848
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 503,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 26,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          1630,
+          1848
+        ],
+        "instanceIndex": 503,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -105.12611389160156,
+          12.530140955620963,
+          162.7046638256439
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 26,
+        "pixel": [
+          1630,
+          1848
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 503,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 27,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          1630,
+          1848
+        ],
+        "instanceIndex": 503,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -105.12611389160156,
+          12.530140955620963,
+          162.7046638256439
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 27,
+        "pixel": [
+          1630,
+          1848
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 503,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 28,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          1510,
+          1728
+        ],
+        "instanceIndex": 503,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -105.12611389160156,
+          19.21109262306174,
+          156.02371215820312
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 28,
+        "pixel": [
+          1510,
+          1728
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 503,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 29,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          1510,
+          1728
+        ],
+        "instanceIndex": 503,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -105.12611389160156,
+          19.21109262306174,
+          156.02371215820312
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 29,
+        "pixel": [
+          1510,
+          1728
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 503,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 30,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          1390,
+          1968
+        ],
+        "instanceIndex": 503,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -105.12611389160156,
+          5.8491892881801855,
+          149.34276049076234
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 30,
+        "pixel": [
+          1390,
+          1968
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 503,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 31,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          1390,
+          1968
+        ],
+        "instanceIndex": 503,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -105.12611389160156,
+          5.8491892881801855,
+          149.34276049076234
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 31,
+        "pixel": [
+          1390,
+          1968
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 503,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 32,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          1404,
+          1437
+        ],
+        "instanceIndex": 550,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -96.59083557128906,
+          15.622880476703168,
+          168.11117553710938
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 32,
+        "pixel": [
+          1404,
+          1437
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 550,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 33,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          1404,
+          1437
+        ],
+        "instanceIndex": 550,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -96.59083557128906,
+          15.622880476703168,
+          168.11117553710938
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 33,
+        "pixel": [
+          1404,
+          1437
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 550,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 34,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          1462,
+          1437
+        ],
+        "instanceIndex": 550,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -96.59083557128906,
+          15.622880476703168,
+          172.30577558223067
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 34,
+        "pixel": [
+          1462,
+          1437
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 550,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 35,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          1462,
+          1437
+        ],
+        "instanceIndex": 550,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -96.59083557128906,
+          15.622880476703168,
+          172.30577558223067
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 35,
+        "pixel": [
+          1462,
+          1437
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 550,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 36,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          1404,
+          1379
+        ],
+        "instanceIndex": 550,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -96.59083557128906,
+          19.81748052182447,
+          168.11117553710938
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 36,
+        "pixel": [
+          1404,
+          1379
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 550,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 37,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          1404,
+          1379
+        ],
+        "instanceIndex": 550,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -96.59083557128906,
+          19.81748052182447,
+          168.11117553710938
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 37,
+        "pixel": [
+          1404,
+          1379
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 550,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 38,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          1346,
+          1495
+        ],
+        "instanceIndex": 550,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -96.59083557128906,
+          11.428280431581864,
+          163.91657549198808
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 38,
+        "pixel": [
+          1346,
+          1495
+        ],
+        "phase": "front",
+        "side": "front",
+        "instanceIndex": 550,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    },
+    {
+      "query": {
+        "index": 39,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          1346,
+          1495
+        ],
+        "instanceIndex": 550,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -96.59083557128906,
+          11.428280431581864,
+          163.91657549198808
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "birth-near-12"
+      },
+      "record": {
+        "queryIndex": 39,
+        "pixel": [
+          1346,
+          1495
+        ],
+        "phase": "back",
+        "side": "back",
+        "instanceIndex": 550,
+        "variant": "diagnostic-f32-fragment",
+        "status": "not-invoked",
+        "invocationCount": 0,
+        "acceptedCount": 0,
+        "nonfiniteCount": 0,
+        "admitted": false,
+        "endpoint": null,
+        "origin": null,
+        "t": null,
+        "point": null,
+        "owner": null,
+        "direction": null,
+        "sourceSlot": null,
+        "actualInstance": null,
+        "depth": null,
+        "isolation": null,
+        "nativeWitness": false,
+        "nativeWinnerQualified": false
+      },
+      "fragment": {
+        "ok": null,
+        "status": "unresolved-raster-absence",
+        "scope": "no endpoint or native coverage inferred"
+      },
+      "supportPointQualified": false,
+      "referenceCategories": [],
+      "evidence": [],
+      "referenceOnly": true,
+      "f32BoundarySignsCertified": false,
+      "gpuDiscardReasonObserved": false,
+      "nativeWitness": false
+    }
+  ],
+  "boundaryCategories": {
+    "profile": "birth-near-12",
+    "rows": [
+      {
+        "category": "solid-owner1",
+        "count": 0,
+        "minimum": 1,
+        "status": "not-acquired-category",
+        "referenceOnly": true,
+        "f32BoundarySignsCertified": false
+      },
+      {
+        "category": "bulk-owner2",
+        "count": 0,
+        "minimum": 1,
+        "status": "not-acquired-category",
+        "referenceOnly": true,
+        "f32BoundarySignsCertified": false
+      },
+      {
+        "category": "inside-proxy",
+        "count": 0,
+        "minimum": 1,
+        "status": "not-acquired-category",
+        "referenceOnly": true,
+        "f32BoundarySignsCertified": false
+      },
+      {
+        "category": "reach",
+        "count": 6,
+        "minimum": 1,
+        "status": "reference-category-observed",
+        "referenceOnly": true,
+        "f32BoundarySignsCertified": false
+      },
+      {
+        "category": "isolation-low",
+        "count": 0,
+        "minimum": 1,
+        "status": "not-acquired-category",
+        "referenceOnly": true,
+        "f32BoundarySignsCertified": false
+      },
+      {
+        "category": "isolation-high",
+        "count": 4,
+        "minimum": 1,
+        "status": "reference-category-observed",
+        "referenceOnly": true,
+        "f32BoundarySignsCertified": false
+      }
+    ],
+    "unacquired": [
+      {
+        "category": "near",
+        "status": "not-acquired-f32-boundary",
+        "reason": "acquired F80 has no branch trace; portable VS/sc/interpolation sign enclosure absent"
+      },
+      {
+        "category": "lip",
+        "status": "not-acquired-f32-boundary",
+        "reason": "acquired F80 has no branch trace; portable VS/sc/interpolation sign enclosure absent"
+      },
+      {
+        "category": "clip-residual",
+        "status": "not-acquired-f32-boundary",
+        "reason": "acquired F80 has no branch trace; portable VS/sc/interpolation sign enclosure absent"
+      }
+    ],
+    "nativeRayWinner": false
+  }
+}

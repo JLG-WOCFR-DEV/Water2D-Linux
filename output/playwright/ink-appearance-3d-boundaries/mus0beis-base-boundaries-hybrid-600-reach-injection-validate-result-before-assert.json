@@ -1,0 +1,36 @@
+{
+  "name": "boundaries-hybrid-600-reach",
+  "phase": "real-injection",
+  "command": {
+    "epoch": 6,
+    "center": [
+      165.04563903808594,
+      17.915151596069336,
+      -23.412124633789062
+    ],
+    "radius": 32,
+    "dose01": 0.9
+  },
+  "anchor": {
+    "originalSlot": 300,
+    "stableId": 229,
+    "liveCount": 600,
+    "epoch": 6,
+    "source": "actual pre-injection snapshot position/ID, before addInk and next frame"
+  },
+  "addResult": {
+    "ok": true,
+    "epoch": 6,
+    "revision": 4
+  },
+  "flushResult": {
+    "ok": true,
+    "epoch": 6,
+    "revision": 4
+  },
+  "validateResult": {
+    "ok": true,
+    "epoch": 6,
+    "revision": 4
+  }
+}

@@ -1,0 +1,546 @@
+{
+  "name": "boundaries-hybrid-600-emission-cp-24",
+  "profile": "birth-lip-24",
+  "checkpoint": 24,
+  "actualPopulation": 600,
+  "kind": "hybrid",
+  "nominalReplayed": false,
+  "nativeSupport": false,
+  "nativeRayWinner": false,
+  "G": false,
+  "O": false,
+  "memoryPhases": [
+    {
+      "phase": "pre-input-copy-and-map",
+      "materialResidentBytes": 668352,
+      "materialSimultaneousBytes": 668352,
+      "otherResidentBytes": 2049328,
+      "otherSimultaneousBytes": 4098496,
+      "proxyResidentBytes": 960576,
+      "combinedResidentBytes": 3678256,
+      "combinedSimultaneousBytes": 5727424,
+      "hostCopiesSeparate": true,
+      "retiredOwners": 0
+    }
+  ],
+  "preInputs": {
+    "capacity": 12000,
+    "kind": "hybrid",
+    "sourceIdentity": {
+      "sessionGeneration": 1,
+      "ownerGeneration": 1,
+      "materialEpoch": 4,
+      "submittedMaterialRevision": 25,
+      "physicalRevision": 29,
+      "geometryRevision": 29,
+      "renderProducerRevision": 29,
+      "capacity": 12000
+    },
+    "sourceReady": true,
+    "boundRanges": [
+      {
+        "binding": 0,
+        "offset": 0,
+        "size": 128,
+        "usage": 72,
+        "label": "ssfr.r3p"
+      },
+      {
+        "binding": 1,
+        "offset": 0,
+        "size": 64,
+        "usage": 72,
+        "label": "ssfr.sph"
+      },
+      {
+        "binding": 2,
+        "offset": 0,
+        "size": 192000,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 3,
+        "offset": 0,
+        "size": 384000,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 4,
+        "offset": 0,
+        "size": 48000,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 5,
+        "offset": 0,
+        "size": 128,
+        "usage": 72,
+        "label": "ssfr.env"
+      },
+      {
+        "binding": 6,
+        "offset": 0,
+        "size": 32768,
+        "usage": 140,
+        "label": ""
+      }
+    ],
+    "draw": {
+      "kind": 1,
+      "stride": 1,
+      "offset": 0,
+      "bufferBytes": 16
+    },
+    "guide": {
+      "ownerGeneration": 1,
+      "revision": 30,
+      "resolution": 64,
+      "minX": -220,
+      "maxX": 220,
+      "minZ": -220,
+      "maxZ": 220,
+      "waterLevel": 210
+    },
+    "boxMin": [
+      -220,
+      0,
+      -220
+    ],
+    "boxMax": [
+      220,
+      300,
+      220
+    ],
+    "emitter": [
+      -88,
+      390.64,
+      144
+    ],
+    "seconds": 0.20833333333333331
+  },
+  "preRaw": {
+    "file": "output/playwright/ink-appearance-3d-boundaries/mus0qjip-emission-boundaries-hybrid-600-emission-cp-24-inputs-before-pose.u32",
+    "bytes": 2049168,
+    "sha256": "fca4340570273cbc806a743c8d6c1956a08557142f08f7d265f826c83715cd3c"
+  },
+  "preRawPacketRegion": "not populated; excluded from candidates/reference",
+  "liveCount": 600,
+  "candidates": {
+    "profile": "birth-lip-24",
+    "selectedIndices": [
+      405,
+      193,
+      12,
+      470,
+      468
+    ],
+    "selected": [
+      {
+        "instanceIndex": 405,
+        "slot": 405,
+        "code": 405,
+        "weight": 1,
+        "rawCenter": [
+          158.05612182617188,
+          12.416180610656738,
+          81.6032485961914
+        ],
+        "center": [
+          158.05612182617188,
+          8.853899430229433,
+          81.6032485961914
+        ],
+        "sc": 1.8666666666666667,
+        "G": [
+          0.019845567643642426,
+          0.0003799629339482635,
+          -0.000012640459317481145,
+          0.0003799629339482635,
+          0.05482595041394234,
+          0.0018186377128586173,
+          -0.000012640459317481145,
+          0.0018186377128586173,
+          0.026185791939496994
+        ],
+        "neighbors": 16,
+        "isolation": 0,
+        "recR": 15,
+        "det": 0.000028422061301319167,
+        "extents": [
+          26.998435244032336,
+          9.82045243634171,
+          20.516770450102463
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      },
+      {
+        "instanceIndex": 193,
+        "slot": 193,
+        "code": 193,
+        "weight": 1,
+        "rawCenter": [
+          9.815309524536133,
+          12.489818572998047,
+          -61.65331268310547
+        ],
+        "center": [
+          9.815309524536133,
+          8.894400310394985,
+          -61.65331268310547
+        ],
+        "sc": 1.8666666666666667,
+        "G": [
+          0.02026481367647648,
+          -0.0003752057964447886,
+          0.001323570846579969,
+          -0.0003752057964447886,
+          0.05491805821657181,
+          -0.0008277977467514575,
+          0.001323570846579969,
+          -0.0008277977467514575,
+          0.02398083359003067
+        ],
+        "neighbors": 17,
+        "isolation": 0,
+        "recR": 15,
+        "det": 0.000026575722930793217,
+        "extents": [
+          26.574487499598337,
+          9.767640654047689,
+          22.48091473618877
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      },
+      {
+        "instanceIndex": 12,
+        "slot": 12,
+        "code": 12,
+        "weight": 1,
+        "rawCenter": [
+          23.177509307861328,
+          11.794984817504883,
+          -202.8154754638672
+        ],
+        "center": [
+          23.177509307861328,
+          11.794984817504883,
+          -202.8154754638672
+        ],
+        "sc": 4.444444444444445,
+        "G": [
+          0.0357142873108387,
+          0,
+          0,
+          0,
+          0.0357142873108387,
+          0,
+          0,
+          0,
+          0.0357142873108387
+        ],
+        "neighbors": 4,
+        "isolation": 1,
+        "recR": 6.3,
+        "det": 0.00004555394196931745,
+        "extents": [
+          6.299999718368066,
+          6.299999718368066,
+          6.299999718368066
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      },
+      {
+        "instanceIndex": 470,
+        "slot": 470,
+        "code": 470,
+        "weight": 1,
+        "rawCenter": [
+          -93.8145751953125,
+          16.718002319335938,
+          126.2868423461914
+        ],
+        "center": [
+          -93.8145751953125,
+          16.718002319335938,
+          126.2868423461914
+        ],
+        "sc": 3.272727272727273,
+        "G": [
+          0.03667590022087097,
+          0.0007916198228485882,
+          -0.003756684949621558,
+          0.0007916198228485882,
+          0.03177371248602867,
+          -0.000942999729886651,
+          -0.003756684949621558,
+          -0.000942999729886651,
+          0.03687046840786934
+        ],
+        "neighbors": 8,
+        "isolation": 0.7407407407407407,
+        "recR": 8.555555555555555,
+        "det": 0.000042467721945995693,
+        "extents": [
+          8.467776058410546,
+          9.632415707897913,
+          8.426462387612693
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      },
+      {
+        "instanceIndex": 468,
+        "slot": 468,
+        "code": 468,
+        "weight": 1,
+        "rawCenter": [
+          -97.44955444335938,
+          12.887157440185547,
+          122.1882095336914
+        ],
+        "center": [
+          -97.44955444335938,
+          10.48699250862922,
+          122.1882095336914
+        ],
+        "sc": 2.9250244840219084,
+        "G": [
+          0.03584456816315651,
+          0.0004842156486120075,
+          -0.0065653882920742035,
+          0.0004842156486120075,
+          0.04291507974267006,
+          0.0004475337627809495,
+          -0.0065653882920742035,
+          0.0004475337627809495,
+          0.03688006103038788
+        ],
+        "neighbors": 9,
+        "isolation": 0.6238425925925926,
+        "recR": 9.572569444444445,
+        "det": 0.00005486308650888475,
+        "extents": [
+          10.017514838860556,
+          7.97103651859973,
+          9.744702533009933
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      }
+    ],
+    "pose": null,
+    "poseStatus": "no-primary-admissible",
+    "candidateCount": 600,
+    "admissibleCount": 600,
+    "newbornCandidateCount": 32,
+    "selectedBeforeFragmentAndFieldResults": true,
+    "colorSelection": false,
+    "coverageClaim": false,
+    "quotas": [
+      {
+        "name": "primary",
+        "first": null,
+        "status": "absent",
+        "listCount": 0
+      },
+      {
+        "name": "reach",
+        "first": 405,
+        "status": "selected",
+        "listCount": 600
+      },
+      {
+        "name": "isolationMin",
+        "first": 193,
+        "status": "selected",
+        "listCount": 600
+      },
+      {
+        "name": "isolationMax",
+        "first": 12,
+        "status": "selected",
+        "listCount": 600
+      },
+      {
+        "name": "lipInside",
+        "first": 470,
+        "status": "selected",
+        "listCount": 5
+      },
+      {
+        "name": "lipOutside",
+        "first": 468,
+        "status": "selected",
+        "listCount": 595
+      }
+    ],
+    "rankArchive": {
+      "file": "output/playwright/ink-appearance-3d-boundaries/mus0qjip-emission-boundaries-hybrid-600-emission-cp-24-candidate-ranks-before-frame.u32",
+      "bytes": 19200,
+      "sha256": "aab1648333349b46264e97acea7ab5b5ae6a9af7ab86dc8423dfe981853f1652"
+    },
+    "rankSections": [
+      {
+        "label": "list-bulk",
+        "offsetBytes": 0,
+        "count": 0,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-reach",
+        "offsetBytes": 0,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-isolationMin",
+        "offsetBytes": 2400,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-isolationMax",
+        "offsetBytes": 4800,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-lipInside",
+        "offsetBytes": 7200,
+        "count": 5,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-lipOutside",
+        "offsetBytes": 7220,
+        "count": 595,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-primary",
+        "offsetBytes": 9600,
+        "count": 0,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-reach",
+        "offsetBytes": 9600,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-isolationMin",
+        "offsetBytes": 12000,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-isolationMax",
+        "offsetBytes": 14400,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-lipInside",
+        "offsetBytes": 16800,
+        "count": 5,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-lipOutside",
+        "offsetBytes": 16820,
+        "count": 595,
+        "strideBytes": 4
+      }
+    ],
+    "wallArchive": {
+      "file": "output/playwright/ink-appearance-3d-boundaries/mus0qjip-emission-boundaries-hybrid-600-emission-cp-24-wall-rank-input-scores.u32",
+      "bytes": 4704,
+      "sha256": "1fdca73157b858733d4a516737e86af916844e6d4ca78be278446991a2dfab91"
+    },
+    "wallLayout": {
+      "strideBytes": 32,
+      "columns": [
+        "pi:u32",
+        "faceOrder:u32",
+        "axis:u32",
+        "high:u32",
+        "signedDistance:f64",
+        "face:f64"
+      ]
+    },
+    "listCount": 147,
+    "fullListsPreserved": true
+  },
+  "predictiveShape": {
+    "sph": [
+      15,
+      0,
+      80,
+      1,
+      -220,
+      0,
+      -220,
+      -88,
+      220,
+      300,
+      220,
+      144,
+      0.44999998807907104,
+      0,
+      0,
+      0
+    ],
+    "env": [
+      -88,
+      414.6400146484375,
+      182,
+      1,
+      -220,
+      0,
+      -220,
+      1,
+      220,
+      300,
+      220,
+      0,
+      225,
+      38,
+      1,
+      -1,
+      1,
+      0.41999998688697815,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      64,
+      210,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "provenance": "declared scenario f32 inputs; not observed GPU uploads"
+  }
+}

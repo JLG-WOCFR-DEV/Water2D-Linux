@@ -1,0 +1,829 @@
+{
+  "name": "boundaries-hybrid-600-reach",
+  "profile": "reach-32",
+  "checkpoint": null,
+  "actualPopulation": 600,
+  "kind": "hybrid",
+  "nominalReplayed": false,
+  "nativeSupport": false,
+  "nativeRayWinner": false,
+  "G": false,
+  "O": false,
+  "memoryPhases": [
+    {
+      "phase": "pre-input-copy-and-map",
+      "materialResidentBytes": 668352,
+      "materialSimultaneousBytes": 668352,
+      "otherResidentBytes": 2049328,
+      "otherSimultaneousBytes": 4098496,
+      "proxyResidentBytes": 960576,
+      "combinedResidentBytes": 3678256,
+      "combinedSimultaneousBytes": 5727424,
+      "hostCopiesSeparate": true,
+      "retiredOwners": 0
+    },
+    {
+      "phase": "field-f-and-source-copy-live",
+      "materialResidentBytes": 668352,
+      "materialSimultaneousBytes": 668352,
+      "otherResidentBytes": 10656544,
+      "otherSimultaneousBytes": 12852144,
+      "proxyResidentBytes": 960576,
+      "combinedResidentBytes": 12285472,
+      "combinedSimultaneousBytes": 14481072,
+      "hostCopiesSeparate": true,
+      "retiredOwners": 0
+    }
+  ],
+  "preInputs": {
+    "capacity": 12000,
+    "kind": "hybrid",
+    "sourceIdentity": {
+      "sessionGeneration": 0,
+      "ownerGeneration": 0,
+      "materialEpoch": 6,
+      "submittedMaterialRevision": 4,
+      "physicalRevision": 3,
+      "geometryRevision": 3,
+      "renderProducerRevision": 3,
+      "capacity": 12000
+    },
+    "sourceReady": true,
+    "boundRanges": [
+      {
+        "binding": 0,
+        "offset": 0,
+        "size": 128,
+        "usage": 72,
+        "label": "ssfr.r3p"
+      },
+      {
+        "binding": 1,
+        "offset": 0,
+        "size": 64,
+        "usage": 72,
+        "label": "ssfr.sph"
+      },
+      {
+        "binding": 2,
+        "offset": 0,
+        "size": 192000,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 3,
+        "offset": 0,
+        "size": 384000,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 4,
+        "offset": 0,
+        "size": 48000,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 5,
+        "offset": 0,
+        "size": 128,
+        "usage": 72,
+        "label": "ssfr.env"
+      },
+      {
+        "binding": 6,
+        "offset": 0,
+        "size": 32768,
+        "usage": 140,
+        "label": ""
+      }
+    ],
+    "draw": {
+      "kind": 1,
+      "stride": 1,
+      "offset": 0,
+      "bufferBytes": 16
+    },
+    "guide": {
+      "ownerGeneration": 4,
+      "revision": 5,
+      "resolution": 64,
+      "minX": -220,
+      "maxX": 220,
+      "minZ": -220,
+      "maxZ": 220,
+      "waterLevel": 210
+    },
+    "boxMin": [
+      -220,
+      0,
+      -220
+    ],
+    "boxMax": [
+      220,
+      300,
+      220
+    ],
+    "emitter": [
+      -88,
+      390.64,
+      144
+    ],
+    "seconds": 0.025
+  },
+  "preRaw": {
+    "file": "output/playwright/ink-appearance-3d-boundaries/mus0beis-base-boundaries-hybrid-600-reach-inputs-before-pose.u32",
+    "bytes": 2049168,
+    "sha256": "099a9cb556563d535a00fcaca8eac57cf7144b3b4975e086ef5a41fbafbfa2ec"
+  },
+  "preRawPacketRegion": "not populated; excluded from candidates/reference",
+  "liveCount": 600,
+  "candidates": {
+    "profile": "reach-32",
+    "selectedIndices": [
+      422,
+      0,
+      522,
+      478
+    ],
+    "selected": [
+      {
+        "instanceIndex": 422,
+        "slot": 422,
+        "code": 422,
+        "weight": 1,
+        "rawCenter": [
+          178.4262237548828,
+          17.636253356933594,
+          63.955345153808594
+        ],
+        "center": [
+          187.93255351924444,
+          13.970639443419085,
+          63.955345153808594
+        ],
+        "sc": 0.8851008031470252,
+        "G": [
+          0.02210475131869316,
+          0.0008959226543083787,
+          -0.0040064058266580105,
+          0.0008959226543083787,
+          0.054535653442144394,
+          -0.0002910210459958762,
+          -0.0040064058266580105,
+          -0.0002910210459958762,
+          0.02845071069896221
+        ],
+        "neighbors": 15,
+        "isolation": 0.01967592592592593,
+        "recR": 31.63481481481481,
+        "det": 0.00003339926089981605,
+        "extents": [
+          53.00623555690559,
+          20.74756992050032,
+          41.415208664893655
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      },
+      {
+        "instanceIndex": 0,
+        "slot": 0,
+        "code": 0,
+        "weight": 1,
+        "rawCenter": [
+          -182.27297973632812,
+          18.321992874145508,
+          -197.94520568847656
+        ],
+        "center": [
+          -182.27297973632812,
+          14.664812394934316,
+          -198.77914005540532
+        ],
+        "sc": 2.0833333333333335,
+        "G": [
+          0.0357142873108387,
+          0,
+          0,
+          0,
+          0.0357142873108387,
+          0,
+          0,
+          0,
+          0.0357142873108387
+        ],
+        "neighbors": 4,
+        "isolation": 1,
+        "recR": 13.44,
+        "det": 0.00004555394196931745,
+        "extents": [
+          13.439999399185208,
+          13.439999399185208,
+          13.439999399185208
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      },
+      {
+        "instanceIndex": 522,
+        "slot": 522,
+        "code": 522,
+        "weight": 1,
+        "rawCenter": [
+          -67.54023742675781,
+          16.67876434326172,
+          149.52882385253906
+        ],
+        "center": [
+          -67.54023742675781,
+          12.550820498147115,
+          149.52882385253906
+        ],
+        "sc": 1.1191709844559585,
+        "G": [
+          0.04307562857866287,
+          0.0003913441323675215,
+          0.008937262929975986,
+          0.0003913441323675215,
+          0.047678228467702866,
+          -0.0007544910185970366,
+          0.008937262929975986,
+          -0.0007544910185970366,
+          0.03048069402575493
+        ],
+        "neighbors": 11,
+        "isolation": 0.37615740740740733,
+        "recR": 25.01851851851852,
+        "det": 0.00005875757497847896,
+        "extents": [
+          23.024714833993656,
+          18.761728462822123,
+          31.899858596827986
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      },
+      {
+        "instanceIndex": 478,
+        "slot": 478,
+        "code": 478,
+        "weight": 1,
+        "rawCenter": [
+          -92.5398941040039,
+          18.01470947265625,
+          120.34689331054688
+        ],
+        "center": [
+          -92.5398941040039,
+          12.379724753279572,
+          120.34689331054688
+        ],
+        "sc": 1.7135862913096696,
+        "G": [
+          0.03763457387685776,
+          0.00005806192348245531,
+          -0.0021838045213371515,
+          0.00005806192348245531,
+          0.03871598467230797,
+          0.0001169146053143777,
+          -0.0021838045213371515,
+          0.0001169146053143777,
+          0.034321755170822144
+        ],
+        "neighbors": 7,
+        "isolation": 0.84375,
+        "recR": 16.34,
+        "det": 0.000049823545961050946,
+        "extents": [
+          15.595267577653493,
+          15.073455117152742,
+          17.09494974998882
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      }
+    ],
+    "pose": {
+      "eye": [
+        244.27590891415113,
+        126.65735023323246,
+        120.29870054871529
+      ],
+      "target": [
+        187.93255351924444,
+        13.970639443419085,
+        63.955345153808594
+      ],
+      "lookDirection": [
+        -0.408248290463863,
+        -0.8164965809277259,
+        -0.408248290463863
+      ],
+      "instanceIndex": 422,
+      "axis": null,
+      "near": 5,
+      "far": 6000,
+      "profile": "reach-32"
+    },
+    "poseStatus": "input-selected",
+    "candidateCount": 600,
+    "admissibleCount": 600,
+    "newbornCandidateCount": 0,
+    "selectedBeforeFragmentAndFieldResults": true,
+    "colorSelection": false,
+    "coverageClaim": false,
+    "quotas": [
+      {
+        "name": "primary",
+        "first": 422,
+        "status": "selected",
+        "listCount": 600
+      },
+      {
+        "name": "reach",
+        "first": 422,
+        "status": "duplicate-not-refilled",
+        "listCount": 600
+      },
+      {
+        "name": "isolationMin",
+        "first": 422,
+        "status": "duplicate-not-refilled",
+        "listCount": 600
+      },
+      {
+        "name": "isolationMax",
+        "first": 0,
+        "status": "selected",
+        "listCount": 600
+      },
+      {
+        "name": "lipInside",
+        "first": 522,
+        "status": "selected",
+        "listCount": 5
+      },
+      {
+        "name": "lipOutside",
+        "first": 478,
+        "status": "selected",
+        "listCount": 595
+      }
+    ],
+    "rankArchive": {
+      "file": "output/playwright/ink-appearance-3d-boundaries/mus0beis-base-boundaries-hybrid-600-reach-candidate-ranks-before-frame.u32",
+      "bytes": 21600,
+      "sha256": "8cab56e839fa9fbcab9fa7f1cafed4baf70523473d5dde8e0772cc6f2d94cb70"
+    },
+    "rankSections": [
+      {
+        "label": "list-bulk",
+        "offsetBytes": 0,
+        "count": 0,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-reach",
+        "offsetBytes": 0,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-isolationMin",
+        "offsetBytes": 2400,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-isolationMax",
+        "offsetBytes": 4800,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-lipInside",
+        "offsetBytes": 7200,
+        "count": 5,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-lipOutside",
+        "offsetBytes": 7220,
+        "count": 595,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-primary",
+        "offsetBytes": 9600,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-reach",
+        "offsetBytes": 12000,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-isolationMin",
+        "offsetBytes": 14400,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-isolationMax",
+        "offsetBytes": 16800,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-lipInside",
+        "offsetBytes": 19200,
+        "count": 5,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-lipOutside",
+        "offsetBytes": 19220,
+        "count": 595,
+        "strideBytes": 4
+      }
+    ],
+    "wallArchive": {
+      "file": "output/playwright/ink-appearance-3d-boundaries/mus0beis-base-boundaries-hybrid-600-reach-wall-rank-input-scores.u32",
+      "bytes": 18976,
+      "sha256": "fec8fdd32075bc3c71dddf14c347f038c13b4001e7911f80c7e0aedcbfc6b765"
+    },
+    "wallLayout": {
+      "strideBytes": 32,
+      "columns": [
+        "pi:u32",
+        "faceOrder:u32",
+        "axis:u32",
+        "high:u32",
+        "signedDistance:f64",
+        "face:f64"
+      ]
+    },
+    "listCount": 593,
+    "fullListsPreserved": true
+  },
+  "predictiveShape": {
+    "sph": [
+      32,
+      0,
+      80,
+      1,
+      -220,
+      0,
+      -220,
+      -88,
+      220,
+      300,
+      220,
+      144,
+      0.44999998807907104,
+      0,
+      0,
+      0
+    ],
+    "env": [
+      -88,
+      414.6400146484375,
+      182,
+      1,
+      -220,
+      0,
+      -220,
+      1,
+      220,
+      300,
+      220,
+      0,
+      225,
+      38,
+      1,
+      -1,
+      1,
+      0.41999998688697815,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      64,
+      210,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "provenance": "declared scenario f32 inputs; not observed GPU uploads"
+  },
+  "fieldPlan": {
+    "capacity": 12000,
+    "domain": {
+      "min": [
+        -264,
+        -40,
+        -256
+      ],
+      "max": [
+        272,
+        488,
+        256
+      ]
+    },
+    "nx": 68,
+    "ny": 67,
+    "nz": 65,
+    "nodes": 296140,
+    "cx": 20,
+    "cy": 19,
+    "cz": 19,
+    "cells": 7220,
+    "solidCount": 0,
+    "solids": [],
+    "uniformBytes": 256,
+    "headsOffset": 64,
+    "linksOffset": 7284,
+    "solidsOffset": 19284,
+    "packageBytes": 77136,
+    "residentBytes": 2446576,
+    "resources": [
+      {
+        "name": "AB",
+        "bytes": 2369120,
+        "kind": "texture"
+      },
+      {
+        "name": "index-census-solids-diagnostic",
+        "bytes": 77136,
+        "kind": "storage"
+      },
+      {
+        "name": "params",
+        "bytes": 256,
+        "kind": "uniform"
+      },
+      {
+        "name": "diagnostic-stage",
+        "bytes": 64,
+        "kind": "staging"
+      }
+    ],
+    "domainDeclaration": {
+      "origin": [
+        -264,
+        -40,
+        -256
+      ],
+      "spacing": 8,
+      "counts": [
+        68,
+        67,
+        65
+      ],
+      "max": [
+        272,
+        488,
+        256
+      ],
+      "birthRegions": [
+        {
+          "label": "actual-emitter-declared-64",
+          "min": [
+            -152,
+            326.64,
+            80
+          ],
+          "max": [
+            -24,
+            454.64,
+            208
+          ]
+        },
+        {
+          "label": "all-draw-proxy-envelope-unclipped-q108",
+          "min": [
+            -228.51205991054016,
+            -7.821836505582297,
+            -224.4937362215219
+          ],
+          "max": [
+            243.01824938075913,
+            41.55399376692753,
+            223.80753411007876
+          ]
+        }
+      ],
+      "scope": "aligned physical+live-kernel+observed-proxy+declared-birth union, not viewport",
+      "allDrawProxyEnvelope": {
+        "declared": 600,
+        "included": 600,
+        "unresolved": [],
+        "clipped": false,
+        "sourceAliveSelection": false,
+        "extentsCertified": false
+      }
+    }
+  },
+  "memoryBeforeField": {
+    "materialResidentBytes": 668352,
+    "materialSimultaneousBytes": 668352,
+    "otherResidentBytes": 3009904,
+    "otherSimultaneousBytes": 5059072,
+    "f": {
+      "Q": 48,
+      "U": 256,
+      "width": 640,
+      "height": 480,
+      "queries": 768,
+      "records": 15360,
+      "controls": 512,
+      "targets": 6144000,
+      "resident": 6160640,
+      "stage": 15360,
+      "nodalStage": 131072,
+      "depthByteBasis": "4B/texel logical estimate; not driver measurement",
+      "groupsAndPipelinesBytesUnknown": true
+    }
+  },
+  "poseRaw": {
+    "file": "output/playwright/ink-appearance-3d-boundaries/mus0beis-base-boundaries-hybrid-600-reach-same-frame-source-packet.u32",
+    "bytes": 2049168,
+    "sha256": "edc785e2a20190025cb74f7c76818b431e6fc028a434f4a39c9cc01a22738f21"
+  },
+  "identity": {
+    "source": {
+      "sessionGeneration": 0,
+      "ownerGeneration": 0,
+      "materialEpoch": 6,
+      "submittedMaterialRevision": 4,
+      "physicalRevision": 3,
+      "geometryRevision": 3,
+      "renderProducerRevision": 3,
+      "capacity": 12000
+    },
+    "renderer": "actual-renderer-object",
+    "allocationRevision": 3,
+    "serial": 1,
+    "kind": "hybrid",
+    "guideOwner": 4,
+    "guideRevision": 5,
+    "fw": 640,
+    "fh": 480,
+    "bw": 640,
+    "bh": 480
+  },
+  "uniformRaw": {
+    "file": "output/playwright/ink-appearance-3d-boundaries/mus0beis-base-boundaries-hybrid-600-reach-actual-host-upload-uniforms.u32",
+    "bytes": 320,
+    "sha256": "0838d101ee756d501c104b59f9698152e6386c8a7eb9b586ecc61216944f826a"
+  },
+  "uniformProvenance": "host exact f32 copies of actual uploads; not GPU uniform readback",
+  "uniforms": {
+    "sph": [
+      32,
+      0,
+      80,
+      1,
+      -220,
+      0,
+      -220,
+      -88,
+      220,
+      300,
+      220,
+      144,
+      0.44999998807907104,
+      0,
+      0,
+      0
+    ],
+    "env": [
+      -88,
+      414.6400146484375,
+      182,
+      1,
+      -220,
+      0,
+      -220,
+      1,
+      220,
+      300,
+      220,
+      0,
+      225,
+      38,
+      1,
+      -1,
+      1,
+      0.41999998688697815,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      64,
+      210,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "r": [
+      1.1372965574264526,
+      -1.2381316423416138,
+      -0.4085887670516968,
+      -0.40824830532073975,
+      0,
+      1.2381316423416138,
+      -0.8171775341033936,
+      -0.8164966106414795,
+      -1.1372965574264526,
+      -1.2381316423416138,
+      -0.4085887670516968,
+      -0.40824830532073975,
+      -140.99884033203125,
+      294.5728759765625,
+      247.45846557617188,
+      252.25225830078125,
+      244.27590942382812,
+      126.6573486328125,
+      120.29869842529297,
+      0.466307669878006,
+      0.7071067690849304,
+      0,
+      -0.7071067690849304,
+      1.3333333730697632,
+      -0.5773502588272095,
+      0.5773502588272095,
+      -0.5773502588272095,
+      640,
+      -0.40824830532073975,
+      -0.8164966106414795,
+      -0.40824830532073975,
+      480
+    ]
+  },
+  "sameSource": [
+    {
+      "key": "pv",
+      "equal": true
+    },
+    {
+      "key": "alive",
+      "equal": true
+    },
+    {
+      "key": "material",
+      "equal": true
+    },
+    {
+      "key": "materialState",
+      "equal": true
+    },
+    {
+      "key": "counters",
+      "equal": true
+    },
+    {
+      "key": "parts",
+      "equal": true
+    },
+    {
+      "key": "g",
+      "equal": true
+    },
+    {
+      "key": "index",
+      "equal": true
+    },
+    {
+      "key": "wave",
+      "equal": true
+    },
+    {
+      "key": "draw",
+      "equal": true
+    }
+  ]
+}

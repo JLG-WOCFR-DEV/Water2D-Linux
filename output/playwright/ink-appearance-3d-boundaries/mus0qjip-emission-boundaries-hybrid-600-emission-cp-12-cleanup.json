@@ -1,0 +1,240 @@
+{
+  "oracleResident": 0,
+  "oracleStage": 0,
+  "ownedBufferIds": [
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    148,
+    149,
+    150,
+    151,
+    152,
+    154,
+    155,
+    156
+  ],
+  "ownedTextureIds": [
+    145,
+    146,
+    147,
+    153
+  ],
+  "ownedBuffers": [
+    {
+      "id": 133,
+      "label": "m5.proxy.oracle-raw-storage",
+      "size": 2049168,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 134,
+      "label": "m5.proxy.oracle-raw-stage",
+      "size": 2049168,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 135,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 136,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 137,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 138,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 139,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 140,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 141,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 142,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 143,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 144,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 148,
+      "label": "m5.proxy.harness.boundaries.queries",
+      "size": 768,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 149,
+      "label": "m5.proxy.harness.boundaries.records",
+      "size": 15360,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 150,
+      "label": "m5.proxy.harness.boundaries.controls",
+      "size": 512,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 151,
+      "label": "m5.proxy.harness.boundaries.f-stage",
+      "size": 15360,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 152,
+      "label": "m5.proxy.harness.boundaries.nodes-stage",
+      "size": 131072,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 154,
+      "label": "ink3d.index-census-solids-diagnostic",
+      "size": 75692,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 155,
+      "label": "ink3d.params",
+      "size": 256,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 156,
+      "label": "ink3d.diagnostic-stage",
+      "size": 64,
+      "usage": 9,
+      "destroyed": true
+    }
+  ],
+  "ownedTextures": [
+    {
+      "id": 145,
+      "label": "m5.proxy.harness.boundaries.front",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 16,
+      "destroyed": true
+    },
+    {
+      "id": 146,
+      "label": "m5.proxy.harness.boundaries.back",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 16,
+      "destroyed": true
+    },
+    {
+      "id": 147,
+      "label": "m5.proxy.harness.boundaries.depth",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "depth24plus",
+      "usage": 16,
+      "destroyed": true
+    },
+    {
+      "id": 153,
+      "label": "ink3d.AB",
+      "width": 64,
+      "height": 66,
+      "layers": 64,
+      "format": "rg32float",
+      "usage": 13,
+      "destroyed": true
+    }
+  ],
+  "mapStates": [
+    {
+      "id": 134,
+      "label": "m5.proxy.oracle-raw-stage",
+      "mapState": "unmapped"
+    },
+    {
+      "id": 151,
+      "label": "m5.proxy.harness.boundaries.f-stage",
+      "mapState": "unmapped"
+    },
+    {
+      "id": 152,
+      "label": "m5.proxy.harness.boundaries.nodes-stage",
+      "mapState": "unmapped"
+    },
+    {
+      "id": 156,
+      "label": "ink3d.diagnostic-stage",
+      "mapState": "unmapped"
+    }
+  ],
+  "fieldDestroyed": true,
+  "privateMapsAndResourcesReleased": true
+}

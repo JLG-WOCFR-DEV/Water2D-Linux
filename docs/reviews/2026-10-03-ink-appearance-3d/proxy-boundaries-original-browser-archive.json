@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "archive": "docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-boundaries.mjs.history-1",
+  "sha256": "7d095c565dbb998570ac6ea16d6464c86cb33fab887efbc884bd00f51f1d1dbb",
+  "reports": [
+    "proxy-boundaries-cpu-result.json",
+    "proxy-boundaries-gpu-base-result.json",
+    "proxy-boundaries-gpu-emission-result.json"
+  ],
+  "unchangedProduct": true,
+  "qualification": "Preserved exact pre-correction harness; no numerical or GPU replay."
+}

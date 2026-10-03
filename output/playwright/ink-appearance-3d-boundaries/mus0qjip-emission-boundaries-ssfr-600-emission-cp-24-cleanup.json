@@ -1,0 +1,115 @@
+{
+  "oracleResident": 0,
+  "oracleStage": 0,
+  "ownedBufferIds": [
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163
+  ],
+  "ownedTextureIds": [],
+  "ownedBuffers": [
+    {
+      "id": 152,
+      "label": "m5.proxy.oracle-raw-storage",
+      "size": 2016416,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 153,
+      "label": "m5.proxy.oracle-raw-stage",
+      "size": 2016416,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 154,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 155,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 156,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 157,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 158,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 159,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 160,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 161,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 162,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 163,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    }
+  ],
+  "ownedTextures": [],
+  "mapStates": [
+    {
+      "id": 153,
+      "label": "m5.proxy.oracle-raw-stage",
+      "mapState": "unmapped"
+    }
+  ],
+  "fieldDestroyed": true,
+  "privateMapsAndResourcesReleased": true
+}

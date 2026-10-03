@@ -1,0 +1,21 @@
+{
+  "name": "boundaries-hybrid-12000-reach",
+  "phase": "real-injection",
+  "command": {
+    "epoch": 12,
+    "center": [
+      -21.434032440185547,
+      68.80984497070312,
+      15.204909324645996
+    ],
+    "radius": 32,
+    "dose01": 0.9
+  },
+  "anchor": {
+    "originalSlot": 6000,
+    "stableId": 2378,
+    "liveCount": 12000,
+    "epoch": 12,
+    "source": "actual pre-injection snapshot position/ID, before addInk and next frame"
+  }
+}

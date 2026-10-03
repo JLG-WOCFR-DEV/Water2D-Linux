@@ -1,0 +1,36 @@
+{
+  "name": "boundaries-ssfr-600-wall",
+  "phase": "real-injection",
+  "command": {
+    "epoch": 1,
+    "center": [
+      123.69599151611328,
+      17.426639556884766,
+      0.8878825306892395
+    ],
+    "radius": 32,
+    "dose01": 0.9
+  },
+  "anchor": {
+    "originalSlot": 300,
+    "stableId": 319,
+    "liveCount": 600,
+    "epoch": 1,
+    "source": "actual pre-injection snapshot position/ID, before addInk and next frame"
+  },
+  "addResult": {
+    "ok": true,
+    "epoch": 1,
+    "revision": 4
+  },
+  "flushResult": {
+    "ok": true,
+    "epoch": 1,
+    "revision": 4
+  },
+  "validateResult": {
+    "ok": true,
+    "epoch": 1,
+    "revision": 4
+  }
+}

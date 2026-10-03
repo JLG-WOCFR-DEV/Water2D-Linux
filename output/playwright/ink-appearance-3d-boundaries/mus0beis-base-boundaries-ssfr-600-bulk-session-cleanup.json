@@ -1,0 +1,121 @@
+{
+  "ownerDestroyed": true,
+  "oracleResident": 0,
+  "oracleStage": 0,
+  "privateBuffers": [
+    {
+      "id": 106,
+      "label": "ink3d.proxy.package",
+      "size": 960256,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 107,
+      "label": "ink3d.proxy.control",
+      "size": 256,
+      "usage": 200,
+      "destroyed": true
+    },
+    {
+      "id": 108,
+      "label": "ink3d.proxy.diagnostic-stage",
+      "size": 64,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 109,
+      "label": "m5.proxy.oracle-raw-storage",
+      "size": 2049168,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 110,
+      "label": "m5.proxy.oracle-raw-stage",
+      "size": 2049168,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 111,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 112,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 113,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 114,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 115,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 116,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 117,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 118,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 119,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 120,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    }
+  ],
+  "privateTextures": [],
+  "mapStates": [
+    {
+      "id": 108,
+      "label": "ink3d.proxy.diagnostic-stage",
+      "mapState": "unmapped"
+    }
+  ],
+  "allPrivateResourcesDestroyed": true
+}

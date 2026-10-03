@@ -1,0 +1,39 @@
+import {createHash} from 'node:crypto';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+const root='/Volumes/Dev/Code/Water2D-Linux/',dir='docs/reviews/2026-10-03-ink-appearance-3d/';
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex'),json=async path=>JSON.parse(await readFile(path,'utf8'));
+const software=await json(root+dir+'proxy-software-copy-proof.json'),before={},after={},rawFiles=[],sourceArtifacts=[],pageErrors=[],gpuErrors=[];
+for(const [file,hash]of Object.entries(software.sourceHashes)){before[file]=sha(await readFile(root+file));if(before[file]!==hash)throw Error('Product changed '+file);}
+for(const file of ['browser-proxy-probe.mjs','browser-proxy-boundaries.mjs'])before[dir+file]=sha(await readFile(root+dir+file));
+const scriptSha256=sha(await readFile(import.meta.filename)),tag=Date.now().toString(36)+'-reset-birth-control',output=root+'output/playwright/ink-appearance-3d-boundaries/';await mkdir(output,{recursive:true});
+async function artifact(name,bytes,extension){const file='output/playwright/ink-appearance-3d-boundaries/'+tag+'-'+name+'.'+extension;await writeFile(root+file,bytes,{flag:'wx'});return{file,bytes:bytes.length,sha256:sha(bytes)};}
+const {chromium}=await import(root+'node_modules/playwright/index.mjs');let browser,report={ok:false};
+try{
+  browser=await chromium.launch({headless:false,args:['--enable-unsafe-webgpu']});const page=await browser.newPage({viewport:{width:1024,height:768}});page.on('pageerror',e=>pageErrors.push(String(e.stack||e)));await page.route('**/@vite/client',r=>r.fulfill({contentType:'application/javascript',body:''}));
+  await page.exposeFunction('recordM5ProxyGpuError',e=>gpuErrors.push(String(e)));
+  await page.exposeFunction('saveM5ProxyRaw',async(name,base64)=>{if(!/^[a-z0-9-]+$/.test(name))throw Error('Invalid raw name');const bytes=Buffer.from(base64,'base64');if(bytes.length>32*1024*1024||bytes.length%4)throw Error('Raw bounds');const a=await artifact(name,bytes,'u32');rawFiles.push(a);return a.file;});
+  await page.exposeFunction('saveM5ProxyMetadata',async(name,value)=>artifact(name,Buffer.from(JSON.stringify(value,null,2)+'\n'),'json'));
+  await page.exposeFunction('saveM5ProxySource',async(name,code)=>{const bytes=Buffer.from(code),hash=sha(bytes),existing=sourceArtifacts.find(a=>a.sha256===hash);if(existing)return existing;const a=await artifact(name+'-'+hash.slice(0,16),bytes,'wgsl');sourceArtifacts.push(a);return a;});
+  await page.goto('http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/proxy-probe.html');
+  const cases=await page.evaluate(async()=>{
+    const {proxyHarness:H,withFreshProxyDevice}=await import('/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs'),results=[];
+    for(const telemetryBefore of [true,false]){
+      const name=telemetryBefore?'reset-birth-before-step-poll':'reset-birth-after-step-poll';
+      results.push(await withFreshProxyDevice(name,async device=>{
+        const ctx=await H.makeContext(device,12000,{kind:'ssfr',guide:false});try{return await H.leased(ctx,async lease=>{
+          await ctx.sim.resetPassiveInkWater(11968/12000,undefined,lease);const reset=await ctx.sim.getMaterialSnapshot(undefined,lease),resetHost={N:ctx.sim.N,aliveN:ctx.sim.aliveN,CAP:ctx.sim.CAP,acc:ctx.sim.tap.acc};
+          await H.archive(name+'-reset-material',reset.material.buffer.slice(0));await H.archive(name+'-reset-pv',reset.positions.buffer.slice(0));
+          if(telemetryBefore)await ctx.sim.syncTelemetry(lease);const beforeStep={N:ctx.sim.N,aliveN:ctx.sim.aliveN,liveCount:reset.liveCount,emittedTotal:ctx.sim.emittedTotal};const ids=new Set(reset.particleIds);
+          const emitter=ctx.sim.setInkEmitter(1,lease);if(!emitter.ok)throw Error('Emitter refused');ctx.sim.tap.rate=3840;ctx.sim.tap.on=true;ctx.sim.step(1/120,false,true,lease);ctx.sim.tap.on=false;await ctx.sim.syncTelemetry(lease);
+          const born=await ctx.sim.getMaterialSnapshot(undefined,lease);await H.archive(name+'-after-material',born.material.buffer.slice(0));await H.archive(name+'-after-pv',born.positions.buffer.slice(0));const newbornIds=Array.from(born.particleIds).filter(id=>!ids.has(id));
+          const predictedBirths=Math.min(Math.floor(3840/120),resetHost.CAP-beforeStep.N),acquisitionOk=born.liveCount===12000&&newbornIds.length===32;
+          const expectedControl=reset.liveCount===11968&&resetHost.N===11968&&resetHost.aliveN===11968&&(telemetryBefore?beforeStep.N===12000&&predictedBirths===0&&born.liveCount===11968&&newbornIds.length===0:beforeStep.N===11968&&predictedBirths===32&&acquisitionOk);
+          return{name,telemetryBefore,resetHost,resetLiveCount:reset.liveCount,beforeStep,predictedBirths,after:{N:ctx.sim.N,aliveN:ctx.sim.aliveN,liveCount:born.liveCount,newbornIds,emittedTotal:ctx.sim.emittedTotal},acquisitionOk,expectedControl};
+        });}finally{await H.dispose(ctx);}
+      }));
+    }return results;
+  });
+  report={ok:cases.length===2&&cases.every(c=>c.expectedControl),cases,browserVersion:browser.version(),scope:'minimal-real-reset-poll-birth-control',qualification:'Real API sequence regression only; no field/F/raster/app/performance qualification.'};
+}catch(error){report.failure=String(error.stack||error);}finally{await browser?.close();}
+for(const file of Object.keys(before))after[file]=sha(await readFile(root+file));Object.assign(report,{scriptSha256,sourceHashesBefore:before,sourceHashesAfter:after,sourcesUnchanged:JSON.stringify(before)===JSON.stringify(after),rawFiles,sourceArtifacts,pageErrors,gpuErrors,generatedAt:new Date().toISOString()});report.ok=!!(report.ok&&report.sourcesUnchanged&&!pageErrors.length&&!gpuErrors.length);
+await writeFile(root+dir+'proxy-boundaries-reset-birth-control.json',JSON.stringify(report,null,2)+'\n',{flag:'wx'});console.log(JSON.stringify(report));process.exitCode=report.ok?0:1;

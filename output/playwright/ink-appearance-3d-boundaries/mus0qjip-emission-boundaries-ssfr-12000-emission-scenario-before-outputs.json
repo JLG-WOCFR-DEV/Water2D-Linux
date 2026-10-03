@@ -1,0 +1,44 @@
+{
+  "name": "boundaries-ssfr-12000-emission",
+  "count": 12000,
+  "capacity": 12000,
+  "kind": "ssfr",
+  "mode": "emission",
+  "scope": "emission",
+  "dt": 0.008333333333333333,
+  "initialSteps": 3,
+  "emissionSequence": [
+    "three initial steps before reset",
+    "real reset to final minus32",
+    "snapshot and host census guard without pre-step poll",
+    "one emission step",
+    "fixed plus12 steps",
+    "fixed plus12 steps"
+  ],
+  "totalBaseSteps": 3,
+  "maximumObservations": 3,
+  "queriesPerObservation": 48,
+  "nodesPerObservation": 512,
+  "offsets": [
+    [
+      0,
+      0
+    ],
+    [
+      0.35,
+      0
+    ],
+    [
+      0,
+      0.35
+    ],
+    [
+      -0.35,
+      -0.35
+    ]
+  ],
+  "near": 5,
+  "far": 6000,
+  "branchesGPUObserved": false,
+  "opaqueSceneVisibilityQualified": false
+}

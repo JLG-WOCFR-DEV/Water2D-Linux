@@ -1,0 +1,2356 @@
+{
+  "name": "boundaries-ssfr-600-reach",
+  "profile": "reach-32",
+  "checkpoint": null,
+  "actualPopulation": 600,
+  "kind": "ssfr",
+  "nominalReplayed": false,
+  "nativeSupport": false,
+  "nativeRayWinner": false,
+  "G": false,
+  "O": false,
+  "memoryPhases": [
+    {
+      "phase": "pre-input-copy-and-map",
+      "materialResidentBytes": 668352,
+      "materialSimultaneousBytes": 668352,
+      "otherResidentBytes": 2016576,
+      "otherSimultaneousBytes": 4032992,
+      "proxyResidentBytes": 960576,
+      "combinedResidentBytes": 3645504,
+      "combinedSimultaneousBytes": 5661920,
+      "hostCopiesSeparate": true,
+      "retiredOwners": 0
+    },
+    {
+      "phase": "field-f-and-source-copy-live",
+      "materialResidentBytes": 668352,
+      "materialSimultaneousBytes": 668352,
+      "otherResidentBytes": 10482988,
+      "otherSimultaneousBytes": 12645836,
+      "proxyResidentBytes": 960576,
+      "combinedResidentBytes": 12111916,
+      "combinedSimultaneousBytes": 14274764,
+      "hostCopiesSeparate": true,
+      "retiredOwners": 0
+    },
+    {
+      "phase": "field-f-stage-and-node-stage-live",
+      "materialResidentBytes": 668352,
+      "materialSimultaneousBytes": 668352,
+      "otherResidentBytes": 8466412,
+      "otherSimultaneousBytes": 8612844,
+      "proxyResidentBytes": 960576,
+      "combinedResidentBytes": 10095340,
+      "combinedSimultaneousBytes": 10241772,
+      "hostCopiesSeparate": true,
+      "retiredOwners": 0
+    }
+  ],
+  "preInputs": {
+    "capacity": 12000,
+    "kind": "ssfr",
+    "sourceIdentity": {
+      "sessionGeneration": 0,
+      "ownerGeneration": 0,
+      "materialEpoch": 3,
+      "submittedMaterialRevision": 4,
+      "physicalRevision": 3,
+      "geometryRevision": 3,
+      "renderProducerRevision": 3,
+      "capacity": 12000
+    },
+    "sourceReady": true,
+    "boundRanges": [
+      {
+        "binding": 0,
+        "offset": 0,
+        "size": 128,
+        "usage": 72,
+        "label": "ssfr.r3p"
+      },
+      {
+        "binding": 1,
+        "offset": 0,
+        "size": 64,
+        "usage": 72,
+        "label": "ssfr.sph"
+      },
+      {
+        "binding": 2,
+        "offset": 0,
+        "size": 192000,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 3,
+        "offset": 0,
+        "size": 384000,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 4,
+        "offset": 0,
+        "size": 48000,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 5,
+        "offset": 0,
+        "size": 128,
+        "usage": 72,
+        "label": "ssfr.env"
+      },
+      {
+        "binding": 6,
+        "offset": 0,
+        "size": 16,
+        "usage": 136,
+        "label": ""
+      }
+    ],
+    "draw": {
+      "kind": 1,
+      "stride": 1,
+      "offset": 0,
+      "bufferBytes": 16
+    },
+    "boxMin": [
+      -220,
+      0,
+      -220
+    ],
+    "boxMax": [
+      220,
+      300,
+      220
+    ],
+    "emitter": [
+      -88,
+      390.64,
+      144
+    ],
+    "seconds": 0.025
+  },
+  "preRaw": {
+    "file": "output/playwright/ink-appearance-3d-boundaries/mus0beis-base-boundaries-ssfr-600-reach-inputs-before-pose.u32",
+    "bytes": 2016416,
+    "sha256": "29b3ae6289a331a4b82b32cf0206e08d1046368420f0baeabb46d9c8db7b1905"
+  },
+  "preRawPacketRegion": "not populated; excluded from candidates/reference",
+  "liveCount": 600,
+  "candidates": {
+    "profile": "reach-32",
+    "selectedIndices": [
+      202,
+      0,
+      524,
+      482
+    ],
+    "selected": [
+      {
+        "instanceIndex": 202,
+        "slot": 202,
+        "code": 202,
+        "weight": 1,
+        "rawCenter": [
+          -24.583974838256836,
+          16.902240753173828,
+          -67.63434600830078
+        ],
+        "center": [
+          -24.583974838256836,
+          13.566932502601102,
+          -67.63434600830078
+        ],
+        "sc": 0.8851008031470252,
+        "G": [
+          0.02475859224796295,
+          0.00047371763503178954,
+          0.011242571286857128,
+          0.00047371763503178954,
+          0.05455902963876724,
+          -0.00016114125901367515,
+          0.011242571286857128,
+          -0.00016114125901367515,
+          0.047651566565036774
+        ],
+        "neighbors": 15,
+        "isolation": 0.01967592592592593,
+        "recR": 31.63481481481481,
+        "det": 0.000057458899738711166,
+        "extents": [
+          52.52590441372078,
+          20.719180753794063,
+          29.168184780432078
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      },
+      {
+        "instanceIndex": 0,
+        "slot": 0,
+        "code": 0,
+        "weight": 1,
+        "rawCenter": [
+          -197.9158477783203,
+          16.071874618530273,
+          -199.3712615966797
+        ],
+        "center": [
+          -198.73005497267417,
+          11.468890991995119,
+          -201.2883685617892
+        ],
+        "sc": 2.0833333333333335,
+        "G": [
+          0.0357142873108387,
+          0,
+          0,
+          0,
+          0.0357142873108387,
+          0,
+          0,
+          0,
+          0.0357142873108387
+        ],
+        "neighbors": 3,
+        "isolation": 1,
+        "recR": 13.44,
+        "det": 0.00004555394196931745,
+        "extents": [
+          13.439999399185208,
+          13.439999399185208,
+          13.439999399185208
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      },
+      {
+        "instanceIndex": 524,
+        "slot": 524,
+        "code": 524,
+        "weight": 1,
+        "rawCenter": [
+          -76.32170867919922,
+          17.071319580078125,
+          160.05032348632812
+        ],
+        "center": [
+          -76.32170867919922,
+          11.644627909168037,
+          160.05032348632812
+        ],
+        "sc": 1.7135862913096696,
+        "G": [
+          0.03835593909025192,
+          0.000063759543991182,
+          -0.0013623317936435342,
+          0.000063759543991182,
+          0.038707900792360306,
+          0.00023918590159155428,
+          -0.0013623317936435342,
+          0.00023918590159155428,
+          0.03360847756266594
+        ],
+        "neighbors": 7,
+        "isolation": 0.84375,
+        "recR": 16.34,
+        "det": 0.00004982355102218575,
+        "extents": [
+          15.249170724458919,
+          15.077423020501413,
+          17.400941983604238
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      },
+      {
+        "instanceIndex": 482,
+        "slot": 482,
+        "code": 482,
+        "weight": 1,
+        "rawCenter": [
+          -95.72550964355469,
+          17.4121150970459,
+          121.60517883300781
+        ],
+        "center": [
+          -95.72550964355469,
+          12.643863429690779,
+          121.60517883300781
+        ],
+        "sc": 1.2323943661971832,
+        "G": [
+          0.0292484313249588,
+          0.0009787490125745535,
+          -0.0011270385002717376,
+          0.0009787490125745535,
+          0.04520094767212868,
+          -0.0010030081029981375,
+          -0.0011270385002717376,
+          -0.0010030081029981375,
+          0.028645304962992668
+        ],
+        "neighbors": 10,
+        "isolation": 0.5,
+        "recR": 22.72,
+        "det": 0.000037758653045163776,
+        "extents": [
+          27.830086349982988,
+          17.997092827482387,
+          28.417016425792458
+        ],
+        "geometryStatus": "regular",
+        "absent": false,
+        "surface": false,
+        "bulkWall": false
+      }
+    ],
+    "pose": {
+      "eye": [
+        31.367191820526358,
+        125.4692658201675,
+        -11.683179349517587
+      ],
+      "target": [
+        -24.583974838256836,
+        13.566932502601102,
+        -67.63434600830078
+      ],
+      "lookDirection": [
+        -0.4082482904638631,
+        -0.8164965809277261,
+        -0.4082482904638631
+      ],
+      "instanceIndex": 202,
+      "axis": null,
+      "near": 5,
+      "far": 6000,
+      "profile": "reach-32"
+    },
+    "poseStatus": "input-selected",
+    "candidateCount": 600,
+    "admissibleCount": 600,
+    "newbornCandidateCount": 0,
+    "selectedBeforeFragmentAndFieldResults": true,
+    "colorSelection": false,
+    "coverageClaim": false,
+    "quotas": [
+      {
+        "name": "primary",
+        "first": 202,
+        "status": "selected",
+        "listCount": 600
+      },
+      {
+        "name": "reach",
+        "first": 202,
+        "status": "duplicate-not-refilled",
+        "listCount": 600
+      },
+      {
+        "name": "isolationMin",
+        "first": 202,
+        "status": "duplicate-not-refilled",
+        "listCount": 600
+      },
+      {
+        "name": "isolationMax",
+        "first": 0,
+        "status": "selected",
+        "listCount": 600
+      },
+      {
+        "name": "lipInside",
+        "first": 524,
+        "status": "selected",
+        "listCount": 5
+      },
+      {
+        "name": "lipOutside",
+        "first": 482,
+        "status": "selected",
+        "listCount": 595
+      }
+    ],
+    "rankArchive": {
+      "file": "output/playwright/ink-appearance-3d-boundaries/mus0beis-base-boundaries-ssfr-600-reach-candidate-ranks-before-frame.u32",
+      "bytes": 21600,
+      "sha256": "197bac1ba1e6427109426b08c5f812abdf2d626e820651463a389550d4a8d6d2"
+    },
+    "rankSections": [
+      {
+        "label": "list-bulk",
+        "offsetBytes": 0,
+        "count": 0,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-reach",
+        "offsetBytes": 0,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-isolationMin",
+        "offsetBytes": 2400,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-isolationMax",
+        "offsetBytes": 4800,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-lipInside",
+        "offsetBytes": 7200,
+        "count": 5,
+        "strideBytes": 4
+      },
+      {
+        "label": "list-lipOutside",
+        "offsetBytes": 7220,
+        "count": 595,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-primary",
+        "offsetBytes": 9600,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-reach",
+        "offsetBytes": 12000,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-isolationMin",
+        "offsetBytes": 14400,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-isolationMax",
+        "offsetBytes": 16800,
+        "count": 600,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-lipInside",
+        "offsetBytes": 19200,
+        "count": 5,
+        "strideBytes": 4
+      },
+      {
+        "label": "quota-lipOutside",
+        "offsetBytes": 19220,
+        "count": 595,
+        "strideBytes": 4
+      }
+    ],
+    "wallArchive": {
+      "file": "output/playwright/ink-appearance-3d-boundaries/mus0beis-base-boundaries-ssfr-600-reach-wall-rank-input-scores.u32",
+      "bytes": 18784,
+      "sha256": "3c20ce8ec7de9716d60a71beccba543729b2f8a92b75b60b2dc19bdc3d33ba89"
+    },
+    "wallLayout": {
+      "strideBytes": 32,
+      "columns": [
+        "pi:u32",
+        "faceOrder:u32",
+        "axis:u32",
+        "high:u32",
+        "signedDistance:f64",
+        "face:f64"
+      ]
+    },
+    "listCount": 587,
+    "fullListsPreserved": true
+  },
+  "predictiveShape": {
+    "sph": [
+      32,
+      0,
+      80,
+      1,
+      -220,
+      0,
+      -220,
+      -88,
+      220,
+      300,
+      220,
+      144,
+      0.44999998807907104,
+      0,
+      0,
+      0
+    ],
+    "env": [
+      -88,
+      414.6400146484375,
+      182,
+      1,
+      -220,
+      0,
+      -220,
+      1,
+      220,
+      300,
+      220,
+      0,
+      225,
+      38,
+      1,
+      -1,
+      1,
+      0.41999998688697815,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "provenance": "declared scenario f32 inputs; not observed GPU uploads"
+  },
+  "fieldPlan": {
+    "capacity": 12000,
+    "domain": {
+      "min": [
+        -248,
+        -40,
+        -264
+      ],
+      "max": [
+        256,
+        488,
+        248
+      ]
+    },
+    "nx": 64,
+    "ny": 67,
+    "nz": 65,
+    "nodes": 278720,
+    "cx": 19,
+    "cy": 19,
+    "cz": 19,
+    "cells": 6859,
+    "solidCount": 0,
+    "solids": [],
+    "uniformBytes": 256,
+    "headsOffset": 64,
+    "linksOffset": 6923,
+    "solidsOffset": 18923,
+    "packageBytes": 75692,
+    "residentBytes": 2305772,
+    "resources": [
+      {
+        "name": "AB",
+        "bytes": 2229760,
+        "kind": "texture"
+      },
+      {
+        "name": "index-census-solids-diagnostic",
+        "bytes": 75692,
+        "kind": "storage"
+      },
+      {
+        "name": "params",
+        "bytes": 256,
+        "kind": "uniform"
+      },
+      {
+        "name": "diagnostic-stage",
+        "bytes": 64,
+        "kind": "staging"
+      }
+    ],
+    "domainDeclaration": {
+      "origin": [
+        -248,
+        -40,
+        -264
+      ],
+      "spacing": 8,
+      "counts": [
+        64,
+        67,
+        65
+      ],
+      "max": [
+        256,
+        488,
+        248
+      ],
+      "birthRegions": [
+        {
+          "label": "actual-emitter-declared-64",
+          "min": [
+            -152,
+            326.64,
+            80
+          ],
+          "max": [
+            -24,
+            454.64,
+            208
+          ]
+        },
+        {
+          "label": "all-draw-proxy-envelope-unclipped-q108",
+          "min": [
+            -212.69731206052455,
+            -8.478790718464191,
+            -229.87406989182995
+          ],
+          "max": [
+            225.86535059599163,
+            35.098936756665836,
+            218.57936844191653
+          ]
+        }
+      ],
+      "scope": "aligned physical+live-kernel+observed-proxy+declared-birth union, not viewport",
+      "allDrawProxyEnvelope": {
+        "declared": 600,
+        "included": 600,
+        "unresolved": [],
+        "clipped": false,
+        "sourceAliveSelection": false,
+        "extentsCertified": false
+      }
+    }
+  },
+  "memoryBeforeField": {
+    "materialResidentBytes": 668352,
+    "materialSimultaneousBytes": 668352,
+    "otherResidentBytes": 2977152,
+    "otherSimultaneousBytes": 4993568,
+    "f": {
+      "Q": 48,
+      "U": 256,
+      "width": 640,
+      "height": 480,
+      "queries": 768,
+      "records": 15360,
+      "controls": 512,
+      "targets": 6144000,
+      "resident": 6160640,
+      "stage": 15360,
+      "nodalStage": 131072,
+      "depthByteBasis": "4B/texel logical estimate; not driver measurement",
+      "groupsAndPipelinesBytesUnknown": true
+    }
+  },
+  "poseRaw": {
+    "file": "output/playwright/ink-appearance-3d-boundaries/mus0beis-base-boundaries-ssfr-600-reach-same-frame-source-packet.u32",
+    "bytes": 2016416,
+    "sha256": "c89dee64bdc9b9db5a26026f9e481f94229598050c034ee399b56037120d0e2e"
+  },
+  "identity": {
+    "source": {
+      "sessionGeneration": 0,
+      "ownerGeneration": 0,
+      "materialEpoch": 3,
+      "submittedMaterialRevision": 4,
+      "physicalRevision": 3,
+      "geometryRevision": 3,
+      "renderProducerRevision": 3,
+      "capacity": 12000
+    },
+    "renderer": "actual-renderer-object",
+    "allocationRevision": 2,
+    "serial": 1,
+    "kind": "ssfr",
+    "guideOwner": 0,
+    "guideRevision": 0,
+    "fw": 640,
+    "fh": 480,
+    "bw": 640,
+    "bh": 480
+  },
+  "uniformRaw": {
+    "file": "output/playwright/ink-appearance-3d-boundaries/mus0beis-base-boundaries-ssfr-600-reach-actual-host-upload-uniforms.u32",
+    "bytes": 320,
+    "sha256": "b3f67ecd222af46c43b64765b360aaf9531f1e32f0bc5c6b8b71772d8d7148ae"
+  },
+  "uniformProvenance": "host exact f32 copies of actual uploads; not GPU uniform readback",
+  "uniforms": {
+    "sph": [
+      32,
+      0,
+      80,
+      1,
+      -220,
+      0,
+      -220,
+      -88,
+      220,
+      300,
+      220,
+      144,
+      0.44999998807907104,
+      0,
+      0,
+      0
+    ],
+    "env": [
+      -88,
+      414.6400146484375,
+      182,
+      1,
+      -220,
+      0,
+      -220,
+      1,
+      220,
+      300,
+      220,
+      0,
+      225,
+      38,
+      1,
+      -1,
+      1,
+      0.41999998688697815,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "r": [
+      1.1372965574264526,
+      -1.2381316423416138,
+      -0.4085887670516968,
+      -0.40824830532073975,
+      0,
+      1.2381316423416138,
+      -0.8171775341033936,
+      -0.8164966106414795,
+      -1.1372965574264526,
+      -1.2381316423416138,
+      -0.4085887670516968,
+      -0.40824830532073975,
+      -48.96104049682617,
+      -130.97607421875,
+      105.56916046142578,
+      110.48119354248047,
+      31.367191314697266,
+      125.46926879882812,
+      -11.683178901672363,
+      0.466307669878006,
+      0.7071067690849304,
+      0,
+      -0.7071067690849304,
+      1.3333333730697632,
+      -0.5773502588272095,
+      0.5773502588272095,
+      -0.5773502588272095,
+      640,
+      -0.40824830532073975,
+      -0.8164966106414795,
+      -0.40824830532073975,
+      480
+    ]
+  },
+  "sameSource": [
+    {
+      "key": "pv",
+      "equal": true
+    },
+    {
+      "key": "alive",
+      "equal": true
+    },
+    {
+      "key": "material",
+      "equal": true
+    },
+    {
+      "key": "materialState",
+      "equal": true
+    },
+    {
+      "key": "counters",
+      "equal": true
+    },
+    {
+      "key": "parts",
+      "equal": true
+    },
+    {
+      "key": "g",
+      "equal": true
+    },
+    {
+      "key": "index",
+      "equal": true
+    },
+    {
+      "key": "wave",
+      "equal": true
+    },
+    {
+      "key": "draw",
+      "equal": true
+    }
+  ],
+  "descriptorComparison": {
+    "ok": true,
+    "failureCount": 0,
+    "failures": [],
+    "maximumOrdinaryError": 0.00001743349426419627,
+    "maximumExtentError": 0.000007728945046636682,
+    "instancesCompared": 600,
+    "capacityTailCategoriesCompared": 11400,
+    "scope": "all actual draw descriptors; no pixel contribution claim"
+  },
+  "fieldDiagnostic": {
+    "status": "complete",
+    "visibilityCertified": true,
+    "faultFlags": 0,
+    "identity": {
+      "sessionGeneration": 0,
+      "ownerGeneration": 0,
+      "materialEpoch": 3,
+      "submittedMaterialRevision": 4,
+      "physicalRevision": 3,
+      "geometryRevision": 3,
+      "renderProducerRevision": 3,
+      "capacity": 12000
+    },
+    "fieldRevision": 1,
+    "words": [
+      600,
+      0,
+      3,
+      1,
+      4,
+      600,
+      600,
+      278720,
+      669816,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "identityGuardLayers": {
+      "internalOwnerBeforeRange": true,
+      "sharedLeaseHeld": true,
+      "authoritativeSourceCheckedAfterAwait": true,
+      "sourceCanMutateDuringLease": false
+    }
+  },
+  "fieldDiagnosticRaw": {
+    "file": "output/playwright/ink-appearance-3d-boundaries/mus0beis-base-boundaries-ssfr-600-reach-field-di.u32",
+    "bytes": 64,
+    "sha256": "999e869e40417cdda8762f2f86a31790eebad5a000312f8d9ee025f5e3237681"
+  },
+  "proxyDiagnostic": {
+    "status": "complete",
+    "faultFlags": 0,
+    "words": [
+      1,
+      0,
+      1,
+      600,
+      600,
+      0,
+      0,
+      11400,
+      0,
+      0,
+      0,
+      12000,
+      3,
+      4,
+      3,
+      0
+    ],
+    "identity": {
+      "source": {
+        "sessionGeneration": 0,
+        "ownerGeneration": 0,
+        "materialEpoch": 3,
+        "submittedMaterialRevision": 4,
+        "physicalRevision": 3,
+        "geometryRevision": 3,
+        "renderProducerRevision": 3,
+        "capacity": 12000
+      },
+      "renderer": {
+        "proxyBound": {
+          "bg": {},
+          "entries": [
+            {
+              "binding": 0,
+              "resource": {
+                "buffer": {}
+              }
+            },
+            {
+              "binding": 1,
+              "resource": {
+                "buffer": {}
+              }
+            },
+            {
+              "binding": 2,
+              "resource": {
+                "buffer": {}
+              }
+            },
+            {
+              "binding": 3,
+              "resource": {
+                "buffer": {}
+              }
+            },
+            {
+              "binding": 4,
+              "resource": {
+                "buffer": {}
+              }
+            },
+            {
+              "binding": 5,
+              "resource": {
+                "buffer": {}
+              }
+            },
+            {
+              "binding": 6,
+              "resource": {
+                "buffer": {}
+              }
+            }
+          ]
+        },
+        "proxyCallback": false,
+        "proxyClosed": false,
+        "proxySerial": 1,
+        "proxyAllocationRevision": 2,
+        "proxyEnvDefault": false,
+        "proxyEnvShadow": [
+          -88,
+          414.6400146484375,
+          182,
+          1,
+          -220,
+          0,
+          -220,
+          1,
+          220,
+          300,
+          220,
+          0,
+          225,
+          38,
+          1,
+          -1,
+          1,
+          0.41999998688697815,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kind": "ssfr",
+        "canvas": "ref: <Node>",
+        "device": {},
+        "ctx": {},
+        "format": "bgra8unorm",
+        "lastErr": null,
+        "ptR": 32,
+        "wallAdhesion": 0.45,
+        "blurIterations": 2,
+        "cfIterations": 3,
+        "depthRadiusScale": 1,
+        "depthMaxRadiusPx": 16,
+        "thicknessBlurIterations": 1,
+        "ssfr": {
+          "view": 0,
+          "wCaustics": 1,
+          "range": 40,
+          "ptR": 32,
+          "wFresnel": 1,
+          "wBeer": 1,
+          "wSpec": 1,
+          "wRefr": 1,
+          "wAbsorb": 1,
+          "wFoam": 0.45,
+          "wThick": 1,
+          "sigmaR": 0.008,
+          "sigmaG": 0.004,
+          "sigmaB": 0.002,
+          "ior": 1.333,
+          "renderLod": 0
+        },
+        "yaw": 0.7853981633974483,
+        "pitch": -0.9553166181245095,
+        "dist": 820,
+        "target": [
+          -24.583974838256836,
+          13.566932502601102,
+          -67.63434600830078
+        ],
+        "flyEye": [
+          31.367191820526358,
+          125.4692658201675,
+          -11.683179349517587
+        ],
+        "r3pBuf": {},
+        "sphBuf": {},
+        "dirBufH": {},
+        "dirBufV": {},
+        "dirBufCf": {},
+        "envBuf": {},
+        "ssfrBuf": {},
+        "icoBuf": {},
+        "sphBufBody": {},
+        "dummySolidBuf": {},
+        "dummyClusterBuf": {},
+        "lightBuf": {},
+        "pipeSph": {},
+        "pipeBack": {},
+        "pipeThick": {},
+        "pipeBlur": {},
+        "pipeGauss": {},
+        "pipeCf": {},
+        "pipeShade": {},
+        "pipeWw": {},
+        "pipeTemporal": {},
+        "L_cam": {},
+        "L_blur": {},
+        "L_shade": {},
+        "L_ww": {},
+        "L_temporal": {},
+        "bgWw": {},
+        "dummyWw": {},
+        "sampler": {},
+        "particleBuf": {},
+        "bgSph": {},
+        "bgBlurAH": {},
+        "bgBlurBV": {},
+        "bgGaussThH": {},
+        "sceneAsset": {
+          "device": {},
+          "pbr": {
+            "device": {},
+            "color": {},
+            "normal": {},
+            "sampler": {}
+          },
+          "layout": {},
+          "bindGroup": {},
+          "nodes": {},
+          "triangles": {},
+          "params": {},
+          "data": {
+            "0": -88,
+            "1": 307,
+            "2": 228,
+            "3": 400,
+            "4": 1,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0,
+            "9": 0,
+            "10": 0,
+            "11": 1,
+            "12": 1,
+            "13": 1,
+            "14": 1,
+            "15": 0,
+            "16": 0,
+            "17": 8191,
+            "18": 8191,
+            "19": 10238,
+            "20": 10238,
+            "21": 18429,
+            "22": 0,
+            "23": 0
+          },
+          "triangleCount": 45850,
+          "ranges": [
+            [
+              0,
+              8191
+            ],
+            [
+              8191,
+              10238
+            ],
+            [
+              10238,
+              18429
+            ]
+          ],
+          "refs": 1,
+          "alive": true
+        },
+        "bgCfA": {},
+        "bgCfB": {},
+        "bgShade": {},
+        "cssW": 640,
+        "cssH": 480,
+        "bw": 640,
+        "bh": 480,
+        "fw": 640,
+        "fh": 480,
+        "resolutionLimited": false,
+        "ssfrFullResolutionPixelBudget": 500000,
+        "particleLodStrideOverride": 0,
+        "lastParticleLod": {
+          "sourceCount": 600,
+          "renderedCount": 600,
+          "stride": 1,
+          "radiusScale": 1,
+          "thicknessScale": 1,
+          "mode": "uniform",
+          "surfaceCount": 0
+        },
+        "surfaceIndexBuf": {},
+        "surfaceIndirectBuf": {},
+        "surfaceSelectedCount": 600,
+        "surfaceParticleCount": 600,
+        "surfaceInteriorStride": 1,
+        "fieldA": {},
+        "fieldB": {},
+        "fieldRaw": {},
+        "fieldBack": {},
+        "fieldThick": {},
+        "depthTex": {},
+        "viewA": {},
+        "viewB": {},
+        "viewRaw": {},
+        "viewBack": {},
+        "viewThick": {},
+        "viewDepth": {},
+        "offscreen": true,
+        "offTex": {},
+        "headlessSet": true,
+        "frameColorTex": {},
+        "indirectBuf": {},
+        "_r3p": {
+          "0": 1.1372965574264526,
+          "1": -1.2381316423416138,
+          "2": -0.4085887670516968,
+          "3": -0.40824830532073975,
+          "4": 0,
+          "5": 1.2381316423416138,
+          "6": -0.8171775341033936,
+          "7": -0.8164966106414795,
+          "8": -1.1372965574264526,
+          "9": -1.2381316423416138,
+          "10": -0.4085887670516968,
+          "11": -0.40824830532073975,
+          "12": -48.96104049682617,
+          "13": -130.97607421875,
+          "14": 105.56916046142578,
+          "15": 110.48119354248047,
+          "16": 31.367191314697266,
+          "17": 125.46926879882812,
+          "18": -11.683178901672363,
+          "19": 0.466307669878006,
+          "20": 0.7071067690849304,
+          "21": 0,
+          "22": -0.7071067690849304,
+          "23": 1.3333333730697632,
+          "24": -0.5773502588272095,
+          "25": 0.5773502588272095,
+          "26": -0.5773502588272095,
+          "27": 640,
+          "28": -0.40824830532073975,
+          "29": -0.8164966106414795,
+          "30": -0.40824830532073975,
+          "31": 480
+        },
+        "_sph16": {
+          "0": 32,
+          "1": 0,
+          "2": 80,
+          "3": 1,
+          "4": -220,
+          "5": 0,
+          "6": -220,
+          "7": -88,
+          "8": 220,
+          "9": 300,
+          "10": 220,
+          "11": 144,
+          "12": 0.44999998807907104,
+          "13": 0,
+          "14": 0,
+          "15": 0
+        },
+        "_ssfrViews": {
+          "f32": {
+            "0": 0,
+            "1": 1,
+            "2": 40,
+            "3": 32,
+            "4": 1,
+            "5": 1,
+            "6": 1,
+            "7": 1,
+            "8": 1,
+            "9": 0.44999998807907104,
+            "10": 1,
+            "11": 0.00800000037997961,
+            "12": 0.004000000189989805,
+            "13": 0.0020000000949949026,
+            "14": 1.3329999446868896,
+            "15": 0
+          },
+          "u32": {
+            "0": 0,
+            "1": 1065353216,
+            "2": 1109393408,
+            "3": 1107296256,
+            "4": 1065353216,
+            "5": 1065353216,
+            "6": 1065353216,
+            "7": 1065353216,
+            "8": 1065353216,
+            "9": 1055286886,
+            "10": 1065353216,
+            "11": 1006834287,
+            "12": 998445679,
+            "13": 990057071,
+            "14": 1068146622,
+            "15": 0
+          }
+        },
+        "_maxPass": 99,
+        "_renderPassCount": 21,
+        "_gpuProfiler": {
+          "supported": false,
+          "device": {},
+          "maxPasses": 48,
+          "querySet": null,
+          "resolveBuffer": null,
+          "readBuffer": null,
+          "active": false,
+          "readBusy": false,
+          "names": [],
+          "pendingNames": [],
+          "seen": {}
+        },
+        "aniso": true,
+        "gBuf": {},
+        "bloomAmt": 0.6,
+        "bloomOk": true,
+        "bloomA": {},
+        "bloomB": {},
+        "viewBloomA": {},
+        "viewBloomB": {},
+        "pipeBright3": {},
+        "pipeBloomBlur": {},
+        "pipeBloomComp": {},
+        "L_bright": {},
+        "dirBufBloomH": {},
+        "dirBufBloomV": {},
+        "bloomW": 160,
+        "bloomH": 120,
+        "sceneTex": {},
+        "viewScene": {},
+        "historyColor": [
+          {},
+          {}
+        ],
+        "historyDepth": [
+          {},
+          {}
+        ],
+        "temporalBuf": {},
+        "previousBodyBuf": {},
+        "temporalIndex": 1,
+        "temporalFrame": 1,
+        "temporalValid": true,
+        "temporalWeight": 0,
+        "_prevTemporalCamera": {
+          "0": 1.1372965574264526,
+          "1": -1.2381316423416138,
+          "2": -0.4085887670516968,
+          "3": -0.40824830532073975,
+          "4": 0,
+          "5": 1.2381316423416138,
+          "6": -0.8171775341033936,
+          "7": -0.8164966106414795,
+          "8": -1.1372965574264526,
+          "9": -1.2381316423416138,
+          "10": -0.4085887670516968,
+          "11": -0.40824830532073975,
+          "12": -48.96104049682617,
+          "13": -130.97607421875,
+          "14": 105.56916046142578,
+          "15": 110.48119354248047,
+          "16": 31.367191314697266,
+          "17": 125.46926879882812,
+          "18": -11.683178901672363,
+          "19": 0.466307669878006,
+          "20": 0.7071067690849304,
+          "21": 0,
+          "22": -0.7071067690849304,
+          "23": 1.3333333730697632,
+          "24": -0.5773502588272095,
+          "25": 0.5773502588272095,
+          "26": -0.5773502588272095,
+          "27": 640,
+          "28": -0.40824830532073975,
+          "29": -0.8164966106414795,
+          "30": -0.40824830532073975,
+          "31": 480
+        },
+        "_temporalParams": {
+          "0": 0,
+          "1": 3,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 0,
+          "13": 0,
+          "14": 0,
+          "15": 0,
+          "16": 0,
+          "17": 0,
+          "18": 0,
+          "19": 0,
+          "20": 0,
+          "21": 0,
+          "22": 0,
+          "23": 0
+        },
+        "_prevTemporalView": 0,
+        "_prevTemporalBodyCount": 0,
+        "iblSamp": {},
+        "iblSpecTex": {},
+        "iblIrrTex": {},
+        "_iblKey": "225.0,38.0,1.00,0.42",
+        "dummyHfBuf": {},
+        "_vpV": {
+          "0": 0.7071067690849304,
+          "1": -0.5773502588272095,
+          "2": 0.40824830532073975,
+          "3": 0,
+          "4": 0,
+          "5": 0.5773502588272095,
+          "6": 0.8164966106414795,
+          "7": 0,
+          "8": -0.7071067690849304,
+          "9": -0.5773502588272095,
+          "10": 0.40824830532073975,
+          "11": 0,
+          "12": -30.44120979309082,
+          "13": -61.07514572143555,
+          "14": -110.48119354248047,
+          "15": 1
+        },
+        "_vpP": {
+          "0": 1.6083801984786987,
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 2.1445069313049316,
+          "6": 0,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": -1.0008339881896973,
+          "11": -1,
+          "12": 0,
+          "13": 0,
+          "14": -5.004169940948486,
+          "15": 0
+        },
+        "_vpO": {
+          "0": 1.1372965574264526,
+          "1": -1.2381316423416138,
+          "2": -0.4085887670516968,
+          "3": -0.40824830532073975,
+          "4": 0,
+          "5": 1.2381316423416138,
+          "6": -0.8171775341033936,
+          "7": -0.8164966106414795,
+          "8": -1.1372965574264526,
+          "9": -1.2381316423416138,
+          "10": -0.4085887670516968,
+          "11": -0.40824830532073975,
+          "12": -48.96104049682617,
+          "13": -130.97607421875,
+          "14": 105.56916046142578,
+          "15": 110.48119354248047
+        }
+      },
+      "allocationRevision": 2,
+      "serial": 1,
+      "kind": "ssfr",
+      "guideOwner": 0,
+      "guideRevision": 0,
+      "fw": 640,
+      "fh": 480,
+      "bw": 640,
+      "bh": 480
+    }
+  },
+  "proxyDiagnosticRaw": {
+    "file": "output/playwright/ink-appearance-3d-boundaries/mus0beis-base-boundaries-ssfr-600-reach-proxy-di.u32",
+    "bytes": 64,
+    "sha256": "c92b9f0d7a12646b4e3217077c2d4cefd818c176dd6c344f9c280a0f064c9ed5"
+  },
+  "declaration": {
+    "queries": [
+      {
+        "index": 0,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          319,
+          240
+        ],
+        "instanceIndex": 202,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -24.583974838256836,
+          13.566932502601102,
+          -67.63434600830078
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 1,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          319,
+          240
+        ],
+        "instanceIndex": 202,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -24.583974838256836,
+          13.566932502601102,
+          -67.63434600830078
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 2,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          402,
+          240
+        ],
+        "instanceIndex": 202,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -8.984577361691843,
+          13.566932502601102,
+          -83.23374348486577
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 3,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          402,
+          240
+        ],
+        "instanceIndex": 202,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -8.984577361691843,
+          13.566932502601102,
+          -83.23374348486577
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 4,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          319,
+          157
+        ],
+        "instanceIndex": 202,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -37.32082953178272,
+          26.303787196126983,
+          -80.37120070182667
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 5,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          319,
+          157
+        ],
+        "instanceIndex": 202,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -37.32082953178272,
+          26.303787196126983,
+          -80.37120070182667
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 6,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          237,
+          322
+        ],
+        "instanceIndex": 202,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -27.446517621295946,
+          0.8300778090752203,
+          -39.29809383820991
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 7,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          237,
+          322
+        ],
+        "instanceIndex": 202,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -27.446517621295946,
+          0.8300778090752203,
+          -39.29809383820991
+        ],
+        "inViewport": true,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 8,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          264,
+          -104
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -198.73005497267417,
+          11.468890991995119,
+          -201.2883685617892
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 9,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          264,
+          -104
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -198.73005497267417,
+          11.468890991995119,
+          -201.2883685617892
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 10,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          275,
+          -104
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -194.73857886097645,
+          11.468890991995119,
+          -205.27984467348693
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 11,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          275,
+          -104
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -194.73857886097645,
+          11.468890991995119,
+          -205.27984467348693
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 12,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          264,
+          -115
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -201.98908156801215,
+          14.72791758733311,
+          -204.5473951571272
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 13,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          264,
+          -115
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -201.98908156801215,
+          14.72791758733311,
+          -204.5473951571272
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 14,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          253,
+          -93
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -199.4625044890339,
+          8.209864396657128,
+          -194.0378658547535
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 15,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          253,
+          -93
+        ],
+        "instanceIndex": 0,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -199.4625044890339,
+          8.209864396657128,
+          -194.0378658547535
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 16,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          -1203,
+          1031
+        ],
+        "instanceIndex": 524,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -76.32170867919922,
+          11.644627909168037,
+          160.05032348632812
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 17,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          -1203,
+          1031
+        ],
+        "instanceIndex": 524,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -76.32170867919922,
+          11.644627909168037,
+          160.05032348632812
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 18,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          -1154,
+          1031
+        ],
+        "instanceIndex": 524,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -71.79293610547663,
+          11.644627909168037,
+          155.52155091260553
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 19,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          -1154,
+          1031
+        ],
+        "instanceIndex": 524,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -71.79293610547663,
+          11.644627909168037,
+          155.52155091260553
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 20,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          -1203,
+          981
+        ],
+        "instanceIndex": 524,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -80.01943599835921,
+          15.342355228328035,
+          156.35259616716812
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 21,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          -1203,
+          981
+        ],
+        "instanceIndex": 524,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -80.01943599835921,
+          15.342355228328035,
+          156.35259616716812
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 22,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          -1252,
+          1080
+        ],
+        "instanceIndex": 524,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -77.15275393376182,
+          7.946900590008038,
+          168.27682337921073
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 23,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          -1252,
+          1080
+        ],
+        "instanceIndex": 524,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -77.15275393376182,
+          7.946900590008038,
+          168.27682337921073
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 24,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          -738,
+          634
+        ],
+        "instanceIndex": 482,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -95.72550964355469,
+          12.643863429690779,
+          121.60517883300781
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 25,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          -738,
+          634
+        ],
+        "instanceIndex": 482,
+        "offset": [
+          0,
+          0
+        ],
+        "offsetIndex": 0,
+        "target": [
+          -95.72550964355469,
+          12.643863429690779,
+          121.60517883300781
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 26,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          -671,
+          634
+        ],
+        "instanceIndex": 482,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -87.46039581779243,
+          12.643863429690779,
+          113.34006500724556
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 27,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          -671,
+          634
+        ],
+        "instanceIndex": 482,
+        "offset": [
+          0.35,
+          0
+        ],
+        "offsetIndex": 1,
+        "target": [
+          -87.46039581779243,
+          12.643863429690779,
+          113.34006500724556
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 28,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          -738,
+          567
+        ],
+        "instanceIndex": 482,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -102.47394681764013,
+          19.39230060377621,
+          114.85674165892237
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 29,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          -738,
+          567
+        ],
+        "instanceIndex": 482,
+        "offset": [
+          0,
+          0.35
+        ],
+        "offsetIndex": 2,
+        "target": [
+          -102.47394681764013,
+          19.39230060377621,
+          114.85674165892237
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 30,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          -805,
+          701
+        ],
+        "instanceIndex": 482,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -97.24218629523152,
+          5.895426255605346,
+          136.6187298328555
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      },
+      {
+        "index": 31,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          -805,
+          701
+        ],
+        "instanceIndex": 482,
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "offsetIndex": 3,
+        "target": [
+          -97.24218629523152,
+          5.895426255605346,
+          136.6187298328555
+        ],
+        "inViewport": false,
+        "projectionStatus": "f64-projection-estimate",
+        "label": "boundary-fixed-camera-offsets",
+        "profile": "reach-32"
+      }
+    ],
+    "width": 640,
+    "height": 480,
+    "maxQueries": 48,
+    "absoluteMaxQueries": 96,
+    "profile": "reach-32",
+    "quotas": [
+      {
+        "name": "primary",
+        "first": 202,
+        "status": "selected",
+        "listCount": 600
+      },
+      {
+        "name": "reach",
+        "first": 202,
+        "status": "duplicate-not-refilled",
+        "listCount": 600
+      },
+      {
+        "name": "isolationMin",
+        "first": 202,
+        "status": "duplicate-not-refilled",
+        "listCount": 600
+      },
+      {
+        "name": "isolationMax",
+        "first": 0,
+        "status": "selected",
+        "listCount": 600
+      },
+      {
+        "name": "lipInside",
+        "first": 524,
+        "status": "selected",
+        "listCount": 5
+      },
+      {
+        "name": "lipOutside",
+        "first": 482,
+        "status": "selected",
+        "listCount": 595
+      }
+    ],
+    "selectedIndices": [
+      202,
+      0,
+      524,
+      482
+    ],
+    "selection": "inputs and independent descriptors before F outputs, no A/B/c selection",
+    "nativeQueries": false
+  },
+  "assetHostRaw": {
+    "file": "output/playwright/ink-appearance-3d-boundaries/mus0beis-base-boundaries-ssfr-600-reach-actual-scene-asset-host-upload.u32",
+    "bytes": 96,
+    "sha256": "2f080ac52966881457881948ac6fd143d6261e8fffe9338ab2fb8cf1a920d659"
+  },
+  "opaqueCensus": {
+    "bodies": 0,
+    "rocks": 0,
+    "envBodies": 0,
+    "envRocks": 0,
+    "assets": {
+      "objectPresent": true,
+      "triangleCount": 45850,
+      "ranges": [
+        [
+          0,
+          8191
+        ],
+        [
+          8191,
+          10238
+        ],
+        [
+          10238,
+          18429
+        ]
+      ],
+      "hostUploadBytes": 96,
+      "hostUploadRaw": {
+        "file": "output/playwright/ink-appearance-3d-boundaries/mus0beis-base-boundaries-ssfr-600-reach-actual-scene-asset-host-upload.u32",
+        "bytes": 96,
+        "sha256": "2f080ac52966881457881948ac6fd143d6261e8fffe9338ab2fb8cf1a920d659"
+      }
+    },
+    "tank": true,
+    "tap": [
+      -88,
+      390.64,
+      144
+    ],
+    "fieldSolids": [],
+    "sceneVisibilityQualified": false
+  }
+}

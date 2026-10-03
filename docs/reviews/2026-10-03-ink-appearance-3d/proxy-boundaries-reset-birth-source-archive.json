@@ -1,0 +1,8 @@
+{
+  "ok": true,
+  "file": "docs/reviews/2026-10-03-ink-appearance-3d/proxy-boundaries-reset-birth-probe.mjs.history-1",
+  "sha256": "b1dc657610976851d7d571775316c510ea653a4c7b2382493cfd3cef2a68c546",
+  "control": "proxy-boundaries-reset-birth-control.json",
+  "controlSha256": "3a2fe166e4db5d6fac1e38f3ec870841a52de5d27052eb6abe42217726c48911",
+  "qualification": "Exact reduced control source archived after its two sequential GPU sessions."
+}

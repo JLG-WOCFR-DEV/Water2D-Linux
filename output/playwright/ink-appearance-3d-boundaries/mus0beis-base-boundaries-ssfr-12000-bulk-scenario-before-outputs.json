@@ -1,0 +1,37 @@
+{
+  "name": "boundaries-ssfr-12000-bulk",
+  "count": 12000,
+  "capacity": 12000,
+  "kind": "ssfr",
+  "mode": "bulk",
+  "scope": "base",
+  "dt": 0.008333333333333333,
+  "initialSteps": 3,
+  "emissionSequence": null,
+  "totalBaseSteps": 40,
+  "maximumObservations": 1,
+  "queriesPerObservation": 48,
+  "nodesPerObservation": 512,
+  "offsets": [
+    [
+      0,
+      0
+    ],
+    [
+      0.35,
+      0
+    ],
+    [
+      0,
+      0.35
+    ],
+    [
+      -0.35,
+      -0.35
+    ]
+  ],
+  "near": 5,
+  "far": 6000,
+  "branchesGPUObserved": false,
+  "opaqueSceneVisibilityQualified": false
+}

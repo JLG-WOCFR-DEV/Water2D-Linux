@@ -34,7 +34,37 @@ Le [manifeste historique des trois scopes](proxy-final-evidence-history-3.json),
 
 La [consolidation sélection/lifecycle](proxy-selection-lifecycle-evidence.json) passe sous `tmp_9b3a43b8`, code0 : comptes et refus rapprochés des métadonnées exactes, dix maps natives et nettoyage final confirmés. Dernier contrôle syntaxe/lint `tmp_4b2108d1`, code0 :18scripts,312 sources/tests toujours identiques à la copie logicielle ; dernière intégrité3scopes `tmp_b9b0c00b`, code0, archives et histories exactes après documentation. Aucun brouillon du prochain scope n'est inclus dans ce jalon.
 
-## Fragments R/F : nouveau périmètre acquis
+## Frontières F et huit coins GPU : acquisition partielle
+
+Le [contrat frontières](proxy-boundaries-contract.md), le [plan](proxy-boundaries-next.md) et l'[avis pré-GPU figé](proxy-boundaries-pre-gpu-review.md) ouvrent un scope distinct **F-only**, avec le programme80 mots acquis inchangé. Les anciennes campagnes R/F, champ, sélection et lifecycle ne sont pas rejouées. La [revue finale bornée](proxy-boundaries-review.md) sépare les acquisitions utiles des catégories encore absentes.
+
+| Validation | Périmètre réellement exécuté | Portly / code |
+| --- | --- | --- |
+| [CPU](proxy-boundaries-cpu-result.json) | 40 nouvelles mires pures, zéro exécution produit ; géométrie, provenance, huit coins, support, budgets et refus discriminants | `tmp_917f4005` /0 |
+| [GPU base](proxy-boundaries-gpu-base-result.json) | 12 sessions neuves :600/12 000×SSFR/hybride×paroi/bulk/rayon32 | `tmp_9f6db158` /0 |
+| [Première émission](proxy-boundaries-gpu-emission-result-history-1.json) | Deux sessions600 terminées, arrêt au premier12k : aucune naissance malgré le reset à11 968 | `tmp_5a2e4327` /1 |
+| [Contrôle réduit reset/poll](proxy-boundaries-reset-birth-control.json) | Deux devices12k ; seul ordre du poll varie,0 puis32 naissances réelles | `tmp_1005d07b` /0 |
+| [Émission corrigée](proxy-boundaries-gpu-emission-result.json) | Quatre sessions neuves,32 nouveaux IDs par session, checkpoints0/12/24 fixes | `tmp_d3bf028f` /0 |
+
+Les deux scopes réussis totalisent **16 sessions et24 observations**, sur Apple Metal/Chromium153.0.8010.12, sans erreur GPU/page. Quatorze poses sont admissibles ; dix observations ont effectivement des F et nœuds utiles. Dix poses restent non admissibles et les quatre observations de caméra intérieure au checkpoint0 n'ont aucun F accepté. Aucun remplacement tardif de pose/pixel/particule n'a rempli ces absences.
+
+Sur **600 requêtes F déclarées**,128 sont invoquées : **88 acceptations qualifiées** et40 discards concordants ;472 ne sont pas invoquées. Les88 points ont leurs huit coins courants de la vraie texture RG32F, **602 nœuds distincts cumulés** entre observations, comparés au f64 pleine population sous le plafond512 partagé par observation. Erreur nodale maximale1,8220461495e−7, erreur de concentration maximale1,2706782723e−8, sans changement de tolérance. **18 numérateurs colorés** sont effectivement comparés, tous aux checkpoints12 d'émission ; aucun témoin coloré n'est qualifié par la base.
+
+La base observe des propriétaires front historiques1 solide et2 bulkWall, ainsi que des points périphériques, dans les catégories de référence déclarées. La matrice reste partielle : le job terminé ne vaut pas acquisition de toutes ses lignes. Near/lèvre/q1.08 ne sont toujours pas certifiés comme signes de branches GPU. La session hybride12k émission manque aussi le minimum d'acceptation front ; son utilité deux phases reste fausse.
+
+Un **manque h28 est confirmé dans les deux modèles** au back diagnostique SSFR12k/rayon32, query5 : B de l'interpolation exacte des texels f32=3,9420523832e−5, borne mathématique supérieure=3,9420567219e−5, toutes deux sous f32(1e−4). Le [témoin complet](proxy-boundaries-summary.json) conserve point, cellule, coins, identité et sources. Ce résultat porte sur ce F diagnostique et le modèle déclaré `solids=[]` ; il ne certifie ni gagnant/rayon natif ni visibilité de la scène. Le domaine étendu ne change pas le noyau28. Aucune extension opportuniste de support n'a été faite.
+
+Le rouge d'émission expose un défaut réel d'ordre d'appels : un poll immédiatement après reset peut réintroduire l'ancien census hôte depuis `statsBuf`, bloquant les naissances à CAP. La [revue du correctif de recette](proxy-boundaries-reset-followup.md) et le contrôle réduit conservent ce défaut. Le harnais retire seulement ce poll avant le premier pas, puis vérifie N=aliveN=snapshot.liveCount avant activation du robinet ; les polls après les vrais pas restent présents. **L'API produit reset→poll n'est pas réparée par ce lot** et doit recevoir un correctif distinct avant G/O. Le browser original7d095c… est conservé en history1 ; la reprise utilise95c4de… ; CPU40 et base restent attribués à leur version originale.
+
+L'[intégrité des deux scopes](proxy-boundaries-evidence.json), `tmp_00e5ff5e`, code0, vérifie **178 bruts/88 207 396B**,246 métadonnées/11 303 344B et10 archives WGSL de campagnes, cinq chaînes distinctes. La [consolidation](proxy-boundaries-summary.json), `tmp_ed933c80`, code0, recoupe les comptes,32 naissances/session, cleanup réel et124 artefacts du rouge/contrôle réduit,24 883 888B bruts conservés séparément. Les estimations maximales communes observées sont13 078 692B résidents et15 274 292B simultanés, sous32/64Mio ; les groupes/pipelines/copies hôte et mémoire pilote sont distingués, aucune OOM matérielle déduite.
+
+Syntaxe/lint27scripts passent avant CPU (`tmp_6893de92`) puis après correction de séquence (`tmp_993a83cb`). Les312 sources/tests du logiciel1179tests/155fichiers restent identiques ; cette suite n'est pas rejouée. Les manifestes avant/après contiennent **311 entrées sources/tests** : le seul JSON `sceneAssets.json` est couvert par la précondition avant CPU, par les contrôles avant/après GPU et par le contrôle courant. Le [contrôle de portée](proxy-boundaries-manifest-control.json), `tmp_0b4467ba`, conserve le premier refus d'intégrité `tmp_1a3c9026` et le checker original, sans modifier les rapports ni relancer GPU/CPU. Il ne prétend pas un hash du JSON après CPU.
+
+Les [archives de checkpoint](proxy-boundaries-checkpoint-archives.json) conservent le README exact de campagne et le script de consolidation ; la [source du contrôle réduit](proxy-boundaries-reset-birth-source-archive.json) est aussi conservée. Suite : traiter le défaut produit reset/poll, puis contractualiser le manque de support et les catégories absentes avant provenance native/G/O. Apparence d'encre3D, couverture complète, autres GPU et gains de fluidité restent ouverts.
+
+Derniers contrôles parent : lint/syntaxe27scripts `tmp_41d8440c`, puis intégrité après documentation `tmp_170042b4`, code0 ; trois inputs historiques exacts retrouvés. Aucun nouveau test numérique ou GPU rejoué. Le premier helper d'archivage `tmp_cb4dd8f2` avait refusé avant écriture à cause des séparateurs doubles du chemin CPU ; normalisation des seuls chemins et archive exacte réussie `tmp_ebc37b0c`, sans changement de données ni attendu.
+
+## Fragments R/F : périmètre historique acquis
 
 Cette section actualise le checkpoint nominal/sélection/lifecycle ci-dessus. Les [protocoles producteur](proxy-fragments-protocol.md) et [oracle indépendant](proxy-raster-protocol.md) distinguent les half natives réencodées depuis `textureLoad` et les vrais points f32 d'une compilation diagnostique F distincte. Les front/back historiques et312 sources/tests restent identiques au logiciel `tmp_35daa90a`. Lint ciblé21scripts `tmp_261594c6`, code0 ; **31 nouvelles mires CPU**, `tmp_e25ddb93`, code0, distinctes des12 références d'acquisition déjà acquises. Inputs antérieurs conservés exactement avant ces mises à jour documentaires.
 

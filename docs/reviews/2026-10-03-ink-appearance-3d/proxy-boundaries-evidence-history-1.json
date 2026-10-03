@@ -1,0 +1,382 @@
+{
+  "ok": true,
+  "phase": "m5-boundary-archive-integrity",
+  "generatedAt": "2026-10-03T06:40:15.098Z",
+  "cpu": {
+    "job": "tmp_917f4005",
+    "exitCode": 0,
+    "cases": 40,
+    "reportSha256": "3a0921fd3a8778dbc713fe94e05a8fbbf897f99a5933f0a4b98fcc47212955a7"
+  },
+  "sessions": [
+    {
+      "scope": "base",
+      "job": "tmp_9f6db158",
+      "exitCode": 0,
+      "report": "proxy-boundaries-gpu-base-result.json",
+      "reportSha256": "2a7e48ad5202ac87c1db172d5585be8189a848739e018f0844fdb3940eafff8a",
+      "cases": [
+        {
+          "name": "boundaries-ssfr-600-wall",
+          "ok": true,
+          "actualPopulation": 600,
+          "kind": "ssfr",
+          "profile": "wall-15",
+          "qualification": {
+            "diagnosticFragmentLaws": false,
+            "gpuNodesCompared": false,
+            "storedTextureSupport": false,
+            "boundaryCategoriesComplete": false,
+            "nativeSupport": false,
+            "nativeRayWinner": false,
+            "G": false,
+            "O": false,
+            "application": false
+          }
+        },
+        {
+          "name": "boundaries-ssfr-600-bulk",
+          "ok": true,
+          "actualPopulation": 600,
+          "kind": "ssfr",
+          "profile": "bulk-15",
+          "qualification": {
+            "diagnosticFragmentLaws": false,
+            "gpuNodesCompared": false,
+            "storedTextureSupport": false,
+            "boundaryCategoriesComplete": false,
+            "nativeSupport": false,
+            "nativeRayWinner": false,
+            "G": false,
+            "O": false,
+            "application": false
+          }
+        },
+        {
+          "name": "boundaries-ssfr-600-reach",
+          "ok": true,
+          "actualPopulation": 600,
+          "kind": "ssfr",
+          "profile": "reach-32",
+          "qualification": {
+            "diagnosticFragmentLaws": true,
+            "gpuNodesCompared": true,
+            "storedTextureSupport": true,
+            "boundaryCategoriesComplete": false,
+            "nativeSupport": false,
+            "nativeRayWinner": false,
+            "G": false,
+            "O": false,
+            "application": false
+          }
+        },
+        {
+          "name": "boundaries-hybrid-600-wall",
+          "ok": true,
+          "actualPopulation": 600,
+          "kind": "hybrid",
+          "profile": "wall-15",
+          "qualification": {
+            "diagnosticFragmentLaws": false,
+            "gpuNodesCompared": false,
+            "storedTextureSupport": false,
+            "boundaryCategoriesComplete": false,
+            "nativeSupport": false,
+            "nativeRayWinner": false,
+            "G": false,
+            "O": false,
+            "application": false
+          }
+        },
+        {
+          "name": "boundaries-hybrid-600-bulk",
+          "ok": true,
+          "actualPopulation": 600,
+          "kind": "hybrid",
+          "profile": "bulk-15",
+          "qualification": {
+            "diagnosticFragmentLaws": false,
+            "gpuNodesCompared": false,
+            "storedTextureSupport": false,
+            "boundaryCategoriesComplete": false,
+            "nativeSupport": false,
+            "nativeRayWinner": false,
+            "G": false,
+            "O": false,
+            "application": false
+          }
+        },
+        {
+          "name": "boundaries-hybrid-600-reach",
+          "ok": true,
+          "actualPopulation": 600,
+          "kind": "hybrid",
+          "profile": "reach-32",
+          "qualification": {
+            "diagnosticFragmentLaws": true,
+            "gpuNodesCompared": true,
+            "storedTextureSupport": true,
+            "boundaryCategoriesComplete": false,
+            "nativeSupport": false,
+            "nativeRayWinner": false,
+            "G": false,
+            "O": false,
+            "application": false
+          }
+        },
+        {
+          "name": "boundaries-ssfr-12000-wall",
+          "ok": true,
+          "actualPopulation": 12000,
+          "kind": "ssfr",
+          "profile": "wall-15",
+          "qualification": {
+            "diagnosticFragmentLaws": false,
+            "gpuNodesCompared": false,
+            "storedTextureSupport": false,
+            "boundaryCategoriesComplete": false,
+            "nativeSupport": false,
+            "nativeRayWinner": false,
+            "G": false,
+            "O": false,
+            "application": false
+          }
+        },
+        {
+          "name": "boundaries-ssfr-12000-bulk",
+          "ok": true,
+          "actualPopulation": 12000,
+          "kind": "ssfr",
+          "profile": "bulk-15",
+          "qualification": {
+            "diagnosticFragmentLaws": true,
+            "gpuNodesCompared": true,
+            "storedTextureSupport": true,
+            "boundaryCategoriesComplete": false,
+            "nativeSupport": false,
+            "nativeRayWinner": false,
+            "G": false,
+            "O": false,
+            "application": false
+          }
+        },
+        {
+          "name": "boundaries-ssfr-12000-reach",
+          "ok": true,
+          "actualPopulation": 12000,
+          "kind": "ssfr",
+          "profile": "reach-32",
+          "qualification": {
+            "diagnosticFragmentLaws": true,
+            "gpuNodesCompared": true,
+            "storedTextureSupport": true,
+            "boundaryCategoriesComplete": false,
+            "nativeSupport": false,
+            "nativeRayWinner": false,
+            "G": false,
+            "O": false,
+            "application": false
+          }
+        },
+        {
+          "name": "boundaries-hybrid-12000-wall",
+          "ok": true,
+          "actualPopulation": 12000,
+          "kind": "hybrid",
+          "profile": "wall-15",
+          "qualification": {
+            "diagnosticFragmentLaws": false,
+            "gpuNodesCompared": false,
+            "storedTextureSupport": false,
+            "boundaryCategoriesComplete": false,
+            "nativeSupport": false,
+            "nativeRayWinner": false,
+            "G": false,
+            "O": false,
+            "application": false
+          }
+        },
+        {
+          "name": "boundaries-hybrid-12000-bulk",
+          "ok": true,
+          "actualPopulation": 12000,
+          "kind": "hybrid",
+          "profile": "bulk-15",
+          "qualification": {
+            "diagnosticFragmentLaws": true,
+            "gpuNodesCompared": true,
+            "storedTextureSupport": true,
+            "boundaryCategoriesComplete": false,
+            "nativeSupport": false,
+            "nativeRayWinner": false,
+            "G": false,
+            "O": false,
+            "application": false
+          }
+        },
+        {
+          "name": "boundaries-hybrid-12000-reach",
+          "ok": true,
+          "actualPopulation": 12000,
+          "kind": "hybrid",
+          "profile": "reach-32",
+          "qualification": {
+            "diagnosticFragmentLaws": true,
+            "gpuNodesCompared": true,
+            "storedTextureSupport": true,
+            "boundaryCategoriesComplete": false,
+            "nativeSupport": false,
+            "nativeRayWinner": false,
+            "G": false,
+            "O": false,
+            "application": false
+          }
+        }
+      ],
+      "qualification": {
+        "gpuNodesCompared": false,
+        "storedTextureSupport": false,
+        "boundaryCategoriesComplete": false,
+        "nativeSupport": false,
+        "nativeRayWinner": false,
+        "coverage99": false,
+        "G": false,
+        "O": false,
+        "application": false
+      },
+      "artifacts": {
+        "rawFiles": 74,
+        "metadataFiles": 150,
+        "shaderArchives": 5
+      }
+    },
+    {
+      "scope": "emission",
+      "job": "tmp_d3bf028f",
+      "exitCode": 0,
+      "report": "proxy-boundaries-gpu-emission-result.json",
+      "reportSha256": "5100d98e3833f5778c94e81763966847a031930ee3fde604debc753d0133fe8e",
+      "cases": [
+        {
+          "name": "boundaries-ssfr-600-emission",
+          "ok": true,
+          "actualPopulation": 600,
+          "kind": "ssfr",
+          "profile": "emission",
+          "qualification": {
+            "diagnosticFragmentLaws": true,
+            "gpuNodesCompared": false,
+            "storedTextureSupport": false,
+            "boundaryCategoriesComplete": false,
+            "nativeSupport": false,
+            "nativeRayWinner": false,
+            "G": false,
+            "O": false,
+            "application": false
+          }
+        },
+        {
+          "name": "boundaries-hybrid-600-emission",
+          "ok": true,
+          "actualPopulation": 600,
+          "kind": "hybrid",
+          "profile": "emission",
+          "qualification": {
+            "diagnosticFragmentLaws": true,
+            "gpuNodesCompared": false,
+            "storedTextureSupport": false,
+            "boundaryCategoriesComplete": false,
+            "nativeSupport": false,
+            "nativeRayWinner": false,
+            "G": false,
+            "O": false,
+            "application": false
+          }
+        },
+        {
+          "name": "boundaries-ssfr-12000-emission",
+          "ok": true,
+          "actualPopulation": 12000,
+          "kind": "ssfr",
+          "profile": "emission",
+          "qualification": {
+            "diagnosticFragmentLaws": true,
+            "gpuNodesCompared": false,
+            "storedTextureSupport": false,
+            "boundaryCategoriesComplete": false,
+            "nativeSupport": false,
+            "nativeRayWinner": false,
+            "G": false,
+            "O": false,
+            "application": false
+          }
+        },
+        {
+          "name": "boundaries-hybrid-12000-emission",
+          "ok": true,
+          "actualPopulation": 12000,
+          "kind": "hybrid",
+          "profile": "emission",
+          "qualification": {
+            "diagnosticFragmentLaws": false,
+            "gpuNodesCompared": false,
+            "storedTextureSupport": false,
+            "boundaryCategoriesComplete": false,
+            "nativeSupport": false,
+            "nativeRayWinner": false,
+            "G": false,
+            "O": false,
+            "application": false
+          }
+        }
+      ],
+      "qualification": {
+        "gpuNodesCompared": false,
+        "storedTextureSupport": false,
+        "boundaryCategoriesComplete": false,
+        "nativeSupport": false,
+        "nativeRayWinner": false,
+        "coverage99": false,
+        "G": false,
+        "O": false,
+        "application": false
+      },
+      "artifacts": {
+        "rawFiles": 104,
+        "metadataFiles": 96,
+        "shaderArchives": 5
+      }
+    }
+  ],
+  "totals": {
+    "rawFiles": 178,
+    "rawBytes": 88207396,
+    "metadataFiles": 246,
+    "metadataBytes": 11303344,
+    "shaderArchives": 10,
+    "distinctShaderSources": 5
+  },
+  "allSizesAndHashesVerified": true,
+  "historicalInputs": [
+    {
+      "file": "docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-boundaries.mjs.history-1",
+      "sha256": "7d095c565dbb998570ac6ea16d6464c86cb33fab887efbc884bd00f51f1d1dbb"
+    },
+    {
+      "file": "docs/reviews/2026-10-03-ink-appearance-3d/proxy-boundaries-evidence-check.mjs.history-1",
+      "sha256": "764f59d46839f1d25a898fba7fab455e926338adf2ee76bedf17e7efd2029b26"
+    }
+  ],
+  "sourceAndTestFiles": 312,
+  "sourceAndTestsUnchanged": true,
+  "storedSourceAndTestHashes": 311,
+  "assetOutsideStoredInputLists": {
+    "file": "src/sceneAssets.json",
+    "sha256": "facc76f26f7efe1507c0efc23ea4c658f38c35fc1abb0cdf47a091032375ed18",
+    "checkedBeforeCpu": true,
+    "checkedAfterCpu": false,
+    "checkedBeforeAndAfterGpu": true,
+    "checkedCurrently": true
+  },
+  "qualification": "Archive/provenance verification only. Category, node and support qualifications remain those of their exact campaign reports; no numerical replay, native ray/winner, G/O, application or performance qualification."
+}

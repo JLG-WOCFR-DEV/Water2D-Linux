@@ -1,0 +1,15 @@
+{
+  "liveCount": 11968,
+  "epoch": 6,
+  "revision": 0,
+  "resetHost": {
+    "N": 11968,
+    "aliveN": 11968,
+    "preStepPoll": false
+  },
+  "hostN": 11968,
+  "hostAliveN": 11968,
+  "rate": 3840,
+  "accumulator": 0,
+  "emitterConcentration": 1
+}

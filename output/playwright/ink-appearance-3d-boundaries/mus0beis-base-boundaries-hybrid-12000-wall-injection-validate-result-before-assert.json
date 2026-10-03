@@ -1,0 +1,36 @@
+{
+  "name": "boundaries-hybrid-12000-wall",
+  "phase": "real-injection",
+  "command": {
+    "epoch": 10,
+    "center": [
+      -29.976749420166016,
+      64.02537536621094,
+      1.0520211458206177
+    ],
+    "radius": 32,
+    "dose01": 0.9
+  },
+  "anchor": {
+    "originalSlot": 6000,
+    "stableId": 2351,
+    "liveCount": 12000,
+    "epoch": 10,
+    "source": "actual pre-injection snapshot position/ID, before addInk and next frame"
+  },
+  "addResult": {
+    "ok": true,
+    "epoch": 10,
+    "revision": 4
+  },
+  "flushResult": {
+    "ok": true,
+    "epoch": 10,
+    "revision": 4
+  },
+  "validateResult": {
+    "ok": true,
+    "epoch": 10,
+    "revision": 4
+  }
+}

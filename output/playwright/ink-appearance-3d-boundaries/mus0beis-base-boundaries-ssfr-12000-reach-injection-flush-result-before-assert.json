@@ -1,0 +1,31 @@
+{
+  "name": "boundaries-ssfr-12000-reach",
+  "phase": "real-injection",
+  "command": {
+    "epoch": 9,
+    "center": [
+      -31.870643615722656,
+      77.83574676513672,
+      6.061479091644287
+    ],
+    "radius": 32,
+    "dose01": 0.9
+  },
+  "anchor": {
+    "originalSlot": 6000,
+    "stableId": 3053,
+    "liveCount": 12000,
+    "epoch": 9,
+    "source": "actual pre-injection snapshot position/ID, before addInk and next frame"
+  },
+  "addResult": {
+    "ok": true,
+    "epoch": 9,
+    "revision": 4
+  },
+  "flushResult": {
+    "ok": true,
+    "epoch": 9,
+    "revision": 4
+  }
+}
