@@ -1,0 +1,1753 @@
+{
+  "name": "fragments-ssfr-600",
+  "declaration": {
+    "queries": [
+      {
+        "index": 0,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          53,
+          60
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 1,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          53,
+          60
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 2,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          160,
+          60
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 3,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          160,
+          60
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 4,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          266,
+          60
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 5,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          266,
+          60
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 6,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          373,
+          60
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 7,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          373,
+          60
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 8,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          480,
+          60
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 9,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          480,
+          60
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 10,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          586,
+          60
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 11,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          586,
+          60
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 12,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          53,
+          180
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 13,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          53,
+          180
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 14,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          160,
+          180
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 15,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          160,
+          180
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 16,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          266,
+          180
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 17,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          266,
+          180
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 18,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          373,
+          180
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 19,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          373,
+          180
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 20,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          480,
+          180
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 21,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          480,
+          180
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 22,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          586,
+          180
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 23,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          586,
+          180
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 24,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          53,
+          300
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 25,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          53,
+          300
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 26,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          160,
+          300
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 27,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          160,
+          300
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 28,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          266,
+          300
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 29,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          266,
+          300
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 30,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          373,
+          300
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 31,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          373,
+          300
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 32,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          480,
+          300
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 33,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          480,
+          300
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 34,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          586,
+          300
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 35,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          586,
+          300
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 36,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          53,
+          420
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 37,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          53,
+          420
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 38,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          160,
+          420
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 39,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          160,
+          420
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 40,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          266,
+          420
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 41,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          266,
+          420
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 42,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          373,
+          420
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 43,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          373,
+          420
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 44,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          480,
+          420
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 45,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          480,
+          420
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 46,
+        "kind": "native-pixel",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          586,
+          420
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 47,
+        "kind": "native-pixel",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          586,
+          420
+        ],
+        "instanceIndex": null,
+        "label": "fixed-lattice6x4"
+      },
+      {
+        "index": 48,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          303,
+          240
+        ],
+        "instanceIndex": 0,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -181.0454864501953,
+          17.156972885131836,
+          -193.78817749023438
+        ],
+        "offset": [
+          0,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 49,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          303,
+          240
+        ],
+        "instanceIndex": 0,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -181.0454864501953,
+          17.156972885131836,
+          -193.78817749023438
+        ],
+        "offset": [
+          0,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 50,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          305,
+          240
+        ],
+        "instanceIndex": 0,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -178.81584063484985,
+          17.156972885131836,
+          -195.37994161644016
+        ],
+        "offset": [
+          0.35,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 51,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          305,
+          240
+        ],
+        "instanceIndex": 0,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -178.81584063484985,
+          17.156972885131836,
+          -195.37994161644016
+        ],
+        "offset": [
+          0.35,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 52,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          303,
+          239
+        ],
+        "instanceIndex": 0,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -181.60622397459642,
+          19.720891792664574,
+          -194.5736242554456
+        ],
+        "offset": [
+          0,
+          0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 53,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          303,
+          239
+        ],
+        "instanceIndex": 0,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -181.60622397459642,
+          19.720891792664574,
+          -194.5736242554456
+        ],
+        "offset": [
+          0,
+          0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 54,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          302,
+          242
+        ],
+        "instanceIndex": 0,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -182.7143947411397,
+          14.593053977599098,
+          -191.41096659881737
+        ],
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 55,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          302,
+          242
+        ],
+        "instanceIndex": 0,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -182.7143947411397,
+          14.593053977599098,
+          -191.41096659881737
+        ],
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 56,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          304,
+          241
+        ],
+        "instanceIndex": 1,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -179.0713348388672,
+          17.03119468688965,
+          -193.16722106933594
+        ],
+        "offset": [
+          0,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 57,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          304,
+          241
+        ],
+        "instanceIndex": 1,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -179.0713348388672,
+          17.03119468688965,
+          -193.16722106933594
+        ],
+        "offset": [
+          0,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 58,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          305,
+          241
+        ],
+        "instanceIndex": 1,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -176.84192055147605,
+          17.03119468688965,
+          -194.75881990566054
+        ],
+        "offset": [
+          0.35,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 59,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          305,
+          241
+        ],
+        "instanceIndex": 1,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -176.84192055147605,
+          17.03119468688965,
+          -194.75881990566054
+        ],
+        "offset": [
+          0.35,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 60,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          304,
+          240
+        ],
+        "instanceIndex": 1,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -179.63201413589826,
+          19.594847355320333,
+          -193.95258627321505
+        ],
+        "offset": [
+          0,
+          0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 61,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          304,
+          240
+        ],
+        "instanceIndex": 1,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -179.63201413589826,
+          19.594847355320333,
+          -193.95258627321505
+        ],
+        "offset": [
+          0,
+          0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 62,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          303,
+          242
+        ],
+        "instanceIndex": 1,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -180.74006982922725,
+          14.467542018458966,
+          -190.79025702913222
+        ],
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 63,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          303,
+          242
+        ],
+        "instanceIndex": 1,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -180.74006982922725,
+          14.467542018458966,
+          -190.79025702913222
+        ],
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 64,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          283,
+          259
+        ],
+        "instanceIndex": 150,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -152.80899047851562,
+          16.96852684020996,
+          -89.48352813720703
+        ],
+        "offset": [
+          0,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 65,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          283,
+          259
+        ],
+        "instanceIndex": 150,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -152.80899047851562,
+          16.96852684020996,
+          -89.48352813720703
+        ],
+        "offset": [
+          0,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 66,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          284,
+          259
+        ],
+        "instanceIndex": 150,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -150.38867681668933,
+          16.96852684020996,
+          -91.21141174748527
+        ],
+        "offset": [
+          0.35,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 67,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          284,
+          259
+        ],
+        "instanceIndex": 150,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -150.38867681668933,
+          16.96852684020996,
+          -91.21141174748527
+        ],
+        "offset": [
+          0.35,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 68,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          283,
+          257
+        ],
+        "instanceIndex": 150,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -153.41767939299075,
+          19.751698910413737,
+          -90.3361422714315
+        ],
+        "offset": [
+          0,
+          0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 69,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          283,
+          257
+        ],
+        "instanceIndex": 150,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -153.41767939299075,
+          19.751698910413737,
+          -90.3361422714315
+        ],
+        "offset": [
+          0,
+          0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 70,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          281,
+          260
+        ],
+        "instanceIndex": 150,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -154.6206152258668,
+          14.185354770006185,
+          -86.90303039270432
+        ],
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 71,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          281,
+          260
+        ],
+        "instanceIndex": 150,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -154.6206152258668,
+          14.185354770006185,
+          -86.90303039270432
+        ],
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 72,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          395,
+          319
+        ],
+        "instanceIndex": 300,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          138.13644409179688,
+          17.188312732793324,
+          -4.3161444664001465
+        ],
+        "offset": [
+          0,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 73,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          395,
+          319
+        ],
+        "instanceIndex": 300,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          138.13644409179688,
+          17.188312732793324,
+          -4.3161444664001465
+        ],
+        "offset": [
+          0,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 74,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          398,
+          319
+        ],
+        "instanceIndex": 300,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          141.54349897702872,
+          17.188312732793324,
+          -6.748471477713364
+        ],
+        "offset": [
+          0.35,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 75,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          398,
+          319
+        ],
+        "instanceIndex": 300,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          141.54349897702872,
+          17.188312732793324,
+          -6.748471477713364
+        ],
+        "offset": [
+          0.35,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 76,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          395,
+          317
+        ],
+        "instanceIndex": 300,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          137.27959790183485,
+          21.10616030262997,
+          -5.516362106387858
+        ],
+        "offset": [
+          0,
+          0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 77,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          395,
+          317
+        ],
+        "instanceIndex": 300,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          137.27959790183485,
+          21.10616030262997,
+          -5.516362106387858
+        ],
+        "offset": [
+          0,
+          0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 78,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          392,
+          322
+        ],
+        "instanceIndex": 300,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          135.58623539652706,
+          13.270465162956679,
+          -0.6835998150992171
+        ],
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 79,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          392,
+          322
+        ],
+        "instanceIndex": 300,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          135.58623539652706,
+          13.270465162956679,
+          -0.6835998150992171
+        ],
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 80,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          234,
+          350
+        ],
+        "instanceIndex": 598,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -2.0386276245117188,
+          17.62687110900879,
+          199.26962280273438
+        ],
+        "offset": [
+          0,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 81,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          234,
+          350
+        ],
+        "instanceIndex": 598,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -2.0386276245117188,
+          17.62687110900879,
+          199.26962280273438
+        ],
+        "offset": [
+          0,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 82,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          236,
+          350
+        ],
+        "instanceIndex": 598,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          0.11489472835411041,
+          17.62687110900879,
+          197.7322038984933
+        ],
+        "offset": [
+          0.35,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 83,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          236,
+          350
+        ],
+        "instanceIndex": 598,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          0.11489472835411041,
+          17.62687110900879,
+          197.7322038984933
+        ],
+        "offset": [
+          0.35,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 84,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          234,
+          348
+        ],
+        "instanceIndex": 598,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -2.5802207262399897,
+          20.103253967804484,
+          198.51099237173634
+        ],
+        "offset": [
+          0,
+          0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 85,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          234,
+          348
+        ],
+        "instanceIndex": 598,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -2.5802207262399897,
+          20.103253967804484,
+          198.51099237173634
+        ],
+        "offset": [
+          0,
+          0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 86,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          232,
+          352
+        ],
+        "instanceIndex": 598,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -3.650556875649277,
+          15.150488250213096,
+          201.56567213797348
+        ],
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 87,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          232,
+          352
+        ],
+        "instanceIndex": 598,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          -3.650556875649277,
+          15.150488250213096,
+          201.56567213797348
+        ],
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 88,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          296,
+          373
+        ],
+        "instanceIndex": 599,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          100.0290298461914,
+          17.779415130615234,
+          192.29750061035156
+        ],
+        "offset": [
+          0,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 89,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          296,
+          373
+        ],
+        "instanceIndex": 599,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          100.0290298461914,
+          17.779415130615234,
+          192.29750061035156
+        ],
+        "offset": [
+          0,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 90,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          298,
+          373
+        ],
+        "instanceIndex": 599,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          102.18255219905724,
+          17.779415130615234,
+          190.7600817061105
+        ],
+        "offset": [
+          0.35,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 91,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          298,
+          373
+        ],
+        "instanceIndex": 599,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          102.18255219905724,
+          17.779415130615234,
+          190.7600817061105
+        ],
+        "offset": [
+          0.35,
+          0
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 92,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          296,
+          371
+        ],
+        "instanceIndex": 599,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          99.48743674446314,
+          20.25579798941093,
+          191.53887017935352
+        ],
+        "offset": [
+          0,
+          0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 93,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          296,
+          371
+        ],
+        "instanceIndex": 599,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          99.48743674446314,
+          20.25579798941093,
+          191.53887017935352
+        ],
+        "offset": [
+          0,
+          0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 94,
+        "kind": "diagnostic-fragment",
+        "phase": "front",
+        "side": "front",
+        "pixel": [
+          294,
+          375
+        ],
+        "instanceIndex": 599,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          98.41710059505385,
+          15.303032271819541,
+          194.59354994559067
+        ],
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "inViewport": true
+      },
+      {
+        "index": 95,
+        "kind": "diagnostic-fragment",
+        "phase": "back",
+        "side": "back",
+        "pixel": [
+          294,
+          375
+        ],
+        "instanceIndex": 599,
+        "label": "input-reference-centre-and-camera-offsets",
+        "target": [
+          98.41710059505385,
+          15.303032271819541,
+          194.59354994559067
+        ],
+        "offset": [
+          -0.35,
+          -0.35
+        ],
+        "inViewport": true
+      }
+    ],
+    "maxQueries": 96,
+    "capacity": 12000,
+    "rendererKind": "ssfr",
+    "width": 640,
+    "height": 480,
+    "selectedFrom": "frozen inputs and independent proxy reference only",
+    "selectedBeforeRasterOutputsAndSupport": true,
+    "independentOfPreviouslyArchivedGpuDescriptors": true,
+    "coverageClaim": false
+  },
+  "identity": {
+    "source": {
+      "sessionGeneration": 0,
+      "ownerGeneration": 0,
+      "materialEpoch": 1,
+      "submittedMaterialRevision": 4,
+      "physicalRevision": 3,
+      "geometryRevision": 3,
+      "renderProducerRevision": 3,
+      "capacity": 12000
+    },
+    "renderer": "actual-renderer-object",
+    "allocationRevision": 2,
+    "serial": 1,
+    "kind": "ssfr",
+    "guideOwner": 0,
+    "guideRevision": 0,
+    "fw": 640,
+    "fh": 480,
+    "bw": 640,
+    "bh": 480
+  },
+  "domain": {
+    "origin": [
+      -248,
+      -32,
+      -248
+    ],
+    "spacing": 8,
+    "counts": [
+      63,
+      66,
+      63
+    ],
+    "max": [
+      248,
+      488,
+      248
+    ],
+    "birthRegions": [
+      {
+        "min": [
+          -152,
+          326.64,
+          80
+        ],
+        "max": [
+          -24,
+          454.64,
+          208
+        ]
+      }
+    ],
+    "scope": "aligned physical+live-kernel+observed-proxy+declared-birth union, not viewport"
+  },
+  "limits": {
+    "queries": 96,
+    "fullAliveNodes": 512
+  },
+  "usefulnessMinimum": {
+    "uniqueAcceptedFPerPhase": 1,
+    "matchedAcceptedFPerPhase": 1,
+    "admittedIsolatedRPerPhase": 1,
+    "nativeAdmittedReplayPerPhase": 1,
+    "policy": "fixed before any pixel result; empty scopes are not acquired"
+  },
+  "resourcePlan": {
+    "N": 96,
+    "U": 256,
+    "width": 640,
+    "height": 480,
+    "queries": 1536,
+    "records": 30720,
+    "loadControls": 73728,
+    "fragmentControls": 512,
+    "targets": 6144000,
+    "resident": 6250496,
+    "stage": 30720,
+    "depthBytesPerTexel": 4,
+    "depthByteBasis": "logical ledger estimate, not driver allocation measurement",
+    "format": "rgba16float",
+    "depthFormat": "depth24plus",
+    "privateColorTargets": 2,
+    "privateDepthTargets": 1,
+    "uniformHostCopiesSeparate": 320,
+    "groupsAndPipelinesByteSizeUnknown": true
+  },
+  "R": {
+    "native": "actual fieldRaw/fieldBack before filters",
+    "replay": "actual front/back pipeline and bgSph, full actual draw",
+    "isolation": "actual front/back pipeline and bgSph, draw(6,1,0,pi)",
+    "frontDepth": "depth24plus LESS/write=true",
+    "backBlend": "RGBA16F MAX",
+    "multisample": 1
+  },
+  "F": {
+    "scope": "distinct diagnostic compilation with output-only hooks, per-instance isolation",
+    "frontDepth": "depth24plus ALWAYS/write=false, no native winner claim",
+    "backBlend": "RGBA16F MAX",
+    "lawsRestoredByteExact": true,
+    "multisample": 1
+  },
+  "data": "finite native half values re-encoded from textureLoad, not native byte readback",
+  "nativeRayEnclosure": false,
+  "noPixelDrivenQuerySelection": true
+}

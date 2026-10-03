@@ -1,0 +1,34 @@
+{
+  "historicalProgram": "ed32ccc981e7be8267ae8d739645c2376b878071808e59fdd38301a23578794f",
+  "historicalVs": "80bc447a73b231ab831e4885350738b3009089a7d2a934681cc380dbbe550ce8",
+  "historicalFs": "0c87da092962596de9331e49d16a21743adb61e79ad7e6bbc8b7ddec2a0cc9f8",
+  "historicalFsBack": "eebcc128c82aaa78a0009a694bae27e78aa178b3932521288a8dbc697c3d793c",
+  "expectedDiagnostic": "d35b52e34e679b416c0a99ffac6f6c9e14bdb4932e893e037811f624af2f886f",
+  "expectedLoad": "42ba368afb8c31f54ae8f24fa2894e36633a9ee32cacf1c21a0f2f76cba50d4d",
+  "hooks": [
+    {
+      "from": "  @location(6) @interpolate(flat) bulkWall : u32,\n};",
+      "to": "  @location(6) @interpolate(flat) bulkWall : u32,\n  @location(7) @interpolate(flat) diagnosticInstance : u32,\n};"
+    },
+    {
+      "from": "  var o : FlexVS;",
+      "to": "  var o : FlexVS;\n  o.diagnosticInstance = pi;"
+    },
+    {
+      "from": "fn fs(in: FlexVS) -> FSOut {",
+      "to": "fn fs(in: FlexVS) -> FSOut {\n  recordInvocation(in,0u);"
+    },
+    {
+      "from": "fn fsBack(in: FlexVS) -> BackOut {",
+      "to": "fn fsBack(in: FlexVS) -> BackOut {\n  recordInvocation(in,1u);"
+    },
+    {
+      "from": "  o.depth = clip.z / max(clip.w, 1e-6);",
+      "to": "  o.depth = clip.z / max(clip.w, 1e-6);\n  recordAccepted(in,tHit,rd,hit,owner,o.depth,0u);"
+    },
+    {
+      "from": "  return BackOut(vec4f(tHit, 0.0, 0.0, 1.0));",
+      "to": "  recordAccepted(in,tHit,rd,pb,0.0,0.0,1u);\n  return BackOut(vec4f(tHit, 0.0, 0.0, 1.0));"
+    }
+  ]
+}

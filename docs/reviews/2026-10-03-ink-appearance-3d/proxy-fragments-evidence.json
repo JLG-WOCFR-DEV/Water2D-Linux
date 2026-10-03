@@ -1,0 +1,1005 @@
+{
+  "ok": true,
+  "phase": "m5-new-raster-fragment-evidence",
+  "generatedAt": "2026-10-03T05:25:58.345Z",
+  "cpu": {
+    "job": "tmp_e25ddb93",
+    "exitCode": 0,
+    "cases": 31,
+    "reportSha256": "44e76e97ad20c11b979745540587b66cb2c19a05b51b3055b54f3c4425a1069b"
+  },
+  "gpu": {
+    "job": "tmp_84c4fa2d",
+    "exitCode": 0,
+    "reportSha256": "f59ca969a9e87ec32f5954854b75e184b513a38800d854d25a8bba672dd09b95"
+  },
+  "cases": [
+    {
+      "name": "fragments-ssfr-600",
+      "count": 600,
+      "kind": "ssfr",
+      "capacity": 12000,
+      "queries": 96,
+      "diagnosticQueries": 48,
+      "qualifiedAcceptedF": 48,
+      "invocationStatus": {
+        "accepted": 48
+      },
+      "supportStatus": {
+        "support-certified-box": 48
+      },
+      "frontOwners": {
+        "0": 24
+      },
+      "usefulness": [
+        {
+          "phase": "front",
+          "uniqueAcceptedF": 24,
+          "matchedAcceptedF": 24,
+          "unresolvedF": 0,
+          "admittedIsolatedR": 24
+        },
+        {
+          "phase": "back",
+          "uniqueAcceptedF": 24,
+          "matchedAcceptedF": 24,
+          "unresolvedF": 0,
+          "admittedIsolatedR": 24
+        }
+      ],
+      "nativeReplayPhases": [
+        {
+          "phase": "front",
+          "compared": 24,
+          "nativeAdmittedCompared": 1
+        },
+        {
+          "phase": "back",
+          "compared": 24,
+          "nativeAdmittedCompared": 1
+        }
+      ],
+      "nativeReplaySampleValidated": true,
+      "nodes": {
+        "nodesEvaluated": 127,
+        "maxNodes": 512,
+        "budgetExhausted": false,
+        "sourceCapacity": 12000,
+        "sourceLiveCount": 600,
+        "sourceIdentity": {
+          "sessionGeneration": 0,
+          "ownerGeneration": 0,
+          "materialEpoch": 1,
+          "submittedMaterialRevision": 4,
+          "physicalRevision": 3,
+          "geometryRevision": 3,
+          "renderProducerRevision": 3,
+          "capacity": 12000
+        },
+        "fullAliveAtEveryNode": true,
+        "maximumReferenceCarrierVisits": 76200,
+        "intervalCarrierVisits": 76200,
+        "solidsVisibilityCertified": false
+      },
+      "diagnosticMissing": 0,
+      "nativeMissing": 0,
+      "maximumHitDistanceError": 0.011304683032449248,
+      "maximumHitDistanceLimit": 0.022370071765233784,
+      "raw": {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-r-f-records-before-assert.u32",
+        "bytes": 30720,
+        "sha256": "26b887c7f24142808960ad08e87d2a38803f9c55604f5255bef30ac44353ea4b"
+      },
+      "resources": {
+        "N": 96,
+        "U": 256,
+        "width": 640,
+        "height": 480,
+        "queries": 1536,
+        "records": 30720,
+        "loadControls": 73728,
+        "fragmentControls": 512,
+        "targets": 6144000,
+        "resident": 6250496,
+        "stage": 30720,
+        "depthBytesPerTexel": 4,
+        "depthByteBasis": "logical ledger estimate, not driver allocation measurement",
+        "format": "rgba16float",
+        "depthFormat": "depth24plus",
+        "privateColorTargets": 2,
+        "privateDepthTargets": 1,
+        "uniformHostCopiesSeparate": 320,
+        "groupsAndPipelinesByteSizeUnknown": true
+      },
+      "sourcePhaseReservations": [
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 2016576,
+          "otherSimultaneousBytes": 4032992
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 2016576,
+          "otherSimultaneousBytes": 4032992,
+          "diagnosticResidentReserved": 2016576,
+          "diagnosticStageReserved": 2016416,
+          "beforeFirstAllocation": true
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 2016576,
+          "otherSimultaneousBytes": 4032992
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 2016576,
+          "otherSimultaneousBytes": 4032992
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 6250496,
+          "otherSimultaneousBytes": 6281216
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 6250496,
+          "otherSimultaneousBytes": 6281216,
+          "diagnosticResidentReserved": 6250496,
+          "diagnosticStageReserved": 30720,
+          "beforeFirstAllocation": true
+        }
+      ],
+      "hardware": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      "observedProgramsMatch": {
+        "F": true,
+        "load": true
+      },
+      "privateCleanupVerified": true,
+      "nativeWinnerAndRayQualified": false
+    },
+    {
+      "name": "fragments-hybrid-600",
+      "count": 600,
+      "kind": "hybrid",
+      "capacity": 12000,
+      "queries": 96,
+      "diagnosticQueries": 48,
+      "qualifiedAcceptedF": 48,
+      "invocationStatus": {
+        "accepted": 48
+      },
+      "supportStatus": {
+        "support-certified-box": 48
+      },
+      "frontOwners": {
+        "0": 24
+      },
+      "usefulness": [
+        {
+          "phase": "front",
+          "uniqueAcceptedF": 24,
+          "matchedAcceptedF": 24,
+          "unresolvedF": 0,
+          "admittedIsolatedR": 24
+        },
+        {
+          "phase": "back",
+          "uniqueAcceptedF": 24,
+          "matchedAcceptedF": 24,
+          "unresolvedF": 0,
+          "admittedIsolatedR": 24
+        }
+      ],
+      "nativeReplayPhases": [
+        {
+          "phase": "front",
+          "compared": 24,
+          "nativeAdmittedCompared": 1
+        },
+        {
+          "phase": "back",
+          "compared": 24,
+          "nativeAdmittedCompared": 1
+        }
+      ],
+      "nativeReplaySampleValidated": true,
+      "nodes": {
+        "nodesEvaluated": 138,
+        "maxNodes": 512,
+        "budgetExhausted": false,
+        "sourceCapacity": 12000,
+        "sourceLiveCount": 600,
+        "sourceIdentity": {
+          "sessionGeneration": 0,
+          "ownerGeneration": 0,
+          "materialEpoch": 2,
+          "submittedMaterialRevision": 4,
+          "physicalRevision": 3,
+          "geometryRevision": 3,
+          "renderProducerRevision": 3,
+          "capacity": 12000
+        },
+        "fullAliveAtEveryNode": true,
+        "maximumReferenceCarrierVisits": 82800,
+        "intervalCarrierVisits": 82800,
+        "solidsVisibilityCertified": false
+      },
+      "diagnosticMissing": 0,
+      "nativeMissing": 0,
+      "maximumHitDistanceError": 0.01389423918999455,
+      "maximumHitDistanceLimit": 0.022585388923592423,
+      "raw": {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-r-f-records-before-assert.u32",
+        "bytes": 30720,
+        "sha256": "31b973564758a18f71b9858ba7d958233c3e8ae608bd4d04b29c81af330fe9db"
+      },
+      "resources": {
+        "N": 96,
+        "U": 256,
+        "width": 640,
+        "height": 480,
+        "queries": 1536,
+        "records": 30720,
+        "loadControls": 73728,
+        "fragmentControls": 512,
+        "targets": 6144000,
+        "resident": 6250496,
+        "stage": 30720,
+        "depthBytesPerTexel": 4,
+        "depthByteBasis": "logical ledger estimate, not driver allocation measurement",
+        "format": "rgba16float",
+        "depthFormat": "depth24plus",
+        "privateColorTargets": 2,
+        "privateDepthTargets": 1,
+        "uniformHostCopiesSeparate": 320,
+        "groupsAndPipelinesByteSizeUnknown": true
+      },
+      "sourcePhaseReservations": [
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 2049328,
+          "otherSimultaneousBytes": 4098496
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 2049328,
+          "otherSimultaneousBytes": 4098496,
+          "diagnosticResidentReserved": 2049328,
+          "diagnosticStageReserved": 2049168,
+          "beforeFirstAllocation": true
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 2049328,
+          "otherSimultaneousBytes": 4098496
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 2049328,
+          "otherSimultaneousBytes": 4098496
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 6250496,
+          "otherSimultaneousBytes": 6281216
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 6250496,
+          "otherSimultaneousBytes": 6281216,
+          "diagnosticResidentReserved": 6250496,
+          "diagnosticStageReserved": 30720,
+          "beforeFirstAllocation": true
+        }
+      ],
+      "hardware": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      "observedProgramsMatch": {
+        "F": true,
+        "load": true
+      },
+      "privateCleanupVerified": true,
+      "nativeWinnerAndRayQualified": false
+    },
+    {
+      "name": "fragments-ssfr-12000",
+      "count": 12000,
+      "kind": "ssfr",
+      "capacity": 12000,
+      "queries": 96,
+      "diagnosticQueries": 48,
+      "qualifiedAcceptedF": 44,
+      "invocationStatus": {
+        "accepted": 44,
+        "discarded": 4
+      },
+      "supportStatus": {
+        "support-certified-box": 44,
+        "not-admitted": 4
+      },
+      "frontOwners": {
+        "0": 22
+      },
+      "usefulness": [
+        {
+          "phase": "front",
+          "uniqueAcceptedF": 22,
+          "matchedAcceptedF": 22,
+          "unresolvedF": 0,
+          "admittedIsolatedR": 22
+        },
+        {
+          "phase": "back",
+          "uniqueAcceptedF": 22,
+          "matchedAcceptedF": 22,
+          "unresolvedF": 0,
+          "admittedIsolatedR": 22
+        }
+      ],
+      "nativeReplayPhases": [
+        {
+          "phase": "front",
+          "compared": 24,
+          "nativeAdmittedCompared": 7
+        },
+        {
+          "phase": "back",
+          "compared": 24,
+          "nativeAdmittedCompared": 7
+        }
+      ],
+      "nativeReplaySampleValidated": true,
+      "nodes": {
+        "nodesEvaluated": 227,
+        "maxNodes": 512,
+        "budgetExhausted": false,
+        "sourceCapacity": 12000,
+        "sourceLiveCount": 12000,
+        "sourceIdentity": {
+          "sessionGeneration": 0,
+          "ownerGeneration": 0,
+          "materialEpoch": 3,
+          "submittedMaterialRevision": 4,
+          "physicalRevision": 3,
+          "geometryRevision": 3,
+          "renderProducerRevision": 3,
+          "capacity": 12000
+        },
+        "fullAliveAtEveryNode": true,
+        "maximumReferenceCarrierVisits": 2724000,
+        "intervalCarrierVisits": 2724000,
+        "solidsVisibilityCertified": false
+      },
+      "diagnosticMissing": 0,
+      "nativeMissing": 0,
+      "maximumHitDistanceError": 0.00655320328974085,
+      "maximumHitDistanceLimit": 0.022016152017404457,
+      "raw": {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-r-f-records-before-assert.u32",
+        "bytes": 30720,
+        "sha256": "da0c5080770e1ee7d2765b8357c332526592804371bb387e16ea21a6644fae13"
+      },
+      "resources": {
+        "N": 96,
+        "U": 256,
+        "width": 640,
+        "height": 480,
+        "queries": 1536,
+        "records": 30720,
+        "loadControls": 73728,
+        "fragmentControls": 512,
+        "targets": 6144000,
+        "resident": 6250496,
+        "stage": 30720,
+        "depthBytesPerTexel": 4,
+        "depthByteBasis": "logical ledger estimate, not driver allocation measurement",
+        "format": "rgba16float",
+        "depthFormat": "depth24plus",
+        "privateColorTargets": 2,
+        "privateDepthTargets": 1,
+        "uniformHostCopiesSeparate": 320,
+        "groupsAndPipelinesByteSizeUnknown": true
+      },
+      "sourcePhaseReservations": [
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 2016576,
+          "otherSimultaneousBytes": 4032992
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 2016576,
+          "otherSimultaneousBytes": 4032992,
+          "diagnosticResidentReserved": 2016576,
+          "diagnosticStageReserved": 2016416,
+          "beforeFirstAllocation": true
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 2016576,
+          "otherSimultaneousBytes": 4032992
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 2016576,
+          "otherSimultaneousBytes": 4032992
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 6250496,
+          "otherSimultaneousBytes": 6281216
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 6250496,
+          "otherSimultaneousBytes": 6281216,
+          "diagnosticResidentReserved": 6250496,
+          "diagnosticStageReserved": 30720,
+          "beforeFirstAllocation": true
+        }
+      ],
+      "hardware": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      "observedProgramsMatch": {
+        "F": true,
+        "load": true
+      },
+      "privateCleanupVerified": true,
+      "nativeWinnerAndRayQualified": false
+    },
+    {
+      "name": "fragments-hybrid-12000",
+      "count": 12000,
+      "kind": "hybrid",
+      "capacity": 12000,
+      "queries": 96,
+      "diagnosticQueries": 48,
+      "qualifiedAcceptedF": 42,
+      "invocationStatus": {
+        "accepted": 42,
+        "discarded": 6
+      },
+      "supportStatus": {
+        "support-certified-box": 42,
+        "not-admitted": 6
+      },
+      "frontOwners": {
+        "0": 21
+      },
+      "usefulness": [
+        {
+          "phase": "front",
+          "uniqueAcceptedF": 21,
+          "matchedAcceptedF": 21,
+          "unresolvedF": 0,
+          "admittedIsolatedR": 21
+        },
+        {
+          "phase": "back",
+          "uniqueAcceptedF": 21,
+          "matchedAcceptedF": 21,
+          "unresolvedF": 0,
+          "admittedIsolatedR": 21
+        }
+      ],
+      "nativeReplayPhases": [
+        {
+          "phase": "front",
+          "compared": 24,
+          "nativeAdmittedCompared": 7
+        },
+        {
+          "phase": "back",
+          "compared": 24,
+          "nativeAdmittedCompared": 7
+        }
+      ],
+      "nativeReplaySampleValidated": true,
+      "nodes": {
+        "nodesEvaluated": 229,
+        "maxNodes": 512,
+        "budgetExhausted": false,
+        "sourceCapacity": 12000,
+        "sourceLiveCount": 12000,
+        "sourceIdentity": {
+          "sessionGeneration": 0,
+          "ownerGeneration": 0,
+          "materialEpoch": 4,
+          "submittedMaterialRevision": 4,
+          "physicalRevision": 3,
+          "geometryRevision": 3,
+          "renderProducerRevision": 3,
+          "capacity": 12000
+        },
+        "fullAliveAtEveryNode": true,
+        "maximumReferenceCarrierVisits": 2748000,
+        "intervalCarrierVisits": 2748000,
+        "solidsVisibilityCertified": false
+      },
+      "diagnosticMissing": 0,
+      "nativeMissing": 0,
+      "maximumHitDistanceError": 0.008552420399837501,
+      "maximumHitDistanceLimit": 0.0224529859296208,
+      "raw": {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-r-f-records-before-assert.u32",
+        "bytes": 30720,
+        "sha256": "677adb2d20b1b7e71d0068897c072ee28b719add5807e3e3774fd5b29bb2e2db"
+      },
+      "resources": {
+        "N": 96,
+        "U": 256,
+        "width": 640,
+        "height": 480,
+        "queries": 1536,
+        "records": 30720,
+        "loadControls": 73728,
+        "fragmentControls": 512,
+        "targets": 6144000,
+        "resident": 6250496,
+        "stage": 30720,
+        "depthBytesPerTexel": 4,
+        "depthByteBasis": "logical ledger estimate, not driver allocation measurement",
+        "format": "rgba16float",
+        "depthFormat": "depth24plus",
+        "privateColorTargets": 2,
+        "privateDepthTargets": 1,
+        "uniformHostCopiesSeparate": 320,
+        "groupsAndPipelinesByteSizeUnknown": true
+      },
+      "sourcePhaseReservations": [
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 2049328,
+          "otherSimultaneousBytes": 4098496
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 2049328,
+          "otherSimultaneousBytes": 4098496,
+          "diagnosticResidentReserved": 2049328,
+          "diagnosticStageReserved": 2049168,
+          "beforeFirstAllocation": true
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 2049328,
+          "otherSimultaneousBytes": 4098496
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 2049328,
+          "otherSimultaneousBytes": 4098496
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 0,
+          "otherSimultaneousBytes": 0
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 6250496,
+          "otherSimultaneousBytes": 6281216
+        },
+        {
+          "materialResidentBytes": 668352,
+          "materialSimultaneousBytes": 668352,
+          "otherResidentBytes": 6250496,
+          "otherSimultaneousBytes": 6281216,
+          "diagnosticResidentReserved": 6250496,
+          "diagnosticStageReserved": 30720,
+          "beforeFirstAllocation": true
+        }
+      ],
+      "hardware": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      "observedProgramsMatch": {
+        "F": true,
+        "load": true
+      },
+      "privateCleanupVerified": true,
+      "nativeWinnerAndRayQualified": false
+    }
+  ],
+  "historicalInputs": [
+    {
+      "file": "docs/reviews/2026-10-03-ink-appearance-3d/README.md.history-2",
+      "sha256": "b4332782faf41d4f13368b6dfdbcaaab41398859c19946e2d1231b5ca5f2a5ae"
+    },
+    {
+      "file": "docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-fragments.mjs.history-1",
+      "sha256": "70815be6341ab0c776842bc19ca383c0900f5f64d7033ef24d4189ac50ab996f"
+    },
+    {
+      "file": "docs/reviews/2026-10-03-ink-appearance-3d/proxy-fragments-protocol.md.history-1",
+      "sha256": "2bf2f57c2b7c2ae2a077f2aa4fac585ee8515788a1a409b4224c771b491c03f4"
+    },
+    {
+      "file": "docs/reviews/2026-10-03-ink-appearance-3d/proxy-protocol.md.history-5",
+      "sha256": "6074d3c5373ed471fe811fd5f56455823ca7484db9e2a0d7e05b996746df4323"
+    },
+    {
+      "file": "docs/reviews/2026-10-03-ink-appearance-3d/proxy-raster-protocol.md.history-1",
+      "sha256": "3ee8f7e168829f8264971b40324034b39ebd094b703d271f42c4d26b382e8fa4"
+    }
+  ],
+  "totals": {
+    "queries": 384,
+    "qualifiedAcceptedF": 182,
+    "nodes": 721,
+    "diagnosticMissing": 0
+  },
+  "archive": {
+    "rawFiles": 20,
+    "rawBytes": 12096608,
+    "metadataFiles": 64,
+    "sourceArtifacts": [
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-ssfr-sph-ed32ccc981e7be82.wgsl",
+        "bytes": 10163,
+        "sha256": "ed32ccc981e7be8267ae8d739645c2376b878071808e59fdd38301a23578794f",
+        "provenance": "observed createShaderModule descriptor.code"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-m5-proxy-harness-read-storage-07c05979ca46e4f2.wgsl",
+        "bytes": 332,
+        "sha256": "07c05979ca46e4f220a8f0e2b8eede782f7f9e5f3dd53f0425ee789affeb2f4d",
+        "provenance": "observed createShaderModule descriptor.code"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-ink3d-proxy-exact-producer-0b47cd5e6b26a55d.wgsl",
+        "bytes": 15905,
+        "sha256": "0b47cd5e6b26a55d5bfac675e164bc8414365194d8a047b53e14f0ebafae1753",
+        "provenance": "observed createShaderModule descriptor.code"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-m5-proxy-harness-fragments-native-load-42ba368afb8c31f5.wgsl",
+        "bytes": 841,
+        "sha256": "42ba368afb8c31f54ae8f24fa2894e36633a9ee32cacf1c21a0f2f76cba50d4d",
+        "provenance": "observed createShaderModule descriptor.code"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-m5-proxy-harness-fragments-f32-outputs-only-d35b52e34e679b41.wgsl",
+        "bytes": 12652,
+        "sha256": "d35b52e34e679b416c0a99ffac6f6c9e14bdb4932e893e037811f624af2f886f",
+        "provenance": "observed createShaderModule descriptor.code"
+      }
+    ],
+    "allSizesAndHashesVerified": true
+  },
+  "scope": "Sampled native replay and distinct diagnostic F laws; support of accepted F points in independent mathematical f64 fullalive field only. No native winner/ray/support, global coverage, GPU field value near threshold, G/O, ink image or performance qualification."
+}

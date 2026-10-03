@@ -1,0 +1,17 @@
+{
+  "ok": false,
+  "phase": "proxy-harness-syntax-lint",
+  "job": "tmp_f22c5c4a",
+  "exitCode": 1,
+  "input": "proxy-raster-oracle.mjs",
+  "archive": "proxy-raster-oracle.mjs.history-1",
+  "bytes": 37565,
+  "sha256": "aec32a2f83751330e5bf3ddf41b48ccb6624cfecd90840f8234e940d9428705e",
+  "copyByteExact": true,
+  "diagnostic": "Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence",
+  "location": 189,
+  "CPUExecuted": false,
+  "GPUExecuted": false,
+  "repair": "Parentheses around 2**-46 in the new FMA fixture; numerical reference unchanged",
+  "generatedAt": "2026-10-03T05:10:50.937Z"
+}

@@ -2,7 +2,7 @@
   "ok": true,
   "phase": "m5-effective-proxy-evidence",
   "base": "9df71673d664f4cb6ef1a3bf2b1604c5aa9e7f8c",
-  "generatedAt": "2026-10-03T04:42:10.689Z",
+  "generatedAt": "2026-10-03T05:25:19.325Z",
   "historicalInputs": [
     {
       "file": "docs/reviews/2026-10-03-ink-appearance-3d/proxy-protocol.md.history-1",
@@ -33,12 +33,32 @@
       "sha256": "0fbf577d64f77c9d6076c46ebac346169757fd4d3039122e79e55d9a94080582"
     },
     {
+      "file": "docs/reviews/2026-10-03-ink-appearance-3d//browser-proxy-probe.mjs.history-5",
+      "sha256": "0149c1208b4e0564abca49afe1db0bab4a80b00f48db17030accc35c3027eebd"
+    },
+    {
       "file": "docs/reviews/2026-10-03-ink-appearance-3d//proxy-lifecycle-protocol.md.history-2",
       "sha256": "0755b05a62e2bb8a2abf3479fb18a060c3a17f5bbd346dbb9060d95ff633bbd6"
     },
     {
       "file": "docs/reviews/2026-10-03-ink-appearance-3d//proxy-protocol.md.history-4",
       "sha256": "4a607ba18ecd209b23f70a61001515e6a5c3fbd8fbc11970f8a7d79d090cc4f3"
+    },
+    {
+      "file": "docs/reviews/2026-10-03-ink-appearance-3d//README.md.history-2",
+      "sha256": "b4332782faf41d4f13368b6dfdbcaaab41398859c19946e2d1231b5ca5f2a5ae"
+    },
+    {
+      "file": "docs/reviews/2026-10-03-ink-appearance-3d//proxy-fragments-protocol.md.history-1",
+      "sha256": "2bf2f57c2b7c2ae2a077f2aa4fac585ee8515788a1a409b4224c771b491c03f4"
+    },
+    {
+      "file": "docs/reviews/2026-10-03-ink-appearance-3d//proxy-protocol.md.history-5",
+      "sha256": "6074d3c5373ed471fe811fd5f56455823ca7484db9e2a0d7e05b996746df4323"
+    },
+    {
+      "file": "docs/reviews/2026-10-03-ink-appearance-3d//proxy-raster-protocol.md.history-1",
+      "sha256": "3ee8f7e168829f8264971b40324034b39ebd094b703d271f42c4d26b382e8fa4"
     }
   ],
   "software": {
@@ -613,7 +633,7 @@
       "scope": "faults-lifecycle",
       "job": "tmp_145e9707",
       "exitCode": 0,
-      "file": "proxy-gpu-result.json",
+      "file": "proxy-gpu-result-history-7.json",
       "reportSha256": "accf6a697188daf99221449aec8a854443ba6e58fadbaad022b9c1b5ec443d07",
       "browserVersion": "153.0.8010.12",
       "qualification": {
@@ -637,13 +657,45 @@
       "rawFiles": 44,
       "metadataFiles": 106,
       "sourceArtifacts": 3
+    },
+    {
+      "scope": "fragments-support",
+      "job": "tmp_84c4fa2d",
+      "exitCode": 0,
+      "file": "proxy-gpu-result.json",
+      "reportSha256": "f59ca969a9e87ec32f5954854b75e184b513a38800d854d25a8bba672dd09b95",
+      "browserVersion": "153.0.8010.12",
+      "qualification": {
+        "acquisition": false,
+        "sourceFullCAP": false,
+        "allDrawDescriptors": false,
+        "drawSelection": false,
+        "growthRebind": false,
+        "realScopes": false,
+        "realCompletedMaps": false,
+        "faults": false,
+        "nativeRasterAcquisition": true,
+        "nativeReplaySamples": true,
+        "diagnosticFragmentLaws": true,
+        "fragments": false,
+        "raster": false,
+        "h28ActualSupport": false,
+        "coverage99": false,
+        "coverage999Plume": false,
+        "G": false,
+        "O": false,
+        "application": false
+      },
+      "rawFiles": 20,
+      "metadataFiles": 64,
+      "sourceArtifacts": 5
     }
   ],
   "archive": {
-    "rawFiles": 96,
-    "rawBytes": 100704208,
-    "metadataFiles": 205,
-    "sourceArtifacts": 9,
+    "rawFiles": 116,
+    "rawBytes": 112800816,
+    "metadataFiles": 269,
+    "sourceArtifacts": 14,
     "allSizesAndHashesVerified": true,
     "raw": [
       {
@@ -1125,6 +1177,106 @@
         "file": "output/playwright/ink-appearance-3d-proxy/murw36i2-proxy-held-map-device-destroy-actually-mapped-package-before-invalidation.u32",
         "bytes": 960256,
         "sha256": "2c66dfc05c31eafa40e01b865a7fc5978363aad10b9e9ef70d6fc84cc4dafb27"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-inputs-same-frame-inputs-packet.u32",
+        "bytes": 2016416,
+        "sha256": "89ca74862bc66137f25786bed5514f5a150e111f3f649aee945ad2737ae0544c"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-inputs-actual-upload-host-uniforms.u32",
+        "bytes": 320,
+        "sha256": "739d3079991bba87536968b5bf228f47f8d03cb2cba2861809435a8f1b68b74f"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-inputs-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "5679a90e2f44550890922acdb5df2fb134dfc700174e67f2ef0d4c7d23ced16b"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-inputs-descriptors.u32",
+        "bytes": 960256,
+        "sha256": "9b4d6c56f3f7a71325a30ecadcae4ce77f7b88ab145740745a8db79aa8738000"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-r-f-records-before-assert.u32",
+        "bytes": 30720,
+        "sha256": "26b887c7f24142808960ad08e87d2a38803f9c55604f5255bef30ac44353ea4b"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-inputs-same-frame-inputs-packet.u32",
+        "bytes": 2049168,
+        "sha256": "90e9990ba4e9aaacd736cafa17facec3e53c3fd3c098691cce5e3835dc1aae26"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-inputs-actual-upload-host-uniforms.u32",
+        "bytes": 320,
+        "sha256": "84e1b1de7cc66506cbe7d6353f06e655c12a23d917b8cef2f3b930563e09aa27"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-inputs-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "c355ee537e5062c7ceb05e64a706ace5eee404e9f1b93818f6a615e33a3491da"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-inputs-descriptors.u32",
+        "bytes": 960256,
+        "sha256": "dcb0409ca45921a47e54f45192d34f250dd9a10c1f0fef2093aa3c2f2b888406"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-r-f-records-before-assert.u32",
+        "bytes": 30720,
+        "sha256": "31b973564758a18f71b9858ba7d958233c3e8ae608bd4d04b29c81af330fe9db"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-inputs-same-frame-inputs-packet.u32",
+        "bytes": 2016416,
+        "sha256": "722c5be75476448cb7081d94373cfbe202012f2f2cd1ca6be4db1038363a05f1"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-inputs-actual-upload-host-uniforms.u32",
+        "bytes": 320,
+        "sha256": "9231d134c53397a683a56c43998f5d68a94af5efa4b5e7d4cc1b63c5e1af2353"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-inputs-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "c669f7cbf30626fe1cd3dd2f4c4b6e76c0f036c9ec1186b8909914078a34e949"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-inputs-descriptors.u32",
+        "bytes": 960256,
+        "sha256": "97f835b200fdf0691ad1f0b517e5080bca536c991dd63c54dc2dd475d6e38fba"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-r-f-records-before-assert.u32",
+        "bytes": 30720,
+        "sha256": "da0c5080770e1ee7d2765b8357c332526592804371bb387e16ea21a6644fae13"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-inputs-same-frame-inputs-packet.u32",
+        "bytes": 2049168,
+        "sha256": "5b4469961f6532ac0daa0bed65b480ffcac15a9b5818a4eb78bd902504988e74"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-inputs-actual-upload-host-uniforms.u32",
+        "bytes": 320,
+        "sha256": "85d4f91b6e397a36815327953fc39a79d616a8a4da422f2d5c93bf9295d50fe0"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-inputs-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "8006bf47ca451969f94486365c8c1ae188fe1d2b34ee234f37dd4419cc651bbd"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-inputs-descriptors.u32",
+        "bytes": 960256,
+        "sha256": "6ab09c28029bafcf1fb1be97d4346899b8aea72fa15bf80b64c28e650bba91ef"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-r-f-records-before-assert.u32",
+        "bytes": 30720,
+        "sha256": "677adb2d20b1b7e71d0068897c072ee28b719add5807e3e3774fd5b29bb2e2db"
       }
     ],
     "metadata": [
@@ -2152,6 +2304,326 @@
         "file": "output/playwright/ink-appearance-3d-proxy/murw36i2-proxy-held-map-device-destroy-cleanup-before-assert.json",
         "bytes": 2368,
         "sha256": "8910eb14d848d3cf5a1f15707c0d4bcc333c1a763bdf82dee928fc8258ce5983"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-actual-device.json",
+        "bytes": 1073,
+        "sha256": "d04f73a6951ee673cda0b69031a150bfa7d352cc068d81d0cc7c33bd88fb73b3"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-injection-intent-before-add.json",
+        "bytes": 427,
+        "sha256": "2acfe4ab0560ee9f9978c1d761582b08537fa6f7cec07130ccf6674f70f4e197"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-injection-add-result-before-assert.json",
+        "bytes": 499,
+        "sha256": "fd25f7cfc571cb3bc6270c4c312101da097924b2af8f78690229677ea0be0909"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-injection-flush-result-before-assert.json",
+        "bytes": 573,
+        "sha256": "99e4da31e329ec12b64f7f15d1080328fa3c65513342179645ab8b08646c56a6"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-injection-validate-result-before-assert.json",
+        "bytes": 650,
+        "sha256": "9df7055e0bc3260d23827f8a308d260c56454b67214472ab090e4139ff70b71f"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-inputs-pre-frame.json",
+        "bytes": 1375,
+        "sha256": "3f6fe9df28f35426504dee19f84d98546b58b26a57d2489523b762f4ced129ae"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-inputs-frozen-boundary.json",
+        "bytes": 23813,
+        "sha256": "5e16e05c15545340cd01ec878d61422dfa4114d0fed5a420f63491c282184354"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-inputs-declared-before-descriptor-result.json",
+        "bytes": 41679,
+        "sha256": "f988d67abbee0af52e1972e8ba9136769b6171d107b135b2f73ac69417f0cfcf"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-inputs-raw-results-before-assert.json",
+        "bytes": 43568,
+        "sha256": "314949988b618d22dadd642d916398235bdb90fd976401a52193e2650aa76c4f"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-inputs-complete.json",
+        "bytes": 56129,
+        "sha256": "42662c4074874d257f2cb979acb60541754bf5b323f9b717d99be00239cc4945"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-declaration-before-pixels.json",
+        "bytes": 38045,
+        "sha256": "25f9c322e4c7ef76494e82473e2cca9f3a4cb962c375344b9fe980e4f612877e"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-program-provenance-before-pixels.json",
+        "bytes": 1503,
+        "sha256": "19298cd47823915937fa16197d8467f79d256814b0b55c2b52b4fbb6f1b692c8"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-decoded-before-audit.json",
+        "bytes": 335916,
+        "sha256": "ed5f11f0a0bf21d5f9d2de1f8c52c965aa5c52945e1cd550ac51798a9715879d"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-audit-before-assert.json",
+        "bytes": 1460771,
+        "sha256": "ba1c5a08bd6ec096b9ae8b5366f2f0bc4caca8cb4e27d413a4051b306bed3ff7"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-complete.json",
+        "bytes": 1460900,
+        "sha256": "e7f777cbf35fad62924ea25f1a430905955dffc2e0433a29b4e2c46acdf76f3d"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-600-cleanup-before-assert.json",
+        "bytes": 1513,
+        "sha256": "0030b58deb06a56a3a60080dee0c96456b62be4c5f682a594733e18da1c412a5"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-actual-device.json",
+        "bytes": 1073,
+        "sha256": "d04f73a6951ee673cda0b69031a150bfa7d352cc068d81d0cc7c33bd88fb73b3"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-injection-intent-before-add.json",
+        "bytes": 428,
+        "sha256": "69053c6d417487ded9fb6fbd72da0d778a59fbf550488c80a5e9da0f5aa8f33e"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-injection-add-result-before-assert.json",
+        "bytes": 500,
+        "sha256": "7f6b142fb595186aa5dc2ceb0683697e95f5d5337ebf371af2afcb04e36920b7"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-injection-flush-result-before-assert.json",
+        "bytes": 574,
+        "sha256": "eab8a1d370cfeb0b3a2d04efea721fcbe9d25cbe3bc8ebfe28463f5207116264"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-injection-validate-result-before-assert.json",
+        "bytes": 651,
+        "sha256": "94e72514a718b484fea323594c18948e2b73226961ab77b8d808e5d64644aa34"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-inputs-pre-frame.json",
+        "bytes": 1557,
+        "sha256": "e12359f61e44f363a7040bfb00a7ea1ac12c1e0e20ddb8fdc4f298b4cbc98f3f"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-inputs-frozen-boundary.json",
+        "bytes": 24666,
+        "sha256": "af654fd6bfeb37914312b7a182fa6d0bb22f10231abba7a0a535dcd58c1792d2"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-inputs-declared-before-descriptor-result.json",
+        "bytes": 42551,
+        "sha256": "f56d80f407a2c29248cb991f9b7b13168741c7e08c35c37c0d6d5307527be43b"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-inputs-raw-results-before-assert.json",
+        "bytes": 44446,
+        "sha256": "ac786367c0f9b454a47492ac0728bd39ae7e76babc990fe44a3f2c22ca31f33e"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-inputs-complete.json",
+        "bytes": 56999,
+        "sha256": "355375e6dd82abce7e2762d5d922a74fae922e07ae89024d6ca25fb9492fda6c"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-declaration-before-pixels.json",
+        "bytes": 38057,
+        "sha256": "2e60cf9aed5da7b44289c6ffc6996cb1d23ac8999ef7645837b65625cccde325"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-program-provenance-before-pixels.json",
+        "bytes": 1503,
+        "sha256": "19298cd47823915937fa16197d8467f79d256814b0b55c2b52b4fbb6f1b692c8"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-decoded-before-audit.json",
+        "bytes": 335953,
+        "sha256": "19606e84489374e53b43aae1be07469ec0a152d0d8398dde67ae05762647e39d"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-audit-before-assert.json",
+        "bytes": 1461995,
+        "sha256": "43584fefe38dfc48bf59d0d600ae0532d665a4d668c1b6c1084c0bba51892b44"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-complete.json",
+        "bytes": 1462124,
+        "sha256": "40459a561e1617572d00d0cc1fc70bbb561363d5b3d039e2e3d99416eac8cb52"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-600-cleanup-before-assert.json",
+        "bytes": 1515,
+        "sha256": "c6cd58ffa11d9ace95a17e352629711b209dc40625668e0d3073891cf868f351"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-actual-device.json",
+        "bytes": 1073,
+        "sha256": "d04f73a6951ee673cda0b69031a150bfa7d352cc068d81d0cc7c33bd88fb73b3"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-injection-intent-before-add.json",
+        "bytes": 431,
+        "sha256": "9b95e17b84dfac4f1b286f8c0a4e3da2ac3c4ccd87aeaea6e45d059215a023d9"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-injection-add-result-before-assert.json",
+        "bytes": 503,
+        "sha256": "f8b69927b2108d95a94877b7b5ed100f4f4f9a751626699e1d5b4e8ecdc641d4"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-injection-flush-result-before-assert.json",
+        "bytes": 577,
+        "sha256": "87911114fb8200a55b90af537e2162fde0b5f9c3e240118ccef88e6fcc84f8e4"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-injection-validate-result-before-assert.json",
+        "bytes": 654,
+        "sha256": "f390882fabad550f9b11e0e264826b8a1edcd9a02aa3e7da89fb30ffa7b08878"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-inputs-pre-frame.json",
+        "bytes": 1491,
+        "sha256": "0b49e635158cbeda2b051b27010738ac11ca4b0828b17859d11ec32c95ed838d"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-inputs-frozen-boundary.json",
+        "bytes": 25149,
+        "sha256": "94f7c6d3e3c5d1761e4c6c22b15e41f970fd122f6232fcab9f8b20e4c44d4673"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-inputs-declared-before-descriptor-result.json",
+        "bytes": 43022,
+        "sha256": "83bcc71f9e91d7e089eafec2e94468b3ce4924cf9ca17a197fba5420c541bd5a"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-inputs-raw-results-before-assert.json",
+        "bytes": 44913,
+        "sha256": "ef93533807f34a8b2f099dd5b08004760a4989c798fcf7617f3530f36fcb67a7"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-inputs-complete.json",
+        "bytes": 57838,
+        "sha256": "402fd28c7ae3f30e327814595c8d1c742c52e0ae6cfe68d73cda18e60e3e9f28"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-declaration-before-pixels.json",
+        "bytes": 38147,
+        "sha256": "830c8014e0c0f4a93e31d52cee4e8ebc52c8396a7e2800f843d8f0c42550216a"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-program-provenance-before-pixels.json",
+        "bytes": 1503,
+        "sha256": "19298cd47823915937fa16197d8467f79d256814b0b55c2b52b4fbb6f1b692c8"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-decoded-before-audit.json",
+        "bytes": 334663,
+        "sha256": "4e3019e599ac4ce615a36f61be6186dbe0a819e7b851a0a678e8e85b10f2154b"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-audit-before-assert.json",
+        "bytes": 1432252,
+        "sha256": "3d0ed341665e8610e86e1fa9e58996efb944e513a97af15e7ffc4996a17eb59f"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-complete.json",
+        "bytes": 1432381,
+        "sha256": "df39a6c4a62ef500739c647fb597437c949dc9d530a2063b6d4a509c0b636196"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-ssfr-12000-cleanup-before-assert.json",
+        "bytes": 1515,
+        "sha256": "38ec82c1c262bec1e9018edd3e924485aaa32771c99259693b1077c898e83ea0"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-actual-device.json",
+        "bytes": 1073,
+        "sha256": "d04f73a6951ee673cda0b69031a150bfa7d352cc068d81d0cc7c33bd88fb73b3"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-injection-intent-before-add.json",
+        "bytes": 434,
+        "sha256": "bf5d11710a4f3bd06e68c97568ab119847dce2676858af45c7a61160632ca41d"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-injection-add-result-before-assert.json",
+        "bytes": 506,
+        "sha256": "d78e12e89b4c97c72d819443d05a8d797b2ab0393d5c6ce550021df8b85d2a39"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-injection-flush-result-before-assert.json",
+        "bytes": 580,
+        "sha256": "7f5874c9d145032f88dae3cee44aa97d041e14bb4effd3cc3291ae0297781d43"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-injection-validate-result-before-assert.json",
+        "bytes": 657,
+        "sha256": "d112b9d8923aec20f02c4944095a7bc84a0dd8081ca2971d9187a84a51348c7b"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-inputs-pre-frame.json",
+        "bytes": 1748,
+        "sha256": "7cce3be9a0a72083354813a74c8a2894ff103abf24fb984bc29ddd8310ac75d3"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-inputs-frozen-boundary.json",
+        "bytes": 26091,
+        "sha256": "eca6e33010411ed10ca0b58005e0e912ee81598ce9448f6480224b435c06f899"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-inputs-declared-before-descriptor-result.json",
+        "bytes": 43968,
+        "sha256": "5167d7b3589ed52215543051c615c5f8c7d6d49c4b61be9954b81cea6611e997"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-inputs-raw-results-before-assert.json",
+        "bytes": 45865,
+        "sha256": "7604a8fa7ebadd3e7c38bc06768a2c6af376fe622b909552f01313f6a662624f"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-inputs-complete.json",
+        "bytes": 58776,
+        "sha256": "beb9553bd33c087140527369127b8f41c47cd98118e9060a22e288c209c428aa"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-declaration-before-pixels.json",
+        "bytes": 38143,
+        "sha256": "b627e6be181d03459e1e6883b0049e4dcdcb20583a77b40f11a2a6e0d9ce30a8"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-program-provenance-before-pixels.json",
+        "bytes": 1503,
+        "sha256": "19298cd47823915937fa16197d8467f79d256814b0b55c2b52b4fbb6f1b692c8"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-decoded-before-audit.json",
+        "bytes": 333747,
+        "sha256": "a3ccd54263e494d1baf246e6a86f4b610957b3ba0df4e961f68f996d43ec67b8"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-audit-before-assert.json",
+        "bytes": 1413392,
+        "sha256": "9b9bc383af155c2699f482efd58a1119fae945a7ae27c333f9aa971f3db69a1c"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-complete.json",
+        "bytes": 1413521,
+        "sha256": "fc247d0f65e62e55010c45bdfc39cffb5b03020fb71668784f57f26568a92945"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-fragments-hybrid-12000-cleanup-before-assert.json",
+        "bytes": 1517,
+        "sha256": "6652d1fd124204d542a3b79170a8ff36f10132db8ff00ef0046ae99e2218cb2e"
       }
     ],
     "sources": [
@@ -2207,6 +2679,36 @@
         "file": "output/playwright/ink-appearance-3d-proxy/murw36i2-ink3d-proxy-exact-producer-0b47cd5e6b26a55d.wgsl",
         "bytes": 15905,
         "sha256": "0b47cd5e6b26a55d5bfac675e164bc8414365194d8a047b53e14f0ebafae1753",
+        "provenance": "observed createShaderModule descriptor.code"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-ssfr-sph-ed32ccc981e7be82.wgsl",
+        "bytes": 10163,
+        "sha256": "ed32ccc981e7be8267ae8d739645c2376b878071808e59fdd38301a23578794f",
+        "provenance": "observed createShaderModule descriptor.code"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-m5-proxy-harness-read-storage-07c05979ca46e4f2.wgsl",
+        "bytes": 332,
+        "sha256": "07c05979ca46e4f220a8f0e2b8eede782f7f9e5f3dd53f0425ee789affeb2f4d",
+        "provenance": "observed createShaderModule descriptor.code"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-ink3d-proxy-exact-producer-0b47cd5e6b26a55d.wgsl",
+        "bytes": 15905,
+        "sha256": "0b47cd5e6b26a55d5bfac675e164bc8414365194d8a047b53e14f0ebafae1753",
+        "provenance": "observed createShaderModule descriptor.code"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-m5-proxy-harness-fragments-native-load-42ba368afb8c31f5.wgsl",
+        "bytes": 841,
+        "sha256": "42ba368afb8c31f54ae8f24fa2894e36633a9ee32cacf1c21a0f2f76cba50d4d",
+        "provenance": "observed createShaderModule descriptor.code"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-proxy/murxt3ju-m5-proxy-harness-fragments-f32-outputs-only-d35b52e34e679b41.wgsl",
+        "bytes": 12652,
+        "sha256": "d35b52e34e679b416c0a99ffac6f6c9e14bdb4932e893e037811f624af2f886f",
         "provenance": "observed createShaderModule descriptor.code"
       }
     ]

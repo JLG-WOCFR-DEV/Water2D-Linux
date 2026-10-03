@@ -1,0 +1,31 @@
+{
+  "name": "fragments-hybrid-12000",
+  "phase": "real-injection",
+  "command": {
+    "epoch": 4,
+    "center": [
+      -6.418323993682861,
+      83.13363647460938,
+      23.833656311035156
+    ],
+    "radius": 32,
+    "dose01": 0.9
+  },
+  "anchor": {
+    "originalSlot": 6000,
+    "stableId": 3081,
+    "liveCount": 12000,
+    "epoch": 4,
+    "source": "actual pre-injection snapshot position/ID, before addInk and next frame"
+  },
+  "addResult": {
+    "ok": true,
+    "epoch": 4,
+    "revision": 4
+  },
+  "flushResult": {
+    "ok": true,
+    "epoch": 4,
+    "revision": 4
+  }
+}

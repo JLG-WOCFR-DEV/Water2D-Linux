@@ -1,0 +1,31 @@
+{
+  "name": "fragments-ssfr-600",
+  "phase": "real-injection",
+  "command": {
+    "epoch": 1,
+    "center": [
+      135.9067840576172,
+      17.564056396484375,
+      -5.4872612953186035
+    ],
+    "radius": 32,
+    "dose01": 0.9
+  },
+  "anchor": {
+    "originalSlot": 300,
+    "stableId": 297,
+    "liveCount": 600,
+    "epoch": 1,
+    "source": "actual pre-injection snapshot position/ID, before addInk and next frame"
+  },
+  "addResult": {
+    "ok": true,
+    "epoch": 1,
+    "revision": 4
+  },
+  "flushResult": {
+    "ok": true,
+    "epoch": 1,
+    "revision": 4
+  }
+}

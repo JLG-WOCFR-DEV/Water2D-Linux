@@ -1,0 +1,74 @@
+{
+  "name": "fragments-ssfr-12000",
+  "ownedBuffers": [
+    {
+      "id": 128,
+      "label": "m5.proxy.harness.fragments.queries",
+      "size": 1536,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 129,
+      "label": "m5.proxy.harness.fragments.records",
+      "size": 30720,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 130,
+      "label": "m5.proxy.harness.fragments.stage",
+      "size": 30720,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 131,
+      "label": "m5.proxy.harness.fragments.load-controls",
+      "size": 73728,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 132,
+      "label": "m5.proxy.harness.fragments.f32-controls",
+      "size": 512,
+      "usage": 72,
+      "destroyed": true
+    }
+  ],
+  "ownedTextures": [
+    {
+      "id": 125,
+      "label": "m5.proxy.harness.fragments.front",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 20,
+      "destroyed": true
+    },
+    {
+      "id": 126,
+      "label": "m5.proxy.harness.fragments.back",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 20,
+      "destroyed": true
+    },
+    {
+      "id": 127,
+      "label": "m5.proxy.harness.fragments.depth",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "depth24plus",
+      "usage": 16,
+      "destroyed": true
+    }
+  ],
+  "oracleResident": 0,
+  "oracleStage": 0
+}

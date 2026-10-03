@@ -1,0 +1,21 @@
+{
+  "name": "fragments-ssfr-12000",
+  "phase": "real-injection",
+  "command": {
+    "epoch": 3,
+    "center": [
+      -38.14247131347656,
+      77.77047729492188,
+      25.46471405029297
+    ],
+    "radius": 32,
+    "dose01": 0.9
+  },
+  "anchor": {
+    "originalSlot": 6000,
+    "stableId": 3079,
+    "liveCount": 12000,
+    "epoch": 3,
+    "source": "actual pre-injection snapshot position/ID, before addInk and next frame"
+  }
+}
