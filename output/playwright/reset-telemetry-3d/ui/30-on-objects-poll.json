@@ -1,0 +1,11 @@
+{
+  "label": "30-on-objects-poll",
+  "args": [
+    "eval",
+    "async () => await window.__ink3D.advance(0)"
+  ],
+  "generatedAt": "2026-10-03T08:09:03.208Z",
+  "exitCode": 0,
+  "stdout": "### Result\n{\n  \"frames\": 0,\n  \"state\": {\n    \"enabled\": true,\n    \"epoch\": 3,\n    \"revision\": 0,\n    \"submittedRevision\": 0,\n    \"executedRevision\": 0,\n    \"capacity\": 12000,\n    \"residentBytes\": 668352,\n    \"profile\": {\n      \"schema\": 1,\n      \"speciesId\": 1,\n      \"reference\": \"artistic-dilute\",\n      \"absorptionPerUnitAtReference\": [\n        0.01,\n        0.025,\n        0.04\n      ],\n      \"diffusionPerSecond\": 0\n    },\n    \"faulted\": false,\n    \"closed\": false\n  }\n}\n### Ran Playwright code\n```js\nawait page.evaluate('async () => await window.__ink3D.advance(0)');\n```\n",
+  "stderr": "npm notice run npx\nnpm notice run 'playwright-cli' --session water2d-rt3 eval async () => await window.__ink3D.advance(0)\n"
+}

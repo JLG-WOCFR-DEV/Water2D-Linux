@@ -1,0 +1,9 @@
+{
+  "job": "tmp_5f6a0e5e",
+  "exitCode": 1,
+  "source": "consolidate-evidence.mjs.history-1",
+  "bytes": 9927,
+  "sha256": "5a3de82d567be40f1a6c522cbc9f4c460f5e3ed657710b1fb9022184d2d695b6",
+  "reason": "Original UI command17/23 envelopes put frames at result.frames, not top-level frames; assertion saw undefined.",
+  "scope": "Report-shape reader only; no product, test, UI/GPU observations, expected values or tolerances changed."
+}

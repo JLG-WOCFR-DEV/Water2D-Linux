@@ -1,0 +1,11 @@
+{
+  "label": "19-enable-on",
+  "args": [
+    "eval",
+    "async () => window.__ink3D.enable()"
+  ],
+  "generatedAt": "2026-10-03T07:53:47.496Z",
+  "exitCode": 0,
+  "stdout": "### Result\n{\n  \"ok\": true,\n  \"epoch\": 1,\n  \"revision\": 0\n}\n### Ran Playwright code\n```js\nawait page.evaluate('async () => window.__ink3D.enable()');\n```\n",
+  "stderr": "npm notice run npx\nnpm notice run 'playwright-cli' --session water2d-rt3 eval async () => window.__ink3D.enable()\n"
+}

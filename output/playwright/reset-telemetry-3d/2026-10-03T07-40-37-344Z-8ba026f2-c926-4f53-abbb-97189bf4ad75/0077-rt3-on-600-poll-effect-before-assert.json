@@ -1,0 +1,81 @@
+{
+  "first": {
+    "N": 568,
+    "aliveN": 568,
+    "accumulator": 0,
+    "emittedTotal": 0,
+    "measuredWaterLevel": null,
+    "densityErr": 0,
+    "densityMeanError": 0,
+    "errStreak": 0,
+    "iters": 3,
+    "renderSelectionActive": false,
+    "renderSelectedN": 568,
+    "renderSurfaceN": 568,
+    "renderInteriorStride": 1,
+    "gen": 2,
+    "materialState": {
+      "enabled": true,
+      "epoch": 2,
+      "revision": 0,
+      "submittedRevision": 0,
+      "executedRevision": 0,
+      "capacity": 12000,
+      "residentBytes": 668352,
+      "profile": {
+        "schema": 1,
+        "speciesId": 1,
+        "reference": "artistic-dilute",
+        "absorptionPerUnitAtReference": [
+          0.04,
+          0.02,
+          0.01
+        ],
+        "diffusionPerSecond": 0
+      },
+      "faulted": false,
+      "closed": false
+    }
+  },
+  "after": {
+    "N": 568,
+    "aliveN": 568,
+    "accumulator": 0,
+    "emittedTotal": 0,
+    "measuredWaterLevel": null,
+    "densityErr": 0,
+    "densityMeanError": 0,
+    "errStreak": 0,
+    "iters": 3,
+    "renderSelectionActive": false,
+    "renderSelectedN": 568,
+    "renderSurfaceN": 568,
+    "renderInteriorStride": 1,
+    "gen": 2,
+    "materialState": {
+      "enabled": true,
+      "epoch": 2,
+      "revision": 0,
+      "submittedRevision": 0,
+      "executedRevision": 0,
+      "capacity": 12000,
+      "residentBytes": 668352,
+      "profile": {
+        "schema": 1,
+        "speciesId": 1,
+        "reference": "artistic-dilute",
+        "absorptionPerUnitAtReference": [
+          0.04,
+          0.02,
+          0.01
+        ],
+        "diffusionPerSecond": 0
+      },
+      "faulted": false,
+      "closed": false
+    }
+  },
+  "computePassDelta": 0,
+  "beforePhysical": "8e3e95c362575f00af789099a1efc926d60989cb71743d212f7aaac35166a786",
+  "afterPhysical": "8e3e95c362575f00af789099a1efc926d60989cb71743d212f7aaac35166a786"
+}

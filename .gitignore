@@ -30,6 +30,9 @@ docs/reviews/2026-10-03-ink-appearance-3d/proxy-software-*.log.history-*
 # Frontières F et nœuds M5 : bruts locaux, tailles et SHA dans les rapports.
 output/playwright/ink-appearance-3d-boundaries/*.u32
 
+# RT3 : copies GPU brutes locales ; métadonnées, tailles et SHA versionnés.
+output/playwright/reset-telemetry-3d/**/*.u32
+
 # Dumps locaux (408 Mo). Les preuves grok-r* restent suivies.
 benchmarks/*
 !benchmarks/grok-r*/

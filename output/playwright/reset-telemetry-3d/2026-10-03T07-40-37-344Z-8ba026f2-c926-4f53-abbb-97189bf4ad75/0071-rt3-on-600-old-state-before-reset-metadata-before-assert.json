@@ -1,0 +1,97 @@
+{
+  "name": "rt3-on-600-old-state-before-reset",
+  "artifact": {
+    "artifact": {
+      "file": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/0070-rt3-on-600-old-state-before-reset.u32",
+      "bytes": 433088,
+      "sha256": "9aff532d0139e904edd90f151b98631ec642539784e8be2152685de74cd0f086",
+      "encoding": "u32 little-endian",
+      "provenance": "browser observed buffer words; expected values are not uploaded by launcher"
+    },
+    "bytes": 433088,
+    "sha256": "9aff532d0139e904edd90f151b98631ec642539784e8be2152685de74cd0f086"
+  },
+  "layout": {
+    "pv": {
+      "offset": 0,
+      "bytes": 192000
+    },
+    "vel": {
+      "offset": 192000,
+      "bytes": 192000
+    },
+    "alive": {
+      "offset": 384000,
+      "bytes": 48000
+    },
+    "stats": {
+      "offset": 432000,
+      "bytes": 64
+    },
+    "columns": {
+      "offset": 432064,
+      "bytes": 1024
+    }
+  },
+  "capacity": 12000,
+  "liveCount": 600,
+  "stats": [
+    600,
+    600,
+    1144058962,
+    1027190263,
+    1060451208,
+    600,
+    1282856,
+    1800,
+    45,
+    120,
+    120,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "columnsNonzero": 223,
+  "physicalSha256": "65f0acf2c8f023719a3497b2f176c1930dc1580f51d6b74d81cfd39cc2bfef4f",
+  "host": {
+    "N": 600,
+    "aliveN": 600,
+    "accumulator": 0,
+    "emittedTotal": 0,
+    "measuredWaterLevel": 25.86328125,
+    "densityErr": 0.707817554473877,
+    "densityMeanError": 0.17399848090277778,
+    "errStreak": 0,
+    "iters": 3,
+    "renderSelectionActive": false,
+    "renderSelectedN": 600,
+    "renderSurfaceN": 600,
+    "renderInteriorStride": 1,
+    "gen": 1,
+    "materialState": {
+      "enabled": true,
+      "epoch": 1,
+      "revision": 3,
+      "submittedRevision": 3,
+      "executedRevision": 0,
+      "capacity": 12000,
+      "residentBytes": 668352,
+      "profile": {
+        "schema": 1,
+        "speciesId": 1,
+        "reference": "artistic-dilute",
+        "absorptionPerUnitAtReference": [
+          0.04,
+          0.02,
+          0.01
+        ],
+        "diffusionPerSecond": 0
+      },
+      "faulted": false,
+      "closed": false
+    }
+  },
+  "words": 108272
+}

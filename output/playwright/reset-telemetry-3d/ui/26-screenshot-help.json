@@ -1,0 +1,11 @@
+{
+  "label": "26-screenshot-help",
+  "args": [
+    "screenshot",
+    "--help"
+  ],
+  "generatedAt": "2026-10-03T08:05:33.077Z",
+  "exitCode": 0,
+  "stdout": "playwright-cli screenshot [target]\n\nscreenshot of the current page or element\n\nArguments:\n  [target]                    exact target element reference from the page snapshot, or a unique element selector\nOptions:\n  --filename                  file name to save the screenshot to. defaults to `page-{timestamp}.{png|jpeg|webp}` if not specified.\n  --type                      image format. if unset, inferred from the filename extension, otherwise png. (one of: png, jpeg, webp)\n  --full-page                 when true, takes a screenshot of the full scrollable page, instead of the currently visible viewport.\n  --hires                     when true, captures a high-resolution screenshot using device pixels (accounts for the device pixel ratio), instead of css pixels.\n",
+  "stderr": "npm notice run npx\nnpm notice run 'playwright-cli' --session water2d-rt3 screenshot --help\n"
+}

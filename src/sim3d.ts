@@ -498,6 +498,8 @@ export class Sim3D {
   _pollTick = 0;
   _gen = 0;
   _zeroStats?: U32; _zeroBAcc?: U32;
+  private _seedStats?: U32;
+  private _seedSurfaceColumns?: U32;
 
   _spawnData: F32; _spawnAlive: U32; _zeroVel: F32;
   _bdArr: F32; _ctlArr: F32; _mouseArr: F32;
@@ -1290,7 +1292,21 @@ export class Sim3D {
 
   spawn(frac = 1,lease?:GpuLease3D): void {
     if(this.ink&&(!Number.isFinite(frac)||frac<0||frac>1))throw new MaterialError('invalid');
-    this.materialSync(()=>{this.spawnUnreserved(frac);this.materialIncomplete=false;this.materialSeconds=0;if(this.ink){this.ink.resetMaterial(nextMaterialEpoch());this.inkSeedPublished();}},lease,true);
+    this.materialSync(()=>{this.spawnUnreserved(frac);this.publishSeedTelemetry();this.materialIncomplete=false;this.materialSeconds=0;if(this.ink){this.ink.resetMaterial(nextMaterialEpoch());this.inkSeedPublished();}},lease,true);
+  }
+  /** Publish the final seed census without borrowing the step's zero scratch. */
+  private publishSeedTelemetry(): void {
+    const stats = this._seedStats ||= new Uint32Array(16);
+    const columns = this._seedSurfaceColumns ||= new Uint32Array(WATER_LEVEL_CELLS_3D);
+    stats.fill(0);
+    stats[0] = stats[5] = this.N;
+    this.device.queue.writeBuffer(this.statsBuf, 0, stats);
+    this.device.queue.writeBuffer(this.surfaceColumnsBuf, 0, columns);
+    this.measuredWaterLevel = null;
+    this.densityErr = this.densityMeanError = this._errStreak = 0;
+    this.renderSelectionActive = false;
+    this.renderSelectedN = this.renderSurfaceN = this.N;
+    this.renderInteriorStride = 1;
   }
   private spawnUnreserved(frac = 1): void {
     this.renderProducerCurrent=false;
@@ -1356,7 +1372,7 @@ export class Sim3D {
   }
 
   /** Deterministic 3D counterparts of the four CPU long-run scenarios. */
-  configureCanonicalScene(scene:GpuCanonicalScene3D,lease?:GpuLease3D):void{this.materialSync(()=>{this.configureCanonicalSceneUnreserved(scene);this.materialIncomplete=false;this.materialSeconds=0;if(this.ink){this.ink.resetMaterial(nextMaterialEpoch());this.inkSeedPublished();}},lease,true);}
+  configureCanonicalScene(scene:GpuCanonicalScene3D,lease?:GpuLease3D):void{this.materialSync(()=>{this.configureCanonicalSceneUnreserved(scene);this.publishSeedTelemetry();this.materialIncomplete=false;this.materialSeconds=0;if(this.ink){this.ink.resetMaterial(nextMaterialEpoch());this.inkSeedPublished();}},lease,true);}
   private configureCanonicalSceneUnreserved(scene: GpuCanonicalScene3D): void {
     this.renderProducerCurrent=false;
     this.measuredWaterLevel = null;
@@ -1422,7 +1438,7 @@ export class Sim3D {
    * Cube libre étiré de 20 % sur x. Sans force externe ni vitesse initiale,
    * toute contraction mesure une pression négative produite par le solveur.
    */
-  configureTractionScene(lease?:GpuLease3D):TractionLattice3D{return this.materialSync(()=>{const result=this.configureTractionSceneUnreserved();this.materialIncomplete=false;this.materialSeconds=0;if(this.ink){this.ink.resetMaterial(nextMaterialEpoch());this.inkSeedPublished();}return result;},lease,true);}
+  configureTractionScene(lease?:GpuLease3D):TractionLattice3D{return this.materialSync(()=>{const result=this.configureTractionSceneUnreserved();this.publishSeedTelemetry();this.materialIncomplete=false;this.materialSeconds=0;if(this.ink){this.ink.resetMaterial(nextMaterialEpoch());this.inkSeedPublished();}return result;},lease,true);}
   private configureTractionSceneUnreserved(): TractionLattice3D {
     this.renderProducerCurrent=false;
     if (this.CAP < TRACTION_PARTICLE_COUNT_3D) {
@@ -2163,13 +2179,15 @@ export class Sim3D {
     if(this.ink&&owned)this.materialGate!.check(owned);
     this._pollBusy = true;
     const gen = this._gen,materialGeneration=this.materialGeneration;
+    const copyBodies = this.bodies.length > 0 && !this._bodyDirty;
+    const copyRocks = this.rockN > 0 && !this._rockDirty;
     const run = async () => {
       const enc = this.device.createCommandEncoder();
       const renderStatsOffset = 64 + MAX_BODIES_3 * 64 + MAX_ROCKS * 16;
       const surfaceOffset = 64 + MAX_BODIES_3 * 64 + MAX_ROCKS * 32;
       enc.copyBufferToBuffer(this.statsBuf, 0, this._stageB, 0, 64);
-      if (this.bodies.length > 0) enc.copyBufferToBuffer(this.bStateBuf, 0, this._stageB, 64, MAX_BODIES_3 * 64);
-      if (this.rockN > 0){
+      if (copyBodies) enc.copyBufferToBuffer(this.bStateBuf, 0, this._stageB, 64, MAX_BODIES_3 * 64);
+      if (copyRocks){
         enc.copyBufferToBuffer(this.obstBuf, 0, this._stageB, 64 + MAX_BODIES_3 * 64, MAX_ROCKS * 16);
       }
       if (this.renderSelectionActive){
@@ -2204,7 +2222,7 @@ export class Sim3D {
         const dErr = bitsToF(u[4]) || 0;
         this.densityErr = dErr;
         this.densityMeanError = u[7] > 0 ? u[6] / 4096 / u[7] : 0;
-        if (this.adaptiveIterations){
+        if (this.adaptiveIterations && u[7] > 0){
           if (dErr < 0.06){
             if (++this._errStreak > 40 && this.iters > 1){ this.iters--; this._errStreak = 0; }
           } else {
@@ -2212,7 +2230,7 @@ export class Sim3D {
             if (dErr > 0.5 && this.iters < 3) this.iters = 3;
           }
         }
-        if (this.bodies.length > 0){
+        if (copyBodies && !this._bodyDirty){
           const bf = new Float32Array(range, 64, MAX_BODIES_3 * 16);
           for (let i = 0; i < this.bodies.length && i < MAX_BODIES_3; i++){
             const b = this.bodies[i], o = i * 16;
@@ -2224,7 +2242,7 @@ export class Sim3D {
             }
           }
         }
-        if (this.rockN > 0){
+        if (copyRocks && !this._rockDirty){
           const rf = new Float32Array(range, 64 + MAX_BODIES_3 * 64, MAX_ROCKS * 4);
           for (let i = 0; i < this.rockN && i < MAX_ROCKS; i++){
             if (i === this.rockHeld) continue;

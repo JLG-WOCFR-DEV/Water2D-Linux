@@ -2,6 +2,8 @@
 
 3 octobre 2026. M5 en cours, après le transport passif M4 livré et poussé dans `4a0beb182b86448f203e3f37dde43f171a73e36c`. Le résultat visé est un panache intérieur advecté visible dans les vrais renderers SSFR et hybride, aux populations 600 et 12 000. D reste nul. L’apparence de l’encre n’est pas encore livrée ni qualifiée.
 
+**Suite distincte RT3 :** le [défaut produit reset→poll](../2026-10-03-reset-telemetry-3d/README.md) est désormais corrigé et qualifié séparément :1198 tests/155 fichiers, quatre devices GPU600/12k×OFF/ON avec poll avant32 naissances, et vraie UI à pause. Les sections et SHA M5 ci-dessous restent historiques ; aucune campagne M5 n'a été rejouée ni attribuée aux sources RT3. Prochaine étape : contrat du manque h28 et des catégories/provenances natives absentes, avant G/O et panache visible.
+
 Le [contrat M5](../../contracts/ink-appearance-m5-2026-10-03.md) fixe un champ monde exhaustif, l’intégration Beer avant gamma, des chemins caméra et lumière distincts, les admissions et les plafonds. Le [plan](implementation-ready.md) séquence source et ressources, géométrie et champ, radiométrie puis application. La [carte des consommateurs](consumer-map.md) relève notamment les gouttes absentes du seul bulk, le vrai robinet au-dessus du bac, les sept buffers storage déjà utilisés par le fragment, et les contributions sous-marines. Le [protocole préparatoire](protocol.md) distingue références CPU, opérateurs GPU et captures natives. Sa référence CPU et le [harnais GPU du champ](field-protocol.md) sont maintenant exécutés dans les périmètres décrits ci-dessous ; géométrie complète, optique et images restent à traiter.
 
 ## État des preuves

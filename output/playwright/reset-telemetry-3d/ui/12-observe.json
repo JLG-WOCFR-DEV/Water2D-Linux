@@ -1,0 +1,11 @@
+{
+  "label": "12-observe",
+  "args": [
+    "eval",
+    "() => window.__rt3UI.states.map(s => ({N:s.N, aliveN:s.aliveN,census:s.census, water:s.waterControl,enabled:s.material.enabled,seconds:s.after.simulationElapsedTime,ticks:s.after.physicsTicks,ready:s.renderProducerCurrent,errors:s.errors}))"
+  ],
+  "generatedAt": "2026-10-03T07:49:44.663Z",
+  "exitCode": 0,
+  "stdout": "### Result\n[\n  {\n    \"N\": 12000,\n    \"aliveN\": 12000,\n    \"census\": 12000,\n    \"water\": 100,\n    \"enabled\": false,\n    \"seconds\": 102.5333333333288,\n    \"ticks\": 6152,\n    \"ready\": true,\n    \"errors\": {\n      \"page\": [],\n      \"gpu\": []\n    }\n  },\n  {\n    \"N\": 12000,\n    \"aliveN\": 12000,\n    \"census\": 12000,\n    \"water\": 100,\n    \"enabled\": false,\n    \"seconds\": 102.5333333333288,\n    \"ticks\": 6152,\n    \"ready\": true,\n    \"errors\": {\n      \"page\": [],\n      \"gpu\": []\n    }\n  }\n]\n### Ran Playwright code\n```js\nawait page.evaluate('() => window.__rt3UI.states.map(s => ({N:s.N, aliveN:s.aliveN,census:s.census, water:s.waterControl,enabled:s.material.enabled,seconds:s.after.simulationElapsedTime,ticks:s.after.physicsTicks,ready:s.renderProducerCurrent,errors:s.errors}))');\n```\n",
+  "stderr": "npm notice run npx\nnpm notice run 'playwright-cli' --session water2d-rt3 eval () => window.__rt3UI.states.map(s => ({N:s.N, aliveN:s.aliveN,census:s.census, water:s.waterControl,enabled:s.material.enabled,seconds:s.after.simulationElapsedTime,ticks:s.after.physicsTicks,ready:s.renderProducerCurrent,errors:s.errors}))\n"
+}

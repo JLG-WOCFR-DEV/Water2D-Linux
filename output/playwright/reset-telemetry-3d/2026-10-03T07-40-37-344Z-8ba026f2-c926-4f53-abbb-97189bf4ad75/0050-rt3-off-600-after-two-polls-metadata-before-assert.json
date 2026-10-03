@@ -1,0 +1,86 @@
+{
+  "name": "rt3-off-600-after-two-polls",
+  "artifact": {
+    "artifact": {
+      "file": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/0049-rt3-off-600-after-two-polls.u32",
+      "bytes": 433088,
+      "sha256": "8e72cfe3b6c109e4c48b7c75300e180618abd5afada051661b460ff851334c3d",
+      "encoding": "u32 little-endian",
+      "provenance": "browser observed buffer words; expected values are not uploaded by launcher"
+    },
+    "bytes": 433088,
+    "sha256": "8e72cfe3b6c109e4c48b7c75300e180618abd5afada051661b460ff851334c3d"
+  },
+  "layout": {
+    "pv": {
+      "offset": 0,
+      "bytes": 192000
+    },
+    "vel": {
+      "offset": 192000,
+      "bytes": 192000
+    },
+    "alive": {
+      "offset": 384000,
+      "bytes": 48000
+    },
+    "stats": {
+      "offset": 432000,
+      "bytes": 64
+    },
+    "columns": {
+      "offset": 432064,
+      "bytes": 1024
+    }
+  },
+  "capacity": 12000,
+  "liveCount": 568,
+  "stats": [
+    568,
+    0,
+    0,
+    0,
+    0,
+    568,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "columnsNonzero": 0,
+  "physicalSha256": "b1823d3e836608444ae76bb22c21a75294e627057569ec571ffcaf147afc4926",
+  "host": {
+    "N": 568,
+    "aliveN": 568,
+    "accumulator": 0,
+    "emittedTotal": 0,
+    "measuredWaterLevel": null,
+    "densityErr": 0,
+    "densityMeanError": 0,
+    "errStreak": 0,
+    "iters": 3,
+    "renderSelectionActive": false,
+    "renderSelectedN": 568,
+    "renderSurfaceN": 568,
+    "renderInteriorStride": 1,
+    "gen": 2,
+    "materialState": {
+      "enabled": false,
+      "epoch": 0,
+      "revision": 0,
+      "submittedRevision": 0,
+      "executedRevision": 0,
+      "capacity": 12000,
+      "residentBytes": 0,
+      "faulted": false,
+      "closed": false
+    }
+  },
+  "words": 108272
+}

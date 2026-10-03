@@ -1,0 +1,69 @@
+{
+  "mapped": {
+    "artifact": {
+      "artifact": {
+        "file": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/0125-rt3-on-12000-held-snapshot-completed-map-before-reset.u32",
+        "bytes": 576064,
+        "sha256": "e0d789a4327ecf38cddb6873debb1e98ac1c65995a33241496941e41683d2e9d",
+        "encoding": "u32 little-endian",
+        "provenance": "browser observed buffer words; expected values are not uploaded by launcher"
+      },
+      "bytes": 576064,
+      "sha256": "e0d789a4327ecf38cddb6873debb1e98ac1c65995a33241496941e41683d2e9d"
+    },
+    "rangeCalls": 1,
+    "mapState": "mapped",
+    "bytes": 576064
+  },
+  "old": {
+    "ok": false,
+    "error": {
+      "name": "MaterialError",
+      "reason": "stale",
+      "message": "Passive ink: stale",
+      "stack": "MaterialError: Passive ink: stale\n    at PassiveInkGpu3D.owned (http://127.0.0.1:4186/src/fluidMaterialGpu3d.ts?t=1790988958119:395:72)"
+    }
+  },
+  "oldEpoch": 4,
+  "currentEpoch": 5,
+  "rangeCallsAfterArchive": 0,
+  "mapState": "unmapped",
+  "host": {
+    "N": 11968,
+    "aliveN": 11968,
+    "accumulator": 0,
+    "emittedTotal": 0,
+    "measuredWaterLevel": null,
+    "densityErr": 0,
+    "densityMeanError": 0,
+    "errStreak": 0,
+    "iters": 3,
+    "renderSelectionActive": false,
+    "renderSelectedN": 11968,
+    "renderSurfaceN": 11968,
+    "renderInteriorStride": 1,
+    "gen": 3,
+    "materialState": {
+      "enabled": true,
+      "epoch": 5,
+      "revision": 0,
+      "submittedRevision": 0,
+      "executedRevision": 0,
+      "capacity": 12000,
+      "residentBytes": 668352,
+      "profile": {
+        "schema": 1,
+        "speciesId": 1,
+        "reference": "artistic-dilute",
+        "absorptionPerUnitAtReference": [
+          0.04,
+          0.02,
+          0.01
+        ],
+        "diffusionPerSecond": 0
+      },
+      "faulted": false,
+      "closed": false
+    }
+  }
+}

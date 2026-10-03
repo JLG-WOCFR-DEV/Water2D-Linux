@@ -1,0 +1,500 @@
+{
+  "privateBytes": 0,
+  "privateStageBytes": 0,
+  "privatePeak": 433088,
+  "buffers": [
+    {
+      "id": 1,
+      "label": "",
+      "bytes": 192000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 2,
+      "label": "",
+      "bytes": 192000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 3,
+      "label": "",
+      "bytes": 192000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 4,
+      "label": "",
+      "bytes": 192000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 5,
+      "label": "",
+      "bytes": 192000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 6,
+      "label": "",
+      "bytes": 192000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 7,
+      "label": "",
+      "bytes": 192000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 8,
+      "label": "",
+      "bytes": 192000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 9,
+      "label": "",
+      "bytes": 192000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 10,
+      "label": "",
+      "bytes": 192000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 11,
+      "label": "",
+      "bytes": 48000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 12,
+      "label": "",
+      "bytes": 48000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 13,
+      "label": "",
+      "bytes": 48000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 14,
+      "label": "",
+      "bytes": 48000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 15,
+      "label": "",
+      "bytes": 48000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 16,
+      "label": "",
+      "bytes": 192000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 17,
+      "label": "",
+      "bytes": 384000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 18,
+      "label": "",
+      "bytes": 96,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 19,
+      "label": "",
+      "bytes": 16,
+      "usage": 72,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 20,
+      "label": "",
+      "bytes": 96,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 21,
+      "label": "",
+      "bytes": 4,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 22,
+      "label": "",
+      "bytes": 16,
+      "usage": 72,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 23,
+      "label": "",
+      "bytes": 192000,
+      "usage": 9,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 24,
+      "label": "",
+      "bytes": 64,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 25,
+      "label": "",
+      "bytes": 1024,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 26,
+      "label": "",
+      "bytes": 128,
+      "usage": 72,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 27,
+      "label": "",
+      "bytes": 48,
+      "usage": 72,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 28,
+      "label": "",
+      "bytes": 512,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 29,
+      "label": "",
+      "bytes": 128,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 30,
+      "label": "",
+      "bytes": 512,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 31,
+      "label": "",
+      "bytes": 256,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 32,
+      "label": "",
+      "bytes": 384,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 33,
+      "label": "",
+      "bytes": 384,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 34,
+      "label": "",
+      "bytes": 768,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 35,
+      "label": "",
+      "bytes": 384,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 36,
+      "label": "",
+      "bytes": 128000,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 37,
+      "label": "",
+      "bytes": 16,
+      "usage": 72,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 38,
+      "label": "",
+      "bytes": 16,
+      "usage": 392,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 39,
+      "label": "",
+      "bytes": 16,
+      "usage": 140,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 40,
+      "label": "",
+      "bytes": 16,
+      "usage": 392,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 41,
+      "label": "",
+      "bytes": 2368,
+      "usage": 9,
+      "destroyed": true,
+      "rangeCalls": 4,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 42,
+      "label": "",
+      "bytes": 13872,
+      "usage": 136,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 43,
+      "label": "",
+      "bytes": 13876,
+      "usage": 136,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 44,
+      "label": "",
+      "bytes": 13872,
+      "usage": 136,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 45,
+      "label": "",
+      "bytes": 28,
+      "usage": 128,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 46,
+      "label": "",
+      "bytes": 16,
+      "usage": 72,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 47,
+      "label": "",
+      "bytes": 28,
+      "usage": 128,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 48,
+      "label": "",
+      "bytes": 4,
+      "usage": 128,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 49,
+      "label": "",
+      "bytes": 16,
+      "usage": 72,
+      "destroyed": true,
+      "rangeCalls": 0,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 50,
+      "label": "rt3.readonly-stage",
+      "bytes": 433088,
+      "usage": 9,
+      "destroyed": true,
+      "rangeCalls": 1,
+      "privateStage": true,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 51,
+      "label": "rt3.readonly-stage",
+      "bytes": 433088,
+      "usage": 9,
+      "destroyed": true,
+      "rangeCalls": 1,
+      "privateStage": true,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 52,
+      "label": "rt3.readonly-stage",
+      "bytes": 433088,
+      "usage": 9,
+      "destroyed": true,
+      "rangeCalls": 1,
+      "privateStage": true,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 53,
+      "label": "rt3.readonly-stage",
+      "bytes": 433088,
+      "usage": 9,
+      "destroyed": true,
+      "rangeCalls": 1,
+      "privateStage": true,
+      "mapState": "unmapped"
+    },
+    {
+      "id": 54,
+      "label": "rt3.readonly-stage",
+      "bytes": 433088,
+      "usage": 9,
+      "destroyed": true,
+      "rangeCalls": 1,
+      "privateStage": true,
+      "mapState": "unmapped"
+    }
+  ],
+  "allDestroyed": true,
+  "allUnmapped": true
+}

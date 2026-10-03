@@ -1,0 +1,12 @@
+{
+  "label": "10-water50",
+  "args": [
+    "fill",
+    "e127",
+    "50"
+  ],
+  "generatedAt": "2026-10-03T07:48:51.433Z",
+  "exitCode": 0,
+  "stdout": "### Ran Playwright code\n```js\nawait page.getByRole('spinbutton', { name: 'Niveau d\\'eau — valeur' }).fill('50');\n```\n",
+  "stderr": "npm notice run npx\nnpm notice run 'playwright-cli' --session water2d-rt3 fill e127 50\n"
+}

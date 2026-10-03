@@ -1,0 +1,12 @@
+{
+  "label": "32-on-screenshot",
+  "args": [
+    "screenshot",
+    "--filename",
+    "/Volumes/Dev/Code/Water2D-Linux/output/playwright/reset-telemetry-3d/ui/on-reset-paused.png"
+  ],
+  "generatedAt": "2026-10-03T08:11:03.664Z",
+  "exitCode": 0,
+  "stdout": "### Result\n- [Screenshot of viewport](../../Volumes/Dev/Code/Water2D-Linux/output/playwright/reset-telemetry-3d/ui/on-reset-paused.png)\n### Ran Playwright code\n```js\n// Screenshot viewport and save it as ../../Volumes/Dev/Code/Water2D-Linux/output/playwright/reset-telemetry-3d/ui/on-reset-paused.png\nawait page.screenshot({\n  path: '../../Volumes/Dev/Code/Water2D-Linux/output/playwright/reset-telemetry-3d/ui/on-reset-paused.png',\n  scale: 'css',\n  type: 'png'\n});\n```\n",
+  "stderr": "npm notice run npx\nnpm notice run 'playwright-cli' --session water2d-rt3 screenshot --filename /Volumes/Dev/Code/Water2D-Linux/output/playwright/reset-telemetry-3d/ui/on-reset-paused.png\n"
+}

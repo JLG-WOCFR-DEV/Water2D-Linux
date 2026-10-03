@@ -15,6 +15,7 @@ describe('publish a 3D scene edit while paused', () => {
       _spawnData: new Float32Array(128), _spawnAlive: new Uint32Array(32),
       _zeroVel: new Float32Array(128), _gen: 0,
       pvBuf: buffer(), velBuf: buffer(), aliveBuf: buffer(), outBuf: buffer(), indirectBuf: buffer(),
+      statsBuf: buffer(), surfaceColumnsBuf: buffer(),
       tap: { on: true, rate: 600, acc: 0.5, x: 0.3, z: 0.5 },
     });
     sim.spawn(0.5);

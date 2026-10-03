@@ -1,0 +1,97 @@
+{
+  "name": "rt3-on-600-after-emission",
+  "artifact": {
+    "artifact": {
+      "file": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/0084-rt3-on-600-after-emission.u32",
+      "bytes": 433088,
+      "sha256": "088c3aea18175b484d148705c1cd29b4432f525a0e76f21346503baa3034212c",
+      "encoding": "u32 little-endian",
+      "provenance": "browser observed buffer words; expected values are not uploaded by launcher"
+    },
+    "bytes": 433088,
+    "sha256": "088c3aea18175b484d148705c1cd29b4432f525a0e76f21346503baa3034212c"
+  },
+  "layout": {
+    "pv": {
+      "offset": 0,
+      "bytes": 192000
+    },
+    "vel": {
+      "offset": 192000,
+      "bytes": 192000
+    },
+    "alive": {
+      "offset": 384000,
+      "bytes": 48000
+    },
+    "stats": {
+      "offset": 432000,
+      "bytes": 64
+    },
+    "columns": {
+      "offset": 432064,
+      "bytes": 1024
+    }
+  },
+  "capacity": 12000,
+  "liveCount": 600,
+  "stats": [
+    600,
+    600,
+    1143907587,
+    994178065,
+    1060370418,
+    568,
+    2529396,
+    1704,
+    25,
+    25,
+    25,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "columnsNonzero": 246,
+  "physicalSha256": "85b7e0fd8ea0020f557466a33a4115e9b511f65993875a3344e79df6d53fd7a5",
+  "host": {
+    "N": 600,
+    "aliveN": 600,
+    "accumulator": 0,
+    "emittedTotal": 32,
+    "measuredWaterLevel": 26.95703125,
+    "densityErr": 0.7030020952224731,
+    "densityMeanError": 0.3623992490096831,
+    "errStreak": 0,
+    "iters": 3,
+    "renderSelectionActive": false,
+    "renderSelectedN": 568,
+    "renderSurfaceN": 568,
+    "renderInteriorStride": 1,
+    "gen": 2,
+    "materialState": {
+      "enabled": true,
+      "epoch": 2,
+      "revision": 1,
+      "submittedRevision": 1,
+      "executedRevision": 0,
+      "capacity": 12000,
+      "residentBytes": 668352,
+      "profile": {
+        "schema": 1,
+        "speciesId": 1,
+        "reference": "artistic-dilute",
+        "absorptionPerUnitAtReference": [
+          0.04,
+          0.02,
+          0.01
+        ],
+        "diffusionPerSecond": 0
+      },
+      "faulted": false,
+      "closed": false
+    }
+  },
+  "words": 108272
+}

@@ -1,0 +1,97 @@
+{
+  "name": "rt3-on-12000-held-snapshot-current-after-two-polls",
+  "artifact": {
+    "artifact": {
+      "file": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/0130-rt3-on-12000-held-snapshot-current-after-two-polls.u32",
+      "bytes": 433088,
+      "sha256": "db9a86dba5c1e4571fe68de7953a725d745977e55617ac746219430c3fad41f1",
+      "encoding": "u32 little-endian",
+      "provenance": "browser observed buffer words; expected values are not uploaded by launcher"
+    },
+    "bytes": 433088,
+    "sha256": "db9a86dba5c1e4571fe68de7953a725d745977e55617ac746219430c3fad41f1"
+  },
+  "layout": {
+    "pv": {
+      "offset": 0,
+      "bytes": 192000
+    },
+    "vel": {
+      "offset": 192000,
+      "bytes": 192000
+    },
+    "alive": {
+      "offset": 384000,
+      "bytes": 48000
+    },
+    "stats": {
+      "offset": 432000,
+      "bytes": 64
+    },
+    "columns": {
+      "offset": 432064,
+      "bytes": 1024
+    }
+  },
+  "capacity": 12000,
+  "liveCount": 11968,
+  "stats": [
+    11968,
+    0,
+    0,
+    0,
+    0,
+    11968,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "columnsNonzero": 0,
+  "physicalSha256": "c01e982a53d877aa913467b9339bf9da5bbcbbc96abb27c1b294cf9f1eab07cd",
+  "host": {
+    "N": 11968,
+    "aliveN": 11968,
+    "accumulator": 0,
+    "emittedTotal": 0,
+    "measuredWaterLevel": null,
+    "densityErr": 0,
+    "densityMeanError": 0,
+    "errStreak": 0,
+    "iters": 3,
+    "renderSelectionActive": false,
+    "renderSelectedN": 11968,
+    "renderSurfaceN": 11968,
+    "renderInteriorStride": 1,
+    "gen": 3,
+    "materialState": {
+      "enabled": true,
+      "epoch": 5,
+      "revision": 0,
+      "submittedRevision": 0,
+      "executedRevision": 0,
+      "capacity": 12000,
+      "residentBytes": 668352,
+      "profile": {
+        "schema": 1,
+        "speciesId": 1,
+        "reference": "artistic-dilute",
+        "absorptionPerUnitAtReference": [
+          0.04,
+          0.02,
+          0.01
+        ],
+        "diffusionPerSecond": 0
+      },
+      "faulted": false,
+      "closed": false
+    }
+  },
+  "words": 108272
+}

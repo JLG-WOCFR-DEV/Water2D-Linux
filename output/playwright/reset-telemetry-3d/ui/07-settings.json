@@ -1,0 +1,11 @@
+{
+  "label": "07-settings",
+  "args": [
+    "click",
+    "e83"
+  ],
+  "generatedAt": "2026-10-03T07:46:22.217Z",
+  "exitCode": 0,
+  "stdout": "### Ran Playwright code\n```js\nawait page.getByRole('button', { name: 'Afficher les réglages' }).click();\n```\n### Page\n- Page URL: http://127.0.0.1:4186/?mode=3d&pcount=12000&renderer=ssfr&duck&rock&cameraangle=outside\n- Page Title: Water2D — fluide WebGPU\n### Snapshot\n- [Snapshot](../../Volumes/Dev/Code/Water2D-Linux/output/playwright/reset-telemetry-3d/ui/page-2026-10-03T07-46-22-203Z.yml)\n",
+  "stderr": "npm notice run npx\nnpm notice run 'playwright-cli' --session water2d-rt3 click e83\n"
+}

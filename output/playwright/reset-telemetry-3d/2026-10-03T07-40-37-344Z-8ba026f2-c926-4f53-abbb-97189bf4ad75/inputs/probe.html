@@ -1,0 +1,9 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>RT3 reset telemetry diagnostic</title>
+<p>Isolated RT3 real Sim3D diagnostic. No renderer or M5 replay.</p>
+<script type="module">
+import {runResetTelemetryProbe} from './browser-probe.mjs';
+window.runResetTelemetryProbe=runResetTelemetryProbe;
+window.__rt3ProbeReady=true;
+</script>

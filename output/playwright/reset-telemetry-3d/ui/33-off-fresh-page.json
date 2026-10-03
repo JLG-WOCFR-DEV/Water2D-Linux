@@ -1,0 +1,11 @@
+{
+  "label": "33-off-fresh-page",
+  "args": [
+    "goto",
+    "http://127.0.0.1:4186/?mode=3d&pcount=12000&renderer=ssfr&duck&rock&cameraangle=outside"
+  ],
+  "generatedAt": "2026-10-03T08:11:15.676Z",
+  "exitCode": 0,
+  "stdout": "### Ran Playwright code\n```js\nawait page.goto('http://127.0.0.1:4186/?mode=3d&pcount=12000&renderer=ssfr&duck&rock&cameraangle=outside');\n```\n### Page\n- Page URL: http://127.0.0.1:4186/?mode=3d&pcount=12000&renderer=ssfr&duck&rock&cameraangle=outside\n- Page Title: Water2D — fluide WebGPU\n### Snapshot\n- [Snapshot](../../Volumes/Dev/Code/Water2D-Linux/output/playwright/reset-telemetry-3d/ui/page-2026-10-03T08-11-15-531Z.yml)\n",
+  "stderr": "npm notice run npx\nnpm notice run 'playwright-cli' --session water2d-rt3 goto http://127.0.0.1:4186/?mode=3d&pcount=12000&renderer=ssfr&duck&rock&cameraangle=outside\n"
+}

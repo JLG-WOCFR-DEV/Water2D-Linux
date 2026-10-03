@@ -1,0 +1,25 @@
+{
+  "name": "rt3-on-12000",
+  "serial": 4,
+  "fresh": true,
+  "destroyed": false,
+  "info": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "device": "",
+    "description": ""
+  },
+  "descriptor": {
+    "requiredLimits": {
+      "maxStorageBuffersPerShaderStage": 10
+    }
+  },
+  "limits": {
+    "maxBufferSize": 268435456,
+    "maxStorageBufferBindingSize": 134217728,
+    "maxStorageBuffersPerShaderStage": 10
+  },
+  "features": [
+    "core-features-and-limits"
+  ]
+}

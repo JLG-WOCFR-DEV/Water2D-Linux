@@ -1,0 +1,43 @@
+{
+  "epoch": 2,
+  "revision": 1,
+  "liveCount": 600,
+  "QLive": 32,
+  "simulatedSeconds": 0.008333333333333333,
+  "artifacts": {
+    "pv": {
+      "artifact": {
+        "file": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/0086-rt3-on-600-after-emission-snapshot-pv.u32",
+        "bytes": 192000,
+        "sha256": "c0624e0de1f9d7ecf43c46d9c063307e4121a264bddce483b0f365c76f8bb1b3",
+        "encoding": "u32 little-endian",
+        "provenance": "browser observed buffer words; expected values are not uploaded by launcher"
+      },
+      "bytes": 192000,
+      "sha256": "c0624e0de1f9d7ecf43c46d9c063307e4121a264bddce483b0f365c76f8bb1b3"
+    },
+    "vel": {
+      "artifact": {
+        "file": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/0087-rt3-on-600-after-emission-snapshot-vel.u32",
+        "bytes": 192000,
+        "sha256": "d4834aacad0ab2819e4849ab2823455f32f98bd0f30053c97b8c9f6441e6e1bf",
+        "encoding": "u32 little-endian",
+        "provenance": "browser observed buffer words; expected values are not uploaded by launcher"
+      },
+      "bytes": 192000,
+      "sha256": "d4834aacad0ab2819e4849ab2823455f32f98bd0f30053c97b8c9f6441e6e1bf"
+    },
+    "material": {
+      "artifact": {
+        "file": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/0088-rt3-on-600-after-emission-snapshot-material.u32",
+        "bytes": 192000,
+        "sha256": "4fecbb540c555b92be901a231a9a29ee5d59a19599ea054832844fdc1286b8ee",
+        "encoding": "u32 little-endian",
+        "provenance": "browser observed buffer words; expected values are not uploaded by launcher"
+      },
+      "bytes": 192000,
+      "sha256": "4fecbb540c555b92be901a231a9a29ee5d59a19599ea054832844fdc1286b8ee"
+    }
+  },
+  "computePasses": 1
+}

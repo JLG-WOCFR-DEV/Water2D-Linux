@@ -1,0 +1,10 @@
+{
+  "label": "46-close",
+  "args": [
+    "close"
+  ],
+  "generatedAt": "2026-10-03T08:17:22.693Z",
+  "exitCode": 0,
+  "stdout": "Browser 'water2d-rt3' closed\n\n",
+  "stderr": "npm notice run npx\nnpm notice run 'playwright-cli' --session water2d-rt3 close\n"
+}

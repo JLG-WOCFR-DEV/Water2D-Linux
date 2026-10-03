@@ -1,0 +1,11 @@
+{
+  "label": "34-off-ready",
+  "args": [
+    "run-code",
+    "async page => { await page.waitForFunction(() => window.__gpuHealth?.().ready && !window.__gpuHealth?.().queuePending); return await page.evaluate(() => window.__gpuHealth()); }"
+  ],
+  "generatedAt": "2026-10-03T08:11:57.298Z",
+  "exitCode": 1,
+  "stdout": "### Error\nTimeoutError: page.waitForFunction: Timeout 30000ms exceeded.\n",
+  "stderr": "npm notice run npx\nnpm notice run 'playwright-cli' --session water2d-rt3 run-code async page => { await page.waitForFunction(() => window.__gpuHealth?.().ready && !window.__gpuHealth?.().queuePending); return await page.evaluate(() => window.__gpuHealth()); }\n"
+}
