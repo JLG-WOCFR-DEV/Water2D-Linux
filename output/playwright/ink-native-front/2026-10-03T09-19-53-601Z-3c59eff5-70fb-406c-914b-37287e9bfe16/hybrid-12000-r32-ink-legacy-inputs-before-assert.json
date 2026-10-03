@@ -1,0 +1,229 @@
+{
+  "raw": {
+    "file": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/hybrid-12000-r32-ink-legacy-inputs.u32",
+    "bytes": 2049168,
+    "sha256": "3e7e1251883502e45ae8ef8f021acea78318319b19192930114d51bdb332b168"
+  },
+  "exactUniforms": {
+    "file": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/hybrid-12000-r32-ink-legacy-exact-host-upload-uniforms.u32",
+    "bytes": 320,
+    "sha256": "184f5a3fa4ef25d71d7480dc67b66d5f229c5471de42944b6ffc652b1d54ff0c",
+    "layout": [
+      {
+        "name": "Sph",
+        "offset": 0,
+        "bytes": 64
+      },
+      {
+        "name": "ENV",
+        "offset": 64,
+        "bytes": 128
+      },
+      {
+        "name": "R",
+        "offset": 192,
+        "bytes": 128
+      }
+    ],
+    "provenance": "host f32 copies of actual uploads, preserves signed zero; not GPU uniform readback"
+  },
+  "layout": [
+    {
+      "key": "pv",
+      "bytes": 192000,
+      "offset": 0
+    },
+    {
+      "key": "alive",
+      "bytes": 48000,
+      "offset": 192000
+    },
+    {
+      "key": "material",
+      "bytes": 192000,
+      "offset": 240000
+    },
+    {
+      "key": "materialState",
+      "bytes": 64,
+      "offset": 432000
+    },
+    {
+      "key": "counters",
+      "bytes": 64,
+      "offset": 432064
+    },
+    {
+      "key": "parts",
+      "bytes": 192000,
+      "offset": 432128
+    },
+    {
+      "key": "g",
+      "bytes": 384000,
+      "offset": 624128
+    },
+    {
+      "key": "index",
+      "bytes": 48000,
+      "offset": 1008128
+    },
+    {
+      "key": "wave",
+      "bytes": 32768,
+      "offset": 1056128
+    },
+    {
+      "key": "draw",
+      "bytes": 16,
+      "offset": 1088896
+    },
+    {
+      "key": "packetRaw",
+      "bytes": 960256,
+      "offset": 1088912
+    }
+  ],
+  "identity": {
+    "source": {
+      "sessionGeneration": 0,
+      "ownerGeneration": 0,
+      "materialEpoch": 4,
+      "submittedMaterialRevision": 4,
+      "physicalRevision": 3,
+      "geometryRevision": 3,
+      "renderProducerRevision": 3,
+      "capacity": 12000
+    },
+    "renderer": "actual-renderer-object",
+    "allocationRevision": 3,
+    "serial": 8,
+    "kind": "hybrid",
+    "guideOwner": 2,
+    "guideRevision": 5,
+    "fw": 640,
+    "fh": 480,
+    "bw": 640,
+    "bh": 480
+  },
+  "uniforms": {
+    "sph": [
+      32,
+      0,
+      80,
+      1,
+      -225.86668395996094,
+      0,
+      -225.86668395996094,
+      -90.34667205810547,
+      225.86668395996094,
+      308.0000305175781,
+      225.86668395996094,
+      150.08001708984375,
+      0.44999998807907104,
+      0,
+      0,
+      0
+    ],
+    "env": [
+      -90.34667205810547,
+      422.8266906738281,
+      188.08001708984375,
+      1,
+      -225.86668395996094,
+      0,
+      -225.86668395996094,
+      1,
+      225.86668395996094,
+      308.0000305175781,
+      225.86668395996094,
+      0,
+      225,
+      38,
+      1,
+      -1,
+      1,
+      0.41999998688697815,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      64,
+      215.6000213623047,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "r": [
+      1.3090260028839111,
+      -0.4389456510543823,
+      -0.5442425012588501,
+      -0.5437889695167542,
+      0,
+      2.0070371627807617,
+      -0.35256803035736084,
+      -0.35227423906326294,
+      -0.9345254302024841,
+      -0.6148481965065002,
+      -0.7623414993286133,
+      -0.7617062330245972,
+      9.14258293095542e-14,
+      -236.83038330078125,
+      857.28271484375,
+      861.568359375,
+      445.9069519042969,
+      406.8648681640625,
+      624.59912109375,
+      0.466307669878006,
+      0.8138784766197205,
+      0,
+      -0.5810351371765137,
+      1.3333333730697632,
+      -0.20468372106552124,
+      0.9358968138694763,
+      -0.28670841455459595,
+      640,
+      -0.5437889695167542,
+      -0.35227423906326294,
+      -0.7617062330245972,
+      480
+    ]
+  },
+  "comparison": {
+    "ok": true,
+    "failureCount": 0,
+    "failures": [],
+    "maximumOrdinaryError": 0.000021102675077599997,
+    "maximumExtentError": 0.000019699370042758346,
+    "instancesCompared": 12000,
+    "capacityTailCategoriesCompared": 0,
+    "scope": "all actual draw descriptors; no pixel contribution claim"
+  },
+  "diagnostics": {
+    "status": "complete",
+    "faultFlags": 0,
+    "words": [
+      1,
+      0,
+      8,
+      12000,
+      12000,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      12000,
+      4,
+      4,
+      3,
+      0
+    ]
+  }
+}

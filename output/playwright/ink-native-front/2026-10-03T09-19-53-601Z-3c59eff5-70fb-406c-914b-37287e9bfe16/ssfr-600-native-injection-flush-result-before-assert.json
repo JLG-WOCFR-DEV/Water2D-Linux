@@ -1,0 +1,31 @@
+{
+  "name": "ssfr-600-native",
+  "phase": "real-injection",
+  "command": {
+    "epoch": 1,
+    "center": [
+      136.1234893798828,
+      18.232908248901367,
+      -2.953131675720215
+    ],
+    "radius": 32,
+    "dose01": 0.9
+  },
+  "anchor": {
+    "originalSlot": 300,
+    "stableId": 297,
+    "liveCount": 600,
+    "epoch": 1,
+    "source": "actual pre-injection snapshot position/ID, before addInk and next frame"
+  },
+  "addResult": {
+    "ok": true,
+    "epoch": 1,
+    "revision": 4
+  },
+  "flushResult": {
+    "ok": true,
+    "epoch": 1,
+    "revision": 4
+  }
+}

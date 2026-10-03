@@ -1,0 +1,8413 @@
+{
+  "name": "hybrid-12000-r32-clear",
+  "profile": "native-observed-front-point-v1",
+  "actualPopulation": 12000,
+  "capacity": 12000,
+  "kind": "hybrid",
+  "ptR": 32,
+  "declaration": {
+    "profile": "native-observed-front-point-v1",
+    "queries": [
+      {
+        "index": 0,
+        "phase": "front",
+        "pixel": [
+          310,
+          241
+        ],
+        "candidateInstance": 0,
+        "target": [
+          -169.96487426757812,
+          15.797603729682574,
+          -201.5493163943124
+        ],
+        "projectionStatus": "f64-projection-estimate",
+        "inViewport": true,
+        "label": "first"
+      },
+      {
+        "index": 1,
+        "phase": "front",
+        "pixel": [
+          285,
+          253
+        ],
+        "candidateInstance": 6000,
+        "target": [
+          -65.4032211303711,
+          81.2983627319336,
+          8.385188102722168
+        ],
+        "projectionStatus": "f64-projection-estimate",
+        "inViewport": true,
+        "label": "middle"
+      },
+      {
+        "index": 2,
+        "phase": "front",
+        "pixel": [
+          338,
+          177
+        ],
+        "candidateInstance": 11999,
+        "target": [
+          169.6002197265625,
+          284.5444641113281,
+          205.80526342151546
+        ],
+        "projectionStatus": "f64-projection-estimate",
+        "inViewport": true,
+        "label": "last"
+      },
+      {
+        "index": 3,
+        "phase": "front",
+        "pixel": [
+          472,
+          256
+        ],
+        "candidateInstance": 1196,
+        "target": [
+          192.51664919098175,
+          80.17325592041016,
+          -166.24124145507812
+        ],
+        "projectionStatus": "f64-projection-estimate",
+        "inViewport": true,
+        "label": "reachMax"
+      },
+      {
+        "index": 4,
+        "phase": "front",
+        "pixel": [
+          424,
+          255
+        ],
+        "candidateInstance": 26,
+        "target": [
+          91.99292755126953,
+          45.32902861217541,
+          -203.03651367470192
+        ],
+        "projectionStatus": "f64-projection-estimate",
+        "inViewport": true,
+        "label": "isolationMin"
+      },
+      {
+        "index": 5,
+        "phase": "front",
+        "pixel": [
+          428,
+          159
+        ],
+        "candidateInstance": 8266,
+        "target": [
+          202.0223245896897,
+          282.531494140625,
+          64.67399597167969
+        ],
+        "projectionStatus": "f64-projection-estimate",
+        "inViewport": true,
+        "label": "isolationMax"
+      },
+      {
+        "index": 6,
+        "phase": "front",
+        "pixel": [
+          412,
+          270
+        ],
+        "candidateInstance": 9,
+        "target": [
+          73.89262390136719,
+          13.823586701712653,
+          -195.08789321297888
+        ],
+        "projectionStatus": "f64-projection-estimate",
+        "inViewport": true,
+        "label": "yMin"
+      },
+      {
+        "index": 7,
+        "phase": "front",
+        "pixel": [
+          269,
+          151
+        ],
+        "candidateInstance": 10642,
+        "target": [
+          29.564455032348633,
+          285.80303955078125,
+          148.35768127441406
+        ],
+        "projectionStatus": "f64-projection-estimate",
+        "inViewport": true,
+        "label": "yMax"
+      }
+    ],
+    "captureQueries": [
+      {
+        "index": 0,
+        "phase": "front",
+        "pixel": [
+          310,
+          241
+        ],
+        "candidateInstance": 0,
+        "target": [
+          -169.96487426757812,
+          15.797603729682574,
+          -201.5493163943124
+        ],
+        "projectionStatus": "f64-projection-estimate",
+        "inViewport": true,
+        "label": "first"
+      },
+      {
+        "index": 1,
+        "phase": "front",
+        "pixel": [
+          285,
+          253
+        ],
+        "candidateInstance": 6000,
+        "target": [
+          -65.4032211303711,
+          81.2983627319336,
+          8.385188102722168
+        ],
+        "projectionStatus": "f64-projection-estimate",
+        "inViewport": true,
+        "label": "middle"
+      },
+      {
+        "index": 2,
+        "phase": "front",
+        "pixel": [
+          338,
+          177
+        ],
+        "candidateInstance": 11999,
+        "target": [
+          169.6002197265625,
+          284.5444641113281,
+          205.80526342151546
+        ],
+        "projectionStatus": "f64-projection-estimate",
+        "inViewport": true,
+        "label": "last"
+      },
+      {
+        "index": 3,
+        "phase": "front",
+        "pixel": [
+          472,
+          256
+        ],
+        "candidateInstance": 1196,
+        "target": [
+          192.51664919098175,
+          80.17325592041016,
+          -166.24124145507812
+        ],
+        "projectionStatus": "f64-projection-estimate",
+        "inViewport": true,
+        "label": "reachMax"
+      },
+      {
+        "index": 4,
+        "phase": "front",
+        "pixel": [
+          424,
+          255
+        ],
+        "candidateInstance": 26,
+        "target": [
+          91.99292755126953,
+          45.32902861217541,
+          -203.03651367470192
+        ],
+        "projectionStatus": "f64-projection-estimate",
+        "inViewport": true,
+        "label": "isolationMin"
+      },
+      {
+        "index": 5,
+        "phase": "front",
+        "pixel": [
+          428,
+          159
+        ],
+        "candidateInstance": 8266,
+        "target": [
+          202.0223245896897,
+          282.531494140625,
+          64.67399597167969
+        ],
+        "projectionStatus": "f64-projection-estimate",
+        "inViewport": true,
+        "label": "isolationMax"
+      },
+      {
+        "index": 6,
+        "phase": "front",
+        "pixel": [
+          412,
+          270
+        ],
+        "candidateInstance": 9,
+        "target": [
+          73.89262390136719,
+          13.823586701712653,
+          -195.08789321297888
+        ],
+        "projectionStatus": "f64-projection-estimate",
+        "inViewport": true,
+        "label": "yMin"
+      },
+      {
+        "index": 7,
+        "phase": "front",
+        "pixel": [
+          269,
+          151
+        ],
+        "candidateInstance": 10642,
+        "target": [
+          29.564455032348633,
+          285.80303955078125,
+          148.35768127441406
+        ],
+        "projectionStatus": "f64-projection-estimate",
+        "inViewport": true,
+        "label": "yMax"
+      }
+    ],
+    "quotas": [
+      {
+        "name": "first",
+        "candidateInstance": 0,
+        "status": "declared",
+        "pixel": [
+          310,
+          241
+        ],
+        "projectionStatus": "f64-projection-estimate"
+      },
+      {
+        "name": "middle",
+        "candidateInstance": 6000,
+        "status": "declared",
+        "pixel": [
+          285,
+          253
+        ],
+        "projectionStatus": "f64-projection-estimate"
+      },
+      {
+        "name": "last",
+        "candidateInstance": 11999,
+        "status": "declared",
+        "pixel": [
+          338,
+          177
+        ],
+        "projectionStatus": "f64-projection-estimate"
+      },
+      {
+        "name": "reachMax",
+        "candidateInstance": 1196,
+        "status": "declared",
+        "pixel": [
+          472,
+          256
+        ],
+        "projectionStatus": "f64-projection-estimate"
+      },
+      {
+        "name": "isolationMin",
+        "candidateInstance": 26,
+        "status": "declared",
+        "pixel": [
+          424,
+          255
+        ],
+        "projectionStatus": "f64-projection-estimate"
+      },
+      {
+        "name": "isolationMax",
+        "candidateInstance": 8266,
+        "status": "declared",
+        "pixel": [
+          428,
+          159
+        ],
+        "projectionStatus": "f64-projection-estimate"
+      },
+      {
+        "name": "yMin",
+        "candidateInstance": 9,
+        "status": "declared",
+        "pixel": [
+          412,
+          270
+        ],
+        "projectionStatus": "f64-projection-estimate"
+      },
+      {
+        "name": "yMax",
+        "candidateInstance": 10642,
+        "status": "declared",
+        "pixel": [
+          269,
+          151
+        ],
+        "projectionStatus": "f64-projection-estimate"
+      }
+    ],
+    "width": 640,
+    "height": 480,
+    "maxQueries": 8,
+    "selectedBeforeNativeAndAB": true,
+    "colorSelection": false,
+    "selection": "eight fixed input-only first quotas; pi then pixel dedup without refill",
+    "nativeWinnerIsCandidate": false
+  },
+  "fieldPlan": {
+    "capacity": 12000,
+    "domain": {
+      "min": [
+        -280,
+        -72,
+        -288
+      ],
+      "max": [
+        296,
+        496,
+        296
+      ]
+    },
+    "nx": 73,
+    "ny": 72,
+    "nz": 74,
+    "nodes": 388944,
+    "cx": 21,
+    "cy": 21,
+    "cz": 21,
+    "cells": 9261,
+    "solidCount": 0,
+    "solids": [],
+    "uniformBytes": 256,
+    "headsOffset": 64,
+    "linksOffset": 9325,
+    "solidsOffset": 21325,
+    "packageBytes": 85300,
+    "residentBytes": 3197172,
+    "resources": [
+      {
+        "name": "AB",
+        "bytes": 3111552,
+        "kind": "texture"
+      },
+      {
+        "name": "index-census-solids-diagnostic",
+        "bytes": 85300,
+        "kind": "storage"
+      },
+      {
+        "name": "params",
+        "bytes": 256,
+        "kind": "uniform"
+      },
+      {
+        "name": "diagnostic-stage",
+        "bytes": 64,
+        "kind": "staging"
+      }
+    ]
+  },
+  "nativePlan": {
+    "capacity": 12000,
+    "width": 640,
+    "height": 480,
+    "maxQueries": 8,
+    "rowBytes": 5120,
+    "copyBytes": 2457600,
+    "uniformBytes": 256,
+    "sparseBytes": 2048,
+    "residentBytes": 13519424
+  },
+  "sourceIdentity": {
+    "sessionGeneration": 0,
+    "ownerGeneration": 0,
+    "materialEpoch": 4,
+    "submittedMaterialRevision": 3,
+    "physicalRevision": 3,
+    "geometryRevision": 3,
+    "renderProducerRevision": 3,
+    "capacity": 12000
+  },
+  "ledger": {
+    "materialResidentBytes": 668352,
+    "materialSimultaneousBytes": 668352,
+    "otherResidentBytes": 16716596,
+    "otherSimultaneousBytes": 21762868,
+    "proxyResidentBytes": 960576,
+    "additionalStageBytes": 5046272,
+    "combinedResidentBytes": 18345524,
+    "combinedSimultaneousBytes": 23391796,
+    "driverMemoryMeasured": false
+  },
+  "raw": {
+    "file": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/hybrid-12000-r32-clear-native-actual-inputs.u32",
+    "bytes": 2049168,
+    "sha256": "60c952b22026a1515d50dd1346ffa8ef053dd433dadb08001eaa99802f7bb790"
+  },
+  "layout": [
+    {
+      "key": "pv",
+      "bytes": 192000,
+      "offset": 0
+    },
+    {
+      "key": "alive",
+      "bytes": 48000,
+      "offset": 192000
+    },
+    {
+      "key": "material",
+      "bytes": 192000,
+      "offset": 240000
+    },
+    {
+      "key": "materialState",
+      "bytes": 64,
+      "offset": 432000
+    },
+    {
+      "key": "counters",
+      "bytes": 64,
+      "offset": 432064
+    },
+    {
+      "key": "parts",
+      "bytes": 192000,
+      "offset": 432128
+    },
+    {
+      "key": "g",
+      "bytes": 384000,
+      "offset": 624128
+    },
+    {
+      "key": "index",
+      "bytes": 48000,
+      "offset": 1008128
+    },
+    {
+      "key": "wave",
+      "bytes": 32768,
+      "offset": 1056128
+    },
+    {
+      "key": "draw",
+      "bytes": 16,
+      "offset": 1088896
+    },
+    {
+      "key": "packetRaw",
+      "bytes": 960256,
+      "offset": 1088912
+    }
+  ],
+  "uniforms": {
+    "sph": [
+      32,
+      0,
+      80,
+      1,
+      -225.86668395996094,
+      0,
+      -225.86668395996094,
+      -90.34667205810547,
+      225.86668395996094,
+      308.0000305175781,
+      225.86668395996094,
+      150.08001708984375,
+      0.44999998807907104,
+      0,
+      0,
+      0
+    ],
+    "env": [
+      -90.34667205810547,
+      422.8266906738281,
+      188.08001708984375,
+      1,
+      -225.86668395996094,
+      0,
+      -225.86668395996094,
+      1,
+      225.86668395996094,
+      308.0000305175781,
+      225.86668395996094,
+      0,
+      225,
+      38,
+      1,
+      -1,
+      1,
+      0.41999998688697815,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      64,
+      215.6000213623047,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "r": [
+      1.3090260028839111,
+      -0.4389456510543823,
+      -0.5442425012588501,
+      -0.5437889695167542,
+      0,
+      2.0070371627807617,
+      -0.35256803035736084,
+      -0.35227423906326294,
+      -0.9345254302024841,
+      -0.6148481965065002,
+      -0.7623414993286133,
+      -0.7617062330245972,
+      9.14258293095542e-14,
+      -236.83038330078125,
+      857.28271484375,
+      861.568359375,
+      445.9069519042969,
+      406.8648681640625,
+      624.59912109375,
+      0.466307669878006,
+      0.8138784766197205,
+      0,
+      -0.5810351371765137,
+      1.3333333730697632,
+      -0.20468372106552124,
+      0.9358968138694763,
+      -0.28670841455459595,
+      640,
+      -0.5437889695167542,
+      -0.35227423906326294,
+      -0.7617062330245972,
+      480
+    ]
+  },
+  "identity": {
+    "source": {
+      "sessionGeneration": 0,
+      "ownerGeneration": 0,
+      "materialEpoch": 4,
+      "submittedMaterialRevision": 3,
+      "physicalRevision": 3,
+      "geometryRevision": 3,
+      "renderProducerRevision": 3,
+      "capacity": 12000
+    },
+    "renderer": "actual-renderer-object",
+    "allocationRevision": 3,
+    "serial": 5,
+    "kind": "hybrid",
+    "guideOwner": 2,
+    "guideRevision": 5,
+    "fw": 640,
+    "fh": 480,
+    "bw": 640,
+    "bh": 480
+  },
+  "exactUniforms": {
+    "file": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/hybrid-12000-r32-clear-native-exact-host-upload-uniforms.u32",
+    "bytes": 320,
+    "sha256": "184f5a3fa4ef25d71d7480dc67b66d5f229c5471de42944b6ffc652b1d54ff0c",
+    "layout": [
+      {
+        "name": "Sph",
+        "offset": 0,
+        "bytes": 64
+      },
+      {
+        "name": "ENV",
+        "offset": 64,
+        "bytes": 128
+      },
+      {
+        "name": "R",
+        "offset": 192,
+        "bytes": 128
+      }
+    ],
+    "provenance": "host f32 copies of actual uploads, preserves signed zero; not GPU uniform readback"
+  },
+  "publication": {
+    "profile": "native-observed-front-point-v1",
+    "packet": {
+      "source": {
+        "sessionGeneration": 0,
+        "ownerGeneration": 0,
+        "materialEpoch": 4,
+        "submittedMaterialRevision": 3,
+        "physicalRevision": 3,
+        "geometryRevision": 3,
+        "renderProducerRevision": 3,
+        "capacity": 12000
+      },
+      "renderer": "actual-renderer-object",
+      "allocationRevision": 3,
+      "serial": 5,
+      "kind": "hybrid",
+      "guideOwner": 2,
+      "guideRevision": 5,
+      "fw": 640,
+      "fh": 480,
+      "bw": 640,
+      "bh": 480
+    },
+    "tagGeneration": 1,
+    "actualFrontPipeline": "new actual instrumented pipeline object",
+    "legacyFrontPipeline": "original pipeline object",
+    "actualPipelineIsLegacy": false,
+    "target0": {
+      "width": 640,
+      "height": 480,
+      "format": "rgba16float"
+    },
+    "tags": {
+      "width": 640,
+      "height": 480,
+      "format": "rgba32uint"
+    },
+    "depth": {
+      "width": 640,
+      "height": 480,
+      "format": "depth24plus"
+    },
+    "current": true,
+    "submitted": true
+  },
+  "queryRaw": {
+    "file": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/hybrid-12000-r32-clear-native-sparse-tags.u32",
+    "bytes": 2048,
+    "sha256": "6cf1500733d3cfcdb6381b0d5c2b0b320af13f5bd39858de6214f22c490a23d2"
+  },
+  "queryWords": [
+    {
+      "pixel": [
+        310,
+        241
+      ],
+      "tagWords": [
+        1125462482,
+        1129982673,
+        1130487264,
+        742009914
+      ],
+      "target0HalfWords": [
+        24615,
+        1006648320
+      ]
+    },
+    {
+      "pixel": [
+        285,
+        253
+      ],
+      "tagWords": [
+        1122413426,
+        1128581933,
+        1130487264,
+        731655068
+      ],
+      "target0HalfWords": [
+        24669,
+        1006648320
+      ]
+    },
+    {
+      "pixel": [
+        338,
+        177
+      ],
+      "tagWords": [
+        1127664338,
+        1133591423,
+        1130487264,
+        748432540
+      ],
+      "target0HalfWords": [
+        24494,
+        1006648320
+      ]
+    },
+    {
+      "pixel": [
+        472,
+        256
+      ],
+      "tagWords": [
+        1130487263,
+        1123387017,
+        3262802757,
+        242552437
+      ],
+      "target0HalfWords": [
+        25102,
+        1006648320
+      ]
+    },
+    {
+      "pixel": [
+        424,
+        255
+      ],
+      "tagWords": [
+        1130487263,
+        1127615709,
+        1121700138,
+        633349568
+      ],
+      "target0HalfWords": [
+        24758,
+        1006648320
+      ]
+    },
+    {
+      "pixel": [
+        428,
+        159
+      ],
+      "tagWords": [
+        1130487263,
+        1133733086,
+        1122878762,
+        645342839
+      ],
+      "target0HalfWords": [
+        24677,
+        1006648320
+      ]
+    },
+    {
+      "pixel": [
+        412,
+        270
+      ],
+      "tagWords": [
+        1130487262,
+        1127092349,
+        1124845194,
+        575545934
+      ],
+      "target0HalfWords": [
+        24714,
+        1006648320
+      ]
+    },
+    {
+      "pixel": [
+        269,
+        151
+      ],
+      "tagWords": [
+        1120075106,
+        1134089851,
+        1130487263,
+        747252874
+      ],
+      "target0HalfWords": [
+        24630,
+        1006648320
+      ]
+    }
+  ],
+  "diagnostics": {
+    "neutrality": "equal",
+    "status": "complete",
+    "faultFlags": 0,
+    "words": [
+      1,
+      0,
+      5,
+      0,
+      4,
+      3,
+      640,
+      480,
+      307200,
+      106829,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "frontRaw": {
+    "file": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/hybrid-12000-r32-clear-full-native-and-legacy-front.u32",
+    "bytes": 4915200,
+    "sha256": "40442cd3d9334a7a9acd73821fb86deb35f6220b4c53445083eb98ed2af3bf5f"
+  },
+  "fullFrontComparison": {
+    "pixels": 307200,
+    "differingWords": 0,
+    "admittedPixels": 106829,
+    "bitExact": true,
+    "paddingExcluded": true
+  },
+  "clearFinalComparison": {
+    "legacy": {
+      "file": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/hybrid-12000-r32-clear-legacy-final-clear.u32",
+      "bytes": 1228800,
+      "sha256": "a1f3320bfd23eadcedbf3af137d63819e108465c4058dddcc242dab98bf31810"
+    },
+    "native": {
+      "file": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/hybrid-12000-r32-clear-native-final-clear.u32",
+      "bytes": 1228800,
+      "sha256": "a1f3320bfd23eadcedbf3af137d63819e108465c4058dddcc242dab98bf31810"
+    },
+    "width": 640,
+    "height": 480,
+    "format": "bgra8unorm",
+    "bitExact": true,
+    "differentBytes": 0
+  },
+  "currentDescriptors": {
+    "ok": true,
+    "failureCount": 0,
+    "failures": [],
+    "maximumOrdinaryError": 0.000021102675077599997,
+    "maximumExtentError": 0.000019699370042758346,
+    "instancesCompared": 12000,
+    "capacityTailCategoriesCompared": 0,
+    "scope": "all actual draw descriptors; no pixel contribution claim"
+  },
+  "pixels": {
+    "ok": true,
+    "pixels": [
+      {
+        "queryIndex": 0,
+        "pixel": [
+          310,
+          241
+        ],
+        "phase": "front",
+        "status": "observed-native-front-point",
+        "qualified": true,
+        "point": [
+          149.19461059570312,
+          218.16725158691406,
+          225.86669921875
+        ],
+        "hitBits": [
+          1125462482,
+          1129982673,
+          1130487264
+        ],
+        "packed": 742009914,
+        "instanceIndex": 11322,
+        "sourceSlot": 11322,
+        "target0HalfBits": [
+          24615,
+          0,
+          15360,
+          15360
+        ],
+        "tagNonzeroAtNoHit": false,
+        "candidateInstance": 0
+      },
+      {
+        "queryIndex": 1,
+        "pixel": [
+          285,
+          253
+        ],
+        "phase": "front",
+        "status": "observed-native-front-point",
+        "qualified": true,
+        "point": [
+          115.33485412597656,
+          196.7936553955078,
+          225.86669921875
+        ],
+        "hitBits": [
+          1122413426,
+          1128581933,
+          1130487264
+        ],
+        "packed": 731655068,
+        "instanceIndex": 11164,
+        "sourceSlot": 11164,
+        "target0HalfBits": [
+          24669,
+          0,
+          15360,
+          15360
+        ],
+        "tagNonzeroAtNoHit": false,
+        "candidateInstance": 6000
+      },
+      {
+        "queryIndex": 2,
+        "pixel": [
+          338,
+          177
+        ],
+        "phase": "front",
+        "status": "observed-native-front-point",
+        "qualified": true,
+        "point": [
+          182.79226684570312,
+          290.4648132324219,
+          225.86669921875
+        ],
+        "hitBits": [
+          1127664338,
+          1133591423,
+          1130487264
+        ],
+        "packed": 748432540,
+        "instanceIndex": 11420,
+        "sourceSlot": 11420,
+        "target0HalfBits": [
+          24494,
+          0,
+          15360,
+          15360
+        ],
+        "tagNonzeroAtNoHit": false,
+        "candidateInstance": 11999
+      },
+      {
+        "queryIndex": 3,
+        "pixel": [
+          472,
+          256
+        ],
+        "phase": "front",
+        "status": "observed-native-front-point",
+        "qualified": true,
+        "point": [
+          225.86668395996094,
+          122.76276397705078,
+          -62.60475540161133
+        ],
+        "hitBits": [
+          1130487263,
+          1123387017,
+          3262802757
+        ],
+        "packed": 242552437,
+        "instanceIndex": 3701,
+        "sourceSlot": 3701,
+        "target0HalfBits": [
+          25102,
+          0,
+          15360,
+          15360
+        ],
+        "tagNonzeroAtNoHit": false,
+        "candidateInstance": 1196
+      },
+      {
+        "queryIndex": 4,
+        "pixel": [
+          424,
+          255
+        ],
+        "phase": "front",
+        "status": "observed-native-front-point",
+        "qualified": true,
+        "point": [
+          225.86668395996094,
+          182.0502471923828,
+          109.89289855957031
+        ],
+        "hitBits": [
+          1130487263,
+          1127615709,
+          1121700138
+        ],
+        "packed": 633349568,
+        "instanceIndex": 9664,
+        "sourceSlot": 9664,
+        "target0HalfBits": [
+          24758,
+          0,
+          15360,
+          15360
+        ],
+        "tagNonzeroAtNoHit": false,
+        "candidateInstance": 26
+      },
+      {
+        "queryIndex": 5,
+        "pixel": [
+          428,
+          159
+        ],
+        "phase": "front",
+        "status": "observed-native-front-point",
+        "qualified": true,
+        "point": [
+          225.86668395996094,
+          294.78802490234375,
+          118.88508605957031
+        ],
+        "hitBits": [
+          1130487263,
+          1133733086,
+          1122878762
+        ],
+        "packed": 645342839,
+        "instanceIndex": 9847,
+        "sourceSlot": 9847,
+        "target0HalfBits": [
+          24677,
+          0,
+          15360,
+          15360
+        ],
+        "tagNonzeroAtNoHit": false,
+        "candidateInstance": 8266
+      },
+      {
+        "queryIndex": 6,
+        "pixel": [
+          412,
+          270
+        ],
+        "phase": "front",
+        "status": "observed-native-front-point",
+        "qualified": true,
+        "point": [
+          225.86666870117188,
+          174.0644073486328,
+          139.77554321289062
+        ],
+        "hitBits": [
+          1130487262,
+          1127092349,
+          1124845194
+        ],
+        "packed": 575545934,
+        "instanceIndex": 8782,
+        "sourceSlot": 8782,
+        "target0HalfBits": [
+          24714,
+          0,
+          15360,
+          15360
+        ],
+        "tagNonzeroAtNoHit": false,
+        "candidateInstance": 9
+      },
+      {
+        "queryIndex": 7,
+        "pixel": [
+          269,
+          151
+        ],
+        "phase": "front",
+        "status": "observed-native-front-point",
+        "qualified": true,
+        "point": [
+          97.49488830566406,
+          305.6756286621094,
+          225.86668395996094
+        ],
+        "hitBits": [
+          1120075106,
+          1134089851,
+          1130487263
+        ],
+        "packed": 747252874,
+        "instanceIndex": 11402,
+        "sourceSlot": 11402,
+        "target0HalfBits": [
+          24630,
+          0,
+          15360,
+          15360
+        ],
+        "tagNonzeroAtNoHit": false,
+        "candidateInstance": 10642
+      }
+    ],
+    "failures": [],
+    "counts": {
+      "declared": 8,
+      "admitted": 8,
+      "qualified": 8,
+      "notObserved": 0,
+      "outside": 0,
+      "invalid": 0
+    },
+    "sourceIdentity": {
+      "sessionGeneration": 0,
+      "ownerGeneration": 0,
+      "materialEpoch": 4,
+      "submittedMaterialRevision": 3,
+      "physicalRevision": 3,
+      "geometryRevision": 3,
+      "renderProducerRevision": 3,
+      "capacity": 12000
+    },
+    "sourceCapacity": 12000,
+    "sourceLiveCount": 12000,
+    "tagGeneration": 1,
+    "profile": "native-observed-front-point-v1",
+    "instrumentedNativeProvenance": true,
+    "legacyWinnerIdentified": false,
+    "rayOrBranchCertified": false,
+    "nativeCoverageQualified": false,
+    "G": false,
+    "O": false
+  },
+  "selection": {
+    "profile": "native-observed-front-point-v1",
+    "status": "selected",
+    "nodes": [
+      {
+        "xyz": [
+          53,
+          36,
+          64
+        ],
+        "offset": 0,
+        "world": [
+          144,
+          216,
+          224
+        ]
+      },
+      {
+        "xyz": [
+          54,
+          36,
+          64
+        ],
+        "offset": 256,
+        "world": [
+          152,
+          216,
+          224
+        ]
+      },
+      {
+        "xyz": [
+          53,
+          37,
+          64
+        ],
+        "offset": 512,
+        "world": [
+          144,
+          224,
+          224
+        ]
+      },
+      {
+        "xyz": [
+          54,
+          37,
+          64
+        ],
+        "offset": 768,
+        "world": [
+          152,
+          224,
+          224
+        ]
+      },
+      {
+        "xyz": [
+          53,
+          36,
+          65
+        ],
+        "offset": 1024,
+        "world": [
+          144,
+          216,
+          232
+        ]
+      },
+      {
+        "xyz": [
+          54,
+          36,
+          65
+        ],
+        "offset": 1280,
+        "world": [
+          152,
+          216,
+          232
+        ]
+      },
+      {
+        "xyz": [
+          53,
+          37,
+          65
+        ],
+        "offset": 1536,
+        "world": [
+          144,
+          224,
+          232
+        ]
+      },
+      {
+        "xyz": [
+          54,
+          37,
+          65
+        ],
+        "offset": 1792,
+        "world": [
+          152,
+          224,
+          232
+        ]
+      },
+      {
+        "xyz": [
+          49,
+          33,
+          64
+        ],
+        "offset": 2048,
+        "world": [
+          112,
+          192,
+          224
+        ]
+      },
+      {
+        "xyz": [
+          50,
+          33,
+          64
+        ],
+        "offset": 2304,
+        "world": [
+          120,
+          192,
+          224
+        ]
+      },
+      {
+        "xyz": [
+          49,
+          34,
+          64
+        ],
+        "offset": 2560,
+        "world": [
+          112,
+          200,
+          224
+        ]
+      },
+      {
+        "xyz": [
+          50,
+          34,
+          64
+        ],
+        "offset": 2816,
+        "world": [
+          120,
+          200,
+          224
+        ]
+      },
+      {
+        "xyz": [
+          49,
+          33,
+          65
+        ],
+        "offset": 3072,
+        "world": [
+          112,
+          192,
+          232
+        ]
+      },
+      {
+        "xyz": [
+          50,
+          33,
+          65
+        ],
+        "offset": 3328,
+        "world": [
+          120,
+          192,
+          232
+        ]
+      },
+      {
+        "xyz": [
+          49,
+          34,
+          65
+        ],
+        "offset": 3584,
+        "world": [
+          112,
+          200,
+          232
+        ]
+      },
+      {
+        "xyz": [
+          50,
+          34,
+          65
+        ],
+        "offset": 3840,
+        "world": [
+          120,
+          200,
+          232
+        ]
+      },
+      {
+        "xyz": [
+          57,
+          45,
+          64
+        ],
+        "offset": 4096,
+        "world": [
+          176,
+          288,
+          224
+        ]
+      },
+      {
+        "xyz": [
+          58,
+          45,
+          64
+        ],
+        "offset": 4352,
+        "world": [
+          184,
+          288,
+          224
+        ]
+      },
+      {
+        "xyz": [
+          57,
+          46,
+          64
+        ],
+        "offset": 4608,
+        "world": [
+          176,
+          296,
+          224
+        ]
+      },
+      {
+        "xyz": [
+          58,
+          46,
+          64
+        ],
+        "offset": 4864,
+        "world": [
+          184,
+          296,
+          224
+        ]
+      },
+      {
+        "xyz": [
+          57,
+          45,
+          65
+        ],
+        "offset": 5120,
+        "world": [
+          176,
+          288,
+          232
+        ]
+      },
+      {
+        "xyz": [
+          58,
+          45,
+          65
+        ],
+        "offset": 5376,
+        "world": [
+          184,
+          288,
+          232
+        ]
+      },
+      {
+        "xyz": [
+          57,
+          46,
+          65
+        ],
+        "offset": 5632,
+        "world": [
+          176,
+          296,
+          232
+        ]
+      },
+      {
+        "xyz": [
+          58,
+          46,
+          65
+        ],
+        "offset": 5888,
+        "world": [
+          184,
+          296,
+          232
+        ]
+      },
+      {
+        "xyz": [
+          63,
+          24,
+          28
+        ],
+        "offset": 6144,
+        "world": [
+          224,
+          120,
+          -64
+        ]
+      },
+      {
+        "xyz": [
+          64,
+          24,
+          28
+        ],
+        "offset": 6400,
+        "world": [
+          232,
+          120,
+          -64
+        ]
+      },
+      {
+        "xyz": [
+          63,
+          25,
+          28
+        ],
+        "offset": 6656,
+        "world": [
+          224,
+          128,
+          -64
+        ]
+      },
+      {
+        "xyz": [
+          64,
+          25,
+          28
+        ],
+        "offset": 6912,
+        "world": [
+          232,
+          128,
+          -64
+        ]
+      },
+      {
+        "xyz": [
+          63,
+          24,
+          29
+        ],
+        "offset": 7168,
+        "world": [
+          224,
+          120,
+          -56
+        ]
+      },
+      {
+        "xyz": [
+          64,
+          24,
+          29
+        ],
+        "offset": 7424,
+        "world": [
+          232,
+          120,
+          -56
+        ]
+      },
+      {
+        "xyz": [
+          63,
+          25,
+          29
+        ],
+        "offset": 7680,
+        "world": [
+          224,
+          128,
+          -56
+        ]
+      },
+      {
+        "xyz": [
+          64,
+          25,
+          29
+        ],
+        "offset": 7936,
+        "world": [
+          232,
+          128,
+          -56
+        ]
+      },
+      {
+        "xyz": [
+          63,
+          31,
+          49
+        ],
+        "offset": 8192,
+        "world": [
+          224,
+          176,
+          104
+        ]
+      },
+      {
+        "xyz": [
+          64,
+          31,
+          49
+        ],
+        "offset": 8448,
+        "world": [
+          232,
+          176,
+          104
+        ]
+      },
+      {
+        "xyz": [
+          63,
+          32,
+          49
+        ],
+        "offset": 8704,
+        "world": [
+          224,
+          184,
+          104
+        ]
+      },
+      {
+        "xyz": [
+          64,
+          32,
+          49
+        ],
+        "offset": 8960,
+        "world": [
+          232,
+          184,
+          104
+        ]
+      },
+      {
+        "xyz": [
+          63,
+          31,
+          50
+        ],
+        "offset": 9216,
+        "world": [
+          224,
+          176,
+          112
+        ]
+      },
+      {
+        "xyz": [
+          64,
+          31,
+          50
+        ],
+        "offset": 9472,
+        "world": [
+          232,
+          176,
+          112
+        ]
+      },
+      {
+        "xyz": [
+          63,
+          32,
+          50
+        ],
+        "offset": 9728,
+        "world": [
+          224,
+          184,
+          112
+        ]
+      },
+      {
+        "xyz": [
+          64,
+          32,
+          50
+        ],
+        "offset": 9984,
+        "world": [
+          232,
+          184,
+          112
+        ]
+      },
+      {
+        "xyz": [
+          63,
+          45,
+          50
+        ],
+        "offset": 10240,
+        "world": [
+          224,
+          288,
+          112
+        ]
+      },
+      {
+        "xyz": [
+          64,
+          45,
+          50
+        ],
+        "offset": 10496,
+        "world": [
+          232,
+          288,
+          112
+        ]
+      },
+      {
+        "xyz": [
+          63,
+          46,
+          50
+        ],
+        "offset": 10752,
+        "world": [
+          224,
+          296,
+          112
+        ]
+      },
+      {
+        "xyz": [
+          64,
+          46,
+          50
+        ],
+        "offset": 11008,
+        "world": [
+          232,
+          296,
+          112
+        ]
+      },
+      {
+        "xyz": [
+          63,
+          45,
+          51
+        ],
+        "offset": 11264,
+        "world": [
+          224,
+          288,
+          120
+        ]
+      },
+      {
+        "xyz": [
+          64,
+          45,
+          51
+        ],
+        "offset": 11520,
+        "world": [
+          232,
+          288,
+          120
+        ]
+      },
+      {
+        "xyz": [
+          63,
+          46,
+          51
+        ],
+        "offset": 11776,
+        "world": [
+          224,
+          296,
+          120
+        ]
+      },
+      {
+        "xyz": [
+          64,
+          46,
+          51
+        ],
+        "offset": 12032,
+        "world": [
+          232,
+          296,
+          120
+        ]
+      },
+      {
+        "xyz": [
+          63,
+          30,
+          53
+        ],
+        "offset": 12288,
+        "world": [
+          224,
+          168,
+          136
+        ]
+      },
+      {
+        "xyz": [
+          64,
+          30,
+          53
+        ],
+        "offset": 12544,
+        "world": [
+          232,
+          168,
+          136
+        ]
+      },
+      {
+        "xyz": [
+          63,
+          31,
+          53
+        ],
+        "offset": 12800,
+        "world": [
+          224,
+          176,
+          136
+        ]
+      },
+      {
+        "xyz": [
+          64,
+          31,
+          53
+        ],
+        "offset": 13056,
+        "world": [
+          232,
+          176,
+          136
+        ]
+      },
+      {
+        "xyz": [
+          63,
+          30,
+          54
+        ],
+        "offset": 13312,
+        "world": [
+          224,
+          168,
+          144
+        ]
+      },
+      {
+        "xyz": [
+          64,
+          30,
+          54
+        ],
+        "offset": 13568,
+        "world": [
+          232,
+          168,
+          144
+        ]
+      },
+      {
+        "xyz": [
+          63,
+          31,
+          54
+        ],
+        "offset": 13824,
+        "world": [
+          224,
+          176,
+          144
+        ]
+      },
+      {
+        "xyz": [
+          64,
+          31,
+          54
+        ],
+        "offset": 14080,
+        "world": [
+          232,
+          176,
+          144
+        ]
+      },
+      {
+        "xyz": [
+          47,
+          47,
+          64
+        ],
+        "offset": 14336,
+        "world": [
+          96,
+          304,
+          224
+        ]
+      },
+      {
+        "xyz": [
+          48,
+          47,
+          64
+        ],
+        "offset": 14592,
+        "world": [
+          104,
+          304,
+          224
+        ]
+      },
+      {
+        "xyz": [
+          47,
+          48,
+          64
+        ],
+        "offset": 14848,
+        "world": [
+          96,
+          312,
+          224
+        ]
+      },
+      {
+        "xyz": [
+          48,
+          48,
+          64
+        ],
+        "offset": 15104,
+        "world": [
+          104,
+          312,
+          224
+        ]
+      },
+      {
+        "xyz": [
+          47,
+          47,
+          65
+        ],
+        "offset": 15360,
+        "world": [
+          96,
+          304,
+          232
+        ]
+      },
+      {
+        "xyz": [
+          48,
+          47,
+          65
+        ],
+        "offset": 15616,
+        "world": [
+          104,
+          304,
+          232
+        ]
+      },
+      {
+        "xyz": [
+          47,
+          48,
+          65
+        ],
+        "offset": 15872,
+        "world": [
+          96,
+          312,
+          232
+        ]
+      },
+      {
+        "xyz": [
+          48,
+          48,
+          65
+        ],
+        "offset": 16128,
+        "world": [
+          104,
+          312,
+          232
+        ]
+      }
+    ],
+    "points": [
+      {
+        "queryIndex": 0,
+        "pixel": [
+          310,
+          241
+        ],
+        "phase": "front",
+        "instanceIndex": 11322,
+        "sourceSlot": 11322,
+        "point": [
+          149.19461059570312,
+          218.16725158691406,
+          225.86669921875
+        ],
+        "hitBits": [
+          1125462482,
+          1129982673,
+          1130487264
+        ],
+        "status": "selected",
+        "cell": [
+          53,
+          36,
+          64
+        ],
+        "corners": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      {
+        "queryIndex": 1,
+        "pixel": [
+          285,
+          253
+        ],
+        "phase": "front",
+        "instanceIndex": 11164,
+        "sourceSlot": 11164,
+        "point": [
+          115.33485412597656,
+          196.7936553955078,
+          225.86669921875
+        ],
+        "hitBits": [
+          1122413426,
+          1128581933,
+          1130487264
+        ],
+        "status": "selected",
+        "cell": [
+          49,
+          33,
+          64
+        ],
+        "corners": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      {
+        "queryIndex": 2,
+        "pixel": [
+          338,
+          177
+        ],
+        "phase": "front",
+        "instanceIndex": 11420,
+        "sourceSlot": 11420,
+        "point": [
+          182.79226684570312,
+          290.4648132324219,
+          225.86669921875
+        ],
+        "hitBits": [
+          1127664338,
+          1133591423,
+          1130487264
+        ],
+        "status": "selected",
+        "cell": [
+          57,
+          45,
+          64
+        ],
+        "corners": [
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23
+        ]
+      },
+      {
+        "queryIndex": 3,
+        "pixel": [
+          472,
+          256
+        ],
+        "phase": "front",
+        "instanceIndex": 3701,
+        "sourceSlot": 3701,
+        "point": [
+          225.86668395996094,
+          122.76276397705078,
+          -62.60475540161133
+        ],
+        "hitBits": [
+          1130487263,
+          1123387017,
+          3262802757
+        ],
+        "status": "selected",
+        "cell": [
+          63,
+          24,
+          28
+        ],
+        "corners": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ]
+      },
+      {
+        "queryIndex": 4,
+        "pixel": [
+          424,
+          255
+        ],
+        "phase": "front",
+        "instanceIndex": 9664,
+        "sourceSlot": 9664,
+        "point": [
+          225.86668395996094,
+          182.0502471923828,
+          109.89289855957031
+        ],
+        "hitBits": [
+          1130487263,
+          1127615709,
+          1121700138
+        ],
+        "status": "selected",
+        "cell": [
+          63,
+          31,
+          49
+        ],
+        "corners": [
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ]
+      },
+      {
+        "queryIndex": 5,
+        "pixel": [
+          428,
+          159
+        ],
+        "phase": "front",
+        "instanceIndex": 9847,
+        "sourceSlot": 9847,
+        "point": [
+          225.86668395996094,
+          294.78802490234375,
+          118.88508605957031
+        ],
+        "hitBits": [
+          1130487263,
+          1133733086,
+          1122878762
+        ],
+        "status": "selected",
+        "cell": [
+          63,
+          45,
+          50
+        ],
+        "corners": [
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47
+        ]
+      },
+      {
+        "queryIndex": 6,
+        "pixel": [
+          412,
+          270
+        ],
+        "phase": "front",
+        "instanceIndex": 8782,
+        "sourceSlot": 8782,
+        "point": [
+          225.86666870117188,
+          174.0644073486328,
+          139.77554321289062
+        ],
+        "hitBits": [
+          1130487262,
+          1127092349,
+          1124845194
+        ],
+        "status": "selected",
+        "cell": [
+          63,
+          30,
+          53
+        ],
+        "corners": [
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55
+        ]
+      },
+      {
+        "queryIndex": 7,
+        "pixel": [
+          269,
+          151
+        ],
+        "phase": "front",
+        "instanceIndex": 11402,
+        "sourceSlot": 11402,
+        "point": [
+          97.49488830566406,
+          305.6756286621094,
+          225.86668395996094
+        ],
+        "hitBits": [
+          1120075106,
+          1134089851,
+          1130487263
+        ],
+        "status": "selected",
+        "cell": [
+          47,
+          47,
+          64
+        ],
+        "corners": [
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63
+        ]
+      }
+    ],
+    "grid": {
+      "origin": [
+        -280,
+        -72,
+        -288
+      ],
+      "counts": [
+        73,
+        72,
+        74
+      ],
+      "spacing": 8,
+      "max": [
+        296,
+        496,
+        296
+      ]
+    },
+    "sourceIdentity": {
+      "sessionGeneration": 0,
+      "ownerGeneration": 0,
+      "materialEpoch": 4,
+      "submittedMaterialRevision": 3,
+      "physicalRevision": 3,
+      "geometryRevision": 3,
+      "renderProducerRevision": 3,
+      "capacity": 12000
+    },
+    "fieldRevision": 1,
+    "maxNodes": 512,
+    "stagingReservationBytes": 131072,
+    "selectedBeforeAB": true,
+    "colorFilter": false,
+    "allQualifiedPointsIncluded": true
+  },
+  "nodeRaw": {
+    "file": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/hybrid-12000-r32-clear-sparse-eight-coins.u32",
+    "bytes": 131072,
+    "sha256": "245a1874451c1db383048c1c05f3fd37367ddf409abd6dd4c508e6c37df65723"
+  },
+  "support": {
+    "ok": true,
+    "profile": "native-observed-front-point-v1",
+    "nodes": [
+      {
+        "xyz": [
+          53,
+          36,
+          64
+        ],
+        "offset": 0,
+        "world": [
+          144,
+          216,
+          224
+        ],
+        "A": 0,
+        "B": 0.04066597670316696,
+        "reference": {
+          "xyz": [
+            53,
+            36,
+            64
+          ],
+          "world": [
+            144,
+            216,
+            224
+          ],
+          "A": 0,
+          "B": 0.0406659650605544,
+          "contributors": 4,
+          "opaque": false,
+          "Binterval": [
+            0.04066596506055412,
+            0.04066596506055474
+          ]
+        },
+        "errors": [
+          {
+            "node": 0,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 0,
+            "channel": "B",
+            "actual": 0.04066597670316696,
+            "reference": 0.0406659650605544,
+            "error": 1.1642612561535426e-8,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          54,
+          36,
+          64
+        ],
+        "offset": 256,
+        "world": [
+          152,
+          216,
+          224
+        ],
+        "A": 0,
+        "B": 0.009405462071299553,
+        "reference": {
+          "xyz": [
+            54,
+            36,
+            64
+          ],
+          "world": [
+            152,
+            216,
+            224
+          ],
+          "A": 0,
+          "B": 0.00940546349342213,
+          "contributors": 3,
+          "opaque": false,
+          "Binterval": [
+            0.009405463493422063,
+            0.009405463493422228
+          ]
+        },
+        "errors": [
+          {
+            "node": 1,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 1,
+            "channel": "B",
+            "actual": 0.009405462071299553,
+            "reference": 0.00940546349342213,
+            "error": 1.4221225776850366e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          53,
+          37,
+          64
+        ],
+        "offset": 512,
+        "world": [
+          144,
+          224,
+          224
+        ],
+        "A": 0,
+        "B": 0.08662647753953934,
+        "reference": {
+          "xyz": [
+            53,
+            37,
+            64
+          ],
+          "world": [
+            144,
+            224,
+            224
+          ],
+          "A": 0,
+          "B": 0.08662648518820369,
+          "contributors": 4,
+          "opaque": false,
+          "Binterval": [
+            0.08662648518820329,
+            0.08662648518820419
+          ]
+        },
+        "errors": [
+          {
+            "node": 2,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 2,
+            "channel": "B",
+            "actual": 0.08662647753953934,
+            "reference": 0.08662648518820369,
+            "error": 7.648664354653611e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          54,
+          37,
+          64
+        ],
+        "offset": 768,
+        "world": [
+          152,
+          224,
+          224
+        ],
+        "A": 0,
+        "B": 0.028819706290960312,
+        "reference": {
+          "xyz": [
+            54,
+            37,
+            64
+          ],
+          "world": [
+            152,
+            224,
+            224
+          ],
+          "A": 0,
+          "B": 0.028819705260057,
+          "contributors": 3,
+          "opaque": false,
+          "Binterval": [
+            0.028819705260056835,
+            0.028819705260057216
+          ]
+        },
+        "errors": [
+          {
+            "node": 3,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 3,
+            "channel": "B",
+            "actual": 0.028819706290960312,
+            "reference": 0.028819705260057,
+            "error": 1.0309033106337129e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          53,
+          36,
+          65
+        ],
+        "offset": 1024,
+        "world": [
+          144,
+          216,
+          232
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            53,
+            36,
+            65
+          ],
+          "world": [
+            144,
+            216,
+            232
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 4,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 4,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          54,
+          36,
+          65
+        ],
+        "offset": 1280,
+        "world": [
+          152,
+          216,
+          232
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            54,
+            36,
+            65
+          ],
+          "world": [
+            152,
+            216,
+            232
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 5,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 5,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          53,
+          37,
+          65
+        ],
+        "offset": 1536,
+        "world": [
+          144,
+          224,
+          232
+        ],
+        "A": 0,
+        "B": 0.00026931019965559244,
+        "reference": {
+          "xyz": [
+            53,
+            37,
+            65
+          ],
+          "world": [
+            144,
+            224,
+            232
+          ],
+          "A": 0,
+          "B": 0.00026931000834160896,
+          "contributors": 2,
+          "opaque": false,
+          "Binterval": [
+            0.0002693100083415999,
+            0.0002693100083416182
+          ]
+        },
+        "errors": [
+          {
+            "node": 6,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 6,
+            "channel": "B",
+            "actual": 0.00026931019965559244,
+            "reference": 0.00026931000834160896,
+            "error": 1.9131398348122206e-10,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          54,
+          37,
+          65
+        ],
+        "offset": 1792,
+        "world": [
+          152,
+          224,
+          232
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            54,
+            37,
+            65
+          ],
+          "world": [
+            152,
+            224,
+            232
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 7,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 7,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          49,
+          33,
+          64
+        ],
+        "offset": 2048,
+        "world": [
+          112,
+          192,
+          224
+        ],
+        "A": 0,
+        "B": 0.03743809461593628,
+        "reference": {
+          "xyz": [
+            49,
+            33,
+            64
+          ],
+          "world": [
+            112,
+            192,
+            224
+          ],
+          "A": 0,
+          "B": 0.03743809289668015,
+          "contributors": 4,
+          "opaque": false,
+          "Binterval": [
+            0.037438092896679945,
+            0.0374380928966804
+          ]
+        },
+        "errors": [
+          {
+            "node": 8,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 8,
+            "channel": "B",
+            "actual": 0.03743809461593628,
+            "reference": 0.03743809289668015,
+            "error": 1.7192561263534856e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          50,
+          33,
+          64
+        ],
+        "offset": 2304,
+        "world": [
+          120,
+          192,
+          224
+        ],
+        "A": 0,
+        "B": 0.03818533942103386,
+        "reference": {
+          "xyz": [
+            50,
+            33,
+            64
+          ],
+          "world": [
+            120,
+            192,
+            224
+          ],
+          "A": 0,
+          "B": 0.0381853416728642,
+          "contributors": 5,
+          "opaque": false,
+          "Binterval": [
+            0.038185341672864026,
+            0.0381853416728644
+          ]
+        },
+        "errors": [
+          {
+            "node": 9,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 9,
+            "channel": "B",
+            "actual": 0.03818533942103386,
+            "reference": 0.0381853416728642,
+            "error": 2.251830340249672e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          49,
+          34,
+          64
+        ],
+        "offset": 2560,
+        "world": [
+          112,
+          200,
+          224
+        ],
+        "A": 0,
+        "B": 0.04002596437931061,
+        "reference": {
+          "xyz": [
+            49,
+            34,
+            64
+          ],
+          "world": [
+            112,
+            200,
+            224
+          ],
+          "A": 0,
+          "B": 0.04002596416874734,
+          "contributors": 4,
+          "opaque": false,
+          "Binterval": [
+            0.04002596416874712,
+            0.04002596416874766
+          ]
+        },
+        "errors": [
+          {
+            "node": 10,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 10,
+            "channel": "B",
+            "actual": 0.04002596437931061,
+            "reference": 0.04002596416874734,
+            "error": 2.1056326821033977e-10,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          50,
+          34,
+          64
+        ],
+        "offset": 2816,
+        "world": [
+          120,
+          200,
+          224
+        ],
+        "A": 0,
+        "B": 0.055461205542087555,
+        "reference": {
+          "xyz": [
+            50,
+            34,
+            64
+          ],
+          "world": [
+            120,
+            200,
+            224
+          ],
+          "A": 0,
+          "B": 0.05546120416986445,
+          "contributors": 5,
+          "opaque": false,
+          "Binterval": [
+            0.05546120416986416,
+            0.05546120416986477
+          ]
+        },
+        "errors": [
+          {
+            "node": 11,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 11,
+            "channel": "B",
+            "actual": 0.055461205542087555,
+            "reference": 0.05546120416986445,
+            "error": 1.3722231059776213e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          49,
+          33,
+          65
+        ],
+        "offset": 3072,
+        "world": [
+          112,
+          192,
+          232
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            49,
+            33,
+            65
+          ],
+          "world": [
+            112,
+            192,
+            232
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 12,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 12,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          50,
+          33,
+          65
+        ],
+        "offset": 3328,
+        "world": [
+          120,
+          192,
+          232
+        ],
+        "A": 0,
+        "B": 0.000006663451586064184,
+        "reference": {
+          "xyz": [
+            50,
+            33,
+            65
+          ],
+          "world": [
+            120,
+            192,
+            232
+          ],
+          "A": 0,
+          "B": 0.000006663415678455771,
+          "contributors": 1,
+          "opaque": false,
+          "Binterval": [
+            0.000006663415678455214,
+            0.000006663415678456413
+          ]
+        },
+        "errors": [
+          {
+            "node": 13,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 13,
+            "channel": "B",
+            "actual": 0.000006663451586064184,
+            "reference": 0.000006663415678455771,
+            "error": 3.590760841266981e-11,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          49,
+          34,
+          65
+        ],
+        "offset": 3584,
+        "world": [
+          112,
+          200,
+          232
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            49,
+            34,
+            65
+          ],
+          "world": [
+            112,
+            200,
+            232
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 14,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 14,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          50,
+          34,
+          65
+        ],
+        "offset": 3840,
+        "world": [
+          120,
+          200,
+          232
+        ],
+        "A": 0,
+        "B": 0.00006899165600771084,
+        "reference": {
+          "xyz": [
+            50,
+            34,
+            65
+          ],
+          "world": [
+            120,
+            200,
+            232
+          ],
+          "A": 0,
+          "B": 0.00006899148882066079,
+          "contributors": 1,
+          "opaque": false,
+          "Binterval": [
+            0.00006899148882065811,
+            0.00006899148882066388
+          ]
+        },
+        "errors": [
+          {
+            "node": 15,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 15,
+            "channel": "B",
+            "actual": 0.00006899165600771084,
+            "reference": 0.00006899148882066079,
+            "error": 1.6718705005212397e-10,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          57,
+          45,
+          64
+        ],
+        "offset": 4096,
+        "world": [
+          176,
+          288,
+          224
+        ],
+        "A": 0,
+        "B": 0.04494995251297951,
+        "reference": {
+          "xyz": [
+            57,
+            45,
+            64
+          ],
+          "world": [
+            176,
+            288,
+            224
+          ],
+          "A": 0,
+          "B": 0.044949951832859505,
+          "contributors": 2,
+          "opaque": false,
+          "Binterval": [
+            0.04494995183285928,
+            0.04494995183285979
+          ]
+        },
+        "errors": [
+          {
+            "node": 16,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 16,
+            "channel": "B",
+            "actual": 0.04494995251297951,
+            "reference": 0.044949951832859505,
+            "error": 6.801200019834752e-10,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          58,
+          45,
+          64
+        ],
+        "offset": 4352,
+        "world": [
+          184,
+          288,
+          224
+        ],
+        "A": 0,
+        "B": 0.01834508776664734,
+        "reference": {
+          "xyz": [
+            58,
+            45,
+            64
+          ],
+          "world": [
+            184,
+            288,
+            224
+          ],
+          "A": 0,
+          "B": 0.018345079463114852,
+          "contributors": 2,
+          "opaque": false,
+          "Binterval": [
+            0.01834507946311471,
+            0.01834507946311501
+          ]
+        },
+        "errors": [
+          {
+            "node": 17,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 17,
+            "channel": "B",
+            "actual": 0.01834508776664734,
+            "reference": 0.018345079463114852,
+            "error": 8.303532486597653e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          57,
+          46,
+          64
+        ],
+        "offset": 4608,
+        "world": [
+          176,
+          296,
+          224
+        ],
+        "A": 0,
+        "B": 0.02339482679963112,
+        "reference": {
+          "xyz": [
+            57,
+            46,
+            64
+          ],
+          "world": [
+            176,
+            296,
+            224
+          ],
+          "A": 0,
+          "B": 0.023394825982593542,
+          "contributors": 2,
+          "opaque": false,
+          "Binterval": [
+            0.023394825982593393,
+            0.023394825982593705
+          ]
+        },
+        "errors": [
+          {
+            "node": 18,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 18,
+            "channel": "B",
+            "actual": 0.02339482679963112,
+            "reference": 0.023394825982593542,
+            "error": 8.170375764837701e-10,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          58,
+          46,
+          64
+        ],
+        "offset": 4864,
+        "world": [
+          184,
+          296,
+          224
+        ],
+        "A": 0,
+        "B": 0.007588556036353111,
+        "reference": {
+          "xyz": [
+            58,
+            46,
+            64
+          ],
+          "world": [
+            184,
+            296,
+            224
+          ],
+          "A": 0,
+          "B": 0.0075885517229761345,
+          "contributors": 2,
+          "opaque": false,
+          "Binterval": [
+            0.007588551722976055,
+            0.0075885517229762325
+          ]
+        },
+        "errors": [
+          {
+            "node": 19,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 19,
+            "channel": "B",
+            "actual": 0.007588556036353111,
+            "reference": 0.0075885517229761345,
+            "error": 4.31337697677503e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          57,
+          45,
+          65
+        ],
+        "offset": 5120,
+        "world": [
+          176,
+          288,
+          232
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            57,
+            45,
+            65
+          ],
+          "world": [
+            176,
+            288,
+            232
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 20,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 20,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          58,
+          45,
+          65
+        ],
+        "offset": 5376,
+        "world": [
+          184,
+          288,
+          232
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            58,
+            45,
+            65
+          ],
+          "world": [
+            184,
+            288,
+            232
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 21,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 21,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          57,
+          46,
+          65
+        ],
+        "offset": 5632,
+        "world": [
+          176,
+          296,
+          232
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            57,
+            46,
+            65
+          ],
+          "world": [
+            176,
+            296,
+            232
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 22,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 22,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          58,
+          46,
+          65
+        ],
+        "offset": 5888,
+        "world": [
+          184,
+          296,
+          232
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            58,
+            46,
+            65
+          ],
+          "world": [
+            184,
+            296,
+            232
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 23,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 23,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          63,
+          24,
+          28
+        ],
+        "offset": 6144,
+        "world": [
+          224,
+          120,
+          -64
+        ],
+        "A": 0,
+        "B": 0.06750810146331787,
+        "reference": {
+          "xyz": [
+            63,
+            24,
+            28
+          ],
+          "world": [
+            224,
+            120,
+            -64
+          ],
+          "A": 0,
+          "B": 0.06750810903920025,
+          "contributors": 3,
+          "opaque": false,
+          "Binterval": [
+            0.06750810903919993,
+            0.06750810903920067
+          ]
+        },
+        "errors": [
+          {
+            "node": 24,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 24,
+            "channel": "B",
+            "actual": 0.06750810146331787,
+            "reference": 0.06750810903920025,
+            "error": 7.575882379762255e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          64,
+          24,
+          28
+        ],
+        "offset": 6400,
+        "world": [
+          232,
+          120,
+          -64
+        ],
+        "A": 0,
+        "B": 0.00005357861300581135,
+        "reference": {
+          "xyz": [
+            64,
+            24,
+            28
+          ],
+          "world": [
+            232,
+            120,
+            -64
+          ],
+          "A": 0,
+          "B": 0.00005357853567809079,
+          "contributors": 1,
+          "opaque": false,
+          "Binterval": [
+            0.00005357853567808758,
+            0.000053578535678094345
+          ]
+        },
+        "errors": [
+          {
+            "node": 25,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 25,
+            "channel": "B",
+            "actual": 0.00005357861300581135,
+            "reference": 0.00005357853567809079,
+            "error": 7.732772056142853e-11,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          63,
+          25,
+          28
+        ],
+        "offset": 6656,
+        "world": [
+          224,
+          128,
+          -64
+        ],
+        "A": 0,
+        "B": 0.0927928239107132,
+        "reference": {
+          "xyz": [
+            63,
+            25,
+            28
+          ],
+          "world": [
+            224,
+            128,
+            -64
+          ],
+          "A": 0,
+          "B": 0.09279282821001406,
+          "contributors": 4,
+          "opaque": false,
+          "Binterval": [
+            0.09279282821001367,
+            0.09279282821001461
+          ]
+        },
+        "errors": [
+          {
+            "node": 26,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 26,
+            "channel": "B",
+            "actual": 0.0927928239107132,
+            "reference": 0.09279282821001406,
+            "error": 4.29930085976693e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          64,
+          25,
+          28
+        ],
+        "offset": 6912,
+        "world": [
+          232,
+          128,
+          -64
+        ],
+        "A": 0,
+        "B": 0.002034756587818265,
+        "reference": {
+          "xyz": [
+            64,
+            25,
+            28
+          ],
+          "world": [
+            232,
+            128,
+            -64
+          ],
+          "A": 0,
+          "B": 0.002034756221754501,
+          "contributors": 1,
+          "opaque": false,
+          "Binterval": [
+            0.0020347562217544702,
+            0.002034756221754536
+          ]
+        },
+        "errors": [
+          {
+            "node": 27,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 27,
+            "channel": "B",
+            "actual": 0.002034756587818265,
+            "reference": 0.002034756221754501,
+            "error": 3.66063763936747e-10,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          63,
+          24,
+          29
+        ],
+        "offset": 7168,
+        "world": [
+          224,
+          120,
+          -56
+        ],
+        "A": 0,
+        "B": 0.06809602677822113,
+        "reference": {
+          "xyz": [
+            63,
+            24,
+            29
+          ],
+          "world": [
+            224,
+            120,
+            -56
+          ],
+          "A": 0,
+          "B": 0.06809603360177204,
+          "contributors": 4,
+          "opaque": false,
+          "Binterval": [
+            0.06809603360177172,
+            0.06809603360177247
+          ]
+        },
+        "errors": [
+          {
+            "node": 28,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 28,
+            "channel": "B",
+            "actual": 0.06809602677822113,
+            "reference": 0.06809603360177204,
+            "error": 6.8235509048664156e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          64,
+          24,
+          29
+        ],
+        "offset": 7424,
+        "world": [
+          232,
+          120,
+          -56
+        ],
+        "A": 0,
+        "B": 0.000050096161430701613,
+        "reference": {
+          "xyz": [
+            64,
+            24,
+            29
+          ],
+          "world": [
+            232,
+            120,
+            -56
+          ],
+          "A": 0,
+          "B": 0.00005009608155399198,
+          "contributors": 2,
+          "opaque": false,
+          "Binterval": [
+            0.00005009608155398918,
+            0.00005009608155399541
+          ]
+        },
+        "errors": [
+          {
+            "node": 29,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 29,
+            "channel": "B",
+            "actual": 0.000050096161430701613,
+            "reference": 0.00005009608155399198,
+            "error": 7.987670963029159e-11,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          63,
+          25,
+          29
+        ],
+        "offset": 7680,
+        "world": [
+          224,
+          128,
+          -56
+        ],
+        "A": 0,
+        "B": 0.10936422646045685,
+        "reference": {
+          "xyz": [
+            63,
+            25,
+            29
+          ],
+          "world": [
+            224,
+            128,
+            -56
+          ],
+          "A": 0,
+          "B": 0.10936423063476777,
+          "contributors": 4,
+          "opaque": false,
+          "Binterval": [
+            0.10936423063476723,
+            0.10936423063476843
+          ]
+        },
+        "errors": [
+          {
+            "node": 30,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 30,
+            "channel": "B",
+            "actual": 0.10936422646045685,
+            "reference": 0.10936423063476777,
+            "error": 4.174310924698332e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          64,
+          25,
+          29
+        ],
+        "offset": 7936,
+        "world": [
+          232,
+          128,
+          -56
+        ],
+        "A": 0,
+        "B": 0.001994289457798004,
+        "reference": {
+          "xyz": [
+            64,
+            25,
+            29
+          ],
+          "world": [
+            232,
+            128,
+            -56
+          ],
+          "A": 0,
+          "B": 0.001994288924864525,
+          "contributors": 1,
+          "opaque": false,
+          "Binterval": [
+            0.001994288924864495,
+            0.0019942889248645637
+          ]
+        },
+        "errors": [
+          {
+            "node": 31,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 31,
+            "channel": "B",
+            "actual": 0.001994289457798004,
+            "reference": 0.001994288924864525,
+            "error": 5.32933479031189e-10,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          63,
+          31,
+          49
+        ],
+        "offset": 8192,
+        "world": [
+          224,
+          176,
+          104
+        ],
+        "A": 0,
+        "B": 0.07165825366973877,
+        "reference": {
+          "xyz": [
+            63,
+            31,
+            49
+          ],
+          "world": [
+            224,
+            176,
+            104
+          ],
+          "A": 0,
+          "B": 0.07165825800161615,
+          "contributors": 3,
+          "opaque": false,
+          "Binterval": [
+            0.07165825800161585,
+            0.07165825800161654
+          ]
+        },
+        "errors": [
+          {
+            "node": 32,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 32,
+            "channel": "B",
+            "actual": 0.07165825366973877,
+            "reference": 0.07165825800161615,
+            "error": 4.3318773845779646e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          64,
+          31,
+          49
+        ],
+        "offset": 8448,
+        "world": [
+          232,
+          176,
+          104
+        ],
+        "A": 0,
+        "B": 0.0004950552829541266,
+        "reference": {
+          "xyz": [
+            64,
+            31,
+            49
+          ],
+          "world": [
+            232,
+            176,
+            104
+          ],
+          "A": 0,
+          "B": 0.0004950550823042769,
+          "contributors": 1,
+          "opaque": false,
+          "Binterval": [
+            0.0004950550823042653,
+            0.0004950550823042915
+          ]
+        },
+        "errors": [
+          {
+            "node": 33,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 33,
+            "channel": "B",
+            "actual": 0.0004950552829541266,
+            "reference": 0.0004950550823042769,
+            "error": 2.0064984970844663e-10,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          63,
+          32,
+          49
+        ],
+        "offset": 8704,
+        "world": [
+          224,
+          184,
+          104
+        ],
+        "A": 0,
+        "B": 0.11126096546649933,
+        "reference": {
+          "xyz": [
+            63,
+            32,
+            49
+          ],
+          "world": [
+            224,
+            184,
+            104
+          ],
+          "A": 0,
+          "B": 0.1112609724330876,
+          "contributors": 4,
+          "opaque": false,
+          "Binterval": [
+            0.11126097243308718,
+            0.11126097243308809
+          ]
+        },
+        "errors": [
+          {
+            "node": 34,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 34,
+            "channel": "B",
+            "actual": 0.11126096546649933,
+            "reference": 0.1112609724330876,
+            "error": 6.966588264600837e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          64,
+          32,
+          49
+        ],
+        "offset": 8960,
+        "world": [
+          232,
+          184,
+          104
+        ],
+        "A": 0,
+        "B": 0.0015055348630994558,
+        "reference": {
+          "xyz": [
+            64,
+            32,
+            49
+          ],
+          "world": [
+            232,
+            184,
+            104
+          ],
+          "A": 0,
+          "B": 0.001505534081560647,
+          "contributors": 2,
+          "opaque": false,
+          "Binterval": [
+            0.0015055340815606163,
+            0.0015055340815606844
+          ]
+        },
+        "errors": [
+          {
+            "node": 35,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 35,
+            "channel": "B",
+            "actual": 0.0015055348630994558,
+            "reference": 0.001505534081560647,
+            "error": 7.815388089298103e-10,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          63,
+          31,
+          50
+        ],
+        "offset": 9216,
+        "world": [
+          224,
+          176,
+          112
+        ],
+        "A": 0,
+        "B": 0.052773959934711456,
+        "reference": {
+          "xyz": [
+            63,
+            31,
+            50
+          ],
+          "world": [
+            224,
+            176,
+            112
+          ],
+          "A": 0,
+          "B": 0.0527739562121119,
+          "contributors": 4,
+          "opaque": false,
+          "Binterval": [
+            0.05277395621211162,
+            0.05277395621211225
+          ]
+        },
+        "errors": [
+          {
+            "node": 36,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 36,
+            "channel": "B",
+            "actual": 0.052773959934711456,
+            "reference": 0.0527739562121119,
+            "error": 3.7225995550005386e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          64,
+          31,
+          50
+        ],
+        "offset": 9472,
+        "world": [
+          232,
+          176,
+          112
+        ],
+        "A": 0,
+        "B": 0.00014313928841147572,
+        "reference": {
+          "xyz": [
+            64,
+            31,
+            50
+          ],
+          "world": [
+            232,
+            176,
+            112
+          ],
+          "A": 0,
+          "B": 0.00014313921521943177,
+          "contributors": 1,
+          "opaque": false,
+          "Binterval": [
+            0.00014313921521942616,
+            0.00014313921521943749
+          ]
+        },
+        "errors": [
+          {
+            "node": 37,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 37,
+            "channel": "B",
+            "actual": 0.00014313928841147572,
+            "reference": 0.00014313921521943177,
+            "error": 7.319204395122778e-11,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          63,
+          32,
+          50
+        ],
+        "offset": 9728,
+        "world": [
+          224,
+          184,
+          112
+        ],
+        "A": 0,
+        "B": 0.06380519270896912,
+        "reference": {
+          "xyz": [
+            63,
+            32,
+            50
+          ],
+          "world": [
+            224,
+            184,
+            112
+          ],
+          "A": 0,
+          "B": 0.06380518862918477,
+          "contributors": 4,
+          "opaque": false,
+          "Binterval": [
+            0.06380518862918443,
+            0.06380518862918517
+          ]
+        },
+        "errors": [
+          {
+            "node": 38,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 38,
+            "channel": "B",
+            "actual": 0.06380519270896912,
+            "reference": 0.06380518862918477,
+            "error": 4.079784343691273e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          64,
+          32,
+          50
+        ],
+        "offset": 9984,
+        "world": [
+          232,
+          184,
+          112
+        ],
+        "A": 0,
+        "B": 0.000141779804835096,
+        "reference": {
+          "xyz": [
+            64,
+            32,
+            50
+          ],
+          "world": [
+            232,
+            184,
+            112
+          ],
+          "A": 0,
+          "B": 0.0001417797234544638,
+          "contributors": 1,
+          "opaque": false,
+          "Binterval": [
+            0.0001417797234544582,
+            0.00014177972345446948
+          ]
+        },
+        "errors": [
+          {
+            "node": 39,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 39,
+            "channel": "B",
+            "actual": 0.000141779804835096,
+            "reference": 0.0001417797234544638,
+            "error": 8.138063221354783e-11,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          63,
+          45,
+          50
+        ],
+        "offset": 10240,
+        "world": [
+          224,
+          288,
+          112
+        ],
+        "A": 0,
+        "B": 0.00042188348015770316,
+        "reference": {
+          "xyz": [
+            63,
+            45,
+            50
+          ],
+          "world": [
+            224,
+            288,
+            112
+          ],
+          "A": 0,
+          "B": 0.00042188280629659616,
+          "contributors": 2,
+          "opaque": false,
+          "Binterval": [
+            0.0004218828062965828,
+            0.00042188280629661226
+          ]
+        },
+        "errors": [
+          {
+            "node": 40,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 40,
+            "channel": "B",
+            "actual": 0.00042188348015770316,
+            "reference": 0.00042188280629659616,
+            "error": 6.738611069969855e-10,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          64,
+          45,
+          50
+        ],
+        "offset": 10496,
+        "world": [
+          232,
+          288,
+          112
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            64,
+            45,
+            50
+          ],
+          "world": [
+            232,
+            288,
+            112
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 41,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 41,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          63,
+          46,
+          50
+        ],
+        "offset": 10752,
+        "world": [
+          224,
+          296,
+          112
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            63,
+            46,
+            50
+          ],
+          "world": [
+            224,
+            296,
+            112
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 42,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 42,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          64,
+          46,
+          50
+        ],
+        "offset": 11008,
+        "world": [
+          232,
+          296,
+          112
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            64,
+            46,
+            50
+          ],
+          "world": [
+            232,
+            296,
+            112
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 43,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 43,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          63,
+          45,
+          51
+        ],
+        "offset": 11264,
+        "world": [
+          224,
+          288,
+          120
+        ],
+        "A": 0,
+        "B": 0.0005339368944987655,
+        "reference": {
+          "xyz": [
+            63,
+            45,
+            51
+          ],
+          "world": [
+            224,
+            288,
+            120
+          ],
+          "A": 0,
+          "B": 0.0005339358294552044,
+          "contributors": 2,
+          "opaque": false,
+          "Binterval": [
+            0.0005339358294551883,
+            0.0005339358294552246
+          ]
+        },
+        "errors": [
+          {
+            "node": 44,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 44,
+            "channel": "B",
+            "actual": 0.0005339368944987655,
+            "reference": 0.0005339358294552044,
+            "error": 1.0650435610477446e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          64,
+          45,
+          51
+        ],
+        "offset": 11520,
+        "world": [
+          232,
+          288,
+          120
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            64,
+            45,
+            51
+          ],
+          "world": [
+            232,
+            288,
+            120
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 45,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 45,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          63,
+          46,
+          51
+        ],
+        "offset": 11776,
+        "world": [
+          224,
+          296,
+          120
+        ],
+        "A": 0,
+        "B": 0.000030482449801638722,
+        "reference": {
+          "xyz": [
+            63,
+            46,
+            51
+          ],
+          "world": [
+            224,
+            296,
+            120
+          ],
+          "A": 0,
+          "B": 0.000030482328317533598,
+          "contributors": 1,
+          "opaque": false,
+          "Binterval": [
+            0.00003048232831753183,
+            0.000030482328317535814
+          ]
+        },
+        "errors": [
+          {
+            "node": 46,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 46,
+            "channel": "B",
+            "actual": 0.000030482449801638722,
+            "reference": 0.000030482328317533598,
+            "error": 1.2148410512421385e-10,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          64,
+          46,
+          51
+        ],
+        "offset": 12032,
+        "world": [
+          232,
+          296,
+          120
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            64,
+            46,
+            51
+          ],
+          "world": [
+            232,
+            296,
+            120
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 47,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 47,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          63,
+          30,
+          53
+        ],
+        "offset": 12288,
+        "world": [
+          224,
+          168,
+          136
+        ],
+        "A": 0,
+        "B": 0.022675132378935814,
+        "reference": {
+          "xyz": [
+            63,
+            30,
+            53
+          ],
+          "world": [
+            224,
+            168,
+            136
+          ],
+          "A": 0,
+          "B": 0.022675136870895764,
+          "contributors": 3,
+          "opaque": false,
+          "Binterval": [
+            0.02267513687089558,
+            0.022675136870895986
+          ]
+        },
+        "errors": [
+          {
+            "node": 48,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 48,
+            "channel": "B",
+            "actual": 0.022675132378935814,
+            "reference": 0.022675136870895764,
+            "error": 4.491959949837199e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          64,
+          30,
+          53
+        ],
+        "offset": 12544,
+        "world": [
+          232,
+          168,
+          136
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            64,
+            30,
+            53
+          ],
+          "world": [
+            232,
+            168,
+            136
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 49,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 49,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          63,
+          31,
+          53
+        ],
+        "offset": 12800,
+        "world": [
+          224,
+          176,
+          136
+        ],
+        "A": 0,
+        "B": 0.04127425327897072,
+        "reference": {
+          "xyz": [
+            63,
+            31,
+            53
+          ],
+          "world": [
+            224,
+            176,
+            136
+          ],
+          "A": 0,
+          "B": 0.041274266028702745,
+          "contributors": 3,
+          "opaque": false,
+          "Binterval": [
+            0.04127426602870255,
+            0.041274266028702995
+          ]
+        },
+        "errors": [
+          {
+            "node": 50,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 50,
+            "channel": "B",
+            "actual": 0.04127425327897072,
+            "reference": 0.041274266028702745,
+            "error": 1.2749732027084182e-8,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          64,
+          31,
+          53
+        ],
+        "offset": 13056,
+        "world": [
+          232,
+          176,
+          136
+        ],
+        "A": 0,
+        "B": 0.000014547677892551292,
+        "reference": {
+          "xyz": [
+            64,
+            31,
+            53
+          ],
+          "world": [
+            232,
+            176,
+            136
+          ],
+          "A": 0,
+          "B": 0.000014547686933451402,
+          "contributors": 1,
+          "opaque": false,
+          "Binterval": [
+            0.000014547686933450325,
+            0.000014547686933452752
+          ]
+        },
+        "errors": [
+          {
+            "node": 51,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 51,
+            "channel": "B",
+            "actual": 0.000014547677892551292,
+            "reference": 0.000014547686933451402,
+            "error": 9.040900110331086e-12,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          63,
+          30,
+          54
+        ],
+        "offset": 13312,
+        "world": [
+          224,
+          168,
+          144
+        ],
+        "A": 0,
+        "B": 0.02346612699329853,
+        "reference": {
+          "xyz": [
+            63,
+            30,
+            54
+          ],
+          "world": [
+            224,
+            168,
+            144
+          ],
+          "A": 0,
+          "B": 0.02346613295275576,
+          "contributors": 6,
+          "opaque": false,
+          "Binterval": [
+            0.023466132952755545,
+            0.023466132952756014
+          ]
+        },
+        "errors": [
+          {
+            "node": 52,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 52,
+            "channel": "B",
+            "actual": 0.02346612699329853,
+            "reference": 0.02346613295275576,
+            "error": 5.9594572297816395e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          64,
+          30,
+          54
+        ],
+        "offset": 13568,
+        "world": [
+          232,
+          168,
+          144
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            64,
+            30,
+            54
+          ],
+          "world": [
+            232,
+            168,
+            144
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 53,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 53,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          63,
+          31,
+          54
+        ],
+        "offset": 13824,
+        "world": [
+          224,
+          176,
+          144
+        ],
+        "A": 0,
+        "B": 0.043932054191827774,
+        "reference": {
+          "xyz": [
+            63,
+            31,
+            54
+          ],
+          "world": [
+            224,
+            176,
+            144
+          ],
+          "A": 0,
+          "B": 0.04393206046530298,
+          "contributors": 5,
+          "opaque": false,
+          "Binterval": [
+            0.04393206046530273,
+            0.04393206046530326
+          ]
+        },
+        "errors": [
+          {
+            "node": 54,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 54,
+            "channel": "B",
+            "actual": 0.043932054191827774,
+            "reference": 0.04393206046530298,
+            "error": 6.273475204598977e-9,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          64,
+          31,
+          54
+        ],
+        "offset": 14080,
+        "world": [
+          232,
+          176,
+          144
+        ],
+        "A": 0,
+        "B": 0.000007201932476164075,
+        "reference": {
+          "xyz": [
+            64,
+            31,
+            54
+          ],
+          "world": [
+            232,
+            176,
+            144
+          ],
+          "A": 0,
+          "B": 0.00000720193740569445,
+          "contributors": 1,
+          "opaque": false,
+          "Binterval": [
+            0.000007201937405693779,
+            0.00000720193740569529
+          ]
+        },
+        "errors": [
+          {
+            "node": 55,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 55,
+            "channel": "B",
+            "actual": 0.000007201932476164075,
+            "reference": 0.00000720193740569445,
+            "error": 4.929530375171983e-12,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          47,
+          47,
+          64
+        ],
+        "offset": 14336,
+        "world": [
+          96,
+          304,
+          224
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            47,
+            47,
+            64
+          ],
+          "world": [
+            96,
+            304,
+            224
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 56,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 56,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          48,
+          47,
+          64
+        ],
+        "offset": 14592,
+        "world": [
+          104,
+          304,
+          224
+        ],
+        "A": 0,
+        "B": 0.00010991007729899138,
+        "reference": {
+          "xyz": [
+            48,
+            47,
+            64
+          ],
+          "world": [
+            104,
+            304,
+            224
+          ],
+          "A": 0,
+          "B": 0.00010990992358674013,
+          "contributors": 2,
+          "opaque": false,
+          "Binterval": [
+            0.00010990992358673553,
+            0.00010990992358674594
+          ]
+        },
+        "errors": [
+          {
+            "node": 57,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 57,
+            "channel": "B",
+            "actual": 0.00010991007729899138,
+            "reference": 0.00010990992358674013,
+            "error": 1.5371225124715445e-10,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          47,
+          48,
+          64
+        ],
+        "offset": 14848,
+        "world": [
+          96,
+          312,
+          224
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            47,
+            48,
+            64
+          ],
+          "world": [
+            96,
+            312,
+            224
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 58,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 58,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          48,
+          48,
+          64
+        ],
+        "offset": 15104,
+        "world": [
+          104,
+          312,
+          224
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            48,
+            48,
+            64
+          ],
+          "world": [
+            104,
+            312,
+            224
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 59,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 59,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          47,
+          47,
+          65
+        ],
+        "offset": 15360,
+        "world": [
+          96,
+          304,
+          232
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            47,
+            47,
+            65
+          ],
+          "world": [
+            96,
+            304,
+            232
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 60,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 60,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          48,
+          47,
+          65
+        ],
+        "offset": 15616,
+        "world": [
+          104,
+          304,
+          232
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            48,
+            47,
+            65
+          ],
+          "world": [
+            104,
+            304,
+            232
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 61,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 61,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          47,
+          48,
+          65
+        ],
+        "offset": 15872,
+        "world": [
+          96,
+          312,
+          232
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            47,
+            48,
+            65
+          ],
+          "world": [
+            96,
+            312,
+            232
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 62,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 62,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      {
+        "xyz": [
+          48,
+          48,
+          65
+        ],
+        "offset": 16128,
+        "world": [
+          104,
+          312,
+          232
+        ],
+        "A": 0,
+        "B": 0,
+        "reference": {
+          "xyz": [
+            48,
+            48,
+            65
+          ],
+          "world": [
+            104,
+            312,
+            232
+          ],
+          "A": 0,
+          "B": 0,
+          "contributors": 0,
+          "opaque": false,
+          "Binterval": [
+            0,
+            0
+          ]
+        },
+        "errors": [
+          {
+            "node": 63,
+            "channel": "A",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          },
+          {
+            "node": 63,
+            "channel": "B",
+            "actual": 0,
+            "reference": 0,
+            "error": 0,
+            "limit": 0.00002,
+            "ok": true
+          }
+        ],
+        "ok": true
+      }
+    ],
+    "points": [
+      {
+        "queryIndex": 0,
+        "pixel": [
+          310,
+          241
+        ],
+        "phase": "front",
+        "instanceIndex": 11322,
+        "sourceSlot": 11322,
+        "point": [
+          149.19461059570312,
+          218.16725158691406,
+          225.86669921875
+        ],
+        "hitBits": [
+          1125462482,
+          1129982673,
+          1130487264
+        ],
+        "status": "supported-both-models",
+        "cell": [
+          53,
+          36,
+          64
+        ],
+        "corners": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "mathematicalSupport": {
+          "status": "support-certified-box",
+          "attribution": "observed-native-front-point-v1",
+          "box": {
+            "min": [
+              149.19461059570312,
+              218.16725158691406,
+              225.86669921875
+            ],
+            "max": [
+              149.19461059570312,
+              218.16725158691406,
+              225.86669921875
+            ]
+          },
+          "lowerB": 0.0215867796617988,
+          "upperB": 0.021586779661799227,
+          "threshold": 0.00009999999747378752,
+          "visitedCells": 1,
+          "nodeQueries": 64,
+          "cornerNodes": [
+            {
+              "xyz": [
+                53,
+                36,
+                64
+              ],
+              "world": [
+                144,
+                216,
+                224
+              ],
+              "A": 0,
+              "B": 0.0406659650605544,
+              "contributors": 4,
+              "opaque": false,
+              "Binterval": [
+                0.04066596506055412,
+                0.04066596506055474
+              ]
+            },
+            {
+              "xyz": [
+                54,
+                36,
+                64
+              ],
+              "world": [
+                152,
+                216,
+                224
+              ],
+              "A": 0,
+              "B": 0.00940546349342213,
+              "contributors": 3,
+              "opaque": false,
+              "Binterval": [
+                0.009405463493422063,
+                0.009405463493422228
+              ]
+            },
+            {
+              "xyz": [
+                53,
+                37,
+                64
+              ],
+              "world": [
+                144,
+                224,
+                224
+              ],
+              "A": 0,
+              "B": 0.08662648518820369,
+              "contributors": 4,
+              "opaque": false,
+              "Binterval": [
+                0.08662648518820329,
+                0.08662648518820419
+              ]
+            },
+            {
+              "xyz": [
+                54,
+                37,
+                64
+              ],
+              "world": [
+                152,
+                224,
+                224
+              ],
+              "A": 0,
+              "B": 0.028819705260057,
+              "contributors": 3,
+              "opaque": false,
+              "Binterval": [
+                0.028819705260056835,
+                0.028819705260057216
+              ]
+            },
+            {
+              "xyz": [
+                53,
+                36,
+                65
+              ],
+              "world": [
+                144,
+                216,
+                232
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                54,
+                36,
+                65
+              ],
+              "world": [
+                152,
+                216,
+                232
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                53,
+                37,
+                65
+              ],
+              "world": [
+                144,
+                224,
+                232
+              ],
+              "A": 0,
+              "B": 0.00026931000834160896,
+              "contributors": 2,
+              "opaque": false,
+              "Binterval": [
+                0.0002693100083415999,
+                0.0002693100083416182
+              ]
+            },
+            {
+              "xyz": [
+                54,
+                37,
+                65
+              ],
+              "world": [
+                152,
+                224,
+                232
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            }
+          ],
+          "fieldAttribution": "independent mathematical f64 nodal field; no GPU nodal error enclosure supplied",
+          "gpuSupportQualified": false,
+          "scope": "multiaffine extrema of each clipped cell sub-box, all nodal B outward/fullalive; no image coverage claim",
+          "reference": {
+            "status": "complete",
+            "A": 0,
+            "B": 0.021586779661798998,
+            "c": 0,
+            "constantChannels": {
+              "A": true,
+              "B": false
+            },
+            "coefficients": [
+              {
+                "node": 0,
+                "weight": 0.19601562825809937,
+                "visible": true
+              },
+              {
+                "node": 1,
+                "weight": 0.36295312797338,
+                "visible": true
+              },
+              {
+                "node": 2,
+                "weight": 0.07283276275884587,
+                "visible": true
+              },
+              {
+                "node": 3,
+                "weight": 0.13486107866592478,
+                "visible": true
+              },
+              {
+                "node": 4,
+                "weight": 0.059658287304411584,
+                "visible": true
+              },
+              {
+                "node": 5,
+                "weight": 0.11046650809985126,
+                "visible": true
+              },
+              {
+                "node": 6,
+                "weight": 0.02216699721575255,
+                "visible": true
+              },
+              {
+                "node": 7,
+                "weight": 0.04104560972373461,
+                "visible": true
+              }
+            ],
+            "excludedCorners": 0,
+            "coefficientSum": 1
+          }
+        },
+        "storedTextureSupport": {
+          "A": 0,
+          "B": 0.021586781013965408,
+          "c": 0,
+          "exactA": {
+            "numerator": "0",
+            "denominator": "1"
+          },
+          "exactB": {
+            "numerator": "417549070882394325859749",
+            "denominator": "19342813113834066795298816"
+          },
+          "supported": true,
+          "status": "supported",
+          "threshold": 0.00009999999747378752,
+          "scope": "exact rational interpolation of eight stored f32 texels at observed f32 hit; no future shader interpolation certificate"
+        },
+        "cComparison": {
+          "compared": true,
+          "error": 0,
+          "limit": 0.000002,
+          "ok": true
+        },
+        "confirmedObservedMissing": false,
+        "coloredNumeratorCompared": false
+      },
+      {
+        "queryIndex": 1,
+        "pixel": [
+          285,
+          253
+        ],
+        "phase": "front",
+        "instanceIndex": 11164,
+        "sourceSlot": 11164,
+        "point": [
+          115.33485412597656,
+          196.7936553955078,
+          225.86669921875
+        ],
+        "hitBits": [
+          1122413426,
+          1128581933,
+          1130487264
+        ],
+        "status": "supported-both-models",
+        "cell": [
+          49,
+          33,
+          64
+        ],
+        "corners": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "mathematicalSupport": {
+          "status": "support-certified-box",
+          "attribution": "observed-native-front-point-v1",
+          "box": {
+            "min": [
+              115.33485412597656,
+              196.7936553955078,
+              225.86669921875
+            ],
+            "max": [
+              115.33485412597656,
+              196.7936553955078,
+              225.86669921875
+            ]
+          },
+          "lowerB": 0.032947064487109545,
+          "upperB": 0.032947064487110135,
+          "threshold": 0.00009999999747378752,
+          "visitedCells": 1,
+          "nodeQueries": 64,
+          "cornerNodes": [
+            {
+              "xyz": [
+                49,
+                33,
+                64
+              ],
+              "world": [
+                112,
+                192,
+                224
+              ],
+              "A": 0,
+              "B": 0.03743809289668015,
+              "contributors": 4,
+              "opaque": false,
+              "Binterval": [
+                0.037438092896679945,
+                0.0374380928966804
+              ]
+            },
+            {
+              "xyz": [
+                50,
+                33,
+                64
+              ],
+              "world": [
+                120,
+                192,
+                224
+              ],
+              "A": 0,
+              "B": 0.0381853416728642,
+              "contributors": 5,
+              "opaque": false,
+              "Binterval": [
+                0.038185341672864026,
+                0.0381853416728644
+              ]
+            },
+            {
+              "xyz": [
+                49,
+                34,
+                64
+              ],
+              "world": [
+                112,
+                200,
+                224
+              ],
+              "A": 0,
+              "B": 0.04002596416874734,
+              "contributors": 4,
+              "opaque": false,
+              "Binterval": [
+                0.04002596416874712,
+                0.04002596416874766
+              ]
+            },
+            {
+              "xyz": [
+                50,
+                34,
+                64
+              ],
+              "world": [
+                120,
+                200,
+                224
+              ],
+              "A": 0,
+              "B": 0.05546120416986445,
+              "contributors": 5,
+              "opaque": false,
+              "Binterval": [
+                0.05546120416986416,
+                0.05546120416986477
+              ]
+            },
+            {
+              "xyz": [
+                49,
+                33,
+                65
+              ],
+              "world": [
+                112,
+                192,
+                232
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                50,
+                33,
+                65
+              ],
+              "world": [
+                120,
+                192,
+                232
+              ],
+              "A": 0,
+              "B": 0.000006663415678455771,
+              "contributors": 1,
+              "opaque": false,
+              "Binterval": [
+                0.000006663415678455214,
+                0.000006663415678456413
+              ]
+            },
+            {
+              "xyz": [
+                49,
+                34,
+                65
+              ],
+              "world": [
+                112,
+                200,
+                232
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                50,
+                34,
+                65
+              ],
+              "world": [
+                120,
+                200,
+                232
+              ],
+              "A": 0,
+              "B": 0.00006899148882066079,
+              "contributors": 1,
+              "opaque": false,
+              "Binterval": [
+                0.00006899148882065811,
+                0.00006899148882066388
+              ]
+            }
+          ],
+          "fieldAttribution": "independent mathematical f64 nodal field; no GPU nodal error enclosure supplied",
+          "gpuSupportQualified": false,
+          "scope": "multiaffine extrema of each clipped cell sub-box, all nodal B outward/fullalive; no image coverage claim",
+          "reference": {
+            "status": "complete",
+            "A": 0,
+            "B": 0.032947064487109816,
+            "c": 0,
+            "constantChannels": {
+              "A": true,
+              "B": false
+            },
+            "coefficients": [
+              {
+                "node": 0,
+                "weight": 0.17918420625948284,
+                "visible": true
+              },
+              {
+                "node": 1,
+                "weight": 0.1280888541731524,
+                "visible": true
+              },
+              {
+                "node": 2,
+                "weight": 0.26788990051853534,
+                "visible": true
+              },
+              {
+                "node": 3,
+                "weight": 0.1914996367050794,
+                "visible": true
+              },
+              {
+                "node": 4,
+                "weight": 0.054535564089642774,
+                "visible": true
+              },
+              {
+                "node": 5,
+                "weight": 0.038984451039245416,
+                "visible": true
+              },
+              {
+                "node": 6,
+                "weight": 0.08153356338526874,
+                "visible": true
+              },
+              {
+                "node": 7,
+                "weight": 0.05828382382959307,
+                "visible": true
+              }
+            ],
+            "excludedCorners": 0,
+            "coefficientSum": 1
+          }
+        },
+        "storedTextureSupport": {
+          "A": 0,
+          "B": 0.03294706483707113,
+          "c": 0,
+          "exactA": {
+            "numerator": "0",
+            "denominator": "1"
+          },
+          "exactB": {
+            "numerator": "326291925909934449802699665",
+            "denominator": "9903520314283042199192993792"
+          },
+          "supported": true,
+          "status": "supported",
+          "threshold": 0.00009999999747378752,
+          "scope": "exact rational interpolation of eight stored f32 texels at observed f32 hit; no future shader interpolation certificate"
+        },
+        "cComparison": {
+          "compared": true,
+          "error": 0,
+          "limit": 0.000002,
+          "ok": true
+        },
+        "confirmedObservedMissing": false,
+        "coloredNumeratorCompared": false
+      },
+      {
+        "queryIndex": 2,
+        "pixel": [
+          338,
+          177
+        ],
+        "phase": "front",
+        "instanceIndex": 11420,
+        "sourceSlot": 11420,
+        "point": [
+          182.79226684570312,
+          290.4648132324219,
+          225.86669921875
+        ],
+        "hitBits": [
+          1127664338,
+          1133591423,
+          1130487264
+        ],
+        "status": "supported-both-models",
+        "cell": [
+          57,
+          45,
+          64
+        ],
+        "corners": [
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23
+        ],
+        "mathematicalSupport": {
+          "status": "support-certified-box",
+          "attribution": "observed-native-front-point-v1",
+          "box": {
+            "min": [
+              182.79226684570312,
+              290.4648132324219,
+              225.86669921875
+            ],
+            "max": [
+              182.79226684570312,
+              290.4648132324219,
+              225.86669921875
+            ]
+          },
+          "lowerB": 0.014217871184504455,
+          "upperB": 0.014217871184504764,
+          "threshold": 0.00009999999747378752,
+          "visitedCells": 1,
+          "nodeQueries": 64,
+          "cornerNodes": [
+            {
+              "xyz": [
+                57,
+                45,
+                64
+              ],
+              "world": [
+                176,
+                288,
+                224
+              ],
+              "A": 0,
+              "B": 0.044949951832859505,
+              "contributors": 2,
+              "opaque": false,
+              "Binterval": [
+                0.04494995183285928,
+                0.04494995183285979
+              ]
+            },
+            {
+              "xyz": [
+                58,
+                45,
+                64
+              ],
+              "world": [
+                184,
+                288,
+                224
+              ],
+              "A": 0,
+              "B": 0.018345079463114852,
+              "contributors": 2,
+              "opaque": false,
+              "Binterval": [
+                0.01834507946311471,
+                0.01834507946311501
+              ]
+            },
+            {
+              "xyz": [
+                57,
+                46,
+                64
+              ],
+              "world": [
+                176,
+                296,
+                224
+              ],
+              "A": 0,
+              "B": 0.023394825982593542,
+              "contributors": 2,
+              "opaque": false,
+              "Binterval": [
+                0.023394825982593393,
+                0.023394825982593705
+              ]
+            },
+            {
+              "xyz": [
+                58,
+                46,
+                64
+              ],
+              "world": [
+                184,
+                296,
+                224
+              ],
+              "A": 0,
+              "B": 0.0075885517229761345,
+              "contributors": 2,
+              "opaque": false,
+              "Binterval": [
+                0.007588551722976055,
+                0.0075885517229762325
+              ]
+            },
+            {
+              "xyz": [
+                57,
+                45,
+                65
+              ],
+              "world": [
+                176,
+                288,
+                232
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                58,
+                45,
+                65
+              ],
+              "world": [
+                184,
+                288,
+                232
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                57,
+                46,
+                65
+              ],
+              "world": [
+                176,
+                296,
+                232
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                58,
+                46,
+                65
+              ],
+              "world": [
+                184,
+                296,
+                232
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            }
+          ],
+          "fieldAttribution": "independent mathematical f64 nodal field; no GPU nodal error enclosure supplied",
+          "gpuSupportQualified": false,
+          "scope": "multiaffine extrema of each clipped cell sub-box, all nodal B outward/fullalive; no image coverage claim",
+          "reference": {
+            "status": "complete",
+            "A": 0,
+            "B": 0.014217871184504604,
+            "c": 0,
+            "constantChannels": {
+              "A": true,
+              "B": false
+            },
+            "coefficients": [
+              {
+                "node": 0,
+                "weight": 0.08008064644184909,
+                "visible": true
+              },
+              {
+                "node": 1,
+                "weight": 0.4503719367761443,
+                "visible": true
+              },
+              {
+                "node": 2,
+                "weight": 0.03565983322675326,
+                "visible": true
+              },
+              {
+                "node": 3,
+                "weight": 0.20055018121150336,
+                "visible": true
+              },
+              {
+                "node": 4,
+                "weight": 0.024372925033611104,
+                "visible": true
+              },
+              {
+                "node": 5,
+                "weight": 0.13707283769566114,
+                "visible": true
+              },
+              {
+                "node": 6,
+                "weight": 0.010853239584895924,
+                "visible": true
+              },
+              {
+                "node": 7,
+                "weight": 0.06103840002958183,
+                "visible": true
+              }
+            ],
+            "excludedCorners": 0,
+            "coefficientSum": 1
+          }
+        },
+        "storedTextureSupport": {
+          "A": 0,
+          "B": 0.014217875872831019,
+          "c": 0,
+          "exactA": {
+            "numerator": "0",
+            "denominator": "1"
+          },
+          "exactB": {
+            "numerator": "8594178621370650283917",
+            "denominator": "604462909807314587353088"
+          },
+          "supported": true,
+          "status": "supported",
+          "threshold": 0.00009999999747378752,
+          "scope": "exact rational interpolation of eight stored f32 texels at observed f32 hit; no future shader interpolation certificate"
+        },
+        "cComparison": {
+          "compared": true,
+          "error": 0,
+          "limit": 0.000002,
+          "ok": true
+        },
+        "confirmedObservedMissing": false,
+        "coloredNumeratorCompared": false
+      },
+      {
+        "queryIndex": 3,
+        "pixel": [
+          472,
+          256
+        ],
+        "phase": "front",
+        "instanceIndex": 3701,
+        "sourceSlot": 3701,
+        "point": [
+          225.86668395996094,
+          122.76276397705078,
+          -62.60475540161133
+        ],
+        "hitBits": [
+          1130487263,
+          1123387017,
+          3262802757
+        ],
+        "status": "supported-both-models",
+        "cell": [
+          63,
+          24,
+          28
+        ],
+        "corners": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "mathematicalSupport": {
+          "status": "support-certified-box",
+          "attribution": "observed-native-front-point-v1",
+          "box": {
+            "min": [
+              225.86668395996094,
+              122.76276397705078,
+              -62.60475540161133
+            ],
+            "max": [
+              225.86668395996094,
+              122.76276397705078,
+              -62.60475540161133
+            ]
+          },
+          "lowerB": 0.059438714314637896,
+          "upperB": 0.05943871431463882,
+          "threshold": 0.00009999999747378752,
+          "visitedCells": 1,
+          "nodeQueries": 64,
+          "cornerNodes": [
+            {
+              "xyz": [
+                63,
+                24,
+                28
+              ],
+              "world": [
+                224,
+                120,
+                -64
+              ],
+              "A": 0,
+              "B": 0.06750810903920025,
+              "contributors": 3,
+              "opaque": false,
+              "Binterval": [
+                0.06750810903919993,
+                0.06750810903920067
+              ]
+            },
+            {
+              "xyz": [
+                64,
+                24,
+                28
+              ],
+              "world": [
+                232,
+                120,
+                -64
+              ],
+              "A": 0,
+              "B": 0.00005357853567809079,
+              "contributors": 1,
+              "opaque": false,
+              "Binterval": [
+                0.00005357853567808758,
+                0.000053578535678094345
+              ]
+            },
+            {
+              "xyz": [
+                63,
+                25,
+                28
+              ],
+              "world": [
+                224,
+                128,
+                -64
+              ],
+              "A": 0,
+              "B": 0.09279282821001406,
+              "contributors": 4,
+              "opaque": false,
+              "Binterval": [
+                0.09279282821001367,
+                0.09279282821001461
+              ]
+            },
+            {
+              "xyz": [
+                64,
+                25,
+                28
+              ],
+              "world": [
+                232,
+                128,
+                -64
+              ],
+              "A": 0,
+              "B": 0.002034756221754501,
+              "contributors": 1,
+              "opaque": false,
+              "Binterval": [
+                0.0020347562217544702,
+                0.002034756221754536
+              ]
+            },
+            {
+              "xyz": [
+                63,
+                24,
+                29
+              ],
+              "world": [
+                224,
+                120,
+                -56
+              ],
+              "A": 0,
+              "B": 0.06809603360177204,
+              "contributors": 4,
+              "opaque": false,
+              "Binterval": [
+                0.06809603360177172,
+                0.06809603360177247
+              ]
+            },
+            {
+              "xyz": [
+                64,
+                24,
+                29
+              ],
+              "world": [
+                232,
+                120,
+                -56
+              ],
+              "A": 0,
+              "B": 0.00005009608155399198,
+              "contributors": 2,
+              "opaque": false,
+              "Binterval": [
+                0.00005009608155398918,
+                0.00005009608155399541
+              ]
+            },
+            {
+              "xyz": [
+                63,
+                25,
+                29
+              ],
+              "world": [
+                224,
+                128,
+                -56
+              ],
+              "A": 0,
+              "B": 0.10936423063476777,
+              "contributors": 4,
+              "opaque": false,
+              "Binterval": [
+                0.10936423063476723,
+                0.10936423063476843
+              ]
+            },
+            {
+              "xyz": [
+                64,
+                25,
+                29
+              ],
+              "world": [
+                232,
+                128,
+                -56
+              ],
+              "A": 0,
+              "B": 0.001994288924864525,
+              "contributors": 1,
+              "opaque": false,
+              "Binterval": [
+                0.001994288924864495,
+                0.0019942889248645637
+              ]
+            }
+          ],
+          "fieldAttribution": "independent mathematical f64 nodal field; no GPU nodal error enclosure supplied",
+          "gpuSupportQualified": false,
+          "scope": "multiaffine extrema of each clipped cell sub-box, all nodal B outward/fullalive; no image coverage claim",
+          "reference": {
+            "status": "complete",
+            "A": 0,
+            "B": 0.0594387143146383,
+            "c": 0,
+            "constantChannels": {
+              "A": true,
+              "B": false
+            },
+            "coefficients": [
+              {
+                "node": 0,
+                "weight": 0.4143661478013462,
+                "visible": true
+              },
+              {
+                "node": 1,
+                "weight": 0.1261129602000176,
+                "visible": true
+              },
+              {
+                "node": 2,
+                "weight": 0.21858779353048818,
+                "visible": true
+              },
+              {
+                "node": 3,
+                "weight": 0.06652752366956403,
+                "visible": true
+              },
+              {
+                "node": 4,
+                "weight": 0.08753422258966682,
+                "visible": true
+              },
+              {
+                "node": 5,
+                "weight": 0.02664117227762174,
+                "visible": true
+              },
+              {
+                "node": 6,
+                "weight": 0.04617634108338163,
+                "visible": true
+              },
+              {
+                "node": 7,
+                "weight": 0.01405383884791379,
+                "visible": true
+              }
+            ],
+            "excludedCorners": 0,
+            "coefficientSum": 1
+          }
+        },
+        "storedTextureSupport": {
+          "A": 0,
+          "B": 0.0594387094893489,
+          "c": 0,
+          "exactA": {
+            "numerator": "0",
+            "denominator": "1"
+          },
+          "exactB": {
+            "numerator": "18836878940241122533626072461",
+            "denominator": "316912650057057350374175801344"
+          },
+          "supported": true,
+          "status": "supported",
+          "threshold": 0.00009999999747378752,
+          "scope": "exact rational interpolation of eight stored f32 texels at observed f32 hit; no future shader interpolation certificate"
+        },
+        "cComparison": {
+          "compared": true,
+          "error": 0,
+          "limit": 0.000002,
+          "ok": true
+        },
+        "confirmedObservedMissing": false,
+        "coloredNumeratorCompared": false
+      },
+      {
+        "queryIndex": 4,
+        "pixel": [
+          424,
+          255
+        ],
+        "phase": "front",
+        "instanceIndex": 9664,
+        "sourceSlot": 9664,
+        "point": [
+          225.86668395996094,
+          182.0502471923828,
+          109.89289855957031
+        ],
+        "hitBits": [
+          1130487263,
+          1127615709,
+          1121700138
+        ],
+        "status": "supported-both-models",
+        "cell": [
+          63,
+          31,
+          49
+        ],
+        "corners": [
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "mathematicalSupport": {
+          "status": "support-certified-box",
+          "attribution": "observed-native-front-point-v1",
+          "box": {
+            "min": [
+              225.86668395996094,
+              182.0502471923828,
+              109.89289855957031
+            ],
+            "max": [
+              225.86668395996094,
+              182.0502471923828,
+              109.89289855957031
+            ]
+          },
+          "lowerB": 0.05513441920557548,
+          "upperB": 0.05513441920557641,
+          "threshold": 0.00009999999747378752,
+          "visitedCells": 1,
+          "nodeQueries": 64,
+          "cornerNodes": [
+            {
+              "xyz": [
+                63,
+                31,
+                49
+              ],
+              "world": [
+                224,
+                176,
+                104
+              ],
+              "A": 0,
+              "B": 0.07165825800161615,
+              "contributors": 3,
+              "opaque": false,
+              "Binterval": [
+                0.07165825800161585,
+                0.07165825800161654
+              ]
+            },
+            {
+              "xyz": [
+                64,
+                31,
+                49
+              ],
+              "world": [
+                232,
+                176,
+                104
+              ],
+              "A": 0,
+              "B": 0.0004950550823042769,
+              "contributors": 1,
+              "opaque": false,
+              "Binterval": [
+                0.0004950550823042653,
+                0.0004950550823042915
+              ]
+            },
+            {
+              "xyz": [
+                63,
+                32,
+                49
+              ],
+              "world": [
+                224,
+                184,
+                104
+              ],
+              "A": 0,
+              "B": 0.1112609724330876,
+              "contributors": 4,
+              "opaque": false,
+              "Binterval": [
+                0.11126097243308718,
+                0.11126097243308809
+              ]
+            },
+            {
+              "xyz": [
+                64,
+                32,
+                49
+              ],
+              "world": [
+                232,
+                184,
+                104
+              ],
+              "A": 0,
+              "B": 0.001505534081560647,
+              "contributors": 2,
+              "opaque": false,
+              "Binterval": [
+                0.0015055340815606163,
+                0.0015055340815606844
+              ]
+            },
+            {
+              "xyz": [
+                63,
+                31,
+                50
+              ],
+              "world": [
+                224,
+                176,
+                112
+              ],
+              "A": 0,
+              "B": 0.0527739562121119,
+              "contributors": 4,
+              "opaque": false,
+              "Binterval": [
+                0.05277395621211162,
+                0.05277395621211225
+              ]
+            },
+            {
+              "xyz": [
+                64,
+                31,
+                50
+              ],
+              "world": [
+                232,
+                176,
+                112
+              ],
+              "A": 0,
+              "B": 0.00014313921521943177,
+              "contributors": 1,
+              "opaque": false,
+              "Binterval": [
+                0.00014313921521942616,
+                0.00014313921521943749
+              ]
+            },
+            {
+              "xyz": [
+                63,
+                32,
+                50
+              ],
+              "world": [
+                224,
+                184,
+                112
+              ],
+              "A": 0,
+              "B": 0.06380518862918477,
+              "contributors": 4,
+              "opaque": false,
+              "Binterval": [
+                0.06380518862918443,
+                0.06380518862918517
+              ]
+            },
+            {
+              "xyz": [
+                64,
+                32,
+                50
+              ],
+              "world": [
+                232,
+                184,
+                112
+              ],
+              "A": 0,
+              "B": 0.0001417797234544638,
+              "contributors": 1,
+              "opaque": false,
+              "Binterval": [
+                0.0001417797234544582,
+                0.00014177972345446948
+              ]
+            }
+          ],
+          "fieldAttribution": "independent mathematical f64 nodal field; no GPU nodal error enclosure supplied",
+          "gpuSupportQualified": false,
+          "scope": "multiaffine extrema of each clipped cell sub-box, all nodal B outward/fullalive; no image coverage claim",
+          "reference": {
+            "status": "complete",
+            "A": 0,
+            "B": 0.05513441920557592,
+            "c": 0,
+            "constantChannels": {
+              "A": true,
+              "B": false
+            },
+            "coefficients": [
+              {
+                "node": 0,
+                "weight": 0.04921419448545584,
+                "visible": true
+              },
+              {
+                "node": 1,
+                "weight": 0.014978414099106711,
+                "visible": true
+              },
+              {
+                "node": 2,
+                "weight": 0.1527157908673069,
+                "visible": true
+              },
+              {
+                "node": 3,
+                "weight": 0.046479280601841484,
+                "visible": true
+              },
+              {
+                "node": 4,
+                "weight": 0.13763658940625811,
+                "visible": true
+              },
+              {
+                "node": 5,
+                "weight": 0.04188990296132778,
+                "visible": true
+              },
+              {
+                "node": 6,
+                "weight": 0.42709793024586196,
+                "visible": true
+              },
+              {
+                "node": 7,
+                "weight": 0.12998789733284122,
+                "visible": true
+              }
+            ],
+            "excludedCorners": 0,
+            "coefficientSum": 1
+          }
+        },
+        "storedTextureSupport": {
+          "A": 0,
+          "B": 0.05513442023628667,
+          "c": 0,
+          "exactA": {
+            "numerator": "0",
+            "denominator": "1"
+          },
+          "exactB": {
+            "numerator": "546024850826283041855266235",
+            "denominator": "9903520314283042199192993792"
+          },
+          "supported": true,
+          "status": "supported",
+          "threshold": 0.00009999999747378752,
+          "scope": "exact rational interpolation of eight stored f32 texels at observed f32 hit; no future shader interpolation certificate"
+        },
+        "cComparison": {
+          "compared": true,
+          "error": 0,
+          "limit": 0.000002,
+          "ok": true
+        },
+        "confirmedObservedMissing": false,
+        "coloredNumeratorCompared": false
+      },
+      {
+        "queryIndex": 5,
+        "pixel": [
+          428,
+          159
+        ],
+        "phase": "front",
+        "instanceIndex": 9847,
+        "sourceSlot": 9847,
+        "point": [
+          225.86668395996094,
+          294.78802490234375,
+          118.88508605957031
+        ],
+        "hitBits": [
+          1130487263,
+          1133733086,
+          1122878762
+        ],
+        "status": "missing-confirmed-observed-front-point",
+        "cell": [
+          63,
+          45,
+          50
+        ],
+        "corners": [
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47
+        ],
+        "mathematicalSupport": {
+          "status": "witnessed-missing",
+          "attribution": "observed-native-front-point-v1",
+          "box": {
+            "min": [
+              225.86668395996094,
+              294.78802490234375,
+              118.88508605957031
+            ],
+            "max": [
+              225.86668395996094,
+              294.78802490234375,
+              118.88508605957031
+            ]
+          },
+          "lowerB": 0.00007726720697439928,
+          "upperB": 0.00007726720697440625,
+          "threshold": 0.00009999999747378752,
+          "visitedCells": 1,
+          "nodeQueries": 64,
+          "cornerNodes": [
+            {
+              "xyz": [
+                63,
+                45,
+                50
+              ],
+              "world": [
+                224,
+                288,
+                112
+              ],
+              "A": 0,
+              "B": 0.00042188280629659616,
+              "contributors": 2,
+              "opaque": false,
+              "Binterval": [
+                0.0004218828062965828,
+                0.00042188280629661226
+              ]
+            },
+            {
+              "xyz": [
+                64,
+                45,
+                50
+              ],
+              "world": [
+                232,
+                288,
+                112
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                63,
+                46,
+                50
+              ],
+              "world": [
+                224,
+                296,
+                112
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                64,
+                46,
+                50
+              ],
+              "world": [
+                232,
+                296,
+                112
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                63,
+                45,
+                51
+              ],
+              "world": [
+                224,
+                288,
+                120
+              ],
+              "A": 0,
+              "B": 0.0005339358294552044,
+              "contributors": 2,
+              "opaque": false,
+              "Binterval": [
+                0.0005339358294551883,
+                0.0005339358294552246
+              ]
+            },
+            {
+              "xyz": [
+                64,
+                45,
+                51
+              ],
+              "world": [
+                232,
+                288,
+                120
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                63,
+                46,
+                51
+              ],
+              "world": [
+                224,
+                296,
+                120
+              ],
+              "A": 0,
+              "B": 0.000030482328317533598,
+              "contributors": 1,
+              "opaque": false,
+              "Binterval": [
+                0.00003048232831753183,
+                0.000030482328317535814
+              ]
+            },
+            {
+              "xyz": [
+                64,
+                46,
+                51
+              ],
+              "world": [
+                232,
+                296,
+                120
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            }
+          ],
+          "fieldAttribution": "independent mathematical f64 nodal field; no GPU nodal error enclosure supplied",
+          "gpuSupportQualified": false,
+          "scope": "multiaffine extrema of each clipped cell sub-box, all nodal B outward/fullalive; no image coverage claim",
+          "reference": {
+            "status": "unsupported",
+            "A": 0,
+            "B": 0.00007726720697440242,
+            "c": null,
+            "constantChannels": {
+              "A": true,
+              "B": false
+            },
+            "coefficients": [
+              {
+                "node": 0,
+                "weight": 0.01618677854368386,
+                "visible": true
+              },
+              {
+                "node": 1,
+                "weight": 0.00492647039116903,
+                "visible": true
+              },
+              {
+                "node": 2,
+                "weight": 0.09065883948913736,
+                "visible": true
+              },
+              {
+                "node": 3,
+                "weight": 0.027592154129720686,
+                "visible": true
+              },
+              {
+                "node": 4,
+                "weight": 0.09996050749667532,
+                "visible": true
+              },
+              {
+                "node": 5,
+                "weight": 0.030423130775503043,
+                "visible": true
+              },
+              {
+                "node": 6,
+                "weight": 0.5598583794753863,
+                "visible": true
+              },
+              {
+                "node": 7,
+                "weight": 0.17039373969872443,
+                "visible": true
+              }
+            ],
+            "excludedCorners": 0,
+            "coefficientSum": 1
+          }
+        },
+        "storedTextureSupport": {
+          "A": 0,
+          "B": 0.00007726739235823204,
+          "c": null,
+          "exactA": {
+            "numerator": "0",
+            "denominator": "1"
+          },
+          "exactB": {
+            "numerator": "95652398731428654795609",
+            "denominator": "1237940039285380274899124224"
+          },
+          "supported": false,
+          "status": "missing",
+          "threshold": 0.00009999999747378752,
+          "scope": "exact rational interpolation of eight stored f32 texels at observed f32 hit; no future shader interpolation certificate"
+        },
+        "cComparison": {
+          "compared": false,
+          "error": null,
+          "limit": 0.000002,
+          "ok": true
+        },
+        "confirmedObservedMissing": true,
+        "coloredNumeratorCompared": false
+      },
+      {
+        "queryIndex": 6,
+        "pixel": [
+          412,
+          270
+        ],
+        "phase": "front",
+        "instanceIndex": 8782,
+        "sourceSlot": 8782,
+        "point": [
+          225.86666870117188,
+          174.0644073486328,
+          139.77554321289062
+        ],
+        "hitBits": [
+          1130487262,
+          1127092349,
+          1124845194
+        ],
+        "status": "supported-both-models",
+        "cell": [
+          63,
+          30,
+          53
+        ],
+        "corners": [
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55
+        ],
+        "mathematicalSupport": {
+          "status": "support-certified-box",
+          "attribution": "observed-native-front-point-v1",
+          "box": {
+            "min": [
+              225.86666870117188,
+              174.0644073486328,
+              139.77554321289062
+            ],
+            "max": [
+              225.86666870117188,
+              174.0644073486328,
+              139.77554321289062
+            ]
+          },
+          "lowerB": 0.028993748220288197,
+          "upperB": 0.028993748220288714,
+          "threshold": 0.00009999999747378752,
+          "visitedCells": 1,
+          "nodeQueries": 64,
+          "cornerNodes": [
+            {
+              "xyz": [
+                63,
+                30,
+                53
+              ],
+              "world": [
+                224,
+                168,
+                136
+              ],
+              "A": 0,
+              "B": 0.022675136870895764,
+              "contributors": 3,
+              "opaque": false,
+              "Binterval": [
+                0.02267513687089558,
+                0.022675136870895986
+              ]
+            },
+            {
+              "xyz": [
+                64,
+                30,
+                53
+              ],
+              "world": [
+                232,
+                168,
+                136
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                63,
+                31,
+                53
+              ],
+              "world": [
+                224,
+                176,
+                136
+              ],
+              "A": 0,
+              "B": 0.041274266028702745,
+              "contributors": 3,
+              "opaque": false,
+              "Binterval": [
+                0.04127426602870255,
+                0.041274266028702995
+              ]
+            },
+            {
+              "xyz": [
+                64,
+                31,
+                53
+              ],
+              "world": [
+                232,
+                176,
+                136
+              ],
+              "A": 0,
+              "B": 0.000014547686933451402,
+              "contributors": 1,
+              "opaque": false,
+              "Binterval": [
+                0.000014547686933450325,
+                0.000014547686933452752
+              ]
+            },
+            {
+              "xyz": [
+                63,
+                30,
+                54
+              ],
+              "world": [
+                224,
+                168,
+                144
+              ],
+              "A": 0,
+              "B": 0.02346613295275576,
+              "contributors": 6,
+              "opaque": false,
+              "Binterval": [
+                0.023466132952755545,
+                0.023466132952756014
+              ]
+            },
+            {
+              "xyz": [
+                64,
+                30,
+                54
+              ],
+              "world": [
+                232,
+                168,
+                144
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                63,
+                31,
+                54
+              ],
+              "world": [
+                224,
+                176,
+                144
+              ],
+              "A": 0,
+              "B": 0.04393206046530298,
+              "contributors": 5,
+              "opaque": false,
+              "Binterval": [
+                0.04393206046530273,
+                0.04393206046530326
+              ]
+            },
+            {
+              "xyz": [
+                64,
+                31,
+                54
+              ],
+              "world": [
+                232,
+                176,
+                144
+              ],
+              "A": 0,
+              "B": 0.00000720193740569445,
+              "contributors": 1,
+              "opaque": false,
+              "Binterval": [
+                0.000007201937405693779,
+                0.00000720193740569529
+              ]
+            }
+          ],
+          "fieldAttribution": "independent mathematical f64 nodal field; no GPU nodal error enclosure supplied",
+          "gpuSupportQualified": false,
+          "scope": "multiaffine extrema of each clipped cell sub-box, all nodal B outward/fullalive; no image coverage claim",
+          "reference": {
+            "status": "complete",
+            "A": 0,
+            "B": 0.028993748220288437,
+            "c": 0,
+            "constantChannels": {
+              "A": true,
+              "B": false
+            },
+            "coefficients": [
+              {
+                "node": 0,
+                "weight": 0.0979515470927819,
+                "visible": true
+              },
+              {
+                "node": 1,
+                "weight": 0.029811382800142255,
+                "visible": true
+              },
+              {
+                "node": 2,
+                "weight": 0.3068920940466686,
+                "visible": true
+              },
+              {
+                "node": 3,
+                "weight": 0.09340207444907914,
+                "visible": true
+              },
+              {
+                "node": 4,
+                "weight": 0.08754268713240695,
+                "visible": true
+              },
+              {
+                "node": 5,
+                "weight": 0.026643464395567334,
+                "visible": true
+              },
+              {
+                "node": 6,
+                "weight": 0.27428008408165816,
+                "visible": true
+              },
+              {
+                "node": 7,
+                "weight": 0.08347666600169565,
+                "visible": true
+              }
+            ],
+            "excludedCorners": 0,
+            "coefficientSum": 1
+          }
+        },
+        "storedTextureSupport": {
+          "A": 0,
+          "B": 0.028993741623849906,
+          "c": 0,
+          "exactA": {
+            "numerator": "0",
+            "denominator": "1"
+          },
+          "exactB": {
+            "numerator": "2297120873270970707296234041",
+            "denominator": "79228162514264337593543950336"
+          },
+          "supported": true,
+          "status": "supported",
+          "threshold": 0.00009999999747378752,
+          "scope": "exact rational interpolation of eight stored f32 texels at observed f32 hit; no future shader interpolation certificate"
+        },
+        "cComparison": {
+          "compared": true,
+          "error": 0,
+          "limit": 0.000002,
+          "ok": true
+        },
+        "confirmedObservedMissing": false,
+        "coloredNumeratorCompared": false
+      },
+      {
+        "queryIndex": 7,
+        "pixel": [
+          269,
+          151
+        ],
+        "phase": "front",
+        "instanceIndex": 11402,
+        "sourceSlot": 11402,
+        "point": [
+          97.49488830566406,
+          305.6756286621094,
+          225.86668395996094
+        ],
+        "hitBits": [
+          1120075106,
+          1134089851,
+          1130487263
+        ],
+        "status": "missing-confirmed-observed-front-point",
+        "cell": [
+          47,
+          47,
+          64
+        ],
+        "corners": [
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63
+        ],
+        "mathematicalSupport": {
+          "status": "witnessed-missing",
+          "attribution": "observed-native-front-point-v1",
+          "box": {
+            "min": [
+              97.49488830566406,
+              305.6756286621094,
+              225.86668395996094
+            ],
+            "max": [
+              97.49488830566406,
+              305.6756286621094,
+              225.86668395996094
+            ]
+          },
+          "lowerB": 0.000012447679422446598,
+          "upperB": 0.00001244767942244782,
+          "threshold": 0.00009999999747378752,
+          "visitedCells": 1,
+          "nodeQueries": 64,
+          "cornerNodes": [
+            {
+              "xyz": [
+                47,
+                47,
+                64
+              ],
+              "world": [
+                96,
+                304,
+                224
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                48,
+                47,
+                64
+              ],
+              "world": [
+                104,
+                304,
+                224
+              ],
+              "A": 0,
+              "B": 0.00010990992358674013,
+              "contributors": 2,
+              "opaque": false,
+              "Binterval": [
+                0.00010990992358673553,
+                0.00010990992358674594
+              ]
+            },
+            {
+              "xyz": [
+                47,
+                48,
+                64
+              ],
+              "world": [
+                96,
+                312,
+                224
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                48,
+                48,
+                64
+              ],
+              "world": [
+                104,
+                312,
+                224
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                47,
+                47,
+                65
+              ],
+              "world": [
+                96,
+                304,
+                232
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                48,
+                47,
+                65
+              ],
+              "world": [
+                104,
+                304,
+                232
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                47,
+                48,
+                65
+              ],
+              "world": [
+                96,
+                312,
+                232
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            },
+            {
+              "xyz": [
+                48,
+                48,
+                65
+              ],
+              "world": [
+                104,
+                312,
+                232
+              ],
+              "A": 0,
+              "B": 0,
+              "contributors": 0,
+              "opaque": false,
+              "Binterval": [
+                0,
+                0
+              ]
+            }
+          ],
+          "fieldAttribution": "independent mathematical f64 nodal field; no GPU nodal error enclosure supplied",
+          "gpuSupportQualified": false,
+          "scope": "multiaffine extrema of each clipped cell sub-box, all nodal B outward/fullalive; no image coverage claim",
+          "reference": {
+            "status": "unsupported",
+            "A": 0,
+            "B": 0.000012447679422447142,
+            "c": null,
+            "constantChannels": {
+              "A": true,
+              "B": false
+            },
+            "coefficients": [
+              {
+                "node": 0,
+                "weight": 0.49283041503433517,
+                "visible": true
+              },
+              {
+                "node": 1,
+                "weight": 0.1132534626195379,
+                "visible": true
+              },
+              {
+                "node": 2,
+                "weight": 0.13057436460810684,
+                "visible": true
+              },
+              {
+                "node": 3,
+                "weight": 0.030006262742902898,
+                "visible": true
+              },
+              {
+                "node": 4,
+                "weight": 0.14999367792559176,
+                "visible": true
+              },
+              {
+                "node": 5,
+                "weight": 0.03446886165686329,
+                "visible": true
+              },
+              {
+                "node": 6,
+                "weight": 0.0397405042239584,
+                "visible": true
+              },
+              {
+                "node": 7,
+                "weight": 0.009132451188703719,
+                "visible": true
+              }
+            ],
+            "excludedCorners": 0,
+            "coefficientSum": 1
+          }
+        },
+        "storedTextureSupport": {
+          "A": 0,
+          "B": 0.000012447696830891842,
+          "c": null,
+          "exactA": {
+            "numerator": "0",
+            "denominator": "1"
+          },
+          "exactB": {
+            "numerator": "61638009215387003229567",
+            "denominator": "4951760157141521099596496896"
+          },
+          "supported": false,
+          "status": "missing",
+          "threshold": 0.00009999999747378752,
+          "scope": "exact rational interpolation of eight stored f32 texels at observed f32 hit; no future shader interpolation certificate"
+        },
+        "cComparison": {
+          "compared": false,
+          "error": null,
+          "limit": 0.000002,
+          "ok": true
+        },
+        "confirmedObservedMissing": true,
+        "coloredNumeratorCompared": false
+      }
+    ],
+    "failures": [],
+    "maximumNodeError": 1.2749732027084182e-8,
+    "maximumConcentrationError": 0,
+    "nodeBudget": {
+      "nodesEvaluated": 64,
+      "maxNodes": 512,
+      "budgetExhausted": false,
+      "sourceCapacity": 12000,
+      "sourceLiveCount": 12000,
+      "sourceIdentity": {
+        "sessionGeneration": 0,
+        "ownerGeneration": 0,
+        "materialEpoch": 4,
+        "submittedMaterialRevision": 3,
+        "physicalRevision": 3,
+        "geometryRevision": 3,
+        "renderProducerRevision": 3,
+        "capacity": 12000
+      },
+      "fullAliveAtEveryNode": true,
+      "maximumReferenceCarrierVisits": 768000,
+      "intervalCarrierVisits": 768000,
+      "solidsVisibilityCertified": false,
+      "exactConstantNodes": 0,
+      "exactConstantCarrierVisits": 0
+    },
+    "counts": {
+      "nodesCompared": 64,
+      "pointsDeclared": 8,
+      "completePointComparisons": 8,
+      "confirmedMissing": 2,
+      "coloredNumeratorsCompared": 0
+    },
+    "usefulNodalAcquisition": true,
+    "allQualifiedPointsComplete": true,
+    "fullAliveAtEveryNode": true,
+    "sourceIdentity": {
+      "sessionGeneration": 0,
+      "ownerGeneration": 0,
+      "materialEpoch": 4,
+      "submittedMaterialRevision": 3,
+      "physicalRevision": 3,
+      "geometryRevision": 3,
+      "renderProducerRevision": 3,
+      "capacity": 12000
+    },
+    "fieldRevision": 1,
+    "visibilityModel": "solids=[]; no whole-scene visibility certificate",
+    "legacyWinnerIdentified": false,
+    "nativeCoverageQualified": false,
+    "segmentsCertified": false,
+    "G": false,
+    "O": false
+  },
+  "useful": true,
+  "qualification": {
+    "observedNewFrontPoint": true,
+    "nativeLegacyWinner": false,
+    "nativeRay": false,
+    "back": false,
+    "G": false,
+    "O": false,
+    "appearance": false,
+    "application": false,
+    "h28Unchanged": true
+  }
+}

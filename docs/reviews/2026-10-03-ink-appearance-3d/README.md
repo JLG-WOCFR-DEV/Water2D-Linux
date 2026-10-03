@@ -1,5 +1,7 @@
 # Apparence volumique de l’encre en 3D
 
+**Suite distincte N1 :** les [points frontaux observés et leur support de composition](../2026-10-03-ink-native-front/README.md) sont acquis dans le nouveau pipeline opt-in :108 points complets/864 comparaisons nodales, neutralité frontale et eau claire bit exactes. Trois points de clip owner1 confirment l’incomplétude de composition-h28-v1 ; aucun nouveau H n’est choisi. Back, rayons/segments, visibilité G, O et panache applicatif restent ouverts. Les preuves et SHA M5 ci-dessous conservent leur attribution historique.
+
 3 octobre 2026. M5 en cours, après le transport passif M4 livré et poussé dans `4a0beb182b86448f203e3f37dde43f171a73e36c`. Le résultat visé est un panache intérieur advecté visible dans les vrais renderers SSFR et hybride, aux populations 600 et 12 000. D reste nul. L’apparence de l’encre n’est pas encore livrée ni qualifiée.
 
 **Suite distincte RT3 :** le [défaut produit reset→poll](../2026-10-03-reset-telemetry-3d/README.md) est désormais corrigé et qualifié séparément :1198 tests/155 fichiers, quatre devices GPU600/12k×OFF/ON avec poll avant32 naissances, et vraie UI à pause. Les sections et SHA M5 ci-dessous restent historiques ; aucune campagne M5 n'a été rejouée ni attribuée aux sources RT3. Prochaine étape : contrat du manque h28 et des catégories/provenances natives absentes, avant G/O et panache visible.

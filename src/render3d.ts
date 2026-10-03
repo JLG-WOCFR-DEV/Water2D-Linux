@@ -1,5 +1,6 @@
 import { MaterialError } from './fluidMaterial';
 import { InkProxyError3D, type InkProxyFrameRequest3D, type InkProxyFrameInputs3D, type InkProxyPublication3D } from './inkProxyProducer3d';
+import type { InkNativeFrontFrameRequest3D, InkNativeFrontPublication3D, InkNativeFrontRendererTargets3D } from './inkNativeFrontGpu3d';
 import type { HeightfieldPublication3D } from './heightfieldSurface3d';
 import { SceneAsset3D } from './tapAsset3d';
 import {
@@ -1232,9 +1233,9 @@ export class Render3D {
     };
     if(this.heightfieldSource){if(!this.heightfieldSource.withPublication)throw new MaterialError('unsupported');return this.heightfieldSource.withPublication(run);}return run();
   }
-  frame(count: number, _time: number, env: Float32Array<ArrayBuffer> | null, maxPass = 99, proxy?:InkProxyFrameRequest3D): void {
+  frame(count: number, _time: number, env: Float32Array<ArrayBuffer> | null, maxPass = 99, proxy?:InkProxyFrameRequest3D, nativeFront?:InkNativeFrontFrameRequest3D): void {
     this.assertProxyMutable();
-    if(!proxy){this.frameUnreserved(count,_time,env,maxPass);return;}
+    if(!proxy){if(nativeFront)throw new MaterialError('unsupported');this.frameUnreserved(count,_time,env,maxPass);return;}
     proxy.gate.check(proxy.lease);
     if(this.proxyClosed)throw new MaterialError('aborted');
     if(!proxy.source.isBorrowed())throw new MaterialError('busy');
@@ -1259,17 +1260,23 @@ export class Render3D {
       writeR3P(r,vp,cam,tanF,aspect,this.bw,this.bh,jitter);if(!r.every(Number.isFinite))throw new MaterialError('invalid');
       const {inputs,lod}=this.proxyInputs(count,proxy,guide);
       const fingerprint=this.proxyFingerprint(),bg=this.bgSph;
+      if(!bg)throw new MaterialError('unsupported');
+      const nativeTargets:Readonly<InkNativeFrontRendererTargets3D>|undefined=nativeFront?Object.freeze({width:this.fw,height:this.fh,legacyPipeline:this.pipeSph,bg,
+        target0:this.fieldA,target0View:this.viewA,depth:this.depthTex,depthView:this.viewDepth,
+        isCurrent:()=>inputs.isCurrent()&&this.fieldA===nativeTargets!.target0&&this.viewA===nativeTargets!.target0View
+          &&this.depthTex===nativeTargets!.depth&&this.viewDepth===nativeTargets!.depthView&&this.pipeSph===nativeTargets!.legacyPipeline&&this.bgSph===nativeTargets!.bg}):undefined;
       this.proxyCallback=true;
-      try{const result=proxy.preflight(inputs);if(result&&typeof (result as {then?:unknown}).then==='function')throw new MaterialError('invalid');}
+      try{const result=proxy.preflight(inputs);if(result&&typeof (result as {then?:unknown}).then==='function')throw new MaterialError('invalid');
+        if(nativeFront){const nativeResult=nativeFront.preflight(inputs,nativeTargets!);if(nativeResult&&typeof (nativeResult as {then?:unknown}).then==='function')throw new MaterialError('invalid');}}
       finally{this.proxyCallback=false;}
       proxy.gate.check(proxy.lease);
       if(fingerprint!==this.proxyFingerprint()||bg!==this.bgSph||!inputs.isCurrent())throw new MaterialError('stale');
-      this.frameUnreserved(count,_time,env,maxPass,{request:proxy,inputs,lod});
+      this.frameUnreserved(count,_time,env,maxPass,{request:proxy,inputs,lod},nativeFront,nativeTargets);
     };
     if(this.heightfieldSource){if(!this.heightfieldSource.withPublication)throw new MaterialError('unsupported');this.heightfieldSource.withPublication(run);}else run();
   }
   private frameUnreserved(count:number,_time:number,env:Float32Array<ArrayBuffer>|null,maxPass:number,
-    proxy?:{request:InkProxyFrameRequest3D;inputs:Readonly<InkProxyFrameInputs3D>;lod:SsfrParticleLod}):void {
+    proxy?:{request:InkProxyFrameRequest3D;inputs:Readonly<InkProxyFrameInputs3D>;lod:SsfrParticleLod},nativeFront?:InkNativeFrontFrameRequest3D,nativeTargets?:Readonly<InkNativeFrontRendererTargets3D>):void {
     const serial=++this.proxySerial;
     this._maxPass = maxPass;
     const d = this.device;
@@ -1377,6 +1384,13 @@ export class Render3D {
       proxy.request.gate.check(proxy.request.lease);
       if(!packet.isCurrent())throw new MaterialError('stale');
     }
+    let nativePublication:Readonly<InkNativeFrontPublication3D>|undefined;
+    if(nativeFront&&packet){
+      this.proxyCallback=true;
+      try{nativePublication=nativeFront.begin(packet,nativeTargets!);}finally{this.proxyCallback=false;}
+      proxy!.request.gate.check(proxy!.request.lease);
+      if(!nativePublication.isCurrent()||!nativeTargets!.isCurrent())throw new MaterialError('stale');
+    }
     this._gpuProfiler.beginFrame();
     const beginPass = (name: string, descriptor: GPURenderPassDescriptor) =>
       enc.beginRenderPass(this._gpuProfiler.renderPassDescriptor(name, descriptor));
@@ -1389,7 +1403,7 @@ export class Render3D {
           view: this.viewA,
           clearValue: { r: 0, g: 0, b: 0, a: 0 },
           loadOp: 'clear', storeOp: 'store'
-        }],
+        },...(nativePublication?[{view:nativePublication.tagView,clearValue:{r:0,g:0,b:0,a:0},loadOp:'clear' as const,storeOp:'store' as const}]:[])],
         depthStencilAttachment: {
           view: this.viewDepth,
           depthClearValue: 1.0,
@@ -1397,7 +1411,7 @@ export class Render3D {
           depthStoreOp: 'store'
         }
       });
-      p.setPipeline(this.pipeSph);
+      p.setPipeline(nativePublication?.actualFrontPipeline??this.pipeSph);
       p.setBindGroup(0, this.bgSph);
       if (particleLod.mode === 'surface' && this.surfaceIndirectBuf) p.drawIndirect(this.surfaceIndirectBuf, 0);
       else if (this.indirectBuf && particleLod.stride === 1) p.drawIndirect(this.indirectBuf, 0);
@@ -1408,6 +1422,13 @@ export class Render3D {
         { texture: this.fieldRaw },
         [this.fw, this.fh]
       );
+    }
+
+    if(nativePublication){
+      this.proxyCallback=true;
+      try{const result=nativeFront!.encodeAfterFront(enc,nativePublication);if(result&&typeof (result as {then?:unknown}).then==='function')throw new MaterialError('invalid');}finally{this.proxyCallback=false;}
+      proxy!.request.gate.check(proxy!.request.lease);
+      if(!nativePublication.isCurrent())throw new MaterialError('stale');
     }
 
     // SSFR-2 profondeur arrière : max des sorties analytiques. Couplée à la
@@ -1692,8 +1713,14 @@ export class Render3D {
 
     this._gpuProfiler.resolve(enc);
     if(proxy)proxy.request.gate.check(proxy.request.lease);
-    if(packet&&!packet.isCurrent())throw new MaterialError('stale');
+    if((packet&&!packet.isCurrent())||(nativePublication&&!nativePublication.isCurrent()))throw new MaterialError('stale');
     d.queue.submit([enc.finish()]);
+    if(nativePublication){
+      this.proxyCallback=true;
+      try{nativeFront!.submitted(nativePublication);}finally{this.proxyCallback=false;}
+      proxy!.request.gate.check(proxy!.request.lease);
+      if(!nativePublication.isCurrent())throw new MaterialError('stale');
+    }
   }
 
   get gpuTimestampSupported(): boolean { return this._gpuProfiler.supported; }
