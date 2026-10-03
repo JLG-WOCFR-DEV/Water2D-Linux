@@ -1,0 +1,84 @@
+{
+  "reportGeneratedAt": "2026-10-02T23:38:35.604Z",
+  "boundary": "p12000-s101",
+  "rawFile": "output/playwright/passive-ink-3d/murlsr5z-p12000-s101-beforeb.u32",
+  "sha256": "f547ddb922124610de03c5e9d71eb1e0de7806ebf3aa624282d704dc2fd4d630",
+  "sourceCapacity": 12000,
+  "duplicateGroupCount": 1,
+  "duplicateCarrierCount": 2,
+  "controlledSlots": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    6000,
+    6001,
+    6002,
+    6003,
+    6004,
+    6005,
+    6006,
+    6007,
+    6008,
+    6009,
+    6010,
+    11999,
+    11998,
+    11997,
+    11996,
+    11995,
+    11994,
+    11993,
+    11992,
+    11991,
+    11990
+  ],
+  "allDuplicateGroupsInsideControlledFixture": true,
+  "duplicates": [
+    {
+      "words": [
+        3277708767,
+        3289776128,
+        3277708767,
+        1065353216,
+        0,
+        0,
+        0,
+        0
+      ],
+      "carriers": [
+        {
+          "slot": 0,
+          "id": 677,
+          "c": 0.07999999821186066
+        },
+        {
+          "slot": 6,
+          "id": 2030,
+          "c": 0.07999999821186066
+        }
+      ],
+      "pv": [
+        -221.86668395996094,
+        -600,
+        -221.86668395996094,
+        1
+      ],
+      "vel": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "allInControlledFixture": true
+    }
+  ],
+  "scope": "Read-only bit-exact physical PV/velocity grouping of archived source. No matter ID used to construct the tuple key."
+}

@@ -112,6 +112,19 @@ declare global {
       advance(dt: number, steps: number): Promise<Readonly<import('./inkDiffusion2d').InkDiffusionStatus>>;
       stepTicks(ticks: number): Promise<Readonly<import('./inkDiffusion2d').InkDiffusionStatus>>;
     };
+    __ink3D?: {
+      state(): import('./sim3d').Sim3D['materialState'] & { refusal: import('./fluidMaterial').MaterialReason | null };
+      enable(profile?: import('./fluidMaterial').InkProfile): Promise<import('./fluidMaterial').MaterialResult>;
+      inject(command: import('./fluidMaterial').InkCommand): Promise<import('./fluidMaterial').MaterialResult>;
+      setEmitter(c: number): Promise<import('./fluidMaterial').MaterialResult>;
+      flush(): Promise<import('./fluidMaterial').MaterialResult>;
+      snapshot(): Promise<import('./fluidMaterialSnapshot').MaterialSnapshot3DV1>;
+      reset(frac?: number): Promise<void>;
+      grow(requested: number): Promise<import('./sim3d').CapacityResizeResult3D>;
+      advance(frames: number): Promise<{ frames: number; state: import('./sim3d').Sim3D['materialState'] }>;
+      capture(): Promise<import('./frameCapture').FramePixels>;
+      switchRenderer(kind: import('./fluidRenderer3d').FluidRendererKind3D): Promise<void>;
+    };
     __benchmark2D?: {
       setPaused(value: boolean): void;
       solveExact(dt: number, steps: number): Promise<{

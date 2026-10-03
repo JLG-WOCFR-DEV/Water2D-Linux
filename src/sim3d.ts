@@ -40,7 +40,11 @@ import {
   DEFAULT_DUCK_DISPLACEMENT_RATIO_3D,
 } from './buoyancy';
 import { measuredWaterLevel3D, WATER_LEVEL_CELLS_3D } from './waterLevel3d';
-import { checkedRenderTargetAllocation3D } from './renderTargetAllocation3d';
+import { checkedRenderTargetAllocation3D, RenderAllocationError3D } from './renderTargetAllocation3d';
+import { GpuExclusive3D, type GpuLease3D } from './gpuExclusive3d';
+import { PassiveInkGpu3D, materialLayout3D, checkedMaterialAllocation3D, type InkMaterialState3D, type InkMaterialSources3D, type MaterialPreflight3D, type MaterialResources3D } from './fluidMaterialGpu3d';
+import { MaterialError, nextMaterialEpoch, validateInkProfile, equalInkProfile, type InkProfile, type InkCommand, type MaterialResult } from './fluidMaterial';
+import type { MaterialSnapshot3DV1 } from './fluidMaterialSnapshot';
 
 const HRAD = 28;
 export const TUNE3 = {
@@ -286,7 +290,96 @@ export interface Body3D {
 }
 
 // Bac 3D : boîte centrée en x/z, sol y=0
+export interface ParticleCapacityBindings3D {
+  capacity:number;pv:GPUBuffer;vel:GPUBuffer;alive:GPUBuffer;out:GPUBuffer;
+  smooth?:GPUBuffer;anisotropy?:GPUBuffer;renderIndex:GPUBuffer;
+}
 export class Sim3D {
+  private ink?:PassiveInkGpu3D;
+  private materialGate?:GpuExclusive3D;
+  private materialClosed=false;
+  private materialActivating=false;
+  private materialGeneration=0;
+  private materialIncomplete=false;
+  private materialSeconds=0;
+  get materialEnabled(){return !!this.ink&&!this.ink.closed;}
+  get materialBusy(){return this.materialActivating||!!this.materialGate?.busy;}
+  get materialNeedsFlush(){return !!this.ink?.needsFlush;}
+  get materialJournalNeedsDrain(){return !!this.ink?.journalNeedsDrain;}
+  get materialState():Readonly<InkMaterialState3D>{return this.ink?.status??{enabled:false,epoch:0,revision:0,submittedRevision:0,executedRevision:0,capacity:this.CAP,residentBytes:0,faulted:false,closed:this.materialClosed};}
+  private materialSources():InkMaterialSources3D{return {pv:this.pvBuf,vel:this.velBuf,alive:this.aliveBuf,aliveDst:this.aliveDstBuf,counters:this.statsBuf,sidx:this.sidxBuf,gstart:this._gstart,nCells:this._nc};}
+  private materialSync<T>(operation:(lease?:GpuLease3D)=>T,provided?:GpuLease3D,allowFault=false):T{
+    if(!this.ink&&!this.materialActivating)return operation(provided);
+    if(this.materialClosed)throw new MaterialError('aborted');
+    if(this.ink?.terminalFaulted&&!allowFault)throw new MaterialError('faulted');
+    const gate=this.materialGate!;const lease=provided??gate.tryAcquire('material-encode');if(!lease)throw new MaterialError('busy');
+    try{gate.check(lease);return operation(lease);}finally{if(!provided)gate.release(lease);}
+  }
+  private async materialOwned<T>(kind:string,operation:(lease?:GpuLease3D)=>Promise<T>,signal?:AbortSignal,provided?:GpuLease3D,allowFault=false):Promise<T>{
+    if(!this.ink){if(this.materialActivating)throw new MaterialError('busy');return operation(provided);}
+    return this.ink.owned(kind,async lease=>{if(kind==='material-physical-read'){await this.ink!.readDiagnostics(signal,true);if(this.ink!.terminalFaulted)throw new MaterialError('faulted');}return operation(lease);},signal,provided,allowFault,['material-reset','material-growth','material-regrid'].includes(kind));
+  }
+  preflightMaterialSteps(steps:number,maxPass=99,lease?:GpuLease3D,dt?:number):MaterialPreflight3D{
+    if(this.materialActivating)return {ok:false,reason:'busy'};
+    if(!this.ink)return {ok:true};
+    if(!Number.isSafeInteger(steps)||steps<0||(dt!==undefined&&(!Number.isFinite(dt)||dt<0)))return {ok:false,reason:'invalid'};
+    if(this.materialClosed)return {ok:false,reason:'aborted'};
+    if(this.ink.terminalFaulted)return {ok:false,reason:'faulted'};
+    if(!Number.isFinite(maxPass)||maxPass<99||this.materialIncomplete||this.flex||this.ipbf)return {ok:false,reason:'unsupported'};
+    if(lease){try{this.materialGate!.check(lease);}catch{return {ok:false,reason:'aborted'};}}else if(this.materialGate?.busy||this.materialActivating)return {ok:false,reason:'busy'};
+    if(!Number.isSafeInteger(this.N)||this.N<0||this.N>this.CAP||!Number.isFinite(this.tap.acc)||this.tap.acc<0||!Number.isFinite(this.tap.rate)||this.tap.rate<0)return {ok:false,reason:'invalid'};
+    if(steps===0||dt===0)return {ok:true};
+    // Admission remains valid if UI tap/pour settings change between awaited ticks.
+    return this.ink.preflight(steps,steps*this.CAP);
+  }
+  async enablePassiveInk(profile:InkProfile,signal?:AbortSignal,provided?:GpuLease3D):Promise<MaterialResult>{
+    if(this.materialClosed||signal?.aborted)return {ok:false,reason:'aborted'};
+    const invalid=validateInkProfile(profile&&Number.isFinite(profile.diffusionPerSecond)&&profile.diffusionPerSecond>0?{...profile,diffusionPerSecond:0}:profile);if(invalid)return {ok:false,reason:invalid};
+    if(profile.diffusionPerSecond!==0||this.flex||this.ipbf||this.materialIncomplete)return {ok:false,reason:'unsupported'};
+    if(this.ink)return equalInkProfile(profile,this.ink.profile)?this.ink.result():{ok:false,reason:'unsupported'};
+    if(this.materialActivating)return {ok:false,reason:'busy'};
+    this.materialGate??=new GpuExclusive3D();const gate=this.materialGate;let lease:GpuLease3D|undefined;let candidate:PassiveInkGpu3D|undefined;
+    const generation=this.materialGeneration;this.materialActivating=true;
+    try{lease=provided??await gate.acquire('material-enable',{signal});gate.check(lease);signal?.throwIfAborted();
+      if(this._pollPromise)await this._pollPromise;await this.device.queue.onSubmittedWorkDone();gate.check(lease);
+      if(this.materialClosed||generation!==this.materialGeneration)throw new MaterialError('aborted');
+      candidate=new PassiveInkGpu3D(nextMaterialEpoch(),profile,this.device,gate,this.CAP,this.materialSources());await candidate.initialize(signal);gate.check(lease);
+      if(this.materialClosed||generation!==this.materialGeneration)throw new MaterialError('aborted');
+      this.ink=candidate;candidate=undefined;return this.ink.result();
+    }catch(error){candidate?.destroy();return {ok:false,reason:signal?.aborted||this.materialClosed?'aborted':error instanceof MaterialError?error.reason:error instanceof RenderAllocationError3D&&error.reason==='budget'?'budget':'allocation'};}
+    finally{this.materialActivating=false;if(lease&&!provided)gate.release(lease);}
+  }
+  addInk(command:InkCommand,lease?:GpuLease3D):MaterialResult{
+    if(!this.ink)return {ok:false,reason:this.materialClosed?'aborted':'unsupported'};
+    try{return this.materialSync(()=>this.ink!.add(command),lease);}catch(error){return {ok:false,reason:error instanceof MaterialError?error.reason:'aborted'};}
+  }
+  setInkEmitter(value:number,lease?:GpuLease3D):MaterialResult{
+    if(!this.ink)return {ok:false,reason:this.materialClosed?'aborted':'unsupported'};
+    try{return this.materialSync(()=>this.ink!.setEmitter(value),lease);}catch(error){return {ok:false,reason:error instanceof MaterialError?error.reason:'aborted'};}
+  }
+  async flushMaterialCommands(signal?:AbortSignal,lease?:GpuLease3D):Promise<MaterialResult>{
+    if(!this.ink)return {ok:false,reason:this.materialClosed?'aborted':'unsupported'};
+    try{await this.ink.flush(signal,lease);return this.ink.result();}catch(error){return {ok:false,reason:error instanceof MaterialError?error.reason:signal?.aborted?'aborted':'allocation'};}
+  }
+  async drainMaterialJournal(signal?:AbortSignal,lease?:GpuLease3D):Promise<MaterialResult>{
+    if(!this.ink)return {ok:false,reason:this.materialClosed?'aborted':'unsupported'};
+    try{await this.ink.drainJournal(signal,lease);return this.ink.result();}catch(error){return {ok:false,reason:error instanceof MaterialError?error.reason:signal?.aborted?'aborted':'allocation'};}
+  }
+  async validateMaterialState(signal?:AbortSignal,lease?:GpuLease3D):Promise<MaterialResult>{
+    if(!this.ink)return {ok:false,reason:this.materialClosed?'aborted':'unsupported'};
+    try{await this.ink.owned('material-diagnostic',async()=>{await this.ink!.readDiagnostics(signal,true);if(this.ink!.terminalFaulted)throw new MaterialError('faulted');},signal,lease);return this.ink.result();}
+    catch(error){return {ok:false,reason:error instanceof MaterialError?error.reason:signal?.aborted?'aborted':'allocation'};}
+  }
+  async getMaterialSnapshot(signal?:AbortSignal,lease?:GpuLease3D):Promise<MaterialSnapshot3DV1>{
+    if(!this.ink)throw new MaterialError(this.materialClosed?'aborted':'unsupported');return this.ink.snapshot(()=>this.materialSeconds,signal,lease);
+  }
+  invalidateMaterialReads(){this.materialGeneration++;this.ink?.invalidateReads();}
+  disposePassiveInk(){this.materialClosed=true;this.materialGeneration++;this.ink?.destroy();}
+  async resetPassiveInkWater(frac=1,signal?:AbortSignal,lease?:GpuLease3D):Promise<void>{
+    if(this.ink&&(!Number.isFinite(frac)||frac<0||frac>1))throw new MaterialError('invalid');
+    this.invalidateMaterialReads();await this.materialOwned('material-reset',async owned=>{signal?.throwIfAborted();await this.device.queue.onSubmittedWorkDone();signal?.throwIfAborted();if(owned)this.materialGate!.check(owned);this.spawn(frac,owned);},signal,lease,true);
+  }
+
   device: GPUDevice;
   gpu = true;
   dim = 3;
@@ -405,7 +498,7 @@ export class Sim3D {
   _wwZero!: U32;
 
   static async create(device: GPUDevice, opts?: {
-    aniso?: boolean; flex?: boolean; ipbf?: boolean; ipbfInteriorTension?: boolean; ipbfDamping?: boolean; capacity?: number; subgroupScan?: boolean; signal?: AbortSignal;
+    aniso?: boolean; flex?: boolean; ipbf?: boolean; ipbfInteriorTension?: boolean; ipbfDamping?: boolean; capacity?: number; subgroupScan?: boolean; materialGate?:GpuExclusive3D; signal?: AbortSignal;
   }){
     const sim = new Sim3D(device, opts);
     await sim._init(opts?.signal);
@@ -413,9 +506,10 @@ export class Sim3D {
   }
 
   constructor(device: GPUDevice, opts?: {
-    aniso?: boolean; flex?: boolean; ipbf?: boolean; ipbfInteriorTension?: boolean; ipbfDamping?: boolean; capacity?: number; subgroupScan?: boolean;
+    aniso?: boolean; flex?: boolean; ipbf?: boolean; ipbfInteriorTension?: boolean; ipbfDamping?: boolean; capacity?: number; subgroupScan?: boolean; materialGate?:GpuExclusive3D;
   }){
     this.device = device;
+    this.materialGate=opts?.materialGate;
     this._gpuProfiler = new GpuPassProfiler(device);
     this.gpu = true;
     this.dim = 3;
@@ -442,7 +536,7 @@ export class Sim3D {
     this.boxMax = [220, 300, 220];
     this.spawnMax = this.spawnCapacity();
 
-    device.lost?.then(info => { this.lastErr = 'lost: ' + (info.reason || ''); });
+    device.lost?.then(info => { this.lastErr = 'lost: ' + (info.reason || ''); this.disposePassiveInk(); });
     device.addEventListener?.('uncapturederror', e => {
       this.lastErr = (e.error && e.error.message) || String(e.error || e);
     });
@@ -591,13 +685,16 @@ export class Sim3D {
 
   /**
    * Grows all particle-capacity resources between frames while preserving the
-   * canonical particle state. Derived/predicted/render data is rebuilt by the
-   * next step, so it never needs a CPU readback.
+   * canonical particle state. M4 also copies existing render derivatives so a
+   * paused renderer can consume the candidate immediately, without a step.
    */
-  async growCapacity(requested: number, signal?: AbortSignal): Promise<CapacityResizeResult3D> {
+  async growCapacity(requested:number,signal?:AbortSignal,prepareBindings?:(next:ParticleCapacityBindings3D)=>()=>void,lease?:GpuLease3D):Promise<CapacityResizeResult3D>{
+    return this.materialOwned('material-growth',owned=>this.growCapacityUnreserved(requested,signal,prepareBindings,owned),signal,lease);
+  }
+  private async growCapacityUnreserved(requested: number, signal?: AbortSignal,prepareBindings?:(next:ParticleCapacityBindings3D)=>()=>void,lease?:GpuLease3D): Promise<CapacityResizeResult3D> {
     if (this._capacityResizePromise) await this._capacityResizePromise;
     signal?.throwIfAborted();
-    const pending = this._growCapacity(requested, signal);
+    const pending = this._growCapacity(requested, signal,prepareBindings,lease);
     this._capacityResizePromise = pending;
     try {
       return await pending;
@@ -606,88 +703,61 @@ export class Sim3D {
     }
   }
 
-  private async _growCapacity(requested: number, signal?: AbortSignal): Promise<CapacityResizeResult3D> {
-    signal?.throwIfAborted();
-    const previousCapacity = this.CAP;
-    const capacity = fitParticleCapacity3D(requested, this.device.limits);
-    const preservedCount = Math.min(this.aliveN || this.N, previousCapacity, capacity);
-    if (capacity <= previousCapacity){
-      return { changed: false, previousCapacity, capacity: previousCapacity, preservedCount };
+  private capacityBindings(set:ParticleCapacityGpuSet,capacity:number):ParticleCapacityBindings3D{
+    return {capacity,pv:set.pvBuf,vel:set.velBuf,alive:set.aliveBuf,out:set.outBuf,smooth:set.smoothBuf,anisotropy:set.gBuf,renderIndex:set.renderIndexBuf};
+  }
+  private prepareCapacityEntries(set:ParticleCapacityGpuSet,capacity:number):{entries:Record<string,GPUBuffer[]>;cache:Map<string,GPUBindGroup>}{
+    const stage=Object.create(this) as Sim3D;stage._bgCache=new Map();stage.CAP=capacity;stage.adoptParticleCapacity(set);stage._buildEntries();stage.prepareAllGroups();
+    return {entries:stage._entries,cache:stage._bgCache};
+  }
+  private prepareAllGroups():void{
+    const fields=this as unknown as Record<string,unknown>;
+    const aliases:Record<string,string>={gridCountPredicted:'kGridCount',gridCountFinal:'kGridCount',gridScatterPredicted:'kGridScatter',gridScatterFinal:'kGridScatter',lambdaAlt:'kLambda',deltaCalcAlt:'kDeltaCalc',finalizeAlt:'kFinalize',vccCalc:'kVCCCalc',vccApply:'kVCCApply'};
+    for(const name of Object.keys(this._entries)){
+      let field=aliases[name]??'k'+name[0].toUpperCase()+name.slice(1);
+      if(/^(grid|alive)ScanAdd[0-9]+$/.test(name))field='kGridScanAdd';
+      else if(/^(grid|alive)Scan[0-9]+$/.test(name))field=this.subgroupScanActive&&this.kGridScanSubgroup?'kGridScanSubgroup':'kGridScan';
+      const pipeline=fields[field] as GPPipe|undefined;if(!pipeline)throw new Error('Missing candidate pipeline '+name);this._bg(name,pipeline);
     }
-
-    if (this._pollPromise) await this._pollPromise;
-    signal?.throwIfAborted();
-    await this.device.queue.onSubmittedWorkDone();
-    signal?.throwIfAborted();
-    const created: GPUBuffer[] = [];
-    const next = await checkedRenderTargetAllocation3D(
-      this.device,
-      () => allocateParticleCapacityGpuSet(this.device, capacity, this.aniso, created),
-      () => { destroyBuffers(created); },
-      signal,
-    );
-    const oldBuffers = new Set<GPUBuffer>([
-      this.pvBuf, this.velBuf, this.qqBuf, this.qvBuf,
-      this.tmpBuf, this.tmp2Buf, this.velOldBuf, this.accBuf,
-      this.outBuf, this.curlVBuf, this.lamBuf,
-      this.aliveBuf, this.aliveDstBuf, this.sidxBuf,
-      this.renderIndexBuf, this._stageA,
-    ]);
-    if (this.smoothBuf) oldBuffers.add(this.smoothBuf);
-    if (this.gBuf) oldBuffers.add(this.gBuf);
-    for (const level of this._aliveScanLevels){
-      oldBuffers.add(level.params);
-      oldBuffers.add(level.input);
-      oldBuffers.add(level.output);
-      oldBuffers.add(level.blockSums);
-    }
-
-    const slotsToCopy = Math.min(this.N, previousCapacity, capacity);
-    try {
-      if (slotsToCopy > 0){
-        const encoder = this.device.createCommandEncoder();
-        encoder.copyBufferToBuffer(this.pvBuf, 0, next.pvBuf, 0, slotsToCopy * 16);
-        encoder.copyBufferToBuffer(this.velBuf, 0, next.velBuf, 0, slotsToCopy * 16);
-        encoder.copyBufferToBuffer(this.aliveBuf, 0, next.aliveBuf, 0, slotsToCopy * 4);
-        this.device.queue.submit([encoder.finish()]);
-        await this.device.queue.onSubmittedWorkDone();
-      }
-      signal?.throwIfAborted();
-    } catch (error) {
-      const nextBuffers = new Set<GPUBuffer>([
-        next.pvBuf, next.velBuf, next.qqBuf, next.qvBuf,
-        next.tmpBuf, next.tmp2Buf, next.velOldBuf, next.accBuf,
-        next.outBuf, next.curlVBuf, next.lamBuf,
-        next.aliveBuf, next.aliveDstBuf, next.sidxBuf,
-        next.renderIndexBuf, next.stageA,
-      ]);
-      if (next.smoothBuf) nextBuffers.add(next.smoothBuf);
-      if (next.gBuf) nextBuffers.add(next.gBuf);
-      for (const level of next.aliveScanLevels){
-        nextBuffers.add(level.params);
-        nextBuffers.add(level.input);
-        nextBuffers.add(level.output);
-        nextBuffers.add(level.blockSums);
-      }
-      for (const buffer of nextBuffers) buffer.destroy();
-      throw error;
-    }
-
-    this.CAP = capacity;
-    this.adoptParticleCapacity(next);
-    this._aliveScanActiveLevels = 0;
-    this._spawnData = new Float32Array(capacity * 4);
-    this._spawnAlive = new Uint32Array(capacity);
-    this._zeroVel = new Float32Array(capacity * 4);
-    this.N = Math.min(this.N, capacity);
-    this.aliveN = Math.min(this.aliveN, capacity);
-    this.maxN = Math.min(this.maxN, capacity);
-    this.renderSelectedN = Math.min(this.renderSelectedN, capacity);
-    this.renderSurfaceN = Math.min(this.renderSurfaceN, capacity);
-    this._buildEntries();
-    this.capacityResizeCount++;
-    for (const buffer of oldBuffers) buffer.destroy();
-    return { changed: true, previousCapacity, capacity, preservedCount };
+  }
+  private async _growCapacity(requested:number,signal?:AbortSignal,prepareBindings?:(next:ParticleCapacityBindings3D)=>()=>void,lease?:GpuLease3D):Promise<CapacityResizeResult3D>{
+    signal?.throwIfAborted();const currentOwner=this.ink,currentEpoch=this.ink?.epoch;const previousCapacity=this.CAP,capacity=fitParticleCapacity3D(requested,this.device.limits);
+    let preservedCount=Math.min(this.aliveN||this.N,previousCapacity,capacity);
+    if(this.ink?.hasCommands)throw new MaterialError('busy');
+    if(this.ink){const words=await this.ink.readDiagnostics(signal,true);if(this.ink.terminalFaulted)throw new MaterialError('faulted');preservedCount=words[0];this.ink.checkBudget(this.ink.residentBytes,materialLayout3D(capacity,this.device.limits.minUniformBufferOffsetAlignment).residentBytes);}
+    if(capacity<=previousCapacity)return {changed:false,previousCapacity,capacity:previousCapacity,preservedCount};
+    if(!this.ink&&this._pollPromise)await this._pollPromise;signal?.throwIfAborted();await this.device.queue.onSubmittedWorkDone();signal?.throwIfAborted();if(lease)this.materialGate!.check(lease);
+    const created:GPUBuffer[]=[];let next:ParticleCapacityGpuSet|undefined,material:MaterialResources3D|undefined;
+    let entries:{entries:Record<string,GPUBuffer[]>;cache:Map<string,GPUBindGroup>}|undefined,commitConsumer:(()=>void)|undefined;
+    let spawnData:Float32Array<ArrayBuffer>,spawnAlive:Uint32Array<ArrayBuffer>,zeroVel:Float32Array<ArrayBuffer>;
+    const scoped=this.ink?checkedMaterialAllocation3D:checkedRenderTargetAllocation3D;
+    try{
+      next=await scoped(this.device,()=>allocateParticleCapacityGpuSet(this.device,capacity,this.aniso,created),()=>destroyBuffers(created),signal);
+      const candidate=next;
+      await scoped(this.device,()=>{
+        spawnData=new Float32Array(capacity*4);spawnAlive=new Uint32Array(capacity);zeroVel=new Float32Array(capacity*4);
+        if(this.ink){const source={...this.materialSources(),pv:candidate.pvBuf,vel:candidate.velBuf,alive:candidate.aliveBuf,aliveDst:candidate.aliveDstBuf,sidx:candidate.sidxBuf};material=this.ink.prepareGrowth(capacity,source);entries=this.prepareCapacityEntries(candidate,capacity);}
+        commitConsumer=prepareBindings?.(this.capacityBindings(candidate,capacity));
+      },()=>{if(material){this.ink!.destroyResources(material);material=undefined;}},signal);
+      const slots=this.ink?previousCapacity:Math.min(this.N,previousCapacity,capacity);
+      await scoped(this.device,()=>{
+        if(slots>0){const e=this.device.createCommandEncoder();e.copyBufferToBuffer(this.pvBuf,0,candidate.pvBuf,0,slots*16);e.copyBufferToBuffer(this.velBuf,0,candidate.velBuf,0,slots*16);e.copyBufferToBuffer(this.aliveBuf,0,candidate.aliveBuf,0,slots*4);
+          if(this.ink){e.copyBufferToBuffer(this.outBuf,0,candidate.outBuf,0,previousCapacity*16);e.copyBufferToBuffer(this.renderIndexBuf,0,candidate.renderIndexBuf,0,previousCapacity*4);
+            if(this.smoothBuf&&candidate.smoothBuf)e.copyBufferToBuffer(this.smoothBuf,0,candidate.smoothBuf,0,previousCapacity*16);
+            if(this.gBuf&&candidate.gBuf)e.copyBufferToBuffer(this.gBuf,0,candidate.gBuf,0,previousCapacity*32);this.ink.encodeGrowth(e,material!);}
+          this.device.queue.submit([e.finish()]);}
+      },()=>{},signal);
+      await this.device.queue.onSubmittedWorkDone();signal?.throwIfAborted();if(lease)this.materialGate!.check(lease);if(this.materialClosed&&this.ink)throw new MaterialError('aborted');if(this.ink!==currentOwner||this.ink?.epoch!==currentEpoch||this.CAP!==previousCapacity)throw new MaterialError('stale');
+    }catch(error){if(next)destroyBuffers(created);if(material)this.ink!.destroyResources(material);throw error;}
+    const oldBuffers=new Set<GPUBuffer>([this.pvBuf,this.velBuf,this.qqBuf,this.qvBuf,this.tmpBuf,this.tmp2Buf,this.velOldBuf,this.accBuf,this.outBuf,this.curlVBuf,this.lamBuf,this.aliveBuf,this.aliveDstBuf,this.sidxBuf,this.renderIndexBuf,this._stageA]);
+    if(this.smoothBuf)oldBuffers.add(this.smoothBuf);if(this.gBuf)oldBuffers.add(this.gBuf);
+    for(const level of this._aliveScanLevels)for(const buffer of [level.params,level.input,level.output,level.blockSums])oldBuffers.add(buffer);
+    // Everything above can fail; the common publication below contains no await/allocation.
+    const retireMaterial=material?this.ink!.adoptGrowth(material):undefined;
+    this.CAP=capacity;this.adoptParticleCapacity(next!);this._aliveScanActiveLevels=0;this._spawnData=spawnData!;this._spawnAlive=spawnAlive!;this._zeroVel=zeroVel!;
+    this.N=this.ink?preservedCount:Math.min(this.N,capacity);this.aliveN=this.ink?preservedCount:Math.min(this.aliveN,capacity);this.maxN=Math.min(this.maxN,capacity);this.renderSelectedN=Math.min(this.renderSelectedN,capacity);this.renderSurfaceN=Math.min(this.renderSurfaceN,capacity);
+    if(entries){this._entries=entries.entries;this._bgCache=entries.cache;}else this._buildEntries();commitConsumer?.();this.capacityResizeCount++;
+    destroyBuffers(oldBuffers);retireMaterial?.();return {changed:true,previousCapacity,capacity,preservedCount};
   }
 
   async _mkPipelines(signal?: AbortSignal){
@@ -1034,27 +1104,22 @@ export class Sim3D {
     for (const buffer of buffers) buffer.destroy();
   }
 
-  async regrid(
-    signal?: AbortSignal,
-    boxMin: readonly [number, number, number] = this.boxMin,
-    boxMax: readonly [number, number, number] = this.boxMax,
-  ): Promise<void> {
-    if (this._regridPromise) {
-      try { await this._regridPromise; }
-      catch { /* l'appel en cours a déjà conservé ou publié sa grille */ }
-    }
-    signal?.throwIfAborted();
-    const pending = this._regridOnce(signal, boxMin, boxMax);
-    this._regridPromise = pending;
-    try { await pending; }
-    finally { if (this._regridPromise === pending) this._regridPromise = undefined; }
+  async regrid(signal?:AbortSignal,boxMin:readonly [number,number,number]=this.boxMin,boxMax:readonly [number,number,number]=this.boxMax,lease?:GpuLease3D):Promise<void>{
+    return this.materialOwned('material-regrid',async owned=>this.regridUnreserved(signal,boxMin,boxMax,owned),signal,lease);
   }
-
+  private async regridUnreserved(signal?:AbortSignal,boxMin:readonly [number,number,number]=this.boxMin,boxMax:readonly [number,number,number]=this.boxMax,lease?:GpuLease3D):Promise<void>{
+    if(this.ink?.hasCommands)throw new MaterialError('busy');
+    if(this._regridPromise){try{await this._regridPromise;}catch{ /* Prior transaction retained its old grid. */ }}
+    signal?.throwIfAborted();const pending=this._regridOnce(signal,boxMin,boxMax,lease);this._regridPromise=pending;
+    try{await pending;}finally{if(this._regridPromise===pending)this._regridPromise=undefined;}
+  }
   private async _regridOnce(
     signal: AbortSignal | undefined,
     boxMin: readonly [number, number, number],
     boxMax: readonly [number, number, number],
+    lease?:GpuLease3D,
   ): Promise<void> {
+    const currentOwner=this.ink,currentEpoch=this.ink?.epoch;
     const gw = Math.ceil((boxMax[0] - boxMin[0]) / HRAD) + 1;
     const gh = Math.ceil((boxMax[1] - boxMin[1]) / HRAD) + 1;
     const gz = Math.ceil((boxMax[2] - boxMin[2]) / HRAD) + 1;
@@ -1063,10 +1128,12 @@ export class Sim3D {
     // Validate before changing dimensions: every active bind group must keep
     // matching the dimensions packed into SimParams after a rejected resize.
     if (!Number.isSafeInteger(nc) || nc < 1 || gw > GRID_CELL_MAX || gh > GRID_CELL_MAX || gz > GRID_CELL_MAX){
+      if(this.ink)throw new MaterialError('invalid');
       this.lastErr = 'dimensions de grille 3D invalides';
       return;
     }
     if (nc > maxCells){
+      if(this.ink)throw new MaterialError('budget');
       this.lastErr = `grille 3D trop grande (${nc} cellules, limite GPU ${maxCells})`;
       return;
     }
@@ -1087,7 +1154,7 @@ export class Sim3D {
       nextCount: GPUBuffer; nextStart: GPUBuffer; nextCur: GPUBuffer; nextLevels: GridScanGpuLevel[];
     } | undefined;
     try {
-      owned = await checkedRenderTargetAllocation3D(this.device, () => {
+      owned = await (this.ink?checkedMaterialAllocation3D:checkedRenderTargetAllocation3D)(this.device, () => {
         const nextCount = make(nc * 4, U);
         const nextStart = make((nc + 1) * 4, U);
         const nextCur = make(nc * 4, U);
@@ -1108,11 +1175,22 @@ export class Sim3D {
       signal?.throwIfAborted();
     } catch (error) {
       if (owned) this._destroyGridSet(owned.nextCount, owned.nextStart, owned.nextCur, owned.nextLevels);
+      if(this.ink)throw error;
       this.lastErr = 'allocation grille 3D: ' + (error instanceof Error ? error.message : String(error));
       if (signal?.aborted) throw error;
       return;
     }
 
+    let candidateEntries:Record<string,GPUBuffer[]>|undefined,candidateCache:Map<string,GPUBindGroup>|undefined,commitMaterial:(()=>void)|undefined;
+    if(this.ink){
+      try{await checkedMaterialAllocation3D(this.device,()=>{
+        const stage=Object.create(this) as Sim3D;stage._bgCache=new Map();stage._gcount=owned!.nextCount;stage._gstart=owned!.nextStart;stage._gcur=owned!.nextCur;stage._gridScanLevels=owned!.nextLevels;stage.gw=gw;stage.gh=gh;stage.gz=gz;stage._nc=nc;
+        stage._buildEntries();stage.prepareAllGroups();candidateEntries=stage._entries;candidateCache=stage._bgCache;
+        commitMaterial=this.ink!.prepareSourceGroups({...this.materialSources(),gstart:owned!.nextStart,nCells:nc});
+      },()=>{},signal);}catch(error){this._destroyGridSet(owned!.nextCount,owned!.nextStart,owned!.nextCur,owned!.nextLevels);throw error;}
+    }
+    try{if(lease)this.materialGate!.check(lease);signal?.throwIfAborted();if(this.ink&&(this.materialClosed||this.ink.closed))throw new MaterialError('aborted');if(this.ink!==currentOwner||this.ink?.epoch!==currentEpoch)throw new MaterialError('stale');}
+    catch(error){this._destroyGridSet(owned.nextCount,owned.nextStart,owned.nextCur,owned.nextLevels);throw error;}
     const oldCount = this._gcount;
     const oldStart = this._gstart;
     const oldCur = this._gcur;
@@ -1123,7 +1201,8 @@ export class Sim3D {
     this._gstart = owned.nextStart;
     this._gcur = owned.nextCur;
     this._gridScanLevels = owned.nextLevels;
-    this._buildEntries();
+    if(candidateEntries){this._entries=candidateEntries;this._bgCache=candidateCache!;}else this._buildEntries();
+    commitMaterial?.();
     this._destroyGridSet(oldCount, oldStart, oldCur, oldLevels);
   }
 
@@ -1132,19 +1211,20 @@ export class Sim3D {
   }
 
   /** Fits a larger domain while preserving the 16-unit physical spacing. */
-  async fitBoxForParticleCount(count: number): Promise<number> {
-    await this.setBoxScale(boxScaleForParticleCount3D(count, this.CAP));
+  async fitBoxForParticleCount(count: number,signal?:AbortSignal,lease?:GpuLease3D): Promise<number> {
+    await this.setBoxScale(boxScaleForParticleCount3D(count, this.CAP),signal,lease);
     return this.boxScale;
   }
 
-  async setBoxScale(scale: number): Promise<void> {
+  async setBoxScale(scale:number,signal?:AbortSignal,lease?:GpuLease3D):Promise<void>{return this.materialOwned('material-regrid',owned=>this.setBoxScaleUnreserved(scale,signal,owned),signal,lease);}
+  private async setBoxScaleUnreserved(scale: number,signal?:AbortSignal,lease?:GpuLease3D): Promise<void> {
     const s = Math.min(BOX_SCALE_MAX_3D, Math.max(0.7, Number.isFinite(scale) ? scale : 1));
     const nextMin: [number, number, number] = [-220 * s, 0, -220 * s];
     const nextMax: [number, number, number] = [220 * s, 300 * s, 220 * s];
     this.lastErr = null;
     // Le domaine publié ne change qu'après les scopes : une frame ne doit pas
     // voir la nouvelle boîte avec l'ancienne grille.
-    await this.regrid(undefined, nextMin, nextMax);
+    await this.regridUnreserved(signal, nextMin, nextMax,lease);
     this.measuredWaterLevel = null;
     this.boxScale = s;
     this.boxMin = nextMin;
@@ -1152,7 +1232,11 @@ export class Sim3D {
     this.spawnMax = this.spawnCapacity(s);
   }
 
-  spawn(frac = 1): void {
+  spawn(frac = 1,lease?:GpuLease3D): void {
+    if(this.ink&&(!Number.isFinite(frac)||frac<0||frac>1))throw new MaterialError('invalid');
+    this.materialSync(()=>{this.spawnUnreserved(frac);this.materialIncomplete=false;this.materialSeconds=0;if(this.ink)this.ink.resetMaterial(nextMaterialEpoch());},lease,true);
+  }
+  private spawnUnreserved(frac = 1): void {
     this.spawnRenderDirty = true;
     this.measuredWaterLevel = null;
     const f = Math.min(Math.max(frac, 0.02), 1);
@@ -1215,7 +1299,8 @@ export class Sim3D {
   }
 
   /** Deterministic 3D counterparts of the four CPU long-run scenarios. */
-  configureCanonicalScene(scene: GpuCanonicalScene3D): void {
+  configureCanonicalScene(scene:GpuCanonicalScene3D,lease?:GpuLease3D):void{this.materialSync(()=>{this.configureCanonicalSceneUnreserved(scene);this.materialIncomplete=false;this.materialSeconds=0;if(this.ink)this.ink.resetMaterial(nextMaterialEpoch());},lease,true);}
+  private configureCanonicalSceneUnreserved(scene: GpuCanonicalScene3D): void {
     this.measuredWaterLevel = null;
     this.diagnosticForceOverrides = null;
     this.tap.on = false;
@@ -1225,7 +1310,7 @@ export class Sim3D {
     this.clearRocks();
     this._bodyDirty = true;
     this._solidDirty = true;
-    this.spawn();
+    this.spawnUnreserved();
     if (scene === 'rest') return;
 
     const data = this._spawnData;
@@ -1279,7 +1364,8 @@ export class Sim3D {
    * Cube libre étiré de 20 % sur x. Sans force externe ni vitesse initiale,
    * toute contraction mesure une pression négative produite par le solveur.
    */
-  configureTractionScene(): TractionLattice3D {
+  configureTractionScene(lease?:GpuLease3D):TractionLattice3D{return this.materialSync(()=>{const result=this.configureTractionSceneUnreserved();this.materialIncomplete=false;this.materialSeconds=0;if(this.ink)this.ink.resetMaterial(nextMaterialEpoch());return result;},lease,true);}
+  private configureTractionSceneUnreserved(): TractionLattice3D {
     if (this.CAP < TRACTION_PARTICLE_COUNT_3D) {
       throw new RangeError(`traction requires capacity >= ${TRACTION_PARTICLE_COUNT_3D}`);
     }
@@ -1482,7 +1568,8 @@ export class Sim3D {
   }
 
   /** Publish explicit scene edits without prediction, forces, emission or a tick. */
-  syncSceneForRender(): void {
+  syncSceneForRender(lease?:GpuLease3D):void{this.materialSync(()=>this.syncSceneForRenderUnreserved(),lease);}
+  private syncSceneForRenderUnreserved(): void {
     const q = this.device.queue;
     if (this._bodyDirty) {
       this._writeBodies();
@@ -1510,11 +1597,19 @@ export class Sim3D {
     }
   }
 
-  step(dt: number, poll = true, prepareRender = true): void {
+  step(dt:number,poll=true,prepareRender=true,lease?:GpuLease3D):void {
+    if(this.materialActivating)throw new MaterialError('busy');
+    if(!this.ink){this.stepUnreserved(dt,poll,prepareRender);return;}
+    const a=this.preflightMaterialSteps(1,this._maxPass??99,lease,dt);if(!a.ok)throw new MaterialError(a.reason);if(dt===0)return;
+    this.materialSync(()=>this.stepUnreserved(dt,false,prepareRender),lease);
+    if(poll&&++this._pollTick>=4){this._pollTick=0;this._poll(lease);}
+  }
+  private stepUnreserved(dt: number, poll = true, prepareRender = true): void {
     this._maxPass = this._maxPass ?? 99;
     const q = this.device.queue;
     let emitK = 0;
     const tp = this.tap;
+    if(this.ink){const rate=this.pour?Math.max(tp.rate,280):tp.rate;const emits=(tp.on||!!this.pour)&&tp.rate>0?Math.max(0,Math.min(Math.floor(tp.acc+rate*dt),this.CAP-this.N)):0;this.ink.prepareStep(Math.min(this.N+emits,this.CAP),emits);}
     const emitting = (tp.on || !!this.pour) && tp.rate > 0;
     if (emitting){
       const rate = this.pour ? Math.max(tp.rate, 280) : tp.rate;
@@ -1598,6 +1693,8 @@ export class Sim3D {
     q.writeBuffer(this.bAccBuf, 0, this._zeroBAcc);
 
     const enc = this.device.createCommandEncoder();
+    this.ink?.encodeInjections(enc);
+    this.ink?.encodeBeginStep();
     this._gpuProfiler.beginFrame();
     const nSim = Math.min(Math.max(this.N, 1), this.CAP);
     this.hierarchicalAliveScanActive = nSim > ALIVE_HIERARCHICAL_THRESHOLD_3D;
@@ -1634,6 +1731,7 @@ export class Sim3D {
     const reorder = () => {
       const ranA = ++pi <= maxPass;
       if (ranA) dispatch('gridReorderA', this.kGridReorderA, nSim);
+      if(this.ink&&ranA){endBatch();this.ink.encodeGridGather(enc);}
       const ranB = ++pi <= maxPass;
       if (ranB) dispatch('gridReorderB', this.kGridReorderB, nSim);
       endBatch();
@@ -1645,6 +1743,7 @@ export class Sim3D {
       enc.copyBufferToBuffer(this.velOldBuf, 0, this.qqBuf, 0, bytes4);
       enc.copyBufferToBuffer(this.accBuf, 0, this.qvBuf, 0, bytes4);
       enc.copyBufferToBuffer(this.aliveDstBuf, 0, this.aliveBuf, 0, bytes1);
+      this.ink?.encodeGridPublish(enc);
     };
     // Comme jeantimex/fluid : prédire, trier les positions prédites, puis
     // rendre les canaux physiques contigus avant toutes les boucles voisins.
@@ -1722,11 +1821,13 @@ export class Sim3D {
       pass('bodyPack', this.kBodyPack, MAX_BODIES_3);
     }
     aliveScan();
+    if(this.ink){endBatch();this.ink.encodeCompact(enc);}
     pass('compactA', this.kCompactA, nSim);
     pass('compactVelA', this.kCompactVelA, nSim);
     pass('compactB', this.kCompactB, nSim);
     pass('compactVelB', this.kCompactVelB, nSim);
     endBatch();
+    this.ink?.encodePublish(enc);
     if (prepareRender){
       enc.clearBuffer(this.surfaceColumnsBuf);
       this.renderSelectionActive = this.surfaceRenderSelection && this.aniso && !!this.gBuf && nSim > 32_000;
@@ -1760,6 +1861,8 @@ export class Sim3D {
     this._passCount = pi;
     this._gpuProfiler.resolve(enc);
     q.submit([enc.finish()]);
+    this.materialIncomplete=maxPass<99;
+    if(this.ink)this.materialSeconds+=dt;
 
     if (prepareRender) this.spawnRenderDirty = false;
 
@@ -1779,14 +1882,15 @@ export class Sim3D {
   }
 
   /** Forces one telemetry readback and waits until counters are published. */
-  async syncTelemetry(): Promise<void> {
-    if (this._pollPromise) await this._pollPromise;
-    this._poll();
-    if (this._pollPromise) await this._pollPromise;
+  async syncTelemetry(lease?:GpuLease3D):Promise<void>{
+    if(this.ink&&!lease)return this.materialOwned('material-poll-sync',owned=>this.syncTelemetry(owned));
+    if(this._pollPromise)await this._pollPromise;
+    this._poll(lease);if(this._pollPromise)await this._pollPromise;
   }
 
   /** Full finite/bounds audit used at sparse long-run checkpoints. */
-  async getPhysicalDiagnostics(): Promise<GpuPhysicalDiagnostics3D> {
+  async getPhysicalDiagnostics(lease?:GpuLease3D):Promise<GpuPhysicalDiagnostics3D>{return this.materialOwned('material-physical-read',async()=>this.getPhysicalDiagnosticsUnreserved(),undefined,lease);}
+  private async getPhysicalDiagnosticsUnreserved(): Promise<GpuPhysicalDiagnostics3D> {
     const n = Math.min(this.aliveN || this.N || 0, this.CAP);
     const bytes = n * 16;
     if (bytes === 0){
@@ -1872,7 +1976,8 @@ export class Sim3D {
   }
 
   /** Full particle readback for the sparse traction curve checkpoints. */
-  async getTractionDiagnostics(referenceSeparation: number): Promise<TractionDiagnostics3D> {
+  async getTractionDiagnostics(referenceSeparation: number, lease?:GpuLease3D):Promise<TractionDiagnostics3D>{return this.materialOwned('material-physical-read',async()=>this.getTractionDiagnosticsUnreserved(referenceSeparation),undefined,lease);}
+  private async getTractionDiagnosticsUnreserved(referenceSeparation: number): Promise<TractionDiagnostics3D> {
     const n = Math.min(this.aliveN || this.N || 0, this.CAP);
     const bytes = n * 16;
     if (n !== TRACTION_PARTICLE_COUNT_3D || bytes === 0) {
@@ -1901,7 +2006,8 @@ export class Sim3D {
   }
 
   /** Rebuilds an exact grid on corrected positions, then measures final density. */
-  async measurePostProjectionDensity(): Promise<GpuDensityDiagnostics3D> {
+  async measurePostProjectionDensity(lease?:GpuLease3D):Promise<GpuDensityDiagnostics3D>{return this.materialOwned('material-physical-read',async()=>this.measurePostProjectionDensityUnreserved(),undefined,lease);}
+  private async measurePostProjectionDensityUnreserved(): Promise<GpuDensityDiagnostics3D> {
     const n = Math.min(this.aliveN || this.N || 0, this.CAP);
     if (n === 0) return {
       maximumRelativeError: 0,
@@ -1952,7 +2058,8 @@ export class Sim3D {
   }
 
   /** Snapshot physique lu après achèvement de la queue GPU. */
-  async getPhysicalState(): Promise<PhysicalState> {
+  async getPhysicalState(lease?:GpuLease3D):Promise<PhysicalState>{return this.materialOwned('material-physical-read',async()=>this.getPhysicalStateUnreserved(),undefined,lease);}
+  private async getPhysicalStateUnreserved(): Promise<PhysicalState> {
     try {
       await this.device.queue.onSubmittedWorkDone();
       const n = Math.min(this.aliveN || this.N || 0, this.CAP);
@@ -1979,10 +2086,14 @@ export class Sim3D {
     }
   }
 
-  _poll(){
+  _poll(lease?:GpuLease3D){
     if (this._pollBusy) return;
+    const acquired=this.ink&&!lease?this.materialGate!.tryAcquire('material-poll'):undefined;
+    if(this.ink&&!lease&&!acquired)return;
+    const owned=lease??acquired??undefined;
+    if(this.ink&&owned)this.materialGate!.check(owned);
     this._pollBusy = true;
-    const gen = this._gen;
+    const gen = this._gen,materialGeneration=this.materialGeneration;
     const run = async () => {
       const enc = this.device.createCommandEncoder();
       const renderStatsOffset = 64 + MAX_BODIES_3 * 64 + MAX_ROCKS * 16;
@@ -2000,7 +2111,8 @@ export class Sim3D {
       await this._stageB.mapAsync(GPUMapMode.READ);
       try {
         // spawn() entre-temps : lecture périmée, on n'écrase pas l'état
-        if (gen !== this._gen) return;
+        if (gen !== this._gen || this.ink&&(materialGeneration!==this.materialGeneration||this.materialClosed)) return;
+        if(this.ink&&owned)this.materialGate!.check(owned);
         // Un seul getMappedRange : deux appels sur des plages qui se recouvrent
         // jettent OperationError, laissent le tampon mappé, et la frame suivante
         // freeze le GPU (copy vers un buffer mapped).
@@ -2058,11 +2170,12 @@ export class Sim3D {
         this._stageB.unmap();
       }
     };
-    const pending = run()
-      .catch(e => { if (!this.lastErr) this.lastErr = 'poll: ' + (e && e.message || e); })
+    const pending = this.materialOwned('material-poll',async()=>run(),undefined,owned)
+      .catch(e => { if(gen!==this._gen||this.materialClosed||e instanceof MaterialError&&['faulted','stale','aborted','busy'].includes(e.reason))return; if (!this.lastErr) this.lastErr = 'poll: ' + (e && e.message || e); })
       .finally(() => {
         this._pollBusy = false;
         this._pollPromise = undefined;
+        if(acquired)this.materialGate!.release(acquired);
       });
     this._pollPromise = pending;
   }

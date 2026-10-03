@@ -40,6 +40,8 @@ import { runBisect3D } from './bisect3d';
 import {
   bindFluidRenderer3D,
   createFluidRenderer3D,
+  FLUID_RENDERER_KINDS_3D,
+  prepareFluidRendererParticleCapacity3D,
   fluidRendererKind3D,
   replaceFluidRenderer3D,
   type FluidRenderer3D,
@@ -56,7 +58,7 @@ import {
   type InspectorModifyGesture,
 } from './inspectorRatio';
 import { captureErrorMessage, GPU_GRAB_BUSY_MESSAGE, GPU_GRAB_BUSY_MS } from './gpuFrameGrab';
-import { GpuExclusive3D } from './gpuExclusive3d';
+import { GpuExclusive3D, type GpuLease3D } from './gpuExclusive3d';
 import { RenderAllocationError3D } from './renderTargetAllocation3d';
 import {
   attachSceneDocumentPersist,
@@ -188,6 +190,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let flushDeferredResize = () => {};
   const session = new AbortController();
   const gpuGate = new GpuExclusive3D(() => flushDeferredResize());
+  let activeFrameLease: GpuLease3D | undefined;
+  let materialRefusal: import('./fluidMaterial').MaterialReason | null = null;
+  let materialFlushPending = false;
   const assertSessionAlive = () => {
     if (dead || signal?.aborted || session.signal.aborted || fatalGpuError || _ren?.lastErr || _sim?.lastErr) {
       throw new DOMException('scène annulée', 'AbortError');
@@ -196,6 +201,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const terminateGpu = (error: string) => {
     if (fatalGpuError) return;
     fatalGpuError = error;
+    _sim?.disposePassiveInk();
     session.abort();
     gpuGate.close();
     autoQualityWindow.invalidate();
@@ -224,11 +230,13 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     window.__readWaterContactProbe = undefined;
     window.__renderPlaneContactAudit = undefined;
     window.__advanceWaterAudit = undefined;
+    window.__ink3D = undefined;
     window.__clockAudit = undefined;
     window.__stirAudit = undefined;
     window.__visualFrame = undefined;
     window.__visualFrameAck = undefined;
     window.__visualSequenceFrames = undefined;
+    _sim?.disposePassiveInk();
     resources.dispose();
     hideGizmo(gizmoEl());
     hideGizmo(lightPreviewEl());
@@ -294,6 +302,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       ipbfDamping: useIpbfDamping,
       capacity: requestedParticleCount > 0 ? requestedParticleCount : undefined,
       subgroupScan: flags.subgroups,
+      materialGate: gpuGate,
       signal,
     });
     signal?.throwIfAborted();
@@ -359,6 +368,30 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   }
   // références runtime non-null
   const sim = _sim!;
+  const withMaterialLease = async <T>(kind: string, run: (lease: GpuLease3D) => T | Promise<T>): Promise<T> => {
+    const lease = await gpuGate.acquire(kind, { signal: session.signal });
+    try {
+      assertSessionAlive();
+      const result = await run(lease);
+      gpuGate.check(lease);
+      assertSessionAlive();
+      return result;
+    } finally { gpuGate.release(lease); }
+  };
+  const resetWater = (frac = 1, lease?: GpuLease3D): Promise<void> => {
+    if (!sim.materialEnabled) { sim.spawn(frac); return Promise.resolve(); }
+    sim.invalidateMaterialReads();
+    if (lease) { sim.spawn(frac, lease); materialRefusal = null; return Promise.resolve(); }
+    return withMaterialLease('material-reset', owner => { sim.spawn(frac, owner); materialRefusal = null; });
+  };
+  const checkMaterialCaptureBudget = (width: number, height: number) => {
+    if (!sim.materialEnabled) return;
+    const stagingBytes = Math.ceil(width * 4 / 256) * 256 * height;
+    if (!Number.isSafeInteger(stagingBytes) || stagingBytes < 0
+        || sim.materialState.residentBytes + stagingBytes > 16 * 1024 * 1024) {
+      throw new Error('Encre 3D : budget de capture dépassé');
+    }
+  };
   const piston = new WaterPiston();
   let syncPistonControls = () => {};
   let ren = _ren!;
@@ -443,18 +476,20 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     indirect: sim.indirectBuf,
     heightfield: heightfield?.renderSource(),
   });
-  const rebindParticleCapacity = () => {
-    bindFluidRenderer3D(ren, rendererBindings());
-  };
-  const applyCapacityGrowth = async (requested: number, onCommitted?: () => void | Promise<void>) => {
+  const applyCapacityGrowth = async (requested: number, onCommitted?: (lease: GpuLease3D) => void | Promise<void>) => {
     const lease = await gpuGate.acquire('capacity', { signal: session.signal });
     try {
       assertSessionAlive();
-      const result = await sim.growCapacity(requested, session.signal);
+      const result = await sim.growCapacity(requested, session.signal, next =>
+        prepareFluidRendererParticleCapacity3D(ren, {
+          particles: next.smooth ?? next.out,
+          anisotropy: next.anisotropy,
+          surfaceIndices: next.renderIndex,
+          surfaceIndirect: sim.renderIndirectBuf,
+        }), lease);
       gpuGate.check(lease);
       assertSessionAlive();
-      if (result.changed) rebindParticleCapacity();
-      await onCommitted?.();
+      await onCommitted?.(lease);
       return result;
     } finally { gpuGate.release(lease); }
   };
@@ -611,14 +646,22 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     safeParticleMax,
   );
   let particleSpawnChain: Promise<void> = Promise.resolve();
-  const spawnRequestedParticles = (value: number) => {
-    const run = particleSpawnChain.then(async () => {
+  const spawnRequestedParticles = (value: number, lease?: GpuLease3D) => {
+    const spawn = async (owner?: GpuLease3D) => {
       if (value > sim.spawnMax){
-        await sim.fitBoxForParticleCount(value);
+        await sim.fitBoxForParticleCount(value, session.signal, owner);
         if (boxEl) boxEl.value = String(Math.ceil(sim.boxScale * 100));
       }
       sim.maxN = Math.min(value, sim.CAP);
-      sim.spawn();
+      await resetWater(1, owner);
+    };
+    // A capacity owner cannot wait behind a queued reset which needs its lease.
+    if (lease) return spawn(lease);
+    const run = particleSpawnChain.then(async () => {
+      if (sim.materialEnabled) {
+        sim.invalidateMaterialReads();
+        await withMaterialLease('material-reset-population', spawn);
+      } else await spawn();
     });
     particleSpawnChain = run.then(() => undefined, () => undefined);
     return run;
@@ -635,8 +678,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (value <= sim.CAP) return;
     capacityGrowBusy = true;
     hud.textContent = `Redimensionnement GPU ${sim.CAP.toLocaleString('fr-FR')} → ${value.toLocaleString('fr-FR')}…`;
-    void applyCapacityGrowth(value, async () => {
-      await spawnRequestedParticles(value);
+    void applyCapacityGrowth(value, async lease => {
+      await spawnRequestedParticles(requestedParticleValue(), lease);
       refreshParticleLimit();
     }).then(result => {
       if (dead || session.signal.aborted) return;
@@ -671,15 +714,21 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
   }
   bindOpt('o_ssfrRadius', 'v_ssfrRadius', v => { autoQualityWindow.invalidate(); ren.ptR = v; }, v => v.toFixed(1));
-  bindOpt('o_water', 'v_water', v => { sim.spawn(v / 100); }, v => v + '%');
+  bindOpt('o_water', 'v_water', v => { void resetWater(v / 100).catch(() => undefined); }, v => v + '%');
   let boxScaleChain: Promise<void> = Promise.resolve();
   const applyBoxScale = async (scale: number) => {
-    await sim.setBoxScale(scale);
-    refreshParticleLimit();
-    sim.maxN = Math.min(sim.maxN, safeParticleMax);
-    const waterEl = document.getElementById('o_water') as HTMLInputElement | null;
-    const frac = waterEl ? (parseFloat(waterEl.value) || 100) / 100 : 1;
-    sim.spawn(frac);
+    const apply = async (lease?: GpuLease3D) => {
+      await sim.setBoxScale(scale, session.signal, lease);
+      refreshParticleLimit();
+      sim.maxN = Math.min(sim.maxN, safeParticleMax);
+      const waterEl = document.getElementById('o_water') as HTMLInputElement | null;
+      const frac = waterEl ? (parseFloat(waterEl.value) || 100) / 100 : 1;
+      await resetWater(frac, lease);
+    };
+    if (sim.materialEnabled) {
+      sim.invalidateMaterialReads();
+      await withMaterialLease('material-reset-domain', apply);
+    } else await apply();
   };
   bindOpt('o_box3', 'v_box3', v => {
     const run = boxScaleChain.then(() => applyBoxScale(v / 100), () => applyBoxScale(v / 100));
@@ -1064,10 +1113,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   }).sync;
   document.getElementById('o_resetWater')?.addEventListener('click', () => {
     const value = Number((document.getElementById('o_water') as HTMLInputElement).value);
-    sim.spawn(Math.min(1, Math.max(0.1, value / 100)));
-    markRenderDirty();
-    hud.textContent = 'Eau réinitialisée';
-    announceAction('Eau réinitialisée');
+    void resetWater(Math.min(1, Math.max(0.1, value / 100))).then(() => {
+      if (dead) return;
+      markRenderDirty();
+      hud.textContent = 'Eau réinitialisée';
+      announceAction('Eau réinitialisée');
+    }).catch(() => undefined);
   }, so);
   let noteUserAddBody = () => {};
   let noteUserAddRock = () => {};
@@ -2609,7 +2660,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     const tapReset = spaceResetsFluid3D(spaceHeld, spaceUsedAsHand, 'keyup');
     spaceHeld = false;
     syncCursor();
-    if (tapReset) sim.spawn();
+    if (tapReset) void resetWater().catch(() => undefined);
   }, so);
 
   const aimRay3 = (): { eye: number[]; rd: number[] } => {
@@ -2667,14 +2718,21 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   };
 
   let lastRenderTime: number | null = null;
-  async function frameOnce(maxPass = 99, rmax = 99, frameDt = FRAME_DT, advanceSimulation = true){
+  async function frameOnce(maxPass = 99, rmax = 99, frameDt = FRAME_DT, advanceSimulation = true,
+    frameSubsteps = substeps, frameLease = activeFrameLease){
     const physicsStarted = performance.now();
-    sim._maxPass = maxPass;
     let frameSplash = 0;
     if (advanceSimulation){
       const ticks = Math.round(frameDt / FRAME_DT);
       if (Math.abs(ticks * FRAME_DT - frameDt) > 1e-9) throw new Error('durée hors grille physique');
-      await physicsTicks.advance(ticks, substeps, {
+      const admission = sim.preflightMaterialSteps(ticks * frameSubsteps, maxPass, frameLease, FRAME_DT / frameSubsteps);
+      if (!admission.ok) throw new Error('Encre 3D : ' + admission.reason);
+      if (sim.materialNeedsFlush) {
+        const flushed = await sim.flushMaterialCommands(session.signal, frameLease);
+        if (!flushed.ok) throw new Error('Encre 3D : ' + flushed.reason);
+      }
+      sim._maxPass = maxPass;
+      await physicsTicks.advance(ticks, frameSubsteps, {
         checkAlive() { if (dead || signal?.aborted || fatalGpuError) throw new DOMException('scène annulée', 'AbortError'); },
         solve(dt, prepareRender) {
           const encodeStarted = performance.now();
@@ -2700,12 +2758,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
               if (hit) heightfield.disturbWorld({ x: hit[0], z: hit[2], ...wave, source: 'pointer' });
             }
           }
-          sim.step(dt, false, prepareRender);
+          sim.step(dt, false, prepareRender, frameLease);
           batchCpuEncodeMs += performance.now() - encodeStarted;
         },
         async syncTelemetry() {
           const started = performance.now();
-          await sim.syncTelemetry();
+          await sim.syncTelemetry(frameLease);
           batchTelemetryWaitMs += performance.now() - started;
         },
         guide(dt) {
@@ -2723,7 +2781,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       });
     }
     assertSessionAlive();
-    if (!advanceSimulation) sim.syncSceneForRender();
+    if (!advanceSimulation) sim.syncSceneForRender(frameLease);
     heightfield?.setDomain(sim.boxMin[0], sim.boxMax[0], sim.boxMin[2], sim.boxMax[2]);
     batchPhysicsWallMs += performance.now() - physicsStarted;
     const renderEncodeStarted = performance.now();
@@ -2770,10 +2828,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
 
   const gpuFrameTimeoutMs = soft ? 30_000 : 5_000;
   const waitForGpu = () => ren.device.queue.onSubmittedWorkDone();
-  const runFrameAndWait = (run: () => void | Promise<void>, timeoutMs = gpuFrameTimeoutMs): Promise<void> => {
+  const runFrameAndWait = (run: () => void | Promise<void>, timeoutMs = gpuFrameTimeoutMs,
+    beforeWork?: () => void): Promise<void> => {
     const reservation = gpuGate.acquire('frame', { signal: session.signal });
     const work = (async () => {
       const lease = await reservation;
+      activeFrameLease = lease;
       gpuFramePending = true;
       const startedAt = performance.now(), ticksBefore = physicsTicks.completedTicks;
       batchPhysicsWallMs = batchCpuEncodeMs = batchTelemetryWaitMs = 0;
@@ -2781,6 +2841,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       const framesBefore = submittedFrameCount;
       try {
         assertSessionAlive();
+        beforeWork?.();
         let timer: ReturnType<typeof setTimeout> | undefined;
         try {
           await Promise.race([
@@ -2805,11 +2866,76 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         }
       } finally {
         gpuFramePending = false;
+        activeFrameLease = undefined;
         gpuGate.release(lease);
         if (completed) flushDeferredResize();
       }
     })();
     return work;
+  };
+  window.__ink3D = {
+    state: () => ({ ...sim.materialState, refusal: materialRefusal }),
+    enable: profile => withMaterialLease('material-enable', async lease => {
+      const result = await sim.enablePassiveInk(profile ?? {
+        schema: 1, speciesId: 1, reference: 'artistic-dilute',
+        absorptionPerUnitAtReference: [0.01, 0.025, 0.04], diffusionPerSecond: 0,
+      }, session.signal, lease);
+      if (result.ok) materialRefusal = null;
+      return result;
+    }),
+    inject: command => withMaterialLease('material-injection', async lease => {
+      const result = sim.addInk(command, lease);
+      if (!result.ok) return result;
+      return sim.flushMaterialCommands(session.signal, lease);
+    }),
+    setEmitter: c => withMaterialLease('material-emitter', lease => sim.setInkEmitter(c, lease)),
+    flush: () => withMaterialLease('material-flush', lease => sim.flushMaterialCommands(session.signal, lease)),
+    snapshot: () => withMaterialLease('material-snapshot', lease => sim.getMaterialSnapshot(session.signal, lease)),
+    async reset(frac = 1) {
+      if (!Number.isFinite(frac) || frac < 0 || frac > 1) throw new Error('Fraction d’eau encre 3D invalide');
+      await resetWater(frac);
+      assertSessionAlive();
+      materialRefusal = null;
+      markRenderDirty();
+    },
+    grow: requested => {
+      if (!Number.isSafeInteger(requested) || requested < 1 || requested > 100_000) {
+        return Promise.reject(new Error('Capacité encre 3D invalide'));
+      }
+      return applyCapacityGrowth(requested);
+    },
+    async advance(frames) {
+      if (!Number.isSafeInteger(frames) || frames < 0 || frames > 3600) throw new Error('Lot encre 3D invalide');
+      const batchSubsteps = substeps;
+      await runFrameAndWait(async () => {
+        for (let i = 0; i < frames; i++) await frameOnce(99, 99, FRAME_DT, true, batchSubsteps);
+        await sim.syncTelemetry(activeFrameLease);
+        if (sim.materialEnabled) {
+          const valid = await sim.validateMaterialState(session.signal, activeFrameLease);
+          if (!valid.ok) throw new Error('Encre 3D : ' + valid.reason);
+        }
+      }, Math.max(60_000, gpuFrameTimeoutMs), () => {
+        const admission = sim.preflightMaterialSteps(frames * batchSubsteps, 99, activeFrameLease, FRAME_DT / batchSubsteps);
+        if (!admission.ok) { materialRefusal = admission.reason; throw new Error('Encre 3D : ' + admission.reason); }
+      });
+      return { frames, state: sim.materialState };
+    },
+    capture: () => withMaterialLease('material-image-capture', async lease => {
+      checkMaterialCaptureBudget(ren.bw, ren.bh);
+      if (sim.materialEnabled) {
+        const valid = await sim.validateMaterialState(session.signal, lease);
+        if (!valid.ok) throw new Error('Encre 3D : ' + valid.reason);
+      }
+      await frameOnce(99, 99, FRAME_DT, false, substeps, lease);
+      const texture = ren.frameColorTex;
+      if (!texture) throw new Error('Aucune image à capturer');
+      checkMaterialCaptureBudget(texture.width, texture.height);
+      return readGpuTextureRgba(ren.device, texture);
+    }),
+    async switchRenderer(kind) {
+      if (!FLUID_RENDERER_KINDS_3D.includes(kind)) throw new Error('Renderer encre 3D invalide');
+      await switchRenderer(kind);
+    },
   };
   window.__renderSsfrDiagnostic = async (view: string) => {
     const previous = ren.ssfr.view;
@@ -3641,11 +3767,17 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
           assertSessionAlive();
           gpuFramePending = capturePending = true;
           const captureRenderer = ren;
-          await frameOnce(99, 99, FRAME_DT, false);
+          checkMaterialCaptureBudget(captureRenderer.bw, captureRenderer.bh);
+          if (sim.materialEnabled) {
+            const valid = await sim.validateMaterialState(session.signal, lease);
+            if (!valid.ok) throw new Error('Encre 3D : ' + valid.reason);
+          }
+          await frameOnce(99, 99, FRAME_DT, false, substeps, lease);
           gpuGate.check(lease);
           assertSessionAlive();
           const tex = captureRenderer.frameColorTex;
           if (!tex) throw new Error('aucune image à capturer');
+          checkMaterialCaptureBudget(tex.width, tex.height);
           const pixels = await readGpuTextureRgba(captureRenderer.device, tex);
           gpuGate.check(lease);
           assertSessionAlive();
@@ -3724,9 +3856,27 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       hud.textContent = '⚠ GPU arrêté : ' + devErr;
     }
     const gpuIdle = gpuGate.idle && !capacityGrowBusy && !resize.pending;
-    let ticks = clock.take(performance.now(), !paused && !document.hidden,
-      gpuIdle && now - lastRun >= 1000 / fpsCap - 1.5, MAX_CATCH_UP_TICKS, playback.scale());
-    if (ticks === 0 && playback.pullStep(paused && !document.hidden && gpuIdle)) {
+    let materialReady = true;
+    if (sim.materialEnabled && gpuIdle) {
+      const admission = sim.preflightMaterialSteps(MAX_CATCH_UP_TICKS * substeps, 99, undefined, FRAME_DT / substeps);
+      materialReady = admission.ok;
+      if (!admission.ok) {
+        materialRefusal = admission.reason;
+        if (admission.reason === 'budget' && sim.materialJournalNeedsDrain && !materialFlushPending) {
+          materialFlushPending = true;
+          void withMaterialLease('material-checkpoint', lease => sim.drainMaterialJournal(session.signal, lease))
+            .then(result => { if (result.ok) materialRefusal = null; })
+            .catch(() => undefined)
+            .finally(() => { materialFlushPending = false; });
+        }
+      }
+    }
+    let ticks = 0;
+    if (materialReady) {
+      ticks = clock.take(performance.now(), !paused && !document.hidden,
+        gpuIdle && now - lastRun >= 1000 / fpsCap - 1.5, MAX_CATCH_UP_TICKS, playback.scale());
+    } else clock.hold(performance.now());
+    if (ticks === 0 && playback.pullStep(paused && !document.hidden && gpuIdle && materialReady)) {
       clock.commitTick();
       ticks = 1;
     }
@@ -3746,6 +3896,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         prof.n++;
       }).catch(error => {
         if (dead || session.signal.aborted) return;
+        if (sim.materialState.faulted && !ren.lastErr && !sim.lastErr) {
+          materialRefusal = 'faulted';
+          clock.hold(performance.now());
+          hud.textContent = 'Encre 3D arrêtée — réinitialisez l’eau pour reprendre';
+          return;
+        }
         const message = error instanceof Error ? error.message : String(error);
         terminateGpu(message);
         if (onRuntimeError) { onRuntimeError(message); return; }

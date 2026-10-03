@@ -1,0 +1,4617 @@
+{
+  "ok": false,
+  "scope": "remaining",
+  "requestedPopulations": [
+    12000
+  ],
+  "completedPopulations": [
+    12000
+  ],
+  "deviceEvidence": [
+    {
+      "name": "actual600steps-12000",
+      "freshAdapterRequested": true,
+      "descriptor": {
+        "requiredLimits": {
+          "maxStorageBuffersPerShaderStage": 10
+        }
+      },
+      "adapterInfo": {
+        "available": true,
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "deviceCreated": true,
+      "limits": {
+        "maxStorageBuffersPerShaderStage": 10,
+        "maxBufferSize": 268435456,
+        "maxStorageBufferBindingSize": 134217728,
+        "minUniformBufferOffsetAlignment": 256
+      }
+    },
+    {
+      "name": "default-off-and-seeded-c0-physical-replay",
+      "freshAdapterRequested": true,
+      "descriptor": {
+        "requiredLimits": {
+          "maxStorageBuffersPerShaderStage": 10
+        }
+      },
+      "adapterInfo": {
+        "available": true,
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "deviceCreated": true,
+      "limits": {
+        "maxStorageBuffersPerShaderStage": 10,
+        "maxBufferSize": 268435456,
+        "maxStorageBufferBindingSize": 134217728,
+        "minUniformBufferOffsetAlignment": 256
+      }
+    },
+    {
+      "name": "unsupported-activation-before-gpu-effects",
+      "freshAdapterRequested": true,
+      "descriptor": {
+        "requiredLimits": {
+          "maxStorageBuffersPerShaderStage": 10
+        }
+      },
+      "adapterInfo": {
+        "available": true,
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "deviceCreated": true,
+      "limits": {
+        "maxStorageBuffersPerShaderStage": 10,
+        "maxBufferSize": 268435456,
+        "maxStorageBufferBindingSize": 134217728,
+        "minUniformBufferOffsetAlignment": 256
+      }
+    },
+    {
+      "name": "maxpass-dt-command-admission",
+      "freshAdapterRequested": true,
+      "descriptor": {
+        "requiredLimits": {
+          "maxStorageBuffersPerShaderStage": 10
+        }
+      },
+      "adapterInfo": {
+        "available": true,
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "deviceCreated": true,
+      "limits": {
+        "maxStorageBuffersPerShaderStage": 10,
+        "maxBufferSize": 268435456,
+        "maxStorageBufferBindingSize": 134217728,
+        "minUniformBufferOffsetAlignment": 256
+      }
+    },
+    {
+      "name": "commands-snapshot-ownership-empty-and-ledger",
+      "freshAdapterRequested": true,
+      "descriptor": {
+        "requiredLimits": {
+          "maxStorageBuffersPerShaderStage": 10
+        }
+      },
+      "adapterInfo": {
+        "available": true,
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "deviceCreated": true,
+      "limits": {
+        "maxStorageBuffersPerShaderStage": 10,
+        "maxBufferSize": 268435456,
+        "maxStorageBufferBindingSize": 134217728,
+        "minUniformBufferOffsetAlignment": 256
+      }
+    },
+    {
+      "name": "actual-growth-and-distinct32768-crossing",
+      "freshAdapterRequested": true,
+      "descriptor": {
+        "requiredLimits": {
+          "maxStorageBuffersPerShaderStage": 10
+        }
+      },
+      "adapterInfo": {
+        "available": true,
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "deviceCreated": true,
+      "limits": {
+        "maxStorageBuffersPerShaderStage": 10,
+        "maxBufferSize": 268435456,
+        "maxStorageBufferBindingSize": 134217728,
+        "minUniformBufferOffsetAlignment": 256
+      }
+    }
+  ],
+  "browserEnvironment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36",
+    "platform": "MacIntel"
+  },
+  "runtimes": [
+    {
+      "name": "actual-pbf-aniso-12000",
+      "count": 12000,
+      "steps": 600,
+      "initial": {
+        "epoch": 1,
+        "revision": 0,
+        "capacity": 12000,
+        "liveCount": 12000,
+        "simulatedSeconds": 0,
+        "Q": 0,
+        "profile": {
+          "schema": 1,
+          "speciesId": 1,
+          "reference": "artistic-dilute",
+          "absorptionPerUnitAtReference": [
+            0.04,
+            0.02,
+            0.01
+          ],
+          "diffusionPerSecond": 0
+        },
+        "ledger": {
+          "initialQ": 0,
+          "injectedQ": 0,
+          "emittedQ": 0,
+          "removedQ": 0,
+          "clippedQ": 0,
+          "archivedEvents": 0,
+          "historyFromSequence": 0,
+          "historyToSequence": 0,
+          "lastConsumedSequence": 0
+        },
+        "ledgerResidual": 0,
+        "signatures": {
+          "positions": "7de0b5614454313610e8d57aba6d2120965d85d762f927a2a415464de32c9ae0",
+          "velocities": "ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5",
+          "material": "2c7bbbf43d0909d6991f6e4a8fb12195ea1c046e94c6fecca542eab5246876d6"
+        }
+      },
+      "checkpoints": [
+        {
+          "step": 50,
+          "epoch": 1,
+          "revision": 54,
+          "capacity": 12000,
+          "liveCount": 12000,
+          "simulatedSeconds": 0.41666666666666713,
+          "Q": 1008.7550118789077,
+          "profile": {
+            "schema": 1,
+            "speciesId": 1,
+            "reference": "artistic-dilute",
+            "absorptionPerUnitAtReference": [
+              0.04,
+              0.02,
+              0.01
+            ],
+            "diffusionPerSecond": 0
+          },
+          "ledger": {
+            "initialQ": 0,
+            "injectedQ": 1008.7549743652344,
+            "emittedQ": 0,
+            "removedQ": 0,
+            "clippedQ": 0,
+            "archivedEvents": 0,
+            "historyFromSequence": 1,
+            "historyToSequence": 54,
+            "lastConsumedSequence": 54
+          },
+          "ledgerResidual": 0.000037513673305511475,
+          "signatures": {
+            "positions": "f22e8edc9f20ed98c125afa4e3369d85502888925c62460205f4f0f8479bb6c4",
+            "velocities": "fa7959499f2ce50d4bbadfa14dd72b532693b44e3ee3692363943da256ea2141",
+            "material": "1dd6f77eb982aebbffc555ab74a4f40ab8a815637deab6fa9ebe80514edf21ba"
+          },
+          "budget": 1008.7550118789077,
+          "absoluteBudget": 1008.7550118789077,
+          "residual": 0,
+          "hostN": 12000,
+          "scanHierarchical": false,
+          "raw": {
+            "beforeB": {
+              "bytes": 1264852,
+              "sha256": "b011c67af0abe003f0b97e11d9e99326f6ed5bc2dd988ea33a80513f81e1272e",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s50-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "18564145468072cc2baae9864cabd7f532836583cb48c5b851be0618aa9d9454",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s50-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "f0e1b8ca5a471c9e0dd0cb547df48699934b5862080dffe02f90d99f46965a0a",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s50-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "b0b34059017476b13dbb969094b6ac2171e24be2252cb9b460659db0657dcc91",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s50-final.u32"
+            }
+          },
+          "oracleGpuBytes": 3585896
+        },
+        {
+          "step": 100,
+          "epoch": 1,
+          "revision": 104,
+          "capacity": 12000,
+          "liveCount": 12000,
+          "simulatedSeconds": 0.8333333333333328,
+          "Q": 1008.7550118789077,
+          "profile": {
+            "schema": 1,
+            "speciesId": 1,
+            "reference": "artistic-dilute",
+            "absorptionPerUnitAtReference": [
+              0.04,
+              0.02,
+              0.01
+            ],
+            "diffusionPerSecond": 0
+          },
+          "ledger": {
+            "initialQ": 0,
+            "injectedQ": 1008.7549743652344,
+            "emittedQ": 0,
+            "removedQ": 0,
+            "clippedQ": 0,
+            "archivedEvents": 0,
+            "historyFromSequence": 1,
+            "historyToSequence": 104,
+            "lastConsumedSequence": 104
+          },
+          "ledgerResidual": 0.000037513673305511475,
+          "signatures": {
+            "positions": "5e250beb6081b8d393729493a33dca0999cb9d5cd542f397483d21222e585290",
+            "velocities": "bbe00f0d2797dc4354029fff26a3c511bb0d3ac95a00df8dead201754990d32c",
+            "material": "c2ba1fe9b9b971df44a6f33758e8f7dbdb6141ad047289a54182708206e3da22"
+          },
+          "budget": 1008.7550118789077,
+          "absoluteBudget": 1008.7550118789077,
+          "residual": 0,
+          "hostN": 12000,
+          "scanHierarchical": false,
+          "raw": {
+            "beforeB": {
+              "bytes": 1264852,
+              "sha256": "7af50f173e5abdd3e3ff4add80514f40014c8fe25db6546bcc6aaa5c8d4d14df",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s100-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "c94e50b8776f9dde206e377ab435ea5ed6c3ebb6fc3452169127bd52eb8193a3",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s100-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "be4eb6d68639e017003d0f803b112915d4e29bd1719b1df2e82a86bca490ecc8",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s100-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "ae573b2d1bca2cbe120352d1bf196a86446f9371d6cfc5ee808dabcdfc57833d",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s100-final.u32"
+            }
+          },
+          "oracleGpuBytes": 3585896
+        },
+        {
+          "step": 101,
+          "epoch": 1,
+          "revision": 105,
+          "capacity": 12000,
+          "liveCount": 11968,
+          "simulatedSeconds": 0.8416666666666661,
+          "Q": 1006.1935084760189,
+          "profile": {
+            "schema": 1,
+            "speciesId": 1,
+            "reference": "artistic-dilute",
+            "absorptionPerUnitAtReference": [
+              0.04,
+              0.02,
+              0.01
+            ],
+            "diffusionPerSecond": 0
+          },
+          "ledger": {
+            "initialQ": 0,
+            "injectedQ": 1008.7549743652344,
+            "emittedQ": 0,
+            "removedQ": 2.5615034103393555,
+            "clippedQ": 0,
+            "archivedEvents": 0,
+            "historyFromSequence": 1,
+            "historyToSequence": 105,
+            "lastConsumedSequence": 105
+          },
+          "ledgerResidual": 0.0000375211238861084,
+          "signatures": {
+            "positions": "94a9cf252873049b6aaccaa0d11eb62a7f5f4297ecc2be2a3caafd90dd37f52a",
+            "velocities": "9727cf2109f23a7a75b6f0c3adff43f7a6370b1a4c5513e780b6f1a5e71a4002",
+            "material": "6912af090de083c346e603026c57b92523e0fe41ce6d0e35dfa56a3c39741baf"
+          },
+          "budget": 1006.1935084760189,
+          "absoluteBudget": 1011.3165152817965,
+          "residual": 0,
+          "hostN": 11968,
+          "scanHierarchical": false,
+          "raw": {
+            "beforeB": {
+              "bytes": 1264852,
+              "sha256": "e4a6851380e87e4d7fafda772eb3f975f1106ed010398719858c9516b53f5fcf",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s101-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "accbde98bf80f484d0b043770f289be57ae87adb4076a6464538ed6825ad5fb1",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s101-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "7d1d9d2ec03afb260112b6c5c8820dfe4b1f8c88bb89b1e1df0460963c3b980e",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s101-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "2894745143fbbb8ccf6f8a6e9c9a4b123a0a1565ff461923f0dcda8c8f9e71f6",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s101-final.u32"
+            }
+          },
+          "oracleGpuBytes": 3585896
+        },
+        {
+          "step": 102,
+          "epoch": 1,
+          "revision": 106,
+          "capacity": 12000,
+          "liveCount": 11962,
+          "simulatedSeconds": 0.8499999999999994,
+          "Q": 1005.553508490324,
+          "profile": {
+            "schema": 1,
+            "speciesId": 1,
+            "reference": "artistic-dilute",
+            "absorptionPerUnitAtReference": [
+              0.04,
+              0.02,
+              0.01
+            ],
+            "diffusionPerSecond": 0
+          },
+          "ledger": {
+            "initialQ": 0,
+            "injectedQ": 1008.7549743652344,
+            "emittedQ": 0,
+            "removedQ": 3.2015033960342407,
+            "clippedQ": 0,
+            "archivedEvents": 0,
+            "historyFromSequence": 1,
+            "historyToSequence": 106,
+            "lastConsumedSequence": 106
+          },
+          "ledgerResidual": 0.0000375211238861084,
+          "signatures": {
+            "positions": "7b6637560e6293804d9b929abeb2b70efeff9c24494cd9449835c9f98860b49e",
+            "velocities": "5800ad17a09812e9ee9819b3050c6d909318184670f3e183c795b957d2cb5080",
+            "material": "0d4af29fe7686f3f956ca156a8e6256b9277f6fbd19030fda4d91b2c4a649374"
+          },
+          "budget": 1005.553508490324,
+          "absoluteBudget": 1011.9565152674913,
+          "residual": 0,
+          "hostN": 11962,
+          "scanHierarchical": false,
+          "raw": {
+            "beforeB": {
+              "bytes": 1264852,
+              "sha256": "5a23d9f0d80e7be9d9fdff09f15802b7f2e8c0eb3e1fe62ecd07f2ee5d134ec4",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s102-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "5e1eaecf320df8ad635ad22b215a27fe39c42ae162eca1a250733056d243dc50",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s102-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "f5ad4ac241cb60eb86a1e9c0351a4290ea10c75a5a35ed3a0a508a20284e42e0",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s102-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "65b23f33c5563d750a90108c375cbb0669c821169fb690e633e9fcec610a076e",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s102-final.u32"
+            }
+          },
+          "oracleGpuBytes": 3585896
+        },
+        {
+          "step": 150,
+          "epoch": 1,
+          "revision": 154,
+          "capacity": 12000,
+          "liveCount": 11962,
+          "simulatedSeconds": 1.249999999999998,
+          "Q": 1005.553508490324,
+          "profile": {
+            "schema": 1,
+            "speciesId": 1,
+            "reference": "artistic-dilute",
+            "absorptionPerUnitAtReference": [
+              0.04,
+              0.02,
+              0.01
+            ],
+            "diffusionPerSecond": 0
+          },
+          "ledger": {
+            "initialQ": 0,
+            "injectedQ": 1008.7549743652344,
+            "emittedQ": 0,
+            "removedQ": 3.2015033960342407,
+            "clippedQ": 0,
+            "archivedEvents": 0,
+            "historyFromSequence": 1,
+            "historyToSequence": 154,
+            "lastConsumedSequence": 154
+          },
+          "ledgerResidual": 0.0000375211238861084,
+          "signatures": {
+            "positions": "0d77aadfc0a21b62142c81dc4311b96db4340befa77e1b69bf0561656c992568",
+            "velocities": "93c84c78396b2ac8a1a70021cd2a338756b0e30915dc971f3e25dd5c15c5bd71",
+            "material": "3b5eb115d291bbe40e4074584b942a03b7594ee9ffb1265ac8a60cad8124603b"
+          },
+          "budget": 1005.553508490324,
+          "absoluteBudget": 1011.9565152674913,
+          "residual": 0,
+          "hostN": 11962,
+          "scanHierarchical": false,
+          "raw": {
+            "beforeB": {
+              "bytes": 1264852,
+              "sha256": "05e1fe2bdf3939b13df23a95d1dc287036d27fce9fb073399e03340954b4f9a0",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s150-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "a8da83eaee90dba54d6a961a438558b33b72546bfe1ee683377941fe8533efbd",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s150-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "bb5515b3afb635ef2f5442d94dfcae9c277cd1c189563b4adf009d4f8709ed02",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s150-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "de070c0b4e8a4dbfabf82a5c5c9793bc1dfeb16ca70d4bccd04786eaa46f07ab",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s150-final.u32"
+            }
+          },
+          "oracleGpuBytes": 3585896
+        },
+        {
+          "step": 200,
+          "epoch": 1,
+          "revision": 204,
+          "capacity": 12000,
+          "liveCount": 11962,
+          "simulatedSeconds": 1.6666666666666632,
+          "Q": 1005.553508490324,
+          "profile": {
+            "schema": 1,
+            "speciesId": 1,
+            "reference": "artistic-dilute",
+            "absorptionPerUnitAtReference": [
+              0.04,
+              0.02,
+              0.01
+            ],
+            "diffusionPerSecond": 0
+          },
+          "ledger": {
+            "initialQ": 0,
+            "injectedQ": 1008.7549743652344,
+            "emittedQ": 0,
+            "removedQ": 3.2015033960342407,
+            "clippedQ": 0,
+            "archivedEvents": 0,
+            "historyFromSequence": 1,
+            "historyToSequence": 204,
+            "lastConsumedSequence": 204
+          },
+          "ledgerResidual": 0.0000375211238861084,
+          "signatures": {
+            "positions": "b8112ba35e3747b307a9620af05688f6b056353e8e656ca81ff4d802441d9a95",
+            "velocities": "d196b44899b198a9703ab2196760205fa7af080131a738220a7d9b7173ac9d92",
+            "material": "8f302b86281b957458d099d467bd4b7971b42473bdf21044e1f5546e676a5d09"
+          },
+          "budget": 1005.553508490324,
+          "absoluteBudget": 1011.9565152674913,
+          "residual": 0,
+          "hostN": 11962,
+          "scanHierarchical": false,
+          "raw": {
+            "beforeB": {
+              "bytes": 1264852,
+              "sha256": "556e032c96be160304fe827547262c3eb6ff1e59c64119380b04d7283471cb7a",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s200-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "21720a923d445362e6ece61318ac9eaa9e881181336fd294d08ede2f64e58bc1",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s200-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "398371ec4043f8107b72fa4b997d4f7a22c9f348685c3927b9026c6d3f9db4e1",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s200-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "f4c0c45a995c577c5a078622288a10cd7f79865460be6064958eafe4b83ce643",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s200-final.u32"
+            }
+          },
+          "oracleGpuBytes": 3585896
+        },
+        {
+          "step": 250,
+          "epoch": 1,
+          "revision": 254,
+          "capacity": 12000,
+          "liveCount": 11962,
+          "simulatedSeconds": 2.0833333333333286,
+          "Q": 1005.553508490324,
+          "profile": {
+            "schema": 1,
+            "speciesId": 1,
+            "reference": "artistic-dilute",
+            "absorptionPerUnitAtReference": [
+              0.04,
+              0.02,
+              0.01
+            ],
+            "diffusionPerSecond": 0
+          },
+          "ledger": {
+            "initialQ": 0,
+            "injectedQ": 1008.7549743652344,
+            "emittedQ": 0,
+            "removedQ": 3.2015033960342407,
+            "clippedQ": 0,
+            "archivedEvents": 0,
+            "historyFromSequence": 1,
+            "historyToSequence": 254,
+            "lastConsumedSequence": 254
+          },
+          "ledgerResidual": 0.0000375211238861084,
+          "signatures": {
+            "positions": "be8d4b5196c4dd804cda68d7a7f36e7c6d3ffadf9178ad79b1ace6b1be66ee2f",
+            "velocities": "1d04f3ec73997617582df7349761b1a7da4666ac2a2929ca0d3c8a63c67c3aa1",
+            "material": "153ef2028bb2bb5218a91451b68f905d56877fbd82ba8a559a50a7db8752b08e"
+          },
+          "budget": 1005.553508490324,
+          "absoluteBudget": 1011.9565152674913,
+          "residual": 0,
+          "hostN": 11962,
+          "scanHierarchical": false,
+          "raw": {
+            "beforeB": {
+              "bytes": 1264852,
+              "sha256": "5d9b6e79f789ea9677d8161b667a43ec989c0ca410d19e19cc2409ae4bf7aabf",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s250-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "8639e8c55bded526dd2d372f9bc4ed4739e7cb893fee7d08741cbbcbf4ab75fb",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s250-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "fd25ad24914ae030911f61d23d6e11c7983068c90c1fbd73eb1283b1a7c27ce4",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s250-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "d42182c32bc15b7c10bdbaa6c1f07f7dc10b4080c719cda8dc1ffd7e12a680ca",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s250-final.u32"
+            }
+          },
+          "oracleGpuBytes": 3585896
+        },
+        {
+          "step": 300,
+          "epoch": 1,
+          "revision": 304,
+          "capacity": 12000,
+          "liveCount": 11962,
+          "simulatedSeconds": 2.499999999999994,
+          "Q": 1005.553508490324,
+          "profile": {
+            "schema": 1,
+            "speciesId": 1,
+            "reference": "artistic-dilute",
+            "absorptionPerUnitAtReference": [
+              0.04,
+              0.02,
+              0.01
+            ],
+            "diffusionPerSecond": 0
+          },
+          "ledger": {
+            "initialQ": 0,
+            "injectedQ": 1008.7549743652344,
+            "emittedQ": 0,
+            "removedQ": 3.2015033960342407,
+            "clippedQ": 0,
+            "archivedEvents": 0,
+            "historyFromSequence": 1,
+            "historyToSequence": 304,
+            "lastConsumedSequence": 304
+          },
+          "ledgerResidual": 0.0000375211238861084,
+          "signatures": {
+            "positions": "9a6e3dcf7542f01a9701f222c029a44e4bc0503aa81afb74b548bf67179d9d5a",
+            "velocities": "a05e75042e02dcc53853dce05f783d5645c643da43ef79ada1d2497ed4b5f869",
+            "material": "14cb010f6c47ab5fcb9e7ba6825fe86a500074529edbd6aaecbb63c70dc6f399"
+          },
+          "budget": 1005.553508490324,
+          "absoluteBudget": 1011.9565152674913,
+          "residual": 0,
+          "hostN": 11962,
+          "scanHierarchical": false,
+          "raw": {
+            "beforeB": {
+              "bytes": 1264852,
+              "sha256": "d12a4dff4ecb41ae812173a5ccd2fe9d309213620bc284b2626a72ea6de7f898",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s300-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "68cd0a332c4a24956f333e459a4cecfc928869591d262381c771e8f21237633d",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s300-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "94ef57064b8418cd4b86efb57edefe314cb0b6f9791860dbd289ef42dceb0282",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s300-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "652d7d27dfd4ff57794bd04bfa978b88cf5b1309894bbb9ae94ae87753177fe5",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s300-final.u32"
+            }
+          },
+          "oracleGpuBytes": 3585896
+        },
+        {
+          "step": 350,
+          "epoch": 1,
+          "revision": 354,
+          "capacity": 12000,
+          "liveCount": 11962,
+          "simulatedSeconds": 2.916666666666659,
+          "Q": 1005.553508490324,
+          "profile": {
+            "schema": 1,
+            "speciesId": 1,
+            "reference": "artistic-dilute",
+            "absorptionPerUnitAtReference": [
+              0.04,
+              0.02,
+              0.01
+            ],
+            "diffusionPerSecond": 0
+          },
+          "ledger": {
+            "initialQ": 0,
+            "injectedQ": 1008.7549743652344,
+            "emittedQ": 0,
+            "removedQ": 3.2015033960342407,
+            "clippedQ": 0,
+            "archivedEvents": 0,
+            "historyFromSequence": 1,
+            "historyToSequence": 354,
+            "lastConsumedSequence": 354
+          },
+          "ledgerResidual": 0.0000375211238861084,
+          "signatures": {
+            "positions": "034a45e806c28c77d0a5d011067003af74d1190934144ae51ef3ac86e48e88ab",
+            "velocities": "bf4599664f264c1e41574a5960ba2f0f31e261f7f116c3b555ea2a7689b25fc8",
+            "material": "129b7f3533190dc2d3d10d7c436b7cd8ac2d6b146977b1643dbbd38e92233018"
+          },
+          "budget": 1005.553508490324,
+          "absoluteBudget": 1011.9565152674913,
+          "residual": 0,
+          "hostN": 11962,
+          "scanHierarchical": false,
+          "raw": {
+            "beforeB": {
+              "bytes": 1264852,
+              "sha256": "92ff92e58a8db60186ba5afc068fc604a7649d1e01c9bca0e30ae9d90158782e",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s350-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "b2ae89c1faed736bb87fff3a87b2bfacc26e211f4a600c8e0e35789a04f847e6",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s350-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "40886a9d850be21e6038c0b553930a6fe1e1858713fdbeab1a9f0a300411454f",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s350-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "f652e51e9ca7c459383a234108157dec4e20d40eed03f1e645bed13496856b85",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s350-final.u32"
+            }
+          },
+          "oracleGpuBytes": 3585896
+        },
+        {
+          "step": 400,
+          "epoch": 1,
+          "revision": 404,
+          "capacity": 12000,
+          "liveCount": 11962,
+          "simulatedSeconds": 3.333333333333324,
+          "Q": 1005.553508490324,
+          "profile": {
+            "schema": 1,
+            "speciesId": 1,
+            "reference": "artistic-dilute",
+            "absorptionPerUnitAtReference": [
+              0.04,
+              0.02,
+              0.01
+            ],
+            "diffusionPerSecond": 0
+          },
+          "ledger": {
+            "initialQ": 0,
+            "injectedQ": 1008.7549743652344,
+            "emittedQ": 0,
+            "removedQ": 3.2015033960342407,
+            "clippedQ": 0,
+            "archivedEvents": 0,
+            "historyFromSequence": 1,
+            "historyToSequence": 404,
+            "lastConsumedSequence": 404
+          },
+          "ledgerResidual": 0.0000375211238861084,
+          "signatures": {
+            "positions": "7f88222bdc3e314119654f86814f91a98c7b3786b6c7724091239f1c0cfde65e",
+            "velocities": "f7dec255b0d729c594aab33ccde10537b5c95f24e260a608b691d8f57390e541",
+            "material": "32e9f06605df4a91d4fd566b840f75abbf2725205d5927cec085abdfec474719"
+          },
+          "budget": 1005.553508490324,
+          "absoluteBudget": 1011.9565152674913,
+          "residual": 0,
+          "hostN": 11962,
+          "scanHierarchical": false,
+          "raw": {
+            "beforeB": {
+              "bytes": 1264852,
+              "sha256": "a3f07ea419e4b641acfdcf2e3c879b09a065febf5d30099b7f9797fcfb0353f1",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s400-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "ff3f7b9de8e9498a197ff6ec0d27f3ee610e02bc15b8cf7236d5976f0cedf7e8",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s400-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "b89bff8fed247481acf86b7418135c55beaa452813ccb7fdfb45590d633a55b5",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s400-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "6840ba632d1e634b502e9a3aac668ba9c78f8976f60f7f10211684e180ff23ea",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s400-final.u32"
+            }
+          },
+          "oracleGpuBytes": 3585896
+        },
+        {
+          "step": 401,
+          "epoch": 1,
+          "revision": 405,
+          "capacity": 12000,
+          "liveCount": 11930,
+          "simulatedSeconds": 3.3416666666666575,
+          "Q": 1002.9015270099044,
+          "profile": {
+            "schema": 1,
+            "speciesId": 1,
+            "reference": "artistic-dilute",
+            "absorptionPerUnitAtReference": [
+              0.04,
+              0.02,
+              0.01
+            ],
+            "diffusionPerSecond": 0
+          },
+          "ledger": {
+            "initialQ": 0,
+            "injectedQ": 1008.7549743652344,
+            "emittedQ": 0,
+            "removedQ": 5.8534849882125854,
+            "clippedQ": 0,
+            "archivedEvents": 0,
+            "historyFromSequence": 1,
+            "historyToSequence": 405,
+            "lastConsumedSequence": 405
+          },
+          "ledgerResidual": 0.000037632882595062256,
+          "signatures": {
+            "positions": "edbfdefca6de0e142e0639c1a92d1b5f461de104c57f39feb84092cb927f2017",
+            "velocities": "0d4f4da13ec08e200e677fdd12dbeb3ec4942f5b52ec50d397402be5296a8b46",
+            "material": "d14bd9872fd6f0c4e370e0669b52b11c966de80f8e77feea697933f36ea1ea32"
+          },
+          "budget": 1002.9015270099044,
+          "absoluteBudget": 1014.608496747911,
+          "residual": 0,
+          "hostN": 11930,
+          "scanHierarchical": false,
+          "raw": {
+            "beforeB": {
+              "bytes": 1264852,
+              "sha256": "39a2c638c55e8aeaeeb6c0ceafa9a51f1e65c9e1b961d83a574bb56c09127f3a",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s401-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "2d346169ce8f96fe3f1b4ea5a74dadc4d0ca1288b98942312dc4ac719185f0b6",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s401-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "2e7e86a8208c275c18744ab1e02129099bd188666536d9216238374bd8d1dae5",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s401-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "783ef054bf17052a6a6b9ae9356ff2be677a8e0f8f574269cdb840223d383775",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s401-final.u32"
+            }
+          },
+          "oracleGpuBytes": 3585896
+        },
+        {
+          "step": 402,
+          "epoch": 1,
+          "revision": 406,
+          "capacity": 12000,
+          "liveCount": 11924,
+          "simulatedSeconds": 3.3499999999999908,
+          "Q": 1004.2615270242095,
+          "profile": {
+            "schema": 1,
+            "speciesId": 1,
+            "reference": "artistic-dilute",
+            "absorptionPerUnitAtReference": [
+              0.04,
+              0.02,
+              0.01
+            ],
+            "diffusionPerSecond": 0
+          },
+          "ledger": {
+            "initialQ": 0,
+            "injectedQ": 1008.7549743652344,
+            "emittedQ": 2,
+            "removedQ": 6.493484973907471,
+            "clippedQ": 0,
+            "archivedEvents": 0,
+            "historyFromSequence": 1,
+            "historyToSequence": 406,
+            "lastConsumedSequence": 406
+          },
+          "ledgerResidual": 0.000037632882595062256,
+          "signatures": {
+            "positions": "ebf9fb31a0cba84d64d6cb64c7c06c6cbda551f09e1bbed30e411124e779a8af",
+            "velocities": "6dc66a905fb9d15669cf3fa974875181a05f98cf31667ceb55c9e0684a1f0ee9",
+            "material": "ef6c1b343a728828043343014efba85fb94221e6803a45d7f56043ecfa297313"
+          },
+          "budget": 1004.2615270242095,
+          "absoluteBudget": 1017.2484967336059,
+          "residual": 0,
+          "hostN": 11924,
+          "scanHierarchical": false,
+          "raw": {
+            "beforeB": {
+              "bytes": 1264852,
+              "sha256": "3bd818f2c586eced797e31c7b5994aa01157a98cdb6a51ea4ad92a21808f3f83",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s402-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "ddcef7aaedf9995e0785765f3a6f77dc74a16ab1f52341fb86889c5a80868d9c",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s402-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "ad81bf712402ef5e9a24eb57a1c416d30af801c1032b3745d65e7e6a6180a76a",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s402-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "b2483715ded9f056270b1491544814a5859c648ea28b2bd792ce0bb05df979e4",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s402-final.u32"
+            }
+          },
+          "oracleGpuBytes": 3585896
+        },
+        {
+          "step": 450,
+          "epoch": 1,
+          "revision": 454,
+          "capacity": 12000,
+          "liveCount": 11924,
+          "simulatedSeconds": 3.7499999999999893,
+          "Q": 1004.2615270242095,
+          "profile": {
+            "schema": 1,
+            "speciesId": 1,
+            "reference": "artistic-dilute",
+            "absorptionPerUnitAtReference": [
+              0.04,
+              0.02,
+              0.01
+            ],
+            "diffusionPerSecond": 0
+          },
+          "ledger": {
+            "initialQ": 0,
+            "injectedQ": 1008.7549743652344,
+            "emittedQ": 2,
+            "removedQ": 6.493484973907471,
+            "clippedQ": 0,
+            "archivedEvents": 0,
+            "historyFromSequence": 1,
+            "historyToSequence": 454,
+            "lastConsumedSequence": 454
+          },
+          "ledgerResidual": 0.000037632882595062256,
+          "signatures": {
+            "positions": "5dfae03f32198bf4b24d321cc79fe9b07801735c87753fec6482bf7fb27f4b7a",
+            "velocities": "f364a15c68db7e0b39801b8aca84bd0c4523c551648b490440c3e57b1db49d1c",
+            "material": "be1aff39db14303d41aafea379f5ef6e4c9eb59e2da787fbf5997151dfae2c5b"
+          },
+          "budget": 1004.2615270242095,
+          "absoluteBudget": 1017.2484967336059,
+          "residual": 0,
+          "hostN": 11924,
+          "scanHierarchical": false,
+          "raw": {
+            "beforeB": {
+              "bytes": 1264852,
+              "sha256": "2a87a9afd0d87fc174ce96284fec07da346f6845749ab50f8869be39d22eda40",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s450-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "27f1525ef0544c0f3af8d0d6d98a7138ed1226d6704ba27fee67a6a64224a059",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s450-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "c5a1f7a582180548db243087f7e631cb994c3beed1f87d86773643235785e906",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s450-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "f507f880b21c5e6e28a986cc5a3c1b025a2f38288a933db8d7fde6cd4b812cf1",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s450-final.u32"
+            }
+          },
+          "oracleGpuBytes": 3585896
+        },
+        {
+          "step": 500,
+          "epoch": 1,
+          "revision": 504,
+          "capacity": 12000,
+          "liveCount": 11924,
+          "simulatedSeconds": 4.166666666666663,
+          "Q": 1004.2615270242095,
+          "profile": {
+            "schema": 1,
+            "speciesId": 1,
+            "reference": "artistic-dilute",
+            "absorptionPerUnitAtReference": [
+              0.04,
+              0.02,
+              0.01
+            ],
+            "diffusionPerSecond": 0
+          },
+          "ledger": {
+            "initialQ": 0,
+            "injectedQ": 1008.7549743652344,
+            "emittedQ": 2,
+            "removedQ": 6.493484973907471,
+            "clippedQ": 0,
+            "archivedEvents": 0,
+            "historyFromSequence": 1,
+            "historyToSequence": 504,
+            "lastConsumedSequence": 504
+          },
+          "ledgerResidual": 0.000037632882595062256,
+          "signatures": {
+            "positions": "ea3e2959c029fc908285c2b8ab06c2414a3b1b25838796cd936cbd66605c4a30",
+            "velocities": "98b4ec620bbb1c7ef8e077c2f8e46246ea91e9e383a98c54d4ed2f2c28b586b7",
+            "material": "bd933d3314a650fb7cae65d70d8ff5bc132b599aa140eafb73c23ecbe602713c"
+          },
+          "budget": 1004.2615270242095,
+          "absoluteBudget": 1017.2484967336059,
+          "residual": 0,
+          "hostN": 11924,
+          "scanHierarchical": false,
+          "raw": {
+            "beforeB": {
+              "bytes": 1264852,
+              "sha256": "fd77d946a55bb9cacdc61da580bf7573f3edda65f0d6637c505dee4d2e682a05",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s500-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "fb9747744c9c8951681cecf5dfe195875e900587816638a04c10f62ccd0788b8",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s500-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "c08f7b4383902766080896ee85f06b17af9812d2a7ea557ea035faa66a0cfc40",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s500-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "499eb1c1610b3cd89bc6bb93670516d7e4176a2d1dc8e1b9ca2b85dbe01d445c",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s500-final.u32"
+            }
+          },
+          "oracleGpuBytes": 3585896
+        },
+        {
+          "step": 550,
+          "epoch": 1,
+          "revision": 554,
+          "capacity": 12000,
+          "liveCount": 11924,
+          "simulatedSeconds": 4.583333333333351,
+          "Q": 1004.2615270242095,
+          "profile": {
+            "schema": 1,
+            "speciesId": 1,
+            "reference": "artistic-dilute",
+            "absorptionPerUnitAtReference": [
+              0.04,
+              0.02,
+              0.01
+            ],
+            "diffusionPerSecond": 0
+          },
+          "ledger": {
+            "initialQ": 0,
+            "injectedQ": 1008.7549743652344,
+            "emittedQ": 2,
+            "removedQ": 6.493484973907471,
+            "clippedQ": 0,
+            "archivedEvents": 0,
+            "historyFromSequence": 1,
+            "historyToSequence": 554,
+            "lastConsumedSequence": 554
+          },
+          "ledgerResidual": 0.000037632882595062256,
+          "signatures": {
+            "positions": "294c571894a3875f89a5e594c882fb96aa43bcd3e2e6087355b27a668f95b87a",
+            "velocities": "4fe4c6cd8733f9949cbbdf5de9b332831af26a2214cdc6e40626dd7e7a9c0b5f",
+            "material": "e1ea73cc2180fa56f149bf1b48075ac03b7942d999a8fde065dad5447e40df28"
+          },
+          "budget": 1004.2615270242095,
+          "absoluteBudget": 1017.2484967336059,
+          "residual": 0,
+          "hostN": 11924,
+          "scanHierarchical": false,
+          "raw": {
+            "beforeB": {
+              "bytes": 1264852,
+              "sha256": "a0e103021a8f567ecf06230c72a30931e75fbfad32d830a68f9719c5a8094c83",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s550-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "8b176e9cb8de41274f6a51b93017b4c3079cf3bbf20e6b1a37b3836d1884cdba",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s550-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "68c812d77e61498f283cd7f91f979581007c3d487386b874969474a18fd6dc18",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s550-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "0fcbb0a78bae5edc2a3aa51d662a9b744fb9a6d9ad34c4d3e985a7e8bdb3f7e5",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s550-final.u32"
+            }
+          },
+          "oracleGpuBytes": 3585896
+        },
+        {
+          "step": 600,
+          "epoch": 1,
+          "revision": 604,
+          "capacity": 12000,
+          "liveCount": 11924,
+          "simulatedSeconds": 5.000000000000038,
+          "Q": 1004.2615270242095,
+          "profile": {
+            "schema": 1,
+            "speciesId": 1,
+            "reference": "artistic-dilute",
+            "absorptionPerUnitAtReference": [
+              0.04,
+              0.02,
+              0.01
+            ],
+            "diffusionPerSecond": 0
+          },
+          "ledger": {
+            "initialQ": 0,
+            "injectedQ": 1008.7549743652344,
+            "emittedQ": 2,
+            "removedQ": 6.493484973907471,
+            "clippedQ": 0,
+            "archivedEvents": 0,
+            "historyFromSequence": 1,
+            "historyToSequence": 604,
+            "lastConsumedSequence": 604
+          },
+          "ledgerResidual": 0.000037632882595062256,
+          "signatures": {
+            "positions": "047293268ef44f813520a558807b8ab62515e6a97a8ec8fb80cd4ad1ed9805fe",
+            "velocities": "ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5",
+            "material": "93dc0edbd35333e1560576111303e13ad694aeba0bc15e507cd644dfaeac6d53"
+          },
+          "budget": 1004.2615270242095,
+          "absoluteBudget": 1017.2484967336059,
+          "residual": 0,
+          "hostN": 11924,
+          "scanHierarchical": false,
+          "raw": {
+            "beforeB": {
+              "bytes": 1264852,
+              "sha256": "62a62e713ae927d128f5f059582bc1b23b81a428cc21f508e1ec5de01bb27187",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s600-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "dc6da6140353b054e666136701a059d0911edf00c8f4c09637321221a587901d",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s600-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "e1c406b37119db1ed70294f4a13a470e627e31efd524757de0e5f330efec0916",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s600-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "8ba1b0ddef42a7277726ac79074e873e05ec9841d2805b65875dc79fa6588102",
+              "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s600-final.u32"
+            }
+          },
+          "oracleGpuBytes": 3585896
+        }
+      ],
+      "events": [
+        {
+          "step": 101,
+          "fixture": {
+            "physicalSlots": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              6000,
+              6001,
+              6002,
+              6003,
+              6004,
+              6005,
+              6006,
+              6007,
+              6008,
+              6009,
+              6010,
+              11999,
+              11998,
+              11997,
+              11996,
+              11995,
+              11994,
+              11993,
+              11992,
+              11991,
+              11990
+            ],
+            "physicalIds": [
+              677,
+              681,
+              678,
+              2029,
+              53,
+              1,
+              1353,
+              1380,
+              1356,
+              2057,
+              2707,
+              1695,
+              993,
+              1020,
+              1696,
+              344,
+              1723,
+              994,
+              1021,
+              370,
+              345,
+              1022,
+              8111,
+              10816,
+              8785,
+              10814,
+              10763,
+              10124,
+              5384,
+              9440,
+              8738,
+              8087
+            ],
+            "metadata": {
+              "slotY": [
+                {
+                  "slot": 0,
+                  "id": 677,
+                  "ordinal": 0,
+                  "y": -600
+                },
+                {
+                  "slot": 1,
+                  "id": 681,
+                  "ordinal": 1,
+                  "y": -602
+                },
+                {
+                  "slot": 2,
+                  "id": 678,
+                  "ordinal": 2,
+                  "y": -604
+                },
+                {
+                  "slot": 3,
+                  "id": 2029,
+                  "ordinal": 3,
+                  "y": -606
+                },
+                {
+                  "slot": 4,
+                  "id": 53,
+                  "ordinal": 4,
+                  "y": -608
+                },
+                {
+                  "slot": 5,
+                  "id": 1,
+                  "ordinal": 5,
+                  "y": -610
+                },
+                {
+                  "slot": 6,
+                  "id": 1353,
+                  "ordinal": 6,
+                  "y": -612
+                },
+                {
+                  "slot": 7,
+                  "id": 1380,
+                  "ordinal": 7,
+                  "y": -614
+                },
+                {
+                  "slot": 8,
+                  "id": 1356,
+                  "ordinal": 8,
+                  "y": -616
+                },
+                {
+                  "slot": 9,
+                  "id": 2057,
+                  "ordinal": 9,
+                  "y": -618
+                },
+                {
+                  "slot": 10,
+                  "id": 2707,
+                  "ordinal": 10,
+                  "y": -620
+                },
+                {
+                  "slot": 6000,
+                  "id": 1695,
+                  "ordinal": 11,
+                  "y": -622
+                },
+                {
+                  "slot": 6001,
+                  "id": 993,
+                  "ordinal": 12,
+                  "y": -624
+                },
+                {
+                  "slot": 6002,
+                  "id": 1020,
+                  "ordinal": 13,
+                  "y": -626
+                },
+                {
+                  "slot": 6003,
+                  "id": 1696,
+                  "ordinal": 14,
+                  "y": -628
+                },
+                {
+                  "slot": 6004,
+                  "id": 344,
+                  "ordinal": 15,
+                  "y": -630
+                },
+                {
+                  "slot": 6005,
+                  "id": 1723,
+                  "ordinal": 16,
+                  "y": -632
+                },
+                {
+                  "slot": 6006,
+                  "id": 994,
+                  "ordinal": 17,
+                  "y": -634
+                },
+                {
+                  "slot": 6007,
+                  "id": 1021,
+                  "ordinal": 18,
+                  "y": -636
+                },
+                {
+                  "slot": 6008,
+                  "id": 370,
+                  "ordinal": 19,
+                  "y": -638
+                },
+                {
+                  "slot": 6009,
+                  "id": 345,
+                  "ordinal": 20,
+                  "y": -640
+                },
+                {
+                  "slot": 6010,
+                  "id": 1022,
+                  "ordinal": 21,
+                  "y": -642
+                },
+                {
+                  "slot": 11999,
+                  "id": 8111,
+                  "ordinal": 22,
+                  "y": -644
+                },
+                {
+                  "slot": 11998,
+                  "id": 10816,
+                  "ordinal": 23,
+                  "y": -646
+                },
+                {
+                  "slot": 11997,
+                  "id": 8785,
+                  "ordinal": 24,
+                  "y": -648
+                },
+                {
+                  "slot": 11996,
+                  "id": 10814,
+                  "ordinal": 25,
+                  "y": -650
+                },
+                {
+                  "slot": 11995,
+                  "id": 10763,
+                  "ordinal": 26,
+                  "y": -652
+                },
+                {
+                  "slot": 11994,
+                  "id": 10124,
+                  "ordinal": 27,
+                  "y": -654
+                },
+                {
+                  "slot": 11993,
+                  "id": 5384,
+                  "ordinal": 28,
+                  "y": -656
+                },
+                {
+                  "slot": 11992,
+                  "id": 9440,
+                  "ordinal": 29,
+                  "y": -658
+                },
+                {
+                  "slot": 11991,
+                  "id": 8738,
+                  "ordinal": 30,
+                  "y": -660
+                },
+                {
+                  "slot": 11990,
+                  "id": 8087,
+                  "ordinal": 31,
+                  "y": -662
+                }
+              ],
+              "reason": "Distinct controlled y tags preserve independent physical tuple identity; previous common y and zero velocity merged two fixture slots in archived s101 raw",
+              "formula": "f32(minY-600-2*ordinal)",
+              "unchanged": "same slots,32/8 counts,timings,dt,x/z/w,zero velocities; no alive or material writes"
+            },
+            "location": "y<minY-400 with real floor-off control for one substep",
+            "onlyPhysicalPvVelWrites": true,
+            "naturalDrainageQualified": false
+          },
+          "bornCount": 0,
+          "deadCount": 32,
+          "emittedQ": 0,
+          "removedQ": 2.561503402888775,
+          "firstBorn": [],
+          "firstDead": [
+            {
+              "id": 677,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 681,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 678,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 2029,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 53,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 1,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 1353,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 1380,
+              "c": 0.07999999821186066
+            }
+          ]
+        },
+        {
+          "step": 102,
+          "fixture": {
+            "physicalSlots": [
+              0,
+              1,
+              2,
+              5984,
+              5985,
+              5986,
+              11967,
+              11966
+            ],
+            "physicalIds": [
+              679,
+              1381,
+              54,
+              2345,
+              368,
+              342,
+              7410,
+              10792
+            ],
+            "metadata": {
+              "slotY": [
+                {
+                  "slot": 0,
+                  "id": 679,
+                  "ordinal": 0,
+                  "y": -600
+                },
+                {
+                  "slot": 1,
+                  "id": 1381,
+                  "ordinal": 1,
+                  "y": -602
+                },
+                {
+                  "slot": 2,
+                  "id": 54,
+                  "ordinal": 2,
+                  "y": -604
+                },
+                {
+                  "slot": 5984,
+                  "id": 2345,
+                  "ordinal": 3,
+                  "y": -606
+                },
+                {
+                  "slot": 5985,
+                  "id": 368,
+                  "ordinal": 4,
+                  "y": -608
+                },
+                {
+                  "slot": 5986,
+                  "id": 342,
+                  "ordinal": 5,
+                  "y": -610
+                },
+                {
+                  "slot": 11967,
+                  "id": 7410,
+                  "ordinal": 6,
+                  "y": -612
+                },
+                {
+                  "slot": 11966,
+                  "id": 10792,
+                  "ordinal": 7,
+                  "y": -614
+                }
+              ],
+              "reason": "Distinct controlled y tags preserve independent physical tuple identity; previous common y and zero velocity merged two fixture slots in archived s101 raw",
+              "formula": "f32(minY-600-2*ordinal)",
+              "unchanged": "same slots,32/8 counts,timings,dt,x/z/w,zero velocities; no alive or material writes"
+            },
+            "location": "y<minY-400 with real floor-off control for one substep",
+            "onlyPhysicalPvVelWrites": true,
+            "naturalDrainageQualified": false
+          },
+          "bornCount": 2,
+          "deadCount": 8,
+          "emittedQ": 0,
+          "removedQ": 0.6399999856948853,
+          "firstBorn": [
+            {
+              "id": 12001,
+              "c": 0
+            },
+            {
+              "id": 12002,
+              "c": 0
+            }
+          ],
+          "firstDead": [
+            {
+              "id": 679,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 1381,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 54,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 2345,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 368,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 342,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 10792,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 7410,
+              "c": 0.07999999821186066
+            }
+          ]
+        },
+        {
+          "step": 401,
+          "fixture": {
+            "physicalSlots": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              5981,
+              5982,
+              5983,
+              5984,
+              5985,
+              5986,
+              5987,
+              5988,
+              5989,
+              5990,
+              5991,
+              11961,
+              11960,
+              11959,
+              11958,
+              11957,
+              11956,
+              11955,
+              11954,
+              11953,
+              11952
+            ],
+            "physicalIds": [
+              705,
+              28,
+              3384,
+              703,
+              1379,
+              2055,
+              56,
+              755,
+              2030,
+              730,
+              2733,
+              1670,
+              318,
+              317,
+              2374,
+              1046,
+              371,
+              1748,
+              1724,
+              319,
+              995,
+              1698,
+              11941,
+              9464,
+              11228,
+              8108,
+              4731,
+              10686,
+              8085,
+              8786,
+              9437,
+              9462
+            ],
+            "metadata": {
+              "slotY": [
+                {
+                  "slot": 0,
+                  "id": 705,
+                  "ordinal": 0,
+                  "y": -600
+                },
+                {
+                  "slot": 1,
+                  "id": 28,
+                  "ordinal": 1,
+                  "y": -602
+                },
+                {
+                  "slot": 2,
+                  "id": 3384,
+                  "ordinal": 2,
+                  "y": -604
+                },
+                {
+                  "slot": 3,
+                  "id": 703,
+                  "ordinal": 3,
+                  "y": -606
+                },
+                {
+                  "slot": 4,
+                  "id": 1379,
+                  "ordinal": 4,
+                  "y": -608
+                },
+                {
+                  "slot": 5,
+                  "id": 2055,
+                  "ordinal": 5,
+                  "y": -610
+                },
+                {
+                  "slot": 6,
+                  "id": 56,
+                  "ordinal": 6,
+                  "y": -612
+                },
+                {
+                  "slot": 7,
+                  "id": 755,
+                  "ordinal": 7,
+                  "y": -614
+                },
+                {
+                  "slot": 8,
+                  "id": 2030,
+                  "ordinal": 8,
+                  "y": -616
+                },
+                {
+                  "slot": 9,
+                  "id": 730,
+                  "ordinal": 9,
+                  "y": -618
+                },
+                {
+                  "slot": 10,
+                  "id": 2733,
+                  "ordinal": 10,
+                  "y": -620
+                },
+                {
+                  "slot": 5981,
+                  "id": 1670,
+                  "ordinal": 11,
+                  "y": -622
+                },
+                {
+                  "slot": 5982,
+                  "id": 318,
+                  "ordinal": 12,
+                  "y": -624
+                },
+                {
+                  "slot": 5983,
+                  "id": 317,
+                  "ordinal": 13,
+                  "y": -626
+                },
+                {
+                  "slot": 5984,
+                  "id": 2374,
+                  "ordinal": 14,
+                  "y": -628
+                },
+                {
+                  "slot": 5985,
+                  "id": 1046,
+                  "ordinal": 15,
+                  "y": -630
+                },
+                {
+                  "slot": 5986,
+                  "id": 371,
+                  "ordinal": 16,
+                  "y": -632
+                },
+                {
+                  "slot": 5987,
+                  "id": 1748,
+                  "ordinal": 17,
+                  "y": -634
+                },
+                {
+                  "slot": 5988,
+                  "id": 1724,
+                  "ordinal": 18,
+                  "y": -636
+                },
+                {
+                  "slot": 5989,
+                  "id": 319,
+                  "ordinal": 19,
+                  "y": -638
+                },
+                {
+                  "slot": 5990,
+                  "id": 995,
+                  "ordinal": 20,
+                  "y": -640
+                },
+                {
+                  "slot": 5991,
+                  "id": 1698,
+                  "ordinal": 21,
+                  "y": -642
+                },
+                {
+                  "slot": 11961,
+                  "id": 11941,
+                  "ordinal": 22,
+                  "y": -644
+                },
+                {
+                  "slot": 11960,
+                  "id": 9464,
+                  "ordinal": 23,
+                  "y": -646
+                },
+                {
+                  "slot": 11959,
+                  "id": 11228,
+                  "ordinal": 24,
+                  "y": -648
+                },
+                {
+                  "slot": 11958,
+                  "id": 8108,
+                  "ordinal": 25,
+                  "y": -650
+                },
+                {
+                  "slot": 11957,
+                  "id": 4731,
+                  "ordinal": 26,
+                  "y": -652
+                },
+                {
+                  "slot": 11956,
+                  "id": 10686,
+                  "ordinal": 27,
+                  "y": -654
+                },
+                {
+                  "slot": 11955,
+                  "id": 8085,
+                  "ordinal": 28,
+                  "y": -656
+                },
+                {
+                  "slot": 11954,
+                  "id": 8786,
+                  "ordinal": 29,
+                  "y": -658
+                },
+                {
+                  "slot": 11953,
+                  "id": 9437,
+                  "ordinal": 30,
+                  "y": -660
+                },
+                {
+                  "slot": 11952,
+                  "id": 9462,
+                  "ordinal": 31,
+                  "y": -662
+                }
+              ],
+              "reason": "Distinct controlled y tags preserve independent physical tuple identity; previous common y and zero velocity merged two fixture slots in archived s101 raw",
+              "formula": "f32(minY-600-2*ordinal)",
+              "unchanged": "same slots,32/8 counts,timings,dt,x/z/w,zero velocities; no alive or material writes"
+            },
+            "location": "y<minY-400 with real floor-off control for one substep",
+            "onlyPhysicalPvVelWrites": true,
+            "naturalDrainageQualified": false
+          },
+          "bornCount": 0,
+          "deadCount": 32,
+          "emittedQ": 0,
+          "removedQ": 2.6519814804196358,
+          "firstBorn": [],
+          "firstDead": [
+            {
+              "id": 705,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 28,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 3384,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 703,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 1379,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 2055,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 56,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 755,
+              "c": 0.07999999821186066
+            }
+          ]
+        },
+        {
+          "step": 402,
+          "fixture": {
+            "physicalSlots": [
+              0,
+              1,
+              2,
+              5965,
+              5966,
+              5967,
+              11929,
+              11928
+            ],
+            "physicalIds": [
+              2031,
+              3,
+              2709,
+              992,
+              1721,
+              1019,
+              9461,
+              11490
+            ],
+            "metadata": {
+              "slotY": [
+                {
+                  "slot": 0,
+                  "id": 2031,
+                  "ordinal": 0,
+                  "y": -600
+                },
+                {
+                  "slot": 1,
+                  "id": 3,
+                  "ordinal": 1,
+                  "y": -602
+                },
+                {
+                  "slot": 2,
+                  "id": 2709,
+                  "ordinal": 2,
+                  "y": -604
+                },
+                {
+                  "slot": 5965,
+                  "id": 992,
+                  "ordinal": 3,
+                  "y": -606
+                },
+                {
+                  "slot": 5966,
+                  "id": 1721,
+                  "ordinal": 4,
+                  "y": -608
+                },
+                {
+                  "slot": 5967,
+                  "id": 1019,
+                  "ordinal": 5,
+                  "y": -610
+                },
+                {
+                  "slot": 11929,
+                  "id": 9461,
+                  "ordinal": 6,
+                  "y": -612
+                },
+                {
+                  "slot": 11928,
+                  "id": 11490,
+                  "ordinal": 7,
+                  "y": -614
+                }
+              ],
+              "reason": "Distinct controlled y tags preserve independent physical tuple identity; previous common y and zero velocity merged two fixture slots in archived s101 raw",
+              "formula": "f32(minY-600-2*ordinal)",
+              "unchanged": "same slots,32/8 counts,timings,dt,x/z/w,zero velocities; no alive or material writes"
+            },
+            "location": "y<minY-400 with real floor-off control for one substep",
+            "onlyPhysicalPvVelWrites": true,
+            "naturalDrainageQualified": false
+          },
+          "bornCount": 2,
+          "deadCount": 8,
+          "emittedQ": 2,
+          "removedQ": 0.6399999856948853,
+          "firstBorn": [
+            {
+              "id": 12003,
+              "c": 1
+            },
+            {
+              "id": 12004,
+              "c": 1
+            }
+          ],
+          "firstDead": [
+            {
+              "id": 2031,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 3,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 2709,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 992,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 1721,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 1019,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 11490,
+              "c": 0.07999999821186066
+            },
+            {
+              "id": 9461,
+              "c": 0.07999999821186066
+            }
+          ]
+        }
+      ],
+      "memory": {
+        "capacity": 12000,
+        "alignment": 256,
+        "stride": 256,
+        "blocks": 188,
+        "residentBytes": 668352,
+        "maxSnapshotBytes": 608832,
+        "hostArraysBytes": 576000,
+        "resources": {
+          "current": 192000,
+          "work": 192000,
+          "contributions": 192000,
+          "marks": 48000,
+          "blocks": 3008,
+          "journal": 32768,
+          "uniforms": 8448,
+          "state": 64,
+          "diagnosticStage": 64
+        },
+        "actualResidentBytes": 668352,
+        "hostLiveAttributesBytes": 144000,
+        "physicalBuffersSeparate": true,
+        "naturalBudgetOverflowWithinAllowedCap": false,
+        "limitCase100000": {
+          "capacity": 100000,
+          "alignment": 256,
+          "stride": 256,
+          "blocks": 1563,
+          "residentBytes": 5266352,
+          "maxSnapshotBytes": 4832832,
+          "hostArraysBytes": 4800000
+        },
+        "maxOracleGpuBytes": 3585896,
+        "ownerPlusOracleBytes": 4254248
+      },
+      "injections": [
+        {
+          "command": {
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "radius": 1000000000000,
+            "dose01": 0.08
+          },
+          "maxError": 1.7881393449270533e-9,
+          "acceptedQ": 960,
+          "clippedQ": 0,
+          "before": {
+            "epoch": 1,
+            "revision": 0,
+            "capacity": 12000,
+            "liveCount": 12000,
+            "simulatedSeconds": 0,
+            "Q": 0,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 0,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 0,
+              "historyToSequence": 0,
+              "lastConsumedSequence": 0
+            },
+            "ledgerResidual": 0,
+            "signatures": {
+              "positions": "7de0b5614454313610e8d57aba6d2120965d85d762f927a2a415464de32c9ae0",
+              "velocities": "ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5",
+              "material": "2c7bbbf43d0909d6991f6e4a8fb12195ea1c046e94c6fecca542eab5246876d6"
+            }
+          },
+          "after": {
+            "epoch": 1,
+            "revision": 1,
+            "capacity": 12000,
+            "liveCount": 12000,
+            "simulatedSeconds": 0,
+            "Q": 959.9999785423279,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 959.9999389648438,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 1,
+              "lastConsumedSequence": 1
+            },
+            "ledgerResidual": 0.000039577484130859375,
+            "signatures": {
+              "positions": "7de0b5614454313610e8d57aba6d2120965d85d762f927a2a415464de32c9ae0",
+              "velocities": "ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5",
+              "material": "3e8d29e931f9e37b7f30e19f9d01ac649d7a0a8025b0a5bd2741a368ee47dbe8"
+            }
+          }
+        },
+        {
+          "command": {
+            "center": [
+              -95.60948181152344,
+              49.35807418823242,
+              71.67789459228516
+            ],
+            "radius": 56,
+            "dose01": 0.3
+          },
+          "maxError": 3.891039840331345e-8,
+          "acceptedQ": 8.02497160579101,
+          "clippedQ": 0,
+          "before": {
+            "epoch": 1,
+            "revision": 1,
+            "capacity": 12000,
+            "liveCount": 12000,
+            "simulatedSeconds": 0,
+            "Q": 959.9999785423279,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 959.9999389648438,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 1,
+              "lastConsumedSequence": 1
+            },
+            "ledgerResidual": 0.000039577484130859375,
+            "signatures": {
+              "positions": "7de0b5614454313610e8d57aba6d2120965d85d762f927a2a415464de32c9ae0",
+              "velocities": "ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5",
+              "material": "3e8d29e931f9e37b7f30e19f9d01ac649d7a0a8025b0a5bd2741a368ee47dbe8"
+            }
+          },
+          "after": {
+            "epoch": 1,
+            "revision": 2,
+            "capacity": 12000,
+            "liveCount": 12000,
+            "simulatedSeconds": 0,
+            "Q": 968.0249494314194,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 968.0249099731445,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2
+            },
+            "ledgerResidual": 0.000039458274841308594,
+            "signatures": {
+              "positions": "7de0b5614454313610e8d57aba6d2120965d85d762f927a2a415464de32c9ae0",
+              "velocities": "ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5",
+              "material": "4f36a9d10b221b27a9d41e85c2974dc7e549f75d0b899ee83c8770b492d2e7fb"
+            }
+          }
+        },
+        {
+          "command": {
+            "center": [
+              2.27548885345459,
+              131.1490020751953,
+              63.48301696777344
+            ],
+            "radius": 63,
+            "dose01": 0.5
+          },
+          "maxError": 8.007745105897968e-8,
+          "acceptedQ": 19.344636914307213,
+          "clippedQ": 0,
+          "before": {
+            "epoch": 1,
+            "revision": 2,
+            "capacity": 12000,
+            "liveCount": 12000,
+            "simulatedSeconds": 0,
+            "Q": 968.0249494314194,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 968.0249099731445,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 2,
+              "lastConsumedSequence": 2
+            },
+            "ledgerResidual": 0.000039458274841308594,
+            "signatures": {
+              "positions": "7de0b5614454313610e8d57aba6d2120965d85d762f927a2a415464de32c9ae0",
+              "velocities": "ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5",
+              "material": "4f36a9d10b221b27a9d41e85c2974dc7e549f75d0b899ee83c8770b492d2e7fb"
+            }
+          },
+          "after": {
+            "epoch": 1,
+            "revision": 3,
+            "capacity": 12000,
+            "liveCount": 12000,
+            "simulatedSeconds": 0,
+            "Q": 987.369583144784,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 987.3695449829102,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 3,
+              "lastConsumedSequence": 3
+            },
+            "ledgerResidual": 0.00003816187381744385,
+            "signatures": {
+              "positions": "7de0b5614454313610e8d57aba6d2120965d85d762f927a2a415464de32c9ae0",
+              "velocities": "ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5",
+              "material": "2b96ba7ad780df185a8f69c741387dbdfd3afeaf425e54a8d25117b6c2e99f2d"
+            }
+          }
+        },
+        {
+          "command": {
+            "center": [
+              53.711181640625,
+              242.1255645751953,
+              -199.8296661376953
+            ],
+            "radius": 70,
+            "dose01": 0.7
+          },
+          "maxError": 9.004679168977958e-8,
+          "acceptedQ": 21.38542909382563,
+          "clippedQ": 0,
+          "before": {
+            "epoch": 1,
+            "revision": 3,
+            "capacity": 12000,
+            "liveCount": 12000,
+            "simulatedSeconds": 0,
+            "Q": 987.369583144784,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 987.3695449829102,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 3,
+              "lastConsumedSequence": 3
+            },
+            "ledgerResidual": 0.00003816187381744385,
+            "signatures": {
+              "positions": "7de0b5614454313610e8d57aba6d2120965d85d762f927a2a415464de32c9ae0",
+              "velocities": "ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5",
+              "material": "2b96ba7ad780df185a8f69c741387dbdfd3afeaf425e54a8d25117b6c2e99f2d"
+            }
+          },
+          "after": {
+            "epoch": 1,
+            "revision": 4,
+            "capacity": 12000,
+            "liveCount": 12000,
+            "simulatedSeconds": 0,
+            "Q": 1008.7550118789077,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 1008.7549743652344,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 4,
+              "lastConsumedSequence": 4
+            },
+            "ledgerResidual": 0.000037513673305511475,
+            "signatures": {
+              "positions": "7de0b5614454313610e8d57aba6d2120965d85d762f927a2a415464de32c9ae0",
+              "velocities": "ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5",
+              "material": "bbb8224ffa9569ea4b74fb70785fcc554218d14e6da39b8e2106705b1845d375"
+            }
+          }
+        }
+      ],
+      "maxConsecutiveNontrivial": 543,
+      "final": {
+        "epoch": 1,
+        "revision": 604,
+        "capacity": 12000,
+        "liveCount": 11924,
+        "simulatedSeconds": 5.000000000000038,
+        "Q": 1004.2615270242095,
+        "profile": {
+          "schema": 1,
+          "speciesId": 1,
+          "reference": "artistic-dilute",
+          "absorptionPerUnitAtReference": [
+            0.04,
+            0.02,
+            0.01
+          ],
+          "diffusionPerSecond": 0
+        },
+        "ledger": {
+          "initialQ": 0,
+          "injectedQ": 1008.7549743652344,
+          "emittedQ": 2,
+          "removedQ": 6.493484973907471,
+          "clippedQ": 0,
+          "archivedEvents": 0,
+          "historyFromSequence": 1,
+          "historyToSequence": 604,
+          "lastConsumedSequence": 604
+        },
+        "ledgerResidual": 0.000037632882595062256,
+        "signatures": {
+          "positions": "047293268ef44f813520a558807b8ab62515e6a97a8ec8fb80cd4ad1ed9805fe",
+          "velocities": "ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5",
+          "material": "93dc0edbd35333e1560576111303e13ad694aeba0bc15e507cd644dfaeac6d53"
+        }
+      },
+      "ok": true
+    }
+  ],
+  "diagnostics": [],
+  "gates": [
+    {
+      "name": "default-off-and-seeded-c0-physical-replay",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "scope": "seeded spawn and explicit real OFF1 sidx/gstart replay before A, with exact source verification; no free trajectory parity",
+        "seed": 1023462142,
+        "steps": 20,
+        "actualInitialN": 600,
+        "defaultOwnerAbsent": true,
+        "defaultResidentBytes": 0,
+        "material": {
+          "Q": 0,
+          "actualLiveCount": 600,
+          "residentBytes": 668352
+        },
+        "replayInstrumentation": {
+          "onlyObservedSidxAndGstart": true,
+          "sourceMaterialWrites": 0,
+          "sourcePVVelocityWrites": 0,
+          "orderUploadBytesPerStep": 61876,
+          "diagnosticStorageBridgeBytesPerStep": 27752,
+          "copiesBeforePhysicalA": true,
+          "excludedFromNativeActivityCounts": true
+        },
+        "nativeOffOffDivergenceObserved": false,
+        "initialSha256": "1b35318e95cc81134f3168c93021fd0e4c62469e02022ca1c74224899434a5a0",
+        "comparisons": [
+          {
+            "step": 1,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "e896e6aabc3fa63bf79cd4ee4a7967dcb40c963ff44687aa52062aa800e1e4d9",
+            "nativeSecondStateSha256": "bf4d0abf758ab40733410fa3854df9144fe35eb8fdd8cd9f506aa10bdc3a148c",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "e896e6aabc3fa63bf79cd4ee4a7967dcb40c963ff44687aa52062aa800e1e4d9",
+            "recordedStateSha256": "bf4d0abf758ab40733410fa3854df9144fe35eb8fdd8cd9f506aa10bdc3a148c",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 14
+            }
+          },
+          {
+            "step": 2,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "a78500b7bf7e62fd4f850ec1dd72b8ecefa5d50947a22ccaa96b1e27b9c6c25d",
+            "nativeSecondStateSha256": "bb3832c22f3aa45be4a2fb258ee0b19ff5afa5a541eb36062556914c80e47b4d",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "a78500b7bf7e62fd4f850ec1dd72b8ecefa5d50947a22ccaa96b1e27b9c6c25d",
+            "recordedStateSha256": "bb3832c22f3aa45be4a2fb258ee0b19ff5afa5a541eb36062556914c80e47b4d",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 3,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "bc0fc8df1bf1834755cf274fd65731bc019f22ff58dfec732fc7b730459226ef",
+            "nativeSecondStateSha256": "b6348152041f34da81eb35c7b83ebac5dd4e9557f5c6a47e023963e466b57627",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "bc0fc8df1bf1834755cf274fd65731bc019f22ff58dfec732fc7b730459226ef",
+            "recordedStateSha256": "b6348152041f34da81eb35c7b83ebac5dd4e9557f5c6a47e023963e466b57627",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 4,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "ea1816d4f918bc16de4486ce937736e4c59be7e7ed2e29b6d8fe8f3ca88824ec",
+            "nativeSecondStateSha256": "7961b85fe50e12f783b0eb393728c15dcd533f0de6dd0dfd1820e91dd128e7e7",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "ea1816d4f918bc16de4486ce937736e4c59be7e7ed2e29b6d8fe8f3ca88824ec",
+            "recordedStateSha256": "7961b85fe50e12f783b0eb393728c15dcd533f0de6dd0dfd1820e91dd128e7e7",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 5,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "b35f9450b346857bc2c868f67ac7ef354e27ba2749a5c1ca647022dc09c03020",
+            "nativeSecondStateSha256": "8137d375d5f7c16019c70c771713e0eb186b61612db88a1789847430952e3931",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "b35f9450b346857bc2c868f67ac7ef354e27ba2749a5c1ca647022dc09c03020",
+            "recordedStateSha256": "8137d375d5f7c16019c70c771713e0eb186b61612db88a1789847430952e3931",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 6,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "3005e25e49b387ac8ee2c1f3e710d8d6b82d281c273a482ea5982ec9dba9bc3d",
+            "nativeSecondStateSha256": "9098f214a202adb7ceb3d5c0c38266e046e540b6eb837f1a3f2c7c93a807d90e",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "3005e25e49b387ac8ee2c1f3e710d8d6b82d281c273a482ea5982ec9dba9bc3d",
+            "recordedStateSha256": "9098f214a202adb7ceb3d5c0c38266e046e540b6eb837f1a3f2c7c93a807d90e",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 7,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "984472075ca74fea1f38d1339102a9d6f2ce42fc95b856be398e20bb27da66c6",
+            "nativeSecondStateSha256": "5a76896c78775f16eff06fbc7c38cb35f1e8fcd7a32f16c397261368882fb140",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "984472075ca74fea1f38d1339102a9d6f2ce42fc95b856be398e20bb27da66c6",
+            "recordedStateSha256": "5a76896c78775f16eff06fbc7c38cb35f1e8fcd7a32f16c397261368882fb140",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 8,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "73d72dc611d0f39dd164b4c1b56402de1fbfd28eaed0795932a3892fbba4265f",
+            "nativeSecondStateSha256": "2615de06b0a401ddc2b0cf783aea2774bb32c0af7c3053919311459697fd3370",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "73d72dc611d0f39dd164b4c1b56402de1fbfd28eaed0795932a3892fbba4265f",
+            "recordedStateSha256": "2615de06b0a401ddc2b0cf783aea2774bb32c0af7c3053919311459697fd3370",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 9,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "032c8a4fa32e67881b13e4b0532f9ba1402be0bd767b054d4f9c2ed0917da8fa",
+            "nativeSecondStateSha256": "1818a649ca917d041f4ffe2a136d9f3e95a91adb779cc35544b5f9788aabef76",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "032c8a4fa32e67881b13e4b0532f9ba1402be0bd767b054d4f9c2ed0917da8fa",
+            "recordedStateSha256": "1818a649ca917d041f4ffe2a136d9f3e95a91adb779cc35544b5f9788aabef76",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 10,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "d70ba475d37895c5fc2585cf222450fe8d067d259ad8e0c70d8537c49cb19d74",
+            "nativeSecondStateSha256": "4b9f9f0ebedf281a7ad75efeca36e14243b3cfbb613d8c8dba554e374f4535f3",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "d70ba475d37895c5fc2585cf222450fe8d067d259ad8e0c70d8537c49cb19d74",
+            "recordedStateSha256": "4b9f9f0ebedf281a7ad75efeca36e14243b3cfbb613d8c8dba554e374f4535f3",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 11,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "6725a8151d2825f3ca5e41b43480017cf7be0f68bdf41006dbc5c4fd3c5f5bbb",
+            "nativeSecondStateSha256": "8bfb408138660a1c08ffdd7d9bcccd594e362f714b3ba9cdb69f51257716bb20",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "6725a8151d2825f3ca5e41b43480017cf7be0f68bdf41006dbc5c4fd3c5f5bbb",
+            "recordedStateSha256": "8bfb408138660a1c08ffdd7d9bcccd594e362f714b3ba9cdb69f51257716bb20",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 12,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "b028f95e6e1f43b9e72bcca7aa295dd0383c77d468edec57d61f3e1c82146188",
+            "nativeSecondStateSha256": "ba9f115aa3e11119cf9adb8ecf26e611936e8331dfc9296cf13655b82fcbb7b1",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "b028f95e6e1f43b9e72bcca7aa295dd0383c77d468edec57d61f3e1c82146188",
+            "recordedStateSha256": "ba9f115aa3e11119cf9adb8ecf26e611936e8331dfc9296cf13655b82fcbb7b1",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 13,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "cffc90a66318cf71003e3622b0161bc63f9483228b68743351cb9851fd70c08c",
+            "nativeSecondStateSha256": "f79a0d7274726fcaf0d8fa659f75716cb864daa4fc165890a2551e6a967735c5",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "cffc90a66318cf71003e3622b0161bc63f9483228b68743351cb9851fd70c08c",
+            "recordedStateSha256": "f79a0d7274726fcaf0d8fa659f75716cb864daa4fc165890a2551e6a967735c5",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 14,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "b3b81326a04619a6db3071bde0f5b5d3502da86976eb5de2397d78b0f8a66597",
+            "nativeSecondStateSha256": "d4d963b51d286651844af2c31e611f6a21ec4939b135d1a9feaa506346a0c276",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "b3b81326a04619a6db3071bde0f5b5d3502da86976eb5de2397d78b0f8a66597",
+            "recordedStateSha256": "d4d963b51d286651844af2c31e611f6a21ec4939b135d1a9feaa506346a0c276",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 15,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "1e31d2ffc12b2b77f0c8c31ffd87b1c4779138860cf785602c99a0ceb3355ee3",
+            "nativeSecondStateSha256": "0688d2d0591c7d78e2953d8a432a893d5f99a51db960178a7862165da28c888a",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "1e31d2ffc12b2b77f0c8c31ffd87b1c4779138860cf785602c99a0ceb3355ee3",
+            "recordedStateSha256": "0688d2d0591c7d78e2953d8a432a893d5f99a51db960178a7862165da28c888a",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 16,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "b10a89a6ae27c16b28dcc996b43f2db1404fbede48717d8e5eab459978620a41",
+            "nativeSecondStateSha256": "c92946fce860d7063cfe073b8b292cd97d6c0013d404f7f32fd6d438d839db4b",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "b10a89a6ae27c16b28dcc996b43f2db1404fbede48717d8e5eab459978620a41",
+            "recordedStateSha256": "c92946fce860d7063cfe073b8b292cd97d6c0013d404f7f32fd6d438d839db4b",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 17,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "35f8108048ac112aea390cef386c3373c4720d14a13e87bf8365f1bc64e44ac9",
+            "nativeSecondStateSha256": "b93e6dbf286aa2526af70a5d354c391ed0587e37956a5720ebab0d04decaac3c",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "35f8108048ac112aea390cef386c3373c4720d14a13e87bf8365f1bc64e44ac9",
+            "recordedStateSha256": "b93e6dbf286aa2526af70a5d354c391ed0587e37956a5720ebab0d04decaac3c",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 18,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "c90995f4a0a64837a1e1751f83ed4b6c230c823242e2857344fd6bb799c5f102",
+            "nativeSecondStateSha256": "a8498fb0f62086339ddf26c75784d1e8ba2497faf163a5990e7edfa433b543b1",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "c90995f4a0a64837a1e1751f83ed4b6c230c823242e2857344fd6bb799c5f102",
+            "recordedStateSha256": "a8498fb0f62086339ddf26c75784d1e8ba2497faf163a5990e7edfa433b543b1",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 19,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "f4ca232157e0c3ff73ff2f6af77b22aa7302245d12d1899ef67692123dbc263c",
+            "nativeSecondStateSha256": "d810e962d4c823cd85ae7c2f5d5241fc4f811c24cb992e44c27758ec2565da7e",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "f4ca232157e0c3ff73ff2f6af77b22aa7302245d12d1899ef67692123dbc263c",
+            "recordedStateSha256": "d810e962d4c823cd85ae7c2f5d5241fc4f811c24cb992e44c27758ec2565da7e",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          },
+          {
+            "step": 20,
+            "nativeOrderEqual": true,
+            "nativePhysicalEqual": true,
+            "nativeSecondOrderSha256": "4f496039c5172eb718c7e6f83b722933291e89ef61770609aeb5f41fcec06e19",
+            "nativeSecondStateSha256": "ac4f52e3f0a9cffc71cab41becc2555d09d667e588d4de81697336f2b9f719b5",
+            "replayOrderEqual": true,
+            "replaySourceBitExact": true,
+            "controlledPvVelAliveBitExact": true,
+            "recordedOrderSha256": "4f496039c5172eb718c7e6f83b722933291e89ef61770609aeb5f41fcec06e19",
+            "recordedStateSha256": "ac4f52e3f0a9cffc71cab41becc2555d09d667e588d4de81697336f2b9f719b5",
+            "offActivity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 10
+            },
+            "c0Activity": {
+              "nativeBuffers": 0,
+              "nativeBufferBytes": 0,
+              "writes": 12
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "unsupported-activation-before-gpu-effects",
+      "ok": true,
+      "result": [
+        {
+          "kind": "diffusion",
+          "result": {
+            "ok": false,
+            "reason": "unsupported"
+          },
+          "activity": {
+            "buffers": 0,
+            "bytes": 0,
+            "writes": 0,
+            "submits": 0
+          },
+          "ownerAbsent": true
+        },
+        {
+          "kind": "flex",
+          "result": {
+            "ok": false,
+            "reason": "unsupported"
+          },
+          "activity": {
+            "buffers": 0,
+            "bytes": 0,
+            "writes": 0,
+            "submits": 0
+          },
+          "ownerAbsent": true
+        },
+        {
+          "kind": "ipbf",
+          "result": {
+            "ok": false,
+            "reason": "unsupported"
+          },
+          "activity": {
+            "buffers": 0,
+            "bytes": 0,
+            "writes": 0,
+            "submits": 0
+          },
+          "ownerAbsent": true
+        },
+        {
+          "kind": "invalid-profile",
+          "result": {
+            "ok": false,
+            "reason": "invalid"
+          },
+          "activity": {
+            "buffers": 0,
+            "bytes": 0,
+            "writes": 0,
+            "submits": 0
+          },
+          "ownerAbsent": true
+        },
+        {
+          "kind": "actual-off-half-reorder-A-without-B",
+          "actualMaxPass": 6,
+          "restoredMaxPass": 99,
+          "result": {
+            "ok": false,
+            "reason": "unsupported"
+          },
+          "activity": {
+            "buffers": 0,
+            "bytes": 0,
+            "writes": 0,
+            "submits": 0
+          }
+        },
+        {
+          "kind": "physical-reset-required",
+          "accepted": true,
+          "epoch": 3,
+          "Q": 0
+        }
+      ]
+    },
+    {
+      "name": "maxpass-dt-command-admission",
+      "ok": true,
+      "result": [
+        {
+          "maxPass": 0,
+          "error": {
+            "name": "MaterialError",
+            "reason": "unsupported",
+            "message": "Passive ink: unsupported"
+          },
+          "counters": {
+            "writes": 0,
+            "submits": 0
+          },
+          "before": {
+            "N": 600,
+            "aliveN": 600,
+            "seconds": 0,
+            "tap": {
+              "on": false,
+              "rate": 600,
+              "acc": 0,
+              "x": 0.3,
+              "z": 0.5
+            },
+            "emittedTotal": 0,
+            "state": {
+              "enabled": true,
+              "epoch": 4,
+              "revision": 0,
+              "submittedRevision": 0,
+              "executedRevision": 0,
+              "capacity": 12000,
+              "residentBytes": 668352,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": false,
+              "closed": false
+            },
+            "nextId": 12001,
+            "commands": [],
+            "journalCount": 0,
+            "sequence": 0
+          },
+          "after": {
+            "N": 600,
+            "aliveN": 600,
+            "seconds": 0,
+            "tap": {
+              "on": false,
+              "rate": 600,
+              "acc": 0,
+              "x": 0.3,
+              "z": 0.5
+            },
+            "emittedTotal": 0,
+            "state": {
+              "enabled": true,
+              "epoch": 4,
+              "revision": 0,
+              "submittedRevision": 0,
+              "executedRevision": 0,
+              "capacity": 12000,
+              "residentBytes": 668352,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": false,
+              "closed": false
+            },
+            "nextId": 12001,
+            "commands": [],
+            "journalCount": 0,
+            "sequence": 0
+          }
+        },
+        {
+          "maxPass": 5,
+          "error": {
+            "name": "MaterialError",
+            "reason": "unsupported",
+            "message": "Passive ink: unsupported"
+          },
+          "counters": {
+            "writes": 0,
+            "submits": 0
+          },
+          "before": {
+            "N": 600,
+            "aliveN": 600,
+            "seconds": 0,
+            "tap": {
+              "on": false,
+              "rate": 600,
+              "acc": 0,
+              "x": 0.3,
+              "z": 0.5
+            },
+            "emittedTotal": 0,
+            "state": {
+              "enabled": true,
+              "epoch": 4,
+              "revision": 0,
+              "submittedRevision": 0,
+              "executedRevision": 0,
+              "capacity": 12000,
+              "residentBytes": 668352,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": false,
+              "closed": false
+            },
+            "nextId": 12001,
+            "commands": [],
+            "journalCount": 0,
+            "sequence": 0
+          },
+          "after": {
+            "N": 600,
+            "aliveN": 600,
+            "seconds": 0,
+            "tap": {
+              "on": false,
+              "rate": 600,
+              "acc": 0,
+              "x": 0.3,
+              "z": 0.5
+            },
+            "emittedTotal": 0,
+            "state": {
+              "enabled": true,
+              "epoch": 4,
+              "revision": 0,
+              "submittedRevision": 0,
+              "executedRevision": 0,
+              "capacity": 12000,
+              "residentBytes": 668352,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": false,
+              "closed": false
+            },
+            "nextId": 12001,
+            "commands": [],
+            "journalCount": 0,
+            "sequence": 0
+          }
+        },
+        {
+          "maxPass": 6,
+          "error": {
+            "name": "MaterialError",
+            "reason": "unsupported",
+            "message": "Passive ink: unsupported"
+          },
+          "counters": {
+            "writes": 0,
+            "submits": 0
+          },
+          "before": {
+            "N": 600,
+            "aliveN": 600,
+            "seconds": 0,
+            "tap": {
+              "on": false,
+              "rate": 600,
+              "acc": 0,
+              "x": 0.3,
+              "z": 0.5
+            },
+            "emittedTotal": 0,
+            "state": {
+              "enabled": true,
+              "epoch": 4,
+              "revision": 0,
+              "submittedRevision": 0,
+              "executedRevision": 0,
+              "capacity": 12000,
+              "residentBytes": 668352,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": false,
+              "closed": false
+            },
+            "nextId": 12001,
+            "commands": [],
+            "journalCount": 0,
+            "sequence": 0
+          },
+          "after": {
+            "N": 600,
+            "aliveN": 600,
+            "seconds": 0,
+            "tap": {
+              "on": false,
+              "rate": 600,
+              "acc": 0,
+              "x": 0.3,
+              "z": 0.5
+            },
+            "emittedTotal": 0,
+            "state": {
+              "enabled": true,
+              "epoch": 4,
+              "revision": 0,
+              "submittedRevision": 0,
+              "executedRevision": 0,
+              "capacity": 12000,
+              "residentBytes": 668352,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": false,
+              "closed": false
+            },
+            "nextId": 12001,
+            "commands": [],
+            "journalCount": 0,
+            "sequence": 0
+          }
+        },
+        {
+          "maxPass": 7,
+          "error": {
+            "name": "MaterialError",
+            "reason": "unsupported",
+            "message": "Passive ink: unsupported"
+          },
+          "counters": {
+            "writes": 0,
+            "submits": 0
+          },
+          "before": {
+            "N": 600,
+            "aliveN": 600,
+            "seconds": 0,
+            "tap": {
+              "on": false,
+              "rate": 600,
+              "acc": 0,
+              "x": 0.3,
+              "z": 0.5
+            },
+            "emittedTotal": 0,
+            "state": {
+              "enabled": true,
+              "epoch": 4,
+              "revision": 0,
+              "submittedRevision": 0,
+              "executedRevision": 0,
+              "capacity": 12000,
+              "residentBytes": 668352,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": false,
+              "closed": false
+            },
+            "nextId": 12001,
+            "commands": [],
+            "journalCount": 0,
+            "sequence": 0
+          },
+          "after": {
+            "N": 600,
+            "aliveN": 600,
+            "seconds": 0,
+            "tap": {
+              "on": false,
+              "rate": 600,
+              "acc": 0,
+              "x": 0.3,
+              "z": 0.5
+            },
+            "emittedTotal": 0,
+            "state": {
+              "enabled": true,
+              "epoch": 4,
+              "revision": 0,
+              "submittedRevision": 0,
+              "executedRevision": 0,
+              "capacity": 12000,
+              "residentBytes": 668352,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": false,
+              "closed": false
+            },
+            "nextId": 12001,
+            "commands": [],
+            "journalCount": 0,
+            "sequence": 0
+          }
+        },
+        {
+          "maxPass": 98,
+          "error": {
+            "name": "MaterialError",
+            "reason": "unsupported",
+            "message": "Passive ink: unsupported"
+          },
+          "counters": {
+            "writes": 0,
+            "submits": 0
+          },
+          "before": {
+            "N": 600,
+            "aliveN": 600,
+            "seconds": 0,
+            "tap": {
+              "on": false,
+              "rate": 600,
+              "acc": 0,
+              "x": 0.3,
+              "z": 0.5
+            },
+            "emittedTotal": 0,
+            "state": {
+              "enabled": true,
+              "epoch": 4,
+              "revision": 0,
+              "submittedRevision": 0,
+              "executedRevision": 0,
+              "capacity": 12000,
+              "residentBytes": 668352,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": false,
+              "closed": false
+            },
+            "nextId": 12001,
+            "commands": [],
+            "journalCount": 0,
+            "sequence": 0
+          },
+          "after": {
+            "N": 600,
+            "aliveN": 600,
+            "seconds": 0,
+            "tap": {
+              "on": false,
+              "rate": 600,
+              "acc": 0,
+              "x": 0.3,
+              "z": 0.5
+            },
+            "emittedTotal": 0,
+            "state": {
+              "enabled": true,
+              "epoch": 4,
+              "revision": 0,
+              "submittedRevision": 0,
+              "executedRevision": 0,
+              "capacity": 12000,
+              "residentBytes": 668352,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": false,
+              "closed": false
+            },
+            "nextId": 12001,
+            "commands": [],
+            "journalCount": 0,
+            "sequence": 0
+          }
+        },
+        {
+          "dt": "0",
+          "counters": {
+            "writes": 0,
+            "submits": 0
+          },
+          "queuedCommandRetained": true
+        },
+        {
+          "dt": "-1",
+          "error": {
+            "reason": "invalid",
+            "message": "Passive ink: invalid"
+          },
+          "counters": {
+            "writes": 0,
+            "submits": 0
+          },
+          "queuedCommandRetained": true
+        },
+        {
+          "dt": "NaN",
+          "error": {
+            "reason": "invalid",
+            "message": "Passive ink: invalid"
+          },
+          "counters": {
+            "writes": 0,
+            "submits": 0
+          },
+          "queuedCommandRetained": true
+        },
+        {
+          "dt": "Infinity",
+          "error": {
+            "reason": "invalid",
+            "message": "Passive ink: invalid"
+          },
+          "counters": {
+            "writes": 0,
+            "submits": 0
+          },
+          "queuedCommandRetained": true
+        }
+      ]
+    },
+    {
+      "name": "commands-snapshot-ownership-empty-and-ledger",
+      "ok": true,
+      "result": {
+        "invalid": [
+          {
+            "command": {
+              "center": [
+                0,
+                0
+              ],
+              "radius": 32,
+              "dose01": 0.5
+            },
+            "result": {
+              "ok": false,
+              "reason": "invalid"
+            }
+          },
+          {
+            "command": {
+              "center": [
+                null,
+                0,
+                0
+              ],
+              "radius": 32,
+              "dose01": 0.5
+            },
+            "result": {
+              "ok": false,
+              "reason": "invalid"
+            }
+          },
+          {
+            "command": {
+              "center": [
+                1000000000001,
+                0,
+                0
+              ],
+              "radius": 32,
+              "dose01": 0.5
+            },
+            "result": {
+              "ok": false,
+              "reason": "invalid"
+            }
+          },
+          {
+            "command": {
+              "center": [
+                0,
+                0,
+                0
+              ],
+              "radius": 0,
+              "dose01": 0.5
+            },
+            "result": {
+              "ok": false,
+              "reason": "invalid"
+            }
+          },
+          {
+            "command": {
+              "center": [
+                0,
+                0,
+                0
+              ],
+              "radius": 5.877471754111438e-39,
+              "dose01": 0.5
+            },
+            "result": {
+              "ok": false,
+              "reason": "invalid"
+            }
+          },
+          {
+            "command": {
+              "center": [
+                0,
+                0,
+                0
+              ],
+              "radius": 1000000000001,
+              "dose01": 0.5
+            },
+            "result": {
+              "ok": false,
+              "reason": "invalid"
+            }
+          },
+          {
+            "command": {
+              "center": [
+                0,
+                0,
+                0
+              ],
+              "radius": 32,
+              "dose01": 1.01
+            },
+            "result": {
+              "ok": false,
+              "reason": "invalid"
+            }
+          }
+        ],
+        "stale": {
+          "ok": false,
+          "reason": "stale"
+        },
+        "invalidActivity": {
+          "buffers": 0,
+          "bytes": 0,
+          "writes": 0,
+          "submits": 0
+        },
+        "commands": {
+          "accepted": 32,
+          "overflow": {
+            "ok": false,
+            "reason": "budget"
+          },
+          "pending": {
+            "enabled": true,
+            "epoch": 5,
+            "revision": 36,
+            "submittedRevision": 4,
+            "executedRevision": 4,
+            "capacity": 12000,
+            "residentBytes": 668352,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "faulted": false,
+            "closed": false
+          },
+          "submittedUnchanged": true,
+          "growthError": {
+            "reason": "busy",
+            "message": "Passive ink: busy"
+          },
+          "growthActivity": {
+            "buffers": 0,
+            "bytes": 0,
+            "writes": 0,
+            "submits": 0
+          }
+        },
+        "ownedCopies": {
+          "fullCapPositionsAndVelocities": true,
+          "materialAndAttributes": true,
+          "mutatedHostFirstSnapshotOnly": true,
+          "second": {
+            "epoch": 5,
+            "revision": 36,
+            "capacity": 12000,
+            "liveCount": 600,
+            "simulatedSeconds": 0,
+            "Q": 64.78522779047489,
+            "profile": {
+              "schema": 1,
+              "speciesId": 1,
+              "reference": "artistic-dilute",
+              "absorptionPerUnitAtReference": [
+                0.04,
+                0.02,
+                0.01
+              ],
+              "diffusionPerSecond": 0
+            },
+            "ledger": {
+              "initialQ": 0,
+              "injectedQ": 64.78522872924805,
+              "emittedQ": 0,
+              "removedQ": 0,
+              "clippedQ": 0,
+              "archivedEvents": 0,
+              "historyFromSequence": 1,
+              "historyToSequence": 36,
+              "lastConsumedSequence": 36
+            },
+            "ledgerResidual": -9.387731552124023e-7,
+            "signatures": {
+              "positions": "1ad659bf28d0c00e8356dbaa5c7694b36e06545950d17439a7f2680ded63c407",
+              "velocities": "ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5",
+              "material": "88b0b551af16dcd1796db7f7df5c9ca89a27ce821de234c9f677f6ffc51c39df"
+            }
+          }
+        },
+        "memory": {
+          "capacity": 12000,
+          "alignment": 256,
+          "stride": 256,
+          "blocks": 188,
+          "residentBytes": 668352,
+          "maxSnapshotBytes": 608832,
+          "hostArraysBytes": 576000,
+          "resources": {
+            "current": 192000,
+            "work": 192000,
+            "contributions": 192000,
+            "marks": 48000,
+            "blocks": 3008,
+            "journal": 32768,
+            "uniforms": 8448,
+            "state": 64,
+            "diagnosticStage": 64
+          },
+          "actualResidentBytes": 668352,
+          "hostLiveAttributesBytes": 7200,
+          "physicalBuffersSeparate": true,
+          "naturalBudgetOverflowWithinAllowedCap": false,
+          "limitCase100000": {
+            "capacity": 100000,
+            "alignment": 256,
+            "stride": 256,
+            "blocks": 1563,
+            "residentBytes": 5266352,
+            "maxSnapshotBytes": 4832832,
+            "hostArraysBytes": 4800000
+          }
+        },
+        "empty": {
+          "epoch": 6,
+          "liveCount": 0,
+          "capacity": 12000,
+          "Q": 0,
+          "fullCapLayout": true
+        }
+      }
+    }
+  ],
+  "coverage": {
+    "application": false,
+    "growth": false,
+    "faults": false,
+    "lifecycle": false,
+    "journal": false,
+    "admission": true,
+    "default": true,
+    "nominal600": false,
+    "completedPopulations": [
+      12000
+    ]
+  },
+  "qualificationLimits": [
+    "browser and device identity actually observed only",
+    "PBF3D aniso D0 only",
+    "seeded/observed-order physical comparison only",
+    "device.destroy distinct from unexpected hardware loss",
+    "no M5 appearance or free trajectory parity",
+    "remaining scope does not replay or claim nominal600 population locally"
+  ],
+  "descriptor": {
+    "requiredLimits": {
+      "maxStorageBuffersPerShaderStage": 10
+    }
+  },
+  "adapterInfo": {
+    "available": true,
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "device": "",
+    "description": ""
+  },
+  "limits": {
+    "maxStorageBuffersPerShaderStage": 10,
+    "maxBufferSize": 268435456,
+    "maxStorageBufferBindingSize": 134217728,
+    "minUniformBufferOffsetAlignment": 256
+  },
+  "failure": "Error: Missing candidate pipeline vccCalc\n    at Sim3D.prepareAllGroups (http://127.0.0.1:4186/src/sim3d.ts?t=1790983716268:945:25)\n    at Sim3D.prepareCapacityEntries (http://127.0.0.1:4186/src/sim3d.ts?t=1790983716268:923:9)\n    at http://127.0.0.1:4186/src/sim3d.ts?t=1790983716268:994:21\n    at checkedMaterialAllocation3D (http://127.0.0.1:4186/src/fluidMaterialGpu3d.ts:12:15)\n    at Sim3D._growCapacity (http://127.0.0.1:4186/src/sim3d.ts?t=1790983716268:980:10)\n    at async Sim3D.growCapacityUnreserved (http://127.0.0.1:4186/src/sim3d.ts?t=1790983716268:900:11)\n    at async PassiveInkGpu3D.owned (http://127.0.0.1:4186/src/fluidMaterialGpu3d.ts:361:19)\n    at async growthAndThreshold (http://127.0.0.1:4186/docs/reviews/2026-10-03-passive-ink-3d/gpu-growth.mjs:11:18)\n    at async run (http://127.0.0.1:4186/docs/reviews/2026-10-03-passive-ink-3d/browser-probe.mjs:104:46)\n    at async gate (http://127.0.0.1:4186/docs/reviews/2026-10-03-passive-ink-3d/browser-probe.mjs:114:55)",
+  "phase": "gpu",
+  "base": "http://127.0.0.1:4186",
+  "browserVersion": "153.0.8010.12",
+  "sourceHashesBefore": {
+    "src/actionIcons.ts": "f6f57c12fbb4bd55c8c94dd29d73bdb6b1c8a287b206aef8150b8d2d6de42abd",
+    "src/actionStatus.ts": "52e7ab42893be7c41d3c2a64a4ae0a3624d2216ef82e8c1daff097a522770655",
+    "src/aimedCommands2d.ts": "3931e635638340eb61aaf30863fd3b3a2c93b6a35a2437ac7e148021658cfb34",
+    "src/ambiance3Bar.ts": "72fc7ef80739f0fc8e6b60aa1bb9d3076d2ec1b4e99133076afe5706bb603996",
+    "src/aniso.ts": "95a973dcb7a67abffb10e14263ba1a7f288a31bced4fa24454adfb13940b6eef",
+    "src/apicBenchmark2d.ts": "1994bbb8c12adb7bc8de16847a401f7d5b69aff275fc51d71309f132360880ec",
+    "src/apicFlip2d.ts": "84f7efc458f82d81e114e1d863b07174e75a1a6b07d87a24e9765b405f9b9abd",
+    "src/assetLoading.ts": "e7c9eca59dcc16e926bc2ea6586c8c57e32a565666d79a2af9b927f48dc42bf6",
+    "src/autoQuality3d.ts": "705625c5965ab020014714e2004bbdce134166197aebaac54c15efa2fb840ec3",
+    "src/benchmark.ts": "d2680037fcb36e1c463682511237e15c1d36b0e1d665dd07e789e2631c999156",
+    "src/billboardRender3d.ts": "9a2108d18b34a760d7721fe4d6acc6839999aa423be5fa261c5f992be80e9c99",
+    "src/bisect3d.ts": "0080f97c07d32c5f4a8e90ed3ad59efccd595bbe2abcd06e1a54956329daac83",
+    "src/boot.ts": "cd47a6e854dde8b7e6bd46e74306af53b4fbdd153a9aa8ed083cd964360dd892",
+    "src/buoyancy.ts": "4a7cc4b23df9893d50c9e54832218346b7523088300b13bb2fe85841f3bb515a",
+    "src/camera3d.ts": "7e1e85ece74ac2171b7ffcef47b4873d7b3103c3fee58a18420f679d3403fda6",
+    "src/cameraCommands3d.ts": "dd3ed14b8f4fbb70f9287476a96bdf5910be38a4eac8f6b399bb43217c397e08",
+    "src/cameraInput3d.ts": "06a768589f18c0971822e24db1231f06f7f106e59298f87872b74ba7b6102757",
+    "src/causticArea3d.ts": "a1e4a941b0a66a1fafc619763bc54ef39c529148741f0901e096de33d1f23aec",
+    "src/clockAudit3d.ts": "74435101601755d500067c0d80e2f16fc5742084dc40acee86bfa11bf2f3c391",
+    "src/confineBox3.ts": "57a3bc6b760c439b57d11c0449a03971e1df99eb4fb3f15e32f96230a3727410",
+    "src/debugHud3d.ts": "67c3c5cf1c75bacedb032d514f4463cff80d85c06720a2f2164a852532a02b7b",
+    "src/deferredResize3d.ts": "199db1fdc210ae78afd7e573385ec0ca267e56734ab79c9d2480a0ea94093b49",
+    "src/diagnostics/basinContact2d.ts": "e1bbc555db87de75d240df295e3533e5c8fe9bac4ff84166d80b2401a00fc0e5",
+    "src/diagnostics/heightfieldLamps.ts": "d9ceed5f0d9d3fcee4e064fd951b34c27e842b355060d2ead703b67bafd806e2",
+    "src/diagnostics/lampPlacement.ts": "4ceed862cb0a4ba1207bdd2bbc6c2f4ea94f7c2671e29be5e0a4d1f31df16fd6",
+    "src/diagnostics/nightAmbiance.ts": "bbcd5e96f42be927c186810a01f74e315c1eddbda3ab8ec112a64bdce6727556",
+    "src/diagnostics/piston.ts": "cb8e2833247c91c60bc67eafabf9b362efc8fb803682e4e964b16e94df7fdf01",
+    "src/diagnostics/sheetSpecular.ts": "1ac47c0563f06ccedc262e9ab6741266831b3e2d107451c7377ef2117f0eeb8f",
+    "src/diagnostics/splash.ts": "f18cafc7e9143d72a24f8164b22384d7adf05a67ea54ea37e362517952f498c7",
+    "src/diagnostics/stir.ts": "e67788c5f969996c209dcc118d48366f8c61c12620f74555f6429e46cead56fd",
+    "src/diagnostics/tankCaustics.ts": "05fe4ec982f9cb683877a42fa1035bfe4f6239708e7e116f361daa4ef931cbed",
+    "src/diagnostics/waterContact2d.ts": "0982b58be12829258bb3cd3a46631331099ef3bcb7278c38adf50f61e2daf353",
+    "src/duckProxy3d.ts": "ff6609c78fb8f32b44e705086d293c51afdc3b8b4ae7c45678c283a333876f0c",
+    "src/editHistory.ts": "a2277313dc0edf40c00aa1680f6438de858c36d81a812926d6e8798988b8991b",
+    "src/env3d.ts": "2b225acf2d0c542b23bcf859ad091eab26366ec588d34282dc18998ddd2a8494",
+    "src/envUniform3d.ts": "bdff55dc244a7c78f095a4a9407e7699207b58e1343a4ab4453e48de7a14427d",
+    "src/fixedStepClock.ts": "c5f40f5f582c87206be68484802f439f0ba35abf514d490e801426e27052ab32",
+    "src/flags3d.ts": "19b1eb50f95e86aa0d2c3762e46d4706cf697f631d36d9ea79ecee9719e68892",
+    "src/flex.ts": "a9f55d047b7726a19205485c1d35c50efedd64fc17c7d68ceed48f84f90c1e28",
+    "src/floatReadout.ts": "1cd2d6346f155713a82edcfc6132d6570574f946a93deef1eb04507386bcee59",
+    "src/fluidControls.ts": "f0d98e09e06ce7f85757dc1a9d9625184147910136734b0ed8901145cd40ccf2",
+    "src/fluidDiagnostics.ts": "26858fb8cd599b4e38de1e3ebc4a69435d4042da458535004256cb526e86a2b5",
+    "src/fluidMaterial.ts": "c952c2f1f850492e1fd7ff4ef374cd2c1362be6425421dca0fee9ac9b9807ad8",
+    "src/fluidMaterialGpu.ts": "08d9bf2de4c7c59399f01690e50196671ef5350d383de19d6e0ff0e4fd8e0d00",
+    "src/fluidMaterialGpu3d.ts": "b4af975bc7e54e3e317ebf78bc4a46c7ca2117b813c5febb843adaea5b5d26d0",
+    "src/fluidMaterialSnapshot.ts": "0bd23785bc44a490b5a7a8a093d4ee95cde1ad7c0461c1435749603724a2e7cf",
+    "src/fluidRenderer3d.ts": "c01a783b4a1593819be256dc4e71ade1cd6b3c128b0469a62912b622bc1361a1",
+    "src/frameCapture.ts": "10f23db6bdc13947c64f1d25f751b256ca5fe5924848d31b85952a4ffec5645b",
+    "src/frameMetrics.ts": "c2efbceb8ee87e820158c520d2087fd25534fc97d699faa27beecef28a2318ae",
+    "src/gizmo.ts": "2eaf32894c189d6af08bc2474a189be3ebbe6971be8e88e423e34e37758cceea",
+    "src/glbMesh.ts": "88a53604797c7b77a954d9274d432bb68831303a7768c77e5193e0ff64a8256e",
+    "src/globals.d.ts": "34bcb3ef5e9e644c20082e1362e0bcfa5f2a34b0eec6e1f43a997d42221e476a",
+    "src/gpuExclusive3d.ts": "b281ef7118e211ae94e1d59029c3eb6554821caed4d1cc51d4d75bdc7042f439",
+    "src/gpuFrameGrab.ts": "a4baed94c8c0b88d06661de58c8019c5b6e6578e26c9906dc034b788e6774ed3",
+    "src/gpuParams.ts": "a00b818bf9f7074932d82adb9c3dbd6329f79f8f3e4e3efc195356153c14791b",
+    "src/gpuProfiler.ts": "18325e974ef2f18bb3e092c3e32bebabd91ad91358d96759e74d38b8eba8509f",
+    "src/guidedCoach.ts": "6e1b999660aeee938c8107c4f99eaf1bcc3f1434904013cbfa1224b8f9baa725",
+    "src/guidedExperience.ts": "f41606c3f8cb597507c6081b443f1070de74bde9d4bfb3ef4411d35ff0c18236",
+    "src/heightfieldRender3d.ts": "115912b969538ee44f1cac0de8bb3975c31464138428b001daf9cd52b6727010",
+    "src/heightfieldSurface3d.ts": "7048c9077480ae146c097d7cf4707a55532ada9c0339af52f55bad4ff8a900b6",
+    "src/hudCopy.ts": "357c8bb315fcb4396d187b53233f4c78571a5eb5d155b8a5d4fe79503281a234",
+    "src/hybridSheet3d.ts": "72e3d8f4fbc5b35e71d29cb8fa96a67853ba24e917ae9ce88681cc48c18a41f2",
+    "src/ibl.ts": "2e71c08d3c67808034f8690bae560c34f9c649e3bd3b7f67115090060d0620b0",
+    "src/inkDiffusion2d.ts": "6df7726ce98013639cfb737c2461e3dc3ac27e7d38faf3051a46bf4ed9388dc9",
+    "src/inkDiffusionGpu2d.ts": "685933b409a2ce5ae878fa2d7d207c7784229414f29828d98a062629d3ca3285",
+    "src/inkField2d.ts": "2f6408d1fbf9b5431ce0eaf5b0e0824ea843907784b17e430cd30038dbabd983",
+    "src/inkOptics2d.ts": "5cd3a4317029c93724ba0db72f277baf8629d32506d23e824eceb82d528498fd",
+    "src/inkShade2d.ts": "e1b9f7f09b41e7dec1919849571d6b103288af2a97648085a353561dfef4a205",
+    "src/inspectorRatio.ts": "3e7e9a3b523f52f06ae10ee56fca222e2bd2bf51abafe09544345b9c102e6838",
+    "src/ipbf.ts": "2ac1d32263081dd238f122ff4faeae6d160e9693ce8eca65d0f74e12b71b9c10",
+    "src/jacobiMomentum.ts": "3beba21dc6da48fe01dc96a011ddd7918abc42de6e2691466b8650654edaeed2",
+    "src/keyboardMap.ts": "695ba49fdfa5a012b3b443812382e16fcf20ea16613cf229c75eb91a50c90c7e",
+    "src/keyboardTarget.ts": "0337c07861278e706a138fbfce83f80c98b8d839e1c0d7d7d8e658856029a059",
+    "src/lampCapability.ts": "1792bf02ac318042bc00a36820a088fdb97376363212dc755407e024d6292526",
+    "src/lampCaustic3d.ts": "b45950bb4d08fb9ed64f36e96bb79736dd5d20cf03142fc67bcbcbc1be36bc2c",
+    "src/libraryOp.ts": "d01dde547f6a2d778c5cafdf1464f1ad36869195b367c66f00502d9e1b7b35f1",
+    "src/light2d.ts": "d55b0cc4017353427ab4d3f1e1574b2b9c733a0e59876aa497ab9099878f0db7",
+    "src/light3d.ts": "1a759a67fccc1418a3e03361c35d81a308169b768dbc451d47b614966b79751f",
+    "src/lightPlacement3d.ts": "4f924f31050433f62f6c222880e2b6bac8e8efebf556818242be8f71a7a6f5cd",
+    "src/lightingAmbiance3d.ts": "d019e00e5c28343c8b8fe40c045ce2f5278ec3e36cc74a0322c51fc63abad0d4",
+    "src/localLights3d.ts": "2cc5e9a1a64c7c6dc52227b64fc9e940935bd65f020ec38ed59635bf25e92a62",
+    "src/main.ts": "b3f868695df1c4a9eb347f1ea3d8c390a98dbfd6191f04c9b497de7194076fd0",
+    "src/main3d.ts": "6dd6fce733b68e9d69379c6060117daa72eb692b79cd48681ec835301071ef7b",
+    "src/meshWaterline3d.ts": "d98659afea5a02744abbac49b645f80553b290eb7f42677b7c600ecb86584cbc",
+    "src/navigation3d.ts": "29945b1dda383ecfd6a6b3dfbb7ef08468ae4dda69f274f0e9500382453e1121",
+    "src/numericField.ts": "dd2e5f7cfb64ca34a18a2076748cd656e5bce9f29697aea158843d898e39aa15",
+    "src/opticalWorldGeometry.ts": "4bfb04759288ba7b2ec2760b11cc63668864704e3d6d06eb6acf0e09ae05ef89",
+    "src/opticalWorldGeometryWgsl.ts": "f17d8e10e49e60c369494c21bef5edc18380616f9f9581231f8d8b1c142ed7d9",
+    "src/opticalWorldTransport.ts": "336ec6e2fb8b2569435ca518a33bd6767258a43c195bfeab3517caa733c9e593",
+    "src/panel.ts": "57d0795cd50d41f5229b3b66a63c90cad45a82ec18382b4c1344fda1847899f6",
+    "src/pbfConstraint.ts": "ae4371eb5f303245802b5dc69e1395f9966e4cc9245df59404b2f5d05f0a3264",
+    "src/pbrTextures3d.ts": "66ef32ba87d826c557b739caaeb2a3ba9545d19e749df130a3edbaf4279bf6f8",
+    "src/persist.ts": "d60a91869dc02834c68ef4000f343fbb05a44cda1666c887b9ea17cfd5b23b9b",
+    "src/pick3d.ts": "45980230fd025fe15d54fe1689a292603eb3f9a84a259a2b3e60678875f0f25f",
+    "src/playbackRate.ts": "3401a9c9d02ae7563466d1050b8e550d92f0851d8e16ca8815904ce3d59f8274",
+    "src/presets.ts": "c8d1fc1188a03ca1d452cb377bb7ed4e239b475bb91fce4669cf23ba035f36eb",
+    "src/reconstruction3d.ts": "8cc2d3a446db9549ac7cda2fe6522f0a2d36f5c0e2e8eaaaecd435ce9f157491",
+    "src/render3d.ts": "8fec0e55c4fb4d9582d169896d9a76cbd30ce77b5a370f9be56de7c0188fce38",
+    "src/renderInvalidation.ts": "89eec2ab1f348c88d8d0995285171e7892a84fc66e29761f4637d3383a529eed",
+    "src/renderSafety.ts": "a371930b8435b73be666fbf79a7fe08a6e1163eb2ae224105be5970641f31765",
+    "src/renderTargetAllocation3d.ts": "d4fc9b6d0b7818e1ed85ed94de15e51a1ea7fa85591ad59bba03284e2136aad4",
+    "src/renderer.ts": "528adc67fc691371f5653f18bc4279a8d31f3b0666dd1fe66978bd3449766bad",
+    "src/resourceScope.ts": "8beefa90952f627138bf9dfff5bcc02b04c108dc0bd9481dde67df4fb585c1a6",
+    "src/runtimeCopy.ts": "fd14d88de6221643b3fb4f1bbca3a00ee39a8d64166269e72a119233c546e0c5",
+    "src/sceneCommands.ts": "9e3e9a8228cb204a2f79fa5672ea31c396ece2c3624209649371958755f75ddb",
+    "src/sceneDocument.ts": "c350d27b7f589ee84db8b0638728a0048c8e6780a878f2082eb3471224afd009",
+    "src/sceneEdit.ts": "4c1f89d6b8edfc23b4bfeb81350ba8dad7b065a30c7521b9abf330832a042637",
+    "src/sceneLibrary.ts": "3f3f4206418d05ec652494afa705f79d952b25b8f1973d782db758fdb29d4d72",
+    "src/sceneLibraryBar.ts": "4dfade0e5e58b77aff1c6650a61f62a0e7ec8141889c4b73315052bcf54903ae",
+    "src/scenePersist.ts": "bec2b6d6d4cbd0cd5ad3306339695acbed6104bdf3b3580f24cbcab7a087f421",
+    "src/sceneVisible3d.ts": "709bbef000a15129d77a5c16b91f2d61ce6ac9f7480e72c26c78ddb4a63e581b",
+    "src/scenes2d.ts": "6bc70828cee9141c7d97b7298241eb84018409bc1f3e4a3ab498cd0638a23e1d",
+    "src/scenes2dBar.ts": "16259db4ef2f8d6c45b38f9567b568f09a1866216d5614f8035ce42d348b8534",
+    "src/shaders/3d/bodySdf.ts": "d10570847854676bdb54403da2b6befd077bf6307211a4ccce7dd17cfbcef288",
+    "src/shaders/3d/entryPoints.ts": "1bc40fed886b4a28aca4dbb324c585a4afff506a51982ebe10fd0d20c51677d4",
+    "src/shaders/3d/head.ts": "5800bd5ce873e5ee9deaf29f52cd925c270d131180bf49679316923079a8c71c",
+    "src/shaders/3d/heightfieldGuide.ts": "191f8954db3b2e71cc44afcdf066dd1264dc828678417c4f6db08fc7c2b31818",
+    "src/shaders/3d/kernels.ts": "e5391ec31cbc593f471aa41c9c9bbf496a018b1badb5b011c47c258a3554bb6e",
+    "src/shaders/3d/shade.ts": "10b73663a406cff30384cf12fa945bc0d61b958401ce754df2c614a7a31290d6",
+    "src/shaders/3d/ssfrPass.ts": "b775e3aeff7bb5862058aafec5b9676924f9bf15301d29c4e29353f5a9eb6cdc",
+    "src/shapeMatch.ts": "295a904a294002ea10237fd6ae8a8e5a9bc77231e4369b9fc6324e9090ad2d63",
+    "src/sheetSpecular3d.ts": "0073e31b4aebc6f8ae970acd3d4530155b864b4216d9fa44a4194f7287e55e30",
+    "src/sim.ts": "10e831f4fcdc20f3715e37c120f2ff9b82d5eb244dc1d530672b2ede7fba62f7",
+    "src/sim3d.ts": "5d0874ad5685f1e6fc077c01b905511fa51f5fa0a7f11568b979972fc7198a87",
+    "src/simGpu.ts": "28784d1a203ca046508ca755486eabf740fc009cd407dab0c85f4cc8a1ade8ee",
+    "src/simPassPlan.ts": "e489996e5b29d7535c61427b1c616d706729a4e3d5d15dd077e373c9b252f766",
+    "src/splash.ts": "8df709d242015f04b547960d1175d2408836b2ea46933f8a15db7dd709c9cd67",
+    "src/ssfr.ts": "1bab30d8bfac279c6682b9b7425e85fa2eb9487349d35b65b598cb2e643c4d53",
+    "src/stirAudit3d.ts": "f5d4dae052af0de1b16c22f7fddf0b7af63a9c93de992800b050b2712093ec7b",
+    "src/stirCommand2d.ts": "2a1e757a584364f186344354371eabbaca861daf1c12fa6cf5c9140e98d4c495",
+    "src/stirCommand3d.ts": "39953b06c9dcad96a282afaf72b0662dfe3409755542cc1544886960bbc35d0e",
+    "src/stirControls.ts": "d0bb8b7a3be06a36292da70ecc1ec7b306bf326697ced97a98930fc8d6598ea5",
+    "src/tapAsset3d.ts": "b71f33b31e7eec8d3a2ce813ea1f948fb04b7c168c820aee8dbf89c3870296d0",
+    "src/tapPlacement3d.ts": "edd806fc99253ea3310f0487b4605d051910a99f4883ca062e073c714e86b5c5",
+    "src/tileTex.ts": "53be20a2d331a41fbacca64f6b565458ee14bb6fe8bd95840e49f0df6cb7a041",
+    "src/traction.ts": "2b2dba12722a4bcb27eeba9fd8a5d4fc26739a26f61888da35381630c2c1715c",
+    "src/visualQuality.ts": "ed0cabda0d6ede34c161a4c14227f3b7eaaa013554b974bdf005137315d9ec1f",
+    "src/waterContact3d.ts": "b78669819cbee4a877a80e94c36311a92cacfd743dcd4a9520dacf7a09952444",
+    "src/waterLevel3d.ts": "bac72d767c7621bee04cf3d413f3f52051e4abea8bb58db96ac80008f2e2c40b",
+    "src/waterMedium3d.ts": "e13cb80531c02b05a3910d850e5e1ca963b73e1c7d0103f79c839e9155077d29",
+    "src/waterPiston.ts": "d9c87753ac340732c01d592f2ad27e99410f373c1715e055ac3c7635f7434b9d",
+    "src/wgsl.ts": "091b1877472efec80037b04c883d3c9f4cef693bc7bdf7c9af9a8891e255f8ff",
+    "src/wgsl3d.ts": "fd3bcaf900a22f90c04686bc59010502ef8858af8da4c486d01fbc248e797fdc",
+    "src/wgslAudit.ts": "e390a9c9bcd8598dc83fe01239c5fbd33529817bdd04f1a3c40e05db0ca5f047",
+    "src/wgslComp.ts": "c90db08f997e87dce55f855699790fe3af45897b929160ec3f26c46ed649e90f",
+    "src/workshopAudio.ts": "7251af618d74b78bf420a85cc5f5be3285c3f01d0b663bb691feecf7e837532d",
+    "src/workshopAudioBar.ts": "24677fe1b2b4c34a0c9b8057259be1fb6fccabf7f12c82dd8c6ec5140c450e18",
+    "src/workshopDialog.ts": "bdb7c224c248c0f9d3bf3929d7016dcf2b1fed977958107c29a0e2f7fb8f131a",
+    "docs/reviews/2026-10-03-passive-ink-3d//README.md": "5f218380f5b9ca757b028bb4f12e32f867a35dd177893e42cac988bbf2b148c6",
+    "docs/reviews/2026-10-03-passive-ink-3d//analyze-ambiguous-raw.mjs": "c1a357849630106cfe86569861548ac3fc4254a2200e6a032dc4d7f35f040ae2",
+    "docs/reviews/2026-10-03-passive-ink-3d//app-probe.mjs": "6eb02a7e6d22a22fa9a23d2db08f497dede8b23054491476d75dd9c24592bf3f",
+    "docs/reviews/2026-10-03-passive-ink-3d//astra-review.md": "8bc3c4cb5bc85a6ec3d31165b94232b27cd95e6752862a3a966b719508473eff",
+    "docs/reviews/2026-10-03-passive-ink-3d//audit-step.mjs": "6646ad8af33c32e65c2ddc649b25aafca6d37df6ecd75ab575a283a279714966",
+    "docs/reviews/2026-10-03-passive-ink-3d//bounds-guard-regression.mjs": "ac75a95872c6f7f8d91855daf188582ce80bb0aad81fe1b59a551b2ee2a333af",
+    "docs/reviews/2026-10-03-passive-ink-3d//browser-app.mjs": "9a47c59bea6be5132dc1233bfbeaf8bce0df62a9eaf18c8f5f79a23ff1838cce",
+    "docs/reviews/2026-10-03-passive-ink-3d//browser-probe.mjs": "b2e837747daac3d4b20fa819a61438f109c76cfc110fb8a1ed9b983d15fe9de8",
+    "docs/reviews/2026-10-03-passive-ink-3d//cpu-oracle.mjs": "24175eece3c94fa28fdbf2dc9b6cdff0e2a88cb10e9d302e7cc0406c53034943",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-api.mjs": "89cdd952743c05ce78a28cc4e6276e6ecbfcc8edae36da80bdc2aed344e53096",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-default.mjs": "0ba2fa5b0ac75a9892a51bd3d9ab948b2a755bbdf5e68d6f8c910bc8f2bac7b5",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-faults.mjs": "f387177ae84340aefdfa913ae00e48c610e2cabc492efedcb12d39aa10c3aab4",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-growth.mjs": "aeb6387ea14ab3cae635e713d2f6ce5f3b31510c70cf8ef02e3f7ff7eb7666a2",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-lifecycle.mjs": "ebc4a738a6ab5933352a8d43c08ae42f59b2d3f2109503b9ada28b848cc00388",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-readcopy.mjs": "e1d0e55af582fadfd2f7957f9ed80f4fdccb9009c01bc3b0bf5912af2b0a4106",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-trace.mjs": "4ca7cb7b285cb44aa04591178341bc48e0e98b75f83f9e7ba9a156cfa9a71ce8",
+    "docs/reviews/2026-10-03-passive-ink-3d//implementation-ready.md": "f60170c908ccf489b55e3d38d8dfbd57c19eda5f2d3e878826449690334a3138",
+    "docs/reviews/2026-10-03-passive-ink-3d//off-bounds-probe.mjs": "61edfbff8903d8282dba10e848d7acc90f88b440351d891dcfe879b0175e3116",
+    "docs/reviews/2026-10-03-passive-ink-3d//oracle-cases.mjs": "3f0d41f27b9aeee4afabc092844dac48a3a4ec163a437715db5b7dc83ff1a20f",
+    "docs/reviews/2026-10-03-passive-ink-3d//oracle.mjs": "094a7160b1bed14b5822028acf8a4a610f23c7d06079d48cfa389f2733e35962",
+    "docs/reviews/2026-10-03-passive-ink-3d//probe.html": "b5af4024f5e05107e3ef80a4221df2b3b16040463cf2d079181985e8e1ce8e3e",
+    "docs/reviews/2026-10-03-passive-ink-3d//probe.mjs": "a0c632366a27281831e3e18524aefbe6076dce9a2a7733f979f4cd5b8f9c3c3c",
+    "docs/reviews/2026-10-03-passive-ink-3d//protocol.md": "5e839fd04d446ac86b91ecb97acd8df11ff81a95b7ee834a9c8a26df0b4010c1",
+    "docs/reviews/2026-10-03-passive-ink-3d//run-cpu-oracle.mjs": "c93b0c922e67db8ae723df43608b0b54f0aaad961352c4ea77f65d762776ee9e",
+    "docs/reviews/2026-10-03-passive-ink-3d//source-map.md": "e70347823849def5891d4dd2a5303394dad3cb20f71ed3704eed93d40c9ae2f3",
+    "docs/reviews/2026-10-03-passive-ink-3d//verify-validation-copy.mjs": "0ed225df9a34146ee124ec95b22adb2ab0ccf1c651b1aab7dd5738fcb3a2a6b6",
+    "docs/contracts/passive-ink-m4-2026-10-03.md": "a541c72faa0eaf5890115226e6d2c3cebdf59eb13fa6f59ededeead6028bf4a9",
+    "docs/contracts/fluid-material-ink-2026-10-02.md": "58b7b2e9132ee32f2ee93574a05e6e0348a158e950e0c24fb4bca590aecc4478"
+  },
+  "sourceHashesAfter": {
+    "src/actionIcons.ts": "f6f57c12fbb4bd55c8c94dd29d73bdb6b1c8a287b206aef8150b8d2d6de42abd",
+    "src/actionStatus.ts": "52e7ab42893be7c41d3c2a64a4ae0a3624d2216ef82e8c1daff097a522770655",
+    "src/aimedCommands2d.ts": "3931e635638340eb61aaf30863fd3b3a2c93b6a35a2437ac7e148021658cfb34",
+    "src/ambiance3Bar.ts": "72fc7ef80739f0fc8e6b60aa1bb9d3076d2ec1b4e99133076afe5706bb603996",
+    "src/aniso.ts": "95a973dcb7a67abffb10e14263ba1a7f288a31bced4fa24454adfb13940b6eef",
+    "src/apicBenchmark2d.ts": "1994bbb8c12adb7bc8de16847a401f7d5b69aff275fc51d71309f132360880ec",
+    "src/apicFlip2d.ts": "84f7efc458f82d81e114e1d863b07174e75a1a6b07d87a24e9765b405f9b9abd",
+    "src/assetLoading.ts": "e7c9eca59dcc16e926bc2ea6586c8c57e32a565666d79a2af9b927f48dc42bf6",
+    "src/autoQuality3d.ts": "705625c5965ab020014714e2004bbdce134166197aebaac54c15efa2fb840ec3",
+    "src/benchmark.ts": "d2680037fcb36e1c463682511237e15c1d36b0e1d665dd07e789e2631c999156",
+    "src/billboardRender3d.ts": "9a2108d18b34a760d7721fe4d6acc6839999aa423be5fa261c5f992be80e9c99",
+    "src/bisect3d.ts": "0080f97c07d32c5f4a8e90ed3ad59efccd595bbe2abcd06e1a54956329daac83",
+    "src/boot.ts": "cd47a6e854dde8b7e6bd46e74306af53b4fbdd153a9aa8ed083cd964360dd892",
+    "src/buoyancy.ts": "4a7cc4b23df9893d50c9e54832218346b7523088300b13bb2fe85841f3bb515a",
+    "src/camera3d.ts": "7e1e85ece74ac2171b7ffcef47b4873d7b3103c3fee58a18420f679d3403fda6",
+    "src/cameraCommands3d.ts": "dd3ed14b8f4fbb70f9287476a96bdf5910be38a4eac8f6b399bb43217c397e08",
+    "src/cameraInput3d.ts": "06a768589f18c0971822e24db1231f06f7f106e59298f87872b74ba7b6102757",
+    "src/causticArea3d.ts": "a1e4a941b0a66a1fafc619763bc54ef39c529148741f0901e096de33d1f23aec",
+    "src/clockAudit3d.ts": "74435101601755d500067c0d80e2f16fc5742084dc40acee86bfa11bf2f3c391",
+    "src/confineBox3.ts": "57a3bc6b760c439b57d11c0449a03971e1df99eb4fb3f15e32f96230a3727410",
+    "src/debugHud3d.ts": "67c3c5cf1c75bacedb032d514f4463cff80d85c06720a2f2164a852532a02b7b",
+    "src/deferredResize3d.ts": "199db1fdc210ae78afd7e573385ec0ca267e56734ab79c9d2480a0ea94093b49",
+    "src/diagnostics/basinContact2d.ts": "e1bbc555db87de75d240df295e3533e5c8fe9bac4ff84166d80b2401a00fc0e5",
+    "src/diagnostics/heightfieldLamps.ts": "d9ceed5f0d9d3fcee4e064fd951b34c27e842b355060d2ead703b67bafd806e2",
+    "src/diagnostics/lampPlacement.ts": "4ceed862cb0a4ba1207bdd2bbc6c2f4ea94f7c2671e29be5e0a4d1f31df16fd6",
+    "src/diagnostics/nightAmbiance.ts": "bbcd5e96f42be927c186810a01f74e315c1eddbda3ab8ec112a64bdce6727556",
+    "src/diagnostics/piston.ts": "cb8e2833247c91c60bc67eafabf9b362efc8fb803682e4e964b16e94df7fdf01",
+    "src/diagnostics/sheetSpecular.ts": "1ac47c0563f06ccedc262e9ab6741266831b3e2d107451c7377ef2117f0eeb8f",
+    "src/diagnostics/splash.ts": "f18cafc7e9143d72a24f8164b22384d7adf05a67ea54ea37e362517952f498c7",
+    "src/diagnostics/stir.ts": "e67788c5f969996c209dcc118d48366f8c61c12620f74555f6429e46cead56fd",
+    "src/diagnostics/tankCaustics.ts": "05fe4ec982f9cb683877a42fa1035bfe4f6239708e7e116f361daa4ef931cbed",
+    "src/diagnostics/waterContact2d.ts": "0982b58be12829258bb3cd3a46631331099ef3bcb7278c38adf50f61e2daf353",
+    "src/duckProxy3d.ts": "ff6609c78fb8f32b44e705086d293c51afdc3b8b4ae7c45678c283a333876f0c",
+    "src/editHistory.ts": "a2277313dc0edf40c00aa1680f6438de858c36d81a812926d6e8798988b8991b",
+    "src/env3d.ts": "2b225acf2d0c542b23bcf859ad091eab26366ec588d34282dc18998ddd2a8494",
+    "src/envUniform3d.ts": "bdff55dc244a7c78f095a4a9407e7699207b58e1343a4ab4453e48de7a14427d",
+    "src/fixedStepClock.ts": "c5f40f5f582c87206be68484802f439f0ba35abf514d490e801426e27052ab32",
+    "src/flags3d.ts": "19b1eb50f95e86aa0d2c3762e46d4706cf697f631d36d9ea79ecee9719e68892",
+    "src/flex.ts": "a9f55d047b7726a19205485c1d35c50efedd64fc17c7d68ceed48f84f90c1e28",
+    "src/floatReadout.ts": "1cd2d6346f155713a82edcfc6132d6570574f946a93deef1eb04507386bcee59",
+    "src/fluidControls.ts": "f0d98e09e06ce7f85757dc1a9d9625184147910136734b0ed8901145cd40ccf2",
+    "src/fluidDiagnostics.ts": "26858fb8cd599b4e38de1e3ebc4a69435d4042da458535004256cb526e86a2b5",
+    "src/fluidMaterial.ts": "c952c2f1f850492e1fd7ff4ef374cd2c1362be6425421dca0fee9ac9b9807ad8",
+    "src/fluidMaterialGpu.ts": "08d9bf2de4c7c59399f01690e50196671ef5350d383de19d6e0ff0e4fd8e0d00",
+    "src/fluidMaterialGpu3d.ts": "b4af975bc7e54e3e317ebf78bc4a46c7ca2117b813c5febb843adaea5b5d26d0",
+    "src/fluidMaterialSnapshot.ts": "0bd23785bc44a490b5a7a8a093d4ee95cde1ad7c0461c1435749603724a2e7cf",
+    "src/fluidRenderer3d.ts": "c01a783b4a1593819be256dc4e71ade1cd6b3c128b0469a62912b622bc1361a1",
+    "src/frameCapture.ts": "10f23db6bdc13947c64f1d25f751b256ca5fe5924848d31b85952a4ffec5645b",
+    "src/frameMetrics.ts": "c2efbceb8ee87e820158c520d2087fd25534fc97d699faa27beecef28a2318ae",
+    "src/gizmo.ts": "2eaf32894c189d6af08bc2474a189be3ebbe6971be8e88e423e34e37758cceea",
+    "src/glbMesh.ts": "88a53604797c7b77a954d9274d432bb68831303a7768c77e5193e0ff64a8256e",
+    "src/globals.d.ts": "34bcb3ef5e9e644c20082e1362e0bcfa5f2a34b0eec6e1f43a997d42221e476a",
+    "src/gpuExclusive3d.ts": "b281ef7118e211ae94e1d59029c3eb6554821caed4d1cc51d4d75bdc7042f439",
+    "src/gpuFrameGrab.ts": "a4baed94c8c0b88d06661de58c8019c5b6e6578e26c9906dc034b788e6774ed3",
+    "src/gpuParams.ts": "a00b818bf9f7074932d82adb9c3dbd6329f79f8f3e4e3efc195356153c14791b",
+    "src/gpuProfiler.ts": "18325e974ef2f18bb3e092c3e32bebabd91ad91358d96759e74d38b8eba8509f",
+    "src/guidedCoach.ts": "6e1b999660aeee938c8107c4f99eaf1bcc3f1434904013cbfa1224b8f9baa725",
+    "src/guidedExperience.ts": "f41606c3f8cb597507c6081b443f1070de74bde9d4bfb3ef4411d35ff0c18236",
+    "src/heightfieldRender3d.ts": "115912b969538ee44f1cac0de8bb3975c31464138428b001daf9cd52b6727010",
+    "src/heightfieldSurface3d.ts": "7048c9077480ae146c097d7cf4707a55532ada9c0339af52f55bad4ff8a900b6",
+    "src/hudCopy.ts": "357c8bb315fcb4396d187b53233f4c78571a5eb5d155b8a5d4fe79503281a234",
+    "src/hybridSheet3d.ts": "72e3d8f4fbc5b35e71d29cb8fa96a67853ba24e917ae9ce88681cc48c18a41f2",
+    "src/ibl.ts": "2e71c08d3c67808034f8690bae560c34f9c649e3bd3b7f67115090060d0620b0",
+    "src/inkDiffusion2d.ts": "6df7726ce98013639cfb737c2461e3dc3ac27e7d38faf3051a46bf4ed9388dc9",
+    "src/inkDiffusionGpu2d.ts": "685933b409a2ce5ae878fa2d7d207c7784229414f29828d98a062629d3ca3285",
+    "src/inkField2d.ts": "2f6408d1fbf9b5431ce0eaf5b0e0824ea843907784b17e430cd30038dbabd983",
+    "src/inkOptics2d.ts": "5cd3a4317029c93724ba0db72f277baf8629d32506d23e824eceb82d528498fd",
+    "src/inkShade2d.ts": "e1b9f7f09b41e7dec1919849571d6b103288af2a97648085a353561dfef4a205",
+    "src/inspectorRatio.ts": "3e7e9a3b523f52f06ae10ee56fca222e2bd2bf51abafe09544345b9c102e6838",
+    "src/ipbf.ts": "2ac1d32263081dd238f122ff4faeae6d160e9693ce8eca65d0f74e12b71b9c10",
+    "src/jacobiMomentum.ts": "3beba21dc6da48fe01dc96a011ddd7918abc42de6e2691466b8650654edaeed2",
+    "src/keyboardMap.ts": "695ba49fdfa5a012b3b443812382e16fcf20ea16613cf229c75eb91a50c90c7e",
+    "src/keyboardTarget.ts": "0337c07861278e706a138fbfce83f80c98b8d839e1c0d7d7d8e658856029a059",
+    "src/lampCapability.ts": "1792bf02ac318042bc00a36820a088fdb97376363212dc755407e024d6292526",
+    "src/lampCaustic3d.ts": "b45950bb4d08fb9ed64f36e96bb79736dd5d20cf03142fc67bcbcbc1be36bc2c",
+    "src/libraryOp.ts": "d01dde547f6a2d778c5cafdf1464f1ad36869195b367c66f00502d9e1b7b35f1",
+    "src/light2d.ts": "d55b0cc4017353427ab4d3f1e1574b2b9c733a0e59876aa497ab9099878f0db7",
+    "src/light3d.ts": "1a759a67fccc1418a3e03361c35d81a308169b768dbc451d47b614966b79751f",
+    "src/lightPlacement3d.ts": "4f924f31050433f62f6c222880e2b6bac8e8efebf556818242be8f71a7a6f5cd",
+    "src/lightingAmbiance3d.ts": "d019e00e5c28343c8b8fe40c045ce2f5278ec3e36cc74a0322c51fc63abad0d4",
+    "src/localLights3d.ts": "2cc5e9a1a64c7c6dc52227b64fc9e940935bd65f020ec38ed59635bf25e92a62",
+    "src/main.ts": "b3f868695df1c4a9eb347f1ea3d8c390a98dbfd6191f04c9b497de7194076fd0",
+    "src/main3d.ts": "6dd6fce733b68e9d69379c6060117daa72eb692b79cd48681ec835301071ef7b",
+    "src/meshWaterline3d.ts": "d98659afea5a02744abbac49b645f80553b290eb7f42677b7c600ecb86584cbc",
+    "src/navigation3d.ts": "29945b1dda383ecfd6a6b3dfbb7ef08468ae4dda69f274f0e9500382453e1121",
+    "src/numericField.ts": "dd2e5f7cfb64ca34a18a2076748cd656e5bce9f29697aea158843d898e39aa15",
+    "src/opticalWorldGeometry.ts": "4bfb04759288ba7b2ec2760b11cc63668864704e3d6d06eb6acf0e09ae05ef89",
+    "src/opticalWorldGeometryWgsl.ts": "f17d8e10e49e60c369494c21bef5edc18380616f9f9581231f8d8b1c142ed7d9",
+    "src/opticalWorldTransport.ts": "336ec6e2fb8b2569435ca518a33bd6767258a43c195bfeab3517caa733c9e593",
+    "src/panel.ts": "57d0795cd50d41f5229b3b66a63c90cad45a82ec18382b4c1344fda1847899f6",
+    "src/pbfConstraint.ts": "ae4371eb5f303245802b5dc69e1395f9966e4cc9245df59404b2f5d05f0a3264",
+    "src/pbrTextures3d.ts": "66ef32ba87d826c557b739caaeb2a3ba9545d19e749df130a3edbaf4279bf6f8",
+    "src/persist.ts": "d60a91869dc02834c68ef4000f343fbb05a44cda1666c887b9ea17cfd5b23b9b",
+    "src/pick3d.ts": "45980230fd025fe15d54fe1689a292603eb3f9a84a259a2b3e60678875f0f25f",
+    "src/playbackRate.ts": "3401a9c9d02ae7563466d1050b8e550d92f0851d8e16ca8815904ce3d59f8274",
+    "src/presets.ts": "c8d1fc1188a03ca1d452cb377bb7ed4e239b475bb91fce4669cf23ba035f36eb",
+    "src/reconstruction3d.ts": "8cc2d3a446db9549ac7cda2fe6522f0a2d36f5c0e2e8eaaaecd435ce9f157491",
+    "src/render3d.ts": "8fec0e55c4fb4d9582d169896d9a76cbd30ce77b5a370f9be56de7c0188fce38",
+    "src/renderInvalidation.ts": "89eec2ab1f348c88d8d0995285171e7892a84fc66e29761f4637d3383a529eed",
+    "src/renderSafety.ts": "a371930b8435b73be666fbf79a7fe08a6e1163eb2ae224105be5970641f31765",
+    "src/renderTargetAllocation3d.ts": "d4fc9b6d0b7818e1ed85ed94de15e51a1ea7fa85591ad59bba03284e2136aad4",
+    "src/renderer.ts": "528adc67fc691371f5653f18bc4279a8d31f3b0666dd1fe66978bd3449766bad",
+    "src/resourceScope.ts": "8beefa90952f627138bf9dfff5bcc02b04c108dc0bd9481dde67df4fb585c1a6",
+    "src/runtimeCopy.ts": "fd14d88de6221643b3fb4f1bbca3a00ee39a8d64166269e72a119233c546e0c5",
+    "src/sceneCommands.ts": "9e3e9a8228cb204a2f79fa5672ea31c396ece2c3624209649371958755f75ddb",
+    "src/sceneDocument.ts": "c350d27b7f589ee84db8b0638728a0048c8e6780a878f2082eb3471224afd009",
+    "src/sceneEdit.ts": "4c1f89d6b8edfc23b4bfeb81350ba8dad7b065a30c7521b9abf330832a042637",
+    "src/sceneLibrary.ts": "3f3f4206418d05ec652494afa705f79d952b25b8f1973d782db758fdb29d4d72",
+    "src/sceneLibraryBar.ts": "4dfade0e5e58b77aff1c6650a61f62a0e7ec8141889c4b73315052bcf54903ae",
+    "src/scenePersist.ts": "bec2b6d6d4cbd0cd5ad3306339695acbed6104bdf3b3580f24cbcab7a087f421",
+    "src/sceneVisible3d.ts": "709bbef000a15129d77a5c16b91f2d61ce6ac9f7480e72c26c78ddb4a63e581b",
+    "src/scenes2d.ts": "6bc70828cee9141c7d97b7298241eb84018409bc1f3e4a3ab498cd0638a23e1d",
+    "src/scenes2dBar.ts": "16259db4ef2f8d6c45b38f9567b568f09a1866216d5614f8035ce42d348b8534",
+    "src/shaders/3d/bodySdf.ts": "d10570847854676bdb54403da2b6befd077bf6307211a4ccce7dd17cfbcef288",
+    "src/shaders/3d/entryPoints.ts": "1bc40fed886b4a28aca4dbb324c585a4afff506a51982ebe10fd0d20c51677d4",
+    "src/shaders/3d/head.ts": "5800bd5ce873e5ee9deaf29f52cd925c270d131180bf49679316923079a8c71c",
+    "src/shaders/3d/heightfieldGuide.ts": "191f8954db3b2e71cc44afcdf066dd1264dc828678417c4f6db08fc7c2b31818",
+    "src/shaders/3d/kernels.ts": "e5391ec31cbc593f471aa41c9c9bbf496a018b1badb5b011c47c258a3554bb6e",
+    "src/shaders/3d/shade.ts": "10b73663a406cff30384cf12fa945bc0d61b958401ce754df2c614a7a31290d6",
+    "src/shaders/3d/ssfrPass.ts": "b775e3aeff7bb5862058aafec5b9676924f9bf15301d29c4e29353f5a9eb6cdc",
+    "src/shapeMatch.ts": "295a904a294002ea10237fd6ae8a8e5a9bc77231e4369b9fc6324e9090ad2d63",
+    "src/sheetSpecular3d.ts": "0073e31b4aebc6f8ae970acd3d4530155b864b4216d9fa44a4194f7287e55e30",
+    "src/sim.ts": "10e831f4fcdc20f3715e37c120f2ff9b82d5eb244dc1d530672b2ede7fba62f7",
+    "src/sim3d.ts": "5d0874ad5685f1e6fc077c01b905511fa51f5fa0a7f11568b979972fc7198a87",
+    "src/simGpu.ts": "28784d1a203ca046508ca755486eabf740fc009cd407dab0c85f4cc8a1ade8ee",
+    "src/simPassPlan.ts": "e489996e5b29d7535c61427b1c616d706729a4e3d5d15dd077e373c9b252f766",
+    "src/splash.ts": "8df709d242015f04b547960d1175d2408836b2ea46933f8a15db7dd709c9cd67",
+    "src/ssfr.ts": "1bab30d8bfac279c6682b9b7425e85fa2eb9487349d35b65b598cb2e643c4d53",
+    "src/stirAudit3d.ts": "f5d4dae052af0de1b16c22f7fddf0b7af63a9c93de992800b050b2712093ec7b",
+    "src/stirCommand2d.ts": "2a1e757a584364f186344354371eabbaca861daf1c12fa6cf5c9140e98d4c495",
+    "src/stirCommand3d.ts": "39953b06c9dcad96a282afaf72b0662dfe3409755542cc1544886960bbc35d0e",
+    "src/stirControls.ts": "d0bb8b7a3be06a36292da70ecc1ec7b306bf326697ced97a98930fc8d6598ea5",
+    "src/tapAsset3d.ts": "b71f33b31e7eec8d3a2ce813ea1f948fb04b7c168c820aee8dbf89c3870296d0",
+    "src/tapPlacement3d.ts": "edd806fc99253ea3310f0487b4605d051910a99f4883ca062e073c714e86b5c5",
+    "src/tileTex.ts": "53be20a2d331a41fbacca64f6b565458ee14bb6fe8bd95840e49f0df6cb7a041",
+    "src/traction.ts": "2b2dba12722a4bcb27eeba9fd8a5d4fc26739a26f61888da35381630c2c1715c",
+    "src/visualQuality.ts": "ed0cabda0d6ede34c161a4c14227f3b7eaaa013554b974bdf005137315d9ec1f",
+    "src/waterContact3d.ts": "b78669819cbee4a877a80e94c36311a92cacfd743dcd4a9520dacf7a09952444",
+    "src/waterLevel3d.ts": "bac72d767c7621bee04cf3d413f3f52051e4abea8bb58db96ac80008f2e2c40b",
+    "src/waterMedium3d.ts": "e13cb80531c02b05a3910d850e5e1ca963b73e1c7d0103f79c839e9155077d29",
+    "src/waterPiston.ts": "d9c87753ac340732c01d592f2ad27e99410f373c1715e055ac3c7635f7434b9d",
+    "src/wgsl.ts": "091b1877472efec80037b04c883d3c9f4cef693bc7bdf7c9af9a8891e255f8ff",
+    "src/wgsl3d.ts": "fd3bcaf900a22f90c04686bc59010502ef8858af8da4c486d01fbc248e797fdc",
+    "src/wgslAudit.ts": "e390a9c9bcd8598dc83fe01239c5fbd33529817bdd04f1a3c40e05db0ca5f047",
+    "src/wgslComp.ts": "c90db08f997e87dce55f855699790fe3af45897b929160ec3f26c46ed649e90f",
+    "src/workshopAudio.ts": "7251af618d74b78bf420a85cc5f5be3285c3f01d0b663bb691feecf7e837532d",
+    "src/workshopAudioBar.ts": "24677fe1b2b4c34a0c9b8057259be1fb6fccabf7f12c82dd8c6ec5140c450e18",
+    "src/workshopDialog.ts": "bdb7c224c248c0f9d3bf3929d7016dcf2b1fed977958107c29a0e2f7fb8f131a",
+    "docs/reviews/2026-10-03-passive-ink-3d//README.md": "5f218380f5b9ca757b028bb4f12e32f867a35dd177893e42cac988bbf2b148c6",
+    "docs/reviews/2026-10-03-passive-ink-3d//analyze-ambiguous-raw.mjs": "c1a357849630106cfe86569861548ac3fc4254a2200e6a032dc4d7f35f040ae2",
+    "docs/reviews/2026-10-03-passive-ink-3d//app-probe.mjs": "6eb02a7e6d22a22fa9a23d2db08f497dede8b23054491476d75dd9c24592bf3f",
+    "docs/reviews/2026-10-03-passive-ink-3d//astra-review.md": "8bc3c4cb5bc85a6ec3d31165b94232b27cd95e6752862a3a966b719508473eff",
+    "docs/reviews/2026-10-03-passive-ink-3d//audit-step.mjs": "6646ad8af33c32e65c2ddc649b25aafca6d37df6ecd75ab575a283a279714966",
+    "docs/reviews/2026-10-03-passive-ink-3d//bounds-guard-regression.mjs": "ac75a95872c6f7f8d91855daf188582ce80bb0aad81fe1b59a551b2ee2a333af",
+    "docs/reviews/2026-10-03-passive-ink-3d//browser-app.mjs": "9a47c59bea6be5132dc1233bfbeaf8bce0df62a9eaf18c8f5f79a23ff1838cce",
+    "docs/reviews/2026-10-03-passive-ink-3d//browser-probe.mjs": "b2e837747daac3d4b20fa819a61438f109c76cfc110fb8a1ed9b983d15fe9de8",
+    "docs/reviews/2026-10-03-passive-ink-3d//cpu-oracle.mjs": "24175eece3c94fa28fdbf2dc9b6cdff0e2a88cb10e9d302e7cc0406c53034943",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-api.mjs": "89cdd952743c05ce78a28cc4e6276e6ecbfcc8edae36da80bdc2aed344e53096",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-default.mjs": "0ba2fa5b0ac75a9892a51bd3d9ab948b2a755bbdf5e68d6f8c910bc8f2bac7b5",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-faults.mjs": "f387177ae84340aefdfa913ae00e48c610e2cabc492efedcb12d39aa10c3aab4",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-growth.mjs": "aeb6387ea14ab3cae635e713d2f6ce5f3b31510c70cf8ef02e3f7ff7eb7666a2",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-lifecycle.mjs": "ebc4a738a6ab5933352a8d43c08ae42f59b2d3f2109503b9ada28b848cc00388",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-readcopy.mjs": "e1d0e55af582fadfd2f7957f9ed80f4fdccb9009c01bc3b0bf5912af2b0a4106",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-trace.mjs": "4ca7cb7b285cb44aa04591178341bc48e0e98b75f83f9e7ba9a156cfa9a71ce8",
+    "docs/reviews/2026-10-03-passive-ink-3d//implementation-ready.md": "f60170c908ccf489b55e3d38d8dfbd57c19eda5f2d3e878826449690334a3138",
+    "docs/reviews/2026-10-03-passive-ink-3d//off-bounds-probe.mjs": "61edfbff8903d8282dba10e848d7acc90f88b440351d891dcfe879b0175e3116",
+    "docs/reviews/2026-10-03-passive-ink-3d//oracle-cases.mjs": "3f0d41f27b9aeee4afabc092844dac48a3a4ec163a437715db5b7dc83ff1a20f",
+    "docs/reviews/2026-10-03-passive-ink-3d//oracle.mjs": "094a7160b1bed14b5822028acf8a4a610f23c7d06079d48cfa389f2733e35962",
+    "docs/reviews/2026-10-03-passive-ink-3d//probe.html": "b5af4024f5e05107e3ef80a4221df2b3b16040463cf2d079181985e8e1ce8e3e",
+    "docs/reviews/2026-10-03-passive-ink-3d//probe.mjs": "a0c632366a27281831e3e18524aefbe6076dce9a2a7733f979f4cd5b8f9c3c3c",
+    "docs/reviews/2026-10-03-passive-ink-3d//protocol.md": "5e839fd04d446ac86b91ecb97acd8df11ff81a95b7ee834a9c8a26df0b4010c1",
+    "docs/reviews/2026-10-03-passive-ink-3d//run-cpu-oracle.mjs": "c93b0c922e67db8ae723df43608b0b54f0aaad961352c4ea77f65d762776ee9e",
+    "docs/reviews/2026-10-03-passive-ink-3d//source-map.md": "e70347823849def5891d4dd2a5303394dad3cb20f71ed3704eed93d40c9ae2f3",
+    "docs/reviews/2026-10-03-passive-ink-3d//verify-validation-copy.mjs": "0ed225df9a34146ee124ec95b22adb2ab0ccf1c651b1aab7dd5738fcb3a2a6b6",
+    "docs/contracts/passive-ink-m4-2026-10-03.md": "a541c72faa0eaf5890115226e6d2c3cebdf59eb13fa6f59ededeead6028bf4a9",
+    "docs/contracts/fluid-material-ink-2026-10-02.md": "58b7b2e9132ee32f2ee93574a05e6e0348a158e950e0c24fb4bca590aecc4478"
+  },
+  "sourcesUnchanged": true,
+  "pageErrors": [],
+  "gpuErrors": [],
+  "rawFiles": [
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s1-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "56bc3a5e41d013f9363bbf57765acc133bee211bc50c7e57177d4daa7c24a612"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s1-sorted.u32",
+      "bytes": 624000,
+      "sha256": "3c2762650dfb0376729fbebab79466a3675ae00ecdb42f1486202115ea6aa606"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s1-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "f2e20dd873faa25cc065be0027bfc76b0bb9840b1149bb6c443b5c08e14f0ed7"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s1-final.u32",
+      "bytes": 624128,
+      "sha256": "f98b968639bf9c363868ceca5685182ef155853713078b0a0f22101648cc358b"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s2-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "119b70d4b1f9b71273e11c3cc03d478113f48d84643bf2659f574646bd3522fb"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s2-sorted.u32",
+      "bytes": 624000,
+      "sha256": "884db40f17e3f746eddedb304c37a7546a9e012b46b2303c43cf45f04bc9f922"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s2-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "4a2fd8f46dbac2c37285481e60d3ff9305020a7a7207e95d249356aeccc81c32"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s2-final.u32",
+      "bytes": 624128,
+      "sha256": "5a82f805f253c03062818ce117ccb0a90ad45389c4d2998d993863b2acf15843"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s50-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "b011c67af0abe003f0b97e11d9e99326f6ed5bc2dd988ea33a80513f81e1272e"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s50-sorted.u32",
+      "bytes": 624000,
+      "sha256": "18564145468072cc2baae9864cabd7f532836583cb48c5b851be0618aa9d9454"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s50-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "f0e1b8ca5a471c9e0dd0cb547df48699934b5862080dffe02f90d99f46965a0a"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s50-final.u32",
+      "bytes": 624128,
+      "sha256": "b0b34059017476b13dbb969094b6ac2171e24be2252cb9b460659db0657dcc91"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s100-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "7af50f173e5abdd3e3ff4add80514f40014c8fe25db6546bcc6aaa5c8d4d14df"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s100-sorted.u32",
+      "bytes": 624000,
+      "sha256": "c94e50b8776f9dde206e377ab435ea5ed6c3ebb6fc3452169127bd52eb8193a3"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s100-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "be4eb6d68639e017003d0f803b112915d4e29bd1719b1df2e82a86bca490ecc8"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s100-final.u32",
+      "bytes": 624128,
+      "sha256": "ae573b2d1bca2cbe120352d1bf196a86446f9371d6cfc5ee808dabcdfc57833d"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s101-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "e4a6851380e87e4d7fafda772eb3f975f1106ed010398719858c9516b53f5fcf"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s101-sorted.u32",
+      "bytes": 624000,
+      "sha256": "accbde98bf80f484d0b043770f289be57ae87adb4076a6464538ed6825ad5fb1"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s101-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "7d1d9d2ec03afb260112b6c5c8820dfe4b1f8c88bb89b1e1df0460963c3b980e"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s101-final.u32",
+      "bytes": 624128,
+      "sha256": "2894745143fbbb8ccf6f8a6e9c9a4b123a0a1565ff461923f0dcda8c8f9e71f6"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s102-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "5a23d9f0d80e7be9d9fdff09f15802b7f2e8c0eb3e1fe62ecd07f2ee5d134ec4"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s102-sorted.u32",
+      "bytes": 624000,
+      "sha256": "5e1eaecf320df8ad635ad22b215a27fe39c42ae162eca1a250733056d243dc50"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s102-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "f5ad4ac241cb60eb86a1e9c0351a4290ea10c75a5a35ed3a0a508a20284e42e0"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s102-final.u32",
+      "bytes": 624128,
+      "sha256": "65b23f33c5563d750a90108c375cbb0669c821169fb690e633e9fcec610a076e"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s150-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "05e1fe2bdf3939b13df23a95d1dc287036d27fce9fb073399e03340954b4f9a0"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s150-sorted.u32",
+      "bytes": 624000,
+      "sha256": "a8da83eaee90dba54d6a961a438558b33b72546bfe1ee683377941fe8533efbd"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s150-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "bb5515b3afb635ef2f5442d94dfcae9c277cd1c189563b4adf009d4f8709ed02"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s150-final.u32",
+      "bytes": 624128,
+      "sha256": "de070c0b4e8a4dbfabf82a5c5c9793bc1dfeb16ca70d4bccd04786eaa46f07ab"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s200-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "556e032c96be160304fe827547262c3eb6ff1e59c64119380b04d7283471cb7a"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s200-sorted.u32",
+      "bytes": 624000,
+      "sha256": "21720a923d445362e6ece61318ac9eaa9e881181336fd294d08ede2f64e58bc1"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s200-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "398371ec4043f8107b72fa4b997d4f7a22c9f348685c3927b9026c6d3f9db4e1"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s200-final.u32",
+      "bytes": 624128,
+      "sha256": "f4c0c45a995c577c5a078622288a10cd7f79865460be6064958eafe4b83ce643"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s250-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "5d9b6e79f789ea9677d8161b667a43ec989c0ca410d19e19cc2409ae4bf7aabf"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s250-sorted.u32",
+      "bytes": 624000,
+      "sha256": "8639e8c55bded526dd2d372f9bc4ed4739e7cb893fee7d08741cbbcbf4ab75fb"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s250-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "fd25ad24914ae030911f61d23d6e11c7983068c90c1fbd73eb1283b1a7c27ce4"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s250-final.u32",
+      "bytes": 624128,
+      "sha256": "d42182c32bc15b7c10bdbaa6c1f07f7dc10b4080c719cda8dc1ffd7e12a680ca"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s300-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "d12a4dff4ecb41ae812173a5ccd2fe9d309213620bc284b2626a72ea6de7f898"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s300-sorted.u32",
+      "bytes": 624000,
+      "sha256": "68cd0a332c4a24956f333e459a4cecfc928869591d262381c771e8f21237633d"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s300-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "94ef57064b8418cd4b86efb57edefe314cb0b6f9791860dbd289ef42dceb0282"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s300-final.u32",
+      "bytes": 624128,
+      "sha256": "652d7d27dfd4ff57794bd04bfa978b88cf5b1309894bbb9ae94ae87753177fe5"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s350-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "92ff92e58a8db60186ba5afc068fc604a7649d1e01c9bca0e30ae9d90158782e"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s350-sorted.u32",
+      "bytes": 624000,
+      "sha256": "b2ae89c1faed736bb87fff3a87b2bfacc26e211f4a600c8e0e35789a04f847e6"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s350-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "40886a9d850be21e6038c0b553930a6fe1e1858713fdbeab1a9f0a300411454f"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s350-final.u32",
+      "bytes": 624128,
+      "sha256": "f652e51e9ca7c459383a234108157dec4e20d40eed03f1e645bed13496856b85"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s400-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "a3f07ea419e4b641acfdcf2e3c879b09a065febf5d30099b7f9797fcfb0353f1"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s400-sorted.u32",
+      "bytes": 624000,
+      "sha256": "ff3f7b9de8e9498a197ff6ec0d27f3ee610e02bc15b8cf7236d5976f0cedf7e8"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s400-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "b89bff8fed247481acf86b7418135c55beaa452813ccb7fdfb45590d633a55b5"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s400-final.u32",
+      "bytes": 624128,
+      "sha256": "6840ba632d1e634b502e9a3aac668ba9c78f8976f60f7f10211684e180ff23ea"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s401-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "39a2c638c55e8aeaeeb6c0ceafa9a51f1e65c9e1b961d83a574bb56c09127f3a"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s401-sorted.u32",
+      "bytes": 624000,
+      "sha256": "2d346169ce8f96fe3f1b4ea5a74dadc4d0ca1288b98942312dc4ac719185f0b6"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s401-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "2e7e86a8208c275c18744ab1e02129099bd188666536d9216238374bd8d1dae5"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s401-final.u32",
+      "bytes": 624128,
+      "sha256": "783ef054bf17052a6a6b9ae9356ff2be677a8e0f8f574269cdb840223d383775"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s402-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "3bd818f2c586eced797e31c7b5994aa01157a98cdb6a51ea4ad92a21808f3f83"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s402-sorted.u32",
+      "bytes": 624000,
+      "sha256": "ddcef7aaedf9995e0785765f3a6f77dc74a16ab1f52341fb86889c5a80868d9c"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s402-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "ad81bf712402ef5e9a24eb57a1c416d30af801c1032b3745d65e7e6a6180a76a"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s402-final.u32",
+      "bytes": 624128,
+      "sha256": "b2483715ded9f056270b1491544814a5859c648ea28b2bd792ce0bb05df979e4"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s450-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "2a87a9afd0d87fc174ce96284fec07da346f6845749ab50f8869be39d22eda40"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s450-sorted.u32",
+      "bytes": 624000,
+      "sha256": "27f1525ef0544c0f3af8d0d6d98a7138ed1226d6704ba27fee67a6a64224a059"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s450-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "c5a1f7a582180548db243087f7e631cb994c3beed1f87d86773643235785e906"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s450-final.u32",
+      "bytes": 624128,
+      "sha256": "f507f880b21c5e6e28a986cc5a3c1b025a2f38288a933db8d7fde6cd4b812cf1"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s500-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "fd77d946a55bb9cacdc61da580bf7573f3edda65f0d6637c505dee4d2e682a05"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s500-sorted.u32",
+      "bytes": 624000,
+      "sha256": "fb9747744c9c8951681cecf5dfe195875e900587816638a04c10f62ccd0788b8"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s500-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "c08f7b4383902766080896ee85f06b17af9812d2a7ea557ea035faa66a0cfc40"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s500-final.u32",
+      "bytes": 624128,
+      "sha256": "499eb1c1610b3cd89bc6bb93670516d7e4176a2d1dc8e1b9ca2b85dbe01d445c"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s550-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "a0e103021a8f567ecf06230c72a30931e75fbfad32d830a68f9719c5a8094c83"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s550-sorted.u32",
+      "bytes": 624000,
+      "sha256": "8b176e9cb8de41274f6a51b93017b4c3079cf3bbf20e6b1a37b3836d1884cdba"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s550-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "68c812d77e61498f283cd7f91f979581007c3d487386b874969474a18fd6dc18"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s550-final.u32",
+      "bytes": 624128,
+      "sha256": "0fcbb0a78bae5edc2a3aa51d662a9b744fb9a6d9ad34c4d3e985a7e8bdb3f7e5"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s600-beforeb.u32",
+      "bytes": 1264852,
+      "sha256": "62a62e713ae927d128f5f059582bc1b23b81a428cc21f508e1ec5de01bb27187"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s600-sorted.u32",
+      "bytes": 624000,
+      "sha256": "dc6da6140353b054e666136701a059d0911edf00c8f4c09637321221a587901d"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s600-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "e1c406b37119db1ed70294f4a13a470e627e31efd524757de0e5f330efec0916"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murlz57t-p12000-s600-final.u32",
+      "bytes": 624128,
+      "sha256": "8ba1b0ddef42a7277726ac79074e873e05ec9841d2805b65875dc79fa6588102"
+    }
+  ],
+  "sourceArtifacts": [],
+  "generatedAt": "2026-10-02T23:45:58.212Z",
+  "previousReportArchive": "docs/reviews/2026-10-03-passive-ink-3d/gpu-result-history-10.json"
+}

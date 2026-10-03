@@ -1178,7 +1178,8 @@ export const kCompactB = HEAD + `
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
   let i = gid.x;
-  if (i >= CAPC) { return; }
+  let capacity = min(CAPC, min(arrayLength(&pv), min(arrayLength(&tmp), arrayLength(&alive))));
+  if (i >= capacity) { return; }
   let total = atomicLoad(&counters[5]);
   let finalTotal = atomicLoad(&counters[0]);
   if (i < total) {
@@ -1206,7 +1207,8 @@ export const kCompactVelB = HEAD + `
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
   let i = gid.x;
-  if (i >= CAPC) { return; }
+  let capacity = min(CAPC, min(arrayLength(&velBuf), arrayLength(&tmp)));
+  if (i >= capacity) { return; }
   let total = atomicLoad(&counters[5]);
   let finalTotal = atomicLoad(&counters[0]);
   if (i < total) {
@@ -1228,7 +1230,8 @@ export const kRenderPack = HEAD + `
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
   let i = gid.x;
-  if (i >= CAPC) { return; }
+  let capacity = min(CAPC, min(arrayLength(&outBuf), min(arrayLength(&pv), arrayLength(&alive))));
+  if (i >= capacity) { return; }
   outBuf[i] = select(vec4f(0.0), vec4f(pv[i].xyz, clamp(pv[i].w, 0.28, 1.0)), alive[i] != 0u && i < P.N);
   if (alive[i] != 0u && i < P.N) {
     let uv = clamp((pv[i].xz - vec2f(P.minX, P.minZ))

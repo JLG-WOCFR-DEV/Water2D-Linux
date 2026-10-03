@@ -1,0 +1,1662 @@
+{
+  "ok": true,
+  "scope": "faultsRemaining",
+  "requestedPopulations": [],
+  "completedPopulations": [],
+  "deviceEvidence": [
+    {
+      "name": "healthy-host-diagnostic-priority-complement",
+      "freshAdapterRequested": true,
+      "descriptor": {
+        "requiredLimits": {
+          "maxStorageBuffersPerShaderStage": 10
+        }
+      },
+      "adapterInfo": {
+        "available": true,
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "deviceCreated": true,
+      "limits": {
+        "maxStorageBuffersPerShaderStage": 10,
+        "maxBufferSize": 268435456,
+        "maxStorageBufferBindingSize": 134217728,
+        "minUniformBufferOffsetAlignment": 256
+      }
+    },
+    {
+      "name": "deliberate-red-gather-skip",
+      "freshAdapterRequested": true,
+      "descriptor": {
+        "requiredLimits": {
+          "maxStorageBuffersPerShaderStage": 10
+        }
+      },
+      "adapterInfo": {
+        "available": true,
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "deviceCreated": true,
+      "limits": {
+        "maxStorageBuffersPerShaderStage": 10,
+        "maxBufferSize": 268435456,
+        "maxStorageBufferBindingSize": 134217728,
+        "minUniformBufferOffsetAlignment": 256
+      }
+    },
+    {
+      "name": "deliberate-red-gather-lateB",
+      "freshAdapterRequested": true,
+      "descriptor": {
+        "requiredLimits": {
+          "maxStorageBuffersPerShaderStage": 10
+        }
+      },
+      "adapterInfo": {
+        "available": true,
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "deviceCreated": true,
+      "limits": {
+        "maxStorageBuffersPerShaderStage": 10,
+        "maxBufferSize": 268435456,
+        "maxStorageBufferBindingSize": 134217728,
+        "minUniformBufferOffsetAlignment": 256
+      }
+    },
+    {
+      "name": "deliberate-red-gather-truncate32768",
+      "freshAdapterRequested": true,
+      "descriptor": {
+        "requiredLimits": {
+          "maxStorageBuffersPerShaderStage": 10
+        }
+      },
+      "adapterInfo": {
+        "available": true,
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "deviceCreated": true,
+      "limits": {
+        "maxStorageBuffersPerShaderStage": 10,
+        "maxBufferSize": 268435456,
+        "maxStorageBufferBindingSize": 134217728,
+        "minUniformBufferOffsetAlignment": 256
+      }
+    },
+    {
+      "name": "deliberate-red-journal-old256-blocks",
+      "freshAdapterRequested": true,
+      "descriptor": {
+        "requiredLimits": {
+          "maxStorageBuffersPerShaderStage": 10
+        }
+      },
+      "adapterInfo": {
+        "available": true,
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "deviceCreated": true,
+      "limits": {
+        "maxStorageBuffersPerShaderStage": 10,
+        "maxBufferSize": 268435456,
+        "maxStorageBufferBindingSize": 134217728,
+        "minUniformBufferOffsetAlignment": 256
+      }
+    },
+    {
+      "name": "actual-map-then-software-delivery-reject",
+      "freshAdapterRequested": true,
+      "descriptor": {
+        "requiredLimits": {
+          "maxStorageBuffersPerShaderStage": 10
+        }
+      },
+      "adapterInfo": {
+        "available": true,
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "deviceCreated": true,
+      "limits": {
+        "maxStorageBuffersPerShaderStage": 10,
+        "maxBufferSize": 268435456,
+        "maxStorageBufferBindingSize": 134217728,
+        "minUniformBufferOffsetAlignment": 256
+      }
+    },
+    {
+      "name": "actual-snapshot-map-held-reset",
+      "freshAdapterRequested": true,
+      "descriptor": {
+        "requiredLimits": {
+          "maxStorageBuffersPerShaderStage": 10
+        }
+      },
+      "adapterInfo": {
+        "available": true,
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "deviceCreated": true,
+      "limits": {
+        "maxStorageBuffersPerShaderStage": 10,
+        "maxBufferSize": 268435456,
+        "maxStorageBufferBindingSize": 134217728,
+        "minUniformBufferOffsetAlignment": 256
+      }
+    },
+    {
+      "name": "actual-snapshot-map-held-abort",
+      "freshAdapterRequested": true,
+      "descriptor": {
+        "requiredLimits": {
+          "maxStorageBuffersPerShaderStage": 10
+        }
+      },
+      "adapterInfo": {
+        "available": true,
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "deviceCreated": true,
+      "limits": {
+        "maxStorageBuffersPerShaderStage": 10,
+        "maxBufferSize": 268435456,
+        "maxStorageBufferBindingSize": 134217728,
+        "minUniformBufferOffsetAlignment": 256
+      }
+    },
+    {
+      "name": "actual-snapshot-map-held-dispose",
+      "freshAdapterRequested": true,
+      "descriptor": {
+        "requiredLimits": {
+          "maxStorageBuffersPerShaderStage": 10
+        }
+      },
+      "adapterInfo": {
+        "available": true,
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "deviceCreated": true,
+      "limits": {
+        "maxStorageBuffersPerShaderStage": 10,
+        "maxBufferSize": 268435456,
+        "maxStorageBufferBindingSize": 134217728,
+        "minUniformBufferOffsetAlignment": 256
+      }
+    },
+    {
+      "name": "actual-snapshot-map-held-device-destroy",
+      "freshAdapterRequested": true,
+      "descriptor": {
+        "requiredLimits": {
+          "maxStorageBuffersPerShaderStage": 10
+        }
+      },
+      "adapterInfo": {
+        "available": true,
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "deviceCreated": true,
+      "limits": {
+        "maxStorageBuffersPerShaderStage": 10,
+        "maxBufferSize": 268435456,
+        "maxStorageBufferBindingSize": 134217728,
+        "minUniformBufferOffsetAlignment": 256
+      }
+    }
+  ],
+  "browserEnvironment": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36",
+    "platform": "MacIntel"
+  },
+  "runtimes": [],
+  "diagnostics": [
+    {
+      "name": "healthy-host-diagnostic-priority-complement",
+      "actualPopulation": 600,
+      "steps": 2,
+      "nominal600Qualified": false,
+      "rawSteps": [
+        {
+          "step": 1,
+          "total": 600,
+          "movedSlots": 552,
+          "Q": 64.54898896813393,
+          "diagnostic": {
+            "ok": true,
+            "epoch": 1,
+            "revision": 5
+          },
+          "raw": {
+            "beforeB": {
+              "bytes": 1261876,
+              "sha256": "1fb53f5445b50a2200a26d9bf072fe565db8a05c4ed30fc1462e3c19768faf2a",
+              "file": "output/playwright/passive-ink-3d/murmwhm6-healthy-diagnostic-priority-s0-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "016c336810e3ab76cc99c8f1d68ccab1ad0b5051c0f6f6a64752f0589b8f9c37",
+              "file": "output/playwright/passive-ink-3d/murmwhm6-healthy-diagnostic-priority-s0-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "d13ca77b3051fbdad1c90607afb62944b3cb2d9d8c961bae00243ce175189435",
+              "file": "output/playwright/passive-ink-3d/murmwhm6-healthy-diagnostic-priority-s0-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "3b083fc73a17a6d8b23663f06790c3ccfb47cd814e0a670269634fb996a5a338",
+              "file": "output/playwright/passive-ink-3d/murmwhm6-healthy-diagnostic-priority-s0-final.u32"
+            }
+          }
+        },
+        {
+          "step": 2,
+          "total": 600,
+          "movedSlots": 445,
+          "Q": 64.54898896813393,
+          "diagnostic": {
+            "ok": true,
+            "epoch": 1,
+            "revision": 6
+          },
+          "raw": {
+            "beforeB": {
+              "bytes": 1261876,
+              "sha256": "edb679dedc4cf35f5181d6f4b8cbb77aa4c6af3fae63ddda0910660872251960",
+              "file": "output/playwright/passive-ink-3d/murmwhm6-healthy-diagnostic-priority-s1-beforeb.u32"
+            },
+            "sorted": {
+              "bytes": 624000,
+              "sha256": "1fb0ba2302e1320adbc3715dbf00cffdec24cea7c3c25bf2d79f028172d32aa0",
+              "file": "output/playwright/passive-ink-3d/murmwhm6-healthy-diagnostic-priority-s1-sorted.u32"
+            },
+            "beforeCompactB": {
+              "bytes": 1056064,
+              "sha256": "c0bd96dbd6edb81f9fcf5be63b81503d9062901f94c0a9134e8218c178878ffc",
+              "file": "output/playwright/passive-ink-3d/murmwhm6-healthy-diagnostic-priority-s1-beforecompactb.u32"
+            },
+            "final": {
+              "bytes": 624128,
+              "sha256": "e2ffd551fbc4e37efa51005e6a7f950d89c14f76da2d1bdfbb273cf7e5f506cf",
+              "file": "output/playwright/passive-ink-3d/murmwhm6-healthy-diagnostic-priority-s1-final.u32"
+            }
+          }
+        }
+      ],
+      "before": {
+        "epoch": 1,
+        "revision": 4,
+        "capacity": 12000,
+        "liveCount": 600,
+        "simulatedSeconds": 0,
+        "Q": 64.54898896813393,
+        "profile": {
+          "schema": 1,
+          "speciesId": 1,
+          "reference": "artistic-dilute",
+          "absorptionPerUnitAtReference": [
+            0.04,
+            0.02,
+            0.01
+          ],
+          "diffusionPerSecond": 0
+        },
+        "ledger": {
+          "initialQ": 0,
+          "injectedQ": 64.54898881912231,
+          "emittedQ": 0,
+          "removedQ": 0,
+          "clippedQ": 0,
+          "archivedEvents": 0,
+          "historyFromSequence": 1,
+          "historyToSequence": 4,
+          "lastConsumedSequence": 4
+        },
+        "ledgerResidual": 1.4901161193847656e-7,
+        "signatures": {
+          "positions": "bcce77f5c63da04de655db02391a8186205b18bf7516f46a9da408e2ef22c0ed",
+          "velocities": "ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5",
+          "material": "dbd8b1e0ed2f219bb32286c6fdf1a332f5c1f97462631f43d99a761fc9538fad"
+        }
+      },
+      "after": {
+        "epoch": 1,
+        "revision": 6,
+        "capacity": 12000,
+        "liveCount": 600,
+        "simulatedSeconds": 0.016666666666666666,
+        "Q": 64.54898896813393,
+        "profile": {
+          "schema": 1,
+          "speciesId": 1,
+          "reference": "artistic-dilute",
+          "absorptionPerUnitAtReference": [
+            0.04,
+            0.02,
+            0.01
+          ],
+          "diffusionPerSecond": 0
+        },
+        "ledger": {
+          "initialQ": 0,
+          "injectedQ": 64.54898881912231,
+          "emittedQ": 0,
+          "removedQ": 0,
+          "clippedQ": 0,
+          "archivedEvents": 0,
+          "historyFromSequence": 1,
+          "historyToSequence": 6,
+          "lastConsumedSequence": 6
+        },
+        "ledgerResidual": 1.4901161193847656e-7,
+        "signatures": {
+          "positions": "89db18039f4f0070f7eb1f6a251d51e0192e65259ed3d46e8003cee7d7d416b0",
+          "velocities": "552cbe87d9a9795595f21995bea6bae0cc20d2623a9f651e0a29b0f9a55b7482",
+          "material": "b9703ef49744fd7be1958553d789db6796712a239f506b89acab2295646b3ddb"
+        }
+      },
+      "IDConcentrationBitExact": true,
+      "ok": true
+    }
+  ],
+  "gates": [
+    {
+      "name": "deliberate-red-gather-skip",
+      "ok": true,
+      "result": {
+        "kind": "skip",
+        "ok": true,
+        "expectedRed": true,
+        "rawFailure": "M4 raw audit: Grid matter/PV/velocity disagrees with raw source slot",
+        "tupleAudit": {
+          "ok": false,
+          "error": "M4 oracle: invalid stable ID"
+        },
+        "movedSlots": 535,
+        "lateCalls": 0,
+        "truncatedCalls": 0,
+        "actualLiveCount": 600,
+        "files": {
+          "beforeB": "output/playwright/passive-ink-3d/murmwhm6-red-gather-skip-beforeb.u32",
+          "sorted": "output/playwright/passive-ink-3d/murmwhm6-red-gather-skip-sorted.u32",
+          "beforeCompactB": "output/playwright/passive-ink-3d/murmwhm6-red-gather-skip-beforecompactb.u32",
+          "final": "output/playwright/passive-ink-3d/murmwhm6-red-gather-skip-final.u32"
+        },
+        "terminal": {
+          "result": {
+            "ok": false,
+            "reason": "faulted"
+          },
+          "snapshotError": {
+            "reason": "faulted",
+            "message": "Passive ink: faulted"
+          },
+          "stepError": {
+            "reason": "faulted",
+            "message": "Passive ink: faulted"
+          },
+          "recovery": {
+            "oldEpoch": 2,
+            "newEpoch": 3,
+            "Q": 0,
+            "liveCount": 600
+          },
+          "diagnosticStates": {
+            "before": {
+              "enabled": true,
+              "epoch": 2,
+              "revision": 5,
+              "submittedRevision": 5,
+              "executedRevision": 4,
+              "capacity": 12000,
+              "residentBytes": 668352,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": false,
+              "closed": false
+            },
+            "validated": {
+              "enabled": true,
+              "epoch": 2,
+              "revision": 5,
+              "submittedRevision": 5,
+              "executedRevision": 4,
+              "capacity": 12000,
+              "residentBytes": 668352,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": true,
+              "closed": false
+            },
+            "refused": {
+              "enabled": true,
+              "epoch": 2,
+              "revision": 5,
+              "submittedRevision": 5,
+              "executedRevision": 4,
+              "capacity": 12000,
+              "residentBytes": 668352,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": true,
+              "closed": false
+            },
+            "recovered": {
+              "enabled": true,
+              "epoch": 3,
+              "revision": 0,
+              "submittedRevision": 0,
+              "executedRevision": 0,
+              "capacity": 12000,
+              "residentBytes": 668352,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": false,
+              "closed": false
+            }
+          },
+          "postSubmitPhysicalRollbackClaim": false
+        }
+      }
+    },
+    {
+      "name": "deliberate-red-gather-lateB",
+      "ok": true,
+      "result": {
+        "kind": "lateB",
+        "ok": true,
+        "expectedRed": true,
+        "rawFailure": "M4 raw audit: Grid matter/PV/velocity disagrees with raw source slot",
+        "tupleAudit": {
+          "oldCount": 600,
+          "newCount": 600,
+          "movedSlots": 545,
+          "nontrivial": true,
+          "errorCount": 545,
+          "firstErrors": [
+            {
+              "slot": 24,
+              "id": 25,
+              "expectedId": 48,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 25,
+              "id": 26,
+              "expectedId": 25,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 26,
+              "id": 27,
+              "expectedId": 49,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 27,
+              "id": 28,
+              "expectedId": 26,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 28,
+              "id": 29,
+              "expectedId": 27,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 29,
+              "id": 30,
+              "expectedId": 50,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 30,
+              "id": 31,
+              "expectedId": 28,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 31,
+              "id": 32,
+              "expectedId": 29,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 32,
+              "id": 33,
+              "expectedId": 51,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 33,
+              "id": 34,
+              "expectedId": 52,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 34,
+              "id": 35,
+              "expectedId": 30,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 35,
+              "id": 36,
+              "expectedId": 31,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 36,
+              "id": 37,
+              "expectedId": 53,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 37,
+              "id": 38,
+              "expectedId": 54,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 38,
+              "id": 39,
+              "expectedId": 32,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 39,
+              "id": 40,
+              "expectedId": 55,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            }
+          ],
+          "ok": false
+        },
+        "movedSlots": 545,
+        "unchangedQuantity": true,
+        "lateCalls": 1,
+        "truncatedCalls": 0,
+        "actualLiveCount": 600,
+        "files": {
+          "beforeB": "output/playwright/passive-ink-3d/murmwhm6-red-gather-lateb-beforeb.u32",
+          "sorted": "output/playwright/passive-ink-3d/murmwhm6-red-gather-lateb-sorted.u32",
+          "beforeCompactB": "output/playwright/passive-ink-3d/murmwhm6-red-gather-lateb-beforecompactb.u32",
+          "final": "output/playwright/passive-ink-3d/murmwhm6-red-gather-lateb-final.u32"
+        }
+      }
+    },
+    {
+      "name": "deliberate-red-gather-truncate32768",
+      "ok": true,
+      "result": {
+        "kind": "truncate32768",
+        "ok": true,
+        "expectedRed": true,
+        "rawFailure": "M4 raw audit: Grid matter/PV/velocity disagrees with raw source slot",
+        "tupleAudit": {
+          "oldCount": 32769,
+          "newCount": 32769,
+          "movedSlots": 31584,
+          "nontrivial": true,
+          "errorCount": 31584,
+          "firstErrors": [
+            {
+              "slot": 52,
+              "id": 1378,
+              "expectedId": 1377,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 53,
+              "id": 2747,
+              "expectedId": 1378,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 54,
+              "id": 2748,
+              "expectedId": 2747,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 55,
+              "id": 1379,
+              "expectedId": 2748,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 56,
+              "id": 1380,
+              "expectedId": 1379,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 57,
+              "id": 2749,
+              "expectedId": 1380,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 58,
+              "id": 2750,
+              "expectedId": 2749,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 59,
+              "id": 1382,
+              "expectedId": 2750,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 60,
+              "id": 2751,
+              "expectedId": 1382,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 61,
+              "id": 2752,
+              "expectedId": 2751,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 62,
+              "id": 2753,
+              "expectedId": 2752,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 63,
+              "id": 1385,
+              "expectedId": 2753,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 64,
+              "id": 2754,
+              "expectedId": 1383,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 65,
+              "id": 2755,
+              "expectedId": 1385,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 66,
+              "id": 1386,
+              "expectedId": 2754,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            },
+            {
+              "slot": 67,
+              "id": 1387,
+              "expectedId": 2755,
+              "c": 0.07999999821186066,
+              "expectedC": 0.07999999821186066,
+              "reason": "matter disagrees with independent physical tuple"
+            }
+          ],
+          "ok": false
+        },
+        "movedSlots": 31584,
+        "lateCalls": 0,
+        "truncatedCalls": 1,
+        "actualLiveCount": 32769,
+        "files": {
+          "beforeB": "output/playwright/passive-ink-3d/murmwhm6-red-gather-truncate32768-beforeb.u32",
+          "sorted": "output/playwright/passive-ink-3d/murmwhm6-red-gather-truncate32768-sorted.u32",
+          "beforeCompactB": "output/playwright/passive-ink-3d/murmwhm6-red-gather-truncate32768-beforecompactb.u32",
+          "final": "output/playwright/passive-ink-3d/murmwhm6-red-gather-truncate32768-final.u32"
+        },
+        "terminal": {
+          "result": {
+            "ok": false,
+            "reason": "faulted"
+          },
+          "snapshotError": {
+            "reason": "faulted",
+            "message": "Passive ink: faulted"
+          },
+          "stepError": {
+            "reason": "faulted",
+            "message": "Passive ink: faulted"
+          },
+          "recovery": {
+            "oldEpoch": 6,
+            "newEpoch": 7,
+            "Q": 0,
+            "liveCount": 32768
+          },
+          "diagnosticStates": {
+            "before": {
+              "enabled": true,
+              "epoch": 6,
+              "revision": 6,
+              "submittedRevision": 6,
+              "executedRevision": 5,
+              "capacity": 36096,
+              "residentBytes": 1927360,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": false,
+              "closed": false
+            },
+            "validated": {
+              "enabled": true,
+              "epoch": 6,
+              "revision": 6,
+              "submittedRevision": 6,
+              "executedRevision": 5,
+              "capacity": 36096,
+              "residentBytes": 1927360,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": true,
+              "closed": false
+            },
+            "refused": {
+              "enabled": true,
+              "epoch": 6,
+              "revision": 6,
+              "submittedRevision": 6,
+              "executedRevision": 5,
+              "capacity": 36096,
+              "residentBytes": 1927360,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": true,
+              "closed": false
+            },
+            "recovered": {
+              "enabled": true,
+              "epoch": 7,
+              "revision": 0,
+              "submittedRevision": 0,
+              "executedRevision": 0,
+              "capacity": 36096,
+              "residentBytes": 1927360,
+              "profile": {
+                "schema": 1,
+                "speciesId": 1,
+                "reference": "artistic-dilute",
+                "absorptionPerUnitAtReference": [
+                  0.04,
+                  0.02,
+                  0.01
+                ],
+                "diffusionPerSecond": 0
+              },
+              "faulted": false,
+              "closed": false
+            }
+          },
+          "postSubmitPhysicalRollbackClaim": false
+        }
+      }
+    },
+    {
+      "name": "deliberate-red-journal-old256-blocks",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "expectedRed": true,
+        "name": "old-final-256-block-truncation",
+        "actualLiveCount": 32769,
+        "actualCapacity": 36096,
+        "workgroup64Blocks": 564,
+        "knownLastSlot": 32768,
+        "knownLastBlock": 512,
+        "canonicalDelta": 0.8299999684095383,
+        "ledgerDelta": 0,
+        "omitted": 0.8299999684095383,
+        "cError": 3.1590461690989e-8,
+        "faultScope": "only journal pipeline ignores block offsets >=256; canonical dose and physical source unchanged",
+        "raw": {
+          "before": "output/playwright/passive-ink-3d/murmwhm6-red-journal-before.u32",
+          "after": "output/playwright/passive-ink-3d/murmwhm6-red-journal-after.u32"
+        }
+      }
+    },
+    {
+      "name": "actual-map-then-software-delivery-reject",
+      "ok": true,
+      "result": {
+        "actualMapped": true,
+        "error": {
+          "name": "OperationError",
+          "message": "Injected delivery failure after real map"
+        },
+        "injectedDeliveryFailureNotDeviceLoss": true,
+        "retainedEventCount": 1,
+        "retry": {
+          "epoch": 10,
+          "revision": 1,
+          "capacity": 12000,
+          "liveCount": 600,
+          "simulatedSeconds": 0.008333333333333333,
+          "Q": 0,
+          "profile": {
+            "schema": 1,
+            "speciesId": 1,
+            "reference": "artistic-dilute",
+            "absorptionPerUnitAtReference": [
+              0.04,
+              0.02,
+              0.01
+            ],
+            "diffusionPerSecond": 0
+          },
+          "ledger": {
+            "initialQ": 0,
+            "injectedQ": 0,
+            "emittedQ": 0,
+            "removedQ": 0,
+            "clippedQ": 0,
+            "archivedEvents": 0,
+            "historyFromSequence": 1,
+            "historyToSequence": 1,
+            "lastConsumedSequence": 1
+          },
+          "ledgerResidual": 0,
+          "signatures": {
+            "positions": "13bbc5f06f5e5c6ec055e8e936c20a21fc8e69dc43cea5d489b9c834c75c71d8",
+            "velocities": "16cfe5f4a20adb717e9cd8f93dca37d431a91d449d4041324e758ef5d68a3eec",
+            "material": "53cb68ff8f366cceb76c1fb3116674e6c027c7ac969550330014a5b6d9e60db4"
+          }
+        }
+      }
+    },
+    {
+      "name": "actual-snapshot-map-held-reset",
+      "ok": true,
+      "result": {
+        "action": "reset",
+        "actualFullCapMapCompletedBeforeHold": true,
+        "observedAnimationFrames": 3,
+        "oldEpoch": 11,
+        "oldJournalCount": 1,
+        "journalCountAtMap": 1,
+        "outcome": {
+          "ok": false,
+          "name": "MaterialError",
+          "reason": "stale",
+          "message": "Passive ink: stale"
+        },
+        "fresh": {
+          "epoch": 12,
+          "Q": 0,
+          "liveCount": 600
+        }
+      }
+    },
+    {
+      "name": "actual-snapshot-map-held-abort",
+      "ok": true,
+      "result": {
+        "action": "abort",
+        "actualFullCapMapCompletedBeforeHold": true,
+        "observedAnimationFrames": 3,
+        "oldEpoch": 13,
+        "oldJournalCount": 1,
+        "journalCountAtMap": 1,
+        "outcome": {
+          "ok": false,
+          "name": "MaterialError",
+          "reason": "aborted",
+          "message": "Passive ink: aborted"
+        }
+      }
+    },
+    {
+      "name": "actual-snapshot-map-held-dispose",
+      "ok": true,
+      "result": {
+        "action": "dispose",
+        "actualFullCapMapCompletedBeforeHold": true,
+        "observedAnimationFrames": 3,
+        "oldEpoch": 14,
+        "oldJournalCount": 1,
+        "journalCountAtMap": 1,
+        "outcome": {
+          "ok": false,
+          "name": "MaterialError",
+          "reason": "aborted",
+          "message": "Passive ink: aborted"
+        }
+      }
+    },
+    {
+      "name": "actual-snapshot-map-held-device-destroy",
+      "ok": true,
+      "result": {
+        "action": "device-destroy",
+        "actualFullCapMapCompletedBeforeHold": true,
+        "observedAnimationFrames": 3,
+        "oldEpoch": 15,
+        "oldJournalCount": 1,
+        "journalCountAtMap": 1,
+        "outcome": {
+          "ok": false,
+          "name": "MaterialError",
+          "reason": "aborted",
+          "message": "Passive ink: aborted"
+        },
+        "loss": {
+          "reason": "destroyed",
+          "message": "Device was destroyed."
+        }
+      }
+    }
+  ],
+  "coverage": {
+    "application": false,
+    "growth": false,
+    "faults": true,
+    "lifecycle": true,
+    "journal": false,
+    "admission": false,
+    "default": false,
+    "nominal600": false,
+    "completedPopulations": []
+  },
+  "qualificationLimits": [
+    "browser and device identity actually observed only",
+    "PBF3D aniso D0 only",
+    "seeded/observed-order physical comparison only",
+    "device.destroy distinct from unexpected hardware loss",
+    "no M5 appearance or free trajectory parity",
+    "remaining scope does not replay or claim nominal600 population locally"
+  ],
+  "previouslyAcquired": {
+    "path": "/docs/reviews/2026-10-03-passive-ink-3d/nominal12000-acquired.json",
+    "sha256": "15c374ffee4a0fa7606b4e5f40e33e426d6799ea934125c81de84a6fa3ab8fc5",
+    "globalReportOk": false,
+    "scope": "remaining",
+    "SimSourceSha256": "5d0874ad5685f1e6fc077c01b905511fa51f5fa0a7f11568b979972fc7198a87",
+    "runtime": {
+      "count": 12000,
+      "steps": 600,
+      "ok": true
+    },
+    "gates": [
+      "default-off-and-seeded-c0-physical-replay",
+      "unsupported-activation-before-gpu-effects",
+      "maxpass-dt-command-admission",
+      "commands-snapshot-ownership-empty-and-ledger"
+    ],
+    "local600StepsReplayed": false
+  },
+  "additionalAcquired": {
+    "path": "/docs/reviews/2026-10-03-passive-ink-3d/growth-journal-acquired.json",
+    "sha256": "bced5b4b5dc4305eb07702446d112547497d56eecb5dd3716782ca679aa5b3d5",
+    "globalReportOk": false,
+    "scope": "gatesRemaining",
+    "SimSourceSha256": "50f36c5f195e31d2e818581be47fe4e8e87598f28f1e087a80a1d85aa6f1489d",
+    "MaterialSourceSha256": "b4af975bc7e54e3e317ebf78bc4a46c7ca2117b813c5febb843adaea5b5d26d0",
+    "gates": [
+      "actual-growth-and-distinct32768-crossing",
+      "growth-candidate-rollback-refusal-abandon",
+      "actual-journal1024-refusal1025-drain-retry"
+    ],
+    "localReplay": false
+  },
+  "descriptor": {
+    "requiredLimits": {
+      "maxStorageBuffersPerShaderStage": 10
+    }
+  },
+  "adapterInfo": {
+    "available": true,
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "device": "",
+    "description": ""
+  },
+  "limits": {
+    "maxStorageBuffersPerShaderStage": 10,
+    "maxBufferSize": 268435456,
+    "maxStorageBufferBindingSize": 134217728,
+    "minUniformBufferOffsetAlignment": 256
+  },
+  "phase": "gpu",
+  "base": "http://127.0.0.1:4186",
+  "browserVersion": "153.0.8010.12",
+  "sourceHashesBefore": {
+    "src/actionIcons.ts": "f6f57c12fbb4bd55c8c94dd29d73bdb6b1c8a287b206aef8150b8d2d6de42abd",
+    "src/actionStatus.ts": "52e7ab42893be7c41d3c2a64a4ae0a3624d2216ef82e8c1daff097a522770655",
+    "src/aimedCommands2d.ts": "3931e635638340eb61aaf30863fd3b3a2c93b6a35a2437ac7e148021658cfb34",
+    "src/ambiance3Bar.ts": "72fc7ef80739f0fc8e6b60aa1bb9d3076d2ec1b4e99133076afe5706bb603996",
+    "src/aniso.ts": "95a973dcb7a67abffb10e14263ba1a7f288a31bced4fa24454adfb13940b6eef",
+    "src/apicBenchmark2d.ts": "1994bbb8c12adb7bc8de16847a401f7d5b69aff275fc51d71309f132360880ec",
+    "src/apicFlip2d.ts": "84f7efc458f82d81e114e1d863b07174e75a1a6b07d87a24e9765b405f9b9abd",
+    "src/assetLoading.ts": "e7c9eca59dcc16e926bc2ea6586c8c57e32a565666d79a2af9b927f48dc42bf6",
+    "src/autoQuality3d.ts": "705625c5965ab020014714e2004bbdce134166197aebaac54c15efa2fb840ec3",
+    "src/benchmark.ts": "d2680037fcb36e1c463682511237e15c1d36b0e1d665dd07e789e2631c999156",
+    "src/billboardRender3d.ts": "9a2108d18b34a760d7721fe4d6acc6839999aa423be5fa261c5f992be80e9c99",
+    "src/bisect3d.ts": "0080f97c07d32c5f4a8e90ed3ad59efccd595bbe2abcd06e1a54956329daac83",
+    "src/boot.ts": "cd47a6e854dde8b7e6bd46e74306af53b4fbdd153a9aa8ed083cd964360dd892",
+    "src/buoyancy.ts": "4a7cc4b23df9893d50c9e54832218346b7523088300b13bb2fe85841f3bb515a",
+    "src/camera3d.ts": "7e1e85ece74ac2171b7ffcef47b4873d7b3103c3fee58a18420f679d3403fda6",
+    "src/cameraCommands3d.ts": "dd3ed14b8f4fbb70f9287476a96bdf5910be38a4eac8f6b399bb43217c397e08",
+    "src/cameraInput3d.ts": "06a768589f18c0971822e24db1231f06f7f106e59298f87872b74ba7b6102757",
+    "src/causticArea3d.ts": "a1e4a941b0a66a1fafc619763bc54ef39c529148741f0901e096de33d1f23aec",
+    "src/clockAudit3d.ts": "74435101601755d500067c0d80e2f16fc5742084dc40acee86bfa11bf2f3c391",
+    "src/confineBox3.ts": "57a3bc6b760c439b57d11c0449a03971e1df99eb4fb3f15e32f96230a3727410",
+    "src/debugHud3d.ts": "67c3c5cf1c75bacedb032d514f4463cff80d85c06720a2f2164a852532a02b7b",
+    "src/deferredResize3d.ts": "199db1fdc210ae78afd7e573385ec0ca267e56734ab79c9d2480a0ea94093b49",
+    "src/diagnostics/basinContact2d.ts": "e1bbc555db87de75d240df295e3533e5c8fe9bac4ff84166d80b2401a00fc0e5",
+    "src/diagnostics/heightfieldLamps.ts": "d9ceed5f0d9d3fcee4e064fd951b34c27e842b355060d2ead703b67bafd806e2",
+    "src/diagnostics/lampPlacement.ts": "4ceed862cb0a4ba1207bdd2bbc6c2f4ea94f7c2671e29be5e0a4d1f31df16fd6",
+    "src/diagnostics/nightAmbiance.ts": "bbcd5e96f42be927c186810a01f74e315c1eddbda3ab8ec112a64bdce6727556",
+    "src/diagnostics/piston.ts": "cb8e2833247c91c60bc67eafabf9b362efc8fb803682e4e964b16e94df7fdf01",
+    "src/diagnostics/sheetSpecular.ts": "1ac47c0563f06ccedc262e9ab6741266831b3e2d107451c7377ef2117f0eeb8f",
+    "src/diagnostics/splash.ts": "f18cafc7e9143d72a24f8164b22384d7adf05a67ea54ea37e362517952f498c7",
+    "src/diagnostics/stir.ts": "e67788c5f969996c209dcc118d48366f8c61c12620f74555f6429e46cead56fd",
+    "src/diagnostics/tankCaustics.ts": "05fe4ec982f9cb683877a42fa1035bfe4f6239708e7e116f361daa4ef931cbed",
+    "src/diagnostics/waterContact2d.ts": "0982b58be12829258bb3cd3a46631331099ef3bcb7278c38adf50f61e2daf353",
+    "src/duckProxy3d.ts": "ff6609c78fb8f32b44e705086d293c51afdc3b8b4ae7c45678c283a333876f0c",
+    "src/editHistory.ts": "a2277313dc0edf40c00aa1680f6438de858c36d81a812926d6e8798988b8991b",
+    "src/env3d.ts": "2b225acf2d0c542b23bcf859ad091eab26366ec588d34282dc18998ddd2a8494",
+    "src/envUniform3d.ts": "bdff55dc244a7c78f095a4a9407e7699207b58e1343a4ab4453e48de7a14427d",
+    "src/fixedStepClock.ts": "c5f40f5f582c87206be68484802f439f0ba35abf514d490e801426e27052ab32",
+    "src/flags3d.ts": "19b1eb50f95e86aa0d2c3762e46d4706cf697f631d36d9ea79ecee9719e68892",
+    "src/flex.ts": "a9f55d047b7726a19205485c1d35c50efedd64fc17c7d68ceed48f84f90c1e28",
+    "src/floatReadout.ts": "1cd2d6346f155713a82edcfc6132d6570574f946a93deef1eb04507386bcee59",
+    "src/fluidControls.ts": "f0d98e09e06ce7f85757dc1a9d9625184147910136734b0ed8901145cd40ccf2",
+    "src/fluidDiagnostics.ts": "26858fb8cd599b4e38de1e3ebc4a69435d4042da458535004256cb526e86a2b5",
+    "src/fluidMaterial.ts": "c952c2f1f850492e1fd7ff4ef374cd2c1362be6425421dca0fee9ac9b9807ad8",
+    "src/fluidMaterialGpu.ts": "08d9bf2de4c7c59399f01690e50196671ef5350d383de19d6e0ff0e4fd8e0d00",
+    "src/fluidMaterialGpu3d.ts": "f40afcfb3389a67dc8ee0a1d603a2c202f7dc09be3700962de54935d035f3453",
+    "src/fluidMaterialSnapshot.ts": "0bd23785bc44a490b5a7a8a093d4ee95cde1ad7c0461c1435749603724a2e7cf",
+    "src/fluidRenderer3d.ts": "c01a783b4a1593819be256dc4e71ade1cd6b3c128b0469a62912b622bc1361a1",
+    "src/frameCapture.ts": "10f23db6bdc13947c64f1d25f751b256ca5fe5924848d31b85952a4ffec5645b",
+    "src/frameMetrics.ts": "c2efbceb8ee87e820158c520d2087fd25534fc97d699faa27beecef28a2318ae",
+    "src/gizmo.ts": "2eaf32894c189d6af08bc2474a189be3ebbe6971be8e88e423e34e37758cceea",
+    "src/glbMesh.ts": "88a53604797c7b77a954d9274d432bb68831303a7768c77e5193e0ff64a8256e",
+    "src/globals.d.ts": "34bcb3ef5e9e644c20082e1362e0bcfa5f2a34b0eec6e1f43a997d42221e476a",
+    "src/gpuExclusive3d.ts": "b281ef7118e211ae94e1d59029c3eb6554821caed4d1cc51d4d75bdc7042f439",
+    "src/gpuFrameGrab.ts": "a4baed94c8c0b88d06661de58c8019c5b6e6578e26c9906dc034b788e6774ed3",
+    "src/gpuParams.ts": "a00b818bf9f7074932d82adb9c3dbd6329f79f8f3e4e3efc195356153c14791b",
+    "src/gpuProfiler.ts": "18325e974ef2f18bb3e092c3e32bebabd91ad91358d96759e74d38b8eba8509f",
+    "src/guidedCoach.ts": "6e1b999660aeee938c8107c4f99eaf1bcc3f1434904013cbfa1224b8f9baa725",
+    "src/guidedExperience.ts": "f41606c3f8cb597507c6081b443f1070de74bde9d4bfb3ef4411d35ff0c18236",
+    "src/heightfieldRender3d.ts": "115912b969538ee44f1cac0de8bb3975c31464138428b001daf9cd52b6727010",
+    "src/heightfieldSurface3d.ts": "7048c9077480ae146c097d7cf4707a55532ada9c0339af52f55bad4ff8a900b6",
+    "src/hudCopy.ts": "357c8bb315fcb4396d187b53233f4c78571a5eb5d155b8a5d4fe79503281a234",
+    "src/hybridSheet3d.ts": "72e3d8f4fbc5b35e71d29cb8fa96a67853ba24e917ae9ce88681cc48c18a41f2",
+    "src/ibl.ts": "2e71c08d3c67808034f8690bae560c34f9c649e3bd3b7f67115090060d0620b0",
+    "src/inkDiffusion2d.ts": "6df7726ce98013639cfb737c2461e3dc3ac27e7d38faf3051a46bf4ed9388dc9",
+    "src/inkDiffusionGpu2d.ts": "685933b409a2ce5ae878fa2d7d207c7784229414f29828d98a062629d3ca3285",
+    "src/inkField2d.ts": "2f6408d1fbf9b5431ce0eaf5b0e0824ea843907784b17e430cd30038dbabd983",
+    "src/inkOptics2d.ts": "5cd3a4317029c93724ba0db72f277baf8629d32506d23e824eceb82d528498fd",
+    "src/inkShade2d.ts": "e1b9f7f09b41e7dec1919849571d6b103288af2a97648085a353561dfef4a205",
+    "src/inspectorRatio.ts": "3e7e9a3b523f52f06ae10ee56fca222e2bd2bf51abafe09544345b9c102e6838",
+    "src/ipbf.ts": "2ac1d32263081dd238f122ff4faeae6d160e9693ce8eca65d0f74e12b71b9c10",
+    "src/jacobiMomentum.ts": "3beba21dc6da48fe01dc96a011ddd7918abc42de6e2691466b8650654edaeed2",
+    "src/keyboardMap.ts": "695ba49fdfa5a012b3b443812382e16fcf20ea16613cf229c75eb91a50c90c7e",
+    "src/keyboardTarget.ts": "0337c07861278e706a138fbfce83f80c98b8d839e1c0d7d7d8e658856029a059",
+    "src/lampCapability.ts": "1792bf02ac318042bc00a36820a088fdb97376363212dc755407e024d6292526",
+    "src/lampCaustic3d.ts": "b45950bb4d08fb9ed64f36e96bb79736dd5d20cf03142fc67bcbcbc1be36bc2c",
+    "src/libraryOp.ts": "d01dde547f6a2d778c5cafdf1464f1ad36869195b367c66f00502d9e1b7b35f1",
+    "src/light2d.ts": "d55b0cc4017353427ab4d3f1e1574b2b9c733a0e59876aa497ab9099878f0db7",
+    "src/light3d.ts": "1a759a67fccc1418a3e03361c35d81a308169b768dbc451d47b614966b79751f",
+    "src/lightPlacement3d.ts": "4f924f31050433f62f6c222880e2b6bac8e8efebf556818242be8f71a7a6f5cd",
+    "src/lightingAmbiance3d.ts": "d019e00e5c28343c8b8fe40c045ce2f5278ec3e36cc74a0322c51fc63abad0d4",
+    "src/localLights3d.ts": "2cc5e9a1a64c7c6dc52227b64fc9e940935bd65f020ec38ed59635bf25e92a62",
+    "src/main.ts": "b3f868695df1c4a9eb347f1ea3d8c390a98dbfd6191f04c9b497de7194076fd0",
+    "src/main3d.ts": "6dd6fce733b68e9d69379c6060117daa72eb692b79cd48681ec835301071ef7b",
+    "src/meshWaterline3d.ts": "d98659afea5a02744abbac49b645f80553b290eb7f42677b7c600ecb86584cbc",
+    "src/navigation3d.ts": "29945b1dda383ecfd6a6b3dfbb7ef08468ae4dda69f274f0e9500382453e1121",
+    "src/numericField.ts": "dd2e5f7cfb64ca34a18a2076748cd656e5bce9f29697aea158843d898e39aa15",
+    "src/opticalWorldGeometry.ts": "4bfb04759288ba7b2ec2760b11cc63668864704e3d6d06eb6acf0e09ae05ef89",
+    "src/opticalWorldGeometryWgsl.ts": "f17d8e10e49e60c369494c21bef5edc18380616f9f9581231f8d8b1c142ed7d9",
+    "src/opticalWorldTransport.ts": "336ec6e2fb8b2569435ca518a33bd6767258a43c195bfeab3517caa733c9e593",
+    "src/panel.ts": "57d0795cd50d41f5229b3b66a63c90cad45a82ec18382b4c1344fda1847899f6",
+    "src/pbfConstraint.ts": "ae4371eb5f303245802b5dc69e1395f9966e4cc9245df59404b2f5d05f0a3264",
+    "src/pbrTextures3d.ts": "66ef32ba87d826c557b739caaeb2a3ba9545d19e749df130a3edbaf4279bf6f8",
+    "src/persist.ts": "d60a91869dc02834c68ef4000f343fbb05a44cda1666c887b9ea17cfd5b23b9b",
+    "src/pick3d.ts": "45980230fd025fe15d54fe1689a292603eb3f9a84a259a2b3e60678875f0f25f",
+    "src/playbackRate.ts": "3401a9c9d02ae7563466d1050b8e550d92f0851d8e16ca8815904ce3d59f8274",
+    "src/presets.ts": "c8d1fc1188a03ca1d452cb377bb7ed4e239b475bb91fce4669cf23ba035f36eb",
+    "src/reconstruction3d.ts": "8cc2d3a446db9549ac7cda2fe6522f0a2d36f5c0e2e8eaaaecd435ce9f157491",
+    "src/render3d.ts": "8fec0e55c4fb4d9582d169896d9a76cbd30ce77b5a370f9be56de7c0188fce38",
+    "src/renderInvalidation.ts": "89eec2ab1f348c88d8d0995285171e7892a84fc66e29761f4637d3383a529eed",
+    "src/renderSafety.ts": "a371930b8435b73be666fbf79a7fe08a6e1163eb2ae224105be5970641f31765",
+    "src/renderTargetAllocation3d.ts": "d4fc9b6d0b7818e1ed85ed94de15e51a1ea7fa85591ad59bba03284e2136aad4",
+    "src/renderer.ts": "528adc67fc691371f5653f18bc4279a8d31f3b0666dd1fe66978bd3449766bad",
+    "src/resourceScope.ts": "8beefa90952f627138bf9dfff5bcc02b04c108dc0bd9481dde67df4fb585c1a6",
+    "src/runtimeCopy.ts": "fd14d88de6221643b3fb4f1bbca3a00ee39a8d64166269e72a119233c546e0c5",
+    "src/sceneCommands.ts": "9e3e9a8228cb204a2f79fa5672ea31c396ece2c3624209649371958755f75ddb",
+    "src/sceneDocument.ts": "c350d27b7f589ee84db8b0638728a0048c8e6780a878f2082eb3471224afd009",
+    "src/sceneEdit.ts": "4c1f89d6b8edfc23b4bfeb81350ba8dad7b065a30c7521b9abf330832a042637",
+    "src/sceneLibrary.ts": "3f3f4206418d05ec652494afa705f79d952b25b8f1973d782db758fdb29d4d72",
+    "src/sceneLibraryBar.ts": "4dfade0e5e58b77aff1c6650a61f62a0e7ec8141889c4b73315052bcf54903ae",
+    "src/scenePersist.ts": "bec2b6d6d4cbd0cd5ad3306339695acbed6104bdf3b3580f24cbcab7a087f421",
+    "src/sceneVisible3d.ts": "709bbef000a15129d77a5c16b91f2d61ce6ac9f7480e72c26c78ddb4a63e581b",
+    "src/scenes2d.ts": "6bc70828cee9141c7d97b7298241eb84018409bc1f3e4a3ab498cd0638a23e1d",
+    "src/scenes2dBar.ts": "16259db4ef2f8d6c45b38f9567b568f09a1866216d5614f8035ce42d348b8534",
+    "src/shaders/3d/bodySdf.ts": "d10570847854676bdb54403da2b6befd077bf6307211a4ccce7dd17cfbcef288",
+    "src/shaders/3d/entryPoints.ts": "1bc40fed886b4a28aca4dbb324c585a4afff506a51982ebe10fd0d20c51677d4",
+    "src/shaders/3d/head.ts": "5800bd5ce873e5ee9deaf29f52cd925c270d131180bf49679316923079a8c71c",
+    "src/shaders/3d/heightfieldGuide.ts": "191f8954db3b2e71cc44afcdf066dd1264dc828678417c4f6db08fc7c2b31818",
+    "src/shaders/3d/kernels.ts": "e5391ec31cbc593f471aa41c9c9bbf496a018b1badb5b011c47c258a3554bb6e",
+    "src/shaders/3d/shade.ts": "10b73663a406cff30384cf12fa945bc0d61b958401ce754df2c614a7a31290d6",
+    "src/shaders/3d/ssfrPass.ts": "b775e3aeff7bb5862058aafec5b9676924f9bf15301d29c4e29353f5a9eb6cdc",
+    "src/shapeMatch.ts": "295a904a294002ea10237fd6ae8a8e5a9bc77231e4369b9fc6324e9090ad2d63",
+    "src/sheetSpecular3d.ts": "0073e31b4aebc6f8ae970acd3d4530155b864b4216d9fa44a4194f7287e55e30",
+    "src/sim.ts": "10e831f4fcdc20f3715e37c120f2ff9b82d5eb244dc1d530672b2ede7fba62f7",
+    "src/sim3d.ts": "50f36c5f195e31d2e818581be47fe4e8e87598f28f1e087a80a1d85aa6f1489d",
+    "src/simGpu.ts": "28784d1a203ca046508ca755486eabf740fc009cd407dab0c85f4cc8a1ade8ee",
+    "src/simPassPlan.ts": "e489996e5b29d7535c61427b1c616d706729a4e3d5d15dd077e373c9b252f766",
+    "src/splash.ts": "8df709d242015f04b547960d1175d2408836b2ea46933f8a15db7dd709c9cd67",
+    "src/ssfr.ts": "1bab30d8bfac279c6682b9b7425e85fa2eb9487349d35b65b598cb2e643c4d53",
+    "src/stirAudit3d.ts": "f5d4dae052af0de1b16c22f7fddf0b7af63a9c93de992800b050b2712093ec7b",
+    "src/stirCommand2d.ts": "2a1e757a584364f186344354371eabbaca861daf1c12fa6cf5c9140e98d4c495",
+    "src/stirCommand3d.ts": "39953b06c9dcad96a282afaf72b0662dfe3409755542cc1544886960bbc35d0e",
+    "src/stirControls.ts": "d0bb8b7a3be06a36292da70ecc1ec7b306bf326697ced97a98930fc8d6598ea5",
+    "src/tapAsset3d.ts": "b71f33b31e7eec8d3a2ce813ea1f948fb04b7c168c820aee8dbf89c3870296d0",
+    "src/tapPlacement3d.ts": "edd806fc99253ea3310f0487b4605d051910a99f4883ca062e073c714e86b5c5",
+    "src/tileTex.ts": "53be20a2d331a41fbacca64f6b565458ee14bb6fe8bd95840e49f0df6cb7a041",
+    "src/traction.ts": "2b2dba12722a4bcb27eeba9fd8a5d4fc26739a26f61888da35381630c2c1715c",
+    "src/visualQuality.ts": "ed0cabda0d6ede34c161a4c14227f3b7eaaa013554b974bdf005137315d9ec1f",
+    "src/waterContact3d.ts": "b78669819cbee4a877a80e94c36311a92cacfd743dcd4a9520dacf7a09952444",
+    "src/waterLevel3d.ts": "bac72d767c7621bee04cf3d413f3f52051e4abea8bb58db96ac80008f2e2c40b",
+    "src/waterMedium3d.ts": "e13cb80531c02b05a3910d850e5e1ca963b73e1c7d0103f79c839e9155077d29",
+    "src/waterPiston.ts": "d9c87753ac340732c01d592f2ad27e99410f373c1715e055ac3c7635f7434b9d",
+    "src/wgsl.ts": "091b1877472efec80037b04c883d3c9f4cef693bc7bdf7c9af9a8891e255f8ff",
+    "src/wgsl3d.ts": "fd3bcaf900a22f90c04686bc59010502ef8858af8da4c486d01fbc248e797fdc",
+    "src/wgslAudit.ts": "e390a9c9bcd8598dc83fe01239c5fbd33529817bdd04f1a3c40e05db0ca5f047",
+    "src/wgslComp.ts": "c90db08f997e87dce55f855699790fe3af45897b929160ec3f26c46ed649e90f",
+    "src/workshopAudio.ts": "7251af618d74b78bf420a85cc5f5be3285c3f01d0b663bb691feecf7e837532d",
+    "src/workshopAudioBar.ts": "24677fe1b2b4c34a0c9b8057259be1fb6fccabf7f12c82dd8c6ec5140c450e18",
+    "src/workshopDialog.ts": "bdb7c224c248c0f9d3bf3929d7016dcf2b1fed977958107c29a0e2f7fb8f131a",
+    "docs/reviews/2026-10-03-passive-ink-3d//README.md": "6eed0707f5ecfae4c997cfb8c6ac6fab4ed8048214c333d69bf45106699830a9",
+    "docs/reviews/2026-10-03-passive-ink-3d//analyze-ambiguous-raw.mjs": "c1a357849630106cfe86569861548ac3fc4254a2200e6a032dc4d7f35f040ae2",
+    "docs/reviews/2026-10-03-passive-ink-3d//app-probe.mjs": "6eb02a7e6d22a22fa9a23d2db08f497dede8b23054491476d75dd9c24592bf3f",
+    "docs/reviews/2026-10-03-passive-ink-3d//astra-review.md": "8bc3c4cb5bc85a6ec3d31165b94232b27cd95e6752862a3a966b719508473eff",
+    "docs/reviews/2026-10-03-passive-ink-3d//audit-step.mjs": "6646ad8af33c32e65c2ddc649b25aafca6d37df6ecd75ab575a283a279714966",
+    "docs/reviews/2026-10-03-passive-ink-3d//bounds-guard-regression.mjs": "ac75a95872c6f7f8d91855daf188582ce80bb0aad81fe1b59a551b2ee2a333af",
+    "docs/reviews/2026-10-03-passive-ink-3d//browser-app.mjs": "9a47c59bea6be5132dc1233bfbeaf8bce0df62a9eaf18c8f5f79a23ff1838cce",
+    "docs/reviews/2026-10-03-passive-ink-3d//browser-probe.mjs": "4199bbb3cb30ec8a76bc2717b8915a6a1237bc613b3f9fe49e1cbd36f5e195bb",
+    "docs/reviews/2026-10-03-passive-ink-3d//cpu-oracle.mjs": "24175eece3c94fa28fdbf2dc9b6cdff0e2a88cb10e9d302e7cc0406c53034943",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-api.mjs": "89cdd952743c05ce78a28cc4e6276e6ecbfcc8edae36da80bdc2aed344e53096",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-default.mjs": "0ba2fa5b0ac75a9892a51bd3d9ab948b2a755bbdf5e68d6f8c910bc8f2bac7b5",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-faults.mjs": "5c845a9c48aa120225ce2a1c3d5f4aeb2a3be3edf8de8f41ac4b37d882d1c23a",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-growth.mjs": "5a7a828841ceb118d9ebe16f8a3945e29e138bae8203e08dbfd337f895be4aef",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-lifecycle.mjs": "ebc4a738a6ab5933352a8d43c08ae42f59b2d3f2109503b9ada28b848cc00388",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-readcopy.mjs": "e1d0e55af582fadfd2f7957f9ed80f4fdccb9009c01bc3b0bf5912af2b0a4106",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-trace.mjs": "4ca7cb7b285cb44aa04591178341bc48e0e98b75f83f9e7ba9a156cfa9a71ce8",
+    "docs/reviews/2026-10-03-passive-ink-3d//implementation-ready.md": "f60170c908ccf489b55e3d38d8dfbd57c19eda5f2d3e878826449690334a3138",
+    "docs/reviews/2026-10-03-passive-ink-3d//off-bounds-probe.mjs": "61edfbff8903d8282dba10e848d7acc90f88b440351d891dcfe879b0175e3116",
+    "docs/reviews/2026-10-03-passive-ink-3d//oracle-cases.mjs": "3f0d41f27b9aeee4afabc092844dac48a3a4ec163a437715db5b7dc83ff1a20f",
+    "docs/reviews/2026-10-03-passive-ink-3d//oracle.mjs": "094a7160b1bed14b5822028acf8a4a610f23c7d06079d48cfa389f2733e35962",
+    "docs/reviews/2026-10-03-passive-ink-3d//probe.html": "b5af4024f5e05107e3ef80a4221df2b3b16040463cf2d079181985e8e1ce8e3e",
+    "docs/reviews/2026-10-03-passive-ink-3d//probe.mjs": "a0c632366a27281831e3e18524aefbe6076dce9a2a7733f979f4cd5b8f9c3c3c",
+    "docs/reviews/2026-10-03-passive-ink-3d//protocol.md": "3a14a9e42e1227bf343a0f5bdb4536c7755db3b3c4e800f5fd2bdca46bd885b3",
+    "docs/reviews/2026-10-03-passive-ink-3d//run-cpu-oracle.mjs": "c93b0c922e67db8ae723df43608b0b54f0aaad961352c4ea77f65d762776ee9e",
+    "docs/reviews/2026-10-03-passive-ink-3d//source-map.md": "e70347823849def5891d4dd2a5303394dad3cb20f71ed3704eed93d40c9ae2f3",
+    "docs/reviews/2026-10-03-passive-ink-3d//verify-alias-provenance.mjs": "16f03f85301e5b5b3e70b7eb14a5c88e0c398be5dad4b8616f8e1cdc57da0cc8",
+    "docs/reviews/2026-10-03-passive-ink-3d//verify-diagnostic-provenance.mjs": "c3fd5dc54db6371a72f9d208a9d9d625805433a1de74deef807bb26e0420db16",
+    "docs/reviews/2026-10-03-passive-ink-3d//verify-validation-copy.mjs": "2e53d396a332a2b1f813a94c074aab2d598202e27235a4a5a49bdae01db87ffb",
+    "docs/contracts/passive-ink-m4-2026-10-03.md": "a541c72faa0eaf5890115226e6d2c3cebdf59eb13fa6f59ededeead6028bf4a9",
+    "docs/contracts/fluid-material-ink-2026-10-02.md": "58b7b2e9132ee32f2ee93574a05e6e0348a158e950e0c24fb4bca590aecc4478"
+  },
+  "sourceHashesAfter": {
+    "src/actionIcons.ts": "f6f57c12fbb4bd55c8c94dd29d73bdb6b1c8a287b206aef8150b8d2d6de42abd",
+    "src/actionStatus.ts": "52e7ab42893be7c41d3c2a64a4ae0a3624d2216ef82e8c1daff097a522770655",
+    "src/aimedCommands2d.ts": "3931e635638340eb61aaf30863fd3b3a2c93b6a35a2437ac7e148021658cfb34",
+    "src/ambiance3Bar.ts": "72fc7ef80739f0fc8e6b60aa1bb9d3076d2ec1b4e99133076afe5706bb603996",
+    "src/aniso.ts": "95a973dcb7a67abffb10e14263ba1a7f288a31bced4fa24454adfb13940b6eef",
+    "src/apicBenchmark2d.ts": "1994bbb8c12adb7bc8de16847a401f7d5b69aff275fc51d71309f132360880ec",
+    "src/apicFlip2d.ts": "84f7efc458f82d81e114e1d863b07174e75a1a6b07d87a24e9765b405f9b9abd",
+    "src/assetLoading.ts": "e7c9eca59dcc16e926bc2ea6586c8c57e32a565666d79a2af9b927f48dc42bf6",
+    "src/autoQuality3d.ts": "705625c5965ab020014714e2004bbdce134166197aebaac54c15efa2fb840ec3",
+    "src/benchmark.ts": "d2680037fcb36e1c463682511237e15c1d36b0e1d665dd07e789e2631c999156",
+    "src/billboardRender3d.ts": "9a2108d18b34a760d7721fe4d6acc6839999aa423be5fa261c5f992be80e9c99",
+    "src/bisect3d.ts": "0080f97c07d32c5f4a8e90ed3ad59efccd595bbe2abcd06e1a54956329daac83",
+    "src/boot.ts": "cd47a6e854dde8b7e6bd46e74306af53b4fbdd153a9aa8ed083cd964360dd892",
+    "src/buoyancy.ts": "4a7cc4b23df9893d50c9e54832218346b7523088300b13bb2fe85841f3bb515a",
+    "src/camera3d.ts": "7e1e85ece74ac2171b7ffcef47b4873d7b3103c3fee58a18420f679d3403fda6",
+    "src/cameraCommands3d.ts": "dd3ed14b8f4fbb70f9287476a96bdf5910be38a4eac8f6b399bb43217c397e08",
+    "src/cameraInput3d.ts": "06a768589f18c0971822e24db1231f06f7f106e59298f87872b74ba7b6102757",
+    "src/causticArea3d.ts": "a1e4a941b0a66a1fafc619763bc54ef39c529148741f0901e096de33d1f23aec",
+    "src/clockAudit3d.ts": "74435101601755d500067c0d80e2f16fc5742084dc40acee86bfa11bf2f3c391",
+    "src/confineBox3.ts": "57a3bc6b760c439b57d11c0449a03971e1df99eb4fb3f15e32f96230a3727410",
+    "src/debugHud3d.ts": "67c3c5cf1c75bacedb032d514f4463cff80d85c06720a2f2164a852532a02b7b",
+    "src/deferredResize3d.ts": "199db1fdc210ae78afd7e573385ec0ca267e56734ab79c9d2480a0ea94093b49",
+    "src/diagnostics/basinContact2d.ts": "e1bbc555db87de75d240df295e3533e5c8fe9bac4ff84166d80b2401a00fc0e5",
+    "src/diagnostics/heightfieldLamps.ts": "d9ceed5f0d9d3fcee4e064fd951b34c27e842b355060d2ead703b67bafd806e2",
+    "src/diagnostics/lampPlacement.ts": "4ceed862cb0a4ba1207bdd2bbc6c2f4ea94f7c2671e29be5e0a4d1f31df16fd6",
+    "src/diagnostics/nightAmbiance.ts": "bbcd5e96f42be927c186810a01f74e315c1eddbda3ab8ec112a64bdce6727556",
+    "src/diagnostics/piston.ts": "cb8e2833247c91c60bc67eafabf9b362efc8fb803682e4e964b16e94df7fdf01",
+    "src/diagnostics/sheetSpecular.ts": "1ac47c0563f06ccedc262e9ab6741266831b3e2d107451c7377ef2117f0eeb8f",
+    "src/diagnostics/splash.ts": "f18cafc7e9143d72a24f8164b22384d7adf05a67ea54ea37e362517952f498c7",
+    "src/diagnostics/stir.ts": "e67788c5f969996c209dcc118d48366f8c61c12620f74555f6429e46cead56fd",
+    "src/diagnostics/tankCaustics.ts": "05fe4ec982f9cb683877a42fa1035bfe4f6239708e7e116f361daa4ef931cbed",
+    "src/diagnostics/waterContact2d.ts": "0982b58be12829258bb3cd3a46631331099ef3bcb7278c38adf50f61e2daf353",
+    "src/duckProxy3d.ts": "ff6609c78fb8f32b44e705086d293c51afdc3b8b4ae7c45678c283a333876f0c",
+    "src/editHistory.ts": "a2277313dc0edf40c00aa1680f6438de858c36d81a812926d6e8798988b8991b",
+    "src/env3d.ts": "2b225acf2d0c542b23bcf859ad091eab26366ec588d34282dc18998ddd2a8494",
+    "src/envUniform3d.ts": "bdff55dc244a7c78f095a4a9407e7699207b58e1343a4ab4453e48de7a14427d",
+    "src/fixedStepClock.ts": "c5f40f5f582c87206be68484802f439f0ba35abf514d490e801426e27052ab32",
+    "src/flags3d.ts": "19b1eb50f95e86aa0d2c3762e46d4706cf697f631d36d9ea79ecee9719e68892",
+    "src/flex.ts": "a9f55d047b7726a19205485c1d35c50efedd64fc17c7d68ceed48f84f90c1e28",
+    "src/floatReadout.ts": "1cd2d6346f155713a82edcfc6132d6570574f946a93deef1eb04507386bcee59",
+    "src/fluidControls.ts": "f0d98e09e06ce7f85757dc1a9d9625184147910136734b0ed8901145cd40ccf2",
+    "src/fluidDiagnostics.ts": "26858fb8cd599b4e38de1e3ebc4a69435d4042da458535004256cb526e86a2b5",
+    "src/fluidMaterial.ts": "c952c2f1f850492e1fd7ff4ef374cd2c1362be6425421dca0fee9ac9b9807ad8",
+    "src/fluidMaterialGpu.ts": "08d9bf2de4c7c59399f01690e50196671ef5350d383de19d6e0ff0e4fd8e0d00",
+    "src/fluidMaterialGpu3d.ts": "f40afcfb3389a67dc8ee0a1d603a2c202f7dc09be3700962de54935d035f3453",
+    "src/fluidMaterialSnapshot.ts": "0bd23785bc44a490b5a7a8a093d4ee95cde1ad7c0461c1435749603724a2e7cf",
+    "src/fluidRenderer3d.ts": "c01a783b4a1593819be256dc4e71ade1cd6b3c128b0469a62912b622bc1361a1",
+    "src/frameCapture.ts": "10f23db6bdc13947c64f1d25f751b256ca5fe5924848d31b85952a4ffec5645b",
+    "src/frameMetrics.ts": "c2efbceb8ee87e820158c520d2087fd25534fc97d699faa27beecef28a2318ae",
+    "src/gizmo.ts": "2eaf32894c189d6af08bc2474a189be3ebbe6971be8e88e423e34e37758cceea",
+    "src/glbMesh.ts": "88a53604797c7b77a954d9274d432bb68831303a7768c77e5193e0ff64a8256e",
+    "src/globals.d.ts": "34bcb3ef5e9e644c20082e1362e0bcfa5f2a34b0eec6e1f43a997d42221e476a",
+    "src/gpuExclusive3d.ts": "b281ef7118e211ae94e1d59029c3eb6554821caed4d1cc51d4d75bdc7042f439",
+    "src/gpuFrameGrab.ts": "a4baed94c8c0b88d06661de58c8019c5b6e6578e26c9906dc034b788e6774ed3",
+    "src/gpuParams.ts": "a00b818bf9f7074932d82adb9c3dbd6329f79f8f3e4e3efc195356153c14791b",
+    "src/gpuProfiler.ts": "18325e974ef2f18bb3e092c3e32bebabd91ad91358d96759e74d38b8eba8509f",
+    "src/guidedCoach.ts": "6e1b999660aeee938c8107c4f99eaf1bcc3f1434904013cbfa1224b8f9baa725",
+    "src/guidedExperience.ts": "f41606c3f8cb597507c6081b443f1070de74bde9d4bfb3ef4411d35ff0c18236",
+    "src/heightfieldRender3d.ts": "115912b969538ee44f1cac0de8bb3975c31464138428b001daf9cd52b6727010",
+    "src/heightfieldSurface3d.ts": "7048c9077480ae146c097d7cf4707a55532ada9c0339af52f55bad4ff8a900b6",
+    "src/hudCopy.ts": "357c8bb315fcb4396d187b53233f4c78571a5eb5d155b8a5d4fe79503281a234",
+    "src/hybridSheet3d.ts": "72e3d8f4fbc5b35e71d29cb8fa96a67853ba24e917ae9ce88681cc48c18a41f2",
+    "src/ibl.ts": "2e71c08d3c67808034f8690bae560c34f9c649e3bd3b7f67115090060d0620b0",
+    "src/inkDiffusion2d.ts": "6df7726ce98013639cfb737c2461e3dc3ac27e7d38faf3051a46bf4ed9388dc9",
+    "src/inkDiffusionGpu2d.ts": "685933b409a2ce5ae878fa2d7d207c7784229414f29828d98a062629d3ca3285",
+    "src/inkField2d.ts": "2f6408d1fbf9b5431ce0eaf5b0e0824ea843907784b17e430cd30038dbabd983",
+    "src/inkOptics2d.ts": "5cd3a4317029c93724ba0db72f277baf8629d32506d23e824eceb82d528498fd",
+    "src/inkShade2d.ts": "e1b9f7f09b41e7dec1919849571d6b103288af2a97648085a353561dfef4a205",
+    "src/inspectorRatio.ts": "3e7e9a3b523f52f06ae10ee56fca222e2bd2bf51abafe09544345b9c102e6838",
+    "src/ipbf.ts": "2ac1d32263081dd238f122ff4faeae6d160e9693ce8eca65d0f74e12b71b9c10",
+    "src/jacobiMomentum.ts": "3beba21dc6da48fe01dc96a011ddd7918abc42de6e2691466b8650654edaeed2",
+    "src/keyboardMap.ts": "695ba49fdfa5a012b3b443812382e16fcf20ea16613cf229c75eb91a50c90c7e",
+    "src/keyboardTarget.ts": "0337c07861278e706a138fbfce83f80c98b8d839e1c0d7d7d8e658856029a059",
+    "src/lampCapability.ts": "1792bf02ac318042bc00a36820a088fdb97376363212dc755407e024d6292526",
+    "src/lampCaustic3d.ts": "b45950bb4d08fb9ed64f36e96bb79736dd5d20cf03142fc67bcbcbc1be36bc2c",
+    "src/libraryOp.ts": "d01dde547f6a2d778c5cafdf1464f1ad36869195b367c66f00502d9e1b7b35f1",
+    "src/light2d.ts": "d55b0cc4017353427ab4d3f1e1574b2b9c733a0e59876aa497ab9099878f0db7",
+    "src/light3d.ts": "1a759a67fccc1418a3e03361c35d81a308169b768dbc451d47b614966b79751f",
+    "src/lightPlacement3d.ts": "4f924f31050433f62f6c222880e2b6bac8e8efebf556818242be8f71a7a6f5cd",
+    "src/lightingAmbiance3d.ts": "d019e00e5c28343c8b8fe40c045ce2f5278ec3e36cc74a0322c51fc63abad0d4",
+    "src/localLights3d.ts": "2cc5e9a1a64c7c6dc52227b64fc9e940935bd65f020ec38ed59635bf25e92a62",
+    "src/main.ts": "b3f868695df1c4a9eb347f1ea3d8c390a98dbfd6191f04c9b497de7194076fd0",
+    "src/main3d.ts": "6dd6fce733b68e9d69379c6060117daa72eb692b79cd48681ec835301071ef7b",
+    "src/meshWaterline3d.ts": "d98659afea5a02744abbac49b645f80553b290eb7f42677b7c600ecb86584cbc",
+    "src/navigation3d.ts": "29945b1dda383ecfd6a6b3dfbb7ef08468ae4dda69f274f0e9500382453e1121",
+    "src/numericField.ts": "dd2e5f7cfb64ca34a18a2076748cd656e5bce9f29697aea158843d898e39aa15",
+    "src/opticalWorldGeometry.ts": "4bfb04759288ba7b2ec2760b11cc63668864704e3d6d06eb6acf0e09ae05ef89",
+    "src/opticalWorldGeometryWgsl.ts": "f17d8e10e49e60c369494c21bef5edc18380616f9f9581231f8d8b1c142ed7d9",
+    "src/opticalWorldTransport.ts": "336ec6e2fb8b2569435ca518a33bd6767258a43c195bfeab3517caa733c9e593",
+    "src/panel.ts": "57d0795cd50d41f5229b3b66a63c90cad45a82ec18382b4c1344fda1847899f6",
+    "src/pbfConstraint.ts": "ae4371eb5f303245802b5dc69e1395f9966e4cc9245df59404b2f5d05f0a3264",
+    "src/pbrTextures3d.ts": "66ef32ba87d826c557b739caaeb2a3ba9545d19e749df130a3edbaf4279bf6f8",
+    "src/persist.ts": "d60a91869dc02834c68ef4000f343fbb05a44cda1666c887b9ea17cfd5b23b9b",
+    "src/pick3d.ts": "45980230fd025fe15d54fe1689a292603eb3f9a84a259a2b3e60678875f0f25f",
+    "src/playbackRate.ts": "3401a9c9d02ae7563466d1050b8e550d92f0851d8e16ca8815904ce3d59f8274",
+    "src/presets.ts": "c8d1fc1188a03ca1d452cb377bb7ed4e239b475bb91fce4669cf23ba035f36eb",
+    "src/reconstruction3d.ts": "8cc2d3a446db9549ac7cda2fe6522f0a2d36f5c0e2e8eaaaecd435ce9f157491",
+    "src/render3d.ts": "8fec0e55c4fb4d9582d169896d9a76cbd30ce77b5a370f9be56de7c0188fce38",
+    "src/renderInvalidation.ts": "89eec2ab1f348c88d8d0995285171e7892a84fc66e29761f4637d3383a529eed",
+    "src/renderSafety.ts": "a371930b8435b73be666fbf79a7fe08a6e1163eb2ae224105be5970641f31765",
+    "src/renderTargetAllocation3d.ts": "d4fc9b6d0b7818e1ed85ed94de15e51a1ea7fa85591ad59bba03284e2136aad4",
+    "src/renderer.ts": "528adc67fc691371f5653f18bc4279a8d31f3b0666dd1fe66978bd3449766bad",
+    "src/resourceScope.ts": "8beefa90952f627138bf9dfff5bcc02b04c108dc0bd9481dde67df4fb585c1a6",
+    "src/runtimeCopy.ts": "fd14d88de6221643b3fb4f1bbca3a00ee39a8d64166269e72a119233c546e0c5",
+    "src/sceneCommands.ts": "9e3e9a8228cb204a2f79fa5672ea31c396ece2c3624209649371958755f75ddb",
+    "src/sceneDocument.ts": "c350d27b7f589ee84db8b0638728a0048c8e6780a878f2082eb3471224afd009",
+    "src/sceneEdit.ts": "4c1f89d6b8edfc23b4bfeb81350ba8dad7b065a30c7521b9abf330832a042637",
+    "src/sceneLibrary.ts": "3f3f4206418d05ec652494afa705f79d952b25b8f1973d782db758fdb29d4d72",
+    "src/sceneLibraryBar.ts": "4dfade0e5e58b77aff1c6650a61f62a0e7ec8141889c4b73315052bcf54903ae",
+    "src/scenePersist.ts": "bec2b6d6d4cbd0cd5ad3306339695acbed6104bdf3b3580f24cbcab7a087f421",
+    "src/sceneVisible3d.ts": "709bbef000a15129d77a5c16b91f2d61ce6ac9f7480e72c26c78ddb4a63e581b",
+    "src/scenes2d.ts": "6bc70828cee9141c7d97b7298241eb84018409bc1f3e4a3ab498cd0638a23e1d",
+    "src/scenes2dBar.ts": "16259db4ef2f8d6c45b38f9567b568f09a1866216d5614f8035ce42d348b8534",
+    "src/shaders/3d/bodySdf.ts": "d10570847854676bdb54403da2b6befd077bf6307211a4ccce7dd17cfbcef288",
+    "src/shaders/3d/entryPoints.ts": "1bc40fed886b4a28aca4dbb324c585a4afff506a51982ebe10fd0d20c51677d4",
+    "src/shaders/3d/head.ts": "5800bd5ce873e5ee9deaf29f52cd925c270d131180bf49679316923079a8c71c",
+    "src/shaders/3d/heightfieldGuide.ts": "191f8954db3b2e71cc44afcdf066dd1264dc828678417c4f6db08fc7c2b31818",
+    "src/shaders/3d/kernels.ts": "e5391ec31cbc593f471aa41c9c9bbf496a018b1badb5b011c47c258a3554bb6e",
+    "src/shaders/3d/shade.ts": "10b73663a406cff30384cf12fa945bc0d61b958401ce754df2c614a7a31290d6",
+    "src/shaders/3d/ssfrPass.ts": "b775e3aeff7bb5862058aafec5b9676924f9bf15301d29c4e29353f5a9eb6cdc",
+    "src/shapeMatch.ts": "295a904a294002ea10237fd6ae8a8e5a9bc77231e4369b9fc6324e9090ad2d63",
+    "src/sheetSpecular3d.ts": "0073e31b4aebc6f8ae970acd3d4530155b864b4216d9fa44a4194f7287e55e30",
+    "src/sim.ts": "10e831f4fcdc20f3715e37c120f2ff9b82d5eb244dc1d530672b2ede7fba62f7",
+    "src/sim3d.ts": "50f36c5f195e31d2e818581be47fe4e8e87598f28f1e087a80a1d85aa6f1489d",
+    "src/simGpu.ts": "28784d1a203ca046508ca755486eabf740fc009cd407dab0c85f4cc8a1ade8ee",
+    "src/simPassPlan.ts": "e489996e5b29d7535c61427b1c616d706729a4e3d5d15dd077e373c9b252f766",
+    "src/splash.ts": "8df709d242015f04b547960d1175d2408836b2ea46933f8a15db7dd709c9cd67",
+    "src/ssfr.ts": "1bab30d8bfac279c6682b9b7425e85fa2eb9487349d35b65b598cb2e643c4d53",
+    "src/stirAudit3d.ts": "f5d4dae052af0de1b16c22f7fddf0b7af63a9c93de992800b050b2712093ec7b",
+    "src/stirCommand2d.ts": "2a1e757a584364f186344354371eabbaca861daf1c12fa6cf5c9140e98d4c495",
+    "src/stirCommand3d.ts": "39953b06c9dcad96a282afaf72b0662dfe3409755542cc1544886960bbc35d0e",
+    "src/stirControls.ts": "d0bb8b7a3be06a36292da70ecc1ec7b306bf326697ced97a98930fc8d6598ea5",
+    "src/tapAsset3d.ts": "b71f33b31e7eec8d3a2ce813ea1f948fb04b7c168c820aee8dbf89c3870296d0",
+    "src/tapPlacement3d.ts": "edd806fc99253ea3310f0487b4605d051910a99f4883ca062e073c714e86b5c5",
+    "src/tileTex.ts": "53be20a2d331a41fbacca64f6b565458ee14bb6fe8bd95840e49f0df6cb7a041",
+    "src/traction.ts": "2b2dba12722a4bcb27eeba9fd8a5d4fc26739a26f61888da35381630c2c1715c",
+    "src/visualQuality.ts": "ed0cabda0d6ede34c161a4c14227f3b7eaaa013554b974bdf005137315d9ec1f",
+    "src/waterContact3d.ts": "b78669819cbee4a877a80e94c36311a92cacfd743dcd4a9520dacf7a09952444",
+    "src/waterLevel3d.ts": "bac72d767c7621bee04cf3d413f3f52051e4abea8bb58db96ac80008f2e2c40b",
+    "src/waterMedium3d.ts": "e13cb80531c02b05a3910d850e5e1ca963b73e1c7d0103f79c839e9155077d29",
+    "src/waterPiston.ts": "d9c87753ac340732c01d592f2ad27e99410f373c1715e055ac3c7635f7434b9d",
+    "src/wgsl.ts": "091b1877472efec80037b04c883d3c9f4cef693bc7bdf7c9af9a8891e255f8ff",
+    "src/wgsl3d.ts": "fd3bcaf900a22f90c04686bc59010502ef8858af8da4c486d01fbc248e797fdc",
+    "src/wgslAudit.ts": "e390a9c9bcd8598dc83fe01239c5fbd33529817bdd04f1a3c40e05db0ca5f047",
+    "src/wgslComp.ts": "c90db08f997e87dce55f855699790fe3af45897b929160ec3f26c46ed649e90f",
+    "src/workshopAudio.ts": "7251af618d74b78bf420a85cc5f5be3285c3f01d0b663bb691feecf7e837532d",
+    "src/workshopAudioBar.ts": "24677fe1b2b4c34a0c9b8057259be1fb6fccabf7f12c82dd8c6ec5140c450e18",
+    "src/workshopDialog.ts": "bdb7c224c248c0f9d3bf3929d7016dcf2b1fed977958107c29a0e2f7fb8f131a",
+    "docs/reviews/2026-10-03-passive-ink-3d//README.md": "6eed0707f5ecfae4c997cfb8c6ac6fab4ed8048214c333d69bf45106699830a9",
+    "docs/reviews/2026-10-03-passive-ink-3d//analyze-ambiguous-raw.mjs": "c1a357849630106cfe86569861548ac3fc4254a2200e6a032dc4d7f35f040ae2",
+    "docs/reviews/2026-10-03-passive-ink-3d//app-probe.mjs": "6eb02a7e6d22a22fa9a23d2db08f497dede8b23054491476d75dd9c24592bf3f",
+    "docs/reviews/2026-10-03-passive-ink-3d//astra-review.md": "8bc3c4cb5bc85a6ec3d31165b94232b27cd95e6752862a3a966b719508473eff",
+    "docs/reviews/2026-10-03-passive-ink-3d//audit-step.mjs": "6646ad8af33c32e65c2ddc649b25aafca6d37df6ecd75ab575a283a279714966",
+    "docs/reviews/2026-10-03-passive-ink-3d//bounds-guard-regression.mjs": "ac75a95872c6f7f8d91855daf188582ce80bb0aad81fe1b59a551b2ee2a333af",
+    "docs/reviews/2026-10-03-passive-ink-3d//browser-app.mjs": "9a47c59bea6be5132dc1233bfbeaf8bce0df62a9eaf18c8f5f79a23ff1838cce",
+    "docs/reviews/2026-10-03-passive-ink-3d//browser-probe.mjs": "4199bbb3cb30ec8a76bc2717b8915a6a1237bc613b3f9fe49e1cbd36f5e195bb",
+    "docs/reviews/2026-10-03-passive-ink-3d//cpu-oracle.mjs": "24175eece3c94fa28fdbf2dc9b6cdff0e2a88cb10e9d302e7cc0406c53034943",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-api.mjs": "89cdd952743c05ce78a28cc4e6276e6ecbfcc8edae36da80bdc2aed344e53096",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-default.mjs": "0ba2fa5b0ac75a9892a51bd3d9ab948b2a755bbdf5e68d6f8c910bc8f2bac7b5",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-faults.mjs": "5c845a9c48aa120225ce2a1c3d5f4aeb2a3be3edf8de8f41ac4b37d882d1c23a",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-growth.mjs": "5a7a828841ceb118d9ebe16f8a3945e29e138bae8203e08dbfd337f895be4aef",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-lifecycle.mjs": "ebc4a738a6ab5933352a8d43c08ae42f59b2d3f2109503b9ada28b848cc00388",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-readcopy.mjs": "e1d0e55af582fadfd2f7957f9ed80f4fdccb9009c01bc3b0bf5912af2b0a4106",
+    "docs/reviews/2026-10-03-passive-ink-3d//gpu-trace.mjs": "4ca7cb7b285cb44aa04591178341bc48e0e98b75f83f9e7ba9a156cfa9a71ce8",
+    "docs/reviews/2026-10-03-passive-ink-3d//implementation-ready.md": "f60170c908ccf489b55e3d38d8dfbd57c19eda5f2d3e878826449690334a3138",
+    "docs/reviews/2026-10-03-passive-ink-3d//off-bounds-probe.mjs": "61edfbff8903d8282dba10e848d7acc90f88b440351d891dcfe879b0175e3116",
+    "docs/reviews/2026-10-03-passive-ink-3d//oracle-cases.mjs": "3f0d41f27b9aeee4afabc092844dac48a3a4ec163a437715db5b7dc83ff1a20f",
+    "docs/reviews/2026-10-03-passive-ink-3d//oracle.mjs": "094a7160b1bed14b5822028acf8a4a610f23c7d06079d48cfa389f2733e35962",
+    "docs/reviews/2026-10-03-passive-ink-3d//probe.html": "b5af4024f5e05107e3ef80a4221df2b3b16040463cf2d079181985e8e1ce8e3e",
+    "docs/reviews/2026-10-03-passive-ink-3d//probe.mjs": "a0c632366a27281831e3e18524aefbe6076dce9a2a7733f979f4cd5b8f9c3c3c",
+    "docs/reviews/2026-10-03-passive-ink-3d//protocol.md": "3a14a9e42e1227bf343a0f5bdb4536c7755db3b3c4e800f5fd2bdca46bd885b3",
+    "docs/reviews/2026-10-03-passive-ink-3d//run-cpu-oracle.mjs": "c93b0c922e67db8ae723df43608b0b54f0aaad961352c4ea77f65d762776ee9e",
+    "docs/reviews/2026-10-03-passive-ink-3d//source-map.md": "e70347823849def5891d4dd2a5303394dad3cb20f71ed3704eed93d40c9ae2f3",
+    "docs/reviews/2026-10-03-passive-ink-3d//verify-alias-provenance.mjs": "16f03f85301e5b5b3e70b7eb14a5c88e0c398be5dad4b8616f8e1cdc57da0cc8",
+    "docs/reviews/2026-10-03-passive-ink-3d//verify-diagnostic-provenance.mjs": "c3fd5dc54db6371a72f9d208a9d9d625805433a1de74deef807bb26e0420db16",
+    "docs/reviews/2026-10-03-passive-ink-3d//verify-validation-copy.mjs": "2e53d396a332a2b1f813a94c074aab2d598202e27235a4a5a49bdae01db87ffb",
+    "docs/contracts/passive-ink-m4-2026-10-03.md": "a541c72faa0eaf5890115226e6d2c3cebdf59eb13fa6f59ededeead6028bf4a9",
+    "docs/contracts/fluid-material-ink-2026-10-02.md": "58b7b2e9132ee32f2ee93574a05e6e0348a158e950e0c24fb4bca590aecc4478"
+  },
+  "sourcesUnchanged": true,
+  "pageErrors": [],
+  "gpuErrors": [],
+  "rawFiles": [
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-healthy-diagnostic-priority-s0-beforeb.u32",
+      "bytes": 1261876,
+      "sha256": "1fb53f5445b50a2200a26d9bf072fe565db8a05c4ed30fc1462e3c19768faf2a"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-healthy-diagnostic-priority-s0-sorted.u32",
+      "bytes": 624000,
+      "sha256": "016c336810e3ab76cc99c8f1d68ccab1ad0b5051c0f6f6a64752f0589b8f9c37"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-healthy-diagnostic-priority-s0-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "d13ca77b3051fbdad1c90607afb62944b3cb2d9d8c961bae00243ce175189435"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-healthy-diagnostic-priority-s0-final.u32",
+      "bytes": 624128,
+      "sha256": "3b083fc73a17a6d8b23663f06790c3ccfb47cd814e0a670269634fb996a5a338"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-healthy-diagnostic-priority-s1-beforeb.u32",
+      "bytes": 1261876,
+      "sha256": "edb679dedc4cf35f5181d6f4b8cbb77aa4c6af3fae63ddda0910660872251960"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-healthy-diagnostic-priority-s1-sorted.u32",
+      "bytes": 624000,
+      "sha256": "1fb0ba2302e1320adbc3715dbf00cffdec24cea7c3c25bf2d79f028172d32aa0"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-healthy-diagnostic-priority-s1-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "c0bd96dbd6edb81f9fcf5be63b81503d9062901f94c0a9134e8218c178878ffc"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-healthy-diagnostic-priority-s1-final.u32",
+      "bytes": 624128,
+      "sha256": "e2ffd551fbc4e37efa51005e6a7f950d89c14f76da2d1bdfbb273cf7e5f506cf"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-red-gather-skip-beforeb.u32",
+      "bytes": 1261876,
+      "sha256": "f2f6403386d2bd96a7b14b4e510234ad3a3bf0745f02b71ef0bf26eb1e072052"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-red-gather-skip-sorted.u32",
+      "bytes": 624000,
+      "sha256": "e4b10ac641faca754c2b4dbe0f67bd7dc7d23e915f7de6e57fd3851a1776828d"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-red-gather-skip-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "28556eb44ce70e47ddc0ce83a5f8dd50898367c63f4c94bab5a8d6f8142c497f"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-red-gather-skip-final.u32",
+      "bytes": 624128,
+      "sha256": "deaeed2d7f967cbf26541a215fae7799bf253d51ff7c6513e9e7c43aa63254a7"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-red-gather-lateb-beforeb.u32",
+      "bytes": 1261876,
+      "sha256": "10e2eac84c80a675c19f0df614ca91593875b010a0b1d9c3d8741c590791a06b"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-red-gather-lateb-sorted.u32",
+      "bytes": 624000,
+      "sha256": "979c625e6fecd143ad3289f3d154b79c7f7480be48608770efe1e4a44eca12a1"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-red-gather-lateb-beforecompactb.u32",
+      "bytes": 1056064,
+      "sha256": "61b176d5da7844ca0c6d86731fdc468224a6a09d47dbf18e005b0ca2a097337b"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-red-gather-lateb-final.u32",
+      "bytes": 624128,
+      "sha256": "d2af539e8b35c70d6662cb3b3b2c494033dbf44708c1d11934791d5c85450cd0"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-red-gather-truncate32768-beforeb.u32",
+      "bytes": 3787844,
+      "sha256": "91f6e0c1710b69cb35a40358c121d401866de7ef67a1dff8aa586ab38a3fec2e"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-red-gather-truncate32768-sorted.u32",
+      "bytes": 1876992,
+      "sha256": "6bbca5e908b628b0df79f524d923698a20bb074cccf1738dce4764e19c0fee09"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-red-gather-truncate32768-beforecompactb.u32",
+      "bytes": 3176512,
+      "sha256": "0cbea56e17873889eedbddb5db2d13ee6988df77068f2395bad8ed7bd49416e7"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-red-gather-truncate32768-final.u32",
+      "bytes": 1877120,
+      "sha256": "0b13180b2acdad81b456520d9b784a65c9686a598c58633ab2dc94d43ec9b3f8"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-red-journal-before.u32",
+      "bytes": 577536,
+      "sha256": "446cebf9f28101b1baa05bfc5a1d433569813284a5e3e347448ad346bb452d3a"
+    },
+    {
+      "file": "output/playwright/passive-ink-3d/murmwhm6-red-journal-after.u32",
+      "bytes": 577536,
+      "sha256": "6ebd3c0d3e176fb5752ab09ab778af0f3447818ee167ee2414fa4a4449c99a72"
+    }
+  ],
+  "sourceArtifacts": [],
+  "generatedAt": "2026-10-03T00:09:11.227Z",
+  "previousReportArchive": "docs/reviews/2026-10-03-passive-ink-3d/gpu-result-history-12.json"
+}

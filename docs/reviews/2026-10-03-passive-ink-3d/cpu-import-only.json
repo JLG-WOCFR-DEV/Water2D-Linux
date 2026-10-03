@@ -1,0 +1,8 @@
+{
+  "portlyJob": "tmp_a51c6a56",
+  "exitCode": 0,
+  "entryPoint": "cpu-oracle.mjs",
+  "checksExecuted": false,
+  "scope": "Module loaded only. cpuOracleReport was exported but not called. This result is not a passing oracle validation.",
+  "correction": "run-cpu-oracle.mjs calls the report, writes source hashes and returns its assertion exit status."
+}

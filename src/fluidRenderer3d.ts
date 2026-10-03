@@ -158,6 +158,27 @@ export function bindFluidRenderer3D(renderer: FluidRenderer3D, bindings: FluidRe
   renderer.indirectBuf = bindings.indirect ?? null;
 }
 
+/**
+ * Prepare capacity-dependent bind groups on a private stage. The caller must
+ * run this inside its allocation scopes and hold the shared GPU reservation
+ * until the returned, allocation-free commit and the simulation commit finish.
+ */
+export function prepareFluidRendererParticleCapacity3D(
+  renderer: FluidRenderer3D,
+  bindings: Pick<FluidRendererBindings3D, 'particles' | 'anisotropy' | 'surfaceIndices' | 'surfaceIndirect'>,
+): () => void {
+  const stage = Object.create(renderer) as FluidRenderer3D;
+  stage.attachParticles(bindings.particles);
+  if (bindings.anisotropy) stage.attachAniso(bindings.anisotropy);
+  if (bindings.surfaceIndices && bindings.surfaceIndirect) {
+    stage.attachSurfaceSelection(bindings.surfaceIndices, bindings.surfaceIndirect);
+  }
+  const changes = Object.entries(stage);
+  return () => {
+    for (const [key, value] of changes) Reflect.set(renderer, key, value);
+  };
+}
+
 export async function createFluidRenderer3D(
   kind: FluidRendererKind3D,
   canvas: HTMLCanvasElement,
