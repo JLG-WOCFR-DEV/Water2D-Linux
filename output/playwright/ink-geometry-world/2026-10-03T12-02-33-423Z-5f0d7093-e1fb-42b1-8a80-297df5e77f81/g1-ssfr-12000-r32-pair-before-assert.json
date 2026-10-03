@@ -1,0 +1,42 @@
+{
+  "radius": 32,
+  "sourceFields": [
+    {
+      "key": "pv",
+      "same": true
+    },
+    {
+      "key": "alive",
+      "same": true
+    },
+    {
+      "key": "parts",
+      "same": true
+    },
+    {
+      "key": "g",
+      "same": true
+    },
+    {
+      "key": "index",
+      "same": true
+    },
+    {
+      "key": "wave",
+      "same": true
+    },
+    {
+      "key": "draw",
+      "same": true
+    }
+  ],
+  "descriptorsSame": true,
+  "clipsSame": true,
+  "geometryNodesSame": true,
+  "queriesSame": true,
+  "Q": [
+    0,
+    4.807434944937995
+  ],
+  "velocityArchived": false
+}

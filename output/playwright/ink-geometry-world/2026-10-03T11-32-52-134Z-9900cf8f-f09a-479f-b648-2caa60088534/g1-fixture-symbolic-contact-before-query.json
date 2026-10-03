@@ -1,0 +1,265 @@
+{
+  "name": "g1-fixture-symbolic-contact",
+  "capacity": 2,
+  "synthetic": true,
+  "descriptorRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/g1-fixture-symbolic-contact-declared-synthetic-proxy.u32",
+    "bytes": 416,
+    "sha256": "f69307bb26b3ec57eee1aef959c4eb729ebc1dc693f95e11fd46a01f540e6103"
+  },
+  "parameters": {
+    "min": [
+      -100,
+      -100,
+      -100
+    ],
+    "max": [
+      100,
+      100,
+      100
+    ],
+    "tapXZ": [
+      0,
+      0
+    ],
+    "lip": 0
+  },
+  "queries": [
+    {
+      "p0": [
+        -4,
+        0,
+        0
+      ],
+      "p1": [
+        4,
+        0,
+        0
+      ],
+      "lambdaMin": 0,
+      "lambdaMax": 1
+    }
+  ],
+  "reference": {
+    "profile": "published-proxy-volume-v1",
+    "authority": "real-exact published f32 G/sc",
+    "enumeration": "all draw descriptors without BVH",
+    "identity": {
+      "sessionGeneration": 1,
+      "ownerGeneration": 2,
+      "materialEpoch": 3,
+      "submittedMaterialRevision": 4,
+      "physicalRevision": 5,
+      "geometryRevision": 6,
+      "renderProducerRevision": 7,
+      "capacity": 2
+    },
+    "census": {
+      "capacity": 2,
+      "drawCount": 2,
+      "valid": 2,
+      "absent": 0,
+      "invalid": 0,
+      "outside": 0
+    },
+    "status": "complete",
+    "failures": [],
+    "bounds": [
+      {
+        "pi": 0,
+        "status": "regular",
+        "min": [
+          -2.0000000000000004,
+          -1.0000000000000002,
+          -1.0000000000000002
+        ],
+        "max": [
+          5e-324,
+          1.0000000000000002,
+          1.0000000000000002
+        ],
+        "center": [
+          -1,
+          0,
+          0
+        ],
+        "radiusSquared": [
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ]
+        ],
+        "clipMin": [
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ]
+        ],
+        "clipMax": [
+          [
+            "100",
+            "1"
+          ],
+          [
+            "100",
+            "1"
+          ],
+          [
+            "100",
+            "1"
+          ]
+        ],
+        "empty": false
+      },
+      {
+        "pi": 1,
+        "status": "regular",
+        "min": [
+          -5e-324,
+          -1.0000000000000002,
+          -1.0000000000000002
+        ],
+        "max": [
+          2.0000000000000004,
+          1.0000000000000002,
+          1.0000000000000002
+        ],
+        "center": [
+          1,
+          0,
+          0
+        ],
+        "radiusSquared": [
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ]
+        ],
+        "clipMin": [
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ]
+        ],
+        "clipMax": [
+          [
+            "100",
+            "1"
+          ],
+          [
+            "100",
+            "1"
+          ],
+          [
+            "100",
+            "1"
+          ]
+        ],
+        "empty": false
+      }
+    ],
+    "queries": [
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0.24999999999999997,
+              "hi": 0.25000000000000006,
+              "value": 0.25,
+              "roles": 1,
+              "pi": 0,
+              "possiblePIs": [
+                0
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 0.75,
+              "hi": 0.75,
+              "value": 0.75,
+              "roles": 1,
+              "pi": 1,
+              "possiblePIs": [
+                1
+              ],
+              "witnessAmbiguous": false
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          3.9999999999999987,
+          4.000000000000002
+        ],
+        "metric": [
+          8,
+          8
+        ],
+        "insideInitial": false,
+        "insideFinal": false,
+        "leafIntervals": 2,
+        "referenceCandidateVisits": 2,
+        "referenceBBoxRejections": 0,
+        "referenceRootTests": 2,
+        "query": {
+          "p0": [
+            -4,
+            0,
+            0
+          ],
+          "p1": [
+            4,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      }
+    ],
+    "componentOnly": true,
+    "G": false,
+    "O": false
+  },
+  "observations": [],
+  "queryInputRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/g1-fixture-symbolic-contact-declared-query-input.u32",
+    "bytes": 64,
+    "sha256": "2beb3b401db97bce300cb3a01b67794c138ff585440fb96ce9453111a41409b6"
+  }
+}

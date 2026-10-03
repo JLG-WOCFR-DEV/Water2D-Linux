@@ -1,0 +1,649 @@
+{
+  "name": "g1-fixture-sphere",
+  "capacity": 1,
+  "synthetic": true,
+  "descriptorRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/g1-fixture-sphere-declared-synthetic-proxy.u32",
+    "bytes": 336,
+    "sha256": "c8e89ee7170693ce50af4cc70dd0d88f94f6436c364654d0ee6fb9d54f67ae32"
+  },
+  "parameters": {
+    "min": [
+      -100,
+      -100,
+      -100
+    ],
+    "max": [
+      100,
+      100,
+      100
+    ],
+    "tapXZ": [
+      0,
+      0
+    ],
+    "lip": 0
+  },
+  "queries": [
+    {
+      "p0": [
+        -3,
+        0,
+        0
+      ],
+      "p1": [
+        3,
+        0,
+        0
+      ],
+      "lambdaMin": 0,
+      "lambdaMax": 1
+    }
+  ],
+  "reference": {
+    "profile": "published-proxy-volume-v1",
+    "authority": "real-exact published f32 G/sc",
+    "enumeration": "all draw descriptors without BVH",
+    "identity": {
+      "sessionGeneration": 1,
+      "ownerGeneration": 2,
+      "materialEpoch": 3,
+      "submittedMaterialRevision": 4,
+      "physicalRevision": 5,
+      "geometryRevision": 6,
+      "renderProducerRevision": 7,
+      "capacity": 1
+    },
+    "census": {
+      "capacity": 1,
+      "drawCount": 1,
+      "valid": 1,
+      "absent": 0,
+      "invalid": 0,
+      "outside": 0
+    },
+    "status": "complete",
+    "failures": [],
+    "bounds": [
+      {
+        "pi": 0,
+        "status": "regular",
+        "min": [
+          -1.0000000000000002,
+          -1.0000000000000002,
+          -1.0000000000000002
+        ],
+        "max": [
+          1.0000000000000002,
+          1.0000000000000002,
+          1.0000000000000002
+        ],
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "radiusSquared": [
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ]
+        ],
+        "clipMin": [
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ]
+        ],
+        "clipMax": [
+          [
+            "100",
+            "1"
+          ],
+          [
+            "100",
+            "1"
+          ],
+          [
+            "100",
+            "1"
+          ]
+        ],
+        "empty": false
+      }
+    ],
+    "queries": [
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0.3333333333333333,
+              "hi": 0.33333333333333337,
+              "value": 0.33333333333333337,
+              "roles": 1,
+              "pi": 0,
+              "possiblePIs": [
+                0
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 0.6666666666666666,
+              "hi": 0.6666666666666667,
+              "value": 0.6666666666666667,
+              "roles": 1,
+              "pi": 0,
+              "possiblePIs": [
+                0
+              ],
+              "witnessAmbiguous": false
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          1.999999999999999,
+          2.0000000000000013
+        ],
+        "metric": [
+          6,
+          6
+        ],
+        "insideInitial": false,
+        "insideFinal": false,
+        "leafIntervals": 1,
+        "referenceCandidateVisits": 1,
+        "referenceBBoxRejections": 0,
+        "referenceRootTests": 1,
+        "query": {
+          "p0": [
+            -3,
+            0,
+            0
+          ],
+          "p1": [
+            3,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      }
+    ],
+    "componentOnly": true,
+    "G": false,
+    "O": false
+  },
+  "observations": [
+    {
+      "name": "g1-fixture-sphere-nominal",
+      "plan": {
+        "capacity": 1,
+        "height": 0,
+        "leafCount": 1,
+        "nodeCount": 1,
+        "descriptorOffset": 320,
+        "nodeOffset": 400,
+        "packageBytes": 432,
+        "uniformBytes": 256,
+        "queryCapacity": 1,
+        "componentCapacity": 512,
+        "budgetScale": 1,
+        "queryInputBytes": 64,
+        "queryStrideBytes": 16448,
+        "queryOutputBytes": 16448,
+        "residentBytes": 17264,
+        "queryStageBytes": 16448
+      },
+      "packageRaw": {
+        "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/g1-fixture-sphere-nominal-full-geometry-package.u32",
+        "bytes": 432,
+        "sha256": "70e9550e9ee4cb905877896de40d84adbe20acf9e514e9f90fb406326c802e3d"
+      },
+      "queryRaw": {
+        "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/g1-fixture-sphere-nominal-query-results.u32",
+        "bytes": 16448,
+        "sha256": "ffbb14c6db5cb05417dd9bc9baea4cef4fdf87a127b4ad82aa1956bb27e56e26"
+      },
+      "diRaw": {
+        "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/g1-fixture-sphere-nominal-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "5156c34c8355f72fb3af3df09256084c8d0650ef917bcc94f532e10baa806c97"
+      },
+      "diagnostic": {
+        "current": true,
+        "faultFlags": 0,
+        "geometryRevision": 1,
+        "submittedGeometryRevision": 1,
+        "componentStatus": "complete",
+        "capacity": 1,
+        "drawCount": 1,
+        "valid": 1,
+        "absent": 0,
+        "invalid": 0,
+        "outside": 0,
+        "nodeCount": 1,
+        "nodeLeafCount": 1,
+        "matrixUnsupported": 0,
+        "clipUnresolved": 0,
+        "emptyClipped": 0,
+        "profile": "published-proxy-volume-v1",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "expectedNodeCount": 1
+      },
+      "queryRevision": 1,
+      "queries": [
+        {
+          "statusCode": 3,
+          "reasonCode": 4,
+          "componentStatus": "unresolved",
+          "reason": "roots",
+          "count": 0,
+          "flags": 0,
+          "insideInitialKnown": false,
+          "insideFinalKnown": false,
+          "insideInitial": null,
+          "insideFinal": null,
+          "zeroSegment": false,
+          "nodeVisits": 1,
+          "leafTests": 1,
+          "sweeps": 1,
+          "rootIterations": 24,
+          "geometryRevision": 1,
+          "length": [
+            0,
+            0
+          ],
+          "boundaryUncertaintyWorld": 0,
+          "maximumEndpointWidthWorld": 0,
+          "validProxyCount": 1,
+          "queryRevision": 1,
+          "queryId": 0,
+          "components": []
+        }
+      ],
+      "summary": {
+        "queries": 1,
+        "complete": 0,
+        "unresolved": 1,
+        "unsupported": 0,
+        "useful": 0,
+        "maximumNodes": 1,
+        "maximumLeaves": 1,
+        "maximumSweeps": 1,
+        "maximumRoots": 24,
+        "maximumComponents": 0
+      },
+      "sourceIdentity": {
+        "sessionGeneration": 1,
+        "ownerGeneration": 2,
+        "materialEpoch": 3,
+        "submittedMaterialRevision": 4,
+        "physicalRevision": 5,
+        "geometryRevision": 6,
+        "renderProducerRevision": 7,
+        "capacity": 1
+      },
+      "reference": {
+        "profile": "published-proxy-volume-v1",
+        "authority": "real-exact published f32 G/sc",
+        "enumeration": "all draw descriptors without BVH",
+        "identity": {
+          "sessionGeneration": 1,
+          "ownerGeneration": 2,
+          "materialEpoch": 3,
+          "submittedMaterialRevision": 4,
+          "physicalRevision": 5,
+          "geometryRevision": 6,
+          "renderProducerRevision": 7,
+          "capacity": 1
+        },
+        "census": {
+          "capacity": 1,
+          "drawCount": 1,
+          "valid": 1,
+          "absent": 0,
+          "invalid": 0,
+          "outside": 0
+        },
+        "status": "complete",
+        "failures": [],
+        "queries": [
+          {
+            "componentStatus": "complete",
+            "liquidStatus": "unresolved",
+            "visibilityStatus": "not-evaluated",
+            "components": [
+              {
+                "entry": {
+                  "lo": 0.3333333333333333,
+                  "hi": 0.33333333333333337,
+                  "value": 0.33333333333333337,
+                  "roles": 1,
+                  "pi": 0,
+                  "possiblePIs": [
+                    0
+                  ],
+                  "witnessAmbiguous": false
+                },
+                "exit": {
+                  "lo": 0.6666666666666666,
+                  "hi": 0.6666666666666667,
+                  "value": 0.6666666666666667,
+                  "roles": 1,
+                  "pi": 0,
+                  "possiblePIs": [
+                    0
+                  ],
+                  "witnessAmbiguous": false
+                }
+              }
+            ],
+            "contacts": [],
+            "length": [
+              1.999999999999999,
+              2.0000000000000013
+            ],
+            "metric": [
+              6,
+              6
+            ],
+            "insideInitial": false,
+            "insideFinal": false,
+            "leafIntervals": 1,
+            "referenceCandidateVisits": 1,
+            "referenceBBoxRejections": 0,
+            "referenceRootTests": 1,
+            "query": {
+              "p0": [
+                -3,
+                0,
+                0
+              ],
+              "p1": [
+                3,
+                0,
+                0
+              ],
+              "lambdaMin": 0,
+              "lambdaMax": 1
+            }
+          }
+        ],
+        "componentOnly": true,
+        "G": false,
+        "O": false,
+        "referenceBoundsCount": 1
+      },
+      "statusScope": "published proxies only; liquid unresolved, visibility not evaluated",
+      "buildComparison": {
+        "ok": true,
+        "failures": [],
+        "completeBuildQualified": true,
+        "componentOnly": true
+      },
+      "queryComparison": {
+        "ok": true,
+        "failures": [],
+        "usefulComplete": 0,
+        "unresolved": 1,
+        "insideUnresolved": 0,
+        "componentOnly": true,
+        "liquidQualified": false,
+        "visibilityQualified": false,
+        "G": false,
+        "O": false
+      },
+      "ok": true
+    },
+    {
+      "name": "g1-fixture-sphere-double",
+      "plan": {
+        "capacity": 1,
+        "height": 0,
+        "leafCount": 1,
+        "nodeCount": 1,
+        "descriptorOffset": 320,
+        "nodeOffset": 400,
+        "packageBytes": 432,
+        "uniformBytes": 256,
+        "queryCapacity": 1,
+        "componentCapacity": 1024,
+        "budgetScale": 2,
+        "queryInputBytes": 64,
+        "queryStrideBytes": 32832,
+        "queryOutputBytes": 32832,
+        "residentBytes": 33648,
+        "queryStageBytes": 32832
+      },
+      "packageRaw": {
+        "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/g1-fixture-sphere-double-full-geometry-package.u32",
+        "bytes": 432,
+        "sha256": "70e9550e9ee4cb905877896de40d84adbe20acf9e514e9f90fb406326c802e3d"
+      },
+      "queryRaw": {
+        "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/g1-fixture-sphere-double-query-results.u32",
+        "bytes": 32832,
+        "sha256": "1148620ab837267e515c4425d28aa0753c9544c508962a25918bbecee99e5cbe"
+      },
+      "diRaw": {
+        "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/g1-fixture-sphere-double-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "5156c34c8355f72fb3af3df09256084c8d0650ef917bcc94f532e10baa806c97"
+      },
+      "diagnostic": {
+        "current": true,
+        "faultFlags": 0,
+        "geometryRevision": 1,
+        "submittedGeometryRevision": 1,
+        "componentStatus": "complete",
+        "capacity": 1,
+        "drawCount": 1,
+        "valid": 1,
+        "absent": 0,
+        "invalid": 0,
+        "outside": 0,
+        "nodeCount": 1,
+        "nodeLeafCount": 1,
+        "matrixUnsupported": 0,
+        "clipUnresolved": 0,
+        "emptyClipped": 0,
+        "profile": "published-proxy-volume-v1",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "expectedNodeCount": 1
+      },
+      "queryRevision": 1,
+      "queries": [
+        {
+          "statusCode": 3,
+          "reasonCode": 4,
+          "componentStatus": "unresolved",
+          "reason": "roots",
+          "count": 0,
+          "flags": 0,
+          "insideInitialKnown": false,
+          "insideFinalKnown": false,
+          "insideInitial": null,
+          "insideFinal": null,
+          "zeroSegment": false,
+          "nodeVisits": 1,
+          "leafTests": 1,
+          "sweeps": 1,
+          "rootIterations": 24,
+          "geometryRevision": 1,
+          "length": [
+            0,
+            0
+          ],
+          "boundaryUncertaintyWorld": 0,
+          "maximumEndpointWidthWorld": 0,
+          "validProxyCount": 1,
+          "queryRevision": 1,
+          "queryId": 0,
+          "components": []
+        }
+      ],
+      "summary": {
+        "queries": 1,
+        "complete": 0,
+        "unresolved": 1,
+        "unsupported": 0,
+        "useful": 0,
+        "maximumNodes": 1,
+        "maximumLeaves": 1,
+        "maximumSweeps": 1,
+        "maximumRoots": 24,
+        "maximumComponents": 0
+      },
+      "sourceIdentity": {
+        "sessionGeneration": 1,
+        "ownerGeneration": 2,
+        "materialEpoch": 3,
+        "submittedMaterialRevision": 4,
+        "physicalRevision": 5,
+        "geometryRevision": 6,
+        "renderProducerRevision": 7,
+        "capacity": 1
+      },
+      "reference": {
+        "profile": "published-proxy-volume-v1",
+        "authority": "real-exact published f32 G/sc",
+        "enumeration": "all draw descriptors without BVH",
+        "identity": {
+          "sessionGeneration": 1,
+          "ownerGeneration": 2,
+          "materialEpoch": 3,
+          "submittedMaterialRevision": 4,
+          "physicalRevision": 5,
+          "geometryRevision": 6,
+          "renderProducerRevision": 7,
+          "capacity": 1
+        },
+        "census": {
+          "capacity": 1,
+          "drawCount": 1,
+          "valid": 1,
+          "absent": 0,
+          "invalid": 0,
+          "outside": 0
+        },
+        "status": "complete",
+        "failures": [],
+        "queries": [
+          {
+            "componentStatus": "complete",
+            "liquidStatus": "unresolved",
+            "visibilityStatus": "not-evaluated",
+            "components": [
+              {
+                "entry": {
+                  "lo": 0.3333333333333333,
+                  "hi": 0.33333333333333337,
+                  "value": 0.33333333333333337,
+                  "roles": 1,
+                  "pi": 0,
+                  "possiblePIs": [
+                    0
+                  ],
+                  "witnessAmbiguous": false
+                },
+                "exit": {
+                  "lo": 0.6666666666666666,
+                  "hi": 0.6666666666666667,
+                  "value": 0.6666666666666667,
+                  "roles": 1,
+                  "pi": 0,
+                  "possiblePIs": [
+                    0
+                  ],
+                  "witnessAmbiguous": false
+                }
+              }
+            ],
+            "contacts": [],
+            "length": [
+              1.999999999999999,
+              2.0000000000000013
+            ],
+            "metric": [
+              6,
+              6
+            ],
+            "insideInitial": false,
+            "insideFinal": false,
+            "leafIntervals": 1,
+            "referenceCandidateVisits": 1,
+            "referenceBBoxRejections": 0,
+            "referenceRootTests": 1,
+            "query": {
+              "p0": [
+                -3,
+                0,
+                0
+              ],
+              "p1": [
+                3,
+                0,
+                0
+              ],
+              "lambdaMin": 0,
+              "lambdaMax": 1
+            }
+          }
+        ],
+        "componentOnly": true,
+        "G": false,
+        "O": false,
+        "referenceBoundsCount": 1
+      },
+      "statusScope": "published proxies only; liquid unresolved, visibility not evaluated",
+      "buildComparison": {
+        "ok": true,
+        "failures": [],
+        "completeBuildQualified": true,
+        "componentOnly": true
+      },
+      "queryComparison": {
+        "ok": true,
+        "failures": [],
+        "usefulComplete": 0,
+        "unresolved": 1,
+        "insideUnresolved": 0,
+        "componentOnly": true,
+        "liquidQualified": false,
+        "visibilityQualified": false,
+        "G": false,
+        "O": false
+      },
+      "ok": true
+    }
+  ],
+  "queryInputRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/g1-fixture-sphere-declared-query-input.u32",
+    "bytes": 64,
+    "sha256": "cec9af60e9725cdf513799708aea2eca5a02959390f8d7feb3d8829c1d9a13f7"
+  },
+  "ok": true
+}

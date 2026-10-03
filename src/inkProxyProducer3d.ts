@@ -28,6 +28,7 @@ export const INK_PROXY_PRODUCER_INVENTORY_3D=Object.freeze({
 import type { GpuExclusive3D, GpuLease3D } from './gpuExclusive3d';
 import type { InkRenderSource3D, InkSourceIdentity3D } from './inkRenderSource3d';
 import type { HeightfieldPublication3D } from './heightfieldSurface3d';
+import type { InkGeometryFrameHook3D } from './inkGeometry3d';
 /** No buffer from this packet is owned by the descriptor consumer. */
 export interface InkProxyFrameInputs3D {
   readonly source:Readonly<InkRenderSource3D>;readonly gate:GpuExclusive3D;readonly lease:GpuLease3D;
@@ -51,6 +52,8 @@ export interface InkProxyFrameRequest3D {
   readonly preflight:(inputs:Readonly<InkProxyFrameInputs3D>)=>unknown;
   /** Same encoder; the caller cannot submit separately or change the producer. */
   readonly encode:(encoder:GPUCommandEncoder,packet:Readonly<InkProxyPublication3D>)=>unknown;
+  /** Optional world union immediately after the same descriptor extraction. No shade is changed. */
+  readonly geometry?:Readonly<InkGeometryFrameHook3D>;
 }
 
 export type InkProxyReason3D='busy'|'unsupported'|'source-unavailable'|'stale'|'budget'|'invalid'|'faulted'|'aborted'|'allocation';

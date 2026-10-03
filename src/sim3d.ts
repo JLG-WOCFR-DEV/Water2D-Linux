@@ -292,9 +292,10 @@ export interface Body3D {
 
 // Bac 3D : boîte centrée en x/z, sol y=0
 export interface ParticleCapacityBindings3D {
-  capacity:number;pv:GPUBuffer;vel:GPUBuffer;alive:GPUBuffer;out:GPUBuffer;
+  capacity:number;pv:GPUBuffer;vel:GPUBuffer;readonly alive:GPUBuffer;out:GPUBuffer;readonly materialStateGPU?:GPUBuffer;
   smooth?:GPUBuffer;anisotropy?:GPUBuffer;renderIndex:GPUBuffer;
 }
+export type ParticleCapacityCommit3D=(()=>void)&{validate?:()=>unknown};
 export class Sim3D {
   private ink?:PassiveInkGpu3D;
   private materialGate?:GpuExclusive3D;
@@ -742,10 +743,10 @@ export class Sim3D {
    * canonical particle state. M4 also copies existing render derivatives so a
    * paused renderer can consume the candidate immediately, without a step.
    */
-  async growCapacity(requested:number,signal?:AbortSignal,prepareBindings?:(next:ParticleCapacityBindings3D)=>()=>void,lease?:GpuLease3D):Promise<CapacityResizeResult3D>{
+  async growCapacity(requested:number,signal?:AbortSignal,prepareBindings?:(next:ParticleCapacityBindings3D)=>ParticleCapacityCommit3D,lease?:GpuLease3D):Promise<CapacityResizeResult3D>{
     return this.materialOwned('material-growth',owned=>this.growCapacityUnreserved(requested,signal,prepareBindings,owned),signal,lease);
   }
-  private async growCapacityUnreserved(requested: number, signal?: AbortSignal,prepareBindings?:(next:ParticleCapacityBindings3D)=>()=>void,lease?:GpuLease3D): Promise<CapacityResizeResult3D> {
+  private async growCapacityUnreserved(requested: number, signal?: AbortSignal,prepareBindings?:(next:ParticleCapacityBindings3D)=>ParticleCapacityCommit3D,lease?:GpuLease3D): Promise<CapacityResizeResult3D> {
     if (this._capacityResizePromise) await this._capacityResizePromise;
     signal?.throwIfAborted();
     const pending = this._growCapacity(requested, signal,prepareBindings,lease);
@@ -757,8 +758,8 @@ export class Sim3D {
     }
   }
 
-  private capacityBindings(set:ParticleCapacityGpuSet,capacity:number):ParticleCapacityBindings3D{
-    return {capacity,pv:set.pvBuf,vel:set.velBuf,alive:set.aliveBuf,out:set.outBuf,smooth:set.smoothBuf,anisotropy:set.gBuf,renderIndex:set.renderIndexBuf};
+  private capacityBindings(set:ParticleCapacityGpuSet,capacity:number,material?:MaterialResources3D):ParticleCapacityBindings3D{
+    return {capacity,pv:set.pvBuf,vel:set.velBuf,alive:set.aliveBuf,...(material?{materialStateGPU:material.state}:{}),out:set.outBuf,smooth:set.smoothBuf,anisotropy:set.gBuf,renderIndex:set.renderIndexBuf};
   }
   private prepareCapacityEntries(set:ParticleCapacityGpuSet,capacity:number):{entries:Record<string,GPUBuffer[]>;cache:Map<string,GPUBindGroup>}{
     const stage=Object.create(this) as Sim3D;stage._bgCache=new Map();stage.CAP=capacity;stage.adoptParticleCapacity(set);stage._buildEntries();stage.prepareAllGroups();
@@ -774,7 +775,7 @@ export class Sim3D {
       const pipeline=fields[field] as GPPipe|undefined;if(!pipeline)throw new Error('Missing candidate pipeline '+name);this._bg(name,pipeline);
     }
   }
-  private async _growCapacity(requested:number,signal?:AbortSignal,prepareBindings?:(next:ParticleCapacityBindings3D)=>()=>void,lease?:GpuLease3D):Promise<CapacityResizeResult3D>{
+  private async _growCapacity(requested:number,signal?:AbortSignal,prepareBindings?:(next:ParticleCapacityBindings3D)=>ParticleCapacityCommit3D,lease?:GpuLease3D):Promise<CapacityResizeResult3D>{
     signal?.throwIfAborted();const currentOwner=this.ink,currentEpoch=this.ink?.epoch;const previousCapacity=this.CAP,capacity=fitParticleCapacity3D(requested,this.device.limits);
     let preservedCount=Math.min(this.aliveN||this.N,previousCapacity,capacity);
     if(this.ink?.hasCommands)throw new MaterialError('busy');
@@ -782,7 +783,7 @@ export class Sim3D {
     if(capacity<=previousCapacity)return {changed:false,previousCapacity,capacity:previousCapacity,preservedCount};
     if(!this.ink&&this._pollPromise)await this._pollPromise;signal?.throwIfAborted();await this.device.queue.onSubmittedWorkDone();signal?.throwIfAborted();if(lease)this.materialGate!.check(lease);
     const created:GPUBuffer[]=[];let next:ParticleCapacityGpuSet|undefined,material:MaterialResources3D|undefined;
-    let entries:{entries:Record<string,GPUBuffer[]>;cache:Map<string,GPUBindGroup>}|undefined,commitConsumer:(()=>void)|undefined;
+    let entries:{entries:Record<string,GPUBuffer[]>;cache:Map<string,GPUBindGroup>}|undefined,commitConsumer:ParticleCapacityCommit3D|undefined;
     let spawnData:Float32Array<ArrayBuffer>,spawnAlive:Uint32Array<ArrayBuffer>,zeroVel:Float32Array<ArrayBuffer>;
     const scoped=this.ink?checkedMaterialAllocation3D:checkedRenderTargetAllocation3D;
     try{
@@ -791,8 +792,8 @@ export class Sim3D {
       await scoped(this.device,()=>{
         spawnData=new Float32Array(capacity*4);spawnAlive=new Uint32Array(capacity);zeroVel=new Float32Array(capacity*4);
         if(this.ink){const source={...this.materialSources(),pv:candidate.pvBuf,vel:candidate.velBuf,alive:candidate.aliveBuf,aliveDst:candidate.aliveDstBuf,sidx:candidate.sidxBuf};material=this.ink.prepareGrowth(capacity,source);entries=this.prepareCapacityEntries(candidate,capacity);}
-        commitConsumer=prepareBindings?.(this.capacityBindings(candidate,capacity));
-      },()=>{if(material){this.ink!.destroyResources(material);material=undefined;}},signal);
+        commitConsumer=prepareBindings?.(this.capacityBindings(candidate,capacity,material));
+      },()=>{if(material){currentOwner!.destroyResources(material);material=undefined;}},signal);
       const slots=this.ink?previousCapacity:Math.min(this.N,previousCapacity,capacity);
       await scoped(this.device,()=>{
         if(slots>0){const e=this.device.createCommandEncoder();e.copyBufferToBuffer(this.pvBuf,0,candidate.pvBuf,0,slots*16);e.copyBufferToBuffer(this.velBuf,0,candidate.velBuf,0,slots*16);e.copyBufferToBuffer(this.aliveBuf,0,candidate.aliveBuf,0,slots*4);
@@ -802,7 +803,9 @@ export class Sim3D {
           this.device.queue.submit([e.finish()]);}
       },()=>{},signal);
       await this.device.queue.onSubmittedWorkDone();signal?.throwIfAborted();if(lease)this.materialGate!.check(lease);if(this.materialClosed&&this.ink)throw new MaterialError('aborted');if(this.ink!==currentOwner||this.ink?.epoch!==currentEpoch||this.CAP!==previousCapacity)throw new MaterialError('stale');
-    }catch(error){if(next)destroyBuffers(created);if(material)this.ink!.destroyResources(material);throw error;}
+      const validation=commitConsumer?.validate?.();if(validation&&typeof (validation as {then?:unknown}).then==='function')throw new MaterialError('invalid');
+      signal?.throwIfAborted();if(lease)this.materialGate!.check(lease);if(this.materialClosed&&currentOwner)throw new MaterialError('aborted');if(this.ink!==currentOwner||this.ink?.epoch!==currentEpoch||this.CAP!==previousCapacity)throw new MaterialError('stale');
+    }catch(error){if(next)destroyBuffers(created);if(material)currentOwner!.destroyResources(material);throw error;}
     const oldBuffers=new Set<GPUBuffer>([this.pvBuf,this.velBuf,this.qqBuf,this.qvBuf,this.tmpBuf,this.tmp2Buf,this.velOldBuf,this.accBuf,this.outBuf,this.curlVBuf,this.lamBuf,this.aliveBuf,this.aliveDstBuf,this.sidxBuf,this.renderIndexBuf,this._stageA]);
     if(this.smoothBuf)oldBuffers.add(this.smoothBuf);if(this.gBuf)oldBuffers.add(this.gBuf);
     for(const level of this._aliveScanLevels)for(const buffer of [level.params,level.input,level.output,level.blockSums])oldBuffers.add(buffer);

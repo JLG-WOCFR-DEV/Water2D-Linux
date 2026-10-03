@@ -4,6 +4,7 @@ import { INK_COMMON_RESIDENT_LIMIT_3D, INK_COMMON_SIMULTANEOUS_LIMIT_3D, type In
 import { INK_ELLIPSOID_CENTER_3D, INK_ELLIPSOID_EXTENTS_3D, InkProxyError3D,
   type InkProxyFrameInputs3D, type InkProxyPublication3D } from './inkProxyProducer3d';
 import type { GpuExclusive3D, GpuLease3D } from './gpuExclusive3d';
+import type { ParticleCapacityCommit3D } from './sim3d';
 
 export const INK_PROXY_FLAGS_3D={code:256,nonfinite:512,alive:1024,identity:2048,count:4096,deviceLoss:8192} as const;
 export interface InkProxyPlan3D {readonly capacity:number;readonly packageBytes:number;readonly uniformBytes:number;readonly residentBytes:number;}
@@ -93,15 +94,18 @@ fn proxyFloat(at:u32,v:f32){atomicStore(&proxyPackage[at],bitcast<u32>(v));}
 }
 `;
 type Entry='proxyClear'|'proxyExtract'|'proxyFinalize';
+export type InkProxyCapacityBindings3D=Pick<InkProxyFrameInputs3D,'capacity'|'kind'|'r'|'sph'|'env'|'parts'|'gdata'|'renderIndices'|'waveState'|'draw'|'boundRanges'>
+  &Readonly<{alive:GPUBuffer;materialStateGPU:GPUBuffer}>;
+type BindingKey=Omit<InkProxyCapacityBindings3D,'alive'|'materialStateGPU'>&Readonly<{source:Readonly<{alive:GPUBuffer;materialStateGPU:GPUBuffer}>}>;
 export interface InkProxyDiagnostics3D {readonly status:'complete'|'faulted';readonly faultFlags:number;readonly words:Uint32Array;readonly identity:InkProxyPublication3D['identity'];}
-function sameBindings(a:InkProxyFrameInputs3D,b:InkProxyFrameInputs3D){return a.capacity===b.capacity&&a.kind===b.kind
+function sameBindings(a:BindingKey,b:BindingKey){return a.capacity===b.capacity&&a.kind===b.kind
   &&a.r===b.r&&a.sph===b.sph&&a.env===b.env&&a.parts===b.parts&&a.gdata===b.gdata&&a.renderIndices===b.renderIndices&&a.waveState===b.waveState
   &&a.source.alive===b.source.alive&&a.source.materialStateGPU===b.source.materialStateGPU&&a.draw.kind===b.draw.kind&&a.draw.buffer===b.draw.buffer&&a.draw.offset===b.draw.offset
   &&a.boundRanges.length===b.boundRanges.length&&a.boundRanges.every((r,i)=>{const q=b.boundRanges[i];return r.binding===q.binding&&r.buffer===q.buffer&&r.offset===q.offset&&r.size===q.size;});}
 export class InkProxyGpu3D {
   private data!:GPUBuffer;private params!:GPUBuffer;private diagnosticStage!:GPUBuffer;
   private pipelines={} as Record<Entry,GPUComputePipeline>;
-  private groups?:Record<Entry,GPUBindGroup[]>;private prepared?:Readonly<InkProxyFrameInputs3D>;
+  private groups?:Record<Entry,GPUBindGroup[]>;private prepared?:Readonly<BindingKey>;
   private packet?:Readonly<InkProxyPublication3D>;private closed=false;private disposed=false;private busy=false;private borrowing=false;
   private generation=0;private faults=0;private stageBytes=0;private validatedSerial=0;
   private constructor(readonly device:GPUDevice,readonly gate:GpuExclusive3D,readonly plan:Readonly<InkProxyPlan3D>,private readonly budget:()=>InkFieldBudget3D){}
@@ -147,8 +151,9 @@ export class InkProxyGpu3D {
   /** Rebind is asynchronous under scopes and lease; never called from frame. */
   async prepare(inputs:Readonly<InkProxyFrameInputs3D>,signal?:AbortSignal):Promise<void>{
     if(!inputs.canPrepare())throw new InkProxyError3D('busy');
-    this.inputsCheck(inputs);signal?.throwIfAborted();this.busy=true;const generation=this.generation;
-    try{const groups=await checkedMaterialAllocation3D(this.device,()=>{
+    this.inputsCheck(inputs);signal?.throwIfAborted();const reuse=this.groups&&this.prepared&&sameBindings(inputs,this.prepared);
+    this.busy=true;const generation=this.generation;
+    try{const groups=reuse?await Promise.resolve(this.groups!):await checkedMaterialAllocation3D(this.device,()=>{
       const result={} as Record<Entry,GPUBindGroup[]>;
       const renderer:Record<number,GPUBuffer>={0:inputs.r,1:inputs.sph,2:inputs.parts,3:inputs.gdata,4:inputs.renderIndices,5:inputs.env,6:inputs.waveState};
       const own:Record<number,GPUBuffer>={0:this.params,1:inputs.source.alive,2:inputs.source.materialStateGPU,3:inputs.draw.buffer??this.params,4:this.data};
@@ -159,6 +164,29 @@ export class InkProxyGpu3D {
     },()=>{},signal);this.gate.check(inputs.lease);if(this.closed||signal?.aborted)throw new InkProxyError3D('aborted');
       if(generation!==this.generation||!inputs.isCurrent()||!inputs.source.isCurrent(true))throw new InkProxyError3D('stale');budgetCheck(this.plan,this.budget());this.groups=groups;this.prepared=inputs;
     }finally{this.busy=false;if(this.closed)this.disposeResources();}
+  }
+  /** Synchronous candidate staging under the enclosing Sim3D allocation scopes. No future source is fabricated. */
+  stageCapacityBindings(bindings:Readonly<InkProxyCapacityBindings3D>,lease:GpuLease3D):ParticleCapacityCommit3D{
+    this.check(lease);if(this.faults)throw new InkProxyError3D('faulted');if(this.packet)throw new InkProxyError3D('busy');
+    const C=this.plan.capacity,l=this.device.limits;
+    if(bindings.capacity!==C||bindings.parts.size<16*C||bindings.gdata.size<32*C||bindings.alive.size<4*C||bindings.materialStateGPU.size<64
+      ||bindings.r.size<128||bindings.sph.size<64||bindings.env.size<128||bindings.draw.offset!==0
+      ||bindings.draw.buffer&&bindings.draw.buffer.size<16||bindings.draw.kind===2&&bindings.renderIndices.size<4*C)throw new InkProxyError3D('invalid');
+    for(const r of bindings.boundRanges){if(r.offset!==0||r.size!==r.buffer.size)throw new InkProxyError3D('unsupported');
+      if([2,3,4,6].includes(r.binding)&&r.size>l.maxStorageBufferBindingSize)throw new InkProxyError3D('budget');}
+    budgetCheck(this.plan,this.budget());const generation=this.generation;
+    const key:Readonly<BindingKey>=Object.freeze({...bindings,source:Object.freeze({alive:bindings.alive,materialStateGPU:bindings.materialStateGPU}),
+      boundRanges:Object.freeze(bindings.boundRanges.map(r=>Object.freeze({...r}))),draw:Object.freeze({...bindings.draw,args:bindings.draw.args?Object.freeze([...bindings.draw.args]) as readonly [number,number,number,number]:undefined})});
+    const renderer:Record<number,GPUBuffer>={0:key.r,1:key.sph,2:key.parts,3:key.gdata,4:key.renderIndices,5:key.env,6:key.waveState};
+    const own:Record<number,GPUBuffer>={0:this.params,1:bindings.alive,2:bindings.materialStateGPU,3:key.draw.buffer??this.params,4:this.data};
+    const slots:Record<Entry,[number[],number[]]>={proxyClear:[[],[0,2,3,4]],proxyExtract:[[1,2,3,4,5,6],[0,1,4]],proxyFinalize:[[],[0,4]]};
+    const groups={} as Record<Entry,GPUBindGroup[]>;
+    for(const entry of ['proxyClear','proxyExtract','proxyFinalize'] as Entry[]){groups[entry]=slots[entry].map((bs,group)=>this.device.createBindGroup({layout:this.pipelines[entry].getBindGroupLayout(group),
+      entries:bs.map(binding=>({binding,resource:{buffer:(group===0?renderer:own)[binding],...(group===1&&binding===0?{size:64}:{})}}))}));}
+    let committed=false;
+    const commit:ParticleCapacityCommit3D=()=>{this.groups=groups;this.prepared=key;committed=true;};
+    commit.validate=()=>{this.check(lease);if(committed||generation!==this.generation||this.packet)throw new InkProxyError3D('stale');budgetCheck(this.plan,this.budget());};
+    return commit;
   }
   /** Pure preflight: zero buffer writes, scopes, allocations and submissions. */
   preflight(inputs:Readonly<InkProxyFrameInputs3D>):void{

@@ -5,6 +5,7 @@ playwright-report/
 test-results/
 coverage/
 .DS_Store
+.tmp/
 
 # Captures brutes M2 conservées localement ; sélection probante ajoutée explicitement.
 output/playwright/ink-appearance/*.png
@@ -33,6 +34,7 @@ output/playwright/ink-appearance-3d-boundaries/*.u32
 # RT3 : copies GPU brutes locales ; métadonnées, tailles et SHA versionnés.
 output/playwright/reset-telemetry-3d/**/*.u32
 output/playwright/ink-native-front/**/*.u32
+output/playwright/ink-geometry-world/**/*.u32
 
 # Dumps locaux (408 Mo). Les preuves grok-r* restent suivies.
 benchmarks/*

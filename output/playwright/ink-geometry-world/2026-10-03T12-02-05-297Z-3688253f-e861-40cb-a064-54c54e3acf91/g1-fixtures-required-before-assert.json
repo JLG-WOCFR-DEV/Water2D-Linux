@@ -1,0 +1,66 @@
+[
+  {
+    "name": "sphere",
+    "complete": true
+  },
+  {
+    "name": "anisotropic-real-product",
+    "complete": true
+  },
+  {
+    "name": "transitive-overlap",
+    "complete": true
+  },
+  {
+    "name": "two-pockets",
+    "complete": true
+  },
+  {
+    "name": "inside-parallel",
+    "complete": true
+  },
+  {
+    "name": "tank-side",
+    "complete": true
+  },
+  {
+    "name": "tank-bottom",
+    "complete": true
+  },
+  {
+    "name": "tank-top",
+    "complete": true
+  },
+  {
+    "name": "lip-inside",
+    "complete": true
+  },
+  {
+    "name": "lip-outside",
+    "complete": true
+  },
+  {
+    "name": "q108-is-not-volume",
+    "complete": true
+  },
+  {
+    "name": "owner2-guide",
+    "complete": true
+  },
+  {
+    "name": "tail32769",
+    "complete": true
+  },
+  {
+    "name": "stride-slot3",
+    "complete": true
+  },
+  {
+    "name": "dense129",
+    "complete": true
+  },
+  {
+    "name": "long-segment-local-accuracy",
+    "complete": true
+  }
+]

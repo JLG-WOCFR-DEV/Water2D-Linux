@@ -1,0 +1,204 @@
+{
+  "name": "g1-fixture-tangent",
+  "capacity": 1,
+  "synthetic": true,
+  "descriptorRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/g1-fixture-tangent-declared-synthetic-proxy.u32",
+    "bytes": 336,
+    "sha256": "a1b6ebc32f22dc268b7a5fafc7fc521bd3128736c070647aee9cdced67b7a4ed"
+  },
+  "parameters": {
+    "min": [
+      -100,
+      -100,
+      -100
+    ],
+    "max": [
+      100,
+      100,
+      100
+    ],
+    "tapXZ": [
+      0,
+      0
+    ],
+    "lip": 0
+  },
+  "queries": [
+    {
+      "p0": [
+        -3,
+        1,
+        0
+      ],
+      "p1": [
+        3,
+        1,
+        0
+      ],
+      "lambdaMin": 0,
+      "lambdaMax": 1
+    }
+  ],
+  "reference": {
+    "profile": "published-proxy-volume-v1",
+    "authority": "real-exact published f32 G/sc",
+    "enumeration": "all draw descriptors without BVH",
+    "identity": {
+      "sessionGeneration": 1,
+      "ownerGeneration": 2,
+      "materialEpoch": 3,
+      "submittedMaterialRevision": 4,
+      "physicalRevision": 5,
+      "geometryRevision": 6,
+      "renderProducerRevision": 7,
+      "capacity": 1
+    },
+    "census": {
+      "capacity": 1,
+      "drawCount": 1,
+      "valid": 1,
+      "absent": 0,
+      "invalid": 0,
+      "outside": 0
+    },
+    "status": "complete",
+    "failures": [],
+    "bounds": [
+      {
+        "pi": 0,
+        "status": "regular",
+        "min": [
+          -1.0000000000000002,
+          -1.0000000000000002,
+          -1.0000000000000002
+        ],
+        "max": [
+          1.0000000000000002,
+          1.0000000000000002,
+          1.0000000000000002
+        ],
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "radiusSquared": [
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ]
+        ],
+        "clipMin": [
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ]
+        ],
+        "clipMax": [
+          [
+            "100",
+            "1"
+          ],
+          [
+            "100",
+            "1"
+          ],
+          [
+            "100",
+            "1"
+          ]
+        ],
+        "empty": false
+      }
+    ],
+    "queries": [
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [],
+        "contacts": [
+          {
+            "entry": {
+              "lo": 0.5,
+              "hi": 0.5,
+              "value": 0.5,
+              "roles": 1,
+              "pi": 0,
+              "possiblePIs": [
+                0
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 0.5,
+              "hi": 0.5,
+              "value": 0.5,
+              "roles": 1,
+              "pi": 0,
+              "possiblePIs": [
+                0
+              ],
+              "witnessAmbiguous": false
+            },
+            "pi": 0
+          }
+        ],
+        "length": [
+          0,
+          0
+        ],
+        "metric": [
+          6,
+          6
+        ],
+        "insideInitial": false,
+        "insideFinal": false,
+        "leafIntervals": 0,
+        "referenceCandidateVisits": 1,
+        "referenceBBoxRejections": 0,
+        "referenceRootTests": 1,
+        "query": {
+          "p0": [
+            -3,
+            1,
+            0
+          ],
+          "p1": [
+            3,
+            1,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      }
+    ],
+    "componentOnly": true,
+    "G": false,
+    "O": false
+  },
+  "observations": [],
+  "queryInputRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/g1-fixture-tangent-declared-query-input.u32",
+    "bytes": 64,
+    "sha256": "a90ed6fa43d857be861551518c495a990fce874126f9fa2e4c36609cebc47e35"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "software": {"job": "tmp_7d4df095", "exitCode": 0, "tests": 1228, "testFiles": 158},
+  "gpu": {
+    "fixtures": {"job": "tmp_1c85774f", "exitCode": 0},
+    "nominal": {"job": "tmp_23ea7ac4", "exitCode": 0},
+    "growth": {"job": "tmp_2b7a4e0a", "exitCode": 0}
+  },
+  "consolidation": {"job": "tmp_aa927810", "exitCode": 0, "replayedPackages": 98, "artifactCount": 993, "rawCount": 436, "rawBytes": 271466592},
+  "finalIntegrity": {"job": "tmp_c2ba6801", "exitCode": 0, "histories": 15, "artifactCount": 2619, "rawCount": 1103, "rawBytes": 340015408, "sourceAndTestFiles": 319, "frozenFinalInputs": 37},
+  "nominalQueries": {"queries": 328, "complete": 150, "useful": 118, "refused": 178, "clearInkPairs": 8},
+  "developmentServer": {"port": 4186, "stateAtResume": "stopped", "restarted": false},
+  "pauseRequestedAfterCheckpoint": true,
+  "nextScopeStarted": false,
+  "goalComplete": false,
+  "qualification": {"proxyComponent": true, "liquid": false, "visibility": false, "optics": false, "appearance": false, "performance": false}
+}

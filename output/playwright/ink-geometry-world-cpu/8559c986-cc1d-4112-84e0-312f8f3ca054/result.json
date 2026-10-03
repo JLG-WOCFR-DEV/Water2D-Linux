@@ -1,0 +1,405 @@
+{
+  "ok": true,
+  "cases": [
+    {
+      "name": "sphere-closed-form",
+      "ok": true,
+      "details": {
+        "length": [
+          1.999999999999999,
+          2.0000000000000013
+        ]
+      }
+    },
+    {
+      "name": "anisotropic-exact-real-G-times-scale",
+      "ok": true
+    },
+    {
+      "name": "transitive-three-proxy-union",
+      "ok": true
+    },
+    {
+      "name": "two-pockets-air-preserved",
+      "ok": true
+    },
+    {
+      "name": "reverse-world-metric",
+      "ok": true
+    },
+    {
+      "name": "inside-origin",
+      "ok": true
+    },
+    {
+      "name": "sub-interval-inside-at-active-endpoints",
+      "ok": true
+    },
+    {
+      "name": "parallel-axis-outside-and-safe-box-pruning",
+      "ok": true
+    },
+    {
+      "name": "tank-side-role",
+      "ok": true
+    },
+    {
+      "name": "tank-bottom-role",
+      "ok": true
+    },
+    {
+      "name": "tank-top-role",
+      "ok": true
+    },
+    {
+      "name": "lip-strictly-inside22",
+      "ok": true
+    },
+    {
+      "name": "lip-equality22-not-extended",
+      "ok": true
+    },
+    {
+      "name": "lip-outside-not-extended",
+      "ok": true
+    },
+    {
+      "name": "q108-shell-does-not-fill-air",
+      "ok": true
+    },
+    {
+      "name": "owner2-keeps-guide-role",
+      "ok": true
+    },
+    {
+      "name": "tank-owner-is-not-opaque",
+      "ok": true
+    },
+    {
+      "name": "certified-tangent-zero-length",
+      "ok": true
+    },
+    {
+      "name": "near-tangent-refusal-not-useful-success",
+      "ok": true
+    },
+    {
+      "name": "small-positive-gap-no-epsilon",
+      "ok": true
+    },
+    {
+      "name": "algebraic-touch-no-epsilon",
+      "ok": true
+    },
+    {
+      "name": "duplicate-dense-witness-and-historical-inverse-flag",
+      "ok": true
+    },
+    {
+      "name": "singular-never-empty-complete",
+      "ok": true
+    },
+    {
+      "name": "subnormal-exact-model-no-forced-refusal",
+      "ok": true
+    },
+    {
+      "name": "nonfinite-invalid",
+      "ok": true
+    },
+    {
+      "name": "invalid-category-refuses-publication",
+      "ok": true
+    },
+    {
+      "name": "census-corruption-red",
+      "ok": true
+    },
+    {
+      "name": "undersized-leaf-bbox-red",
+      "ok": true
+    },
+    {
+      "name": "parent-child-enclosure-red",
+      "ok": true
+    },
+    {
+      "name": "tail-beyond32768-full-census",
+      "ok": true
+    },
+    {
+      "name": "stride-code-slot-source-mapping",
+      "ok": true
+    },
+    {
+      "name": "surface-absent-not-invented",
+      "ok": true
+    },
+    {
+      "name": "omitted-tail-output-red",
+      "ok": true
+    },
+    {
+      "name": "double-counted-length-red",
+      "ok": true
+    },
+    {
+      "name": "nontransitive-union-red",
+      "ok": true
+    },
+    {
+      "name": "gap-fused-output-red",
+      "ok": true
+    },
+    {
+      "name": "too-narrow-enclosure-red-and-valid-control",
+      "ok": true
+    },
+    {
+      "name": "source-DI-and-query-stale-reds-with-layout-control",
+      "ok": true
+    },
+    {
+      "name": "complete-over-budget-and-nonfinite-metrics-red",
+      "ok": true
+    },
+    {
+      "name": "zero-segment-and-camera-color-independence",
+      "ok": true
+    }
+  ],
+  "pureReferencesOnly": true,
+  "productExecuted": false,
+  "nativeCoverageQualified": false,
+  "G": false,
+  "O": false,
+  "scope": "G1 mathematical reference and adversarial comparison controls",
+  "fixtures": [
+    {
+      "name": "sphere",
+      "capacity": 1,
+      "drawCount": 1,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "anisotropic-real-product",
+      "capacity": 1,
+      "drawCount": 1,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "transitive-overlap",
+      "capacity": 3,
+      "drawCount": 3,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "two-pockets",
+      "capacity": 2,
+      "drawCount": 2,
+      "queryCount": 2,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "inside-parallel",
+      "capacity": 1,
+      "drawCount": 1,
+      "queryCount": 2,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "tank-side",
+      "capacity": 1,
+      "drawCount": 1,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "tank-bottom",
+      "capacity": 1,
+      "drawCount": 1,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "tank-top",
+      "capacity": 1,
+      "drawCount": 1,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "lip-inside",
+      "capacity": 1,
+      "drawCount": 1,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "lip-exact-radius22",
+      "capacity": 1,
+      "drawCount": 1,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "lip-outside",
+      "capacity": 1,
+      "drawCount": 1,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "q108-is-not-volume",
+      "capacity": 1,
+      "drawCount": 1,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "owner2-guide",
+      "capacity": 1,
+      "drawCount": 1,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "tangent",
+      "capacity": 1,
+      "drawCount": 1,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "near-tangent",
+      "capacity": 1,
+      "drawCount": 1,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "positive-gap",
+      "capacity": 2,
+      "drawCount": 2,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "symbolic-contact",
+      "capacity": 2,
+      "drawCount": 2,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "duplicate-proxy",
+      "capacity": 2,
+      "drawCount": 2,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "singular",
+      "capacity": 1,
+      "drawCount": 1,
+      "queryCount": 1,
+      "expectedStatus": "unsupported"
+    },
+    {
+      "name": "subnormal",
+      "capacity": 1,
+      "drawCount": 1,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "tail32769",
+      "capacity": 32770,
+      "drawCount": 32770,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "stride-slot3",
+      "capacity": 4,
+      "drawCount": 2,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "dense129",
+      "capacity": 129,
+      "drawCount": 129,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "zero-segment",
+      "capacity": 1,
+      "drawCount": 1,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "name": "long-segment-local-accuracy",
+      "capacity": 1,
+      "drawCount": 1,
+      "queryCount": 1,
+      "expectedStatus": "complete"
+    }
+  ],
+  "caseCount": 40,
+  "phase": "cpu",
+  "expectedCases": 40,
+  "sourceHashesBefore": {
+    "docs/reviews/2026-10-03-ink-geometry-world/api-addendum.md": "be6b7af60b3e796fed9cecfe797362c848b3bc1dd4da929d275f68c1e7ea7826",
+    "docs/reviews/2026-10-03-ink-geometry-world/browser-geometry-fixtures.mjs": "896b95606c1db643940dc9a66b2c9fc0697ef66f8fa0e1243c14aa12034237a3",
+    "docs/reviews/2026-10-03-ink-geometry-world/browser-geometry-growth.mjs": "acf0ced3fdcb49a66085848281c437199bc73b445b895d15bf31d16186e3c322",
+    "docs/reviews/2026-10-03-ink-geometry-world/browser-geometry-world.mjs": "49951f484746f0216e7e66c0d6a6e4df4763fb77c27f6aa2f474a547fda3e7f2",
+    "docs/reviews/2026-10-03-ink-geometry-world/consolidate.mjs": "fda594903c913ef0199b8975c1d894649a2aa3c91bba5949c938e97ae2a39405",
+    "docs/reviews/2026-10-03-ink-geometry-world/consumer-map.md": "665b93708f6a3cf44537e6cd7f1e300af16fd218f9fcab245b5096215b4d770c",
+    "docs/reviews/2026-10-03-ink-geometry-world/contract.md": "a7c196a3eb1a1f626815dc7dc178839d16dd4086e86eb174dc003e8d85eff35d",
+    "docs/reviews/2026-10-03-ink-geometry-world/geometry-oracle-plan.md": "8feeb3f084cb7ae50d6087c52116479b7ddd5634dce7dcfdf02718ca2e6809c2",
+    "docs/reviews/2026-10-03-ink-geometry-world/geometry-oracle.mjs": "29d67061c892d8299165f58b1e8e9bf02ce054ebe32eab04ed837f5c099d8d37",
+    "docs/reviews/2026-10-03-ink-geometry-world/geometry-world.html": "b213f98f19e044c2f8429748acf6b6ea77dc425412149868c301d06c976548ac",
+    "docs/reviews/2026-10-03-ink-geometry-world/gpu.mjs": "d658f289298b2b411efb42d42299a3c753ea22dc5f9678ee13560cce2d0833ce",
+    "docs/reviews/2026-10-03-ink-geometry-world/implementation-ready.md": "8bcc04f039d20c37d4ab9300d8a343ec847e13597548d0db4b7cfe6a0a84dec2",
+    "docs/reviews/2026-10-03-ink-geometry-world/inventory.mjs": "29b5791d475afab25138046ed624063311fdffa081dfb88489b2e0a7b288a982",
+    "docs/reviews/2026-10-03-ink-geometry-world/pre-software-evidence-followup-review.md": "596c2dd5c1ff164cf1697cc852475a4f4b60ca9dcd79fa0399adf76ee35587ac",
+    "docs/reviews/2026-10-03-ink-geometry-world/pre-software-review.md": "f8a55c4227c96acd1814b3687752c65c1ca5a12f75d8348b88bbc5a61604e1a0",
+    "docs/reviews/2026-10-03-ink-geometry-world/protocol.md": "6a7b4648e68fcfa13173dc9444bd2483a72bae853ab2ba74567d948ebbac92ef",
+    "docs/reviews/2026-10-03-ink-geometry-world/relocate-validation-copies.mjs": "665250c7eaefdf13c604654f10183a2e36f35002d9aa4b5dda5d2594274f4112",
+    "docs/reviews/2026-10-03-ink-geometry-world/run-cpu-geometry-oracle.mjs": "b00fc15fed909065d51379a0c11884785368508417b37dae2f456363a33c9d9a",
+    "docs/reviews/2026-10-03-ink-geometry-world/software-syntax-followup-review.md": "7b030f342a331674ab32bb5e43d60a29fe5f24cc0d89900fff6c8b6191aca736",
+    "docs/reviews/2026-10-03-ink-geometry-world/software.mjs": "08a0cee8fea5bd11747ed6f36702c3313e2386d2d8259d73d6f1f8fa5b8578c4"
+  },
+  "sourceHashesAfter": {
+    "docs/reviews/2026-10-03-ink-geometry-world/api-addendum.md": "be6b7af60b3e796fed9cecfe797362c848b3bc1dd4da929d275f68c1e7ea7826",
+    "docs/reviews/2026-10-03-ink-geometry-world/browser-geometry-fixtures.mjs": "896b95606c1db643940dc9a66b2c9fc0697ef66f8fa0e1243c14aa12034237a3",
+    "docs/reviews/2026-10-03-ink-geometry-world/browser-geometry-growth.mjs": "acf0ced3fdcb49a66085848281c437199bc73b445b895d15bf31d16186e3c322",
+    "docs/reviews/2026-10-03-ink-geometry-world/browser-geometry-world.mjs": "49951f484746f0216e7e66c0d6a6e4df4763fb77c27f6aa2f474a547fda3e7f2",
+    "docs/reviews/2026-10-03-ink-geometry-world/consolidate.mjs": "fda594903c913ef0199b8975c1d894649a2aa3c91bba5949c938e97ae2a39405",
+    "docs/reviews/2026-10-03-ink-geometry-world/consumer-map.md": "665b93708f6a3cf44537e6cd7f1e300af16fd218f9fcab245b5096215b4d770c",
+    "docs/reviews/2026-10-03-ink-geometry-world/contract.md": "a7c196a3eb1a1f626815dc7dc178839d16dd4086e86eb174dc003e8d85eff35d",
+    "docs/reviews/2026-10-03-ink-geometry-world/geometry-oracle-plan.md": "8feeb3f084cb7ae50d6087c52116479b7ddd5634dce7dcfdf02718ca2e6809c2",
+    "docs/reviews/2026-10-03-ink-geometry-world/geometry-oracle.mjs": "29d67061c892d8299165f58b1e8e9bf02ce054ebe32eab04ed837f5c099d8d37",
+    "docs/reviews/2026-10-03-ink-geometry-world/geometry-world.html": "b213f98f19e044c2f8429748acf6b6ea77dc425412149868c301d06c976548ac",
+    "docs/reviews/2026-10-03-ink-geometry-world/gpu.mjs": "d658f289298b2b411efb42d42299a3c753ea22dc5f9678ee13560cce2d0833ce",
+    "docs/reviews/2026-10-03-ink-geometry-world/implementation-ready.md": "8bcc04f039d20c37d4ab9300d8a343ec847e13597548d0db4b7cfe6a0a84dec2",
+    "docs/reviews/2026-10-03-ink-geometry-world/inventory.mjs": "29b5791d475afab25138046ed624063311fdffa081dfb88489b2e0a7b288a982",
+    "docs/reviews/2026-10-03-ink-geometry-world/pre-software-evidence-followup-review.md": "596c2dd5c1ff164cf1697cc852475a4f4b60ca9dcd79fa0399adf76ee35587ac",
+    "docs/reviews/2026-10-03-ink-geometry-world/pre-software-review.md": "f8a55c4227c96acd1814b3687752c65c1ca5a12f75d8348b88bbc5a61604e1a0",
+    "docs/reviews/2026-10-03-ink-geometry-world/protocol.md": "6a7b4648e68fcfa13173dc9444bd2483a72bae853ab2ba74567d948ebbac92ef",
+    "docs/reviews/2026-10-03-ink-geometry-world/relocate-validation-copies.mjs": "665250c7eaefdf13c604654f10183a2e36f35002d9aa4b5dda5d2594274f4112",
+    "docs/reviews/2026-10-03-ink-geometry-world/run-cpu-geometry-oracle.mjs": "b00fc15fed909065d51379a0c11884785368508417b37dae2f456363a33c9d9a",
+    "docs/reviews/2026-10-03-ink-geometry-world/software-syntax-followup-review.md": "7b030f342a331674ab32bb5e43d60a29fe5f24cc0d89900fff6c8b6191aca736",
+    "docs/reviews/2026-10-03-ink-geometry-world/software.mjs": "08a0cee8fea5bd11747ed6f36702c3313e2386d2d8259d73d6f1f8fa5b8578c4"
+  },
+  "sourcesUnchanged": true,
+  "previousReportArchive": null,
+  "generatedAt": "2026-10-03T11:04:32.069Z",
+  "immutableResult": "output/playwright/ink-geometry-world-cpu/8559c986-cc1d-4112-84e0-312f8f3ca054/result.json"
+}

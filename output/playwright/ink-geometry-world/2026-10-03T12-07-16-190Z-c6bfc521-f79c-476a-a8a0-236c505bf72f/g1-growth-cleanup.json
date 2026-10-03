@@ -1,0 +1,2346 @@
+{
+  "buffers": [
+    {
+      "id": 1,
+      "label": "",
+      "size": 192000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 2,
+      "label": "",
+      "size": 192000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 3,
+      "label": "",
+      "size": 192000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 4,
+      "label": "",
+      "size": 192000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 5,
+      "label": "",
+      "size": 192000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 6,
+      "label": "",
+      "size": 192000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 7,
+      "label": "",
+      "size": 192000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 8,
+      "label": "",
+      "size": 192000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 9,
+      "label": "",
+      "size": 192000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 10,
+      "label": "",
+      "size": 192000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 11,
+      "label": "",
+      "size": 48000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 12,
+      "label": "",
+      "size": 48000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 13,
+      "label": "",
+      "size": 48000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 14,
+      "label": "",
+      "size": 48000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 15,
+      "label": "",
+      "size": 48000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 16,
+      "label": "",
+      "size": 192000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 17,
+      "label": "",
+      "size": 384000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 18,
+      "label": "",
+      "size": 96,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 19,
+      "label": "",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 20,
+      "label": "",
+      "size": 96,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 21,
+      "label": "",
+      "size": 4,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 22,
+      "label": "",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 23,
+      "label": "",
+      "size": 192000,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 24,
+      "label": "",
+      "size": 64,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 25,
+      "label": "",
+      "size": 1024,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 26,
+      "label": "",
+      "size": 128,
+      "usage": 72,
+      "destroyed": false
+    },
+    {
+      "id": 27,
+      "label": "",
+      "size": 48,
+      "usage": 72,
+      "destroyed": false
+    },
+    {
+      "id": 28,
+      "label": "",
+      "size": 512,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 29,
+      "label": "",
+      "size": 128,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 30,
+      "label": "",
+      "size": 512,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 31,
+      "label": "",
+      "size": 256,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 32,
+      "label": "",
+      "size": 384,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 33,
+      "label": "",
+      "size": 384,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 34,
+      "label": "",
+      "size": 768,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 35,
+      "label": "",
+      "size": 384,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 36,
+      "label": "",
+      "size": 128000,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 37,
+      "label": "",
+      "size": 16,
+      "usage": 72,
+      "destroyed": false
+    },
+    {
+      "id": 38,
+      "label": "",
+      "size": 16,
+      "usage": 392,
+      "destroyed": false
+    },
+    {
+      "id": 39,
+      "label": "",
+      "size": 16,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 40,
+      "label": "",
+      "size": 16,
+      "usage": 392,
+      "destroyed": false
+    },
+    {
+      "id": 41,
+      "label": "",
+      "size": 2368,
+      "usage": 9,
+      "destroyed": false
+    },
+    {
+      "id": 42,
+      "label": "",
+      "size": 13872,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 43,
+      "label": "",
+      "size": 13876,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 44,
+      "label": "",
+      "size": 13872,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 45,
+      "label": "",
+      "size": 28,
+      "usage": 128,
+      "destroyed": true
+    },
+    {
+      "id": 46,
+      "label": "",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 47,
+      "label": "",
+      "size": 28,
+      "usage": 128,
+      "destroyed": true
+    },
+    {
+      "id": 48,
+      "label": "",
+      "size": 4,
+      "usage": 128,
+      "destroyed": true
+    },
+    {
+      "id": 49,
+      "label": "",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 50,
+      "label": "",
+      "size": 16848,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 51,
+      "label": "",
+      "size": 16852,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 52,
+      "label": "",
+      "size": 16848,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 53,
+      "label": "",
+      "size": 36,
+      "usage": 128,
+      "destroyed": true
+    },
+    {
+      "id": 54,
+      "label": "",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 55,
+      "label": "",
+      "size": 36,
+      "usage": 128,
+      "destroyed": true
+    },
+    {
+      "id": 56,
+      "label": "",
+      "size": 4,
+      "usage": 128,
+      "destroyed": true
+    },
+    {
+      "id": 57,
+      "label": "",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 58,
+      "label": "",
+      "size": 192000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 59,
+      "label": "",
+      "size": 192000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 60,
+      "label": "",
+      "size": 192000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 61,
+      "label": "",
+      "size": 48000,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 62,
+      "label": "",
+      "size": 3008,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 63,
+      "label": "",
+      "size": 32768,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 64,
+      "label": "",
+      "size": 8448,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 65,
+      "label": "",
+      "size": 64,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 66,
+      "label": "",
+      "size": 64,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 67,
+      "label": "",
+      "size": 576064,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 70,
+      "label": "tap.bvh",
+      "size": 589728,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 71,
+      "label": "tap.triangles",
+      "size": 5868800,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 72,
+      "label": "tap.transform",
+      "size": 96,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 73,
+      "label": "ssfr.r3p",
+      "size": 128,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 74,
+      "label": "ssfr.sph",
+      "size": 64,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 75,
+      "label": "ssfr.nrH",
+      "size": 32,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 76,
+      "label": "ssfr.nrV",
+      "size": 32,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 77,
+      "label": "ssfr.cfDir",
+      "size": 32,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 78,
+      "label": "ssfr.env",
+      "size": 128,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 79,
+      "label": "",
+      "size": 16,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 80,
+      "label": "",
+      "size": 384,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 81,
+      "label": "",
+      "size": 64,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 82,
+      "label": "",
+      "size": 512,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 83,
+      "label": "",
+      "size": 1536,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 84,
+      "label": "",
+      "size": 16,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 85,
+      "label": "",
+      "size": 16,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 86,
+      "label": "",
+      "size": 32,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 87,
+      "label": "",
+      "size": 32,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 88,
+      "label": "",
+      "size": 96,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 89,
+      "label": "ssfr.temporalPreviousBodies",
+      "size": 512,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 90,
+      "label": "",
+      "size": 64,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 107,
+      "label": "ink3d.proxy.package",
+      "size": 960256,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 108,
+      "label": "ink3d.proxy.control",
+      "size": 256,
+      "usage": 200,
+      "destroyed": true
+    },
+    {
+      "id": 109,
+      "label": "ink3d.proxy.diagnostic-stage",
+      "size": 64,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 110,
+      "label": "m5.proxy.oracle-raw-storage",
+      "size": 2016416,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 111,
+      "label": "m5.proxy.oracle-raw-stage",
+      "size": 2016416,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 112,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 113,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 114,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 115,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 116,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 117,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 118,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 119,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 120,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 121,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 122,
+      "label": "ink3d.geometry.package",
+      "size": 2008864,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 123,
+      "label": "ink3d.geometry.control",
+      "size": 256,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 124,
+      "label": "ink3d.geometry.diagnostic-stage",
+      "size": 64,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 125,
+      "label": "ink3d.geometry.queries",
+      "size": 4096,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 126,
+      "label": "ink3d.geometry.results",
+      "size": 1052672,
+      "usage": 132,
+      "destroyed": true
+    },
+    {
+      "id": 127,
+      "label": "g1.geometry-full-package-stage",
+      "size": 2008864,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 128,
+      "label": "m5.proxy.oracle-raw-storage",
+      "size": 2016416,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 129,
+      "label": "m5.proxy.oracle-raw-stage",
+      "size": 2016416,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 130,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 131,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 132,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 133,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 134,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 135,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 136,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 137,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 138,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 139,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 140,
+      "label": "ink3d.geometry.query-stage",
+      "size": 328960,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 141,
+      "label": "ink3d.geometry.package",
+      "size": 7082272,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 142,
+      "label": "ink3d.geometry.control",
+      "size": 256,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 143,
+      "label": "ink3d.geometry.diagnostic-stage",
+      "size": 64,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 144,
+      "label": "ink3d.geometry.queries",
+      "size": 4096,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 145,
+      "label": "ink3d.geometry.results",
+      "size": 1052672,
+      "usage": 132,
+      "destroyed": true
+    },
+    {
+      "id": 146,
+      "label": "ink3d.proxy.package",
+      "size": 2887936,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 147,
+      "label": "ink3d.proxy.control",
+      "size": 256,
+      "usage": 200,
+      "destroyed": true
+    },
+    {
+      "id": 148,
+      "label": "ink3d.proxy.diagnostic-stage",
+      "size": 64,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 149,
+      "label": "",
+      "size": 577536,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 150,
+      "label": "",
+      "size": 577536,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 151,
+      "label": "",
+      "size": 577536,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 152,
+      "label": "",
+      "size": 577536,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 153,
+      "label": "",
+      "size": 577536,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 154,
+      "label": "",
+      "size": 577536,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 155,
+      "label": "",
+      "size": 577536,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 156,
+      "label": "",
+      "size": 577536,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 157,
+      "label": "",
+      "size": 577536,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 158,
+      "label": "",
+      "size": 577536,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 159,
+      "label": "",
+      "size": 144384,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 160,
+      "label": "",
+      "size": 144384,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 161,
+      "label": "",
+      "size": 144384,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 162,
+      "label": "",
+      "size": 144384,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 163,
+      "label": "",
+      "size": 144384,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 164,
+      "label": "",
+      "size": 577536,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 165,
+      "label": "",
+      "size": 1155072,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 166,
+      "label": "",
+      "size": 284,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 167,
+      "label": "",
+      "size": 16,
+      "usage": 72,
+      "destroyed": false
+    },
+    {
+      "id": 168,
+      "label": "",
+      "size": 284,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 169,
+      "label": "",
+      "size": 4,
+      "usage": 140,
+      "destroyed": false
+    },
+    {
+      "id": 170,
+      "label": "",
+      "size": 16,
+      "usage": 72,
+      "destroyed": false
+    },
+    {
+      "id": 171,
+      "label": "",
+      "size": 577536,
+      "usage": 9,
+      "destroyed": false
+    },
+    {
+      "id": 172,
+      "label": "",
+      "size": 577536,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 173,
+      "label": "",
+      "size": 577536,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 174,
+      "label": "",
+      "size": 577536,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 175,
+      "label": "",
+      "size": 144384,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 176,
+      "label": "",
+      "size": 9024,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 177,
+      "label": "",
+      "size": 32768,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 178,
+      "label": "",
+      "size": 8448,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 179,
+      "label": "",
+      "size": 64,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 180,
+      "label": "",
+      "size": 64,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 181,
+      "label": "m5.proxy.oracle-raw-storage",
+      "size": 6064544,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 182,
+      "label": "m5.proxy.oracle-raw-stage",
+      "size": 6064544,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 183,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 184,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 185,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 186,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 187,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 188,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 189,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 190,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 191,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 192,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 193,
+      "label": "g1.geometry-full-package-stage",
+      "size": 7082272,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 194,
+      "label": "m5.proxy.oracle-raw-storage",
+      "size": 6064544,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 195,
+      "label": "m5.proxy.oracle-raw-stage",
+      "size": 6064544,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 196,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 197,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 198,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 199,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 200,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 201,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 202,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 203,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 204,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 205,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 206,
+      "label": "ink3d.geometry.query-stage",
+      "size": 328960,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 207,
+      "label": "",
+      "size": 33856,
+      "usage": 136,
+      "destroyed": false
+    },
+    {
+      "id": 208,
+      "label": "",
+      "size": 33860,
+      "usage": 136,
+      "destroyed": false
+    },
+    {
+      "id": 209,
+      "label": "",
+      "size": 33856,
+      "usage": 136,
+      "destroyed": false
+    },
+    {
+      "id": 210,
+      "label": "",
+      "size": 68,
+      "usage": 128,
+      "destroyed": false
+    },
+    {
+      "id": 211,
+      "label": "",
+      "size": 16,
+      "usage": 72,
+      "destroyed": false
+    },
+    {
+      "id": 212,
+      "label": "",
+      "size": 68,
+      "usage": 128,
+      "destroyed": false
+    },
+    {
+      "id": 213,
+      "label": "",
+      "size": 4,
+      "usage": 128,
+      "destroyed": false
+    },
+    {
+      "id": 214,
+      "label": "",
+      "size": 16,
+      "usage": 72,
+      "destroyed": false
+    },
+    {
+      "id": 215,
+      "label": "m5.proxy.oracle-raw-storage",
+      "size": 6064544,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 216,
+      "label": "m5.proxy.oracle-raw-stage",
+      "size": 6064544,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 217,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 218,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 219,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 220,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 221,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 222,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 223,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 224,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 225,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 226,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 227,
+      "label": "ink3d.geometry.package",
+      "size": 7082272,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 228,
+      "label": "ink3d.geometry.control",
+      "size": 256,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 229,
+      "label": "ink3d.geometry.diagnostic-stage",
+      "size": 64,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 230,
+      "label": "ink3d.geometry.queries",
+      "size": 4096,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 231,
+      "label": "ink3d.geometry.results",
+      "size": 1052672,
+      "usage": 132,
+      "destroyed": true
+    },
+    {
+      "id": 232,
+      "label": "ink3d.geometry.package",
+      "size": 7082272,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 233,
+      "label": "ink3d.geometry.control",
+      "size": 256,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 234,
+      "label": "ink3d.geometry.diagnostic-stage",
+      "size": 64,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 235,
+      "label": "ink3d.geometry.queries",
+      "size": 4096,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 236,
+      "label": "ink3d.geometry.results",
+      "size": 2101248,
+      "usage": 132,
+      "destroyed": true
+    },
+    {
+      "id": 237,
+      "label": "g1.geometry-full-package-stage",
+      "size": 7082272,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 238,
+      "label": "g1.geometry-full-package-stage",
+      "size": 7082272,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 239,
+      "label": "m5.proxy.oracle-raw-storage",
+      "size": 6064544,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 240,
+      "label": "m5.proxy.oracle-raw-stage",
+      "size": 6064544,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 241,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 242,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 243,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 244,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 245,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 246,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 247,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 248,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 249,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 250,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 251,
+      "label": "ink3d.geometry.query-stage",
+      "size": 361856,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 252,
+      "label": "ink3d.geometry.query-stage",
+      "size": 722304,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 253,
+      "label": "m5.proxy.oracle-raw-storage",
+      "size": 6064544,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 254,
+      "label": "m5.proxy.oracle-raw-stage",
+      "size": 6064544,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 255,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 256,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 257,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 258,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 259,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 260,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 261,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 262,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 263,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 264,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 265,
+      "label": "ink3d.geometry.package",
+      "size": 7082272,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 266,
+      "label": "ink3d.geometry.control",
+      "size": 256,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 267,
+      "label": "ink3d.geometry.diagnostic-stage",
+      "size": 64,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 268,
+      "label": "ink3d.geometry.queries",
+      "size": 4096,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 269,
+      "label": "ink3d.geometry.results",
+      "size": 1052672,
+      "usage": 132,
+      "destroyed": true
+    },
+    {
+      "id": 270,
+      "label": "ink3d.geometry.package",
+      "size": 7082272,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 271,
+      "label": "ink3d.geometry.control",
+      "size": 256,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 272,
+      "label": "ink3d.geometry.diagnostic-stage",
+      "size": 64,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 273,
+      "label": "ink3d.geometry.queries",
+      "size": 4096,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 274,
+      "label": "ink3d.geometry.results",
+      "size": 2101248,
+      "usage": 132,
+      "destroyed": true
+    },
+    {
+      "id": 275,
+      "label": "g1.geometry-full-package-stage",
+      "size": 7082272,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 276,
+      "label": "g1.geometry-full-package-stage",
+      "size": 7082272,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 277,
+      "label": "m5.proxy.oracle-raw-storage",
+      "size": 6064544,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 278,
+      "label": "m5.proxy.oracle-raw-stage",
+      "size": 6064544,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 279,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 280,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 281,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 282,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 283,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 284,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 285,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 286,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 287,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 288,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 289,
+      "label": "ink3d.geometry.query-stage",
+      "size": 361856,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 290,
+      "label": "ink3d.geometry.query-stage",
+      "size": 722304,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 291,
+      "label": "m5.proxy.oracle-raw-storage",
+      "size": 6064528,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 292,
+      "label": "m5.proxy.oracle-raw-stage",
+      "size": 6064528,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 293,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 294,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 295,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 296,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 297,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 298,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 299,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 300,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 301,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 302,
+      "label": "ink3d.geometry.package",
+      "size": 7082272,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 303,
+      "label": "ink3d.geometry.control",
+      "size": 256,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 304,
+      "label": "ink3d.geometry.diagnostic-stage",
+      "size": 64,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 305,
+      "label": "ink3d.geometry.queries",
+      "size": 4096,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 306,
+      "label": "ink3d.geometry.results",
+      "size": 1052672,
+      "usage": 132,
+      "destroyed": true
+    },
+    {
+      "id": 307,
+      "label": "ink3d.geometry.package",
+      "size": 7082272,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 308,
+      "label": "ink3d.geometry.control",
+      "size": 256,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 309,
+      "label": "ink3d.geometry.diagnostic-stage",
+      "size": 64,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 310,
+      "label": "ink3d.geometry.queries",
+      "size": 4096,
+      "usage": 136,
+      "destroyed": true
+    },
+    {
+      "id": 311,
+      "label": "ink3d.geometry.results",
+      "size": 2101248,
+      "usage": 132,
+      "destroyed": true
+    },
+    {
+      "id": 312,
+      "label": "g1.geometry-full-package-stage",
+      "size": 7082272,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 313,
+      "label": "g1.geometry-full-package-stage",
+      "size": 7082272,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 314,
+      "label": "m5.proxy.oracle-raw-storage",
+      "size": 6064528,
+      "usage": 140,
+      "destroyed": true
+    },
+    {
+      "id": 315,
+      "label": "m5.proxy.oracle-raw-stage",
+      "size": 6064528,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 316,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 317,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 318,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 319,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 320,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 321,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 322,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 323,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 324,
+      "label": "m5.proxy.oracle-copy-control",
+      "size": 16,
+      "usage": 72,
+      "destroyed": true
+    },
+    {
+      "id": 325,
+      "label": "ink3d.geometry.query-stage",
+      "size": 361856,
+      "usage": 9,
+      "destroyed": true
+    },
+    {
+      "id": 326,
+      "label": "ink3d.geometry.query-stage",
+      "size": 722304,
+      "usage": 9,
+      "destroyed": true
+    }
+  ],
+  "textures": [
+    {
+      "id": 68,
+      "label": "scene.pbr.color",
+      "width": 1024,
+      "height": 1024,
+      "layers": 2,
+      "format": "rgba8unorm",
+      "usage": 6,
+      "destroyed": true
+    },
+    {
+      "id": 69,
+      "label": "scene.pbr.normal",
+      "width": 1024,
+      "height": 1024,
+      "layers": 2,
+      "format": "rgba8unorm",
+      "usage": 6,
+      "destroyed": true
+    },
+    {
+      "id": 91,
+      "label": "",
+      "width": 256,
+      "height": 128,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 6,
+      "destroyed": true
+    },
+    {
+      "id": 92,
+      "label": "",
+      "width": 64,
+      "height": 32,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 6,
+      "destroyed": true
+    },
+    {
+      "id": 93,
+      "label": "",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 23,
+      "destroyed": true
+    },
+    {
+      "id": 94,
+      "label": "",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 23,
+      "destroyed": true
+    },
+    {
+      "id": 95,
+      "label": "",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 6,
+      "destroyed": true
+    },
+    {
+      "id": 96,
+      "label": "",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 20,
+      "destroyed": true
+    },
+    {
+      "id": 97,
+      "label": "",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 20,
+      "destroyed": true
+    },
+    {
+      "id": 98,
+      "label": "",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "depth24plus",
+      "usage": 16,
+      "destroyed": true
+    },
+    {
+      "id": 99,
+      "label": "",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 20,
+      "destroyed": true
+    },
+    {
+      "id": 100,
+      "label": "",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 20,
+      "destroyed": true
+    },
+    {
+      "id": 101,
+      "label": "",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 20,
+      "destroyed": true
+    },
+    {
+      "id": 102,
+      "label": "",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 6,
+      "destroyed": true
+    },
+    {
+      "id": 103,
+      "label": "",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 6,
+      "destroyed": true
+    },
+    {
+      "id": 104,
+      "label": "",
+      "width": 160,
+      "height": 120,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 20,
+      "destroyed": true
+    },
+    {
+      "id": 105,
+      "label": "",
+      "width": 160,
+      "height": 120,
+      "layers": 1,
+      "format": "rgba16float",
+      "usage": 20,
+      "destroyed": true
+    },
+    {
+      "id": 106,
+      "label": "",
+      "width": 640,
+      "height": 480,
+      "layers": 1,
+      "format": "bgra8unorm",
+      "usage": 21,
+      "destroyed": true
+    }
+  ],
+  "reservationsFinal": {
+    "resident": 0,
+    "stage": 0
+  }
+}

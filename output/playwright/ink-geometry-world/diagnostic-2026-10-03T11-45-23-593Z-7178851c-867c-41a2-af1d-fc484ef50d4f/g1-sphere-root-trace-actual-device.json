@@ -1,0 +1,39 @@
+{
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "device": "",
+    "description": ""
+  },
+  "descriptor": {
+    "requiredLimits": {
+      "maxStorageBuffersPerShaderStage": 10
+    }
+  },
+  "adapterLimits": {
+    "maxBufferSize": 4294967292,
+    "maxStorageBufferBindingSize": 4294967292,
+    "maxStorageBuffersPerShaderStage": 10,
+    "maxUniformBufferBindingSize": 65536,
+    "minUniformBufferOffsetAlignment": 256,
+    "maxComputeWorkgroupsPerDimension": 65535,
+    "maxTextureDimension2D": 16384,
+    "maxTextureDimension3D": 2048,
+    "maxBindingsPerBindGroup": 1000
+  },
+  "deviceLimits": {
+    "maxBufferSize": 268435456,
+    "maxStorageBufferBindingSize": 134217728,
+    "maxStorageBuffersPerShaderStage": 10,
+    "maxUniformBufferBindingSize": 65536,
+    "minUniformBufferOffsetAlignment": 256,
+    "maxComputeWorkgroupsPerDimension": 65535,
+    "maxTextureDimension2D": 8192,
+    "maxTextureDimension3D": 2048,
+    "maxBindingsPerBindGroup": 1000
+  },
+  "features": [
+    "core-features-and-limits"
+  ],
+  "freshAdapterPerDevice": true
+}

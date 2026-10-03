@@ -1,0 +1,203 @@
+{
+  "name": "g1-fixture-long-segment-local-accuracy",
+  "capacity": 1,
+  "synthetic": true,
+  "descriptorRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/g1-fixture-long-segment-local-accuracy-declared-synthetic-proxy.u32",
+    "bytes": 336,
+    "sha256": "3d9f791c8831e8ee237b72227d348003293f29390916d064382449dd22584246"
+  },
+  "parameters": {
+    "min": [
+      -100,
+      -100,
+      -100
+    ],
+    "max": [
+      100,
+      100,
+      100
+    ],
+    "tapXZ": [
+      0,
+      0
+    ],
+    "lip": 0
+  },
+  "queries": [
+    {
+      "p0": [
+        -300,
+        0,
+        0
+      ],
+      "p1": [
+        300,
+        0,
+        0
+      ],
+      "lambdaMin": 0,
+      "lambdaMax": 1
+    }
+  ],
+  "reference": {
+    "profile": "published-proxy-volume-v1",
+    "authority": "real-exact published f32 G/sc",
+    "enumeration": "all draw descriptors without BVH",
+    "identity": {
+      "sessionGeneration": 1,
+      "ownerGeneration": 2,
+      "materialEpoch": 3,
+      "submittedMaterialRevision": 4,
+      "physicalRevision": 5,
+      "geometryRevision": 6,
+      "renderProducerRevision": 7,
+      "capacity": 1
+    },
+    "census": {
+      "capacity": 1,
+      "drawCount": 1,
+      "valid": 1,
+      "absent": 0,
+      "invalid": 0,
+      "outside": 0
+    },
+    "status": "complete",
+    "failures": [],
+    "bounds": [
+      {
+        "pi": 0,
+        "status": "regular",
+        "min": [
+          -14.99999921768908,
+          -14.99999921768908,
+          -14.99999921768908
+        ],
+        "max": [
+          14.99999921768908,
+          14.99999921768908,
+          14.99999921768908
+        ],
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "radiusSquared": [
+          [
+            "18014398509481984",
+            "80064001726801"
+          ],
+          [
+            "18014398509481984",
+            "80064001726801"
+          ],
+          [
+            "18014398509481984",
+            "80064001726801"
+          ]
+        ],
+        "clipMin": [
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ]
+        ],
+        "clipMax": [
+          [
+            "100",
+            "1"
+          ],
+          [
+            "100",
+            "1"
+          ],
+          [
+            "100",
+            "1"
+          ]
+        ],
+        "empty": false
+      }
+    ],
+    "queries": [
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0.4750000013038515,
+              "hi": 0.47500000130385156,
+              "value": 0.47500000130385156,
+              "roles": 1,
+              "pi": 0,
+              "possiblePIs": [
+                0
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 0.5249999986961484,
+              "hi": 0.5249999986961486,
+              "value": 0.5249999986961484,
+              "roles": 1,
+              "pi": 0,
+              "possiblePIs": [
+                0
+              ],
+              "witnessAmbiguous": false
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          29.99999843537812,
+          29.999998435378235
+        ],
+        "metric": [
+          600,
+          600
+        ],
+        "insideInitial": false,
+        "insideFinal": false,
+        "leafIntervals": 1,
+        "referenceCandidateVisits": 1,
+        "referenceBBoxRejections": 0,
+        "referenceRootTests": 1,
+        "query": {
+          "p0": [
+            -300,
+            0,
+            0
+          ],
+          "p1": [
+            300,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      }
+    ],
+    "componentOnly": true,
+    "G": false,
+    "O": false
+  },
+  "observations": [],
+  "queryInputRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/g1-fixture-long-segment-local-accuracy-declared-query-input.u32",
+    "bytes": 64,
+    "sha256": "4ddf69a7e91266dc6ff956a53ac7c0dd8df29b2f9740f8a4e4850c4fe1ea7fb8"
+  }
+}

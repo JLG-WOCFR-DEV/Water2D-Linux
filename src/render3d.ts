@@ -1267,6 +1267,7 @@ export class Render3D {
           &&this.depthTex===nativeTargets!.depth&&this.viewDepth===nativeTargets!.depthView&&this.pipeSph===nativeTargets!.legacyPipeline&&this.bgSph===nativeTargets!.bg}):undefined;
       this.proxyCallback=true;
       try{const result=proxy.preflight(inputs);if(result&&typeof (result as {then?:unknown}).then==='function')throw new MaterialError('invalid');
+        if(proxy.geometry){const geometryResult=proxy.geometry.preflight(inputs);if(geometryResult&&typeof (geometryResult as {then?:unknown}).then==='function')throw new MaterialError('invalid');}
         if(nativeFront){const nativeResult=nativeFront.preflight(inputs,nativeTargets!);if(nativeResult&&typeof (nativeResult as {then?:unknown}).then==='function')throw new MaterialError('invalid');}}
       finally{this.proxyCallback=false;}
       proxy.gate.check(proxy.lease);
@@ -1379,7 +1380,9 @@ export class Render3D {
           &&inputs.parts===this.particleBuf&&inputs.gdata===this.gBuf&&inputs.renderIndices===(this.surfaceIndexBuf??this.icoBuf)
           &&inputs.waveState===(this.heightfieldSource?.stateBuffer??this.dummyHfBuf)});
       this.proxyCallback=true;
-      try{const result=proxy.request.encode(enc,packet);if(result&&typeof (result as {then?:unknown}).then==='function')throw new MaterialError('invalid');}
+      try{const result=proxy.request.encode(enc,packet);if(result&&typeof (result as {then?:unknown}).then==='function')throw new MaterialError('invalid');
+        proxy.request.gate.check(proxy.request.lease);if(!packet.isCurrent())throw new MaterialError('stale');
+        if(proxy.request.geometry){const geometryResult=proxy.request.geometry.encode(enc,packet);if(geometryResult&&typeof (geometryResult as {then?:unknown}).then==='function')throw new MaterialError('invalid');}}
       finally{this.proxyCallback=false;}
       proxy.request.gate.check(proxy.request.lease);
       if(!packet.isCurrent())throw new MaterialError('stale');
@@ -1715,6 +1718,12 @@ export class Render3D {
     if(proxy)proxy.request.gate.check(proxy.request.lease);
     if((packet&&!packet.isCurrent())||(nativePublication&&!nativePublication.isCurrent()))throw new MaterialError('stale');
     d.queue.submit([enc.finish()]);
+    if(proxy?.request.geometry){
+      this.proxyCallback=true;
+      try{const result=proxy.request.geometry.submitted(enc);if(result&&typeof (result as {then?:unknown}).then==='function')throw new MaterialError('invalid');}
+      finally{this.proxyCallback=false;}
+      proxy.request.gate.check(proxy.request.lease);if(!packet!.isCurrent())throw new MaterialError('stale');
+    }
     if(nativePublication){
       this.proxyCallback=true;
       try{nativeFront!.submitted(nativePublication);}finally{this.proxyCallback=false;}

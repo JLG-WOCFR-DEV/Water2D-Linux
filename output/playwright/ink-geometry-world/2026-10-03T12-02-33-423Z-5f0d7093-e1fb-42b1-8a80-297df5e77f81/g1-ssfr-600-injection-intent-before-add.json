@@ -1,0 +1,21 @@
+{
+  "name": "g1-ssfr-600",
+  "phase": "real-injection",
+  "command": {
+    "epoch": 1,
+    "center": [
+      142.91346740722656,
+      17.844942092895508,
+      -13.366945266723633
+    ],
+    "radius": 32,
+    "dose01": 0.9
+  },
+  "anchor": {
+    "originalSlot": 300,
+    "stableId": 297,
+    "liveCount": 600,
+    "epoch": 1,
+    "source": "actual pre-injection snapshot position/ID, before addInk and next frame"
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "name": "g1-fixture-q108-is-not-volume",
+  "capacity": 1,
+  "synthetic": true,
+  "descriptorRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/g1-fixture-q108-is-not-volume-declared-synthetic-proxy.u32",
+    "bytes": 336,
+    "sha256": "941d819db16eb980f6f86854584979d5294bd081a824db4b2ab3e00007461685"
+  },
+  "parameters": {
+    "min": [
+      -100,
+      -100,
+      -100
+    ],
+    "max": [
+      100,
+      100,
+      100
+    ],
+    "tapXZ": [
+      0,
+      0
+    ],
+    "lip": 0
+  },
+  "queries": [
+    {
+      "p0": [
+        -3,
+        1.0199999809265137,
+        0
+      ],
+      "p1": [
+        3,
+        1.0199999809265137,
+        0
+      ],
+      "lambdaMin": 0,
+      "lambdaMax": 1
+    }
+  ],
+  "reference": {
+    "profile": "published-proxy-volume-v1",
+    "authority": "real-exact published f32 G/sc",
+    "enumeration": "all draw descriptors without BVH",
+    "identity": {
+      "sessionGeneration": 1,
+      "ownerGeneration": 2,
+      "materialEpoch": 3,
+      "submittedMaterialRevision": 4,
+      "physicalRevision": 5,
+      "geometryRevision": 6,
+      "renderProducerRevision": 7,
+      "capacity": 1
+    },
+    "census": {
+      "capacity": 1,
+      "drawCount": 1,
+      "valid": 1,
+      "absent": 0,
+      "invalid": 0,
+      "outside": 0
+    },
+    "status": "complete",
+    "failures": [],
+    "bounds": [
+      {
+        "pi": 0,
+        "status": "regular",
+        "min": [
+          -1.0000000000000002,
+          -1.0000000000000002,
+          -1.0000000000000002
+        ],
+        "max": [
+          1.0000000000000002,
+          1.0000000000000002,
+          1.0000000000000002
+        ],
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "radiusSquared": [
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ]
+        ],
+        "clipMin": [
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ]
+        ],
+        "clipMax": [
+          [
+            "100",
+            "1"
+          ],
+          [
+            "100",
+            "1"
+          ],
+          [
+            "100",
+            "1"
+          ]
+        ],
+        "empty": false
+      }
+    ],
+    "queries": [
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [],
+        "contacts": [],
+        "length": [
+          0,
+          0
+        ],
+        "metric": [
+          6,
+          6
+        ],
+        "insideInitial": false,
+        "insideFinal": false,
+        "leafIntervals": 0,
+        "referenceCandidateVisits": 1,
+        "referenceBBoxRejections": 1,
+        "referenceRootTests": 0,
+        "query": {
+          "p0": [
+            -3,
+            1.0199999809265137,
+            0
+          ],
+          "p1": [
+            3,
+            1.0199999809265137,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      }
+    ],
+    "componentOnly": true,
+    "G": false,
+    "O": false
+  },
+  "observations": [],
+  "queryInputRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/g1-fixture-q108-is-not-volume-declared-query-input.u32",
+    "bytes": 64,
+    "sha256": "1bcd9a1dceb935f9ddff7cab07772bde9d3bb5a4204e780a5bdf4ca861162445"
+  }
+}

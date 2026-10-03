@@ -1,0 +1,31 @@
+{
+  "name": "g1-hybrid-12000",
+  "phase": "real-injection",
+  "command": {
+    "epoch": 4,
+    "center": [
+      -9.461267471313477,
+      65.85640716552734,
+      13.509658813476562
+    ],
+    "radius": 32,
+    "dose01": 0.9
+  },
+  "anchor": {
+    "originalSlot": 6000,
+    "stableId": 2379,
+    "liveCount": 12000,
+    "epoch": 4,
+    "source": "actual pre-injection snapshot position/ID, before addInk and next frame"
+  },
+  "addResult": {
+    "ok": true,
+    "epoch": 4,
+    "revision": 4
+  },
+  "flushResult": {
+    "ok": true,
+    "epoch": 4,
+    "revision": 4
+  }
+}

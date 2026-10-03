@@ -1,0 +1,22 @@
+{
+  "quota": "components",
+  "expectedReasons": [
+    "budget"
+  ],
+  "observations": [
+    [
+      {
+        "status": "unresolved",
+        "reason": "budget",
+        "count": 1
+      }
+    ],
+    [
+      {
+        "status": "unresolved",
+        "reason": "budget",
+        "count": 1
+      }
+    ]
+  ]
+}

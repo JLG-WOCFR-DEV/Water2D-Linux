@@ -1,0 +1,13 @@
+{
+  "materialCurrent": 668352,
+  "materialCandidate": 1927360,
+  "oldProxy": 960576,
+  "newProxy": 2888256,
+  "oldGeometry": 3065952,
+  "newGeometry": 8139360,
+  "stages": 0,
+  "combinedConservative": 17649856,
+  "commonResidentCap": 33554432,
+  "commonPeakCap": 67108864,
+  "physicalSimResourcesSeparate": true
+}

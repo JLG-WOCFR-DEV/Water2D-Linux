@@ -1,0 +1,203 @@
+{
+  "name": "g1-fixture-lip-outside",
+  "capacity": 1,
+  "synthetic": true,
+  "descriptorRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/g1-fixture-lip-outside-declared-synthetic-proxy.u32",
+    "bytes": 336,
+    "sha256": "02b9693d7470cb9e068b3e6600638104a937b66244ed9a8ca5cce1921673b149"
+  },
+  "parameters": {
+    "min": [
+      -100,
+      -100,
+      -100
+    ],
+    "max": [
+      100,
+      0.5,
+      100
+    ],
+    "tapXZ": [
+      0,
+      0
+    ],
+    "lip": 1
+  },
+  "queries": [
+    {
+      "p0": [
+        23,
+        -3,
+        0
+      ],
+      "p1": [
+        23,
+        3,
+        0
+      ],
+      "lambdaMin": 0,
+      "lambdaMax": 1
+    }
+  ],
+  "reference": {
+    "profile": "published-proxy-volume-v1",
+    "authority": "real-exact published f32 G/sc",
+    "enumeration": "all draw descriptors without BVH",
+    "identity": {
+      "sessionGeneration": 1,
+      "ownerGeneration": 2,
+      "materialEpoch": 3,
+      "submittedMaterialRevision": 4,
+      "physicalRevision": 5,
+      "geometryRevision": 6,
+      "renderProducerRevision": 7,
+      "capacity": 1
+    },
+    "census": {
+      "capacity": 1,
+      "drawCount": 1,
+      "valid": 1,
+      "absent": 0,
+      "invalid": 0,
+      "outside": 0
+    },
+    "status": "complete",
+    "failures": [],
+    "bounds": [
+      {
+        "pi": 0,
+        "status": "regular",
+        "min": [
+          21.999999999999996,
+          -1.0000000000000002,
+          -1.0000000000000002
+        ],
+        "max": [
+          24.000000000000004,
+          0.5,
+          1.0000000000000002
+        ],
+        "center": [
+          23,
+          0,
+          0
+        ],
+        "radiusSquared": [
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ]
+        ],
+        "clipMin": [
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ]
+        ],
+        "clipMax": [
+          [
+            "100",
+            "1"
+          ],
+          [
+            "1",
+            "2"
+          ],
+          [
+            "100",
+            "1"
+          ]
+        ],
+        "empty": false
+      }
+    ],
+    "queries": [
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0.3333333333333333,
+              "hi": 0.33333333333333337,
+              "value": 0.33333333333333337,
+              "roles": 1,
+              "pi": 0,
+              "possiblePIs": [
+                0
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 0.5833333333333333,
+              "hi": 0.5833333333333334,
+              "value": 0.5833333333333334,
+              "roles": 2,
+              "pi": 0,
+              "possiblePIs": [
+                0
+              ],
+              "witnessAmbiguous": false
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          1.499999999999999,
+          1.5000000000000009
+        ],
+        "metric": [
+          6,
+          6
+        ],
+        "insideInitial": false,
+        "insideFinal": false,
+        "leafIntervals": 1,
+        "referenceCandidateVisits": 1,
+        "referenceBBoxRejections": 0,
+        "referenceRootTests": 1,
+        "query": {
+          "p0": [
+            23,
+            -3,
+            0
+          ],
+          "p1": [
+            23,
+            3,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      }
+    ],
+    "componentOnly": true,
+    "G": false,
+    "O": false
+  },
+  "observations": [],
+  "queryInputRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/g1-fixture-lip-outside-declared-query-input.u32",
+    "bytes": 64,
+    "sha256": "18643783db8d3d4a84a1337a423927abc6c3eb87d10ce5b113d19b2957b8ad24"
+  }
+}

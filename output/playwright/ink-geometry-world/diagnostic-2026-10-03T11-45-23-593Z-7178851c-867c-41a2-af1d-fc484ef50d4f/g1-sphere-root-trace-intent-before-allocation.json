@@ -1,0 +1,48 @@
+{
+  "name": "g1-sphere-root-trace",
+  "ok": false,
+  "diagnosticOnly": true,
+  "originalDeclaredCase": "sphere",
+  "packetUrl": "/output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/g1-fixture-sphere-nominal-full-geometry-package.u32",
+  "p0": [
+    -3,
+    0,
+    0
+  ],
+  "p1": [
+    3,
+    0,
+    0
+  ],
+  "range": [
+    0,
+    1
+  ],
+  "rootBudget": 48,
+  "lawRestoredByteExact": true,
+  "stopCodes": {
+    "1": "derivative-crosses-zero",
+    "2": "newton-disjoint",
+    "3": "newton-stagnant",
+    "4": "midpoint-stagnant",
+    "5": "nonfinite-value",
+    "6": "exact-zero"
+  },
+  "qualification": false,
+  "input": {
+    "file": "output/playwright/ink-geometry-world/diagnostic-2026-10-03T11-45-23-593Z-7178851c-867c-41a2-af1d-fc484ef50d4f/g1-sphere-root-trace-input-exact-archived.u32",
+    "bytes": 432,
+    "sha256": "70e9550e9ee4cb905877896de40d84adbe20acf9e514e9f90fb406326c802e3d"
+  },
+  "source": {
+    "file": "output/playwright/ink-geometry-world/diagnostic-2026-10-03T11-45-23-593Z-7178851c-867c-41a2-af1d-fc484ef50d4f/g1-sphere-root-trace-observed-output-only-source.wgsl",
+    "bytes": 23913,
+    "sha256": "0386ba294b526b7c698413b4611d7211bcfe3de2387a6fb8620c6fa7ca3131d9"
+  },
+  "ledger": {
+    "resident": 8624,
+    "stage": 8192,
+    "total": 16816,
+    "resources": 3
+  }
+}

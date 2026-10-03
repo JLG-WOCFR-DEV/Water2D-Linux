@@ -1,0 +1,301 @@
+{
+  "name": "g1-fixture-exhaust-components",
+  "capacity": 2,
+  "synthetic": true,
+  "descriptorRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/g1-fixture-exhaust-components-declared-synthetic-proxy.u32",
+    "bytes": 416,
+    "sha256": "d297f0b8f387ccd118d266926f715e51419e067c4848c034ad199f1668955629"
+  },
+  "parameters": {
+    "min": [
+      -100,
+      -100,
+      -100
+    ],
+    "max": [
+      100,
+      100,
+      100
+    ],
+    "tapXZ": [
+      0,
+      0
+    ],
+    "lip": 0
+  },
+  "queries": [
+    {
+      "p0": [
+        -4,
+        0,
+        0
+      ],
+      "p1": [
+        4,
+        0,
+        0
+      ],
+      "lambdaMin": 0,
+      "lambdaMax": 1,
+      "budgets": [
+        1048576,
+        131072,
+        1,
+        48
+      ]
+    }
+  ],
+  "reference": {
+    "profile": "published-proxy-volume-v1",
+    "authority": "real-exact published f32 G/sc",
+    "enumeration": "all draw descriptors without BVH",
+    "identity": {
+      "sessionGeneration": 1,
+      "ownerGeneration": 2,
+      "materialEpoch": 3,
+      "submittedMaterialRevision": 4,
+      "physicalRevision": 5,
+      "geometryRevision": 6,
+      "renderProducerRevision": 7,
+      "capacity": 2
+    },
+    "census": {
+      "capacity": 2,
+      "drawCount": 2,
+      "valid": 2,
+      "absent": 0,
+      "invalid": 0,
+      "outside": 0
+    },
+    "status": "complete",
+    "failures": [],
+    "bounds": [
+      {
+        "pi": 0,
+        "status": "regular",
+        "min": [
+          -3.0000000000000004,
+          -1.0000000000000002,
+          -1.0000000000000002
+        ],
+        "max": [
+          -0.9999999999999999,
+          1.0000000000000002,
+          1.0000000000000002
+        ],
+        "center": [
+          -2,
+          0,
+          0
+        ],
+        "radiusSquared": [
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ]
+        ],
+        "clipMin": [
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ]
+        ],
+        "clipMax": [
+          [
+            "100",
+            "1"
+          ],
+          [
+            "100",
+            "1"
+          ],
+          [
+            "100",
+            "1"
+          ]
+        ],
+        "empty": false
+      },
+      {
+        "pi": 1,
+        "status": "regular",
+        "min": [
+          0.9999999999999999,
+          -1.0000000000000002,
+          -1.0000000000000002
+        ],
+        "max": [
+          3.0000000000000004,
+          1.0000000000000002,
+          1.0000000000000002
+        ],
+        "center": [
+          2,
+          0,
+          0
+        ],
+        "radiusSquared": [
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ]
+        ],
+        "clipMin": [
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ],
+          [
+            "-100",
+            "1"
+          ]
+        ],
+        "clipMax": [
+          [
+            "100",
+            "1"
+          ],
+          [
+            "100",
+            "1"
+          ],
+          [
+            "100",
+            "1"
+          ]
+        ],
+        "empty": false
+      }
+    ],
+    "queries": [
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0.12499999999999999,
+              "hi": 0.12500000000000003,
+              "value": 0.125,
+              "roles": 1,
+              "pi": 0,
+              "possiblePIs": [
+                0
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 0.375,
+              "hi": 0.375,
+              "value": 0.375,
+              "roles": 1,
+              "pi": 0,
+              "possiblePIs": [
+                0
+              ],
+              "witnessAmbiguous": false
+            }
+          },
+          {
+            "entry": {
+              "lo": 0.625,
+              "hi": 0.625,
+              "value": 0.625,
+              "roles": 1,
+              "pi": 1,
+              "possiblePIs": [
+                1
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 0.875,
+              "hi": 0.875,
+              "value": 0.875,
+              "roles": 1,
+              "pi": 1,
+              "possiblePIs": [
+                1
+              ],
+              "witnessAmbiguous": false
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          3.9999999999999987,
+          4.000000000000003
+        ],
+        "metric": [
+          8,
+          8
+        ],
+        "insideInitial": false,
+        "insideFinal": false,
+        "leafIntervals": 2,
+        "referenceCandidateVisits": 2,
+        "referenceBBoxRejections": 0,
+        "referenceRootTests": 2,
+        "query": {
+          "p0": [
+            -4,
+            0,
+            0
+          ],
+          "p1": [
+            4,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1,
+          "budgets": [
+            1048576,
+            131072,
+            1,
+            48
+          ]
+        }
+      }
+    ],
+    "componentOnly": true,
+    "G": false,
+    "O": false
+  },
+  "observations": [],
+  "queryInputRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/g1-fixture-exhaust-components-declared-query-input.u32",
+    "bytes": 64,
+    "sha256": "0bd7e4417e5c4fe2ca7783baf6a428836fffb3cac0405c138c446468867e249c"
+  }
+}

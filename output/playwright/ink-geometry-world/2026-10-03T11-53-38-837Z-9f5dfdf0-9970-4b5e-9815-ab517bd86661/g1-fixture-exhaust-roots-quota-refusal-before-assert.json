@@ -1,0 +1,23 @@
+{
+  "quota": "roots",
+  "expectedReasons": [
+    "roots",
+    "budget"
+  ],
+  "observations": [
+    [
+      {
+        "status": "unresolved",
+        "reason": "roots",
+        "count": 0
+      }
+    ],
+    [
+      {
+        "status": "unresolved",
+        "reason": "roots",
+        "count": 0
+      }
+    ]
+  ]
+}

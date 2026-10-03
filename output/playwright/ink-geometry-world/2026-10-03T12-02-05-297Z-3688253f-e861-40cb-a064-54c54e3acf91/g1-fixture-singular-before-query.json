@@ -1,0 +1,111 @@
+{
+  "name": "g1-fixture-singular",
+  "capacity": 1,
+  "synthetic": true,
+  "descriptorRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/g1-fixture-singular-declared-synthetic-proxy.u32",
+    "bytes": 336,
+    "sha256": "83c8daf7cef3df665a2d90a0e72ed1ec5cdea6359504630f4d27e25d8d65a671"
+  },
+  "parameters": {
+    "min": [
+      -100,
+      -100,
+      -100
+    ],
+    "max": [
+      100,
+      100,
+      100
+    ],
+    "tapXZ": [
+      0,
+      0
+    ],
+    "lip": 0
+  },
+  "queries": [
+    {
+      "p0": [
+        -3,
+        0,
+        0
+      ],
+      "p1": [
+        3,
+        0,
+        0
+      ],
+      "lambdaMin": 0,
+      "lambdaMax": 1
+    }
+  ],
+  "reference": {
+    "profile": "published-proxy-volume-v1",
+    "authority": "real-exact published f32 G/sc",
+    "enumeration": "all draw descriptors without BVH",
+    "identity": {
+      "sessionGeneration": 1,
+      "ownerGeneration": 2,
+      "materialEpoch": 3,
+      "submittedMaterialRevision": 4,
+      "physicalRevision": 5,
+      "geometryRevision": 6,
+      "renderProducerRevision": 7,
+      "capacity": 1
+    },
+    "census": {
+      "capacity": 1,
+      "drawCount": 1,
+      "valid": 1,
+      "absent": 0,
+      "invalid": 0,
+      "outside": 0
+    },
+    "status": "unsupported",
+    "failures": [
+      {
+        "pi": 0,
+        "reason": "singular matrix",
+        "unsupported": true
+      }
+    ],
+    "bounds": [
+      {
+        "pi": 0,
+        "status": "unsupported"
+      }
+    ],
+    "queries": [
+      {
+        "componentStatus": "unsupported",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "reason": "publication",
+        "query": {
+          "p0": [
+            -3,
+            0,
+            0
+          ],
+          "p1": [
+            3,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      }
+    ],
+    "componentOnly": true,
+    "G": false,
+    "O": false
+  },
+  "observations": [],
+  "queryInputRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/g1-fixture-singular-declared-query-input.u32",
+    "bytes": 64,
+    "sha256": "cec9af60e9725cdf513799708aea2eca5a02959390f8d7feb3d8829c1d9a13f7"
+  }
+}

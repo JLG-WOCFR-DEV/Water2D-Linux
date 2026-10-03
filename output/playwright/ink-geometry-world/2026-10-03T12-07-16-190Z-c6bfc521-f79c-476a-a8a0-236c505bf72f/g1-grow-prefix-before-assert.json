@@ -1,0 +1,39 @@
+{
+  "prefixes": [
+    {
+      "key": "pv",
+      "bytes": 192000,
+      "same": true
+    },
+    {
+      "key": "alive",
+      "bytes": 48000,
+      "same": true
+    },
+    {
+      "key": "material",
+      "bytes": 192000,
+      "same": true
+    },
+    {
+      "key": "parts",
+      "bytes": 192000,
+      "same": true
+    },
+    {
+      "key": "g",
+      "bytes": 384000,
+      "same": true
+    },
+    {
+      "key": "index",
+      "bytes": 48000,
+      "same": true
+    }
+  ],
+  "Q": [
+    0,
+    0
+  ],
+  "velocityArchived": false
+}

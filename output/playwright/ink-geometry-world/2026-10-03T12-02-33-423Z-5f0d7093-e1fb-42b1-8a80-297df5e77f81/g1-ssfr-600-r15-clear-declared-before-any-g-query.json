@@ -1,0 +1,575 @@
+{
+  "raw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/g1-ssfr-600-r15-clear-input-acquisition.u32",
+    "bytes": 2016416,
+    "sha256": "86e6746c36d9e93300a5b987ed1180c246c675b439bd717da15ee0ddfd5d5c34"
+  },
+  "identity": {
+    "source": {
+      "sessionGeneration": 0,
+      "ownerGeneration": 0,
+      "materialEpoch": 1,
+      "submittedMaterialRevision": 3,
+      "physicalRevision": 3,
+      "geometryRevision": 3,
+      "renderProducerRevision": 3,
+      "capacity": 12000
+    },
+    "renderer": "actual-renderer-object",
+    "allocationRevision": 2,
+    "serial": 2,
+    "kind": "ssfr",
+    "guideOwner": 0,
+    "guideRevision": 0,
+    "fw": 640,
+    "fh": 480,
+    "bw": 640,
+    "bh": 480
+  },
+  "layout": [
+    {
+      "key": "pv",
+      "bytes": 192000,
+      "offset": 0
+    },
+    {
+      "key": "alive",
+      "bytes": 48000,
+      "offset": 192000
+    },
+    {
+      "key": "material",
+      "bytes": 192000,
+      "offset": 240000
+    },
+    {
+      "key": "materialState",
+      "bytes": 64,
+      "offset": 432000
+    },
+    {
+      "key": "counters",
+      "bytes": 64,
+      "offset": 432064
+    },
+    {
+      "key": "parts",
+      "bytes": 192000,
+      "offset": 432128
+    },
+    {
+      "key": "g",
+      "bytes": 384000,
+      "offset": 624128
+    },
+    {
+      "key": "index",
+      "bytes": 48000,
+      "offset": 1008128
+    },
+    {
+      "key": "wave",
+      "bytes": 16,
+      "offset": 1056128
+    },
+    {
+      "key": "draw",
+      "bytes": 16,
+      "offset": 1056144
+    },
+    {
+      "key": "packetRaw",
+      "bytes": 960256,
+      "offset": 1056160
+    }
+  ],
+  "uniforms": {
+    "sph": [
+      15,
+      0,
+      80,
+      1,
+      -220,
+      0,
+      -220,
+      -88,
+      220,
+      300,
+      220,
+      144,
+      0.44999998807907104,
+      0,
+      0,
+      0
+    ],
+    "env": [
+      -88,
+      414.6400146484375,
+      182,
+      1,
+      -220,
+      0,
+      -220,
+      1,
+      220,
+      300,
+      220,
+      0,
+      225,
+      38,
+      1,
+      -1,
+      1,
+      0.41999998688697815,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "r": [
+      1.3094508647918701,
+      -0.4393232762813568,
+      -0.5442425012588501,
+      -0.5437889695167542,
+      0.00027521426090970635,
+      2.0067925453186035,
+      -0.35256803035736084,
+      -0.35227423906326294,
+      -0.9339303374290466,
+      -0.6153771877288818,
+      -0.7623414993286133,
+      -0.7617062330245972,
+      -0.6731002926826477,
+      -236.23207092285156,
+      857.28271484375,
+      861.568359375,
+      445.9069519042969,
+      406.8648681640625,
+      624.59912109375,
+      0.466307669878006,
+      0.8138784766197205,
+      0,
+      -0.5810351371765137,
+      1.3333333730697632,
+      -0.20468372106552124,
+      0.9358968138694763,
+      -0.28670841455459595,
+      639.75,
+      -0.5437889695167542,
+      -0.35227423906326294,
+      -0.7617062330245972,
+      480.1666564941406
+    ]
+  },
+  "draw": [
+    6,
+    600,
+    0,
+    0
+  ],
+  "declaration": {
+    "profile": "geometry-input-segments-v1",
+    "capacity": 12000,
+    "drawCount": 600,
+    "maximumQueries": 22,
+    "queries": [
+      {
+        "queryId": 0,
+        "label": "first-x",
+        "instanceIndex": 0,
+        "p0": [
+          -189.95741271972656,
+          17.51202392578125,
+          -195.94671630859375
+        ],
+        "p1": [
+          -171.0574188232422,
+          17.51202392578125,
+          -195.94671630859375
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 1,
+        "label": "first-oblique",
+        "instanceIndex": 0,
+        "p0": [
+          -189.95741271972656,
+          8.06202507019043,
+          -205.39671325683594
+        ],
+        "p1": [
+          -171.0574188232422,
+          26.96202278137207,
+          -186.49671936035156
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 2,
+        "label": "middle-x",
+        "instanceIndex": 300,
+        "p0": [
+          125.5957260131836,
+          17.299320220947266,
+          -15.931755065917969
+        ],
+        "p1": [
+          154.50428771972656,
+          17.299320220947266,
+          -15.931755065917969
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 3,
+        "label": "middle-oblique",
+        "instanceIndex": 300,
+        "p0": [
+          125.5957260131836,
+          6.015068054199219,
+          -27.234668731689453
+        ],
+        "p1": [
+          154.50428771972656,
+          28.583572387695312,
+          -4.628842353820801
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 4,
+        "label": "last-x",
+        "instanceIndex": 599,
+        "p0": [
+          161.30067443847656,
+          15.612347602844238,
+          193.44903564453125
+        ],
+        "p1": [
+          182.5806427001953,
+          15.612347602844238,
+          193.44903564453125
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 5,
+        "label": "last-oblique",
+        "instanceIndex": 599,
+        "p0": [
+          161.30067443847656,
+          5.595183849334717,
+          183.29261779785156
+        ],
+        "p1": [
+          182.5806427001953,
+          25.6295108795166,
+          203.60545349121094
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 6,
+        "label": "reachMax-x",
+        "instanceIndex": 464,
+        "p0": [
+          146.84481811523438,
+          12.435480117797852,
+          98.52334594726562
+        ],
+        "p1": [
+          219.40567016601562,
+          12.435480117797852,
+          98.52334594726562
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 7,
+        "label": "reachMax-oblique",
+        "instanceIndex": 464,
+        "p0": [
+          146.84481811523438,
+          -2.057039499282837,
+          70.93546295166016
+        ],
+        "p1": [
+          219.40567016601562,
+          26.92799949645996,
+          126.1112289428711
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 8,
+        "label": "isolationMin-x",
+        "instanceIndex": 463,
+        "p0": [
+          149.16351318359375,
+          12.338558197021484,
+          95.20024871826172
+        ],
+        "p1": [
+          221.197265625,
+          12.338558197021484,
+          95.20024871826172
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 9,
+        "label": "isolationMin-oblique",
+        "instanceIndex": 463,
+        "p0": [
+          149.16351318359375,
+          -2.077913522720337,
+          62.910377502441406
+        ],
+        "p1": [
+          221.197265625,
+          26.755029678344727,
+          127.49011993408203
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 10,
+        "label": "yMin-x",
+        "instanceIndex": 212,
+        "p0": [
+          51.383392333984375,
+          11.928071022033691,
+          -65.42488861083984
+        ],
+        "p1": [
+          116.66015625,
+          11.928071022033691,
+          -65.42488861083984
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 11,
+        "label": "yMin-oblique",
+        "instanceIndex": 212,
+        "p0": [
+          51.383392333984375,
+          -2.164677381515503,
+          -88.07286071777344
+        ],
+        "p1": [
+          116.66015625,
+          26.02081871032715,
+          -42.776920318603516
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 12,
+        "label": "yMax-x",
+        "instanceIndex": 22,
+        "p0": [
+          185.04576110839844,
+          21.25128936767578,
+          -204.83145141601562
+        ],
+        "p1": [
+          203.9457550048828,
+          21.25128936767578,
+          -204.83145141601562
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 13,
+        "label": "yMax-oblique",
+        "instanceIndex": 22,
+        "p0": [
+          185.04576110839844,
+          11.801290512084961,
+          -214.2814483642578
+        ],
+        "p1": [
+          203.9457550048828,
+          30.7012882232666,
+          -195.38145446777344
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 14,
+        "label": "tank-0-forward",
+        "instanceIndex": null,
+        "p0": [
+          -220,
+          150,
+          0
+        ],
+        "p1": [
+          220,
+          150,
+          0
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 15,
+        "label": "tank-0-reverse",
+        "instanceIndex": null,
+        "p0": [
+          220,
+          150,
+          0
+        ],
+        "p1": [
+          -220,
+          150,
+          0
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 16,
+        "label": "tank-1-forward",
+        "instanceIndex": null,
+        "p0": [
+          0,
+          0,
+          0
+        ],
+        "p1": [
+          0,
+          300,
+          0
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 17,
+        "label": "tank-1-reverse",
+        "instanceIndex": null,
+        "p0": [
+          0,
+          300,
+          0
+        ],
+        "p1": [
+          0,
+          0,
+          0
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 18,
+        "label": "tank-2-forward",
+        "instanceIndex": null,
+        "p0": [
+          0,
+          150,
+          -220
+        ],
+        "p1": [
+          0,
+          150,
+          220
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 19,
+        "label": "tank-2-reverse",
+        "instanceIndex": null,
+        "p0": [
+          0,
+          150,
+          220
+        ],
+        "p1": [
+          0,
+          150,
+          -220
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      }
+    ],
+    "quotas": [
+      {
+        "label": "first",
+        "pi": 0,
+        "status": "selected"
+      },
+      {
+        "label": "middle",
+        "pi": 300,
+        "status": "selected"
+      },
+      {
+        "label": "last",
+        "pi": 599,
+        "status": "selected"
+      },
+      {
+        "label": "reachMax",
+        "pi": 464,
+        "status": "selected"
+      },
+      {
+        "label": "isolationMin",
+        "pi": 463,
+        "status": "selected"
+      },
+      {
+        "label": "isolationMax",
+        "pi": 0,
+        "status": "duplicate-no-refill"
+      },
+      {
+        "label": "yMin",
+        "pi": 212,
+        "status": "selected"
+      },
+      {
+        "label": "yMax",
+        "pi": 22,
+        "status": "selected"
+      }
+    ],
+    "selectedBeforeQueryResults": true,
+    "inputOnly": true,
+    "noRefill": true,
+    "nativeRayClaim": false,
+    "inputAuthority": "f32 canonization of independent draw-input reference; no G/query results"
+  }
+}

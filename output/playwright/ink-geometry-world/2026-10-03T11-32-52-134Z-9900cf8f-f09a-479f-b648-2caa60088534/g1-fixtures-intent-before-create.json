@@ -1,0 +1,1278 @@
+{
+  "count": 29,
+  "fixtures": [
+    {
+      "name": "sphere",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            -3,
+            0,
+            0
+          ],
+          "p1": [
+            3,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "sphere"
+      ]
+    },
+    {
+      "name": "anisotropic-real-product",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            -3,
+            0,
+            0
+          ],
+          "p1": [
+            3,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "anisotropic-real-product"
+      ]
+    },
+    {
+      "name": "transitive-overlap",
+      "capacity": 3,
+      "drawCount": 3,
+      "queries": [
+        {
+          "p0": [
+            -4,
+            0,
+            0
+          ],
+          "p1": [
+            4,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "transitive-overlap"
+      ]
+    },
+    {
+      "name": "two-pockets",
+      "capacity": 2,
+      "drawCount": 2,
+      "queries": [
+        {
+          "p0": [
+            -4,
+            0,
+            0
+          ],
+          "p1": [
+            4,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        },
+        {
+          "p0": [
+            4,
+            0,
+            0
+          ],
+          "p1": [
+            -4,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "two-pockets"
+      ]
+    },
+    {
+      "name": "inside-parallel",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            0,
+            0,
+            0
+          ],
+          "p1": [
+            3,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        },
+        {
+          "p0": [
+            0,
+            2,
+            0
+          ],
+          "p1": [
+            3,
+            2,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "inside-parallel"
+      ]
+    },
+    {
+      "name": "tank-side",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            -3,
+            0,
+            0
+          ],
+          "p1": [
+            3,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -0.5,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "tank-side"
+      ]
+    },
+    {
+      "name": "tank-bottom",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            0,
+            -3,
+            0
+          ],
+          "p1": [
+            0,
+            3,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -0.5,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "tank-bottom"
+      ]
+    },
+    {
+      "name": "tank-top",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            0,
+            -3,
+            0
+          ],
+          "p1": [
+            0,
+            3,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          0.5,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "tank-top"
+      ]
+    },
+    {
+      "name": "lip-inside",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            0,
+            -3,
+            0
+          ],
+          "p1": [
+            0,
+            3,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          0.5,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 1
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "lip-inside"
+      ]
+    },
+    {
+      "name": "lip-exact-radius22",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            22,
+            -3,
+            0
+          ],
+          "p1": [
+            22,
+            3,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          0.5,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 1
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "lip-exact-radius22"
+      ]
+    },
+    {
+      "name": "lip-outside",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            23,
+            -3,
+            0
+          ],
+          "p1": [
+            23,
+            3,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          0.5,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 1
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "lip-outside"
+      ]
+    },
+    {
+      "name": "q108-is-not-volume",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            -3,
+            1.0199999809265137,
+            0
+          ],
+          "p1": [
+            3,
+            1.0199999809265137,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "q108-is-not-volume"
+      ]
+    },
+    {
+      "name": "owner2-guide",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            -3,
+            0,
+            0
+          ],
+          "p1": [
+            3,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "owner2-guide"
+      ]
+    },
+    {
+      "name": "tangent",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            -3,
+            1,
+            0
+          ],
+          "p1": [
+            3,
+            1,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "tangent"
+      ]
+    },
+    {
+      "name": "near-tangent",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            -3,
+            0.9999999403953552,
+            0
+          ],
+          "p1": [
+            3,
+            0.9999999403953552,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "near-tangent"
+      ]
+    },
+    {
+      "name": "positive-gap",
+      "capacity": 2,
+      "drawCount": 2,
+      "queries": [
+        {
+          "p0": [
+            -4,
+            0,
+            0
+          ],
+          "p1": [
+            4,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "positive-gap"
+      ]
+    },
+    {
+      "name": "symbolic-contact",
+      "capacity": 2,
+      "drawCount": 2,
+      "queries": [
+        {
+          "p0": [
+            -4,
+            0,
+            0
+          ],
+          "p1": [
+            4,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "symbolic-contact"
+      ]
+    },
+    {
+      "name": "duplicate-proxy",
+      "capacity": 2,
+      "drawCount": 2,
+      "queries": [
+        {
+          "p0": [
+            -3,
+            0,
+            0
+          ],
+          "p1": [
+            3,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "duplicate-proxy"
+      ]
+    },
+    {
+      "name": "singular",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            -3,
+            0,
+            0
+          ],
+          "p1": [
+            3,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "unsupported",
+      "categories": [
+        "singular"
+      ]
+    },
+    {
+      "name": "subnormal",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            -3,
+            0,
+            0
+          ],
+          "p1": [
+            3,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "subnormal"
+      ]
+    },
+    {
+      "name": "tail32769",
+      "capacity": 32770,
+      "drawCount": 32770,
+      "queries": [
+        {
+          "p0": [
+            -3,
+            0,
+            0
+          ],
+          "p1": [
+            3,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0,
+        "drawKind": 2
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "tail32769"
+      ]
+    },
+    {
+      "name": "stride-slot3",
+      "capacity": 4,
+      "drawCount": 2,
+      "queries": [
+        {
+          "p0": [
+            2,
+            0,
+            0
+          ],
+          "p1": [
+            8,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0,
+        "stride": 3
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "stride-slot3"
+      ]
+    },
+    {
+      "name": "dense129",
+      "capacity": 129,
+      "drawCount": 129,
+      "queries": [
+        {
+          "p0": [
+            -3,
+            0,
+            0
+          ],
+          "p1": [
+            3,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "dense129"
+      ]
+    },
+    {
+      "name": "zero-segment",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            0,
+            0,
+            0
+          ],
+          "p1": [
+            0,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "zero-segment"
+      ]
+    },
+    {
+      "name": "long-segment-local-accuracy",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            -300,
+            0,
+            0
+          ],
+          "p1": [
+            300,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "long-segment-local-accuracy"
+      ]
+    },
+    {
+      "name": "exhaust-nodes",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            -3,
+            0,
+            0
+          ],
+          "p1": [
+            3,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1,
+          "budgets": [
+            1,
+            131072,
+            512,
+            48
+          ]
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "sphere"
+      ]
+    },
+    {
+      "name": "exhaust-leaves",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            -3,
+            0,
+            0
+          ],
+          "p1": [
+            3,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1,
+          "budgets": [
+            1048576,
+            1,
+            512,
+            48
+          ]
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "sphere"
+      ]
+    },
+    {
+      "name": "exhaust-roots",
+      "capacity": 1,
+      "drawCount": 1,
+      "queries": [
+        {
+          "p0": [
+            -3,
+            0,
+            0
+          ],
+          "p1": [
+            3,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1,
+          "budgets": [
+            1048576,
+            131072,
+            512,
+            1
+          ]
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "sphere"
+      ]
+    },
+    {
+      "name": "exhaust-components",
+      "capacity": 2,
+      "drawCount": 2,
+      "queries": [
+        {
+          "p0": [
+            -4,
+            0,
+            0
+          ],
+          "p1": [
+            4,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1,
+          "budgets": [
+            1048576,
+            131072,
+            1,
+            48
+          ]
+        }
+      ],
+      "parameters": {
+        "min": [
+          -100,
+          -100,
+          -100
+        ],
+        "max": [
+          100,
+          100,
+          100
+        ],
+        "tapXZ": [
+          0,
+          0
+        ],
+        "lip": 0
+      },
+      "expectedStatus": "complete",
+      "categories": [
+        "two-pockets"
+      ]
+    }
+  ],
+  "authority": "independent fixture descriptors; no true Sim population is substituted"
+}

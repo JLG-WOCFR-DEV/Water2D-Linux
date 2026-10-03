@@ -1,0 +1,2250 @@
+{
+  "name": "g1-grow-after36096-nominal",
+  "plan": {
+    "capacity": 36096,
+    "height": 16,
+    "leafCount": 65536,
+    "nodeCount": 131071,
+    "descriptorOffset": 320,
+    "nodeOffset": 2888000,
+    "packageBytes": 7082272,
+    "uniformBytes": 256,
+    "queryCapacity": 64,
+    "componentCapacity": 512,
+    "budgetScale": 1,
+    "queryInputBytes": 4096,
+    "queryStrideBytes": 16448,
+    "queryOutputBytes": 1052672,
+    "residentBytes": 8139360,
+    "queryStageBytes": 1052672
+  },
+  "packageRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/g1-grow-after36096-nominal-full-geometry-package.u32",
+    "bytes": 7082272,
+    "sha256": "62b8fbe6909b81c513e01dc35b22088f7048912b108da1696a25e8ff3d6e02d0"
+  },
+  "queryRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/g1-grow-after36096-nominal-query-results.u32",
+    "bytes": 328960,
+    "sha256": "088c9f01a32a95db7d5c6db78a7a98ca27728c388d8ea206d712665ae1ad5cd0"
+  },
+  "diRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/g1-grow-after36096-nominal-diagnostic.u32",
+    "bytes": 64,
+    "sha256": "f530990c304953bce82e68b47105aea92ec794b9f7dc0e884195e98978bbfd1c"
+  },
+  "diagnostic": {
+    "current": true,
+    "faultFlags": 0,
+    "geometryRevision": 1,
+    "submittedGeometryRevision": 1,
+    "componentStatus": "complete",
+    "capacity": 36096,
+    "drawCount": 12000,
+    "valid": 12000,
+    "absent": 0,
+    "invalid": 0,
+    "outside": 24096,
+    "nodeCount": 131071,
+    "nodeLeafCount": 65536,
+    "matrixUnsupported": 0,
+    "clipUnresolved": 0,
+    "emptyClipped": 0,
+    "profile": "published-proxy-volume-v1",
+    "liquidStatus": "unresolved",
+    "visibilityStatus": "not-evaluated",
+    "expectedNodeCount": 131071
+  },
+  "queryRevision": 1,
+  "queries": [
+    {
+      "statusCode": 1,
+      "reasonCode": 0,
+      "componentStatus": "complete",
+      "reason": "none",
+      "count": 1,
+      "flags": 30,
+      "insideInitialKnown": true,
+      "insideFinalKnown": true,
+      "insideInitial": false,
+      "insideFinal": true,
+      "zeroSegment": false,
+      "nodeVisits": 495,
+      "leafTests": 42,
+      "sweeps": 3,
+      "rootIterations": 948,
+      "geometryRevision": 1,
+      "length": [
+        27.946470260620117,
+        27.946969985961914
+      ],
+      "boundaryUncertaintyWorld": 0.00036349627771414816,
+      "maximumEndpointWidthWorld": 0.0006916971760801971,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 0,
+      "components": [
+        {
+          "entry": {
+            "lo": 0.0029906015843153,
+            "hi": 0.003003569319844246,
+            "roles": 1,
+            "pi": 195,
+            "witnessAmbiguous": false
+          },
+          "exit": {
+            "lo": 1,
+            "hi": 1,
+            "roles": 24,
+            "pi": 4294967295,
+            "witnessAmbiguous": true
+          }
+        }
+      ]
+    },
+    {
+      "statusCode": 1,
+      "reasonCode": 0,
+      "componentStatus": "complete",
+      "reason": "none",
+      "count": 1,
+      "flags": 30,
+      "insideInitialKnown": true,
+      "insideFinalKnown": true,
+      "insideInitial": false,
+      "insideFinal": true,
+      "zeroSegment": false,
+      "nodeVisits": 1012,
+      "leafTests": 128,
+      "sweeps": 4,
+      "rootIterations": 1484,
+      "geometryRevision": 1,
+      "length": [
+        33.05570602416992,
+        33.05621337890625
+      ],
+      "boundaryUncertaintyWorld": 0.00024960024165920913,
+      "maximumEndpointWidthWorld": 0.000998400035314262,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 1,
+      "components": [
+        {
+          "entry": {
+            "lo": 0.2816600799560547,
+            "hi": 0.28166550397872925,
+            "roles": 1,
+            "pi": 1,
+            "witnessAmbiguous": false
+          },
+          "exit": {
+            "lo": 1,
+            "hi": 1,
+            "roles": 24,
+            "pi": 4294967295,
+            "witnessAmbiguous": true
+          }
+        }
+      ]
+    },
+    {
+      "statusCode": 3,
+      "reasonCode": 4,
+      "componentStatus": "unresolved",
+      "reason": "roots",
+      "count": 0,
+      "flags": 0,
+      "insideInitialKnown": false,
+      "insideFinalKnown": false,
+      "insideInitial": null,
+      "insideFinal": null,
+      "zeroSegment": false,
+      "nodeVisits": 149,
+      "leafTests": 15,
+      "sweeps": 1,
+      "rootIterations": 245,
+      "geometryRevision": 1,
+      "length": [
+        0,
+        0
+      ],
+      "boundaryUncertaintyWorld": 0,
+      "maximumEndpointWidthWorld": 0.0005630325758829713,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 2,
+      "components": []
+    },
+    {
+      "statusCode": 3,
+      "reasonCode": 4,
+      "componentStatus": "unresolved",
+      "reason": "roots",
+      "count": 0,
+      "flags": 0,
+      "insideInitialKnown": false,
+      "insideFinalKnown": false,
+      "insideInitial": null,
+      "insideFinal": null,
+      "zeroSegment": false,
+      "nodeVisits": 138,
+      "leafTests": 12,
+      "sweeps": 1,
+      "rootIterations": 140,
+      "geometryRevision": 1,
+      "length": [
+        0,
+        0
+      ],
+      "boundaryUncertaintyWorld": 0,
+      "maximumEndpointWidthWorld": 0.00047189538599923253,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 3,
+      "components": []
+    },
+    {
+      "statusCode": 1,
+      "reasonCode": 0,
+      "componentStatus": "complete",
+      "reason": "none",
+      "count": 1,
+      "flags": 29,
+      "insideInitialKnown": true,
+      "insideFinalKnown": true,
+      "insideInitial": true,
+      "insideFinal": false,
+      "zeroSegment": false,
+      "nodeVisits": 489,
+      "leafTests": 78,
+      "sweeps": 3,
+      "rootIterations": 1140,
+      "geometryRevision": 1,
+      "length": [
+        34.17612075805664,
+        34.176700592041016
+      ],
+      "boundaryUncertaintyWorld": 0.0003915461420547217,
+      "maximumEndpointWidthWorld": 0.0005160761065781116,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 4,
+      "components": [
+        {
+          "entry": {
+            "lo": 0,
+            "hi": 0,
+            "roles": 24,
+            "pi": 4294967295,
+            "witnessAmbiguous": true
+          },
+          "exit": {
+            "lo": 0.8792441487312317,
+            "hi": 0.8792542219161987,
+            "roles": 1,
+            "pi": 11969,
+            "witnessAmbiguous": false
+          }
+        }
+      ]
+    },
+    {
+      "statusCode": 3,
+      "reasonCode": 4,
+      "componentStatus": "unresolved",
+      "reason": "roots",
+      "count": 0,
+      "flags": 0,
+      "insideInitialKnown": false,
+      "insideFinalKnown": false,
+      "insideInitial": null,
+      "insideFinal": null,
+      "zeroSegment": false,
+      "nodeVisits": 215,
+      "leafTests": 18,
+      "sweeps": 1,
+      "rootIterations": 149,
+      "geometryRevision": 1,
+      "length": [
+        0,
+        0
+      ],
+      "boundaryUncertaintyWorld": 0,
+      "maximumEndpointWidthWorld": 0.0008890280732885003,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 5,
+      "components": []
+    },
+    {
+      "statusCode": 3,
+      "reasonCode": 4,
+      "componentStatus": "unresolved",
+      "reason": "roots",
+      "count": 0,
+      "flags": 0,
+      "insideInitialKnown": false,
+      "insideFinalKnown": false,
+      "insideInitial": null,
+      "insideFinal": null,
+      "zeroSegment": false,
+      "nodeVisits": 238,
+      "leafTests": 41,
+      "sweeps": 1,
+      "rootIterations": 621,
+      "geometryRevision": 1,
+      "length": [
+        0,
+        0
+      ],
+      "boundaryUncertaintyWorld": 0,
+      "maximumEndpointWidthWorld": 0.0006782166310586035,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 6,
+      "components": []
+    },
+    {
+      "statusCode": 3,
+      "reasonCode": 4,
+      "componentStatus": "unresolved",
+      "reason": "roots",
+      "count": 0,
+      "flags": 0,
+      "insideInitialKnown": false,
+      "insideFinalKnown": false,
+      "insideInitial": null,
+      "insideFinal": null,
+      "zeroSegment": false,
+      "nodeVisits": 161,
+      "leafTests": 22,
+      "sweeps": 1,
+      "rootIterations": 229,
+      "geometryRevision": 1,
+      "length": [
+        0,
+        0
+      ],
+      "boundaryUncertaintyWorld": 0,
+      "maximumEndpointWidthWorld": 0.0006445187609642744,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 7,
+      "components": []
+    },
+    {
+      "statusCode": 3,
+      "reasonCode": 4,
+      "componentStatus": "unresolved",
+      "reason": "roots",
+      "count": 0,
+      "flags": 0,
+      "insideInitialKnown": false,
+      "insideFinalKnown": false,
+      "insideInitial": null,
+      "insideFinal": null,
+      "zeroSegment": false,
+      "nodeVisits": 216,
+      "leafTests": 47,
+      "sweeps": 1,
+      "rootIterations": 855,
+      "geometryRevision": 1,
+      "length": [
+        0,
+        0
+      ],
+      "boundaryUncertaintyWorld": 0,
+      "maximumEndpointWidthWorld": 0.0008167774649336934,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 8,
+      "components": []
+    },
+    {
+      "statusCode": 3,
+      "reasonCode": 4,
+      "componentStatus": "unresolved",
+      "reason": "roots",
+      "count": 0,
+      "flags": 0,
+      "insideInitialKnown": false,
+      "insideFinalKnown": false,
+      "insideInitial": null,
+      "insideFinal": null,
+      "zeroSegment": false,
+      "nodeVisits": 48,
+      "leafTests": 4,
+      "sweeps": 1,
+      "rootIterations": 71,
+      "geometryRevision": 1,
+      "length": [
+        0,
+        0
+      ],
+      "boundaryUncertaintyWorld": 0,
+      "maximumEndpointWidthWorld": 0.0006650430150330067,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 9,
+      "components": []
+    },
+    {
+      "statusCode": 1,
+      "reasonCode": 0,
+      "componentStatus": "complete",
+      "reason": "none",
+      "count": 1,
+      "flags": 12,
+      "insideInitialKnown": true,
+      "insideFinalKnown": true,
+      "insideInitial": false,
+      "insideFinal": false,
+      "zeroSegment": false,
+      "nodeVisits": 369,
+      "leafTests": 12,
+      "sweeps": 3,
+      "rootIterations": 108,
+      "geometryRevision": 1,
+      "length": [
+        12.599814414978027,
+        12.600166320800781
+      ],
+      "boundaryUncertaintyWorld": 0.000269804586423561,
+      "maximumEndpointWidthWorld": 0.00014194291725289077,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 10,
+      "components": [
+        {
+          "entry": {
+            "lo": 0.16666340827941895,
+            "hi": 0.16667017340660095,
+            "roles": 1,
+            "pi": 2551,
+            "witnessAmbiguous": false
+          },
+          "exit": {
+            "lo": 0.833329439163208,
+            "hi": 0.8333369493484497,
+            "roles": 1,
+            "pi": 2551,
+            "witnessAmbiguous": false
+          }
+        }
+      ]
+    },
+    {
+      "statusCode": 1,
+      "reasonCode": 0,
+      "componentStatus": "complete",
+      "reason": "none",
+      "count": 1,
+      "flags": 12,
+      "insideInitialKnown": true,
+      "insideFinalKnown": true,
+      "insideInitial": false,
+      "insideFinal": false,
+      "zeroSegment": false,
+      "nodeVisits": 459,
+      "leafTests": 12,
+      "sweeps": 3,
+      "rootIterations": 114,
+      "geometryRevision": 1,
+      "length": [
+        12.599761009216309,
+        12.60023307800293
+      ],
+      "boundaryUncertaintyWorld": 0.0003707307332661003,
+      "maximumEndpointWidthWorld": 0.0001951211888808757,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 11,
+      "components": [
+        {
+          "entry": {
+            "lo": 0.307547390460968,
+            "hi": 0.3075527548789978,
+            "roles": 1,
+            "pi": 2551,
+            "witnessAmbiguous": false
+          },
+          "exit": {
+            "lo": 0.6924470663070679,
+            "hi": 0.6924530267715454,
+            "roles": 1,
+            "pi": 2551,
+            "witnessAmbiguous": false
+          }
+        }
+      ]
+    },
+    {
+      "statusCode": 3,
+      "reasonCode": 4,
+      "componentStatus": "unresolved",
+      "reason": "roots",
+      "count": 0,
+      "flags": 0,
+      "insideInitialKnown": false,
+      "insideFinalKnown": false,
+      "insideInitial": null,
+      "insideFinal": null,
+      "zeroSegment": false,
+      "nodeVisits": 220,
+      "leafTests": 36,
+      "sweeps": 1,
+      "rootIterations": 757,
+      "geometryRevision": 1,
+      "length": [
+        0,
+        0
+      ],
+      "boundaryUncertaintyWorld": 0,
+      "maximumEndpointWidthWorld": 0.0008961744024418294,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 12,
+      "components": []
+    },
+    {
+      "statusCode": 3,
+      "reasonCode": 4,
+      "componentStatus": "unresolved",
+      "reason": "roots",
+      "count": 0,
+      "flags": 0,
+      "insideInitialKnown": false,
+      "insideFinalKnown": false,
+      "insideInitial": null,
+      "insideFinal": null,
+      "zeroSegment": false,
+      "nodeVisits": 204,
+      "leafTests": 24,
+      "sweeps": 1,
+      "rootIterations": 348,
+      "geometryRevision": 1,
+      "length": [
+        0,
+        0
+      ],
+      "boundaryUncertaintyWorld": 0,
+      "maximumEndpointWidthWorld": 0.0009325668215751648,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 13,
+      "components": []
+    },
+    {
+      "statusCode": 1,
+      "reasonCode": 0,
+      "componentStatus": "complete",
+      "reason": "none",
+      "count": 1,
+      "flags": 12,
+      "insideInitialKnown": true,
+      "insideFinalKnown": true,
+      "insideInitial": false,
+      "insideFinal": false,
+      "zeroSegment": false,
+      "nodeVisits": 4236,
+      "leafTests": 1272,
+      "sweeps": 4,
+      "rootIterations": 25436,
+      "geometryRevision": 1,
+      "length": [
+        419.40234375,
+        419.40704345703125
+      ],
+      "boundaryUncertaintyWorld": 0.0026302868500351906,
+      "maximumEndpointWidthWorld": 0.0033656840678304434,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 14,
+      "components": [
+        {
+          "entry": {
+            "lo": 0.04911191388964653,
+            "hi": 0.049112968146800995,
+            "roles": 1,
+            "pi": 6194,
+            "witnessAmbiguous": false
+          },
+          "exit": {
+            "lo": 0.9775441884994507,
+            "hi": 0.9775489568710327,
+            "roles": 1,
+            "pi": 6279,
+            "witnessAmbiguous": false
+          }
+        }
+      ]
+    },
+    {
+      "statusCode": 1,
+      "reasonCode": 0,
+      "componentStatus": "complete",
+      "reason": "none",
+      "count": 1,
+      "flags": 12,
+      "insideInitialKnown": true,
+      "insideFinalKnown": true,
+      "insideInitial": false,
+      "insideFinal": false,
+      "zeroSegment": false,
+      "nodeVisits": 7413,
+      "leafTests": 2226,
+      "sweeps": 7,
+      "rootIterations": 44709,
+      "geometryRevision": 1,
+      "length": [
+        419.4023742675781,
+        419.40704345703125
+      ],
+      "boundaryUncertaintyWorld": 0.002599995816126466,
+      "maximumEndpointWidthWorld": 0.004388854373246431,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 15,
+      "components": [
+        {
+          "entry": {
+            "lo": 0.02245291694998741,
+            "hi": 0.02245396375656128,
+            "roles": 1,
+            "pi": 6279,
+            "witnessAmbiguous": false
+          },
+          "exit": {
+            "lo": 0.9508852362632751,
+            "hi": 0.9508899450302124,
+            "roles": 1,
+            "pi": 6194,
+            "witnessAmbiguous": false
+          }
+        }
+      ]
+    },
+    {
+      "statusCode": 3,
+      "reasonCode": 4,
+      "componentStatus": "unresolved",
+      "reason": "roots",
+      "count": 0,
+      "flags": 0,
+      "insideInitialKnown": false,
+      "insideFinalKnown": false,
+      "insideInitial": null,
+      "insideFinal": null,
+      "zeroSegment": false,
+      "nodeVisits": 185,
+      "leafTests": 29,
+      "sweeps": 1,
+      "rootIterations": 634,
+      "geometryRevision": 1,
+      "length": [
+        0,
+        0
+      ],
+      "boundaryUncertaintyWorld": 0,
+      "maximumEndpointWidthWorld": 0.0014089979231357574,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 16,
+      "components": []
+    },
+    {
+      "statusCode": 3,
+      "reasonCode": 4,
+      "componentStatus": "unresolved",
+      "reason": "roots",
+      "count": 0,
+      "flags": 0,
+      "insideInitialKnown": false,
+      "insideFinalKnown": false,
+      "insideInitial": null,
+      "insideFinal": null,
+      "zeroSegment": false,
+      "nodeVisits": 185,
+      "leafTests": 29,
+      "sweeps": 1,
+      "rootIterations": 585,
+      "geometryRevision": 1,
+      "length": [
+        0,
+        0
+      ],
+      "boundaryUncertaintyWorld": 0,
+      "maximumEndpointWidthWorld": 0.0022213514894247055,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 17,
+      "components": []
+    },
+    {
+      "statusCode": 3,
+      "reasonCode": 4,
+      "componentStatus": "unresolved",
+      "reason": "roots",
+      "count": 0,
+      "flags": 0,
+      "insideInitialKnown": false,
+      "insideFinalKnown": false,
+      "insideInitial": null,
+      "insideFinal": null,
+      "zeroSegment": false,
+      "nodeVisits": 876,
+      "leafTests": 111,
+      "sweeps": 1,
+      "rootIterations": 2337,
+      "geometryRevision": 1,
+      "length": [
+        0,
+        0
+      ],
+      "boundaryUncertaintyWorld": 0,
+      "maximumEndpointWidthWorld": 0.0024165622889995575,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 18,
+      "components": []
+    },
+    {
+      "statusCode": 3,
+      "reasonCode": 4,
+      "componentStatus": "unresolved",
+      "reason": "roots",
+      "count": 0,
+      "flags": 0,
+      "insideInitialKnown": false,
+      "insideFinalKnown": false,
+      "insideInitial": null,
+      "insideFinal": null,
+      "zeroSegment": false,
+      "nodeVisits": 231,
+      "leafTests": 22,
+      "sweeps": 1,
+      "rootIterations": 380,
+      "geometryRevision": 1,
+      "length": [
+        0,
+        0
+      ],
+      "boundaryUncertaintyWorld": 0,
+      "maximumEndpointWidthWorld": 0.002477144356817007,
+      "validProxyCount": 12000,
+      "queryRevision": 1,
+      "queryId": 19,
+      "components": []
+    }
+  ],
+  "summary": {
+    "queries": 20,
+    "complete": 7,
+    "unresolved": 13,
+    "unsupported": 0,
+    "useful": 7,
+    "maximumNodes": 7413,
+    "maximumLeaves": 2226,
+    "maximumSweeps": 7,
+    "maximumRoots": 44709,
+    "maximumComponents": 1
+  },
+  "sourceIdentity": {
+    "sessionGeneration": 0,
+    "ownerGeneration": 1,
+    "materialEpoch": 1,
+    "submittedMaterialRevision": 3,
+    "physicalRevision": 3,
+    "geometryRevision": 3,
+    "renderProducerRevision": 4,
+    "capacity": 36096
+  },
+  "reference": {
+    "profile": "published-proxy-volume-v1",
+    "authority": "real-exact published f32 G/sc",
+    "enumeration": "all draw descriptors without BVH",
+    "identity": {
+      "sessionGeneration": 0,
+      "ownerGeneration": 1,
+      "materialEpoch": 1,
+      "submittedMaterialRevision": 3,
+      "physicalRevision": 3,
+      "geometryRevision": 3,
+      "renderProducerRevision": 4,
+      "capacity": 36096
+    },
+    "census": {
+      "capacity": 36096,
+      "drawCount": 12000,
+      "valid": 12000,
+      "absent": 0,
+      "invalid": 0,
+      "outside": 24096
+    },
+    "status": "complete",
+    "failures": [],
+    "queries": [
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0.002997123122061115,
+              "hi": 0.0029971231220611155,
+              "value": 0.0029971231220611155,
+              "roles": 1,
+              "pi": 195,
+              "possiblePIs": [
+                195
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 1,
+              "hi": 1,
+              "value": 1,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                139,
+                142,
+                143,
+                144,
+                195,
+                197,
+                200
+              ],
+              "witnessAmbiguous": true
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          27.946719648560556,
+          27.94671964856057
+        ],
+        "metric": [
+          28.030731201171875,
+          28.030731201171875
+        ],
+        "insideInitial": false,
+        "insideFinal": true,
+        "leafIntervals": 12,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11987,
+        "referenceRootTests": 13,
+        "query": {
+          "queryId": 0,
+          "label": "first-x",
+          "instanceIndex": 0,
+          "p0": [
+            -200.4502716064453,
+            22.434062957763672,
+            -193.95858764648438
+          ],
+          "p1": [
+            -172.41954040527344,
+            22.434062957763672,
+            -193.95858764648438
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0.2816628014004592,
+              "hi": 0.28166280140045924,
+              "value": 0.2816628014004592,
+              "roles": 1,
+              "pi": 1,
+              "possiblePIs": [
+                1
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 1,
+              "hi": 1,
+              "value": 1,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                196,
+                197,
+                199,
+                1016
+              ],
+              "witnessAmbiguous": true
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          33.05595983149357,
+          33.055959831493595
+        ],
+        "metric": [
+          46.017329877860945,
+          46.01732987786095
+        ],
+        "insideInitial": false,
+        "insideFinal": true,
+        "leafIntervals": 12,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11976,
+        "referenceRootTests": 24,
+        "query": {
+          "queryId": 1,
+          "label": "first-oblique",
+          "instanceIndex": 0,
+          "p0": [
+            -200.4502716064453,
+            9.675851821899414,
+            -207.0045166015625
+          ],
+          "p1": [
+            -172.41954040527344,
+            35.1922721862793,
+            -180.91265869140625
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0,
+              "hi": 0,
+              "value": 0,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                5991,
+                5992,
+                5993,
+                5996,
+                5998,
+                6073,
+                6076,
+                6080,
+                6821,
+                6824,
+                6825,
+                6828,
+                6829,
+                6895,
+                6900
+              ],
+              "witnessAmbiguous": true
+            },
+            "exit": {
+              "lo": 1,
+              "hi": 1,
+              "value": 1,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                6005,
+                6006,
+                6009,
+                6010,
+                6011,
+                6085,
+                6089,
+                6091,
+                6831,
+                6835,
+                6836,
+                6840,
+                6841,
+                6905,
+                6909
+              ],
+              "witnessAmbiguous": true
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          65.5977826118469,
+          65.59778261184695
+        ],
+        "metric": [
+          65.59778261184692,
+          65.59778261184692
+        ],
+        "insideInitial": true,
+        "insideFinal": true,
+        "leafIntervals": 44,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11940,
+        "referenceRootTests": 60,
+        "query": {
+          "queryId": 2,
+          "label": "middle-x",
+          "instanceIndex": 6000,
+          "p0": [
+            -7.3658833503723145,
+            80.49346160888672,
+            22.5800838470459
+          ],
+          "p1": [
+            58.23189926147461,
+            80.49346160888672,
+            22.5800838470459
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0,
+              "hi": 0,
+              "value": 0,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                4289,
+                5118,
+                5119,
+                5121,
+                5122,
+                5123,
+                5124,
+                5126,
+                5127,
+                5129,
+                5208,
+                5900,
+                5903,
+                5908
+              ],
+              "witnessAmbiguous": true
+            },
+            "exit": {
+              "lo": 1,
+              "hi": 1,
+              "value": 1,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                6978,
+                6981,
+                6982,
+                6985,
+                6987,
+                6990,
+                7706,
+                7776,
+                7779,
+                7780,
+                7781,
+                7782
+              ],
+              "witnessAmbiguous": true
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          119.27778231520622,
+          119.27778231520631
+        ],
+        "metric": [
+          119.27778231520625,
+          119.27778231520627
+        ],
+        "insideInitial": true,
+        "insideFinal": true,
+        "leafIntervals": 70,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11864,
+        "referenceRootTests": 136,
+        "query": {
+          "queryId": 3,
+          "label": "middle-oblique",
+          "instanceIndex": 6000,
+          "p0": [
+            -7.3658833503723145,
+            41.98426818847656,
+            -9.012194633483887
+          ],
+          "p1": [
+            58.23189926147461,
+            119.00265502929688,
+            54.17236328125
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0,
+              "hi": 0,
+              "value": 0,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                11410,
+                11446,
+                11966,
+                11969,
+                11996,
+                11997,
+                11998
+              ],
+              "witnessAmbiguous": true
+            },
+            "exit": {
+              "lo": 0.8792492025135153,
+              "hi": 0.8792492025135155,
+              "value": 0.8792492025135155,
+              "roles": 1,
+              "pi": 11969,
+              "possiblePIs": [
+                11969
+              ],
+              "witnessAmbiguous": false
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          34.176412208491335,
+          34.176412208491364
+        ],
+        "metric": [
+          38.8699951171875,
+          38.8699951171875
+        ],
+        "insideInitial": true,
+        "insideFinal": false,
+        "leafIntervals": 14,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11980,
+        "referenceRootTests": 20,
+        "query": {
+          "queryId": 4,
+          "label": "last-x",
+          "instanceIndex": 11999,
+          "p0": [
+            172.2418670654297,
+            282.8122863769531,
+            194.28675842285156
+          ],
+          "p1": [
+            211.1118621826172,
+            282.8122863769531,
+            194.28675842285156
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0,
+              "hi": 0,
+              "value": 0,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                10613,
+                10618,
+                11404,
+                11406,
+                11407,
+                11409,
+                11410,
+                11411,
+                11967
+              ],
+              "witnessAmbiguous": true
+            },
+            "exit": {
+              "lo": 0.6894693928941761,
+              "hi": 0.6894693928941762,
+              "value": 0.6894693928941762,
+              "roles": 1,
+              "pi": 11999,
+              "possiblePIs": [
+                11999
+              ],
+              "witnessAmbiguous": false
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          44.23089237006844,
+          44.23089237006849
+        ],
+        "metric": [
+          64.15207524209458,
+          64.1520752420946
+        ],
+        "insideInitial": true,
+        "insideFinal": false,
+        "leafIntervals": 18,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11968,
+        "referenceRootTests": 32,
+        "query": {
+          "queryId": 5,
+          "label": "last-oblique",
+          "instanceIndex": 11999,
+          "p0": [
+            172.2418670654297,
+            264.10626220703125,
+            176.93055725097656
+          ],
+          "p1": [
+            211.1118621826172,
+            301.518310546875,
+            211.64295959472656
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0,
+              "hi": 0,
+              "value": 0,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                2776,
+                2777,
+                2778,
+                2779,
+                2780,
+                2783,
+                2786,
+                2861,
+                2862,
+                2865,
+                3594,
+                3597,
+                3599,
+                3666
+              ],
+              "witnessAmbiguous": true
+            },
+            "exit": {
+              "lo": 1,
+              "hi": 1,
+              "value": 1,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                2792,
+                2793,
+                2796,
+                2798,
+                2800,
+                2872,
+                2874,
+                3607,
+                3610,
+                3611,
+                3615,
+                3678
+              ],
+              "witnessAmbiguous": true
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          71.11591720581052,
+          71.11591720581058
+        ],
+        "metric": [
+          71.11591720581055,
+          71.11591720581055
+        ],
+        "insideInitial": true,
+        "insideFinal": true,
+        "leafIntervals": 43,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11935,
+        "referenceRootTests": 65,
+        "query": {
+          "queryId": 6,
+          "label": "reachMax-x",
+          "instanceIndex": 2787,
+          "p0": [
+            43.588375091552734,
+            80.76738739013672,
+            -90.2313003540039
+          ],
+          "p1": [
+            114.70429229736328,
+            80.76738739013672,
+            -90.2313003540039
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0,
+              "hi": 0,
+              "value": 0,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                1908,
+                1909,
+                1910,
+                1911,
+                1912,
+                1913,
+                1914,
+                1915,
+                1916,
+                1918,
+                1994,
+                1995,
+                2682,
+                2690
+              ],
+              "witnessAmbiguous": true
+            },
+            "exit": {
+              "lo": 1,
+              "hi": 1,
+              "value": 1,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                3677,
+                3679,
+                3751,
+                3752,
+                3753,
+                3756,
+                3757,
+                4551,
+                4553,
+                4556,
+                4557,
+                4558,
+                4559,
+                4560,
+                4561,
+                4648
+              ],
+              "witnessAmbiguous": true
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          127.58929173626352,
+          127.5892917362636
+        ],
+        "metric": [
+          127.58929173626355,
+          127.58929173626356
+        ],
+        "insideInitial": true,
+        "insideFinal": true,
+        "leafIntervals": 67,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11851,
+        "referenceRootTests": 149,
+        "query": {
+          "queryId": 7,
+          "label": "reachMax-oblique",
+          "instanceIndex": 2787,
+          "p0": [
+            43.588375091552734,
+            40.26758575439453,
+            -124.36566162109375
+          ],
+          "p1": [
+            114.70429229736328,
+            121.2671890258789,
+            -56.09694290161133
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0,
+              "hi": 0,
+              "value": 0,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                189,
+                190,
+                191,
+                194,
+                198,
+                199,
+                284,
+                285,
+                286
+              ],
+              "witnessAmbiguous": true
+            },
+            "exit": {
+              "lo": 1,
+              "hi": 1,
+              "value": 1,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                205,
+                210,
+                214,
+                215,
+                216,
+                298,
+                300,
+                302,
+                1032
+              ],
+              "witnessAmbiguous": true
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          79.66982269287107,
+          79.66982269287112
+        ],
+        "metric": [
+          79.6698226928711,
+          79.6698226928711
+        ],
+        "insideInitial": true,
+        "insideFinal": true,
+        "leafIntervals": 32,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11959,
+        "referenceRootTests": 41,
+        "query": {
+          "queryId": 8,
+          "label": "isolationMin-x",
+          "instanceIndex": 11,
+          "p0": [
+            -185.7292022705078,
+            51.80363845825195,
+            -192.40330505371094
+          ],
+          "p1": [
+            -106.05937957763672,
+            51.80363845825195,
+            -192.40330505371094
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0.04963323232861739,
+              "hi": 0.0496332323286174,
+              "value": 0.0496332323286174,
+              "roles": 1,
+              "pi": 141,
+              "possiblePIs": [
+                141
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 1,
+              "hi": 1,
+              "value": 1,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                302,
+                304,
+                305,
+                382,
+                385,
+                386,
+                387,
+                388,
+                1118,
+                1123,
+                1127,
+                1128,
+                1207
+              ],
+              "witnessAmbiguous": true
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          106.03746020962572,
+          106.03746020962579
+        ],
+        "metric": [
+          111.57530315316258,
+          111.5753031531626
+        ],
+        "insideInitial": false,
+        "insideFinal": true,
+        "leafIntervals": 37,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11925,
+        "referenceRootTests": 75,
+        "query": {
+          "queryId": 9,
+          "label": "isolationMin-oblique",
+          "instanceIndex": 11,
+          "p0": [
+            -185.7292022705078,
+            15.639796257019043,
+            -207.1551971435547
+          ],
+          "p1": [
+            -106.05937957763672,
+            87.96748352050781,
+            -177.6514129638672
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0.16666658981659463,
+              "hi": 0.16666658981659466,
+              "value": 0.16666658981659466,
+              "roles": 1,
+              "pi": 2551,
+              "possiblePIs": [
+                2551
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 0.8333334101834053,
+              "hi": 0.8333334101834055,
+              "value": 0.8333334101834053,
+              "roles": 1,
+              "pi": 2551,
+              "possiblePIs": [
+                2551
+              ],
+              "witnessAmbiguous": false
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          12.599998835921363,
+          12.599998835921372
+        ],
+        "metric": [
+          18.899993896484375,
+          18.899993896484375
+        ],
+        "insideInitial": false,
+        "insideFinal": false,
+        "leafIntervals": 1,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11998,
+        "referenceRootTests": 2,
+        "query": {
+          "queryId": 10,
+          "label": "isolationMax-x",
+          "instanceIndex": 2551,
+          "p0": [
+            -213.8780975341797,
+            302.0592956542969,
+            -126.65360260009766
+          ],
+          "p1": [
+            -194.9781036376953,
+            302.0592956542969,
+            -126.65360260009766
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0.307550062657086,
+              "hi": 0.30755006265708607,
+              "value": 0.30755006265708607,
+              "roles": 1,
+              "pi": 2551,
+              "possiblePIs": [
+                2551
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 0.6924500719000534,
+              "hi": 0.6924500719000535,
+              "value": 0.6924500719000535,
+              "roles": 1,
+              "pi": 2551,
+              "possiblePIs": [
+                2551
+              ],
+              "witnessAmbiguous": false
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          12.599998835919822,
+          12.599998835919838
+        ],
+        "metric": [
+          32.73577171562525,
+          32.735771715625255
+        ],
+        "insideInitial": false,
+        "insideFinal": false,
+        "leafIntervals": 1,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11997,
+        "referenceRootTests": 3,
+        "query": {
+          "queryId": 11,
+          "label": "isolationMax-oblique",
+          "instanceIndex": 2551,
+          "p0": [
+            -213.8780975341797,
+            292.6092834472656,
+            -136.10360717773438
+          ],
+          "p1": [
+            -194.9781036376953,
+            311.5093078613281,
+            -117.20360565185547
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0,
+              "hi": 0,
+              "value": 0,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                2612,
+                2614,
+                3441,
+                3442,
+                3443,
+                3444,
+                3505,
+                3506,
+                3507,
+                4224,
+                4294
+              ],
+              "witnessAmbiguous": true
+            },
+            "exit": {
+              "lo": 1,
+              "hi": 1,
+              "value": 1,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                3453,
+                3523,
+                4232
+              ],
+              "witnessAmbiguous": true
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          75.9356822967529,
+          75.93568229675296
+        ],
+        "metric": [
+          75.93568229675293,
+          75.93568229675293
+        ],
+        "insideInitial": true,
+        "insideFinal": true,
+        "leafIntervals": 31,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11955,
+        "referenceRootTests": 45,
+        "query": {
+          "queryId": 12,
+          "label": "yMin-x",
+          "instanceIndex": 3447,
+          "p0": [
+            15.021432876586914,
+            15.686738014221191,
+            -69.5694580078125
+          ],
+          "p1": [
+            90.95711517333984,
+            15.686738014221191,
+            -69.5694580078125
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0.23087018960323466,
+              "hi": 0.2308701896032347,
+              "value": 0.2308701896032347,
+              "roles": 1,
+              "pi": 2614,
+              "possiblePIs": [
+                2614
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 1,
+              "hi": 1,
+              "value": 1,
+              "roles": 16,
+              "pi": 4294967295,
+              "possiblePIs": [
+                3523,
+                4232,
+                4234,
+                4308,
+                4310,
+                4313,
+                4314,
+                4316,
+                4317,
+                5067,
+                5141
+              ],
+              "witnessAmbiguous": true
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          74.28188689051058,
+          74.28188689051065
+        ],
+        "metric": [
+          96.5791286287439,
+          96.57912862874392
+        ],
+        "insideInitial": false,
+        "insideFinal": true,
+        "leafIntervals": 32,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11938,
+        "referenceRootTests": 62,
+        "query": {
+          "queryId": 13,
+          "label": "yMin-oblique",
+          "instanceIndex": 3447,
+          "p0": [
+            15.021432876586914,
+            0.985598087310791,
+            -95.53485107421875
+          ],
+          "p1": [
+            90.95711517333984,
+            30.38787841796875,
+            -43.604068756103516
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0.04911244177935968,
+              "hi": 0.04911244177935969,
+              "value": 0.04911244177935968,
+              "roles": 1,
+              "pi": 6194,
+              "possiblePIs": [
+                6194
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 0.9775465555957153,
+              "hi": 0.9775465555957156,
+              "value": 0.9775465555957155,
+              "roles": 1,
+              "pi": 6279,
+              "possiblePIs": [
+                6279
+              ],
+              "witnessAmbiguous": false
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          419.4046691260103,
+          419.4046691260106
+        ],
+        "metric": [
+          451.7333679199219,
+          451.7333679199219
+        ],
+        "insideInitial": false,
+        "insideFinal": false,
+        "leafIntervals": 185,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11739,
+        "referenceRootTests": 261,
+        "query": {
+          "queryId": 14,
+          "label": "tank-0-forward",
+          "instanceIndex": null,
+          "p0": [
+            -225.86668395996094,
+            154.00001525878906,
+            0
+          ],
+          "p1": [
+            225.86668395996094,
+            154.00001525878906,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0.022453444404284543,
+              "hi": 0.022453444404284546,
+              "value": 0.022453444404284546,
+              "roles": 1,
+              "pi": 6279,
+              "possiblePIs": [
+                6279
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 0.9508875582206403,
+              "hi": 0.9508875582206405,
+              "value": 0.9508875582206404,
+              "roles": 1,
+              "pi": 6194,
+              "possiblePIs": [
+                6194
+              ],
+              "witnessAmbiguous": false
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          419.40466912601033,
+          419.4046691260107
+        ],
+        "metric": [
+          451.7333679199219,
+          451.7333679199219
+        ],
+        "insideInitial": false,
+        "insideFinal": false,
+        "leafIntervals": 185,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11739,
+        "referenceRootTests": 261,
+        "query": {
+          "queryId": 15,
+          "label": "tank-0-reverse",
+          "instanceIndex": null,
+          "p0": [
+            225.86668395996094,
+            154.00001525878906,
+            0
+          ],
+          "p1": [
+            -225.86668395996094,
+            154.00001525878906,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0.035368460289221644,
+              "hi": 0.03536846028922165,
+              "value": 0.03536846028922165,
+              "roles": 1,
+              "pi": 5126,
+              "possiblePIs": [
+                5126
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 0.9595141494336288,
+              "hi": 0.9595141494336289,
+              "value": 0.9595141494336288,
+              "roles": 1,
+              "pi": 6566,
+              "possiblePIs": [
+                6566
+              ],
+              "witnessAmbiguous": false
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          284.6369004591656,
+          284.63690045916576
+        ],
+        "metric": [
+          308.0000305175781,
+          308.0000305175781
+        ],
+        "insideInitial": false,
+        "insideFinal": false,
+        "leafIntervals": 113,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11864,
+        "referenceRootTests": 136,
+        "query": {
+          "queryId": 16,
+          "label": "tank-1-forward",
+          "instanceIndex": null,
+          "p0": [
+            0,
+            0,
+            0
+          ],
+          "p1": [
+            0,
+            308.0000305175781,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0.0404858505663711,
+              "hi": 0.040485850566371114,
+              "value": 0.04048585056637111,
+              "roles": 1,
+              "pi": 6566,
+              "possiblePIs": [
+                6566
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 0.9646315397107783,
+              "hi": 0.9646315397107784,
+              "value": 0.9646315397107783,
+              "roles": 1,
+              "pi": 5126,
+              "possiblePIs": [
+                5126
+              ],
+              "witnessAmbiguous": false
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          284.6369004591656,
+          284.6369004591658
+        ],
+        "metric": [
+          308.0000305175781,
+          308.0000305175781
+        ],
+        "insideInitial": false,
+        "insideFinal": false,
+        "leafIntervals": 113,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11864,
+        "referenceRootTests": 136,
+        "query": {
+          "queryId": 17,
+          "label": "tank-1-reverse",
+          "instanceIndex": null,
+          "p0": [
+            0,
+            308.0000305175781,
+            0
+          ],
+          "p1": [
+            0,
+            0,
+            0
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0.05233823879714271,
+              "hi": 0.052338238797142715,
+              "value": 0.05233823879714271,
+              "roles": 1,
+              "pi": 564,
+              "possiblePIs": [
+                564
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 0.9667783997127982,
+              "hi": 0.9667783997127984,
+              "value": 0.9667783997127983,
+              "roles": 1,
+              "pi": 11071,
+              "possiblePIs": [
+                11071
+              ],
+              "witnessAmbiguous": false
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          413.08313365166424,
+          413.0831336516646
+        ],
+        "metric": [
+          451.7333679199219,
+          451.7333679199219
+        ],
+        "insideInitial": false,
+        "insideFinal": false,
+        "leafIntervals": 185,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11736,
+        "referenceRootTests": 264,
+        "query": {
+          "queryId": 18,
+          "label": "tank-2-forward",
+          "instanceIndex": null,
+          "p0": [
+            0,
+            154.00001525878906,
+            -225.86668395996094
+          ],
+          "p1": [
+            0,
+            154.00001525878906,
+            225.86668395996094
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      },
+      {
+        "componentStatus": "complete",
+        "liquidStatus": "unresolved",
+        "visibilityStatus": "not-evaluated",
+        "components": [
+          {
+            "entry": {
+              "lo": 0.03322160028720166,
+              "hi": 0.03322160028720167,
+              "value": 0.03322160028720167,
+              "roles": 1,
+              "pi": 11071,
+              "possiblePIs": [
+                11071
+              ],
+              "witnessAmbiguous": false
+            },
+            "exit": {
+              "lo": 0.9476617612028573,
+              "hi": 0.9476617612028574,
+              "value": 0.9476617612028573,
+              "roles": 1,
+              "pi": 564,
+              "possiblePIs": [
+                564
+              ],
+              "witnessAmbiguous": false
+            }
+          }
+        ],
+        "contacts": [],
+        "length": [
+          413.0831336516643,
+          413.0831336516646
+        ],
+        "metric": [
+          451.7333679199219,
+          451.7333679199219
+        ],
+        "insideInitial": false,
+        "insideFinal": false,
+        "leafIntervals": 185,
+        "referenceCandidateVisits": 12000,
+        "referenceBBoxRejections": 11736,
+        "referenceRootTests": 264,
+        "query": {
+          "queryId": 19,
+          "label": "tank-2-reverse",
+          "instanceIndex": null,
+          "p0": [
+            0,
+            154.00001525878906,
+            225.86668395996094
+          ],
+          "p1": [
+            0,
+            154.00001525878906,
+            -225.86668395996094
+          ],
+          "lambdaMin": 0,
+          "lambdaMax": 1
+        }
+      }
+    ],
+    "componentOnly": true,
+    "G": false,
+    "O": false,
+    "referenceBoundsCount": 12000
+  },
+  "statusScope": "published proxies only; liquid unresolved, visibility not evaluated",
+  "buildComparison": {
+    "ok": true,
+    "failures": [],
+    "completeBuildQualified": true,
+    "componentOnly": true
+  },
+  "queryComparison": {
+    "ok": true,
+    "failures": [],
+    "usefulComplete": 7,
+    "unresolved": 13,
+    "insideUnresolved": 0,
+    "componentOnly": true,
+    "liquidQualified": false,
+    "visibilityQualified": false,
+    "G": false,
+    "O": false
+  },
+  "ok": true
+}

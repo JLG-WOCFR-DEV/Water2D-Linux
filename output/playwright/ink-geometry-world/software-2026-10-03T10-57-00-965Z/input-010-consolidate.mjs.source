@@ -1,0 +1,29 @@
+// Independent post-campaign replay of raw geometry packages, no GPU execution.
+import assert from 'node:assert/strict';
+import {readFile,writeFile} from 'node:fs/promises';
+import {directory,root,sha,sourceHashes} from './inventory.mjs';
+import {geometryReference,decodeGeometryDescriptorWords,decodeGeometryQueryWords,decodeGeometryNodes,compareGeometryBuild,compareGeometryQueries} from './geometry-oracle.mjs';
+const software=JSON.parse(await readFile(directory+'software-result.json','utf8'));assert.equal(software.ok,true);
+assert.deepEqual(await sourceHashes(),software.sourceHashesAfter);
+const reports=[];for(const scope of['fixtures','nominal','growth']){const report=JSON.parse(await readFile(directory+'gpu-result-'+scope+'.json','utf8'));assert.equal(report.ok,true);assert.equal(report.scope,scope);assert.deepEqual(report.sourceHashesAfter,software.sourceHashesAfter);assert.deepEqual(report.inputHashesAfter,software.inputHashesAfter);reports.push(report);}
+const artifacts=new Map(),cases=[];
+function walk(value){if(!value||typeof value!=='object')return;if(typeof value.file==='string'&&Number.isInteger(value.bytes)&&typeof value.sha256==='string'){const old=artifacts.get(value.file);if(old)assert.deepEqual(old,{file:value.file,bytes:value.bytes,sha256:value.sha256});else artifacts.set(value.file,{file:value.file,bytes:value.bytes,sha256:value.sha256});}
+  if(value.packageRaw&&value.queryRaw&&value.diRaw&&value.reference&&value.plan)cases.push(value);
+  for(const child of Object.values(value))walk(child);
+}
+walk(software);reports.forEach(walk);
+for(const [file,expected]of Object.entries(software.sourceHashesAfter))assert.equal(sha(await readFile(root+file)),expected,'Frozen source '+file);
+for(const [file,expected]of Object.entries(software.inputHashesAfter))assert.equal(sha(await readFile(root+file)),expected,'Frozen input '+file);
+for(const artifact of artifacts.values()){const bytes=await readFile(root+artifact.file);assert.equal(bytes.length,artifact.bytes,artifact.file);assert.equal(sha(bytes),artifact.sha256,artifact.file);}
+const uniqueCases=[...new Map(cases.map(c=>[c.packageRaw.file,c])).values()],replayed=[];
+for(const c of uniqueCases){
+  const packageBytes=await readFile(root+c.packageRaw.file),queryBytes=await readFile(root+c.queryRaw.file),diBytes=await readFile(root+c.diRaw.file),words=new Uint32Array(packageBytes.buffer.slice(packageBytes.byteOffset,packageBytes.byteOffset+packageBytes.byteLength)),queryWords=new Uint32Array(queryBytes.buffer.slice(queryBytes.byteOffset,queryBytes.byteOffset+queryBytes.byteLength)),diWords=new Uint32Array(diBytes.buffer.slice(diBytes.byteOffset,diBytes.byteOffset+diBytes.byteLength));
+  assert.equal(words.byteLength,c.plan.packageBytes);assert.equal(diWords.length,16);assert.ok(words.subarray(0,16).every((v,i)=>v===diWords[i]));
+  const floats=new Float32Array(words.buffer),clip={min:Array.from(floats.subarray(64,67)),max:Array.from(floats.subarray(68,71)),tapXZ:[floats[67],floats[71]],lip:floats[72]},queries=c.reference.queries.map(q=>q.query),identity=c.sourceIdentity;
+  const reference=geometryReference({records:decodeGeometryDescriptorWords(words.subarray(80,80+20*c.plan.capacity),c.plan.capacity),capacity:c.plan.capacity,drawCount:words[3],clip,queries,identity});
+  const actual=decodeGeometryQueryWords(queryWords,queries.length,c.plan.componentCapacity),build=compareGeometryBuild({reference,nodes:decodeGeometryNodes(words,c.plan.capacity),diagnostic:c.diagnostic,identity}),query=compareGeometryQueries({reference,actual,identity,diagnostic:c.diagnostic,queryRevision:c.queryRevision,budgetScale:c.plan.budgetScale});
+  assert.equal(build.ok,true,JSON.stringify({name:c.name,build}));assert.equal(query.ok,true,JSON.stringify({name:c.name,query}));replayed.push({name:c.name,build,query,queries:actual.length,complete:actual.filter(q=>q.componentStatus==='complete').length,useful:actual.filter(q=>q.componentStatus==='complete'&&q.count>0).length,refusals:actual.filter(q=>q.componentStatus!=='complete').map(q=>({queryId:q.queryId,status:q.componentStatus,reason:q.reason}))});
+}
+const raw=[...artifacts.values()].filter(a=>a.file.endsWith('.u32')),result={ok:true,generatedAt:new Date().toISOString(),softwareTests:software.tests,scopes:reports.map(r=>({scope:r.scope,runTag:r.runTag,softwareJob:r.softwareJob,cases:r.cases.length,hardware:r.cases.map(c=>c.hardware)})),frozenSourceCount:Object.keys(software.sourceHashesAfter).length,frozenInputCount:Object.keys(software.inputHashesAfter).length,artifactCount:artifacts.size,rawCount:raw.length,rawBytes:raw.reduce((n,r)=>n+r.bytes,0),replayed,
+  qualification:{proxyComponent:true,liquid:false,visibility:false,optics:false,nativeAppearance:false,performance:false},artifacts:[...artifacts.values()].sort((a,b)=>a.file.localeCompare(b.file))};
+await writeFile(directory+'consolidation-result.json',JSON.stringify(result,null,2)+'\n',{flag:'wx'});console.log(JSON.stringify({ok:true,cases:replayed.length,artifactCount:result.artifactCount,rawCount:raw.length,rawBytes:result.rawBytes,frozenSourceCount:result.frozenSourceCount,frozenInputCount:result.frozenInputCount}));

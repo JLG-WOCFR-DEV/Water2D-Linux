@@ -1,0 +1,22 @@
+{
+  "quota": "leaves",
+  "expectedReasons": [
+    "budget"
+  ],
+  "observations": [
+    [
+      {
+        "status": "unresolved",
+        "reason": "budget",
+        "count": 0
+      }
+    ],
+    [
+      {
+        "status": "unresolved",
+        "reason": "budget",
+        "count": 0
+      }
+    ]
+  ]
+}

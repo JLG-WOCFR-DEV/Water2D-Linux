@@ -1,0 +1,1232 @@
+{
+  "name": "g1-tail32770-stride4",
+  "declaration": {
+    "profile": "geometry-input-segments-v1",
+    "capacity": 36096,
+    "drawCount": 8193,
+    "maximumQueries": 22,
+    "queries": [
+      {
+        "queryId": 0,
+        "label": "first-x",
+        "instanceIndex": 0,
+        "p0": [
+          -304.81640625,
+          18.41811752319336,
+          -275.15411376953125
+        ],
+        "p1": [
+          -240.98138427734375,
+          18.41811752319336,
+          -275.15411376953125
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 1,
+        "label": "first-oblique",
+        "instanceIndex": 0,
+        "p0": [
+          -304.81640625,
+          -0.7904704809188843,
+          -302.190673828125
+        ],
+        "p1": [
+          -240.98138427734375,
+          37.626705169677734,
+          -248.1175537109375
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 2,
+        "label": "middle-x",
+        "instanceIndex": 4096,
+        "p0": [
+          -281.81781005859375,
+          31.99978256225586,
+          21.357755661010742
+        ],
+        "p1": [
+          -204.10061645507812,
+          31.99978256225586,
+          21.357755661010742
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 3,
+        "label": "middle-oblique",
+        "instanceIndex": 4096,
+        "p0": [
+          -281.81781005859375,
+          -13.239845275878906,
+          -22.960073471069336
+        ],
+        "p1": [
+          -204.10061645507812,
+          77.23941040039062,
+          65.67558288574219
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 4,
+        "label": "last-x",
+        "instanceIndex": 8192,
+        "p0": [
+          248.34474182128906,
+          380.5525207519531,
+          282.7524108886719
+        ],
+        "p1": [
+          305.4534606933594,
+          380.5525207519531,
+          282.7524108886719
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 5,
+        "label": "last-oblique",
+        "instanceIndex": 8192,
+        "p0": [
+          248.34474182128906,
+          359.23773193359375,
+          260.806640625
+        ],
+        "p1": [
+          305.4534606933594,
+          401.8673095703125,
+          304.69818115234375
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 6,
+        "label": "reachMax-x",
+        "instanceIndex": 4212,
+        "p0": [
+          -91.95845794677734,
+          146.12313842773438,
+          15.59484577178955
+        ],
+        "p1": [
+          -17.834596633911133,
+          146.12313842773438,
+          15.59484577178955
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 7,
+        "label": "reachMax-oblique",
+        "instanceIndex": 4212,
+        "p0": [
+          -91.95845794677734,
+          99.54905700683594,
+          -19.527759552001953
+        ],
+        "p1": [
+          -17.834596633911133,
+          192.6972198486328,
+          50.71745300292969
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 8,
+        "label": "isolationMin-x",
+        "instanceIndex": 11,
+        "p0": [
+          -282.9183654785156,
+          33.688724517822266,
+          -279.5592346191406
+        ],
+        "p1": [
+          -207.11863708496094,
+          33.688724517822266,
+          -279.5592346191406
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 9,
+        "label": "isolationMin-oblique",
+        "instanceIndex": 11,
+        "p0": [
+          -282.9183654785156,
+          -10.64055347442627,
+          -298.7470397949219
+        ],
+        "p1": [
+          -207.11863708496094,
+          78.01800537109375,
+          -260.3714294433594
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 10,
+        "label": "isolationMax-x",
+        "instanceIndex": 8174,
+        "p0": [
+          -252.1463165283203,
+          382.7648010253906,
+          289.83770751953125
+        ],
+        "p1": [
+          -213.7108917236328,
+          382.7648010253906,
+          289.83770751953125
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 11,
+        "label": "isolationMax-oblique",
+        "instanceIndex": 8174,
+        "p0": [
+          -252.1463165283203,
+          364.0774230957031,
+          272.8220520019531
+        ],
+        "p1": [
+          -213.7108917236328,
+          401.4521789550781,
+          306.8533630371094
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 12,
+        "label": "yMin-x",
+        "instanceIndex": 2132,
+        "p0": [
+          6.696537494659424,
+          13.775914192199707,
+          -125.90923309326172
+        ],
+        "p1": [
+          94.72663116455078,
+          13.775914192199707,
+          -125.90923309326172
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 13,
+        "label": "yMin-oblique",
+        "instanceIndex": 2132,
+        "p0": [
+          6.696537494659424,
+          -3.945923328399658,
+          -166.7205047607422
+        ],
+        "p1": [
+          94.72663116455078,
+          31.497751235961914,
+          -85.09795379638672
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 14,
+        "label": "yMax-x",
+        "instanceIndex": 7906,
+        "p0": [
+          -108.78011322021484,
+          382.9120788574219,
+          265.0480651855469
+        ],
+        "p1": [
+          -36.16823196411133,
+          382.9120788574219,
+          265.0480651855469
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 15,
+        "label": "yMax-oblique",
+        "instanceIndex": 7906,
+        "p0": [
+          -108.78011322021484,
+          365.3565673828125,
+          231.79612731933594
+        ],
+        "p1": [
+          -36.16823196411133,
+          400.46759033203125,
+          298.29998779296875
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 16,
+        "label": "tank-0-forward",
+        "instanceIndex": null,
+        "p0": [
+          -306,
+          208.63636779785156,
+          0
+        ],
+        "p1": [
+          306,
+          208.63636779785156,
+          0
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 17,
+        "label": "tank-0-reverse",
+        "instanceIndex": null,
+        "p0": [
+          306,
+          208.63636779785156,
+          0
+        ],
+        "p1": [
+          -306,
+          208.63636779785156,
+          0
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 18,
+        "label": "tank-1-forward",
+        "instanceIndex": null,
+        "p0": [
+          0,
+          0,
+          0
+        ],
+        "p1": [
+          0,
+          417.2727355957031,
+          0
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 19,
+        "label": "tank-1-reverse",
+        "instanceIndex": null,
+        "p0": [
+          0,
+          417.2727355957031,
+          0
+        ],
+        "p1": [
+          0,
+          0,
+          0
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 20,
+        "label": "tank-2-forward",
+        "instanceIndex": null,
+        "p0": [
+          0,
+          208.63636779785156,
+          -306
+        ],
+        "p1": [
+          0,
+          208.63636779785156,
+          306
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      },
+      {
+        "queryId": 21,
+        "label": "tank-2-reverse",
+        "instanceIndex": null,
+        "p0": [
+          0,
+          208.63636779785156,
+          306
+        ],
+        "p1": [
+          0,
+          208.63636779785156,
+          -306
+        ],
+        "lambdaMin": 0,
+        "lambdaMax": 1
+      }
+    ],
+    "quotas": [
+      {
+        "label": "first",
+        "pi": 0,
+        "status": "selected"
+      },
+      {
+        "label": "middle",
+        "pi": 4096,
+        "status": "selected"
+      },
+      {
+        "label": "last",
+        "pi": 8192,
+        "status": "selected"
+      },
+      {
+        "label": "reachMax",
+        "pi": 4212,
+        "status": "selected"
+      },
+      {
+        "label": "isolationMin",
+        "pi": 11,
+        "status": "selected"
+      },
+      {
+        "label": "isolationMax",
+        "pi": 8174,
+        "status": "selected"
+      },
+      {
+        "label": "yMin",
+        "pi": 2132,
+        "status": "selected"
+      },
+      {
+        "label": "yMax",
+        "pi": 7906,
+        "status": "selected"
+      }
+    ],
+    "selectedBeforeQueryResults": true,
+    "inputOnly": true,
+    "noRefill": true,
+    "nativeRayClaim": false,
+    "inputAuthority": "f32 canonization of independent draw-input reference; no G/query results"
+  },
+  "observations": [],
+  "input": {
+    "capacity": 36096,
+    "kind": "ssfr",
+    "sourceIdentity": {
+      "sessionGeneration": 0,
+      "ownerGeneration": 2,
+      "materialEpoch": 2,
+      "submittedMaterialRevision": 3,
+      "physicalRevision": 7,
+      "geometryRevision": 9,
+      "renderProducerRevision": 8,
+      "capacity": 36096
+    },
+    "sourceReady": true,
+    "boundRanges": [
+      {
+        "binding": 0,
+        "offset": 0,
+        "size": 128,
+        "usage": 72,
+        "label": "ssfr.r3p"
+      },
+      {
+        "binding": 1,
+        "offset": 0,
+        "size": 64,
+        "usage": 72,
+        "label": "ssfr.sph"
+      },
+      {
+        "binding": 2,
+        "offset": 0,
+        "size": 577536,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 3,
+        "offset": 0,
+        "size": 1155072,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 4,
+        "offset": 0,
+        "size": 144384,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 5,
+        "offset": 0,
+        "size": 128,
+        "usage": 72,
+        "label": "ssfr.env"
+      },
+      {
+        "binding": 6,
+        "offset": 0,
+        "size": 16,
+        "usage": 136,
+        "label": ""
+      }
+    ],
+    "draw": {
+      "kind": 0,
+      "stride": 4,
+      "offset": 0,
+      "args": [
+        6,
+        8193,
+        0,
+        0
+      ]
+    },
+    "boxMin": [
+      -306.00001239776617,
+      0,
+      -306.00001239776617
+    ],
+    "boxMax": [
+      306.00001239776617,
+      417.27274417877203,
+      306.00001239776617
+    ],
+    "emitter": [
+      -122.40000495910647,
+      510.64910820961006,
+      233.12728557586678
+    ],
+    "seconds": 0.025
+  },
+  "queryInputRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/g1-tail32770-stride4-declared-query-input.u32",
+    "bytes": 1408,
+    "sha256": "48abc9721b3f6c0da5b4098cd9f1d5787647cd79f7db08471592672598064ab8"
+  },
+  "raw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/g1-tail32770-stride4-same-frame-source-proxy.u32",
+    "bytes": 6064528,
+    "sha256": "1dc28f0d21516d087a9e33eef472f6ab7ef3d07916a0a2be38689fd87e253104"
+  },
+  "uniformHostRaw": {
+    "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/g1-tail32770-stride4-actual-upload-uniforms.u32",
+    "bytes": 320,
+    "sha256": "4cf8269585cb3baba5579cf4b0839d9c4ec1701611a69119fe71f225905835dc"
+  },
+  "uniformHostOnly": true,
+  "uniforms": {
+    "sph": [
+      15,
+      0,
+      80,
+      4,
+      -306,
+      0,
+      -306,
+      -122.4000015258789,
+      306,
+      417.2727355957031,
+      306,
+      233.12728881835938,
+      0.44999998807907104,
+      0,
+      0,
+      0
+    ],
+    "env": [
+      -122.4000015258789,
+      534.6491088867188,
+      271.1272888183594,
+      1,
+      -306,
+      0,
+      -306,
+      1,
+      306,
+      417.2727355957031,
+      306,
+      0,
+      225,
+      38,
+      1,
+      -1,
+      1,
+      0.41999998688697815,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "r": [
+      1.3094508647918701,
+      -0.4393232762813568,
+      -0.5442425012588501,
+      -0.5437889695167542,
+      0.00027521426090970635,
+      2.0067925453186035,
+      -0.35256803035736084,
+      -0.35227423906326294,
+      -0.9339303374290466,
+      -0.6153771877288818,
+      -0.7623414993286133,
+      -0.7617062330245972,
+      -0.6731002926826477,
+      -236.23207092285156,
+      857.28271484375,
+      861.568359375,
+      445.9069519042969,
+      406.8648681640625,
+      624.59912109375,
+      0.466307669878006,
+      0.8138784766197205,
+      0,
+      -0.5810351371765137,
+      1.3333333730697632,
+      -0.20468372106552124,
+      0.9358968138694763,
+      -0.28670841455459595,
+      639.75,
+      -0.5437889695167542,
+      -0.35227423906326294,
+      -0.7617062330245972,
+      480.1666564941406
+    ]
+  },
+  "sourceLayout": [
+    {
+      "key": "pv",
+      "bytes": 577536,
+      "offset": 0
+    },
+    {
+      "key": "alive",
+      "bytes": 144384,
+      "offset": 577536
+    },
+    {
+      "key": "material",
+      "bytes": 577536,
+      "offset": 721920
+    },
+    {
+      "key": "materialState",
+      "bytes": 64,
+      "offset": 1299456
+    },
+    {
+      "key": "counters",
+      "bytes": 64,
+      "offset": 1299520
+    },
+    {
+      "key": "parts",
+      "bytes": 577536,
+      "offset": 1299584
+    },
+    {
+      "key": "g",
+      "bytes": 1155072,
+      "offset": 1877120
+    },
+    {
+      "key": "index",
+      "bytes": 144384,
+      "offset": 3032192
+    },
+    {
+      "key": "wave",
+      "bytes": 16,
+      "offset": 3176576
+    },
+    {
+      "key": "packetRaw",
+      "bytes": 2887936,
+      "offset": 3176592
+    }
+  ],
+  "identity": {
+    "source": {
+      "sessionGeneration": 0,
+      "ownerGeneration": 2,
+      "materialEpoch": 2,
+      "submittedMaterialRevision": 3,
+      "physicalRevision": 7,
+      "geometryRevision": 9,
+      "renderProducerRevision": 8,
+      "capacity": 36096
+    },
+    "renderer": "actual-renderer-object",
+    "allocationRevision": 8,
+    "serial": 10,
+    "kind": "ssfr",
+    "guideOwner": 0,
+    "guideRevision": 0,
+    "fw": 640,
+    "fh": 480,
+    "bw": 640,
+    "bh": 480
+  },
+  "liveCount": 32770,
+  "Q": 0,
+  "draw": [
+    6,
+    8193,
+    0,
+    0
+  ],
+  "packetCurrent": true,
+  "memory": {
+    "geometryPlans": [
+      {
+        "capacity": 36096,
+        "height": 16,
+        "leafCount": 65536,
+        "nodeCount": 131071,
+        "descriptorOffset": 320,
+        "nodeOffset": 2888000,
+        "packageBytes": 7082272,
+        "uniformBytes": 256,
+        "queryCapacity": 64,
+        "componentCapacity": 512,
+        "budgetScale": 1,
+        "queryInputBytes": 4096,
+        "queryStrideBytes": 16448,
+        "queryOutputBytes": 1052672,
+        "residentBytes": 8139360,
+        "queryStageBytes": 1052672
+      },
+      {
+        "capacity": 36096,
+        "height": 16,
+        "leafCount": 65536,
+        "nodeCount": 131071,
+        "descriptorOffset": 320,
+        "nodeOffset": 2888000,
+        "packageBytes": 7082272,
+        "uniformBytes": 256,
+        "queryCapacity": 64,
+        "componentCapacity": 1024,
+        "budgetScale": 2,
+        "queryInputBytes": 4096,
+        "queryStrideBytes": 32832,
+        "queryOutputBytes": 2101248,
+        "residentBytes": 9187936,
+        "queryStageBytes": 2101248
+      }
+    ],
+    "proxyPlan": {
+      "capacity": 36096,
+      "packageBytes": 2887936,
+      "uniformBytes": 256,
+      "residentBytes": 2888256
+    },
+    "reservationSamples": [
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 2016576,
+        "otherSimultaneousBytes": 4032992
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 2016576,
+        "otherSimultaneousBytes": 4032992,
+        "diagnosticResidentReserved": 2016576,
+        "diagnosticStageReserved": 2016416,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 2016576,
+        "otherSimultaneousBytes": 4032992
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 2016576,
+        "otherSimultaneousBytes": 4032992
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 3065952,
+        "otherSimultaneousBytes": 3065952
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 3065952,
+        "otherSimultaneousBytes": 3065952,
+        "diagnosticResidentReserved": 3065952,
+        "diagnosticStageReserved": 0,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 3065952,
+        "otherSimultaneousBytes": 5074816
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 3065952,
+        "otherSimultaneousBytes": 5074816,
+        "diagnosticResidentReserved": 0,
+        "diagnosticStageReserved": 2008864,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 5082528,
+        "otherSimultaneousBytes": 9107808
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 5082528,
+        "otherSimultaneousBytes": 9107808,
+        "diagnosticResidentReserved": 2016576,
+        "diagnosticStageReserved": 2016416,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 5082528,
+        "otherSimultaneousBytes": 9107808
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 5082528,
+        "otherSimultaneousBytes": 9107808
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 4993312,
+        "otherSimultaneousBytes": 4993312
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 4993312,
+        "otherSimultaneousBytes": 4993312,
+        "diagnosticResidentReserved": 1927360,
+        "diagnosticStageReserved": 0,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 13132672,
+        "otherSimultaneousBytes": 13132672
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 13132672,
+        "otherSimultaneousBytes": 13132672,
+        "diagnosticResidentReserved": 8139360,
+        "diagnosticStageReserved": 0,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 16020928,
+        "otherSimultaneousBytes": 16020928
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 16020928,
+        "otherSimultaneousBytes": 16020928,
+        "diagnosticResidentReserved": 2888256,
+        "diagnosticStageReserved": 0,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 14204064,
+        "otherSimultaneousBytes": 20268608
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 14204064,
+        "otherSimultaneousBytes": 20268608,
+        "diagnosticResidentReserved": 6064704,
+        "diagnosticStageReserved": 6064544,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 8139360,
+        "otherSimultaneousBytes": 15221632
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 8139360,
+        "otherSimultaneousBytes": 15221632,
+        "diagnosticResidentReserved": 0,
+        "diagnosticStageReserved": 7082272,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 14204064,
+        "otherSimultaneousBytes": 27350880
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 14204064,
+        "otherSimultaneousBytes": 27350880,
+        "diagnosticResidentReserved": 6064704,
+        "diagnosticStageReserved": 6064544,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 6064704,
+        "otherSimultaneousBytes": 12129248
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 6064704,
+        "otherSimultaneousBytes": 12129248,
+        "diagnosticResidentReserved": 6064704,
+        "diagnosticStageReserved": 6064544,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 8139360,
+        "otherSimultaneousBytes": 8139360
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 8139360,
+        "otherSimultaneousBytes": 8139360,
+        "diagnosticResidentReserved": 8139360,
+        "diagnosticStageReserved": 0,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 17327296
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 17327296,
+        "diagnosticResidentReserved": 9187936,
+        "diagnosticStageReserved": 0,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 24409568
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 24409568,
+        "diagnosticResidentReserved": 0,
+        "diagnosticStageReserved": 7082272,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 31491840
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 31491840,
+        "diagnosticResidentReserved": 0,
+        "diagnosticStageReserved": 7082272,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 23392000,
+        "otherSimultaneousBytes": 43621088
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 23392000,
+        "otherSimultaneousBytes": 43621088,
+        "diagnosticResidentReserved": 6064704,
+        "diagnosticStageReserved": 6064544,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 6064704,
+        "otherSimultaneousBytes": 12129248
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 6064704,
+        "otherSimultaneousBytes": 12129248,
+        "diagnosticResidentReserved": 6064704,
+        "diagnosticStageReserved": 6064544,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 8139360,
+        "otherSimultaneousBytes": 8139360
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 8139360,
+        "otherSimultaneousBytes": 8139360,
+        "diagnosticResidentReserved": 8139360,
+        "diagnosticStageReserved": 0,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 17327296
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 17327296,
+        "diagnosticResidentReserved": 9187936,
+        "diagnosticStageReserved": 0,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 24409568
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 24409568,
+        "diagnosticResidentReserved": 0,
+        "diagnosticStageReserved": 7082272,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 31491840
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 31491840,
+        "diagnosticResidentReserved": 0,
+        "diagnosticStageReserved": 7082272,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 23392000,
+        "otherSimultaneousBytes": 43621088
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 23392000,
+        "otherSimultaneousBytes": 43621088,
+        "diagnosticResidentReserved": 6064704,
+        "diagnosticStageReserved": 6064544,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 6064672,
+        "otherSimultaneousBytes": 12129200
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 6064672,
+        "otherSimultaneousBytes": 12129200,
+        "diagnosticResidentReserved": 6064672,
+        "diagnosticStageReserved": 6064528,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 8139360,
+        "otherSimultaneousBytes": 8139360
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 8139360,
+        "otherSimultaneousBytes": 8139360,
+        "diagnosticResidentReserved": 8139360,
+        "diagnosticStageReserved": 0,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 17327296
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 17327296,
+        "diagnosticResidentReserved": 9187936,
+        "diagnosticStageReserved": 0,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 24409568
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 24409568,
+        "diagnosticResidentReserved": 0,
+        "diagnosticStageReserved": 7082272,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 31491840
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 17327296,
+        "otherSimultaneousBytes": 31491840,
+        "diagnosticResidentReserved": 0,
+        "diagnosticStageReserved": 7082272,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 23391968,
+        "otherSimultaneousBytes": 43621040
+      },
+      {
+        "materialResidentBytes": 1927360,
+        "materialSimultaneousBytes": 1927360,
+        "otherResidentBytes": 23391968,
+        "otherSimultaneousBytes": 43621040,
+        "diagnosticResidentReserved": 6064672,
+        "diagnosticStageReserved": 6064528,
+        "beforeFirstAllocation": true
+      }
+    ],
+    "simCapacity": 36096,
+    "rendererResourcesSeparate": true,
+    "hostCopiesSeparate": true
+  }
+}

@@ -1,0 +1,90 @@
+// One diagnostic execution of the already-declared sphere. No product mutation.
+import * as H from '../../docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs';
+import {INK_GEOMETRY_QUERY_3D_WGSL} from '/src/inkGeometryWgsl3d.ts';
+import {checkedMaterialAllocation3D} from '/src/fluidMaterialGpu3d.ts';
+
+const PACKET = '/output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/g1-fixture-sphere-nominal-full-geometry-package.u32';
+const NAME = 'g1-sphere-root-trace';
+const WORDS = 2048;
+const patches = [
+  [' var lo=min(outside,inside);var hi=max(outside,inside);var count=0u;',
+   ' let traceRoot=traceSide;traceSide++;let traceHeader=16u+16u*traceRoot;traceF(traceHeader,outside);traceF(traceHeader+1u,inside);tracePair(traceHeader+2u,q.a);tracePair(traceHeader+4u,q.b);tracePair(traceHeader+6u,q.c);traceF(traceHeader+8u,q.center);traceF(traceHeader+9u,q.scale);\n var lo=min(outside,inside);var hi=max(outside,inside);var count=0u;'],
+  ['let mid=lo+(hi-lo)*0.5;if(mid<=lo||mid>=hi){break;}let value=igEval(q,igExact(mid));count++;',
+   'let mid=lo+(hi-lo)*0.5;let traceAt=128u+768u*traceRoot+16u*j;traceF(traceAt,lo);traceF(traceAt+1u,hi);traceF(traceAt+2u,mid);if(mid<=lo||mid>=hi){traceU(traceAt+14u,4u);break;}let value=igEval(q,igExact(mid));tracePair(traceAt+3u,value);count++;'],
+  ['if(!igValid(value)){return IGRoot(vec2f(lo,hi),0u,count);}if(value.x==0.0&&value.y==0.0){lo=mid;hi=mid;break;}',
+   'if(!igValid(value)){traceU(traceAt+14u,5u);return IGRoot(vec2f(lo,hi),0u,count);}if(value.x==0.0&&value.y==0.0){traceU(traceAt+14u,6u);lo=mid;hi=mid;break;}'],
+  ['if(value.x>0.0){if(outside<inside){lo=mid;}else{hi=mid;}}',
+   'if(value.x>0.0){traceU(traceAt+13u,1u);if(outside<inside){lo=mid;}else{hi=mid;}}'],
+  ['else if(value.y<0.0){if(outside<inside){hi=mid;}else{lo=mid;}}',
+   'else if(value.y<0.0){traceU(traceAt+13u,2u);if(outside<inside){hi=mid;}else{lo=mid;}}'],
+  ['if(derivative.x<=0.0&&derivative.y>=0.0){break;}let correction=igSub(igExact(mid),igDiv(value,derivative));',
+   'traceU(traceAt+13u,3u);tracePair(traceAt+5u,derivative);if(derivative.x<=0.0&&derivative.y>=0.0){traceU(traceAt+14u,1u);break;}let correction=igSub(igExact(mid),igDiv(value,derivative));tracePair(traceAt+7u,correction);'],
+  ['let nextLo=max(lo,correction.x);let nextHi=min(hi,correction.y);if(nextLo>nextHi){return IGRoot(vec2f(lo,hi),0u,count);}if(nextLo==lo&&nextHi==hi){break;}lo=nextLo;hi=nextHi;}',
+   'let nextLo=max(lo,correction.x);let nextHi=min(hi,correction.y);traceF(traceAt+9u,nextLo);traceF(traceAt+10u,nextHi);if(nextLo>nextHi){traceU(traceAt+14u,2u);return IGRoot(vec2f(lo,hi),0u,count);}if(nextLo==lo&&nextHi==hi){traceU(traceAt+14u,3u);break;}lo=nextLo;hi=nextHi;}'],
+  ['let lambda=igAdd(igExact(q.center),igMul(igExact(q.scale),vec2f(lo,hi)));return IGRoot(lambda,select(0u,1u,igValid(lambda)),count);',
+   'let lambda=igAdd(igExact(q.center),igMul(igExact(q.scale),vec2f(lo,hi)));tracePair(traceHeader+10u,lambda);traceU(traceHeader+12u,count);traceU(traceHeader+13u,select(0u,1u,igValid(lambda)));return IGRoot(lambda,select(0u,1u,igValid(lambda)),count);'],
+  [' if(clipped.enterMask!=0u){',
+   ' tracePair(48u,result.enter);tracePair(50u,result.exit);tracePair(52u,clipped.enter);tracePair(54u,clipped.exit);traceU(56u,clipped.enterMask);traceU(57u,clipped.exitMask);\n if(clipped.enterMask!=0u){'],
+  [' if(!igFinite(width)||width>endpointLimit){',
+   ' traceF(60u,width);traceF(61u,endpointLimit);\n if(!igFinite(width)||width>endpointLimit){'],
+];
+function tracedProgram() {
+  let shared = INK_GEOMETRY_QUERY_3D_WGSL;
+  for (const [anchor, replacement] of patches) {
+    H.check(shared.split(anchor).length === 2, 'Diagnostic anchor not unique: ' + anchor);
+    shared = shared.replace(anchor, replacement);
+  }
+  let restored = shared;
+  for (const [anchor, replacement] of patches.toReversed()) restored = restored.replace(replacement, anchor);
+  H.check(restored === INK_GEOMETRY_QUERY_3D_WGSL, 'Trace does not restore exact shared law');
+  return `@group(0) @binding(0) var<storage,read> tracePacket:array<u32>;
+@group(0) @binding(1) var<storage,read_write> traceOutput:array<u32>;
+var<private> traceSide:u32=0u;
+fn geomWord(at:u32)->u32{return tracePacket[at];}
+fn traceU(at:u32,value:u32){traceOutput[at]=value;}
+fn traceF(at:u32,value:f32){traceU(at,bitcast<u32>(value));}
+fn tracePair(at:u32,value:vec2f){traceF(at,value.x);traceF(at+1u,value.y);}
+` + shared + `
+@compute @workgroup_size(1) fn sphereRootTrace(){
+ var q=queryBegin(vec3f(-3.0,0.0,0.0),vec3f(3.0,0.0,0.0),vec2f(0.0,1.0),vec4u(1048576u,131072u,512u,48u),geomWord(14u));
+ let span=igLeaf(&q,0u);traceU(0u,q.status);traceU(1u,q.reason);traceU(2u,q.roots);traceU(3u,span.hit);traceU(4u,traceSide);
+ tracePair(5u,span.enter);tracePair(7u,span.exit);traceU(9u,span.roles.x);traceU(10u,span.roles.y);traceF(11u,q.maxWidth);
+}
+`;
+}
+function decode(words) {
+  const f = new Float32Array(words.buffer);
+  const roots = Array.from({length: Math.min(2, words[4])}, (_, side) => {
+    const h = 16 + 16 * side;
+    return {side, outside:f[h], inside:f[h+1], a:[f[h+2],f[h+3]], b:[f[h+4],f[h+5]], c:[f[h+6],f[h+7]], center:f[h+8], scale:f[h+9],
+      lambda:[f[h+10],f[h+11]], iterations:words[h+12], ok:words[h+13],
+      probes:Array.from({length:48}, (_, j) => {const o=128+768*side+16*j;return {j,lo:f[o],hi:f[o+1],mid:f[o+2],value:[f[o+3],f[o+4]],derivative:[f[o+5],f[o+6]],correction:[f[o+7],f[o+8]],next:[f[o+9],f[o+10]],branch:words[o+13],stop:words[o+14]};}).filter(p=>p.branch||p.stop)};
+  });
+  return {status:words[0],reason:words[1],rootIterations:words[2],hit:words[3],rootCalls:words[4],entry:[f[5],f[6]],exit:[f[7],f[8]],roles:[words[9],words[10]],
+    beforeClip:{entry:[f[48],f[49]],exit:[f[50],f[51]],clipEntry:[f[52],f[53]],clipExit:[f[54],f[55]],clipMasks:[words[56],words[57]]},endpointWidth:f[60],endpointLimit:f[61],roots};
+}
+export async function runGeometrySphereRootTrace(device) {
+  const report={name:NAME,ok:false,diagnosticOnly:true,originalDeclaredCase:'sphere',packetUrl:PACKET,p0:[-3,0,0],p1:[3,0,0],range:[0,1],rootBudget:48,
+    lawRestoredByteExact:true,stopCodes:{1:'derivative-crosses-zero',2:'newton-disjoint',3:'newton-stagnant',4:'midpoint-stagnant',5:'nonfinite-value',6:'exact-zero'},qualification:false};
+  let packet, output, stage;
+  try {
+    const response=await fetch(PACKET);H.check(response.ok,'Archived sphere packet unavailable');const input=await response.arrayBuffer(),code=tracedProgram();
+    report.input=await H.archive(NAME+'-input-exact-archived',input);
+    report.source=await window.saveM5ProxySource(NAME+'-observed-output-only-source',code);
+    report.ledger={resident:input.byteLength+4*WORDS,stage:4*WORDS,total:input.byteLength+8*WORDS,resources:3};
+    await window.saveM5ProxyMetadata(NAME+'-intent-before-allocation',report);
+    const prepared=await checkedMaterialAllocation3D(device,()=>{
+      packet=device.createBuffer({label:NAME+'.packet',size:input.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
+      output=device.createBuffer({label:NAME+'.output',size:4*WORDS,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC});
+      stage=device.createBuffer({label:NAME+'.stage',size:4*WORDS,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
+      const module=device.createShaderModule({label:NAME+'.distinct-module',code});
+      const pipeline=device.createComputePipeline({layout:'auto',compute:{module,entryPoint:'sphereRootTrace'}});
+      const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:packet}},{binding:1,resource:{buffer:output}}]});return {pipeline,group};
+    },()=>{packet?.destroy();output?.destroy();stage?.destroy();});
+    device.queue.writeBuffer(packet,0,input);const encoder=device.createCommandEncoder();const pass=encoder.beginComputePass();pass.setPipeline(prepared.pipeline);pass.setBindGroup(0,prepared.group);pass.dispatchWorkgroups(1);pass.end();encoder.copyBufferToBuffer(output,0,stage,0,4*WORDS);device.queue.submit([encoder.finish()]);
+    await stage.mapAsync(GPUMapMode.READ);const words=new Uint32Array(stage.getMappedRange().slice(0));
+    report.raw=await H.archive(NAME+'-trace-before-assert',words.buffer);report.trace=decode(words);
+    await window.saveM5ProxyMetadata(NAME+'-decoded-before-assert',report);report.ok=true;return report;
+  }finally{try{stage?.unmap();}catch{}stage?.destroy();output?.destroy();packet?.destroy();}
+}
+export async function runGeometryRootTrace(){return H.withFreshProxyDevice(NAME,runGeometrySphereRootTrace);}

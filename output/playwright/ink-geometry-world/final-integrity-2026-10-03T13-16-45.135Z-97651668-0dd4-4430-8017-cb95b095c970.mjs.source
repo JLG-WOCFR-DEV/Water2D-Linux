@@ -1,0 +1,54 @@
+// Saved-evidence integrity only: no simulation, renderer, shader or oracle run.
+import assert from 'node:assert/strict';
+import {readFile,readdir,writeFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {createHash,randomUUID} from 'node:crypto';
+import {sourceHashes} from '../../docs/reviews/2026-10-03-ink-geometry-world/inventory.mjs';
+const root='/Volumes/Dev/Code/Water2D-Linux/',directory=root+'docs/reviews/2026-10-03-ink-geometry-world/';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const runTag=new Date().toISOString().replaceAll(':','-')+'-'+randomUUID(),scriptBytes=await readFile(fileURLToPath(import.meta.url)),scriptArchive='output/playwright/ink-geometry-world/final-integrity-'+runTag+'.mjs.source';
+await writeFile(root+scriptArchive,scriptBytes,{flag:'wx'});console.log(JSON.stringify({runTag,exactChecker:{file:scriptArchive,bytes:scriptBytes.length,sha256:sha(scriptBytes)}}));
+const selected={software:'software-result-1791028876634.json',fixtures:'gpu-result-fixtures-2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91.json',nominal:'gpu-result-nominal-2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81.json',growth:'gpu-result-growth-2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f.json'};
+const read=async file=>JSON.parse(await readFile(directory+file,'utf8'));
+const software=await read(selected.software),consolidation=await read('consolidation-result.json');
+assert.equal(software.ok,true);assert.equal(consolidation.ok,true);assert.equal(consolidation.softwareReport,selected.software);
+assert.equal(software.oldAssertionsUnchanged,true);assert.deepEqual(software.tests,{passed:1228,files:158});
+const current=await sourceHashes();assert.deepEqual(current,software.sourceHashesAfter);assert.equal(Object.keys(current).length,319);
+const old=JSON.parse(await readFile(root+'docs/reviews/2026-10-03-ink-native-front/software-result.json','utf8')).sourceHashesAfter;
+assert.equal(Object.keys(old).length,314);
+const allowed=['src/inkProxyGpu3d.ts','src/inkProxyProducer3d.ts','src/render3d.ts','src/sim3d.ts'];
+for(const [file,hash]of Object.entries(old))if(!allowed.includes(file))assert.equal(current[file],hash,'Protected N1 baseline '+file);
+for(const [file,hash]of Object.entries(software.inputHashesAfter))assert.equal(sha(await readFile(root+file)),hash,'Frozen final input '+file);
+const artifacts=new Map(),histories=[];
+function add(value){
+  let file=value.file;if(file.startsWith(root))file=file.slice(root.length);assert.ok(!file.startsWith('/')&&!file.split('/').includes('..'),'Task-owned artifact '+file);
+  const a={file,bytes:value.bytes,sha256:value.sha256},previous=artifacts.get(file);if(previous)assert.deepEqual(a,previous,'Conflicting preserved artifact '+file);else artifacts.set(file,a);
+}
+function walk(value){if(!value||typeof value!=='object')return;if(typeof value.file==='string'&&Number.isInteger(value.bytes)&&typeof value.sha256==='string')add(value);for(const child of Object.values(value))walk(child);}
+const names=(await readdir(directory)).filter(name=>/^software-result-[0-9]+\.json$|^gpu-result-(?:fixtures|nominal|growth)-[A-Za-z0-9-]+\.json$|^root-trace-result-[A-Za-z0-9-]+\.json$/.test(name)).sort();
+for(const name of names){const bytes=await readFile(directory+name),report=JSON.parse(bytes.toString('utf8'));add({file:directory+name,bytes:bytes.length,sha256:sha(bytes)});walk(report);histories.push({file:name,ok:report.ok,scope:report.scope??(report.diagnosticOnly?'diagnostic':'software'),sourcesUnchanged:report.sourcesUnchanged??null,inputsUnchanged:report.inputsUnchanged??null});}
+const aliases={'software-result.json':'software-result-1791026407517.json','gpu-result-fixtures.json':'gpu-result-fixtures-2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661.json','gpu-result-nominal.json':selected.nominal,'gpu-result-growth.json':selected.growth};
+for(const [alias,original]of Object.entries(aliases)){const bytes=await readFile(directory+alias);assert.deepEqual(bytes,await readFile(directory+original),'Preserved first green alias '+alias);add({file:directory+alias,bytes:bytes.length,sha256:sha(bytes)});}
+walk(consolidation);
+for(const name of ['geometry-cpu-result.json','tests-result.json','tests-result-tmp_05b78f82.json','consolidation-result.json']){const bytes=await readFile(directory+name);add({file:directory+name,bytes:bytes.length,sha256:sha(bytes)});walk(JSON.parse(bytes.toString('utf8')));}
+const reviewArchive='output/playwright/ink-geometry-world/reviewer-original.md.source',reviewBytes=await readFile(root+reviewArchive);assert.equal(sha(reviewBytes),'fd40d43a4f4eee838537a1f023fc91e5c0425f44c035c055f1a0784ca15f02f4');add({file:reviewArchive,bytes:reviewBytes.length,sha256:sha(reviewBytes)});
+const gpu=[];
+for(const scope of ['fixtures','nominal','growth']){
+  const r=await read(selected[scope]);assert.equal(r.ok,true);assert.equal(r.scope,scope);assert.equal(r.softwareJob,'tmp_7d4df095');assert.equal(r.softwareReport,selected.software);assert.equal(r.sourcesUnchanged,true);assert.equal(r.inputsUnchanged,true);assert.equal(r.gpuErrors.length,0);assert.equal(r.pageErrors.length,0);assert.deepEqual(r.sourceHashesAfter,current);assert.deepEqual(r.inputHashesAfter,software.inputHashesAfter);
+  for(const c of r.cases){assert.equal(c.ok,true);const a=c.allocations;assert.equal(a.reservationsFinal.resident,0);assert.equal(a.reservationsFinal.stage,0);const owned=a.buffers.filter(b=>/^ink3d\.|^g1\.|^m5\.proxy\.oracle/.test(b.label));assert.ok(owned.length>0);for(const b of owned)assert.equal(b.destroyed,true,'Destroyed private buffer '+c.name+' '+b.label);gpu.push({scope,name:c.name,privateBuffers:owned.length,reservationsFinal:a.reservationsFinal,hardware:c.hardware});}
+}
+const nominal=await read(selected.nominal),growth=await read(selected.growth);
+function logicalMemory(report){let resident=0,simultaneous=0;for(const c of report.cases)for(const o of c.observations){const m=o.memory;for(const r of m.reservationSamples){const R=r.materialResidentBytes+r.otherResidentBytes+m.proxyPlan.residentBytes,S=r.materialSimultaneousBytes+r.otherSimultaneousBytes+m.proxyPlan.residentBytes;resident=Math.max(resident,R);simultaneous=Math.max(simultaneous,S);assert.ok(R<=32*1024*1024&&S<=64*1024*1024,'Common declared memory caps');}}return{residentBytes:resident,simultaneousBytes:simultaneous,proxyAddedToHarnessSamples:true,internalReadStagesReviewedByPhase:true,ordinarySimRendererHostDriverSeparate:true};}
+const memory={nominal:logicalMemory(nominal),growth:logicalMemory(growth)};
+assert.equal(memory.nominal.residentBytes,10858736);assert.equal(memory.nominal.simultaneousBytes,16925632);assert.equal(memory.growth.residentBytes,28207616);assert.equal(memory.growth.simultaneousBytes,48436704);
+const counts={queries:0,complete:0,useful:0,refused:0};let pairs=0;
+for(const c of nominal.cases){assert.equal(c.offZeroGeometryResources,true);pairs+=c.pairs.length;for(const p of c.pairs){assert.ok(p.sourceFields.every(f=>f.same));for(const key of ['descriptorsSame','clipsSame','geometryNodesSame','queriesSame'])assert.equal(p[key],true);assert.equal(p.velocityArchived,false);assert.equal(p.Q[0],0);assert.ok(p.Q[1]>0);}for(const o of c.observations){const q=o.observations[0].queries;for(const a of q){counts.queries++;if(a.componentStatus==='complete'){counts.complete++;if(a.count>0)counts.useful++;}else counts.refused++;}assert.equal(o.doubleComparison.nominalRefusalsPreserved,true);for(const p of o.doubleComparison.pairs)if(p.nominal==='complete'){assert.equal(p.double,'complete');assert.equal(p.counts[0],p.counts[1]);assert.equal(p.lengthIntersect,true);assert.ok(p.endpoints.every(e=>e.intersect));}}}
+assert.deepEqual(counts,{queries:328,complete:150,useful:118,refused:178});assert.equal(pairs,8);
+const g=growth.cases[0];assert.deepEqual(g.grow,{changed:true,previousCapacity:12000,capacity:36096,preservedCount:12000});assert.deepEqual(g.growthQ,[0,0]);assert.ok(g.growthPrefixSame.every(p=>p.same));assert.equal(g.staging.firstCurrentPreflightWithoutReprepare,true);assert.equal(g.staging.commitAllocationCounterInstrumented,false);
+const docs=['AGENTS.md','ROADMAP.md','docs/reviews/2026-10-03-ink-appearance-3d/README.md','docs/reviews/2026-10-02-fluid-state-of-art/README.md','docs/reviews/2026-10-03-ink-geometry-world/README.md','docs/reviews/2026-10-03-ink-geometry-world/final-review.md','docs/reviews/2026-10-03-ink-geometry-world/consolidation-resume.json'];
+for(const file of docs){const bytes=await readFile(root+file);add({file,bytes:bytes.length,sha256:sha(bytes)});}
+add({file:scriptArchive,bytes:scriptBytes.length,sha256:sha(scriptBytes)});
+for(const a of artifacts.values()){const bytes=await readFile(root+a.file);assert.equal(bytes.length,a.bytes,'Size '+a.file);assert.equal(sha(bytes),a.sha256,'SHA '+a.file);}
+const values=[...artifacts.values()].sort((a,b)=>a.file.localeCompare(b.file)),raw=values.filter(a=>a.file.endsWith('.u32'));
+const result={ok:true,generatedAt:new Date().toISOString(),runTag,selected,aliases,softwareJob:'tmp_7d4df095',gpuJobs:{fixtures:'tmp_1c85774f',nominal:'tmp_23ea7ac4',growth:'tmp_2b7a4e0a'},consolidationJob:'tmp_aa927810',unobservablePreviousConsolidationJob:'tmp_a48c2de6',sourceAndTestFiles:319,baselineFiles:314,allowedHistoricalEdits:allowed,oldAssertionsUnchanged:true,frozenFinalInputs:Object.keys(software.inputHashesAfter).length,tests:software.tests,counts,pairs,memory,histories,gpu,artifactCount:values.length,rawCount:raw.length,rawBytes:raw.reduce((s,a)=>s+a.bytes,0),artifacts:values,qualification:{proxyComponent:true,liquid:false,visibility:false,optics:false,appearance:false,performance:false,tailEndpoint32769:false},limits:['Counts include clear/ink duplicates; double budget is not an independent sample','12k/r32 has zero complete queries','Growth conservation is clear Q=0, not colored mass','Tail slot32769 is present in source/index, not a certified endpoint','Historical Sim buffers are device-owned; private G/harness cleanup is separate','No numerical oracle or GPU executed in this final integrity check']};
+await writeFile(directory+'final-evidence.json',JSON.stringify(result,null,2)+'\n',{flag:'wx'});console.log(JSON.stringify({ok:true,histories:histories.length,artifactCount:result.artifactCount,rawCount:result.rawCount,rawBytes:result.rawBytes,tests:result.tests,counts,pairs}));

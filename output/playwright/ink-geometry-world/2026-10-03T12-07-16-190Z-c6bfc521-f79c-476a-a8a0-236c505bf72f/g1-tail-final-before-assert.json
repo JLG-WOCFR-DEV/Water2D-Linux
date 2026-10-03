@@ -1,0 +1,114 @@
+{
+  "drawBranches": [
+    {
+      "draw": {
+        "kind": 2,
+        "stride": 8,
+        "offset": 0,
+        "bufferBytes": 16
+      },
+      "drawArgs": [
+        6,
+        20356,
+        0,
+        0
+      ],
+      "sourceIdentity": {
+        "sessionGeneration": 0,
+        "ownerGeneration": 2,
+        "materialEpoch": 2,
+        "submittedMaterialRevision": 3,
+        "physicalRevision": 7,
+        "geometryRevision": 9,
+        "renderProducerRevision": 8,
+        "capacity": 36096
+      },
+      "liveCount": 32770
+    },
+    {
+      "draw": {
+        "kind": 1,
+        "stride": 1,
+        "offset": 0,
+        "bufferBytes": 16
+      },
+      "drawArgs": [
+        6,
+        32770,
+        0,
+        0
+      ],
+      "sourceIdentity": {
+        "sessionGeneration": 0,
+        "ownerGeneration": 2,
+        "materialEpoch": 2,
+        "submittedMaterialRevision": 3,
+        "physicalRevision": 7,
+        "geometryRevision": 9,
+        "renderProducerRevision": 8,
+        "capacity": 36096
+      },
+      "liveCount": 32770
+    },
+    {
+      "draw": {
+        "kind": 0,
+        "stride": 4,
+        "offset": 0,
+        "args": [
+          6,
+          8193,
+          0,
+          0
+        ]
+      },
+      "drawArgs": [
+        6,
+        8193,
+        0,
+        0
+      ],
+      "sourceIdentity": {
+        "sessionGeneration": 0,
+        "ownerGeneration": 2,
+        "materialEpoch": 2,
+        "submittedMaterialRevision": 3,
+        "physicalRevision": 7,
+        "geometryRevision": 9,
+        "renderProducerRevision": 8,
+        "capacity": 36096
+      },
+      "liveCount": 32770
+    }
+  ],
+  "tailWitnesses": [
+    {
+      "pi": 32769,
+      "slot": 32769,
+      "flags": 2,
+      "code": 32769
+    }
+  ],
+  "drawCanonicalSame": [
+    {
+      "key": "pv",
+      "same": true
+    },
+    {
+      "key": "alive",
+      "same": true
+    },
+    {
+      "key": "material",
+      "same": true
+    },
+    {
+      "key": "parts",
+      "same": true
+    },
+    {
+      "key": "g",
+      "same": true
+    }
+  ]
+}

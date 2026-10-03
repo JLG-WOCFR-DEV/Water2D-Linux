@@ -1,0 +1,16 @@
+{
+  "observedAt": "2026-10-03T13:00:25Z",
+  "previousJob": "tmp_a48c2de6",
+  "previousPty": 5286,
+  "previousJobMissing": true,
+  "previousPtyMissing": true,
+  "previousFinalReportPresent": false,
+  "previousExitCode": null,
+  "newJob": "tmp_aa927810",
+  "sameCommandAndSelectors": true,
+  "consolidatorSha256": "f387f787f96da10f771f9a0f1dfc6e714a54063c24cc92cf766c6b8a59979a9d",
+  "gpuReplayed": false,
+  "currentDevelopmentServer": {"port": 4186, "state": "stopped", "changedByThisResume": false},
+  "pauseRequestedAfterCheckpoint": true,
+  "qualification": "Previous job has no observed terminal code or final report; no success or numerical failure inferred. CPU saved-evidence consolidation only is restarted."
+}

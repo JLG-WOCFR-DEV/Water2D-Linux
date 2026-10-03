@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {randomUUID,createHash} from 'node:crypto';
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {chromium} from 'playwright';
+import {root,directory,sourceHashes} from '../../docs/reviews/2026-10-03-ink-geometry-world/inventory.mjs';
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+const software=JSON.parse(await readFile(directory+'software-result-1791027124930.json','utf8'));
+assert.equal(software.ok,true);const before=await sourceHashes();assert.deepEqual(before,software.sourceHashesAfter);
+const runTag=new Date().toISOString().replaceAll(/[:.]/g,'-')+'-'+randomUUID(),out=root+'output/playwright/ink-geometry-world/diagnostic-'+runTag+'/';await mkdir(out,{recursive:true});
+const artifacts=[],gpuErrors=[],pageErrors=[];
+async function artifact(name,bytes,ext){assert.match(name,/^[a-z0-9-]+$/);const file=out+name+'.'+ext;await writeFile(file,bytes,{flag:'wx'});const a={file:file.slice(root.length),bytes:bytes.length,sha256:sha(bytes)};artifacts.push(a);return a;}
+for(const name of['root-trace.mjs','run-root-trace.mjs'])await artifact(name.replace('.mjs',''),await readFile(root+'.tmp/ink-geometry-world/'+name),'source');
+let browser,report,browserVersion;
+try{
+ browser=await chromium.launch({headless:false,args:['--enable-unsafe-webgpu']});browserVersion=browser.version();const page=await browser.newPage();
+ page.on('pageerror',error=>pageErrors.push(error.stack||error.message));await page.route('**/@vite/client',route=>route.fulfill({contentType:'application/javascript',body:''}));
+ await page.exposeFunction('recordM5ProxyGpuError',value=>gpuErrors.push(String(value)));
+ await page.exposeFunction('saveM5ProxyRaw',async(name,base64)=>(await artifact(name,Buffer.from(base64,'base64'),'u32')).file);
+ await page.exposeFunction('saveM5ProxyMetadata',async(name,value)=>artifact(name,Buffer.from(JSON.stringify(value,null,2)+'\n'),'json'));
+ await page.exposeFunction('saveM5ProxySource',async(name,code)=>artifact(name,Buffer.from(code),'wgsl'));
+ await page.goto('http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-geometry-world/geometry-world.html');
+ report=await page.evaluate(async()=>await(await import('/.tmp/ink-geometry-world/root-trace.mjs')).runGeometryRootTrace());
+}catch(error){report={ok:false,failure:error.stack||String(error)};}finally{await browser?.close();}
+const after=await sourceHashes();Object.assign(report,{runTag,diagnosticOnly:true,qualification:false,browserVersion,sourceHashesBefore:before,sourceHashesAfter:after,sourcesUnchanged:JSON.stringify(before)===JSON.stringify(after),artifacts,pageErrors,gpuErrors});
+report.ok=Boolean(report.ok&&report.sourcesUnchanged&&!pageErrors.length&&!gpuErrors.length);
+await writeFile(directory+'root-trace-result-'+runTag+'.json',JSON.stringify(report,null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({ok:report.ok,runTag,trace:report.trace,artifacts:artifacts.length,pageErrors,gpuErrors,failure:report.failure}));process.exitCode=report.ok?0:1;
