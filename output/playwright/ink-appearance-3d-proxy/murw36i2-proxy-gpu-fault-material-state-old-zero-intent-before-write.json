@@ -1,0 +1,7 @@
+{
+  "name": "proxy-gpu-fault-material-state",
+  "phase": "old-zero-intent-before-write",
+  "target": "borrowed private diagnostic word1 only",
+  "word": 0,
+  "knownFaultFlags": 2048
+}

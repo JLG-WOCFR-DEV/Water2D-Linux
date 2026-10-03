@@ -1,0 +1,8 @@
+{
+  "name": "proxy-budget-resident",
+  "phase": "reservation-intent-before-allocation",
+  "bytes": 31925508,
+  "kind": "real unrelated resident buffer",
+  "reservedByHarness": true,
+  "expectedRefusal": "budget"
+}

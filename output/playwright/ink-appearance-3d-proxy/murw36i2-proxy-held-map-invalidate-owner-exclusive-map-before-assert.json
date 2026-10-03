@@ -1,0 +1,32 @@
+{
+  "name": "proxy-held-map-invalidate-owner",
+  "phase": "exclusive-map-before-assert",
+  "before": {
+    "buffers": 96,
+    "writes": 93,
+    "submits": 3
+  },
+  "after": {
+    "buffers": 96,
+    "writes": 93,
+    "submits": 3
+  },
+  "readBusy": {
+    "ok": false,
+    "error": {
+      "name": "InkProxyError3D",
+      "reason": "busy",
+      "message": "busy",
+      "stack": "InkProxyError3D: busy\n    at InkProxyGpu3D.check (http://127.0.0.1:4186/src/inkProxyGpu3d.ts?t=1790999061747:209:42)\n    at InkProxyGpu3D.readDiagnostics (http://127.0.0.1:4186/src/inkProxyGpu3d.ts?t=1790999061747:426:8)\n    at inContext.guide.guide (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-lifecycle.mjs:113:66)\n    at async Object.leased (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs?t=1791001455220:36:96)\n    at async inContext (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-lifecycle.mjs:16:13)\n    at async withFreshProxyDevice (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs:65:1160)\n    at async run (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs:69:54)\n    at async Module.runProxyProbe (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs:70:900)\n    at async <anonymous>:337:30"
+    }
+  },
+  "frameBusy": {
+    "ok": false,
+    "error": {
+      "name": "InkProxyError3D",
+      "reason": "busy",
+      "message": "busy",
+      "stack": "InkProxyError3D: busy\n    at InkProxyGpu3D.check (http://127.0.0.1:4186/src/inkProxyGpu3d.ts?t=1790999061747:209:42)\n    at InkProxyGpu3D.inputsCheck (http://127.0.0.1:4186/src/inkProxyGpu3d.ts?t=1790999061747:212:8)\n    at InkProxyGpu3D.preflight (http://127.0.0.1:4186/src/inkProxyGpu3d.ts?t=1790999061747:320:8)\n    at Object.preflight (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-lifecycle.mjs:115:32)\n    at run (http://127.0.0.1:4186/src/render3d.ts?t=1790997856217:1963:26)\n    at Render3D.frame (http://127.0.0.1:4186/src/render3d.ts?t=1790997856217:1979:10)\n    at http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-lifecycle.mjs:114:66\n    at http://127.0.0.1:4186/src/sim3d.ts?t=1790997286812:244:19\n    at PassiveInkGpu3D.withRenderPublication (http://127.0.0.1:4186/src/fluidMaterialGpu3d.ts?t=1790988958119:318:19)\n    at Sim3D.withInkRenderSource (http://127.0.0.1:4186/src/sim3d.ts?t=1790997286812:210:19)"
+    }
+  }
+}

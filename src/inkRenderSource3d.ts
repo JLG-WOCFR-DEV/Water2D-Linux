@@ -24,6 +24,9 @@ export interface InkRenderProxies3D {
 /** Internal borrow. Buffers may be encoded synchronously only under its lease. */
 export interface InkRenderSource3D {
   readonly identity: InkSourceIdentity3D;
+  /** Authoritative delivery check; safe after the synchronous borrow has ended. */
+  readonly isCurrent: (requireDerivatives?: boolean) => boolean;
+  readonly isBorrowed: () => boolean;
   readonly pv: GPUBuffer;
   readonly alive: GPUBuffer;
   readonly material: GPUBuffer;

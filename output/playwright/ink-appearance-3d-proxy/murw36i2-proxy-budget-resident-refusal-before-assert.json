@@ -1,0 +1,53 @@
+{
+  "name": "proxy-budget-resident",
+  "phase": "refusal-before-assert",
+  "before": {
+    "buffers": 81,
+    "writes": 70,
+    "submits": 0
+  },
+  "after": {
+    "buffers": 81,
+    "writes": 70,
+    "submits": 0
+  },
+  "result": {
+    "ok": false,
+    "error": {
+      "name": "InkProxyError3D",
+      "reason": "budget",
+      "message": "budget",
+      "stack": "InkProxyError3D: budget\n    at budgetCheck (http://127.0.0.1:4186/src/inkProxyGpu3d.ts?t=1790999061747:32:504)\n    at InkProxyGpu3D.create (http://127.0.0.1:4186/src/inkProxyGpu3d.ts?t=1790999061747:154:3)\n    at http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-lifecycle.mjs:85:108\n    at async Object.leased (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs?t=1791001455220:36:96)\n    at async inContext (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-lifecycle.mjs:16:13)\n    at async withFreshProxyDevice (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs:65:1160)\n    at async run (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs:69:54)\n    at async Module.runProxyProbe (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs:70:900)\n    at async <anonymous>:337:30"
+    }
+  },
+  "fillerBytes": 31925508,
+  "plan": {
+    "capacity": 12000,
+    "packageBytes": 960256,
+    "uniformBytes": 256,
+    "residentBytes": 960576
+  },
+  "reservations": [
+    {
+      "materialResidentBytes": 668352,
+      "materialSimultaneousBytes": 668352,
+      "otherResidentBytes": 31925508,
+      "otherSimultaneousBytes": 31925508
+    },
+    {
+      "materialResidentBytes": 668352,
+      "materialSimultaneousBytes": 668352,
+      "otherResidentBytes": 31925508,
+      "otherSimultaneousBytes": 31925508,
+      "diagnosticResidentReserved": 31925508,
+      "diagnosticStageReserved": 0,
+      "beforeFirstAllocation": true
+    },
+    {
+      "materialResidentBytes": 668352,
+      "materialSimultaneousBytes": 668352,
+      "otherResidentBytes": 31925508,
+      "otherSimultaneousBytes": 31925508
+    }
+  ]
+}

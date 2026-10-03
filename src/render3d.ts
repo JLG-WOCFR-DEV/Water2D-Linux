@@ -1,3 +1,6 @@
+import { MaterialError } from './fluidMaterial';
+import { InkProxyError3D, type InkProxyFrameRequest3D, type InkProxyFrameInputs3D, type InkProxyPublication3D } from './inkProxyProducer3d';
+import type { HeightfieldPublication3D } from './heightfieldSurface3d';
 import { SceneAsset3D } from './tapAsset3d';
 import {
   sphereProgram,
@@ -286,6 +289,15 @@ export function writeR3P(
 }
 
 export class Render3D {
+  private proxyBound?:{bg:GPUBindGroup;entries:readonly GPUBindGroupEntry[]};
+  private proxyCallback=false;
+  private proxyClosed=false;
+  private proxySerial=0;
+  private proxyAllocationRevision=0;
+  private proxyEnvDefault=true;
+  private proxyEnvShadow?:readonly number[];
+  private assertProxyMutable(){if(this.proxyCallback)throw new MaterialError('busy');}
+  private proxyFingerprint(){return JSON.stringify([this.kind,this.ssfr.view,this.temporalWeight,this.ptR,this.wallAdhesion,this.particleLodStrideOverride,this.yaw,this.pitch,this.dist,this.target,this.flyEye,this.bw,this.bh,this.fw,this.fh,this.aniso,this.surfaceSelectedCount,this.surfaceParticleCount,this.surfaceInteriorStride]);}
   readonly kind: 'ssfr' | 'hybrid';
   canvas: HTMLCanvasElement;
   device: GPUDevice;
@@ -415,6 +427,7 @@ export class Render3D {
   }
 
   async init(signal?: AbortSignal): Promise<void> {
+    this.assertProxyMutable();
     await this._gpuProfiler.allocate(signal);
     const attempt = await configureCanvasSwapchain(this.device, this.ctx, [
       {
@@ -693,6 +706,7 @@ export class Render3D {
 
   /** Buffers propres au renderer. Les buffers de Sim3D restent fournis par attach*. Hors plafond 384/768. */
   async allocateOwnedBuffers(signal?: AbortSignal): Promise<void> {
+    this.assertProxyMutable();
     if (this.r3pBuf && this.sphBufBody && this.previousBodyBuf) return;
     signal?.throwIfAborted();
     const created: GPUBuffer[] = [];
@@ -757,6 +771,7 @@ export class Render3D {
 
   /** Textures IBL de taille fixe. Hors du plafond 384/768, qui ne couvre que les cibles redimensionnables. */
   async allocateFixedTextures(signal?: AbortSignal): Promise<void> {
+    this.assertProxyMutable();
     if (this.iblSpecTex && this.iblIrrTex) return;
     signal?.throwIfAborted();
     const created: GPUTexture[] = [];
@@ -781,6 +796,7 @@ export class Render3D {
   }
 
   async resize(cssW: number, cssH: number, dpr: number, signal?: AbortSignal): Promise<void> {
+    this.assertProxyMutable();
     const fitted = fitRenderSize(
       cssW,
       cssH,
@@ -932,11 +948,13 @@ export class Render3D {
   }
 
   attachParticles(buf: GPUBuffer): void {
+    this.assertProxyMutable();
     this.particleBuf = buf;
     if (this.bgSph) this._rebuildSphBg();
   }
 
   attachBodies(buf: GPUBuffer): void {
+    this.assertProxyMutable();
     this.bodyBuf = buf;
     this._prevTemporalBodyCount = 0;
     this.temporalValid = false;
@@ -948,11 +966,13 @@ export class Render3D {
   }
 
   attachWhitewater(buf: GPUBuffer): void {
+    this.assertProxyMutable();
     this.wwBuf = buf;
     this._rebuildWwBg();
   }
 
   _rebuildWwBg(){
+    this.assertProxyMutable();
     if (!this.L_ww || !this.fieldA) return;
     this.bgWw = this.device.createBindGroup({
       layout: this.L_ww,
@@ -966,11 +986,13 @@ export class Render3D {
   }
 
   attachSolids(buf: GPUBuffer): void {
+    this.assertProxyMutable();
     this.solidGpuBuf = buf;
     if (this.L_shade && this.fieldA && this.fieldThick) this._rebuildShadeBg();
   }
 
   attachRocks(buf: GPUBuffer): void {
+    this.assertProxyMutable();
     this.rockGpuBuf = buf;
     if (this.L_cam){
       this.bgSphRock = this.device.createBindGroup({
@@ -990,6 +1012,7 @@ export class Render3D {
   }
 
   _rebuildBodyBg(){
+    this.assertProxyMutable();
     if (!this.bodyBuf) return;
     this.bgSphBody = this.device.createBindGroup({
       layout: this.L_cam,
@@ -1006,9 +1029,8 @@ export class Render3D {
   }
 
   _rebuildSphBg(){
-    this.bgSph = this.device.createBindGroup({
-      layout: this.L_cam,
-      entries: [
+    this.assertProxyMutable();
+    const entries:GPUBindGroupEntry[] = [
         { binding: 0, resource: { buffer: this.r3pBuf } },
         { binding: 1, resource: { buffer: this.sphBuf } },
         { binding: 2, resource: { buffer: this.particleBuf! } },
@@ -1016,22 +1038,26 @@ export class Render3D {
         { binding: 4, resource: { buffer: this.surfaceIndexBuf ?? this.icoBuf } },
         { binding: 5, resource: { buffer: this.envBuf } },
         { binding: 6, resource: { buffer: this.heightfieldSource?.stateBuffer ?? this.dummyHfBuf } }
-      ]
-    });
+      ];
+    const bg=this.device.createBindGroup({layout:this.L_cam,entries});
+    this.bgSph=bg;this.proxyBound={bg,entries};this.proxyAllocationRevision++;
   }
 
   attachAniso(buf: GPUBuffer): void {
+    this.assertProxyMutable();
     this.gBuf = buf;
     if (this.particleBuf) this._rebuildSphBg();
   }
 
   attachSurfaceSelection(indexBuf: GPUBuffer, indirectBuf: GPUBuffer): void {
+    this.assertProxyMutable();
     this.surfaceIndexBuf = indexBuf;
     this.surfaceIndirectBuf = indirectBuf;
     if (this.particleBuf) this._rebuildSphBg();
   }
 
   setSurfaceSelectionCounts(selectedCount: number, surfaceCount: number, interiorStride: number): void {
+    this.assertProxyMutable();
     this.surfaceSelectedCount = Math.max(0, Math.trunc(selectedCount) || 0);
     this.surfaceParticleCount = Math.max(0, Math.trunc(surfaceCount) || 0);
     this.surfaceInteriorStride = [8, 16, 32].includes(Math.trunc(interiorStride))
@@ -1040,6 +1066,7 @@ export class Render3D {
   }
 
   _rebuildShadeBg(){
+    this.assertProxyMutable();
     const view = (t: GPUTexture) => t.createView();
     this.bgShade = this.device.createBindGroup({
       layout: this.L_shade,
@@ -1065,12 +1092,14 @@ export class Render3D {
   }
 
   attachHeightfield(source: HeightfieldRenderSource3D): void {
+    this.assertProxyMutable();
     this.heightfieldSource = source;
     if (this.L_cam && this.particleBuf) this._rebuildSphBg();
     if (this.L_shade && this.fieldA && this.fieldThick) this._rebuildShadeBg();
   }
 
   setIbl(az: number, el: number, keyI: number, fillI: number): void {
+    this.assertProxyMutable();
     const key = az.toFixed(1) + ',' + el.toFixed(1) + ',' + keyI.toFixed(2) + ',' + fillI.toFixed(2);
     if (key === this._iblKey && this.iblSpecTex) return;
     this._iblKey = key;
@@ -1092,6 +1121,7 @@ export class Render3D {
   }
 
   _writeNrDir(ptR = this.ptR): void {
+    this.assertProxyMutable();
     if (!this.fw || !this.fh) return;
     const tanF = Math.tan(50 * Math.PI / 360);
     const cam = this._camBasis();
@@ -1122,6 +1152,7 @@ export class Render3D {
   }
 
   async setHeadless(signal?: AbortSignal): Promise<void> {
+    this.assertProxyMutable();
     if (this.bw < 8 || this.bh < 8) {
       throw new Error('setHeadless doit être appelé après resize');
     }
@@ -1153,13 +1184,93 @@ export class Render3D {
   }
 
   setLights(data: Float32Array, count: number): void {
+    this.assertProxyMutable();
     const n = Math.max(0, Math.min(MAX_LIGHTS, count | 0));
     const packed = new Float32Array(MAX_LIGHTS * 12);
     if (n > 0) packed.set(data.subarray(0, n * 12));
     this.device.queue.writeBuffer(this.lightBuf, 0, packed);
   }
 
-  frame(count: number, _time: number, env: Float32Array<ArrayBuffer> | null, maxPass = 99): void {
+  private proxyInputs(count:number,proxy:Pick<InkProxyFrameRequest3D,'gate'|'lease'|'source'>,guide?:Readonly<HeightfieldPublication3D>){
+      if(!Number.isSafeInteger(count)||count<0||count>proxy.source.identity.capacity)throw new MaterialError('invalid');
+      const surface=this.particleLodStrideOverride===0&&count>32000&&!!this.surfaceIndexBuf&&!!this.surfaceIndirectBuf;
+      const lod=ssfrParticleLod(count,this.particleLodStrideOverride,surface?{selectedCount:this.surfaceSelectedCount,surfaceCount:this.surfaceParticleCount,interiorStride:this.surfaceInteriorStride}:null);
+      const draw=Object.freeze({kind:(lod.mode==='surface'?2:this.indirectBuf&&lod.stride===1?1:0) as 0|1|2,
+        buffer:lod.mode==='surface'?this.surfaceIndirectBuf:this.indirectBuf&&lod.stride===1?this.indirectBuf:undefined,offset:0,
+        args:lod.mode==='surface'||this.indirectBuf&&lod.stride===1?undefined:Object.freeze([6,lod.renderedCount,0,0]) as readonly [number,number,number,number],stride:lod.stride});
+      const bound=this.proxyBound,allocation=this.proxyAllocationRevision,fingerprint=this.proxyFingerprint(),front=this.pipeSph,back=this.pipeBack;
+      if(!bound||bound.bg!==this.bgSph)throw new MaterialError('unsupported');
+      const ranges=Object.freeze(bound.entries.map(e=>{const resource=e.resource as GPUBufferBinding;
+        if(!resource.buffer)throw new MaterialError('unsupported');
+        return Object.freeze({binding:e.binding,buffer:resource.buffer,offset:resource.offset??0,size:resource.size??resource.buffer.size-(resource.offset??0)});}));
+      const buffer=(binding:number)=>ranges.find(e=>e.binding===binding)!.buffer;
+      const inputs:Readonly<InkProxyFrameInputs3D>=Object.freeze({source:proxy.source,gate:proxy.gate,lease:proxy.lease,kind:this.kind,capacity:proxy.source.identity.capacity,
+        r:buffer(0),sph:buffer(1),env:buffer(5),parts:buffer(2),gdata:buffer(3),renderIndices:buffer(4),waveState:buffer(6),boundRanges:ranges,draw,guide,
+        canPrepare:()=>!this.proxyCallback&&!proxy.source.isBorrowed()&&!guide?.isBorrowed(),
+        isCurrent:()=>!this.proxyClosed&&allocation===this.proxyAllocationRevision&&bound===this.proxyBound&&bound.bg===this.bgSph
+          &&fingerprint===this.proxyFingerprint()&&front===this.pipeSph&&back===this.pipeBack&&proxy.source.isCurrent(true)&&(!guide||guide.isCurrent())
+          &&buffer(0)===this.r3pBuf&&buffer(1)===this.sphBuf&&buffer(5)===this.envBuf&&buffer(2)===this.particleBuf&&buffer(3)===this.gBuf
+          &&buffer(4)===(this.surfaceIndexBuf??this.icoBuf)&&buffer(6)===(this.heightfieldSource?.stateBuffer??this.dummyHfBuf)
+          &&draw.buffer===(draw.kind===2?this.surfaceIndirectBuf:draw.kind===1?this.indirectBuf:undefined)});
+      if(!this.bgSph||!this.pipeSph||!this.pipeBack||inputs.parts!==proxy.source.proxies.positions||inputs.gdata!==proxy.source.proxies.anisotropy
+        ||surface&&(inputs.renderIndices!==proxy.source.proxies.renderIndices||draw.buffer!==proxy.source.proxies.renderIndirect))throw new MaterialError('unsupported');
+    if(!inputs.isCurrent())throw new MaterialError('stale');
+    return {inputs,lod};
+  }
+  withInkProxyInputs<T>(count:number,gate:InkProxyFrameRequest3D['gate'],lease:InkProxyFrameRequest3D['lease'],source:InkProxyFrameRequest3D['source'],use:(inputs:Readonly<InkProxyFrameInputs3D>)=>T):T{
+    this.assertProxyMutable();gate.check(lease);
+    if(this.proxyClosed)throw new MaterialError('aborted');
+    if(!source.isBorrowed())throw new MaterialError('busy');
+    if(!this.aniso||source.profile.diffusionPerSecond!==0)throw new MaterialError('unsupported');
+    if(source.lease.token!==lease.token||!source.isCurrent(true)||!source.proxies.ready)throw new MaterialError('stale');
+    const run=(guide?:Readonly<HeightfieldPublication3D>)=>{
+      const {inputs}=this.proxyInputs(count,{gate,lease,source},guide),fingerprint=this.proxyFingerprint();
+      this.proxyCallback=true;
+      try{const result=use(inputs);gate.check(lease);if(!inputs.isCurrent()||fingerprint!==this.proxyFingerprint())throw new MaterialError('stale');
+        if(result&&typeof (result as {then?:unknown}).then==='function')throw new MaterialError('invalid');return result;
+      }finally{this.proxyCallback=false;}
+    };
+    if(this.heightfieldSource){if(!this.heightfieldSource.withPublication)throw new MaterialError('unsupported');return this.heightfieldSource.withPublication(run);}return run();
+  }
+  frame(count: number, _time: number, env: Float32Array<ArrayBuffer> | null, maxPass = 99, proxy?:InkProxyFrameRequest3D): void {
+    this.assertProxyMutable();
+    if(!proxy){this.frameUnreserved(count,_time,env,maxPass);return;}
+    proxy.gate.check(proxy.lease);
+    if(this.proxyClosed)throw new MaterialError('aborted');
+    if(!proxy.source.isBorrowed())throw new MaterialError('busy');
+    if(!Number.isFinite(maxPass)||maxPass<99||!this.aniso||proxy.source.profile.diffusionPerSecond!==0)throw new MaterialError('unsupported');
+    if(proxy.source.lease.token!==proxy.lease.token||!proxy.source.isCurrent(true)||!proxy.source.proxies.ready)throw new MaterialError('stale');
+    if(!Number.isSafeInteger(this.proxySerial)||this.proxySerial<0||this.proxySerial>=0xffffffff
+      ||!Number.isSafeInteger(this.proxyAllocationRevision)||this.proxyAllocationRevision<0||this.proxyAllocationRevision>=0xffffffff)throw new MaterialError('budget');
+    if(env&& (env.length!==32||!env.every(Number.isFinite)))throw new MaterialError('invalid');
+    if(!env&&!this.proxyEnvDefault&&!this.proxyEnvShadow)throw new InkProxyError3D('source-unavailable');
+    if(![this.ptR,this.wallAdhesion].every(v=>Number.isFinite(Math.fround(v)))
+      ||![count,this.bw,this.bh,this.fw,this.fh].every(Number.isSafeInteger)||count<0||count>proxy.source.identity.capacity
+      ||[this.bw,this.bh,this.fw,this.fh].some(v=>v<1||v>0xffffffff))throw new MaterialError('invalid');
+    const run=(guide?:Readonly<HeightfieldPublication3D>)=>{
+      if(guide&&(![guide.minX,guide.maxX,guide.minZ,guide.maxZ,guide.waterLevel].every(v=>Number.isFinite(Math.fround(v)))
+        ||!Number.isSafeInteger(guide.resolution)||guide.resolution<2||guide.resolution>512||guide.maxX<=guide.minX||guide.maxZ<=guide.minZ
+        ||guide.stateBuffer.size<8*guide.resolution*guide.resolution))throw new MaterialError('invalid');
+      const cam=this._camBasis(),stage=Object.create(this) as Render3D;
+      stage._vpV=undefined;stage._vpP=undefined;stage._vpO=undefined;
+      const tanF=Math.tan(50*Math.PI/360),aspect=this.bw/this.bh,vp=stage._viewProj(cam,aspect,tanF),r=new Float32Array(32);
+      const jitter=this.ssfr.view===SSFR_VIEW.final&&this.temporalWeight>0.001?taaJitterPx(this.temporalFrame):[0,0] as [number,number];
+      if(this.ssfr.view===SSFR_VIEW.final&&this.temporalWeight>0.001)applyProjectionJitter(vp,jitter,this.bw,this.bh);
+      writeR3P(r,vp,cam,tanF,aspect,this.bw,this.bh,jitter);if(!r.every(Number.isFinite))throw new MaterialError('invalid');
+      const {inputs,lod}=this.proxyInputs(count,proxy,guide);
+      const fingerprint=this.proxyFingerprint(),bg=this.bgSph;
+      this.proxyCallback=true;
+      try{const result=proxy.preflight(inputs);if(result&&typeof (result as {then?:unknown}).then==='function')throw new MaterialError('invalid');}
+      finally{this.proxyCallback=false;}
+      proxy.gate.check(proxy.lease);
+      if(fingerprint!==this.proxyFingerprint()||bg!==this.bgSph||!inputs.isCurrent())throw new MaterialError('stale');
+      this.frameUnreserved(count,_time,env,maxPass,{request:proxy,inputs,lod});
+    };
+    if(this.heightfieldSource){if(!this.heightfieldSource.withPublication)throw new MaterialError('unsupported');this.heightfieldSource.withPublication(run);}else run();
+  }
+  private frameUnreserved(count:number,_time:number,env:Float32Array<ArrayBuffer>|null,maxPass:number,
+    proxy?:{request:InkProxyFrameRequest3D;inputs:Readonly<InkProxyFrameInputs3D>;lod:SsfrParticleLod}):void {
+    const serial=++this.proxySerial;
     this._maxPass = maxPass;
     const d = this.device;
     this.sceneAsset.update(env);
@@ -1173,6 +1284,8 @@ export class Render3D {
         );
       }
       d.queue.writeBuffer(this.envBuf, 0, env);
+      this.proxyEnvDefault=false;
+      this.proxyEnvShadow=proxy?Object.freeze(Array.from(env)):undefined;
       this.setIbl(env[ENV3_SLOT.sunAz], env[ENV3_SLOT.sunEl], env[ENV3_SLOT.keyI], env[ENV3_SLOT.fillI]);
     }
     const cam = this._camBasis();
@@ -1217,7 +1330,7 @@ export class Render3D {
       && count > 32_000
       && !!this.surfaceIndexBuf
       && !!this.surfaceIndirectBuf;
-    const particleLod = ssfrParticleLod(
+    const particleLod = proxy?.lod??ssfrParticleLod(
       count,
       this.particleLodStrideOverride,
       useSurfaceSelection ? {
@@ -1247,6 +1360,23 @@ export class Render3D {
     this._writeNrDir(effectivePtR);
 
     const enc = d.createCommandEncoder();
+    let packet:Readonly<InkProxyPublication3D>|undefined;
+    if(proxy){
+      const inputs=proxy.inputs,allocation=this.proxyAllocationRevision,bg=this.bgSph,fingerprint=this.proxyFingerprint();
+      const envValues=this.proxyEnvShadow??Object.freeze(Array.from({length:32},(_,i)=>i===ENV3_SLOT.keyI?1:i===ENV3_SLOT.fillI?Math.fround(.42):0));
+      packet=Object.freeze({...inputs,identity:Object.freeze({source:Object.freeze({...inputs.source.identity}),renderer:this,allocationRevision:allocation,serial,kind:this.kind,
+        guideOwner:inputs.guide?.ownerGeneration??0,guideRevision:inputs.guide?.revision??0,fw:this.fw,fh:this.fh,bw:this.bw,bh:this.bh}),
+        uniforms:Object.freeze({sph:Object.freeze(Array.from(sph)),env:envValues,r:Object.freeze(Array.from(r3p))}),frontPipeline:this.pipeSph,backPipeline:this.pipeBack,
+        isCurrent:()=>!this.proxyClosed&&serial===this.proxySerial&&allocation===this.proxyAllocationRevision&&bg===this.bgSph&&fingerprint===this.proxyFingerprint()
+          &&inputs.isCurrent()
+          &&inputs.parts===this.particleBuf&&inputs.gdata===this.gBuf&&inputs.renderIndices===(this.surfaceIndexBuf??this.icoBuf)
+          &&inputs.waveState===(this.heightfieldSource?.stateBuffer??this.dummyHfBuf)});
+      this.proxyCallback=true;
+      try{const result=proxy.request.encode(enc,packet);if(result&&typeof (result as {then?:unknown}).then==='function')throw new MaterialError('invalid');}
+      finally{this.proxyCallback=false;}
+      proxy.request.gate.check(proxy.request.lease);
+      if(!packet.isCurrent())throw new MaterialError('stale');
+    }
     this._gpuProfiler.beginFrame();
     const beginPass = (name: string, descriptor: GPURenderPassDescriptor) =>
       enc.beginRenderPass(this._gpuProfiler.renderPassDescriptor(name, descriptor));
@@ -1561,6 +1691,8 @@ export class Render3D {
     this._renderPassCount = pi;
 
     this._gpuProfiler.resolve(enc);
+    if(proxy)proxy.request.gate.check(proxy.request.lease);
+    if(packet&&!packet.isCurrent())throw new MaterialError('stale');
     d.queue.submit([enc.finish()]);
   }
 
@@ -1572,6 +1704,8 @@ export class Render3D {
 
   /** Libère uniquement les ressources propres au renderer, jamais les buffers de Sim3D. */
   destroy(): void {
+    this.assertProxyMutable();
+    this.proxyClosed=true;this.proxySerial++;
     this.device.removeEventListener?.('uncapturederror', this._deviceErrorHandler);
     this._gpuProfiler.destroy();
     for (const buffer of [

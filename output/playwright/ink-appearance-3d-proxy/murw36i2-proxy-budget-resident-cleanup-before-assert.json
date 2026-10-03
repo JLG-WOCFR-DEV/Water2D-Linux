@@ -1,0 +1,16 @@
+{
+  "name": "proxy-budget-resident",
+  "phase": "cleanup-before-assert",
+  "owned": [
+    {
+      "id": 99,
+      "label": "m5.proxy.lifecycle.budget-filler",
+      "size": 31925508,
+      "usage": 136,
+      "destroyed": true
+    }
+  ],
+  "oracleResident": 0,
+  "oracleStage": 0,
+  "ownerResident": 0
+}

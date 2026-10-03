@@ -1,0 +1,67 @@
+{
+  "name": "proxy-scope-allocation",
+  "phase": "scope-result-before-assert",
+  "result": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "Buffer usages must not be 0.\n - While calling [Device].CreateBuffer([BufferDescriptor \"\"ink3d.proxy.package\"\"]).\n",
+      "stack": "Error: Buffer usages must not be 0.\n - While calling [Device].CreateBuffer([BufferDescriptor \"\"ink3d.proxy.package\"\"]).\n\n    at checkedMaterialAllocation3D (http://127.0.0.1:4186/src/fluidMaterialGpu3d.ts?t=1790988958119:33:14)\n    at async InkProxyGpu3D.create (http://127.0.0.1:4186/src/inkProxyGpu3d.ts?t=1790999061747:163:4)\n    at async http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-lifecycle.mjs:68:25\n    at async Object.leased (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs?t=1791001455220:36:96)\n    at async inContext (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-lifecycle.mjs:16:13)\n    at async withFreshProxyDevice (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs:65:1160)\n    at async run (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs:69:54)\n    at async Module.runProxyProbe (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs:70:900)\n    at async <anonymous>:337:30"
+    }
+  },
+  "candidates": [
+    {
+      "id": 99,
+      "label": "ink3d.proxy.package",
+      "size": 960256,
+      "usage": 0,
+      "destroyed": true
+    },
+    {
+      "id": 100,
+      "label": "ink3d.proxy.control",
+      "size": 256,
+      "usage": 200,
+      "destroyed": true
+    },
+    {
+      "id": 101,
+      "label": "ink3d.proxy.diagnostic-stage",
+      "size": 64,
+      "usage": 9,
+      "destroyed": true
+    }
+  ],
+  "before": {
+    "buffers": 80,
+    "writes": 70,
+    "submits": 0
+  },
+  "after": {
+    "buffers": 83,
+    "writes": 70,
+    "submits": 0
+  },
+  "materialState": {
+    "enabled": true,
+    "epoch": 1,
+    "revision": 3,
+    "submittedRevision": 3,
+    "executedRevision": 3,
+    "capacity": 12000,
+    "residentBytes": 668352,
+    "profile": {
+      "schema": 1,
+      "speciesId": 1,
+      "reference": "artistic-dilute",
+      "absorptionPerUnitAtReference": [
+        0.04,
+        0.02,
+        0.01
+      ],
+      "diffusionPerSecond": 0
+    },
+    "faulted": false,
+    "closed": false
+  }
+}

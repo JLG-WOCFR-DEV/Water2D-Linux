@@ -10,13 +10,39 @@ Le [manifeste de départ](baseline-product-hashes.json), produit par `create-bas
 
 La préparation M5 ajoute un emprunt readonly sous réservation GPU, des révisions de publication, un plan de ressources et un garde de publication d’images. Aucun de ces modules ne suffit à qualifier une image d’encre : les vrais chemins, le support des proxies et les critères de couverture restent à vérifier. Le renderer produit n’a pas encore reçu la composition optique M5.
 
+## Acquisition des proxies réels : nominal, sélection et lifecycle acquis
+
+Le [contrat M5-P](proxy-contract.md) et l'[extracteur opt-in](proxy-implementation.md) relient désormais les vrais uploads et bindings SSFR/hybride aux publications canoniques pleine CAP. Le compute reprend le programme ellipsoïde historique entier, sans modifier ses shaders front/back. Il est appelé dans l'encoder de la vraie frame, après uploads et avant les passes historiques ; les descripteurs sains restent explicitement `geometryCertified=false`.
+
+Oracle indépendant **12/12**, `tmp_43831613`, code0. Logiciel final `tmp_35daa90a`, code0 : lint/build et **1 179 tests /155 fichiers**, copie1 331 dont312 sources/tests. Les adaptations de publication hôte ont leurs hashes propres ; les preuves du champ ci-dessous restent attribuées aux sources de leur checkpoint `9df7167`. Les checks ciblés de syntaxe/lint suivants vérifient les312 sources/tests inchangés et les nouveaux harnais, sans rejouer cette suite produit.
+
+| Campagne Apple Metal | Preuve acquise | Job, code réel |
+| --- | --- | --- |
+| [Nominale](proxy-gpu-result-history-4.json) |600/12k×SSFR/hybride, huit observations clair/coloré ;50 400 candidats et45 600 slots hors draw comparés ; géométrie bit exacte à l'injection | `tmp_dbc260d3`,0 |
+| [Sélection et croissance](proxy-gpu-result-history-6.json) |32770/CAP36096 : surface indirecte, indirect normal et stride4 ; vraie croissance12k→CAP36096 avec ancienne publication stale | `tmp_4897e273`,0 |
+| [Fautes et lifecycle](proxy-gpu-result.json) |16cas : erreur sous scopes, deux refus de budget avant effets, trois fautes GPU contrôlées persistantes et dix maps natives résolues puis retenues | `tmp_145e9707`,0 |
+
+Chaque cas utilise un adapter/device frais, Chromium153.0.8010.12, apple/metal-3 et limite demandée10 storage. Sources figées, zéro erreur GPU/page. Les trois chaînes réellement compilées sont archivées ; SHA du nouveau compute `0b47cd5e6b26a55d5bfac675e164bc8414365194d8a047b53e14f0ebafae1753`. Ce résultat ne qualifie pas un device de limite8 ni une panne GPU naturelle.
+
+Les cinq observations de sélection comparent **85 569 candidats et70 815 slots hors draw**. Son nouveau snapshot surface compte20 606 candidats, dont18 872 valides et1 734 intérieurs absents, corroborés par code/index/slot/alive/PV et voisinage. Les trois choix de draw conservent PV/alive/matière bit exacts. Le slot32769 vivant est acquis par le draw normal. Le rouge volontaire « stride4 interprété comme1 » est discriminant ; la croissance conserve12k vivants et l'époque matière tout en refusant l'ancienne lecture avant sa copie. Aucune nouvelle preuve de transport600pas n'en découle.
+
+Le premier essai sélection `tmp_7646daa8`, code1, demeure [archivé](proxy-gpu-result-history-5.json). Son assertion mélangeait flags weight4/sampledWall et absence de surface, incompatibles dans le producteur. Son correctif renforce la corroboration de tous les absents, conserve leur minimum positif et le census, et ne change aucun oracle, seuil, tolérance ou shader. Les autres rouges logiciels/GPU nominaux et leurs inputs exacts restent également conservés.
+
+Les dix maps lifecycle contiennent réellement960256B avant invalidation. Sept actions refusent stale ; owner-close, abort et `device.destroy` volontaire refusent aborted. Aucun accès supplémentaire aux bytes mapped après invalidation ; staging et ressources propriétaires sont nettoyés. Les fillers sont de vrais buffers31 925 508B et64 519 684B, comptés avant admission, pas une OOM matérielle. Le reset est coordonné par le harnais, sans hook applicatif M5.
+
+Le [manifeste combiné](proxy-final-evidence.json), `tmp_4602ae99`, code0, vérifie **96bruts/100704208B**,205métadonnées et neuf archives WGSL de campagnes (trois chaînes distinctes). Paramètres320B par acquisition archivés comme copies hôte bit exactes des uploads, pas readback GPU uniforme. Les [avis nominal](proxy-nominal-review.md) et [sélection/lifecycle](proxy-selection-lifecycle-review.md) sont favorables dans ces périmètres. **Fragments/raster, support h28, coexistence champ/proxies, union G, Beer O et image volumique native restent ouverts.** La prochaine recette distingue la quantification RGBA16F du contrôle géométrique f32 et de la preuve de support ; elle n'est pas encore exécutée.
+
+La [consolidation sélection/lifecycle](proxy-selection-lifecycle-evidence.json) passe sous `tmp_9b3a43b8`, code0 : comptes et refus rapprochés des métadonnées exactes, dix maps natives et nettoyage final confirmés. Dernier contrôle syntaxe/lint `tmp_4b2108d1`, code0 :18scripts,312 sources/tests toujours identiques à la copie logicielle ; dernière intégrité3scopes `tmp_b9b0c00b`, code0, archives et histories exactes après documentation. Aucun brouillon du prochain scope n'est inclus dans ce jalon.
+
+## Socle source et champ : preuves historiques
+
 L’[oracle CPU](cpu-result.json) passe **16/16** sous `tmp_43629ac4`, code 0, inputs inchangés. Il vérifie ses références indépendantes f64 du champ, des seuils, de la visibilité analytique et des proxies déclarés. Les identités Beer fermées sont des attendus mathématiques ; aucun opérateur optique produit, proxy observé, GPU ou image n’est qualifié par ce résultat.
 
 Lint, build et **1 154 tests / 154 fichiers** passent sous `tmp_f211f7c2`, code 0, sur copie vérifiée de **1 306 fichiers**, dont 310 sources/tests. La [preuve de copie](software-copy-proof.json) conserve les sept fichiers protégés et les programmes WGSL M4 à l’identique de la base. Les 24 nouveaux tests vérifient le core et les gardes à l’aide de fixtures logicielles ; ils n’exécutent pas ses noyaux. Deux premiers refus sont conservés : lancement direct du script sans droit d’exécution (`tmp_edac1fe7`, code 126), puis contrôle de flux TypeScript (`tmp_3eb2eb55`, code 2, [log historique](software-build.log.history-1)). La garde d’emprunt est maintenant évaluée avant le retour sur l’owner existant. La [revue Astra](astra-source-review.md) reste bornée à ce socle.
 
 ## Champ GPU : premier jalon acquis
 
-Les cinq jobs ci-dessous passent sur **Apple Metal**, Chromium 153.0.8010.12, avec sources figées et zéro erreur GPU/page. La chaîne WGSL réellement soumise à `createShaderModule` est archivée et identique dans les cinq campagnes : `bd614d19b961d802e1701f0eb51e1d5350209196c912007ccdd30bdf04c5aac1`. Les sources produit et les 310 sources/tests restent identiques à la copie logicielle.
+Les cinq jobs ci-dessous passent sur **Apple Metal**, Chromium 153.0.8010.12, avec sources figées et zéro erreur GPU/page. La chaîne WGSL réellement soumise à `createShaderModule` est archivée et identique dans les cinq campagnes : `bd614d19b961d802e1701f0eb51e1d5350209196c912007ccdd30bdf04c5aac1`. À ce checkpoint, les sources produit et les310 sources/tests étaient identiques à leur copie logicielle. L'extension hôte M5-P ci-dessus a sa propre validation ; ces résultats historiques ne lui sont pas réattribués.
 
 | Campagne | Preuve acquise | Job, code réel |
 | --- | --- | --- |
@@ -42,4 +68,4 @@ La [revue du champ](astra-field-review.md), le [préflight G/O](geometry-preflig
 
 Le prototype R31 reste isolé. Les équations peuvent informer le nouvel owner produit, mais son plafond de 512 particules et son consommateur ne sont pas importés. La concentration ne dépend ni du premier hit ni de la sélection visuelle. Les gouttes sans support suffisant, les configurations incompatibles et les trajets non résolus restent explicitement signalés ; un repli eau n’est pas une réussite M5.
 
-Les jobs restent séquentiels sous Portly, avec sources et harnais figés pendant leur exécution. Prochaine étape : acquérir les vrais descripteurs SSFR/hybride et leur support d’encre, avant union G puis radiométrie O. Aucun nouveau solveur, diffusion 3D, mélange eau–huile actif, campagne FPS/p95, qualification d’autres GPU ou déploiement n’est inclus.
+Les jobs restent séquentiels sous Portly, avec sources et harnais figés pendant leur exécution. Prochaine étape : comparer les vrais fragments/raster SSFR/hybride et auditer leur support d'encre, avant union G puis radiométrie O. Aucun nouveau solveur, diffusion3D, mélange eau–huile actif, campagne FPS/p95, qualification d'autres GPU ou déploiement n'est inclus.

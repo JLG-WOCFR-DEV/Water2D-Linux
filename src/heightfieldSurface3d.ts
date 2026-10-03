@@ -1,3 +1,4 @@
+import { MaterialError } from './fluidMaterial';
 import { GpuPassProfiler, type GpuPassTiming } from './gpuProfiler';
 import { checkedRenderTargetAllocation3D } from './renderTargetAllocation3d';
 
@@ -40,6 +41,12 @@ export interface HeightfieldDiagnostics3D {
   elapsedSeconds: number;
 }
 
+export interface HeightfieldPublication3D {
+  readonly ownerGeneration:number;readonly revision:number;readonly stateBuffer:GPUBuffer;
+  readonly resolution:number;readonly minX:number;readonly maxX:number;readonly minZ:number;readonly maxZ:number;readonly waterLevel:number;
+  readonly isCurrent:()=>boolean;readonly isBorrowed:()=>boolean;
+}
+let nextHeightfieldOwner=0;
 export interface HeightfieldRenderSource3D {
   readonly stateBuffer: GPUBuffer;
   readonly resolution: number;
@@ -48,6 +55,7 @@ export interface HeightfieldRenderSource3D {
   readonly minZ: number;
   readonly maxZ: number;
   readonly waterLevel: number;
+  readonly withPublication?:<T>(use:(publication:Readonly<HeightfieldPublication3D>)=>T)=>T;
 }
 
 export const heightfieldWaveProgram = /* wgsl */`
@@ -123,7 +131,25 @@ export class HeightfieldSurface3D {
   maxX: number;
   minZ: number;
   maxZ: number;
-  waterLevel: number;
+  private _waterLevel=0;
+  private readonly publicationOwner=++nextHeightfieldOwner;
+  private publicationRevision=0;
+  private publicationBorrow=false;
+  private publicationClosed=false;
+  get waterLevel():number{return this._waterLevel;}
+  set waterLevel(value:number){this.assertPublicationMutable();if(value!==this._waterLevel){this._waterLevel=value;this.publicationRevision++;}}
+  private assertPublicationMutable():void{if(this.publicationBorrow)throw new MaterialError('busy');if(this.publicationClosed)throw new MaterialError('aborted');}
+  withPublication<T>(use:(publication:Readonly<HeightfieldPublication3D>)=>T):T{
+    this.assertPublicationMutable();const revision=this.publicationRevision;
+    const publication:Readonly<HeightfieldPublication3D>=Object.freeze({ownerGeneration:this.publicationOwner,revision,stateBuffer:this.stateBuffer,
+      resolution:this.resolution,minX:this.minX,maxX:this.maxX,minZ:this.minZ,maxZ:this.maxZ,waterLevel:this.waterLevel,
+      isBorrowed:()=>this.publicationBorrow,isCurrent:()=>!this.publicationClosed&&revision===this.publicationRevision&&publication.stateBuffer===this.stateBuffer&&publication.resolution===this.resolution
+        &&publication.minX===this.minX&&publication.maxX===this.maxX&&publication.minZ===this.minZ&&publication.maxZ===this.maxZ&&publication.waterLevel===this.waterLevel});
+    this.publicationBorrow=true;
+    try{const result=use(publication);if(!publication.isCurrent())throw new MaterialError('stale');
+      if(result&&typeof (result as {then?:unknown}).then==='function')throw new MaterialError('invalid');return result;
+    }finally{this.publicationBorrow=false;}
+  }
   stateBuffer!: GPUBuffer;
   private scratchBuffer!: GPUBuffer;
   private paramsBuffer!: GPUBuffer;
@@ -248,16 +274,21 @@ export class HeightfieldSurface3D {
       get minZ() { return readSurface().minZ; },
       get maxZ() { return readSurface().maxZ; },
       get waterLevel() { return readSurface().waterLevel; },
+      withPublication:use=>this.withPublication(use),
     };
   }
 
   /** Keep the guide and every renderer on the current collision domain. */
   setDomain(minX: number, maxX: number, minZ: number, maxZ: number): void {
+    this.assertPublicationMutable();
     if (![minX, maxX, minZ, maxZ].every(Number.isFinite) || maxX <= minX || maxZ <= minZ) throw new Error('Domaine de surface invalide');
+    const changed=this.minX!==minX||this.maxX!==maxX||this.minZ!==minZ||this.maxZ!==maxZ;
     this.minX = minX; this.maxX = maxX; this.minZ = minZ; this.maxZ = maxZ;
+    if(changed)this.publicationRevision++;
   }
 
   reset(): void {
+    this.assertPublicationMutable();
     this.device.queue.writeBuffer(this.stateBuffer, 0, new Float32Array(this.resolution * this.resolution * 2));
     this.device.queue.writeBuffer(this.scratchBuffer, 0, new Float32Array(this.resolution * this.resolution * 2));
     this.queued.length = 0;
@@ -266,9 +297,11 @@ export class HeightfieldSurface3D {
     this.pointerDisturbanceCount = 0;
     this.stepCount = 0;
     this.elapsedSeconds = 0;
+    this.publicationRevision++;
   }
 
   disturbWorld(disturbance: HeightfieldDisturbance3D): boolean {
+    this.assertPublicationMutable();
     if (this.queued.length >= HEIGHTFIELD_MAX_DISTURBANCES) return false;
     const normalized = normalizeHeightfieldDisturbance3D(disturbance, this);
     if (Math.abs(normalized.strength) < 1e-4) return false;
@@ -280,6 +313,7 @@ export class HeightfieldSurface3D {
   }
 
   step(dt: number): void {
+    this.assertPublicationMutable();
     if (!Number.isFinite(dt) || dt <= 0 || dt > 1 / 30) throw new Error('pas de guide invalide');
     // Conservative CFL bound for the explicit 2D wave stencil; preserve ALL dt.
     const dx = Math.min(this.maxX - this.minX, this.maxZ - this.minZ) / (this.resolution - 1);
@@ -315,6 +349,7 @@ export class HeightfieldSurface3D {
     encoder.copyBufferToBuffer(this.scratchBuffer, 0, this.stateBuffer, 0, this.resolution * this.resolution * 8);
     this.profiler.resolve(encoder);
     this.device.queue.submit([encoder.finish()]);
+    this.publicationRevision++;
     this.stepCount++;
     this.elapsedSeconds += safeDt;
   }
@@ -323,6 +358,7 @@ export class HeightfieldSurface3D {
   readGpuProfile(): Promise<GpuPassTiming[] | null> { return this.profiler.read(); }
 
   async readState(): Promise<Float32Array> {
+    this.assertPublicationMutable();
     const encoder = this.device.createCommandEncoder();
     encoder.copyBufferToBuffer(this.stateBuffer, 0, this.readbackBuffer, 0, this.resolution * this.resolution * 8);
     this.device.queue.submit([encoder.finish()]);
@@ -369,6 +405,8 @@ export class HeightfieldSurface3D {
   }
 
   destroy(): void {
+    if(this.publicationBorrow)throw new MaterialError('busy');if(this.publicationClosed)return;
+    this.publicationClosed=true;this.publicationRevision++;
     this.profiler?.destroy();
     this.stateBuffer?.destroy();
     this.scratchBuffer?.destroy();

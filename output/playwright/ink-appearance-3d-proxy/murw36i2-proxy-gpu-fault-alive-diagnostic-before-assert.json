@@ -1,0 +1,29 @@
+{
+  "name": "proxy-gpu-fault-alive",
+  "phase": "diagnostic-before-assert",
+  "raw": {
+    "file": "output/playwright/ink-appearance-3d-proxy/murw36i2-proxy-gpu-fault-alive-actual-fault-diagnostic.u32",
+    "bytes": 64,
+    "sha256": "cd9a9aa0a17ffecf8bb991ecd778e0e8cf3e2d36c40544f6be74920541c5dc81"
+  },
+  "words": [
+    1,
+    1024,
+    1,
+    600,
+    599,
+    0,
+    1,
+    11400,
+    0,
+    0,
+    0,
+    12000,
+    4,
+    3,
+    3,
+    0
+  ],
+  "status": "faulted",
+  "faultFlags": 1024
+}

@@ -1,0 +1,10 @@
+{
+  "name": "proxy-held-map-renderer-close",
+  "phase": "mutation-before-release",
+  "afterMutation": {
+    "status": "complete",
+    "resident": 960576,
+    "simultaneous": 1920832,
+    "mapState": "mapped"
+  }
+}

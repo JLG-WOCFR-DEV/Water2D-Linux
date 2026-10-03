@@ -1,0 +1,88 @@
+{
+  "capacity": 36096,
+  "kind": "ssfr",
+  "sourceIdentity": {
+    "sessionGeneration": 0,
+    "ownerGeneration": 1,
+    "materialEpoch": 2,
+    "submittedMaterialRevision": 6,
+    "physicalRevision": 6,
+    "geometryRevision": 6,
+    "renderProducerRevision": 7,
+    "capacity": 36096
+  },
+  "sourceReady": true,
+  "boundRanges": [
+    {
+      "binding": 0,
+      "offset": 0,
+      "size": 128,
+      "usage": 72,
+      "label": "ssfr.r3p"
+    },
+    {
+      "binding": 1,
+      "offset": 0,
+      "size": 64,
+      "usage": 72,
+      "label": "ssfr.sph"
+    },
+    {
+      "binding": 2,
+      "offset": 0,
+      "size": 577536,
+      "usage": 140,
+      "label": ""
+    },
+    {
+      "binding": 3,
+      "offset": 0,
+      "size": 1155072,
+      "usage": 140,
+      "label": ""
+    },
+    {
+      "binding": 4,
+      "offset": 0,
+      "size": 144384,
+      "usage": 140,
+      "label": ""
+    },
+    {
+      "binding": 5,
+      "offset": 0,
+      "size": 128,
+      "usage": 72,
+      "label": "ssfr.env"
+    },
+    {
+      "binding": 6,
+      "offset": 0,
+      "size": 16,
+      "usage": 136,
+      "label": ""
+    }
+  ],
+  "draw": {
+    "kind": 1,
+    "stride": 1,
+    "offset": 0,
+    "bufferBytes": 16
+  },
+  "boxMin": [
+    -225.86668205261236,
+    0,
+    -225.86668205261236
+  ],
+  "boxMax": [
+    225.86668205261236,
+    308.0000209808351,
+    225.86668205261236
+  ],
+  "emitter": [
+    -90.34667282104496,
+    398.82668813705453,
+    150.08001594543464
+  ],
+  "seconds": 0.049999999999999996
+}

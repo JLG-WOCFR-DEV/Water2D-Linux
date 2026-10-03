@@ -1,0 +1,30 @@
+{
+  "name": "proxy-gpu-fault-material-state",
+  "phase": "sticky-before-assert",
+  "oldRaw": {
+    "file": "output/playwright/ink-appearance-3d-proxy/murw36i2-proxy-gpu-fault-material-state-controlled-zero-diagnostic.u32",
+    "bytes": 64,
+    "sha256": "a6a037bf503751ea799100c2d40da70c1c3786ae8e3c4351d96737680a84b32a"
+  },
+  "rawFaultWord": 0,
+  "status": "faulted",
+  "faultFlags": 2048,
+  "delivered": {
+    "ok": false,
+    "error": {
+      "name": "InkProxyError3D",
+      "reason": "faulted",
+      "message": "faulted",
+      "stack": "InkProxyError3D: faulted\n    at InkProxyGpu3D.readDescriptors (http://127.0.0.1:4186/src/inkProxyGpu3d.ts?t=1790999061747:443:47)\n    at async http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-lifecycle.mjs:57:19\n    at async Object.leased (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs?t=1791001455220:36:96)\n    at async inContext (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-lifecycle.mjs:16:13)\n    at async withFreshProxyDevice (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs:65:1160)\n    at async run (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs:69:54)\n    at async Module.runProxyProbe (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs:70:900)\n    at async <anonymous>:337:30"
+    }
+  },
+  "encoded": {
+    "ok": false,
+    "error": {
+      "name": "InkProxyError3D",
+      "reason": "faulted",
+      "message": "faulted",
+      "stack": "InkProxyError3D: faulted\n    at InkProxyGpu3D.inputsCheck (http://127.0.0.1:4186/src/inkProxyGpu3d.ts?t=1790999061747:214:26)\n    at InkProxyGpu3D.preflight (http://127.0.0.1:4186/src/inkProxyGpu3d.ts?t=1790999061747:320:8)\n    at http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-lifecycle.mjs:58:17\n    at async Object.leased (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs?t=1791001455220:36:96)\n    at async inContext (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-lifecycle.mjs:16:13)\n    at async withFreshProxyDevice (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs:65:1160)\n    at async run (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs:69:54)\n    at async Module.runProxyProbe (http://127.0.0.1:4186/docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs:70:900)\n    at async <anonymous>:337:30"
+    }
+  }
+}

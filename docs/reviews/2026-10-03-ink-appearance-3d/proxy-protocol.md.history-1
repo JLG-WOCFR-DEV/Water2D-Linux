@@ -1,0 +1,66 @@
+# M5-P : oracle et recette indépendante des proxies réels
+
+Préparation du 3 octobre 2026 sur `9df71673d664f4cb6ef1a3bf2b1604c5aa9e7f8c`. Référence : [proxy-contract.md](proxy-contract.md), [geometry-preflight.md](geometry-preflight.md), [descriptor-next.md](descriptor-next.md). Aucun runtime de cette nouvelle recette exécuté. L’API d’acquisition n’est pas encore gelée ; le launcher sera câblé après annonce explicite Sol. Les fichiers, historiques et preuves du champ A restent inchangés.
+
+## Entrées et indépendance
+
+`proxy-oracle.mjs` ne contient aucun import produit. Ses équations f64 partent des copies f32 effectivement uploadées Sph64/ENV128/R128, du guide réellement bindé, des buffers smooth/G/renderIndices et des vrais arguments du draw. Les copies uniformes sont des données hôte bit exactes, pas de faux readback GPU. Le calcul des inverses utilise une élimination pivotée et les racines quadratiques une forme stable, séparément du cofacteur et de la formule historiques. Un déterminant au fallback est déclaré non certifiable, sans changement du producteur.
+
+Le champ de référence réutilise exclusivement l’oracle f64 indépendant acquis dans `oracle.mjs`. Les positions physiques, masque alive et matière canoniques restent fullCAP. Aucun voisin n’est tronqué, aucun porteur sélectionné par Render3D ne remplace le plein ensemble source. Les G/centres/LOD du producteur ne reçoivent aucune concentration.
+
+Toutes les instances du vrai draw sont comparées. Les identités/code/slot/poids/flags sont exacts ; les valeurs suivent les tolérances du §7 du contrat : `1e-4 + 4e-6*max(1,abs(ref))`, extents `1e-4 + 2e-5*max(1,abs(ref))`. Les comparaisons proches d’un changement de catégorie sont archivées et explicitement non résolues, jamais régularisées par déplacement du seuil. Les extents historiques sont des valeurs observées ; leur succès numérique ne certifie pas une bbox.
+
+## Publications et archives
+
+Le navigateur devra appeler la vraie frame Render3D SSFR/hybride, avec le vrai Sim PBF anisotrope D0 et le guide réel ou le dummy réellement attaché. Le callback synchrone d’acquisition ne soumet pas sa propre commande. Extraction et copies des entrées sont encodées dans l’encoder historique avant les passes front/back, sous la même lease du gate commun. Aucun Sph de fixture n’est substitué à ces uploads.
+
+Avant toute assertion, archiver source CAP PV/alive/matière, smooth/G/index et draw, guide complet, manifeste d’identités et paramètres, paquet complet80B, diagnostics et bruts front/back si disponibles. Chaque plage copiée et staging simultané est compté ; copies hôte séparées. Les chaînes WGSL réellement compilées et leur SHA sont observées via createShaderModule, comparées aux exports attendus puis archivées. Launcher : UA/version Chromium, identité adapter, descriptor exact, limites observées, sources SHA avant/après, erreurs GPU/page, résultat/historique numéroté conservé et état de tous scopes. Aucun rouge n’est écrasé.
+
+## Scopes à câbler après API gelée
+
+- `nominal` : vraies frames600 et12k, SSFR/hybride, clair puis injection réelle sur le même snapshot physique arrêté. Descripteurs géométriques bit exacts hors tokens entre clair/coloré. Adhérence/anisotropie, guide réel et dummy ; acquisition exhaustive des candidats, queues CAP contrôlées.
+- `selection` : vrai scénario distinct au-delà de32k, draw surface indirect et candidats bulk absents dans le fragment ; stride explicite et draw indirect normal séparés. Capture des quatre arguments GPU, aucune substitution de N hôte. Croissance/rebind limités à l’acquisition et invalidation de l’ancienne publication, sans replay de conservation M4.
+- `fragments-support` : rayons et instances fixés depuis les seules entrées avant lecture des descripteurs/champ. Front/back historiques compilés, caméra intérieure, boîte/lip, clipping1.08, sélection et bulkWall. Lorsqu’un rayon raster identique est disponible, comparer aussi les passes brutes avant filtre. Une intersection compute seule ne qualifie pas le raster.
+- `faults-lifecycle` : défauts discriminants centrePV, stride/weight, compte tronqué par N, clip réduit, guide obsolète, ancien paquet/rebind, count/code invalides ; budget préallocation, map réellement résolue et retenue avant reset/invalidation/fermeture/device.destroy. Aucun succès ancien livré. Device.destroy volontaire reste distinct d’une panne matérielle.
+
+Ces noms sont une recette, pas une API présumée ni des scopes déjà exécutés. Parent seul lance via Portly après gel total des fichiers et revue des sources.
+
+## Support h28 : points et certification séparés
+
+Les rayons sont déclarés avant les sorties à partir d’indices déterministes premier/quarts/milieu/derniers et d’offsets fixes du centre/axes, avec plafond déclaré96. Les centres/contact/lip supplémentaires éventuels sont aussi déclarés avant lecture du champ. Aucun résultat GPU ne choisit les queries. Leur nombre et provenance demeurent dans chaque manifeste.
+
+Le gate support utilise **B trilineaire**, non la somme continue au point : chaque hit admis sollicite les huit coins Δ8, calculés f64 avec tous les vivants, puis interpolation positive A/B commune et ratio. Le seuil est inclusif `f32(1e-4)` ; solides epsilon monde1e-4 et exclusions de visibilité communes. Cache de référence plafonnée512 nœuds distincts, donc au plus512×CAP visites source ; épuisement donne `unresolved-budget`, jamais suppression silencieuse de candidats. Les huit valeurs GPU pourront être observées dans un champ coexistante de même identité, avec ledger complet ; cela est une nouvelle observation de support et pas un replay de la campagne champ acquise.
+
+Un témoin rouge exige un point effectivement admis par le producteur et B sous seuil ou hors domaine ; archiver point, huit coins, proxy, PV/alive/matière fullCAP, identité et admission front/back. La somme continue h28 peut être signalée séparément mais ne prouve pas ce gate. Un manque sur la seule bbox extérieure ne donne aucun témoin de liquide.
+
+Une enveloppe optionnelle est construite séparément à partir des intervalles des produits f32 G*sc, déterminant et inverse, arrondis f64 vers l’extérieur, facteur sqrt(1.08) et clip réel. Le fallback, déterminant traversant zéro, produit subnormal/FTZ non encadré ou non-fini donnent `unresolved`. Elle ne certifie aucune visibilité avec solides. Une certification volumique ultérieure doit examiner les cellules avec les bornes trilineaires et les budgets du contrat ; le présent audit par points n’en revendique aucune.
+
+Publier candidats/absents/valides/invalides et witnessed-missing/unresolved ; « valide » ne signifie pas visible ou supporté. Aucun pourcentage de couverture raster/radiométrique99%/99,9% ne découle de ce sampling. Aucun hComposition agrandi, seuil abaissé, source déplacée ou profil réécrit pour obtenir du vert. Aucun index/union G, Beer O ou image volumique n’est qualifié par cette recette.
+
+## Vérifications CPU préparées, non exécutées
+
+`cpu-proxy-oracle.mjs` exporte `cpuProxyOracleReport()` ; l’import seul n’exécute aucun cas. Douze mires analytiques vérifient racines front/back, caméra intérieure, isolation, poids/sélection, clipping1.08 discriminant, lip, ratio trilineaire constant, frange nodale au-delà de h28 continu, vivant au slot32769, enveloppe mathématique et refus de budget. Ces entrées synthétiques sont explicitement des lois analytiques de l’oracle ; elles ne seront jamais utilisées à la place des uploads/buffers de la vraie frame dans la campagne GPU. Parent doit appeler la fonction et enregistrer son résultat, exit code et sources gelées pour obtenir une preuve CPU.
+
+## Gel exécutable initial : scope nominal seulement
+
+Le nouvel adaptateur `browser-proxy-probe.mjs` câble maintenant **uniquement `nominal`** : quatre cas600/12k×SSFR/hybride, chacun trois vrais sous-pas pour préparer anisotropie/selection, une frame OFF puis deux observations clair/coloré au même snapshot physique. Le guide réel est employé en hybride, le dummy effectivement bindé en SSFR. L’injection est une vraie commande M4 sphère radius32/dose0.9 enregistrée avant la seconde frame ; les descripteurs doivent rester bit exacts. Les populations sont confirmées par les captures CAP canoniques, et le compte draw provient de ses quatre mots GPU.
+
+`selection`, `fragments-support`, `faults-lifecycle` et `full` sont explicitement refusés comme non câblés. Le runner ne leur attribue aucune qualification. Aucune intersection de fragment, couverture raster, croissance, support h28 actuel, lifecycle GPU ou G/O ne sera revendiquée par un succès nominal.
+
+Ordre parent après gel total :
+
+1. CPU indépendant sous Portly : `node docs/reviews/2026-10-03-ink-appearance-3d/run-cpu-proxy-oracle.mjs`.
+2. Validation logicielle complète par les scripts réservés au parent.
+3. GPU nominal unique sous Portly, sur la copie/serveur sain prévu par le parent : `node docs/reviews/2026-10-03-ink-appearance-3d/proxy-probe.mjs --phase=gpu --scope=nominal http://127.0.0.1:4186`.
+
+Le launcher ne démarre aucun serveur. Une nouvelle adapter est demandée pour chaque device/cas et l’identité observée est conservée, avec descriptor/limites. Chaque module `ssfr.sph` et `ink3d.proxy.exact-producer` effectivement compilé est archivé et comparé à son export ; la copie readonly diagnostique a sa propre chaîne/source SHA.
+
+Les inputs renderer/source sont empruntés synchroniquement ; tous les callbacks Sim/guide/renderer se terminent avant `await owner.prepare(inputs)` sous la même lease. Dans la vraie frame, `preflight` est pur, `encode` ne crée aucun groupe, et `withDescriptors` emprunte le paquet pending seulement pour l’archivage brut dans le même encoder. Le paquet pending ne vaut aucune certification.
+
+Réservation diagnostique commune avant la première allocation ; buffers/groupes sous scopes, revalidation après await, cleanup idempotent en cas d’allocation/group/frame/map échoué. Source, guide, draw et paquet brut sont archivés avant les assertions. La lecture exhaustive officielle est comparée au paquet copié dans l’encoder réel. Le ledger distingue stockage oracle, staging oracle, staging descripteurs et320B de paramètres hôte ; aucune copie GPU des uniforms historiques.
+
+Le gel initial de ces fichiers prépare des commandes, sans les exécuter. Après les résultats initiaux et une nouvelle fenêtre parent, les scopes supplémentaires pourront être câblés et relus avec leurs propres SHA/historiques.
+
+Le paquet ENV de cette recette reprend le centre du mesh robinet `Sim.holeCenter3()` comme main3d ; le centre de naissance `Sim.emitCenter3()` reste distinct dans la provenance canonique et le futur domaine AB. Le décalage Sph.tapZ−38 est ainsi celui du vrai producteur, sans décaler deux fois le centre d’émission.
+
+Chaque observation archive aussi un brut320B/80u32 distinct : Sph aux octets0..63, ENV64..191, R192..319. Ces Float32Array concaténés préservent tous les bits des copies hôte réellement uploadées, y compris−0 ; les arrays JSON facilitent uniquement la lecture. Provenance explicite : « host copies of actual uploads, not GPU readback ».

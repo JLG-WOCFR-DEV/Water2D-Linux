@@ -1,0 +1,2720 @@
+{
+  "name": "nominal-hybrid-12000-colored",
+  "input": {
+    "capacity": 12000,
+    "kind": "hybrid",
+    "sourceIdentity": {
+      "sessionGeneration": 0,
+      "ownerGeneration": 0,
+      "materialEpoch": 4,
+      "submittedMaterialRevision": 4,
+      "physicalRevision": 3,
+      "geometryRevision": 3,
+      "renderProducerRevision": 3,
+      "capacity": 12000
+    },
+    "sourceReady": true,
+    "boundRanges": [
+      {
+        "binding": 0,
+        "offset": 0,
+        "size": 128,
+        "usage": 72,
+        "label": "ssfr.r3p"
+      },
+      {
+        "binding": 1,
+        "offset": 0,
+        "size": 64,
+        "usage": 72,
+        "label": "ssfr.sph"
+      },
+      {
+        "binding": 2,
+        "offset": 0,
+        "size": 192000,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 3,
+        "offset": 0,
+        "size": 384000,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 4,
+        "offset": 0,
+        "size": 48000,
+        "usage": 140,
+        "label": ""
+      },
+      {
+        "binding": 5,
+        "offset": 0,
+        "size": 128,
+        "usage": 72,
+        "label": "ssfr.env"
+      },
+      {
+        "binding": 6,
+        "offset": 0,
+        "size": 32768,
+        "usage": 140,
+        "label": ""
+      }
+    ],
+    "draw": {
+      "kind": 1,
+      "stride": 1,
+      "offset": 0,
+      "bufferBytes": 16
+    },
+    "guide": {
+      "ownerGeneration": 2,
+      "revision": 5,
+      "resolution": 64,
+      "minX": -225.86668205261236,
+      "maxX": 225.86668205261236,
+      "minZ": -225.86668205261236,
+      "maxZ": 225.86668205261236,
+      "waterLevel": 215.60001468658453
+    },
+    "boxMin": [
+      -225.86668205261236,
+      0,
+      -225.86668205261236
+    ],
+    "boxMax": [
+      225.86668205261236,
+      308.0000209808351,
+      225.86668205261236
+    ],
+    "emitter": [
+      -90.34667282104496,
+      398.82668813705453,
+      150.08001594543464
+    ],
+    "seconds": 0.025
+  },
+  "raw": {
+    "file": "output/playwright/ink-appearance-3d-proxy/murutoia-nominal-hybrid-12000-colored-same-frame-inputs-packet.u32",
+    "bytes": 2049168,
+    "sha256": "fee78ba15c0cca3c6d594384cf8466f75654a087823ec8c827da3155739fc7aa"
+  },
+  "identity": {
+    "source": {
+      "sessionGeneration": 0,
+      "ownerGeneration": 0,
+      "materialEpoch": 4,
+      "submittedMaterialRevision": 4,
+      "physicalRevision": 3,
+      "geometryRevision": 3,
+      "renderProducerRevision": 3,
+      "capacity": 12000
+    },
+    "renderer": "actual-renderer-object",
+    "allocationRevision": 3,
+    "serial": 3,
+    "kind": "hybrid",
+    "guideOwner": 2,
+    "guideRevision": 5,
+    "fw": 640,
+    "fh": 480,
+    "bw": 640,
+    "bh": 480
+  },
+  "uniforms": {
+    "sph": [
+      15,
+      0,
+      80,
+      1,
+      -225.86668395996094,
+      0,
+      -225.86668395996094,
+      -90.34667205810547,
+      225.86668395996094,
+      308.0000305175781,
+      225.86668395996094,
+      150.08001708984375,
+      0.44999998807907104,
+      0,
+      0,
+      0
+    ],
+    "env": [
+      -90.34667205810547,
+      422.8266906738281,
+      188.08001708984375,
+      1,
+      -225.86668395996094,
+      0,
+      -225.86668395996094,
+      1,
+      225.86668395996094,
+      308.0000305175781,
+      225.86668395996094,
+      0,
+      225,
+      38,
+      1,
+      -1,
+      1,
+      0.41999998688697815,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      64,
+      215.6000213623047,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "r": [
+      1.3086011409759521,
+      -0.4380645155906677,
+      -0.5442425012588501,
+      -0.5437889695167542,
+      -0.00027521426090970635,
+      2.007607936859131,
+      -0.35256803035736084,
+      -0.35227423906326294,
+      -0.9351205229759216,
+      -0.6136139631271362,
+      -0.7623414993286133,
+      -0.7617062330245972,
+      0.6731002926826477,
+      -238.2264404296875,
+      857.28271484375,
+      861.568359375,
+      445.9069519042969,
+      406.8648681640625,
+      624.59912109375,
+      0.466307669878006,
+      0.8138784766197205,
+      0,
+      -0.5810351371765137,
+      1.3333333730697632,
+      -0.20468372106552124,
+      0.9358968138694763,
+      -0.28670841455459595,
+      640.25,
+      -0.5437889695167542,
+      -0.35227423906326294,
+      -0.7617062330245972,
+      479.6111145019531
+    ]
+  },
+  "sourceLayout": [
+    {
+      "key": "pv",
+      "bytes": 192000,
+      "offset": 0
+    },
+    {
+      "key": "alive",
+      "bytes": 48000,
+      "offset": 192000
+    },
+    {
+      "key": "material",
+      "bytes": 192000,
+      "offset": 240000
+    },
+    {
+      "key": "materialState",
+      "bytes": 64,
+      "offset": 432000
+    },
+    {
+      "key": "counters",
+      "bytes": 64,
+      "offset": 432064
+    },
+    {
+      "key": "parts",
+      "bytes": 192000,
+      "offset": 432128
+    },
+    {
+      "key": "g",
+      "bytes": 384000,
+      "offset": 624128
+    },
+    {
+      "key": "index",
+      "bytes": 48000,
+      "offset": 1008128
+    },
+    {
+      "key": "wave",
+      "bytes": 32768,
+      "offset": 1056128
+    },
+    {
+      "key": "draw",
+      "bytes": 16,
+      "offset": 1088896
+    },
+    {
+      "key": "packetRaw",
+      "bytes": 960256,
+      "offset": 1088912
+    }
+  ],
+  "memory": {
+    "plan": {
+      "capacity": 12000,
+      "packageBytes": 960256,
+      "uniformBytes": 256,
+      "residentBytes": 960576
+    },
+    "materialResident": 668352,
+    "proxyResident": 960576,
+    "sourceOracleStorageBytes": 2049168,
+    "sourceOracleStagingBytes": 2049168,
+    "uniformHostBytes": 320,
+    "descriptorStagingBytes": 960256,
+    "hostCopiesSeparate": true,
+    "reservationSamples": [
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 2049328,
+        "otherSimultaneousBytes": 4098496
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 2049328,
+        "otherSimultaneousBytes": 4098496,
+        "diagnosticResidentReserved": 2049328,
+        "diagnosticStageReserved": 2049168,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 2049328,
+        "otherSimultaneousBytes": 4098496
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 2049328,
+        "otherSimultaneousBytes": 4098496
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 2049328,
+        "otherSimultaneousBytes": 4098496
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 2049328,
+        "otherSimultaneousBytes": 4098496,
+        "diagnosticResidentReserved": 2049328,
+        "diagnosticStageReserved": 2049168,
+        "beforeFirstAllocation": true
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 2049328,
+        "otherSimultaneousBytes": 4098496
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 2049328,
+        "otherSimultaneousBytes": 4098496
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      }
+    ],
+    "observedBuffers": [
+      {
+        "id": 1,
+        "label": "",
+        "size": 192000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 2,
+        "label": "",
+        "size": 192000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 3,
+        "label": "",
+        "size": 192000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 4,
+        "label": "",
+        "size": 192000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 5,
+        "label": "",
+        "size": 192000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 6,
+        "label": "",
+        "size": 192000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 7,
+        "label": "",
+        "size": 192000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 8,
+        "label": "",
+        "size": 192000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 9,
+        "label": "",
+        "size": 192000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 10,
+        "label": "",
+        "size": 192000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 11,
+        "label": "",
+        "size": 48000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 12,
+        "label": "",
+        "size": 48000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 13,
+        "label": "",
+        "size": 48000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 14,
+        "label": "",
+        "size": 48000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 15,
+        "label": "",
+        "size": 48000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 16,
+        "label": "",
+        "size": 192000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 17,
+        "label": "",
+        "size": 384000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 18,
+        "label": "",
+        "size": 96,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 19,
+        "label": "",
+        "size": 16,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 20,
+        "label": "",
+        "size": 96,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 21,
+        "label": "",
+        "size": 4,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 22,
+        "label": "",
+        "size": 16,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 23,
+        "label": "",
+        "size": 192000,
+        "usage": 9,
+        "destroyed": false
+      },
+      {
+        "id": 24,
+        "label": "",
+        "size": 64,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 25,
+        "label": "",
+        "size": 1024,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 26,
+        "label": "",
+        "size": 128,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 27,
+        "label": "",
+        "size": 48,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 28,
+        "label": "",
+        "size": 512,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 29,
+        "label": "",
+        "size": 128,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 30,
+        "label": "",
+        "size": 512,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 31,
+        "label": "",
+        "size": 256,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 32,
+        "label": "",
+        "size": 384,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 33,
+        "label": "",
+        "size": 384,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 34,
+        "label": "",
+        "size": 768,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 35,
+        "label": "",
+        "size": 384,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 36,
+        "label": "",
+        "size": 128000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 37,
+        "label": "",
+        "size": 16,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 38,
+        "label": "",
+        "size": 16,
+        "usage": 392,
+        "destroyed": false
+      },
+      {
+        "id": 39,
+        "label": "",
+        "size": 16,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 40,
+        "label": "",
+        "size": 16,
+        "usage": 392,
+        "destroyed": false
+      },
+      {
+        "id": 41,
+        "label": "",
+        "size": 2368,
+        "usage": 9,
+        "destroyed": false
+      },
+      {
+        "id": 42,
+        "label": "",
+        "size": 13872,
+        "usage": 136,
+        "destroyed": true
+      },
+      {
+        "id": 43,
+        "label": "",
+        "size": 13876,
+        "usage": 136,
+        "destroyed": true
+      },
+      {
+        "id": 44,
+        "label": "",
+        "size": 13872,
+        "usage": 136,
+        "destroyed": true
+      },
+      {
+        "id": 45,
+        "label": "",
+        "size": 28,
+        "usage": 128,
+        "destroyed": true
+      },
+      {
+        "id": 46,
+        "label": "",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 47,
+        "label": "",
+        "size": 28,
+        "usage": 128,
+        "destroyed": true
+      },
+      {
+        "id": 48,
+        "label": "",
+        "size": 4,
+        "usage": 128,
+        "destroyed": true
+      },
+      {
+        "id": 49,
+        "label": "",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 50,
+        "label": "",
+        "size": 16848,
+        "usage": 136,
+        "destroyed": false
+      },
+      {
+        "id": 51,
+        "label": "",
+        "size": 16852,
+        "usage": 136,
+        "destroyed": false
+      },
+      {
+        "id": 52,
+        "label": "",
+        "size": 16848,
+        "usage": 136,
+        "destroyed": false
+      },
+      {
+        "id": 53,
+        "label": "",
+        "size": 36,
+        "usage": 128,
+        "destroyed": false
+      },
+      {
+        "id": 54,
+        "label": "",
+        "size": 16,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 55,
+        "label": "",
+        "size": 36,
+        "usage": 128,
+        "destroyed": false
+      },
+      {
+        "id": 56,
+        "label": "",
+        "size": 4,
+        "usage": 128,
+        "destroyed": false
+      },
+      {
+        "id": 57,
+        "label": "",
+        "size": 16,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 58,
+        "label": "",
+        "size": 192000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 59,
+        "label": "",
+        "size": 192000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 60,
+        "label": "",
+        "size": 192000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 61,
+        "label": "",
+        "size": 48000,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 62,
+        "label": "",
+        "size": 3008,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 63,
+        "label": "",
+        "size": 32768,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 64,
+        "label": "",
+        "size": 8448,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 65,
+        "label": "",
+        "size": 64,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 66,
+        "label": "",
+        "size": 64,
+        "usage": 9,
+        "destroyed": false
+      },
+      {
+        "id": 67,
+        "label": "",
+        "size": 576064,
+        "usage": 9,
+        "destroyed": true
+      },
+      {
+        "id": 70,
+        "label": "tap.bvh",
+        "size": 589728,
+        "usage": 136,
+        "destroyed": false
+      },
+      {
+        "id": 71,
+        "label": "tap.triangles",
+        "size": 5868800,
+        "usage": 136,
+        "destroyed": false
+      },
+      {
+        "id": 72,
+        "label": "tap.transform",
+        "size": 96,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 73,
+        "label": "ssfr.r3p",
+        "size": 128,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 74,
+        "label": "ssfr.sph",
+        "size": 64,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 75,
+        "label": "ssfr.nrH",
+        "size": 32,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 76,
+        "label": "ssfr.nrV",
+        "size": 32,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 77,
+        "label": "ssfr.cfDir",
+        "size": 32,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 78,
+        "label": "ssfr.env",
+        "size": 128,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 79,
+        "label": "",
+        "size": 16,
+        "usage": 136,
+        "destroyed": false
+      },
+      {
+        "id": 80,
+        "label": "",
+        "size": 384,
+        "usage": 136,
+        "destroyed": false
+      },
+      {
+        "id": 81,
+        "label": "",
+        "size": 64,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 82,
+        "label": "",
+        "size": 512,
+        "usage": 136,
+        "destroyed": false
+      },
+      {
+        "id": 83,
+        "label": "",
+        "size": 1536,
+        "usage": 136,
+        "destroyed": false
+      },
+      {
+        "id": 84,
+        "label": "",
+        "size": 16,
+        "usage": 136,
+        "destroyed": false
+      },
+      {
+        "id": 85,
+        "label": "",
+        "size": 16,
+        "usage": 136,
+        "destroyed": false
+      },
+      {
+        "id": 86,
+        "label": "",
+        "size": 32,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 87,
+        "label": "",
+        "size": 32,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 88,
+        "label": "",
+        "size": 96,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 89,
+        "label": "ssfr.temporalPreviousBodies",
+        "size": 512,
+        "usage": 136,
+        "destroyed": false
+      },
+      {
+        "id": 90,
+        "label": "",
+        "size": 64,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 107,
+        "label": "",
+        "size": 32768,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 108,
+        "label": "",
+        "size": 32768,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 109,
+        "label": "",
+        "size": 32,
+        "usage": 72,
+        "destroyed": false
+      },
+      {
+        "id": 110,
+        "label": "",
+        "size": 256,
+        "usage": 136,
+        "destroyed": false
+      },
+      {
+        "id": 111,
+        "label": "",
+        "size": 32768,
+        "usage": 9,
+        "destroyed": false
+      },
+      {
+        "id": 112,
+        "label": "ink3d.proxy.package",
+        "size": 960256,
+        "usage": 140,
+        "destroyed": false
+      },
+      {
+        "id": 113,
+        "label": "ink3d.proxy.control",
+        "size": 256,
+        "usage": 200,
+        "destroyed": false
+      },
+      {
+        "id": 114,
+        "label": "ink3d.proxy.diagnostic-stage",
+        "size": 64,
+        "usage": 9,
+        "destroyed": false
+      },
+      {
+        "id": 115,
+        "label": "m5.proxy.oracle-raw-storage",
+        "size": 2049168,
+        "usage": 140,
+        "destroyed": true
+      },
+      {
+        "id": 116,
+        "label": "m5.proxy.oracle-raw-stage",
+        "size": 2049168,
+        "usage": 9,
+        "destroyed": true
+      },
+      {
+        "id": 117,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 118,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 119,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 120,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 121,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 122,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 123,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 124,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 125,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 126,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 127,
+        "label": "ink3d.proxy.descriptor-stage",
+        "size": 960256,
+        "usage": 9,
+        "destroyed": true
+      },
+      {
+        "id": 128,
+        "label": "",
+        "size": 576160,
+        "usage": 9,
+        "destroyed": true
+      },
+      {
+        "id": 129,
+        "label": "",
+        "size": 32,
+        "usage": 9,
+        "destroyed": true
+      },
+      {
+        "id": 130,
+        "label": "m5.proxy.oracle-raw-storage",
+        "size": 2049168,
+        "usage": 140,
+        "destroyed": true
+      },
+      {
+        "id": 131,
+        "label": "m5.proxy.oracle-raw-stage",
+        "size": 2049168,
+        "usage": 9,
+        "destroyed": true
+      },
+      {
+        "id": 132,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 133,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 134,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 135,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 136,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 137,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 138,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 139,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 140,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 141,
+        "label": "m5.proxy.oracle-copy-control",
+        "size": 16,
+        "usage": 72,
+        "destroyed": true
+      },
+      {
+        "id": 142,
+        "label": "ink3d.proxy.descriptor-stage",
+        "size": 960256,
+        "usage": 9,
+        "destroyed": true
+      }
+    ],
+    "observedTextures": [
+      {
+        "id": 68,
+        "label": "scene.pbr.color",
+        "width": 1024,
+        "height": 1024,
+        "layers": 2,
+        "format": "rgba8unorm",
+        "usage": 6,
+        "destroyed": false
+      },
+      {
+        "id": 69,
+        "label": "scene.pbr.normal",
+        "width": 1024,
+        "height": 1024,
+        "layers": 2,
+        "format": "rgba8unorm",
+        "usage": 6,
+        "destroyed": false
+      },
+      {
+        "id": 91,
+        "label": "",
+        "width": 256,
+        "height": 128,
+        "layers": 1,
+        "format": "rgba16float",
+        "usage": 6,
+        "destroyed": false
+      },
+      {
+        "id": 92,
+        "label": "",
+        "width": 64,
+        "height": 32,
+        "layers": 1,
+        "format": "rgba16float",
+        "usage": 6,
+        "destroyed": false
+      },
+      {
+        "id": 93,
+        "label": "",
+        "width": 640,
+        "height": 480,
+        "layers": 1,
+        "format": "rgba16float",
+        "usage": 23,
+        "destroyed": false
+      },
+      {
+        "id": 94,
+        "label": "",
+        "width": 640,
+        "height": 480,
+        "layers": 1,
+        "format": "rgba16float",
+        "usage": 23,
+        "destroyed": false
+      },
+      {
+        "id": 95,
+        "label": "",
+        "width": 640,
+        "height": 480,
+        "layers": 1,
+        "format": "rgba16float",
+        "usage": 6,
+        "destroyed": false
+      },
+      {
+        "id": 96,
+        "label": "",
+        "width": 640,
+        "height": 480,
+        "layers": 1,
+        "format": "rgba16float",
+        "usage": 20,
+        "destroyed": false
+      },
+      {
+        "id": 97,
+        "label": "",
+        "width": 640,
+        "height": 480,
+        "layers": 1,
+        "format": "rgba16float",
+        "usage": 20,
+        "destroyed": false
+      },
+      {
+        "id": 98,
+        "label": "",
+        "width": 640,
+        "height": 480,
+        "layers": 1,
+        "format": "depth24plus",
+        "usage": 16,
+        "destroyed": false
+      },
+      {
+        "id": 99,
+        "label": "",
+        "width": 640,
+        "height": 480,
+        "layers": 1,
+        "format": "rgba16float",
+        "usage": 20,
+        "destroyed": false
+      },
+      {
+        "id": 100,
+        "label": "",
+        "width": 640,
+        "height": 480,
+        "layers": 1,
+        "format": "rgba16float",
+        "usage": 20,
+        "destroyed": false
+      },
+      {
+        "id": 101,
+        "label": "",
+        "width": 640,
+        "height": 480,
+        "layers": 1,
+        "format": "rgba16float",
+        "usage": 20,
+        "destroyed": false
+      },
+      {
+        "id": 102,
+        "label": "",
+        "width": 640,
+        "height": 480,
+        "layers": 1,
+        "format": "rgba16float",
+        "usage": 6,
+        "destroyed": false
+      },
+      {
+        "id": 103,
+        "label": "",
+        "width": 640,
+        "height": 480,
+        "layers": 1,
+        "format": "rgba16float",
+        "usage": 6,
+        "destroyed": false
+      },
+      {
+        "id": 104,
+        "label": "",
+        "width": 160,
+        "height": 120,
+        "layers": 1,
+        "format": "rgba16float",
+        "usage": 20,
+        "destroyed": false
+      },
+      {
+        "id": 105,
+        "label": "",
+        "width": 160,
+        "height": 120,
+        "layers": 1,
+        "format": "rgba16float",
+        "usage": 20,
+        "destroyed": false
+      },
+      {
+        "id": 106,
+        "label": "",
+        "width": 640,
+        "height": 480,
+        "layers": 1,
+        "format": "bgra8unorm",
+        "usage": 21,
+        "destroyed": false
+      }
+    ],
+    "limits": {
+      "materialResident": 8388608,
+      "materialPeak": 16777216,
+      "combinedResident": 33554432,
+      "combinedPeak": 67108864
+    }
+  },
+  "uniformCopiesRaw": {
+    "file": "output/playwright/ink-appearance-3d-proxy/murutoia-nominal-hybrid-12000-colored-actual-upload-host-uniforms.u32",
+    "bytes": 320,
+    "sha256": "299a4eab29c17b8f9a72c54811783250a1b5f39466f0a1e5c3b389f42c0c30c1"
+  },
+  "uniformCopiesProvenance": "host copies of actual uploads, not GPU readback",
+  "uniformByteLayout": [
+    {
+      "key": "sph",
+      "offset": 0,
+      "bytes": 64
+    },
+    {
+      "key": "env",
+      "offset": 64,
+      "bytes": 128
+    },
+    {
+      "key": "r",
+      "offset": 192,
+      "bytes": 128
+    }
+  ],
+  "liveCount": 12000,
+  "Q": 4.65595049904959,
+  "draw": [
+    6,
+    12000,
+    0,
+    0
+  ],
+  "declaration": {
+    "version": 1,
+    "maxRays": 96,
+    "rays": [
+      {
+        "instanceIndex": 0,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5472954729442224,
+          -0.3552521029357852,
+          -0.757801826769019
+        ],
+        "target": [
+          -144.50433349609375,
+          23.6260856337255,
+          -192.90216064453125
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 0,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.541633393972072,
+          -0.35681216351786044,
+          -0.7611296515706097
+        ],
+        "target": [
+          -135.84149645890184,
+          23.6260856337255,
+          -192.90216064453125
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 0,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5528833909530354,
+          -0.35368971834059154,
+          -0.7544690445262985
+        ],
+        "target": [
+          -153.16717053328566,
+          23.6260856337255,
+          -192.90216064453125
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 0,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.547975627857383,
+          -0.3521801758095438,
+          -0.7587435897858155
+        ],
+        "target": [
+          -144.50433349609375,
+          27.41158644554632,
+          -192.90216064453125
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 0,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5466111304214347,
+          -0.35831256320708293,
+          -0.7568542654615694
+        ],
+        "target": [
+          -144.50433349609375,
+          19.840584821904677,
+          -192.90216064453125
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 0,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5487864675010264,
+          -0.3562199146169617,
+          -0.7562676679047106
+        ],
+        "target": [
+          -144.50433349609375,
+          23.6260856337255,
+          -189.03057343500717
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 1,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.541445381000431,
+          -0.3571881728744195,
+          -0.7610870571438803
+        ],
+        "target": [
+          -136.07530212402344,
+          22.934770584106445,
+          -193.4689178466797
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 1,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5371995886295912,
+          -0.3583434425516869,
+          -0.7635486750406971
+        ],
+        "target": [
+          -129.6500863767161,
+          22.934770584106445,
+          -193.4689178466797
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 1,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5456501478371474,
+          -0.3560313647675428,
+          -0.758622161202176
+        ],
+        "target": [
+          -142.50051787133077,
+          22.934770584106445,
+          -193.4689178466797
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 1,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5421432725609614,
+          -0.35402394416242183,
+          -0.7620680540322979
+        ],
+        "target": [
+          -136.07530212402344,
+          26.825746714898408,
+          -193.4689178466797
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 1,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5407431099535246,
+          -0.36034015135736425,
+          -0.7600999041951934
+        ],
+        "target": [
+          -136.07530212402344,
+          19.043794453314483,
+          -193.4689178466797
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 1,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5431159888995705,
+          -0.3582902625847068,
+          -0.75937679075583
+        ],
+        "target": [
+          -136.07530212402344,
+          22.934770584106445,
+          -189.11991015095794
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 3000,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.4791828841260752,
+          -0.296534484668831,
+          -0.8261059635196971
+        ],
+        "target": [
+          23.78400421142578,
+          145.6409912109375,
+          -103.13614654541016
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 3000,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.4708257669491313,
+          -0.29805856379342033,
+          -0.8303518469457185
+        ],
+        "target": [
+          33.266796068601295,
+          145.6409912109375,
+          -103.13614654541016
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 3000,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.4874116803503534,
+          -0.2949997118807844,
+          -0.8218302889577015
+        ],
+        "target": [
+          14.301212354250266,
+          145.6409912109375,
+          -103.13614654541016
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 3000,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.48089719329832287,
+          -0.2852981986884598,
+          -0.8290614134688187
+        ],
+        "target": [
+          23.78400421142578,
+          156.43521650433618,
+          -103.13614654541016
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 3000,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.47741560960407414,
+          -0.3076489653480184,
+          -0.8230592018965976
+        ],
+        "target": [
+          23.78400421142578,
+          134.84676591753882,
+          -103.13614654541016
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 3000,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.48314510205196554,
+          -0.298986438379453,
+          -0.8229082087501408
+        ],
+        "target": [
+          23.78400421142578,
+          145.6409912109375,
+          -94.37420034314647
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 6000,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.552626628969487,
+          -0.3888758334592016,
+          -0.7371427237009346
+        ],
+        "target": [
+          -14.891645431518555,
+          82.60717010498047,
+          9.944822311401367
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 6000,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5447658714836798,
+          -0.3912831213842778,
+          -0.7417059148924211
+        ],
+        "target": [
+          -5.54244065706982,
+          82.60717010498047,
+          9.944822311401367
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 6000,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5603426222236916,
+          -0.3864644437155762,
+          -0.7325717572109147
+        ],
+        "target": [
+          -24.24085020596729,
+          82.60717010498047,
+          9.944822311401367
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 6000,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5552928360177218,
+          -0.3781727614077516,
+          -0.7406991486404121
+        ],
+        "target": [
+          -14.891645431518555,
+          93.04580423192411,
+          9.944822311401367
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 6000,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5499131028868997,
+          -0.3994237387470805,
+          -0.7335231804098666
+        ],
+        "target": [
+          -14.891645431518555,
+          72.16853597803683,
+          9.944822311401367
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 6000,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5572531863867638,
+          -0.3921314789119829,
+          -0.731916518127648
+        ],
+        "target": [
+          -14.891645431518555,
+          82.60717010498047,
+          19.36955370989785
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 11998,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5239814595172666,
+          -0.2390748029307608,
+          -0.8174880235732956
+        ],
+        "target": [
+          174.1894989013672,
+          282.8894958496094,
+          200.67999267578125
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 11998,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5164961719031979,
+          -0.24035471616812332,
+          -0.821864535568413
+        ],
+        "target": [
+          179.497346003745,
+          282.8894958496094,
+          200.67999267578125
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 11998,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5313472785065007,
+          -0.23779047132544828,
+          -0.8130964034913428
+        ],
+        "target": [
+          168.88165179898937,
+          282.8894958496094,
+          200.67999267578125
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 11998,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5248202550549833,
+          -0.2326708333700219,
+          -0.818796667789337
+        ],
+        "target": [
+          174.1894989013672,
+          286.4031946245227,
+          200.67999267578125
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 11998,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5231227324139408,
+          -0.24544772698301953,
+          -0.816148283187952
+        ],
+        "target": [
+          174.1894989013672,
+          279.37579707469604,
+          200.67999267578125
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 11998,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.5268558963593013,
+          -0.24038631006343583,
+          -0.8152528972076841
+        ],
+        "target": [
+          174.1894989013672,
+          282.8894958496094,
+          204.14555435325053
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 11999,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.48418837793239417,
+          -0.24840972105607279,
+          -0.8389602047535039
+        ],
+        "target": [
+          197.15097045898438,
+          279.2422180175781,
+          193.57603454589844
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 11999,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.479274059734843,
+          -0.24917670550845095,
+          -0.8415505600361971
+        ],
+        "target": [
+          200.43366207564296,
+          279.2422180175781,
+          193.57603454589844
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 11999,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.48905729699741907,
+          -0.24763972749904303,
+          -0.8363596867483379
+        ],
+        "target": [
+          193.8682788423258,
+          279.2422180175781,
+          193.57603454589844
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 11999,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.4849404567121212,
+          -0.24246704650601975,
+          -0.8402633425316657
+        ],
+        "target": [
+          197.15097045898438,
+          282.4885096092709,
+          193.57603454589844
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 11999,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.48342054638911747,
+          -0.2543244787637139,
+          -0.8376297719341239
+        ],
+        "target": [
+          197.15097045898438,
+          275.99592642588533,
+          193.57603454589844
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      },
+      {
+        "instanceIndex": 11999,
+        "origin": [
+          445.9069519042969,
+          406.8648681640625,
+          624.59912109375
+        ],
+        "direction": [
+          -0.4865894369604121,
+          -0.24964156888756367,
+          -0.8372035636103714
+        ],
+        "target": [
+          197.15097045898438,
+          279.2422180175781,
+          196.60093963640247
+        ],
+        "reason": "fixed center/axis offsets from independent descriptor inputs"
+      }
+    ],
+    "selectedBeforeDescriptorRead": true,
+    "coverageClaim": false
+  },
+  "diagnostic": {
+    "status": "complete",
+    "faultFlags": 0,
+    "words": [
+      1,
+      0,
+      3,
+      12000,
+      12000,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      12000,
+      4,
+      4,
+      3,
+      0
+    ],
+    "identity": {
+      "source": {
+        "sessionGeneration": 0,
+        "ownerGeneration": 0,
+        "materialEpoch": 4,
+        "submittedMaterialRevision": 4,
+        "physicalRevision": 3,
+        "geometryRevision": 3,
+        "renderProducerRevision": 3,
+        "capacity": 12000
+      },
+      "renderer": "actual-renderer-object",
+      "allocationRevision": 3,
+      "serial": 3,
+      "kind": "hybrid",
+      "guideOwner": 2,
+      "guideRevision": 5,
+      "fw": 640,
+      "fh": 480,
+      "bw": 640,
+      "bh": 480
+    }
+  },
+  "diagnosticRaw": {
+    "file": "output/playwright/ink-appearance-3d-proxy/murutoia-nominal-hybrid-12000-colored-diagnostic.u32",
+    "bytes": 64,
+    "sha256": "1bb1c7ddaba883f67081c20ac54ff46876867730a19390335ccdf64665cb6ca8"
+  },
+  "descriptorRaw": {
+    "file": "output/playwright/ink-appearance-3d-proxy/murutoia-nominal-hybrid-12000-colored-descriptors.u32",
+    "bytes": 960256,
+    "sha256": "61ed4b4d4e3f3437f50009d4c758ab1b5584d6878c635c8ddb32c6055dcc5097"
+  },
+  "comparison": {
+    "ok": true,
+    "failureCount": 0,
+    "failures": [],
+    "maximumOrdinaryError": 0.00002064034038085083,
+    "maximumExtentError": 0.000007680943163279608,
+    "instancesCompared": 12000,
+    "capacityTailCategoriesCompared": 0,
+    "scope": "all actual draw descriptors; no pixel contribution claim"
+  },
+  "counts": {
+    "candidates": 12000,
+    "valid": 12000,
+    "absent": 0,
+    "invalid": 0,
+    "horsDraw": 0,
+    "surface": 0,
+    "bulkWall": 0,
+    "inverseUncertified": 0
+  },
+  "bounds": {
+    "counts": {
+      "certifiedEffectiveMatrix": 12000,
+      "unresolved": 0
+    },
+    "maximumReach": 28.059121845186425,
+    "samples": [
+      {
+        "instanceIndex": 0,
+        "bounds": {
+          "status": "certified-effective-matrix-envelope",
+          "min": [
+            -167.01105720484077,
+            13.791059995509263,
+            -202.9608450437792
+          ],
+          "max": [
+            -121.99760978734706,
+            33.46111056723502,
+            -182.84347624528345
+          ],
+          "empty": false,
+          "reach": [
+            22.506723708745827,
+            9.83502528586271,
+            10.058684399246484
+          ],
+          "determinantInterval": [
+            0.0005208361753425842,
+            0.000520836558283279
+          ],
+          "inverseIntervals": [
+            [
+              21.591012885466842,
+              21.59103905590567
+            ],
+            [
+              -0.7889723722435497,
+              -0.7889714159472104
+            ],
+            [
+              -1.494908516516774,
+              -1.4949067045705098
+            ],
+            [
+              -0.7889723722435497,
+              -0.7889714159472104
+            ],
+            [
+              9.430306613058336,
+              9.430318140993348
+            ],
+            [
+              0.09658278477989327,
+              0.09658290184593858
+            ],
+            [
+              -1.494908516516774,
+              -1.4949067045705098
+            ],
+            [
+              0.09658278477989327,
+              0.09658290184593858
+            ],
+            [
+              9.562333793273542,
+              9.562345410785477
+            ]
+          ],
+          "claim": "q<=1.08 geometric enclosure for observed f32 G/sc only; clipping classification/raster/solids remain separate"
+        }
+      },
+      {
+        "instanceIndex": 1,
+        "bounds": {
+          "status": "certified-effective-matrix-envelope",
+          "min": [
+            -152.76851310264217,
+            12.825711499353144,
+            -204.7679785948108
+          ],
+          "max": [
+            -119.38209114540493,
+            33.04382966885989,
+            -182.1698570985487
+          ],
+          "empty": false,
+          "reach": [
+            16.693210978617653,
+            10.109059084753211,
+            11.299060748129675
+          ],
+          "determinantInterval": [
+            0.0005973210024851092,
+            0.0005973214358500928
+          ],
+          "inverseIntervals": [
+            [
+              16.027768329026685,
+              16.02778760668878
+            ],
+            [
+              0.4548754766923423,
+              0.4548760419477561
+            ],
+            [
+              -0.9616026243240479,
+              -0.9616014582127117
+            ],
+            [
+              0.4548754766923423,
+              0.4548760419477561
+            ],
+            [
+              9.71501814102855,
+              9.715029872519212
+            ],
+            [
+              0.1857428278731395,
+              0.1857430786096636
+            ],
+            [
+              -0.9616026243240479,
+              -0.9616014582127117
+            ],
+            [
+              0.1857428278731395,
+              0.1857430786096636
+            ],
+            [
+              10.82831312837222,
+              10.82832616265792
+            ]
+          ],
+          "claim": "q<=1.08 geometric enclosure for observed f32 G/sc only; clipping classification/raster/solids remain separate"
+        }
+      },
+      {
+        "instanceIndex": 3000,
+        "bounds": {
+          "status": "certified-effective-matrix-envelope",
+          "min": [
+            -0.853024738561749,
+            117.59675644857718,
+            -125.90036255889369
+          ],
+          "max": [
+            48.421033161413646,
+            173.6852259732982,
+            -80.37193053192695
+          ],
+          "empty": false,
+          "reach": [
+            24.637028949987524,
+            28.044234762359487,
+            22.76421601348264
+          ],
+          "determinantInterval": [
+            0.00007137517544883489,
+            0.00007137522651075026
+          ],
+          "inverseIntervals": [
+            [
+              23.70587442558422,
+              23.70590268923594
+            ],
+            [
+              0.2058412178063956,
+              0.20584146373838835
+            ],
+            [
+              -0.09635496302183078,
+              -0.09635484724835296
+            ],
+            [
+              0.2058412178063956,
+              0.20584146373838835
+            ],
+            [
+              26.984484816279384,
+              26.984516988711977
+            ],
+            [
+              0.12191876377284788,
+              0.12191890993698305
+            ],
+            [
+              -0.09635496302183078,
+              -0.09635484724835296
+            ],
+            [
+              0.12191876377284788,
+              0.12191890993698305
+            ],
+            [
+              21.904299735779638,
+              21.9043258523378
+            ]
+          ],
+          "claim": "q<=1.08 geometric enclosure for observed f32 G/sc only; clipping classification/raster/solids remain separate"
+        }
+      },
+      {
+        "instanceIndex": 6000,
+        "bounds": {
+          "status": "certified-effective-matrix-envelope",
+          "min": [
+            -39.18160491883271,
+            55.48678859615344,
+            -14.541361272546837
+          ],
+          "max": [
+            9.398314055795389,
+            109.72755161380789,
+            34.43100589534971
+          ],
+          "empty": false,
+          "reach": [
+            24.289959487313876,
+            27.120381508826643,
+            24.4861835839481
+          ],
+          "determinantInterval": [
+            0.00007070318100917511,
+            0.0000707032324047253
+          ],
+          "inverseIntervals": [
+            [
+              23.2733980370953,
+              23.27342605594012
+            ],
+            [
+              -1.8699983859061675,
+              -1.8699961215036696
+            ],
+            [
+              1.0719202944910697,
+              1.0719216057398484
+            ],
+            [
+              -1.8699983859061675,
+              -1.8699961215036696
+            ],
+            [
+              26.028593596166203,
+              26.02862498229739
+            ],
+            [
+              0.21513044655250024,
+              0.21513078995229942
+            ],
+            [
+              1.0719202944910697,
+              1.0719216057398484
+            ],
+            [
+              0.21513044655250024,
+              0.21513078995229942
+            ],
+            [
+              23.536433901526998,
+              23.536462365678965
+            ]
+          ],
+          "claim": "q<=1.08 geometric enclosure for observed f32 G/sc only; clipping classification/raster/solids remain separate"
+        }
+      },
+      {
+        "instanceIndex": 11998,
+        "bounds": {
+          "status": "certified-effective-matrix-envelope",
+          "min": [
+            160.39929902193404,
+            273.760632928107,
+            191.6761936634585
+          ],
+          "max": [
+            187.97969878080053,
+            292.01835877111193,
+            209.68379168810412
+          ],
+          "empty": false,
+          "reach": [
+            13.79019987943202,
+            9.128862921500483,
+            9.003799012321384
+          ],
+          "determinantInterval": [
+            0.001037260501764683,
+            0.0010372612759665023
+          ],
+          "inverseIntervals": [
+            [
+              13.176108755294287,
+              13.176124877179692
+            ],
+            [
+              -1.2098950924920815,
+              -1.2098936125155728
+            ],
+            [
+              -1.004421137743638,
+              -1.0044199091084467
+            ],
+            [
+              -1.2098950924920815,
+              -1.2098936125155728
+            ],
+            [
+              8.69681342111814,
+              8.696824129574075
+            ],
+            [
+              0.25395812485273855,
+              0.25395843550158836
+            ],
+            [
+              -1.004421137743638,
+              -1.0044199091084467
+            ],
+            [
+              0.25395812485273855,
+              0.25395843550158836
+            ],
+            [
+              8.60173184653007,
+              8.601742470368038
+            ]
+          ],
+          "claim": "q<=1.08 geometric enclosure for observed f32 G/sc only; clipping classification/raster/solids remain separate"
+        }
+      },
+      {
+        "instanceIndex": 11999,
+        "bounds": {
+          "status": "certified-effective-matrix-envelope",
+          "min": [
+            188.62228204861557,
+            270.8080997061259,
+            185.71709560266706
+          ],
+          "max": [
+            205.6796588693533,
+            287.67633632903045,
+            201.43497348912993
+          ],
+          "empty": false,
+          "reach": [
+            8.52868841036748,
+            8.434118311450286,
+            7.858938943230085
+          ],
+          "determinantInterval": [
+            0.001987582782523694,
+            0.0019875842054695877
+          ],
+          "inverseIntervals": [
+            [
+              8.205647697406214,
+              8.205657486794374
+            ],
+            [
+              0.02708893811742323,
+              0.02708897251993908
+            ],
+            [
+              0.13014758756992037,
+              0.13014774324104603
+            ],
+            [
+              0.02708893811742323,
+              0.02708897251993908
+            ],
+            [
+              8.114693059923402,
+              8.114702740896098
+            ],
+            [
+              -0.12651509629245963,
+              -0.12651494494669285
+            ],
+            [
+              0.13014758756992037,
+              0.13014774324104603
+            ],
+            [
+              -0.12651509629245963,
+              -0.12651494494669285
+            ],
+            [
+              7.560079976788893,
+              7.560088994208652
+            ]
+          ],
+          "claim": "q<=1.08 geometric enclosure for observed f32 G/sc only; clipping classification/raster/solids remain separate"
+        }
+      }
+    ],
+    "rasterCertified": false
+  },
+  "ok": true,
+  "qualification": {
+    "exhaustiveDescriptors": true,
+    "trueRendererFrame": true,
+    "canonicalSourceFullCAP": true,
+    "fragments": false,
+    "rasterCoverage": false,
+    "h28ActualSupport": false,
+    "G": false,
+    "O": false
+  },
+  "shaderSources": [
+    {
+      "label": "ssfr.sph",
+      "sameExport": true,
+      "sha256": "ed32ccc981e7be8267ae8d739645c2376b878071808e59fdd38301a23578794f",
+      "exportSha256": "ed32ccc981e7be8267ae8d739645c2376b878071808e59fdd38301a23578794f",
+      "artifact": {
+        "file": "output/playwright/ink-appearance-3d-proxy/murutoia-ssfr-sph-ed32ccc981e7be82.wgsl",
+        "bytes": 10163,
+        "sha256": "ed32ccc981e7be8267ae8d739645c2376b878071808e59fdd38301a23578794f",
+        "provenance": "observed createShaderModule descriptor.code"
+      }
+    },
+    {
+      "label": "m5.proxy.harness.read-storage",
+      "sameExport": true,
+      "sha256": "07c05979ca46e4f220a8f0e2b8eede782f7f9e5f3dd53f0425ee789affeb2f4d",
+      "exportSha256": "07c05979ca46e4f220a8f0e2b8eede782f7f9e5f3dd53f0425ee789affeb2f4d",
+      "artifact": {
+        "file": "output/playwright/ink-appearance-3d-proxy/murutoia-m5-proxy-harness-read-storage-07c05979ca46e4f2.wgsl",
+        "bytes": 332,
+        "sha256": "07c05979ca46e4f220a8f0e2b8eede782f7f9e5f3dd53f0425ee789affeb2f4d",
+        "provenance": "observed createShaderModule descriptor.code"
+      }
+    },
+    {
+      "label": "ink3d.proxy.exact-producer",
+      "sameExport": true,
+      "sha256": "0b47cd5e6b26a55d5bfac675e164bc8414365194d8a047b53e14f0ebafae1753",
+      "exportSha256": "0b47cd5e6b26a55d5bfac675e164bc8414365194d8a047b53e14f0ebafae1753",
+      "artifact": {
+        "file": "output/playwright/ink-appearance-3d-proxy/murutoia-ink3d-proxy-exact-producer-0b47cd5e6b26a55d.wgsl",
+        "bytes": 15905,
+        "sha256": "0b47cd5e6b26a55d5bfac675e164bc8414365194d8a047b53e14f0ebafae1753",
+        "provenance": "observed createShaderModule descriptor.code"
+      }
+    }
+  ]
+}

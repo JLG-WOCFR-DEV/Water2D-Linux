@@ -1,0 +1,40 @@
+{
+  "name": "proxy-held-map-device-destroy",
+  "phase": "intent-after-real-map-before-invalidation",
+  "action": "device-destroy",
+  "expected": "aborted",
+  "mapped": {
+    "artifact": {
+      "file": "output/playwright/ink-appearance-3d-proxy/murw36i2-proxy-held-map-device-destroy-actually-mapped-package-before-invalidation.u32",
+      "bytes": 960256,
+      "sha256": "2c66dfc05c31eafa40e01b865a7fc5978363aad10b9e9ef70d6fc84cc4dafb27"
+    },
+    "bytes": 960256,
+    "mapState": "mapped",
+    "rangeCalls": 1
+  },
+  "ownerResident": 960576,
+  "ownerSimultaneous": 1920832,
+  "source": {
+    "enabled": true,
+    "epoch": 17,
+    "revision": 3,
+    "submittedRevision": 3,
+    "executedRevision": 3,
+    "capacity": 12000,
+    "residentBytes": 668352,
+    "profile": {
+      "schema": 1,
+      "speciesId": 1,
+      "reference": "artistic-dilute",
+      "absorptionPerUnitAtReference": [
+        0.04,
+        0.02,
+        0.01
+      ],
+      "diffusionPerSecond": 0
+    },
+    "faulted": false,
+    "closed": false
+  }
+}

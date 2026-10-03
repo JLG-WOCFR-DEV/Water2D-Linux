@@ -1,0 +1,35 @@
+{
+  "name": "proxy-held-map-renderer-close",
+  "phase": "delivery-before-assert",
+  "result": {
+    "ok": false,
+    "error": {
+      "name": "InkProxyError3D",
+      "reason": "stale",
+      "message": "stale",
+      "stack": "InkProxyError3D: stale\n    at InkProxyGpu3D.deliveryCheck (http://127.0.0.1:4186/src/inkProxyGpu3d.ts?t=1790999061747:393:94)\n    at InkProxyGpu3D.readDescriptors (http://127.0.0.1:4186/src/inkProxyGpu3d.ts?t=1790999061747:457:9)"
+    }
+  },
+  "cleanup": {
+    "stage": {
+      "id": 114,
+      "label": "ink3d.proxy.descriptor-stage",
+      "size": 960256,
+      "usage": 9,
+      "destroyed": true
+    },
+    "oracleResident": 0,
+    "oracleStage": 0,
+    "ownerResident": 960576,
+    "ownerSimultaneous": 960576
+  },
+  "actualMapResolved": true,
+  "rangeCalls": 1,
+  "rangeCallsBeforeInvalidation": 1,
+  "afterMutation": {
+    "status": "complete",
+    "resident": 960576,
+    "simultaneous": 1920832,
+    "mapState": "mapped"
+  }
+}

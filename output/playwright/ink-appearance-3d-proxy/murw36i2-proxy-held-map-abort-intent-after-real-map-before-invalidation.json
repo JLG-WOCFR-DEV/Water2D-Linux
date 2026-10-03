@@ -1,0 +1,40 @@
+{
+  "name": "proxy-held-map-abort",
+  "phase": "intent-after-real-map-before-invalidation",
+  "action": "abort",
+  "expected": "aborted",
+  "mapped": {
+    "artifact": {
+      "file": "output/playwright/ink-appearance-3d-proxy/murw36i2-proxy-held-map-abort-actually-mapped-package-before-invalidation.u32",
+      "bytes": 960256,
+      "sha256": "b419cefbb76a35792f525a53fc2d8db710ae20d7a323403c459784b1a9f8c8bf"
+    },
+    "bytes": 960256,
+    "mapState": "mapped",
+    "rangeCalls": 1
+  },
+  "ownerResident": 960576,
+  "ownerSimultaneous": 1920832,
+  "source": {
+    "enabled": true,
+    "epoch": 16,
+    "revision": 3,
+    "submittedRevision": 3,
+    "executedRevision": 3,
+    "capacity": 12000,
+    "residentBytes": 668352,
+    "profile": {
+      "schema": 1,
+      "speciesId": 1,
+      "reference": "artistic-dilute",
+      "absorptionPerUnitAtReference": [
+        0.04,
+        0.02,
+        0.01
+      ],
+      "diffusionPerSecond": 0
+    },
+    "faulted": false,
+    "closed": false
+  }
+}

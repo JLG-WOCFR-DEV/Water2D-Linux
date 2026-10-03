@@ -1,0 +1,29 @@
+{
+  "name": "proxy-gpu-fault-material-state",
+  "phase": "diagnostic-before-assert",
+  "raw": {
+    "file": "output/playwright/ink-appearance-3d-proxy/murw36i2-proxy-gpu-fault-material-state-actual-fault-diagnostic.u32",
+    "bytes": 64,
+    "sha256": "96090e7cbdbf46d461092474b2ec6e311bc798c17aac04f75199e932b00c6e02"
+  },
+  "words": [
+    1,
+    2048,
+    1,
+    600,
+    600,
+    0,
+    0,
+    11400,
+    0,
+    0,
+    0,
+    12000,
+    6,
+    3,
+    3,
+    0
+  ],
+  "status": "faulted",
+  "faultFlags": 2048
+}

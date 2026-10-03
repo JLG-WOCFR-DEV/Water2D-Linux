@@ -1,0 +1,1092 @@
+{
+  "ok": true,
+  "phase": "m5-proxy-selection-lifecycle-summary",
+  "generatedAt": "2026-10-03T04:41:01.362Z",
+  "selection": {
+    "job": "tmp_4897e273",
+    "exitCode": 0,
+    "report": "proxy-gpu-result-history-6.json",
+    "reportSha256": "88416982a115894743be8b27da7e1a8ca34b685dabd55a3e09999c872fbb8110",
+    "hardware": [
+      {
+        "name": "actual32770-three-draw-branches",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      {
+        "name": "actual12000-grow36096-proxy-rebind",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      }
+    ],
+    "observations": [
+      {
+        "name": "selection32770-surface-indirect",
+        "capacity": 36096,
+        "liveCount": 32770,
+        "draw": [
+          6,
+          20606,
+          0,
+          0
+        ],
+        "kind": 2,
+        "stride": 8,
+        "counts": {
+          "candidates": 20606,
+          "valid": 18872,
+          "absent": 1734,
+          "invalid": 0,
+          "horsDraw": 15490,
+          "surface": 18872,
+          "bulkWall": 0,
+          "inverseUncertified": 0
+        },
+        "maximumOrdinaryError": 0.00003516275103265798,
+        "maximumExtentError": 0.000007443575405829961,
+        "materialResidentBytes": 1927360,
+        "proxyResidentBytes": 2888256,
+        "oracleStorageBytes": 6097296,
+        "oracleStagingBytes": 6097296,
+        "descriptorStagingBytes": 2887936
+      },
+      {
+        "name": "selection32770-normal-indirect",
+        "capacity": 36096,
+        "liveCount": 32770,
+        "draw": [
+          6,
+          32770,
+          0,
+          0
+        ],
+        "kind": 1,
+        "stride": 1,
+        "counts": {
+          "candidates": 32770,
+          "valid": 32770,
+          "absent": 0,
+          "invalid": 0,
+          "horsDraw": 3326,
+          "surface": 0,
+          "bulkWall": 0,
+          "inverseUncertified": 0
+        },
+        "maximumOrdinaryError": 0.00003516275103265798,
+        "maximumExtentError": 0.000008597222020512163,
+        "materialResidentBytes": 1927360,
+        "proxyResidentBytes": 2888256,
+        "oracleStorageBytes": 6097296,
+        "oracleStagingBytes": 6097296,
+        "descriptorStagingBytes": 2887936
+      },
+      {
+        "name": "selection32770-explicit-stride4",
+        "capacity": 36096,
+        "liveCount": 32770,
+        "draw": [
+          6,
+          8193,
+          0,
+          0
+        ],
+        "kind": 0,
+        "stride": 4,
+        "counts": {
+          "candidates": 8193,
+          "valid": 8193,
+          "absent": 0,
+          "invalid": 0,
+          "horsDraw": 27903,
+          "surface": 0,
+          "bulkWall": 0,
+          "inverseUncertified": 0
+        },
+        "maximumOrdinaryError": 0.00003637220163454913,
+        "maximumExtentError": 0.000009185236145015097,
+        "materialResidentBytes": 1927360,
+        "proxyResidentBytes": 2888256,
+        "oracleStorageBytes": 6097280,
+        "oracleStagingBytes": 6097280,
+        "descriptorStagingBytes": 2887936
+      },
+      {
+        "name": "proxy-grow12000-before",
+        "capacity": 12000,
+        "liveCount": 12000,
+        "draw": [
+          6,
+          12000,
+          0,
+          0
+        ],
+        "kind": 1,
+        "stride": 1,
+        "counts": {
+          "candidates": 12000,
+          "valid": 12000,
+          "absent": 0,
+          "invalid": 0,
+          "horsDraw": 0,
+          "surface": 0,
+          "bulkWall": 0,
+          "inverseUncertified": 0
+        },
+        "maximumOrdinaryError": 0.000016032581726221906,
+        "maximumExtentError": 0.000008144028829093486,
+        "materialResidentBytes": 668352,
+        "proxyResidentBytes": 960576,
+        "oracleStorageBytes": 2016416,
+        "oracleStagingBytes": 2016416,
+        "descriptorStagingBytes": 960256
+      },
+      {
+        "name": "proxy-grow36096-after-three-steps",
+        "capacity": 36096,
+        "liveCount": 12000,
+        "draw": [
+          6,
+          12000,
+          0,
+          0
+        ],
+        "kind": 1,
+        "stride": 1,
+        "counts": {
+          "candidates": 12000,
+          "valid": 12000,
+          "absent": 0,
+          "invalid": 0,
+          "horsDraw": 24096,
+          "surface": 0,
+          "bulkWall": 0,
+          "inverseUncertified": 0
+        },
+        "maximumOrdinaryError": 0.000018677740456496394,
+        "maximumExtentError": 0.000007481986507684724,
+        "materialResidentBytes": 1927360,
+        "proxyResidentBytes": 2888256,
+        "oracleStorageBytes": 6064544,
+        "oracleStagingBytes": 6064544,
+        "descriptorStagingBytes": 2887936
+      }
+    ],
+    "drawDescriptorsCompared": 85569,
+    "outsideDrawSlotsCompared": 70815,
+    "maximumOrdinaryError": 0.00003637220163454913,
+    "maximumExtentError": 0.000009185236145015097,
+    "absentInterior": 1734,
+    "sourceBitExactAcrossDraws": true,
+    "controlledStrideRedDiscriminant": true,
+    "growth": {
+      "changed": true,
+      "previousCapacity": 12000,
+      "capacity": 36096,
+      "preservedCount": 12000
+    },
+    "oldPublicationStale": true,
+    "qualification": {
+      "acquisition": true,
+      "sourceFullCAP": true,
+      "allDrawDescriptors": true,
+      "drawSelection": true,
+      "growthRebind": true,
+      "fragments": false,
+      "raster": false,
+      "h28ActualSupport": false,
+      "coverage99": false,
+      "coverage999Plume": false,
+      "G": false,
+      "O": false,
+      "application": false
+    }
+  },
+  "lifecycle": {
+    "job": "tmp_145e9707",
+    "exitCode": 0,
+    "report": "proxy-gpu-result.json",
+    "reportSha256": "accf6a697188daf99221449aec8a854443ba6e58fadbaad022b9c1b5ec443d07",
+    "browserVersion": "153.0.8010.12",
+    "hardware": [
+      {
+        "name": "proxy-scope-allocation",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      {
+        "name": "proxy-budget-resident",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      {
+        "name": "proxy-budget-full-stage",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      {
+        "name": "proxy-gpu-fault-alive",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      {
+        "name": "proxy-gpu-fault-draw",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      {
+        "name": "proxy-gpu-fault-material-state",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      {
+        "name": "proxy-held-map-invalidate-owner",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      {
+        "name": "proxy-held-map-reset-source",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      {
+        "name": "proxy-held-map-physical-publication",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      {
+        "name": "proxy-held-map-renderer-rebind",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      {
+        "name": "proxy-held-map-guide-publication",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      {
+        "name": "proxy-held-map-source-close",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      {
+        "name": "proxy-held-map-renderer-close",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      {
+        "name": "proxy-held-map-owner-close",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      {
+        "name": "proxy-held-map-abort",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      },
+      {
+        "name": "proxy-held-map-device-destroy",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "descriptor": {
+          "requiredLimits": {
+            "maxStorageBuffersPerShaderStage": 10
+          }
+        },
+        "adapterLimits": {
+          "maxBufferSize": 4294967292,
+          "maxStorageBufferBindingSize": 4294967292,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "deviceLimits": {
+          "maxBufferSize": 268435456,
+          "maxStorageBufferBindingSize": 134217728,
+          "maxStorageBuffersPerShaderStage": 10,
+          "maxUniformBufferBindingSize": 65536,
+          "minUniformBufferOffsetAlignment": 256,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxTextureDimension2D": 8192,
+          "maxTextureDimension3D": 2048,
+          "maxBindingsPerBindGroup": 1000
+        },
+        "features": [
+          "core-features-and-limits"
+        ],
+        "freshAdapterPerDevice": true
+      }
+    ],
+    "cases": [
+      {
+        "name": "proxy-scope-allocation",
+        "scopedValidationFailure": true,
+        "candidateBuffersDestroyed": 3,
+        "OOMClaim": false
+      },
+      {
+        "name": "proxy-budget-resident",
+        "actualFillerBytes": 31925508,
+        "fullStagingAdmission": false,
+        "refusalBeforeEffects": true
+      },
+      {
+        "name": "proxy-budget-full-stage",
+        "actualFillerBytes": 64519684,
+        "fullStagingAdmission": true,
+        "refusalBeforeEffects": true
+      },
+      {
+        "name": "proxy-gpu-fault-alive",
+        "controlledFaultFlag": 1024,
+        "oldZeroRawWord": 0,
+        "stickyHostFault": true
+      },
+      {
+        "name": "proxy-gpu-fault-draw",
+        "controlledFaultFlag": 4096,
+        "oldZeroRawWord": 0,
+        "stickyHostFault": true
+      },
+      {
+        "name": "proxy-gpu-fault-material-state",
+        "controlledFaultFlag": 2048,
+        "oldZeroRawWord": 0,
+        "stickyHostFault": true
+      },
+      {
+        "name": "proxy-held-map-invalidate-owner",
+        "action": "invalidate-owner",
+        "expectedRefusal": "stale",
+        "actualMapResolved": true,
+        "mapBytes": 960256,
+        "mappedRangeAccessesBeforeInvalidation": 1,
+        "mappedRangeAccessesAfterInvalidation": 0,
+        "stageDestroyed": true,
+        "expectedDeviceLoss": false
+      },
+      {
+        "name": "proxy-held-map-reset-source",
+        "action": "reset-source",
+        "expectedRefusal": "stale",
+        "actualMapResolved": true,
+        "mapBytes": 960256,
+        "mappedRangeAccessesBeforeInvalidation": 1,
+        "mappedRangeAccessesAfterInvalidation": 0,
+        "stageDestroyed": true,
+        "expectedDeviceLoss": false
+      },
+      {
+        "name": "proxy-held-map-physical-publication",
+        "action": "physical-publication",
+        "expectedRefusal": "stale",
+        "actualMapResolved": true,
+        "mapBytes": 960256,
+        "mappedRangeAccessesBeforeInvalidation": 1,
+        "mappedRangeAccessesAfterInvalidation": 0,
+        "stageDestroyed": true,
+        "expectedDeviceLoss": false
+      },
+      {
+        "name": "proxy-held-map-renderer-rebind",
+        "action": "renderer-rebind",
+        "expectedRefusal": "stale",
+        "actualMapResolved": true,
+        "mapBytes": 960256,
+        "mappedRangeAccessesBeforeInvalidation": 1,
+        "mappedRangeAccessesAfterInvalidation": 0,
+        "stageDestroyed": true,
+        "expectedDeviceLoss": false
+      },
+      {
+        "name": "proxy-held-map-guide-publication",
+        "action": "guide-publication",
+        "expectedRefusal": "stale",
+        "actualMapResolved": true,
+        "mapBytes": 960256,
+        "mappedRangeAccessesBeforeInvalidation": 1,
+        "mappedRangeAccessesAfterInvalidation": 0,
+        "stageDestroyed": true,
+        "expectedDeviceLoss": false
+      },
+      {
+        "name": "proxy-held-map-source-close",
+        "action": "source-close",
+        "expectedRefusal": "stale",
+        "actualMapResolved": true,
+        "mapBytes": 960256,
+        "mappedRangeAccessesBeforeInvalidation": 1,
+        "mappedRangeAccessesAfterInvalidation": 0,
+        "stageDestroyed": true,
+        "expectedDeviceLoss": false
+      },
+      {
+        "name": "proxy-held-map-renderer-close",
+        "action": "renderer-close",
+        "expectedRefusal": "stale",
+        "actualMapResolved": true,
+        "mapBytes": 960256,
+        "mappedRangeAccessesBeforeInvalidation": 1,
+        "mappedRangeAccessesAfterInvalidation": 0,
+        "stageDestroyed": true,
+        "expectedDeviceLoss": false
+      },
+      {
+        "name": "proxy-held-map-owner-close",
+        "action": "owner-close",
+        "expectedRefusal": "aborted",
+        "actualMapResolved": true,
+        "mapBytes": 960256,
+        "mappedRangeAccessesBeforeInvalidation": 1,
+        "mappedRangeAccessesAfterInvalidation": 0,
+        "stageDestroyed": true,
+        "expectedDeviceLoss": false
+      },
+      {
+        "name": "proxy-held-map-abort",
+        "action": "abort",
+        "expectedRefusal": "aborted",
+        "actualMapResolved": true,
+        "mapBytes": 960256,
+        "mappedRangeAccessesBeforeInvalidation": 1,
+        "mappedRangeAccessesAfterInvalidation": 0,
+        "stageDestroyed": true,
+        "expectedDeviceLoss": false
+      },
+      {
+        "name": "proxy-held-map-device-destroy",
+        "action": "device-destroy",
+        "expectedRefusal": "aborted",
+        "actualMapResolved": true,
+        "mapBytes": 960256,
+        "mappedRangeAccessesBeforeInvalidation": 1,
+        "mappedRangeAccessesAfterInvalidation": 0,
+        "stageDestroyed": true,
+        "expectedDeviceLoss": true
+      }
+    ],
+    "nativeCompletedMaps": 10,
+    "allTaggedResourcesDestroyed": true,
+    "qualification": {
+      "acquisition": false,
+      "sourceFullCAP": false,
+      "allDrawDescriptors": false,
+      "drawSelection": false,
+      "growthRebind": false,
+      "realScopes": true,
+      "realCompletedMaps": true,
+      "faults": true,
+      "fragments": false,
+      "raster": false,
+      "h28ActualSupport": false,
+      "coverage99": false,
+      "coverage999Plume": false,
+      "G": false,
+      "O": false,
+      "application": false
+    }
+  },
+  "scope": "Summary of actual draw acquisition and controlled safety/lifecycle cases; no fragment/raster/support certification, native ink image or performance qualification."
+}

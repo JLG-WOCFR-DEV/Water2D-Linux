@@ -1,0 +1,14 @@
+{
+  "name": "proxy-held-map-device-destroy",
+  "phase": "mutation-before-release",
+  "afterMutation": {
+    "status": "closed",
+    "resident": 960576,
+    "simultaneous": 1920832,
+    "loss": {
+      "reason": "destroyed",
+      "message": "Device was destroyed."
+    },
+    "mapState": "unmapped"
+  }
+}

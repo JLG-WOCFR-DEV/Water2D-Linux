@@ -1,0 +1,26 @@
+{
+  "name": "nominal-ssfr-12000",
+  "phase": "real-injection",
+  "command": {
+    "epoch": 3,
+    "center": [
+      16.387069702148438,
+      82.1513900756836,
+      8.55547046661377
+    ],
+    "radius": 32,
+    "dose01": 0.9
+  },
+  "anchor": {
+    "originalSlot": 6000,
+    "stableId": 3056,
+    "liveCount": 12000,
+    "epoch": 3,
+    "source": "actual pre-injection snapshot position/ID, before addInk and next frame"
+  },
+  "addResult": {
+    "ok": true,
+    "epoch": 3,
+    "revision": 4
+  }
+}

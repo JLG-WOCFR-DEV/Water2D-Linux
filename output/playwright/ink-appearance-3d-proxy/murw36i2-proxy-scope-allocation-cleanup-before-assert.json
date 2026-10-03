@@ -1,0 +1,30 @@
+{
+  "name": "proxy-scope-allocation",
+  "phase": "cleanup-before-assert",
+  "owned": [
+    {
+      "id": 99,
+      "label": "ink3d.proxy.package",
+      "size": 960256,
+      "usage": 0,
+      "destroyed": true
+    },
+    {
+      "id": 100,
+      "label": "ink3d.proxy.control",
+      "size": 256,
+      "usage": 200,
+      "destroyed": true
+    },
+    {
+      "id": 101,
+      "label": "ink3d.proxy.diagnostic-stage",
+      "size": 64,
+      "usage": 9,
+      "destroyed": true
+    }
+  ],
+  "oracleResident": 0,
+  "oracleStage": 0,
+  "ownerResident": 0
+}

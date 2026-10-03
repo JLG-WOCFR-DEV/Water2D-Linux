@@ -1,0 +1,40 @@
+{
+  "name": "proxy-held-map-renderer-rebind",
+  "phase": "intent-after-real-map-before-invalidation",
+  "action": "renderer-rebind",
+  "expected": "stale",
+  "mapped": {
+    "artifact": {
+      "file": "output/playwright/ink-appearance-3d-proxy/murw36i2-proxy-held-map-renderer-rebind-actually-mapped-package-before-invalidation.u32",
+      "bytes": 960256,
+      "sha256": "e47ec1ca3d925ab2812a060326ef5b629c958ef3139af1515935478be59e4339"
+    },
+    "bytes": 960256,
+    "mapState": "mapped",
+    "rangeCalls": 1
+  },
+  "ownerResident": 960576,
+  "ownerSimultaneous": 1920832,
+  "source": {
+    "enabled": true,
+    "epoch": 11,
+    "revision": 3,
+    "submittedRevision": 3,
+    "executedRevision": 3,
+    "capacity": 12000,
+    "residentBytes": 668352,
+    "profile": {
+      "schema": 1,
+      "speciesId": 1,
+      "reference": "artistic-dilute",
+      "absorptionPerUnitAtReference": [
+        0.04,
+        0.02,
+        0.01
+      ],
+      "diffusionPerSecond": 0
+    },
+    "faulted": false,
+    "closed": false
+  }
+}

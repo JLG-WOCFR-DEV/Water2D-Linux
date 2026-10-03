@@ -315,8 +315,19 @@ export class Sim3D {
     if(!this.ink)throw new MaterialError(this.materialClosed?'aborted':'unsupported');
     if(this.materialIncomplete||this.flex||this.ipbf)throw new MaterialError('unsupported');
     return this.ink.withRenderPublication(lease,publication=>{
-      const identity=this.inkSourceIdentity(publication.ownerGeneration);
-      const source:Readonly<InkRenderSource3D>={identity,
+      const owner=this.ink!,identity=this.inkSourceIdentity(publication.ownerGeneration);
+      const source:Readonly<InkRenderSource3D>={identity,isBorrowed:()=>owner.renderBorrowed,isCurrent:(requireDerivatives=false)=>{
+        if(this.ink!==owner||this.materialClosed||this.materialActivating||owner.closed||owner.terminalFaulted
+          ||this.materialIncomplete||this.flex||this.ipbf)return false;
+        return sameInkSourceIdentity3D(identity,this.inkSourceIdentity(publication.ownerGeneration))
+          &&this.pvBuf===source.pv&&this.aliveBuf===source.alive&&owner.current===source.material&&this.statsBuf===source.counters
+          &&source.boxMin.every((v,i)=>v===this.boxMin[i])&&source.boxMax.every((v,i)=>v===this.boxMax[i])
+          &&(!requireDerivatives||(this.renderProducerCurrent&&!this.spawnRenderDirty
+            &&this.inkProducerPhysicalRevision===this.inkPhysicalRevision
+            &&source.proxies.positions===(this.smoothBuf??this.outBuf)&&source.proxies.anisotropy===this.gBuf
+            &&source.proxies.renderIndices===this.renderIndexBuf&&source.proxies.renderIndirect===this.renderIndirectBuf
+            &&source.proxies.selected===this.renderSelectionActive));
+      },
         pv:this.pvBuf,alive:this.aliveBuf,material:publication.material,counters:this.statsBuf,
         materialStateGPU:publication.state,profile:this.ink!.profile,materialResidentBytes:this.ink!.residentBytes,
         seconds:this.materialSeconds,boxMin:[...this.boxMin],boxMax:[...this.boxMax],emitter:this.emitCenter3(),

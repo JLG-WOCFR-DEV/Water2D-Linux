@@ -1,0 +1,36 @@
+{
+  "name": "nominal-hybrid-12000",
+  "phase": "real-injection",
+  "command": {
+    "epoch": 4,
+    "center": [
+      -15.017823219299316,
+      82.7705078125,
+      10.414576530456543
+    ],
+    "radius": 32,
+    "dose01": 0.9
+  },
+  "anchor": {
+    "originalSlot": 6000,
+    "stableId": 3054,
+    "liveCount": 12000,
+    "epoch": 4,
+    "source": "actual pre-injection snapshot position/ID, before addInk and next frame"
+  },
+  "addResult": {
+    "ok": true,
+    "epoch": 4,
+    "revision": 4
+  },
+  "flushResult": {
+    "ok": true,
+    "epoch": 4,
+    "revision": 4
+  },
+  "validateResult": {
+    "ok": true,
+    "epoch": 4,
+    "revision": 4
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "proxy-budget-full-stage",
+  "phase": "reservation-intent-before-allocation",
+  "bytes": 64519684,
+  "kind": "real unrelated staging buffer",
+  "reservedByHarness": true,
+  "expectedRefusal": "budget"
+}

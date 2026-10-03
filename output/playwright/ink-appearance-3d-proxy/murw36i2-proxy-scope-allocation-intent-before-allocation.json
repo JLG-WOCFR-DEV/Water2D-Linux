@@ -1,0 +1,7 @@
+{
+  "name": "proxy-scope-allocation",
+  "phase": "intent-before-allocation",
+  "target": "candidate package createBuffer usage",
+  "injectedUsage": 0,
+  "expected": "validation scope rejection, no uncaptured error"
+}

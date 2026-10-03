@@ -22,7 +22,7 @@ describe('independent SSFR reconstruction controls', () => {
 
   it('writes both depth directions without changing the thickness or curvature kernel', () => {
     const writes: number[][] = [];
-    const renderer = {
+    const renderer = Object.assign(Object.create(Render3D.prototype), {
       fw: 480, fh: 270, ptR: 15, flyEye: null, target: [0, 0, 0],
       _camBasis: () => ({ eye: [0, 0, 900] }),
       ssfr: { range: 40 },
@@ -30,7 +30,7 @@ describe('independent SSFR reconstruction controls', () => {
         writes.push(Array.from(data));
       } } },
       depthRadiusScale: 1, depthMaxRadiusPx: 16, thicknessBlurIterations: 1,
-    };
+    });
     Render3D.prototype._writeNrDir.call(renderer as unknown as Render3D);
     const defaults = writes.splice(0);
     renderer.depthRadiusScale = 0.5;

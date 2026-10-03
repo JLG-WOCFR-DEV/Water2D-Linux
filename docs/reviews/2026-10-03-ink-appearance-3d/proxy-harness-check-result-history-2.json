@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "phase": "proxy-harness-syntax-lint",
+  "generatedAt": "2026-10-03T03:50:15.480Z",
+  "softwareJob": "tmp_35daa90a",
+  "sourceAndTestFiles": 312,
+  "sourceAndTestsUnchanged": true,
+  "harnessHashes": {
+    "docs/reviews/2026-10-03-ink-appearance-3d/browser-field-probe.mjs": "b928994e9a0e226ae8f0232ae76929deefda4088e1b0339ccae33c47d67e2b91",
+    "docs/reviews/2026-10-03-ink-appearance-3d/browser-proxy-probe.mjs": "58042f6c2f9a9e33bab669a7e83d0dece42cec2d33aea3241c7899a1f8a9941b",
+    "docs/reviews/2026-10-03-ink-appearance-3d/cpu-proxy-oracle.mjs": "8e4865660ea32104e7be89ec01b804cc8659bca092c07783362fe86abfbfe83a",
+    "docs/reviews/2026-10-03-ink-appearance-3d/create-baseline.mjs": "ccf6340352f2acd9c9b5f9f5ee7d0ac4701a5f5ab6ba32553539f7babcccd9e9",
+    "docs/reviews/2026-10-03-ink-appearance-3d/field-probe.mjs": "33ed5e5d3bf81b7365be06903f410e40c983ef88a0eb188ec039964f86f72b00",
+    "docs/reviews/2026-10-03-ink-appearance-3d/oracle-cases.mjs": "ff2c365c7140e2e79dfe296f251cf1cf9e26c14ec6a69c3c6f14b1be48d28e55",
+    "docs/reviews/2026-10-03-ink-appearance-3d/oracle.mjs": "7512069f20565f757f47634375daf3f467916e105bf8c2c35b449570803f5367",
+    "docs/reviews/2026-10-03-ink-appearance-3d/proxy-evidence-check.mjs": "5903460cd3a159a5b2fca0b7d1f89a81495475de3c7afbcf9b2387ce15e05029",
+    "docs/reviews/2026-10-03-ink-appearance-3d/proxy-oracle.mjs": "7c34e05b7d11e609d260059f7fa8f8e0058c0095344d34e65483ca0663984b42",
+    "docs/reviews/2026-10-03-ink-appearance-3d/proxy-probe.mjs": "f138f81d32061235fc08fc926084f84cb3f08efcae086a2944d13878a7fe2d8d",
+    "docs/reviews/2026-10-03-ink-appearance-3d/record-proxy-software-copy.mjs": "ba7d5f8cde1b976616cb8461550017fd0f500c7bb8f4f1f528d317b7fa8fe9b7",
+    "docs/reviews/2026-10-03-ink-appearance-3d/record-software-copy.mjs": "d5a6a80f058ab477adcb79358f2c781f2287f896fc0e783abe073590a479fdab",
+    "docs/reviews/2026-10-03-ink-appearance-3d/run-cpu-oracle.mjs": "3c5749295b254b890dbfb14454f7ae9f5e87ad97a93e53a0094d5495d74af04b",
+    "docs/reviews/2026-10-03-ink-appearance-3d/run-cpu-proxy-oracle.mjs": "ddeb0cb7a5b61789528177a00f2bd350eedc95f5e8a8294521923cb385e78671"
+  },
+  "harnessFiles": 14,
+  "qualification": "Syntax and lint only, no WGSL compilation, CPU oracle replay, product test replay or GPU qualification."
+}
