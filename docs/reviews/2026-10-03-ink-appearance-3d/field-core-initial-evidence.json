@@ -1,0 +1,1206 @@
+{
+  "ok": true,
+  "phase": "m5-source-field-core",
+  "base": "4a0beb182b86448f203e3f37dde43f171a73e36c",
+  "verificationJob": null,
+  "generatedAt": "2026-10-03T02:19:06.330Z",
+  "software": {
+    "job": "tmp_f211f7c2",
+    "exitCode": 0,
+    "tests": 1154,
+    "testFiles": 154,
+    "sourceAndTestFiles": 310,
+    "m4ProgramsUnchanged": true,
+    "protectedFiles": {
+      "src/shaders/3d/kernels.ts": "e5391ec31cbc593f471aa41c9c9bbf496a018b1badb5b011c47c258a3554bb6e",
+      "src/wgslComp.ts": "c90db08f997e87dce55f855699790fe3af45897b929160ec3f26c46ed649e90f",
+      "src/inkDiffusion2d.ts": "6df7726ce98013639cfb737c2461e3dc3ac27e7d38faf3051a46bf4ed9388dc9",
+      "src/inkDiffusionGpu2d.ts": "685933b409a2ce5ae878fa2d7d207c7784229414f29828d98a062629d3ca3285",
+      "src/opticalWorldGeometry.ts": "4bfb04759288ba7b2ec2760b11cc63668864704e3d6d06eb6acf0e09ae05ef89",
+      "src/opticalWorldGeometryWgsl.ts": "f17d8e10e49e60c369494c21bef5edc18380616f9f9581231f8d8b1c142ed7d9",
+      "src/opticalWorldTransport.ts": "336ec6e2fb8b2569435ca518a33bd6767258a43c195bfeab3517caa733c9e593"
+    }
+  },
+  "cpuReference": {
+    "job": "tmp_43629ac4",
+    "exitCode": 0,
+    "cases": 16,
+    "productionOptics": false
+  },
+  "compiledWGSLHash": "bd614d19b961d802e1701f0eb51e1d5350209196c912007ccdd30bdf04c5aac1",
+  "campaigns": [
+    {
+      "scope": "nominal",
+      "job": "tmp_83394c5f",
+      "exitCode": 0,
+      "report": "field-gpu-result-history-1.json",
+      "reportSha256": "f3dc94e20ffa9b9b7d4ad2bd90f8e78d321527094ff0dc19f1a2fe1437de2941",
+      "browserVersion": "153.0.8010.12",
+      "deviceEvidence": [
+        {
+          "name": "nominal600",
+          "freshAdapterRequested": true,
+          "descriptor": {
+            "requiredLimits": {
+              "maxStorageBuffersPerShaderStage": 10
+            }
+          },
+          "adapterInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "limits": {
+            "maxTextureDimension3D": 2048,
+            "maxStorageBuffersPerShaderStage": 10,
+            "maxStorageTexturesPerShaderStage": 4,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxBufferSize": 268435456,
+            "maxComputeWorkgroupsPerDimension": 65535,
+            "minUniformBufferOffsetAlignment": 256
+          }
+        },
+        {
+          "name": "nominal12000",
+          "freshAdapterRequested": true,
+          "descriptor": {
+            "requiredLimits": {
+              "maxStorageBuffersPerShaderStage": 10
+            }
+          },
+          "adapterInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "limits": {
+            "maxTextureDimension3D": 2048,
+            "maxStorageBuffersPerShaderStage": 10,
+            "maxStorageTexturesPerShaderStage": 4,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxBufferSize": 268435456,
+            "maxComputeWorkgroupsPerDimension": 65535,
+            "minUniformBufferOffsetAlignment": 256
+          }
+        }
+      ],
+      "rawFiles": 24,
+      "metadataFiles": 12,
+      "sourcesUnchanged": true
+    },
+    {
+      "scope": "fixtures",
+      "job": "tmp_45e5422a",
+      "exitCode": 0,
+      "report": "field-gpu-result-history-2.json",
+      "reportSha256": "280918f2a8fb3b41ea41273aa9e06ad35913d6e5940c0f1b42b5950a0eeaa15c",
+      "browserVersion": "153.0.8010.12",
+      "deviceEvidence": [
+        {
+          "name": "dense129",
+          "freshAdapterRequested": true,
+          "descriptor": {
+            "requiredLimits": {
+              "maxStorageBuffersPerShaderStage": 10
+            }
+          },
+          "adapterInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "limits": {
+            "maxTextureDimension3D": 2048,
+            "maxStorageBuffersPerShaderStage": 10,
+            "maxStorageTexturesPerShaderStage": 4,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxBufferSize": 268435456,
+            "maxComputeWorkgroupsPerDimension": 65535,
+            "minUniformBufferOffsetAlignment": 256
+          }
+        },
+        {
+          "name": "actual-tail32769",
+          "freshAdapterRequested": true,
+          "descriptor": {
+            "requiredLimits": {
+              "maxStorageBuffersPerShaderStage": 10
+            }
+          },
+          "adapterInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "limits": {
+            "maxTextureDimension3D": 2048,
+            "maxStorageBuffersPerShaderStage": 10,
+            "maxStorageTexturesPerShaderStage": 4,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxBufferSize": 268435456,
+            "maxComputeWorkgroupsPerDimension": 65535,
+            "minUniformBufferOffsetAlignment": 256
+          }
+        },
+        {
+          "name": "partial-solid",
+          "freshAdapterRequested": true,
+          "descriptor": {
+            "requiredLimits": {
+              "maxStorageBuffersPerShaderStage": 10
+            }
+          },
+          "adapterInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "limits": {
+            "maxTextureDimension3D": 2048,
+            "maxStorageBuffersPerShaderStage": 10,
+            "maxStorageTexturesPerShaderStage": 4,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxBufferSize": 268435456,
+            "maxComputeWorkgroupsPerDimension": 65535,
+            "minUniformBufferOffsetAlignment": 256
+          }
+        }
+      ],
+      "rawFiles": 12,
+      "metadataFiles": 6,
+      "sourcesUnchanged": true
+    },
+    {
+      "scope": "faults",
+      "job": "tmp_eae8da32",
+      "exitCode": 0,
+      "report": "field-gpu-result-history-3.json",
+      "reportSha256": "49e26498e3f2191fd174c929b5e11237b13adde3850e2f9ee80bb1f5aa75ab28",
+      "browserVersion": "153.0.8010.12",
+      "deviceEvidence": [
+        {
+          "name": "sticky-nonfinite",
+          "freshAdapterRequested": true,
+          "descriptor": {
+            "requiredLimits": {
+              "maxStorageBuffersPerShaderStage": 10
+            }
+          },
+          "adapterInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "limits": {
+            "maxTextureDimension3D": 2048,
+            "maxStorageBuffersPerShaderStage": 10,
+            "maxStorageTexturesPerShaderStage": 4,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxBufferSize": 268435456,
+            "maxComputeWorkgroupsPerDimension": 65535,
+            "minUniformBufferOffsetAlignment": 256
+          }
+        },
+        {
+          "name": "sticky-outside",
+          "freshAdapterRequested": true,
+          "descriptor": {
+            "requiredLimits": {
+              "maxStorageBuffersPerShaderStage": 10
+            }
+          },
+          "adapterInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "limits": {
+            "maxTextureDimension3D": 2048,
+            "maxStorageBuffersPerShaderStage": 10,
+            "maxStorageTexturesPerShaderStage": 4,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxBufferSize": 268435456,
+            "maxComputeWorkgroupsPerDimension": 65535,
+            "minUniformBufferOffsetAlignment": 256
+          }
+        },
+        {
+          "name": "sticky-alive",
+          "freshAdapterRequested": true,
+          "descriptor": {
+            "requiredLimits": {
+              "maxStorageBuffersPerShaderStage": 10
+            }
+          },
+          "adapterInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "limits": {
+            "maxTextureDimension3D": 2048,
+            "maxStorageBuffersPerShaderStage": 10,
+            "maxStorageTexturesPerShaderStage": 4,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxBufferSize": 268435456,
+            "maxComputeWorkgroupsPerDimension": 65535,
+            "minUniformBufferOffsetAlignment": 256
+          }
+        },
+        {
+          "name": "sticky-material",
+          "freshAdapterRequested": true,
+          "descriptor": {
+            "requiredLimits": {
+              "maxStorageBuffersPerShaderStage": 10
+            }
+          },
+          "adapterInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "limits": {
+            "maxTextureDimension3D": 2048,
+            "maxStorageBuffersPerShaderStage": 10,
+            "maxStorageTexturesPerShaderStage": 4,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxBufferSize": 268435456,
+            "maxComputeWorkgroupsPerDimension": 65535,
+            "minUniformBufferOffsetAlignment": 256
+          }
+        },
+        {
+          "name": "sticky-identity",
+          "freshAdapterRequested": true,
+          "descriptor": {
+            "requiredLimits": {
+              "maxStorageBuffersPerShaderStage": 10
+            }
+          },
+          "adapterInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "limits": {
+            "maxTextureDimension3D": 2048,
+            "maxStorageBuffersPerShaderStage": 10,
+            "maxStorageTexturesPerShaderStage": 4,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxBufferSize": 268435456,
+            "maxComputeWorkgroupsPerDimension": 65535,
+            "minUniformBufferOffsetAlignment": 256
+          }
+        }
+      ],
+      "rawFiles": 15,
+      "metadataFiles": 5,
+      "sourcesUnchanged": true
+    },
+    {
+      "scope": "lifecycle",
+      "job": "tmp_ec10de3e",
+      "exitCode": 0,
+      "report": "field-gpu-result.json",
+      "reportSha256": "21180f3b2c6e78949c1011afd58d55f7e812281b4c1582add19ebd75b5200b40",
+      "browserVersion": "153.0.8010.12",
+      "deviceEvidence": [
+        {
+          "name": "field-map-invalidate",
+          "freshAdapterRequested": true,
+          "descriptor": {
+            "requiredLimits": {
+              "maxStorageBuffersPerShaderStage": 10
+            }
+          },
+          "adapterInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "limits": {
+            "maxTextureDimension3D": 2048,
+            "maxStorageBuffersPerShaderStage": 10,
+            "maxStorageTexturesPerShaderStage": 4,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxBufferSize": 268435456,
+            "maxComputeWorkgroupsPerDimension": 65535,
+            "minUniformBufferOffsetAlignment": 256
+          }
+        },
+        {
+          "name": "field-map-reset",
+          "freshAdapterRequested": true,
+          "descriptor": {
+            "requiredLimits": {
+              "maxStorageBuffersPerShaderStage": 10
+            }
+          },
+          "adapterInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "limits": {
+            "maxTextureDimension3D": 2048,
+            "maxStorageBuffersPerShaderStage": 10,
+            "maxStorageTexturesPerShaderStage": 4,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxBufferSize": 268435456,
+            "maxComputeWorkgroupsPerDimension": 65535,
+            "minUniformBufferOffsetAlignment": 256
+          }
+        },
+        {
+          "name": "field-map-abort",
+          "freshAdapterRequested": true,
+          "descriptor": {
+            "requiredLimits": {
+              "maxStorageBuffersPerShaderStage": 10
+            }
+          },
+          "adapterInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "limits": {
+            "maxTextureDimension3D": 2048,
+            "maxStorageBuffersPerShaderStage": 10,
+            "maxStorageTexturesPerShaderStage": 4,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxBufferSize": 268435456,
+            "maxComputeWorkgroupsPerDimension": 65535,
+            "minUniformBufferOffsetAlignment": 256
+          }
+        },
+        {
+          "name": "field-map-destroy",
+          "freshAdapterRequested": true,
+          "descriptor": {
+            "requiredLimits": {
+              "maxStorageBuffersPerShaderStage": 10
+            }
+          },
+          "adapterInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "limits": {
+            "maxTextureDimension3D": 2048,
+            "maxStorageBuffersPerShaderStage": 10,
+            "maxStorageTexturesPerShaderStage": 4,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxBufferSize": 268435456,
+            "maxComputeWorkgroupsPerDimension": 65535,
+            "minUniformBufferOffsetAlignment": 256
+          }
+        },
+        {
+          "name": "field-map-device-destroy",
+          "freshAdapterRequested": true,
+          "descriptor": {
+            "requiredLimits": {
+              "maxStorageBuffersPerShaderStage": 10
+            }
+          },
+          "adapterInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "limits": {
+            "maxTextureDimension3D": 2048,
+            "maxStorageBuffersPerShaderStage": 10,
+            "maxStorageTexturesPerShaderStage": 4,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxBufferSize": 268435456,
+            "maxComputeWorkgroupsPerDimension": 65535,
+            "minUniformBufferOffsetAlignment": 256
+          }
+        },
+        {
+          "name": "diagnostic-map-invalidate",
+          "freshAdapterRequested": true,
+          "descriptor": {
+            "requiredLimits": {
+              "maxStorageBuffersPerShaderStage": 10
+            }
+          },
+          "adapterInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "limits": {
+            "maxTextureDimension3D": 2048,
+            "maxStorageBuffersPerShaderStage": 10,
+            "maxStorageTexturesPerShaderStage": 4,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxBufferSize": 268435456,
+            "maxComputeWorkgroupsPerDimension": 65535,
+            "minUniformBufferOffsetAlignment": 256
+          }
+        }
+      ],
+      "rawFiles": 12,
+      "metadataFiles": 6,
+      "sourcesUnchanged": true
+    }
+  ],
+  "observations": [
+    {
+      "name": "p600-clear",
+      "population": 600,
+      "capacity": 12000,
+      "Q": 0,
+      "nodesComputed": 230202,
+      "selectedNodes": 220,
+      "maximumReferenceContributors": 11,
+      "maxError": 9.061018946265875e-8,
+      "residentFieldBytes": 1912224,
+      "combinedResidentBytes": 2580576,
+      "combinedReadbackPeakBytes": 4451424
+    },
+    {
+      "name": "p600-injected",
+      "population": 600,
+      "capacity": 12000,
+      "Q": 6.572299154018944,
+      "nodesComputed": 230202,
+      "selectedNodes": 220,
+      "maximumReferenceContributors": 11,
+      "maxError": 9.061018946265875e-8,
+      "residentFieldBytes": 1912224,
+      "combinedResidentBytes": 2580576,
+      "combinedReadbackPeakBytes": 4451424
+    },
+    {
+      "name": "p600-step3",
+      "population": 600,
+      "capacity": 12000,
+      "Q": 6.572299154018944,
+      "nodesComputed": 230202,
+      "selectedNodes": 220,
+      "maximumReferenceContributors": 12,
+      "maxError": 8.7870998921602e-8,
+      "residentFieldBytes": 1912224,
+      "combinedResidentBytes": 2580576,
+      "combinedReadbackPeakBytes": 4451424
+    },
+    {
+      "name": "p12000-clear",
+      "population": 12000,
+      "capacity": 12000,
+      "Q": 0,
+      "nodesComputed": 249275,
+      "selectedNodes": 220,
+      "maximumReferenceContributors": 27,
+      "maxError": 1.8172922322534646e-7,
+      "residentFieldBytes": 2067324,
+      "combinedResidentBytes": 2735676,
+      "combinedReadbackPeakBytes": 5680956
+    },
+    {
+      "name": "p12000-injected",
+      "population": 12000,
+      "capacity": 12000,
+      "Q": 19.12027932581561,
+      "nodesComputed": 249275,
+      "selectedNodes": 220,
+      "maximumReferenceContributors": 27,
+      "maxError": 1.271186591544904e-7,
+      "residentFieldBytes": 2067324,
+      "combinedResidentBytes": 2735676,
+      "combinedReadbackPeakBytes": 5680956
+    },
+    {
+      "name": "p12000-step3",
+      "population": 12000,
+      "capacity": 12000,
+      "Q": 19.12027932581561,
+      "nodesComputed": 249275,
+      "selectedNodes": 220,
+      "maximumReferenceContributors": 24,
+      "maxError": 1.5234533390362515e-7,
+      "residentFieldBytes": 2067324,
+      "combinedResidentBytes": 2735676,
+      "combinedReadbackPeakBytes": 5680956
+    }
+  ],
+  "fixtures": [
+    {
+      "name": "dense129",
+      "population": 129,
+      "capacity": 12000,
+      "status": "complete",
+      "visibilityCertified": true,
+      "selectedNodes": 165,
+      "nodesComputed": 729,
+      "maximumReferenceContributors": 129,
+      "maxError": 0.00000425964072547913,
+      "combinedResidentBytes": 722868,
+      "combinedReadbackPeakBytes": 743604,
+      "growthQualified": false
+    },
+    {
+      "name": "actual-tail32769",
+      "population": 32770,
+      "capacity": 36096,
+      "status": "complete",
+      "visibilityCertified": true,
+      "selectedNodes": 220,
+      "nodesComputed": 527425,
+      "maximumReferenceContributors": 27,
+      "maxError": 1.3612757787662133e-7,
+      "combinedResidentBytes": 6344220,
+      "combinedReadbackPeakBytes": 11109660,
+      "growthQualified": false
+    },
+    {
+      "name": "partial-solid",
+      "population": 600,
+      "capacity": 12000,
+      "status": "partial",
+      "visibilityCertified": false,
+      "selectedNodes": 220,
+      "nodesComputed": 230202,
+      "maximumReferenceContributors": 9,
+      "maxError": 8.284379804379682e-8,
+      "combinedResidentBytes": 2580608,
+      "combinedReadbackPeakBytes": 4451456,
+      "growthQualified": false
+    }
+  ],
+  "faults": [
+    {
+      "name": "sticky-nonfinite",
+      "state": "faulted",
+      "flags": 65,
+      "fieldRefusal": "faulted",
+      "encodeRefusal": "faulted"
+    },
+    {
+      "name": "sticky-outside",
+      "state": "unsupported",
+      "flags": 66,
+      "fieldRefusal": "unsupported",
+      "encodeRefusal": "faulted"
+    },
+    {
+      "name": "sticky-alive",
+      "state": "faulted",
+      "flags": 192,
+      "fieldRefusal": "faulted",
+      "encodeRefusal": "faulted"
+    },
+    {
+      "name": "sticky-material",
+      "state": "faulted",
+      "flags": 68,
+      "fieldRefusal": "faulted",
+      "encodeRefusal": "faulted"
+    },
+    {
+      "name": "sticky-identity",
+      "state": "faulted",
+      "flags": 32,
+      "fieldRefusal": "faulted",
+      "encodeRefusal": "faulted"
+    }
+  ],
+  "lifecycle": [
+    {
+      "name": "field-map-invalidate",
+      "actualMapCompletedBeforeHold": true,
+      "actualStageBytes": 1870848,
+      "outcome": "stale",
+      "reset": null,
+      "deviceLoss": null,
+      "coordinator": null
+    },
+    {
+      "name": "field-map-reset",
+      "actualMapCompletedBeforeHold": true,
+      "actualStageBytes": 1870848,
+      "outcome": "stale",
+      "reset": {
+        "epoch": 3,
+        "Q": 0,
+        "liveCount": 600
+      },
+      "deviceLoss": null,
+      "coordinator": "harness invalidates field immediately, then invokes actual Sim reset; no product consumer hook claimed"
+    },
+    {
+      "name": "field-map-abort",
+      "actualMapCompletedBeforeHold": true,
+      "actualStageBytes": 1870848,
+      "outcome": "aborted",
+      "reset": null,
+      "deviceLoss": null,
+      "coordinator": null
+    },
+    {
+      "name": "field-map-destroy",
+      "actualMapCompletedBeforeHold": true,
+      "actualStageBytes": 1870848,
+      "outcome": "aborted",
+      "reset": null,
+      "deviceLoss": null,
+      "coordinator": null
+    },
+    {
+      "name": "field-map-device-destroy",
+      "actualMapCompletedBeforeHold": true,
+      "actualStageBytes": 1870848,
+      "outcome": "aborted",
+      "reset": null,
+      "deviceLoss": {
+        "reason": "destroyed",
+        "message": "Device was destroyed."
+      },
+      "coordinator": null
+    },
+    {
+      "name": "diagnostic-map-invalidate",
+      "actualMapCompletedBeforeHold": true,
+      "actualStageBytes": 64,
+      "outcome": "stale",
+      "reset": null,
+      "deviceLoss": null,
+      "coordinator": null
+    }
+  ],
+  "archive": {
+    "rawFiles": 63,
+    "rawBytes": 43356760,
+    "metadataFiles": 29,
+    "shaderArtifacts": [
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-ink3d-field-bd614d19b961d802.wgsl",
+        "bytes": 5795,
+        "sha256": "bd614d19b961d802e1701f0eb51e1d5350209196c912007ccdd30bdf04c5aac1",
+        "provenance": "observed createShaderModule descriptor.code"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-ink3d-field-bd614d19b961d802.wgsl",
+        "bytes": 5795,
+        "sha256": "bd614d19b961d802e1701f0eb51e1d5350209196c912007ccdd30bdf04c5aac1",
+        "provenance": "observed createShaderModule descriptor.code"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-ink3d-field-bd614d19b961d802.wgsl",
+        "bytes": 5795,
+        "sha256": "bd614d19b961d802e1701f0eb51e1d5350209196c912007ccdd30bdf04c5aac1",
+        "provenance": "observed createShaderModule descriptor.code"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-ink3d-field-bd614d19b961d802.wgsl",
+        "bytes": 5795,
+        "sha256": "bd614d19b961d802e1701f0eb51e1d5350209196c912007ccdd30bdf04c5aac1",
+        "provenance": "observed createShaderModule descriptor.code"
+      }
+    ],
+    "allSizesAndHashesVerified": true,
+    "raw": [
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-clear-input.u32",
+        "bytes": 432128,
+        "sha256": "889727f74c45fb47de48c110028fbdd0ab629bfe0c89354a6080df1b45957eaf"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-clear-source.u32",
+        "bytes": 432128,
+        "sha256": "889727f74c45fb47de48c110028fbdd0ab629bfe0c89354a6080df1b45957eaf"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-clear-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "da45b6d24358293d12378474f2b510b8e0f855c0434eeaba9bcfffccda0536b5"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-clear-field-ab.u32",
+        "bytes": 1841616,
+        "sha256": "d212cee1f2c713111075c86cf76ce0f454db322297ebd95279f60b24b2e6c8f8"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-injected-input.u32",
+        "bytes": 432128,
+        "sha256": "c2f681098546a321d9c50bdf8dc1d64fd4a2a72fe26c543f4017886cadd3578b"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-injected-source.u32",
+        "bytes": 432128,
+        "sha256": "c2f681098546a321d9c50bdf8dc1d64fd4a2a72fe26c543f4017886cadd3578b"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-injected-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "1e0cebf22a9412a113057fe52ff4dd47b6a89f166a833af492c818b434b5be5a"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-injected-field-ab.u32",
+        "bytes": 1841616,
+        "sha256": "35fc8c96f33f75c60dcd3bd87c19299893ea27f52f748a99c086b32ccbcd9732"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-step3-input.u32",
+        "bytes": 432128,
+        "sha256": "43ebb73c5f2aeba2236641c696634d5f23b51922924e2d374feff31707e0919f"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-step3-source.u32",
+        "bytes": 432128,
+        "sha256": "43ebb73c5f2aeba2236641c696634d5f23b51922924e2d374feff31707e0919f"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-step3-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "80b2f84eb1f9132ae64f865561a136fd42b2958d32a9fb9d492b7fc1e912595d"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-step3-field-ab.u32",
+        "bytes": 1841616,
+        "sha256": "670e76a15f57f5b0a4e01335ca41379ac11be235e0667492b6997fe501cb2006"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-clear-input.u32",
+        "bytes": 432128,
+        "sha256": "e34b5a91e095a314528addc95765a961572e86dcdc387b94af0be6c94c7ac8d5"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-clear-source.u32",
+        "bytes": 432128,
+        "sha256": "e34b5a91e095a314528addc95765a961572e86dcdc387b94af0be6c94c7ac8d5"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-clear-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "9d2ea1913d15f631fc3667183f6c1127a533187644acd1aef4b53290956d74ec"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-clear-field-ab.u32",
+        "bytes": 1994200,
+        "sha256": "0a56279507810d5f47ca44d9bd86db8bd88f40517ec95e1d68c467df8f180ca4"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-injected-input.u32",
+        "bytes": 432128,
+        "sha256": "eccba8a2341256117110977d1d90e8adfaf0cc32479183ff96259696b2d471a1"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-injected-source.u32",
+        "bytes": 432128,
+        "sha256": "eccba8a2341256117110977d1d90e8adfaf0cc32479183ff96259696b2d471a1"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-injected-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "d772ec76005ea1179674746789f961e94cdaba0ccb9d8f7d74592ee557bb7cbd"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-injected-field-ab.u32",
+        "bytes": 1994200,
+        "sha256": "c4b45dbaca3e61c816e97f115e366b9766c521c28a45323441d03d65f4a996b8"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-step3-input.u32",
+        "bytes": 432128,
+        "sha256": "5557c183b572b64a3855accd8abcd4350636ca392cc8bfa2da722a72fa446790"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-step3-source.u32",
+        "bytes": 432128,
+        "sha256": "5557c183b572b64a3855accd8abcd4350636ca392cc8bfa2da722a72fa446790"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-step3-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "dc5276551a22f9f1517dfcf283be181faf7706253560a936a670e3abefe6f443"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-step3-field-ab.u32",
+        "bytes": 1994200,
+        "sha256": "8cc24e0d144e8c548ea804a3dab970a82c9f9e1ffb338418fd346d3011a2677e"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-dense129-input.u32",
+        "bytes": 432128,
+        "sha256": "78a8f7078408e2054a9f3c74ea606ab829eeac67ae4a165733596ac36243b2e7"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-dense129-source.u32",
+        "bytes": 432128,
+        "sha256": "78a8f7078408e2054a9f3c74ea606ab829eeac67ae4a165733596ac36243b2e7"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-dense129-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "c40daabf684d3874f9975c94b648059d004f678f03be8d303db3150781bf2406"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-dense129-field-ab.u32",
+        "bytes": 5832,
+        "sha256": "475f45f19e7e31589455f0d94441b54d4796d10660ba41bb9fa42573bdefea80"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-tail32769-input.u32",
+        "bytes": 1299584,
+        "sha256": "9da1e15c6c0e78c40e15183dd58c88e382cbbc58db56838dd8f02cca5dad407c"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-tail32769-source.u32",
+        "bytes": 1299584,
+        "sha256": "9da1e15c6c0e78c40e15183dd58c88e382cbbc58db56838dd8f02cca5dad407c"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-tail32769-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "66b262ab935101b2bc4b4e12501aecf2224f2cb4200bbee144141d43b4200f7a"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-tail32769-field-ab.u32",
+        "bytes": 4219400,
+        "sha256": "2d55264f0eed769df573df2b0288f0acf7698876a72b151d1902216e6a8c456b"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-partial-thin-solid-input.u32",
+        "bytes": 432128,
+        "sha256": "49c49ad87d9bcddedce8de76c15f111b83c458710eb8a97cd869fba1be685a68"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-partial-thin-solid-source.u32",
+        "bytes": 432128,
+        "sha256": "49c49ad87d9bcddedce8de76c15f111b83c458710eb8a97cd869fba1be685a68"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-partial-thin-solid-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "0025ee5a212f43e38876fd447294343638d7ca170c651d12a5748ffe146b2b6b"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-partial-thin-solid-field-ab.u32",
+        "bytes": 1841616,
+        "sha256": "ea1c720f71c7e0f5f4dd3386b970a1b27ed50b51b71de7aaba0c93f0341b0ae7"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-nonfinite-before-source.u32",
+        "bytes": 432128,
+        "sha256": "414938d6a9fe43bd9da8fec6727723039c528826a8e5ad69ae636ae639dd5ba0"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-nonfinite-source.u32",
+        "bytes": 432128,
+        "sha256": "5d68a33020cdd6722d178ffaae84be091878ed75c1a87842300c8a10fefcb3a1"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-nonfinite-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "e3064400c032724797679cfa80e4de8237c636b23dc08e66a458d615bb1d91a3"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-outside-before-source.u32",
+        "bytes": 432128,
+        "sha256": "46b2fc493142378e1a9050f2430c93bd305957323de4a117bd575b5a76c85f0d"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-outside-source.u32",
+        "bytes": 432128,
+        "sha256": "772518dfbe1d73524cd590d158c53c31f65a9e0a7273daddecd7ce0af99cadc5"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-outside-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "c4c08523d8af0d1792d6fdd28da476774cad2cd261cc34ef36ecbccae4950a32"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-alive-before-source.u32",
+        "bytes": 432128,
+        "sha256": "0563bc4eeaa7669059ada8d833f9dd7c8ed31c937bf76a0e92d5c8894f025f1f"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-alive-source.u32",
+        "bytes": 432128,
+        "sha256": "4419d80020fbe947748f5ca476f34c5f00516f69fabc99b2b7b2c438b32dc58d"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-alive-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "107feb1ae0416c221a6e9e9227dbf523770b07d48cdedcf57ca6efa30861f94e"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-material-before-source.u32",
+        "bytes": 432128,
+        "sha256": "4267db76918ad9df6b5f3c5140a458d2bc2e559722a2c749c7d7da590dfbf2e4"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-material-source.u32",
+        "bytes": 432128,
+        "sha256": "ea849712f1006c69e48af4b75049ce0a4b4db379c3a82f35ddff614856140048"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-material-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "4881001e06885b38dcd2f173ffeac9be28882cd13f598a391bd4d61c88acb16d"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-identity-before-source.u32",
+        "bytes": 432128,
+        "sha256": "8659973e2d3b5d61807dae8cf568997f3fe9c52c0eed050b399d6330ad79ba59"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-identity-source.u32",
+        "bytes": 432128,
+        "sha256": "f5f91dd39cbc408437c19eb55cc717a2244340abf311d8cc28f603b400674340"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-identity-diagnostic.u32",
+        "bytes": 64,
+        "sha256": "4fd4b246d8c7d0cfc6d0fa8ee06fd09e17b3fa444775d7c29f78ab71507c68cf"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-field-invalidate-source.u32",
+        "bytes": 432128,
+        "sha256": "a541972bacbf8b6150b9e32f49d84d059f26e15d2dce89fa7b275cfca6af9701"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-field-invalidate-held-stage.u32",
+        "bytes": 1870848,
+        "sha256": "70415707547acf47b612d6753a09d45561f92ddf928241a40b596797bd5ac3c2"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-field-reset-source.u32",
+        "bytes": 432128,
+        "sha256": "3511a9b10187a925b497b1dfc7b2ec5edd222192ec8d8c9a48f05ce0e7592dd0"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-field-reset-held-stage.u32",
+        "bytes": 1870848,
+        "sha256": "fa53d9824f1a093a7fe08729ef10b72d7ba83e53613110073ec95ca732b0b1e5"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-field-abort-source.u32",
+        "bytes": 432128,
+        "sha256": "328c22f639a3f67ad05c19ce295b9289a985045468a36f48a4f3f107ada092e3"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-field-abort-held-stage.u32",
+        "bytes": 1870848,
+        "sha256": "1cbfd2318c70a5a13b9a003f070fa19593a5e5a08f14a5a61659d15b27178773"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-field-destroy-source.u32",
+        "bytes": 432128,
+        "sha256": "238922f52eb667ff8ebd9fe4b327ad3934997bb5b6f6deb998241d4ec953fd3d"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-field-destroy-held-stage.u32",
+        "bytes": 1870848,
+        "sha256": "d86aa329aaaf5bfc27c5539e35e90dd606360c4cdc2f041cf8607e0141c692af"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-field-device-destroy-source.u32",
+        "bytes": 432128,
+        "sha256": "31eb8c2e2d9383e565b848d06c77642de4a3dbcc6215ffceae87e5a55beb4fb0"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-field-device-destroy-held-stage.u32",
+        "bytes": 1870848,
+        "sha256": "65b120232d41bbcc87a4603938d84ffdb15a4d3d53a880fb500cca2c54c6fe58"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-diagnostic-invalidate-source.u32",
+        "bytes": 432128,
+        "sha256": "caf7d717fd2b15457a6fb413b378db6fc0ed23639d3f4de9a38b037f97016f58"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-diagnostic-invalidate-held-stage.u32",
+        "bytes": 64,
+        "sha256": "2730ac86fcd334bb0d56fe01977999adc96cfafcaf0b4777ccf80dc332aeaff0"
+      }
+    ],
+    "metadata": [
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-clear-input.json",
+        "bytes": 769,
+        "sha256": "52532f6cc3edc2070334a5209848eae5714d4941d98ff4b9786b0b6f1c8c11f8"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-clear-selection-before-field.json",
+        "bytes": 5510,
+        "sha256": "23e01ea87851863699366ebd20a48ce8fc99fe88910249903c2cc853882d6462"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-injected-input.json",
+        "bytes": 772,
+        "sha256": "80737da2f9c832b22abe294ec16570ea1de9357a7439b69a528b8462bd57cfde"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-injected-selection-before-field.json",
+        "bytes": 5513,
+        "sha256": "c4769b371fa6d5bd742f20bf2407f5d0f34296ddc73d6e034ea58bbf812758b8"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-step3-input.json",
+        "bytes": 769,
+        "sha256": "22431b3c609b922039d3ae1245a88ebd5c208db40e56b3e5af644118818c2112"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-step3-selection-before-field.json",
+        "bytes": 5514,
+        "sha256": "cb15d8dce6530ebfb2389c0a5d5ec7bede98134c224ec55c0db808fd156b79da"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-clear-input.json",
+        "bytes": 771,
+        "sha256": "6ce0cc3ddf8f6af89dbef846ba1abe75cb065e391880cf03f6137f84d95b04cf"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-clear-selection-before-field.json",
+        "bytes": 5631,
+        "sha256": "5270cbe8e279b3aa9580a414fae9429536143cf5afd2fb945c0190124177d1c4"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-injected-input.json",
+        "bytes": 774,
+        "sha256": "75a09bd7f7fe3214d329bfc45b8c24232037343d1e7e6d548411c32a4e997738"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-injected-selection-before-field.json",
+        "bytes": 5634,
+        "sha256": "632399dfa6ea4b787332bc3b2ff880c499db8b0c07dda99bc225a0022a17c6a5"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-step3-input.json",
+        "bytes": 771,
+        "sha256": "02ef40f5f702bb3c2990fefd30cf64841b9ba142cbdb40648a74a04ed106c5ac"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrbv83-p12000-step3-selection-before-field.json",
+        "bytes": 5633,
+        "sha256": "d1748bcef885b28417abfc774a41d9f799fed14951e22de89b9d7c3fbb74c228"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-dense129-input.json",
+        "bytes": 767,
+        "sha256": "b4a878b26766a294c35c0fef1dcaba04fab7ed761f4f52b24d2dc92f6f92b65c"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-dense129-selection-before-field.json",
+        "bytes": 4175,
+        "sha256": "d7d090c0c01e2cc27c2dc48156ca6bdbf9122b72b8679b2751e3b4bd77b5b17b"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-tail32769-input.json",
+        "bytes": 770,
+        "sha256": "53b8769279c98c052e653779ba8170ed23931d3e8ff1a8ea9eedb4b24a4af47c"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-tail32769-selection-before-field.json",
+        "bytes": 5652,
+        "sha256": "257604b94420aaf9cfaf95ab282b923104cd8c325d33912144269d88f8352afb"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-partial-thin-solid-input.json",
+        "bytes": 777,
+        "sha256": "5222c2011fbdd2a2f0a1d5df95f3c03aa92d1d357b1b14f24b3b2bf817fa6aac"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrclxq-partial-thin-solid-selection-before-field.json",
+        "bytes": 5710,
+        "sha256": "dfba464289665f36ff923ab3c83e6eba93989084f8adc318b56bab942e73687a"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-nonfinite-input.json",
+        "bytes": 640,
+        "sha256": "837ec62e299f0611dff96f3ecd6d005f198b630c250486c7e1b43227272359bc"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-outside-input.json",
+        "bytes": 634,
+        "sha256": "0204d18234df1de5ee991203dd8842c0ca1b5dd3a0c6d12a2bb429a8202f1177"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-alive-input.json",
+        "bytes": 628,
+        "sha256": "12164f5bf6a55e4bd003f50a71efb925fb59aa40dde2fe0ed5ebe2b7a47ac5a6"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-material-input.json",
+        "bytes": 637,
+        "sha256": "bebff90b96b6748135e17aa157637ab2f988449b335d97c767d7f9fb88bc372d"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-identity-input.json",
+        "bytes": 637,
+        "sha256": "4f1139f78ad574ecb1e1df5417a66635ba8dc07754d78a4b06d6c5e46d3da52b"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-field-invalidate-input.json",
+        "bytes": 4168,
+        "sha256": "fbafd5f056271fd7810f7280cea6991c9caaacacca983e47663db301b96269aa"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-field-reset-input.json",
+        "bytes": 4153,
+        "sha256": "f2469f447c0c38aa49e1747d1e885c45a44fddaf6ced18f35fd3090520414fd4"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-field-abort-input.json",
+        "bytes": 4153,
+        "sha256": "fff32e9b5557668b919ee822be38a620d6439661b77107be541d9dfc07000250"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-field-destroy-input.json",
+        "bytes": 4159,
+        "sha256": "04167b6652c197bf66716722b009f3cdfc4ddd0c31dceae66a0b3a7578450c6f"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-field-device-destroy-input.json",
+        "bytes": 4180,
+        "sha256": "96884bfb04628d755bb7a5f82f31c2001372e2db04f2db9c161b6b3781694aa5"
+      },
+      {
+        "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-diagnostic-invalidate-input.json",
+        "bytes": 4183,
+        "sha256": "f0d2b580b829dcfd52fca9096df3ad301f3412e0c2108b4dbac5a608370d85e9"
+      }
+    ]
+  },
+  "qualification": {
+    "sourceFullCAP": true,
+    "selectedFieldNodes": true,
+    "allFieldNodesF64": false,
+    "solidVisibilityCertified": false,
+    "geometryUnion": false,
+    "productionProxyAvailability": false,
+    "proxySupport": false,
+    "Beer": false,
+    "radiometry": false,
+    "renderer": false,
+    "nativeAppearance": false,
+    "applicationLifecycle": false,
+    "growth": false,
+    "performance": false,
+    "otherGPU": false
+  }
+}

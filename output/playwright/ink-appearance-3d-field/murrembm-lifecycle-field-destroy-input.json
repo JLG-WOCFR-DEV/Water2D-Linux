@@ -1,0 +1,167 @@
+{
+  "name": "real-map-held-field-destroy",
+  "action": "destroy",
+  "readKind": "field",
+  "source": {
+    "file": "output/playwright/ink-appearance-3d-field/murrembm-lifecycle-field-destroy-source.u32",
+    "bytes": 432128,
+    "sha256": "238922f52eb667ff8ebd9fe4b327ad3934997bb5b6f6deb998241d4ec953fd3d"
+  },
+  "identity": {
+    "sessionGeneration": 0,
+    "ownerGeneration": 0,
+    "materialEpoch": 5,
+    "submittedMaterialRevision": 0,
+    "physicalRevision": 0,
+    "geometryRevision": 0,
+    "renderProducerRevision": 0,
+    "capacity": 12000
+  },
+  "grid": {
+    "origin": [
+      -248,
+      -32,
+      -248
+    ],
+    "spacing": 8,
+    "counts": [
+      63,
+      58,
+      63
+    ]
+  },
+  "memory": {
+    "materialResidentBytes": 668352,
+    "fieldResidentBytes": 1912224,
+    "fieldResources": [
+      {
+        "name": "AB",
+        "bytes": 1841616,
+        "kind": "texture"
+      },
+      {
+        "name": "index-census-solids-diagnostic",
+        "bytes": 70288,
+        "kind": "storage"
+      },
+      {
+        "name": "params",
+        "bytes": 256,
+        "kind": "uniform"
+      },
+      {
+        "name": "diagnostic-stage",
+        "bytes": 64,
+        "kind": "staging"
+      }
+    ],
+    "fieldReadback": {
+      "pitch": 512,
+      "rowsPerImage": 58,
+      "layers": 63,
+      "bytes": 1870848
+    },
+    "diagnosticStagingBytes": 64,
+    "sourceOracleStagingBytes": 432128,
+    "physicalBuffersBorrowed": true,
+    "hostCopiesSeparate": true,
+    "combinedResident": 2580576,
+    "combinedPeakDuringFieldRead": 4451424,
+    "limits": {
+      "materialResident": 8388608,
+      "materialPeak": 16777216,
+      "combinedResident": 33554432,
+      "combinedPeak": 67108864
+    },
+    "stageReservationSamples": [
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      },
+      {
+        "materialResidentBytes": 668352,
+        "materialSimultaneousBytes": 668352,
+        "otherResidentBytes": 0,
+        "otherSimultaneousBytes": 0
+      }
+    ],
+    "observedAllocations": [
+      {
+        "id": 1,
+        "kind": "buffer",
+        "label": "m5.oracle-canonical-source",
+        "size": 432128,
+        "usage": 9,
+        "descriptorSize": 432128,
+        "destroyed": true
+      },
+      {
+        "id": 2,
+        "kind": "texture",
+        "label": "ink3d.AB",
+        "width": 63,
+        "height": 58,
+        "depthOrArrayLayers": 63,
+        "dimension": "3d",
+        "format": "rg32float",
+        "usage": 13,
+        "mipLevelCount": 1,
+        "sampleCount": 1,
+        "declaredBytes": 1841616,
+        "destroyed": false
+      },
+      {
+        "id": 3,
+        "kind": "buffer",
+        "label": "ink3d.index-census-solids-diagnostic",
+        "size": 70288,
+        "usage": 140,
+        "descriptorSize": 70288,
+        "destroyed": false
+      },
+      {
+        "id": 4,
+        "kind": "buffer",
+        "label": "ink3d.params",
+        "size": 256,
+        "usage": 72,
+        "descriptorSize": 256,
+        "destroyed": false
+      },
+      {
+        "id": 5,
+        "kind": "buffer",
+        "label": "ink3d.diagnostic-stage",
+        "size": 64,
+        "usage": 9,
+        "descriptorSize": 64,
+        "destroyed": false
+      },
+      {
+        "id": 6,
+        "kind": "buffer",
+        "label": "m5.oracle-canonical-source",
+        "size": 432128,
+        "usage": 9,
+        "descriptorSize": 432128,
+        "destroyed": true
+      }
+    ],
+    "observedShaderSources": [
+      {
+        "label": "ink3d.field",
+        "sameImportedWGSL": true,
+        "observedSha256": "bd614d19b961d802e1701f0eb51e1d5350209196c912007ccdd30bdf04c5aac1",
+        "importedSha256": "bd614d19b961d802e1701f0eb51e1d5350209196c912007ccdd30bdf04c5aac1",
+        "artifact": {
+          "file": "output/playwright/ink-appearance-3d-field/murrembm-ink3d-field-bd614d19b961d802.wgsl",
+          "bytes": 5795,
+          "sha256": "bd614d19b961d802e1701f0eb51e1d5350209196c912007ccdd30bdf04c5aac1",
+          "provenance": "observed createShaderModule descriptor.code"
+        }
+      }
+    ]
+  }
+}

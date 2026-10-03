@@ -1,0 +1,39 @@
+{
+  "input": {
+    "file": "output/playwright/ink-appearance-3d-field/murrbv83-p600-step3-input.u32",
+    "bytes": 432128,
+    "sha256": "43ebb73c5f2aeba2236641c696634d5f23b51922924e2d374feff31707e0919f"
+  },
+  "inputIdentity": {
+    "sessionGeneration": 0,
+    "ownerGeneration": 0,
+    "materialEpoch": 1,
+    "submittedMaterialRevision": 4,
+    "physicalRevision": 3,
+    "geometryRevision": 3,
+    "renderProducerRevision": 3,
+    "capacity": 12000
+  },
+  "inputLayout": [
+    {
+      "key": "pv",
+      "bytes": 192000
+    },
+    {
+      "key": "alive",
+      "bytes": 48000
+    },
+    {
+      "key": "material",
+      "bytes": 192000
+    },
+    {
+      "key": "materialState",
+      "bytes": 64
+    },
+    {
+      "key": "counters",
+      "bytes": 64
+    }
+  ]
+}

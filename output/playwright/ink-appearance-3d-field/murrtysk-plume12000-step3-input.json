@@ -1,0 +1,39 @@
+{
+  "input": {
+    "file": "output/playwright/ink-appearance-3d-field/murrtysk-plume12000-step3-input.u32",
+    "bytes": 432128,
+    "sha256": "16d419d80b4767d5e50992f42ebf0d2efa1d00b3f8af3eee5a2abf6c83ebadb0"
+  },
+  "inputIdentity": {
+    "sessionGeneration": 0,
+    "ownerGeneration": 0,
+    "materialEpoch": 1,
+    "submittedMaterialRevision": 4,
+    "physicalRevision": 3,
+    "geometryRevision": 3,
+    "renderProducerRevision": 3,
+    "capacity": 12000
+  },
+  "inputLayout": [
+    {
+      "key": "pv",
+      "bytes": 192000
+    },
+    {
+      "key": "alive",
+      "bytes": 48000
+    },
+    {
+      "key": "material",
+      "bytes": 192000
+    },
+    {
+      "key": "materialState",
+      "bytes": 64
+    },
+    {
+      "key": "counters",
+      "bytes": 64
+    }
+  ]
+}

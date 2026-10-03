@@ -1,0 +1,21 @@
+{
+  "name": "source-fault-nonfinite",
+  "kind": "nonfinite",
+  "observations": [],
+  "beforeSource": {
+    "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-nonfinite-before-source.u32",
+    "bytes": 432128,
+    "sha256": "414938d6a9fe43bd9da8fec6727723039c528826a8e5ad69ae636ae639dd5ba0"
+  },
+  "identity": {
+    "sessionGeneration": 0,
+    "ownerGeneration": 0,
+    "materialEpoch": 1,
+    "submittedMaterialRevision": 0,
+    "physicalRevision": 0,
+    "geometryRevision": 0,
+    "renderProducerRevision": 0,
+    "capacity": 12000
+  },
+  "instrumentation": "deliberate raw source corruption only; no expected AB writes"
+}

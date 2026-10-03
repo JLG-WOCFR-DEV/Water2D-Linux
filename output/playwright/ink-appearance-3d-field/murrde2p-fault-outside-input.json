@@ -1,0 +1,21 @@
+{
+  "name": "source-fault-outside",
+  "kind": "outside",
+  "observations": [],
+  "beforeSource": {
+    "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-outside-before-source.u32",
+    "bytes": 432128,
+    "sha256": "46b2fc493142378e1a9050f2430c93bd305957323de4a117bd575b5a76c85f0d"
+  },
+  "identity": {
+    "sessionGeneration": 0,
+    "ownerGeneration": 0,
+    "materialEpoch": 2,
+    "submittedMaterialRevision": 0,
+    "physicalRevision": 0,
+    "geometryRevision": 0,
+    "renderProducerRevision": 0,
+    "capacity": 12000
+  },
+  "instrumentation": "deliberate raw source corruption only; no expected AB writes"
+}

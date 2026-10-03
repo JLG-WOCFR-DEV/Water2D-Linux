@@ -1,0 +1,1498 @@
+{
+  "ok": true,
+  "phase": "independent-m5-f64-reference",
+  "normalizer": {
+    "spacing": 16,
+    "radius": 28,
+    "Z": 3.3339424899489165,
+    "Zf32": 3.333942413330078,
+    "Zf32Bits": 1079336784,
+    "sites": 27,
+    "referenceScope": "centred infinite cubic lattice, finite compact support; not jitter/RHO0"
+  },
+  "referenceProfile": {
+    "spacing": 16,
+    "bulkRadius": 28,
+    "compositionRadius": 28,
+    "nodeSpacing": 8,
+    "solidEpsilonWorld": 0.0001,
+    "supportThreshold": 0.0001,
+    "bulkThreshold": 0.5,
+    "fieldRelativeTolerance": 0.00002,
+    "concentrationTolerance": 0.000002,
+    "constantTransmissionTolerance": 0.0001,
+    "fieldTransmissionTolerance": 0.001
+  },
+  "representedF32Parameters": {
+    "spacing": 16,
+    "bulkRadius": 28,
+    "compositionRadius": 28,
+    "nodeSpacing": 8,
+    "solidEpsilonWorld": 0.00009999999747378752,
+    "supportThreshold": 0.00009999999747378752,
+    "bulkThreshold": 0.5
+  },
+  "representedF32Bits": {
+    "spacing": 1098907648,
+    "bulkRadius": 1105199104,
+    "compositionRadius": 1105199104,
+    "nodeSpacing": 1090519040,
+    "solidEpsilonWorld": 953267991,
+    "supportThreshold": 953267991,
+    "bulkThreshold": 1056964608
+  },
+  "cases": [
+    {
+      "name": "poly6-lattice-exact-rational",
+      "ok": true,
+      "result": {
+        "spacing": 16,
+        "radius": 28,
+        "Z": 3.3339424899489165,
+        "Zf32": 3.333942413330078,
+        "Zf32Bits": 1079336784,
+        "sites": 27,
+        "referenceScope": "centred infinite cubic lattice, finite compact support; not jitter/RHO0",
+        "closedReference": "392235/117649",
+        "scope": "S16 hComposition28 only; proxy availability unqualified"
+      }
+    },
+    {
+      "name": "centred-lattice-uniform-support",
+      "ok": true,
+      "result": {
+        "A": 0.375,
+        "B": 1,
+        "contributors": 27,
+        "opaque": false
+      }
+    },
+    {
+      "name": "dense129-and-permutation-discriminants",
+      "ok": true,
+      "result": {
+        "q": {
+          "A": 9.673232245974988,
+          "B": 38.692928983899954,
+          "contributors": 129,
+          "opaque": false
+        },
+        "permuted": {
+          "A": 9.673232245974988,
+          "B": 38.692928983899954,
+          "contributors": 129,
+          "opaque": false
+        },
+        "old40A": 0.9138954883551953,
+        "old64A": 2.362068339133428
+      }
+    },
+    {
+      "name": "allalive-tail-after32768-and-hostN",
+      "ok": true,
+      "result": {
+        "capacity": 32770,
+        "hostNHint": 1,
+        "tailSlot": 32769,
+        "q": {
+          "A": 0.26245203768149195,
+          "B": 9829.203742654274,
+          "contributors": 32770,
+          "opaque": false
+        },
+        "scope": "mathematical fullalive fixture; not true Sim spawn"
+      }
+    },
+    {
+      "name": "dead-colour-does-not-contribute",
+      "ok": true,
+      "result": {
+        "A": 0.07498629648042626,
+        "B": 0.29994518592170505,
+        "contributors": 1,
+        "opaque": false
+      }
+    },
+    {
+      "name": "invalid-live-source-refused",
+      "ok": true,
+      "result": {
+        "expectedRefusals": 3
+      }
+    },
+    {
+      "name": "canonical-raw-layout-and-tail-refusal",
+      "ok": true,
+      "result": {
+        "liveCount": 2,
+        "ids": [
+          91,
+          7,
+          0
+        ],
+        "c": [
+          0.125,
+          0.875,
+          0
+        ]
+      }
+    },
+    {
+      "name": "constant-affine-3d-and-world-beer",
+      "ok": true,
+      "result": {
+        "constant": 0.3,
+        "affine": 0.12,
+        "beer": {
+          "I": 12,
+          "T": [
+            0.6187833918061408,
+            0.7866278610665534,
+            0.8869204367171575
+          ],
+          "units": "I:u, sigma:u^-1, c:reference fraction"
+        },
+        "linear": {
+          "I": 12,
+          "T": [
+            0.6187833918061408,
+            0.7866278610665534,
+            0.8869204367171575
+          ],
+          "units": "I:u, sigma:u^-1, c:reference fraction"
+        }
+      }
+    },
+    {
+      "name": "ratio-after-common-positive-interpolation",
+      "ok": true,
+      "result": {
+        "A": 4.5,
+        "B": 5,
+        "c": 0.9,
+        "wrongRatioFirst": 0.5,
+        "coefficients": [
+          {
+            "node": 0,
+            "weight": 0.1171875,
+            "visible": true
+          },
+          {
+            "node": 1,
+            "weight": 0.1171875,
+            "visible": true
+          },
+          {
+            "node": 2,
+            "weight": 0.0703125,
+            "visible": true
+          },
+          {
+            "node": 3,
+            "weight": 0.0703125,
+            "visible": true
+          },
+          {
+            "node": 4,
+            "weight": 0.1953125,
+            "visible": true
+          },
+          {
+            "node": 5,
+            "weight": 0.1953125,
+            "visible": true
+          },
+          {
+            "node": 6,
+            "weight": 0.1171875,
+            "visible": true
+          },
+          {
+            "node": 7,
+            "weight": 0.1171875,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "support-and-bulk-exact-f32-thresholds",
+      "ok": true,
+      "result": {
+        "support": 0.00009999999747378752,
+        "supportBits": 953267991,
+        "bulk": 0.5,
+        "results": [
+          {
+            "offset": -1,
+            "B": 0.0000999999901978299,
+            "Bbits": 953267990,
+            "supportStatus": "unsupported",
+            "bulkB": 0.4999999701976776,
+            "bulkLiquid": false
+          },
+          {
+            "offset": 0,
+            "B": 0.00009999999747378752,
+            "Bbits": 953267991,
+            "supportStatus": "complete",
+            "bulkB": 0.5,
+            "bulkLiquid": true
+          },
+          {
+            "offset": 1,
+            "B": 0.00010000000474974513,
+            "Bbits": 953267992,
+            "supportStatus": "complete",
+            "bulkB": 0.5000000596046448,
+            "bulkLiquid": true
+          }
+        ],
+        "noEpsilonRelaxation": true
+      }
+    },
+    {
+      "name": "thin-wall-node-and-corner-visibility",
+      "ok": true,
+      "result": {
+        "thickness": 0.8,
+        "Delta": 8,
+        "left": {
+          "A": 0.07048835519522734,
+          "B": 0.07048835519522734,
+          "c": 1,
+          "excludedCorners": 4,
+          "coefficientSum": 0.25
+        },
+        "right": {
+          "A": 0,
+          "B": 0.07048835519522734,
+          "c": 0
+        },
+        "opaqueStatus": "opaque"
+      }
+    },
+    {
+      "name": "analytic-opaque-tangent-and-first-hit",
+      "ok": true,
+      "result": {
+        "analyticLawEpsilon": 0,
+        "contractEpsilonWorld": 0.0001,
+        "representedEpsilonWorld": 0.00009999999747378752,
+        "tangent": {
+          "t": 0.5,
+          "exit": 0.5,
+          "index": 0,
+          "point": [
+            0,
+            1,
+            0
+          ],
+          "canonicalEndpoints": {
+            "origin": [
+              -2,
+              1,
+              0
+            ],
+            "end": [
+              2,
+              1,
+              0
+            ],
+            "reversed": false
+          }
+        },
+        "first": {
+          "t": 0.26666666666666666,
+          "exit": 0.39999999999999997,
+          "index": 1,
+          "point": [
+            -0.3999999999999999,
+            0,
+            0
+          ],
+          "canonicalEndpoints": {
+            "origin": [
+              -2,
+              0,
+              0
+            ],
+            "end": [
+              4,
+              0,
+              0
+            ],
+            "reversed": false
+          }
+        },
+        "admitted": {
+          "t": 0.26665,
+          "exit": 0.4000166666666667,
+          "index": 1,
+          "point": [
+            -0.4001000000000001,
+            0,
+            0
+          ],
+          "canonicalEndpoints": {
+            "origin": [
+              -2,
+              0,
+              0
+            ],
+            "end": [
+              4,
+              0,
+              0
+            ],
+            "reversed": false
+          }
+        },
+        "represented": {
+          "t": 0.26665000000042105,
+          "exit": 0.40001666666624563,
+          "index": 1,
+          "point": [
+            -0.4000999999974737,
+            0,
+            0
+          ],
+          "canonicalEndpoints": {
+            "origin": [
+              -2,
+              0,
+              0
+            ],
+            "end": [
+              4,
+              0,
+              0
+            ],
+            "reversed": false
+          }
+        },
+        "reverse": {
+          "t": 0.3333166666670877,
+          "exit": 0.5000166666662456,
+          "index": 0,
+          "point": [
+            2.000099999997474,
+            0,
+            0
+          ],
+          "canonicalEndpoints": {
+            "origin": [
+              -2,
+              0,
+              0
+            ],
+            "end": [
+              4,
+              0,
+              0
+            ],
+            "reversed": true
+          }
+        },
+        "scope": "f64 predicates on canonical f32 endpoints; not a GPU roundoff enclosure"
+      }
+    },
+    {
+      "name": "tap-domain-expands-without-source-clamp",
+      "ok": true,
+      "result": {
+        "domain": {
+          "origin": [
+            -248,
+            -32,
+            -248
+          ],
+          "spacing": 8,
+          "counts": [
+            63,
+            86,
+            63
+          ],
+          "max": [
+            248,
+            648,
+            248
+          ],
+          "birthRegions": [],
+          "scope": "aligned physical+live-kernel+observed-proxy+declared-birth union, not viewport"
+        },
+        "prebirth": {
+          "origin": [
+            -248,
+            -32,
+            -248
+          ],
+          "spacing": 8,
+          "counts": [
+            63,
+            58,
+            63
+          ],
+          "max": [
+            248,
+            424,
+            248
+          ],
+          "birthRegions": [
+            {
+              "label": "declared-tap-birth-point-scale1",
+              "min": [
+                0,
+                390.64,
+                0
+              ],
+              "max": [
+                0,
+                390.64,
+                0
+              ]
+            }
+          ],
+          "scope": "aligned physical+live-kernel+observed-proxy+declared-birth union, not viewport"
+        },
+        "tapY": 390.64,
+        "scope": "contract birth descriptor fixture; actual product tap/pour region capture still required"
+      }
+    },
+    {
+      "name": "ellipsoid-proxy-real-descriptor-math-and-union",
+      "ok": true,
+      "result": {
+        "q": [
+          12,
+          28
+        ],
+        "clipped": [
+          16,
+          24
+        ],
+        "tangent": [
+          20,
+          20
+        ],
+        "union": [
+          [
+            0,
+            7
+          ],
+          [
+            10,
+            12
+          ]
+        ],
+        "scope": "analytic descriptor only; not an observed production proxy"
+      }
+    },
+    {
+      "name": "proxy-support-conservative-budget-and-causes",
+      "ok": true,
+      "result": {
+        "cert": {
+          "results": [
+            {
+              "id": 1,
+              "producer": "analytic",
+              "bounds": {
+                "min": [
+                  -4,
+                  -2,
+                  -6
+                ],
+                "max": [
+                  4,
+                  2,
+                  6
+                ],
+                "empty": false,
+                "radius": [
+                  4,
+                  2,
+                  6
+                ]
+              },
+              "status": "complete",
+              "causes": {
+                "outsideDomain": false,
+                "unsupportedWitness": false,
+                "unresolvedCellHull": false,
+                "budgetExhausted": false
+              },
+              "witnesses": [
+                {
+                  "point": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "status": "complete",
+                  "B": 0.29994518592170505,
+                  "c": 0.6
+                },
+                {
+                  "point": [
+                    4,
+                    0,
+                    0
+                  ],
+                  "status": "complete",
+                  "B": 0.2661338228357999,
+                  "c": 0.6000000000000001
+                },
+                {
+                  "point": [
+                    -4,
+                    0,
+                    0
+                  ],
+                  "status": "complete",
+                  "B": 0.2661338228357999,
+                  "c": 0.6000000000000001
+                },
+                {
+                  "point": [
+                    0,
+                    2,
+                    0
+                  ],
+                  "status": "complete",
+                  "B": 0.28303950437875247,
+                  "c": 0.6000000000000001
+                },
+                {
+                  "point": [
+                    0,
+                    -2,
+                    0
+                  ],
+                  "status": "complete",
+                  "B": 0.28303950437875247,
+                  "c": 0.6000000000000001
+                },
+                {
+                  "point": [
+                    0,
+                    0,
+                    6
+                  ],
+                  "status": "complete",
+                  "B": 0.24922814129284737,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    0,
+                    0,
+                    -6
+                  ],
+                  "status": "complete",
+                  "B": 0.24922814129284737,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    2.3094010767585034,
+                    1.1547005383792517,
+                    3.4641016151377553
+                  ],
+                  "status": "complete",
+                  "B": 0.24388852087853263,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    2.3094010767585034,
+                    1.1547005383792517,
+                    -3.4641016151377553
+                  ],
+                  "status": "complete",
+                  "B": 0.24388852087853263,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    2.3094010767585034,
+                    -1.1547005383792517,
+                    3.4641016151377553
+                  ],
+                  "status": "complete",
+                  "B": 0.24388852087853263,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    2.3094010767585034,
+                    -1.1547005383792517,
+                    -3.4641016151377553
+                  ],
+                  "status": "complete",
+                  "B": 0.24388852087853263,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    -2.3094010767585034,
+                    1.1547005383792517,
+                    3.4641016151377553
+                  ],
+                  "status": "complete",
+                  "B": 0.24388852087853263,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    -2.3094010767585034,
+                    1.1547005383792517,
+                    -3.4641016151377553
+                  ],
+                  "status": "complete",
+                  "B": 0.24388852087853263,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    -2.3094010767585034,
+                    -1.1547005383792517,
+                    3.4641016151377553
+                  ],
+                  "status": "complete",
+                  "B": 0.24388852087853263,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    -2.3094010767585034,
+                    -1.1547005383792517,
+                    -3.4641016151377553
+                  ],
+                  "status": "complete",
+                  "B": 0.24388852087853263,
+                  "c": 0.5999999999999999
+                }
+              ],
+              "certifiedCells": 8,
+              "unresolvedCells": 0,
+              "visitedCells": 8,
+              "minCertifiedB": 0.12913941897075581
+            }
+          ],
+          "visitedCells": 8,
+          "maxCells": 100000,
+          "complete": true,
+          "scope": "f64 nodal convex hull on conservative proxy AABB; uncertainty never counted complete",
+          "observedDescriptorIdentityProvided": false,
+          "qualifiesProductionProxyAvailability": false
+        },
+        "bounded": {
+          "results": [
+            {
+              "id": 1,
+              "producer": "analytic",
+              "bounds": {
+                "min": [
+                  -4,
+                  -2,
+                  -6
+                ],
+                "max": [
+                  4,
+                  2,
+                  6
+                ],
+                "empty": false,
+                "radius": [
+                  4,
+                  2,
+                  6
+                ]
+              },
+              "status": "unresolved",
+              "causes": {
+                "outsideDomain": false,
+                "unsupportedWitness": false,
+                "unresolvedCellHull": false,
+                "budgetExhausted": true
+              },
+              "witnesses": [
+                {
+                  "point": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "status": "complete",
+                  "B": 0.29994518592170505,
+                  "c": 0.6
+                },
+                {
+                  "point": [
+                    4,
+                    0,
+                    0
+                  ],
+                  "status": "complete",
+                  "B": 0.2661338228357999,
+                  "c": 0.6000000000000001
+                },
+                {
+                  "point": [
+                    -4,
+                    0,
+                    0
+                  ],
+                  "status": "complete",
+                  "B": 0.2661338228357999,
+                  "c": 0.6000000000000001
+                },
+                {
+                  "point": [
+                    0,
+                    2,
+                    0
+                  ],
+                  "status": "complete",
+                  "B": 0.28303950437875247,
+                  "c": 0.6000000000000001
+                },
+                {
+                  "point": [
+                    0,
+                    -2,
+                    0
+                  ],
+                  "status": "complete",
+                  "B": 0.28303950437875247,
+                  "c": 0.6000000000000001
+                },
+                {
+                  "point": [
+                    0,
+                    0,
+                    6
+                  ],
+                  "status": "complete",
+                  "B": 0.24922814129284737,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    0,
+                    0,
+                    -6
+                  ],
+                  "status": "complete",
+                  "B": 0.24922814129284737,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    2.3094010767585034,
+                    1.1547005383792517,
+                    3.4641016151377553
+                  ],
+                  "status": "complete",
+                  "B": 0.24388852087853263,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    2.3094010767585034,
+                    1.1547005383792517,
+                    -3.4641016151377553
+                  ],
+                  "status": "complete",
+                  "B": 0.24388852087853263,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    2.3094010767585034,
+                    -1.1547005383792517,
+                    3.4641016151377553
+                  ],
+                  "status": "complete",
+                  "B": 0.24388852087853263,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    2.3094010767585034,
+                    -1.1547005383792517,
+                    -3.4641016151377553
+                  ],
+                  "status": "complete",
+                  "B": 0.24388852087853263,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    -2.3094010767585034,
+                    1.1547005383792517,
+                    3.4641016151377553
+                  ],
+                  "status": "complete",
+                  "B": 0.24388852087853263,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    -2.3094010767585034,
+                    1.1547005383792517,
+                    -3.4641016151377553
+                  ],
+                  "status": "complete",
+                  "B": 0.24388852087853263,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    -2.3094010767585034,
+                    -1.1547005383792517,
+                    3.4641016151377553
+                  ],
+                  "status": "complete",
+                  "B": 0.24388852087853263,
+                  "c": 0.5999999999999999
+                },
+                {
+                  "point": [
+                    -2.3094010767585034,
+                    -1.1547005383792517,
+                    -3.4641016151377553
+                  ],
+                  "status": "complete",
+                  "B": 0.24388852087853263,
+                  "c": 0.5999999999999999
+                }
+              ],
+              "certifiedCells": 1,
+              "unresolvedCells": 0,
+              "visitedCells": 1,
+              "minCertifiedB": 0.12913941897075581
+            }
+          ],
+          "visitedCells": 1,
+          "maxCells": 1,
+          "complete": false,
+          "scope": "f64 nodal convex hull on conservative proxy AABB; uncertainty never counted complete",
+          "observedDescriptorIdentityProvided": false,
+          "qualifiesProductionProxyAvailability": false
+        },
+        "lack": {
+          "results": [
+            {
+              "id": 2,
+              "producer": "analytic",
+              "bounds": {
+                "min": [
+                  -40,
+                  -40,
+                  -40
+                ],
+                "max": [
+                  40,
+                  40,
+                  40
+                ],
+                "empty": false,
+                "radius": [
+                  40,
+                  40,
+                  40
+                ]
+              },
+              "status": "unsupported",
+              "causes": {
+                "outsideDomain": false,
+                "unsupportedWitness": true,
+                "unresolvedCellHull": true,
+                "budgetExhausted": true
+              },
+              "witnesses": [
+                {
+                  "point": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "status": "complete",
+                  "B": 0.29994518592170505,
+                  "c": 0.6
+                },
+                {
+                  "point": [
+                    40,
+                    0,
+                    0
+                  ],
+                  "status": "unsupported",
+                  "B": 0,
+                  "c": null
+                },
+                {
+                  "point": [
+                    -40,
+                    0,
+                    0
+                  ],
+                  "status": "unsupported",
+                  "B": 0,
+                  "c": null
+                },
+                {
+                  "point": [
+                    0,
+                    40,
+                    0
+                  ],
+                  "status": "unsupported",
+                  "B": 0,
+                  "c": null
+                },
+                {
+                  "point": [
+                    0,
+                    -40,
+                    0
+                  ],
+                  "status": "unsupported",
+                  "B": 0,
+                  "c": null
+                },
+                {
+                  "point": [
+                    0,
+                    0,
+                    40
+                  ],
+                  "status": "unsupported",
+                  "B": 0,
+                  "c": null
+                },
+                {
+                  "point": [
+                    0,
+                    0,
+                    -40
+                  ],
+                  "status": "unsupported",
+                  "B": 0,
+                  "c": null
+                },
+                {
+                  "point": [
+                    23.094010767585033,
+                    23.094010767585033,
+                    23.094010767585033
+                  ],
+                  "status": "unsupported",
+                  "B": 3.7029922523867856e-9,
+                  "c": null
+                },
+                {
+                  "point": [
+                    23.094010767585033,
+                    23.094010767585033,
+                    -23.094010767585033
+                  ],
+                  "status": "unsupported",
+                  "B": 3.7029922523867856e-9,
+                  "c": null
+                },
+                {
+                  "point": [
+                    23.094010767585033,
+                    -23.094010767585033,
+                    23.094010767585033
+                  ],
+                  "status": "unsupported",
+                  "B": 3.7029922523867856e-9,
+                  "c": null
+                },
+                {
+                  "point": [
+                    23.094010767585033,
+                    -23.094010767585033,
+                    -23.094010767585033
+                  ],
+                  "status": "unsupported",
+                  "B": 3.7029922523867856e-9,
+                  "c": null
+                },
+                {
+                  "point": [
+                    -23.094010767585033,
+                    23.094010767585033,
+                    23.094010767585033
+                  ],
+                  "status": "unsupported",
+                  "B": 3.7029922523867856e-9,
+                  "c": null
+                },
+                {
+                  "point": [
+                    -23.094010767585033,
+                    23.094010767585033,
+                    -23.094010767585033
+                  ],
+                  "status": "unsupported",
+                  "B": 3.7029922523867856e-9,
+                  "c": null
+                },
+                {
+                  "point": [
+                    -23.094010767585033,
+                    -23.094010767585033,
+                    23.094010767585033
+                  ],
+                  "status": "unsupported",
+                  "B": 3.7029922523867856e-9,
+                  "c": null
+                },
+                {
+                  "point": [
+                    -23.094010767585033,
+                    -23.094010767585033,
+                    -23.094010767585033
+                  ],
+                  "status": "unsupported",
+                  "B": 3.7029922523867856e-9,
+                  "c": null
+                }
+              ],
+              "certifiedCells": 0,
+              "unresolvedCells": 1,
+              "visitedCells": 1,
+              "minCertifiedB": null
+            }
+          ],
+          "visitedCells": 1,
+          "maxCells": 1,
+          "complete": false,
+          "scope": "f64 nodal convex hull on conservative proxy AABB; uncertainty never counted complete",
+          "observedDescriptorIdentityProvided": false,
+          "qualifiesProductionProxyAvailability": false
+        },
+        "outside": {
+          "results": [
+            {
+              "id": 3,
+              "producer": "analytic",
+              "bounds": {
+                "min": [
+                  60,
+                  -40,
+                  -40
+                ],
+                "max": [
+                  140,
+                  40,
+                  40
+                ],
+                "empty": false,
+                "radius": [
+                  40,
+                  40,
+                  40
+                ]
+              },
+              "status": "outside",
+              "causes": {
+                "outsideDomain": true,
+                "unsupportedWitness": false,
+                "unresolvedCellHull": false,
+                "budgetExhausted": false
+              },
+              "witnesses": [
+                {
+                  "point": [
+                    100,
+                    0,
+                    0
+                  ],
+                  "status": "outside",
+                  "B": null,
+                  "c": null
+                },
+                {
+                  "point": [
+                    140,
+                    0,
+                    0
+                  ],
+                  "status": "outside",
+                  "B": null,
+                  "c": null
+                },
+                {
+                  "point": [
+                    60,
+                    0,
+                    0
+                  ],
+                  "status": "outside",
+                  "B": null,
+                  "c": null
+                },
+                {
+                  "point": [
+                    100,
+                    40,
+                    0
+                  ],
+                  "status": "outside",
+                  "B": null,
+                  "c": null
+                },
+                {
+                  "point": [
+                    100,
+                    -40,
+                    0
+                  ],
+                  "status": "outside",
+                  "B": null,
+                  "c": null
+                },
+                {
+                  "point": [
+                    100,
+                    0,
+                    40
+                  ],
+                  "status": "outside",
+                  "B": null,
+                  "c": null
+                },
+                {
+                  "point": [
+                    100,
+                    0,
+                    -40
+                  ],
+                  "status": "outside",
+                  "B": null,
+                  "c": null
+                },
+                {
+                  "point": [
+                    123.09401076758503,
+                    23.094010767585033,
+                    23.094010767585033
+                  ],
+                  "status": "outside",
+                  "B": null,
+                  "c": null
+                },
+                {
+                  "point": [
+                    123.09401076758503,
+                    23.094010767585033,
+                    -23.094010767585033
+                  ],
+                  "status": "outside",
+                  "B": null,
+                  "c": null
+                },
+                {
+                  "point": [
+                    123.09401076758503,
+                    -23.094010767585033,
+                    23.094010767585033
+                  ],
+                  "status": "outside",
+                  "B": null,
+                  "c": null
+                },
+                {
+                  "point": [
+                    123.09401076758503,
+                    -23.094010767585033,
+                    -23.094010767585033
+                  ],
+                  "status": "outside",
+                  "B": null,
+                  "c": null
+                },
+                {
+                  "point": [
+                    76.90598923241497,
+                    23.094010767585033,
+                    23.094010767585033
+                  ],
+                  "status": "outside",
+                  "B": null,
+                  "c": null
+                },
+                {
+                  "point": [
+                    76.90598923241497,
+                    23.094010767585033,
+                    -23.094010767585033
+                  ],
+                  "status": "outside",
+                  "B": null,
+                  "c": null
+                },
+                {
+                  "point": [
+                    76.90598923241497,
+                    -23.094010767585033,
+                    23.094010767585033
+                  ],
+                  "status": "outside",
+                  "B": null,
+                  "c": null
+                },
+                {
+                  "point": [
+                    76.90598923241497,
+                    -23.094010767585033,
+                    -23.094010767585033
+                  ],
+                  "status": "outside",
+                  "B": null,
+                  "c": null
+                }
+              ],
+              "certifiedCells": 0,
+              "unresolvedCells": 0,
+              "visitedCells": 0,
+              "minCertifiedB": null
+            }
+          ],
+          "visitedCells": 0,
+          "maxCells": 0,
+          "complete": false,
+          "scope": "f64 nodal convex hull on conservative proxy AABB; uncertainty never counted complete",
+          "observedDescriptorIdentityProvided": false,
+          "qualifiesProductionProxyAvailability": false
+        },
+        "productionProxyAvailabilityQualified": false
+      }
+    },
+    {
+      "name": "predetermined-selected-nodes-full-source",
+      "ok": true,
+      "result": {
+        "selection": {
+          "indices": [
+            0,
+            8,
+            16,
+            24,
+            32,
+            264,
+            272,
+            280,
+            288,
+            296,
+            528,
+            536,
+            544,
+            552,
+            560,
+            792,
+            800,
+            808,
+            816,
+            824,
+            1056,
+            1064,
+            1072,
+            1080,
+            1088,
+            8712,
+            8720,
+            8728,
+            8736,
+            8744,
+            8976,
+            8984,
+            8992,
+            9000,
+            9008,
+            9240,
+            9248,
+            9256,
+            9264,
+            9272,
+            9504,
+            9512,
+            9520,
+            9528,
+            9536,
+            9768,
+            9776,
+            9784,
+            9792,
+            9800,
+            16845,
+            16846,
+            16847,
+            16878,
+            16879,
+            16880,
+            16911,
+            16912,
+            16913,
+            17424,
+            17432,
+            17440,
+            17448,
+            17456,
+            17688,
+            17696,
+            17704,
+            17712,
+            17720,
+            17934,
+            17935,
+            17936,
+            17952,
+            17960,
+            17967,
+            17968,
+            17969,
+            17976,
+            17984,
+            18000,
+            18001,
+            18002,
+            18216,
+            18224,
+            18232,
+            18240,
+            18248,
+            18480,
+            18488,
+            18496,
+            18504,
+            18512,
+            19023,
+            19024,
+            19025,
+            19056,
+            19057,
+            19058,
+            19089,
+            19090,
+            19091,
+            26136,
+            26144,
+            26152,
+            26160,
+            26168,
+            26400,
+            26408,
+            26416,
+            26424,
+            26432,
+            26664,
+            26672,
+            26680,
+            26688,
+            26696,
+            26928,
+            26936,
+            26944,
+            26952,
+            26960,
+            27192,
+            27200,
+            27208,
+            27216,
+            27224,
+            34848,
+            34856,
+            34864,
+            34872,
+            34880,
+            35112,
+            35120,
+            35128,
+            35136,
+            35144,
+            35376,
+            35384,
+            35392,
+            35400,
+            35408,
+            35640,
+            35648,
+            35656,
+            35664,
+            35672,
+            35904,
+            35912,
+            35920,
+            35928,
+            35936
+          ],
+          "groups": [
+            {
+              "label": "whole-domain-fixed-lattice5",
+              "nodes": 125
+            },
+            {
+              "label": "frozen-dense128-and-plume",
+              "point": [
+                0,
+                0,
+                0
+              ],
+              "nodesAdded": 26
+            }
+          ],
+          "maxQueries": 512,
+          "gridNodeCount": 35937,
+          "algorithm": "domain-lattice5-and-anchor-neighborhood27-v1",
+          "selectedBeforeGpuResults": true
+        },
+        "sourceCapacity": 129,
+        "sourceLiveCount": 129,
+        "nodalCoverage": "selected-only",
+        "nodesEvaluated": 151,
+        "totalGridNodes": 35937,
+        "maximumSourceCandidateVisits": 19479
+      }
+    }
+  ],
+  "qualification": {
+    "production": false,
+    "GPU": false,
+    "application": false,
+    "productionProxyAvailability": false,
+    "interpolationSupportFiguresForObservedProxies": false
+  },
+  "limits": [
+    "pure references and frozen analytical fixtures only",
+    "hComposition28 current; changing it changes kernel radius and Z, bulk h28 remains separate",
+    "observed proxy transforms/provenance still require actual producer capture",
+    "large actual fields use predetermined selected nodes with allalive source; no allnodes claim",
+    "closed Beer identities are mathematical references only; no transmission or radiometry product test; no optical quadrature/renderer API invoked"
+  ],
+  "executedCases": 16,
+  "sourceHashesBefore": {
+    "docs/reviews/2026-10-03-ink-appearance-3d/oracle.mjs": "7512069f20565f757f47634375daf3f467916e105bf8c2c35b449570803f5367",
+    "docs/reviews/2026-10-03-ink-appearance-3d/oracle-cases.mjs": "ff2c365c7140e2e79dfe296f251cf1cf9e26c14ec6a69c3c6f14b1be48d28e55",
+    "docs/reviews/2026-10-03-ink-appearance-3d/run-cpu-oracle.mjs": "3c5749295b254b890dbfb14454f7ae9f5e87ad97a93e53a0094d5495d74af04b",
+    "docs/reviews/2026-10-03-ink-appearance-3d/protocol.md": "8fac4ff9bc52f67dd4b162b569c38d93191b7e98e9ef543863e79e1b7d0c13a0",
+    "docs/reviews/2026-10-03-ink-appearance-3d/implementation-ready.md": "698db6b6ee8e4c1b4f7f8b8cf6b6e96ed0594bbe93c32e77c2f1f08ec91207cc",
+    "docs/contracts/ink-appearance-m5-2026-10-03.md": "4d540116843536ebe95f44a4abb30d410ef3f0308cdc75a6fcb905137f99d923"
+  },
+  "sourceHashesAfter": {
+    "docs/reviews/2026-10-03-ink-appearance-3d/oracle.mjs": "7512069f20565f757f47634375daf3f467916e105bf8c2c35b449570803f5367",
+    "docs/reviews/2026-10-03-ink-appearance-3d/oracle-cases.mjs": "ff2c365c7140e2e79dfe296f251cf1cf9e26c14ec6a69c3c6f14b1be48d28e55",
+    "docs/reviews/2026-10-03-ink-appearance-3d/run-cpu-oracle.mjs": "3c5749295b254b890dbfb14454f7ae9f5e87ad97a93e53a0094d5495d74af04b",
+    "docs/reviews/2026-10-03-ink-appearance-3d/protocol.md": "8fac4ff9bc52f67dd4b162b569c38d93191b7e98e9ef543863e79e1b7d0c13a0",
+    "docs/reviews/2026-10-03-ink-appearance-3d/implementation-ready.md": "698db6b6ee8e4c1b4f7f8b8cf6b6e96ed0594bbe93c32e77c2f1f08ec91207cc",
+    "docs/contracts/ink-appearance-m5-2026-10-03.md": "4d540116843536ebe95f44a4abb30d410ef3f0308cdc75a6fcb905137f99d923"
+  },
+  "sourcesUnchanged": true,
+  "generatedAt": "2026-10-03T01:13:56.146Z"
+}

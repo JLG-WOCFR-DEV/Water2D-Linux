@@ -195,6 +195,9 @@ export class PassiveInkGpu3D extends PassiveInkState {
   private resources!:MaterialResources3D;
   private pipelines={} as Record<Name,Pipe>;
   private generation=0;
+  private publicationGeneration=0;
+  private renderBorrow=false;
+  get renderBorrowed(){return this.renderBorrow;}
   private readonly lifetime=new AbortController();
   private fault=false;
   private journalCount=0;
@@ -211,6 +214,19 @@ export class PassiveInkGpu3D extends PassiveInkState {
   private initialSource:InkMaterialSources3D;
   get capacity(){return this.resources?.capacity??this.initialCapacity;}
   get current(){return this.resources.current;}
+  /** Internal synchronous render borrow; no census, dose flush or map. */
+  withRenderPublication<T>(lease:GpuLease3D,use:(publication:Readonly<{material:GPUBuffer;state:GPUBuffer;ownerGeneration:number}>)=>T):T{
+    this.check(lease);if(this.fault)throw new MaterialError('faulted');
+    if(this.pending||this.renderBorrow)throw new MaterialError('busy');
+    const generation=this.generation;this.renderBorrow=true;
+    try{
+      const result=use({material:this.resources.current,state:this.resources.state,ownerGeneration:this.publicationGeneration});
+      this.check(lease);if(generation!==this.generation)throw new MaterialError('stale');
+      if(result&&typeof (result as {then?:unknown}).then==='function')throw new MaterialError('invalid');
+      return result;
+    }finally{this.renderBorrow=false;}
+  }
+
   get residentBytes(){return materialLayout3D(this.capacity,this.device.limits.minUniformBufferOffsetAlignment).residentBytes;}
   override get terminalFaulted(){return this.fault;}
   get needsFlush(){return this.commands.length>0||this.journalCount>=MATERIAL_JOURNAL_LIMIT-64;}
@@ -220,6 +236,7 @@ export class PassiveInkGpu3D extends PassiveInkState {
   invalidateReads(){this.generation++;}
   check(lease:GpuLease3D,signal?:AbortSignal){this.gate.check(lease);signal?.throwIfAborted();if(this.closed)throw new MaterialError('aborted');}
   async owned<T>(kind:string,operation:(lease:GpuLease3D)=>Promise<T>,signal?:AbortSignal,provided?:GpuLease3D,allowFault=false,allowGenerationChange=false):Promise<T>{
+    if(this.renderBorrow)throw new MaterialError('busy');
     const generation=this.generation;
     const abort=new AbortController();const stop=()=>abort.abort();this.lifetime.signal.addEventListener('abort',stop,{once:true});signal?.addEventListener('abort',stop,{once:true});if(this.closed||signal?.aborted)abort.abort();
     let lease:GpuLease3D;try{lease=provided??await this.gate.acquire(kind,{signal:abort.signal});}catch(error){this.lifetime.signal.removeEventListener('abort',stop);signal?.removeEventListener('abort',stop);throw error;}
@@ -230,12 +247,15 @@ export class PassiveInkGpu3D extends PassiveInkState {
     finally{if(!provided)this.gate.release(lease);this.lifetime.signal.removeEventListener('abort',stop);signal?.removeEventListener('abort',stop);}
   }
   override add(command:InkCommand):MaterialResult{
+    if(this.renderBorrow)return {ok:false,reason:'busy'};
     if(this.closed||this.fault)return this.result();if(!validInkCommand3D(command))return {ok:false,reason:'invalid'};
     if(command.epoch!==this.epoch)return {ok:false,reason:'stale'};
     if(this.commands.length>=MATERIAL_COMMAND_LIMIT||this.journalCount+this.commands.length>=MATERIAL_JOURNAL_LIMIT||this.revision>=0xffffffff||this.sequence+this.commands.length>=0xffffffff)return {ok:false,reason:'budget'};
     this.commands.push({...command,center:command.center.map(Math.fround),radius:Math.fround(command.radius),dose01:Math.fround(command.dose01),revision:++this.revision});return this.result();
   }
+  override setEmitter(value:number):MaterialResult{if(this.renderBorrow)return {ok:false,reason:'busy'};return super.setEmitter(value);}
   preflight(steps:number,emissions:number):MaterialPreflight3D{
+    if(this.renderBorrow)return {ok:false,reason:'busy'};
     if(this.closed)return {ok:false,reason:'aborted'};if(this.fault)return {ok:false,reason:'faulted'};
     if(!Number.isSafeInteger(steps)||steps<0||!Number.isSafeInteger(emissions)||emissions<0)return {ok:false,reason:'invalid'};
     if(this.nextId+emissions>0x100000000)return {ok:false,reason:'id-exhausted'};
@@ -265,12 +285,12 @@ export class PassiveInkGpu3D extends PassiveInkState {
     await this.readDiagnostics(signal);if(this.fault)throw new MaterialError('stale');
   }
   checkBudget(oldBytes:number,candidateBytes:number){checkRenderTargetBudget3D(oldBytes,candidateBytes,{candidateBytes:MATERIAL_3D_RESIDENT_LIMIT,transitionBytes:MATERIAL_3D_PEAK_LIMIT});}
-  prepareGrowth(capacity:number,sources:InkMaterialSources3D):MaterialResources3D{
+  prepareGrowth(capacity:number,sources:InkMaterialSources3D):MaterialResources3D{if(this.renderBorrow)throw new MaterialError('busy');
     if(this.hasCommands)throw new MaterialError('busy');this.checkBudget(this.residentBytes,materialLayout3D(capacity,this.device.limits.minUniformBufferOffsetAlignment).residentBytes);return this.allocate(capacity,sources);
   }
-  encodeGrowth(e:GPUCommandEncoder,candidate:MaterialResources3D){const r=this.resources;e.copyBufferToBuffer(r.current,0,candidate.current,0,r.capacity*16);e.copyBufferToBuffer(r.state,0,candidate.state,0,64);e.copyBufferToBuffer(r.journal,0,candidate.journal,0,32768);}
-  adoptGrowth(candidate:MaterialResources3D){const old=this.resources;this.resources=candidate;this.initialCapacity=candidate.capacity;this.initialSource=candidate.sources;this.generation++;return ()=>this.destroyResources(old);}
-  prepareSourceGroups(sources:InkMaterialSources3D){const next={...this.resources,sources};next.groups=this.groups(next);return ()=>{this.resources=next;this.initialSource=sources;};}
+  encodeGrowth(e:GPUCommandEncoder,candidate:MaterialResources3D){if(this.renderBorrow)throw new MaterialError('busy');const r=this.resources;e.copyBufferToBuffer(r.current,0,candidate.current,0,r.capacity*16);e.copyBufferToBuffer(r.state,0,candidate.state,0,64);e.copyBufferToBuffer(r.journal,0,candidate.journal,0,32768);}
+  adoptGrowth(candidate:MaterialResources3D){if(this.renderBorrow)throw new MaterialError('busy');const old=this.resources;this.resources=candidate;this.initialCapacity=candidate.capacity;this.initialSource=candidate.sources;this.generation++;this.publicationGeneration++;return ()=>this.destroyResources(old);}
+  prepareSourceGroups(sources:InkMaterialSources3D){if(this.renderBorrow)throw new MaterialError('busy');const next={...this.resources,sources};next.groups=this.groups(next);return ()=>{this.resources=next;this.initialSource=sources;};}
   destroyResources(r:MaterialResources3D){for(const b of r.buffers)b.destroy();}
   private params(slot:number,fields:Partial<{n:number;idBase:number;eventIndex:number;sequence:number;revision:number;kind:number;cx:number;cy:number;cz:number;radius:number;dose:number;emitter:number;emits:number}>={}){
     const data=new ArrayBuffer(96),u=new Uint32Array(data),f=new Float32Array(data);
@@ -281,7 +301,7 @@ export class PassiveInkGpu3D extends PassiveInkState {
   private pass(e:GPUCommandEncoder,name:Name,slot:number,one=false){const p=e.beginComputePass();p.setPipeline(this.pipelines[name].pipeline);p.setBindGroup(0,this.resources.groups[name],[slot*this.stride]);p.dispatchWorkgroups(one?1:Math.ceil(this.capacity/64));p.end();}
   private event(revision:number,kind:number){if(this.journalCount>=1024||this.sequence>=0xffffffff)throw new MaterialError('budget');return {eventIndex:this.journalCount++,sequence:++this.sequence,revision,kind};}
   private reduce(e:GPUCommandEncoder,slot:number){this.pass(e,'reduce',slot);this.pass(e,'journal',slot,true);}
-  encodeInjections(e:GPUCommandEncoder){const admission=this.preflight(0,0);if(!admission.ok)throw new MaterialError(admission.reason);
+  encodeInjections(e:GPUCommandEncoder){if(this.renderBorrow)throw new MaterialError('busy');const admission=this.preflight(0,0);if(!admission.ok)throw new MaterialError(admission.reason);
     const transport=this.pending?1:0;if(this.journalCount+this.commands.length+transport>MATERIAL_JOURNAL_LIMIT||this.sequence+this.commands.length+transport>0xffffffff)throw new MaterialError('budget');this.pass(e,'census',32,true);const commands=this.commands.splice(0);
     for(let i=0;i<commands.length;i++){const c=commands[i];this.params(i,{...this.event(c.revision,1),cx:c.center[0],cy:c.center[1],cz:c.center[2],radius:c.radius,dose:c.dose01});this.pass(e,'inject',i);this.reduce(e,i);this.submittedRevision=Math.max(c.revision,this.submittedRevision);}}
   prepareStep(n:number,emits:number){const a=this.preflight(1,emits);if(!a.ok)throw new MaterialError(a.reason);this.pending={n,idBase:this.reserveIds(emits),revision:++this.revision,emitter:this.emitter,emits};this.params(32,this.pending);}
@@ -289,8 +309,8 @@ export class PassiveInkGpu3D extends PassiveInkState {
   encodeGridGather(e:GPUCommandEncoder){e.clearBuffer(this.resources.marks);this.pass(e,'gridGather',32);this.pass(e,'gridCertify',32,true);}
   encodeGridPublish(e:GPUCommandEncoder){this.pass(e,'gridPublish',32);}
   encodeCompact(e:GPUCommandEncoder){e.clearBuffer(this.resources.marks);e.clearBuffer(this.resources.work);this.pass(e,'compactGather',32);this.pass(e,'compactCertify',32);}
-  encodePublish(e:GPUCommandEncoder){this.pass(e,'publish',32);this.reduce(e,32);this.submittedRevision=this.pending!.revision;this.pending=undefined;}
-  resetMaterial(epoch:number){super.reset(epoch);this.generation++;this.fault=false;this.journalCount=0;this.sequence=0;this.consumedSequence=0;this.submittedRevision=0;this.pending=undefined;
+  encodePublish(e:GPUCommandEncoder){if(this.renderBorrow)throw new MaterialError('busy');this.pass(e,'publish',32);this.reduce(e,32);this.submittedRevision=this.pending!.revision;this.pending=undefined;}
+  resetMaterial(epoch:number){if(this.renderBorrow)throw new MaterialError('busy');super.reset(epoch);this.generation++;this.publicationGeneration++;this.fault=false;this.journalCount=0;this.sequence=0;this.consumedSequence=0;this.submittedRevision=0;this.pending=undefined;
     const first=this.reserveIds(this.capacity);this.params(32,{idBase:first});const e=this.device.createCommandEncoder();e.clearBuffer(this.resources.state);this.pass(e,'init',32);this.pass(e,'census',32,true);this.device.queue.submit([e.finish()]);}
   private consumeJournal(data:ArrayBuffer,offset:number,count:number){const events:MaterialEvent[]=[];let previous=this.consumedSequence;
     for(let i=0;i<count;i++){const u=new Uint32Array(data,offset+i*32,4),f=new Float32Array(data,offset+i*32+16,4);
@@ -298,7 +318,8 @@ export class PassiveInkGpu3D extends PassiveInkState {
       events.push({sequence:u[1],revision:u[2],kind:u[3]===1?'injection':'transport',acceptedQ:f[0],emittedQ:f[1],removedQ:f[2],clippedQ:f[3]});}
     for(const event of events)this.record(event);this.consumedSequence=previous;this.journalCount=0;
   }
-  async readDiagnostics(signal?:AbortSignal,validateCurrent=false){const generation=this.generation,epoch=this.epoch;signal?.throwIfAborted();if(this.closed)throw new MaterialError('aborted');
+  async readDiagnostics(signal?:AbortSignal,validateCurrent=false){
+    if(this.renderBorrow)throw new MaterialError('busy');const generation=this.generation,epoch=this.epoch;signal?.throwIfAborted();if(this.closed)throw new MaterialError('aborted');
     const r=this.resources,e=this.device.createCommandEncoder();if(validateCurrent){this.params(32);this.pass(e,'census',32,true);}e.copyBufferToBuffer(r.state,0,r.diagnosticStage,0,64);this.device.queue.submit([e.finish()]);
     try{await r.diagnosticStage.mapAsync(GPUMapMode.READ);if(this.closed||signal?.aborted)throw new MaterialError('aborted');if(generation!==this.generation||epoch!==this.epoch)throw new MaterialError('stale');
       const words=new Uint32Array(r.diagnosticStage.getMappedRange().slice(0));if(words[2]!==this.epoch)throw new MaterialError('stale');
@@ -333,5 +354,5 @@ export class PassiveInkGpu3D extends PassiveInkState {
       this.consumeJournal(data,offset,count);this.executedRevision=revision;result.ledger=this.ledger();return result;
     },signal);
   },signal,lease);}
-  destroy(){if(this.closed)return;this.closed=true;this.lifetime.abort();this.generation++;if(this.resources)this.destroyResources(this.resources);}
+  destroy(){if(this.renderBorrow)throw new MaterialError('busy');if(this.closed)return;this.closed=true;this.lifetime.abort();this.generation++;if(this.resources)this.destroyResources(this.resources);}
 }

@@ -1,0 +1,21 @@
+{
+  "name": "source-fault-alive",
+  "kind": "alive",
+  "observations": [],
+  "beforeSource": {
+    "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-alive-before-source.u32",
+    "bytes": 432128,
+    "sha256": "0563bc4eeaa7669059ada8d833f9dd7c8ed31c937bf76a0e92d5c8894f025f1f"
+  },
+  "identity": {
+    "sessionGeneration": 0,
+    "ownerGeneration": 0,
+    "materialEpoch": 3,
+    "submittedMaterialRevision": 0,
+    "physicalRevision": 0,
+    "geometryRevision": 0,
+    "renderProducerRevision": 0,
+    "capacity": 12000
+  },
+  "instrumentation": "deliberate raw source corruption only; no expected AB writes"
+}

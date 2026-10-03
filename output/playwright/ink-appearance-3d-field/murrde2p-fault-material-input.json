@@ -1,0 +1,21 @@
+{
+  "name": "source-fault-material",
+  "kind": "material",
+  "observations": [],
+  "beforeSource": {
+    "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-material-before-source.u32",
+    "bytes": 432128,
+    "sha256": "4267db76918ad9df6b5f3c5140a458d2bc2e559722a2c749c7d7da590dfbf2e4"
+  },
+  "identity": {
+    "sessionGeneration": 0,
+    "ownerGeneration": 0,
+    "materialEpoch": 4,
+    "submittedMaterialRevision": 0,
+    "physicalRevision": 0,
+    "geometryRevision": 0,
+    "renderProducerRevision": 0,
+    "capacity": 12000
+  },
+  "instrumentation": "deliberate raw source corruption only; no expected AB writes"
+}

@@ -1,0 +1,98 @@
+import {createHash} from 'node:crypto';
+import {readFile,writeFile} from 'node:fs/promises';
+const root='/Volumes/Dev/Code/Water2D-Linux/';
+const directory=root+'docs/reviews/2026-10-03-ink-appearance-3d/';
+const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+const check=(condition,message)=>{if(!condition)throw Error(message);};
+const json=async path=>JSON.parse(await readFile(path,'utf8'));
+const definitions=[
+  ['nominal','tmp_83394c5f','field-gpu-result-history-1.json'],
+  ['fixtures','tmp_45e5422a','field-gpu-result-history-2.json'],
+  ['faults','tmp_eae8da32','field-gpu-result-history-3.json'],
+  ['lifecycle','tmp_ec10de3e','field-gpu-result-history-4.json'],
+  ['plume12000',process.argv[2]??null,'field-gpu-result.json'],
+];
+const copy=await json(directory+'software-copy-proof.json');
+const tests=await json(directory+'software-tests.json');
+const cpu=await json(directory+'cpu-result.json');
+check(copy.ok&&copy.m4ProgramsUnchanged,'Software copy/program provenance failed');
+check(tests.success&&tests.numPassedTests===1154&&tests.testResults.length===154,'Software tests report differs');
+check(cpu.ok&&cpu.sourcesUnchanged&&cpu.cases.length===16&&cpu.cases.every(c=>c.ok),'CPU reference report differs');
+let softwareFiles=0;
+for(const [file,expected] of Object.entries(copy.sourceHashes)){
+  check(digest(await readFile(root+file))===expected,'Software source/test changed: '+file);
+  softwareFiles++;
+}
+const shaderFile=await readFile(root+'src/inkFieldGpu3d.ts','utf8');
+const shader=shaderFile.match(/INK_FIELD_3D_WGSL=\/\* wgsl \*\/`([\s\S]*?)`;/)?.[1];
+check(shader!==undefined&&!shader.includes('${')&&!shader.includes('\\'),'WGSL literal extraction must stay exact');
+const compiledWGSLHash=digest(shader);
+const observations=[],gates=[],campaigns=[],raw=[],metadata=[],shaderArtifacts=[];
+let baselineSourceHashes;
+const historicalInputs=[];
+for(const [scope,job,file] of definitions){
+  const report=await json(directory+file);
+  check(report.ok&&report.scope===scope&&report.sourcesUnchanged,'Campaign not successful: '+scope);
+  check(!report.pageErrors.length&&!report.gpuErrors.length,'Runtime error in '+scope);
+  check(JSON.stringify(report.sourceHashesBefore)===JSON.stringify(report.sourceHashesAfter),'Source changed during '+scope);
+  const sourceHashes=Object.fromEntries(Object.entries(report.sourceHashesBefore).filter(([path])=>path.startsWith('src/')));
+  if(!baselineSourceHashes)baselineSourceHashes=sourceHashes;
+  check(JSON.stringify(sourceHashes)===JSON.stringify(baselineSourceHashes),'Product sources differ in '+scope);
+  for(const [path,hash] of Object.entries(report.sourceHashesBefore)){
+    if(digest(await readFile(root+path))!==hash){
+      const archivedPath=path+'.history-1';
+      check(digest(await readFile(root+archivedPath))===hash,'Historical GPU input lost: '+path);
+      if(!historicalInputs.some(record=>record.file===archivedPath))historicalInputs.push({file:archivedPath,sha256:hash});
+    }
+    if(path.startsWith('src/'))check(copy.sourceHashes[path]===hash,'GPU source differs from software copy: '+path);
+  }
+  for(const record of [...report.rawFiles,...report.metadataFiles,...report.sourceArtifacts]){
+    const bytes=await readFile(root+record.file);
+    check(bytes.length===record.bytes&&digest(bytes)===record.sha256,'Archive differs: '+record.file);
+  }
+  check(report.sourceArtifacts.length===1&&report.sourceArtifacts[0].sha256===compiledWGSLHash,'Compiled WGSL differs in '+scope);
+  raw.push(...report.rawFiles);metadata.push(...report.metadataFiles);shaderArtifacts.push(...report.sourceArtifacts);
+  for(const runtime of report.runtimes)for(const o of runtime.observations){
+    check(o.ok&&o.comparison.ok&&o.selection.indices.length<=512,'Invalid nominal observation');
+    observations.push({name:o.name,population:o.actualPopulation,capacity:o.identity.capacity,Q:o.Q,
+      nodesComputed:o.nodesComputed,selectedNodes:o.selection.indices.length,maximumReferenceContributors:o.maximumReferenceContributors,
+      maxError:o.comparison.maxError,residentFieldBytes:o.memory.fieldResidentBytes,
+      combinedResidentBytes:o.memory.combinedResident,combinedReadbackPeakBytes:o.memory.combinedPeakDuringFieldRead,
+      selectedNonzeroAcompared:o.selectedNonzeroAcompared??null,maximumSelectedNumerator:o.maximumSelectedNumerator??null});
+  }
+  for(const gate of report.gates){check(gate.ok&&gate.result.ok,'Invalid gate '+gate.name);gates.push({name:gate.name,result:gate.result});}
+  campaigns.push({scope,job,exitCode:0,report:file,reportSha256:digest(await readFile(directory+file)),
+    browserVersion:report.browserVersion,deviceEvidence:report.deviceEvidence,rawFiles:report.rawFiles.length,
+    metadataFiles:report.metadataFiles.length,sourcesUnchanged:true});
+}
+check(observations.length===8&&gates.length===14&&raw.length===71,'Scope coverage/count differs');
+const coloredComplement=observations.filter(o=>o.name.startsWith('plume12000-'));
+check(coloredComplement.length===2&&coloredComplement.every(o=>o.selectedNonzeroAcompared>0&&o.maximumSelectedNumerator>0),'Colored12k complement is not discriminant');
+check(new Set(raw.map(r=>r.file)).size===raw.length,'Raw artifact name collision');
+const summary={ok:true,phase:'m5-source-field-core',base:'4a0beb182b86448f203e3f37dde43f171a73e36c',
+  generatedAt:new Date().toISOString(),historicalInputs,software:{job:'tmp_f211f7c2',exitCode:0,tests:1154,testFiles:154,
+    sourceAndTestFiles:softwareFiles,m4ProgramsUnchanged:true,protectedFiles:copy.protectedFiles},
+  cpuReference:{job:'tmp_43629ac4',exitCode:0,cases:16,productionOptics:false},compiledWGSLHash,campaigns,observations,
+  fixtures:gates.filter(g=>['dense129','actual-tail32769','partial-solid'].includes(g.name)).map(g=>({name:g.name,
+    population:g.result.actualPopulation,capacity:g.result.identity.capacity,status:g.result.status,
+    visibilityCertified:g.result.visibilityCertified,selectedNodes:g.result.selection.indices.length,
+    nodesComputed:g.result.nodesComputed,maximumReferenceContributors:g.result.maximumReferenceContributors,
+    maxError:g.result.comparison.maxError,combinedResidentBytes:g.result.memory.combinedResident,
+    combinedReadbackPeakBytes:g.result.memory.combinedPeakDuringFieldRead,growthQualified:false})),
+  faults:gates.filter(g=>g.name.startsWith('sticky-')).map(g=>({name:g.name,state:g.result.observations[0].state.status,
+    flags:g.result.observations[0].state.faultFlags,fieldRefusal:g.result.fieldError.reason,encodeRefusal:g.result.encodeError.reason})),
+  lifecycle:gates.filter(g=>g.name.includes('-map-')).map(g=>({name:g.name,actualMapCompletedBeforeHold:g.result.actualMapCompletedBeforeHold,
+    actualStageBytes:g.result.actualStageBytes,outcome:g.result.outcome.reason,reset:g.result.fresh??null,deviceLoss:g.result.loss??null,
+    coordinator:g.result.resetCoordinator??null})),
+  archive:{rawFiles:raw.length,rawBytes:raw.reduce((sum,r)=>sum+r.bytes,0),metadataFiles:metadata.length,
+    shaderArtifacts:shaderArtifacts.length,allSizesAndHashesVerified:true,raw,metadata,shaderArtifacts},
+  initialSelectionGap:{report:'field-gpu-result-history-1.json',coloredNominal12kSelectedA:0,
+    explanation:'Initial .5 anchor missed real injection at .53; initial B/fullCAP/clear proofs preserved, numerator qualification supplied by explicit command/stable-ID complement'},
+  qualification:{sourceFullCAP:true,selectedFieldNodes:true,allFieldNodesF64:false,solidVisibilityCertified:false,
+    coloredNumerator12000:true,
+    geometryUnion:false,productionProxyAvailability:false,proxySupport:false,Beer:false,radiometry:false,
+    renderer:false,nativeAppearance:false,applicationLifecycle:false,growth:false,performance:false,otherGPU:false}
+};
+await writeFile(directory+'field-final-evidence.json',JSON.stringify(summary,null,2)+'\n');
+console.log(JSON.stringify({ok:summary.ok,softwareFiles,observations:observations.length,gates:gates.length,
+  compiledWGSLHash,rawFiles:raw.length,rawBytes:summary.archive.rawBytes,metadataFiles:metadata.length}));

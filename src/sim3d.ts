@@ -45,6 +45,7 @@ import { GpuExclusive3D, type GpuLease3D } from './gpuExclusive3d';
 import { PassiveInkGpu3D, materialLayout3D, checkedMaterialAllocation3D, type InkMaterialState3D, type InkMaterialSources3D, type MaterialPreflight3D, type MaterialResources3D } from './fluidMaterialGpu3d';
 import { MaterialError, nextMaterialEpoch, validateInkProfile, equalInkProfile, type InkProfile, type InkCommand, type MaterialResult } from './fluidMaterial';
 import type { MaterialSnapshot3DV1 } from './fluidMaterialSnapshot';
+import { sameInkSourceIdentity3D, type InkSourceIdentity3D, type InkRenderSource3D } from './inkRenderSource3d';
 
 const HRAD = 28;
 export const TUNE3 = {
@@ -302,6 +303,44 @@ export class Sim3D {
   private materialGeneration=0;
   private materialIncomplete=false;
   private materialSeconds=0;
+  private inkPhysicalRevision=0;
+  private inkGeometryRevision=0;
+  private inkRenderProducerRevision=0;
+  private inkProducerPhysicalRevision=0;
+  // Tracks the actual derivative publication even before M4 activation.
+  private renderProducerCurrent=false;
+  /** Internal M5 boundary: the callback must encode/submit before returning. */
+  withInkRenderSource<T>(lease:GpuLease3D,use:(source:Readonly<InkRenderSource3D>)=>T):T{
+    if(this.materialActivating)throw new MaterialError('busy');
+    if(!this.ink)throw new MaterialError(this.materialClosed?'aborted':'unsupported');
+    if(this.materialIncomplete||this.flex||this.ipbf)throw new MaterialError('unsupported');
+    return this.ink.withRenderPublication(lease,publication=>{
+      const identity=this.inkSourceIdentity(publication.ownerGeneration);
+      const source:Readonly<InkRenderSource3D>={identity,
+        pv:this.pvBuf,alive:this.aliveBuf,material:publication.material,counters:this.statsBuf,
+        materialStateGPU:publication.state,profile:this.ink!.profile,materialResidentBytes:this.ink!.residentBytes,
+        seconds:this.materialSeconds,boxMin:[...this.boxMin],boxMax:[...this.boxMax],emitter:this.emitCenter3(),
+        rocks:this.obstBuf,rockCount:this.rockN,bodies:this.bOutBuf,bodyCount:this.bodies.length,
+        proxies:{positions:this.smoothBuf??this.outBuf,anisotropy:this.gBuf,renderIndices:this.renderIndexBuf,
+          renderIndirect:this.renderIndirectBuf,selected:this.renderSelectionActive,
+          ready:this.renderProducerCurrent&&!this.spawnRenderDirty&&this.inkProducerPhysicalRevision===this.inkPhysicalRevision},lease};
+      const result=use(source);
+      if(!sameInkSourceIdentity3D(identity,this.inkSourceIdentity(publication.ownerGeneration))
+        ||source.boxMin.some((v,i)=>v!==this.boxMin[i])||source.boxMax.some((v,i)=>v!==this.boxMax[i]))throw new MaterialError('stale');
+      return result;
+    });
+  }
+  private inkSourceIdentity(ownerGeneration:number):InkSourceIdentity3D{
+    return Object.freeze({sessionGeneration:this.materialGeneration,ownerGeneration,materialEpoch:this.ink!.epoch,
+      submittedMaterialRevision:this.ink!.submittedRevision,physicalRevision:this.inkPhysicalRevision,
+      geometryRevision:this.inkGeometryRevision,renderProducerRevision:this.inkRenderProducerRevision,capacity:this.CAP});
+  }
+
+  private inkSeedPublished():void{
+    if(!this.ink)return;
+    this.inkPhysicalRevision++;this.inkGeometryRevision++;this.inkRenderProducerRevision++;
+    this.inkProducerPhysicalRevision=this.inkPhysicalRevision;
+  }
   get materialEnabled(){return !!this.ink&&!this.ink.closed;}
   get materialBusy(){return this.materialActivating||!!this.materialGate?.busy;}
   get materialNeedsFlush(){return !!this.ink?.needsFlush;}
@@ -309,6 +348,7 @@ export class Sim3D {
   get materialState():Readonly<InkMaterialState3D>{return this.ink?.status??{enabled:false,epoch:0,revision:0,submittedRevision:0,executedRevision:0,capacity:this.CAP,residentBytes:0,faulted:false,closed:this.materialClosed};}
   private materialSources():InkMaterialSources3D{return {pv:this.pvBuf,vel:this.velBuf,alive:this.aliveBuf,aliveDst:this.aliveDstBuf,counters:this.statsBuf,sidx:this.sidxBuf,gstart:this._gstart,nCells:this._nc};}
   private materialSync<T>(operation:(lease?:GpuLease3D)=>T,provided?:GpuLease3D,allowFault=false):T{
+    if(this.ink?.renderBorrowed)throw new MaterialError('busy');
     if(!this.ink&&!this.materialActivating)return operation(provided);
     if(this.materialClosed)throw new MaterialError('aborted');
     if(this.ink?.terminalFaulted&&!allowFault)throw new MaterialError('faulted');
@@ -316,11 +356,12 @@ export class Sim3D {
     try{gate.check(lease);return operation(lease);}finally{if(!provided)gate.release(lease);}
   }
   private async materialOwned<T>(kind:string,operation:(lease?:GpuLease3D)=>Promise<T>,signal?:AbortSignal,provided?:GpuLease3D,allowFault=false):Promise<T>{
+    if(this.ink?.renderBorrowed)throw new MaterialError('busy');
     if(!this.ink){if(this.materialActivating)throw new MaterialError('busy');return operation(provided);}
     return this.ink.owned(kind,async lease=>{if(kind==='material-physical-read'){await this.ink!.readDiagnostics(signal,true);if(this.ink!.terminalFaulted)throw new MaterialError('faulted');}return operation(lease);},signal,provided,allowFault,['material-reset','material-growth','material-regrid'].includes(kind));
   }
   preflightMaterialSteps(steps:number,maxPass=99,lease?:GpuLease3D,dt?:number):MaterialPreflight3D{
-    if(this.materialActivating)return {ok:false,reason:'busy'};
+    if(this.materialActivating||this.ink?.renderBorrowed)return {ok:false,reason:'busy'};
     if(!this.ink)return {ok:true};
     if(!Number.isSafeInteger(steps)||steps<0||(dt!==undefined&&(!Number.isFinite(dt)||dt<0)))return {ok:false,reason:'invalid'};
     if(this.materialClosed)return {ok:false,reason:'aborted'};
@@ -336,8 +377,8 @@ export class Sim3D {
     if(this.materialClosed||signal?.aborted)return {ok:false,reason:'aborted'};
     const invalid=validateInkProfile(profile&&Number.isFinite(profile.diffusionPerSecond)&&profile.diffusionPerSecond>0?{...profile,diffusionPerSecond:0}:profile);if(invalid)return {ok:false,reason:invalid};
     if(profile.diffusionPerSecond!==0||this.flex||this.ipbf||this.materialIncomplete)return {ok:false,reason:'unsupported'};
+    if(this.materialActivating||this.ink?.renderBorrowed)return {ok:false,reason:'busy'};
     if(this.ink)return equalInkProfile(profile,this.ink.profile)?this.ink.result():{ok:false,reason:'unsupported'};
-    if(this.materialActivating)return {ok:false,reason:'busy'};
     this.materialGate??=new GpuExclusive3D();const gate=this.materialGate;let lease:GpuLease3D|undefined;let candidate:PassiveInkGpu3D|undefined;
     const generation=this.materialGeneration;this.materialActivating=true;
     try{lease=provided??await gate.acquire('material-enable',{signal});gate.check(lease);signal?.throwIfAborted();
@@ -373,8 +414,8 @@ export class Sim3D {
   async getMaterialSnapshot(signal?:AbortSignal,lease?:GpuLease3D):Promise<MaterialSnapshot3DV1>{
     if(!this.ink)throw new MaterialError(this.materialClosed?'aborted':'unsupported');return this.ink.snapshot(()=>this.materialSeconds,signal,lease);
   }
-  invalidateMaterialReads(){this.materialGeneration++;this.ink?.invalidateReads();}
-  disposePassiveInk(){this.materialClosed=true;this.materialGeneration++;this.ink?.destroy();}
+  invalidateMaterialReads(){if(this.ink?.renderBorrowed)throw new MaterialError('busy');this.materialGeneration++;this.ink?.invalidateReads();}
+  disposePassiveInk(){if(this.ink?.renderBorrowed)throw new MaterialError('busy');this.materialClosed=true;this.materialGeneration++;this.ink?.destroy();}
   async resetPassiveInkWater(frac=1,signal?:AbortSignal,lease?:GpuLease3D):Promise<void>{
     if(this.ink&&(!Number.isFinite(frac)||frac<0||frac>1))throw new MaterialError('invalid');
     this.invalidateMaterialReads();await this.materialOwned('material-reset',async owned=>{signal?.throwIfAborted();await this.device.queue.onSubmittedWorkDone();signal?.throwIfAborted();if(owned)this.materialGate!.check(owned);this.spawn(frac,owned);},signal,lease,true);
@@ -757,6 +798,7 @@ export class Sim3D {
     this.CAP=capacity;this.adoptParticleCapacity(next!);this._aliveScanActiveLevels=0;this._spawnData=spawnData!;this._spawnAlive=spawnAlive!;this._zeroVel=zeroVel!;
     this.N=this.ink?preservedCount:Math.min(this.N,capacity);this.aliveN=this.ink?preservedCount:Math.min(this.aliveN,capacity);this.maxN=Math.min(this.maxN,capacity);this.renderSelectedN=Math.min(this.renderSelectedN,capacity);this.renderSurfaceN=Math.min(this.renderSurfaceN,capacity);
     if(entries){this._entries=entries.entries;this._bgCache=entries.cache;}else this._buildEntries();commitConsumer?.();this.capacityResizeCount++;
+    if(this.ink)this.inkRenderProducerRevision++;
     destroyBuffers(oldBuffers);retireMaterial?.();return {changed:true,previousCapacity,capacity,preservedCount};
   }
 
@@ -1139,6 +1181,7 @@ export class Sim3D {
     }
     if (this._nc === nc){
       this.gw = gw; this.gh = gh; this.gz = gz;
+      if(this.ink)this.inkGeometryRevision++;
       return;
     }
 
@@ -1203,6 +1246,7 @@ export class Sim3D {
     this._gridScanLevels = owned.nextLevels;
     if(candidateEntries){this._entries=candidateEntries;this._bgCache=candidateCache!;}else this._buildEntries();
     commitMaterial?.();
+    if(this.ink)this.inkGeometryRevision++;
     this._destroyGridSet(oldCount, oldStart, oldCur, oldLevels);
   }
 
@@ -1230,13 +1274,15 @@ export class Sim3D {
     this.boxMin = nextMin;
     this.boxMax = nextMax;
     this.spawnMax = this.spawnCapacity(s);
+    if(this.ink)this.inkGeometryRevision++;
   }
 
   spawn(frac = 1,lease?:GpuLease3D): void {
     if(this.ink&&(!Number.isFinite(frac)||frac<0||frac>1))throw new MaterialError('invalid');
-    this.materialSync(()=>{this.spawnUnreserved(frac);this.materialIncomplete=false;this.materialSeconds=0;if(this.ink)this.ink.resetMaterial(nextMaterialEpoch());},lease,true);
+    this.materialSync(()=>{this.spawnUnreserved(frac);this.materialIncomplete=false;this.materialSeconds=0;if(this.ink){this.ink.resetMaterial(nextMaterialEpoch());this.inkSeedPublished();}},lease,true);
   }
   private spawnUnreserved(frac = 1): void {
+    this.renderProducerCurrent=false;
     this.spawnRenderDirty = true;
     this.measuredWaterLevel = null;
     const f = Math.min(Math.max(frac, 0.02), 1);
@@ -1299,8 +1345,9 @@ export class Sim3D {
   }
 
   /** Deterministic 3D counterparts of the four CPU long-run scenarios. */
-  configureCanonicalScene(scene:GpuCanonicalScene3D,lease?:GpuLease3D):void{this.materialSync(()=>{this.configureCanonicalSceneUnreserved(scene);this.materialIncomplete=false;this.materialSeconds=0;if(this.ink)this.ink.resetMaterial(nextMaterialEpoch());},lease,true);}
+  configureCanonicalScene(scene:GpuCanonicalScene3D,lease?:GpuLease3D):void{this.materialSync(()=>{this.configureCanonicalSceneUnreserved(scene);this.materialIncomplete=false;this.materialSeconds=0;if(this.ink){this.ink.resetMaterial(nextMaterialEpoch());this.inkSeedPublished();}},lease,true);}
   private configureCanonicalSceneUnreserved(scene: GpuCanonicalScene3D): void {
+    this.renderProducerCurrent=false;
     this.measuredWaterLevel = null;
     this.diagnosticForceOverrides = null;
     this.tap.on = false;
@@ -1364,8 +1411,9 @@ export class Sim3D {
    * Cube libre étiré de 20 % sur x. Sans force externe ni vitesse initiale,
    * toute contraction mesure une pression négative produite par le solveur.
    */
-  configureTractionScene(lease?:GpuLease3D):TractionLattice3D{return this.materialSync(()=>{const result=this.configureTractionSceneUnreserved();this.materialIncomplete=false;this.materialSeconds=0;if(this.ink)this.ink.resetMaterial(nextMaterialEpoch());return result;},lease,true);}
+  configureTractionScene(lease?:GpuLease3D):TractionLattice3D{return this.materialSync(()=>{const result=this.configureTractionSceneUnreserved();this.materialIncomplete=false;this.materialSeconds=0;if(this.ink){this.ink.resetMaterial(nextMaterialEpoch());this.inkSeedPublished();}return result;},lease,true);}
   private configureTractionSceneUnreserved(): TractionLattice3D {
+    this.renderProducerCurrent=false;
     if (this.CAP < TRACTION_PARTICLE_COUNT_3D) {
       throw new RangeError(`traction requires capacity >= ${TRACTION_PARTICLE_COUNT_3D}`);
     }
@@ -1571,6 +1619,8 @@ export class Sim3D {
   syncSceneForRender(lease?:GpuLease3D):void{this.materialSync(()=>this.syncSceneForRenderUnreserved(),lease);}
   private syncSceneForRenderUnreserved(): void {
     const q = this.device.queue;
+    const geometryPublished=this._bodyDirty||this._rockDirty||(this.flex&&this._solidDirty);
+    const producerPublished=this.spawnRenderDirty;
     if (this._bodyDirty) {
       this._writeBodies();
       // Same layout/inactive sentinels as kBodyPack; no simulation dispatch.
@@ -1594,6 +1644,10 @@ export class Sim3D {
       this.renderSelectedN = this.renderSurfaceN = this.N;
       this.renderInteriorStride = 1;
       this.spawnRenderDirty = false;
+    }
+    if(this.ink){
+      if(geometryPublished)this.inkGeometryRevision++;
+      if(producerPublished)this.inkRenderProducerRevision++;
     }
   }
 
@@ -1862,7 +1916,11 @@ export class Sim3D {
     this._gpuProfiler.resolve(enc);
     q.submit([enc.finish()]);
     this.materialIncomplete=maxPass<99;
-    if(this.ink)this.materialSeconds+=dt;
+    this.renderProducerCurrent=prepareRender&&maxPass>=99;
+    if(this.ink){
+      this.materialSeconds+=dt;this.inkPhysicalRevision++;this.inkGeometryRevision++;
+      if(prepareRender){this.inkRenderProducerRevision++;this.inkProducerPhysicalRevision=this.inkPhysicalRevision;}
+    }
 
     if (prepareRender) this.spawnRenderDirty = false;
 

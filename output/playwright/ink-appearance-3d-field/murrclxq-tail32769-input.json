@@ -1,0 +1,39 @@
+{
+  "input": {
+    "file": "output/playwright/ink-appearance-3d-field/murrclxq-tail32769-input.u32",
+    "bytes": 1299584,
+    "sha256": "9da1e15c6c0e78c40e15183dd58c88e382cbbc58db56838dd8f02cca5dad407c"
+  },
+  "inputIdentity": {
+    "sessionGeneration": 0,
+    "ownerGeneration": 0,
+    "materialEpoch": 2,
+    "submittedMaterialRevision": 1,
+    "physicalRevision": 0,
+    "geometryRevision": 0,
+    "renderProducerRevision": 0,
+    "capacity": 36096
+  },
+  "inputLayout": [
+    {
+      "key": "pv",
+      "bytes": 577536
+    },
+    {
+      "key": "alive",
+      "bytes": 144384
+    },
+    {
+      "key": "material",
+      "bytes": 577536
+    },
+    {
+      "key": "materialState",
+      "bytes": 64
+    },
+    {
+      "key": "counters",
+      "bytes": 64
+    }
+  ]
+}

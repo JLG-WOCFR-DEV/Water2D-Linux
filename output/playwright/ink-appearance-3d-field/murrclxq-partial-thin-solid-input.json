@@ -1,0 +1,39 @@
+{
+  "input": {
+    "file": "output/playwright/ink-appearance-3d-field/murrclxq-partial-thin-solid-input.u32",
+    "bytes": 432128,
+    "sha256": "49c49ad87d9bcddedce8de76c15f111b83c458710eb8a97cd869fba1be685a68"
+  },
+  "inputIdentity": {
+    "sessionGeneration": 0,
+    "ownerGeneration": 0,
+    "materialEpoch": 3,
+    "submittedMaterialRevision": 1,
+    "physicalRevision": 0,
+    "geometryRevision": 0,
+    "renderProducerRevision": 0,
+    "capacity": 12000
+  },
+  "inputLayout": [
+    {
+      "key": "pv",
+      "bytes": 192000
+    },
+    {
+      "key": "alive",
+      "bytes": 48000
+    },
+    {
+      "key": "material",
+      "bytes": 192000
+    },
+    {
+      "key": "materialState",
+      "bytes": 64
+    },
+    {
+      "key": "counters",
+      "bytes": 64
+    }
+  ]
+}

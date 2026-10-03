@@ -1,0 +1,39 @@
+{
+  "input": {
+    "file": "output/playwright/ink-appearance-3d-field/murrclxq-dense129-input.u32",
+    "bytes": 432128,
+    "sha256": "78a8f7078408e2054a9f3c74ea606ab829eeac67ae4a165733596ac36243b2e7"
+  },
+  "inputIdentity": {
+    "sessionGeneration": 0,
+    "ownerGeneration": 0,
+    "materialEpoch": 1,
+    "submittedMaterialRevision": 1,
+    "physicalRevision": 0,
+    "geometryRevision": 0,
+    "renderProducerRevision": 0,
+    "capacity": 12000
+  },
+  "inputLayout": [
+    {
+      "key": "pv",
+      "bytes": 192000
+    },
+    {
+      "key": "alive",
+      "bytes": 48000
+    },
+    {
+      "key": "material",
+      "bytes": 192000
+    },
+    {
+      "key": "materialState",
+      "bytes": 64
+    },
+    {
+      "key": "counters",
+      "bytes": 64
+    }
+  ]
+}

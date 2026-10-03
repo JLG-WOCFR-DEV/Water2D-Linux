@@ -1,0 +1,21 @@
+{
+  "name": "source-fault-identity",
+  "kind": "identity",
+  "observations": [],
+  "beforeSource": {
+    "file": "output/playwright/ink-appearance-3d-field/murrde2p-fault-identity-before-source.u32",
+    "bytes": 432128,
+    "sha256": "8659973e2d3b5d61807dae8cf568997f3fe9c52c0eed050b399d6330ad79ba59"
+  },
+  "identity": {
+    "sessionGeneration": 0,
+    "ownerGeneration": 0,
+    "materialEpoch": 5,
+    "submittedMaterialRevision": 0,
+    "physicalRevision": 0,
+    "geometryRevision": 0,
+    "renderProducerRevision": 0,
+    "capacity": 12000
+  },
+  "instrumentation": "deliberate raw source corruption only; no expected AB writes"
+}

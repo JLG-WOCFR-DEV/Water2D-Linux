@@ -1,0 +1,47 @@
+{
+  "phase": "m5-source-field-software",
+  "base": "4a0beb182b86448f203e3f37dde43f171a73e36c",
+  "cpuOracle": {
+    "job": "tmp_43629ac4",
+    "exitCode": 0,
+    "cases": 16,
+    "passed": 16,
+    "sourcesUnchanged": true,
+    "report": "cpu-result.json"
+  },
+  "software": {
+    "job": "tmp_f211f7c2",
+    "exitCode": 0,
+    "lint": true,
+    "build": true,
+    "testFiles": 154,
+    "tests": 1154,
+    "copyFiles": 1306,
+    "sourceAndTestFiles": 310,
+    "copyProof": "software-copy-proof.json",
+    "testsReport": "software-tests.json",
+    "m4ProgramsUnchanged": true,
+    "protectedSourceFilesUnchanged": 7
+  },
+  "historicalFailures": [
+    {
+      "job": "tmp_edac1fe7",
+      "exitCode": 126,
+      "reason": "Script not executable; relaunched through zsh before any validation ran"
+    },
+    {
+      "job": "tmp_3eb2eb55",
+      "exitCode": 2,
+      "reason": "TS2339 after early return narrowed ink to absent; borrow guard moved before the return",
+      "log": "software-build.log.history-1"
+    }
+  ],
+  "qualification": {
+    "softwareSourceBoundary": true,
+    "GPU": false,
+    "completeGeometry": false,
+    "opticalTransport": false,
+    "nativeAppearance": false,
+    "performance": false
+  }
+}
