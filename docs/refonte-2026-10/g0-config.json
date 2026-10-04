@@ -5,7 +5,7 @@
   "criteria": [
     { "id": "RF-00", "status": "pass", "evidence": "30 déplacements ; 6 Markdown à la racine ; archive AGENTS exacte ; aucun lien actif cassé ; sources numériques et preuves protégées inchangées." },
     { "id": "RF-01", "status": "fail", "evidence": "Nouveaux bruts ignorés. 111 bruts suivis tous référencés : zéro candidat sûr, zéro fichier déindexé ; baisse attendue non acquise." },
-    { "id": "RF-02", "status": "pass", "evidence": "npm run verify vert : lint/typecheck/1244 tests dans161 fichiers/build ; template L2, journal unique, tests de harnais." },
+    { "id": "RF-02", "status": "pass", "evidence": "npm run verify vert : lint/typecheck/1250 tests dans162 fichiers/build ; template L2, journal unique, tests de harnais." },
     { "id": "RF-03", "status": "fail", "evidence": "11/12 scènes, deux runs600 frames sans erreur, sources figées ; charge concurrente, planche absente, ±10 % non acquis sur toutes passes ; deux observations de profilage partielles. Smokes du correctif ne requalifient pas les600frames." },
     { "id": "RF-04", "status": "not-measured", "evidence": "PRODUCT.md, DESIGN.md et protocole cinq personnes proposés ; validation humaine encore ouverte." },
     { "id": "D1–D7", "status": "pass", "evidence": "Défauts retenus après autorisation utilisateur : candidatMLS-MPM, Preact/signals, gel encre3D, AGENTS court, pas de purgeGit, FR/EN, Metal local et secondGPU avant bascule." },
@@ -15,7 +15,7 @@
     "G0 n'est pas franchi : aucun W1 lancé. Ces échecs d'acceptation ne constituent pas une décision G-SOLVER.",
     "La machine doit être isolée par l'utilisateur ; aucun service d'un autre projet n'a été arrêté.",
     "Le remplacement de la planche et l'écart de baisseRF-01 restent à décider.",
-    "Les intervallesGPU observés ne sont pas additifs : aucun coût global ou exclusif n'est déduit sans audit du profileur.",
+    "Audit des bornes : chevauchement observé sur trois frames natives ; ni coût exclusif ni requalification des campagnes600.",
     "Seuls Metal local et le build observé ont été exercés ; aucun gainFPS/p95, autreGPU, apparence d'encre ou déploiement acquis."
   ]
 }

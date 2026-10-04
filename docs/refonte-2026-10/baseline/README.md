@@ -33,5 +33,7 @@ Six [captures UI](ui/) sont sélectionnées ; les PNG sont des références du l
 - Mémoire : octets logiques des descripteurs, incluant les profileurs privés. Swapchain, pipelines, pilote et copies hôte exclus ; depth24plus estimé à 4 B/texel.
 - Aucun nouveau moteur, rendu d’encre ou gain de performance livré. Autres GPU non qualifiés.
 
+[Audit des bornes](timestamp-audit.md) : chevauchement observé sur trois frames natives ; aucune requalification du relevé ci-dessus.
+
 Rejeu après isolation et audit du profileur : serveur Portly :4186 puis `node scripts/baseline-capture.mjs --base http://127.0.0.1:4186 --run 1 --isolation-confirmed`, et run 2 ; faire un nouveau dossier via `--output` pour préserver ce relevé.
 [Journal W0](../journal/W0.md) · [Plan RF-03 et G0](../PLAN-CODEX.md).

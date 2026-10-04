@@ -26,7 +26,13 @@ describe('baseline evidence', () => {
   });
   it('refuses to qualify a short or concurrent campaign', () => {
     const limits = measurementLimits({ appleMetal: true, isolated: false, liveFrameMs: { samples: 599 },
-      profileComplete: true, gpuPassMs: { solve: { samples: 599 } }, memory: { residentBytes: 1024 } });
+      profileComplete: true, gpuTimelineComplete: true, gpuPassMs: { solve: { samples: 599 } }, memory: { residentBytes: 1024 } });
     expect(limits).toHaveLength(3);
+  });
+  it('requires endpoints from a shared device even when every duration is present', () => {
+    const scene = { appleMetal: true, isolated: true, liveFrameMs: { samples: 600 },
+      profileComplete: true, gpuPassMs: { solve: { samples: 600 } }, memory: { residentBytes: 1024 } };
+    expect(measurementLimits(scene)).toEqual(['Bornes temporelles GPU absentes ou appareils distincts']);
+    expect(measurementLimits({ ...scene, gpuTimelineComplete: true })).toEqual([]);
   });
 });

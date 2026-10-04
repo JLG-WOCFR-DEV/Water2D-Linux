@@ -36,11 +36,11 @@ const report = { schema: 1, run, frames, startedAt: new Date().toISOString(), ba
   viewport: { width: 1280, height: 800, deviceScaleFactor: 1 },
   sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
   sources: frozen, concurrentBefore, isolated, scenes: [], methodology: {
-    live: '600 successive intervals between actual renderer submissions in the running app; includes rAF pacing and any catch-up work.',
-    gpu: '600 controlled product frames, two substeps at 1/120s; existing GpuPassProfiler with a private 128-pass query set accumulating both substeps; per-pass reads occur after each completed frame.',
+    live: `${frames} successive intervals between actual renderer submissions in the running app; includes rAF pacing and any catch-up work.`,
+    gpu: `${frames} controlled product frames, two substeps at 1/120s; existing GpuPassProfiler with a private 128-pass query set accumulating both substeps; per-pass reads occur after each completed frame. Absolute query endpoints are retained as decimal strings; intervals may overlap.`,
     completedWall: 'Controlled frame API wall time, measured before profile readbacks. This is throughput, not user-visible FPS.',
     memory: 'Logical bytes of live createBuffer/createTexture descriptors; excludes swapchain, pipeline/driver/host memory. Query sets reported separately; private diagnostic profiler remains counted.',
-    images: 'Paused actual canvas after 600 controlled frames (1,200 solver substeps), camera frozen; screenshot of the actual app also saved.' } };
+    images: `Paused actual canvas after ${frames} controlled frames (${frames * 2} solver substeps), camera frozen; screenshot of the actual app also saved.` } };
 
 /** Only descriptors and lifecycle are observed; particle buffers and equations are not changed. */
 function installMemoryAudit(seed) {
@@ -168,7 +168,16 @@ try {
           };
         }
         window.__rf03Advance = () => mode === '2d' ? window.__inkDiffusion2D.stepTicks(1) : window.__ink3D.advance(1);
-        window.__rf03Profile = async () => ({ simulation: await sim._gpuProfiler.read(), renderer: await ren._gpuProfiler.read() });
+        const { readProfileIntervals, intervalEnvelope } = await import('/scripts/baselineIntervals.mjs');
+        window.__rf03Profile = async () => {
+          const simulation = await readProfileIntervals(sim._gpuProfiler);
+          const renderer = await readProfileIntervals(ren._gpuProfiler);
+          const sharedDevice = sim.device === ren.device;
+          const complete = sharedDevice && simulation.intervals?.length && renderer.intervals?.length;
+          return { simulation: simulation.timings, renderer: renderer.timings,
+            endpoints: { simulation: simulation.intervals, renderer: renderer.intervals }, sharedDevice,
+            envelope: complete ? intervalEnvelope([...simulation.intervals, ...renderer.intervals]) : null };
+        };
         if (mode !== '2d') {
           const { retainFrameForReadback } = await import('/scripts/baselineLease.mjs');
           window.__rf03Lease = retainFrameForReadback(sim.materialGate, () => window.__rf03Measuring);
@@ -234,13 +243,16 @@ try {
         }));
       }
       const passValues = {};
-      for (const frame of raw) for (const [owner, timings] of Object.entries(frame.profile)) for (const timing of timings ?? []) {
+      for (const frame of raw) for (const owner of ['simulation', 'renderer']) for (const timing of frame.profile[owner] ?? []) {
         (passValues[`${owner}.${timing.name}`] ??= []).push(timing.ms);
       }
       result.gpuPassMs = Object.fromEntries(Object.entries(passValues).map(([name, values]) => [name, timingSummary(values, { allowZero: true })]));
       result.returnedZeroTimestamps = Object.fromEntries(Object.entries(passValues).filter(([, values]) => values.includes(0))
         .map(([name, values]) => [name, values.filter(value => value === 0).length]));
       result.completedWallMs = timingSummary(raw.map(frame => frame.wallMs));
+      result.gpuTimelineComplete = raw.every(frame => frame.profile.envelope && frame.profile.sharedDevice);
+      result.gpuTimelineSpanMs = timingSummary(raw.map(frame => frame.profile.envelope?.spanMs ?? NaN), { allowZero: true });
+      result.gpuTimelineOverlapMs = timingSummary(raw.map(frame => frame.profile.envelope?.overlapMs ?? NaN), { allowZero: true });
       const state = await page.evaluate(() => ({ health: window.__gpuHealth(), quality: window.__quality?.(),
         memory: { ...window.__rf03Memory }, missingWrites: window.__rf03MissingWrites,
         missingPasses: window.__rf03MissingPasses, errors: window.__rf03Errors ?? [], scene: window.__sceneDocument(),

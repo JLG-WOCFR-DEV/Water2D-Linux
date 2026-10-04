@@ -22,7 +22,7 @@
       "sha256": "07a48baaac4d05710e6d308afa36cbc91939882022c9969152d5fdbe484d0ebf"
     }
   ],
-  "currentHarnessSha256": "51cdb4bbb67092c794dae457dc18a5f4d44a4bf51ea8ab0b0b71db54bb657118",
+  "currentHarnessSha256": "d8d2d6271d59b6eb3e5b7d480028687b51ae8a0499df65d68023654fbb7b3e78",
   "referenceSourceCommit": "89c8dc752cd3579e295a390cea0f3286cf7b9dc7",
   "rawIgnored": true
 }

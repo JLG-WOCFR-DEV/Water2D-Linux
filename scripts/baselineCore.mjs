@@ -26,6 +26,7 @@ export function measurementLimits(scene, requiredFrames = 600) {
   if (scene.liveFrameMs?.samples !== requiredFrames) limits.push('Échantillons de cadence incomplets');
   if (!scene.profileComplete || Object.keys(scene.gpuPassMs ?? {}).length === 0
       || Object.values(scene.gpuPassMs ?? {}).some(item => !item || item.samples !== requiredFrames)) limits.push('Timestamps ou couverture des passes incomplets');
+  if (scene.gpuTimelineComplete !== true) limits.push('Bornes temporelles GPU absentes ou appareils distincts');
   if (scene.memory?.unknownFormats?.length || !(scene.memory?.residentBytes > 0)) limits.push('Mémoire logique incomplète');
   return limits;
 }
