@@ -1,0 +1,14 @@
+[
+  { "id": "2d-repos", "mode": "2d", "action": "rest", "pcount": 3200 },
+  { "id": "2d-vague", "mode": "2d", "action": "wave", "pcount": 3200 },
+  { "id": "2d-jet", "mode": "2d", "action": "tap", "pcount": 3200 },
+  { "id": "2d-objets", "mode": "2d", "action": "objects", "pcount": 3200 },
+  { "id": "3d-repos", "mode": "3d", "action": "rest", "pcount": 6000, "cameraangle": "oblique" },
+  { "id": "3d-versement", "mode": "3d", "action": "tap", "pcount": 6000, "cameraangle": "oblique" },
+  { "id": "3d-impact-canard", "mode": "3d", "action": "duck", "pcount": 6000, "cameraangle": "oblique" },
+  { "id": "3d-nage", "mode": "3d", "action": "rest", "pcount": 6000, "cameraangle": "underwater" },
+  { "id": "3d-nuit", "mode": "3d", "action": "rest", "pcount": 6000, "cameraangle": "oblique", "ambiance": "nuit" },
+  { "id": "3d-rasant", "mode": "3d", "action": "rest", "pcount": 6000, "cameraangle": "grazing" },
+  { "id": "flex-ballon", "mode": "flex", "action": "ball", "pcount": 6000, "cameraangle": "oblique" },
+  { "id": "flex-planche", "mode": "flex", "action": "unavailable", "pcount": 6000, "reason": "La planche n'existe pas dans l'application actuelle ; substitution à décider à G0." }
+]

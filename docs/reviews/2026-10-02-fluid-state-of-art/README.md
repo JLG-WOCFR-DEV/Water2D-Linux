@@ -105,7 +105,7 @@ Ajouter une teinte à l’eau actuelle serait donc un premier effet. Livrer plus
 
 ## Améliorer la qualité et la fluidité
 
-Les actions ci-dessous sont des propositions, pas des optimisations déjà mesurées. Elles prolongent les lots ouverts de [ROADMAP](../../../ROADMAP.md) et respectent leur ordre.
+Les actions ci-dessous sont des propositions, pas des optimisations déjà mesurées. Elles prolongent les lots ouverts de [ROADMAP](../../archive/ROADMAP-2026-10-03.md) et respectent leur ordre.
 
 1. **Surface et optique cohérentes.** R31-b possède désormais une qualification isolée à snapshots égaux. Choisir le périmètre d’intégration dans le renderer produit, puis qualifier son comportement à la population réelle et en mouvement. Même interface pour normale, côté incident et trajet atténué ; surfaces fines, contacts et replis explicitement définis. Le verre et les interfaces cachées doivent être évalués dans leurs cas propres.
 2. **Stabilité dans le temps.** Comparer une eau au repos et en mouvement lors d’un lent travelling, d’un jet et d’un franchissement de surface. Contrôler les variations de couverture/normales, le scintillement et les traces laissées par TAA. Réutiliser l’historique existant avec rejet aux disocclusions et aux changements de milieu ; ne pas masquer une frontière erronée en augmentant le flou.

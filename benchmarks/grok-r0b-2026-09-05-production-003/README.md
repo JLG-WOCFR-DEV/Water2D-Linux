@@ -2,7 +2,7 @@
 
 **Résultat : R0b clos sur GTX 1070 / NVIDIA Pascal, Chromium 151.0.7922.173,
 pilote 580.178.04.** Build et lint verts ; 539 tests dans 68 fichiers.
-Le prochain ticket est R13a dans la [roadmap active](../../ROADMAP.md).
+Le prochain ticket est R13a dans la [roadmap active](../../docs/archive/ROADMAP-2026-10-03.md).
 
 ## Correction et preuve
 

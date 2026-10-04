@@ -1,0 +1,685 @@
+{
+  "explanation": "Immutable historical input copies and the exact AGENTS section retain their original relative URLs. They are provenance snapshots, not live navigation. No active-document error is allowlisted.",
+  "broken": [
+    {
+      "file": "output/playwright/ink-geometry-world-cpu/8559c986-cc1d-4112-84e0-312f8f3ca054/inputs/docs/reviews/2026-10-03-ink-geometry-world/software-syntax-followup-review.md",
+      "destination": "software-result-1791025021036.json",
+      "target": "output/playwright/ink-geometry-world-cpu/8559c986-cc1d-4112-84e0-312f8f3ca054/inputs/docs/reviews/2026-10-03-ink-geometry-world/software-result-1791025021036.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "fluid-material-ink-2026-10-02.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/fluid-material-ink-2026-10-02.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-passive-ink-3d/final-review.md",
+      "target": "output/playwright/ink-geometry-world/reviews/2026-10-03-passive-ink-3d/final-review.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/reviews/2026-10-03-ink-appearance-3d/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/input-002-passive-ink-m4-2026-10-03.md",
+      "destination": "fluid-material-ink-2026-10-02.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/fluid-material-ink-2026-10-02.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/input-006-api-addendum.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/input-012-contract.md",
+      "destination": "consumer-map.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/consumer-map.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/input-013-geometry-oracle-plan.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/input-013-geometry-oracle-plan.md",
+      "destination": "implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/input-013-geometry-oracle-plan.md",
+      "destination": "api-addendum.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/api-addendum.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/input-017-implementation-ready.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/input-020-pre-software-review.md",
+      "destination": "api-addendum.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/api-addendum.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/input-021-protocol.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/input-021-protocol.md",
+      "destination": "implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/input-021-protocol.md",
+      "destination": "consumer-map.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/consumer-map.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/input-024-software-lint-reuse-followup-review.md",
+      "destination": "software-result-1791025478295.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/software-result-1791025478295.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/input-025-software-stale-followup-review.md",
+      "destination": "software-result-1791025858746.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/software-result-1791025858746.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/input-026-software-syntax-followup-review.md",
+      "destination": "software-result-1791025021036.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-20-34-386Z-69e08595-48b6-421f-b3e0-45031643acd1/software-result-1791025021036.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "fluid-material-ink-2026-10-02.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/fluid-material-ink-2026-10-02.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-passive-ink-3d/final-review.md",
+      "target": "output/playwright/ink-geometry-world/reviews/2026-10-03-passive-ink-3d/final-review.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/reviews/2026-10-03-ink-appearance-3d/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/input-002-passive-ink-m4-2026-10-03.md",
+      "destination": "fluid-material-ink-2026-10-02.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/fluid-material-ink-2026-10-02.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/input-006-api-addendum.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/input-012-contract.md",
+      "destination": "consumer-map.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/consumer-map.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/input-013-geometry-oracle-plan.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/input-013-geometry-oracle-plan.md",
+      "destination": "implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/input-013-geometry-oracle-plan.md",
+      "destination": "api-addendum.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/api-addendum.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/input-018-implementation-ready.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/input-021-pre-software-review.md",
+      "destination": "api-addendum.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/api-addendum.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/input-022-protocol.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/input-022-protocol.md",
+      "destination": "implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/input-022-protocol.md",
+      "destination": "consumer-map.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/consumer-map.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/input-025-software-lint-reuse-followup-review.md",
+      "destination": "software-result-1791025478295.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/software-result-1791025478295.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/input-026-software-stale-followup-review.md",
+      "destination": "software-result-1791025858746.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/software-result-1791025858746.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/input-027-software-syntax-followup-review.md",
+      "destination": "software-result-1791025021036.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-32-52-134Z-9900cf8f-f09a-479f-b648-2caa60088534/software-result-1791025021036.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "fluid-material-ink-2026-10-02.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/fluid-material-ink-2026-10-02.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-passive-ink-3d/final-review.md",
+      "target": "output/playwright/ink-geometry-world/reviews/2026-10-03-passive-ink-3d/final-review.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/reviews/2026-10-03-ink-appearance-3d/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/input-002-passive-ink-m4-2026-10-03.md",
+      "destination": "fluid-material-ink-2026-10-02.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/fluid-material-ink-2026-10-02.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/input-006-api-addendum.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/input-012-contract.md",
+      "destination": "consumer-map.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/consumer-map.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/input-013-geometry-oracle-plan.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/input-013-geometry-oracle-plan.md",
+      "destination": "implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/input-013-geometry-oracle-plan.md",
+      "destination": "api-addendum.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/api-addendum.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/input-019-implementation-ready.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/input-022-pre-software-review.md",
+      "destination": "api-addendum.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/api-addendum.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/input-023-protocol.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/input-023-protocol.md",
+      "destination": "implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/input-023-protocol.md",
+      "destination": "consumer-map.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/consumer-map.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/input-026-software-lint-reuse-followup-review.md",
+      "destination": "software-result-1791025478295.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/software-result-1791025478295.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/input-027-software-stale-followup-review.md",
+      "destination": "software-result-1791025858746.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/software-result-1791025858746.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/input-028-software-syntax-followup-review.md",
+      "destination": "software-result-1791025021036.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-53-38-837Z-9f5dfdf0-9970-4b5e-9815-ab517bd86661/software-result-1791025021036.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "fluid-material-ink-2026-10-02.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/fluid-material-ink-2026-10-02.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-passive-ink-3d/final-review.md",
+      "target": "output/playwright/ink-geometry-world/reviews/2026-10-03-passive-ink-3d/final-review.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/reviews/2026-10-03-ink-appearance-3d/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/input-002-passive-ink-m4-2026-10-03.md",
+      "destination": "fluid-material-ink-2026-10-02.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/fluid-material-ink-2026-10-02.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/input-006-api-addendum.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/input-012-contract.md",
+      "destination": "consumer-map.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/consumer-map.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/input-013-geometry-oracle-plan.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/input-013-geometry-oracle-plan.md",
+      "destination": "implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/input-013-geometry-oracle-plan.md",
+      "destination": "api-addendum.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/api-addendum.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/input-019-implementation-ready.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/input-022-pre-software-review.md",
+      "destination": "api-addendum.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/api-addendum.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/input-023-protocol.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/input-023-protocol.md",
+      "destination": "implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/input-023-protocol.md",
+      "destination": "consumer-map.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/consumer-map.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/input-026-software-lint-reuse-followup-review.md",
+      "destination": "software-result-1791025478295.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/software-result-1791025478295.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/input-027-software-stale-followup-review.md",
+      "destination": "software-result-1791025858746.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/software-result-1791025858746.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/input-028-software-syntax-followup-review.md",
+      "destination": "software-result-1791025021036.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T11-54-10-551Z-3d503d4a-787e-4fdc-a0d5-05fd67e8fcdc/software-result-1791025021036.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "fluid-material-ink-2026-10-02.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/fluid-material-ink-2026-10-02.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-passive-ink-3d/final-review.md",
+      "target": "output/playwright/ink-geometry-world/reviews/2026-10-03-passive-ink-3d/final-review.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/reviews/2026-10-03-ink-appearance-3d/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/input-002-passive-ink-m4-2026-10-03.md",
+      "destination": "fluid-material-ink-2026-10-02.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/fluid-material-ink-2026-10-02.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/input-006-api-addendum.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/input-012-contract.md",
+      "destination": "consumer-map.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/consumer-map.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/input-013-geometry-oracle-plan.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/input-013-geometry-oracle-plan.md",
+      "destination": "implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/input-013-geometry-oracle-plan.md",
+      "destination": "api-addendum.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/api-addendum.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/input-020-implementation-ready.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/input-023-pre-software-review.md",
+      "destination": "api-addendum.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/api-addendum.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/input-024-protocol.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/input-024-protocol.md",
+      "destination": "implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/input-024-protocol.md",
+      "destination": "consumer-map.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/consumer-map.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/input-027-software-lint-reuse-followup-review.md",
+      "destination": "software-result-1791025478295.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/software-result-1791025478295.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/input-028-software-stale-followup-review.md",
+      "destination": "software-result-1791025858746.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/software-result-1791025858746.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/input-029-software-syntax-followup-review.md",
+      "destination": "software-result-1791025021036.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-05-297Z-3688253f-e861-40cb-a064-54c54e3acf91/software-result-1791025021036.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "fluid-material-ink-2026-10-02.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/fluid-material-ink-2026-10-02.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-passive-ink-3d/final-review.md",
+      "target": "output/playwright/ink-geometry-world/reviews/2026-10-03-passive-ink-3d/final-review.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/reviews/2026-10-03-ink-appearance-3d/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/input-002-passive-ink-m4-2026-10-03.md",
+      "destination": "fluid-material-ink-2026-10-02.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/fluid-material-ink-2026-10-02.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/input-006-api-addendum.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/input-012-contract.md",
+      "destination": "consumer-map.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/consumer-map.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/input-013-geometry-oracle-plan.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/input-013-geometry-oracle-plan.md",
+      "destination": "implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/input-013-geometry-oracle-plan.md",
+      "destination": "api-addendum.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/api-addendum.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/input-020-implementation-ready.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/input-023-pre-software-review.md",
+      "destination": "api-addendum.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/api-addendum.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/input-024-protocol.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/input-024-protocol.md",
+      "destination": "implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/input-024-protocol.md",
+      "destination": "consumer-map.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/consumer-map.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/input-027-software-lint-reuse-followup-review.md",
+      "destination": "software-result-1791025478295.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/software-result-1791025478295.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/input-028-software-stale-followup-review.md",
+      "destination": "software-result-1791025858746.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/software-result-1791025858746.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/input-029-software-syntax-followup-review.md",
+      "destination": "software-result-1791025021036.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-02-33-423Z-5f0d7093-e1fb-42b1-8a80-297df5e77f81/software-result-1791025021036.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "fluid-material-ink-2026-10-02.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/fluid-material-ink-2026-10-02.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-passive-ink-3d/final-review.md",
+      "target": "output/playwright/ink-geometry-world/reviews/2026-10-03-passive-ink-3d/final-review.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/input-001-ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/reviews/2026-10-03-ink-appearance-3d/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/input-002-passive-ink-m4-2026-10-03.md",
+      "destination": "fluid-material-ink-2026-10-02.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/fluid-material-ink-2026-10-02.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/input-006-api-addendum.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/input-012-contract.md",
+      "destination": "consumer-map.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/consumer-map.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/input-013-geometry-oracle-plan.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/input-013-geometry-oracle-plan.md",
+      "destination": "implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/input-013-geometry-oracle-plan.md",
+      "destination": "api-addendum.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/api-addendum.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/input-020-implementation-ready.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/input-023-pre-software-review.md",
+      "destination": "api-addendum.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/api-addendum.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/input-024-protocol.md",
+      "destination": "contract.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/contract.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/input-024-protocol.md",
+      "destination": "implementation-ready.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/input-024-protocol.md",
+      "destination": "consumer-map.md",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/consumer-map.md"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/input-027-software-lint-reuse-followup-review.md",
+      "destination": "software-result-1791025478295.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/software-result-1791025478295.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/input-028-software-stale-followup-review.md",
+      "destination": "software-result-1791025858746.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/software-result-1791025858746.json"
+    },
+    {
+      "file": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/input-029-software-syntax-followup-review.md",
+      "destination": "software-result-1791025021036.json",
+      "target": "output/playwright/ink-geometry-world/2026-10-03T12-07-16-190Z-c6bfc521-f79c-476a-a8a0-236c505bf72f/software-result-1791025021036.json"
+    },
+    {
+      "file": "output/playwright/ink-native-front-cpu/3305f881-7dfc-48fd-b7a0-f517cc9c9350/inputs/docs/reviews/2026-10-03-ink-appearance-3d/proxy-support-next-contract.md",
+      "destination": "proxy-boundaries-review.md",
+      "target": "output/playwright/ink-native-front-cpu/3305f881-7dfc-48fd-b7a0-f517cc9c9350/inputs/docs/reviews/2026-10-03-ink-appearance-3d/proxy-boundaries-review.md"
+    },
+    {
+      "file": "output/playwright/ink-native-front-cpu/b01a6380-4fe1-43d0-b44c-84d243f89b8f/inputs/docs/reviews/2026-10-03-ink-appearance-3d/proxy-support-next-contract.md",
+      "destination": "proxy-boundaries-review.md",
+      "target": "output/playwright/ink-native-front-cpu/b01a6380-4fe1-43d0-b44c-84d243f89b8f/inputs/docs/reviews/2026-10-03-ink-appearance-3d/proxy-boundaries-review.md"
+    },
+    {
+      "file": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/input-000-ink-appearance-m5-2026-10-03.md",
+      "destination": "fluid-material-ink-2026-10-02.md",
+      "target": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/fluid-material-ink-2026-10-02.md"
+    },
+    {
+      "file": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/input-000-ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-passive-ink-3d/final-review.md",
+      "target": "output/playwright/ink-native-front/reviews/2026-10-03-passive-ink-3d/final-review.md"
+    },
+    {
+      "file": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/input-000-ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/implementation-ready.md",
+      "target": "output/playwright/ink-native-front/reviews/2026-10-03-ink-appearance-3d/implementation-ready.md"
+    },
+    {
+      "file": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/input-001-passive-ink-m4-2026-10-03.md",
+      "destination": "fluid-material-ink-2026-10-02.md",
+      "target": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/fluid-material-ink-2026-10-02.md"
+    },
+    {
+      "file": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/input-008-proxy-support-next-contract.md",
+      "destination": "proxy-boundaries-review.md",
+      "target": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/proxy-boundaries-review.md"
+    },
+    {
+      "file": "output/playwright/ink-native-front/2026-10-03T09-19-53-601Z-3c59eff5-70fb-406c-914b-37287e9bfe16/input-014-protocol.md",
+      "destination": "../2026-10-03-ink-appearance-3d/proxy-support-next-contract.md",
+      "target": "output/playwright/ink-native-front/2026-10-03-ink-appearance-3d/proxy-support-next-contract.md"
+    },
+    {
+      "file": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/inputs/README.md",
+      "destination": "../2026-10-03-ink-appearance-3d/proxy-boundaries-reset-birth-control.json",
+      "target": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/2026-10-03-ink-appearance-3d/proxy-boundaries-reset-birth-control.json"
+    },
+    {
+      "file": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/inputs/README.md",
+      "destination": "red-tests.json",
+      "target": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/inputs/red-tests.json"
+    },
+    {
+      "file": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/inputs/README.md",
+      "destination": "red-software-result.json",
+      "target": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/inputs/red-software-result.json"
+    },
+    {
+      "file": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/inputs/README.md",
+      "destination": "green-tests.json",
+      "target": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/inputs/green-tests.json"
+    },
+    {
+      "file": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/inputs/README.md",
+      "destination": "harness-check-result.json",
+      "target": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/inputs/harness-check-result.json"
+    },
+    {
+      "file": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/inputs/contract.md",
+      "destination": "../2026-10-03-ink-appearance-3d/proxy-boundaries-reset-birth-control.json",
+      "target": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/2026-10-03-ink-appearance-3d/proxy-boundaries-reset-birth-control.json"
+    },
+    {
+      "file": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/inputs/source-review.md",
+      "destination": "red-tests.json",
+      "target": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/inputs/red-tests.json"
+    },
+    {
+      "file": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/inputs/source-review.md",
+      "destination": "red-software-result.json",
+      "target": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/inputs/red-software-result.json"
+    }
+  ]
+}

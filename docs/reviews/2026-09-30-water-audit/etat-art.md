@@ -8,7 +8,7 @@ Le socle déclaré dans [README.md](../../../README.md) est déjà pertinent : a
 
 Les références de piscine à heightfield montrent une excellente composition de l’eau, du fond et de la lumière, mais ne représentent pas à elles seules les jets, nappes repliées, gouttes ou poches d’air d’un fluide volumique. Les systèmes commerciaux n’abolissent pas ce compromis : la documentation actuelle de Unity HDRP exclut explicitement la vue latérale d’aquarium. Cela justifie une comparaison par capacités et scènes, sans classement global de « réalisme ».
 
-Cette recommandation conserve PBF et l’ordre de la [roadmap](../../../ROADMAP.md) : socle GPU/budgets, surface/optique, caustiques, puis extensions. Elle ne relivre pas les acquis AQ25-7 ni RG26-1a et ne choisit aucun nouveau solveur par défaut.
+Cette recommandation conserve PBF et l’ordre de la [roadmap](../../archive/ROADMAP-2026-10-03.md) : socle GPU/budgets, surface/optique, caustiques, puis extensions. Elle ne relivre pas les acquis AQ25-7 ni RG26-1a et ne choisit aucun nouveau solveur par défaut.
 
 ## Quinze dossiers de référence
 

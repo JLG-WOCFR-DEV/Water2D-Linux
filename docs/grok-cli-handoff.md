@@ -12,7 +12,7 @@ La première revue portait sur `AGENTS.md`, `HANDOFF-GROK-2026-09-19.md`, `src/f
 
 Le connecteur Playwright configuré pour Grok ne répond pas sur `127.0.0.1:8932`. La QA navigateur reste à réaliser dans un environnement fonctionnel ; ce canal ne la valide pas encore. Le problème apparent de Portly (`kLSNoExecutableErr`) a été résolu : son exécutable était présent et les commandes fonctionnent hors du bac à sable avec approbation. Les autres projets n'ont pas été arrêtés.
 
-Les contrats et l'ordre de travail restent ceux du [handoff actif](../HANDOFF-GROK-2026-09-19.md) : G19-1 puis G19-2 pour Grok ; rendu, GPU, physique et stockage conservés par Astra/Sol. Cette procédure ne clôture aucun de ces lots et n'autorise ni publication ni modification supplémentaire.
+Les contrats et l'ordre de travail restent ceux du [handoff actif](archive/HANDOFF-GROK-2026-09-19.md) : G19-1 puis G19-2 pour Grok ; rendu, GPU, physique et stockage conservés par Astra/Sol. Cette procédure ne clôture aucun de ces lots et n'autorise ni publication ni modification supplémentaire.
 
 ## Nouvelle remise autorisée — trois missions UI
 

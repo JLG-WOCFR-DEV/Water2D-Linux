@@ -1,0 +1,188 @@
+{
+  "sourceCommit": "89c8dc752cd3579e295a390cea0f3286cf7b9dc7",
+  "moves": {
+    "APIC.md": "docs/research/APIC.md",
+    "AUDIT-2026-09-05.md": "docs/archive/AUDIT-2026-09-05.md",
+    "BILAN-2026-09-08.md": "docs/archive/BILAN-2026-09-08.md",
+    "BILAN-2026-09-12.md": "docs/archive/BILAN-2026-09-12.md",
+    "BILAN-2026-09-13.md": "docs/archive/BILAN-2026-09-13.md",
+    "BILAN-2026-09-17.md": "docs/archive/BILAN-2026-09-17.md",
+    "BILAN-2026-09-19.md": "docs/archive/BILAN-2026-09-19.md",
+    "BILAN-2026-09-25-REALISME.md": "docs/archive/BILAN-2026-09-25-REALISME.md",
+    "BILAN-2026-09-27.md": "docs/archive/BILAN-2026-09-27.md",
+    "BILAN-2026-09-29.md": "docs/archive/BILAN-2026-09-29.md",
+    "CODE-REVIEW-2026-09-05.md": "docs/archive/CODE-REVIEW-2026-09-05.md",
+    "FUTURE.md": "docs/archive/FUTURE.md",
+    "GROK-HANDOFF.md": "docs/archive/GROK-HANDOFF.md",
+    "HANDOFF-CURSOR-GROK-2026-09-13.md": "docs/archive/HANDOFF-CURSOR-GROK-2026-09-13.md",
+    "HANDOFF-GROK-2026-09-08.md": "docs/archive/HANDOFF-GROK-2026-09-08.md",
+    "HANDOFF-GROK-2026-09-12.md": "docs/archive/HANDOFF-GROK-2026-09-12.md",
+    "HANDOFF-GROK-2026-09-18.md": "docs/archive/HANDOFF-GROK-2026-09-18.md",
+    "HANDOFF-GROK-2026-09-19.md": "docs/archive/HANDOFF-GROK-2026-09-19.md",
+    "IPBF.md": "docs/research/IPBF.md",
+    "PLAN-CODEX-GROK-2026-09-08.md": "docs/archive/PLAN-CODEX-GROK-2026-09-08.md",
+    "PLAN-CODEX-GROK-2026-09-12.md": "docs/archive/PLAN-CODEX-GROK-2026-09-12.md",
+    "PLAN-CORRECTIONS-2026-09-13.md": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+    "PLAN-GROK-2026-09-29.md": "docs/archive/PLAN-GROK-2026-09-29.md",
+    "PLAN-GROK-2026-09-30.md": "docs/archive/PLAN-GROK-2026-09-30.md",
+    "PLAN-LUNDIN-OPTICS-2026-09-15.md": "docs/archive/PLAN-LUNDIN-OPTICS-2026-09-15.md",
+    "REVIEW.md": "docs/archive/REVIEW.md",
+    "ROADMAP-ARCHIVE-2026-09-16.md": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+    "ROADMAP-HISTORY.md": "docs/archive/ROADMAP-HISTORY.md",
+    "VISUAL.md": "docs/archive/VISUAL.md",
+    "ROADMAP.md": "docs/archive/ROADMAP-2026-10-03.md"
+  },
+  "originals": {
+    "APIC.md": {
+      "destination": "docs/research/APIC.md",
+      "sha256": "a4bc180bd166b465ad6e8579cab8c7c54493956d8f2a0392e95357eecfbc2086",
+      "gitSource": "pre-refonte-2026-10-04:APIC.md"
+    },
+    "AUDIT-2026-09-05.md": {
+      "destination": "docs/archive/AUDIT-2026-09-05.md",
+      "sha256": "675ffd1355fe54f19344073e0cf553d810e9ad2dd5a369757994da5fee29b478",
+      "gitSource": "pre-refonte-2026-10-04:AUDIT-2026-09-05.md"
+    },
+    "BILAN-2026-09-08.md": {
+      "destination": "docs/archive/BILAN-2026-09-08.md",
+      "sha256": "4bac37282bb1cbbeff414dd7d035d0973c67329fd5c7ac8ce3ae0f7fa1b929ac",
+      "gitSource": "pre-refonte-2026-10-04:BILAN-2026-09-08.md"
+    },
+    "BILAN-2026-09-12.md": {
+      "destination": "docs/archive/BILAN-2026-09-12.md",
+      "sha256": "41f93711a645aba9d188ec68b5e2e3a69ada26b013170b44661073307a4da708",
+      "gitSource": "pre-refonte-2026-10-04:BILAN-2026-09-12.md"
+    },
+    "BILAN-2026-09-13.md": {
+      "destination": "docs/archive/BILAN-2026-09-13.md",
+      "sha256": "e3801e3eb9637742376aa8162c44e304fc3e8b78c74a49bc0ab1a97d988ee7d7",
+      "gitSource": "pre-refonte-2026-10-04:BILAN-2026-09-13.md"
+    },
+    "BILAN-2026-09-17.md": {
+      "destination": "docs/archive/BILAN-2026-09-17.md",
+      "sha256": "5330e6dfc2d71d07b7354bf01f7c356adaef80524855aa77e7d471299437fdec",
+      "gitSource": "pre-refonte-2026-10-04:BILAN-2026-09-17.md"
+    },
+    "BILAN-2026-09-19.md": {
+      "destination": "docs/archive/BILAN-2026-09-19.md",
+      "sha256": "f80d798a68f494471a282a76578278ee1984b9d5398f5c158bda4d061baee280",
+      "gitSource": "pre-refonte-2026-10-04:BILAN-2026-09-19.md"
+    },
+    "BILAN-2026-09-25-REALISME.md": {
+      "destination": "docs/archive/BILAN-2026-09-25-REALISME.md",
+      "sha256": "bc52892e896c373208fbd666ebe7925f1d2dfdc5c61c3aaf946907a5b04fdb29",
+      "gitSource": "pre-refonte-2026-10-04:BILAN-2026-09-25-REALISME.md"
+    },
+    "BILAN-2026-09-27.md": {
+      "destination": "docs/archive/BILAN-2026-09-27.md",
+      "sha256": "48cedc8b310c50f2c051b1511e8679323cc2790e50bbbdfca99c14aad8ef9d2b",
+      "gitSource": "pre-refonte-2026-10-04:BILAN-2026-09-27.md"
+    },
+    "BILAN-2026-09-29.md": {
+      "destination": "docs/archive/BILAN-2026-09-29.md",
+      "sha256": "9e31bc7a2680fb24d6e3591eb8c35b53ce1b0ef850632ac00df0e9edc9e19631",
+      "gitSource": "pre-refonte-2026-10-04:BILAN-2026-09-29.md"
+    },
+    "CODE-REVIEW-2026-09-05.md": {
+      "destination": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "sha256": "798814f4e8e2ceb5986688b3d10a4e3c2e3a9d1d8f68605ef76966a1c7666ea2",
+      "gitSource": "pre-refonte-2026-10-04:CODE-REVIEW-2026-09-05.md"
+    },
+    "FUTURE.md": {
+      "destination": "docs/archive/FUTURE.md",
+      "sha256": "a0cea16ca44f8ee62282a948050d9a0813e0df91f8deff8977f7e49130b352a0",
+      "gitSource": "pre-refonte-2026-10-04:FUTURE.md"
+    },
+    "GROK-HANDOFF.md": {
+      "destination": "docs/archive/GROK-HANDOFF.md",
+      "sha256": "c1932c0a5404f3c14b0521e52c992459fe1744dc8bf937180f079d9ea71a7678",
+      "gitSource": "pre-refonte-2026-10-04:GROK-HANDOFF.md"
+    },
+    "HANDOFF-CURSOR-GROK-2026-09-13.md": {
+      "destination": "docs/archive/HANDOFF-CURSOR-GROK-2026-09-13.md",
+      "sha256": "b283f2171064870ce40d1ba7488362346097f7ce0b3ccfc267608c705e08e4e5",
+      "gitSource": "pre-refonte-2026-10-04:HANDOFF-CURSOR-GROK-2026-09-13.md"
+    },
+    "HANDOFF-GROK-2026-09-08.md": {
+      "destination": "docs/archive/HANDOFF-GROK-2026-09-08.md",
+      "sha256": "456b8b2227243dd0098fbf28a3b7841871dafea133cd124c60666ddda99c1931",
+      "gitSource": "pre-refonte-2026-10-04:HANDOFF-GROK-2026-09-08.md"
+    },
+    "HANDOFF-GROK-2026-09-12.md": {
+      "destination": "docs/archive/HANDOFF-GROK-2026-09-12.md",
+      "sha256": "374836b393630ad12df30b639c8137d132d678fd547c01724a1d534fe0dc919c",
+      "gitSource": "pre-refonte-2026-10-04:HANDOFF-GROK-2026-09-12.md"
+    },
+    "HANDOFF-GROK-2026-09-18.md": {
+      "destination": "docs/archive/HANDOFF-GROK-2026-09-18.md",
+      "sha256": "2113350182a8004264ffe81823e9bd2d38495404c85b6fe30af5cfcee940c718",
+      "gitSource": "pre-refonte-2026-10-04:HANDOFF-GROK-2026-09-18.md"
+    },
+    "HANDOFF-GROK-2026-09-19.md": {
+      "destination": "docs/archive/HANDOFF-GROK-2026-09-19.md",
+      "sha256": "1a0d298a8383a465acfe4ede2f547a347663eea0067e22337676c274ac2936dd",
+      "gitSource": "pre-refonte-2026-10-04:HANDOFF-GROK-2026-09-19.md"
+    },
+    "IPBF.md": {
+      "destination": "docs/research/IPBF.md",
+      "sha256": "7494af26465c9c148e2943558c4a74b858e3cae86b5c5ef21691c21a77373952",
+      "gitSource": "pre-refonte-2026-10-04:IPBF.md"
+    },
+    "PLAN-CODEX-GROK-2026-09-08.md": {
+      "destination": "docs/archive/PLAN-CODEX-GROK-2026-09-08.md",
+      "sha256": "7c73330a7372a6ea9416222e0dcf5c747ada128132b332628a41a1b9521074d4",
+      "gitSource": "pre-refonte-2026-10-04:PLAN-CODEX-GROK-2026-09-08.md"
+    },
+    "PLAN-CODEX-GROK-2026-09-12.md": {
+      "destination": "docs/archive/PLAN-CODEX-GROK-2026-09-12.md",
+      "sha256": "bfd28762104dfa24048dab0fd6ddbcc845ed7acb7d577759e949e3dc370470be",
+      "gitSource": "pre-refonte-2026-10-04:PLAN-CODEX-GROK-2026-09-12.md"
+    },
+    "PLAN-CORRECTIONS-2026-09-13.md": {
+      "destination": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "sha256": "af06c72c973055a22112198e6688a7cd726fa20824cb398d3349af779c494837",
+      "gitSource": "pre-refonte-2026-10-04:PLAN-CORRECTIONS-2026-09-13.md"
+    },
+    "PLAN-GROK-2026-09-29.md": {
+      "destination": "docs/archive/PLAN-GROK-2026-09-29.md",
+      "sha256": "e1e614ee2f090e1c59aebecb477b3b7714f11c20b9b120433f7c82a99eb3a1d3",
+      "gitSource": "pre-refonte-2026-10-04:PLAN-GROK-2026-09-29.md"
+    },
+    "PLAN-GROK-2026-09-30.md": {
+      "destination": "docs/archive/PLAN-GROK-2026-09-30.md",
+      "sha256": "e4e2de40ba9165ca62c3309bf27298b7510ab7118f60e664b35b309d0b0694c0",
+      "gitSource": "pre-refonte-2026-10-04:PLAN-GROK-2026-09-30.md"
+    },
+    "PLAN-LUNDIN-OPTICS-2026-09-15.md": {
+      "destination": "docs/archive/PLAN-LUNDIN-OPTICS-2026-09-15.md",
+      "sha256": "1565ab01a5a0dfdd7052f3165296117af74a8f37247c877a568728b6d3f3409c",
+      "gitSource": "pre-refonte-2026-10-04:PLAN-LUNDIN-OPTICS-2026-09-15.md"
+    },
+    "REVIEW.md": {
+      "destination": "docs/archive/REVIEW.md",
+      "sha256": "93c67b4451b24e148f26c450143c51add66773c5cce15f9839c3fe4b898ac245",
+      "gitSource": "pre-refonte-2026-10-04:REVIEW.md"
+    },
+    "ROADMAP-ARCHIVE-2026-09-16.md": {
+      "destination": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "sha256": "c4fb64c0142a142d09c8cf6e21d55597b653233bb28bd51b8945748e14d4a332",
+      "gitSource": "pre-refonte-2026-10-04:ROADMAP-ARCHIVE-2026-09-16.md"
+    },
+    "ROADMAP-HISTORY.md": {
+      "destination": "docs/archive/ROADMAP-HISTORY.md",
+      "sha256": "775d8fda91ace999ea0b8736fd15b03320210c223bbee27444e3cf7d8e232956",
+      "gitSource": "pre-refonte-2026-10-04:ROADMAP-HISTORY.md"
+    },
+    "VISUAL.md": {
+      "destination": "docs/archive/VISUAL.md",
+      "sha256": "98b75a015acfa227b9ad3eff35d0901366ba519a823f3d1de4476bc5ea027940",
+      "gitSource": "pre-refonte-2026-10-04:VISUAL.md"
+    },
+    "ROADMAP.md": {
+      "destination": "docs/archive/ROADMAP-2026-10-03.md",
+      "sha256": "a9c56aa6f00a1d3219ba5dc7014a311a487b19a533f42b41cb286be8c3db9012",
+      "gitSource": "pre-refonte-2026-10-04:ROADMAP.md"
+    }
+  },
+  "agentsSectionSha256": "23e2158c9ccba3790cd633aaa513c15e8550db562f1d0bcd959df532a1fb949f"
+}

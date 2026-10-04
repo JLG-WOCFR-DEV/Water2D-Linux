@@ -1,6 +1,6 @@
 # Preuves — bilan réalisme du 25 septembre 2026
 
-Rapport produit, défauts et plan : [BILAN-2026-09-25-REALISME.md](../../../BILAN-2026-09-25-REALISME.md). Demande : se rapprocher de la vidéo aquarium, notamment verre, lumières, caustiques, assets et flottabilité. Revue actuelle ; les anciens rapports ne sont pas réutilisés comme preuves du nouveau bundle.
+Rapport produit, défauts et plan : [BILAN-2026-09-25-REALISME.md](../../archive/BILAN-2026-09-25-REALISME.md). Demande : se rapprocher de la vidéo aquarium, notamment verre, lumières, caustiques, assets et flottabilité. Revue actuelle ; les anciens rapports ne sont pas réutilisés comme preuves du nouveau bundle.
 
 ## Identité et portée
 

@@ -58,4 +58,4 @@ Un essai logiciel de la régulation expérimentale a obtenu 641/647 tests, les s
 
 L’utilisateur a levé le caractère bloquant de la qualification de performance pour **ce handoff UI seulement**. Grok prend G0–G6 avec `grok-4.6`, effort `medium` pour G0–G4 et `high` pour G5/G6. Codex reprend ensuite la revue et C4–C7 avant H2. Le coût GPU sur machine disponible, les grandes populations et les autres GPU restent à qualifier séparément.
 
-Le [manifeste](handoff-manifest.json) identifie base Git, patch, assets et bundle. Le patch reconstruit les sources et contrats depuis HEAD ; les preuves `docs/reviews` et le bundle sont joints séparément. Voir [la fiche Grok](../../../HANDOFF-GROK-2026-09-08.md) pour le prompt et les zones de modification autorisées.
+Le [manifeste](handoff-manifest.json) identifie base Git, patch, assets et bundle. Le patch reconstruit les sources et contrats depuis HEAD ; les preuves `docs/reviews` et le bundle sont joints séparément. Voir [la fiche Grok](../../archive/HANDOFF-GROK-2026-09-08.md) pour le prompt et les zones de modification autorisées.

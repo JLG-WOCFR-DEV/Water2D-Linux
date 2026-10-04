@@ -1,0 +1,243 @@
+{
+  "changedLinks": [
+    {
+      "file": "AI-WORKFLOW.md",
+      "sourceSha256": "8c3d42a99f1af504b1d33a4702d4cea87fab84170397f3abbf459f9826f53287",
+      "gitSource": "pre-refonte-2026-10-04:AI-WORKFLOW.md"
+    },
+    {
+      "file": "README.md",
+      "sourceSha256": "5c72921e6cd856ad17a2432cda0e8397b225c3fc592f81c01094780a5bd29eab",
+      "gitSource": "pre-refonte-2026-10-04:README.md"
+    },
+    {
+      "file": "docs/archive/AUDIT-2026-09-05.md",
+      "sourceSha256": "675ffd1355fe54f19344073e0cf553d810e9ad2dd5a369757994da5fee29b478",
+      "gitSource": "pre-refonte-2026-10-04:AUDIT-2026-09-05.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-08.md",
+      "sourceSha256": "4bac37282bb1cbbeff414dd7d035d0973c67329fd5c7ac8ce3ae0f7fa1b929ac",
+      "gitSource": "pre-refonte-2026-10-04:BILAN-2026-09-08.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "sourceSha256": "41f93711a645aba9d188ec68b5e2e3a69ada26b013170b44661073307a4da708",
+      "gitSource": "pre-refonte-2026-10-04:BILAN-2026-09-12.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-13.md",
+      "sourceSha256": "e3801e3eb9637742376aa8162c44e304fc3e8b78c74a49bc0ab1a97d988ee7d7",
+      "gitSource": "pre-refonte-2026-10-04:BILAN-2026-09-13.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-17.md",
+      "sourceSha256": "5330e6dfc2d71d07b7354bf01f7c356adaef80524855aa77e7d471299437fdec",
+      "gitSource": "pre-refonte-2026-10-04:BILAN-2026-09-17.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-19.md",
+      "sourceSha256": "f80d798a68f494471a282a76578278ee1984b9d5398f5c158bda4d061baee280",
+      "gitSource": "pre-refonte-2026-10-04:BILAN-2026-09-19.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-25-REALISME.md",
+      "sourceSha256": "bc52892e896c373208fbd666ebe7925f1d2dfdc5c61c3aaf946907a5b04fdb29",
+      "gitSource": "pre-refonte-2026-10-04:BILAN-2026-09-25-REALISME.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-27.md",
+      "sourceSha256": "48cedc8b310c50f2c051b1511e8679323cc2790e50bbbdfca99c14aad8ef9d2b",
+      "gitSource": "pre-refonte-2026-10-04:BILAN-2026-09-27.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-29.md",
+      "sourceSha256": "9e31bc7a2680fb24d6e3591eb8c35b53ce1b0ef850632ac00df0e9edc9e19631",
+      "gitSource": "pre-refonte-2026-10-04:BILAN-2026-09-29.md"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "sourceSha256": "798814f4e8e2ceb5986688b3d10a4e3c2e3a9d1d8f68605ef76966a1c7666ea2",
+      "gitSource": "pre-refonte-2026-10-04:CODE-REVIEW-2026-09-05.md"
+    },
+    {
+      "file": "docs/archive/FUTURE.md",
+      "sourceSha256": "a0cea16ca44f8ee62282a948050d9a0813e0df91f8deff8977f7e49130b352a0",
+      "gitSource": "pre-refonte-2026-10-04:FUTURE.md"
+    },
+    {
+      "file": "docs/archive/GROK-HANDOFF.md",
+      "sourceSha256": "c1932c0a5404f3c14b0521e52c992459fe1744dc8bf937180f079d9ea71a7678",
+      "gitSource": "pre-refonte-2026-10-04:GROK-HANDOFF.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-CURSOR-GROK-2026-09-13.md",
+      "sourceSha256": "b283f2171064870ce40d1ba7488362346097f7ce0b3ccfc267608c705e08e4e5",
+      "gitSource": "pre-refonte-2026-10-04:HANDOFF-CURSOR-GROK-2026-09-13.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-GROK-2026-09-18.md",
+      "sourceSha256": "2113350182a8004264ffe81823e9bd2d38495404c85b6fe30af5cfcee940c718",
+      "gitSource": "pre-refonte-2026-10-04:HANDOFF-GROK-2026-09-18.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-GROK-2026-09-19.md",
+      "sourceSha256": "1a0d298a8383a465acfe4ede2f547a347663eea0067e22337676c274ac2936dd",
+      "gitSource": "pre-refonte-2026-10-04:HANDOFF-GROK-2026-09-19.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CODEX-GROK-2026-09-08.md",
+      "sourceSha256": "7c73330a7372a6ea9416222e0dcf5c747ada128132b332628a41a1b9521074d4",
+      "gitSource": "pre-refonte-2026-10-04:PLAN-CODEX-GROK-2026-09-08.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CODEX-GROK-2026-09-12.md",
+      "sourceSha256": "bfd28762104dfa24048dab0fd6ddbcc845ed7acb7d577759e949e3dc370470be",
+      "gitSource": "pre-refonte-2026-10-04:PLAN-CODEX-GROK-2026-09-12.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "sourceSha256": "af06c72c973055a22112198e6688a7cd726fa20824cb398d3349af779c494837",
+      "gitSource": "pre-refonte-2026-10-04:PLAN-CORRECTIONS-2026-09-13.md"
+    },
+    {
+      "file": "docs/archive/PLAN-GROK-2026-09-29.md",
+      "sourceSha256": "e1e614ee2f090e1c59aebecb477b3b7714f11c20b9b120433f7c82a99eb3a1d3",
+      "gitSource": "pre-refonte-2026-10-04:PLAN-GROK-2026-09-29.md"
+    },
+    {
+      "file": "docs/archive/PLAN-LUNDIN-OPTICS-2026-09-15.md",
+      "sourceSha256": "1565ab01a5a0dfdd7052f3165296117af74a8f37247c877a568728b6d3f3409c",
+      "gitSource": "pre-refonte-2026-10-04:PLAN-LUNDIN-OPTICS-2026-09-15.md"
+    },
+    {
+      "file": "docs/archive/REVIEW.md",
+      "sourceSha256": "93c67b4451b24e148f26c450143c51add66773c5cce15f9839c3fe4b898ac245",
+      "gitSource": "pre-refonte-2026-10-04:REVIEW.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "sourceSha256": "a9c56aa6f00a1d3219ba5dc7014a311a487b19a533f42b41cb286be8c3db9012",
+      "gitSource": "pre-refonte-2026-10-04:ROADMAP.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "sourceSha256": "c4fb64c0142a142d09c8cf6e21d55597b653233bb28bd51b8945748e14d4a332",
+      "gitSource": "pre-refonte-2026-10-04:ROADMAP-ARCHIVE-2026-09-16.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-HISTORY.md",
+      "sourceSha256": "775d8fda91ace999ea0b8736fd15b03320210c223bbee27444e3cf7d8e232956",
+      "gitSource": "pre-refonte-2026-10-04:ROADMAP-HISTORY.md"
+    },
+    {
+      "file": "docs/archive/VISUAL.md",
+      "sourceSha256": "98b75a015acfa227b9ad3eff35d0901366ba519a823f3d1de4476bc5ea027940",
+      "gitSource": "pre-refonte-2026-10-04:VISUAL.md"
+    },
+    {
+      "file": "docs/contracts/fluid-material-ink-2026-10-02.md",
+      "sourceSha256": "58b7b2e9132ee32f2ee93574a05e6e0348a158e950e0c24fb4bca590aecc4478",
+      "gitSource": "pre-refonte-2026-10-04:docs/contracts/fluid-material-ink-2026-10-02.md"
+    },
+    {
+      "file": "docs/grok-cli-handoff.md",
+      "sourceSha256": "30957138ad95e91cf748ff6c68e9fda5a654828768498c05bfb4ea62477b0046",
+      "gitSource": "pre-refonte-2026-10-04:docs/grok-cli-handoff.md"
+    },
+    {
+      "file": "docs/references/2026-09-19-shore-break/README.md",
+      "sourceSha256": "8c1c5a3e2345d02358cef81ac8fc875def0ce3e2f06f1c79e03ea7aa5fb0c591",
+      "gitSource": "pre-refonte-2026-10-04:docs/references/2026-09-19-shore-break/README.md"
+    },
+    {
+      "file": "docs/references/2026-09-27-caustic-volume/README.md",
+      "sourceSha256": "1999dd140720e8075a0134549f00452abb93f58b96cf56ed36eade5982712817",
+      "gitSource": "pre-refonte-2026-10-04:docs/references/2026-09-27-caustic-volume/README.md"
+    },
+    {
+      "file": "docs/research/APIC.md",
+      "sourceSha256": "a4bc180bd166b465ad6e8579cab8c7c54493956d8f2a0392e95357eecfbc2086",
+      "gitSource": "pre-refonte-2026-10-04:APIC.md"
+    },
+    {
+      "file": "docs/reviews/2026-09-08-c3/README.md",
+      "sourceSha256": "75268ebb45fd9353e70ed17388f9b7bb892b689f8ece46f125da98543ad854fa",
+      "gitSource": "pre-refonte-2026-10-04:docs/reviews/2026-09-08-c3/README.md"
+    },
+    {
+      "file": "docs/reviews/2026-09-12-handoff/README.md",
+      "sourceSha256": "17e7a1a056d1435b52e235f09e120adf0324aad5569f1ea0768ce2112565f204",
+      "gitSource": "pre-refonte-2026-10-04:docs/reviews/2026-09-12-handoff/README.md"
+    },
+    {
+      "file": "docs/reviews/2026-09-13-cursor-handoff/README.md",
+      "sourceSha256": "7dd5efc2901c0048f9ce216b7151d7f7728fcd17e3a741427ac7afe0fc405214",
+      "gitSource": "pre-refonte-2026-10-04:docs/reviews/2026-09-13-cursor-handoff/README.md"
+    },
+    {
+      "file": "docs/reviews/2026-09-13-l1/README.md",
+      "sourceSha256": "d17e2976f7ceb3370a7c4585ef5333e9b26316fa8390d1cbfd0d7c819352dc46",
+      "gitSource": "pre-refonte-2026-10-04:docs/reviews/2026-09-13-l1/README.md"
+    },
+    {
+      "file": "docs/reviews/2026-09-13-l5/README.md",
+      "sourceSha256": "9fcbe5dcd958e15bc13b3efc6dc1dd1aa67b75afedddd2e3b94fec0e49a701c0",
+      "gitSource": "pre-refonte-2026-10-04:docs/reviews/2026-09-13-l5/README.md"
+    },
+    {
+      "file": "docs/reviews/2026-09-13-water-ux-audit/icons/README.md",
+      "sourceSha256": "4f0ce0748552c4e6ce01f8e55e7909ad07567e9f6dbb080b912c9f1010f4381b",
+      "gitSource": "pre-refonte-2026-10-04:docs/reviews/2026-09-13-water-ux-audit/icons/README.md"
+    },
+    {
+      "file": "docs/reviews/2026-09-17-bilan/README.md",
+      "sourceSha256": "69974156853845465af97c1dfcf9fdb8159723542c32c7ff359f7856fa0b32ea",
+      "gitSource": "pre-refonte-2026-10-04:docs/reviews/2026-09-17-bilan/README.md"
+    },
+    {
+      "file": "docs/reviews/2026-09-18-a17-1a/README.md",
+      "sourceSha256": "00fa40bccdfc857e9307d5e26b115b8a95e89bf8d24dbe76af159b0c31228df4",
+      "gitSource": "pre-refonte-2026-10-04:docs/reviews/2026-09-18-a17-1a/README.md"
+    },
+    {
+      "file": "docs/reviews/2026-09-18-grok-handoff/README.md",
+      "sourceSha256": "608764fc84d20702af4d4d61e511247d9c3b33f7551796a587b08b6df34e1cf6",
+      "gitSource": "pre-refonte-2026-10-04:docs/reviews/2026-09-18-grok-handoff/README.md"
+    },
+    {
+      "file": "docs/reviews/2026-09-19-bilan/README.md",
+      "sourceSha256": "a87520607a6de6442b85b891163653295702f7630f8b021ca09b5f40091c6a61",
+      "gitSource": "pre-refonte-2026-10-04:docs/reviews/2026-09-19-bilan/README.md"
+    },
+    {
+      "file": "docs/reviews/2026-09-25-realism/README.md",
+      "sourceSha256": "80a39f6b5ba60a1f93367e69593d03009e2e99b36d33c1daacb20257c54492b9",
+      "gitSource": "pre-refonte-2026-10-04:docs/reviews/2026-09-25-realism/README.md"
+    },
+    {
+      "file": "docs/reviews/2026-09-27-grok-g5/README.md",
+      "sourceSha256": "ad5cf0704be3499ae24cd5194eb75476823f6e6a1047b80a5d038d9d5444e3a0",
+      "gitSource": "pre-refonte-2026-10-04:docs/reviews/2026-09-27-grok-g5/README.md"
+    },
+    {
+      "file": "docs/reviews/2026-09-30-water-audit/README.md",
+      "sourceSha256": "750f9df4ef9132b250c004501bfcee3df946a60b310e2307dfb6a4dac75942b5",
+      "gitSource": "pre-refonte-2026-10-04:docs/reviews/2026-09-30-water-audit/README.md"
+    },
+    {
+      "file": "docs/reviews/2026-09-30-water-audit/etat-art.md",
+      "sourceSha256": "90ea1f424b0831c83bf1e257cb943e354849725e04def994bfc9678a4e34dd82",
+      "gitSource": "pre-refonte-2026-10-04:docs/reviews/2026-09-30-water-audit/etat-art.md"
+    },
+    {
+      "file": "docs/reviews/2026-10-02-fluid-state-of-art/README.md",
+      "sourceSha256": "7ce9a9c8e5ad94ca60b99279f91ca4a528c24cf5a801b93aaa9c3f7803adf73d",
+      "gitSource": "pre-refonte-2026-10-04:docs/reviews/2026-10-02-fluid-state-of-art/README.md"
+    }
+  ],
+  "unavailableHistoricalReports": 8,
+  "repairedParser": "Destination span uses regexp capture indices when label equals target.",
+  "activeBroken": [],
+  "agentsArchiveExact": true
+}

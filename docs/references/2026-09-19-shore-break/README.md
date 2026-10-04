@@ -1,6 +1,6 @@
 # Référence produit — Shore break
 
-Demande utilisateur du **19 septembre 2026** : « I want to be able to replicate this as well, add this to the roadmap ». Inscription : [A17-11 dans la roadmap](../../../ROADMAP.md). **Statut : planifié, non implémenté.**
+Demande utilisateur du **19 septembre 2026** : « I want to be able to replicate this as well, add this to the roadmap ». Inscription : [A17-11 dans la roadmap](../../archive/ROADMAP-2026-10-03.md). **Statut : planifié, non implémenté.**
 
 ## Source et portée
 

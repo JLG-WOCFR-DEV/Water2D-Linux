@@ -1,14 +1,14 @@
 # Water2D
 
-Reprise du développement : [roadmap active](ROADMAP.md),
+Reprise du développement : [roadmap active](docs/archive/ROADMAP-2026-10-03.md),
 [audit et corrections eau du 30 septembre](docs/reviews/2026-09-30-water-audit/README.md),
-[état de l'art](docs/reviews/2026-09-30-water-audit/etat-art.md) et [remise Grok du 30 septembre](PLAN-GROK-2026-09-30.md).
-Le [bilan du 29 septembre](BILAN-2026-09-29.md) et son [plan Grok](PLAN-GROK-2026-09-29.md) conservent leur valeur datée.
+[état de l'art](docs/reviews/2026-09-30-water-audit/etat-art.md) et [remise Grok du 30 septembre](docs/archive/PLAN-GROK-2026-09-30.md).
+Le [bilan du 29 septembre](docs/archive/BILAN-2026-09-29.md) et son [plan Grok](docs/archive/PLAN-GROK-2026-09-29.md) conservent leur valeur datée.
 Le [complément 3D et ses 27 chantiers](docs/reviews/2026-09-30-water-audit/RECONSTRUIRE-3D.md) précise les choix de reconstruction et les sources fiables pour la transition air/eau, le verre et l'écume.
 Le [prototype de géométrie monde R31-a](docs/reviews/2026-10-01-optical-world-geometry/README.md), validé le 1er octobre, fournit un champ particulaire, des milieux et plusieurs intervalles liquides dans un harnais isolé. Son intégration dans le renderer aquarium reste ouverte ; les preuves GPU et limites sont distinctes du rendu produit.
 Le [checkpoint R31-b du 2 octobre](docs/reviews/2026-10-01-optical-world-integration/README.md) prépare la comparaison native SSFR/hybride et un consommateur cohérent des trajets réfractés. Lint/build et 983 tests passent ; sa première campagne GPU reste à exécuter après le commit/push demandé.
 L’ordre IA / effort du 27 septembre dans la roadmap prévaut sur les préférences
-historiques de [AI-WORKFLOW](AI-WORKFLOW.md). La [remise précédente](HANDOFF-GROK-2026-09-19.md) conserve les contrats et preuves datés.
+historiques de [AI-WORKFLOW](AI-WORKFLOW.md). La [remise précédente](docs/archive/HANDOFF-GROK-2026-09-19.md) conserve les contrats et preuves datés.
 Les qualifications matérielles décrites plus bas sont historiques et restent
 rattachées à leurs builds ; elles ne qualifient pas automatiquement le workspace actuel.
 Finition UX du 12 septembre : [G16–G21](docs/reviews/2026-09-12-g21/README.md), [G15](docs/reviews/2026-09-12-g15/README.md), [décision C8](docs/reviews/2026-09-12-c8/README.md). Périmètre local Apple / Chromium 153. La qualification de performance isolée est reportée.
@@ -42,7 +42,7 @@ Simulation de fluide temps réel dans le navigateur, **2D et 3D**, calculée et 
   24/24 gates; la suite quatre scènes passe 96/96. V16 ajoute 12 trajectoires
   continues de 10 000 pas et passe 16/16 gates. APIC conserve exactement le
   champ affine; PIC et FLIP restent expérimentaux et le portage WebGPU est différé. Voir
-  [`APIC.md`](APIC.md).
+  [`APIC.md`](docs/research/APIC.md).
 - **3D PBF** — le même solveur en volume. Bac 440×300×440, orbite ou vol, SSFR (ellipsoïdes Yu & Turk → NR → curvature flow → Fresnel / Beer / Snell), rochers dynamiques. 6 000 particules par défaut.
 - **3D IPBF expérimental** — `?mode=3d&ipbf` remplace les multiplicateurs PBF par le Newton local énergie/Hessienne clampé de Diaz et al.; le PBF reste le défaut. Le cœur signé est rejeté par le gate de traction V10.
 - **3D PBF + solides** — même fluide PBF, contacts Coulomb + **shape-matching** (12 particules / corps, polar Jacobi, Macklin 2014). Mesh posé par le polar **3×3** (quat), sprites du cluster, rigidité réglable, rochers dynamiques. La route historique reste `?mode=flex` pour compatibilité ; ce n'est pas encore un solveur Flex unifié.
@@ -397,8 +397,8 @@ rejoue entièrement un run interrompu, publie les événements Playwright et
 relance Chromium si nécessaire après vérification du même GPU. Tous les ratios
 PBF↔grille restent `null`. `bench:apic-suite` exige ensuite les quatre contrats,
 le même Chromium matériel, le même commit Jean propre, 36 audits et toutes les
-portes de matrices vertes. Voir [`APIC.md`](APIC.md) et les preuves dans
-[`benchmarks/README.md`](benchmarks/README.md).
+portes de matrices vertes. Voir [`APIC.md`](docs/research/APIC.md) et les preuves dans
+`benchmarks/README.md` (archive locale absente : `benchmarks/README.md`).
 `npm run bench:apic-longrun` ne répète pas des fenêtres : chaque profil avance
 une trajectoire continue de 10 000 pas, avec checkpoints d'énergie mécanique,
 divergence, vorticité et bruit FLIP. Le rapport est réécrit après chaque profil
@@ -420,7 +420,7 @@ versionnés afin qu'un écart de quelques pixels ne produise pas un faux CV roug
 Le mode `--headless` existe pour le diagnostic mais n'est pas une preuve
 canonique; une baseline matérielle doit rester propre à une famille GPU et un
 major Chromium. Les références Pascal V9 et leurs rapports sont décrits dans
-[`benchmarks/README.md`](benchmarks/README.md).
+`benchmarks/README.md` (archive locale absente : `benchmarks/README.md`).
 Le CLI applique par défaut 120 frames de chauffe non mesurées avant l'état
 physique initial; `--warmup N` permet de choisir de 0 à 300. En mode CPU, le
 rapport sépare aussi `cpuSolveTiming` du temps de frame afin de distinguer le
@@ -436,7 +436,7 @@ aux A/B de calibration; le défaut reste 1, car 1,24 n'améliore pas les quatre
 scènes d'au moins 20 % et coûte 6,97 % de runtime sur la GTX 1070. `--ipbf`
 active la voie implicite 3D amortie : sur ces quatre scènes, elle réduit l'erreur
 intérieure p95 de 72,27–87,91 % pour +1,79 % de runtime cumulé. Voir
-[`IPBF.md`](IPBF.md) pour le contrat, les limites et les preuves.
+[`IPBF.md`](docs/research/IPBF.md) pour le contrat, les limites et les preuves.
 
 ## Architecture
 
@@ -477,16 +477,16 @@ CPU Float64 reste donc séparée de `Sim`/`SimGPU`.
 
 ## Rendu 3D et environnement
 
-L’ordre actif et les critères sont dans [`ROADMAP.md`](ROADMAP.md).
-La [revue du workspace](CODE-REVIEW-2026-09-05.md) constate des défauts de
+L’ordre actif et les critères sont dans [`ROADMAP.md`](docs/archive/ROADMAP-2026-10-03.md).
+La [revue du workspace](docs/archive/CODE-REVIEW-2026-09-05.md) constate des défauts de
 contact et d’horloge. Dernière vérification : 533 tests, lint et build verts,
 après correction concurrente du typage. Aucune nouvelle qualification GPU.
 
 Les références et décisions antérieures restent consultables à la demande :
-[`ROADMAP-HISTORY.md`](ROADMAP-HISTORY.md) (lots V/F),
-[`VISUAL.md`](VISUAL.md) (audit visuel), [`FUTURE.md`](FUTURE.md) (pistes),
-[`REVIEW.md`](REVIEW.md) et [`AUDIT-2026-09-05.md`](AUDIT-2026-09-05.md)
-(audits datés), [`GROK-HANDOFF.md`](GROK-HANDOFF.md) (ancienne passation).
+[`ROADMAP-HISTORY.md`](docs/archive/ROADMAP-HISTORY.md) (lots V/F),
+[`VISUAL.md`](docs/archive/VISUAL.md) (audit visuel), [`FUTURE.md`](docs/archive/FUTURE.md) (pistes),
+[`REVIEW.md`](docs/archive/REVIEW.md) et [`AUDIT-2026-09-05.md`](docs/archive/AUDIT-2026-09-05.md)
+(audits datés), [`GROK-HANDOFF.md`](docs/archive/GROK-HANDOFF.md) (ancienne passation).
 
 ## Limites du solveur (honnêteté)
 

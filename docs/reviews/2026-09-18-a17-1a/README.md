@@ -1,6 +1,6 @@
 # A17-1a — fidélité de la densité dans l’inspecteur
 
-18 septembre 2026. Premier sous-lot du [handoff Grok](../../../HANDOFF-GROK-2026-09-18.md). Contrat : [inspector-ratio-a17-1a-v1](../../contracts/inspector-ratio-a17-1a-v1.md). Pas d’Actions, pas de p95, pas de commit.
+18 septembre 2026. Premier sous-lot du [handoff Grok](../../archive/HANDOFF-GROK-2026-09-18.md). Contrat : [inspector-ratio-a17-1a-v1](../../contracts/inspector-ratio-a17-1a-v1.md). Pas d’Actions, pas de p95, pas de commit.
 
 ## Défaut
 

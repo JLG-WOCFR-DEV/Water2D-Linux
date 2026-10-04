@@ -1,6 +1,6 @@
 # U0 — Menus par icônes
 
-Passe du 13 septembre, sur `a99d9d3` avec modifications locales non commitées. **Implémenté et vérifié localement**, sans modifier solveurs, reconstruction ou éclairage. [Roadmap IA / effort](../../../../PLAN-CORRECTIONS-2026-09-13.md).
+Passe du 13 septembre, sur `a99d9d3` avec modifications locales non commitées. **Implémenté et vérifié localement**, sans modifier solveurs, reconstruction ou éclairage. [Roadmap IA / effort](../../../archive/PLAN-CORRECTIONS-2026-09-13.md).
 
 Lucide remplace les libellés des actions de la barre, de la palette Ajouter, de l’inspecteur, de la bibliothèque et des réinitialisations. Les noms des modes, scènes, paramètres et formats d’image restent visibles. Les noms accessibles, raccourcis, états pressés/désactivés et masquages sont conservés. Pause/Reprendre et Son changent de pictogramme. Une infobulle apparaît au survol ou au focus clavier, y compris dans un dialogue ; Échap la ferme.
 

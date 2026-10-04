@@ -7,6 +7,13 @@ coverage/
 .DS_Store
 .tmp/
 
+# RF-01: new campaign artifacts stay local. Existing metadata is preserved.
+/output/*
+!/output/goldens/
+!/output/goldens/**
+**/*.history-*
+*.u32
+
 # Captures brutes M2 conservées localement ; sélection probante ajoutée explicitement.
 output/playwright/ink-appearance/*.png
 

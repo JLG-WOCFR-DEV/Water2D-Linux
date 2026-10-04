@@ -1,6 +1,6 @@
 # Checkpoint Cursor / Grok — 13 septembre 2026
 
-Lire d'abord [le handoff détaillé](../../../HANDOFF-CURSOR-GROK-2026-09-13.md). Arrêt demandé par Jérôme : Codex termine la remise, sans commencer le patch L4. Les corrections U0/L1/L2/W1/I1/L3 sont présentes dans le workspace non commité.
+Lire d'abord [le handoff détaillé](../../archive/HANDOFF-CURSOR-GROK-2026-09-13.md). Arrêt demandé par Jérôme : Codex termine la remise, sans commencer le patch L4. Les corrections U0/L1/L2/W1/I1/L3 sont présentes dans le workspace non commité.
 
 ## Contenu
 

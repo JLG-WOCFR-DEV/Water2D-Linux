@@ -43,4 +43,4 @@ Build final : `main3d-GX5rSFl2.js`, `index-BoLyrRTV.js`. Contrôle visuel sur se
 
 ## Suite
 
-**L2 : rendre explicite la capacité d’éclairage du moteur sélectionné**, y compris pour une scène importée ou chargée depuis la bibliothèque. Heightfield et Billboards ont encore un `setLights()` vide ; les données de lampes doivent être conservées et un moteur compatible doit être proposé. Puis W0/W1 et L3–L5 selon la [roadmap](../../../PLAN-CORRECTIONS-2026-09-13.md). Les vérifications intégrées, parcours supplémentaires, autres GPU et acceptation humaine restent Q1/C8.
+**L2 : rendre explicite la capacité d’éclairage du moteur sélectionné**, y compris pour une scène importée ou chargée depuis la bibliothèque. Heightfield et Billboards ont encore un `setLights()` vide ; les données de lampes doivent être conservées et un moteur compatible doit être proposé. Puis W0/W1 et L3–L5 selon la [roadmap](../../archive/PLAN-CORRECTIONS-2026-09-13.md). Les vérifications intégrées, parcours supplémentaires, autres GPU et acceptation humaine restent Q1/C8.

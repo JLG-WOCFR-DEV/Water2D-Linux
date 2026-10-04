@@ -1,6 +1,6 @@
 # C19-0 — bilan rapide, messages et remise Grok
 
-19 septembre 2026. Voir [bilan](../../../BILAN-2026-09-19.md), [roadmap](../../../ROADMAP.md) et [handoff](../../../HANDOFF-GROK-2026-09-19.md).
+19 septembre 2026. Voir [bilan](../../archive/BILAN-2026-09-19.md), [roadmap](../../archive/ROADMAP-2026-10-03.md) et [handoff](../../archive/HANDOFF-GROK-2026-09-19.md).
 
 ## Preuves
 

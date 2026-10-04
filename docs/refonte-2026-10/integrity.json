@@ -1,0 +1,28 @@
+{
+  "protectedFiles": 2972,
+  "changed": [],
+  "rootMarkdown": [
+    "AGENTS.md",
+    "AI-WORKFLOW.md",
+    "DESIGN.md",
+    "PRODUCT.md",
+    "README.md",
+    "ROADMAP.md"
+  ],
+  "archiveExact": true,
+  "selectedBaselineImages": 17,
+  "previewImages": 6,
+  "baselineInputs": [
+    {
+      "path": "output/refonte-w0/baseline/run-1/run.json",
+      "sha256": "1938ac74a550dcef2bdc63619a42283a94216c398f332c07d5735b6e49e7a9c9"
+    },
+    {
+      "path": "output/refonte-w0/baseline/run-2/run.json",
+      "sha256": "07a48baaac4d05710e6d308afa36cbc91939882022c9969152d5fdbe484d0ebf"
+    }
+  ],
+  "currentHarnessSha256": "51cdb4bbb67092c794dae457dc18a5f4d44a4bf51ea8ab0b0b71db54bb657118",
+  "referenceSourceCommit": "89c8dc752cd3579e295a390cea0f3286cf7b9dc7",
+  "rawIgnored": true
+}

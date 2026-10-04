@@ -15,7 +15,7 @@ La phrase du handoff qui présentait encore les transactions d’allocation comm
 
 **Préparée, non envoyée par Ghostty.** L’appel `cua.getApp('Ghostty')` a été refusé : « Computer Use is not allowed to use the app 'com.mitchellh.ghostty' for safety reasons. » Aucun lancement de substitution effectué. Aucun job Grok lancé par ce lanceur.
 
-Mission faible/S : proposer quatre corrections documentaires sur les statuts devenus contradictoires, après le [bilan](../../../BILAN-2026-09-27.md). [Brief autonome](prompt.txt). Aucun droit de modification du moteur n’était délégué. Ne pas relancer ce lanceur.
+Mission faible/S : proposer quatre corrections documentaires sur les statuts devenus contradictoires, après le [bilan](../../archive/BILAN-2026-09-27.md). [Brief autonome](prompt.txt). Aucun droit de modification du moteur n’était délégué. Ne pas relancer ce lanceur.
 
 Commande alors préparée, à ne plus lancer :
 

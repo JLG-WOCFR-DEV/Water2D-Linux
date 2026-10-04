@@ -48,4 +48,4 @@ Sans particules, Hybride et SSFR produisent le même framebuffer studio. Le bloo
 
 ## Prochain lot
 
-**U1, Q1, O1 et O2 livrés** ([U1](../2026-09-13-u1/README.md), [Q1](../2026-09-13-q1/README.md), [O1](../2026-09-15-lundin-optics/README.md), [O2](../2026-09-15-lundin-optics/o2.md)). Prochain lot visuel : **O3** ([plan Lundin](../../../PLAN-LUNDIN-OPTICS-2026-09-15.md)). C8 inchangé.
+**U1, Q1, O1 et O2 livrés** ([U1](../2026-09-13-u1/README.md), [Q1](../2026-09-13-q1/README.md), [O1](../2026-09-15-lundin-optics/README.md), [O2](../2026-09-15-lundin-optics/o2.md)). Prochain lot visuel : **O3** ([plan Lundin](../../archive/PLAN-LUNDIN-OPTICS-2026-09-15.md)). C8 inchangé.

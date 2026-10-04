@@ -1,6 +1,6 @@
 # Remise documentaire à Grok — 18 septembre 2026
 
-Livrable principal : [handoff détaillé](../../../HANDOFF-GROK-2026-09-18.md). Ordre produit : [roadmap](../../../ROADMAP.md). État observé : [bilan du 17 septembre](../../../BILAN-2026-09-17.md).
+Livrable principal : [handoff détaillé](../../archive/HANDOFF-GROK-2026-09-18.md). Ordre produit : [roadmap](../../archive/ROADMAP-2026-10-03.md). État observé : [bilan du 17 septembre](../../archive/BILAN-2026-09-17.md).
 
 ## Contenu
 

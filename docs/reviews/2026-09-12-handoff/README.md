@@ -1,6 +1,6 @@
 # Préparation Codex avant handoff Grok
 
-12 septembre 2026. Base `cabb1ad6a078c2e20a0c44ad0506b7e6ce1977c4` + workspace local. [Roadmap](../../../PLAN-CODEX-GROK-2026-09-12.md), [handoff et prompt](../../../HANDOFF-GROK-2026-09-12.md), [contrat](../../contracts/library-capture-2026-09-12.md).
+12 septembre 2026. Base `cabb1ad6a078c2e20a0c44ad0506b7e6ce1977c4` + workspace local. [Roadmap](../../archive/PLAN-CODEX-GROK-2026-09-12.md), [handoff et prompt](../../archive/HANDOFF-GROK-2026-09-12.md), [contrat](../../contracts/library-capture-2026-09-12.md).
 
 ## Changements de cette préparation
 

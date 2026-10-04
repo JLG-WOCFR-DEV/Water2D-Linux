@@ -1,6 +1,6 @@
 # Parcours examiné — 17 septembre 2026
 
-Support du [bilan](../../../BILAN-2026-09-17.md) et de la [roadmap](../../../ROADMAP.md). Captures du bundle courant dans le navigateur intégré Codex, sur une origine locale d’audit dédiée ; aucune ancienne capture n’est utilisée comme observation actuelle. Chaque PNG a été enregistré puis rouvert pour inspection.
+Support du [bilan](../../archive/BILAN-2026-09-17.md) et de la [roadmap](../../archive/ROADMAP-2026-10-03.md). Captures du bundle courant dans le navigateur intégré Codex, sur une origine locale d’audit dédiée ; aucune ancienne capture n’est utilisée comme observation actuelle. Chaque PNG a été enregistré puis rouvert pour inspection.
 
 Objectif : découvrir le bassin, ajouter un objet, conserver la composition, comprendre les réglages, vérifier la largeur compacte et passer aux deux autres modes. Ce parcours n’est pas une campagne exhaustive, un test tactile ou une qualification matérielle.
 

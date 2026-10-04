@@ -53,7 +53,7 @@ Fond 2D avant puis après, état analytique identique et écume désactivée pou
 - [Reconstruire le module 3D : 27 domaines et sources primaires](RECONSTRUIRE-3D.md) : conserver PBF comme référence, comparer une surface en espace monde, puis unifier les milieux, le verre, les lumières et les secondaires. Le §10 consigne la revue du correctif d'interface proche réalisé le 1er octobre ; R31-a livre ensuite la preuve de géométrie isolée, avec intégration et comparaison produit encore ouvertes.
 - [Comparatif de 15 dossiers et publications récentes](etat-art.md) : SSFR/narrow-range/narrow-band, optique PBRT, whitewater, mousse 2025, démos WebGPU et moteurs de production ; limites et coûts distingués.
 - [Plan de refactor, lumière et UX/UI](PLAN-REFACTOR.md) : contrat de surface, volume, interfaces, intersection HF, matériau whitewater, caustiques et interface contextuelle, avec critères de sortie et missions Grok après API validée.
-- [Remise Grok du 30 septembre](../../../PLAN-GROK-2026-09-30.md) : recette, préparation des parcours et presets sur API existante ; aucune mission externe lancée.
+- [Remise Grok du 30 septembre](../../archive/PLAN-GROK-2026-09-30.md) : recette, préparation des parcours et presets sur API existante ; aucune mission externe lancée.
 - [Diagnostic 2D détaillé](diagnostic-2d.md), [diagnostic statique 3D initial](diagnostic-3d.md).
 - [Corrections 3D, témoins et limites](fix-3d.md).
 
