@@ -131,6 +131,8 @@ Critère : RF-00→04 terminés, baseline lue par l'utilisateur, décisions D1�
 - **Acceptation :** `shaders:check` vert en L1 ; test unitaire du préprocesseur ; le shader porté produit un résultat identique à l'ancien sur un jeu de données fixe.
 
 #### RF-11 · Registre de paramètres — L
+Réalisé le4octobre ; preuves et limites dans [W1](journal/W1.md), registre dans [la documentation générée](../params.md). Aucun réglage next n'est envoyé au moteur historique.
+
 - `src/next/params/` : `ParamDef` = `{ id, label(i18n), unit, kind(number|enum|bool|color|vec), min, max, step, default, tier('simple'|'lab'|'debug'), group, owner, uniform?{struct, field}, urlFlag?, help(i18n), requires?(capability) }`.
 - Dérivations : état réactif (signals), persistance versionnée avec migrations, lecture/écriture des flags d'URL, index de recherche pour la palette, documentation générée (`docs/params.md`), validation des bornes **avec valeur appliquée affichée** (corrige F4 de la critique du 12/09).
 - Migration : table de correspondance des 96 contrôles `o_*` et des flags d'URL existants → `ParamDef` (fichier `migrations/legacy-controls.ts`), les flags inutilisés sont listés pour suppression.
@@ -316,7 +318,11 @@ export interface SurfaceField {
 }
 ```
 
-### 5.3 `ParamDef` — voir RF-11.
+### 5.3 `ParamDef` — RF-11 implémenté ; gel transversal RF-15 à suivre.
+
+Types : `src/next/params/types.ts`. Métadonnées communes obligatoires (`id`, `label`/`help` FR+EN, `unit`, `tier`, `group`, `owner`), union discriminée des cinq types ; nombres/vecteurs portent min/max/step, enums portent leurs options traduites. Le mapping uniforme ajoute un type WGSL portable (`f32/i32/u32/vec2f/vec3f/vec4f/mat4x4f`). IDs, flags URL et champs uniformes ne peuvent entrer en collision.
+
+Un patch est validé intégralement avant publication signals : bornage puis pas ancré à min ; valeur appliquée, valeur demandée et ajustement sont exposés. Refus des non-finis, tailles/types/options invalides et capacités absentes lors d'un changement. Les défauts normalisés sont documentés, les vecteurs publiés immuables. URLs `p.<id>` avec refus des doublons ; persistance v1 isolée `water2d.next.params`, migration v0 des `o_*`, plafond64Kio et refus des versions futures. Valeurs internes sans flag exclues de la persistance. Les unités historiques restent données de migration ; leur conversion vers les unités physiques du nouveau backend est à contractualiser RF-15/RF-25.
 
 ### 5.4 `Tool`
 ```ts

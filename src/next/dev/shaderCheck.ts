@@ -1,6 +1,6 @@
 import { kGridScan, kGridScanAdd } from '../../wgsl3d';
 import { uniformLayout, type UniformValue } from '../params/uniformLayout';
-import { uniformParams } from '../params/uniforms';
+import { uniformParams } from '../params';
 import { loadShader, shaderEntries, shaderSources, shaderVariants } from '../shaders/catalog';
 import { compilationIssues } from '../shaders/diagnostics';
 import { shaderLocation } from '../shaders/preprocess';

@@ -6,7 +6,7 @@
   "engines": {
     "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
   },
-  "description": "Simulation de fluide PBF 2D & 3D temps réel dans le navigateur (WebGPU, zéro dépendance runtime)",
+  "description": "Simulation WebGPU 2D & 3D ; moteur historique sans dépendance runtime, refonte next avec Preact et signals",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -43,6 +43,8 @@
     "verify": "eslint . && tsc --noEmit && vitest run --maxWorkers=1 && vite build",
     "docs:check": "node scripts/check-doc-links.mjs",
     "shaders:check": "node scripts/shaders-check.mjs",
+    "params:generate": "vite-node scripts/extract-legacy-params.ts && vite-node scripts/generate-params.ts",
+    "params:check": "vite-node scripts/extract-legacy-params.ts --check && vite-node scripts/generate-params.ts --check",
     "format": "prettier --write .",
     "bench:contact-oracle": "node scripts/plane-contact-validation.mjs",
     "bench:clock": "node scripts/clock-smoke.mjs",
@@ -61,5 +63,9 @@
     "vite": "^8.3.0",
     "vite-node": "^6.0.0",
     "vitest": "^5.0.0"
+  },
+  "dependencies": {
+    "@preact/signals": "2.11.3",
+    "preact": "11.0.0"
   }
 }

@@ -35,7 +35,7 @@ export function uniformLayout(name: string, registry: readonly UniformParamDef[]
       const value = values[field.id];
       const components = typeof value === 'number' ? [value] : value;
       if (!components || components.length !== field.components) throw new Error(`Wrong component count: ${field.id}`);
-      components.forEach((component, i) => {
+      Array.from(components).forEach((component, i) => {
         if (!Number.isFinite(component)) throw new Error(`Non-finite uniform: ${field.id}`);
         const offset = field.offset + i * 4;
         if (field.type === 'u32' || field.type === 'i32') {

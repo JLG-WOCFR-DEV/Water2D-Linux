@@ -12,7 +12,7 @@ consigne les fondations en cours.
 | Vague | Livrable | État | Décision |
 | --- | --- | --- | --- |
 | W0 | Archivage, hygiène, verify, baseline, produit/design | Réserves RF-01/RF-03/RF-04 | G0 technique non acquis ; incrément visible accepté |
-| W1 | Contrats complétés, shell, spikes MPM et surface/traceur | Fondations RF-10 réalisées ; poursuite sous réserves | Incrément jouable à préparer |
+| W1 | Contrats complétés, shell, spikes MPM et surface/traceur | Fondations RF-10/RF-11 réalisées ; poursuite sous réserves | Incrément jouable à préparer |
 | W2 | Backend, couplage solide, rendu et outils intégrés | À venir | G-SOLVER : MPM ou repli PBF qualifié |
 | W3 | Matière, lumière, interactions, temps et exports | À venir | G-RENDER et G-UX |
 | W4 | 2D, mobile, accessibilité, performance et migration | À venir | G-SWITCH : deux GPU et revue utilisateur |

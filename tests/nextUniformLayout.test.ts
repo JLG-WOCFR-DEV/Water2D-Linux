@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { uniformLayout, type UniformParamDef } from '../src/next/params/uniformLayout';
-import { uniformParams } from '../src/next/params/uniforms';
+import { uniformParams } from '../src/next/params';
 
 it('matches portable scalar/vector/matrix offsets, including a scalar in the vec3 tail', () => {
   const layout = uniformLayout('LayoutProbe', uniformParams);
@@ -23,6 +23,7 @@ it('refuses finite JS numbers that overflow f32 and incorrect vector lengths', (
   const layout = uniformLayout('Probe', [{ id: 'vector', uniform: { struct: 'Probe', field: 'vector', type: 'vec2f' } }]);
   expect(() => layout.encode({ vector: [1, 2, 3] })).toThrow('component');
   expect(() => layout.encode({ vector: [1e100, 2] })).toThrow('float');
+  expect(() => layout.encode({ vector: Array<number>(2) })).toThrow('Non-finite');
 });
 it('refuses duplicate ids and duplicate WGSL fields', () => {
   const base: UniformParamDef = { id: 'x', uniform: { struct: 'Probe', field: 'x', type: 'u32' } };

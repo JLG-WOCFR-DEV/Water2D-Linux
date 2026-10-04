@@ -1,4 +1,4 @@
-import { uniformParams } from '../params/uniforms';
+import { uniformParams } from '../params';
 import { uniformLayout } from '../params/uniformLayout';
 import { prepareShader, type ShaderConstants } from './preprocess';
 
