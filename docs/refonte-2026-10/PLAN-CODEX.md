@@ -115,6 +115,8 @@ Objectif : repartir d'un dépôt lisible et d'une mesure de référence. Aucune 
 ### Porte G0 — baseline acceptée
 Critère : RF-00→04 terminés, baseline lue par l'utilisateur, décisions D1→D7 confirmées ou modifiées dans `README.md` §7.
 
+**Poursuite sous réserves, 4 octobre 2026 :** après ouverture de l'application pour sa revue, l'utilisateur indique « ok, très bien, continue ». Ce retour autorise la préparation W1 et valide l'incrément visible. G0 conserve les critères non acquis (RF-01, baseline isolée complète et relecture explicite PRODUCT/DESIGN) ; cette poursuite ne qualifie aucune performance et n'autorise pas la bascule du moteur par défaut. Les campagnes de porte suivantes restent obligatoires.
+
 ---
 
 ## 3. Vague W1 — Fondations et spikes (3 pistes parallèles)

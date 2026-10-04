@@ -46,7 +46,7 @@
     }
   ],
   "limits": [
-    "G0 n'est pas franchi : aucun W1 lancé. Ces échecs d'acceptation ne constituent pas une décision G-SOLVER.",
+    "G0 technique non acquis. Après revue de l'app visible et « ok, très bien, continue », préparationW1 sous réserves autorisée ; aucun critère RF-01/RF-03/RF-04 fabriqué ni décision G-SOLVER déduite.",
     "La machine doit être isolée par l'utilisateur ; aucun service d'un autre projet n'a été arrêté.",
     "Le remplacement de la planche et l'écart de baisseRF-01 restent à décider.",
     "Audit des bornes : chevauchement observé sur trois frames natives ; ni coût exclusif ni requalification des campagnes600.",

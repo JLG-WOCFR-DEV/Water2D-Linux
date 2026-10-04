@@ -7,7 +7,7 @@
 
 ## Current execution
 
-- **4 octobre 2026 — W0 préparé, G0 non franchi.** Lire [le plan](docs/refonte-2026-10/PLAN-CODEX.md), [la porte G0](docs/refonte-2026-10/G0.md) et [le journal W0](docs/refonte-2026-10/journal/W0.md). RF-00/RF-02 vérifiés ; RF-01/RF-03 incomplets, RF-04 proposé à la revue humaine.
+- **4 octobre 2026 — poursuite W1 sous réserves.** Après ouverture de l'app, l'utilisateur dit « ok, très bien, continue » ; retour retenu comme validation de l'incrément visible et autorisation de préparer W1. Lire [le plan](docs/refonte-2026-10/PLAN-CODEX.md), [G0](docs/refonte-2026-10/G0.md) et [W1](docs/refonte-2026-10/journal/W1.md). Les critères techniques G0 ne sont pas déclarés acquis ; RF-01/RF-03 et la relecture explicite PRODUCT/DESIGN restent ouverts.
 - Baseline Apple M4/Metal : deux runs de onze scènes ×600 frames, zéro erreur GPU/page, charge concurrente ; planche absente, reproductibilité ±10 % non acquise, deux observations de profilage partielles. [Rapport](docs/refonte-2026-10/baseline/README.md). Réservation de lecture corrigée, deux smokes30 frames ; [bornes natives](docs/refonte-2026-10/baseline/timestamp-audit.md) observées sur trois frames et chevauchement confirmé ; aucun coût exclusif ni requalification600. L0 :1250tests/162fichiers.
 - La reprise autorisée porte sur W0 ; l'encre 3D M4/M5/G1/N1 est gelée au tag `ink-3d-freeze`. RT3 reste livré dans le produit actuel. Aucun nouveau diagnostic r32 ni prolongement O n'est lancé.
 - Le checkpoint détaillé est conservé byte exact dans [l'archive du 3 octobre](docs/archive/agents-current-execution-2026-10-03.md). R30/R31/M1–M5/RT3/G1/N1 sont historiques sous leurs SHA : ne pas rejouer leurs campagnes.
@@ -16,4 +16,4 @@
 - Preuve L0/L1/L2, un journal par vague ; captures et bruts locaux ignorés, références visuelles et rapports de porte sélectionnés. Inputs et preuves historiques référencées conservés.
 - Aucune adaptation de physique selon les FPS ; aucun FFT ocean, Hillaire ou DOF cinématique ; aucune GitHub Action ni déploiement ; aucune purge Git.
 - Apple Metal local pour démarrer, autres GPU non qualifiés. Second GPU obligatoire avant G-SWITCH. Les performances sont des mesures du build et de l'environnement observés, jamais déduites des références publiques.
-- Commit/push ordinaires autorisés, sans push forcé. Préserver `.impeccable/critique/` et tous changements locaux sans rapport. Les validations humaines de G0 et des incréments restent ouvertes ; aucun W1 ni nouvelle campagne isolée sans décisions/signal utilisateur requis par G0.
+- Commit/push ordinaires autorisés, sans push forcé. Préserver `.impeccable/critique/` et tous changements locaux sans rapport. Poursuite préparatoire W1 autorisée sous réserves ; aucun critère G0 fabriqué, aucune nouvelle baseline isolée sans isolation réelle et aucun G-SWITCH sans décision utilisateur.
