@@ -20,7 +20,7 @@ Lire d'abord : `AGENTS.md` (règles Portly), ce plan en entier, puis seulement l
 ### 0.2 Stratégie d'étranglement
 
 - Tout code neuf vit sous `src/next/**`, activé par `?engine=next` (flag lu par `boot.ts`). L'ancien moteur n'est pas modifié sauf pour brancher le flag et pour corriger un bug bloquant.
-- Contrats candidats à compléter et figer en RF-15 (§5) : `SimBackend`, `SurfaceField`, `Tool`, `ParamDef`, `SceneDoc3`. Les signatures de ce document ne sont pas encore un contrat suffisant de temps, publication ou lifecycle.
+- Contrats v1 gelés par RF-15 (§5) : `SimBackend`, `SurfaceField`, `Tool`, `ParamDef`, `SceneDoc3`. Types et règles CPU de référence sont vérifiés ; leur conformité dans un vrai backend GPU reste à acquérir en RF-12/20/32/33.
 - La bascule (`G-SWITCH`) déplace `src/next/**` vers `src/**` ; elle ne réécrit pas.
 
 ### 0.3 Politique de preuve (remplace l'accumulation actuelle)
@@ -280,62 +280,61 @@ Jeu : `?engine=next` ouvre un bac 3D MPM, eau tracée, objets couplés, dock et 
 
 ---
 
-## 5. Contrats d'interface (à figer en W1, tâche transversale RF-15 — S)
+## 5. Contrats d'interface v1 — RF-15 gelé
 
-Créer `src/next/contracts/*.ts` après avoir complété les esquisses ci-dessous en RF-15. Les types seuls ne qualifient pas leur comportement. Toute évolution ultérieure passe par ce document.
+Source normative : [index des contrats](../../src/next/contracts/index.ts), avec [tests CPU](../../tests/nextContracts.test.ts). Toute évolution incompatible augmente la version et met à jour cette section. Les types et gardes CPU ne qualifient ni allocations, ni fences, ni mappings ou perte matérielle GPU ; ces preuves appartiennent à RF-12 et aux backends réels.
 
-Conditions de gel : unités et temps demandé/consommé/restitué ; révisions des buffers et captures ; lease/publication lors de croissance et reset ; validité, annulation, device perdu et destruction ; snapshot complet. Pour `SurfaceField`, définir convention de signe et zéro, domaine valide, erreur de quantification/interpolation, bornes de distance ou de Lipschitz, et refus conservateur. Ne pas faire de pas sphère en supposant qu'un champ reconstruit est une distance exacte ; les refus R31 restent explicites. Prévoir un format de stockage portable (r32float ou tampon si r16float storage n'est pas disponible). Le nombre d'interfaces doit couvrir air→verre→eau→verre→air (au moins quatre) ou déclarer une limite avec repli.
+### 5.1 `SimBackend` — temps, publication et sauvegarde
 
-### 5.1 `SimBackend`
-```ts
-export interface SimBackend {
-  readonly kind: 'mpm' | 'pbf';
-  readonly dim: 2 | 3;
-  init(ctx: GpuContext, scene: SceneDoc3, tier: SimTier): Promise<void>;
-  /** Encode le temps simulé d'une frame. Le nombre de sous-pas est décidé par la stabilité, jamais par les FPS. */
-  encodeFrame(enc: GPUCommandEncoder, frameDt: number, input: SimFrameInput): SimFrameReport;
-  readonly particles: ParticleViews;   // storage buffers : pos, vel, material, attr, id
-  readonly grid: GridViews | null;     // masse/vitesse pour les consommateurs
-  readonly colliders: ColliderSet;
-  readonly bodies: RigidBodySet;
-  setCapacity(n: number): Promise<CapacityResult>;
-  snapshot(): Promise<SimSnapshot>;
-  restore(s: SimSnapshot): Promise<void>;
-  stats(): SimStatsAsync;              // jamais bloquant
-  dispose(): void;
-}
-```
+[Signatures](../../src/next/contracts/simulation.ts), [révisions/leases](../../src/next/contracts/common.ts), [garde de publication de référence](../../src/next/contracts/publication.ts).
 
-### 5.2 `SurfaceField`
-```ts
-export interface SurfaceField {
-  readonly sdf: GPUTexture;            // r16float 3D (ou 2D pour dim=2)
-  readonly velocity: GPUTexture | null;
-  readonly bounds: Aabb; readonly voxel: number;
-  readonly epoch: number;              // incrémenté à chaque rebuild
-  readonly bandMask: GPUTexture | null;
-  readonly bytes: number;              // comptabilisé dans le budget
-}
-```
+- `encodeFrame(encoder, request, input)` renvoie une transaction. `advance` demande des secondes simulées ; `single-step` demande exactement un quantum physique. Aucun FPS ou temps mural ne décide du timestep. Les commandes portent l'époque source : un geste peut traverser des frames, jamais un reset ou un nouveau device.
+- [Règle de temps](../../src/next/contracts/time.ts) : quantum f32 arrondi vers le bas depuis la limite de stabilité physique, sous-pas entiers limités par le budget. `requestedSeconds = encodedSeconds + returnedSeconds`. La fraction inférieure au quantum et le surplus de budget reviennent à l'accumulateur du pilote ; ils ne sont pas perdus et ne raccourcissent pas un pas. Zéro sous-pas consomme zéro commande. RF-20 doit préserver cette règle avec sa propre limite de stabilité ; la relecture binaire reste une preuve RF-45.
+- Encoder ou soumettre n'avance pas l'horloge publiée. Le pilote crée un unique `SubmissionTicket`, associé au bon device et à la soumission réelle ; `submit(ticket)` publie seulement après succès. Particules candidates et champ candidat peuvent alimenter le rendu dans le même encoder ; leurs leases sont limitées à cette transaction. Le ticket doit être consommé une seule fois par chaque participant de cette frame. Temps/tick ne sont avancés qu'une fois, jamais par un poll.
+- Publication estampillée par owner/device/époque/révision/génération d'allocation. Tous les canaux de particules partagent le même ordre de slots/IDs ; une permutation crée une nouvelle révision. Croissance : conservation de l'époque, nouvelle allocation, refus `busy` tant que la source est empruntée. Reset/restore révoquent immédiatement les lectures, puis publient une nouvelle époque. Revalider `lease.read()` après chaque attente ; `release()` reste idempotent même après révocation. RF-12 retiendra les ressources GPU jusqu'à la fin des soumissions et leases, sans accès tardif à une zone mapped.
+- Annulation avant soumission : pas de publication. Après soumission : aucun rollback d'un tampon modifié ; faute/abort invalident l'état jusqu'à un reset réussi. Annuler un reset qui a remplacé une transaction déjà soumise ne rend pas son ancien état sain. Device perdu/destruction sont terminaux ; un nouveau device reçoit une nouvelle génération. Compteurs épuisés : refus, jamais bouclage.
+- `setCapacity/reset/restore/snapshot` renvoient un résultat explicite et acceptent révision attendue/AbortSignal. Admission des budgets résident/pic avant allocation ou effets, candidat détruit si refus ; comptabilité staging/retrait/coexistence à démontrer RF-12. Les stats sont non bloquantes : `pending/stale/unavailable` ne deviennent pas `current` par défaut.
 
-### 5.3 `ParamDef` — RF-11 implémenté ; gel transversal RF-15 à suivre.
+[Admission des snapshots](../../src/next/contracts/snapshot.ts) : enveloppe v1/SI/backend/dimension, CAP complète et census du masque vivant, pas seulement un préfixe `liveCount`. Canaux obligatoires : position et vitesse f32×4, alive/id/material u32, masse kg, volume au repos m³, concentration, couleur linéaire f32×4 ; pour MPM, affine APIC en s⁻¹ et déformation sans unité, chacune trois colonnes f32×4. `material` indexe `scene.fluidMaterials`, IDs vivants non nuls uniques, slots inactifs et padding nuls ; en 2D, position/vitesse z=0. Les canaux persistants supplémentaires sont déclarés par le profil du backend.
+
+État non dérivable versionné obligatoire : RNG, compteurs/allocation d'IDs et tout historique nécessaire au solveur ; pas de remplacement par un seed seul. Transforms/vitesses des corps, reste de masse à émettre et RNG des émetteurs, scène, horloge et tick sont conservés. Le profil de chaque backend validera la sémantique complète avant restore. La garde actuelle borne les octets des canaux (`maxChannelBytes`) et les métadonnées backend à64Kio ; le budget global, la copie propriétaire et le parseur complet de scène restent RF-12/RF-14. Une capture refusée n'est jamais présentée comme une sauvegarde complète.
+
+### 5.2 `SurfaceField` — reconstruction et interfaces optiques
+
+[Signatures et gardes](../../src/next/contracts/surface.ts). Build transactionnel depuis une lease de particules, révisions distinctes du champ et de la source. Stockage portable tampon f32 ou texture r32float ; r16float uniquement après admission réelle des capacités RF-12. Vitesse optionnelle en m/s, même révision source ; absence explicite si aucun vecteur de mouvement n'est disponible.
+
+Convention : φ<0 dedans, φ=0 frontière. L'adaptateur R31 traduira son potentiel historique positif à l'intérieur par φ=−F, sans modifier les preuves historiques. Le certificat concerne la **reconstruction déclarée**, pas automatiquement le fluide continu : quantité distance en mètres ou potentiel signé, erreurs absolues de quantification/interpolation/évaluation, support valide et borne de Lipschitz en unités de champ/mètre. Hors domaine : inconnu sauf certificat d'air distinct.
+
+Le producteur certifie toute la boîte `supportBounds` de chaque sample, notamment la validité de tous ses nœuds et la borne L. Pas admissible ≤½·(|φ|−somme des erreurs)/L et ≤½·distance au bord de ce support ; il ne traverse jamais une cellule de support inconnu. Absence de borne finie positive, intervalle contenant zéro, stamp périmé, limite/underflow/overflow ou support absent : refus conservateur, puis résolution de frontière DDA/racines ou repli. Aucun pas sphère à partir de |φ| seul.
+
+Le consommateur déclare N≥4 pour air→verre→eau→verre→air. Interfaces avec distance en mètres, normale extérieure unitaire, milieux avant/après enchaînés et ordre séparé ; départ sur frontière à t=0 explicite. Budget dépassé, racines trop proches, milieu ambigu ou endpoint opaque incohérent : refus, aucune image issue d'un chemin tronqué déclaré complet. `validateRayPath` contrôle forme/ordre ; certification des racines, Snell/Beer et rendu restent RF-32/33/34.
+
+### 5.3 `ParamDef` — registre RF-11, réexporté sans duplication
 
 Types : `src/next/params/types.ts`. Métadonnées communes obligatoires (`id`, `label`/`help` FR+EN, `unit`, `tier`, `group`, `owner`), union discriminée des cinq types ; nombres/vecteurs portent min/max/step, enums portent leurs options traduites. Le mapping uniforme ajoute un type WGSL portable (`f32/i32/u32/vec2f/vec3f/vec4f/mat4x4f`). IDs, flags URL et champs uniformes ne peuvent entrer en collision.
 
-Un patch est validé intégralement avant publication signals : bornage puis pas ancré à min ; valeur appliquée, valeur demandée et ajustement sont exposés. Refus des non-finis, tailles/types/options invalides et capacités absentes lors d'un changement. Les défauts normalisés sont documentés, les vecteurs publiés immuables. URLs `p.<id>` avec refus des doublons ; persistance v1 isolée `water2d.next.params`, migration v0 des `o_*`, plafond64Kio et refus des versions futures. Valeurs internes sans flag exclues de la persistance. Les unités historiques restent données de migration ; leur conversion vers les unités physiques du nouveau backend est à contractualiser RF-15/RF-25.
+Un patch est validé intégralement avant publication signals : bornage puis pas ancré à min ; valeur appliquée, valeur demandée et ajustement sont exposés. Refus des non-finis, tailles/types/options invalides et capacités absentes lors d'un changement. Les défauts normalisés sont documentés, les vecteurs publiés immuables. URLs `p.<id>` avec refus des doublons ; persistance v1 isolée `water2d.next.params`, migration v0 des `o_*`, plafond64Kio et refus des versions futures. Valeurs internes sans flag exclues de la persistance. Les bornes/unités historiques sont des données de migration ; elles ne deviennent pas des uniformes physiques SI sans adaptateur calibré RF-14/RF-25.
 
 ### 5.4 `Tool`
-```ts
-export interface Tool {
-  readonly id: string; readonly icon: IconId; readonly cursor: CursorSpec;
-  readonly params: readonly ParamId[];             // affichés dans l'inspecteur contextuel
-  onPointer(e: ToolPointerEvent, ctx: ToolContext): ToolResult;   // renvoie commandes undoables
-  preview?(ctx: ToolContext): OverlaySpec | null;
-  onKey?(e: KeyboardEvent, ctx: ToolContext): boolean;
-}
-```
+[Signatures](../../src/next/contracts/tools.ts) : événements unifiés indépendants du DOM (souris/tactile/stylet/manette), pixels CSS et hit monde en mètres ou `null`, pression/tilt explicites. Le timestamp du geste ne sert pas de dt physique. Le shell filtre focus/champs de saisie avant les événements clavier.
 
-### 5.5 `SceneDoc3` — voir RF-14.
+Un outil retourne noop, refus ou un lot de commandes immuables avant/après, cible, domaine et opération ; il ne modifie pas directement la scène ou le backend. Révision scène attendue obligatoire, époque simulation obligatoire pour une commande physique ; une frame ordinaire conserve cette époque. Le dispatcher RF-42/44 valide le contenu et applique/annule tout le lot atomiquement ; `toolBatchIsCurrent` vérifie uniquement sa fraîcheur. Preview géométrique séparée des effets, IDs de paramètres issus du registre unique.
+
+### 5.5 `SceneDoc3` — unités gelées, parseur/migrations RF-14
+
+[Schéma typé](../../src/next/contracts/scene.ts) : SI, repère droit Y vers le haut, quaternion xyzw unitaire, caméra/spot/directionnel orientés vers −Z local. La 2D est le plan XY à z=0 ; `extrusionDepthMetres` positive transforme aire en volume et masse, `null` en 3D. Choix de repère/unités compatible avec [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html) ; lumière directionnelle en lux, point/spot en candela, demi-angles intérieur/extérieur en radians selon [KHR_lights_punctual](https://raw.githubusercontent.com/KhronosGroup/glTF/main/extensions/2.0/Khronos/KHR_lights_punctual/README.md).
+
+| Donnée | Unité/convention |
+|---|---|
+| Position, bornes, rayon, paroi, caméra near/far | m |
+| Temps, trajectoires, timestep | s |
+| Masse, débit d'émetteur | kg, kg/s |
+| Vitesse, gravité, vitesse angulaire | m/s, m/s², rad/s |
+| Masse volumique, viscosité, tension superficielle | kg/m³, Pa·s, N/m |
+| Absorption RGB, diffusion de colorant, ressort de saisie | m⁻¹, m²/s, N/m |
+| Couleurs, concentration, IOR, friction, échelle | RGB linéaire/alpha, concentration [0,1], autres sans unité |
+
+Scène v3 : bac, matériaux fluides/PBR, colliders/corps, émetteurs/drains, lampes/caméras/trajectoires, zones de colorant, paramètres, vignette et provenance. L'attachement d'eau `quantized-f16-v1` est toujours **approximatif** ; il ne remplace pas le snapshot complet pour retour/relecture. RF-14 doit parser/valider l'ensemble et migrer les versions historiques avec une échelle explicite `legacyMetresPerWorldUnit` ; aucun « 1 unité historique = 1 m » implicite. Les valeurs des fixtures CPU ne sont pas des matériaux/defaults qualifiés.
 
 ---
 
