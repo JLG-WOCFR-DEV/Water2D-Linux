@@ -160,6 +160,7 @@ Réalisé le4octobre ; preuves et limites dans [W1](journal/W1.md), registre dan
 - **Acceptation :** 100 % des scènes de la bibliothèque de test se migrent ; round-trip stable ; document ≤ 50 ko sans état d'eau pour une scène standard.
 
 #### RF-40 · Design system et squelette Preact — L
+- **Réalisé, 5 octobre 2026 :** [composants, références et limites](styleguide/README.md) ; shell opt-in sur image fixe, 20 variantes axe sans violation et 26 contrôles d'interaction. JS next/bootstrap 23,4 ko gzip. Preuve sur copie physique vérifiée ; RF-41 et les réserves G0 restent ouverts.
 - Dépendances : `preact`, `@preact/signals` (D2). Aucune autre bibliothèque UI.
 - Jetons (CSS variables, `light-dark()`, `color-mix`, OKLCH), composants : Bouton, Icône (lucide déjà présent), Curseur à saisie précise, Sélecteur, Bascule, Onglets, Popover (API `popover`), Dialogue (`<dialog>`), Toast avec région live, Barre d'outils, Inspecteur, Bottom sheet.
 - Page `/#/styleguide` listant tous les composants et états ; captures de référence.
