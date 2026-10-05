@@ -10,7 +10,7 @@ export const toolItems = [
   { id: 'select', icon: 'select', fr: 'Sélectionner', en: 'Select' }, { id: 'material', icon: 'material', fr: 'Matière', en: 'Material' },
 ] as const;
 export type ToolId = typeof toolItems[number]['id'];
-export function Toolbar({ value, onChange }: { value: ToolId; onChange(value: ToolId): void }) {
+export function Toolbar({ value, onChange, onActivate }: { value: ToolId; onChange(value: ToolId): void; onActivate?(value: ToolId): void }) {
   return h('div', { class: 'ui-toolbar', role: 'toolbar', 'aria-label': say('Outils de l’atelier', 'Workshop tools'),
     onKeyDown: (event: KeyboardEvent) => {
       const buttons = Array.from((event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('button'));
@@ -18,7 +18,7 @@ export function Toolbar({ value, onChange }: { value: ToolId; onChange(value: To
       if (next === null || index < 0) return;
       event.preventDefault(); onChange(toolItems[next].id); buttons[next].focus();
     } }, toolItems.map(item => h('button', { type: 'button', key: item.id, 'aria-label': say(item.fr, item.en), title: say(item.fr, item.en),
-      'aria-pressed': value === item.id, tabIndex: value === item.id ? 0 : -1, onClick: () => onChange(item.id) },
+      'aria-pressed': value === item.id, tabIndex: value === item.id ? 0 : -1, onClick: () => { onChange(item.id); onActivate?.(item.id); } },
     h(Icon, { name: item.icon as IconId }), h('span', { class: 'ui-tool-label' }, say(item.fr, item.en)))));
 }
 export function Tabs({ label, items, value, onChange }: {

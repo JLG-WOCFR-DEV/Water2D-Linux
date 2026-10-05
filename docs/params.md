@@ -4,7 +4,7 @@ Généré par `npm run params:generate`. Vérification reproductible : `npm run 
 Source unique : `src/next/params/index.ts` (métadonnées, validation, signals, URL, persistance, recherche et uniformes).
 RF-11 est isolé : aucune de ces valeurs n'est envoyée au moteur historique.
 
-88 déclarations : 80 réglages migrés et 8 valeurs internes de pipeline. Les 96 contrôles historiques sont couverts par 80 paramètres et 16 décisions de commande.
+90 déclarations : 80 réglages migrés et 8 valeurs internes de pipeline. Les 96 contrôles historiques sont couverts par 80 paramètres et 16 décisions de commande.
 Les unités et bornes héritées sont des données de migration ; elles ne constituent pas une calibration SI du futur solveur (RF-15/RF-25). Un coefficient sans unité explicite reste sans unité. Les options/réglages historiques ne promettent pas leur présence dans le futur renderer.
 La qualité automatique historique est verrouillée par capacité, désactivée par défaut ; elle n'autorise aucune adaptation de la physique aux FPS.
 
@@ -106,6 +106,8 @@ Les URLs utilisent `p.<id>` ; bools 0/1, vecteurs JSON. Doublons/paramètres inc
 | probe.color | probe.color / probe.color | vec | — | [0,0,0,0] | -1000000…1000000; pas 1 | debug | gpu | interne | — |
 | probe.matrix | probe.matrix / probe.matrix | vec | — | [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0] | -1000000…1000000; pas 1 | debug | gpu | interne | — |
 | probe.count | probe.count / probe.count | number | — | 0 | 0…4294967295; pas 1 | debug | gpu | interne | — |
+| prototype.brushRadius | Portée du geste / Gesture radius | number | m | 0.45 | 0.15…1.25; pas 0.05 | simple | ui-prototype | p.prototype.brushRadius | — |
+| prototype.impulse | Intensité du geste / Gesture strength | number | m/s | 1 | 0.1…3; pas 0.1 | simple | ui-prototype | p.prototype.impulse | — |
 
 ## Défauts normalisés
 

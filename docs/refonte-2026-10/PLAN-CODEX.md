@@ -168,7 +168,8 @@ Réalisé le4octobre ; preuves et limites dans [W1](journal/W1.md), registre dan
 - **Acceptation :** audit axe sans violation sur le styleguide ; navigation clavier complète ; 320 px à 1920 px sans débordement ; poids JS du shell ≤ 60 ko gzip.
 
 #### RF-41 · Disposition v2 sur moteur factice — M
-Implémentée avec un `SimBackend` factice (particules CPU) pour ne pas dépendre de la piste S.
+- **Livré pour revue, 6 octobre 2026 :** [atelier CPU, preuves et limites](workshop/README.md). Parcours clavier bureau/390×844 et six variantes axe verts ; chrome permanent de 8,33–12 % au bureau et 12,82 % à 844×390. Doigt physique et validation humaine de cet incrément encore ouverts ; G0 sous réserves.
+Implémentée avec un moteur factice (particules CPU) pour ne pas dépendre de la piste S. Adaptation à RF-15 : `CpuMockBackend` réutilise les métadonnées de temps/commandes/leases, hors `SimBackend` v1 exclusivement GPU ; aucune vue GPU fictive, aucun changement du contrat gelé. La conformité matérielle reste RF-12/25.
 - Canvas plein écran ; dock bas (6 outils) ; inspecteur contextuel (droite desktop, bottom sheet mobile) ; plateau d'objets (gauche, replié) ; pilule d'état (haut gauche : titre de scène, lecture, qualité) ; menu Scène (fichier, bibliothèque, partage) ; palette de commandes `⌘K` / `Ctrl+K` alimentée par le registre.
 - **Acceptation :** parcours « ouvrir → agiter → ajouter → annuler → enregistrer → retrouver » réalisable au clavier seul et au doigt à 390×844 ; barre de chrome ≤ 12 % de la hauteur en bureau, ≤ 20 % en mobile paysage.
 

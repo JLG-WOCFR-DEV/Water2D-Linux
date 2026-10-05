@@ -7,6 +7,7 @@ import { initializeUi, say, ui } from './ui/state';
 import './ui/tokens.css';
 import './ui/components.css';
 import './ui/pages.css';
+import './ui/workshop.css';
 
 function App() {
   const [route, setRoute] = useState(location.hash);

@@ -2,6 +2,10 @@
 
 5 octobre 2026. Incrément préparatoire W1, sous les réserves G0 existantes.
 
+État observé au commit RF-40 `664cd17`. Depuis le 6 octobre, l'atelier opt-in
+est interactif : voir [RF-41](../workshop/README.md). Les preuves ci-dessous
+conservent leur périmètre et leurs références RF-40.
+
 `/?engine=next` ouvre le squelette ; `/#/styleguide` ou
 `/?engine=next#/styleguide` ouvre les composants. L'URL sans option conserve
 l'accueil historique. Le squelette utilise l'image existante du bassin et

@@ -3,11 +3,11 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hook
 import { Button } from './primitives';
 import { say, ui } from './state';
 
-export function Dialog({ open, onClose, title, children, sheet = false }: {
-  open: boolean; onClose(): void; title: string; children?: ComponentChildren; sheet?: boolean;
+export function Dialog({ open, onClose, title, children, sheet = false, returnFocus }: {
+  open: boolean; onClose(): void; title: string; children?: ComponentChildren; sheet?: boolean; returnFocus?(): HTMLElement | null;
 }) {
   const id = useId(), element = useRef<HTMLDialogElement>(null), previous = useRef<HTMLElement | null>(null), closing = useRef(onClose);
-  closing.current = onClose;
+  const focusTarget = useRef(returnFocus); focusTarget.current = returnFocus; closing.current = onClose;
   useLayoutEffect(() => {
     const dialog = element.current!;
     if (open && !dialog.open) {
@@ -22,7 +22,11 @@ export function Dialog({ open, onClose, title, children, sheet = false }: {
   }, [open]);
   useEffect(() => {
     const dialog = element.current!;
-    const close = () => { closing.current(); if (previous.current?.isConnected) previous.current.focus(); };
+    const close = () => {
+      // A queued close event from the previous panel must not close a newly opened modal.
+      if (dialog.open) return;
+      closing.current(); const target = focusTarget.current?.() ?? previous.current; if (target?.isConnected) target.focus();
+    };
     dialog.addEventListener('close', close);
     return () => { dialog.removeEventListener('close', close); if (dialog.open) dialog.close(); };
   }, []);
