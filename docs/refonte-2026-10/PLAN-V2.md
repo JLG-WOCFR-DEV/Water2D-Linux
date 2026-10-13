@@ -144,7 +144,7 @@ Objectif : rendre le travail parallèle possible et choisir le cœur du solveur.
 
 - Dépend de : V2-00.
 - Écrit : `src/next/liquid/api.ts`, `src/next/liquid/fake.ts`, `src/next/content/schema.ts`, `tests/nextLiquidApi.test.ts`, `tests/nextContentSchema.test.ts`.
-- API à produire (signatures définitives figées par cette mission) :
+- API à produire (esquisse ; **les signatures font foi dans `src/next/liquid/api.ts`**, livré le 13 octobre) :
 
 ```ts
 // src/next/liquid/api.ts
