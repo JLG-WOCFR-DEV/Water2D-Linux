@@ -6,6 +6,7 @@
     { "glob": "src/next/scene-v2/types.ts", "owner": "claude" },
     { "glob": "src/next/scene-v2/codec.ts", "owner": "claude" },
     { "glob": "src/next/ui/copy/**", "owner": "grok" },
+    { "glob": "src/next/content/**", "owner": "grok" },
     { "glob": "src/next/render/core/**", "owner": "claude" },
     { "glob": "src/next/render/fx/**", "owner": "codex" },
     { "glob": "src/next/params/registry*.ts", "owner": "codex" },

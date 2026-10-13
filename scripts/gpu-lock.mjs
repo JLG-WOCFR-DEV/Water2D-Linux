@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { hostname } from 'node:os';
 import path from 'node:path';
@@ -37,7 +37,7 @@ export function acquire(lockPath, mission, { ttlMinutes = 45, stealExpired = fal
   const record = lockRecord(mission, ttlMinutes, now);
   try {
     const descriptor = openSync(lockPath, 'wx');
-    writeFileSync(descriptor, `${JSON.stringify(record)}\n`);
+    try { writeFileSync(descriptor, `${JSON.stringify(record)}\n`); } finally { closeSync(descriptor); }
     return { ok: true, action: 'acquired', record };
   } catch (error) {
     if (error.code !== 'EEXIST') throw error;

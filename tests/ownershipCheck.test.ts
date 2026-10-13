@@ -12,6 +12,8 @@ describe('check-ownership', () => {
     expect(verdict('grok', ['src/next/ui/Foo.ts'])[0].verdict).toBe('refused');
     expect(verdict('grok', ['src/next/ui/copy/fr.ts'])[0].verdict).toBe('ok');
     expect(verdict('codex', ['src/next/ui/copy/fr.ts'])[0].verdict).toBe('refused');
+    expect(verdict('grok', ['src/next/content/experiences.json'])[0].verdict).toBe('ok');
+    expect(verdict('codex', ['src/next/content/experiences.json'])[0].verdict).toBe('refused');
   });
 
   it('refuse les zones Claude et le moteur historique', () => {
@@ -39,7 +41,7 @@ describe('check-ownership', () => {
     const expected = [
       'src/next/contracts/**', 'src/next/scene-v2/backend.ts', 'src/next/scene-v2/types.ts', 'src/next/scene-v2/codec.ts',
       'src/next/liquid/**', 'src/next/mpm/**', 'src/next/rf20/**', 'src/next/render/core/**', 'src/next/render/fx/**',
-      'src/next/runtime/**', 'src/next/water/**', 'src/next/ui/**', 'src/next/ui/copy/**', 'src/next/tools/**',
+      'src/next/runtime/**', 'src/next/water/**', 'src/next/ui/**', 'src/next/ui/copy/**', 'src/next/content/**', 'src/next/tools/**',
       'src/next/audio/**', 'src/next/capture/**', 'src/next/play/**', 'src/next/params/registry*.ts', 'scripts/*.mjs',
       'tests/*.test.ts', 'src/*.ts', 'index.html', 'docs/refonte-2026-10/PLAN-V2.md', 'docs/refonte-2026-10/agents/**',
       'AGENTS.md', 'ROADMAP.md', 'docs/refonte-2026-10/journal/T*.md', 'docs/user/**', '**',

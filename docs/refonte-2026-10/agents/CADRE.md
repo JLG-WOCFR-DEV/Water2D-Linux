@@ -43,6 +43,8 @@ cette carte sur chaque branche avant revue.
 | `docs/user/**` (nouveau) | Grok | |
 | `package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig.json`, `eslint.config.js` | Claude | Une mission peut demander un ajout précis ; l'agent ne l'improvise pas |
 
+`--allow` (script `check-ownership.mjs`) : les motifs viennent **uniquement** de la fiche de mission ; un motif listé y vaut exception explicite à la carte (par exemple une mission Codex qui écrit un fichier de la zone Claude). Un agent n'ajoute jamais de motif lui-même.
+
 Exception unique : Claude peut écrire un **raccord d'au plus trois lignes** dans
 une zone Codex (injection d'un runtime, d'une route), noté dans le journal.
 Codex est prévenu dans sa fiche suivante.
