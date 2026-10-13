@@ -1,5 +1,7 @@
 # Plan d'exécution Codex — refonte Water2D
 
+> **13 octobre 2026 :** l'ordre de travail est remplacé par [PLAN-V2](PLAN-V2.md). Restent en vigueur : règles §0.1, stratégie d'étranglement §0.2 et contrats d'interface §5. La politique de preuve §0.3 est remplacée par PLAN-V2 §3.
+
 Document opérationnel. Le « pourquoi » est dans [`README.md`](README.md). Ici : **quoi faire, dans quel ordre, avec quels critères d'acceptation**.
 
 Lire d'abord : `AGENTS.md` (règles Portly), ce plan en entier, puis seulement les documents cités par la tâche en cours. **Ne rejouer aucune campagne historique** (R30, R31, M1→M5, G1, N1, RT3) : leurs résultats restent acquis sous leurs SHA.

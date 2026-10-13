@@ -3,8 +3,10 @@
 Mise à jour : 12 octobre 2026. La refonte avance par incréments derrière
 `?engine=next`, avec maintien du produit actuel jusqu'à une bascule mesurée.
 
-Le [plan d'exécution](docs/refonte-2026-10/PLAN-CODEX.md) est la file de travail
-unique. Le [bilan et les décisions](docs/refonte-2026-10/README.md) donnent le
+**13 octobre :** la file de travail unique est le [plan V2](docs/refonte-2026-10/PLAN-V2.md)
+(tranches jouables T0→T5, missions Claude/Codex/Grok, [cadre des agents](docs/refonte-2026-10/agents/CADRE.md)).
+Le [plan d'exécution précédent](docs/refonte-2026-10/PLAN-CODEX.md) garde ses contrats et règles ; les sections
+ci-dessous décrivent l'état atteint avant le plan V2. Le [bilan et les décisions](docs/refonte-2026-10/README.md) donnent le
 périmètre ; le [journal W0](docs/refonte-2026-10/journal/W0.md) donne les preuves
 et les limites initiales ; le [journal W1](docs/refonte-2026-10/journal/W1.md)
 consigne les fondations en cours.

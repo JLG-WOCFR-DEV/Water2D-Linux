@@ -3,7 +3,9 @@
 ## Travail courant
 
 - [Bilan, périmètre et décisions](refonte-2026-10/README.md).
-- [Plan RF, vagues et portes](refonte-2026-10/PLAN-CODEX.md).
+- [Plan V2, file de travail active](refonte-2026-10/PLAN-V2.md) et [cadre des agents](refonte-2026-10/agents/CADRE.md).
+- [Bilan du 13 octobre](refonte-2026-10/bilan-2026-10-13.md).
+- [Plan RF : contrats et règles](refonte-2026-10/PLAN-CODEX.md).
 - [Journal W0](refonte-2026-10/journal/W0.md).
 - [Feuille de route](archive/ROADMAP-2026-10-03.md).
 
