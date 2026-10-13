@@ -1,0 +1,18 @@
+# RF-24 — conservation du remappage et localité du transport
+
+12 octobre 2026. Le [diagnostic multipas](rf24-moving-cut-cells-2026-10-12.md) a isolé une impulsion non compensée lorsque les aires d'eau des faces MAC changent autour d'une bille mobile. Le [candidat de mise en correspondance](../../../scripts/rf24-volume-match-remap.mjs), appelé par le [même solveur variationnel](../../../scripts/rf24-variational-ghost.mjs), transfère exactement l'aire perdue par une face vers une face gagnante dans le graphe de cellules humides. Il transporte directement l'impulsion du donneur jusqu'au destinataire, puis projette eau et bille avec l'opérateur réciproque existant. Quatre trajectoires de 24 pas à `dx=1 cm`, `dt=1/120 s`, restent entièrement immergées.
+
+| Bille | Bilan global eau + corps après gravité/parois | Plus long appariement | Vitesse équivalente d'un paquet déplacé directement | Plus grande vitesse d'eau simulée |
+| --- | ---: | ---: | ---: | ---: |
+| Neutre au repos | `≤2,76×10⁻¹² N·s` | 0 maille | 0 | `≈0` |
+| Neutre mobile | `≤2,81×10⁻¹² N·s` | 41 mailles | `49,2 m/s` | `0,048 m/s` |
+| Légère mobile | `≤2,90×10⁻¹² N·s` | 49 mailles | `58,8 m/s` | `0,689 m/s` |
+| Lourde mobile | `≤2,88×10⁻¹² N·s` | 38 mailles | `45,6 m/s` | `0,792 m/s` |
+
+La masse et la quantité de mouvement sont fermées numériquement, mais ce transfert **direct** de l'impulsion du donneur jusqu'au receveur saute de 38 à 49 mailles dans un seul pas. Les vitesses équivalentes dépassent largement celles du champ calculé. Le verdict du JSON est donc `rejected-nonlocal-transport` : une conservation globale seule ne qualifie pas l'advection ni la physique du fluide.
+
+Une variante fait passer l'impulsion par chaque arête de la route et impose que le flux sortant d'une face ne dépasse pas son ancienne aire d'eau. Sans cette borne, la face 1934 devait céder `1,6814×10⁻⁵ m²` alors qu'elle n'en possédait que `4,5249×10⁻⁶ m²` (`tmp_c1f80fc6`, échec attendu). Avec la borne, l'appariement glouton ne trouve plus de route au pas 2 de la bille neutre mobile : face 3131, aire à céder `1,4740×10⁻⁶ m²`, demande totale encore ouverte `3,5886×10⁻⁵ m²` (`tmp_f52336e5`, échec attendu). Ce contre-exemple rejette **ce routage glouton** ; il ne prouve pas l'absence d'un flux local réalisable. Les ouvertures réelles des arêtes eau–solide ne sont pas encore utilisées, donc la variante ne peut servir de transport produit.
+
+Le [transfert particules–grille actuel](../../../src/next/mpm/solidDiskTransfer2d.ts) conserve masse et impulsion sur des **nœuds**, tandis que ce candidat de pression utilise des **faces MAC et leurs volumes duaux coupés**. Les brancher directement reviendrait à changer de mesure de masse entre P2G et projection. La prochaine étape est un prototype borné de flux de volume balayé par la bille, avec ouvertures d'arêtes, mise à jour locale de l'impulsion et bilan avant/après transfert ; ou un P2G/G2P aux faces dont la masse est compatible avec le même opérateur. Il doit vérifier continuité temporelle, contacts, surface mobile et coût avant GPU.
+
+Portly `tmp_f9aea007`/`tmp_5e51f28c`, codes 0 et sorties identiques, SHA-256 `423f846e2c47cf0a0f8e32f55062cddbd3829845204b23077ec7725caa241280`. Après ajout de la variante par arêtes, le mode direct conserve la même sortie (`tmp_c15499aa`, code 0). Le mode multipas antérieur conserve également son JSON (`tmp_fe58a32d`, code 0, SHA-256 `c504fb463fe411a85b926d2d481aa212eb32fc5e29e90ea00466cb5e825a5cca`) ; l'immersion partielle reste inchangée (`tmp_f7a47002`, code 0, SHA-256 `99b3236c673b46d824b4d51e0233412b18aa6cff5656fbc06e94e0ced192116a`). Bruts locaux dans `output/refonte-w1/`. Aucun backend produit, shader ou contrat n'est modifié ; RF-24, G-SOLVER et G0 restent ouverts.

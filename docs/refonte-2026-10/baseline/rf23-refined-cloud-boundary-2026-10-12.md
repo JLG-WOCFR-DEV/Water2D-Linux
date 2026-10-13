@@ -1,0 +1,21 @@
+# RF-20/23 — raffinement conjoint grille–particules au rebord
+
+12 octobre 2026. La [sonde précédente](rf23-geometric-tank-face-2026-10-12.md) changeait `dx` sans changer les huit particules. Le [harnais f64](../../../scripts/rf23-plateau-pressure-oracle.ts) part cette fois de **la même masse (`0,512 kg`), du même volume matériel (`0,000512 m³`), de la même petite région et du même champ de vitesses**, échantillonnés en `2³`, `3³`, `4³` particules lorsque `dx` vaut `0,10`, `0,075`, `0,06 m`. Le pas (`1,5 ms`), la durée (`0,9 s`), le domaine (`3 m`), le plateau, le seuil cellulaire (`0,001`), la gravité et le matériau restent fixes. La paroi réelle à `x=1,53 m` utilise le mode de face interpolée ; le témoin retire le bac tout en conservant le plateau. Ces particules restent un nuage **très peu dense**, pas une qualification de fluide à 100 k.
+
+Le [comparateur](../../../scripts/rf23-cloud-compare.mjs) ne prétend pas apparier des particules différentes. Il calcule la distance de Wasserstein 1 moyenne de **onze projections 1D** des nuages, ainsi que la distance de leurs centres de masse. C'est une métrique de diagnostic en mètres, pas le Wasserstein 3D exact. Elle inclut l'erreur d'échantillonnage initiale (`9,19 mm` pour 8→27 ; `5,63 mm` pour 27→64). Les mêmes checkpoints et les empreintes SHA-256 des traces permettent le rejeu.
+
+| Temps | Avec bac, 8→27 | Avec bac, 27→64 | Sans bac, 8→27 | Sans bac, 27→64 |
+| --- | ---: | ---: | ---: | ---: |
+| `0 s` | `9,19 mm` | `5,63 mm` | `9,19 mm` | `5,63 mm` |
+| `0,30 s` | `11,41 mm` | `7,88 mm` | `9,19 mm` | `5,63 mm` |
+| `0,60 s`, avant effet du plateau | `16,07 mm` | `20,20 mm` | `9,19 mm` | `5,63 mm` |
+| `0,75 s` | `37,59 mm` | `40,89 mm` | `25,28 mm` | `25,69 mm` |
+| `0,90 s` | `96,54 mm` | `88,81 mm` | `26,39 mm` | `25,08 mm` |
+
+Sans bac, jusqu'à `0,60 s`, le centre de masse est identique à `≤2,3×10⁻¹⁵ m` et l'écart entre nuages reste égal à l'erreur d'échantillonnage initiale. Le plateau introduit ensuite sa propre différence de discrétisation. Avec bac, l'écart augmente **avant** cet impact : à `0,60 s`, la paire 27→64 est moins proche que 8→27. Une faible baisse de la distance à `0,90 s` ne suffit donc pas à déclarer une convergence du mouvement. La séparation de pression/flux entre canaux et le passage au rebord restent à corriger ; le contact de paroi seul ne lève pas ce défaut.
+
+Les trois trajets avec bac atteignent 600 pas : défaut maximal de masse `0`, défaut d'impulsion par pas `1,73×10⁻¹⁵ kg·m/s`, flux normal sur la paroi `≤8,89×10⁻¹⁶ m/s`, `ΣV₀J/V₀` entre `0,999999999989` et `1,000000000019`. Le classement **par centre** indique `0,512 kg` au-dessus du rebord à `0,15 s`, puis `0,512 kg` hors bac *sous* le rebord à `0,45 s`. Cela ne remplace pas un bilan de volume reconstruit ni la continuité d'une nappe de liquide.
+
+Le correcteur de divergence APIC révèle un second obstacle : 8/27/64 particules exigent jusqu'à 5/57/465 itérations ; la limite exploratoire de 256 refuse le cas 64 au pas 114 (`tmp_b06d375e`, code 1). À 1 024 itérations, il atteint 600 pas (`tmp_a560863d`, code 0) mais ne fournit aucun budget produit. Un parcours clairsemé des seules composantes de stencil et des faces donne une trace **bit exact** face au parcours complet (`tmp_315a1a04`, code 0), avec 112 s de job au lieu de 375 s dans ces deux runs locaux ; ce n'est pas une mesure GPU. Le témoin sans bac à 27 particules a aussi révélé une divergence d'entrée de seulement `1,51×10⁻¹⁴ s⁻¹` amplifiée numériquement par CG. Le seuil absolu explicite `10⁻¹⁰ s⁻¹` la traite comme zéro d'arrondi ; [le test](../../../tests/mpmParticleDivergence3d.test.ts) couvre une translation uniforme. Le témoin 27/64 atteint alors 600 pas, sans abaisser la tolérance des modes physiques.
+
+Jobs Portly, codes 0 sauf refus volontaire indiqué : avec bac 8/27/64 et comparaisons finaux `tmp_1af5b783`; témoins sans bac 8 `tmp_4d83a3bc` (premier cas réussi avant le refus 27), 27 `tmp_1c628c90`, 64 `tmp_2476de06`, comparaisons `tmp_5d396a70` ; diagnostic du résidu rouge `tmp_ac2f2b81`. Les JSON restent sous `output/` ignoré. Ce lot **mesure** un défaut, sans accepter RF-20/23/31, ni G-SOLVER/G-RENDER/G0. La prochaine correction doit coupler pression et flux au rebord, puis refaire la comparaison des nuages et du volume reconstruit avant tout portage GPU.

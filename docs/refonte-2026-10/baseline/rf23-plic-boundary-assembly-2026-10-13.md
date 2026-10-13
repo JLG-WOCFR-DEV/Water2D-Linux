@@ -1,0 +1,11 @@
+# RF-23/31 — assemblage des frontières PLIC depuis les cellules
+
+13 octobre 2026. Le [nouvel assembleur f64 borné](../../../tests/oracles/mpmPlicRectCellPatches3d.ts) prend jusqu'à quatre cellules rectangulaires disjointes, leurs volumes d'eau et leurs normales d'interface. Il reconstruit le plan de chaque cellule partielle depuis son **volume**, puis produit les faces mouillées, la facette libre et, pour deux cellules conformes voisines, un seul patch eau–eau. Les portions eau–air et air–eau restent deux frontières unilatérales distinctes. Le [pont PLIC–P2G/APIC précédent](../../../tests/oracles/mpmPlicApicPatchProjection3d.ts) reçoit directement cette géométrie dans les [cinq tests](../../../tests/mpmPlicRectCellPatches3d.test.ts).
+
+Le plan oblique continu sur deux cellules restitue une seule aire commune de `1/32 m²`, sans portion unilatérale parasite ; inverser l'ordre des cellules conserve les flux et l'affine projeté. Deux demi-espaces opposés sur la même face produisent `0,2 m²` eau–eau et `0,4 m²` de chaque côté unilatéral ; chaque cellule garde le flux affine `V·tr(A)`. Les voisinages pleins anisotropes selon y et z exercent aussi les orientations autres que x.
+
+La revue Astra a reproduit deux faux succès **de l'assemblage seul** : une cellule pleine extrêmement plate pouvait perdre une aire par sous-débordement ; à origine `2⁵³ m`, la facette locale `x=1 m` s'arrondissait sur la face minimale. La première aire est désormais refusée. Avant retour, l'assembleur vérifie en coordonnées monde, par cellule, `Σ A n = 0` et les neuf moments `Σ A n⊗(c−c₀) = V I` ; le second cas est refusé. Le projecteur rejetait déjà ces deux frontières, mais l'assembleur ne les publie plus.
+
+Ciblé Portly `tmp_c20516af`, code 0 : 5 tests, typage et lint. L0 `tmp_efa86e95`, code 0 : 1 949 tests/258 fichiers, lint/typage/build et 2 906 liens sans nouvelle rupture ; voir le [journal W1](../journal/W1.md).
+
+La preuve reste à pose fixe et hors parois : les faces externes sont des frontières libres dans ce prototype, et les cellules doivent être conformes. Elle ne transporte pas l'interface, ne tire pas encore les normales d'un état advecté, ne gère pas le contact solide ni une intégration GPU/backend. Ce raccord supprime la géométrie de patchs construite manuellement dans le test, mais ne clôt pas RF-23/31 ni G-SOLVER/G-RENDER.

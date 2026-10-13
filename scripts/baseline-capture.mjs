@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { repositoryFiles } from './docLinksCore.mjs';
-import { measurementLimits, timingSummary } from './baselineCore.mjs';
+import { captureStatus, concurrentPortlyLoads, measurementLimits, sourceDifferences, timingSummary } from './baselineCore.mjs';
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
@@ -16,31 +16,45 @@ const selected = option('--scene', null);
 const out = path.resolve(option('--output', `output/refonte-w0/baseline/run-${run}`));
 if (!base || !/^http:\/\/(localhost|127\.0\.0\.1):\d+\/?$/.test(base)) throw new Error('--base must name an existing local Portly server');
 if (![1, 2].includes(run) || !Number.isInteger(frames) || frames < 1 || frames > 600) throw new Error('run: 1/2; frames: 1..600 (short runs are unqualified)');
-const scenes = JSON.parse(readFileSync('docs/refonte-2026-10/baseline/scenes.json', 'utf8')).filter(scene => !selected || selected === scene.id);
+const fixturePath = 'docs/refonte-2026-10/baseline/scenes.json';
+const fixtureManifestText = readFileSync(fixturePath, 'utf8');
+const scenes = JSON.parse(fixtureManifestText).filter(scene => !selected || selected === scene.id);
 if (!scenes.length) throw new Error('Unknown scene');
 mkdirSync(out, { recursive: true });
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-const sourceFiles = repositoryFiles().filter(file => /^(src|tests|scripts)\//.test(file) || /^(package(-lock)?\.json|vite\.config\.ts|eslint\.config\.js)$/.test(file)
+const sourceFiles = () => repositoryFiles().filter(file => /^(src|tests|scripts)\//.test(file) || /^(package(-lock)?\.json|vite\.config\.ts|eslint\.config\.js)$/.test(file)
   || file === 'docs/refonte-2026-10/baseline/scenes.json' || /^docs\/.*\.(mjs|js|ts)$/.test(file));
-const sourceHashes = () => Object.fromEntries(sourceFiles.map(file => [file, sha(readFileSync(file))]));
+const sourceHashes = () => Object.fromEntries(sourceFiles().map(file => [file, sha(readFileSync(file))]));
 const frozen = sourceHashes();
+if (sha(Buffer.from(fixtureManifestText)) !== frozen[fixturePath]) {
+  throw new Error('RF-03 fixture manifest changed while freezing source hashes');
+}
 function managedLoads() {
   const data = JSON.parse(execFileSync('portly', ['status', '--json'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 }));
-  return [...data.projects.flatMap(project => project.servers), ...(data.temporaryServers ?? [])]
-    .filter(server => server.state === 'running' && !server.directory?.startsWith(process.cwd()))
-    .map(({ id, projectName, name, state }) => ({ id, projectName, name, state }));
+  return concurrentPortlyLoads(data, { cwd: process.cwd(), base, selfCommand: process.env.PORTLY_SERVER });
 }
 const concurrentBefore = managedLoads();
+if (args.includes('--isolation-confirmed') && concurrentBefore.length) {
+  throw new Error('RF-03 isolation preflight failed: ' + JSON.stringify(concurrentBefore));
+}
 const isolated = args.includes('--isolation-confirmed') && concurrentBefore.length === 0;
 const report = { schema: 1, run, frames, startedAt: new Date().toISOString(), base, seed: 20261004,
   viewport: { width: 1280, height: 800, deviceScaleFactor: 1 },
   sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
-  sources: frozen, concurrentBefore, isolated, scenes: [], methodology: {
+  sources: frozen, fixtureManifestText, concurrentBefore, concurrentDuring: [], isolated, scenes: [], methodology: {
     live: `${frames} successive intervals between actual renderer submissions in the running app; includes rAF pacing and any catch-up work.`,
     gpu: `${frames} controlled product frames, two substeps at 1/120s; existing GpuPassProfiler with a private 128-pass query set accumulating both substeps; per-pass reads occur after each completed frame. Absolute query endpoints are retained as decimal strings; intervals may overlap.`,
     completedWall: 'Controlled frame API wall time, measured before profile readbacks. This is throughput, not user-visible FPS.',
     memory: 'Logical bytes of live createBuffer/createTexture descriptors; excludes swapchain, pipeline/driver/host memory. Query sets reported separately; private diagnostic profiler remains counted.',
     images: `Paused actual canvas after ${frames} controlled frames (${frames * 2} solver substeps), camera frozen; screenshot of the actual app also saved.` } };
+
+function observeLoads(afterScene) {
+  try {
+    report.concurrentDuring.push({ afterScene, at: new Date().toISOString(), loads: managedLoads() });
+  } catch (error) {
+    report.concurrentDuring.push({ afterScene, at: new Date().toISOString(), error: String(error) });
+  }
+}
 
 /** Only descriptors and lifecycle are observed; particle buffers and equations are not changed. */
 function installMemoryAudit(seed) {
@@ -101,6 +115,7 @@ try {
   for (const scene of scenes) {
     if (scene.action === 'unavailable') {
       report.scenes.push({ id: scene.id, status: 'unavailable', fixtureException: scene.reason });
+      observeLoads(scene.id);
       console.log(JSON.stringify({ scene: scene.id, status: 'unavailable' }));
       continue;
     }
@@ -279,14 +294,15 @@ try {
       writeFileSync(path.join(out, 'run.json'), JSON.stringify(report, null, 2) + '\n');
       console.log(JSON.stringify({ scene: scene.id, status: result.status, fps: result.observedFps, errors: result.errors, limits: result.limits }));
       await context.close();
+      observeLoads(scene.id);
     }
   }
 } finally { await browser.close(); }
 report.concurrentAfter = managedLoads();
 const after = sourceHashes();
-report.sourceChanges = Object.keys(frozen).filter(file => frozen[file] !== after[file]);
+report.sourceChanges = sourceDifferences(frozen, after);
 report.finishedAt = new Date().toISOString();
-report.status = report.scenes.every(scene => scene.status === 'measured') && report.sourceChanges.length === 0 ? 'measured' : 'unqualified';
+report.status = captureStatus(report);
 writeFileSync(path.join(out, 'run.json'), JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify({ run, status: report.status, scenes: report.scenes.length, sourceChanges: report.sourceChanges }));
 if (report.scenes.some(scene => scene.status === 'failed') || report.sourceChanges.length) process.exitCode = 1;

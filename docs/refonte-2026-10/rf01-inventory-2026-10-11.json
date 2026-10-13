@@ -1,0 +1,1852 @@
+{
+  "date": "2026-10-11",
+  "commit": "4d283f0e7532fd79c812691c8fd5ba049e456003",
+  "method": "Read-only index/reference inventory; same raw-extension selector as scripts/output-hygiene.mjs, extended outside output; Markdown relative links, JSON/manifests/scripts/source/input references; basename and directory references retain conservatively. This report excludes itself from reference sources. No file or index removal. Absolute paths rooted at the observed repository location were normalized for the 18 passive-ink captures; these are exact references, not basename collisions.",
+  "trackedFiles": 6570,
+  "trackedOutputFiles": 2652,
+  "searchedFiles": 4099,
+  "inspectedFiles": 4098,
+  "skippedOver8MiB": [
+    "docs/reviews/2026-10-02-passive-ink/gpu-result.json"
+  ],
+  "output": {
+    "files": 111,
+    "bytes": 82360122,
+    "extensions": {
+      ".bin": 12,
+      ".f32": 48,
+      ".png": 51
+    },
+    "exactReferences": 111,
+    "basenameOnly": 0,
+    "directoryOnly": 0,
+    "noReference": 0,
+    "exactRelativeReferences": 93,
+    "exactAbsoluteReferences": 18
+  },
+  "outsideOutput": {
+    "files": 1948,
+    "bytes": 436829891,
+    "extensions": {
+      ".jpg": 14,
+      ".log": 58,
+      ".png": 1876
+    },
+    "exactReferences": 1948,
+    "basenameOnly": 0,
+    "directoryOnly": 0,
+    "noReference": 0
+  },
+  "outputHistoricalSha256Mismatches": [],
+  "safeCandidates": [],
+  "outputRecords": [
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-cpu-12000-colored-ink-on.png",
+      "bytes": 2068165,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 7655,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-12000-colored-ink-on.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/pixel-result.json",
+          "line": 44,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-12000-colored-ink-on.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-cpu-12000-colored-water-off.png",
+      "bytes": 2049378,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 7663,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-12000-colored-water-off.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/pixel-result.json",
+          "line": 49,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-12000-colored-water-off.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-cpu-12000-rest-concentration.png",
+      "bytes": 77352,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 11441,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-12000-rest-concentration.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/pixel-result.json",
+          "line": 54,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-12000-rest-concentration.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-cpu-12000-zoom-17.png",
+      "bytes": 3939180,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 9658,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-12000-zoom-17.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-colored-ink-on.png",
+      "bytes": 2183089,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 1530,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-colored-ink-on.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/pixel-result-history-2.json",
+          "line": 17,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-colored-ink-on.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/pixel-result.json",
+          "line": 17,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-colored-ink-on.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-colored-water-off.png",
+      "bytes": 2168635,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 1538,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-colored-water-off.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/pixel-result-history-2.json",
+          "line": 22,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-colored-water-off.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/pixel-result.json",
+          "line": 22,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-colored-water-off.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-dpr2-res70.png",
+      "bytes": 2238417,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 3753,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-dpr2-res70.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-opaque-rock-native.png",
+      "bytes": 2238372,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 5896,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-opaque-rock-native.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-rest-concentration.png",
+      "bytes": 74915,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 5316,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-rest-concentration.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/pixel-result-history-2.json",
+          "line": 27,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-rest-concentration.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/pixel-result.json",
+          "line": 27,
+          "target": "output/playwright/ink-appearance/app-1790970005419-cpu-3200-rest-concentration.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-colored-ink-on.png",
+      "bytes": 2157627,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 26639,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-colored-ink-on.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/astra-final-review.md",
+          "line": 28,
+          "target": "../../../output/playwright/ink-appearance/app-1790970005419-gpu-12000-colored-ink-on.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/pixel-result.json",
+          "line": 98,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-colored-ink-on.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-colored-water-off.png",
+      "bytes": 2147339,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 26647,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-colored-water-off.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/astra-final-review.md",
+          "line": 28,
+          "target": "../../../output/playwright/ink-appearance/app-1790970005419-gpu-12000-colored-water-off.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/pixel-result.json",
+          "line": 103,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-colored-water-off.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-dpr2-res70.png",
+      "bytes": 3028515,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 29871,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-dpr2-res70.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-emitter-clear.png",
+      "bytes": 4273485,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 31568,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-emitter-clear.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-emitter-colored.png",
+      "bytes": 4343480,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 32351,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-emitter-colored.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-opaque-rock-native.png",
+      "bytes": 3028515,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 33437,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-opaque-rock-native.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-resized-native.png",
+      "bytes": 3186218,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 33661,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-resized-native.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-rest-concentration.png",
+      "bytes": 77841,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 32749,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-rest-concentration.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/astra-final-review.md",
+          "line": 28,
+          "target": "../../../output/playwright/ink-appearance/app-1790970005419-gpu-12000-rest-concentration.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/pixel-result.json",
+          "line": 108,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-rest-concentration.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-rest-direct.png",
+      "bytes": 94186,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 33097,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-rest-direct.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-rest-native.png",
+      "bytes": 2157627,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 32633,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-rest-native.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-rest-tcam.png",
+      "bytes": 93940,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 32865,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-rest-tcam.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-rest-tsource.png",
+      "bytes": 92079,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 32981,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-rest-tsource.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/astra-final-review.md",
+          "line": 28,
+          "target": "../../../output/playwright/ink-appearance/app-1790970005419-gpu-12000-rest-tsource.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-stir-native.png",
+      "bytes": 3038466,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 33213,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-stir-native.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/astra-final-review.md",
+          "line": 28,
+          "target": "../../../output/playwright/ink-appearance/app-1790970005419-gpu-12000-stir-native.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-zoom-075.png",
+      "bytes": 2855252,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 29310,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-zoom-075.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-zoom-17.png",
+      "bytes": 3141110,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 29543,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-12000-zoom-17.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-3200-colored-ink-on.png",
+      "bytes": 2192524,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 14126,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-3200-colored-ink-on.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/pixel-result.json",
+          "line": 71,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-3200-colored-ink-on.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-3200-colored-water-off.png",
+      "bytes": 2184961,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 14134,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-3200-colored-water-off.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/pixel-result.json",
+          "line": 76,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-3200-colored-water-off.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-3200-fallback-hud.png",
+      "bytes": 983706,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 13231,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-3200-fallback-hud.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-3200-resident-budget-hud.png",
+      "bytes": 3461543,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 20801,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-3200-resident-budget-hud.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-3200-resident-budget-refused.png",
+      "bytes": 2819803,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 20514,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-3200-resident-budget-refused.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-3200-resident-budget-water-off.png",
+      "bytes": 2819803,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 20522,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-3200-resident-budget-water-off.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-appearance/app-1790970005419-gpu-3200-rest-concentration.png",
+      "bytes": 74720,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/app-result.json",
+          "line": 23346,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-3200-rest-concentration.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-appearance/pixel-result.json",
+          "line": 81,
+          "target": "output/playwright/ink-appearance/app-1790970005419-gpu-3200-rest-concentration.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion-followup/murh7odv-rock-before.bin",
+      "bytes": 192000,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-followup-history-murh97ve.json",
+          "line": 123,
+          "target": "output/playwright/ink-diffusion-followup/murh7odv-rock-before.bin"
+        },
+        {
+          "file": "output/playwright/ink-diffusion-followup/murh7odv-gpu-followup-result.json",
+          "line": 123,
+          "target": "output/playwright/ink-diffusion-followup/murh7odv-rock-before.bin"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion-followup/murh7odv-rock-blocked.bin",
+      "bytes": 192000,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-followup-history-murh97ve.json",
+          "line": 128,
+          "target": "output/playwright/ink-diffusion-followup/murh7odv-rock-blocked.bin"
+        },
+        {
+          "file": "output/playwright/ink-diffusion-followup/murh7odv-gpu-followup-result.json",
+          "line": 128,
+          "target": "output/playwright/ink-diffusion-followup/murh7odv-rock-blocked.bin"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion-followup/murh7odv-rock-unblocked.bin",
+      "bytes": 192000,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-followup-history-murh97ve.json",
+          "line": 133,
+          "target": "output/playwright/ink-diffusion-followup/murh7odv-rock-unblocked.bin"
+        },
+        {
+          "file": "output/playwright/ink-diffusion-followup/murh7odv-gpu-followup-result.json",
+          "line": 133,
+          "target": "output/playwright/ink-diffusion-followup/murh7odv-rock-unblocked.bin"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion-followup/murh97ve-dense12000-k2-actual.bin",
+      "bytes": 48000,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-followup-result.json",
+          "line": 439,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-dense12000-k2-actual.bin"
+        },
+        {
+          "file": "output/playwright/ink-diffusion-followup/murh97ve-gpu-followup-result.json",
+          "line": 439,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-dense12000-k2-actual.bin"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion-followup/murh97ve-dense12000-k2-indirect.bin",
+      "bytes": 768,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-followup-result.json",
+          "line": 444,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-dense12000-k2-indirect.bin"
+        },
+        {
+          "file": "output/playwright/ink-diffusion-followup/murh97ve-gpu-followup-result.json",
+          "line": 444,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-dense12000-k2-indirect.bin"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion-followup/murh97ve-dense12000-k64-actual.bin",
+      "bytes": 48000,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-followup-result.json",
+          "line": 1369,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-dense12000-k64-actual.bin"
+        },
+        {
+          "file": "output/playwright/ink-diffusion-followup/murh97ve-gpu-followup-result.json",
+          "line": 1369,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-dense12000-k64-actual.bin"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion-followup/murh97ve-dense12000-k64-indirect.bin",
+      "bytes": 768,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-followup-result.json",
+          "line": 1374,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-dense12000-k64-indirect.bin"
+        },
+        {
+          "file": "output/playwright/ink-diffusion-followup/murh97ve-gpu-followup-result.json",
+          "line": 1374,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-dense12000-k64-indirect.bin"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion-followup/murh97ve-pair-oscillating-f089-actual.bin",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-followup-result.json",
+          "line": 749,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-pair-oscillating-f089-actual.bin"
+        },
+        {
+          "file": "output/playwright/ink-diffusion-followup/murh97ve-gpu-followup-result.json",
+          "line": 749,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-pair-oscillating-f089-actual.bin"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion-followup/murh97ve-pair-oscillating-f089-indirect.bin",
+      "bytes": 768,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-followup-result.json",
+          "line": 754,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-pair-oscillating-f089-indirect.bin"
+        },
+        {
+          "file": "output/playwright/ink-diffusion-followup/murh97ve-gpu-followup-result.json",
+          "line": 754,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-pair-oscillating-f089-indirect.bin"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion-followup/murh97ve-rock-before.bin",
+      "bytes": 192000,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-followup-result.json",
+          "line": 123,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-rock-before.bin"
+        },
+        {
+          "file": "output/playwright/ink-diffusion-followup/murh97ve-gpu-followup-result.json",
+          "line": 123,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-rock-before.bin"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion-followup/murh97ve-rock-blocked.bin",
+      "bytes": 192000,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-followup-result.json",
+          "line": 128,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-rock-blocked.bin"
+        },
+        {
+          "file": "output/playwright/ink-diffusion-followup/murh97ve-gpu-followup-result.json",
+          "line": 128,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-rock-blocked.bin"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion-followup/murh97ve-rock-unblocked.bin",
+      "bytes": 192000,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-followup-result.json",
+          "line": 133,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-rock-unblocked.bin"
+        },
+        {
+          "file": "output/playwright/ink-diffusion-followup/murh97ve-gpu-followup-result.json",
+          "line": 133,
+          "target": "output/playwright/ink-diffusion-followup/murh97ve-rock-unblocked.bin"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-aabb-corner-tangent.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 1153,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-aabb-corner-tangent.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82270,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-aabb-corner-tangent.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-actual-clique-12000.f32",
+      "bytes": 48000,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 1729,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-actual-clique-12000.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82414,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-actual-clique-12000.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-actual-clique-3200.f32",
+      "bytes": 12800,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 1657,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-actual-clique-3200.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82396,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-actual-clique-3200.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-chain-600.f32",
+      "bytes": 12,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 373,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-chain-600.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82072,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-chain-600.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-chain-one.f32",
+      "bytes": 12,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 301,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-chain-one.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82054,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-chain-one.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-dead-slot-ignored.f32",
+      "bytes": 512,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 937,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-dead-slot-ignored.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82216,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-dead-slot-ignored.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-dense128-permuted.f32",
+      "bytes": 512,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 865,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-dense128-permuted.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82198,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-dense128-permuted.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-dense128.f32",
+      "bytes": 512,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 793,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-dense128.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82180,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-dense128.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-disk-epsilon-inside.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 1297,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-disk-epsilon-inside.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82306,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-disk-epsilon-inside.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-disk-epsilon-outside.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 1369,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-disk-epsilon-outside.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82324,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-disk-epsilon-outside.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-disk-tangent-permuted.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 1441,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-disk-tangent-permuted.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82342,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-disk-tangent-permuted.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-disk-tangent.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 1225,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-disk-tangent.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82288,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-disk-tangent.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-empty.f32",
+      "bytes": 0,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 649,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-empty.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82144,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-empty.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-far-finite-saturated-cells.f32",
+      "bytes": 16,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 1513,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-far-finite-saturated-cells.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82360,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-far-finite-saturated-cells.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-hash-collision-eight-buckets.f32",
+      "bytes": 16,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 1585,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-hash-collision-eight-buckets.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82378,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-hash-collision-eight-buckets.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-isolated.f32",
+      "bytes": 12,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 721,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-isolated.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82162,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-isolated.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-pair-600.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 229,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-pair-600.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82036,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-pair-600.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-pair-one.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 157,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-pair-one.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82018,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-pair-one.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-rest-s11-h26.f32",
+      "bytes": 7396,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 85,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-rest-s11-h26.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82000,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-rest-s11-h26.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-thin-wall-passage.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 1081,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-thin-wall-passage.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82252,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-thin-wall-passage.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-thin-wall.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 1009,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-thin-wall.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82234,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-thin-wall.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-uniform-0-375.f32",
+      "bytes": 512,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 511,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-uniform-0-375.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82108,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-uniform-0-375.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-uniform-0.f32",
+      "bytes": 512,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 439,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-uniform-0.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82090,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-uniform-0.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murggoox-cpu-uniform-1.f32",
+      "bytes": 512,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/cpu-result.json",
+          "line": 583,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-uniform-1.f32"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 82126,
+          "target": "output/playwright/ink-diffusion/murggoox-cpu-uniform-1.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-aabb-corner-tangent.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 1710,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-aabb-corner-tangent.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-actual-clique-12000.f32",
+      "bytes": 48000,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 2574,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-actual-clique-12000.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-actual-clique-3200.f32",
+      "bytes": 12800,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 2466,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-actual-clique-3200.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-chain-600.f32",
+      "bytes": 12,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 534,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-chain-600.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-chain-one.f32",
+      "bytes": 12,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 426,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-chain-one.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-dead-slot-ignored.f32",
+      "bytes": 512,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 1386,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-dead-slot-ignored.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-dense128-permuted.f32",
+      "bytes": 512,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 1278,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-dense128-permuted.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-dense128.f32",
+      "bytes": 512,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 1170,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-dense128.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-disk-epsilon-inside.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 1926,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-disk-epsilon-inside.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-disk-epsilon-outside.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 2034,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-disk-epsilon-outside.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-disk-tangent-permuted.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 2142,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-disk-tangent-permuted.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-disk-tangent.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 1818,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-disk-tangent.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-empty.f32",
+      "bytes": 0,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 954,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-empty.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-far-finite-saturated-cells.f32",
+      "bytes": 16,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 2250,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-far-finite-saturated-cells.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-hash-collision-eight-buckets.f32",
+      "bytes": 16,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 2358,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-hash-collision-eight-buckets.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-isolated.f32",
+      "bytes": 12,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 1062,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-isolated.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-pair-600.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 318,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-pair-600.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-pair-one.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 210,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-pair-one.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-rest-s11-h26.f32",
+      "bytes": 7396,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 102,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-rest-s11-h26.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-thin-wall-passage.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 1602,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-thin-wall-passage.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-thin-wall.f32",
+      "bytes": 8,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 1494,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-thin-wall.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-uniform-0-375.f32",
+      "bytes": 512,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 744,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-uniform-0-375.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-uniform-0.f32",
+      "bytes": 512,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 636,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-uniform-0.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/ink-diffusion/murgi2wx-gpu-uniform-1.f32",
+      "bytes": 512,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-ink-diffusion/gpu-result.json",
+          "line": 852,
+          "target": "output/playwright/ink-diffusion/murgi2wx-gpu-uniform-1.f32"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/cpu-12000-pause-injection.png",
+      "bytes": 1899993,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-5.json",
+          "line": 5207,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-12000-pause-injection.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result.json",
+          "line": 7486,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-12000-pause-injection.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/cpu-12000-resized-data-only.png",
+      "bytes": 2021895,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-5.json",
+          "line": 5208,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-12000-resized-data-only.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result.json",
+          "line": 7487,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-12000-resized-data-only.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/cpu-12000-return2DUI-visible-control.png",
+      "bytes": 441761,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-5.json",
+          "line": 5210,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-12000-return2DUI-visible-control.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result.json",
+          "line": 7489,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-12000-return2DUI-visible-control.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/cpu-12000-to3DUI-visible-control.png",
+      "bytes": 423669,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-5.json",
+          "line": 5209,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-12000-to3DUI-visible-control.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result.json",
+          "line": 7488,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-12000-to3DUI-visible-control.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/cpu-3200-failure.png",
+      "bytes": 411855,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-1.json",
+          "line": 22,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-3200-failure.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-2.json",
+          "line": 800,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-3200-failure.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-3.json",
+          "line": 993,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-3200-failure.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/cpu-3200-pause-injection.png",
+      "bytes": 633942,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-2.json",
+          "line": 799,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-3200-pause-injection.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-3.json",
+          "line": 991,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-3200-pause-injection.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-4.json",
+          "line": 1466,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-3200-pause-injection.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/cpu-3200-resized-data-only.png",
+      "bytes": 753490,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-3.json",
+          "line": 992,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-3200-resized-data-only.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-4.json",
+          "line": 1467,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-3200-resized-data-only.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-5.json",
+          "line": 5204,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-3200-resized-data-only.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/cpu-3200-return2DUI-visible-control.png",
+      "bytes": 444375,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-5.json",
+          "line": 5206,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-3200-return2DUI-visible-control.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result.json",
+          "line": 7485,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-3200-return2DUI-visible-control.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/cpu-3200-to3DUI-visible-control.png",
+      "bytes": 400993,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-4.json",
+          "line": 1468,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-3200-to3DUI-visible-control.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-5.json",
+          "line": 5205,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-3200-to3DUI-visible-control.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result.json",
+          "line": 7484,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/cpu-3200-to3DUI-visible-control.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/gpu-12000-pause-injection.png",
+      "bytes": 1491172,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result.json",
+          "line": 7494,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/gpu-12000-pause-injection.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/astra-gpu-review.md",
+          "line": 49,
+          "target": "gpu-12000-pause-injection.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/gpu-12000-resized-data-only.png",
+      "bytes": 1990174,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result.json",
+          "line": 7495,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/gpu-12000-resized-data-only.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/gpu-12000-return2DUI-visible-control.png",
+      "bytes": 441612,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result.json",
+          "line": 7497,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/gpu-12000-return2DUI-visible-control.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/gpu-12000-to3DUI-visible-control.png",
+      "bytes": 320344,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result.json",
+          "line": 7496,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/gpu-12000-to3DUI-visible-control.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/gpu-3200-failure.png",
+      "bytes": 442765,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-5.json",
+          "line": 5214,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/gpu-3200-failure.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/gpu-3200-pause-injection.png",
+      "bytes": 572424,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-5.json",
+          "line": 5211,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/gpu-3200-pause-injection.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result.json",
+          "line": 7490,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/gpu-3200-pause-injection.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/gpu-3200-resized-data-only.png",
+      "bytes": 725122,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-5.json",
+          "line": 5212,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/gpu-3200-resized-data-only.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result.json",
+          "line": 7491,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/gpu-3200-resized-data-only.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/gpu-3200-return2DUI-visible-control.png",
+      "bytes": 487606,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result.json",
+          "line": 7493,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/gpu-3200-return2DUI-visible-control.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/passive-ink/gpu-3200-to3DUI-visible-control.png",
+      "bytes": 407829,
+      "referenceKind": "exact-absolute",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result-history-5.json",
+          "line": 5213,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/gpu-3200-to3DUI-visible-control.png"
+        },
+        {
+          "file": "docs/reviews/2026-10-02-passive-ink/app-result.json",
+          "line": 7492,
+          "target": "Volumes/Dev/Code/Water2D-Linux/output/playwright/passive-ink/gpu-3200-to3DUI-visible-control.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/reset-telemetry-3d/ui/off-reset-paused.png",
+      "bytes": 709889,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-03-reset-telemetry-3d/final-evidence.json",
+          "line": 1673,
+          "target": "output/playwright/reset-telemetry-3d/ui/off-reset-paused.png"
+        }
+      ],
+      "protectedHistorical": true
+    },
+    {
+      "file": "output/playwright/reset-telemetry-3d/ui/on-reset-paused.png",
+      "bytes": 655841,
+      "referenceKind": "exact",
+      "references": [
+        {
+          "file": "docs/reviews/2026-10-03-reset-telemetry-3d/final-evidence.json",
+          "line": 1678,
+          "target": "output/playwright/reset-telemetry-3d/ui/on-reset-paused.png"
+        }
+      ],
+      "protectedHistorical": true
+    }
+  ]
+}

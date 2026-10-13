@@ -1,0 +1,26 @@
+# RF-21/RF-31 — bord libre 2D issu des particules (11 octobre 2026)
+
+**Statut : prototype CPU f64 et diagnostic ; aucun masque de pression ou rendu produit modifié.** Ce contrôle suit l'[échec en compression dynamique](rf21-compression-consistency-2026-10-11.md). Il teste si une interface reconstruite depuis les **mêmes particules** que l'oracle MPM fournit déjà un bilan de surface fiable. Elle n'est ni une distance signée certifiée ni une garantie de conservation de volume. Le [contrôle ultérieur de l'aire matérielle](rf21-material-sampling-2026-10-11.md) établit que la perte d'aire des disques et de cette surface **ne signifie pas une perte globale de volume** dans le cas EOS : les particules deviennent surtout anisotropes.
+
+## Construction et cas
+
+`src/next/dev/particleSurface2d.ts` échantillonne en 2D un candidat Zhu–Bridson à moyenne pondérée, rayon de support `2×0,1`, rayon de particule `√(0,01/π)` et pas `0,005`. Les volumes au repos homogènes sont imposés ; aucune nappe guide, correction de volume par image ou information de `J` ne déplace l'interface. Le même échantillonnage donne l'aire signée reconstruite et un témoin d'union de disques. Un bac optionnel partage cette aire entre intérieur, extérieur et au-dessus du rebord. Le harnais `scripts/rf21-surface-study.ts` rejoue les 49 particules, `dt=0,001`, 1 000 pas de l'[étude précédente](rf21-compression-consistency-2026-10-11.md), en comparant aussi le masque de masse nodale à seuil `0,45` et le masque d'interface à fraction surfacique ≥`0,5` (16 sous-échantillons/cellule de `0,1`). Le bilan de masse par cellule intègre `m/ρ₀`, puis mesure l'aire qui dépasserait une fraction de cellule égale à 1. Les masques sont seulement **comparés**, jamais réinjectés au solveur.
+
+| Cas | Pas | Aire nominale | Aire reconstruite | Union de disques | Cellules où les masques divergent | Masse hors masque de surface |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Repos régulier | 0 | 0,4900 | 0,4816 | 0,4466 | 0/900 | 2,04 % |
+| Affine `J=0,85`, EOS100 | 1 000 | 0,4900 | 0,4912 | 0,4498 | 0/900 | 7,35 % |
+| Convergence dynamique, EOS100 | 1 000 | 0,4900 | 0,3975 | 0,2798 | 21/900 | 22,48 % |
+| Convergence dynamique, projection + EOS100 | 281 | 0,4900 | 0,5094 | 0,4112 | 4/900 | 3,05 % |
+
+La reconstruction suit bien les positions : en convergence avec EOS seul, elle affiche 18,9 % d'aire de moins que l'aire nominale. Son lissage ne compense pas la distribution anisotrope : au pas 1 000, l'union de disques couvre 42,9 % de moins et le masque de surface exclut 22,48 % de la masse, contre 9,10 % pour le masque de masse. Le [témoin matériel](rf21-material-sampling-2026-10-11.md) conserve cependant 99,59 % de son aire initiale. La projection donne au pas 281 une aire reconstruite **supérieure** de 3,9 % à l'aire nominale alors que le témoin de disques reste inférieur de 16,1 % ; `J` dépasse sa borne au pas 282. Une aire visuellement plausible ne suffit donc pas à valider la conservation du liquide ni la pression.
+
+La somme des aires équivalentes `∑m/ρ₀` vaut `0,49` à chaque échantillon, comme l'aire nominale. Les cellules surchargées représentent toutefois `0,0973` d'aire au pas 1 000 du cas EOS dynamique ; leur écrêtage à la capacité d'une cellule ramènerait l'aire à `0,3927`, proche des `0,3975` reconstruits. Pour le cas projeté au pas 281, le dépassement n'est que `0,0110` et l'aire écrêtée `0,4790`, tandis que le champ reconstruit monte à `0,5094`. Ces cellules surchargées signalent une distribution inégale sur la grille, **pas une preuve de compression matérielle** ; la reconstruction lissée peut aussi afficher une expansion non physique. L'écrêtage est **une mesure de défaut**, pas une méthode de conservation proposée.
+
+Les tests vérifient la translation, la réponse à une compression géométrique, la partition intérieur/extérieur/au-dessus du rebord, les volumes homogènes et la borne de mémoire. Le premier test a échoué sur une égalité bit à bit des valeurs du champ après translation décimale ; la précision flottante fait varier les derniers bits, tandis que l'aire et l'interface sont identiques. Il compare maintenant l'écart maximal à `10⁻¹²`. Tests ciblés, typage et étude : Portly `tmp_79d97c56`, code 0 ; bilan par cellule et typage `tmp_e484414b`, code 0. Brut local ignoré : [résultats](../../../output/refonte-w1/rf21-surface/study.json), SHA-256 `3d5efd179e3c462171a32f730ef26697738ed940d920f2ee3f79215f574639d1`. Ce résultat ne qualifie pas RF-21, RF-31, G-SOLVER ou G0.
+
+L0 global final Portly `tmp_186df42f`, code 0 : lint, typage, build, 1 556 tests/191 fichiers, paramètres exacts, 2 185 liens contrôlés sans nouveau lien cassé, `git diff --check`.
+
+## Décision et suite
+
+Conserver ce champ comme **candidat de comparaison RF-31** et rejeter son emploi immédiat comme masque de pression ou preuve de volume. Une [empreinte anisotrope bornée](rf21-material-sampling-2026-10-11.md) retrouve l'aire couverte du témoin structuré ; il reste à traiter les voisinages non structurés, l'air, les parois et un bilan couplé `J`–pression–surface. L'acceptation RF-31 demande encore les trois constructions en 3D, fidélité à un maillage de référence, continuité, petites gouttes et coût GPU ; les sept scénarios RF-20, corps et murs restent ouverts.

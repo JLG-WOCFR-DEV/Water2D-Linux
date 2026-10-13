@@ -87,6 +87,7 @@ export function Shell() {
     h('div', { class: 'ui-scene-controls', 'data-chrome': true }, h(Popover, { label: say('Scène', 'Scene') },
       (['save', 'library', 'fresh', 'undo', 'redo', 'preferences'] as const).map(id => h('button', { key: id, type: 'button', class: 'ui-button ui-quiet', 'data-close-popover': true,
         disabled: id === 'undo' && !model.canUndo.value || id === 'redo' && !model.canRedo.value, onClick: () => run(id) }, actionLabel(id))),
+      h('a', { class: 'ui-button ui-quiet', href: '/?engine=next#/water' }, say('Eau, balles et vagues · GPU', 'Water, balls and waves · GPU')),
       h('a', { class: 'ui-button ui-quiet', href: '/?engine=next#/styleguide' }, say('Composants', 'Components')), h('a', { class: 'ui-button ui-quiet', href: '/' }, say('Atelier actuel', 'Current workshop'))),
       h('div', { class: 'ui-scene-title' }, h('strong', { title: scene.title }, scene.title, model.dirty.value && h('span', { 'aria-label': say('Modifications non enregistrées', 'Unsaved changes') }, ' *')),
         h('p', { class: 'ui-mock-note', 'data-chrome': true }, say('Prototype interactif · CPU', 'Interactive prototype · CPU'))),

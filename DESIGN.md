@@ -22,6 +22,12 @@ Le thème du shell est indépendant de l'ambiance physique midi/nuit.
 - Inspecteur à droite au bureau, feuille basse sur téléphone ; fermé sans sélection.
 - Plateau d'objets à la demande ; palette ⌘K/Ctrl+K immédiate.
 - La sélection ouvre ses propriétés utiles, pas les 96 contrôles historiques.
+- « Bille » et « champ attractif/répulsif » sont deux objets distincts : la
+  sélection expose masse/densité pour la première, portée/force/sens pour le
+  second. Le type et la portée restent lisibles sans dépendre de la couleur.
+- Le plateau extérieur appartient à la scène ; l'eau qui déborde reste visible
+  et saisissable. Encre soluble et huile séparée ont des actions de matière
+  distinctes, sans faire passer leur rendu pour une preuve physique.
 - Chrome ≤12 % de la hauteur au bureau, ≤20 % en paysage mobile ; mesure en W1.
 
 ## Jetons proposés

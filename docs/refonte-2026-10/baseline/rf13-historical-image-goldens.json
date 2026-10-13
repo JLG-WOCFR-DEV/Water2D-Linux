@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "deviceKey": "apple-m4-metal-rf03-historical",
+  "qualification": "unqualified-11-of-12",
+  "note": "Legacy RF-03 images only; no approved image tolerances or G0 qualification.",
+  "scenes": [
+    {
+      "id": "2d-jet",
+      "reference": "images/2d-jet.png",
+      "sha256": "a21da0508b38ec7173cac846fc31ef6a5fe5a38183d5011fcace1d50f5fb5296"
+    },
+    {
+      "id": "2d-objets",
+      "reference": "images/2d-objets.png",
+      "sha256": "3864b1f9b49401c779ba704045c3e0de8ff245077ad0f0bda5e88d1783bf63c2"
+    },
+    {
+      "id": "2d-repos",
+      "reference": "images/2d-repos.png",
+      "sha256": "223720606912015ae6e9afc35b6c29e39535b4378008a56cc28ab0c64a3d5c94"
+    },
+    {
+      "id": "2d-vague",
+      "reference": "images/2d-vague.png",
+      "sha256": "76f8134d05600f4ff43d50b5b08a221b0f18ad34658753b34412ecaf87a069ce"
+    },
+    {
+      "id": "3d-impact-canard",
+      "reference": "images/3d-impact-canard.png",
+      "sha256": "83dbc518a32e5dfee71eb69663eb6cd41f9d4b3fc022339590fd7c91c3a75163"
+    },
+    {
+      "id": "3d-nage",
+      "reference": "images/3d-nage.png",
+      "sha256": "8bb9d5e87dd72016a9a56bdc7cc4cc254db5bcc5c4af6bcbe4481bbfd16a9273"
+    },
+    {
+      "id": "3d-nuit",
+      "reference": "images/3d-nuit.png",
+      "sha256": "f34c3468bd42d786bafbfc49079ccdec98475af411f161b71ec8f3b11866f7b5"
+    },
+    {
+      "id": "3d-rasant",
+      "reference": "images/3d-rasant.png",
+      "sha256": "9e71b4e4bbb0081d1922aca0af32d50d00c0f05a3af50fdedd5d94cfd3255714"
+    },
+    {
+      "id": "3d-repos",
+      "reference": "images/3d-repos.png",
+      "sha256": "d2ce2547597c06c084e1c17b6a2620c813bd50078d1a9a439ed85b60f68866da"
+    },
+    {
+      "id": "3d-versement",
+      "reference": "images/3d-versement.png",
+      "sha256": "f7656804a6fd55a32585f9ecd013ac590edd8d784acc49cf898c0af86353c614"
+    },
+    {
+      "id": "flex-ballon",
+      "reference": "images/flex-ballon.png",
+      "sha256": "fe9af6b532fe181730bea6d6b422c819e14f2b88ebc91b135be19d7fc17dc2a1"
+    }
+  ],
+  "chromium": "153.0.8010.12"
+}

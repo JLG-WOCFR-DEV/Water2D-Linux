@@ -1,0 +1,19 @@
+# RF-23/31 — trajectoire dense et dépôt local sur Metal
+
+13 octobre 2026. Prototypes bornés sous `src/next`, activés par `RF23_EXTERIOR_PROJECT_VOLUME=1` ; aucun changement du moteur par défaut. Le [solveur APIC](../../../src/next/mpm/apicVolumeProjection3d.wgsl) traite les normales de paroi actives par un masque additif, puis résout à nouveau la projection de volume. Le [champ volumique](../../../src/next/mpm/exteriorVolumeField3d.wgsl) dépose localement chaque noyau sur une grille fixe avec sommes atomiques à point fixe (échelle 2²⁶), puis résout les voxels ; une contribution hors borne ou un débordement invalide tout le champ avec statut et sentinelle `-1`. Le chemin direct ≤8 porteurs reste disponible.
+
+| Preuve Apple M4/Metal | Résultat |
+| --- | --- |
+| Champ 64 particules, `tmp_a68000de` | 64³ voxels, deux soumissions binaires identiques, écart maximal au dépôt CPU `1,03×10⁻⁷` par voxel, erreur intégrée `2,14×10⁻⁷`, zéro erreur GPU/page ; injection surdimensionnée refusée (statut 6, tous les voxels `-1`). |
+| Champ 100 000 particules, `tmp_59f8d7b8` | 64³ voxels, deux soumissions binaires identiques, erreur intégrée `0,0253 %`, zéro erreur GPU/page. Champ seul, aucun pas MPM à cette taille. |
+| Bac détaché 64 particules, `tmp_d1241786` | 100 pas acceptés, volume `0,000511999999→0,000511999999 m³`, zéro erreur GPU/page ; aucun contact. |
+| Trajet bac→rebord→plateau 27 particules, `tmp_cdf59c51` ; audit énergétique `tmp_1aba36d7` | 518 pas, rebord au pas 1, majorité hors bac au pas 254, effet du sol au pas 441, atterrissage au pas 508 ; masse monde `0,512 kg` à l'arrondi près, dérive max de `ΣV₀J` `1,32×10⁻⁸`, trace affine max `8,63×10⁻⁵ s⁻¹`, erreur d'identité énergétique max `1,83×10⁻⁷ J`, zéro normale entrante finale. |
+| Champ du candidat à la fin de ce trajet | Statut 0 ; erreur relative de volume intégré `4,10×10⁻⁸` face à `ΣV₀J` du même candidat. |
+
+Le trajet 27 utilise une grille de surface CPU couvrant le monde (voxel `0,021 m`) : les isosurfaces candidates divergent encore du volume matériel et ne constituent pas une surface validée. Le test de cadence 60/120 Hz reprend un état **avant impact** au pas 300 ; ses 53 sous-pas sur `0,1 s` sont identiques. Il ne prouve pas la cadence après contact. La projection à masque additif n'est pas encore un solveur complet de complémentarité : libération de contraintes, coût de quatre CG, topologie eau/air et pression aux faces restent à revoir.
+
+Le trajet complet à 64 particules était **rouge à ce stade** : d'abord refus GPU de stencil au pas 514 (`tmp_9523044f`) sur une grille sans garde ; avec grille élargie à 29³, refus CPU au pas 520 (`tmp_31127694`), particule 61 hors du monde fermé, après `0,7716 s`, GPU au statut 0. Le [transfert](../../../src/next/mpm/transfer3d.ts) refuse correctement une position hors monde ; le [shader de force](../../../src/next/mpm/radialGridForce3d.wgsl) et le G2P ne projettent pas encore les six frontières du monde. La [suite Metal](rf23-closed-world-contact-gpu-2026-10-13.md) implémente ces contacts et relance le trajet dense sans agrandir le monde déclaré.
+
+Les bruts locaux ignorés sont dans `output/rf31-exterior-splat-{64,100k}-scale26.json`, `output/rf23-active-grid27-full-final.json` et `output/rf23-detached64-active.json`. Les [harnais](../../../scripts/rf31-exterior-splat-gpu.mjs) et [trajet](../../../scripts/rf23-exterior-box-gpu.mjs) sont reproductibles via Portly. Ces preuves sont des essais de taille bornée, sans performance produit, second GPU, corps, encre/huile ni backend v2. RF-20/23/31, G-SOLVER/G-RENDER et G0 restent ouverts.
+
+L0 final `tmp_65bc3fe5`, code 0 : lint, typage, 1 987 tests/265 fichiers et build ; liens `tmp_30cf623a`, code 0, 2 986 contrôlés sans nouveau cassé ; paramètres `tmp_c160b168`, code 0. La roadmap garde 120 lignes et `git diff --check` ne relève rien.

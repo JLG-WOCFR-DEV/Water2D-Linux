@@ -1,0 +1,18 @@
+# RF-24 — premier moment hydrostatique et réciprocité
+
+12 octobre 2026. Le [repro du solveur à cellules coupées](../../../scripts/rf24-cut-cell-hydrostatic.mjs) est rouge deux fois à l'identique pour une bille neutre décalée de `dx/4` verticalement, `dx=1 cm` : `v_y=+0,0001635450333 m/s` après un sous-pas (`dt=1/120 s`), contre le seuil exploratoire de `10⁻⁵ m/s`. Portly `tmp_ea9923d9` et `tmp_6e695146`, codes 1 attendus. Le cas minimal observé comprend un disque de rayon `0,12 m`, une colonne d'eau 2D de `0,8×0,64 m`, un seul sous-pas et aucun transport. Ce seuil sert à isoler le défaut ; il n'est pas un critère RF-24 figé.
+
+Le [bilan de force analytique](../../../scripts/rf24-hydrostatic-balance.mjs) prescrit `p(y)=ρg(y_surface−y)` et compare la traction sur le cercle et le poids des volumes de face, sans projection. À `dx=1 cm`, décalage `dy=0,25dx`, le poids exact du fluide déplacé est `3,698282872 N·s` sur le pas. Avec une pression constante au **centre géométrique** de chaque cellule, la traction est `3,701721778 N·s` (`+0,003438907 N·s`). La masse `ρ × ouverture × dx` équilibre les faces verticales à `1,1×10⁻¹³ N·s` en norme L1 ; la masse duale géométrique laisse `0,0295095 N·s` de défaut L1, concentré près du disque. Employer le centroïde de l'eau coupée au lieu du centre de grille aggrave le défaut de traction à `+0,0794572 N·s` : ce simple déplacement de point n'est pas une correction. Portly `tmp_accba2a9`, code 0 ; brut `output/refonte-w1/rf24-hydrostatic-balance-2026-10-12.json` ignoré localement.
+
+Un prototype borné ajoute au **seul arc du corps** le premier moment vertical exact, obtenu par le théorème de la divergence : `∫arc(y−y_c)n_y ds = A_eau − dx/2 × (ouverture_haut + ouverture_bas)`. Le gradient de pression est reconstruit sur les lignes voisines ; l'opérateur de projection utilise sa transposée pour l'impulsion du corps. Ce test distingue la géométrie manquante de la masse des faces :
+
+| `dx=1 cm`, bille neutre, `dy=dx/4` | `v_y` après un pas | Résidu d'impulsion verticale |
+| --- | ---: | ---: |
+| Masse par ouverture, pression constante | `+3,5549×10⁻⁵ m/s` | `<3×10⁻¹⁴ N·s` |
+| Masse par ouverture, premier moment sur l'arc | `−4,21×10⁻¹¹ m/s` | `−0,003438906 N·s` |
+| Masse duale, pression constante | `+1,6355×10⁻⁴ m/s` | `<10⁻¹⁴ N·s` |
+| Masse duale, premier moment sur l'arc | `−1,6687×10⁻⁴ m/s` | `−0,0319523 N·s` |
+
+Portly `tmp_3552c162`, code 0 **pour la collecte**, verdict `nonconservative` dans le JSON. Le mode normal du harnais reste octet pour octet identique au précédent (`tmp_959f0ced`, code 0 ; SHA-256 `950439dc20ab806014e75513f1f1b5a78902723c160f39028b61dcc1b68db555`). À `dx=2 cm` et `5 mm`, la correction d'arc seule annule également presque la vitesse du neutre avec la masse par ouverture, mais laisse un résidu d'impulsion non nul. À `5 mm` décalé, la contrainte de divergence du prototype monte à `1,32×10⁻⁵ s⁻¹` avec cette correction et à `7,91×10⁻⁵ s⁻¹` avec masse duale ; aucun de ces cas ne qualifie le solveur.
+
+**Conclusion de prototype :** le premier moment de pression explique la dérive du neutre avec masse par ouverture. L'ajouter au seul corps crée exactement une force sans réaction correspondante dans le fluide ; cette variante est exclue de l'intégration. La masse duale vraie ne convient pas au gradient de pression actuel : il faut un opérateur de flux/pression construit sur les mêmes volumes de contrôle, dont les coefficients sur faces et interface sont transposés aux contraintes, puis refaire les bilans léger/neutre/lourd, décalages sous-maille et multipas. Aucune poussée analytique indépendante, aucun portage GPU/backend et aucune validation RF-24 ou G-SOLVER ne découlent de cette étude.

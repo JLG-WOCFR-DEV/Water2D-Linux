@@ -1,0 +1,11 @@
+# RF-31 — noyau de volume sans texture interne pour le frame graph
+
+13 octobre 2026. Le [noyau GPU](../../../src/next/mpm/exteriorVolumeField3d.ts) possède désormais un mode `externalTargetOnly` : il compile les mêmes passes et possède leurs buffers temporaires, mais n'alloue ni ne détruit la texture de sortie. La cible `r32float` 3D est fournie et budgétée par le [frame graph](../../../src/next/runtime/FrameGraphExecutor.ts). La validation refuse une cible de dimensions, format ou usage incompatibles avant l'encodage. Le mode historique avec texture propre reste disponible pour les témoins et les appels existants.
+
+Sur huit particules Apple M4/Metal, le [harnais intégré](../../../scripts/rf23-initial-water-gpu.mjs) conserve les 12 canaux MPM et les 32 768 voxels identiques au témoin ; le noyau externe déclare `80` octets nominaux contre `131 152` pour le témoin propriétaire. La différence de `131 072` octets est exactement la texture 32³ `r32float`, comptée séparément par le pool. Portly `tmp_bebab823`, code 0 : zéro erreur GPU, scope ou page.
+
+Le [cas dense](../../../scripts/rf31-discrete-volume-gpu.mjs) exerce les passes de splat à 27 particules : **8 000 voxels bit-identiques** entre cibles externe et interne, statuts GPU `0/0`, intégrale à `1,10×10⁻⁸` relatif du dépôt CPU f64 et écart maximal par voxel `4,17×10⁻⁶`. Les buffers du noyau externe totalisent `32 160` octets nominaux contre `64 160` pour le témoin ; la texture 20³ de `32 000` octets appartient à l'appelant. Portly `tmp_2345bfc1`, code 0 : aucune erreur GPU ni page. Brut ignoré dans `output/refonte-w1/rf31-discrete-volume-external-metal.json`.
+
+Le [test de fabrique](../../../tests/nextExteriorVolumeField3d.test.ts) vérifie le budget, l'absence d'allocation et de destruction de la texture externe, puis l'encodage dans cette cible ; ciblé `tmp_d4d63bc1`, code 0 : 4 tests/1 fichier et typage. Ces comptes sont nominaux, sans surcoût pilote ; les deux textures du harnais restent nécessaires pour sa comparaison, pas pour le chemin produit. Le champ reste une densité, sans distance signée, vitesse de surface, rendu ni preuve temporelle. RF-31/33 et G-RENDER demeurent ouverts.
+
+L0 `tmp_dc7d09f2`, code 0 : 2 015 tests/269 fichiers, lint, typage et build. Liens `tmp_36dd59bf`, code 0 : 3 052 contrôlés, aucune nouvelle rupture ; roadmap 120 lignes, `git diff --check` propre.

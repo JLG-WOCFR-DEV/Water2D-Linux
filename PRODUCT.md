@@ -39,6 +39,14 @@ sauvegarde future d'état approximative doit être distinguée du rejeu exact.
 
 - Produit actuel conservé jusqu'à G-SWITCH ; nouveau moteur derrière `?engine=next`.
 - MLS-MPM est un candidat soumis à G-SOLVER ; le repli PBF reste possible.
+- L'eau forme des vagues, franchit le rebord et demeure dans le monde extérieur ;
+  sa surface visible suit le même état physique que les corps qu'elle déplace.
+- Les billes ont masse, collisions et flottabilité. Des sphères de champ
+  distinctes attirent ou repoussent l'eau et les corps avec portée et force
+  réglables ; elles persistent dans une scène enregistrée.
+- L'encre se dissout dans l'eau ; l'huile reste une phase séparée. Leur
+  mélange, leur interface et le volume présent sont des comportements à
+  qualifier avant toute promesse de réalisme.
 - Pause, pas et ralenti séparent temps simulé et affichage ; retour/rejeu à qualifier.
 - Bibliothèque, undo/redo, scènes et export/import doivent rester fiables.
 - Aucun réglage de physique selon les FPS. Le rendu seul peut adapter sa qualité.
@@ -79,5 +87,7 @@ des audits automatisés ; ils ne seront jamais déduits d'un score axe.
 
 [Protocole cinq personnes](docs/refonte-2026-10/user-test-protocol.md).
 Décisions proposées à G0 : entrée curieuse/Simple, Lab à la demande, maintien
-des assets et verbes, parcours conservable. La priorité mobile est proposée
-d'après le plan ; la disponibilité de participants reste à organiser.
+des assets et verbes, parcours conservable. Les billes, champs persistants,
+débordement, encre et huile relèvent du goal W0→W5 ; leurs garanties restent
+soumises aux RF et portes du plan. La priorité mobile est proposée d'après le
+plan ; la disponibilité de participants reste à organiser.

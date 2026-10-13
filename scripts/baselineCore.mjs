@@ -1,3 +1,23 @@
+import path from 'node:path';
+
+/** Keep only the measured server and this Portly capture out of the load census. */
+export function concurrentPortlyLoads(status, { cwd, base, selfCommand } = {}) {
+  const directory = path.resolve(cwd);
+  const port = Number(new URL(base).port);
+  const running = [...(status?.projects ?? []).flatMap(project => project.servers ?? []),
+    ...(status?.temporaryServers ?? [])].filter(server => server.state === 'running');
+  const local = server => typeof server.directory === 'string' && path.resolve(server.directory) === directory;
+  const target = running.filter(server => local(server) && server.port === port);
+  const self = selfCommand ? running.filter(server => local(server) && server.command === selfCommand && !target.includes(server)) : [];
+  const excluded = new Set(target.length === 1 ? target : []);
+  if (self.length === 1) excluded.add(self[0]);
+  const loads = running.filter(server => !excluded.has(server))
+    .map(({ id, projectName, name, state }) => ({ id, projectName, name, state }));
+  if (target.length !== 1) loads.push({ id: 'baseline-target-ambiguous', projectName: 'RF-03',
+    name: `Expected one managed server on port ${port}; found ${target.length}`, state: 'running' });
+  return loads.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+}
+
 /** Baseline statistics never turn missing measurements into zero milliseconds. */
 export function timingSummary(values, { allowZero = false } = {}) {
   if (!values.length || values.some(value => !Number.isFinite(value) || value < 0 || (!allowZero && value === 0))) return null;
@@ -29,4 +49,23 @@ export function measurementLimits(scene, requiredFrames = 600) {
   if (scene.gpuTimelineComplete !== true) limits.push('Bornes temporelles GPU absentes ou appareils distincts');
   if (scene.memory?.unknownFormats?.length || !(scene.memory?.residentBytes > 0)) limits.push('Mémoire logique incomplète');
   return limits;
+}
+
+/** Include files added during a capture, not only those present at its start. */
+export function sourceDifferences(before, after) {
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])]
+    .filter(file => before[file] !== after[file]).sort();
+}
+
+/** A successful script exit is not a qualified RF-03 measurement. */
+export function captureStatus(report) {
+  return report.frames === 600 && report.scenes?.length === 12
+    && report.scenes.every(scene => scene.status === 'measured')
+    && report.isolated === true && report.concurrentBefore?.length === 0
+    && report.concurrentAfter?.length === 0 && report.sourceChanges?.length === 0
+    && Array.isArray(report.concurrentDuring) && report.concurrentDuring.length === report.scenes.length
+    && report.concurrentDuring.every((observation, index) => observation.afterScene === report.scenes[index].id
+      && Number.isFinite(Date.parse(observation.at)) && Array.isArray(observation.loads)
+      && observation.loads.length === 0 && !observation.error)
+    ? 'measured' : 'unqualified';
 }

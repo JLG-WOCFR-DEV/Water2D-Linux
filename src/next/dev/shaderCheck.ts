@@ -1,7 +1,7 @@
 import { kGridScan, kGridScanAdd } from '../../wgsl3d';
 import { uniformLayout, type UniformValue } from '../params/uniformLayout';
 import { uniformParams } from '../params';
-import { loadShader, shaderEntries, shaderSources, shaderVariants } from '../shaders/catalog';
+import { loadShader, shaderEntries, shaderEntryPoints, shaderSources, shaderVariants } from '../shaders/catalog';
 import { compilationIssues } from '../shaders/diagnostics';
 import { shaderLocation } from '../shaders/preprocess';
 
@@ -44,7 +44,7 @@ export async function runShaderCheck() {
       const issues = compilationIssues(info.messages);
       assert(!issues.length, JSON.stringify(issues.map(issue => ({ type: issue.type, message: issue.message,
         lineNum: issue.lineNum, linePos: issue.linePos, source: shaderLocation(prepared, issue.lineNum) }))));
-      pipelines.set(`${entry}:${index}`, await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: 'main' } }));
+      pipelines.set(`${entry}:${index}`, await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: shaderEntryPoints[entry] } }));
       compiled.push({ entry, variant: JSON.stringify(variant), messages: info.messages.length });
     }
     assert(Object.keys(shaderSources).every(file => covered.has(file)), 'Uncompiled shader source in catalog');

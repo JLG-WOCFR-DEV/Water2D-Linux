@@ -1,0 +1,33 @@
+.ui-live-water .ui-toolbar { grid-template-columns: repeat(5, minmax(44px, 1fr)); background: var(--ui-surface); border-radius: var(--ui-radius-panel); box-shadow: var(--ui-shadow); padding: 2px; gap: 2px; }
+.ui-live-water .ui-toolbar .ui-tool-label { display: block; font-size: 12px; }
+.ui-live-water .ui-toolbar button { min-width: 52px; min-height: 44px; gap: 2px; }
+.ui-water-help { position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px)); padding: 8px 12px; color: var(--ui-text); background: var(--ui-surface); border-radius: var(--ui-radius-control); text-align: center; font-size: 12px; pointer-events: none; visibility: hidden; }
+.ui-live-water:has(.ui-toolbar button:hover) .ui-water-help, .ui-live-water:has(canvas:focus-visible) .ui-water-help { visibility: visible; }
+.ui-water-state { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); display: grid; gap: 16px; width: min(420px, calc(100vw - 32px)); padding: 24px; color: var(--ui-text); background: var(--ui-surface); border-radius: var(--ui-radius-panel); box-shadow: var(--ui-shadow); }
+.ui-live-water .ui-inspector { top: 84px; }
+.ui-water-range { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ui-water-range output { font-variant-numeric: tabular-nums; color: var(--ui-muted); }
+.ui-live-water input[type=range] { width: 100%; padding: 0; accent-color: var(--ui-accent); }
+.ui-live-water canvas[data-tool=grab] { cursor: grab; }
+.ui-live-water canvas[data-tool=orbit] { cursor: move; }
+.ui-water-audit { position: fixed; bottom: 84px; left: 16px; z-index: 20; }
+.ui-gravity-overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ui-gravity-zone { position: absolute; border: 1px dashed color-mix(in oklch, var(--ui-accent) 72%, white);
+  border-radius: 50%; transform: translate(-50%, -50%); background: color-mix(in oklch, var(--ui-accent) 5%, transparent); }
+.ui-gravity-zone[data-kind=repulsor] { border-style: solid; }
+.ui-gravity-zone.is-selected { border-width: 2px; background: color-mix(in oklch, var(--ui-accent) 9%, transparent); }
+.ui-gravity-zone::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px;
+  border-radius: 50%; transform: translate(-50%, -50%); background: var(--ui-accent); box-shadow: 0 0 0 3px var(--ui-surface); }
+.ui-gravity-controls { display: grid; gap: 12px; }
+.ui-gravity-controls > .ui-stack { gap: 12px; }
+.ui-gravity-slider { display: grid; gap: 2px; }
+.ui-gravity-storage { display: grid; gap: 8px; }
+@media (max-width: 760px) {
+  .ui-live-water .ui-scene-controls { left: 12px; }
+  .ui-live-water .ui-scene-controls strong { max-width: 124px; font-size: 13px; }
+  .ui-live-water .ui-toolbar button { min-width: 48px; padding: 4px 8px; }
+  .ui-water-help { font-size: 11px; }
+}
+@media (max-height: 480px) {
+  .ui-water-help { bottom: 80px; }
+}

@@ -1,0 +1,8 @@
+# RF-23 — frame GPU sans sous-pas physique (13 octobre 2026)
+
+Le propriétaire extérieur v2 encode désormais une frame à zéro sous-pas lorsque la dette et le temps demandé restent sous le quantum admis par l'état physique courant. La validation passe par le même planificateur MPM que le pas réel ; une frame qui admet un sous-pas est refusée par ce chemin. La vue candidate désigne le buffer source, avec une révision candidate distincte, et peut être lue dans le même encodeur. L'horloge publiée, le tick, la dette et la révision n'avancent qu'après le ticket exact et sa fence. La source reste retenue pendant la soumission, y compris après `dispose()` ou en l'absence de ticket jusqu'à la retraite sûre de la queue.
+
+- L0 Portly `tmp_9c086214`, code 0 : lint, typage, build et 2 040 tests/272 fichiers. Les quatre cas nouveaux couvrent la fence partagée, le refus d'un pas physique disponible, l'échec sans ticket et la dette conservée après annulation.
+- L1 Metal Portly `tmp_ae70a052`, code 0 ; brut local ignoré `output/rf23-zero-step-frame-2026-10-13.json`. La copie de la source dans le même encodeur compare 1 152 octets exacts, dette sauvegardée `0,0001 s`, révision 1/tick 0 après fence ; le pas suivant reçoit `0,0031 s` et publie tick 1. Zéro erreur GPU, scope ou page.
+- Liens `tmp_1a27ad94`, code 0 : 3 090 contrôlés, aucune nouvelle rupture ; lint et syntaxe du harnais verts, roadmap 120 lignes, diff propre.
+- La transaction est bornée au pilote fixe RF-23. `SimBackendV2.encodeFrame`, le pool backend, reset/restore et le traitement multi-sous-pas restent à intégrer ; aucune porte G-SOLVER ni G-SWITCH n'est acquise.

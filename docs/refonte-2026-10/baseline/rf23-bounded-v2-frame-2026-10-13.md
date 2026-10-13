@@ -1,0 +1,9 @@
+# RF-23 — point d'entrée de frame v2 borné (13 octobre 2026)
+
+La session GPU extérieure expose une transaction `encodeFrame(encoder, request, input)` pour `advance` et `single-step`. Elle valide l'époque et les commandes avant l'encodage, conserve l'encodeur exact et délègue à la publication v2. Le budget actuel est **un seul sous-pas physique par transaction** : le surplus revient comme dette, sans raccourcir le quantum. `single-step` demande un quantum issu de la stabilité de l'état courant. Une frame sous le quantum emprunte le buffer source et ne publie sa dette qu'après la fence. Le pilote séquentiel `advanceFrame` passe maintenant aussi par cette transaction pour ses frames sous le quantum ; ses pas physiques continuent à être réadmis un par un.
+
+- Ciblé Portly `tmp_7a8e8597`, code 0 : 31 tests/2 fichiers et typage. Les nouveaux cas vérifient le dispatch `advance`/`single-step` et le retour du temps au-delà du budget d'un pas.
+- L0 Portly `tmp_61e5a7fc`, code 0 : lint, typage, build et 2 042 tests/272 fichiers.
+- L1 Apple Metal `tmp_38d8e154`, code 0 ; brut local ignoré `output/rf23-bounded-v2-frame-2026-10-13.json`. Vue source copiée sur 1 152 octets exacts, dette `0,0001 s` à révision 1/tick 0, puis `advance` demande `0,0031 s` et publie tick 1 ; `single-step` publie tick 2, une époque périmée est refusée. Les parcours séquentiels 60/120 Hz gardent 54 pas, 12 canaux identiques et la même horloge publiée. Zéro erreur GPU, scope ou page.
+- Liens, typage et lint finaux `tmp_e73ef0fc`, code 0 : 3 092 liens contrôlés, zéro nouvelle rupture ; roadmap 120 lignes, diff propre.
+- Cette session fixe n'est pas encore un `SimBackendV2` complet : capacité, reset/restore transactionnels, grille publiée, ressources du pool, multi-sous-pas dans une frame et interaction corps/eau restent ouverts. RF-23 et G-SOLVER ne sont pas qualifiés par ce cas.

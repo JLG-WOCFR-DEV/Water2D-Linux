@@ -1,0 +1,21 @@
+# RF-23 — parois 3D, rebord ouvert et bilan sur Metal
+
+12 octobre 2026. Le transfert [MPM 3D](../../../src/next/mpm/p2g3d.wgsl) et la [passe nodale](../../../src/next/mpm/radialGridForce3d.wgsl) traitent désormais les parois statiques du bac en glissement libre. Le canal intérieur ne sort pas à travers les côtés ou le fond ; le canal extérieur ne rentre pas à travers eux. Le dessus du bac reste ouvert ou fermé selon la scène v4. Les impulsions de paroi nodales et particulaires ont leurs registres propres, séparés de l'impulsion et du travail des champs de gravité. Le contact G2P remet la vitesse normale à zéro et garde la particule du côté d'où elle vient. Le nœud situé exactement à la hauteur d'un rebord ouvert n'est pas traité comme le prolongement de sa paroi latérale.
+
+La pression utilise désormais `J = det(F)` calculé sur la **même** déformation que celle conservée par le transfert. Le schéma antérieur `Jₙ₊₁ = Jₙ(1 + dt tr(C))` s'écartait progressivement de `det(F)` : au-delà de la courte fenêtre initiale, l'admission CPU refusait le propre candidat GPU. L'[oracle f64](../../../tests/oracles/mpmReference.ts) expose explicitement le mode déterminant pour les nouveaux essais 3D ; son ancien mode reste le défaut afin de préserver la reproductibilité des preuves historiques. Les tests vérifient les deux modes et l'encodage indépendant du couvercle dans le [paquet de scène](../../../src/next/mpm/radialGridForce3d.ts).
+
+Le [harnais Metal](../../../scripts/rf23-transfer3d-multistep-gpu.mjs) suit 28 particules à pression `1 000 Pa` dans un bac `[0,5 ; 1,5]³ m` et un monde `[0 ; 2,4]³ m`. Sur `0,1 s` demandée en 6 frames à 60 Hz ou 12 à 120 Hz, chaque exécution publie 12 sous-pas et `0,094280899 s`, restitue `0,005719101 s` et produit le même état sur les canaux comparés. Deux pas portent une réaction de paroi ; son impulsion cumulée en x est `−0,04002284 kg·m/s`. L'écart maximal d'impulsion de paroi par pas face à l'oracle est `1,25×10⁻⁶ kg·m/s`, le résidu eau–champ–paroi `1,06×10⁻⁵ kg·m/s`, l'écart de vitesse `2,43×10⁻⁵ m/s`. Le candidat d'occupation excessive reste rejeté sans modifier la source publiée ; aucune erreur GPU/page ni avertissement shader.
+
+Un second lot à une particule et `dt=0,003 s` met la paroi x à `1,53 m`, entre deux nœuds, pour tester le contact sans ambiguïté d'arrondi au bord du stencil. Le classement des masses utilise le **centre** des particules, pas un volume de surface reconstruit.
+
+| Cas | Contacts GPU / oracle | Impulsion de paroi GPU | Écart à l'oracle | Eau hors bac après le pas |
+| --- | ---: | ---: | ---: | ---: |
+| Depuis l'intérieur, vers l'extérieur | 1 / 1 | −1,728001 kg·m/s en x | 6,45×10⁻⁷ kg·m/s | 0 kg |
+| Depuis l'extérieur, vers l'intérieur | 1 / 1 | +1,728001 kg·m/s en x | 5,33×10⁻⁷ kg·m/s | 0,216000006 kg |
+| Support au-dessus du rebord, encore au contact de son voisinage | 0 / 0 | −0,844948 kg·m/s en x | 9,70×10⁻⁷ kg·m/s | 0,216000006 kg |
+| Au-dessus du rebord ouvert, support entièrement libre | 0 / 0 | 0 | 0 | 0,216000006 kg |
+| Couvercle fermé, vers le haut | 1 / 1 | −1,728001 kg·m/s en y | 6,45×10⁻⁷ kg·m/s | 0 kg |
+
+Le cas proche du rebord peut produire un gradient APIC local proche de `78 s⁻¹` : le plafond exploratoire de `10 s⁻¹` refuse correctement le candidat, tandis qu'un plafond explicite de `100 s⁻¹` l'admet et impose ensuite un nouveau calcul de borne temporelle. Ce résultat n'établit ni stabilité prolongée ni fidélité du déferlement. L1 séquentiel via Portly : [passe nodale](../../../scripts/rf23-radial-grid-gpu.mjs) `tmp_40110d7f`, transfert à un pas `tmp_221f1ec8`, cinq cas et deux cadences `tmp_fbb31449`, tous code 0 ; catalogue `tmp_5fb3edb1`, 60 shaders et zéro erreur. Les bruts `output/rf23-wall-nodal-gpu.json`, `output/rf23-wall-transfer-onestep-gpu.json` et `output/rf23-wall-contact-cadence-gpu.json` sont ignorés par Git.
+
+**Décision : conserver cette frontière statique comme prototype RF-23.** Le monde extérieur a encore besoin de son sol et de ses colliders, le bac de parois mobiles, et l'eau d'une surface, de vagues et d'un bilan volumique dans/hors du récipient. Le coût, les grandes vagues, les corps et le backend transactionnel restent ouverts. RF-20/23, G-SOLVER et G0 ne sont pas acquis.
