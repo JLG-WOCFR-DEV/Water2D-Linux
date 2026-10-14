@@ -1,0 +1,27 @@
+.play-home { max-width: 1160px; margin: 0 auto; padding: 48px 32px 80px; }
+.play-header { max-width: 56ch; margin-bottom: 40px; }
+.play-header h1 { margin-bottom: 10px; }
+.play-header p, .play-summary, .play-tools, .play-soon-explanation, .play-science { color: var(--ui-muted); }
+.play-section + .play-section { margin-top: 44px; }
+.play-section > h2 { margin-bottom: 16px; }
+.play-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.play-card { display: flex; min-width: 0; min-height: 220px; flex-direction: column; gap: 14px; padding: 20px; background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-panel); box-shadow: var(--ui-shadow); }
+.play-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.play-card-heading h3 { font-size: 16px; }
+.play-summary { min-height: 40px; }
+.play-tools { font-size: 13px; }
+.play-tools strong { color: var(--ui-text); }
+.play-action { align-self: flex-start; min-height: 44px; margin-top: auto; }
+.play-badge { display: inline-flex; min-height: 24px; align-items: center; padding: 2px 8px; border-radius: 999px; color: var(--ui-accent); background: var(--ui-wash); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.play-soon-explanation { margin-top: auto; font-size: 13px; }
+.play-science { margin-top: auto; border-top: 1px solid var(--ui-line); padding-top: 12px; font-size: 13px; }
+.play-science summary { min-height: 44px; display: flex; align-items: center; color: var(--ui-text); cursor: pointer; }
+.play-science p { margin: 8px 0 16px; }
+.play-science h4 { margin-bottom: 6px; font-size: 13px; color: var(--ui-text); }
+.play-science ul { margin: 0; padding-left: 20px; }
+.play-previous-version { display: inline-flex; min-height: 44px; align-items: center; margin-top: 40px; font-size: 13px; }
+.play-experience-banner { position: fixed; z-index: 2; top: max(12px, env(safe-area-inset-top)); left: 50%; display: flex; max-width: calc(100vw - 24px); align-items: center; gap: 12px; padding: 6px 10px; transform: translateX(-50%); background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-panel); box-shadow: var(--ui-shadow); }
+.play-experience-banner a { display: inline-flex; min-height: 32px; align-items: center; white-space: nowrap; }
+.play-experience-banner strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 999px) { .play-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 599px) { .play-home { padding: 32px 16px 64px; } .play-grid { grid-template-columns: minmax(0, 1fr); } .play-card { min-height: 0; } }
