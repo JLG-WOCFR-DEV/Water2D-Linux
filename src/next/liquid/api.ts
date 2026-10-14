@@ -7,7 +7,7 @@ import type { ToolPointerEvent } from '../contracts/tools';
  * file and on `fake.ts` only; the GPU runtime implements the same handle in V2-14.
  * Incompatible changes increment LIQUID_API_VERSION and update the fake in the same commit.
  */
-export const LIQUID_API_VERSION = 2 as const; // v2 (15 octobre) : liftBody
+export const LIQUID_API_VERSION = 3 as const; // v2 : liftBody ; v3 (15 octobre) : makeWave, setGravity
 
 export const LOAD_STAGES = ['adapter', 'pipelines', 'scene', 'first-frame', 'ready'] as const;
 export type LoadStage = typeof LOAD_STAGES[number];
@@ -83,6 +83,10 @@ export interface LiquidRuntimeHandle {
   removeBody(id: string): Result<void>;
   /** Brings a body back to the free surface above its current horizontal position, at rest. */
   liftBody(id: string): Result<void>;
+  /** Launches a wave from the left wall; strength in [0, 1]. Requires the `waves` capability. */
+  makeWave(strength: number): Result<void>;
+  /** Gravity in m/s², any direction including zero. Requires `gravity-vector`. */
+  setGravity(gravityMPerSecond2: Vec3): Result<void>;
   time(): TimeControl;
   setTime(patch: { readonly paused?: boolean; readonly rate?: PlaybackRate }): Result<void>;
   /** Advances exactly one fixed quantum; refused unless paused. */

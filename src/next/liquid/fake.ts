@@ -152,6 +152,21 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       events.push({ kind: 'command', command: 'impulse' });
       return success(undefined);
     },
+    makeWave(strength) {
+      const state = ready();
+      if (!state.ok) return state;
+      if (!has('waves')) return refusal('unsupported', 'Waves are not supported by this runtime');
+      if (!Number.isFinite(strength) || strength < 0 || strength > 1) return refusal('invalid-input', 'Wave strength must be within 0–1');
+      events.push({ kind: 'command', command: 'impulse' });
+      return success(undefined);
+    },
+    setGravity(gravity) {
+      const state = ready();
+      if (!state.ok) return state;
+      if (!has('gravity-vector')) return refusal('unsupported', 'Gravity changes are not supported by this runtime');
+      if (!gravity.every(Number.isFinite) || Math.hypot(...gravity) > 100) return refusal('invalid-input', 'Gravity must be finite and at most 100 m/s²');
+      return success(undefined);
+    },
     time: () => time,
     setTime(patch) {
       const state = ready();

@@ -131,4 +131,15 @@ describe('liquid runtime fake (V2-01 contract)', () => {
     expect(floatPrediction(1040, 1000)).toBe('neutral');
     expect(floatPrediction(2600, 1000)).toBe('sinks');
   });
+
+  it('accepts waves and gravity only with their capabilities and within bounds (API v3)', () => {
+    const fake = readyFake({ capabilities: ['waves', 'gravity-vector'] });
+    expect(fake.makeWave(0.5).ok).toBe(true);
+    expect(fake.makeWave(2)).toMatchObject({ ok: false, code: 'invalid-input' });
+    expect(fake.setGravity([0, 0, 0]).ok).toBe(true);
+    expect(fake.setGravity([0, -500, 0])).toMatchObject({ ok: false, code: 'invalid-input' });
+    const limited = readyFake({ capabilities: [] });
+    expect(limited.makeWave(0.5)).toMatchObject({ ok: false, code: 'unsupported' });
+    expect(limited.setGravity([0, -9.81, 0])).toMatchObject({ ok: false, code: 'unsupported' });
+  });
 });
