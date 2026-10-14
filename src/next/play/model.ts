@@ -1,7 +1,10 @@
 import experiencesDocument from '../content/experiences.json';
 import { TRANCHES, validateExperiences, type ExperienceDef, type Tranche } from '../content/schema';
 import type { LiquidCapability } from '../liquid/api';
-import { supports } from '../liquid/capabilities';
+import { runtimeFor } from '../liquid/capabilities';
+import { productBaseScene } from '../liquid/productTank';
+import { T1_SCENES, type GateSceneId } from '../content/scenes';
+import type { SceneDoc4 } from '../scene-v2/types';
 
 export type PlayRoute = { readonly kind: 'home' } | { readonly kind: 'experience'; readonly id: string } | { readonly kind: 'other' };
 export interface ExperienceSections {
@@ -16,8 +19,17 @@ export function loadExperiences(): readonly ExperienceDef[] {
   return result.value;
 }
 
-export function experienceState(definition: ExperienceDef, available: readonly LiquidCapability[]): 'playable' | 'soon' {
-  return supports(available, definition.requires) ? 'playable' : 'soon';
+export function experienceRuntime(definition: ExperienceDef): 'apic' | 'legacy' | null {
+  return runtimeFor(definition.requires);
+}
+
+export function experienceState(definition: ExperienceDef, _available?: readonly LiquidCapability[]): 'playable' | 'soon' {
+  return experienceRuntime(definition) === null ? 'soon' : 'playable';
+}
+
+export function experienceScene(definition: ExperienceDef): SceneDoc4 {
+  const sceneId = definition.scene;
+  return sceneId && Object.hasOwn(T1_SCENES, sceneId) ? T1_SCENES[sceneId as GateSceneId] : productBaseScene();
 }
 
 const experienceIds = new Set(loadExperiences().map(definition => definition.id));
