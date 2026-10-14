@@ -1,0 +1,28 @@
+#!/usr/bin/env node
+// V2-04 spike runner: opens src/next/dev/mpmSpike.html on the Portly dev server under the shared GPU lock.
+// Usage: node scripts/liquid-spike.mjs '<query>' [timeoutSeconds] [output.json]
+//   query example: variants=ap-2-40-1.6-0,pb5&counts=16384,65536&rest=10&scenes=rest,slosh,dam
+import { writeFileSync } from 'node:fs';
+import { chromium } from 'playwright';
+import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
+
+const [query = 'variants=ap-2-40-1.6-0&counts=16384&rest=10', timeout = '1200', output = 'output/liquid-spike.json'] = process.argv.slice(2);
+const lockPath = defaultLockPath();
+const lock = acquire(lockPath, 'V2-04', { ttlMinutes: 60 });
+if (!lock.ok) { console.error(`GPU lock held by ${lock.record?.mission}`); process.exit(3); }
+const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu'] });
+try {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.goto(`http://127.0.0.1:4186/src/next/dev/mpmSpike.html?${query}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => !!window.__mpmSpike, null, { timeout: Number(timeout) * 1000 });
+  const result = await page.evaluate(() => window.__mpmSpike);
+  writeFileSync(output, JSON.stringify({ query, result, errors }));
+  console.log(`${result.status} · ${result.results?.length ?? 0} runs · ${errors.length} page errors → ${output}`);
+  process.exitCode = result.status === 'done' && !errors.length ? 0 : 1;
+} finally {
+  await browser.close();
+  release(lockPath, 'V2-04');
+}

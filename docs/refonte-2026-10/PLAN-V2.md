@@ -96,7 +96,7 @@ flowchart TD
   TOOLS --> RT[liquid/runtime LiquidRuntime]
   CONTENT[content/ scènes, liquides, solides, expériences, défis] --> PLAY
   CONTENT --> RT
-  RT --> SIM[liquid/ backend MPM 3D]
+  RT --> SIM[liquid/ backend APIC + projection 3D]
   SIM --> CORE[render/core surface, absorption, caustiques, sous l'eau]
   SIM --> FX[render/fx particules diffuses, vues Lab]
   SIM --> AUDIO[audio/ synthèse]
@@ -216,6 +216,11 @@ export interface LiquidRuntimeHandle {
 
 #### V2-04 · Choix du cœur du solveur : PB-MPM ou MLS-MPM — L — Claude
 
+> **Fait le 14 octobre : [décision](decisions/solveur-v2.md).** Ni MLS-MPM explicite (trop coûteux, bruité au repos)
+> ni PB-MPM (perte de volume de 12 à 23 % en 3D profond) : le backend sera un **APIC sur grille MAC avec
+> projection de pression et ghost fluid**, mesuré 2 à 25× plus rapide et calme au repos. Les missions
+> ci-dessous qui disent « MPM » désignent désormais ce backend hybride.
+
 - Dépend de : V2-01.
 - Écrit : `src/next/liquid/spike/**`, `tests/nextLiquidSpike*.test.ts`, `docs/refonte-2026-10/decisions/solveur-v2.md`.
 - Lit : [electronicarts/pbmpm](https://github.com/electronicarts/pbmpm) (branche SIGGRAPH 2024, BSD-3, notice de licence si code repris), `src/next/mpm/{p2g3d.wgsl,transfer3d.ts,exteriorGpuPilot3d.ts}`.
@@ -247,7 +252,7 @@ connues. Pas de porte utilisateur.
 
 ### T1 — « De l'eau qui donne envie »
 
-Objectif : la route `#/water` tourne sur le backend MPM, avec une eau plus
+Objectif : la route `#/water` tourne sur le backend APIC + projection (décision V2-04), avec une eau plus
 crédible que l'historique, des balles qui flottent ou coulent d'elles-mêmes,
 un chargement sans écran noir et un accueil par expériences.
 
@@ -282,7 +287,7 @@ parallèle ; Codex V2-16, 17, 19 sur le faux ; Grok V2-1A/1B/1C.
 - Dépend de : V2-10.
 - Écrit : `src/next/liquid/bodies/**`.
 - Sphère, boîte, capsule (proxy du canard) ; échange d'impulsion bidirectionnel
-  par les nœuds (CPIC/MLS-MPM), flottabilité **émergente** (aucune force
+  par les faces solides de la grille MAC (vitesse imposée, projection variationnelle ou faces coupées), flottabilité **émergente** (aucune force
   d'Archimède ajoutée), contacts corps–corps repris de
   `water/massAwareBodyCollision.ts`, saisie par `grab`.
 - Acceptation : fraction immergée à l'équilibre = ρ_corps/ρ_eau ± 5 % pour
@@ -397,7 +402,7 @@ parallèle ; Codex V2-16, 17, 19 sur le faux ; Grok V2-1A/1B/1C.
 À essayer : ouvrir l'accueil, choisir « Lâcher une balle » ; lâcher bois et
 pierre ; agiter fort ; créer une vague ; comparer la page V2-18 ; relancer
 pour juger le chargement. Techniques : L0, suite liquide, mesures V2-03
-avant/après. **Décision** : MPM devient le moteur de `next` (ancien G-SOLVER),
+avant/après. **Décision** : le backend APIC + projection devient le moteur de `next` (ancien G-SOLVER),
 ou repli PBF documenté.
 
 ---
@@ -766,7 +771,8 @@ V2-39 ≈ RF-48, V2-45 ≈ RF-49, V2-47 ≈ RF-46, V2-50 ≈ RF-50.
 
 | Risque | Signal | Réponse |
 | --- | --- | --- |
-| MPM trop compressible ou bruité | Dérive > 1 % au repos à 64 k | V2-11 ; sinon repli PBF décidé à la porte T1 |
+| Volume ou amortissement d'APIC + projection | Tassement > 1 %, ballottement trop amorti (mesuré en V2-04 : −8,5 %, période +12 %) | V2-11 : correction de densité lissée, mélange FLIP ; sinon repli PBF décidé à la porte T1 |
+| Matériaux non newtoniens et granulaires hors d'APIC | Prototype V2-43 instable | Terme de contrainte MPM ajouté à APIC, prototypé avant engagement |
 | Coût à 100 k particules | Simulation > 8 ms sur M4 | Palier 64 k par défaut, capacité choisie à la création, jamais selon les FPS |
 | Surface monde trop chère | > budget à la porte T3 | SSFR reste palier par défaut, surface monde en qualité haute |
 | Safari sans sous-groupes | Échec de compilation | Chemins portables obligatoires, sous-groupes en option |
