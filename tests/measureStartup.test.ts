@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error The measured CLI core is an intentionally dependency-free JavaScript module.
-import { StartupUsageError, createStartupMarkdown, hasRenderedImage, luminanceStandardDeviation, parseStartupArgs, percentile, summarizeNumbers, summarizeRouteRuns } from '../scripts/measureStartupCore.mjs';
+import { StartupUsageError, createStartupMarkdown, detectRenderedImage, hasRenderedImage, luminanceStandardDeviation, parseStartupArgs, percentile, summarizeNumbers, summarizeRouteRuns } from '../scripts/measureStartupCore.mjs';
 
 function pixels(values: number[]) {
   return Uint8ClampedArray.from(values.flatMap(value => [value, value, value, 255]));
@@ -38,6 +38,12 @@ describe('détection de première image', () => {
     expect(hasRenderedImage(pixels([96, 104]), 4)).toBe(false);
     expect(hasRenderedImage(pixels([95, 105]), 4)).toBe(true);
   });
+
+  it('retient la capture quand le canevas est uniforme', () => {
+    expect(detectRenderedImage(pixels([80, 80]), pixels([0, 255]), 4)).toBe('screenshot');
+    expect(detectRenderedImage(pixels([0, 255]), pixels([0, 255]), 4)).toBe('canvas');
+    expect(detectRenderedImage(pixels([80, 80]), pixels([90, 90]), 4)).toBeNull();
+  });
 });
 
 describe('arguments de la commande', () => {
@@ -72,7 +78,7 @@ describe('arguments de la commande', () => {
 describe('rapport Markdown', () => {
   it('rend une ligne par route et montre timeout et invalid', () => {
     const routes = [
-      { id: 'ok', path: '/ok', runs: [{ repeat: 1, valid: true, firstImageMs: 10, readyMs: 20,
+      { id: 'ok', path: '/ok', runs: [{ repeat: 1, valid: true, detection: 'screenshot', firstImageMs: 10, readyMs: 20,
         frameTiming: { p50: 16, p95: 18, max: 20 }, pageErrorCount: 0, gpuMessageCount: 1 }] },
       { id: 'failed', path: '/failed', runs: [
         { repeat: 1, valid: false, timeout: true },
@@ -82,6 +88,7 @@ describe('rapport Markdown', () => {
     const markdown = createStartupMarkdown({ startedAt: '2026-10-14', commit: 'abc', routes });
     expect(markdown).toContain('| ok | 1/1 | valid |');
     expect(markdown).toContain('| failed | 0/2 | timeout, invalid: hidden |');
+    expect(markdown).toContain('| 1 | valid | screenshot |');
     expect(markdown).toContain('## ok');
     expect(markdown).toContain('## failed');
   });

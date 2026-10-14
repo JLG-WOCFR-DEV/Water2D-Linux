@@ -116,6 +116,12 @@ export function hasRenderedImage(rgba, threshold = 4) {
   return luminanceStandardDeviation(rgba) > threshold;
 }
 
+export function detectRenderedImage(canvasPixels, screenshotPixels, threshold = 4) {
+  if (canvasPixels?.length && hasRenderedImage(canvasPixels, threshold)) return 'canvas';
+  if (screenshotPixels?.length && hasRenderedImage(screenshotPixels, threshold)) return 'screenshot';
+  return null;
+}
+
 export function summarizeRouteRuns(runs) {
   const valid = runs.filter(run => run.valid === true);
   const summary = { validRuns: valid.length, totalRuns: runs.length };
@@ -175,10 +181,10 @@ export function createStartupMarkdown(report) {
     ]) {
       lines.push(`| ${label} | ${formatMs(summary[key]?.median)} | ${formatRange(summary[key])} |`);
     }
-    lines.push('', '| Répétition | État | Première image | Prêt | p50 | p95 | max | Erreurs page | Messages GPU |',
-      '| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+    lines.push('', '| Répétition | État | Détection | Première image | Prêt | p50 | p95 | max | Erreurs page | Messages GPU |',
+      '| ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
     for (const run of route.runs ?? []) {
-      lines.push(`| ${run.repeat} | ${runState(run)} | ${formatMs(run.firstImageMs)} | ${formatMs(run.readyMs)} | ${formatMs(run.frameTiming?.p50)} | ${formatMs(run.frameTiming?.p95)} | ${formatMs(run.frameTiming?.max)} | ${run.pageErrorCount ?? 0} | ${run.gpuMessageCount ?? 0} |`);
+      lines.push(`| ${run.repeat} | ${runState(run)} | ${run.detection ?? '—'} | ${formatMs(run.firstImageMs)} | ${formatMs(run.readyMs)} | ${formatMs(run.frameTiming?.p50)} | ${formatMs(run.frameTiming?.p95)} | ${formatMs(run.frameTiming?.max)} | ${run.pageErrorCount ?? 0} | ${run.gpuMessageCount ?? 0} |`);
     }
   }
   return `${lines.join('\n')}\n`;

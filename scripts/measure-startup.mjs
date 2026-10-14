@@ -7,7 +7,7 @@ import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
 import {
   StartupUsageError,
   createStartupMarkdown,
-  hasRenderedImage,
+  detectRenderedImage,
   parseStartupArgs,
   summarizeNumbers,
   summarizeRouteRuns,
@@ -109,19 +109,21 @@ async function visibleLoadingText(page) {
 }
 
 async function waitUntilReady(page) {
-  let firstImageMs = null, usedScreenshotFallback = false;
+  let firstImageMs = null, detection = null, usedScreenshotFallback = false;
   while (true) {
     const elapsedMs = await page.evaluate(() => performance.now());
-    if (elapsedMs > READY_TIMEOUT_MS) return { timeout: true, firstImageMs, usedScreenshotFallback };
+    if (elapsedMs > READY_TIMEOUT_MS) return { timeout: true, firstImageMs, detection, usedScreenshotFallback };
     if (firstImageMs === null) {
       const sample = await sampleLargestCanvas(page);
       if (sample.found) {
-        let pixels = sample.pixels;
-        if (!pixels && sample.clip) {
+        let screenshotSample = null;
+        detection = detectRenderedImage(sample.pixels, screenshotSample, IMAGE_THRESHOLD);
+        if (!detection && sample.clip) {
           usedScreenshotFallback = true;
-          pixels = await screenshotPixels(page, sample.clip);
+          screenshotSample = await screenshotPixels(page, sample.clip);
+          detection = detectRenderedImage(sample.pixels, screenshotSample, IMAGE_THRESHOLD);
         }
-        if (pixels && hasRenderedImage(pixels, IMAGE_THRESHOLD)) firstImageMs = elapsedMs;
+        if (detection) firstImageMs = elapsedMs;
       }
     }
     if (firstImageMs !== null && !(await visibleLoadingText(page))) {
@@ -129,6 +131,7 @@ async function waitUntilReady(page) {
         timeout: false,
         firstImageMs,
         readyMs: await page.evaluate(() => performance.now()),
+        detection,
         usedScreenshotFallback,
       };
     }
