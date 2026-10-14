@@ -79,8 +79,18 @@ async function sampleLargestCanvas(page) {
   });
 }
 
+// Capture only the canvases: every other element is hidden and the page background is forced to black
+// for the duration of the screenshot, so UI overlays above an empty WebGPU canvas never count as a frame.
 async function screenshotPixels(page, clip) {
-  const png = await page.screenshot({ clip });
+  await page.evaluate(() => {
+    const style = document.createElement('style');
+    style.id = '__measureStartupCanvasOnly';
+    style.textContent = 'html, body { background: #000 !important; } body * { visibility: hidden !important; } canvas { visibility: visible !important; }';
+    document.head.append(style);
+  });
+  let png;
+  try { png = await page.screenshot({ clip }); }
+  finally { await page.evaluate(() => document.getElementById('__measureStartupCanvasOnly')?.remove()); }
   return page.evaluate(async source => {
     const image = new Image();
     image.src = `data:image/png;base64,${source}`;
