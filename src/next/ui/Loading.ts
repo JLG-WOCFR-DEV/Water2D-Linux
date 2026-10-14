@@ -1,0 +1,113 @@
+import { h, type VNode } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import type { I18n } from '../params/types';
+import type { LiquidRuntimeHandle, LiquidStatus, LoadProgress } from '../liquid/api';
+import { loadingCopy } from './copy';
+import { ui } from './state';
+import './loading.css';
+
+export interface LoadingProps {
+  readonly source: Pick<LiquidRuntimeHandle, 'onProgress' | 'subscribe' | 'status'>;
+  /** false when navigator.gpu is absent: renders the GPU-unavailable state directly. */
+  readonly gpuAvailable: boolean;
+  readonly onRetry: () => void;
+  readonly previousHref: string;
+  readonly posterUrl?: string | null;
+}
+
+export type LoadingView =
+  | { kind: 'progress'; stageText: I18n; percent: number; announce: boolean }
+  | { kind: 'fault' }
+  | { kind: 'gpu-unavailable' }
+  | { kind: 'hidden' };
+
+const stageCopy = {
+  adapter: loadingCopy.stageAdapter,
+  pipelines: loadingCopy.stagePipelines,
+  scene: loadingCopy.stageScene,
+  'first-frame': loadingCopy.stageFirstFrame,
+  ready: loadingCopy.stageReady,
+} as const;
+
+function clampPercent(fraction: number): number {
+  return Math.round(Math.min(1, Math.max(0, fraction)) * 100);
+}
+
+export function loadingView(
+  status: LiquidStatus | null,
+  progress: LoadProgress | null,
+  previous: LoadingView | null,
+  gpuAvailable: boolean,
+): LoadingView {
+  if (!gpuAvailable) return { kind: 'gpu-unavailable' };
+  if (status?.phase === 'ready') return { kind: 'hidden' };
+  if (status?.phase === 'fault') return { kind: 'fault' };
+  const stageText = stageCopy[progress?.stage ?? 'adapter'];
+  return {
+    kind: 'progress',
+    stageText,
+    percent: clampPercent(progress?.fraction ?? 0),
+    announce: previous?.kind === 'progress' && previous.stageText !== stageText,
+  };
+}
+
+export function attachLoadingSource(
+  source: Pick<LiquidRuntimeHandle, 'onProgress' | 'subscribe' | 'status'>,
+  onChange: (status: LiquidStatus | null, progress: LoadProgress | null) => void,
+): () => void {
+  const detachProgress = source.onProgress(progress => onChange(source.status(), progress));
+  const detachStatus = source.subscribe(status => onChange(status, null));
+  return () => {
+    detachProgress();
+    detachStatus();
+  };
+}
+
+function localized(copy: I18n): string {
+  return copy[ui.params.locale.value];
+}
+
+export function Loading(props: LoadingProps): VNode | null {
+  const [state, setState] = useState(() => ({ status: props.source.status() as LiquidStatus | null, progress: null as LoadProgress | null, previous: null as LoadingView | null }));
+  const view = loadingView(state.status, state.progress, state.previous, props.gpuAvailable);
+
+  useEffect(() => attachLoadingSource(props.source, (nextStatus, nextProgress) => {
+    setState(current => {
+      const progress = nextProgress ?? current.progress;
+      const previous = loadingView(current.status, current.progress, current.previous, props.gpuAvailable);
+      return { status: nextStatus, progress, previous };
+    });
+  }), [props.source, props.gpuAvailable]);
+
+  useEffect(() => {
+    if (view.kind === 'fault') document.getElementById('loading-fault-title')?.focus();
+  }, [view.kind]);
+
+  if (view.kind === 'hidden') return null;
+  const background = props.posterUrl ? { backgroundImage: `url("${props.posterUrl}")` } : undefined;
+  if (view.kind === 'gpu-unavailable') {
+    return h('main', { class: 'loading-view', style: background },
+      h('section', { class: 'loading-panel', 'aria-labelledby': 'loading-gpu-title' },
+        h('h1', { id: 'loading-gpu-title', tabIndex: -1 }, localized(loadingCopy.gpuUnavailableTitle)),
+        h('p', null, localized(loadingCopy.gpuUnavailableBody)),
+        h('a', { class: 'ui-button ui-secondary', href: props.previousHref }, localized(loadingCopy.previousVersion)))) as VNode;
+  }
+  if (view.kind === 'fault') {
+    return h('main', { class: 'loading-view', style: background },
+      h('section', { class: 'loading-panel', 'aria-labelledby': 'loading-fault-title' },
+        h('h1', { id: 'loading-fault-title', tabIndex: -1 }, localized(loadingCopy.faultTitle)),
+        h('p', null, localized(loadingCopy.faultBody)),
+        h('div', { class: 'loading-actions' },
+          h('button', { class: 'ui-button ui-primary', type: 'button', onClick: props.onRetry }, localized(loadingCopy.retry)),
+          h('a', { class: 'ui-button ui-secondary', href: props.previousHref }, localized(loadingCopy.previousVersion))))) as VNode;
+  }
+  return h('main', { class: 'loading-view', style: background },
+    h('section', { class: 'loading-panel', 'aria-labelledby': 'loading-title' },
+      h('h1', { id: 'loading-title' }, localized(loadingCopy.title)),
+      h('p', { class: 'loading-stage' }, localized(view.stageText)),
+      h('div', { class: 'loading-progress', role: 'progressbar', 'aria-label': localized(loadingCopy.progressLabel),
+        'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': view.percent, 'aria-valuetext': localized(view.stageText) },
+      h('span', { class: 'loading-progress-fill', style: { transform: `scaleX(${view.percent / 100})` } }),
+      h('span', { class: 'ui-sr-only', 'aria-live': 'polite', 'aria-atomic': true }, view.announce ? localized(view.stageText) : '')),
+    h('p', { class: 'loading-percent', 'aria-hidden': true }, `${view.percent}%`))) as VNode;
+}
