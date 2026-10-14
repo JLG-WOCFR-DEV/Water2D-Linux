@@ -214,7 +214,7 @@ fn pbG2p2g(@builtin(global_invocation_id) id: vec3u) {
 
 // ---------- APIC + MAC pressure projection (variant AP) ----------
 // Faces: x-face (i, j+.5, k+.5) etc., stored per "face node" n in [0, dims] on each axis.
-// P.fluid = (volume correction kappa, SOR omega, particle radius in cells, unused); P.flags.x = red/black colour.
+// P.fluid = (volume correction kappa, SOR omega, particle radius in cells, FLIP ratio); P.flags.x = red/black colour.
 @group(0) @binding(5) var<storage, read_write> faceAcc: array<atomic<i32>>; // 6 per face node: m_a, w_a for a = x, y, z
 @group(0) @binding(6) var<storage, read_write> cellCount: array<atomic<u32>>;
 @group(0) @binding(7) var<storage, read_write> faceVel: array<vec4f>;       // xyz velocity, w = validity bits (1, 2, 4)
@@ -222,6 +222,7 @@ fn pbG2p2g(@builtin(global_invocation_id) id: vec3u) {
 @group(0) @binding(9) var<storage, read_write> rhs: array<f32>;             // < -1e29: not a fluid cell (solid/air marker below)
 @group(0) @binding(10) var<storage, read_write> cellType: array<u32>;       // 0 air, 1 fluid, 2 solid
 @group(0) @binding(11) var<storage, read_write> phiAcc: array<atomic<u32>>;  // encoded 1e6 - 1000 * distance to nearest particle (cells)
+@group(0) @binding(12) var<storage, read_write> faceVelOld: array<vec4f>;    // pre-projection face velocity, for the FLIP blend
 
 // Signed distance (cells) at a cell centre from particle proximity (Zhu & Bridson style), radius P.fluid.z.
 fn cellPhi(c: vec3i) -> f32 {
@@ -288,10 +289,12 @@ fn apFaces(@builtin(global_invocation_id) id: vec3u) {
     if (cellSolid(n) || cellSolid(n - axisCell(a))) { bits |= 1u << u32(a); continue; } // valid zero (wall)
     if (w > 1e-6) {
       v[a] = dec(atomicLoad(&faceAcc[b])) / w;
-      if (a == 1) { v[a] -= P.sim.y * P.sim.x; }
       bits |= 1u << u32(a);
     }
   }
+  // FLIP reference is the transferred velocity before body forces and projection
+  faceVelOld[id.x] = vec4f(v, f32(bits));
+  if ((bits & 2u) != 0u && !(cellSolid(n) || cellSolid(n - axisCell(1)))) { v.y -= P.sim.y * P.sim.x; }
   faceVel[id.x] = vec4f(v, f32(bits));
 }
 
@@ -309,9 +312,19 @@ fn apCells(@builtin(global_invocation_id) id: vec3u) {
     let e = axisCell(a);
     divergence += faceVel[faceIndex(c + e)][a] - faceVel[faceIndex(c)][a];
   }
-  // gentle volume correction: compressed cells get a positive target divergence (cells/s)
-  let excess = max(particlesHere / P.sim.w - 1.0, 0.0);
-  let targetDivergence = P.fluid.x * excess / P.sim.x;
+  // symmetric volume correction on interior cells only: density from the six face weights (smoothed by the
+  // quadratic kernel), target divergence proportional to the density error (positive when compressed)
+  var interior = true;
+  var density = 0.0;
+  for (var a = 0; a < 3; a++) {
+    let e = axisCell(a);
+    density += dec(atomicLoad(&faceAcc[faceIndex(c) * 6u + u32(a) * 2u + 1u])) + dec(atomicLoad(&faceAcc[faceIndex(c + e) * 6u + u32(a) * 2u + 1u]));
+    if (cellSolid(c + e) || cellSolid(c - e)) { continue; }
+    if (cellPhi(c + e) >= 0.0 || cellPhi(c - e) >= 0.0) { interior = false; }
+  }
+  density /= 6.0;
+  let densityError = clamp(density / P.sim.w - 1.0, -0.5, 0.5);
+  let targetDivergence = select(0.0, P.fluid.x * densityError / P.sim.x, interior);
   rhs[id.x] = (divergence - targetDivergence) / P.sim.x;
 }
 
@@ -371,6 +384,7 @@ fn apG2p(@builtin(global_invocation_id) id: vec3u) {
     let shift = 0.5 * axisUnit(a);
     let W = weights(p.pos.xyz + shift);
     var sum = 0.0;
+    var sumOld = 0.0;
     var total = 0.0;
     var row = vec3f(0.0);
     for (var i = 0; i < 3; i++) { for (var j = 0; j < 3; j++) { for (var k = 0; k < 3; k++) {
@@ -381,10 +395,11 @@ fn apG2p(@builtin(global_invocation_id) id: vec3u) {
       let w = W.w[i].x * W.w[j].y * W.w[k].z;
       let offset = vec3f(n) + 0.5 - shift - p.pos.xyz;
       sum += w * f[a];
+      sumOld += w * faceVelOld[faceIndex(n)][a];
       row += w * f[a] * offset;
       total += w;
     }}}
-    if (total > 1e-6) { v[a] = sum / total; rows[a] = 4.0 * row / total; }
+    if (total > 1e-6) { v[a] = sum / total + P.fluid.w * (p.vel[a] - sumOld / total); rows[a] = 4.0 * row / total; }
   }
   p.vel = vec4f(v, 0.0);
   p.c0 = vec4f(rows[0], 0.0); p.c1 = vec4f(rows[1], 0.0); p.c2 = vec4f(rows[2], 0.0);

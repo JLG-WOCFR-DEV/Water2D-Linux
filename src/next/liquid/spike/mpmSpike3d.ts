@@ -5,7 +5,7 @@ import { GRAVITY, PARTICLES_PER_CELL, cellSizeFor, gridLayout, seedParticles, ty
 export type SpikeVariant =
   | { readonly kind: 'mls'; readonly soundSpeedMPerSecond: number; readonly cfl: number; /** allowed negative pressure as a fraction of B */ readonly tension: number }
   | { readonly kind: 'pb'; readonly substepsPerQuantum: number; readonly iterations: number; readonly relaxation: number; readonly viscosity: number; /** EA grid-volume mix, 0 = off */ readonly gridVolumeMix: number }
-  | { readonly kind: 'ap'; readonly substepsPerQuantum: number; /** red-black SOR sweeps */ readonly iterations: number; readonly omega: number; /** volume correction strength */ readonly kappa: number };
+  | { readonly kind: 'ap'; readonly substepsPerQuantum: number; /** red-black SOR sweeps */ readonly iterations: number; readonly omega: number; /** volume correction strength */ readonly kappa: number; /** FLIP share of the velocity update, 0 = pure APIC */ readonly flip: number };
 
 export const QUANTUM = 1 / 120;
 const PARTICLE_FLOATS = 20;
@@ -61,7 +61,7 @@ export class MpmSpike3d {
     if (variant.kind === 'ap') {
       // faceAcc, cellCount, faceVel, pressure, rhs, cellType
       for (const [label, bytes] of [['faceAcc', this.faceNodes * 24], ['cellCount', this.nodes * 4], ['faceVel', this.faceNodes * 16],
-        ['pressure', this.nodes * 4], ['rhs', this.nodes * 4], ['cellType', this.nodes * 4], ['phiAcc', this.nodes * 4]] as const) {
+        ['pressure', this.nodes * 4], ['rhs', this.nodes * 4], ['cellType', this.nodes * 4], ['phiAcc', this.nodes * 4], ['faceVelOld', this.faceNodes * 16]] as const) {
         this.mac.push(device.createBuffer({ label: `spike ${label}`, size: bytes, usage: storage }));
       }
     }
@@ -90,7 +90,7 @@ export class MpmSpike3d {
       f.set([rho0 * soundCells * soundCells / 7, rho0, -this.variant.tension, 0], 16);
       u.set([0, 0, 0, 0], 20);
     } else if (this.variant.kind === 'ap') {
-      f.set([this.variant.kappa, this.variant.omega, 0.55, 0], 16);
+      f.set([this.variant.kappa, this.variant.omega, 0.55, this.variant.flip], 16);
       u.set([iteration, 0, 0, 0], 20);
     } else {
       const n = this.variant.iterations;
@@ -135,16 +135,16 @@ export class MpmSpike3d {
         g2p: this.bind('mlsG2p', [params, this.particles, null, this.gridVel]),
       };
     } else if (this.variant.kind === 'ap') {
-      const [params] = this.params, [faceAcc, cellCount, faceVel, pressure, rhs, cellType, phiAcc] = this.mac;
-      const slots = (...pairs: [number, GPUBuffer][]) => { const list: (GPUBuffer | null)[] = Array(12).fill(null); for (const [i, b] of pairs) list[i] = b; return list; };
+      const [params] = this.params, [faceAcc, cellCount, faceVel, pressure, rhs, cellType, phiAcc, faceVelOld] = this.mac;
+      const slots = (...pairs: [number, GPUBuffer][]) => { const list: (GPUBuffer | null)[] = Array(13).fill(null); for (const [i, b] of pairs) list[i] = b; return list; };
       this.groups = {
         kind: 'ap',
         p2g: this.bind('apP2g', slots([0, params], [1, this.particles], [5, faceAcc], [6, cellCount], [11, phiAcc])),
-        faces: this.bind('apFaces', slots([0, params], [5, faceAcc], [7, faceVel])),
-        cells: this.bind('apCells', slots([0, params], [6, cellCount], [7, faceVel], [8, pressure], [9, rhs], [10, cellType], [11, phiAcc])),
+        faces: this.bind('apFaces', slots([0, params], [5, faceAcc], [7, faceVel], [12, faceVelOld])),
+        cells: this.bind('apCells', slots([0, params], [5, faceAcc], [6, cellCount], [7, faceVel], [8, pressure], [9, rhs], [10, cellType], [11, phiAcc])),
         pressure: this.params.map(colour => this.bind('apPressure', slots([0, colour], [8, pressure], [9, rhs], [10, cellType], [11, phiAcc]))),
         project: this.bind('apProject', slots([0, params], [7, faceVel], [8, pressure], [10, cellType], [11, phiAcc])),
-        g2p: this.bind('apG2p', slots([0, params], [1, this.particles], [6, cellCount], [7, faceVel])),
+        g2p: this.bind('apG2p', slots([0, params], [1, this.particles], [6, cellCount], [7, faceVel], [12, faceVelOld])),
       };
     } else {
       // iteration i reads grids[(i+1)%2] (written by i-1) and writes grids[i%2]

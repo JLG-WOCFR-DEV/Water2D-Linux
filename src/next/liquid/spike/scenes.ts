@@ -50,12 +50,13 @@ export function seedParticles(scene: SpikeScene, layout: GridLayout): Float32Arr
   const out: number[] = [];
   let state = 0x9e3779b9;
   const random = () => { state ^= state << 13; state ^= state >>> 17; state ^= state << 5; return ((state >>> 0) % 1_000_000) / 1_000_000; };
-  const cells = layout.hi.map((h, a) => Math.floor(h - layout.lo[a]));
+  // cover partial cells at the far walls too: the tank is rarely a whole number of cells wide
+  const cells = layout.hi.map((h, a) => Math.ceil(h - layout.lo[a]));
   for (let k = 0; k < cells[2]; k++) for (let j = 0; j < cells[1]; j++) for (let i = 0; i < cells[0]; i++) {
     for (let s = 0; s < 8; s++) {
       const local = [(s & 1) * 0.5 + 0.1 + 0.3 * random(), ((s >> 1) & 1) * 0.5 + 0.1 + 0.3 * random(), ((s >> 2) & 1) * 0.5 + 0.1 + 0.3 * random()];
       const x = (i + local[0]) * layout.dx, y = (j + local[1]) * layout.dx, z = (k + local[2]) * layout.dx;
-      if (!scene.fluid(x, y, z)) continue;
+      if (x >= scene.tank[0] || y >= scene.tank[1] || z >= scene.tank[2] || !scene.fluid(x, y, z)) continue;
       out.push(layout.lo[0] + i + local[0], layout.lo[1] + j + local[1], layout.lo[2] + k + local[2]);
     }
   }

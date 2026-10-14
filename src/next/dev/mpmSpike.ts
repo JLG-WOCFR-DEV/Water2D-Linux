@@ -60,7 +60,24 @@ async function physics(device: GPUDevice, spike: MpmSpike3d, scene: SpikeScene):
     maxBeyondTank = Math.max(maxBeyondTank, percentile(ys, 1) - scene.tank[1]);
     lastSpeeds = sample.speedsMPerSecond; meanJ = sample.meanJ;
   }
-  const base = { nonFinite: worstNonFinite, finalMeanJ: meanJ, outsideTankM: maxBeyondTank };
+  // interior particle density: particles per dx³ cell well below the final surface and away from walls
+  const dx = spike.layout.dx, finalLevel = level.at(-1)!, counts = new Map<number, number>();
+  const final = await spike.readback();
+  for (let i = 0; i < spike.count; i++) {
+    const x = final.positionsM[i * 3], y = final.positionsM[i * 3 + 1], z = final.positionsM[i * 3 + 2];
+    const cell = [Math.floor(x / dx), Math.floor(y / dx), Math.floor(z / dx)];
+    if (y > finalLevel - 2 * dx || cell[0] < 1 || cell[2] < 1 || (cell[0] + 2) * dx > scene.tank[0] || (cell[2] + 2) * dx > scene.tank[2] || cell[1] < 1) continue;
+    const key = cell[0] + 10000 * (cell[1] + 10000 * cell[2]);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const interior = [...counts.values()];
+  const interiorDensityRatio = interior.length ? interior.reduce((a, b) => a + b, 0) / interior.length / 8 : null;
+  // vertical profile: particles per cell (8 = rest density) for each dx layer, whole tank cross-section
+  const layers = Math.ceil(scene.tank[1] / dx), perLayer = new Array(layers).fill(0);
+  for (let i = 0; i < spike.count; i++) perLayer[Math.min(layers - 1, Math.max(0, Math.floor(final.positionsM[i * 3 + 1] / dx)))]++;
+  const cellsPerLayer = (scene.tank[0] / dx) * (scene.tank[2] / dx);
+  const profile = perLayer.map(count => Math.round(count / cellsPerLayer * 100) / 100).filter((_, index) => index < 20).join(' ');
+  const base = { nonFinite: worstNonFinite, finalMeanJ: meanJ, outsideTankM: maxBeyondTank, interiorDensityRatio, profile };
   if (scene.id === 'rest') {
     const depth = 0.1;
     // initial settling of the jittered seed is reported separately; drift is measured from t = 2 s
@@ -99,11 +116,11 @@ async function run(): Promise<unknown> {
   for (const name of variants) for (const requested of counts) for (const sceneId of [...(withPerf ? ['perf'] : []), ...scenes]) {
     // ad-hoc PB spec: pb-<substeps>-<iterations>-<relaxation>-<viscosity>-<gridVolumeMix>
     const spec = /^pb-(\d+)-(\d+)-([\d.]+)-([\d.]+)-([\d.]+)$/.exec(name);
-    // ad-hoc AP spec: ap-<substeps>-<sor sweeps>-<omega>-<kappa>
-    const apSpec = /^ap-(\d+)-(\d+)-([\d.]+)-([\d.]+)$/.exec(name);
+    // ad-hoc AP spec: ap-<substeps>-<sor sweeps>-<omega>-<kappa>[-<flip>]
+    const apSpec = /^ap-(\d+)-(\d+)-([\d.]+)-([\d.]+)(?:-([\d.]+))?$/.exec(name);
     const variant: SpikeVariant | undefined = spec ? { kind: 'pb', substepsPerQuantum: Number(spec[1]), iterations: Number(spec[2]),
       relaxation: Number(spec[3]), viscosity: Number(spec[4]), gridVolumeMix: Number(spec[5]) }
-      : apSpec ? { kind: 'ap', substepsPerQuantum: Number(apSpec[1]), iterations: Number(apSpec[2]), omega: Number(apSpec[3]), kappa: Number(apSpec[4]) }
+      : apSpec ? { kind: 'ap', substepsPerQuantum: Number(apSpec[1]), iterations: Number(apSpec[2]), omega: Number(apSpec[3]), kappa: Number(apSpec[4]), flip: Number(apSpec[5] ?? 0) }
       : VARIANTS[name];
     if (!variant) throw new Error(`Unknown variant ${name}`);
     const scene = spikeScene(sceneId === 'perf' ? 'dam' : sceneId as SpikeScene['id'], restSeconds);
