@@ -5,14 +5,17 @@ import type { SceneDoc4 } from '../scene-v2/types';
 import { OrbitCamera, invert, multiply, transformPoint, type V3 } from '../render/core/math';
 import { WaterRenderer, type WaterLook } from '../render/core/WaterRenderer';
 import {
-  LIQUID_API_VERSION, isPlaybackRate, type AddBodyRequest, type LiquidCapability, type LiquidRuntimeHandle,
-  type LiquidStatus, type LiquidTool, type LoadProgress, type PlaybackRate, type TimeControl,
+  LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
+  type LiquidRuntimeHandle, type LiquidStatus, type LiquidTool, type LoadProgress, type PlaybackRate, type TimeControl,
 } from './api';
-import { ApicSim3d, QUANTUM_SECONDS } from './apic/ApicSim3d';
+import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
 import { DEFAULT_TIER, type ApicTier } from './apic/layout';
 
-/** Capabilities of the APIC runtime today; bodies arrive with V2-12, rewind with V2-21. */
-export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['waves', 'gravity-vector'];
+/** Capabilities of the APIC runtime today; rewind arrives with V2-21. Spheres only for bodies (V2-12). */
+export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector'];
+const BODY_POLL_MS = 120;
+const bodyId = (slot: number) => `body-${slot}`;
+const slotOf = (id: string) => /^body-(\d+)$/.test(id) ? Number(id.slice(5)) : -1;
 /** Display may fall behind: at most this many quanta per frame, the rest of the debt is dropped (slow motion, same physics). */
 const MAX_QUANTA_PER_FRAME = 4;
 
@@ -41,7 +44,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private last = 0;
   private debt = 0;
   private pendingSteps = 0;
-  private drag: { tool: LiquidTool; x: number; y: number; point: V3 | null } | null = null;
+  private drag: { tool: LiquidTool; x: number; y: number; point: V3 | null; grabbed?: { slot: number; depth: number } } | null = null;
+  private bodyStates: BodyState[] = [];
+  private polling = false;
+  private lastPoll = 0;
   private size = { width: 1, height: 1 };
 
   constructor(private readonly options: LiquidRuntimeOptions) {
@@ -118,7 +124,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const { width, height } = this.size;
     const m = this.camera.matrices(width / height, 0.01, 20);
     renderer.render(encoder, context.getCurrentTexture().createView(), width, height, sim.particleView(),
-      { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 }, this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres);
+      { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 }, this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView());
     device.queue.submit([encoder.finish()]);
   }
 
@@ -136,7 +142,21 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     }
     this.renderFrame(quanta);
     if (quanta) this.publish({ tick: this.sim.completedTicks, simSeconds: this.sim.completedTicks * QUANTUM_SECONDS });
+    if (!this.polling && now - this.lastPoll > BODY_POLL_MS) void this.pollBodies(now);
     this.frameHandle = requestAnimationFrame(next => this.loop(next));
+  }
+
+  private async pollBodies(now: number): Promise<void> {
+    if (!this.sim) return;
+    this.polling = true; this.lastPoll = now;
+    try {
+      this.bodyStates = await this.sim.readBodies();
+      if (this.disposed) return;
+      const bodies: BodyInfo[] = this.bodyStates.map(body => ({ id: bodyId(body.slot), shape: 'sphere', sizeMetres: body.radiusMetres,
+        massKg: body.massKg, densityKgPerM3: body.densityKgPerM3, held: body.held }));
+      if (JSON.stringify(bodies) !== JSON.stringify(this.current.bodies)) this.publish({ bodies });
+    } catch { /* device lost: reported by the device listener */ }
+    finally { this.polling = false; }
   }
 
   private ready(): Result<void> {
@@ -174,13 +194,37 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   pointer(event: ToolPointerEvent, tool: LiquidTool): void {
     if (!this.ready().ok || !this.sim) return;
     const css = event.canvasCssPixels;
-    if (event.phase === 'start') { this.drag = { tool, x: css[0], y: css[1], point: this.surfacePoint(css) }; return; }
-    if (event.phase === 'end' || event.phase === 'cancel') { this.drag = null; return; }
+    if (event.phase === 'start') {
+      this.drag = { tool, x: css[0], y: css[1], point: this.surfacePoint(css) };
+      if (tool === 'grab') {
+        const { origin, direction } = this.ray(css);
+        let best: { slot: number; depth: number } | undefined;
+        for (const body of this.bodyStates) {
+          const oc = body.centerMetres.map((c, i) => origin[i] - c), b = oc.reduce((sum, v, i) => sum + v * direction[i], 0);
+          const disc = b * b - (oc.reduce((sum, v) => sum + v * v, 0) - body.radiusMetres ** 2);
+          if (disc < 0) continue;
+          const t = -b - Math.sqrt(disc);
+          if (t > 0 && (!best || t < best.depth)) best = { slot: body.slot, depth: t };
+        }
+        if (best) { this.drag.grabbed = best; void this.sim.updateBody(best.slot, { grabMetres: origin.map((o, i) => o + direction[i] * best!.depth) as unknown as Vec3 }); }
+      }
+      return;
+    }
+    if (event.phase === 'end' || event.phase === 'cancel') {
+      if (this.drag?.grabbed) void this.sim.updateBody(this.drag.grabbed.slot, { grabMetres: null });
+      this.drag = null; return;
+    }
     const drag = this.drag;
     if (!drag) return;
     const dx = css[0] - drag.x, dy = css[1] - drag.y;
     drag.x = css[0]; drag.y = css[1];
     if (drag.tool === 'orbit') { this.camera.orbit(-dx * 0.006, dy * 0.006); return; }
+    if (drag.grabbed) {
+      const { origin, direction } = this.ray(css), tank = this.options.scene.tank.bounds;
+      const target = origin.map((o, i) => o + direction[i] * drag.grabbed!.depth).map((v, i) => Math.min(tank.max[i] - 0.03, Math.max(tank.min[i] + 0.03, v))) as unknown as Vec3;
+      this.sim.moveGrab(drag.grabbed.slot, target);
+      return;
+    }
     if (drag.tool !== 'stir') return;
     const point = this.surfacePoint(css);
     if (point && drag.point) {
@@ -197,12 +241,57 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const state = this.ready();
     if (!state.ok || !this.sim) return state;
     if (command.kind === 'impulse') return this.sim.impulse(command.centerMetres, command.radiusMetres, command.deltaVelocityMPerSecond);
+    if (command.kind === 'grab') {
+      const slot = slotOf(command.bodyId);
+      if (!this.bodyStates.some(body => body.slot === slot)) return refusal('invalid-input', 'Unknown body');
+      void this.sim.updateBody(slot, { grabMetres: command.targetMetres });
+      return success(undefined);
+    }
     return refusal('unsupported', `${command.kind} is not supported by the APIC runtime yet`);
   }
-  addBody(_request: AddBodyRequest): Result<string> { return refusal('unsupported', 'Bodies arrive with V2-12'); }
-  setBody(_id: string, _patch: { readonly densityKgPerM3?: number }): Result<void> { return refusal('unsupported', 'Bodies arrive with V2-12'); }
-  removeBody(_id: string): Result<void> { return refusal('unsupported', 'Bodies arrive with V2-12'); }
-  liftBody(_id: string): Result<void> { return refusal('unsupported', 'Bodies arrive with V2-12'); }
+  addBody(request: AddBodyRequest): Result<string> {
+    const state = this.ready();
+    if (!state.ok) return state;
+    if (!this.sim) return refusal('busy', 'Simulation not ready');
+    const checked = checkBodyRequest(request);
+    if (!checked.ok) return checked;
+    if (request.shape !== 'sphere') return refusal('unsupported', 'Only spheres are coupled to the water for now');
+    if (this.bodyStates.length >= LIQUID_LIMITS.maxBodies) return refusal('budget', `At most ${LIQUID_LIMITS.maxBodies} bodies`);
+    const tank = this.options.scene.tank.bounds;
+    const center = request.positionMetres ?? [(tank.min[0] + tank.max[0]) / 2, tank.max[1] - request.sizeMetres * 1.5, (tank.min[2] + tank.max[2]) / 2];
+    const added = this.sim.addBody({ centerMetres: center, radiusMetres: request.sizeMetres, densityKgPerM3: request.densityKgPerM3, colourLinear: [0.62, 0.42, 0.2] });
+    if (!added.ok) return added;
+    void this.pollBodies(performance.now());
+    return success(bodyId(added.value));
+  }
+  private known(id: string): Result<number> {
+    const state = this.ready();
+    if (!state.ok) return state;
+    if (!this.sim) return refusal('busy', 'Simulation not ready');
+    const slot = slotOf(id);
+    return this.bodyStates.some(body => body.slot === slot) ? success(slot) : refusal('invalid-input', 'Unknown body');
+  }
+  setBody(id: string, patch: { readonly densityKgPerM3?: number }): Result<void> {
+    const slot = this.known(id);
+    if (!slot.ok) return slot;
+    if (patch.densityKgPerM3 === undefined) return success(undefined);
+    const density = checkDensity(patch.densityKgPerM3);
+    if (!density.ok) return density;
+    void this.sim!.updateBody(slot.value, { densityKgPerM3: density.value }).then(() => this.pollBodies(performance.now()));
+    return success(undefined);
+  }
+  removeBody(id: string): Result<void> {
+    const slot = this.known(id);
+    if (!slot.ok) return slot;
+    void this.sim!.updateBody(slot.value, { remove: true }).then(() => this.pollBodies(performance.now()));
+    return success(undefined);
+  }
+  liftBody(id: string): Result<void> {
+    const slot = this.known(id);
+    if (!slot.ok) return slot;
+    void this.sim!.updateBody(slot.value, { lift: true });
+    return success(undefined);
+  }
 
   makeWave(strength: number): Result<void> {
     const state = this.ready();

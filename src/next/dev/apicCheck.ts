@@ -55,6 +55,34 @@ async function measure(device: GPUDevice, count: number, restSeconds: number) {
   } finally { sim.dispose(); }
   return out;
 }
+/** Submerged volume fraction of a sphere of radius r whose bottom is h below the surface (0 <= h <= 2r). */
+function capFraction(h: number, r: number): number {
+  const d = Math.min(Math.max(h, 0), 2 * r);
+  return (Math.PI * d * d * (3 * r - d) / 3) / (4 / 3 * Math.PI * r ** 3);
+}
+async function buoyancy(device: GPUDevice, density: number, count: number) {
+  const created = await ApicSim3d.create(device, productBaseScene(), { ...DEFAULT_TIER, targetParticles: count });
+  if (!created.ok) throw new Error(created.detail);
+  const sim = created.value, r = 0.03;
+  try {
+    const neutral = Math.abs(density - 998.2) < 60;
+    const startY = neutral ? 0.09 : 0.26;
+    const added = sim.addBody({ centerMetres: [0, startY, 0], radiusMetres: r, densityKgPerM3: density, colourLinear: [0.6, 0.4, 0.2] });
+    if (!added.ok) throw new Error(added.detail);
+    await advance(device, sim, Math.round(6 / QUANTUM_SECONDS));
+    const [body] = await sim.readBodies();
+    const water = stats(sim, (await sim.snapshot()).particles);
+    const settle = []; // speed check: is it still moving?
+    await advance(device, sim, 60);
+    const [later] = await sim.readBodies();
+    settle.push(Math.hypot(...later.velocityMPerSecond));
+    const bottomDepth = water.level - (body.centerMetres[1] - r);
+    const fraction = capFraction(bottomDepth, r), expected = Math.min(1, density / 998.2);
+    return { density, startYM: startY, driftFromStartM: body.centerMetres[1] - startY, centreYM: body.centerMetres[1], levelM: water.level, immersedFraction: fraction, expectedFraction: expected,
+      relativeError: density < 998.2 ? Math.abs(fraction - expected) / expected : null, onFloor: body.centerMetres[1] - r < 0.002,
+      speedMs: settle[0], nonFinite: water.nonFinite };
+  } finally { sim.dispose(); }
+}
 async function determinism(device: GPUDevice) {
   const run = async () => {
     const created = await ApicSim3d.create(device, productBaseScene(), { ...DEFAULT_TIER, targetParticles: 16384 });
@@ -77,7 +105,11 @@ async function main() {
   const results = [];
   for (const count of counts) { const result = await measure(device, count, restSeconds); results.push(result); log(JSON.stringify(result)); }
   const deterministic = await determinism(device); log(JSON.stringify({ deterministic }));
-  return { status: errors.length ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture }, results, deterministic, errors };
+  const floating = [];
+  for (const density of (params.get('densities') ?? '300,600,900,2700').split(',').map(Number)) {
+    const result = await buoyancy(device, density, Number(params.get('bodyCount') ?? 65536)); floating.push(result); log(JSON.stringify(result));
+  }
+  return { status: errors.length ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture }, results, deterministic, floating, errors };
 }
 declare global { interface Window { __apicCheck?: unknown } }
 main().then(result => { window.__apicCheck = result; }, error => { window.__apicCheck = { status: 'fail', error: String(error instanceof Error ? error.stack ?? error.message : error) }; });

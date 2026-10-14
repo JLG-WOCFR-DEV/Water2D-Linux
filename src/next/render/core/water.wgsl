@@ -12,7 +12,7 @@ struct Frame {
   particle: vec4f,  // grid origin xyz (m), dx (m)
   sprite: vec4f,    // radius (m), thickness scale, near, far
   tankMin: vec4f,   // interior min (m), glass thickness (m)
-  tankMax: vec4f,   // interior max (m), unused
+  tankMax: vec4f,   // interior max (m), body slots
   sun: vec4f,       // direction towards the sun, intensity
   absorb: vec4f,    // absorption per metre (rgb), unused
   scatter: vec4f,   // in-scattered colour (rgb), strength
@@ -91,6 +91,35 @@ fn smoothDepth(@builtin(global_invocation_id) gid: vec3u) {
 // ---------- composite ----------
 @group(0) @binding(5) var smoothedDepth: texture_2d<f32>;
 @group(0) @binding(6) var thickness: texture_2d<f32>;
+struct Body { posRadius: vec4f, velocity: vec4f, props: vec4f, grabTarget: vec4f, colour: vec4f }
+@group(0) @binding(7) var<storage, read> bodies: array<Body, 8>;
+
+// Nearest rigid sphere along a ray: (t, index), t = 1e9 when none. Body data is in grid cells.
+fn bodyHit(origin: vec3f, direction: vec3f) -> vec2f {
+  var best = vec2f(1e9, -1.0);
+  for (var i = 0u; i < u32(F.tankMax.w); i++) {
+    let b = bodies[i];
+    if (b.velocity.w < 0.5) { continue; }
+    let c = F.particle.xyz + b.posRadius.xyz * F.particle.w;
+    let r = b.posRadius.w * F.particle.w;
+    let oc = origin - c;
+    let half_b = dot(oc, direction);
+    let disc = half_b * half_b - (dot(oc, oc) - r * r);
+    if (disc < 0.0) { continue; }
+    let t = -half_b - sqrt(disc);
+    if (t > 1e-4 && t < best.x) { best = vec2f(t, f32(i)); }
+  }
+  return best;
+}
+fn shadeBody(index: u32, point: vec3f, direction: vec3f) -> vec3f {
+  let b = bodies[index];
+  let c = F.particle.xyz + b.posRadius.xyz * F.particle.w;
+  let n = normalize(point - c);
+  let sun = normalize(F.sun.xyz);
+  let rim = pow(1.0 - max(dot(-direction, n), 0.0), 3.0) * 0.25;
+  let specular = pow(max(dot(reflect(direction, n), sun), 0.0), 40.0) * 0.35 * F.sun.w;
+  return b.colour.rgb * (0.30 + 0.70 * max(dot(n, sun), 0.0)) + vec3f(rim + specular);
+}
 
 @vertex
 fn fullscreenVs(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f {
@@ -144,6 +173,8 @@ fn outside(origin: vec3f, direction: vec3f) -> vec3f {
 // Ray starting inside the tank interior: tiled floor, or through a glass wall to the outside.
 fn insideTank(origin: vec3f, direction: vec3f) -> vec3f {
   let hit = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
+  let body = bodyHit(origin, direction);
+  if (body.y >= 0.0 && body.x < hit.y) { return shadeBody(u32(body.y), origin + direction * body.x, direction); }
   let p = origin + direction * hit.y;
   if (p.y <= F.tankMin.y + 1e-4) { return tiles(p) * lambert(vec3f(0.0, 1.0, 0.0)); }
   if (p.y >= F.tankMax.y - 1e-4) { return sky(direction); }
@@ -153,6 +184,10 @@ fn insideTank(origin: vec3f, direction: vec3f) -> vec3f {
 // Camera ray without water: through the tank if it hits it, otherwise the room.
 fn scene(origin: vec3f, direction: vec3f) -> vec3f {
   let hit = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
+  let body = bodyHit(origin, direction);
+  if (body.y >= 0.0 && (!(hit.x < hit.y && hit.y > 0.0) || body.x < hit.y)) {
+    return shadeBody(u32(body.y), origin + direction * body.x, direction) * select(1.0, 0.96, hit.x > 0.0 && hit.x < body.x);
+  }
   if (hit.x < hit.y && hit.y > 0.0) {
     let start = origin + direction * max(hit.x, 0.0);
     return insideTank(start + direction * 1e-4, direction) * select(1.0, 0.96, hit.x > 0.0);
@@ -191,7 +226,9 @@ fn compositeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
     return vec4f(vec3f(clamp(value, 0.0, 1.0)), 1.0);
   }
   let tankHit = boxHit(F.eye.xyz, direction, F.tankMin.xyz - F.tankMin.w, F.tankMax.xyz + vec3f(F.tankMin.w, 0.0, F.tankMin.w));
-  if (depth < F.sprite.w * 0.99) {
+  let frontBody = bodyHit(F.eye.xyz, direction);
+  let waterDistance = select(1e9, length(viewPosition(fragment.xy, depth)), depth < F.sprite.w * 0.99);
+  if (depth < F.sprite.w * 0.99 && frontBody.x > waterDistance) {
     let p = viewPosition(fragment.xy, depth);
     // normal from the smoothed depth, choosing the smaller one-sided difference on each axis
     let px = viewPosition(fragment.xy + vec2f(1.0, 0.0), depthAt(pixel + vec2i(1, 0))) - p;

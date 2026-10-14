@@ -18,6 +18,28 @@ const SOR_OMEGA = 1.6;
 /** Transport safety bound: 4 m/s is beyond any gesture or fall in a 40 cm tank. */
 const MAX_SPEED_M_PER_S = 4;
 
+export const MAX_BODIES = 8;
+export const BODY_STRIDE_BYTES = 80;
+const BODY_RESTITUTION = 0.25;
+
+export interface BodySpec {
+  readonly centerMetres: Vec3;
+  readonly radiusMetres: number;
+  readonly densityKgPerM3: number;
+  readonly colourLinear: Vec3;
+  readonly velocityMPerSecond?: Vec3;
+}
+export interface BodyState {
+  readonly slot: number;
+  readonly centerMetres: Vec3;
+  readonly velocityMPerSecond: Vec3;
+  readonly radiusMetres: number;
+  readonly densityKgPerM3: number;
+  readonly massKg: number;
+  readonly held: boolean;
+}
+export interface BodyBufferView { readonly buffer: GPUBuffer; readonly slots: number }
+
 export interface ParticleBufferView {
   readonly buffer: GPUBuffer;
   readonly count: number;
@@ -36,6 +58,11 @@ export class ApicSim3d {
   private readonly buffers: Record<'faceAcc' | 'cellCount' | 'faceVel' | 'pressure' | 'rhs' | 'cellType' | 'phiAcc', GPUBuffer>;
   private readonly params: [GPUBuffer, GPUBuffer];
   private readonly impulseBuffer: GPUBuffer;
+  private readonly bodyBuffer: GPUBuffer;
+  private readonly bodyForceBuffer: GPUBuffer;
+  private readonly bodySpecs: (BodySpec & { held: boolean })[] = [];
+  private readonly liquidDensity: number;
+  private bodySlots = 0;
   private readonly pipelines = new Map<string, GPUComputePipeline>();
   private groups = new Map<string, GPUBindGroup>();
   private gravityCells: Vec3;
@@ -50,6 +77,7 @@ export class ApicSim3d {
     this.cells = layout.dims[0] * layout.dims[1] * layout.dims[2];
     this.faceNodes = (layout.dims[0] + 1) * (layout.dims[1] + 1) * (layout.dims[2] + 1);
     this.gravityCells = scene.gravityMPerSecond2.map(g => g / layout.dxMetres) as unknown as Vec3;
+    this.liquidDensity = scene.fluidMaterials[0]?.densityKgPerM3 ?? 1000;
     const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
     const initial = new Float32Array(this.count * PARTICLE_STRIDE_BYTES / 4);
     for (let i = 0; i < this.count; i++) initial.set([seed[i * 3], seed[i * 3 + 1], seed[i * 3 + 2], 1], i * PARTICLE_STRIDE_BYTES / 4);
@@ -63,6 +91,8 @@ export class ApicSim3d {
     };
     this.params = [0, 1].map(colour => device.createBuffer({ label: `apic params ${colour}`, size: PARAM_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })) as [GPUBuffer, GPUBuffer];
     this.impulseBuffer = device.createBuffer({ label: 'apic impulses', size: MAX_IMPULSES * 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    this.bodyBuffer = device.createBuffer({ label: 'apic bodies', size: MAX_BODIES * BODY_STRIDE_BYTES, usage: storage });
+    this.bodyForceBuffer = device.createBuffer({ label: 'apic body forces', size: MAX_BODIES * 16, usage: storage });
     this.writeParams(0);
   }
 
@@ -73,6 +103,15 @@ export class ApicSim3d {
     const seed = seedParticles(scene, layout.value);
     if (seed.length === 0) return refusal('invalid-input', 'The seed produced no particle');
     const sim = new ApicSim3d(device, scene, layout.value, tier, seed);
+    for (const body of scene.bodies) {
+      if (body.shape.kind !== 'sphere') continue;
+      const r = body.shape.radiusMetres, density = body.massKg / (4 / 3 * Math.PI * r ** 3);
+      const material = scene.pbrMaterials.find(item => item.id === body.pbrMaterialId);
+      const added = sim.addBody({ centerMetres: body.transform.position, radiusMetres: r, densityKgPerM3: density,
+        colourLinear: material ? [material.baseColorLinear[0], material.baseColorLinear[1], material.baseColorLinear[2]] : [0.6, 0.45, 0.3],
+        velocityMPerSecond: body.velocityMPerSecond });
+      if (!added.ok) { sim.dispose(); return added; }
+    }
     const compiled = await sim.compile();
     if (!compiled.ok) { sim.dispose(); return compiled; }
     return success(sim);
@@ -91,7 +130,7 @@ export class ApicSim3d {
       f.set([this.dtSubstep, FIXED_POINT_SCALE, PARTICLES_PER_CELL, PHI_RADIUS_CELLS], 12);
       f.set([...this.gravityCells, 0], 16);
       f.set([SOR_OMEGA, MAX_SPEED_M_PER_S / dxMetres, 0, 0], 20);
-      u.set([colour, impulseCount, 0, 0], 24);
+      u.set([colour, impulseCount, this.bodySlots, 0], 24);
       this.device.queue.writeBuffer(this.params[colour], 0, data);
     }
   }
@@ -101,7 +140,7 @@ export class ApicSim3d {
     const info = await module.getCompilationInfo();
     const errors = info.messages.filter(message => message.type === 'error');
     if (errors.length) return refusal('faulted', errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
-    for (const entryPoint of ['applyImpulses', 'p2g', 'faces', 'cells', 'pressureSweep', 'project', 'g2p']) {
+    for (const entryPoint of ['applyImpulses', 'p2g', 'faces', 'cells', 'pressureSweep', 'project', 'accumulateBodyForces', 'integrateBodies', 'g2p']) {
       this.pipelines.set(entryPoint, await this.device.createComputePipelineAsync({ label: `apic ${entryPoint}`, layout: 'auto', compute: { module, entryPoint } }));
     }
     const b = this.buffers, P = this.params[0];
@@ -112,11 +151,14 @@ export class ApicSim3d {
     };
     bind('applyImpulses', 'applyImpulses', { 0: P, 1: this.particles, 9: this.impulseBuffer });
     bind('p2g', 'p2g', { 0: P, 1: this.particles, 2: b.faceAcc, 3: b.cellCount, 8: b.phiAcc });
-    bind('faces', 'faces', { 0: P, 2: b.faceAcc, 4: b.faceVel });
-    bind('cells', 'cells', { 0: P, 4: b.faceVel, 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc });
+    const B = this.bodyBuffer, BF = this.bodyForceBuffer;
+    bind('faces', 'faces', { 0: P, 2: b.faceAcc, 4: b.faceVel, 10: B });
+    bind('cells', 'cells', { 0: P, 4: b.faceVel, 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc, 10: B });
     for (const colour of [0, 1]) bind('pressureSweep', `pressure${colour}`, { 0: this.params[colour], 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc });
     bind('project', 'project', { 0: P, 4: b.faceVel, 5: b.pressure, 7: b.cellType, 8: b.phiAcc });
-    bind('g2p', 'g2p', { 0: P, 1: this.particles, 3: b.cellCount, 4: b.faceVel });
+    bind('accumulateBodyForces', 'accumulateBodyForces', { 0: P, 5: b.pressure, 7: b.cellType, 10: B, 11: BF });
+    bind('integrateBodies', 'integrateBodies', { 0: P, 10: B, 11: BF });
+    bind('g2p', 'g2p', { 0: P, 1: this.particles, 3: b.cellCount, 4: b.faceVel, 10: B });
     return success(undefined);
   }
 
@@ -164,6 +206,7 @@ export class ApicSim3d {
         run('cells', 'cells', cellGroups);
         for (let i = 0; i < this.tier.pressureSweeps; i++) { run('pressureSweep', 'pressure0', cellGroups); run('pressureSweep', 'pressure1', cellGroups); }
         run('project', 'project', faceGroups);
+        if (this.bodySlots) { run('accumulateBodyForces', 'accumulateBodyForces', cellGroups); run('integrateBodies', 'integrateBodies', 1); }
         run('g2p', 'g2p', particleGroups);
         pass.end();
       }
@@ -171,12 +214,96 @@ export class ApicSim3d {
     }
   }
 
+  // ---------- rigid spheres (V2-12) ----------
+  private bodyRecord(spec: BodySpec, held: boolean, target: Vec3 | null): Float32Array {
+    const dx = this.layout.dxMetres, r = spec.radiusMetres;
+    const mass = spec.densityKgPerM3 * 4 / 3 * Math.PI * r ** 3, k = this.liquidDensity * dx ** 3 / mass;
+    const center = toCells(this.layout, spec.centerMetres), velocity = (spec.velocityMPerSecond ?? [0, 0, 0]).map(v => v / dx);
+    const t = target ? toCells(this.layout, target) : center;
+    return new Float32Array([...center, r / dx, ...velocity, 1, k, BODY_RESTITUTION, held ? 1 : 0, 0, ...t, 12, ...spec.colourLinear, spec.densityKgPerM3]);
+  }
+  private writeSlot(slot: number, record: Float32Array): void {
+    this.device.queue.writeBuffer(this.bodyBuffer, slot * BODY_STRIDE_BYTES, record);
+  }
+
+  addBody(spec: BodySpec): Result<number> {
+    if (![...spec.centerMetres, spec.radiusMetres, spec.densityKgPerM3].every(Number.isFinite) || spec.radiusMetres <= 0 || spec.densityKgPerM3 <= 0) {
+      return refusal('invalid-input', 'Body needs a finite centre, positive radius and density');
+    }
+    if (spec.radiusMetres < 0.75 * this.layout.dxMetres) return refusal('unsupported', 'Body is smaller than the fluid grid can resolve');
+    let slot = this.bodySpecs.findIndex((item, index) => !item && index < MAX_BODIES);
+    if (slot < 0) slot = this.bodySpecs.length;
+    if (slot >= MAX_BODIES) return refusal('budget', `At most ${MAX_BODIES} bodies`);
+    this.bodySpecs[slot] = { ...spec, held: false };
+    this.writeSlot(slot, this.bodyRecord(spec, false, null));
+    this.bodySlots = Math.max(this.bodySlots, slot + 1);
+    this.writeParams(0);
+    return success(slot);
+  }
+
+  /** Density, removal, grab and lift act on the latest GPU state read by `readBodies`. */
+  async updateBody(slot: number, change: { densityKgPerM3?: number; remove?: boolean; grabMetres?: Vec3 | null; lift?: boolean }): Promise<Result<void>> {
+    const spec = this.bodySpecs[slot];
+    if (!spec) return refusal('invalid-input', 'Unknown body');
+    const current = (await this.readBodies()).find(body => body.slot === slot);
+    if (!current) return refusal('invalid-input', 'Unknown body');
+    if (change.remove) {
+      this.writeSlot(slot, new Float32Array(BODY_STRIDE_BYTES / 4));
+      delete this.bodySpecs[slot];
+      return success(undefined);
+    }
+    let center = current.centerMetres, velocity = current.velocityMPerSecond;
+    if (change.lift) {
+      const level = this.layout.tank.min[1] + 0.18;
+      center = [center[0], Math.min(this.layout.tank.max[1] - spec.radiusMetres, level + spec.radiusMetres * 1.2), center[2]];
+      velocity = [0, 0, 0];
+    }
+    const density = change.densityKgPerM3 ?? spec.densityKgPerM3;
+    if (!(density > 0) || !Number.isFinite(density)) return refusal('invalid-input', 'Density must be positive');
+    const held = change.grabMetres === undefined ? spec.held : change.grabMetres !== null;
+    const next = { ...spec, centerMetres: center, velocityMPerSecond: velocity, densityKgPerM3: density, held };
+    this.bodySpecs[slot] = next;
+    this.writeSlot(slot, this.bodyRecord(next, held, change.grabMetres ?? null));
+    return success(undefined);
+  }
+
+  /** Moves the grab target of a held body without reading back (pointer move). */
+  moveGrab(slot: number, targetMetres: Vec3): void {
+    const spec = this.bodySpecs[slot];
+    if (!spec?.held) return;
+    const t = toCells(this.layout, targetMetres);
+    this.device.queue.writeBuffer(this.bodyBuffer, slot * BODY_STRIDE_BYTES + 48, new Float32Array([...t, 12]));
+  }
+
+  async readBodies(): Promise<BodyState[]> {
+    if (!this.bodySlots) return [];
+    const staging = this.device.createBuffer({ size: this.bodySlots * BODY_STRIDE_BYTES, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    const encoder = this.device.createCommandEncoder();
+    encoder.copyBufferToBuffer(this.bodyBuffer, 0, staging, 0, staging.size);
+    this.device.queue.submit([encoder.finish()]);
+    await staging.mapAsync(GPUMapMode.READ);
+    const data = new Float32Array(staging.getMappedRange().slice(0));
+    staging.unmap(); staging.destroy();
+    const dx = this.layout.dxMetres, out: BodyState[] = [];
+    for (let slot = 0; slot < this.bodySlots; slot++) {
+      const o = slot * BODY_STRIDE_BYTES / 4, spec = this.bodySpecs[slot];
+      if (!spec || data[o + 7] < 0.5) continue;
+      const radius = data[o + 3] * dx;
+      out.push({ slot, centerMetres: [data[o], data[o + 1], data[o + 2]].map((c, i) => this.layout.originMetres[i] + c * dx) as unknown as Vec3,
+        velocityMPerSecond: [data[o + 4] * dx, data[o + 5] * dx, data[o + 6] * dx], radiusMetres: radius,
+        densityKgPerM3: data[o + 19], massKg: data[o + 19] * 4 / 3 * Math.PI * radius ** 3, held: data[o + 10] > 0.5 });
+    }
+    return out;
+  }
+
+  bodyView(): BodyBufferView { return { buffer: this.bodyBuffer, slots: this.bodySlots }; }
+
   particleView(): ParticleBufferView {
     return { buffer: this.particles, count: this.count, strideBytes: PARTICLE_STRIDE_BYTES, originMetres: this.layout.originMetres, dxMetres: this.layout.dxMetres };
   }
 
   /** Lossless state needed to resume: particles and the warm-start pressure. */
-  async snapshot(): Promise<{ readonly ticks: number; readonly particles: ArrayBuffer; readonly pressure: ArrayBuffer }> {
+  async snapshot(): Promise<{ readonly ticks: number; readonly particles: ArrayBuffer; readonly pressure: ArrayBuffer; readonly bodies: ArrayBuffer }> {
     const read = async (source: GPUBuffer) => {
       const staging = this.device.createBuffer({ size: source.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
       const encoder = this.device.createCommandEncoder();
@@ -188,13 +315,14 @@ export class ApicSim3d {
       return copy;
     };
     const ticks = this.ticks;
-    return { ticks, particles: await read(this.particles), pressure: await read(this.buffers.pressure) };
+    return { ticks, particles: await read(this.particles), pressure: await read(this.buffers.pressure), bodies: await read(this.bodyBuffer) };
   }
 
-  restore(state: { readonly ticks: number; readonly particles: ArrayBuffer; readonly pressure: ArrayBuffer }): Result<void> {
+  restore(state: { readonly ticks: number; readonly particles: ArrayBuffer; readonly pressure: ArrayBuffer; readonly bodies?: ArrayBuffer }): Result<void> {
     if (state.particles.byteLength !== this.particles.size || state.pressure.byteLength !== this.buffers.pressure.size) return refusal('invalid-input', 'Snapshot does not match this layout');
     this.device.queue.writeBuffer(this.particles, 0, state.particles);
     this.device.queue.writeBuffer(this.buffers.pressure, 0, state.pressure);
+    if (state.bodies) this.device.queue.writeBuffer(this.bodyBuffer, 0, state.bodies);
     this.ticks = state.ticks;
     this.pendingImpulses = [];
     return success(undefined);
@@ -203,6 +331,6 @@ export class ApicSim3d {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer]) buffer.destroy();
+    for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer]) buffer.destroy();
   }
 }

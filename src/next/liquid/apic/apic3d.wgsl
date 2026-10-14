@@ -17,7 +17,15 @@ struct Params {
   sim: vec4f,      // dt s, fixed-point scale, rest density (particles/cell), particle radius for phi (cells)
   gravity: vec4f,  // xyz cells/s^2
   solver: vec4f,   // SOR omega, max speed cells/s, unused, unused
-  flags: vec4u,    // red/black colour, impulse count, unused, unused
+  flags: vec4u,    // red/black colour, impulse count, body slots, unused
+}
+// Rigid sphere (V2-12). Cells and cells/s; k = water mass of one cell / body mass, so a = k * sum(p n) (+ gravity).
+struct Body {
+  posRadius: vec4f,
+  velocity: vec4f,  // xyz, active (1 = yes)
+  props: vec4f,     // k, restitution, held (1 = yes), unused
+  grabTarget: vec4f, // grab target xyz (cells), responsiveness (1/s)
+  colour: vec4f,    // linear rgb, density kg/m3 (for the UI)
 }
 struct Impulse { centerRadius: vec4f, delta: vec4f } // cells, cells; delta velocity cells/s
 struct Impulses { items: array<Impulse, 16> }
@@ -32,6 +40,8 @@ struct Impulses { items: array<Impulse, 16> }
 @group(0) @binding(7) var<storage, read_write> cellType: array<u32>;          // 0 air, 1 fluid, 2 solid
 @group(0) @binding(8) var<storage, read_write> phiAcc: array<atomic<u32>>;     // 1e6 - 1000 * distance to nearest particle
 @group(0) @binding(9) var<uniform> impulses: Impulses;
+@group(0) @binding(10) var<storage, read_write> bodies: array<Body, 8>;
+@group(0) @binding(11) var<storage, read_write> bodyForces: array<atomic<i32>, 32>; // 4 per body, fixed point x 256
 
 const WG = 64u;
 
@@ -50,6 +60,15 @@ fn cellSolid(c: vec3i) -> bool {
 fn axisUnit(a: i32) -> vec3f { return select(select(vec3f(0.0, 0.0, 1.0), vec3f(0.0, 1.0, 0.0), a == 1), vec3f(1.0, 0.0, 0.0), a == 0); }
 fn axisCell(a: i32) -> vec3i { return vec3i(axisUnit(a)); }
 fn clampInside(x: vec3f) -> vec3f { return clamp(x, P.lo.xyz + 0.001, P.hi.xyz - 0.001); }
+// Index of the active body whose sphere contains the centre of cell c, or -1.
+fn bodyAt(c: vec3i) -> i32 {
+  let x = vec3f(c) + 0.5;
+  for (var i = 0u; i < P.flags.z; i++) {
+    let b = bodies[i];
+    if (b.velocity.w > 0.5 && length(x - b.posRadius.xyz) < b.posRadius.w) { return i32(i); }
+  }
+  return -1;
+}
 
 struct Weights { w: array<vec3f, 3>, base: vec3i }
 // Quadratic B-spline weights for nodes at base + i + 0.5 (i = 0..2).
@@ -116,6 +135,15 @@ fn faces(@builtin(global_invocation_id) id: vec3u) {
   var bits = 0u;
   for (var a = 0; a < 3; a++) {
     if (cellSolid(n) || cellSolid(n - axisCell(a))) { bits |= 1u << u32(a); continue; } // wall: valid, zero
+    let bodyHi = bodyAt(n);
+    let bodyLo = bodyAt(n - axisCell(a));
+    if (bodyHi >= 0 || bodyLo >= 0) {
+      let vHi = select(0.0, bodies[max(bodyHi, 0)].velocity[a], bodyHi >= 0);
+      let vLo = select(0.0, bodies[max(bodyLo, 0)].velocity[a], bodyLo >= 0);
+      v[a] = select(select(vLo, vHi, bodyHi >= 0), 0.5 * (vHi + vLo), bodyHi >= 0 && bodyLo >= 0);
+      bits |= 1u << u32(a);
+      continue;
+    }
     let b = id.x * 6u + u32(a) * 2u;
     let w = dec(atomicLoad(&faceAcc[b + 1u]));
     if (w > 1e-6) {
@@ -131,6 +159,7 @@ fn cells(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
   let c = vec3i(i32(id.x % P.dims.x), i32((id.x / P.dims.x) % P.dims.y), i32(id.x / (P.dims.x * P.dims.y)));
   if (cellSolid(c)) { cellType[id.x] = 2u; pressure[id.x] = 0.0; return; }
+  if (bodyAt(c) >= 0) { cellType[id.x] = 3u; pressure[id.x] = 0.0; return; }
   if (cellPhi(c) >= 0.0) { cellType[id.x] = 0u; pressure[id.x] = 0.0; return; }
   cellType[id.x] = 1u;
   var divergence = 0.0;
@@ -152,7 +181,7 @@ fn pressureSweep(@builtin(global_invocation_id) id: vec3u) {
   for (var a = 0; a < 3; a++) {
     for (var s = -1; s <= 1; s += 2) {
       let nb = c + s * axisCell(a);
-      if (cellSolid(nb)) { continue; }
+      if (cellSolid(nb) || cellType[cellIndex(nb)] == 3u) { continue; }
       if (cellType[cellIndex(nb)] == 1u) { sum += pressure[cellIndex(nb)]; diagonal += 1.0; }
       else { diagonal += 1.0 / ghostTheta(phiC, cellPhi(nb)); } // ghost pressure p_c (1 - 1/theta)
     }
@@ -173,6 +202,7 @@ fn project(@builtin(global_invocation_id) id: vec3u) {
     if (cellSolid(n) || cellSolid(lo)) { f[a] = 0.0; continue; }
     let tHi = cellType[cellIndex(n)];
     let tLo = cellType[cellIndex(lo)];
+    if (tHi == 3u || tLo == 3u) { continue; } // rigid body face keeps the body velocity
     if (tHi != 1u && tLo != 1u) { continue; }
     var pHi = pressure[cellIndex(n)];
     var pLo = pressure[cellIndex(lo)];
@@ -215,6 +245,98 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
   p.c0 = vec4f(rows[0], 0.0); p.c1 = vec4f(rows[1], 0.0); p.c2 = vec4f(rows[2], 0.0);
   let cell = vec3i(floor(p.pos.xyz));
   if (insideCells(cell)) { p.pos.w = f32(atomicLoad(&cellCount[cellIndex(cell)])) / P.sim.z; }
-  p.pos = vec4f(clampInside(p.pos.xyz + v * P.sim.x), p.pos.w);
+  var x = p.pos.xyz + v * P.sim.x;
+  for (var i = 0u; i < P.flags.z; i++) {
+    let b = bodies[i];
+    if (b.velocity.w < 0.5) { continue; }
+    let d = x - b.posRadius.xyz;
+    let r = length(d);
+    if (r < b.posRadius.w && r > 1e-5) {
+      let n = d / r;
+      x = b.posRadius.xyz + n * b.posRadius.w * 1.001;
+      let inward = dot(v - b.velocity.xyz, n);
+      if (inward < 0.0) { v -= inward * n; }
+    }
+  }
+  p.vel = vec4f(v, 0.0);
+  p.pos = vec4f(clampInside(x), p.pos.w);
   particles[id.x] = p;
+}
+
+// Pressure force on each body: sum over fluid-body faces of p n, n pointing from the fluid into the body.
+@compute @workgroup_size(WG)
+fn accumulateBodyForces(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.x * P.dims.y * P.dims.z || cellType[id.x] != 1u) { return; }
+  let c = vec3i(i32(id.x % P.dims.x), i32((id.x / P.dims.x) % P.dims.y), i32(id.x / (P.dims.x * P.dims.y)));
+  for (var a = 0; a < 3; a++) {
+    for (var s = -1; s <= 1; s += 2) {
+      let nb = c + s * axisCell(a);
+      if (cellSolid(nb) || cellType[cellIndex(nb)] != 3u) { continue; }
+      let body = bodyAt(nb);
+      if (body < 0) { continue; }
+      // the cell-centred pressure is half a cell away from the face: extrapolate it with the local gradient
+      // (otherwise hydrostatic buoyancy is overestimated by about one cell of height)
+      let opposite = c - s * axisCell(a);
+      var faceP = pressure[id.x];
+      if (!cellSolid(opposite) && cellType[cellIndex(opposite)] == 1u) { faceP += 0.5 * (pressure[id.x] - pressure[cellIndex(opposite)]); }
+      atomicAdd(&bodyForces[u32(body) * 4u + u32(a)], i32(round(faceP * f32(s) * 256.0)));
+    }
+  }
+}
+
+// One invocation integrates every body in a fixed order: deterministic contacts.
+@compute @workgroup_size(1)
+fn integrateBodies() {
+  let dt = P.sim.x;
+  for (var i = 0u; i < P.flags.z; i++) {
+    var b = bodies[i];
+    let force = vec3f(f32(atomicLoad(&bodyForces[i * 4u])), f32(atomicLoad(&bodyForces[i * 4u + 1u])), f32(atomicLoad(&bodyForces[i * 4u + 2u]))) / 256.0;
+    for (var a = 0u; a < 3u; a++) { atomicStore(&bodyForces[i * 4u + a], 0); }
+    if (b.velocity.w < 0.5) { continue; }
+    var v = b.velocity.xyz;
+    if (b.props.z > 0.5) {
+      v = (b.grabTarget.xyz - b.posRadius.xyz) * b.grabTarget.w;
+    } else {
+      v += (force * b.props.x + P.gravity.xyz) * dt;
+    }
+    let speed = length(v);
+    if (speed > P.solver.y) { v *= P.solver.y / speed; }
+    var x = b.posRadius.xyz + v * dt;
+    let r = b.posRadius.w;
+    for (var a = 0; a < 3; a++) {
+      if (x[a] - r < P.lo[a]) { x[a] = P.lo[a] + r; if (v[a] < 0.0) { v[a] = -v[a] * b.props.y; } }
+      if (x[a] + r > P.hi[a]) { x[a] = P.hi[a] - r; if (v[a] > 0.0) { v[a] = -v[a] * b.props.y; } }
+    }
+    b.posRadius = vec4f(x, r);
+    b.velocity = vec4f(v, 1.0);
+    bodies[i] = b;
+  }
+  // sphere-sphere contacts, momentum-conserving with masses taken from k (m ~ 1/k)
+  for (var i = 0u; i < P.flags.z; i++) {
+    for (var j = i + 1u; j < P.flags.z; j++) {
+      var bi = bodies[i];
+      var bj = bodies[j];
+      if (bi.velocity.w < 0.5 || bj.velocity.w < 0.5) { continue; }
+      let d = bj.posRadius.xyz - bi.posRadius.xyz;
+      let dist = length(d);
+      let overlap = bi.posRadius.w + bj.posRadius.w - dist;
+      if (overlap <= 0.0 || dist < 1e-5) { continue; }
+      let n = d / dist;
+      let wi = select(bi.props.x, 0.0, bi.props.z > 0.5);
+      let wj = select(bj.props.x, 0.0, bj.props.z > 0.5);
+      let wsum = wi + wj;
+      if (wsum <= 0.0) { continue; }
+      bi.posRadius = vec4f(bi.posRadius.xyz - n * overlap * wi / wsum, bi.posRadius.w);
+      bj.posRadius = vec4f(bj.posRadius.xyz + n * overlap * wj / wsum, bj.posRadius.w);
+      let approach = dot(bj.velocity.xyz - bi.velocity.xyz, n);
+      if (approach < 0.0) {
+        let restitution = min(bi.props.y, bj.props.y);
+        let j_ = -(1.0 + restitution) * approach / wsum;
+        bi.velocity = vec4f(bi.velocity.xyz - n * j_ * wi, 1.0);
+        bj.velocity = vec4f(bj.velocity.xyz + n * j_ * wj, 1.0);
+      }
+      bodies[i] = bi;
+      bodies[j] = bj;
+    }
+  }
 }

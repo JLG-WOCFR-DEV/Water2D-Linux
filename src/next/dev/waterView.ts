@@ -1,6 +1,7 @@
 import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
 import { DEFAULT_TIER } from '../liquid/apic/layout';
 import { PRODUCT_TANK, productBaseScene } from '../liquid/productTank';
+import { T1_SCENES, type GateSceneId } from '../content/scenes';
 import { OrbitCamera, invert, multiply, transformPoint, type V3 } from '../render/core/math';
 import { WaterRenderer, type WaterLook } from '../render/core/WaterRenderer';
 
@@ -22,8 +23,14 @@ const camera = new OrbitCamera();
 let gravityOn = true, debt = 0, last = performance.now(), frames = 0, fpsTime = last, fps = 0;
 
 async function create(): Promise<ApicSim3d> {
-  const created = await ApicSim3d.create(device, productBaseScene(), tier);
+  const sceneId = params.get('scene') as GateSceneId | null;
+  const created = await ApicSim3d.create(device, sceneId && T1_SCENES[sceneId] ? T1_SCENES[sceneId] : productBaseScene(), tier);
   if (!created.ok) throw new Error(created.detail);
+  const warm = Math.round(Number(params.get('warm') ?? 0) / QUANTUM_SECONDS);
+  for (let done = 0; done < warm; done += 10) {
+    const encoder = device.createCommandEncoder(); created.value.encodeQuanta(encoder, Math.min(10, warm - done)); device.queue.submit([encoder.finish()]);
+  }
+  await device.queue.onSubmittedWorkDone();
   return created.value;
 }
 function resize() {
@@ -68,6 +75,7 @@ canvas.addEventListener('wheel', event => { event.preventDefault(); camera.zoom(
 addEventListener('keydown', async event => {
   if (event.key === 'g') { gravityOn = !gravityOn; sim.setGravity(gravityOn ? PRODUCT_TANK.gravityMPerSecond2 : [0, 0, 0]); }
   if (event.key === 'r') { sim.dispose(); sim = await create(); }
+  if (event.key === 'b') sim.addBody({ centerMetres: [0, 0.33, 0], radiusMetres: 0.025, densityKgPerM3: Number(params.get('density') ?? 510), colourLinear: [0.62, 0.42, 0.2] });
 });
 
 function frame(now: number) {
@@ -77,7 +85,7 @@ function frame(now: number) {
   if (quanta) sim.encodeQuanta(encoder, quanta);
   const m = camera.matrices(canvas.width / canvas.height, 0.01, 20);
   renderer.render(encoder, context.getCurrentTexture().createView(), canvas.width, canvas.height, sim.particleView(),
-    { view: m.view, proj: m.proj, eye: camera.eye, near: 0.01, far: 20 }, PRODUCT_TANK.bounds, PRODUCT_TANK.wallThicknessMetres);
+    { view: m.view, proj: m.proj, eye: camera.eye, near: 0.01, far: 20 }, PRODUCT_TANK.bounds, PRODUCT_TANK.wallThicknessMetres, sim.bodyView());
   device.queue.submit([encoder.finish()]);
   frames++; if (now - fpsTime > 500) { fps = frames * 1000 / (now - fpsTime); frames = 0; fpsTime = now; }
   hud.textContent = `${sim.count} particules · dx ${(sim.layout.dxMetres * 1000).toFixed(1)} mm · ${fps.toFixed(0)} i/s · gravité ${gravityOn ? 'oui' : 'non'} · ${renderer.look}${errors.length ? ' · ERREUR ' + errors[0] : ''}`;
