@@ -19,7 +19,7 @@ import { ui } from './state';
 import './bodyInspector.css';
 
 export interface BodyInspectorProps {
-  readonly runtime: Pick<LiquidRuntimeHandle, 'status' | 'subscribe' | 'setBody' | 'removeBody' | 'addBody' | 'command'>;
+  readonly runtime: Pick<LiquidRuntimeHandle, 'status' | 'subscribe' | 'setBody' | 'removeBody' | 'addBody' | 'liftBody'>;
   readonly selectedId: string | null;
   readonly onSelect: (id: string | null) => void;
 }
@@ -35,14 +35,7 @@ export interface BodyInspectorView {
 }
 
 const solids = solidsDocument.solids as readonly SolidDef[];
-const extraCopy = {
-  empty: { fr: 'Sélectionnez un objet pour voir ses propriétés.', en: 'Select an object to see its properties.' },
-  custom: { fr: 'Personnalisée', en: 'Custom' },
-  exactDensity: { fr: 'Saisie précise de la densité', en: 'Precise density input' },
-  apply: { fr: 'Appliquer', en: 'Apply' },
-  applied: { fr: 'Valeur appliquée', en: 'Applied value' },
-  refused: { fr: 'La modification a été refusée. La valeur appliquée est conservée.', en: 'The change was refused. The applied value is unchanged.' },
-} as const;
+const extraCopy = { ...inspectorCopy, refused: inspectorCopy.refusedHint } as const;
 
 const localeTag = (locale: Locale) => locale === 'fr' ? 'fr-FR' : 'en-US';
 const localized = <T extends Readonly<Record<Locale, string>>>(copy: T, locale: Locale): string => copy[locale];
@@ -137,14 +130,7 @@ export function BodyInspector(props: BodyInspectorProps): VNode {
   };
   const lift = () => {
     if (!view.body) return;
-    // LiquidStatus has no body position and SimCommand has no grab-release command.
-    // Use the mission's documented upward-impulse fallback without changing the frozen contract.
-    const result = props.runtime.command({
-      kind: 'impulse',
-      centerMetres: [0, 0, 0],
-      radiusMetres: Math.max(0.05, view.body.sizeMetres * 2),
-      deltaVelocityMPerSecond: [0, 1.5, 0],
-    });
+    const result = props.runtime.liftBody(view.body.id);
     if (!result.ok) showRefusal(result);
     else setRefusal(null);
   };

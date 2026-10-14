@@ -90,6 +90,8 @@ describe('liquid runtime fake (V2-01 contract)', () => {
     expect(fake.setBody('nope', { densityKgPerM3: 900 })).toMatchObject({ ok: false, code: 'invalid-input' });
     for (let index = 1; index < LIQUID_LIMITS.maxBodies; index++) expect(fake.addBody({ shape: 'box', sizeMetres: 0.02, densityKgPerM3: 700 }).ok).toBe(true);
     expect(fake.addBody({ shape: 'box', sizeMetres: 0.02, densityKgPerM3: 700 })).toMatchObject({ ok: false, code: 'budget' });
+    expect(fake.liftBody(added.value).ok).toBe(true);
+    expect(fake.liftBody('nope')).toMatchObject({ ok: false, code: 'invalid-input' });
     expect(fake.removeBody(added.value).ok).toBe(true);
     expect(fake.status().bodies).toHaveLength(LIQUID_LIMITS.maxBodies - 1);
   });

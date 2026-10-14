@@ -58,5 +58,11 @@ export const inspectorCopy = {
   lift: { fr: 'Remonter à la surface', en: 'Lift to the surface' }, // remonter l'objet à la surface
   remove: { fr: 'Retirer', en: 'Remove' },
   add: { fr: 'Ajouter', en: 'Add' },
-  limitReached: { fr: 'Limite de 8 objets atteinte.', en: 'Limit of 8 objects reached.' }, // nombre maximal d'objets atteint (8)
+  limitReached: { fr: 'Limite de 8 objets atteinte.', en: 'Limit of 8 objects reached.' },
+  empty: { fr: 'Sélectionnez un objet pour voir ses propriétés.', en: 'Select an object to see its properties.' },
+  custom: { fr: 'Personnalisée', en: 'Custom' },
+  exactDensity: { fr: 'Saisie précise de la densité', en: 'Precise density input' },
+  apply: { fr: 'Appliquer', en: 'Apply' },
+  applied: { fr: 'Valeur appliquée', en: 'Applied value' },
+  refusedHint: { fr: 'La modification a été refusée. La valeur appliquée est conservée.', en: 'The change was refused. The applied value is unchanged.' }, // nombre maximal d'objets atteint (8)
 } as const satisfies Record<string, I18n>;

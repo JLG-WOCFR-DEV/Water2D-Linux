@@ -145,6 +145,13 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       publish({});
       return success(undefined);
     },
+    liftBody(id) {
+      const state = ready();
+      if (!state.ok) return state;
+      if (!bodies.has(id)) return refusal('invalid-input', 'Unknown body');
+      events.push({ kind: 'command', command: 'impulse' });
+      return success(undefined);
+    },
     time: () => time,
     setTime(patch) {
       const state = ready();
