@@ -7,7 +7,7 @@ import type { SceneDoc4 } from '../scene-v2/types';
  * Content scenes (`content/scenes/*.json`) must use exactly these tank and world bounds.
  */
 export const PRODUCT_TANK = Object.freeze({
-  bounds: Object.freeze({ min: [-0.3, 0, -0.2], max: [0.3, 0.4, 0.2] }) as Aabb,
+  bounds: Object.freeze({ min: [-0.3, 0, -0.2] as const, max: [0.3, 0.4, 0.2] as const }) as Aabb,
   wallThicknessMetres: 0.008,
   defaultWaterDepthMetres: 0.18,
   gravityMPerSecond2: [0, -9.81, 0] as const,

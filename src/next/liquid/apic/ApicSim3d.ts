@@ -1,0 +1,208 @@
+import shader from './apic3d.wgsl?raw';
+import { refusal, success, type Result, type Vec3 } from '../../contracts/common';
+import type { SceneDoc4 } from '../../scene-v2/types';
+import { DEFAULT_TIER, PARTICLES_PER_CELL, apicLayout, seedParticles, toCells, type ApicLayout, type ApicTier } from './layout';
+
+/**
+ * APIC + MAC projection core (V2-10a). Owns its GPU buffers and encodes fixed quanta into a caller's
+ * encoder. No leases or revisions here: the SimBackendV2 adapter (V2-10b) wraps this core.
+ * Physics never depends on display rate: one call to `encodeQuantum` advances exactly QUANTUM seconds.
+ */
+export const QUANTUM_SECONDS = 1 / 120;
+export const PARTICLE_STRIDE_BYTES = 80;
+const PARAM_BYTES = 7 * 16;
+const MAX_IMPULSES = 16;
+const FIXED_POINT_SCALE = 2 ** 16;
+const PHI_RADIUS_CELLS = 0.55;
+const SOR_OMEGA = 1.6;
+/** Transport safety bound: 4 m/s is beyond any gesture or fall in a 40 cm tank. */
+const MAX_SPEED_M_PER_S = 4;
+
+export interface ParticleBufferView {
+  readonly buffer: GPUBuffer;
+  readonly count: number;
+  readonly strideBytes: number; // position xyz (cells) at offset 0, velocity xyz (cells/s) at offset 16
+  readonly originMetres: Vec3;
+  readonly dxMetres: number;
+}
+
+export class ApicSim3d {
+  readonly layout: ApicLayout;
+  readonly count: number;
+  readonly tier: ApicTier;
+  private readonly cells: number;
+  private readonly faceNodes: number;
+  private readonly particles: GPUBuffer;
+  private readonly buffers: Record<'faceAcc' | 'cellCount' | 'faceVel' | 'pressure' | 'rhs' | 'cellType' | 'phiAcc', GPUBuffer>;
+  private readonly params: [GPUBuffer, GPUBuffer];
+  private readonly impulseBuffer: GPUBuffer;
+  private readonly pipelines = new Map<string, GPUComputePipeline>();
+  private groups = new Map<string, GPUBindGroup>();
+  private gravityCells: Vec3;
+  private pendingImpulses: { centerCells: Vec3; radiusCells: number; deltaCells: Vec3 }[] = [];
+  private disposed = false;
+  private ticks = 0;
+
+  private constructor(private readonly device: GPUDevice, scene: SceneDoc4, layout: ApicLayout, tier: ApicTier, seed: Float32Array) {
+    this.layout = layout;
+    this.tier = tier;
+    this.count = seed.length / 3;
+    this.cells = layout.dims[0] * layout.dims[1] * layout.dims[2];
+    this.faceNodes = (layout.dims[0] + 1) * (layout.dims[1] + 1) * (layout.dims[2] + 1);
+    this.gravityCells = scene.gravityMPerSecond2.map(g => g / layout.dxMetres) as unknown as Vec3;
+    const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
+    const initial = new Float32Array(this.count * PARTICLE_STRIDE_BYTES / 4);
+    for (let i = 0; i < this.count; i++) initial.set([seed[i * 3], seed[i * 3 + 1], seed[i * 3 + 2], 1], i * PARTICLE_STRIDE_BYTES / 4);
+    this.particles = device.createBuffer({ label: 'apic particles', size: initial.byteLength, usage: storage | GPUBufferUsage.VERTEX });
+    device.queue.writeBuffer(this.particles, 0, initial);
+    const make = (label: string, bytes: number) => device.createBuffer({ label: `apic ${label}`, size: Math.max(16, bytes), usage: storage });
+    this.buffers = {
+      faceAcc: make('faceAcc', this.faceNodes * 24), cellCount: make('cellCount', this.cells * 4),
+      faceVel: make('faceVel', this.faceNodes * 16), pressure: make('pressure', this.cells * 4),
+      rhs: make('rhs', this.cells * 4), cellType: make('cellType', this.cells * 4), phiAcc: make('phiAcc', this.cells * 4),
+    };
+    this.params = [0, 1].map(colour => device.createBuffer({ label: `apic params ${colour}`, size: PARAM_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })) as [GPUBuffer, GPUBuffer];
+    this.impulseBuffer = device.createBuffer({ label: 'apic impulses', size: MAX_IMPULSES * 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    this.writeParams(0);
+  }
+
+  /** Validates the scene, lays out the grid, seeds the fluid and compiles pipelines asynchronously. */
+  static async create(device: GPUDevice, scene: SceneDoc4, tier: ApicTier = DEFAULT_TIER): Promise<Result<ApicSim3d>> {
+    const layout = apicLayout(scene, tier);
+    if (!layout.ok) return layout;
+    const seed = seedParticles(scene, layout.value);
+    if (seed.length === 0) return refusal('invalid-input', 'The seed produced no particle');
+    const sim = new ApicSim3d(device, scene, layout.value, tier, seed);
+    const compiled = await sim.compile();
+    if (!compiled.ok) { sim.dispose(); return compiled; }
+    return success(sim);
+  }
+
+  get dtSubstep(): number { return QUANTUM_SECONDS / this.tier.substepsPerQuantum; }
+  get completedTicks(): number { return this.ticks; }
+
+  private writeParams(impulseCount: number): void {
+    const { dims, lo, hi, dxMetres } = this.layout;
+    for (const colour of [0, 1]) {
+      const data = new ArrayBuffer(PARAM_BYTES), u = new Uint32Array(data), f = new Float32Array(data);
+      u.set([dims[0], dims[1], dims[2], this.count], 0);
+      f.set([lo[0], lo[1], lo[2], 0], 4);
+      f.set([hi[0], hi[1], hi[2], 0], 8);
+      f.set([this.dtSubstep, FIXED_POINT_SCALE, PARTICLES_PER_CELL, PHI_RADIUS_CELLS], 12);
+      f.set([...this.gravityCells, 0], 16);
+      f.set([SOR_OMEGA, MAX_SPEED_M_PER_S / dxMetres, 0, 0], 20);
+      u.set([colour, impulseCount, 0, 0], 24);
+      this.device.queue.writeBuffer(this.params[colour], 0, data);
+    }
+  }
+
+  private async compile(): Promise<Result<void>> {
+    const module = this.device.createShaderModule({ label: 'apic3d', code: shader });
+    const info = await module.getCompilationInfo();
+    const errors = info.messages.filter(message => message.type === 'error');
+    if (errors.length) return refusal('faulted', errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
+    for (const entryPoint of ['applyImpulses', 'p2g', 'faces', 'cells', 'pressureSweep', 'project', 'g2p']) {
+      this.pipelines.set(entryPoint, await this.device.createComputePipelineAsync({ label: `apic ${entryPoint}`, layout: 'auto', compute: { module, entryPoint } }));
+    }
+    const b = this.buffers, P = this.params[0];
+    const bind = (entry: string, key: string, slots: Record<number, GPUBuffer>) => {
+      const pipeline = this.pipelines.get(entry)!;
+      this.groups.set(key, this.device.createBindGroup({ label: `apic ${key}`, layout: pipeline.getBindGroupLayout(0),
+        entries: Object.entries(slots).map(([binding, buffer]) => ({ binding: Number(binding), resource: { buffer } })) }));
+    };
+    bind('applyImpulses', 'applyImpulses', { 0: P, 1: this.particles, 9: this.impulseBuffer });
+    bind('p2g', 'p2g', { 0: P, 1: this.particles, 2: b.faceAcc, 3: b.cellCount, 8: b.phiAcc });
+    bind('faces', 'faces', { 0: P, 2: b.faceAcc, 4: b.faceVel });
+    bind('cells', 'cells', { 0: P, 4: b.faceVel, 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc });
+    for (const colour of [0, 1]) bind('pressureSweep', `pressure${colour}`, { 0: this.params[colour], 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc });
+    bind('project', 'project', { 0: P, 4: b.faceVel, 5: b.pressure, 7: b.cellType, 8: b.phiAcc });
+    bind('g2p', 'g2p', { 0: P, 1: this.particles, 3: b.cellCount, 4: b.faceVel });
+    return success(undefined);
+  }
+
+  /** Queues a smooth velocity kick (SI). Consumed by the next encoded quantum; at most 16 per quantum. */
+  impulse(centerMetres: Vec3, radiusMetres: number, deltaVelocityMPerSecond: Vec3): Result<void> {
+    if (![...centerMetres, radiusMetres, ...deltaVelocityMPerSecond].every(Number.isFinite) || radiusMetres <= 0) return refusal('invalid-input', 'Impulse must be finite with a positive radius');
+    if (this.pendingImpulses.length >= MAX_IMPULSES) return refusal('busy', 'Too many impulses for one quantum');
+    const dx = this.layout.dxMetres;
+    this.pendingImpulses.push({ centerCells: toCells(this.layout, centerMetres), radiusCells: radiusMetres / dx,
+      deltaCells: deltaVelocityMPerSecond.map(v => v / dx) as unknown as Vec3 });
+    return success(undefined);
+  }
+
+  /** Any direction, including zero (weightlessness). SI m/s². */
+  setGravity(gravityMPerSecond2: Vec3): Result<void> {
+    if (!gravityMPerSecond2.every(Number.isFinite) || Math.hypot(...gravityMPerSecond2) > 100) return refusal('invalid-input', 'Gravity must be finite and at most 100 m/s²');
+    this.gravityCells = gravityMPerSecond2.map(g => g / this.layout.dxMetres) as unknown as Vec3;
+    this.writeParams(0);
+    return success(undefined);
+  }
+
+  /** Encodes exactly `quanta` fixed quanta. Uniform uploads happen on the queue before this encoder is submitted. */
+  encodeQuanta(encoder: GPUCommandEncoder, quanta: number): void {
+    if (this.disposed) throw new Error('ApicSim3d disposed');
+    const particleGroups = Math.ceil(this.count / 64), cellGroups = Math.ceil(this.cells / 64), faceGroups = Math.ceil(this.faceNodes / 64);
+    const impulses = this.pendingImpulses.splice(0, MAX_IMPULSES);
+    if (impulses.length) {
+      const data = new Float32Array(MAX_IMPULSES * 8);
+      impulses.forEach((item, i) => data.set([...item.centerCells, item.radiusCells, ...item.deltaCells, 0], i * 8));
+      this.device.queue.writeBuffer(this.impulseBuffer, 0, data);
+    }
+    this.writeParams(impulses.length);
+    for (let q = 0; q < quanta; q++) {
+      for (let s = 0; s < this.tier.substepsPerQuantum; s++) {
+        encoder.clearBuffer(this.buffers.faceAcc);
+        encoder.clearBuffer(this.buffers.cellCount);
+        encoder.clearBuffer(this.buffers.phiAcc);
+        const pass = encoder.beginComputePass({ label: 'apic substep' });
+        const run = (entry: string, key: string, groups: number) => {
+          pass.setPipeline(this.pipelines.get(entry)!); pass.setBindGroup(0, this.groups.get(key)!); pass.dispatchWorkgroups(groups);
+        };
+        if (q === 0 && s === 0 && impulses.length) run('applyImpulses', 'applyImpulses', particleGroups);
+        run('p2g', 'p2g', particleGroups);
+        run('faces', 'faces', faceGroups);
+        run('cells', 'cells', cellGroups);
+        for (let i = 0; i < this.tier.pressureSweeps; i++) { run('pressureSweep', 'pressure0', cellGroups); run('pressureSweep', 'pressure1', cellGroups); }
+        run('project', 'project', faceGroups);
+        run('g2p', 'g2p', particleGroups);
+        pass.end();
+      }
+      this.ticks++;
+    }
+  }
+
+  particleView(): ParticleBufferView {
+    return { buffer: this.particles, count: this.count, strideBytes: PARTICLE_STRIDE_BYTES, originMetres: this.layout.originMetres, dxMetres: this.layout.dxMetres };
+  }
+
+  /** Lossless state needed to resume: particles and the warm-start pressure. */
+  async snapshot(): Promise<{ readonly ticks: number; readonly particles: ArrayBuffer; readonly pressure: ArrayBuffer }> {
+    const read = async (source: GPUBuffer) => {
+      const staging = this.device.createBuffer({ size: source.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+      const encoder = this.device.createCommandEncoder();
+      encoder.copyBufferToBuffer(source, 0, staging, 0, source.size);
+      this.device.queue.submit([encoder.finish()]);
+      await staging.mapAsync(GPUMapMode.READ);
+      const copy = staging.getMappedRange().slice(0);
+      staging.unmap(); staging.destroy();
+      return copy;
+    };
+    const ticks = this.ticks;
+    return { ticks, particles: await read(this.particles), pressure: await read(this.buffers.pressure) };
+  }
+
+  restore(state: { readonly ticks: number; readonly particles: ArrayBuffer; readonly pressure: ArrayBuffer }): Result<void> {
+    if (state.particles.byteLength !== this.particles.size || state.pressure.byteLength !== this.buffers.pressure.size) return refusal('invalid-input', 'Snapshot does not match this layout');
+    this.device.queue.writeBuffer(this.particles, 0, state.particles);
+    this.device.queue.writeBuffer(this.buffers.pressure, 0, state.pressure);
+    this.ticks = state.ticks;
+    this.pendingImpulses = [];
+    return success(undefined);
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer]) buffer.destroy();
+  }
+}

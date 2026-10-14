@@ -1,0 +1,220 @@
+// APIC + MAC pressure projection, ghost-fluid free surface (decision V2-04, docs/refonte-2026-10/decisions/solveur-v2.md).
+// Grid units: one cell = dx metres; cell c spans [c, c+1); MAC face values live on "face nodes" n in [0, dims] per axis:
+// the x-face at (n.x, n.y + 0.5, n.z + 0.5) separates cells n - ex and n (likewise for y, z).
+// Fixed-point integer atomics make P2G independent of thread order (determinism on a given device).
+
+struct Particle {
+  pos: vec4f,  // xyz cells, w = particles in its cell / rest density (diagnostic only)
+  vel: vec4f,  // xyz cells/s
+  c0: vec4f,   // rows of the APIC affine matrix C (1/s)
+  c1: vec4f,
+  c2: vec4f,
+}
+struct Params {
+  dims: vec4u,     // nx, ny, nz (cells), live particles
+  lo: vec4f,       // interior lower walls (cells)
+  hi: vec4f,       // interior upper walls (cells)
+  sim: vec4f,      // dt s, fixed-point scale, rest density (particles/cell), particle radius for phi (cells)
+  gravity: vec4f,  // xyz cells/s^2
+  solver: vec4f,   // SOR omega, max speed cells/s, unused, unused
+  flags: vec4u,    // red/black colour, impulse count, unused, unused
+}
+struct Impulse { centerRadius: vec4f, delta: vec4f } // cells, cells; delta velocity cells/s
+struct Impulses { items: array<Impulse, 16> }
+
+@group(0) @binding(0) var<uniform> P: Params;
+@group(0) @binding(1) var<storage, read_write> particles: array<Particle>;
+@group(0) @binding(2) var<storage, read_write> faceAcc: array<atomic<i32>>;   // 6 per face node: momentum_a, weight_a
+@group(0) @binding(3) var<storage, read_write> cellCount: array<atomic<u32>>;
+@group(0) @binding(4) var<storage, read_write> faceVel: array<vec4f>;         // xyz velocity, w = validity bits
+@group(0) @binding(5) var<storage, read_write> pressure: array<f32>;
+@group(0) @binding(6) var<storage, read_write> rhs: array<f32>;
+@group(0) @binding(7) var<storage, read_write> cellType: array<u32>;          // 0 air, 1 fluid, 2 solid
+@group(0) @binding(8) var<storage, read_write> phiAcc: array<atomic<u32>>;     // 1e6 - 1000 * distance to nearest particle
+@group(0) @binding(9) var<uniform> impulses: Impulses;
+
+const WG = 64u;
+
+fn enc(value: f32) -> i32 { return i32(round(value * P.sim.y)); }
+fn dec(value: i32) -> f32 { return f32(value) / P.sim.y; }
+fn cellIndex(c: vec3i) -> u32 { return u32(c.x) + P.dims.x * (u32(c.y) + P.dims.y * u32(c.z)); }
+fn insideCells(c: vec3i) -> bool { return all(c >= vec3i(0)) && all(vec3u(c) < P.dims.xyz); }
+fn fdims() -> vec3u { return P.dims.xyz + 1u; }
+fn faceIndex(n: vec3i) -> u32 { let d = fdims(); return u32(n.x) + d.x * (u32(n.y) + d.y * u32(n.z)); }
+fn insideFace(n: vec3i) -> bool { return all(n >= vec3i(0)) && all(vec3u(n) < fdims()); }
+fn cellSolid(c: vec3i) -> bool {
+  if (!insideCells(c)) { return true; }
+  let x = vec3f(c) + 0.5;
+  return any(x < P.lo.xyz) || any(x > P.hi.xyz);
+}
+fn axisUnit(a: i32) -> vec3f { return select(select(vec3f(0.0, 0.0, 1.0), vec3f(0.0, 1.0, 0.0), a == 1), vec3f(1.0, 0.0, 0.0), a == 0); }
+fn axisCell(a: i32) -> vec3i { return vec3i(axisUnit(a)); }
+fn clampInside(x: vec3f) -> vec3f { return clamp(x, P.lo.xyz + 0.001, P.hi.xyz - 0.001); }
+
+struct Weights { w: array<vec3f, 3>, base: vec3i }
+// Quadratic B-spline weights for nodes at base + i + 0.5 (i = 0..2).
+fn weights(p: vec3f) -> Weights {
+  let cell = floor(p);
+  let f = p - cell - 0.5;
+  return Weights(array<vec3f, 3>(0.5 * (0.5 - f) * (0.5 - f), 0.75 - f * f, 0.5 * (0.5 + f) * (0.5 + f)), vec3i(cell) - 1);
+}
+fn cellPhi(c: vec3i) -> f32 {
+  let encoded = atomicLoad(&phiAcc[cellIndex(c)]);
+  let distance = select(1000.0, (1e6 - f32(encoded)) / 1000.0, encoded > 0u);
+  return distance - P.sim.w;
+}
+fn ghostTheta(phiFluid: f32, phiAir: f32) -> f32 { return clamp(phiFluid / (phiFluid - phiAir), 0.1, 1.0); }
+
+// Commands: smooth velocity kicks around a centre (stir, splash), applied once per quantum before transfer.
+@compute @workgroup_size(WG)
+fn applyImpulses(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.w) { return; }
+  var v = particles[id.x].vel.xyz;
+  let x = particles[id.x].pos.xyz;
+  for (var i = 0u; i < P.flags.y; i++) {
+    let item = impulses.items[i];
+    let r = max(item.centerRadius.w, 1e-3);
+    let d = length(x - item.centerRadius.xyz) / r;
+    if (d < 1.0) { let s = 1.0 - d * d; v += item.delta.xyz * s * s; }
+  }
+  particles[id.x].vel = vec4f(v, 0.0);
+}
+
+@compute @workgroup_size(WG)
+fn p2g(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.w) { return; }
+  let p = particles[id.x];
+  for (var a = 0; a < 3; a++) {
+    let shift = 0.5 * axisUnit(a);
+    let W = weights(p.pos.xyz + shift);
+    let row = select(select(p.c2.xyz, p.c1.xyz, a == 1), p.c0.xyz, a == 0);
+    for (var i = 0; i < 3; i++) { for (var j = 0; j < 3; j++) { for (var k = 0; k < 3; k++) {
+      let n = W.base + vec3i(i, j, k);
+      if (!insideFace(n)) { continue; }
+      let w = W.w[i].x * W.w[j].y * W.w[k].z;
+      let offset = vec3f(n) + 0.5 - shift - p.pos.xyz;
+      let b = faceIndex(n) * 6u + u32(a) * 2u;
+      atomicAdd(&faceAcc[b], enc(w * (p.vel[a] + dot(row, offset))));
+      atomicAdd(&faceAcc[b + 1u], enc(w));
+    }}}
+  }
+  let cell = vec3i(floor(p.pos.xyz));
+  if (insideCells(cell)) { atomicAdd(&cellCount[cellIndex(cell)], 1u); }
+  for (var i = -1; i <= 1; i++) { for (var j = -1; j <= 1; j++) { for (var k = -1; k <= 1; k++) {
+    let c = cell + vec3i(i, j, k);
+    if (!insideCells(c)) { continue; }
+    atomicMax(&phiAcc[cellIndex(c)], u32(max(1e6 - 1000.0 * length(vec3f(c) + 0.5 - p.pos.xyz), 1.0)));
+  }}}
+}
+
+@compute @workgroup_size(WG)
+fn faces(@builtin(global_invocation_id) id: vec3u) {
+  let d = fdims();
+  if (id.x >= d.x * d.y * d.z) { return; }
+  let n = vec3i(i32(id.x % d.x), i32((id.x / d.x) % d.y), i32(id.x / (d.x * d.y)));
+  var v = vec3f(0.0);
+  var bits = 0u;
+  for (var a = 0; a < 3; a++) {
+    if (cellSolid(n) || cellSolid(n - axisCell(a))) { bits |= 1u << u32(a); continue; } // wall: valid, zero
+    let b = id.x * 6u + u32(a) * 2u;
+    let w = dec(atomicLoad(&faceAcc[b + 1u]));
+    if (w > 1e-6) {
+      v[a] = dec(atomicLoad(&faceAcc[b])) / w + P.gravity[a] * P.sim.x;
+      bits |= 1u << u32(a);
+    }
+  }
+  faceVel[id.x] = vec4f(v, f32(bits));
+}
+
+@compute @workgroup_size(WG)
+fn cells(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
+  let c = vec3i(i32(id.x % P.dims.x), i32((id.x / P.dims.x) % P.dims.y), i32(id.x / (P.dims.x * P.dims.y)));
+  if (cellSolid(c)) { cellType[id.x] = 2u; pressure[id.x] = 0.0; return; }
+  if (cellPhi(c) >= 0.0) { cellType[id.x] = 0u; pressure[id.x] = 0.0; return; }
+  cellType[id.x] = 1u;
+  var divergence = 0.0;
+  for (var a = 0; a < 3; a++) {
+    divergence += faceVel[faceIndex(c + axisCell(a))][a] - faceVel[faceIndex(c)][a];
+  }
+  rhs[id.x] = divergence / P.sim.x;
+}
+
+// Red-black SOR on the Poisson equation, warm-started from the previous substep's pressure.
+@compute @workgroup_size(WG)
+fn pressureSweep(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.x * P.dims.y * P.dims.z || cellType[id.x] != 1u) { return; }
+  let c = vec3i(i32(id.x % P.dims.x), i32((id.x / P.dims.x) % P.dims.y), i32(id.x / (P.dims.x * P.dims.y)));
+  if (u32(c.x + c.y + c.z) % 2u != P.flags.x) { return; }
+  var sum = 0.0;
+  var diagonal = 0.0;
+  let phiC = cellPhi(c);
+  for (var a = 0; a < 3; a++) {
+    for (var s = -1; s <= 1; s += 2) {
+      let nb = c + s * axisCell(a);
+      if (cellSolid(nb)) { continue; }
+      if (cellType[cellIndex(nb)] == 1u) { sum += pressure[cellIndex(nb)]; diagonal += 1.0; }
+      else { diagonal += 1.0 / ghostTheta(phiC, cellPhi(nb)); } // ghost pressure p_c (1 - 1/theta)
+    }
+  }
+  if (diagonal < 0.5) { return; }
+  pressure[id.x] = mix(pressure[id.x], (sum - rhs[id.x]) / diagonal, P.solver.x);
+}
+
+@compute @workgroup_size(WG)
+fn project(@builtin(global_invocation_id) id: vec3u) {
+  let d = fdims();
+  if (id.x >= d.x * d.y * d.z) { return; }
+  let n = vec3i(i32(id.x % d.x), i32((id.x / d.x) % d.y), i32(id.x / (d.x * d.y)));
+  var f = faceVel[id.x];
+  var bits = u32(f.w);
+  for (var a = 0; a < 3; a++) {
+    let lo = n - axisCell(a);
+    if (cellSolid(n) || cellSolid(lo)) { f[a] = 0.0; continue; }
+    let tHi = cellType[cellIndex(n)];
+    let tLo = cellType[cellIndex(lo)];
+    if (tHi != 1u && tLo != 1u) { continue; }
+    var pHi = pressure[cellIndex(n)];
+    var pLo = pressure[cellIndex(lo)];
+    if (tHi != 1u) { pHi = pLo * (1.0 - 1.0 / ghostTheta(cellPhi(lo), cellPhi(n))); }
+    if (tLo != 1u) { pLo = pHi * (1.0 - 1.0 / ghostTheta(cellPhi(n), cellPhi(lo))); }
+    f[a] -= P.sim.x * (pHi - pLo);
+    bits |= 1u << u32(a);
+  }
+  faceVel[id.x] = vec4f(f.xyz, f32(bits));
+}
+
+@compute @workgroup_size(WG)
+fn g2p(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.w) { return; }
+  var p = particles[id.x];
+  var v = vec3f(0.0);
+  var rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
+  for (var a = 0; a < 3; a++) {
+    let shift = 0.5 * axisUnit(a);
+    let W = weights(p.pos.xyz + shift);
+    var sum = 0.0;
+    var total = 0.0;
+    var row = vec3f(0.0);
+    for (var i = 0; i < 3; i++) { for (var j = 0; j < 3; j++) { for (var k = 0; k < 3; k++) {
+      let n = W.base + vec3i(i, j, k);
+      if (!insideFace(n)) { continue; }
+      let f = faceVel[faceIndex(n)];
+      if ((u32(f.w) & (1u << u32(a))) == 0u) { continue; }
+      let w = W.w[i].x * W.w[j].y * W.w[k].z;
+      sum += w * f[a];
+      row += w * f[a] * (vec3f(n) + 0.5 - shift - p.pos.xyz);
+      total += w;
+    }}}
+    if (total > 1e-6) { v[a] = sum / total; rows[a] = 4.0 * row / total; }
+  }
+  // Safety bound on transport (not a display-rate lever): never move more than the configured speed.
+  let speed = length(v);
+  if (speed > P.solver.y) { v *= P.solver.y / speed; }
+  p.vel = vec4f(v, 0.0);
+  p.c0 = vec4f(rows[0], 0.0); p.c1 = vec4f(rows[1], 0.0); p.c2 = vec4f(rows[2], 0.0);
+  let cell = vec3i(floor(p.pos.xyz));
+  if (insideCells(cell)) { p.pos.w = f32(atomicLoad(&cellCount[cellIndex(cell)])) / P.sim.z; }
+  p.pos = vec4f(clampInside(p.pos.xyz + v * P.sim.x), p.pos.w);
+  particles[id.x] = p;
+}
