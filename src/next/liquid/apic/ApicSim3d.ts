@@ -127,7 +127,7 @@ export class ApicSim3d {
       u.set([dims[0], dims[1], dims[2], this.count], 0);
       f.set([lo[0], lo[1], lo[2], 0], 4);
       f.set([hi[0], hi[1], hi[2], 0], 8);
-      f.set([this.dtSubstep, FIXED_POINT_SCALE, PARTICLES_PER_CELL, PHI_RADIUS_CELLS], 12);
+      f.set([this.dtSubstep, FIXED_POINT_SCALE, PARTICLES_PER_CELL, this.tier.phiRadiusCells ?? PHI_RADIUS_CELLS], 12);
       f.set([...this.gravityCells, 0], 16);
       f.set([SOR_OMEGA, MAX_SPEED_M_PER_S / dxMetres, 0, 0], 20);
       u.set([colour, impulseCount, this.bodySlots, 0], 24);

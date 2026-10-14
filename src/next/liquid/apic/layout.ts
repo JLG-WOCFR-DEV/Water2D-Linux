@@ -11,6 +11,8 @@ export interface ApicTier {
   readonly targetParticles: number;
   readonly substepsPerQuantum: number;
   readonly pressureSweeps: number;
+  /** Free-surface offset of the ghost fluid beyond the nearest particle, in cells (V2-11). */
+  readonly phiRadiusCells?: number;
 }
 export const DEFAULT_TIER: ApicTier = { targetParticles: 65_536, substepsPerQuantum: 2, pressureSweeps: 40 };
 

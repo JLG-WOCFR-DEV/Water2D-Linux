@@ -61,7 +61,8 @@ function capFraction(h: number, r: number): number {
   return (Math.PI * d * d * (3 * r - d) / 3) / (4 / 3 * Math.PI * r ** 3);
 }
 async function buoyancy(device: GPUDevice, density: number, count: number) {
-  const created = await ApicSim3d.create(device, productBaseScene(), { ...DEFAULT_TIER, targetParticles: count });
+  const phi = Number(new URLSearchParams(location.search).get('phi') ?? 0.55);
+  const created = await ApicSim3d.create(device, productBaseScene(), { ...DEFAULT_TIER, targetParticles: count, phiRadiusCells: phi });
   if (!created.ok) throw new Error(created.detail);
   const sim = created.value, r = 0.03;
   try {
@@ -76,7 +77,9 @@ async function buoyancy(device: GPUDevice, density: number, count: number) {
     await advance(device, sim, 60);
     const [later] = await sim.readBodies();
     settle.push(Math.hypot(...later.velocityMPerSecond));
-    const bottomDepth = water.level - (body.centerMetres[1] - r);
+    // continuum surface: the top particle sits about a quarter cell below it with 2×2×2 stratified samples
+    const surface = water.level + 0.25 * sim.layout.dxMetres;
+    const bottomDepth = surface - (body.centerMetres[1] - r);
     const fraction = capFraction(bottomDepth, r), expected = Math.min(1, density / 998.2);
     return { density, startYM: startY, driftFromStartM: body.centerMetres[1] - startY, centreYM: body.centerMetres[1], levelM: water.level, immersedFraction: fraction, expectedFraction: expected,
       relativeError: density < 998.2 ? Math.abs(fraction - expected) / expected : null, onFloor: body.centerMetres[1] - r < 0.002,
