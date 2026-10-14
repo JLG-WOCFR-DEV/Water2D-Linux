@@ -7,21 +7,18 @@ const rules = ownership.rules;
 const verdict = (agent: string, files: string[], allow: string[] = []) => judge({ agent, files, rules, allow });
 
 describe('check-ownership', () => {
-  it('respecte les zones Codex et Grok, y compris la copie UI prioritaire', () => {
+  it('respecte la zone Codex, y compris les textes et le contenu repris de Grok', () => {
     expect(verdict('codex', ['src/next/ui/Foo.ts'])[0].verdict).toBe('ok');
-    expect(verdict('grok', ['src/next/ui/Foo.ts'])[0].verdict).toBe('refused');
-    expect(verdict('grok', ['src/next/ui/copy/fr.ts'])[0].verdict).toBe('ok');
-    expect(verdict('codex', ['src/next/ui/copy/fr.ts'])[0].verdict).toBe('refused');
-    expect(verdict('grok', ['src/next/content/experiences.json'])[0].verdict).toBe('ok');
-    expect(verdict('codex', ['src/next/content/experiences.json'])[0].verdict).toBe('refused');
+    expect(verdict('codex', ['src/next/ui/copy/fr.ts'])[0].verdict).toBe('ok');
+    expect(verdict('codex', ['src/next/content/experiences.json'])[0].verdict).toBe('ok');
+    expect(verdict('codex', ['docs/user/guide.md'])[0].verdict).toBe('ok');
   });
 
   it('refuse les zones Claude et le moteur historique', () => {
     for (const file of ['src/next/liquid/x.ts', 'src/next/contracts/x.ts']) {
       expect(verdict('codex', [file])[0].verdict).toBe('refused');
-      expect(verdict('grok', [file])[0].verdict).toBe('refused');
     }
-    for (const agent of ['claude', 'codex', 'grok']) expect(verdict(agent, ['src/main3d.ts'])[0].verdict).toBe('refused');
+    for (const agent of ['claude', 'codex']) expect(verdict(agent, ['src/main3d.ts'])[0].verdict).toBe('refused');
   });
 
   it('restreint les tests et les zones autorisées par la fiche', () => {
@@ -34,7 +31,8 @@ describe('check-ownership', () => {
   it('convertit les globs minimaux et choisit la première règle correspondante', () => {
     expect(globToRegExp('src/next/ui/**').test('src/next/ui/Foo.ts')).toBe(true);
     expect(globToRegExp('tests/*.test.ts').test('tests/a/b.test.ts')).toBe(false);
-    expect(ownerOf('src/next/ui/copy/fr.ts', rules)).toBe('grok');
+    expect(ownerOf('src/next/ui/copy/fr.ts', rules)).toBe('codex');
+    expect(rules.some((rule: { owner: string }) => rule.owner === 'grok')).toBe(false);
   });
 
   it('transcrit toutes les lignes de propriété du cadre et garde l’ordre spécifique', () => {

@@ -1,6 +1,6 @@
-# Cadre des agents — Claude, Codex, Grok
+# Cadre des agents — Claude et Codex
 
-Version 1, 13 octobre 2026. S'applique à toute mission du [plan V2](../PLAN-V2.md).
+Version 2, 14 octobre 2026 (Grok retiré à la demande de l'utilisateur ; version 1 du 13 octobre). S'applique à toute mission du [plan V2](../PLAN-V2.md).
 Ce cadre **prévaut** sur les habitudes propres à chaque outil. Une mission qui
 le contredit est refusée en revue, même si ses tests passent.
 
@@ -11,8 +11,7 @@ le contredit est refusée en revue, même si ses tests passent.
 | Agent | Rôle | Ce qu'il fait | Ce qu'il ne fait jamais |
 | --- | --- | --- | --- |
 | **Claude** (Opus, effort élevé) | Architecte, chemin critique, intégrateur | Solveur, couplage, surface, optique, caustiques, matériaux, contrats, ce cadre, rédaction des missions, **revue et fusion de tout** | Déléguer une décision physique ou un contrat ; fusionner sans L0 vert |
-| **Codex** (Terra moyen par défaut, Sol élevé si indiqué) | Réalisateur sur API figée | UI, outils, persistance, temps/rejeu côté interface, audio, capture, scripts de mesure, passes de rendu **secondaires spécifiées** | Modifier un contrat, le solveur, la surface ou l'optique cœur ; changer une tolérance ; ajouter une dépendance |
-| **Grok** (modèle déclaré par le CLI) | Contenu et documentation | Textes FR/EN, scènes et défis en JSON, données de matériaux sourcées, documentation utilisateur, fiches d'expériences | Écrire du TypeScript ou du WGSL hors `src/next/content/**` ; lire au-delà du paquet fourni |
+| **Codex** (**Sol / high** par défaut, **Astra / xhigh** pour les missions marquées difficiles ou après deux échecs de Sol) | Réalisateur sur API figée | UI, outils, persistance, temps/rejeu côté interface, audio, capture, scripts de mesure, passes de rendu **secondaires spécifiées**, textes FR/EN, scènes et défis en JSON, documentation utilisateur | Modifier un contrat, le solveur, la surface ou l'optique cœur ; changer une tolérance ; ajouter une dépendance |
 
 L'utilisateur tranche les portes de tranche. Aucun agent ne se décerne une
 acceptation visuelle.
@@ -31,8 +30,8 @@ cette carte sur chaque branche avant revue.
 | `src/next/render/core/**` (nouveau : surface, optique, caustiques, absorption) | Claude | |
 | `src/next/render/fx/**` (nouveau : particules diffuses, vues debug, post) | Codex | Sur spécification écrite par Claude dans la mission |
 | `src/next/runtime/**`, `src/next/water/**` | Claude | `water/` est remplacé en T1 |
-| `src/next/ui/**` sauf `ui/copy/**` | Codex | |
-| `src/next/ui/copy/**`, `src/next/content/**` | Grok | Données et textes seulement ; schémas validés par des tests Claude |
+| `src/next/ui/**` | Codex | |
+| `src/next/ui/copy/**`, `src/next/content/**` | Codex | Données et textes ; schémas validés par des tests Claude. **Valeurs physiques sourcées : Claude** (vérification des sources sur le web) |
 | `src/next/tools/**`, `src/next/audio/**`, `src/next/capture/**`, `src/next/play/**` (nouveaux) | Codex | |
 | `src/next/params/registry*.ts` (déclarations) | Codex | Codec, validation, uniformes : Claude |
 | `scripts/*.mjs` nouveaux listés par une mission | Codex | Scripts de porte existants : lecture seule |
@@ -40,7 +39,7 @@ cette carte sur chaque branche avant revue.
 | Moteur historique `src/*.ts`, `index.html` | Personne | Seul Claude, pour un bug bloquant, sur mission dédiée |
 | `docs/refonte-2026-10/{PLAN-V2.md,agents/**}`, `AGENTS.md`, `ROADMAP.md` | Claude | |
 | `docs/refonte-2026-10/journal/T*.md` | Chaque agent ajoute **sa** section | Dix lignes maximum par mission |
-| `docs/user/**` (nouveau) | Grok | |
+| `docs/user/**` (nouveau) | Codex | |
 | `package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig.json`, `eslint.config.js` | Claude | Une mission peut demander un ajout précis ; l'agent ne l'improvise pas |
 
 `--allow` (script `check-ownership.mjs`) : les motifs viennent **uniquement** de la fiche de mission ; un motif listé y vaut exception explicite à la carte (par exemple une mission Codex qui écrit un fichier de la zone Claude). Un agent n'ajoute jamais de motif lui-même.
@@ -53,7 +52,7 @@ Codex est prévenu dans sa fiche suivante.
 
 ```mermaid
 flowchart LR
-  A[Fiche écrite par Claude] --> B[Exécution Codex ou Grok]
+  A[Fiche écrite par Claude] --> B[Exécution Codex]
   B --> C[Rapport de mission]
   C --> D{Revue Claude}
   D -- accepté --> E[Fusion dans refonte/v2]
@@ -65,8 +64,7 @@ flowchart LR
    `docs/refonte-2026-10/missions/V2-xx.md`. Elle nomme l'API exacte à consommer,
    les globs autorisés, les critères d'acceptation et les commandes.
 2. **Branche.** Codex travaille dans un worktree dédié, branche
-   `codex/v2-xx-<mot>` créée depuis `refonte/v2`. Grok ne touche pas au dépôt
-   par défaut (§5).
+   `codex/v2-xx-<mot>` créée depuis `refonte/v2`.
 3. **Exécution.** L'agent ne lit que les fichiers listés, plus ceux qu'il découvre
    par import direct depuis ces fichiers. Toute autre lecture est déclarée dans le
    rapport.
@@ -104,8 +102,9 @@ flowchart LR
 
 ### Codex
 
-- Modèle par défaut **Terra / medium** ; la fiche indique **Sol / high** quand la
-  mission touche le GPU, l'audio temps réel ou la capture vidéo.
+- Modèle par défaut **gpt-5.6-sol / high**. La fiche indique **gpt-6-astra / xhigh** pour une mission
+  difficile (rendu GPU, audio temps réel, capture vidéo) ; une mission Sol qui échoue deux fois sur un
+  même critère est relancée en Astra avec le diagnostic. Aucun autre modèle (ni Terra, ni Luna).
 - Lit `AGENTS.md`, ce cadre, sa fiche, puis seulement les fichiers listés.
 - Taille de diff indicative : **≤ 800 lignes** hors tests et données générées.
   Au-delà, s'arrêter et proposer un découpage.
@@ -115,24 +114,11 @@ flowchart LR
   information, s'arrêter et écrire le diagnostic (symptôme, hypothèses éliminées,
   sortie exacte). Ne jamais assouplir un test pour passer.
 
-### Grok
+### Grok — retiré
 
-- **Mode par défaut : paquet fermé.** Claude prépare un dossier hors dépôt
-  `output/grok-packets/V2-xx/` contenant la fiche, le schéma ou les types à
-  respecter, les exemples et les seuls fichiers utiles. Grok est lancé via
-  Portly avec `--prompt-file`, `--max-turns`, `--output-format json`,
-  `--no-subagents`, sans `--continue` implicite ([procédure historique](../../grok-cli-handoff.md)).
-- Grok rend **des fichiers complets** dans `output/grok-packets/V2-xx/out/`.
-  Claude les copie dans le dépôt, lance L0 et la validation de schéma, puis
-  fusionne ou renvoie.
-- **Mode dépôt** (worktree `grok/v2-xx-<mot>`) seulement sur autorisation
-  explicite de l'utilisateur pour une mission donnée, et uniquement dans
-  `src/next/content/**`, `src/next/ui/copy/**`, `docs/user/**`.
-- Toute valeur physique fournie (densité, viscosité, indice, tension) porte une
-  **source** (titre, éditeur, année, lien). Une valeur sans source est refusée.
-- Taille indicative : **≤ 400 lignes** de texte ou de données par mission.
-- Lecture hors paquet déclarée dans le rapport = mission refusée et relancée
-  dans une session neuve.
+Le 14 octobre 2026, l'utilisateur a retiré Grok du projet. Ses livraisons déjà fusionnées (V2-05, V2-1A, V2-1C)
+restent en place : elles ont passé la revue. Ses missions restantes sont réattribuées à Codex ou à Claude
+(plan V2, §2). Ne plus lancer le CLI Grok pour ce dépôt.
 
 ### Claude
 
@@ -154,7 +140,7 @@ flowchart LR
 | 5 | Tests | Comportement nouveau sans test ; test supprimé/assoupli ; `.skip`/`.only` |
 | 6 | Contrats et horloge | Signature modifiée ; temps mural dans la simulation |
 | 7 | UI | FR ou EN manquant ; cible < 44 px ; violation axe ; focus perdu |
-| 8 | Données Grok | Schéma invalide ; valeur physique sans source |
+| 8 | Données de contenu | Schéma invalide ; valeur physique sans source vérifiée par Claude |
 | 9 | Rapport | Limites absentes ; état « accepté » auto-déclaré |
 | 10 | Visuel | Capture d'écran absente pour un changement visible |
 
@@ -164,7 +150,7 @@ ou **repris par Claude** (raison).
 ## 7. Modèle de fiche de mission
 
 ```text
-V2-xx · <titre> — taille S|M|L|XL — agent <Claude|Codex|Grok> (<modèle/effort>)
+V2-xx · <titre> — taille S|M|L|XL — agent <Claude|Codex> (<modèle/effort>)
 Dépend de : <missions, API>
 Objectif observable : <ce que l'utilisateur ou un test voit>
 Écrit : <globs exacts>
@@ -189,18 +175,4 @@ Pièges connus : <liste>
 - Échecs et corrections : <une ligne>.
 - Limites : <ce qui n'est pas fait ou pas vérifié>.
 - Revue : <fusionné | corrections | repris> par Claude, <date>.
-```
-
-## 9. Modèle de prompt de paquet Grok
-
-```text
-Tu travailles sur Water2D, mission V2-xx. Tu n'as accès qu'aux fichiers de ce
-paquet. N'en lis aucun autre et n'appelle aucun outil réseau.
-Objectif : <...>
-Format de sortie : fichiers complets dans out/, chacun valide selon schema.ts.
-Règles : textes FR et EN ; valeurs physiques avec source ; aucune invention de
-clé, d'identifiant ou de champ absent du schéma ; si une information manque,
-écris-la dans out/QUESTIONS.md au lieu de la deviner.
-Critères : <liste>.
-Rends aussi out/RAPPORT.md (modèle §8).
 ```

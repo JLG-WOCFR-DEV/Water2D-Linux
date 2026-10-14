@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const OWNERS = new Set(['claude', 'codex', 'grok']);
+const OWNERS = new Set(['claude', 'codex']); // Grok retiré le 14 octobre 2026 (décision utilisateur)
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RULES_PATH = path.join(ROOT, 'docs/refonte-2026-10/agents/ownership.json');
 
@@ -50,7 +50,7 @@ export function judge({ agent, files, rules, allow = [] }) {
 
 function usage(message) {
   if (message) console.error(message);
-  console.error('Usage: node scripts/check-ownership.mjs --agent <claude|codex|grok> [--base refonte/v2] [--mission V2-xx] [--allow <glob>]... [--files a,b,c] [--json]');
+  console.error('Usage: node scripts/check-ownership.mjs --agent <claude|codex> [--base refonte/v2] [--mission V2-xx] [--allow <glob>]... [--files a,b,c] [--json]');
   return 2;
 }
 

@@ -8,7 +8,7 @@ remplacée par le §3 ci-dessous.
 Origine : [bilan du 13 octobre](bilan-2026-10-13.md), dont l'utilisateur a validé
 toutes les remarques le même jour : livrer par tranches jouables, alléger la
 preuve entre deux portes, avancer réalisme **et** jeu (eau, gravité, lumière,
-caustiques, mélanges, bulles, mousse). Codex et Grok réalisent les parties les
+caustiques, mélanges, bulles, mousse). Codex réalise les parties les
 moins critiques, dans le [cadre des agents](agents/CADRE.md).
 
 ---
@@ -43,10 +43,13 @@ multijoueur, comptes, télémétrie produit. Encre 3D historique gelée au tag
 
 | Agent | Part du travail | Missions |
 | --- | --- | --- |
-| **Claude** | Chemin critique : solveur, couplage, surface, optique, caustiques, matériaux, contrats, revue, fusion, portes | V2-00, 01, 04, 10–15, 20–24, 30–36, 40–43, 50, 53 |
-| **Codex** | Interface, outils, temps, audio, capture, scripts, passes de rendu secondaires spécifiées | V2-02, 03, 16–19, 25–28, 37–39, 44–48, 52 |
-| **Grok** | Textes FR/EN, scènes et défis JSON, données sourcées, documentation utilisateur | V2-05, 1A–1C, 29, 3A–3B, 49 |
-| **Utilisateur** | Joue et tranche chaque porte ; autorise le mode dépôt de Grok ; fournit le second GPU | Portes T1–T5 |
+| **Claude** (Opus) | Chemin critique : solveur, couplage, surface, optique, caustiques, matériaux, contrats, données physiques sourcées, revue, fusion, portes | V2-00, 01, 04, 10–15, 20–24, 30–36, 3A, 40–43, 50, 53 |
+| **Codex** (Sol / high ; Astra / xhigh si difficile) | Interface, outils, temps, audio, capture, scripts, passes de rendu secondaires spécifiées, textes, scènes et défis JSON, documentation utilisateur | V2-02, 03, 16–19, 1B, 25–29, 37–39, 3B, 44–49, 52 |
+| **Utilisateur** | Joue et tranche chaque porte ; fournit le second GPU | Portes T1–T5 |
+
+**14 octobre :** Grok est retiré à la demande de l'utilisateur. Ses livraisons fusionnées (V2-05, V2-1A, V2-1C)
+restent en place après revue. V2-1B, V2-29, V2-3B et V2-49 passent à Codex ; V2-3A (données physiques sourcées)
+passe à Claude, qui vérifie chaque source. Codex n'utilise que Sol ou Astra.
 
 Règles détaillées, carte de propriété des fichiers, checklist de revue et
 modèles : [agents/CADRE.md](agents/CADRE.md).
@@ -55,13 +58,13 @@ modèles : [agents/CADRE.md](agents/CADRE.md).
 
 - Intégration : `refonte/v2`, créée par Claude depuis le HEAD courant de
   `codex/refonte-w0-2026-10-04` (V2-00).
-- Missions : `claude/v2-xx-<mot>`, `codex/v2-xx-<mot>`, `grok/v2-xx-<mot>`,
+- Missions : `claude/v2-xx-<mot>`, `codex/v2-xx-<mot>`,
   chacune dans son worktree. Seul Claude fusionne dans `refonte/v2`.
 - `main` ne reçoit rien avant la porte G-SWITCH (T5) et la décision utilisateur.
 
 ### 2.2 Parallélisme
 
-Dans chaque tranche, Codex et Grok travaillent sur des **API factices typées**
+Dans chaque tranche, Codex travaille sur des **API factices typées**
 publiées par Claude en début de tranche, pendant que Claude réalise le moteur.
 Les trois pistes écrivent dans des zones disjointes (carte §2 du cadre). Les jobs
 GPU passent par le verrou `scripts/gpu-lock.mjs` : jamais deux campagnes GPU
@@ -112,7 +115,7 @@ flowchart TD
 | `render/core/` | Nouveau : surface, optique, absorption, caustiques, post | Claude |
 | `render/fx/` | Nouveau : particules diffuses, vues Lab | Codex |
 | `tools/`, `audio/`, `capture/`, `play/` | Nouveaux | Codex |
-| `content/`, `ui/copy/` | Nouveaux | Grok |
+| `content/`, `ui/copy/` | Nouveaux | Codex (valeurs physiques : Claude) |
 | `mpm/`, `rf20/` | Recherche et oracles, gelés hors Claude | Claude |
 | `water/` | Aperçu PBF actuel ; remplacé en T1, conservé derrière `?sim=pbf` jusqu'à T5 | Claude |
 | `contracts/`, `scene-v2/`, `runtime/`, `params/`, `ui/` | Existants | Voir cadre §2 |
@@ -176,7 +179,7 @@ export interface LiquidRuntimeHandle {
   les cinq étapes de chargement et accepte toutes les commandes.
 - Acceptation : tests de contrat verts ; le faux est utilisable dans un test UI.
 
-#### V2-02 · Garde-fous : propriété des fichiers et verrou GPU — S — Codex (Terra / medium)
+#### V2-02 · Garde-fous : propriété des fichiers et verrou GPU — S — Codex (Sol / high)
 
 - Dépend de : V2-00.
 - Écrit : `scripts/check-ownership.mjs`, `scripts/gpu-lock.mjs`, `docs/refonte-2026-10/agents/ownership.json`, `tests/ownershipCheck.test.ts`, `tests/gpuLock.test.ts`.
@@ -234,7 +237,7 @@ export interface LiquidRuntimeHandle {
   plan B écrit.
 - Hors périmètre : intégration UI.
 
-#### V2-05 · Inventaire des expériences — S — Grok (paquet fermé)
+#### V2-05 · Inventaire des expériences — S — Grok (paquet fermé) · livré le 14 octobre
 
 - Dépend de : V2-01 (`ExperienceDef`).
 - Paquet : `content/schema.ts`, §3.7 du bilan, ce §5 (liste des tranches).
@@ -257,7 +260,7 @@ crédible que l'historique, des balles qui flottent ou coulent d'elles-mêmes,
 un chargement sans écran noir et un accueil par expériences.
 
 Parallélisme : Claude V2-10 → 11 → 12 et V2-13 (sur instantanés RF-30) en
-parallèle ; Codex V2-16, 17, 19 sur le faux ; Grok V2-1A/1B/1C.
+parallèle ; Codex V2-16, 17, 19 sur le faux puis V2-1B ; V2-1A/1C livrés par Grok avant son retrait.
 
 #### V2-10 · Backend liquide 3D produit — XL — Claude
 
@@ -333,7 +336,7 @@ parallèle ; Codex V2-16, 17, 19 sur le faux ; Grok V2-1A/1B/1C.
   la surface.
 - Acceptation : capture de revue ; le cadre ne domine plus l'image.
 
-#### V2-16 · Chargement progressif — M — Codex (Terra / medium)
+#### V2-16 · Chargement progressif — M — Codex (Sol / high)
 
 - Dépend de : V2-01.
 - Écrit : `src/next/ui/Loading.ts`, `src/next/ui/loading.css`, `tests/nextLoading.test.ts`.
@@ -348,7 +351,7 @@ parallèle ; Codex V2-16, 17, 19 sur le faux ; Grok V2-1A/1B/1C.
   violation à 390 et 1280 px.
 - Interdit : `liquid/**`, `runtime/**`.
 
-#### V2-17 · Accueil par expériences — M — Codex (Terra / medium)
+#### V2-17 · Accueil par expériences — M — Codex (Sol / high)
 
 - Dépend de : V2-01, V2-05.
 - Écrit : `src/next/play/**`, `tests/nextPlay*.test.ts`, ajout de la route dans `src/next/ui/navigation.ts`.
@@ -359,7 +362,7 @@ parallèle ; Codex V2-16, 17, 19 sur le faux ; Grok V2-1A/1B/1C.
   l'historique ; clavier (flèches dans la grille, Entrée), 390×844.
 - Acceptation : tests de routage, de filtrage et de focus ; axe ; capture.
 
-#### V2-18 · Comparaison côte à côte pour les portes — S — Codex (Terra / medium)
+#### V2-18 · Comparaison côte à côte pour les portes — S — Codex (Sol / high)
 
 - Dépend de : V2-02, V2-14.
 - Écrit : `scripts/compare-sims.mjs`.
@@ -368,7 +371,7 @@ parallèle ; Codex V2-16, 17, 19 sur le faux ; Grok V2-1A/1B/1C.
   assemble les paires en une page `output/compare/<horodatage>/index.html`.
 - Acceptation : une page avec 6 paires, sous verrou GPU.
 
-#### V2-19 · Inspecteur d'objet v2 — M — Codex (Terra / medium)
+#### V2-19 · Inspecteur d'objet v2 — M — Codex (Sol / high)
 
 - Dépend de : V2-01, V2-1C.
 - Écrit : `src/next/ui/BodyInspector.ts`, tests.
@@ -378,20 +381,20 @@ parallèle ; Codex V2-16, 17, 19 sur le faux ; Grok V2-1A/1B/1C.
   exacte, valeur appliquée affichée (contrat du registre).
 - Acceptation : tests ; parcours clavier ; capture.
 
-#### V2-1A · Textes T1 — S — Grok (paquet fermé)
+#### V2-1A · Textes T1 — S — Grok (paquet fermé) · livré le 14 octobre
 
 - Sortie : `src/next/ui/copy/{play,loading,inspector,errors}.ts` (clés fournies
   dans le paquet, FR et EN), ton direct, phrases ≤ 90 caractères, aucun jargon
   technique visible (« MPM », « SSFR » interdits dans l'UI simple).
 
-#### V2-1B · Six scènes T1 — S — Grok (paquet fermé)
+#### V2-1B · Six scènes T1 — S — Codex (Sol / high)
 
 - Paquet : `scene-v2/types.ts`, `scene-v2/codec.ts` (validation), deux scènes exemples.
 - Sortie : `src/next/content/scenes/{calme,lacher-balle,bois-pierre,vagues,grand-splash,canard}.json`, `gate: true`.
 - Acceptation : `validateSceneDoc4` vert pour chacune ; unités SI ; aucune
   clé hors schéma.
 
-#### V2-1C · Données des solides — S — Grok (paquet fermé)
+#### V2-1C · Données des solides — S — Grok (paquet fermé), complété par Claude · livré le 14 octobre
 
 - Sortie : `src/next/content/solids.json` : liège, pin, chêne, polyéthylène,
   PVC, verre, granite, acier ; densité en kg/m³ avec `SourceRef` par valeur.
@@ -463,7 +466,7 @@ un splash au ralenti.
 - Acceptation de T2 : prototype sur instantanés, comparaison d'images avec
   V2-13 ; aucune intégration produit avant la porte T3.
 
-#### V2-25 · Outil Gravité — M — Codex (Terra / medium)
+#### V2-25 · Outil Gravité — M — Codex (Sol / high)
 
 - Dépend de : V2-20 (API), faux mis à jour.
 - Écrit : `src/next/tools/gravity/**`, extension de `src/next/ui/GravityControls.ts`, tests.
@@ -476,7 +479,7 @@ un splash au ralenti.
   clavier ; mobile ; capture.
 - Interdit : toute force calculée côté UI.
 
-#### V2-26 · Outil Lumière — M — Codex (Terra / medium)
+#### V2-26 · Outil Lumière — M — Codex (Sol / high)
 
 - Dépend de : V2-22 (paramètres de lampe).
 - Écrit : `src/next/tools/light/**`, déclarations dans `src/next/params/registry*.ts`.
@@ -485,7 +488,7 @@ un splash au ralenti.
 - Acceptation : tests ; les valeurs passent par le registre (bornes, valeur
   appliquée affichée).
 
-#### V2-27 · Contrôles du temps — M — Codex (Terra / medium)
+#### V2-27 · Contrôles du temps — M — Codex (Sol / high)
 
 - Dépend de : V2-21.
 - Écrit : `src/next/tools/time/**`, `src/next/ui/TimeBar.ts`.
@@ -493,12 +496,12 @@ un splash au ralenti.
   (Espace, `,` `.`), état visible et annoncé.
 - Acceptation : tests avec le faux ; parcours clavier.
 
-#### V2-28 · Outil Secouer — S — Codex (Terra / medium)
+#### V2-28 · Outil Secouer — S — Codex (Sol / high)
 
 - Dépend de : V2-20. Axe, amplitude, fréquence ; arrêt immédiat ; borne
   d'amplitude venant du runtime.
 
-#### V2-29 · Contenu T2 — S — Grok (paquet fermé)
+#### V2-29 · Contenu T2 — S — Codex (Sol / high) ; fiches scientifiques relues par Claude
 
 - Scènes et fiches : Planète d'eau, Lune, Gravité inversée, Ondes de Faraday,
   Soleil et caustiques, Fenêtre de Snell. Fiches ≤ 120 mots avec sources.
@@ -571,7 +574,7 @@ bulles qui chantent. Porte G-RENDER à la fin.
   canvas la propose, repli SDR identique en composition.
 - Acceptation : aucune traînée sur un splash au ×1 ; captures SDR/HDR.
 
-#### V2-37 · Outils Verser et Matière — M — Codex (Terra / medium)
+#### V2-37 · Outils Verser et Matière — M — Codex (Sol / high)
 
 - Dépend de : V2-30, V2-31, V2-3A.
 - Écrit : `src/next/tools/{pour,matter}/**`, `src/next/ui/LiquidPicker.ts`.
@@ -579,7 +582,7 @@ bulles qui chantent. Porte G-RENDER à la fin.
   pinceau de colorant avec palette, rayon, intensité.
 - Acceptation : tests d'outil ; undo du placement du robinet ; capture.
 
-#### V2-38 · Rendu des particules diffuses — L — Codex (Sol / high)
+#### V2-38 · Rendu des particules diffuses — L — Codex (Astra / xhigh)
 
 - Dépend de : V2-35 (vues publiées), spécification jointe par Claude.
 - Écrit : `src/next/render/fx/diffuse/**`.
@@ -601,7 +604,7 @@ bulles qui chantent. Porte G-RENDER à la fin.
 - Acceptation : pas de clic ni de saturation (test de crête sur rendu hors
   ligne `OfflineAudioContext`) ; nombre de voix plafonné.
 
-#### V2-3A · Données des liquides — S — Grok (paquet fermé)
+#### V2-3A · Données des liquides — S — Claude (sources vérifiées sur le web)
 
 - `src/next/content/liquids.json` : eau douce, eau salée 3,5 %, saumure
   saturée, sirop de sucre, miel, glycérine, huile d'olive, huile de
@@ -609,7 +612,7 @@ bulles qui chantent. Porte G-RENDER à la fin.
   couleur indicative ; `SourceRef` par valeur, température de référence.
 - Acceptation : schéma ; Claude vérifie cinq valeurs.
 
-#### V2-3B · Contenu T3 — S — Grok (paquet fermé)
+#### V2-3B · Contenu T3 — S — Codex (Sol / high) ; fiches scientifiques relues par Claude
 
 - Scènes et fiches : Encre dans l'eau, Mélange de couleurs, Tour de densité,
   Vinaigrette, Miel, Lentilles d'huile, Écume et bulles.
@@ -649,14 +652,14 @@ lampe à lave (M), arc-en-ciel et dispersion (M), laser et fontaine de
 Colladon (M), fluorescence sous UV (S), bulles de savon irisées (M),
 ferrofluide et aimant (L), glace qui fond (L), sable humide (L).
 
-#### V2-44 · Défis — M — Codex (Terra / medium)
+#### V2-44 · Défis — M — Codex (Sol / high)
 
 - Dépend de : V2-41, V2-49.
 - Écrit : `src/next/play/challenges/**`.
 - Liste, objectif affiché, étoiles, réessayer, progression locale
   (`localStorage` sous `try/catch`, rendu correct sans stockage).
 
-#### V2-45 · Capture et partage — L — Codex (Sol / high)
+#### V2-45 · Capture et partage — L — Codex (Astra / xhigh)
 
 - Écrit : `src/next/capture/**`.
 - Image avec ou sans interface ; clip de 10 s (WebCodecs, repli
@@ -665,7 +668,7 @@ ferrofluide et aimant (L), glace qui fond (L), sable humide (L).
 - Acceptation : clip lisible dans QuickTime et Chrome ; lien → même scène dans
   un profil vierge ; import refusé pour un document invalide.
 
-#### V2-46 · Mobile et tactile — M — Codex (Terra / medium)
+#### V2-46 · Mobile et tactile — M — Codex (Sol / high)
 
 - Deux doigts pour tourner/zoomer, feuille basse, vibration courte quand
   disponible, zones sûres, paysage ; test au doigt sur appareil réel par
@@ -678,11 +681,11 @@ ferrofluide et aimant (L), glace qui fond (L), sable humide (L).
 - Vues vitesse, vorticité colorée, pression, densité ; volume, énergie ;
   graphe du coût par passe ; bascule Simple ↔ Lab sans rechargement.
 
-#### V2-48 · PWA — S — Codex (Terra / medium)
+#### V2-48 · PWA — S — Codex (Sol / high)
 
 - Manifeste, icônes, service worker du shell et des assets, sans déploiement.
 
-#### V2-49 · Contenu T4 — M — Grok (paquet fermé)
+#### V2-49 · Contenu T4 — M — Codex (Sol / high) ; fiches scientifiques relues par Claude
 
 - Dix défis (`ChallengeDef`) progressifs ; fiches d'expériences Archimède,
   seau de Newton, Faraday, Snell, Colladon, Rayleigh–Taylor ;
@@ -701,7 +704,7 @@ personnes (protocole RF-04, cible 4/5 sans aide en < 60 s).
 | --- | --- | --- |
 | V2-50 · Vue coupe 2D — XL | Claude | Même cœur avec `DIM = 2` ; la 2D devient une vue de l'atelier |
 | V2-51 · Second GPU | Utilisateur + Claude | Matériel fourni par l'utilisateur ; L1 + suite liquide + mesures V2-03 |
-| V2-52 · Audit final a11y, i18n, performance | Codex (Terra / medium) | Axe, clavier, 320/390/768/1280 px, budgets par passe |
+| V2-52 · Audit final a11y, i18n, performance | Codex (Sol / high) | Axe, clavier, 320/390/768/1280 px, budgets par passe |
 | V2-53 · Dossier G-SWITCH | Claude | Comparaison, risques, liste de sortie ; **décision utilisateur** ; ensuite seulement fusion dans `main` et retrait de l'historique (ancien W5) |
 
 ---
@@ -777,7 +780,7 @@ V2-39 ≈ RF-48, V2-45 ≈ RF-49, V2-47 ≈ RF-46, V2-50 ≈ RF-50.
 | Surface monde trop chère | > budget à la porte T3 | SSFR reste palier par défaut, surface monde en qualité haute |
 | Safari sans sous-groupes | Échec de compilation | Chemins portables obligatoires, sous-groupes en option |
 | Dérive de périmètre d'un agent | `check-ownership` rouge | Refus en revue, mission reprise par Claude au troisième tour |
-| Données inventées par Grok | Valeur sans source | Refus automatique par le schéma (`SourceRef` obligatoire) |
+| Données de contenu inventées | Valeur sans source | Refus par le schéma (`SourceRef` obligatoire) ; valeurs physiques fournies et vérifiées par Claude |
 | Deux campagnes GPU simultanées | Verrou occupé | Attendre ; jamais contourner `gpu-lock` |
 | Conflits de fusion | Même fichier touché par deux agents | Carte de propriété ; raccords UI d'une ligne seulement par Claude |
 | Retour au « tout prouver » | Rapports par micro-étape | Politique §3 ; la revue les refuse |
