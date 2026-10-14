@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import shippedExperiences from '../src/next/content/experiences.json' with { type: 'json' };
 import { validateChallenges, validateExperiences, validateLiquids, validateSolids } from '../src/next/content/schema';
 
 const source = { title: 'CRC Handbook of Chemistry and Physics, 104th ed.', publisher: 'CRC Press', year: 2023, url: 'https://hbcp.chemnetbase.com/' };
@@ -57,5 +58,16 @@ describe('content schemas (V2-01)', () => {
     expect(validateChallenges({ schema: 'water2d.challenges', version: 1, challenges: [challenge] }).ok).toBe(true);
     expect(validateChallenges({ schema: 'water2d.challenges', version: 1, challenges: [{ ...challenge, stars: [0.9, 0.5, 1] }] }).ok).toBe(false);
     expect(validateChallenges({ schema: 'water2d.challenges', version: 1, challenges: [{ ...challenge, objective: { kind: 'teleport', parameters: {} } }] }).ok).toBe(false);
+  });
+
+  it('validates the shipped experience inventory (V2-05) and keeps T1 within bodies/waves', () => {
+    const result = validateExperiences(shippedExperiences);
+    if (!result.ok) throw new Error(result.detail);
+    expect(result.value.length).toBeGreaterThanOrEqual(12);
+    const t1Scenes = new Set(['calme', 'lacher-balle', 'bois-pierre', 'vagues', 'grand-splash', 'canard']);
+    for (const experience of result.value) {
+      if (experience.tranche === 'T1') expect(experience.requires.every(capability => capability === 'bodies' || capability === 'waves')).toBe(true);
+      if (experience.scene !== null) expect(t1Scenes.has(experience.scene)).toBe(true);
+    }
   });
 });

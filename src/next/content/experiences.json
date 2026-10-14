@@ -1,0 +1,821 @@
+{
+  "schema": "water2d.experiences",
+  "version": 1,
+  "experiences": [
+    {
+      "id": "calme",
+      "tranche": "T1",
+      "title": {
+        "fr": "Le bac au repos",
+        "en": "The still tank"
+      },
+      "summary": {
+        "fr": "Regarde l'eau immobile, puis touche-la du doigt.",
+        "en": "Watch the water sit still, then touch it."
+      },
+      "scene": "calme",
+      "tools": [
+        "stir",
+        "orbit"
+      ],
+      "requires": [],
+      "science": null
+    },
+    {
+      "id": "lacher-balle",
+      "tranche": "T1",
+      "title": {
+        "fr": "Lâcher une balle",
+        "en": "Drop a ball"
+      },
+      "summary": {
+        "fr": "Lâche-la : elle plonge, remonte, ou coule ?",
+        "en": "Let go: does it plunge, rise, or sink?"
+      },
+      "scene": "lacher-balle",
+      "tools": [
+        "grab",
+        "ball"
+      ],
+      "requires": [
+        "bodies"
+      ],
+      "science": {
+        "text": {
+          "fr": "Une balle plonge, puis remonte si elle est moins dense que l'eau. La poussée d'Archimède, égale au poids du liquide déplacé, grandit avec le volume immergé. Elle équilibre le poids avant l'immersion complète : la balle flotte. Si elle est plus dense, la poussée reste plus faible que le poids et la balle coule.",
+          "en": "A ball plunges, then rises if it is less dense than the water. The buoyant force equals the weight of the displaced liquid and grows with the submerged volume. It balances the weight before full immersion, so the ball floats. If the ball is denser, buoyancy stays weaker than its weight and it sinks."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Archimedes' principle",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Archimedes%27_principle"
+          },
+          {
+            "title": "Wikipedia — Buoyancy",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Buoyancy"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bois-pierre",
+      "tranche": "T1",
+      "title": {
+        "fr": "Bois et pierre",
+        "en": "Wood and stone"
+      },
+      "summary": {
+        "fr": "Le bois flotte, la pierre coule. Devine avant d'essayer.",
+        "en": "Wood floats, stone sinks. Guess before you try."
+      },
+      "scene": "bois-pierre",
+      "tools": [
+        "grab",
+        "orbit"
+      ],
+      "requires": [
+        "bodies"
+      ],
+      "science": {
+        "text": {
+          "fr": "À volume égal, le bois est moins dense que l'eau et la pierre l'est davantage. La poussée d'Archimède ne dépend que du volume immergé et de la masse volumique du liquide, pas de la matière de l'objet. Pour le bois, elle atteint le poids alors qu'une partie reste hors de l'eau. Pour la pierre, même entièrement immergée, elle ne suffit pas.",
+          "en": "At the same volume, wood is less dense than water and stone is denser. Buoyancy depends only on the submerged volume and the density of the liquid, not on what the object is made of. For wood, the force matches the weight while part of it stays above water. For stone, even fully submerged, it is not enough."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Buoyancy",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Buoyancy"
+          },
+          {
+            "title": "Wikipedia — Archimedes' principle",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Archimedes%27_principle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vagues",
+      "tranche": "T1",
+      "title": {
+        "fr": "Faire des vagues",
+        "en": "Make waves"
+      },
+      "summary": {
+        "fr": "Pousse l'eau : la vague traverse le bac et revient.",
+        "en": "Push the water: the wave crosses the tank and returns."
+      },
+      "scene": "vagues",
+      "tools": [
+        "waves",
+        "stir"
+      ],
+      "requires": [
+        "waves"
+      ],
+      "science": {
+        "text": {
+          "fr": "Dans un bac, une vague se réfléchit sur les parois. Si l'aller et le retour s'accordent, l'eau oscille d'un bord à l'autre : c'est une seiche, une vague stationnaire du bassin. Sur l'eau assez profonde, les vagues longues voyagent plus vite que les courtes : cette dispersion étire un paquet de vagues.",
+          "en": "In a tank, a wave reflects off the walls. When that back-and-forth fits the tank, the water rocks from side to side: a seiche, the standing wave of the whole basin. Where the water is deep enough, long waves travel faster than short ones, and this dispersion stretches a wave packet."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Seiche",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Seiche"
+          },
+          {
+            "title": "Wikipedia — Dispersion (water waves)",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Dispersion_(water_waves)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "grand-splash",
+      "tranche": "T1",
+      "title": {
+        "fr": "Grand splash",
+        "en": "Big splash"
+      },
+      "summary": {
+        "fr": "Un impact, une couronne, puis des gouttes.",
+        "en": "One impact, a crown, then flying drops."
+      },
+      "scene": "grand-splash",
+      "tools": [
+        "ball",
+        "grab"
+      ],
+      "requires": [
+        "bodies"
+      ],
+      "science": {
+        "text": {
+          "fr": "Quand un objet frappe la surface, il creuse une cavité. Les bords se relèvent en une couronne qui se brise en gouttes. La cavité se referme et peut lancer un jet vers le haut. Vitesse et taille de l'objet changent la forme de cet éclaboussement.",
+          "en": "When an object hits the surface, it opens a cavity. The rim rises into a crown that breaks into drops. The cavity then closes and can throw a jet upward. Speed and object size change the shape of the splash."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Splash (fluid mechanics)",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Splash_(fluid_mechanics)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "canard",
+      "tranche": "T1",
+      "title": {
+        "fr": "Le canard",
+        "en": "The duck"
+      },
+      "summary": {
+        "fr": "Pose le canard : il reste haut sur l'eau.",
+        "en": "Set the duck down: it sits high on the water."
+      },
+      "scene": "canard",
+      "tools": [
+        "grab"
+      ],
+      "requires": [
+        "bodies"
+      ],
+      "science": {
+        "text": {
+          "fr": "Le canard flotte parce que sa masse volumique moyenne, air intérieur compris, est plus faible que celle de l'eau. Il s'enfonce jusqu'à ce que le poids de l'eau déplacée égale son poids. Le reste du corps reste à l'air.",
+          "en": "The duck floats because its average density, counting the air inside, is lower than the density of water. It sinks until the weight of the displaced water equals its own weight. The rest of the body stays in the air."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Buoyancy",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Buoyancy"
+          },
+          {
+            "title": "Wikipedia — Archimedes' principle",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Archimedes%27_principle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "planete-eau",
+      "tranche": "T2",
+      "title": {
+        "fr": "Planète d'eau",
+        "en": "Water planet"
+      },
+      "summary": {
+        "fr": "L'eau s'arrondit autour d'un centre qui l'attire.",
+        "en": "Water gathers into a ball around a pull."
+      },
+      "scene": null,
+      "tools": [
+        "gravity",
+        "orbit",
+        "ball"
+      ],
+      "requires": [
+        "gravity-fields",
+        "bodies"
+      ],
+      "science": {
+        "text": {
+          "fr": "Un attracteur sphérique tire l'eau vers un centre, comme la gravité d'une planète tire vers son centre. L'eau s'y rassemble en boule. La gravité de surface est l'accélération ressentie à la surface de ce corps. Ici le champ est imposé par l'attracteur : ce n'est pas l'eau qui s'attire elle-même.",
+          "en": "A spherical attractor pulls water toward a center, as a planet's gravity pulls toward its center. The water gathers into a ball. Surface gravity is the acceleration felt at the surface of that body. Here the field is set by the attractor: the water is not pulling on itself."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Surface gravity",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Surface_gravity"
+          }
+        ]
+      }
+    },
+    {
+      "id": "gravite-lunaire",
+      "tranche": "T2",
+      "title": {
+        "fr": "Gravité lunaire",
+        "en": "Moon gravity"
+      },
+      "summary": {
+        "fr": "Tout tombe au ralenti, comme sur la Lune.",
+        "en": "Everything falls in a slow drift, as on the Moon."
+      },
+      "scene": null,
+      "tools": [
+        "gravity",
+        "ball",
+        "grab"
+      ],
+      "requires": [
+        "gravity-vector",
+        "bodies"
+      ],
+      "science": {
+        "text": {
+          "fr": "Sur la Lune, la gravité de surface vaut environ un sixième de celle de la Terre. Dans le bac, on baisse l'intensité du poids sans changer le temps. Lâchée de la même hauteur, une balle met plus longtemps à arriver. Lancée à la même vitesse, elle monte plus haut.",
+          "en": "On the Moon, surface gravity is about one sixth of Earth's. In the tank, the strength of weight is lowered and time is unchanged. Dropped from the same height, a ball takes longer to arrive. Thrown at the same speed, it rises higher."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Surface gravity",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Surface_gravity"
+          }
+        ]
+      }
+    },
+    {
+      "id": "gravite-inversee",
+      "tranche": "T2",
+      "title": {
+        "fr": "Gravité inversée",
+        "en": "Upside-down gravity"
+      },
+      "summary": {
+        "fr": "Le haut devient le bas : l'eau tombe au plafond.",
+        "en": "Up is down: the water falls to the ceiling."
+      },
+      "scene": null,
+      "tools": [
+        "gravity",
+        "grab"
+      ],
+      "requires": [
+        "gravity-vector"
+      ],
+      "science": {
+        "text": {
+          "fr": "La gravité de surface désigne l'accélération qui définit le bas, vers le centre d'un astre en temps normal. En l'inversant dans le bac, ce bas passe au plafond. L'eau suit cette accélération et quitte le fond.",
+          "en": "Surface gravity is the acceleration that defines down, toward the center of a world in ordinary conditions. Invert it in the tank and that down moves to the ceiling. The water follows the acceleration and leaves the floor."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Surface gravity",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Surface_gravity"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ondes-faraday",
+      "tranche": "T2",
+      "title": {
+        "fr": "Ondes de Faraday",
+        "en": "Faraday waves"
+      },
+      "summary": {
+        "fr": "Secoue le bac vers le haut : des motifs naissent.",
+        "en": "Shake the tank upward: patterns appear on top."
+      },
+      "scene": null,
+      "tools": [
+        "shake"
+      ],
+      "requires": [
+        "shake"
+      ],
+      "science": {
+        "text": {
+          "fr": "Si l'on secoue un liquide de haut en bas, assez fort et à la bonne cadence, sa surface se couvre de vagues stationnaires : les ondes de Faraday. Elles oscillent en général à la moitié de la cadence du secouage. Selon l'amplitude et la fréquence, les motifs forment des lignes, des carrés ou des hexagones.",
+          "en": "Shake a liquid straight up and down, hard enough and at the right rate, and standing waves cover the surface: Faraday waves. They usually oscillate at half the shaking rate. Depending on amplitude and frequency, the pattern forms stripes, squares, or hexagons."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Faraday wave",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Faraday_wave"
+          }
+        ]
+      }
+    },
+    {
+      "id": "soleil-caustiques",
+      "tranche": "T2",
+      "title": {
+        "fr": "Soleil et caustiques",
+        "en": "Sun and caustics"
+      },
+      "summary": {
+        "fr": "Déplace la lumière : des nappes brillantes dansent.",
+        "en": "Move the light: bright sheets dance in the tank."
+      },
+      "scene": null,
+      "tools": [
+        "light",
+        "orbit"
+      ],
+      "requires": [
+        "caustics"
+      ],
+      "science": {
+        "text": {
+          "fr": "Une caustique est l'enveloppe des rayons lumineux qu'une surface courbe concentre. Ici les vagues jouent le rôle de lentilles mouvantes : elles rassemblent la lumière du soleil en nappes brillantes sur le fond. Déplacer la lampe change l'angle des rayons et donc le dessin.",
+          "en": "A caustic is the envelope of light rays that a curved surface concentrates. Here the waves act as moving lenses: they gather sunlight into bright sheets on the bottom. Moving the lamp changes the angle of the rays, and so the pattern."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Caustic (optics)",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Caustic_(optics)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fenetre-snell",
+      "tranche": "T2",
+      "title": {
+        "fr": "Fenêtre de Snell",
+        "en": "Snell's window"
+      },
+      "summary": {
+        "fr": "Passe sous l'eau : le dehors tient dans un disque.",
+        "en": "Go under: the outside world fits in a disk."
+      },
+      "scene": null,
+      "tools": [
+        "orbit"
+      ],
+      "requires": [
+        "underwater"
+      ],
+      "science": {
+        "text": {
+          "fr": "Sous l'eau, en regardant vers le haut, tout l'hémisphère aérien se comprime dans un disque : la fenêtre de Snell. Son bord correspond à l'angle critique, près de 49 degrés pour l'eau. Au-delà, les rayons venus d'en bas ne sortent plus : la surface les renvoie par réflexion totale, comme un miroir.",
+          "en": "Underwater, looking up, the whole above-water hemisphere is compressed into a disk: Snell's window. Its edge is the critical angle, about 49 degrees for water. Beyond it, rays coming from below no longer leave: the surface sends them back by total internal reflection, like a mirror."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Snell's window",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Snell%27s_window"
+          },
+          {
+            "title": "Wikipedia — Total internal reflection",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Total_internal_reflection"
+          }
+        ]
+      }
+    },
+    {
+      "id": "encre",
+      "tranche": "T3",
+      "title": {
+        "fr": "Encre dans l'eau",
+        "en": "Ink in water"
+      },
+      "summary": {
+        "fr": "Pose deux couleurs : elles s'étalent, puis se mêlent.",
+        "en": "Add two colors: they spread, then blend."
+      },
+      "scene": null,
+      "tools": [
+        "matter",
+        "stir"
+      ],
+      "requires": [
+        "dye"
+      ],
+      "science": {
+        "text": {
+          "fr": "L'encre s'étale d'abord sans qu'on la pousse : les colorants diffusent, des zones concentrées vers l'eau claire. Si l'on agite, le mouvement accélère le mélange. Deux encres transparentes se combinent par synthèse soustractive : chacune retire une partie de la lumière, et le mélange en retire davantage. Il est plus sombre que chaque encre seule.",
+          "en": "Ink first spreads without being pushed: the dyes diffuse from concentrated spots into clear water. Stirring speeds the mixing. Two transparent inks combine by subtractive color: each removes part of the light, and the mix removes more. It is darker than either ink alone."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Diffusion",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Diffusion"
+          },
+          {
+            "title": "Wikipedia — Subtractive color",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Subtractive_color"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tour-densite",
+      "tranche": "T3",
+      "title": {
+        "fr": "Tour de densité",
+        "en": "Density tower"
+      },
+      "summary": {
+        "fr": "Sel, eau, huile : verse sans mélanger les couches.",
+        "en": "Salt, water, oil: pour without mixing the layers."
+      },
+      "scene": null,
+      "tools": [
+        "pour"
+      ],
+      "requires": [
+        "salinity",
+        "oil"
+      ],
+      "science": {
+        "text": {
+          "fr": "L'eau salée est plus dense que l'eau douce. Versée doucement au fond, elle y reste : la zone de transition est une halocline. L'huile ne se mélange pas à l'eau. Si elle est moins dense, elle forme la couche du haut. Sans geste brusque, les couches restent empilées.",
+          "en": "Salt water is denser than fresh water. Poured gently at the bottom, it stays there: the transition is a halocline. Oil does not mix with water. If it is less dense, it forms the top layer. Without a rough gesture, the layers stay stacked."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Halocline",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Halocline"
+          },
+          {
+            "title": "Wikipedia — Miscibility",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Miscibility"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vinaigrette",
+      "tranche": "T3",
+      "title": {
+        "fr": "Vinaigrette",
+        "en": "Vinaigrette"
+      },
+      "summary": {
+        "fr": "Agite l'huile et l'eau, puis regarde-les se séparer.",
+        "en": "Shake oil and water, then watch them separate."
+      },
+      "scene": null,
+      "tools": [
+        "shake",
+        "pour",
+        "stir"
+      ],
+      "requires": [
+        "oil",
+        "shake"
+      ],
+      "science": {
+        "text": {
+          "fr": "L'huile et l'eau ne sont pas miscibles : laissées au calme, elles se séparent, l'huile au-dessus si elle est moins dense. Les agiter casse l'huile en gouttelettes dispersées dans l'eau : c'est une émulsion. Sans liant, les gouttes se rejoignent et les deux liquides se séparent à nouveau.",
+          "en": "Oil and water are not miscible: left still, they separate, with the oil on top if it is less dense. Shaking breaks the oil into droplets scattered through the water: that is an emulsion. Without a binder, the drops merge and the two liquids separate again."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Emulsion",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Emulsion"
+          },
+          {
+            "title": "Wikipedia — Miscibility",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Miscibility"
+          }
+        ]
+      }
+    },
+    {
+      "id": "miel",
+      "tranche": "T3",
+      "title": {
+        "fr": "Miel lent",
+        "en": "Slow honey"
+      },
+      "summary": {
+        "fr": "Verse le miel : il file, là où l'eau aurait éclaboussé.",
+        "en": "Pour the honey: it ropes, where water would splash."
+      },
+      "scene": null,
+      "tools": [
+        "pour",
+        "stir"
+      ],
+      "requires": [
+        "viscosity"
+      ],
+      "science": {
+        "text": {
+          "fr": "La viscosité mesure la résistance d'un liquide à l'écoulement. Le miel, très visqueux, se déforme lentement : versé, il forme un fil plutôt qu'une éclaboussure. L'eau, peu visqueuse, répond tout de suite. Agiter le miel demande plus d'effort et le mouvement s'éteint plus vite.",
+          "en": "Viscosity measures how strongly a liquid resists flow. Honey, very viscous, deforms slowly: poured, it forms a rope rather than a splash. Water, slightly viscous, answers at once. Stirring honey takes more effort, and the motion dies down sooner."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Viscosity",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Viscosity"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ecume-bulles",
+      "tranche": "T3",
+      "title": {
+        "fr": "Écume et bulles",
+        "en": "Foam and bubbles"
+      },
+      "summary": {
+        "fr": "Fais de la mousse : les bulles chantent en montant.",
+        "en": "Make foam: the bubbles sing as they rise."
+      },
+      "scene": null,
+      "tools": [
+        "stir"
+      ],
+      "requires": [
+        "diffuse",
+        "audio-events"
+      ],
+      "science": {
+        "text": {
+          "fr": "Une bulle d'air dans l'eau vibre à une fréquence d'autant plus basse que son rayon est grand : c'est la résonance de Minnaert, qui donne aux bulles leur son. À la surface, les bulles coincées forment de l'écume. En mer, des substances dissoutes ralentissent leur éclatement.",
+          "en": "An air bubble in water vibrates at a frequency that falls as its radius grows: that is the Minnaert resonance, which gives bubbles their sound. At the surface, trapped bubbles make foam. At sea, dissolved substances slow their bursting."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Minnaert resonance",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Minnaert_resonance"
+          },
+          {
+            "title": "Wikipedia — Sea foam",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Sea_foam"
+          }
+        ]
+      }
+    },
+    {
+      "id": "doigts-rayleigh",
+      "tranche": "T3",
+      "title": {
+        "fr": "Sel au-dessus",
+        "en": "Salt on top"
+      },
+      "summary": {
+        "fr": "L'eau salée posée dessus perce l'eau douce en doigts.",
+        "en": "Salt water set on top pushes through in fingers."
+      },
+      "scene": null,
+      "tools": [
+        "pour"
+      ],
+      "requires": [
+        "salinity"
+      ],
+      "science": {
+        "text": {
+          "fr": "Une halocline stable a l'eau salée, plus dense, en dessous de l'eau douce. Si l'on renverse cet ordre, l'interface devient instable : c'est l'instabilité de Rayleigh–Taylor. Le liquide lourd descend en doigts, le léger monte entre eux, et les deux finissent par échanger leur place.",
+          "en": "A stable halocline has salt water, which is denser, beneath fresh water. Reverse that order and the interface becomes unstable: this is the Rayleigh–Taylor instability. The heavy liquid falls in fingers, the light liquid rises between them, and the two end up exchanging places."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Rayleigh–Taylor instability",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Rayleigh%E2%80%93Taylor_instability"
+          },
+          {
+            "title": "Wikipedia — Halocline",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Halocline"
+          }
+        ]
+      }
+    },
+    {
+      "id": "eureka",
+      "tranche": "T4",
+      "title": {
+        "fr": "L'eurêka d'Archimède",
+        "en": "Archimedes' eureka"
+      },
+      "summary": {
+        "fr": "Plonge un objet : l'eau qu'il chasse déborde.",
+        "en": "Lower an object: the water it pushes aside spills."
+      },
+      "scene": null,
+      "tools": [
+        "ball",
+        "grab"
+      ],
+      "requires": [
+        "overflow",
+        "bodies"
+      ],
+      "science": {
+        "text": {
+          "fr": "Entrer dans un bain déjà plein fait déborder un volume d'eau égal au volume immergé du corps. C'est ainsi, dit la légende, qu'Archimède put comparer le volume d'une couronne. La poussée qui porte un objet est le poids de ce liquide déplacé, pas le volume lui-même.",
+          "en": "Stepping into an already full bath spills a volume of water equal to the immersed volume of the body. Legend says this is how Archimedes compared the volume of a crown. The force that lifts an object is the weight of that displaced liquid, not the volume itself."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Archimedes' principle",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Archimedes%27_principle"
+          },
+          {
+            "title": "Wikipedia — Buoyancy",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Buoyancy"
+          }
+        ]
+      }
+    },
+    {
+      "id": "seau-newton",
+      "tranche": "T4",
+      "title": {
+        "fr": "Le seau de Newton",
+        "en": "Newton's bucket"
+      },
+      "summary": {
+        "fr": "Fais tourner le bac : l'eau creuse un puits.",
+        "en": "Spin the tank: the water hollows into a well."
+      },
+      "scene": null,
+      "tools": [
+        "stir",
+        "orbit"
+      ],
+      "requires": [
+        "rotation"
+      ],
+      "science": {
+        "text": {
+          "fr": "Au début, le seau tourne et l'eau reste plate. Peu à peu l'eau est entraînée, et sa surface devient un creux : un paraboloïde, bas au centre et haut au bord. Newton voyait dans ce creux la marque d'une rotation absolue, même quand l'eau et le seau tournent ensemble et sont donc immobiles l'un par rapport à l'autre.",
+          "en": "At first the bucket spins and the water stays flat. Gradually the water is dragged along, and its surface becomes a hollow: a paraboloid, low at the center and high at the wall. Newton read that hollow as the sign of absolute rotation, even when water and bucket spin together and so do not move relative to each other."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Bucket argument",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Bucket_argument"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fontaine-colladon",
+      "tranche": "T4",
+      "title": {
+        "fr": "Fontaine de Colladon",
+        "en": "Colladon's fountain"
+      },
+      "summary": {
+        "fr": "Un jet d'eau guide la lumière dans sa courbe.",
+        "en": "A water jet guides the light along its curve."
+      },
+      "scene": null,
+      "tools": [
+        "light",
+        "pour"
+      ],
+      "requires": [
+        "overflow"
+      ],
+      "science": {
+        "text": {
+          "fr": "Jean-Daniel Colladon a montré qu'un jet d'eau courbe peut emporter un faisceau de lumière. Dans le jet, un rayon qui arrive sur la frontière avec l'air au-delà de l'angle critique ne la traverse pas : la réflexion totale le renvoie vers l'intérieur, et il suit la courbe.",
+          "en": "Jean-Daniel Colladon showed that a curved water jet can carry a beam of light. Inside the jet, a ray that meets the boundary with air beyond the critical angle does not cross it: total internal reflection sends it back inward, and it follows the curve."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Jean-Daniel Colladon",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Jean-Daniel_Colladon"
+          },
+          {
+            "title": "Wikipedia — Total internal reflection",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Total_internal_reflection"
+          }
+        ]
+      }
+    },
+    {
+      "id": "goutte-apesanteur",
+      "tranche": "T4",
+      "title": {
+        "fr": "Goutte en apesanteur",
+        "en": "Weightless drop"
+      },
+      "summary": {
+        "fr": "Coupe la gravité : la goutte devient une bille.",
+        "en": "Cut gravity: the drop pulls itself into a bead."
+      },
+      "scene": null,
+      "tools": [
+        "gravity",
+        "pour"
+      ],
+      "requires": [
+        "gravity-vector",
+        "surface-tension"
+      ],
+      "science": {
+        "text": {
+          "fr": "En chute libre, rien ne pèse : l'apesanteur du bac, gravité réglée à zéro, imite cet état. Sans poids pour l'aplatir, une goutte libre prend la forme qui offre le moins de surface pour son volume. La tension de surface la rend sphérique, comme une bille.",
+          "en": "In free fall, nothing has weight: the tank's weightlessness, gravity set to zero, imitates that state. With no weight to flatten it, a free drop takes the shape with the least surface for its volume. Surface tension makes it spherical, like a bead."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Free fall",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Free_fall"
+          },
+          {
+            "title": "Wikipedia — Surface tension",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Surface_tension"
+          }
+        ]
+      }
+    }
+  ]
+}
