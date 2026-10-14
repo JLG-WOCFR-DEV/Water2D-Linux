@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error The measured CLI core is an intentionally dependency-free JavaScript module.
-import {
-  StartupUsageError,
-  createStartupMarkdown,
-  hasRenderedImage,
-  luminanceStandardDeviation,
-  parseStartupArgs,
-  percentile,
-  summarizeNumbers,
-  summarizeRouteRuns,
-} from '../scripts/measureStartupCore.mjs';
+import { StartupUsageError, createStartupMarkdown, hasRenderedImage, luminanceStandardDeviation, parseStartupArgs, percentile, summarizeNumbers, summarizeRouteRuns } from '../scripts/measureStartupCore.mjs';
 
 function pixels(values: number[]) {
   return Uint8ClampedArray.from(values.flatMap(value => [value, value, value, 255]));
