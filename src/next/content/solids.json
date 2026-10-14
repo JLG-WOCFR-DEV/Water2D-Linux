@@ -1,0 +1,210 @@
+{
+  "schema": "water2d.solids",
+  "version": 1,
+  "solids": [
+    {
+      "id": "balsa",
+      "name": {
+        "fr": "Balsa",
+        "en": "Balsa"
+      },
+      "densityKgPerM3": {
+        "value": 160,
+        "source": {
+          "title": "Wikipedia — Balsa",
+          "publisher": "Wikipedia",
+          "year": 2026,
+          "url": "https://en.wikipedia.org/wiki/Balsa"
+        }
+      },
+      "colorSrgb": "#e6d3a8"
+    },
+    {
+      "id": "liege",
+      "name": {
+        "fr": "Liège",
+        "en": "Cork"
+      },
+      "densityKgPerM3": {
+        "value": 225,
+        "source": {
+          "title": "Densities of Solids",
+          "publisher": "The Engineering ToolBox",
+          "year": 2026,
+          "url": "https://www.engineeringtoolbox.com/density-solids-d_1265.html"
+        }
+      },
+      "colorSrgb": "#b38b5d"
+    },
+    {
+      "id": "pin",
+      "name": {
+        "fr": "Pin sylvestre",
+        "en": "Scots pine"
+      },
+      "densityKgPerM3": {
+        "value": 510,
+        "source": {
+          "title": "Wood Species - Densities",
+          "publisher": "The Engineering ToolBox",
+          "year": 2026,
+          "url": "https://www.engineeringtoolbox.com/wood-density-d_40.html"
+        }
+      },
+      "colorSrgb": "#d9b97f"
+    },
+    {
+      "id": "chene",
+      "name": {
+        "fr": "Chêne",
+        "en": "Oak"
+      },
+      "densityKgPerM3": {
+        "value": 720,
+        "source": {
+          "title": "Densities of Solids",
+          "publisher": "The Engineering ToolBox",
+          "year": 2026,
+          "url": "https://www.engineeringtoolbox.com/density-solids-d_1265.html"
+        }
+      },
+      "colorSrgb": "#a5764a"
+    },
+    {
+      "id": "glace",
+      "name": {
+        "fr": "Glace",
+        "en": "Ice"
+      },
+      "densityKgPerM3": {
+        "value": 916.7,
+        "source": {
+          "title": "Wikipedia — Ice",
+          "publisher": "Wikipedia",
+          "year": 2026,
+          "url": "https://en.wikipedia.org/wiki/Ice"
+        }
+      },
+      "colorSrgb": "#e7f3fb"
+    },
+    {
+      "id": "caoutchouc",
+      "name": {
+        "fr": "Caoutchouc naturel",
+        "en": "Natural rubber"
+      },
+      "densityKgPerM3": {
+        "value": 920,
+        "source": {
+          "title": "Wikipedia — Natural rubber",
+          "publisher": "Wikipedia",
+          "year": 2026,
+          "url": "https://en.wikipedia.org/wiki/Natural_rubber"
+        }
+      },
+      "colorSrgb": "#c9a15b"
+    },
+    {
+      "id": "polyethylene",
+      "name": {
+        "fr": "Polyéthylène",
+        "en": "Polyethylene"
+      },
+      "densityKgPerM3": {
+        "value": 953,
+        "source": {
+          "title": "Wikipedia — Polyethylene",
+          "publisher": "Wikipedia",
+          "year": 2026,
+          "url": "https://en.wikipedia.org/wiki/Polyethylene"
+        }
+      },
+      "colorSrgb": "#f3f1ea"
+    },
+    {
+      "id": "pvc",
+      "name": {
+        "fr": "PVC",
+        "en": "PVC"
+      },
+      "densityKgPerM3": {
+        "value": 1380,
+        "source": {
+          "title": "Wikipedia — Polyvinyl chloride",
+          "publisher": "Wikipedia",
+          "year": 2026,
+          "url": "https://en.wikipedia.org/wiki/Polyvinyl_chloride"
+        }
+      },
+      "colorSrgb": "#b7bcc0"
+    },
+    {
+      "id": "verre",
+      "name": {
+        "fr": "Verre",
+        "en": "Glass"
+      },
+      "densityKgPerM3": {
+        "value": 2500,
+        "source": {
+          "title": "Wikipedia — Glass",
+          "publisher": "Wikipedia",
+          "year": 2026,
+          "url": "https://en.wikipedia.org/wiki/Glass"
+        }
+      },
+      "colorSrgb": "#e4eeec"
+    },
+    {
+      "id": "granite",
+      "name": {
+        "fr": "Granit",
+        "en": "Granite"
+      },
+      "densityKgPerM3": {
+        "value": 2700,
+        "source": {
+          "title": "Wikipedia — Granite",
+          "publisher": "Wikipedia",
+          "year": 2026,
+          "url": "https://en.wikipedia.org/wiki/Granite"
+        }
+      },
+      "colorSrgb": "#7a7672"
+    },
+    {
+      "id": "aluminium",
+      "name": {
+        "fr": "Aluminium",
+        "en": "Aluminium"
+      },
+      "densityKgPerM3": {
+        "value": 2700,
+        "source": {
+          "title": "Wikipedia — Aluminium",
+          "publisher": "Wikipedia",
+          "year": 2026,
+          "url": "https://en.wikipedia.org/wiki/Aluminium"
+        }
+      },
+      "colorSrgb": "#d0d4d8"
+    },
+    {
+      "id": "acier",
+      "name": {
+        "fr": "Acier",
+        "en": "Steel"
+      },
+      "densityKgPerM3": {
+        "value": 7900,
+        "source": {
+          "title": "Wikipedia — Steel",
+          "publisher": "Wikipedia",
+          "year": 2026,
+          "url": "https://en.wikipedia.org/wiki/Steel"
+        }
+      },
+      "colorSrgb": "#5e666c"
+    }
+  ]
+}

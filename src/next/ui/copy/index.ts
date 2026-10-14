@@ -1,0 +1,62 @@
+import type { I18n } from '../../params/types';
+
+/** Chargement (V2-16). Une étape par valeur de LoadStage, ton rassurant, pas de jargon technique. */
+export const loadingCopy = {
+  title: { fr: 'Préparation de l\'eau', en: 'Getting the water ready' }, // titre pendant la préparation
+  stageAdapter: { fr: 'Recherche de la carte graphique', en: 'Looking for the graphics card' }, // recherche de la carte graphique
+  stagePipelines: { fr: 'Préparation de l\'eau et de la lumière', en: 'Preparing the water and the light' }, // préparation des calculs de l'eau et de la lumière
+  stageScene: { fr: 'Mise en place du bac et des objets', en: 'Setting up the tank and the objects' }, // mise en place du bac et des objets
+  stageFirstFrame: { fr: 'Première image', en: 'First image' }, // première image
+  stageReady: { fr: 'Prêt', en: 'Ready' }, // prêt
+  progressLabel: { fr: 'Progression de la préparation', en: 'Preparation progress' }, // nom accessible de la barre de progression
+  gpuUnavailableTitle: { fr: 'Votre navigateur n\'offre pas WebGPU', en: 'Your browser does not offer WebGPU' }, // le navigateur n'offre pas WebGPU
+  gpuUnavailableBody: { fr: 'Utilisez un navigateur récent : Chrome, Edge ou Safari. Mettez-le à jour si la simulation ne démarre pas.', en: 'Use a recent browser: Chrome, Edge, or Safari. Update it if the simulation does not start.' }, // explique quoi faire (navigateur récent, Chrome/Edge/Safari récent)
+  faultTitle: { fr: 'La simulation s\'est arrêtée', en: 'The simulation has stopped' }, // la simulation s'est arrêtée en cours de route
+  faultBody: { fr: 'Un souci est survenu pendant la simulation. Vous pouvez réessayer.', en: 'Something went wrong during the simulation. You can try again.' },
+  retry: { fr: 'Réessayer', en: 'Try again' },
+  previousVersion: { fr: 'Ancienne version', en: 'Previous version' }, // lien vers l'atelier actuel (ancienne version)
+} as const satisfies Record<string, I18n>;
+
+/** Accueil par expériences (V2-17). */
+export const playCopy = {
+  homeTitle: { fr: 'Jouer avec l\'eau', en: 'Play with water' }, // titre court, ludique
+  homeSubtitle: { fr: 'Choisissez une expérience et jouez avec l\'eau.', en: 'Choose an experience and play with the water.' }, // une phrase : choisir une expérience et jouer avec l'eau
+  sectionAvailable: { fr: 'Expériences disponibles', en: 'Available experiences' }, // expériences jouables maintenant
+  sectionSoon: { fr: 'Expériences à venir', en: 'Upcoming experiences' }, // expériences à venir
+  playAction: { fr: 'Jouer', en: 'Play' }, // bouton d'une carte
+  soonBadge: { fr: 'Bientôt', en: 'Soon' }, // badge d'une carte pas encore jouable
+  soonExplanation: { fr: 'Cette expérience n\'est pas encore prête. Elle arrivera dans une prochaine version.', en: 'This experience is not ready yet. It will arrive in a future version.' }, // pourquoi ce n'est pas encore jouable (fonction pas encore prête)
+  scienceToggle: { fr: 'Voir l\'explication scientifique', en: 'Show the scientific explanation' }, // afficher l'explication scientifique d'une carte
+  sourcesLabel: { fr: 'Sources', en: 'Sources' }, // libellé de la liste des sources
+  backToExperiences: { fr: 'Retour aux expériences', en: 'Back to experiences' },
+  previousVersion: { fr: 'Ancienne version', en: 'Previous version' }, // lien discret vers l'ancienne version
+  toolsLabel: { fr: 'Outils :', en: 'Tools:' }, // « Outils : » avant la liste
+  toolStir: { fr: 'Agiter', en: 'Stir' },
+  toolGrab: { fr: 'Saisir', en: 'Grab' },
+  toolOrbit: { fr: 'Vue', en: 'View' },
+  toolBall: { fr: 'Balle', en: 'Ball' },
+  toolWaves: { fr: 'Vagues', en: 'Waves' },
+  toolGravity: { fr: 'Gravité', en: 'Gravity' },
+  toolLight: { fr: 'Lumière', en: 'Light' },
+  toolTime: { fr: 'Temps', en: 'Time' },
+  toolShake: { fr: 'Secouer', en: 'Shake' },
+  toolPour: { fr: 'Verser', en: 'Pour' },
+  toolMatter: { fr: 'Matière', en: 'Matter' },
+} as const satisfies Record<string, I18n>;
+
+/** Inspecteur d'objet (V2-19). */
+export const inspectorCopy = {
+  title: { fr: 'Détails de l\'objet', en: 'Object details' }, // titre de l'inspecteur d'un objet
+  material: { fr: 'Matière', en: 'Material' },
+  density: { fr: 'Densité', en: 'Density' }, // libellé, unité affichée à part (kg/m³)
+  mass: { fr: 'Masse', en: 'Mass' },
+  size: { fr: 'Taille', en: 'Size' },
+  floats: { fr: 'Flotte', en: 'Floats' }, // prédiction : flotte
+  neutral: { fr: 'Entre deux eaux', en: 'Neither sinks nor floats' }, // prédiction : reste entre deux eaux
+  sinks: { fr: 'Coule', en: 'Sinks' }, // prédiction : coule
+  predictionHint: { fr: 'Cette prédiction compare la densité de l\'objet à celle du liquide.', en: 'This prediction compares the density of the object with that of the liquid.' }, // la prédiction compare la densité de l'objet à celle du liquide
+  lift: { fr: 'Remonter à la surface', en: 'Lift to the surface' }, // remonter l'objet à la surface
+  remove: { fr: 'Retirer', en: 'Remove' },
+  add: { fr: 'Ajouter', en: 'Add' },
+  limitReached: { fr: 'Limite de 8 objets atteinte.', en: 'Limit of 8 objects reached.' }, // nombre maximal d'objets atteint (8)
+} as const satisfies Record<string, I18n>;

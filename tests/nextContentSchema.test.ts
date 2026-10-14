@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import shippedExperiences from '../src/next/content/experiences.json' with { type: 'json' };
+import shippedSolids from '../src/next/content/solids.json' with { type: 'json' };
 import { validateChallenges, validateExperiences, validateLiquids, validateSolids } from '../src/next/content/schema';
 
 const source = { title: 'CRC Handbook of Chemistry and Physics, 104th ed.', publisher: 'CRC Press', year: 2023, url: 'https://hbcp.chemnetbase.com/' };
@@ -69,5 +70,14 @@ describe('content schemas (V2-01)', () => {
       if (experience.tranche === 'T1') expect(experience.requires.every(capability => capability === 'bodies' || capability === 'waves')).toBe(true);
       if (experience.scene !== null) expect(t1Scenes.has(experience.scene)).toBe(true);
     }
+  });
+
+  it('validates the shipped solids (V2-1C) and orders them light to heavy', () => {
+    const result = validateSolids(shippedSolids);
+    if (!result.ok) throw new Error(result.detail);
+    expect(result.value.length).toBeGreaterThanOrEqual(10);
+    const densities = result.value.map(solid => solid.densityKgPerM3.value);
+    expect(densities).toEqual([...densities].sort((a, b) => a - b));
+    expect(result.value.some(solid => solid.densityKgPerM3.value < 1000) && result.value.some(solid => solid.densityKgPerM3.value > 1000)).toBe(true);
   });
 });
