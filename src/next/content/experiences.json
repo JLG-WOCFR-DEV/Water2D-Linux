@@ -10,7 +10,7 @@
         "en": "The still tank"
       },
       "summary": {
-        "fr": "Regarde l'eau immobile, puis touche-la du doigt.",
+        "fr": "Regardez l'eau immobile, puis touchez-la du doigt.",
         "en": "Watch the water sit still, then touch it."
       },
       "scene": "calme",
@@ -29,7 +29,7 @@
         "en": "Drop a ball"
       },
       "summary": {
-        "fr": "Lâche-la : elle plonge, remonte, ou coule ?",
+        "fr": "Lâchez-la : plonge-t-elle, remonte-t-elle ou coule-t-elle ?",
         "en": "Let go: does it plunge, rise, or sink?"
       },
       "scene": "lacher-balle",
@@ -69,7 +69,7 @@
         "en": "Wood and stone"
       },
       "summary": {
-        "fr": "Le bois flotte, la pierre coule. Devine avant d'essayer.",
+        "fr": "Le bois flotte, la pierre coule. Devinez avant d'essayer.",
         "en": "Wood floats, stone sinks. Guess before you try."
       },
       "scene": "bois-pierre",
@@ -109,7 +109,7 @@
         "en": "Make waves"
       },
       "summary": {
-        "fr": "Pousse l'eau : la vague traverse le bac et revient.",
+        "fr": "Poussez l'eau : la vague traverse le bac et revient.",
         "en": "Push the water: the wave crosses the tank and returns."
       },
       "scene": "vagues",
@@ -183,7 +183,7 @@
         "en": "The duck"
       },
       "summary": {
-        "fr": "Pose le canard : il reste haut sur l'eau.",
+        "fr": "Posez le canard : il reste haut sur l'eau.",
         "en": "Set the duck down: it sits high on the water."
       },
       "scene": "canard",
@@ -328,7 +328,7 @@
         "en": "Faraday waves"
       },
       "summary": {
-        "fr": "Secoue le bac vers le haut : des motifs naissent.",
+        "fr": "Secouez le bac vers le haut : des motifs naissent.",
         "en": "Shake the tank upward: patterns appear on top."
       },
       "scene": null,
@@ -361,7 +361,7 @@
         "en": "Sun and caustics"
       },
       "summary": {
-        "fr": "Déplace la lumière : des nappes brillantes dansent.",
+        "fr": "Déplacez la lumière : des nappes brillantes dansent.",
         "en": "Move the light: bright sheets dance in the tank."
       },
       "scene": null,
@@ -395,7 +395,7 @@
         "en": "Snell's window"
       },
       "summary": {
-        "fr": "Passe sous l'eau : le dehors tient dans un disque.",
+        "fr": "Passez sous l'eau : le dehors tient dans un disque.",
         "en": "Go under: the outside world fits in a disk."
       },
       "scene": null,
@@ -434,7 +434,7 @@
         "en": "Ink in water"
       },
       "summary": {
-        "fr": "Pose deux couleurs : elles s'étalent, puis se mêlent.",
+        "fr": "Posez deux couleurs : elles s'étalent, puis se mêlent.",
         "en": "Add two colors: they spread, then blend."
       },
       "scene": null,
@@ -514,7 +514,7 @@
         "en": "Vinaigrette"
       },
       "summary": {
-        "fr": "Agite l'huile et l'eau, puis regarde-les se séparer.",
+        "fr": "Agitez l'huile et l'eau, puis regardez-les se séparer.",
         "en": "Shake oil and water, then watch them separate."
       },
       "scene": null,
@@ -556,7 +556,7 @@
         "en": "Slow honey"
       },
       "summary": {
-        "fr": "Verse le miel : il file, là où l'eau aurait éclaboussé.",
+        "fr": "Versez le miel : il file, là où l'eau aurait éclaboussé.",
         "en": "Pour the honey: it ropes, where water would splash."
       },
       "scene": null,
@@ -590,7 +590,7 @@
         "en": "Foam and bubbles"
       },
       "summary": {
-        "fr": "Fais de la mousse : les bulles chantent en montant.",
+        "fr": "Faites de la mousse : les bulles chantent en montant.",
         "en": "Make foam: the bubbles sing as they rise."
       },
       "scene": null,
@@ -669,7 +669,7 @@
         "en": "Archimedes' eureka"
       },
       "summary": {
-        "fr": "Plonge un objet : l'eau qu'il chasse déborde.",
+        "fr": "Plongez un objet : l'eau qu'il chasse déborde.",
         "en": "Lower an object: the water it pushes aside spills."
       },
       "scene": null,
@@ -710,7 +710,7 @@
         "en": "Newton's bucket"
       },
       "summary": {
-        "fr": "Fais tourner le bac : l'eau creuse un puits.",
+        "fr": "Faites tourner le bac : l'eau creuse un puits.",
         "en": "Spin the tank: the water hollows into a well."
       },
       "scene": null,
@@ -784,7 +784,7 @@
         "en": "Weightless drop"
       },
       "summary": {
-        "fr": "Coupe la gravité : la goutte devient une bille.",
+        "fr": "Coupez la gravité : la goutte devient une bille.",
         "en": "Cut gravity: the drop pulls itself into a bead."
       },
       "scene": null,

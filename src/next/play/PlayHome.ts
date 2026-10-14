@@ -40,7 +40,7 @@ function ExperienceCard({ definition, focusOnMount }: { definition: ExperienceDe
 }
 
 function ExperienceGrid({ definitions, focusId }: { definitions: readonly ExperienceDef[]; focusId: string | null }) {
-  return h('div', { class: 'play-grid', role: 'list', onKeyDown: (event: KeyboardEvent) => {
+  return h('div', { class: 'play-grid', onKeyDown: (event: KeyboardEvent) => {
     const cards = Array.from((event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(':scope > .play-card'));
     const current = cards.indexOf(event.target as HTMLElement);
     const next = navigationIndex(event.key, current, cards.length);

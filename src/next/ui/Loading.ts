@@ -86,14 +86,14 @@ export function Loading(props: LoadingProps): VNode | null {
   if (view.kind === 'hidden') return null;
   const background = props.posterUrl ? { backgroundImage: `url("${props.posterUrl}")` } : undefined;
   if (view.kind === 'gpu-unavailable') {
-    return h('main', { class: 'loading-view', style: background },
+    return h('div', { class: 'loading-view', style: background },
       h('section', { class: 'loading-panel', 'aria-labelledby': 'loading-gpu-title' },
         h('h1', { id: 'loading-gpu-title', tabIndex: -1 }, localized(loadingCopy.gpuUnavailableTitle)),
         h('p', null, localized(loadingCopy.gpuUnavailableBody)),
         h('a', { class: 'ui-button ui-secondary', href: props.previousHref }, localized(loadingCopy.previousVersion)))) as VNode;
   }
   if (view.kind === 'fault') {
-    return h('main', { class: 'loading-view', style: background },
+    return h('div', { class: 'loading-view', style: background },
       h('section', { class: 'loading-panel', 'aria-labelledby': 'loading-fault-title' },
         h('h1', { id: 'loading-fault-title', tabIndex: -1 }, localized(loadingCopy.faultTitle)),
         h('p', null, localized(loadingCopy.faultBody)),
@@ -101,7 +101,7 @@ export function Loading(props: LoadingProps): VNode | null {
           h('button', { class: 'ui-button ui-primary', type: 'button', onClick: props.onRetry }, localized(loadingCopy.retry)),
           h('a', { class: 'ui-button ui-secondary', href: props.previousHref }, localized(loadingCopy.previousVersion))))) as VNode;
   }
-  return h('main', { class: 'loading-view', style: background },
+  return h('div', { class: 'loading-view', style: background },
     h('section', { class: 'loading-panel', 'aria-labelledby': 'loading-title' },
       h('h1', { id: 'loading-title' }, localized(loadingCopy.title)),
       h('p', { class: 'loading-stage' }, localized(view.stageText)),

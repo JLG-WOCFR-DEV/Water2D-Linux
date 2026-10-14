@@ -7,6 +7,7 @@ import { initializeUi, say, ui } from './state';
 import { PlayHome } from '../play/PlayHome';
 import { experienceState, loadExperiences, routeOf } from '../play/model';
 import { PREVIEW_CAPABILITIES } from '../liquid/capabilities';
+import { playCopy } from './copy';
 import './tokens.css';
 import './components.css';
 import './pages.css';
@@ -36,7 +37,7 @@ function PlayExperienceRoute({ id }: { readonly id: string }) {
     return h(PlayHome, { focusId: id });
   }
   return h('div', null, h('div', { class: 'play-experience-banner' },
-    h('a', { href: '#/play' }, say('Retour aux expériences', 'Back to experiences')),
+    h('a', { href: '#/play' }, say(playCopy.backToExperiences.fr, playCopy.backToExperiences.en)),
     h('strong', null, say(definition.title.fr, definition.title.en))), h(WaterRoute, null));
 }
 
