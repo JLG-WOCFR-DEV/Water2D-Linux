@@ -4,6 +4,9 @@ import { Styleguide } from './Styleguide';
 import { Shell } from './Shell';
 import { Toast } from './overlays';
 import { initializeUi, say, ui } from './state';
+import { PlayHome } from '../play/PlayHome';
+import { experienceState, loadExperiences, routeOf } from '../play/model';
+import { PREVIEW_CAPABILITIES } from '../liquid/capabilities';
 import './tokens.css';
 import './components.css';
 import './pages.css';
@@ -25,15 +28,32 @@ function WaterRoute() {
       error && h('a', { class: 'ui-button', href: '/?engine=next#/prototype' }, say('Ouvrir l’atelier CPU', 'Open CPU workshop'))));
 }
 
+function PlayExperienceRoute({ id }: { readonly id: string }) {
+  const definition = loadExperiences().find(experience => experience.id === id);
+  const soon = !definition || experienceState(definition, PREVIEW_CAPABILITIES) === 'soon';
+  useEffect(() => { if (soon) location.hash = '#/play'; }, [soon]);
+  if (soon) {
+    return h(PlayHome, { focusId: id });
+  }
+  return h('div', null, h('div', { class: 'play-experience-banner' },
+    h('a', { href: '#/play' }, say('Retour aux expériences', 'Back to experiences')),
+    h('strong', null, say(definition.title.fr, definition.title.en))), h(WaterRoute, null));
+}
+
 function App() {
   const [route, setRoute] = useState(location.hash);
+  const [returnFocusId, setReturnFocusId] = useState<string | null>(null);
   const locale = ui.params.locale.value;
   useEffect(() => { const change = () => setRoute(location.hash); window.addEventListener('hashchange', change); return () => window.removeEventListener('hashchange', change); }, []);
-  useEffect(() => { document.title = route === '#/styleguide' ? say('Water2D · Composants', 'Water2D · Components') : say('Water2D · Atelier', 'Water2D · Workshop'); }, [route, locale]);
+  const playRoute = routeOf(route);
+  useEffect(() => { if (playRoute.kind === 'experience') setReturnFocusId(playRoute.id); }, [route]);
+  useEffect(() => { document.title = route === '#/styleguide' ? say('Water2D · Composants', 'Water2D · Components')
+    : playRoute.kind === 'home' || playRoute.kind === 'experience' ? say('Water2D · Expériences', 'Water2D · Experiences') : say('Water2D · Atelier', 'Water2D · Workshop'); }, [route, locale, playRoute.kind]);
   return h('div', null, h('a', { href: '#main', class: 'ui-skip', onClick: (event: Event) => {
     event.preventDefault(); document.getElementById('main')?.focus();
   } }, say('Aller au contenu', 'Skip to content')),
-    route === '#/styleguide' ? h(Styleguide, null) : route === '#/water' ? h(WaterRoute, null) : h(Shell, null), h(Toast, null));
+    route === '#/styleguide' ? h(Styleguide, null) : route === '#/water' ? h(WaterRoute, null)
+      : playRoute.kind === 'home' ? h(PlayHome, { focusId: returnFocusId }) : playRoute.kind === 'experience' ? h(PlayExperienceRoute, { id: playRoute.id }) : h(Shell, null), h(Toast, null));
 }
 /** Importing a shared chunk must not initialize a UI on the historical route. */
 export function mountNextApp(): void {
