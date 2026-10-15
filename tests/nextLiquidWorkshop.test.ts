@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GRAVITY_PRESETS, nextRate, shortcutFor, toPointerEvent, visibleTools } from '../src/next/ui/LiquidWorkshop';
+import { GRAVITY_PRESETS, nextRate, pointerToolFor, shortcutFor, toPointerEvent, visibleTools } from '../src/next/ui/LiquidWorkshop';
 
 describe('liquid workshop pure model', () => {
   it('exposes the four specified gravity presets', () => {
@@ -13,9 +13,18 @@ describe('liquid workshop pure model', () => {
   });
 
   it('shows only authored, supported actions while keeping view and time controls', () => {
-    expect(visibleTools(['waves', 'gravity-vector'], ['stir', 'waves'])).toEqual(['stir', 'orbit', 'waves', 'pause', 'rate']);
+    expect(visibleTools(['bodies', 'waves', 'gravity-vector'], ['stir', 'grab', 'ball', 'waves', 'gravity']))
+      .toEqual(['stir', 'grab', 'orbit', 'ball', 'waves', 'gravity', 'pause', 'rate']);
+    expect(visibleTools(['waves', 'gravity-vector'], ['stir', 'grab', 'ball', 'waves'])).toEqual(['stir', 'orbit', 'waves', 'pause', 'rate']);
     expect(visibleTools(['waves'], ['gravity'])).toEqual(['orbit', 'pause', 'rate']);
     expect(visibleTools(['gravity-vector'], ['gravity', 'grab'])).toEqual(['orbit', 'gravity', 'pause', 'rate']);
+  });
+
+  it('maps right click and pointer tools while refusing an empty grab', () => {
+    expect(pointerToolFor(2, 'grab', false)).toBe('orbit');
+    expect(pointerToolFor(0, 'grab', true)).toBe('grab');
+    expect(pointerToolFor(0, 'grab', false)).toBeNull();
+    expect(pointerToolFor(0, 'stir', false)).toBe('stir');
   });
 
   it('converts pointer coordinates, tilt and event time without making a simulation step', () => {

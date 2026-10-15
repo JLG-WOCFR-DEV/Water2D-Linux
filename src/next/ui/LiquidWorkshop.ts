@@ -1,13 +1,16 @@
 import { h } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { ExperienceTool } from '../content/schema';
+import type { ExperienceTool, SolidDef } from '../content/schema';
+import solidsDocument from '../content/solids.json';
 import type { ToolPointerEvent } from '../contracts/tools';
-import type { LiquidCapability, LiquidStatus, LiquidTool, PlaybackRate, TimeControl } from '../liquid/api';
+import { LIQUID_LIMITS, type LiquidCapability, type LiquidStatus, type LiquidTool, type PlaybackRate, type TimeControl } from '../liquid/api';
 import { LiquidRuntime } from '../liquid/runtime';
 import type { I18n } from '../params/types';
 import type { SceneDoc4 } from '../scene-v2/types';
+import { BodyInspector } from './BodyInspector';
 import { Loading } from './Loading';
-import { liquidWorkshopCopy } from './copy';
+import { inspectorCopy, liquidWorkshopCopy } from './copy';
+import { Dialog, Inspector } from './overlays';
 import { Icon } from './primitives';
 import { say } from './state';
 import './liquidWorkshop.css';
@@ -20,9 +23,11 @@ export const GRAVITY_PRESETS = [
 ] as const;
 export type GravityPresetId = typeof GRAVITY_PRESETS[number]['id'];
 
-export type LiquidWorkshopTool = 'stir' | 'orbit' | 'waves' | 'gravity' | 'pause' | 'rate';
-type PointerTool = Extract<LiquidTool, 'stir' | 'orbit'>;
+export type LiquidWorkshopTool = 'stir' | 'grab' | 'orbit' | 'ball' | 'waves' | 'gravity' | 'pause' | 'rate';
+type PointerTool = LiquidTool;
 const RATES: readonly PlaybackRate[] = [1, 0.5, 0.25, 0.1];
+const solids = solidsDocument.solids as readonly SolidDef[];
+const pin = solids.find(material => material.id === 'pin');
 
 export function nextRate(rate: PlaybackRate): PlaybackRate {
   return RATES[(RATES.indexOf(rate) + 1) % RATES.length];
@@ -31,11 +36,19 @@ export function nextRate(rate: PlaybackRate): PlaybackRate {
 export function visibleTools(capabilities: readonly LiquidCapability[], tools: readonly ExperienceTool[]): readonly LiquidWorkshopTool[] {
   const visible: LiquidWorkshopTool[] = [];
   if (tools.includes('stir')) visible.push('stir');
+  if (tools.includes('grab') && capabilities.includes('bodies')) visible.push('grab');
   visible.push('orbit');
+  if (tools.includes('ball') && capabilities.includes('bodies')) visible.push('ball');
   if (tools.includes('waves') && capabilities.includes('waves')) visible.push('waves');
   if (tools.includes('gravity') && capabilities.includes('gravity-vector')) visible.push('gravity');
   visible.push('pause', 'rate');
   return visible;
+}
+
+export function pointerToolFor(button: number, tool: PointerTool, hasBodyUnderPointer: boolean): PointerTool | null {
+  if (button === 2) return 'orbit';
+  if (tool === 'grab') return hasBodyUnderPointer ? 'grab' : null;
+  return tool;
 }
 
 export interface PointerEventLike {
@@ -90,8 +103,12 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
   const [tool, setTool] = useState<PointerTool>(() => tools.includes('stir') ? 'stir' : 'orbit');
   const [help, setHelp] = useState<LiquidWorkshopTool>(tool);
   const [gravity, setGravity] = useState<GravityPresetId>(() => presetFor(scene.gravityMPerSecond2));
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [mobile, setMobile] = useState(false);
   const visible = visibleTools(status?.capabilities ?? [], tools);
   const ready = status?.phase === 'ready';
+  const limitReached = (status?.bodies.length ?? 0) >= LIQUID_LIMITS.maxBodies;
+  const showBallLimit = visible.includes('ball') && limitReached;
   const timeRef = useRef(time); timeRef.current = time;
   const visibleRef = useRef(visible); visibleRef.current = visible;
 
@@ -104,6 +121,7 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     setTool(tools.includes('stir') ? 'stir' : 'orbit');
     setHelp(tools.includes('stir') ? 'stir' : 'orbit');
     setGravity(presetFor(scene.gravityMPerSecond2));
+    setSelectedId(null);
     const detach = instance.subscribe(next => {
       if (!mounted) return;
       setStatus(next); setTime(instance.time());
@@ -120,6 +138,13 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
       if (runtimeRef.current === instance) runtimeRef.current = null;
     };
   }, [scene, retry]);
+
+  useEffect(() => {
+    const query = matchMedia('(max-width: 760px)');
+    const update = () => setMobile(query.matches);
+    update(); query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
 
   const refreshTime = (instance: LiquidRuntime) => setTime(instance.time());
   const togglePause = () => {
@@ -141,6 +166,17 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     if (runtimeRef.current?.setGravity(preset.gravity).ok) setGravity(id);
     setHelp('gravity');
   };
+  const selectBody = (id: string | null) => {
+    setSelectedId(id);
+    if (id === null) queueMicrotask(() => canvas.current?.focus());
+  };
+  const addBall = () => {
+    const instance = runtimeRef.current;
+    if (!instance || !pin) return;
+    const result = instance.addBody({ shape: 'sphere', sizeMetres: 0.025, densityKgPerM3: pin.densityKgPerM3.value });
+    if (result.ok) setSelectedId(result.value);
+    setHelp('ball');
+  };
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
@@ -160,14 +196,21 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
   const pointer = (event: PointerEvent, phase: ToolPointerEvent['phase']) => {
     if (!ready) return;
     event.preventDefault();
+    const translated = toPointerEvent(event, canvas.current!.getBoundingClientRect(), phase);
     let pointerTool = activePointers.current.get(event.pointerId);
     if (phase === 'start') {
-      pointerTool = event.button === 2 || tool === 'orbit' ? 'orbit' : 'stir';
+      let bodyId: string | null = null;
+      if (event.button !== 2 && tool === 'grab') {
+        bodyId = runtimeRef.current?.bodyAt(translated.canvasCssPixels) ?? null;
+        selectBody(bodyId);
+      }
+      pointerTool = pointerToolFor(event.button, tool, bodyId !== null) ?? undefined;
+      if (!pointerTool) return;
       activePointers.current.set(event.pointerId, pointerTool);
       canvas.current?.setPointerCapture(event.pointerId);
     }
     if (!pointerTool) return;
-    runtimeRef.current?.pointer(toPointerEvent(event, canvas.current!.getBoundingClientRect(), phase), pointerTool);
+    runtimeRef.current?.pointer(translated, pointerTool);
     if (phase === 'end' || phase === 'cancel') activePointers.current.delete(event.pointerId);
   };
   const chooseTool = (next: PointerTool) => { setTool(next); setHelp(next); };
@@ -191,8 +234,14 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
       h('div', { class: 'ui-toolbar liquid-workshop-toolbar', role: 'toolbar', 'aria-label': text(liquidWorkshopCopy.dockLabel) },
         visible.includes('stir') && h('button', { type: 'button', disabled: !ready, 'aria-pressed': tool === 'stir', onClick: () => chooseTool('stir') },
           h(Icon, { name: 'waves' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.stir))),
+        visible.includes('grab') && h('button', { type: 'button', disabled: !ready, 'aria-pressed': tool === 'grab', onClick: () => chooseTool('grab') },
+          h(Icon, { name: 'hand' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.grab))),
         visible.includes('orbit') && h('button', { type: 'button', disabled: !ready, 'aria-pressed': tool === 'orbit', onClick: () => chooseTool('orbit') },
           h(Icon, { name: 'select' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.orbit))),
+        visible.includes('ball') && h('button', { type: 'button', disabled: !ready || limitReached, onClick: addBall,
+          'aria-describedby': showBallLimit ? 'liquid-ball-limit' : undefined,
+          title: limitReached ? text(inspectorCopy.limitReached) : text(liquidWorkshopCopy.ballHint) },
+          h(Icon, { name: 'plus' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.ball))),
         visible.includes('waves') && h('button', { type: 'button', disabled: !ready, onClick: makeWave },
           h(Icon, { name: 'waves' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.waves))),
         visible.includes('gravity') && h('details', { class: 'liquid-gravity-menu', onToggle: () => setHelp('gravity') },
@@ -205,7 +254,13 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
           h(Icon, { name: time.paused ? 'play' : 'pause' }), h('span', { class: 'ui-tool-label' }, text(time.paused ? liquidWorkshopCopy.resume : liquidWorkshopCopy.pause))),
         visible.includes('rate') && h('button', { type: 'button', disabled: !ready, onClick: changeRate, 'aria-label': `${text(liquidWorkshopCopy.speed)} ×${time.rate}` },
           h('span', { class: 'liquid-rate', 'aria-hidden': true }, `×${time.rate}`), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.speed)))),
-      h('p', { id: 'liquid-help', class: 'liquid-workshop-help' }, text(helpCopy))),
+      h('p', { id: 'liquid-help', class: 'liquid-workshop-help' }, text(helpCopy)),
+      showBallLimit && h('p', { id: 'liquid-ball-limit', class: 'liquid-workshop-help' }, text(inspectorCopy.limitReached))),
+    runtime && selectedId && !mobile && h(Inspector, { title: text(inspectorCopy.title), onClose: () => selectBody(null) },
+      h(BodyInspector, { runtime, selectedId, onSelect: selectBody })),
+    runtime && h(Dialog, { open: mobile && selectedId !== null, onClose: () => selectBody(null), title: text(inspectorCopy.title), sheet: true,
+      returnFocus: () => canvas.current },
+      mobile && selectedId && h(BodyInspector, { runtime, selectedId, onSelect: selectBody })),
     runtime && status?.phase !== 'ready' && h(Loading, { source: runtime, gpuAvailable: !!navigator.gpu,
       onRetry: () => setRetry(value => value + 1), previousHref: '/' }));
 }
