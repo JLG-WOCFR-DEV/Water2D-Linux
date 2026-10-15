@@ -16,7 +16,7 @@ struct Params {
   hi: vec4f,       // interior upper walls (cells)
   sim: vec4f,      // dt s, fixed-point scale, rest density (particles/cell), particle radius for phi (cells)
   gravity: vec4f,  // xyz cells/s^2
-  solver: vec4f,   // SOR omega, max speed cells/s, unused, unused
+  solver: vec4f,   // SOR omega, max speed cells/s, FLIP ratio, unused
   flags: vec4u,    // red/black colour, impulse count, body slots, unused
 }
 // Rigid sphere (V2-12). Cells and cells/s; k = water mass of one cell / body mass, so a = k * sum(p n) (+ gravity).
@@ -42,6 +42,7 @@ struct Impulses { items: array<Impulse, 16> }
 @group(0) @binding(9) var<uniform> impulses: Impulses;
 @group(0) @binding(10) var<storage, read_write> bodies: array<Body, 8>;
 @group(0) @binding(11) var<storage, read_write> bodyForces: array<atomic<i32>, 32>; // 4 per body, fixed point x 256
+@group(0) @binding(12) var<storage, read_write> faceVelOld: array<vec4f>;      // transferred velocity before forces (FLIP reference)
 
 const WG = 64u;
 
@@ -147,8 +148,14 @@ fn faces(@builtin(global_invocation_id) id: vec3u) {
     let b = id.x * 6u + u32(a) * 2u;
     let w = dec(atomicLoad(&faceAcc[b + 1u]));
     if (w > 1e-6) {
-      v[a] = dec(atomicLoad(&faceAcc[b])) / w + P.gravity[a] * P.sim.x;
+      v[a] = dec(atomicLoad(&faceAcc[b])) / w;
       bits |= 1u << u32(a);
+    }
+  }
+  faceVelOld[id.x] = vec4f(v, f32(bits));
+  for (var a = 0; a < 3; a++) {
+    if ((bits & (1u << u32(a))) != 0u && !(cellSolid(n) || cellSolid(n - axisCell(a))) && bodyAt(n) < 0 && bodyAt(n - axisCell(a)) < 0) {
+      v[a] += P.gravity[a] * P.sim.x;
     }
   }
   faceVel[id.x] = vec4f(v, f32(bits));
@@ -224,6 +231,7 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
     let shift = 0.5 * axisUnit(a);
     let W = weights(p.pos.xyz + shift);
     var sum = 0.0;
+    var sumOld = 0.0;
     var total = 0.0;
     var row = vec3f(0.0);
     for (var i = 0; i < 3; i++) { for (var j = 0; j < 3; j++) { for (var k = 0; k < 3; k++) {
@@ -233,10 +241,12 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
       if ((u32(f.w) & (1u << u32(a))) == 0u) { continue; }
       let w = W.w[i].x * W.w[j].y * W.w[k].z;
       sum += w * f[a];
+      sumOld += w * faceVelOld[faceIndex(n)][a];
       row += w * f[a] * (vec3f(n) + 0.5 - shift - p.pos.xyz);
       total += w;
     }}}
-    if (total > 1e-6) { v[a] = sum / total; rows[a] = 4.0 * row / total; }
+    // APIC velocity plus a FLIP share of the particle's own history: less numerical damping of waves
+    if (total > 1e-6) { v[a] = sum / total + P.solver.z * (p.vel[a] - sumOld / total); rows[a] = 4.0 * row / total; }
   }
   // Safety bound on transport (not a display-rate lever): never move more than the configured speed.
   let speed = length(v);

@@ -13,8 +13,10 @@ export interface ApicTier {
   readonly pressureSweeps: number;
   /** Free-surface offset of the ghost fluid beyond the nearest particle, in cells (V2-11). */
   readonly phiRadiusCells?: number;
+  /** FLIP share of the velocity update (0 = pure APIC); 0.5 halves wave damping without surface noise (V2-11). */
+  readonly flipRatio?: number;
 }
-export const DEFAULT_TIER: ApicTier = { targetParticles: 65_536, substepsPerQuantum: 2, pressureSweeps: 40 };
+export const DEFAULT_TIER: ApicTier = { targetParticles: 65_536, substepsPerQuantum: 2, pressureSweeps: 40, flipRatio: 0.5 };
 
 export interface ApicLayout {
   readonly dxMetres: number;

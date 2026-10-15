@@ -55,7 +55,7 @@ export class ApicSim3d {
   private readonly cells: number;
   private readonly faceNodes: number;
   private readonly particles: GPUBuffer;
-  private readonly buffers: Record<'faceAcc' | 'cellCount' | 'faceVel' | 'pressure' | 'rhs' | 'cellType' | 'phiAcc', GPUBuffer>;
+  private readonly buffers: Record<'faceAcc' | 'cellCount' | 'faceVel' | 'faceVelOld' | 'pressure' | 'rhs' | 'cellType' | 'phiAcc', GPUBuffer>;
   private readonly params: [GPUBuffer, GPUBuffer];
   private readonly impulseBuffer: GPUBuffer;
   private readonly bodyBuffer: GPUBuffer;
@@ -86,7 +86,7 @@ export class ApicSim3d {
     const make = (label: string, bytes: number) => device.createBuffer({ label: `apic ${label}`, size: Math.max(16, bytes), usage: storage });
     this.buffers = {
       faceAcc: make('faceAcc', this.faceNodes * 24), cellCount: make('cellCount', this.cells * 4),
-      faceVel: make('faceVel', this.faceNodes * 16), pressure: make('pressure', this.cells * 4),
+      faceVel: make('faceVel', this.faceNodes * 16), faceVelOld: make('faceVelOld', this.faceNodes * 16), pressure: make('pressure', this.cells * 4),
       rhs: make('rhs', this.cells * 4), cellType: make('cellType', this.cells * 4), phiAcc: make('phiAcc', this.cells * 4),
     };
     this.params = [0, 1].map(colour => device.createBuffer({ label: `apic params ${colour}`, size: PARAM_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })) as [GPUBuffer, GPUBuffer];
@@ -129,7 +129,7 @@ export class ApicSim3d {
       f.set([hi[0], hi[1], hi[2], 0], 8);
       f.set([this.dtSubstep, FIXED_POINT_SCALE, PARTICLES_PER_CELL, this.tier.phiRadiusCells ?? PHI_RADIUS_CELLS], 12);
       f.set([...this.gravityCells, 0], 16);
-      f.set([SOR_OMEGA, MAX_SPEED_M_PER_S / dxMetres, 0, 0], 20);
+      f.set([SOR_OMEGA, MAX_SPEED_M_PER_S / dxMetres, this.tier.flipRatio ?? 0, 0], 20);
       u.set([colour, impulseCount, this.bodySlots, 0], 24);
       this.device.queue.writeBuffer(this.params[colour], 0, data);
     }
@@ -152,13 +152,13 @@ export class ApicSim3d {
     bind('applyImpulses', 'applyImpulses', { 0: P, 1: this.particles, 9: this.impulseBuffer });
     bind('p2g', 'p2g', { 0: P, 1: this.particles, 2: b.faceAcc, 3: b.cellCount, 8: b.phiAcc });
     const B = this.bodyBuffer, BF = this.bodyForceBuffer;
-    bind('faces', 'faces', { 0: P, 2: b.faceAcc, 4: b.faceVel, 10: B });
+    bind('faces', 'faces', { 0: P, 2: b.faceAcc, 4: b.faceVel, 10: B, 12: b.faceVelOld });
     bind('cells', 'cells', { 0: P, 4: b.faceVel, 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc, 10: B });
     for (const colour of [0, 1]) bind('pressureSweep', `pressure${colour}`, { 0: this.params[colour], 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc });
     bind('project', 'project', { 0: P, 4: b.faceVel, 5: b.pressure, 7: b.cellType, 8: b.phiAcc });
     bind('accumulateBodyForces', 'accumulateBodyForces', { 0: P, 5: b.pressure, 7: b.cellType, 10: B, 11: BF });
     bind('integrateBodies', 'integrateBodies', { 0: P, 10: B, 11: BF });
-    bind('g2p', 'g2p', { 0: P, 1: this.particles, 3: b.cellCount, 4: b.faceVel, 10: B });
+    bind('g2p', 'g2p', { 0: P, 1: this.particles, 3: b.cellCount, 4: b.faceVel, 10: B, 12: b.faceVelOld });
     return success(undefined);
   }
 
