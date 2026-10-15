@@ -237,6 +237,20 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   zoom(factor: number): void { this.camera.zoom(factor); }
 
+  /** Body under a canvas CSS pixel (nearest along the camera ray), from the latest body read-back. */
+  bodyAt(css: readonly [number, number]): string | null {
+    const { origin, direction } = this.ray(css);
+    let best: { slot: number; t: number } | null = null;
+    for (const body of this.bodyStates) {
+      const oc = body.centerMetres.map((c, i) => origin[i] - c), b = oc.reduce((sum, v, i) => sum + v * direction[i], 0);
+      const disc = b * b - (oc.reduce((sum, v) => sum + v * v, 0) - body.radiusMetres ** 2);
+      if (disc < 0) continue;
+      const t = -b - Math.sqrt(disc);
+      if (t > 0 && (!best || t < best.t)) best = { slot: body.slot, t };
+    }
+    return best ? bodyId(best.slot) : null;
+  }
+
   command(command: SimCommand): Result<void> {
     const state = this.ready();
     if (!state.ok || !this.sim) return state;
