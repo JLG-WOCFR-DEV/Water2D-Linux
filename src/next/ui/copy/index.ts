@@ -44,6 +44,33 @@ export const playCopy = {
   toolMatter: { fr: 'Matière', en: 'Matter' },
 } as const satisfies Record<string, I18n>;
 
+/** Atelier APIC des expériences jouables (V2-14b). */
+export const liquidWorkshopCopy = {
+  canvasLabel: { fr: 'Bac d’eau interactif', en: 'Interactive water tank' },
+  dockLabel: { fr: 'Outils de l’expérience', en: 'Experience tools' },
+  stir: { fr: 'Agiter', en: 'Stir' },
+  orbit: { fr: 'Vue', en: 'View' },
+  waves: { fr: 'Vagues', en: 'Waves' },
+  gravity: { fr: 'Gravité', en: 'Gravity' },
+  pause: { fr: 'Pause', en: 'Pause' },
+  resume: { fr: 'Reprendre', en: 'Resume' },
+  speed: { fr: 'Vitesse', en: 'Speed' },
+  earth: { fr: 'Terre', en: 'Earth' },
+  moon: { fr: 'Lune', en: 'Moon' },
+  weightless: { fr: 'Apesanteur', en: 'Weightless' },
+  inverted: { fr: 'Inversée', en: 'Inverted' },
+  stirHint: { fr: 'Glissez sur l’eau pour l’agiter.', en: 'Drag across the water to stir it.' },
+  orbitHint: { fr: 'Glissez pour tourner autour du bac.', en: 'Drag to orbit around the tank.' },
+  waveHint: { fr: 'Lancez une vague depuis le bord gauche.', en: 'Send a wave from the left edge.' },
+  gravityHint: { fr: 'Choisissez la direction et la force de la gravité.', en: 'Choose gravity’s direction and strength.' },
+  pauseHint: { fr: 'Mettez l’eau en pause ou avancez d’un pas.', en: 'Pause the water or move it one step.' },
+  speedHint: { fr: 'Ralentissez le temps de l’expérience.', en: 'Slow down the experience.' },
+  summaryPlaying: { fr: 'Lecture', en: 'Playing' },
+  summaryPaused: { fr: 'En pause', en: 'Paused' },
+  summaryRate: { fr: 'Vitesse', en: 'Speed' },
+  summaryGravity: { fr: 'Gravité', en: 'Gravity' },
+} as const satisfies Record<string, I18n>;
+
 /** Inspecteur d'objet (V2-19). */
 export const inspectorCopy = {
   title: { fr: 'Détails de l\'objet', en: 'Object details' }, // titre de l'inspecteur d'un objet

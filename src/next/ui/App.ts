@@ -1,12 +1,11 @@
 import { h, render } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Styleguide } from './Styleguide';
 import { Shell } from './Shell';
 import { Toast } from './overlays';
 import { initializeUi, say, ui } from './state';
 import { PlayHome } from '../play/PlayHome';
-import { experienceState, loadExperiences, routeOf } from '../play/model';
-import { PREVIEW_CAPABILITIES } from '../liquid/capabilities';
+import { experienceRuntime, experienceScene, experienceState, loadExperiences, routeOf } from '../play/model';
 import { playCopy } from './copy';
 import './tokens.css';
 import './components.css';
@@ -30,15 +29,29 @@ function WaterRoute() {
 }
 
 function PlayExperienceRoute({ id }: { readonly id: string }) {
-  const definition = loadExperiences().find(experience => experience.id === id);
-  const soon = !definition || experienceState(definition, PREVIEW_CAPABILITIES) === 'soon';
+  const definition = useMemo(() => loadExperiences().find(experience => experience.id === id), [id]);
+  const scene = useMemo(() => definition ? experienceScene(definition) : null, [definition]);
+  const runtime = definition ? experienceRuntime(definition) : null;
+  const soon = !definition || experienceState(definition) === 'soon';
+  const [LiquidWorkshop, setLiquidWorkshop] = useState<typeof import('./LiquidWorkshop').LiquidWorkshop | null>(null);
+  useEffect(() => {
+    if (runtime !== 'apic') return;
+    let mounted = true;
+    void import('./LiquidWorkshop').then(module => { if (mounted) setLiquidWorkshop(() => module.LiquidWorkshop); });
+    return () => { mounted = false; };
+  }, [runtime]);
   useEffect(() => { if (soon) location.hash = '#/play'; }, [soon]);
   if (soon) {
     return h(PlayHome, { focusId: id });
   }
   return h('div', null, h('div', { class: 'play-experience-banner' },
     h('a', { href: '#/play' }, say(playCopy.backToExperiences.fr, playCopy.backToExperiences.en)),
-    h('strong', null, say(definition.title.fr, definition.title.en))), h(WaterRoute, null));
+    h('strong', null, say(definition.title.fr, definition.title.en))), runtime === 'apic' && scene && LiquidWorkshop
+      ? h(LiquidWorkshop, { scene, title: definition.title, tools: definition.tools })
+      : runtime === 'apic'
+        ? h('main', { id: 'main', tabIndex: -1, class: 'ui-workshop' }, h('div', { class: 'ui-water-state', role: 'status' },
+          h('h1', null, say('Préparation du bassin', 'Preparing the tank'))))
+        : h(WaterRoute, null));
 }
 
 function App() {

@@ -1,0 +1,20 @@
+.liquid-workshop-canvas[data-tool=stir] { cursor: crosshair; }
+.liquid-workshop-canvas[data-tool=orbit] { cursor: move; }
+.liquid-workshop-dock { display: grid; justify-items: center; gap: 6px; width: max-content; }
+.liquid-workshop-toolbar { display: flex; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 24px); }
+.liquid-workshop-toolbar > button, .liquid-gravity-trigger { min-width: 56px; min-height: 44px; }
+.liquid-gravity-menu { position: relative; }
+.liquid-gravity-trigger { display: flex; align-items: center; justify-content: center; padding: 4px 10px; color: var(--ui-muted); cursor: pointer; list-style: none; }
+.liquid-gravity-trigger::-webkit-details-marker { display: none; }
+.liquid-gravity-options { position: absolute; z-index: 3; bottom: calc(100% + 8px); left: 50%; display: grid; min-width: 180px; padding: 6px; transform: translateX(-50%); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-panel); background: var(--ui-surface); box-shadow: var(--ui-shadow); }
+.liquid-gravity-options button { display: grid; grid-template-columns: 20px 1fr; min-height: 44px; align-items: center; padding: 8px 10px; text-align: left; color: var(--ui-text); border: 0; border-radius: var(--ui-radius-control); background: transparent; }
+.liquid-workshop-help { max-width: min(560px, calc(100vw - 24px)); padding: 5px 10px; color: var(--ui-text); border-radius: var(--ui-radius-control); background: var(--ui-surface); box-shadow: var(--ui-shadow); font-size: 12px; text-align: center; }
+.liquid-rate { min-width: 32px; font-size: 14px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.liquid-workshop > .loading-view { position: absolute; z-index: 1; inset: 0; }
+@media (hover: hover) and (pointer: fine) { .liquid-gravity-options button:hover { background: var(--ui-wash); } }
+@media (max-width: 390px) {
+  .liquid-workshop-dock { bottom: max(8px, env(safe-area-inset-bottom)); max-width: calc(100vw - 16px); }
+  .liquid-workshop-toolbar { max-width: calc(100vw - 16px); }
+  .liquid-workshop-toolbar > button, .liquid-gravity-trigger { min-width: 48px; padding-inline: 7px; }
+  .liquid-workshop .ui-tool-label { display: none; }
+}

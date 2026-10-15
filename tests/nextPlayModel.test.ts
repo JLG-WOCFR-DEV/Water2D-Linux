@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { PREVIEW_CAPABILITIES } from '../src/next/liquid/capabilities';
-import { experienceState, loadExperiences, orderedSections, routeOf } from '../src/next/play/model';
+import { experienceRuntime, experienceScene, experienceState, loadExperiences, orderedSections, routeOf } from '../src/next/play/model';
 
 it('validates the complete authored catalogue before exposing its 22 experiences', () => {
   const experiences = loadExperiences();
@@ -8,17 +8,27 @@ it('validates the complete authored catalogue before exposing its 22 experiences
   expect(experiences.map(experience => experience.id)).toContain('encre');
 });
 
-it('recognizes preview capabilities and routes only known play experiences', () => {
+it('chooses the runtime from each experience requirements and routes only known experiences', () => {
   const experiences = loadExperiences();
   const byId = (id: string) => experiences.find(experience => experience.id === id)!;
-  expect(experienceState(byId('lacher-balle'), PREVIEW_CAPABILITIES)).toBe('playable');
-  expect(experienceState(byId('vagues'), PREVIEW_CAPABILITIES)).toBe('playable');
-  expect(experienceState(byId('planete-eau'), PREVIEW_CAPABILITIES)).toBe('playable');
-  expect(experienceState(byId('encre'), PREVIEW_CAPABILITIES)).toBe('soon');
+  expect(experienceRuntime(byId('calme'))).toBe('apic');
+  expect(experienceRuntime(byId('vagues'))).toBe('apic');
+  expect(experienceRuntime(byId('gravite-inversee'))).toBe('apic');
+  expect(experienceRuntime(byId('lacher-balle'))).toBe('legacy');
+  expect(experienceRuntime(byId('gravite-lunaire'))).toBeNull();
+  expect(experienceState(byId('gravite-lunaire'))).toBe('soon');
+  expect(experienceState(byId('encre'))).toBe('soon');
   expect(routeOf('#/play')).toEqual({ kind: 'home' });
   expect(routeOf('#/play/vagues')).toEqual({ kind: 'experience', id: 'vagues' });
   expect(routeOf('#/play/not-real')).toEqual({ kind: 'home' });
   expect(routeOf('#/water')).toEqual({ kind: 'other' });
+});
+
+it('uses an authored T1 scene when present and the product base scene otherwise', () => {
+  const experiences = loadExperiences();
+  const byId = (id: string) => experiences.find(experience => experience.id === id)!;
+  expect(experienceScene(byId('vagues')).id).toBe('vagues');
+  expect(experienceScene(byId('gravite-inversee')).id).toBe('calme');
 });
 
 it('keeps authored order for playable cards and orders upcoming cards by tranche', () => {
