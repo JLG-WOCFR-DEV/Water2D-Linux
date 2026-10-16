@@ -6,7 +6,7 @@ import { OrbitCamera, invert, multiply, transformPoint, type V3 } from '../rende
 import { WaterRenderer, type WaterLook } from '../render/core/WaterRenderer';
 import {
   DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
-  type FieldSpec, type ShakeSpec, type LightSpec,
+  type FieldSpec, type ShakeSpec, type LightSpec, type PourRequest, type DyeRequest, type LiquidEvent,
   type LiquidRuntimeHandle, type LiquidStatus, type LiquidTool, type LoadProgress, type PlaybackRate, type TimeControl,
 } from './api';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
@@ -255,6 +255,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   setLight(_light: LightSpec): Result<void> { return refusal('unsupported', 'setLight arrives with M11'); }
   light(): LightSpec { return DEFAULT_LIGHT; }
   async captureImage(): Promise<Result<Blob>> { return refusal('unsupported', 'captureImage arrives with M6'); }
+  pour(_request: PourRequest): Result<string> { return refusal('unsupported', 'pour arrives with M16'); }
+  stopPour(_id: string): Result<void> { return refusal('unsupported', 'stopPour arrives with M16'); }
+  paintDye(_request: DyeRequest): Result<void> { return refusal('unsupported', 'paintDye arrives with M17'); }
+  onEvents(_listener: (events: readonly LiquidEvent[]) => void): () => void { return () => {}; } // Silent until M21.
 
   /** Body under a canvas CSS pixel (nearest along the camera ray), from the latest body read-back. */
   bodyAt(css: readonly [number, number]): string | null {
