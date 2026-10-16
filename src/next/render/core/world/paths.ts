@@ -37,7 +37,7 @@ const medium = (kind: number, material: number): Medium => kind === 0 ? { kind: 
 /** Decode actual GPU probe paths, then apply the frozen contract to each complete path. Invalid/truncated paths stay invalid. */
 export function decodeWorldPaths(bytes: ArrayBuffer, count: number, separationMetres: number, budget = MAX_WORLD_INTERFACES) {
   if (!Number.isSafeInteger(count) || count < 1 || bytes.byteLength !== count * WORLD_PATH_BYTES) throw new Error('Invalid world path packet');
-  const f = new Float32Array(bytes), u = new Uint32Array(bytes), samples: { pixel: readonly [number, number]; status: number; reflections: number; path: RayPath; validation: Result<void> }[] = [];
+  const f = new Float32Array(bytes), u = new Uint32Array(bytes), samples: { pixel: readonly [number, number]; status: number; reflections: number; reason: number; path: RayPath; validation: Result<void> }[] = [];
   for (let record = 0; record < count; record++) {
     const at = record * WORLD_PATH_BYTES / 4, hits = u[at + 4], code = u[at + 5], interfaces = [];
     if (hits > MAX_WORLD_INTERFACES) throw new Error('Corrupt interface count');
@@ -47,7 +47,7 @@ export function decodeWorldPaths(bytes: ArrayBuffer, count: number, separationMe
     }
     const path: RayPath = { initialMedium: medium(f[at], f[at + 1]), endMetres: f[at + 2], endKind: f[at + 3] === 1 ? 'opaque' : 'range-end', interfaces };
     const status = code & 15, validation = status ? refusal(status === 1 ? 'overflow' : 'unresolved', 'GPU path explicitly incomplete') : validateRayPath(path, budget, separationMetres);
-    samples.push({ pixel: [u[at + 6], u[at + 7]], status, reflections: code >>> 4, path, validation });
+    samples.push({ pixel: [u[at + 6], u[at + 7]], status, reflections: (code >>> 4) & 255, reason: code >>> 16, path, validation });
   }
   return samples;
 }

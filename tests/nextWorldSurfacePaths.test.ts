@@ -27,6 +27,7 @@ describe('M13 cell roots and actual GPU path wire format, CPU publication', () =
     expect(decodeWorldPaths(bytes, 1, 1e-6)[0]).toMatchObject({ pixel: [20, 30], validation: { ok: true }, path: { interfaces: { length: 6 } } });
     expect(decodeWorldPaths(bytes, 1, 1e-6, 4)[0].validation).toMatchObject({ code: 'overflow' });
     u[5] = 1; expect(decodeWorldPaths(bytes, 1, 1e-6)[0].validation).toMatchObject({ code: 'overflow' });
+    u[5] = 2 + (3 << 4) + (8 << 16); expect(decodeWorldPaths(bytes, 1, 1e-6)[0]).toMatchObject({ status: 2, reflections: 3, reason: 8, validation: { code: 'unresolved' } });
     u[5] = 0; u[8 + 4] = 2; expect(decodeWorldPaths(bytes, 1, 1e-6)[0].validation).toMatchObject({ code: 'unresolved' });
   });
 });

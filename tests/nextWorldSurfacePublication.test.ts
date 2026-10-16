@@ -5,12 +5,12 @@ import type { ParticleViews, SubmissionTicket } from '../src/next/contracts/simu
 import { createWorldSurfaceFieldFake, type WorldSurfaceMetadata } from '../src/next/render/core/world/publication';
 
 const stamp = { ownerId: 'frozen-si', deviceGeneration: 1, epoch: 0, revision: 3, allocationGeneration: 0 };
-function fixture() {
+function fixture(deviceLost?: Promise<unknown>) {
   const source: ParticleViews = { revision: stamp, publication: 'published', dimension: 3, units: 'si', capacity: 1, liveCount: 1,
     channels: { position: { buffer: {} as GPUBuffer, byteOffset: 0, byteLength: 16, strideBytes: 16 } } };
   const metadata: WorldSurfaceMetadata = { sourceRevision: stamp, dimension: 3, bounds: { min: [0, 0, 0], max: [1, 1, 1] }, velocity: null, nodeCount: [3, 3, 3], voxelSizeMetres: [0.5, 0.5, 0.5],
     validity: { kind: 'whole-domain' }, logicalBytes: 108, certificate: { reference: 'declared-reconstruction', quantity: 'signed-distance-metres', sign: 'negative-inside', zero: 'boundary', quantizationError: 0, interpolationError: 0, evaluationError: 0, lipschitzUpper: 2, outside: 'unknown' } };
-  const field = createWorldSurfaceFieldFake(metadata, source), sourceOwner = new PublicationOwner(stamp, source), lease = sourceOwner.acquire();
+  const field = createWorldSurfaceFieldFake(metadata, source, deviceLost), sourceOwner = new PublicationOwner(stamp, source), lease = sourceOwner.acquire();
   if (!lease.ok) throw new Error(lease.detail);
   const build = () => { const result = field.encodeBuild({} as GPUCommandEncoder, lease.value); if (!result.ok) throw new Error(result.detail); return result.value; };
   const ticket = (id = 'submitted-1', completed: Promise<Result<void>> = Promise.resolve(success(undefined))): SubmissionTicket => ({ id, deviceGeneration: 1, completed });
@@ -63,5 +63,16 @@ describe('M13 SurfaceField snapshot publication contract, GPU-free fake', () => 
     const controller = new AbortController(); controller.abort(); expect(f.field.acquire({ signal: controller.signal })).toMatchObject({ code: 'aborted' });
     const lease = f.field.acquire(); if (!lease.ok) throw new Error(lease.detail); expect(lease.value.read()).toMatchObject({ value: { bounds: { min: [0, 0, 0] } } });
     f.field.dispose(); expect(lease.value.read()).toMatchObject({ code: 'disposed' }); expect(f.field.acquire()).toMatchObject({ code: 'disposed' }); lease.value.release();
+  });
+  it('revokes published and encoded leases on device loss, including a pending submission', async () => {
+    for (const phase of ['published', 'encoded', 'submitted'] as const) {
+      let lose!: () => void; const f = fixture(new Promise(resolve => { lose = () => resolve(undefined); }));
+      await f.build().submit(f.ticket()); const published = f.field.acquire(); if (!published.ok) throw new Error(published.detail);
+      if (phase === 'published') { lose(); await Promise.resolve(); expect(published.value.read()).toMatchObject({ code: 'device-lost' }); }
+      else if (phase === 'encoded') { published.value.release(); const encoded = f.build().acquireEncodedField(); if (!encoded.ok) throw new Error(encoded.detail); lose(); await Promise.resolve(); expect(encoded.value.read()).toMatchObject({ code: 'device-lost' }); encoded.value.release(); }
+      else { published.value.release(); const tx = f.build(); let finish!: (value: Result<void>) => void;
+        const pending = tx.submit(f.ticket('lost-fence', new Promise(resolve => { finish = resolve; }))); lose(); await Promise.resolve(); finish(success(undefined)); expect(await pending).toMatchObject({ code: 'device-lost' }); }
+      expect(f.field.acquire()).toMatchObject({ code: 'device-lost' }); expect(f.field.encodeBuild({} as GPUCommandEncoder, f.lease)).toMatchObject({ code: 'device-lost' }); f.field.dispose();
+    }
   });
 });
