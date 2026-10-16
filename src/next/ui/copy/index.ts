@@ -73,11 +73,17 @@ export const liquidWorkshopCopy = {
   summaryPaused: { fr: 'En pause', en: 'Paused' },
   summaryRate: { fr: 'Vitesse', en: 'Speed' },
   summaryGravity: { fr: 'Gravité', en: 'Gravity' },
+  keyboardHint: { fr: 'B : balle · [ ] : changer · Suppr : retirer', en: 'B: ball · [ ]: switch · Delete: remove' },
 } as const satisfies Record<string, I18n>;
 
 /** Inspecteur d'objet (V2-19). */
 export const inspectorCopy = {
   title: { fr: 'Détails de l\'objet', en: 'Object details' }, // titre de l'inspecteur d'un objet
+  objectsTitle: { fr: 'Objets dans le bac', en: 'Objects in the tank' },
+  ballNumber: { fr: 'Balle {number}', en: 'Ball {number}' },
+  selected: { fr: 'Balle {number} sélectionnée', en: 'Ball {number} selected' },
+  adding: { fr: 'Ajout de la balle…', en: 'Adding the ball…' },
+  removed: { fr: 'Balle retirée', en: 'Ball removed' },
   material: { fr: 'Matière', en: 'Material' },
   density: { fr: 'Densité', en: 'Density' }, // libellé, unité affichée à part (kg/m³)
   mass: { fr: 'Masse', en: 'Mass' },

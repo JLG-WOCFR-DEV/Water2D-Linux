@@ -8,11 +8,12 @@ import { LiquidRuntime } from '../liquid/runtime';
 import type { I18n } from '../params/types';
 import type { SceneDoc4 } from '../scene-v2/types';
 import { BodyInspector } from './BodyInspector';
+export { selectionView } from './BodyInspector';
 import { Loading } from './Loading';
 import { inspectorCopy, liquidWorkshopCopy } from './copy';
 import { Dialog, Inspector } from './overlays';
 import { Icon } from './primitives';
-import { say } from './state';
+import { notify, say } from './state';
 import './liquidWorkshop.css';
 
 export const GRAVITY_PRESETS = [
@@ -72,12 +73,35 @@ export function toPointerEvent(
   };
 }
 
-export type WorkshopShortcut = 'toggle-pause' | 'step' | 'wave';
-export function shortcutFor(key: string, focusInField: boolean): WorkshopShortcut | null {
-  if (focusInField) return null;
+export function cycleSelection(ids: readonly string[], currentId: string | null, direction: -1 | 1): string | null {
+  if (!ids.length) return null;
+  const index = ids.indexOf(currentId ?? '');
+  if (index === -1) return direction === 1 ? ids[0] : ids[ids.length - 1];
+  return ids[(index + direction + ids.length) % ids.length];
+}
+
+export interface PendingSelection { readonly id: string; readonly expiresAt: number }
+export function pendingSelectionActive(pending: PendingSelection | null, selectedId: string | null, now: number): boolean {
+  return pending !== null && pending.id === selectedId && now < pending.expiresAt;
+}
+
+export type WorkshopShortcut = 'toggle-pause' | 'step' | 'wave' | 'add-ball' | 'previous-body' | 'next-body' | 'inspect-body' | 'remove-body' | 'deselect';
+export interface ShortcutModifiers { readonly metaKey?: boolean; readonly ctrlKey?: boolean; readonly altKey?: boolean; readonly altGraph?: boolean }
+export function shortcutFor(key: string, focusInField: boolean, modifiers: boolean | ShortcutModifiers = false): WorkshopShortcut | null {
+  // Option/AltGr may produce the bracket character itself, notably on French layouts.
+  const layoutBracket = typeof modifiers !== 'boolean' && (key === '[' || key === ']')
+    && !modifiers.metaKey && (!modifiers.ctrlKey || modifiers.altGraph);
+  const modified = typeof modifiers === 'boolean' ? modifiers : !!(modifiers.metaKey || modifiers.ctrlKey || modifiers.altKey) && !layoutBracket;
+  if (focusInField || modified) return null;
   if (key === ' ' || key === 'Spacebar') return 'toggle-pause';
   if (key === '.') return 'step';
-  return key.toLowerCase() === 'w' ? 'wave' : null;
+  if (key.toLowerCase() === 'w') return 'wave';
+  if (key.toLowerCase() === 'b') return 'add-ball';
+  if (key === '[') return 'previous-body';
+  if (key === ']') return 'next-body';
+  if (key.toLowerCase() === 'o') return 'inspect-body';
+  if (key === 'Delete' || key === 'Backspace') return 'remove-body';
+  return key === 'Escape' ? 'deselect' : null;
 }
 
 export interface LiquidWorkshopProps {
@@ -90,7 +114,7 @@ const initialTime: TimeControl = { paused: false, rate: 1, rewindAvailableSecond
 const text = (copy: I18n) => say(copy.fr, copy.en);
 const sameGravity = (left: readonly number[], right: readonly number[]) => left.every((value, index) => value === right[index]);
 const presetFor = (gravity: readonly number[]): GravityPresetId => GRAVITY_PRESETS.find(preset => sameGravity(preset.gravity, gravity))?.id ?? 'earth';
-const focusInControl = (target: EventTarget | null) => target instanceof Element && !!target.closest('input, select, textarea, button, a, [contenteditable="true"]');
+const focusInField = (target: EventTarget | null) => target instanceof Element && !!target.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"])');
 
 export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -104,6 +128,9 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
   const [help, setHelp] = useState<LiquidWorkshopTool>(tool);
   const [gravity, setGravity] = useState<GravityPresetId>(() => presetFor(scene.gravityMPerSecond2));
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pending, setPending] = useState<PendingSelection | null>(null);
+  const [selectionAnnouncement, setSelectionAnnouncement] = useState('');
+  const selectedRef = useRef(selectedId); selectedRef.current = selectedId;
   const [mobile, setMobile] = useState(false);
   const visible = visibleTools(status?.capabilities ?? [], tools);
   const ready = status?.phase === 'ready';
@@ -111,6 +138,17 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
   const showBallLimit = visible.includes('ball') && limitReached;
   const timeRef = useRef(time); timeRef.current = time;
   const visibleRef = useRef(visible); visibleRef.current = visible;
+  const selectionPending = pendingSelectionActive(pending, selectedId, performance.now());
+
+  useEffect(() => {
+    if (!pending) return;
+    if (pending.id !== selectedId || status?.bodies.some(body => body.id === pending.id)) {
+      if (pending.id === selectedId) setSelectionAnnouncement(text(inspectorCopy.selected).replace('{number}', String(status!.bodies.findIndex(body => body.id === pending.id) + 1)));
+      setPending(null); return;
+    }
+    const timer = window.setTimeout(() => setPending(current => current === pending ? null : current), Math.max(0, pending.expiresAt - performance.now()));
+    return () => window.clearTimeout(timer);
+  }, [pending, selectedId, status?.bodies]);
 
   useEffect(() => {
     const element = canvas.current!;
@@ -121,7 +159,7 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     setTool(tools.includes('stir') ? 'stir' : 'orbit');
     setHelp(tools.includes('stir') ? 'stir' : 'orbit');
     setGravity(presetFor(scene.gravityMPerSecond2));
-    setSelectedId(null);
+    setSelectedId(null); setPending(null); setSelectionAnnouncement('');
     const detach = instance.subscribe(next => {
       if (!mounted) return;
       setStatus(next); setTime(instance.time());
@@ -168,26 +206,58 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
   };
   const selectBody = (id: string | null) => {
     setSelectedId(id);
+    const bodies = runtimeRef.current?.status().bodies ?? [], index = bodies.findIndex(body => body.id === id);
+    setPending(id !== null && index === -1 ? { id, expiresAt: performance.now() + 1000 } : null);
+    if (id === null || index === -1) setSelectionAnnouncement('');
+    if (id !== null && id !== selectedRef.current && index !== -1) setSelectionAnnouncement(text(inspectorCopy.selected).replace('{number}', String(index + 1)));
     if (id === null) queueMicrotask(() => canvas.current?.focus());
   };
   const addBall = () => {
     const instance = runtimeRef.current;
     if (!instance || !pin) return;
     const result = instance.addBody({ shape: 'sphere', sizeMetres: 0.025, densityKgPerM3: pin.densityKgPerM3.value });
-    if (result.ok) setSelectedId(result.value);
+    if (result.ok) selectBody(result.value);
+    else notify(text(result.code === 'budget' ? inspectorCopy.limitReached : inspectorCopy.refusedHint));
     setHelp('ball');
   };
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
-      const shortcut = shortcutFor(event.key, focusInControl(event.target));
-      if (!shortcut || runtimeRef.current?.status().phase !== 'ready') return;
+      const contexts = [event.target, document.activeElement, ...event.composedPath()].filter((node): node is Element => node instanceof Element);
+      const shortcut = shortcutFor(event.key, contexts.some(focusInField), { metaKey: event.metaKey, ctrlKey: event.ctrlKey,
+        altKey: event.altKey, altGraph: event.getModifierState('AltGraph') });
+      const instance = runtimeRef.current;
+      if (!shortcut || !instance || instance.status().phase !== 'ready' || event.defaultPrevented || event.isComposing) return;
+      const modal = contexts.map(node => node.closest('dialog[open], [role="dialog"]')).find(Boolean);
+      if (modal && !modal.querySelector('.body-inspector')) return;
+      const canvasShortcut = shortcut === 'toggle-pause' || shortcut === 'step' || shortcut === 'wave';
+      if (canvasShortcut && (modal || contexts.some(node => node.closest('button, a, summary')))) return;
       if (shortcut === 'wave' && !visibleRef.current.includes('waves')) return;
       if (shortcut === 'step' && !timeRef.current.paused) return;
+      if (shortcut === 'add-ball' && !visibleRef.current.includes('ball')) return;
+      if (event.repeat && (shortcut === 'add-ball' || shortcut === 'remove-body')) { event.preventDefault(); return; }
       event.preventDefault();
       if (shortcut === 'toggle-pause') togglePause();
-      else if (shortcut === 'step') runtimeRef.current?.step();
-      else makeWave();
+      else if (shortcut === 'step') instance.step();
+      else if (shortcut === 'wave') makeWave();
+      else if (shortcut === 'add-ball') {
+        if (instance.status().bodies.length >= LIQUID_LIMITS.maxBodies) notify(text(inspectorCopy.limitReached));
+        else addBall();
+      } else if (shortcut === 'deselect') selectBody(null);
+      else if (shortcut === 'remove-body') {
+        if (!selectedRef.current) return;
+        const removed = instance.removeBody(selectedRef.current);
+        if (removed.ok) { selectBody(null); notify(text(inspectorCopy.removed)); }
+        else notify(text(inspectorCopy.refusedHint));
+      } else {
+        const ids = instance.status().bodies.map(body => body.id);
+        const id = shortcut === 'inspect-body' ? (ids.includes(selectedRef.current ?? '') ? selectedRef.current : ids[0] ?? null)
+          : cycleSelection(ids, selectedRef.current, shortcut === 'previous-body' ? -1 : 1);
+        selectBody(id);
+        if (shortcut === 'inspect-body' || contexts.some(node => node.closest('.body-list'))) {
+          queueMicrotask(() => canvas.current?.closest('main')?.querySelector<HTMLElement>('.body-list button[aria-pressed="true"]')?.focus());
+        }
+      }
     };
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
@@ -221,7 +291,7 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
   return h('main', { class: 'ui-workshop liquid-workshop', id: 'main', tabIndex: -1 },
     h('h1', { class: 'ui-sr-only' }, text(title)),
     h('canvas', { ref: canvas, class: 'ui-water-canvas liquid-workshop-canvas', tabIndex: 0, role: 'img',
-      'aria-label': text(liquidWorkshopCopy.canvasLabel), 'aria-describedby': 'liquid-help liquid-summary', 'data-tool': tool,
+      'aria-label': text(liquidWorkshopCopy.canvasLabel), 'aria-describedby': `liquid-help liquid-summary${visible.includes('grab') || visible.includes('ball') ? ' liquid-keyboard-help' : ''}`, 'data-tool': tool,
       onPointerDown: (event: PointerEvent) => pointer(event, 'start'),
       onPointerMove: (event: PointerEvent) => pointer(event, 'move'),
       onPointerUp: (event: PointerEvent) => pointer(event, 'end'),
@@ -230,19 +300,20 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
       onWheel: (event: WheelEvent) => { if (!ready) return; event.preventDefault(); runtimeRef.current?.zoom(Math.exp(Math.max(-700, Math.min(700, event.deltaY)) * 0.001)); },
     }),
     h('p', { id: 'liquid-summary', class: 'ui-sr-only', role: 'status', 'aria-live': 'polite', 'aria-atomic': true }, summary),
+    h('p', { id: 'liquid-selection-status', class: 'ui-sr-only', role: 'status', 'aria-live': 'polite', 'aria-atomic': true }, selectionAnnouncement),
     h('div', { class: 'ui-workshop-dock liquid-workshop-dock' },
       h('div', { class: 'ui-toolbar liquid-workshop-toolbar', role: 'toolbar', 'aria-label': text(liquidWorkshopCopy.dockLabel) },
-        visible.includes('stir') && h('button', { type: 'button', disabled: !ready, 'aria-pressed': tool === 'stir', onClick: () => chooseTool('stir') },
+        visible.includes('stir') && h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.stir), disabled: !ready, 'aria-pressed': tool === 'stir', onClick: () => chooseTool('stir') },
           h(Icon, { name: 'waves' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.stir))),
-        visible.includes('grab') && h('button', { type: 'button', disabled: !ready, 'aria-pressed': tool === 'grab', onClick: () => chooseTool('grab') },
+        visible.includes('grab') && h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.grab), disabled: !ready, 'aria-pressed': tool === 'grab', onClick: () => chooseTool('grab') },
           h(Icon, { name: 'hand' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.grab))),
-        visible.includes('orbit') && h('button', { type: 'button', disabled: !ready, 'aria-pressed': tool === 'orbit', onClick: () => chooseTool('orbit') },
+        visible.includes('orbit') && h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.orbit), disabled: !ready, 'aria-pressed': tool === 'orbit', onClick: () => chooseTool('orbit') },
           h(Icon, { name: 'select' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.orbit))),
-        visible.includes('ball') && h('button', { type: 'button', disabled: !ready || limitReached, onClick: addBall,
+        visible.includes('ball') && h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.ball), 'aria-keyshortcuts': 'B', disabled: !ready || limitReached, onClick: addBall,
           'aria-describedby': showBallLimit ? 'liquid-ball-limit' : undefined,
           title: limitReached ? text(inspectorCopy.limitReached) : text(liquidWorkshopCopy.ballHint) },
           h(Icon, { name: 'plus' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.ball))),
-        visible.includes('waves') && h('button', { type: 'button', disabled: !ready, onClick: makeWave },
+        visible.includes('waves') && h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.waves), disabled: !ready, onClick: makeWave },
           h(Icon, { name: 'waves' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.waves))),
         visible.includes('gravity') && h('details', { class: 'liquid-gravity-menu', onToggle: () => setHelp('gravity') },
           h('summary', { class: 'liquid-gravity-trigger', 'aria-label': text(liquidWorkshopCopy.gravity) }, text(liquidWorkshopCopy.gravity)),
@@ -250,17 +321,19 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
             key: preset.id, type: 'button', role: 'menuitemradio', 'aria-checked': preset.id === gravity, disabled: !ready,
             onClick: () => chooseGravity(preset.id),
           }, h('span', { 'aria-hidden': true }, preset.id === gravity ? '✓' : ''), text(liquidWorkshopCopy[preset.copy]))))),
-        visible.includes('pause') && h('button', { type: 'button', disabled: !ready, 'aria-pressed': time.paused, onClick: togglePause },
+        visible.includes('pause') && h('button', { type: 'button', 'aria-label': text(time.paused ? liquidWorkshopCopy.resume : liquidWorkshopCopy.pause), disabled: !ready, 'aria-pressed': time.paused, onClick: togglePause },
           h(Icon, { name: time.paused ? 'play' : 'pause' }), h('span', { class: 'ui-tool-label' }, text(time.paused ? liquidWorkshopCopy.resume : liquidWorkshopCopy.pause))),
         visible.includes('rate') && h('button', { type: 'button', disabled: !ready, onClick: changeRate, 'aria-label': `${text(liquidWorkshopCopy.speed)} ×${time.rate}` },
           h('span', { class: 'liquid-rate', 'aria-hidden': true }, `×${time.rate}`), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.speed)))),
-      h('p', { id: 'liquid-help', class: 'liquid-workshop-help' }, text(helpCopy)),
-      showBallLimit && h('p', { id: 'liquid-ball-limit', class: 'liquid-workshop-help' }, text(inspectorCopy.limitReached))),
+      h('div', { class: 'liquid-workshop-hints' },
+        h('p', { id: 'liquid-help', class: 'liquid-workshop-help' }, showBallLimit
+          ? h('span', { id: 'liquid-ball-limit' }, text(inspectorCopy.limitReached)) : text(helpCopy)),
+        (visible.includes('grab') || visible.includes('ball')) && h('p', { id: 'liquid-keyboard-help', class: 'liquid-workshop-help liquid-keyboard-help' }, text(liquidWorkshopCopy.keyboardHint)))),
     runtime && selectedId && !mobile && h(Inspector, { title: text(inspectorCopy.title), onClose: () => selectBody(null) },
-      h(BodyInspector, { runtime, selectedId, onSelect: selectBody })),
+      h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending })),
     runtime && h(Dialog, { open: mobile && selectedId !== null, onClose: () => selectBody(null), title: text(inspectorCopy.title), sheet: true,
       returnFocus: () => canvas.current },
-      mobile && selectedId && h(BodyInspector, { runtime, selectedId, onSelect: selectBody })),
+      mobile && selectedId && h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending })),
     runtime && status?.phase !== 'ready' && h(Loading, { source: runtime, gpuAvailable: !!navigator.gpu,
       onRetry: () => setRetry(value => value + 1), previousHref: '/' }));
 }
