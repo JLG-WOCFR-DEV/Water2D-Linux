@@ -1,5 +1,5 @@
 import { h, type VNode } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Result } from '../contracts/common';
 import type { SolidDef } from '../content/schema';
 import solidsDocument from '../content/solids.json';
@@ -15,13 +15,14 @@ import type { Locale } from '../params/types';
 import { inspectorCopy } from './copy';
 import { parseNumberDraft } from './navigation';
 import { Button, Select } from './primitives';
-import { ui } from './state';
+import { notify, ui } from './state';
 import './bodyInspector.css';
 
 export interface BodyInspectorProps {
   readonly runtime: Pick<LiquidRuntimeHandle, 'status' | 'subscribe' | 'setBody' | 'removeBody' | 'addBody' | 'liftBody'>;
   readonly selectedId: string | null;
   readonly onSelect: (id: string | null) => void;
+  readonly pending?: boolean;
 }
 
 export interface BodyInspectorView {
@@ -39,6 +40,20 @@ const extraCopy = { ...inspectorCopy, refused: inspectorCopy.refusedHint } as co
 
 const localeTag = (locale: Locale) => locale === 'fr' ? 'fr-FR' : 'en-US';
 const localized = <T extends Readonly<Record<Locale, string>>>(copy: T, locale: Locale): string => copy[locale];
+
+export function selectionView(selectedId: string | null, bodies: readonly Pick<BodyInfo, 'id'>[], pending: boolean): 'body' | 'pending' | 'empty' {
+  if (bodies.some(body => body.id === selectedId)) return 'body';
+  return selectedId !== null && pending ? 'pending' : 'empty';
+}
+
+export function bodyListLabel(body: BodyInfo, index: number, liquidDensity: number, locale: Locale, definitions: readonly SolidDef[]): string {
+  const material = definitions.find(definition => definition.densityKgPerM3.value === body.densityKgPerM3);
+  const density = new Intl.NumberFormat(localeTag(locale), { maximumFractionDigits: 3 }).format(body.densityKgPerM3);
+  const name = localized(inspectorCopy.ballNumber, locale).replace('{number}', String(index + 1));
+  const matter = material?.name[locale] ?? `${localized(inspectorCopy.custom, locale)} (${density} kg/m³)`;
+  const prediction = localized(inspectorCopy[floatPrediction(body.densityKgPerM3, liquidDensity)], locale);
+  return `${name} · ${matter} · ${prediction}`;
+}
 
 function recognizedMaterial(body: BodyInfo, definitions: readonly SolidDef[]): string | null {
   const match = definitions.find(definition => {
@@ -83,12 +98,14 @@ export function BodyInspector(props: BodyInspectorProps): VNode {
   const locale = ui.params.locale.value;
   const [status, setStatus] = useState(() => props.runtime.status());
   const view = bodyInspectorView(status, props.selectedId, locale, solids);
+  const selection = selectionView(props.selectedId, status.bodies, props.pending ?? false);
   const [densityDraft, setDensityDraft] = useState(view.densityText);
   const [refusal, setRefusal] = useState<{ readonly text: string; readonly density: boolean } | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => attachBodyInspectorSource(props.runtime, setStatus), [props.runtime]);
-  useEffect(() => {
+  // Commit a new selection before input can arrive; a passive reset can overwrite its first edit.
+  useLayoutEffect(() => {
     setDensityDraft(view.densityText);
     setRefusal(null);
   }, [view.body?.id, view.body?.densityKgPerM3, locale]);
@@ -125,6 +142,7 @@ export function BodyInspector(props: BodyInspectorProps): VNode {
     else {
       setRefusal(null);
       props.onSelect(null);
+      notify(localized(inspectorCopy.removed, locale));
       queueMicrotask(() => addButton.current?.focus());
     }
   };
@@ -147,7 +165,13 @@ export function BodyInspector(props: BodyInspectorProps): VNode {
     h('div', { class: 'ui-panel-heading' },
       h('h2', { id: 'body-inspector-title' }, localized(inspectorCopy.title, locale))),
     h('div', { class: 'ui-panel-content body-inspector-content' },
-      !view.body && h('p', { class: 'ui-help' }, localized(extraCopy.empty, locale)),
+      status.bodies.length > 0 && h('section', { class: 'body-list', 'aria-labelledby': 'body-list-title' },
+        h('h3', { id: 'body-list-title' }, localized(inspectorCopy.objectsTitle, locale)),
+        h('ul', null, status.bodies.map((body, index) => h('li', { key: body.id },
+          h('button', { type: 'button', 'aria-pressed': props.selectedId === body.id,
+            onClick: () => props.onSelect(body.id) }, bodyListLabel(body, index, status.liquidDensityKgPerM3, locale, solids)))))),
+      selection !== 'body' && h('p', { class: 'ui-help', role: selection === 'pending' ? 'status' : undefined },
+        localized(selection === 'pending' ? inspectorCopy.adding : extraCopy.empty, locale)),
       view.body && h('div', { class: 'body-inspector-fields' },
         h(Select, {
           label: localized(inspectorCopy.material, locale),
@@ -187,7 +211,7 @@ export function BodyInspector(props: BodyInspectorProps): VNode {
           h('p', { class: 'ui-help' }, localized(inspectorCopy.predictionHint, locale))),
         h('div', { class: 'body-inspector-actions' },
           h(Button, { onClick: lift, disabled: status.phase !== 'ready' }, localized(inspectorCopy.lift, locale)),
-          h(Button, { onClick: remove, disabled: status.phase !== 'ready', variant: 'quiet' }, localized(inspectorCopy.remove, locale)))),
+          h(Button, { onClick: remove, disabled: status.phase !== 'ready' }, localized(inspectorCopy.remove, locale)))),
       h('button', { ref: addButton, type: 'button', class: 'ui-button ui-primary', disabled: !view.canAdd, onClick: add },
         localized(inspectorCopy.add, locale)),
       status.bodies.length >= LIQUID_LIMITS.maxBodies && h('p', { class: 'ui-help body-limit' }, localized(inspectorCopy.limitReached, locale)),

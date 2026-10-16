@@ -3,7 +3,7 @@ import solidsDocument from '../src/next/content/solids.json';
 import type { SolidDef } from '../src/next/content/schema';
 import { createLiquidRuntimeFake } from '../src/next/liquid/fake';
 import type { BodyInfo, LiquidStatus } from '../src/next/liquid/api';
-import { attachBodyInspectorSource, bodyInspectorView, densityRequest } from '../src/next/ui/BodyInspector';
+import { attachBodyInspectorSource, bodyInspectorView, bodyListLabel, densityRequest } from '../src/next/ui/BodyInspector';
 
 const solids = solidsDocument.solids as readonly SolidDef[];
 const manualSchedule = () => {
@@ -27,6 +27,13 @@ const body = (id: string, densityKgPerM3: number, massKg = 1, sizeMetres = 0.02)
   massKg,
   densityKgPerM3,
   held: false,
+});
+
+it('labels the object list with exact material matches, localized custom density and predictions', () => {
+  expect(bodyListLabel(body('pin', 510), 0, 1000, 'fr', solids)).toBe('Balle 1 · Pin sylvestre · Flotte');
+  expect(bodyListLabel(body('near-pin', 512.5), 1, 1000, 'fr', solids)).toBe('Balle 2 · Personnalisée (512,5 kg/m³) · Flotte');
+  expect(bodyListLabel(body('custom', 1000), 2, 1000, 'en', solids)).toBe('Ball 3 · Custom (1,000 kg/m³) · Neither sinks nor floats');
+  expect(bodyListLabel(body('custom', 1500), 3, 1000, 'fr', solids)).toBe('Balle 4 · Personnalisée (1 500 kg/m³) · Coule');
 });
 
 it('recognizes materials within 0.5% and keeps a custom density distinct', () => {
