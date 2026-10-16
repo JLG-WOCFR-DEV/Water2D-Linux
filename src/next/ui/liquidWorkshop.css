@@ -10,9 +10,12 @@
 .liquid-gravity-trigger::-webkit-details-marker { display: none; }
 .liquid-gravity-options { position: absolute; z-index: 3; bottom: calc(100% + 8px); left: 50%; display: grid; min-width: 180px; padding: 6px; transform: translateX(-50%); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-panel); background: var(--ui-surface); box-shadow: var(--ui-shadow); }
 .liquid-gravity-options button { display: grid; grid-template-columns: 20px 1fr; min-height: 44px; align-items: center; padding: 8px 10px; text-align: left; color: var(--ui-text); border: 0; border-radius: var(--ui-radius-control); background: transparent; }
-.liquid-workshop-help { max-width: min(560px, calc(100vw - 24px)); padding: 5px 10px; color: var(--ui-text); border-radius: var(--ui-radius-control); background: var(--ui-surface); box-shadow: var(--ui-shadow); font-size: 12px; text-align: center; }
+.liquid-workshop-hints { max-width: min(560px, calc(100vw - 24px)); padding: var(--ui-space-1) var(--ui-space-2); border-radius: var(--ui-radius-control); background: var(--ui-surface); box-shadow: var(--ui-shadow); }
+.liquid-workshop-help { color: var(--ui-text); font-size: 12px; line-height: 16px; text-align: center; }
+.liquid-keyboard-help { font-variant-numeric: tabular-nums; }
 .liquid-workshop .ui-panel-content > .body-inspector { display: contents; }
 .liquid-workshop .ui-panel-content > .body-inspector > .ui-panel-heading { display: none; }
+.liquid-workshop .ui-panel-content > .body-inspector > .body-inspector-content { padding: 0; }
 .liquid-rate { min-width: 32px; font-size: 14px; font-variant-numeric: tabular-nums; font-weight: 600; }
 .liquid-workshop > .loading-view { position: absolute; z-index: 1; inset: 0; }
 @media (hover: hover) and (pointer: fine) { .liquid-gravity-options button:hover { background: var(--ui-wash); } }

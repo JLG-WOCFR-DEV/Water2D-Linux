@@ -11,12 +11,15 @@
 .body-prediction { display: grid; gap: var(--ui-space-1); padding: var(--ui-space-3); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-control); background: var(--ui-wash); }
 .body-prediction-result { display: flex; align-items: center; gap: var(--ui-space-2); font-weight: 600; }
 .body-prediction-result [aria-hidden] { display: inline-grid; place-items: center; width: 24px; height: 24px; font-size: 18px; }
-.body-inspector-actions { display: grid; gap: var(--ui-space-2); }
+.body-inspector-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-2); }
+.body-inspector-actions > .ui-button { min-height: 44px; padding-inline: var(--ui-space-2); font-size: 14px; line-height: 20px; }
+.body-inspector-actions > .ui-button:last-child { color: var(--ui-error); }
+.body-list { display: grid; gap: var(--ui-space-2); }
+.body-list ul { display: grid; gap: var(--ui-space-1); max-height: 192px; margin: 0; padding: var(--ui-space-2); overflow-y: auto; list-style: none; }
+.body-list button { width: 100%; min-height: 44px; padding: var(--ui-space-2); text-align: left; color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-control); background: var(--ui-surface); }
+.body-list button[aria-pressed=true] { border-color: var(--ui-accent); background: var(--ui-wash); font-weight: 600; }
 .body-limit { color: var(--ui-text); }
-
-@media (min-width: 360px) {
-  .body-inspector-actions { grid-template-columns: 1fr 1fr; }
-}
+@media (hover: hover) and (pointer: fine) { .body-list button:hover { background: var(--ui-wash); } }
 
 @media (prefers-reduced-motion: reduce) {
   .body-inspector { scroll-behavior: auto; }
