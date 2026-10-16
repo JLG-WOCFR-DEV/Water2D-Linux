@@ -18,7 +18,22 @@ struct Frame {
   scatter: vec4f,   // in-scattered colour (rgb), strength
   surface: vec4f,   // height-field nx, nz, dx (m), gravity-aligned height field enabled
   surfaceOrigin: vec4f, // height-field origin in SI metres
+  decorGlass: vec4f,    // IOR, bevel metres, frame width metres, ambient fill
+  decorFrame: vec4f,    // linear colour rgb, roughness
+  decorTable: vec4f,    // neutral linear colour rgb, contact occlusion strength
+  decorFloor: vec4f,    // neutral linear colour rgb, grout contrast
+  skyLow: vec4f,        // horizon colour rgb, gradient power
+  skyHigh: vec4f,       // zenith colour rgb, legacy point-sun intensity
+  windowDir: vec4f,     // unit direction xyz, angular tangent half-width
+  windowColor: vec4f,   // source linear colour rgb, intensity
+  ceilingDir: vec4f,
+  ceilingColor: vec4f,
+  sceneDetails: vec4f,  // tile metres, grout fraction, contact bias metres, background fade per metre
+  sourceShape: vec4f,   // window aspect, ceiling aspect, source edge softness, matte frame specular
 }
+
+struct SceneSample { colour: vec3f, frame: f32 }
+struct PaneRay { origin: vec3f, direction: vec3f, reflection: vec3f, reflectance: f32 }
 
 @group(0) @binding(0) var<uniform> F: Frame;
 @group(0) @binding(1) var<storage, read> particles: array<vec4f>;
@@ -192,7 +207,7 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f) -> vec3f {
   let sun = normalize(F.sun.xyz);
   let rim = pow(1.0 - max(dot(-direction, n), 0.0), 3.0) * 0.25;
   let specular = pow(max(dot(reflect(direction, n), sun), 0.0), 40.0) * 0.35 * F.sun.w;
-  return b.colour.rgb * (0.30 + 0.70 * max(dot(n, sun), 0.0)) + vec3f(rim + specular);
+  return b.colour.rgb * illumination(n) + vec3f(rim + specular);
 }
 
 @vertex
@@ -201,15 +216,102 @@ fn fullscreenVs(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f {
   return vec4f(points[v], 0.0, 1.0);
 }
 
+fn areaSource(direction: vec3f, center: vec4f, aspect: f32) -> f32 {
+  let alignment = dot(direction, center.xyz);
+  if (alignment <= 0.0) { return 0.0; }
+  let reference = select(vec3f(0.0, 1.0, 0.0), vec3f(0.0, 0.0, 1.0), abs(center.y) > 0.99);
+  let right = normalize(cross(reference, center.xyz));
+  let up = cross(center.xyz, right);
+  let coordinate = abs(vec2f(dot(direction, right), dot(direction, up)) / alignment);
+  let halfSize = vec2f(center.w, center.w / aspect);
+  let mask = 1.0 - smoothstep(halfSize * (1.0 - F.sourceShape.z), halfSize * (1.0 + F.sourceShape.z), coordinate);
+  return mask.x * mask.y;
+}
+
 fn sky(direction: vec3f) -> vec3f {
   let t = clamp(direction.y * 0.5 + 0.5, 0.0, 1.0);
-  var colour = mix(vec3f(0.86, 0.90, 0.95), vec3f(0.36, 0.55, 0.82), pow(t, 1.5));
-  let sun = max(dot(direction, normalize(F.sun.xyz)), 0.0);
-  colour += vec3f(1.0, 0.95, 0.85) * (pow(sun, 900.0) * 18.0 + pow(sun, 12.0) * 0.12) * F.sun.w;
+  var colour = mix(F.skyLow.rgb, F.skyHigh.rgb, pow(t, F.skyLow.w));
+  colour += F.windowColor.rgb * F.windowColor.w * areaSource(direction, F.windowDir, F.sourceShape.x);
+  colour += F.ceilingColor.rgb * F.ceilingColor.w * areaSource(direction, F.ceilingDir, F.sourceShape.y);
   return colour;
 }
 
-fn lambert(normal: vec3f) -> f32 { return 0.35 + 0.65 * max(dot(normal, normalize(F.sun.xyz)), 0.0); }
+fn illumination(normal: vec3f) -> vec3f {
+  return vec3f(F.decorGlass.w) + (F.windowColor.rgb * F.windowColor.w * max(dot(normal, F.windowDir.xyz), 0.0)
+    + F.ceilingColor.rgb * F.ceilingColor.w * max(dot(normal, F.ceilingDir.xyz), 0.0)) / 3.141592653589793;
+}
+
+fn dielectricFresnel(cosine: f32, incidentIor: f32, transmittedIor: f32) -> f32 {
+  let r0 = pow((incidentIor - transmittedIor) / (incidentIor + transmittedIor), 2.0);
+  return r0 + (1.0 - r0) * pow(1.0 - clamp(cosine, 0.0, 1.0), 5.0);
+}
+
+fn faceNormal(point: vec3f, lo: vec3f, hi: vec3f) -> vec3f {
+  let distance = min(abs(point - lo), abs(hi - point));
+  if (distance.x <= min(distance.y, distance.z)) { return vec3f(select(1.0, -1.0, abs(point.x - lo.x) < abs(hi.x - point.x)), 0.0, 0.0); }
+  if (distance.y <= distance.z) { return vec3f(0.0, select(1.0, -1.0, abs(point.y - lo.y) < abs(hi.y - point.y)), 0.0); }
+  return vec3f(0.0, 0.0, select(1.0, -1.0, abs(point.z - lo.z) < abs(hi.z - point.z)));
+}
+
+fn frameAtPoint(point: vec3f, lo: vec3f, hi: vec3f) -> bool {
+  let edges = step(min(abs(point - lo), abs(hi - point)), vec3f(F.decorGlass.z));
+  return edges.x + edges.y + edges.z >= 2.0;
+}
+
+fn paneNormal(point: vec3f, lo: vec3f, hi: vec3f, frameInsetMetres: f32) -> vec3f {
+  let flat = faceNormal(point, lo, hi);
+  let inset = (1.0 - abs(flat)) * frameInsetMetres;
+  let core = clamp(point, lo + inset + F.decorGlass.y, hi - inset - F.decorGlass.y);
+  return normalize(point - core);
+}
+
+fn shadeFrame(normal: vec3f, direction: vec3f) -> vec3f {
+  return F.decorFrame.rgb * illumination(normal)
+    + sky(reflect(direction, normal)) * F.sourceShape.w * pow(1.0 - F.decorFrame.w, 2.0);
+}
+
+// A parallel pane: refract into glass, travel the prescribed thickness, then refract out.
+// Reflections sample the environment; repeated internal bounces are not traced.
+fn throughPane(point: vec3f, direction: vec3f, lo: vec3f, hi: vec3f, incidentIor: f32, outgoingIor: f32, frameInsetMetres: f32) -> PaneRay {
+  var flat = faceNormal(point, lo, hi);
+  var normal = paneNormal(point, lo, hi, frameInsetMetres);
+  if (dot(normal, direction) > 0.0) { normal = -normal; flat = -flat; }
+  let glassDirection = refract(direction, normal, incidentIor / F.decorGlass.x);
+  let reflection = reflect(direction, normal);
+  let distance = F.tankMin.w / max(abs(dot(glassDirection, flat)), 1e-4);
+  var outgoing = refract(glassDirection, flat, F.decorGlass.x / outgoingIor);
+  var reflectance = 1.0;
+  if (dot(outgoing, outgoing) > 1e-8) {
+    let entryFresnel = dielectricFresnel(dot(-direction, normal), incidentIor, F.decorGlass.x);
+    let exitFresnel = dielectricFresnel(dot(-glassDirection, flat), F.decorGlass.x, outgoingIor);
+    reflectance = entryFresnel + (1.0 - entryFresnel) * exitFresnel;
+  } else { outgoing = reflection; }
+  return PaneRay(point + glassDirection * distance + outgoing * 1e-4, outgoing, reflection, reflectance);
+}
+
+// Closed-form cosine-weighted solid angle of the enclosing box on the table beneath it.
+// Outward face winding; shared spherical edges cancel. The visual strength accounts for the transparent tank.
+fn boxPlaneOcclusion(receiver: vec3f, lo: vec3f, hi: vec3f) -> f32 {
+  var corners: array<vec3f, 8>;
+  var directions: array<vec3f, 8>;
+  for (var i = 0u; i < 8u; i++) {
+    corners[i] = vec3f(select(lo.x, hi.x, (i & 1u) != 0u), select(lo.y, hi.y, (i & 2u) != 0u), select(lo.z, hi.z, (i & 4u) != 0u));
+    directions[i] = normalize(corners[i] - receiver);
+  }
+  let faces = array<vec4u, 6>(vec4u(0,4,6,2), vec4u(1,3,7,5), vec4u(0,1,5,4), vec4u(2,6,7,3), vec4u(0,2,3,1), vec4u(4,5,7,6));
+  let normals = array<vec3f, 6>(vec3f(-1,0,0),vec3f(1,0,0),vec3f(0,-1,0),vec3f(0,1,0),vec3f(0,0,-1),vec3f(0,0,1));
+  var integral = 0.0;
+  for (var face = 0u; face < 6u; face++) {
+    if (dot(receiver - corners[faces[face][0]], normals[face]) <= 0.0) { continue; }
+    for (var edge = 0u; edge < 4u; edge++) {
+      let a = directions[faces[face][edge]];
+      let b = directions[faces[face][(edge + 1u) % 4u]];
+      let area = cross(a, b); let sine = length(area);
+      if (sine > 1e-7) { integral += atan2(sine, dot(a, b)) * area.y / sine; }
+    }
+  }
+  return clamp(-integral / 6.283185307179586, 0.0, 1.0);
+}
 
 // Slab test against an axis-aligned box: returns (tEnter, tExit).
 fn boxHit(origin: vec3f, direction: vec3f, lo: vec3f, hi: vec3f) -> vec2f {
@@ -222,49 +324,74 @@ fn boxHit(origin: vec3f, direction: vec3f, lo: vec3f, hi: vec3f) -> vec2f {
 }
 
 fn tiles(p: vec3f) -> vec3f {
-  let cell = fract(p.xz / 0.05);
-  let grout = step(0.06, cell.x) * step(0.06, cell.y) * step(cell.x, 0.94) * step(cell.y, 0.94);
-  let tone = 0.95 + 0.05 * sin(dot(floor(p.xz / 0.05), vec2f(12.9898, 78.233)));
-  return mix(vec3f(0.55, 0.62, 0.66), vec3f(0.82, 0.90, 0.93) * tone, grout);
+  let cell = fract(p.xz / F.sceneDetails.x);
+  let border = F.sceneDetails.y;
+  let tile = step(border, cell.x) * step(border, cell.y) * step(cell.x, 1.0 - border) * step(cell.y, 1.0 - border);
+  return F.decorFloor.rgb * mix(1.0 - F.decorFloor.w, 1.0, tile);
 }
 
 // Background seen outside the tank (table plane and sky).
-fn outside(origin: vec3f, direction: vec3f) -> vec3f {
+fn outside(origin: vec3f, direction: vec3f) -> SceneSample {
   let tableY = F.tankMin.y - F.tankMin.w;
   if (direction.y < -1e-4) {
     let t = (tableY - origin.y) / direction.y;
     if (t > 0.0) {
       let p = origin + direction * t;
-      let grain = 1.0;
-      let shadow = select(1.0, 0.72, all(abs(p.xz - 0.5 * (F.tankMin.xz + F.tankMax.xz)) < 0.5 * (F.tankMax.xz - F.tankMin.xz) + 0.03));
-      let fade = exp(-0.25 * t);
-      return mix(sky(direction), vec3f(0.78, 0.75, 0.70) * grain * lambert(vec3f(0.0, 1.0, 0.0)) * shadow, fade);
+      let lo = F.tankMin.xyz - F.tankMin.w;
+      let hi = F.tankMax.xyz + vec3f(F.tankMin.w, 0.0, F.tankMin.w);
+      let receiver = p - vec3f(0.0, F.sceneDetails.z, 0.0);
+      let visibility = 1.0 - F.decorTable.w * boxPlaneOcclusion(receiver, lo, hi);
+      let fade = exp(-F.sceneDetails.w * t);
+      return SceneSample(mix(sky(direction), F.decorTable.rgb * illumination(vec3f(0.0, 1.0, 0.0)) * visibility, fade), 0.0);
     }
   }
-  return sky(direction);
+  return SceneSample(sky(direction), 0.0);
 }
 
 // Ray starting inside the tank interior: tiled floor, or through a glass wall to the outside.
-fn insideTank(origin: vec3f, direction: vec3f) -> vec3f {
+fn insideTank(origin: vec3f, direction: vec3f) -> SceneSample {
   let hit = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
+  if (!(hit.x < hit.y && hit.y > 0.0)) { return SceneSample(sky(direction), 0.0); }
   let body = bodyHit(origin, direction);
-  if (body.y >= 0.0 && body.x < hit.y) { return shadeBody(u32(body.y), origin + direction * body.x, direction); }
+  if (body.y >= 0.0 && body.x < hit.y) { return SceneSample(shadeBody(u32(body.y), origin + direction * body.x, direction), 0.0); }
   let p = origin + direction * hit.y;
-  if (p.y <= F.tankMin.y + 1e-4) { return tiles(p) * lambert(vec3f(0.0, 1.0, 0.0)); }
-  if (p.y >= F.tankMax.y - 1e-4) { return sky(direction); }
-  return outside(p, direction) * vec3f(0.94, 0.97, 0.97); // through glass
+  if (p.y <= F.tankMin.y + 1e-4) { return SceneSample(tiles(p) * illumination(vec3f(0.0, 1.0, 0.0)), 0.0); }
+  if (p.y >= F.tankMax.y - 1e-4) { return SceneSample(sky(direction), 0.0); }
+  let incidentIor = select(1.0, 1.333, F.surface.w > 0.5 && p.y <= heightAt(p));
+  let pane = throughPane(p, direction, F.tankMin.xyz, F.tankMax.xyz, incidentIor, 1.0, 0.0);
+  let outerLo = F.tankMin.xyz - F.tankMin.w;
+  let outerHi = F.tankMax.xyz + vec3f(F.tankMin.w, 0.0, F.tankMin.w);
+  if (frameAtPoint(pane.origin, outerLo, outerHi)) { return SceneSample(shadeFrame(-faceNormal(pane.origin, outerLo, outerHi), direction), 1.0); }
+  if (pane.reflectance >= 1.0) { return SceneSample(sky(pane.reflection), 0.0); }
+  let behind = outside(pane.origin, pane.direction);
+  return SceneSample(mix(behind.colour, sky(pane.reflection), pane.reflectance), behind.frame);
 }
 
 // Camera ray without water: through the tank if it hits it, otherwise the room.
-fn scene(origin: vec3f, direction: vec3f) -> vec3f {
+fn scene(origin: vec3f, direction: vec3f) -> SceneSample {
   let hit = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
+  let lo = F.tankMin.xyz - F.tankMin.w;
+  let hi = F.tankMax.xyz + vec3f(F.tankMin.w, 0.0, F.tankMin.w);
+  let outer = boxHit(origin, direction, lo, hi);
   let body = bodyHit(origin, direction);
-  if (body.y >= 0.0 && (!(hit.x < hit.y && hit.y > 0.0) || body.x < hit.y)) {
-    return shadeBody(u32(body.y), origin + direction * body.x, direction) * select(1.0, 0.96, hit.x > 0.0 && hit.x < body.x);
+  if (body.y >= 0.0 && (!(outer.x < outer.y && outer.y > 0.0) || body.x < max(outer.x, 0.0))) {
+    return SceneSample(shadeBody(u32(body.y), origin + direction * body.x, direction), 0.0);
+  }
+  if (outer.x > 0.0 && outer.x < outer.y) {
+    let point = origin + direction * outer.x;
+    let flat = faceNormal(point, lo, hi);
+    if (frameAtPoint(point, lo, hi)) { return SceneSample(shadeFrame(flat, direction), 1.0); }
+    if (abs(flat.y) < 0.5) {
+      let pane = throughPane(point, direction, lo, hi, 1.0, 1.0, F.decorGlass.z);
+      if (pane.reflectance >= 1.0) { return SceneSample(sky(pane.reflection), 0.0); }
+      let behind = insideTank(pane.origin, pane.direction);
+      return SceneSample(mix(behind.colour, sky(pane.reflection), pane.reflectance), behind.frame);
+    }
+    if (flat.y < 0.0) { return SceneSample(F.decorFloor.rgb * illumination(flat), 0.0); }
   }
   if (hit.x < hit.y && hit.y > 0.0) {
     let start = origin + direction * max(hit.x, 0.0);
-    return insideTank(start + direction * 1e-4, direction) * select(1.0, 0.96, hit.x > 0.0);
+    return insideTank(start + direction * 1e-4, direction);
   }
   return outside(origin, direction);
 }
@@ -293,7 +420,9 @@ fn compositeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
   let ndc = vec2f(fragment.x * F.viewport.z * 2.0 - 1.0, 1.0 - fragment.y * F.viewport.w * 2.0);
   let farWorld = F.invView * (F.invProj * vec4f(ndc, 1.0, 1.0));
   let direction = normalize(farWorld.xyz / farWorld.w - F.eye.xyz);
-  var colour = scene(F.eye.xyz, direction);
+  var colour = vec3f(0.0);
+  var visibleFrame = 0.0;
+  var waterShaded = false;
   let depth = depthAt(pixel);
   if (F.eye.w > 0.5 && F.eye.w < 2.5) {
     let value = select(f32(depth < F.sprite.w * 0.99), textureLoad(thickness, pixel, 0).x * 2.5, F.eye.w < 1.5);
@@ -319,6 +448,7 @@ fn compositeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
   var waterDistance = select(1e9, length(viewPosition(fragment.xy, depth)), depth < F.sprite.w * 0.99);
   if (paneWet) { waterDistance = heightEntry; }
   if ((depth < F.sprite.w * 0.99 || paneWet) && frontBody.x > waterDistance) {
+    waterShaded = true;
     let p = viewPosition(fragment.xy, depth);
     // normal from the smoothed depth, choosing the smaller one-sided difference on each axis
     let px = viewPosition(fragment.xy + vec2f(1.0, 0.0), depthAt(pixel + vec2i(1, 0))) - p;
@@ -332,7 +462,7 @@ fn compositeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
     var world = (F.invView * vec4f(p, 1.0)).xyz;
     var normal = normalize((F.invView * vec4f(viewNormal, 0.0)).xyz);
     var cosine = clamp(dot(-direction, normal), 0.0, 1.0);
-    var fresnel = 0.02 + 0.98 * pow(1.0 - cosine, 5.0);
+    var fresnel = dielectricFresnel(cosine, 1.0, 1.333);
     // Water resting against a glass pane: the interface is water-glass, not water-air. A parallel pane does not
     // change the direction from air to water, and its small reflection is drawn with the glass below.
     if (F.surface.w < 0.5 && interior.x > 0.0 && interior.x < interior.y) {
@@ -354,33 +484,38 @@ fn compositeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
       normal = pane;
       // Parallel air/glass/water interfaces have the net air-to-water refraction below.
       // Glass n=1.5 is the prescribed product pane (M5); water n=1.333 is unchanged.
-      let inGlass = refract(direction, normal, 1.0 / 1.5);
+      let inGlass = refract(direction, normal, 1.0 / F.decorGlass.x);
       cosine = clamp(dot(-inGlass, normal), 0.0, 1.0);
-      let r0 = pow((1.5 - 1.333) / (1.5 + 1.333), 2.0);
-      fresnel = r0 + (1.0 - r0) * pow(1.0 - cosine, 5.0);
+      fresnel = dielectricFresnel(cosine, F.decorGlass.x, 1.333);
     }
-    if (F.eye.w > 2.5) { return vec4f(normal * 0.5 + 0.5, 1.0); }
+    if (F.eye.w > 2.5 && F.eye.w < 3.5) { return vec4f(normal * 0.5 + 0.5, 1.0); }
     let reflected = reflect(direction, normal);
     let refracted = refract(direction, normal, 1.0 / 1.333);
     var pathLength = max(textureLoad(thickness, pixel, 0).x, 0.0);
     if (paneWet) { pathLength = waterPathToScene(world + refracted * 1e-3, refracted); }
     let transmittance = exp(-F.absorb.rgb * pathLength);
     let behind = insideTank(world + refracted * 1e-3, select(direction, refracted, length(refracted) > 0.0));
-    let body = behind * transmittance + F.scatter.rgb * F.scatter.w * (1.0 - transmittance.g);
+    let body = behind.colour * transmittance + F.scatter.rgb * F.scatter.w * (1.0 - transmittance.g);
+    visibleFrame = behind.frame;
     let specular = pow(max(dot(reflected, normalize(F.sun.xyz)), 0.0), 600.0) * 6.0 * F.sun.w;
     colour = mix(body, sky(reflected), fresnel) + vec3f(specular);
-    if (tankHit.x > 0.0 && tankHit.x < tankHit.y) { colour *= 0.96; }
   }
-  if (F.eye.w > 2.5) { return vec4f(0.0, 0.0, 0.0, 1.0); }
-  // glass: faint reflection on the front pane and a slim dark frame along the tank edges
-  if (tankHit.x > 0.0 && tankHit.x < tankHit.y) {
+  if (F.eye.w > 2.5 && F.eye.w < 3.5) { return vec4f(0.0, 0.0, 0.0, 1.0); }
+  if (!waterShaded) { let background = scene(F.eye.xyz, direction); colour = background.colour; visibleFrame = background.frame; }
+  // Front pane reflection is applied once. Background rays already traversed its full thickness in scene().
+  if (tankHit.x > 0.0 && tankHit.x < tankHit.y && frontBody.x > tankHit.x) {
     let q = F.eye.xyz + direction * tankHit.x;
     let lo = F.tankMin.xyz - F.tankMin.w;
     let hi = F.tankMax.xyz + vec3f(F.tankMin.w, 0.0, F.tankMin.w);
-    let near = min(abs(q - lo), abs(hi - q));
-    let edgeAxes = vec3f(step(near, vec3f(0.006)));
-    if (edgeAxes.x + edgeAxes.y + edgeAxes.z >= 2.0) { colour = vec3f(0.12, 0.14, 0.16); }
-    else { colour = colour + sky(reflect(direction, vec3f(0.0, 0.0, 1.0))) * 0.035; }
+    let flat = faceNormal(q, lo, hi);
+    if (frameAtPoint(q, lo, hi)) { colour = shadeFrame(flat, direction); visibleFrame = 1.0; }
+    else if (waterShaded && abs(flat.y) < 0.5) {
+      let normal = paneNormal(q, lo, hi, F.decorGlass.z);
+      var reflectance = dielectricFresnel(dot(-direction, normal), 1.0, F.decorGlass.x);
+      if (!paneWet) { reflectance = throughPane(q, direction, lo, hi, 1.0, 1.0, F.decorGlass.z).reflectance; }
+      colour = mix(colour, sky(reflect(direction, normal)), reflectance);
+    }
   }
+  if (F.eye.w > 3.5) { return vec4f(vec3f(select(0.0, 1.0, visibleFrame > 0.0)), 1.0); }
   return vec4f(tonemap(colour), 1.0);
 }

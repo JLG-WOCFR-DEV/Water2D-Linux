@@ -3,6 +3,7 @@ import type { Aabb } from '../../contracts/common';
 import type { BodyBufferView, ParticleBufferView, SurfaceHeightView } from '../../liquid/apic/ApicSim3d';
 import { invert, type Mat4, type V3 } from './math';
 import { heightSurfaceSupported } from './surfaceMetrics';
+import { DEFAULT_SCENE, SCENE_UNIFORM_FLOATS, packSceneUniforms } from './scene/environment';
 
 /**
  * Water look presets. `clear` uses pure-water absorption (Pope & Fry 1997): almost colourless at tank scale,
@@ -17,7 +18,7 @@ export type WaterLook = keyof typeof WATER_LOOKS;
 
 export interface RenderCamera { readonly view: Mat4; readonly proj: Mat4; readonly eye: V3; readonly near: number; readonly far: number }
 
-const FRAME_BYTES = 4 * 64 + 11 * 16;
+const FRAME_BYTES = 4 * 64 + 11 * 16 + SCENE_UNIFORM_FLOATS * 4;
 /** Sprite radius relative to the cell size, and the thickness correction for overlapping sprites. */
 const SPRITE_RADIUS_CELLS = 0.7;
 const THICKNESS_SCALE = (1 / 8) / (4 / 3 * Math.PI * SPRITE_RADIUS_CELLS ** 3);
@@ -26,12 +27,13 @@ export class WaterRenderer {
   private readonly frame: GPUBuffer;
   private readonly passes: [GPUBuffer, GPUBuffer, GPUBuffer];
   private readonly emptySurface: GPUTexture;
+  private readonly sceneUniforms = packSceneUniforms();
   private readonly pipelines: { depth: GPURenderPipeline; thickness: GPURenderPipeline; smooth: GPUComputePipeline; composite: GPURenderPipeline };
   private readonly emptyBodies: GPUBuffer;
   private targets: { width: number; height: number; depth: GPUTexture; zbuffer: GPUTexture; thickness: GPUTexture; ping: GPUTexture } | null = null;
   look: WaterLook = 'pool';
-  sun: V3 = [0.45, 0.8, 0.35];
-  /** 0 none, 1 thickness (grey = metres × 2.5), 2 depth coverage, 3 world normals encoded linearly in RGB. */
+  sun: V3 = DEFAULT_SCENE.legacySunDirection;
+  /** 0 none, 1 thickness, 2 depth coverage, 3 world normals, 4 visible-frame mask including refraction. */
   debugView = 0;
 
   private constructor(private readonly device: GPUDevice, pipelines: WaterRenderer['pipelines']) {
@@ -90,17 +92,18 @@ export class WaterRenderer {
     data.set([...tank.min, glassMetres], 80);
     data.set([...tank.max, bodySlots], 84);
     const length = Math.hypot(...this.sun);
-    data.set([this.sun[0] / length, this.sun[1] / length, this.sun[2] / length, 1], 88);
+    data.set([this.sun[0] / length, this.sun[1] / length, this.sun[2] / length, DEFAULT_SCENE.directSunIntensity], 88);
     const look = WATER_LOOKS[this.look];
     data.set([...look.absorb, 0], 92);
     data.set(look.scatter, 96);
     data.set(surface ? [...surface.dims, surface.dxMetres, 1] : [0, 0, particles.dxMetres, 0], 100);
     data.set(surface ? [...surface.originMetres, 0] : [...particles.originMetres, 0], 104);
+    data.set(this.sceneUniforms, 108);
     this.device.queue.writeBuffer(this.frame, 0, data);
   }
 
   render(encoder: GPUCommandEncoder, target: GPUTextureView, width: number, height: number,
-    particles: ParticleBufferView, camera: RenderCamera, tank: Aabb, glassMetres = 0.008, bodies: BodyBufferView | null = null,
+    particles: ParticleBufferView, camera: RenderCamera, tank: Aabb, glassMetres: number = DEFAULT_SCENE.glass.thicknessMetres, bodies: BodyBufferView | null = null,
     surface: SurfaceHeightView | null = null, gravity: V3 = [0, -9.81, 0]): void {
     const t = this.ensureTargets(width, height);
     const heightSurface = heightSurfaceSupported(gravity) ? surface : null;
