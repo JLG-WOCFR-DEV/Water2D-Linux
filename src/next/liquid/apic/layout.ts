@@ -23,6 +23,12 @@ export interface ApicTier {
 // M2, M4/Metal 2026-10-17, 64k: T=1.05565 s, amplitude ratio 0.70886 (uniform 0.5: 0.65116).
 // 80/160 sweeps do not improve the period; keep 40. Measured curves: output/v2-11c/.
 export const DEFAULT_TIER: ApicTier = { targetParticles: 65_536, substepsPerQuantum: 2, pressureSweeps: 40, flipRatio: 0.7, surfaceFlipRatio: 0.5, bodyForceModel: 'surface' };
+/** Capacity only: all three budgets retain the measured M2 integration and transport. */
+export const TIERS = Object.freeze({
+  low: Object.freeze({ ...DEFAULT_TIER, targetParticles: 32_768 }),
+  default: Object.freeze({ ...DEFAULT_TIER }),
+  high: Object.freeze({ ...DEFAULT_TIER, targetParticles: 131_072 }),
+});
 
 export interface ApicLayout {
   readonly dxMetres: number;

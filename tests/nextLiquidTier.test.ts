@@ -1,0 +1,37 @@
+import { expect, it } from 'vitest';
+import { TIERS, DEFAULT_TIER } from '../src/next/liquid/apic/layout';
+import { chooseTier, TIER_STORAGE_THRESHOLD_BYTES, type TierAdapterInfo, type TierLimits } from '../src/next/liquid/tier';
+
+const nativeFake: TierAdapterInfo = Object.freeze({ isFallbackAdapter: false });
+const fallbackFake: TierAdapterInfo = Object.freeze({ isFallbackAdapter: true });
+const largeFake: TierLimits = Object.freeze({ maxStorageBufferBindingSize: 256 * 1024 * 1024 });
+const smallFake: TierLimits = Object.freeze({ maxStorageBufferBindingSize: 64 * 1024 * 1024 });
+
+it('publishes three particle budgets with the same integration, pressure and transport settings', () => {
+  expect(Object.keys(TIERS)).toEqual(['low', 'default', 'high']);
+  expect(Object.values(TIERS).map(tier => tier.targetParticles)).toEqual([32768, 65536, 131072]);
+  for (const tier of Object.values(TIERS)) {
+    expect({ ...tier, targetParticles: 65536 }).toEqual(DEFAULT_TIER);
+    expect(Object.isFrozen(tier)).toBe(true);
+  }
+  expect(TIERS.default).toEqual(DEFAULT_TIER);
+});
+it('uses fallback status and the exact 128 MiB boundary, never vendor names or timings', () => {
+  expect(chooseTier(nativeFake, smallFake)).toBe('low');
+  expect(chooseTier(fallbackFake, largeFake)).toBe('low');
+  expect(chooseTier(nativeFake, { maxStorageBufferBindingSize: TIER_STORAGE_THRESHOLD_BYTES - 1 })).toBe('low');
+  expect(chooseTier(nativeFake, { maxStorageBufferBindingSize: TIER_STORAGE_THRESHOLD_BYTES })).toBe('default');
+  expect(chooseTier(nativeFake, largeFake)).toBe('default');
+});
+it('gives every valid URL override priority, even on fake fallback or limited hardware', () => {
+  for (const override of ['low', 'default', 'high'] as const) {
+    expect(chooseTier(fallbackFake, smallFake, override)).toBe(override);
+    expect(chooseTier(nativeFake, largeFake, override)).toBe(override);
+  }
+});
+it('handles invalid overrides and malformed limits conservatively and without mutating inputs', () => {
+  for (const override of [undefined, null, '', 'HIGH', 'other']) expect(chooseTier(nativeFake, smallFake, override)).toBe('low');
+  for (const bytes of [NaN, Infinity, -1]) expect(chooseTier(nativeFake, { maxStorageBufferBindingSize: bytes })).toBe('low');
+  expect(Array.from({ length: 10 }, () => chooseTier(nativeFake, largeFake))).toEqual(Array(10).fill('default'));
+  expect(nativeFake).toEqual({ isFallbackAdapter: false }); expect(largeFake.maxStorageBufferBindingSize).toBe(268435456);
+});
