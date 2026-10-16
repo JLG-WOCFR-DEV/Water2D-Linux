@@ -54,6 +54,10 @@ passe à Claude, qui vérifie chaque source. Codex n'utilise que Sol ou Astra.
 Règles détaillées, carte de propriété des fichiers, checklist de revue et
 modèles : [agents/CADRE.md](agents/CADRE.md).
 
+**16 octobre :** la file de Codex est détaillée, fiche par fiche, dans la [roadmap Codex](agents/ROADMAP-CODEX.md), issue du
+[bilan du 16 octobre](bilan-2026-10-16.md). Ses fiches précisent ou découpent les missions Codex de ce plan (V2-14d, V2-17b,
+V2-25a/b, V2-29a/b, V2-45a/b/c, V2-46a/b, V2-49a/b) et font foi pour Codex.
+
 ### 2.1 Branches
 
 - Intégration : `refonte/v2`, créée par Claude depuis le HEAD courant de
