@@ -10,7 +10,7 @@ export type { GridField, GridPayload, GridView, ObjectiveKind, ObjectiveReading,
  * file and on `fake.ts` only; the GPU runtime implements the same handle in V2-14.
  * Incompatible changes increment LIQUID_API_VERSION and update the fake in the same commit.
  */
-export const LIQUID_API_VERSION = 6 as const; // v6: objectives, grid leases and tank rotation (V2-API6 publication)
+export const LIQUID_API_VERSION = 6 as const; // v6: objectives, grid leases, pass timings and tank rotation (M23)
 
 export const LOAD_STAGES = ['adapter', 'pipelines', 'scene', 'first-frame', 'ready'] as const;
 export type LoadStage = typeof LOAD_STAGES[number];
@@ -61,6 +61,12 @@ export interface TimeControl {
   readonly rate: PlaybackRate;
   /** Simulated seconds that `rewind` can currently restore; 0 without the `rewind` capability. */
   readonly rewindAvailableSeconds: number;
+}
+
+export interface PassTiming {
+  readonly name: string;
+  /** GPU timestamp duration, in milliseconds; finite and non-negative, including zero. */
+  readonly ms: number;
 }
 
 export interface AddBodyRequest {
@@ -160,6 +166,9 @@ export interface LiquidRuntimeHandle {
   subscribeObjective(objective: ObjectiveSpec, listener: (reading: ObjectiveReading) => void): () => void;
   /** 3D, cell-centred SI data; pressure is positive in compression. Release every acquired lease. */
   acquireGrid(view: GridField): Result<GridView>;
+  /** Owned copy of the latest completed frame's GPU timings, in pass order. Empty before results,
+   * without enabled `timestamp-query`, while loading/faulted, or after disposal; never CPU/wall time. */
+  passTimings(): readonly PassTiming[];
   /** Signed tank angular speed in rad/s. Requires `rotation`; real implementation: M25. */
   setRotation(radiansPerSecond: number): Result<void>;
   time(): TimeControl;
