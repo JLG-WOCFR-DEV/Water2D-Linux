@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Aabb, Vec3 } from '../src/next/contracts/common';
 import { DEFAULT_SCENE, SCENE_UNIFORM_FLOATS, packSceneUniforms } from '../src/next/render/core/scene/environment';
-import { bevelNormal, boxPlaneOcclusion, frameAt, paneBevelNormal } from '../src/next/render/core/scene/geometry';
+import { bevelNormal, boxPlaneOcclusion, frameAt, frameBounds, paneBevelNormal } from '../src/next/render/core/scene/geometry';
 
 const bounds: Aabb = { min: [-0.3, 0, -0.2], max: [0.3, 0.4, 0.2] };
 function cosineRayOracle(point: Vec3, count = 32768): number {
@@ -54,6 +54,13 @@ describe('tank scene environment (M5)', () => {
     const bevel = paneBevelNormal([-0.3, 0.3935, 0], bounds, 0.001, 0.006);
     expect(bevel[0]).toBeCloseTo(-2 / Math.sqrt(5), 10); expect(bevel[1]).toBeCloseTo(1 / Math.sqrt(5), 10);
     expect(frameAt([-0.3, 0.3935, 0], bounds, 0.006)).toBe(false);
+    expect(paneBevelNormal([-0.3, 0.3995, 0], bounds, 0.001, 0)[0]).toBeCloseTo(-2 / Math.sqrt(5), 10);
+  });
+  it('uses one frame outside the eight-millimetre pane, with no extra profile on its inner wall', () => {
+    const envelope = frameBounds(bounds, 0.008);
+    expect(envelope).toEqual({ min: [-0.308, -0.008, -0.20800000000000002], max: [0.308, 0.4, 0.20800000000000002] });
+    expect(frameAt([0.308, 0.4, 0], envelope, 0.006)).toBe(true);
+    expect(frameAt([0.3, 0.4, 0], envelope, 0.006)).toBe(false);
   });
   it('integrates the box occlusion with symmetry, contact and far-field limits', () => {
     expect(boxPlaneOcclusion([0, -0.0001, 0], bounds)).toBeGreaterThan(0.999);

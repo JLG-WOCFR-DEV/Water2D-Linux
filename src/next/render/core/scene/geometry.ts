@@ -5,6 +5,12 @@ const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (a: Vec3): Vec3 => { const length = Math.hypot(...a); return [a[0] / length, a[1] / length, a[2] / length]; };
 
+/** One physical profile envelope outside the glass. Painting a second frame on the inner pane duplicates it. */
+export function frameBounds(tank: Aabb, glassMetres: number): Aabb {
+  return { min: [tank.min[0] - glassMetres, tank.min[1] - glassMetres, tank.min[2] - glassMetres],
+    max: [tank.max[0] + glassMetres, tank.max[1], tank.max[2] + glassMetres] };
+}
+
 /** Rounded-box gradient on an outer pane. An exact face stays planar; an edge blends its two face normals. */
 export function bevelNormal(point: Vec3, bounds: Aabb, radiusMetres: number): Vec3 {
   if (!(radiusMetres > 0) || !Number.isFinite(radiusMetres)) throw new Error('A positive bevel radius is required');
