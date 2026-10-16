@@ -1,9 +1,10 @@
 import { finiteVec, refusal, success, type Result, type Vec3 } from '../contracts/common';
 import type { SimCommand } from '../contracts/simulation';
 import type { ToolPointerEvent } from '../contracts/tools';
+import liquidCatalog from '../content/liquids.json';
 import {
   DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, LOAD_STAGES, SIM_QUANTUM_SECONDS, bodyVolumeM3, checkBodyRequest, checkDensity,
-  checkFields, checkShake, checkLight,
+  checkFields, checkShake, checkLight, checkPour, checkDye, type PourRequest, type DyeRequest, type LiquidEvent,
   isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability, type LiquidRuntimeHandle, type LiquidStatus,
   type LiquidTool, type LoadProgress, type LoadStage, type PlaybackRate, type TimeControl, type FieldSpec, type ShakeSpec, type LightSpec,
 } from './api';
@@ -28,6 +29,8 @@ export interface LiquidRuntimeFake extends LiquidRuntimeHandle {
   readonly fields: readonly FieldSpec[];
   readonly shake: ShakeSpec | null;
   readonly selection: string | null;
+  readonly pours: readonly (PourRequest & { readonly id: string })[];
+  readonly dyePaints: readonly DyeRequest[];
 }
 
 const DEFAULT_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'rewind'];
@@ -39,6 +42,12 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
   const schedule = options.schedule ?? queueMicrotask;
   const listeners = new Set<(status: LiquidStatus) => void>();
   const progressListeners = new Set<(progress: LoadProgress) => void>();
+  const eventListeners = new Set<(events: readonly LiquidEvent[]) => void>();
+  let pendingEvents: LiquidEvent[] = [];
+  const emitters = new Map<string, { request: PourRequest; startTick: number; bubbles: number }>();
+  const dyePaints: DyeRequest[] = [];
+  const materialIds = new Set(liquidCatalog.liquids.map(liquid => liquid.id));
+  let nextEmitter = 1;
   const events: FakeEvent[] = [];
   const bodies = new Map<string, BodyInfo>();
   const positions = new Map<string, Vec3>();
@@ -66,9 +75,33 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
   };
   const ready = (): Result<void> => disposed ? refusal('disposed', 'Runtime disposed')
     : status.phase !== 'ready' ? refusal('busy', `Runtime is ${status.phase}`) : success(undefined);
+  const queueEvent = (event: LiquidEvent) => {
+    if (has('audio-events') && eventListeners.size) pendingEvents.push(event);
+  };
+  const flushEvents = () => {
+    const batch = pendingEvents.sort((a, b) => a.tick - b.tick);
+    pendingEvents = [];
+    if (!batch.length) return;
+    for (const listener of [...eventListeners]) {
+      if (disposed) break;
+      if (eventListeners.has(listener)) listener(structuredClone(batch));
+    }
+  };
   const advanceTicks = (count: number) => {
     tick += count;
     oldestTick = Math.max(oldestTick, tick - Math.round(LIQUID_LIMITS.rewindMaxSeconds / SIM_QUANTUM_SECONDS));
+    for (const emitter of emitters.values()) {
+      const litresPerTick = emitter.request.rateLitresPerSecond * SIM_QUANTUM_SECONDS;
+      // Count from absolute fixed ticks, never by accumulating display-frame volumes.
+      const bubbles = Math.floor((tick - emitter.startTick) * litresPerTick / 0.1 + 1e-9);
+      if (has('audio-events') && eventListeners.size) {
+        for (let number = emitter.bubbles + 1; number <= bubbles; number++) {
+          queueEvent({ kind: 'bubble', tick: emitter.startTick + Math.ceil(number * 0.1 / litresPerTick - 1e-9),
+            radiusMetres: 0.003, positionMetres: [...emitter.request.positionMetres] }); // Authored CPU fixture, no bubble physics.
+        }
+      }
+      emitter.bubbles = bubbles;
+    }
   };
 
   let stageIndex = 0;
@@ -95,6 +128,8 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
     get fields() { return structuredClone(fields); },
     get shake() { return structuredClone(shake); },
     get selection() { return selection; },
+    get pours() { return [...emitters].map(([id, emitter]) => ({ id, ...structuredClone(emitter.request) })); },
+    get dyePaints() { return structuredClone(dyePaints); },
     status: () => status,
     subscribe(listener) {
       listeners.add(listener);
@@ -104,6 +139,11 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       progressListeners.add(listener);
       listener(progress);
       return () => { progressListeners.delete(listener); };
+    },
+    onEvents(listener) {
+      if (disposed || !has('audio-events')) return () => {};
+      eventListeners.add(listener);
+      return () => { eventListeners.delete(listener); };
     },
     pointer(event, tool) {
       if (ready().ok === false) return;
@@ -247,6 +287,39 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (!state.ok) return state;
       return success(new Blob([FAKE_PNG], { type: 'image/png' }));
     },
+    pour(request) {
+      const state = ready();
+      if (!state.ok) return state;
+      const checked = checkPour(request);
+      if (!checked.ok) return checked;
+      if (!materialIds.has(request.materialId)) return refusal('invalid-input', 'Unknown liquid material');
+      const id = `pour-${nextEmitter++}`;
+      const copy = structuredClone(checked.value);
+      emitters.set(id, { request: copy, startTick: tick, bubbles: 0 });
+      queueEvent({ kind: 'pour', tick, rateLitresPerSecond: copy.rateLitresPerSecond, positionMetres: [...copy.positionMetres] });
+      publish({});
+      return success(id);
+    },
+    stopPour(id) {
+      const state = ready();
+      if (!state.ok) return state;
+      const emitter = emitters.get(id);
+      if (!emitter) return refusal('invalid-input', 'Unknown pour emitter');
+      emitters.delete(id);
+      queueEvent({ kind: 'pour', tick, rateLitresPerSecond: 0, positionMetres: [...emitter.request.positionMetres] });
+      publish({});
+      return success(undefined);
+    },
+    paintDye(request) {
+      const state = ready();
+      if (!state.ok) return state;
+      if (!has('dye')) return refusal('unsupported', 'Dye requires dye');
+      const checked = checkDye(request);
+      if (!checked.ok) return checked;
+      dyePaints.push(structuredClone(checked.value));
+      events.push({ kind: 'command', command: 'dye' });
+      return success(undefined);
+    },
     time: () => time,
     setTime(patch) {
       const state = ready();
@@ -263,12 +336,14 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (!time.paused) return refusal('busy', 'Pause before stepping');
       advanceTicks(1);
       publish({});
+      flushEvents();
       return success(undefined);
     },
     rewind(seconds) {
       const state = ready();
       if (!state.ok) return state;
       if (!has('rewind')) return refusal('unsupported', 'Rewind is not supported by this runtime');
+      if (emitters.size) return refusal('unsupported', 'Rewind of active fake pour emitters is unavailable');
       if (!Number.isFinite(seconds) || seconds <= 0) return refusal('invalid-input', 'Rewind duration must be positive');
       const ticks = Math.round(seconds / SIM_QUANTUM_SECONDS);
       if (tick - ticks < oldestTick) return refusal('budget', 'Not enough history');
@@ -277,18 +352,23 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       return success(undefined);
     },
     advance(displaySeconds) {
-      if (disposed || status.phase !== 'ready' || time.paused || !(displaySeconds > 0)) return;
-      debt += displaySeconds * time.rate;
-      const ticks = Math.floor(debt / SIM_QUANTUM_SECONDS + 1e-9);
-      if (!ticks) return;
+      if (disposed || status.phase !== 'ready' || !Number.isFinite(displaySeconds) || displaySeconds < 0) return;
+      if (time.paused || displaySeconds === 0) { flushEvents(); return; }
+      const nextDebt = debt + displaySeconds * time.rate;
+      const ticks = Math.floor(nextDebt / SIM_QUANTUM_SECONDS + 1e-9);
+      if (!Number.isSafeInteger(ticks) || !Number.isSafeInteger(tick + ticks)) return;
+      debt = nextDebt;
+      if (!ticks) { flushEvents(); return; }
       debt -= ticks * SIM_QUANTUM_SECONDS;
       advanceTicks(ticks);
       publish({});
+      flushEvents();
     },
     dispose() {
       disposed = true;
       listeners.clear();
       progressListeners.clear();
+      eventListeners.clear(); pendingEvents = []; emitters.clear(); dyePaints.length = 0;
     },
   };
   return handle;

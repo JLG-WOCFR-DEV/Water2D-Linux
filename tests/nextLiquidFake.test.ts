@@ -21,7 +21,7 @@ function runtimeDouble(): LiquidRuntimeHandle {
 
 describe('v4 pure input bounds', () => {
   it('publishes the exact authored defaults and inclusive bounds', () => {
-    expect(LIQUID_API_VERSION).toBe(4);
+    expect(LIQUID_API_VERSION).toBe(5);
     expect(DEFAULT_LIGHT).toEqual({ sun: { azimuthDeg: 35, elevationDeg: 55, colorTemperatureK: 5600, intensity: 1 }, spot: null });
     expect(LIQUID_LIMITS.fields).toEqual({ max: 4, rangeMetres: { min: 0.02, max: 0.5 }, strength: { min: 0, max: 30 } });
     for (const [rangeMetres, strengthMPerSecond2] of [[0.02, 0], [0.5, 30]]) expect(checkFields([{ ...field, rangeMetres, strengthMPerSecond2 }]).ok).toBe(true);
@@ -56,9 +56,9 @@ describe('v4 pure input bounds', () => {
 
 for (const [name, create] of [['fake without capabilities', () => fake({ capabilities: [] })], ['GPU-free runtime double', runtimeDouble]] as const) {
   describe(`v4 contract: ${name}`, () => {
-    it('advertises v4 while refusing unavailable capabilities and capture', async () => {
+    it('retains the v4 methods in v5 while refusing unavailable capabilities and capture', async () => {
       const runtime = create();
-      expect(runtime.apiVersion).toBe(4);
+      expect(runtime.apiVersion).toBe(5);
       for (const result of [runtime.setFields([field]), runtime.setShake(shake), runtime.setLight(DEFAULT_LIGHT)]) {
         expect(result).toMatchObject({ ok: false, code: 'unsupported' });
       }

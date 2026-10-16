@@ -7,7 +7,7 @@ import type { ToolPointerEvent } from '../contracts/tools';
  * file and on `fake.ts` only; the GPU runtime implements the same handle in V2-14.
  * Incompatible changes increment LIQUID_API_VERSION and update the fake in the same commit.
  */
-export const LIQUID_API_VERSION = 4 as const; // v4 : view, fields, shake, light and image capture (V2-API4)
+export const LIQUID_API_VERSION = 5 as const; // v5: pouring, dye and event batches (V2-API5)
 
 export const LOAD_STAGES = ['adapter', 'pipelines', 'scene', 'first-frame', 'ready'] as const;
 export type LoadStage = typeof LOAD_STAGES[number];
@@ -85,6 +85,22 @@ export interface LightSpec {
   readonly spot: null | { readonly positionMetres: Vec3; readonly targetMetres: Vec3; readonly coneDeg: number; readonly intensity: number };
 }
 
+export interface PourRequest {
+  readonly materialId: string;
+  readonly positionMetres: Vec3;
+  readonly rateLitresPerSecond: number;
+}
+export interface DyeRequest {
+  readonly positionMetres: Vec3;
+  readonly radiusMetres: number;
+  readonly pigment: 'cyan' | 'magenta' | 'yellow';
+  readonly amount: number;
+}
+export type LiquidEvent =
+  | { readonly kind: 'bubble'; readonly tick: number; readonly radiusMetres: number; readonly positionMetres: Vec3 }
+  | { readonly kind: 'impact'; readonly tick: number; readonly energyJoules: number; readonly positionMetres: Vec3 }
+  | { readonly kind: 'pour'; readonly tick: number; readonly rateLitresPerSecond: number; readonly positionMetres: Vec3 };
+
 /** Authored v4 lighting default (roadmap §5.1), not a measured physical material property. */
 export const DEFAULT_LIGHT: LightSpec = Object.freeze({
   sun: Object.freeze({ azimuthDeg: 35, elevationDeg: 55, colorTemperatureK: 5600, intensity: 1 }), spot: null,
@@ -127,6 +143,14 @@ export interface LiquidRuntimeHandle {
   light(): LightSpec;
   /** PNG of the last rendered image, excluding interface elements. */
   captureImage(): Promise<Result<Blob>>;
+  /** Starts an emitter using a catalog material; returns its stable id. Real implementation: M16. */
+  pour(request: PourRequest): Result<string>;
+  /** Stops a known emitter. */
+  stopPour(id: string): Result<void>;
+  /** Subtractive pigment, applied by M17. Requires `dye`. */
+  paintDye(request: DyeRequest): Result<void>;
+  /** Future event batches only, once per frame; no replay. Requires `audio-events`; otherwise silent. */
+  onEvents(listener: (events: readonly LiquidEvent[]) => void): () => void;
   time(): TimeControl;
   setTime(patch: { readonly paused?: boolean; readonly rate?: PlaybackRate }): Result<void>;
   /** Advances exactly one fixed quantum; refused unless paused. */
@@ -144,11 +168,27 @@ export const LIQUID_LIMITS = {
   fields: { max: 4, rangeMetres: { min: 0.02, max: 0.5 }, strength: { min: 0, max: 30 } },
   shake: { amplitudeMetres: { min: 0, max: 0.02 }, frequencyHz: { min: 0.2, max: 20 } },
   light: { elevationDeg: { min: 5, max: 90 }, colorTemperatureK: { min: 2000, max: 10000 }, intensity: { min: 0, max: 2 } },
+  pour: { rateLitresPerSecond: { min: 0.01, max: 0.5 } },
+  dye: { radiusMetres: { min: 0.01, max: 0.1 }, amount: { min: 0, max: 1 } },
 } as const;
 
 export const SIM_QUANTUM_SECONDS = 1 / 120;
 
 const within = (value: number, bounds: { readonly min: number; readonly max: number }) => Number.isFinite(value) && value >= bounds.min && value <= bounds.max;
+
+/** Shape/units only; each runtime also checks material availability. */
+export function checkPour(request: PourRequest): Result<PourRequest> {
+  return request && typeof request.materialId === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(request.materialId)
+    && request.materialId.length <= 64 && finiteVec(request.positionMetres, 3)
+    && within(request.rateLitresPerSecond, LIQUID_LIMITS.pour.rateLitresPerSecond)
+    ? success(request) : refusal('invalid-input', 'Invalid material, position or pour rate');
+}
+
+export function checkDye(request: DyeRequest): Result<DyeRequest> {
+  return request && finiteVec(request.positionMetres, 3) && within(request.radiusMetres, LIQUID_LIMITS.dye.radiusMetres)
+    && ['cyan', 'magenta', 'yellow'].includes(request.pigment) && within(request.amount, LIQUID_LIMITS.dye.amount)
+    ? success(request) : refusal('invalid-input', 'Invalid dye position, radius, pigment or amount');
+}
 
 /** Input bounds only; the field profile is implemented by M9, not by the interface. */
 export function checkFields(fields: readonly FieldSpec[]): Result<readonly FieldSpec[]> {
