@@ -1,6 +1,6 @@
 # Cadre des agents — Claude et Codex
 
-Version 2, 14 octobre 2026 (Grok retiré à la demande de l'utilisateur ; version 1 du 13 octobre). S'applique à toute mission du [plan V2](../PLAN-V2.md).
+Version 3, 16 octobre 2026 (toutes les missions confiées à Codex, §1 ; version 2 du 14 octobre : Grok retiré ; version 1 du 13 octobre). S'applique à toute mission du [plan V2](../PLAN-V2.md).
 Ce cadre **prévaut** sur les habitudes propres à chaque outil. Une mission qui
 le contredit est refusée en revue, même si ses tests passent.
 
@@ -15,6 +15,21 @@ le contredit est refusée en revue, même si ses tests passent.
 
 L'utilisateur tranche les portes de tranche. Aucun agent ne se décerne une
 acceptation visuelle.
+
+**Décision de l'utilisateur, 16 octobre 2026 : Codex réalise désormais toutes les missions, y compris le chemin critique**
+(solveur, corps, surface, optique, caustiques, matières, contrats et API). Claude écrit les fiches (la
+[roadmap Codex](ROADMAP-CODEX.md)), revoit et fusionne ; il ne réalise plus de mission sauf reprise après deux tours de
+corrections (§3). Conséquences :
+
+- Les zones marquées « Claude » au §2 restent la propriété de **revue** de Claude ; Codex y écrit uniquement par les
+  motifs `--allow` de sa fiche. `ownership.json` n'est pas modifié.
+- Missions moteur, rendu cœur et API : **Astra / xhigh** ; Sol / high pour le reste, sauf mention contraire de la fiche.
+- Valeurs physiques : Codex les propose **avec leur source** (page consultée, date) ; Claude vérifie à la revue, au moins
+  cinq valeurs par lot. Aucune valeur sans source n'est fusionnée.
+- Contrats et API : une évolution passe par une mission dédiée qui publie types, faux et test de contrat **avant** son
+  implémentation GPU ; incompatibilité = version incrémentée et §5 de PLAN-CODEX mis à jour dans la même mission.
+- La colonne « Ce qu'il ne fait jamais » du tableau ci-dessus ne s'applique plus à Codex pour ces zones ; elle reste vraie
+  pour les tolérances : Codex ne change jamais une tolérance du plan V2 §6.
 
 ## 2. Carte de propriété des fichiers
 
