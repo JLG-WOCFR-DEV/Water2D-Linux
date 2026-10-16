@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { cycleSelection, GRAVITY_PRESETS, nextRate, pendingSelectionActive, pointerToolFor, selectionView, shortcutFor, toPointerEvent, visibleTools } from '../src/next/ui/LiquidWorkshop';
+import { cycleSelection, GRAVITY_PRESETS, nextRate, pendingSelectionActive, pointerToolFor, selectionView, shortcutFor, toPointerEvent, visibleTools, workshopHint } from '../src/next/ui/LiquidWorkshop';
 
 describe('liquid workshop pure model', () => {
+  it('has authored help for every tool, including the differently named wave and speed hints', () => {
+    for (const tool of visibleTools(['bodies', 'waves', 'gravity-vector'], ['stir', 'grab', 'ball', 'waves', 'gravity'])) {
+      expect(workshopHint(tool).fr).toBeTruthy();
+      expect(workshopHint(tool).en).toBeTruthy();
+    }
+    expect(workshopHint('rate').fr).toBe('Ralentissez le temps de l’expérience.');
+    expect(workshopHint('waves').en).toBe('Send a wave from the left edge.');
+  });
+
   it('shows pending only for the requested new body, until it arrives or one UI second expires', () => {
     const pending = { id: 'new', expiresAt: 1100 };
     expect(selectionView('new', [], pendingSelectionActive(pending, 'new', 100))).toBe('pending');

@@ -29,6 +29,10 @@ type PointerTool = LiquidTool;
 const RATES: readonly PlaybackRate[] = [1, 0.5, 0.25, 0.1];
 const solids = solidsDocument.solids as readonly SolidDef[];
 const pin = solids.find(material => material.id === 'pin');
+const TOOL_HINTS = { stir: 'stirHint', grab: 'grabHint', orbit: 'orbitHint', ball: 'ballHint', waves: 'waveHint',
+  gravity: 'gravityHint', pause: 'pauseHint', rate: 'speedHint' } as const satisfies Record<LiquidWorkshopTool, keyof typeof liquidWorkshopCopy>;
+
+export function workshopHint(tool: LiquidWorkshopTool): I18n { return liquidWorkshopCopy[TOOL_HINTS[tool]]; }
 
 export function nextRate(rate: PlaybackRate): PlaybackRate {
   return RATES[(RATES.indexOf(rate) + 1) % RATES.length];
@@ -284,7 +288,7 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     if (phase === 'end' || phase === 'cancel') activePointers.current.delete(event.pointerId);
   };
   const chooseTool = (next: PointerTool) => { setTool(next); setHelp(next); };
-  const helpCopy = liquidWorkshopCopy[`${help}Hint` as keyof typeof liquidWorkshopCopy];
+  const helpCopy = workshopHint(help);
   const gravityCopy = liquidWorkshopCopy[GRAVITY_PRESETS.find(preset => preset.id === gravity)!.copy];
   const summary = `${text(time.paused ? liquidWorkshopCopy.summaryPaused : liquidWorkshopCopy.summaryPlaying)}. ${text(liquidWorkshopCopy.summaryRate)} ×${time.rate}. ${text(liquidWorkshopCopy.summaryGravity)} : ${text(gravityCopy)}.`;
 
