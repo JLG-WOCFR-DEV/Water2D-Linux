@@ -314,9 +314,10 @@ Tout ce que la vague A peut consommer. Les signatures font foi dans les fichiers
 
 ### M1 · V2-11b · Flottaison exacte — L — Codex (Astra / xhigh)
 
+- **Décision utilisateur du 17 octobre 2026 :** requalification autorisée avec la surface φ=0 et une balle neutre de densité exactement égale à celle de l'eau ; tous les seuils ci-dessous sont conservés. Cette décision remplace les références de mesure antérieures, sans modifier la densité du liquide ni ajouter de force.
 - **Journal :** `journal/T1.md`.
 - **Objectif observable :** une balle de pin flotte enfoncée à la bonne hauteur ; la suite mesure une immersion à l'équilibre
-  égale à ρcorps/ρeau à ±5 % relatifs pour 300, 600 et 900 kg/m³ ; une balle neutre (998 kg/m³) reste à sa profondeur.
+  égale à ρcorps/ρeau à ±5 % relatifs pour 300, 600 et 900 kg/m³ ; une balle neutre (ρcorps = ρeau de la scène) reste à sa profondeur.
 - **Écrit :** `src/next/liquid/apic/apic3d.wgsl`, `src/next/liquid/apic/ApicSim3d.ts`, `src/next/liquid/apic/layout.ts`
   (champ de palier `bodyForceModel` seulement), `src/next/liquid/apic/bodyGeometry.ts` (nouveau, pur),
   `tests/nextApicBodyGeometry.test.ts`, `src/next/dev/apicCheck.ts`, journal T1.
@@ -347,10 +348,12 @@ Tout ce que la vague A peut consommer. Les signatures font foi dans les fichiers
      `bodyForceModel === 'surface'`, l'ancienne somme de faces sinon. Défaut produit : `'surface'` une fois l'acceptation tenue.
      Contrôle d'unités à écrire en commentaire et à tester : pression hydrostatique pure ⇒ `F = −gravité × V_immergé` (cellules),
      donc `a = k F + g` s'annule exactement quand `ρcorps V = ρeau V_immergé`.
-  5. **Mesure de la surface** dans le banc : remplacer l'estimation unique par la moyenne, sur les colonnes à plus de 3 r du
-     corps, du niveau local (99,5ᵉ centile des particules de la colonne + ¼ de cellule). Garder l'ancienne valeur dans le JSON
-     pour comparaison.
-  6. Tests ajoutés au banc : `?densities=300,600,900,998,2700&radii=0.025,0.03,0.04`, et dérive de la balle neutre sur 6 s.
+  5. **Mesure de la surface**, révisée par décision utilisateur : moyenne des traversées verticales linéaires φ < 0 → φ ≥ 0,
+     sur les colonnes à plus de 3 r du corps. Mesurer le zéro géométrique sans la borne θ ≥ 0,1 du stencil de pression ;
+     placer également la sonde tenue depuis cette référence. Conserver dans le JSON le centile local + ¼ de cellule et
+     l'ancienne estimation globale pour comparaison ; aucun repli silencieux vers ces valeurs si φ est invalide ou absent.
+  6. Tests ajoutés au banc : `?densities=300,600,900,neutral,2700&radii=0.025,0.03,0.04` ; `neutral` prend exactement
+     `scene.fluidMaterials[0].densityKgPerM3` (998,2 kg/m³ dans le bac actuel), puis mesure sa dérive sur 6 s.
 - **Acceptation :**
 
   | Critère | Seuil | Vérification |
@@ -358,7 +361,7 @@ Tout ce que la vague A peut consommer. Les signatures font foi dans les fichiers
   | Immersion r = 3 cm et r = 4 cm, ρ = 300/600/900 | ±5 % relatifs | suite (`floating[].relativeError`) |
   | Immersion r = 2,5 cm | rapportée ; ±8 % relatifs au plus | idem |
   | Sonde de force aux cinq enfoncements | ±5 % de ρgV_immergé dès ½ diamètre ; rapportée en dessous | `force-probe` |
-  | Balle neutre 998 kg/m³ | dérive verticale < 5 mm en 6 s | suite |
+  | Balle neutre ρcorps = ρeau de la scène | dérive verticale < 5 mm en 6 s | suite |
   | Granite 2 700 kg/m³ | repose au fond (`onFloor`) | suite |
   | Volume voxélisé | tableau du diagnostic dans le rapport | test pur |
   | Non-régression §0.5 et déterminisme | | suite avant/après |
