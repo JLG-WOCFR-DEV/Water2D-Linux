@@ -12,8 +12,8 @@ struct Particle {
 }
 struct Params {
   dims: vec4u,     // nx, ny, nz (cells), live particles
-  lo: vec4f,       // interior lower walls (cells)
-  hi: vec4f,       // interior upper walls (cells)
+  lo: vec4f,       // interior lower walls (cells), SI origin Y (metres)
+  hi: vec4f,       // interior upper walls (cells), dx (metres)
   sim: vec4f,      // dt s, fixed-point scale, rest density (particles/cell), particle radius for phi (cells)
   gravity: vec4f,  // xyz cells/s^2
   solver: vec4f,   // SOR omega, max speed cells/s, FLIP ratio, unused
@@ -84,6 +84,23 @@ fn cellPhi(c: vec3i) -> f32 {
   return distance - P.sim.w;
 }
 fn ghostTheta(phiFluid: f32, phiAir: f32) -> f32 { return clamp(phiFluid / (phiFluid - phiAir), 0.1, 1.0); }
+
+@group(0) @binding(13) var surfaceOut: texture_storage_2d<r32float, write>;
+// Read-only extraction from the final solved cell interface. It cannot alter pressure, transport or body forces.
+@compute @workgroup_size(8, 8)
+fn surfaceHeight(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.x || id.y >= P.dims.z) { return; }
+  var height = -1.0;
+  for (var y = i32(P.dims.y) - 2; y >= 0; y--) {
+    let c = vec3i(i32(id.x), y, i32(id.y));
+    let above = c + vec3i(0, 1, 0);
+    if (cellType[cellIndex(c)] == 1u && cellType[cellIndex(above)] == 0u) {
+      height = P.lo.w + (f32(y) + 0.5 + ghostTheta(cellPhi(c), cellPhi(above))) * P.hi.w;
+      break;
+    }
+  }
+  textureStore(surfaceOut, vec2i(id.xy), vec4f(height));
+}
 
 // Commands: smooth velocity kicks around a centre (stir, splash), applied once per quantum before transfer.
 @compute @workgroup_size(WG)

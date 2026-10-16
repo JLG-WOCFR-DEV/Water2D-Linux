@@ -16,6 +16,8 @@ struct Frame {
   sun: vec4f,       // direction towards the sun, intensity
   absorb: vec4f,    // absorption per metre (rgb), unused
   scatter: vec4f,   // in-scattered colour (rgb), strength
+  surface: vec4f,   // height-field nx, nz, dx (m), gravity-aligned height field enabled
+  surfaceOrigin: vec4f, // height-field origin in SI metres
 }
 
 @group(0) @binding(0) var<uniform> F: Frame;
@@ -57,8 +59,10 @@ fn thicknessFs(in: SpriteOut) -> @location(0) vec4f {
   return vec4f(2.0 * sqrt(1.0 - r2) * F.sprite.x * F.sprite.y, 0.0, 0.0, 0.0);
 }
 
-// ---------- depth smoothing: separable bilateral filter, kernel sized by the projected particle radius ----------
-struct Pass { direction: vec4f } // xy direction, z = 1 for the vertical pass
+// ---------- Truong & Yuksel 2018 narrow-range filter, positive eye-depth convention ----------
+// Author preprint: https://www.cemyuksel.com/research/papers/narrowrangefilter.pdf, §§3.1–3.4.
+// Symmetric pairs remove foreground bias; dynamic depth ranges follow slopes. Background is clamped, never dropped.
+struct Pass { direction: vec4f } // xy direction; z = 2 selects the final 5×5 2D clean-up
 @group(0) @binding(2) var depthIn: texture_2d<f32>;
 @group(0) @binding(3) var depthOut: texture_storage_2d<r32float, write>;
 @group(0) @binding(4) var<uniform> pass_: Pass;
@@ -70,20 +74,37 @@ fn smoothDepth(@builtin(global_invocation_id) gid: vec3u) {
   let center = textureLoad(depthIn, vec2i(gid.xy), 0).x;
   if (center >= F.sprite.w * 0.99) { textureStore(depthOut, vec2i(gid.xy), vec4f(center)); return; }
   let projected = F.sprite.x * F.proj[1][1] * 0.5 * F.viewport.y / center;
-  let radius = i32(clamp(projected * 3.0, 2.0, 24.0));
-  let sigma = max(f32(radius) * 0.5, 1.0);
-  let range = F.sprite.x * 2.5;
-  var sum = 0.0;
-  var total = 0.0;
-  for (var k = -radius; k <= radius; k++) {
-    let q = clamp(vec2i(gid.xy) + k * vec2i(pass_.direction.xy), vec2i(0), vec2i(size) - 1);
-    let d = textureLoad(depthIn, q, 0).x;
-    if (d >= F.sprite.w * 0.99) { continue; }
-    let spatial = exp(-f32(k * k) / (2.0 * sigma * sigma));
-    let dz = (d - center) / range;
-    let w = spatial * exp(-dz * dz);
-    sum += d * w;
-    total += w;
+  let cleanup = pass_.direction.z > 1.5;
+  let sigma = select(max(0.7 * projected, 0.75), 1.0, cleanup);
+  let radius = select(i32(clamp(ceil(3.0 * sigma), 2.0, 32.0)), 2, cleanup);
+  // δ = 10r and μ = r (paper §4), normalized by center depth so range comparisons are relative.
+  let relativeDelta = 10.0 * F.sprite.x / center;
+  var front = relativeDelta;
+  var back = relativeDelta;
+  var sum = center;
+  var total = 1.0;
+  for (var ring = 1; ring <= radius; ring++) {
+    let extent = select(0, ring, cleanup);
+    for (var y = -extent; y <= extent; y++) {
+      let firstX = select(ring, -ring, cleanup);
+      for (var x = firstX; x <= ring; x++) {
+        if (cleanup && (max(abs(x), abs(y)) != ring || y < 0 || (y == 0 && x <= 0))) { continue; }
+        let offset = select(ring * vec2i(pass_.direction.xy), vec2i(x, y), cleanup);
+        let plus = clamp(vec2i(gid.xy) + offset, vec2i(0), vec2i(size) - 1);
+        let minus = clamp(vec2i(gid.xy) - offset, vec2i(0), vec2i(size) - 1);
+        let a = textureLoad(depthIn, plus, 0).x;
+        let b = textureLoad(depthIn, minus, 0).x;
+        let da = (a - center) / center;
+        let db = (b - center) / center;
+        if (da < -front || db < -front) { continue; }
+        let filteredA = select(a, center + F.sprite.x, da > back);
+        let filteredB = select(b, center + F.sprite.x, db > back);
+        let weight = exp(-f32(offset.x * offset.x + offset.y * offset.y) / (2.0 * sigma * sigma));
+        sum += weight * (filteredA + filteredB); total += 2.0 * weight;
+        if (da >= -front && da <= back) { front = max(front, -da + relativeDelta); back = max(back, da + relativeDelta); }
+        if (db >= -front && db <= back) { front = max(front, -db + relativeDelta); back = max(back, db + relativeDelta); }
+      }
+    }
   }
   textureStore(depthOut, vec2i(gid.xy), vec4f(select(center, sum / total, total > 0.0)));
 }
@@ -93,6 +114,59 @@ fn smoothDepth(@builtin(global_invocation_id) gid: vec3u) {
 @group(0) @binding(6) var thickness: texture_2d<f32>;
 struct Body { posRadius: vec4f, velocity: vec4f, props: vec4f, grabTarget: vec4f, colour: vec4f }
 @group(0) @binding(7) var<storage, read> bodies: array<Body, 8>;
+@group(0) @binding(8) var surfaceHeightMap: texture_2d<f32>;
+
+// Bilinear SI height at column centres. Empty guard cells never pull the boundary down to zero.
+fn heightAt(point: vec3f) -> f32 {
+  if (F.surface.w < 0.5) { return -1.0; }
+  let coordinate = (point.xz - F.surfaceOrigin.xz) / F.surface.z - 0.5;
+  let base = vec2i(floor(coordinate));
+  let fraction = fract(coordinate);
+  let dims = vec2i(textureDimensions(surfaceHeightMap));
+  var height = 0.0; var weight = 0.0;
+  for (var z = 0; z <= 1; z++) { for (var x = 0; x <= 1; x++) {
+    let h = textureLoad(surfaceHeightMap, clamp(base + vec2i(x, z), vec2i(0), dims - 1), 0).x;
+    let w = select(1.0 - fraction.x, fraction.x, x == 1) * select(1.0 - fraction.y, fraction.y, z == 1);
+    if (h >= 0.0) { height += h * w; weight += w; }
+  } }
+  return select(-1.0, height / max(weight, 1e-6), weight > 1e-6);
+}
+
+fn heightWaterEntry(origin: vec3f, direction: vec3f, interval: vec2f) -> f32 {
+  let start = max(interval.x, 0.0);
+  if (F.surface.w < 0.5 || interval.y <= start) { return 1e9; }
+  let stepMetres = 0.5 * F.surface.z;
+  var previous = start;
+  for (var i = 0u; i < 1024u; i++) {
+    let distance = min(start + f32(i) * stepMetres, interval.y);
+    let p = origin + direction * distance;
+    let height = heightAt(p);
+    if (height >= 0.0 && p.y <= height) {
+      var lo = previous; var hi = distance;
+      for (var refine = 0; refine < 5; refine++) {
+        let middle = 0.5 * (lo + hi); let q = origin + direction * middle;
+        if (q.y <= heightAt(q)) { hi = middle; } else { lo = middle; }
+      }
+      return hi;
+    }
+    if (distance >= interval.y) { break; }
+    previous = distance;
+  }
+  return 1e9;
+}
+
+fn waterPathToScene(origin: vec3f, direction: vec3f) -> f32 {
+  let exit = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz).y;
+  let body = bodyHit(origin, direction);
+  let limit = max(0.0, min(exit, body.x));
+  let stepMetres = 0.5 * F.surface.z;
+  for (var i = 1u; i < 1024u; i++) {
+    let distance = min(f32(i) * stepMetres, limit);
+    let p = origin + direction * distance;
+    if (p.y > heightAt(p) || distance >= limit) { return distance; }
+  }
+  return limit;
+}
 
 // Nearest rigid sphere along a ray: (t, index), t = 1e9 when none. Body data is in grid cells.
 fn bodyHit(origin: vec3f, direction: vec3f) -> vec2f {
@@ -221,14 +295,30 @@ fn compositeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
   let direction = normalize(farWorld.xyz / farWorld.w - F.eye.xyz);
   var colour = scene(F.eye.xyz, direction);
   let depth = depthAt(pixel);
-  if (F.eye.w > 0.5) {
+  if (F.eye.w > 0.5 && F.eye.w < 2.5) {
     let value = select(f32(depth < F.sprite.w * 0.99), textureLoad(thickness, pixel, 0).x * 2.5, F.eye.w < 1.5);
     return vec4f(vec3f(clamp(value, 0.0, 1.0)), 1.0);
   }
   let tankHit = boxHit(F.eye.xyz, direction, F.tankMin.xyz - F.tankMin.w, F.tankMax.xyz + vec3f(F.tankMin.w, 0.0, F.tankMin.w));
   let frontBody = bodyHit(F.eye.xyz, direction);
-  let waterDistance = select(1e9, length(viewPosition(fragment.xy, depth)), depth < F.sprite.w * 0.99);
-  if (depth < F.sprite.w * 0.99 && frontBody.x > waterDistance) {
+  let interior = boxHit(F.eye.xyz, direction, F.tankMin.xyz, F.tankMax.xyz);
+  var pane = vec3f(0.0);
+  var paneWet = false;
+  var heightEntry = 1e9;
+  if (interior.x > 0.0 && interior.x < interior.y) {
+    let entry = F.eye.xyz + direction * interior.x;
+    let toLo = abs(entry - F.tankMin.xyz);
+    let toHi = abs(F.tankMax.xyz - entry);
+    if (min(toLo.x, toHi.x) < 1e-3) { pane = vec3f(select(1.0, -1.0, toLo.x < toHi.x), 0.0, 0.0); }
+    else if (min(toLo.z, toHi.z) < 1e-3) { pane = vec3f(0.0, 0.0, select(1.0, -1.0, toLo.z < toHi.z)); }
+    if (F.surface.w > 0.5 && dot(pane, pane) > 0.5) {
+      heightEntry = heightWaterEntry(F.eye.xyz, direction, interior);
+      paneWet = heightEntry <= interior.x + 1e-4;
+    }
+  }
+  var waterDistance = select(1e9, length(viewPosition(fragment.xy, depth)), depth < F.sprite.w * 0.99);
+  if (paneWet) { waterDistance = heightEntry; }
+  if ((depth < F.sprite.w * 0.99 || paneWet) && frontBody.x > waterDistance) {
     let p = viewPosition(fragment.xy, depth);
     // normal from the smoothed depth, choosing the smaller one-sided difference on each axis
     let px = viewPosition(fragment.xy + vec2f(1.0, 0.0), depthAt(pixel + vec2i(1, 0))) - p;
@@ -239,19 +329,17 @@ fn compositeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
     let dy = select(ny, py, abs(py.z) < abs(ny.z));
     var viewNormal = normalize(cross(dy, dx));
     if (viewNormal.z < 0.0) { viewNormal = -viewNormal; }
-    let world = (F.invView * vec4f(p, 1.0)).xyz;
+    var world = (F.invView * vec4f(p, 1.0)).xyz;
     var normal = normalize((F.invView * vec4f(viewNormal, 0.0)).xyz);
     var cosine = clamp(dot(-direction, normal), 0.0, 1.0);
     var fresnel = 0.02 + 0.98 * pow(1.0 - cosine, 5.0);
     // Water resting against a glass pane: the interface is water-glass, not water-air. A parallel pane does not
     // change the direction from air to water, and its small reflection is drawn with the glass below.
-    let interior = boxHit(F.eye.xyz, direction, F.tankMin.xyz, F.tankMax.xyz);
-    if (interior.x > 0.0 && interior.x < interior.y) {
+    if (F.surface.w < 0.5 && interior.x > 0.0 && interior.x < interior.y) {
       // which pane did the camera ray cross, and is the water point resting against that pane?
       let entry = F.eye.xyz + direction * interior.x;
       let toLo = abs(entry - F.tankMin.xyz);
       let toHi = abs(F.tankMax.xyz - entry);
-      var pane = vec3f(0.0);
       var gap = 1e9;
       if (min(toLo.x, toHi.x) < 1e-3) { pane = vec3f(select(1.0, -1.0, toLo.x < toHi.x), 0.0, 0.0); gap = abs(world.x - entry.x); }
       else if (min(toLo.z, toHi.z) < 1e-3) { pane = vec3f(0.0, 0.0, select(1.0, -1.0, toLo.z < toHi.z)); gap = abs(world.z - entry.z); }
@@ -261,9 +349,21 @@ fn compositeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
         fresnel = 0.0;
       }
     }
+    if (paneWet) {
+      world = F.eye.xyz + direction * heightEntry;
+      normal = pane;
+      // Parallel air/glass/water interfaces have the net air-to-water refraction below.
+      // Glass n=1.5 is the prescribed product pane (M5); water n=1.333 is unchanged.
+      let inGlass = refract(direction, normal, 1.0 / 1.5);
+      cosine = clamp(dot(-inGlass, normal), 0.0, 1.0);
+      let r0 = pow((1.5 - 1.333) / (1.5 + 1.333), 2.0);
+      fresnel = r0 + (1.0 - r0) * pow(1.0 - cosine, 5.0);
+    }
+    if (F.eye.w > 2.5) { return vec4f(normal * 0.5 + 0.5, 1.0); }
     let reflected = reflect(direction, normal);
     let refracted = refract(direction, normal, 1.0 / 1.333);
-    let pathLength = max(textureLoad(thickness, pixel, 0).x, 0.0);
+    var pathLength = max(textureLoad(thickness, pixel, 0).x, 0.0);
+    if (paneWet) { pathLength = waterPathToScene(world + refracted * 1e-3, refracted); }
     let transmittance = exp(-F.absorb.rgb * pathLength);
     let behind = insideTank(world + refracted * 1e-3, select(direction, refracted, length(refracted) > 0.0));
     let body = behind * transmittance + F.scatter.rgb * F.scatter.w * (1.0 - transmittance.g);
@@ -271,6 +371,7 @@ fn compositeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
     colour = mix(body, sky(reflected), fresnel) + vec3f(specular);
     if (tankHit.x > 0.0 && tankHit.x < tankHit.y) { colour *= 0.96; }
   }
+  if (F.eye.w > 2.5) { return vec4f(0.0, 0.0, 0.0, 1.0); }
   // glass: faint reflection on the front pane and a slim dark frame along the tank edges
   if (tankHit.x > 0.0 && tankHit.x < tankHit.y) {
     let q = F.eye.xyz + direction * tankHit.x;
