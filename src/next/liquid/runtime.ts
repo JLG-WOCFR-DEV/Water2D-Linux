@@ -1,11 +1,12 @@
-import { refusal, success, type Result, type Vec3 } from '../contracts/common';
+import { refusal, success, type Result, type Vec2, type Vec3 } from '../contracts/common';
 import type { SimCommand } from '../contracts/simulation';
 import type { ToolPointerEvent } from '../contracts/tools';
 import type { SceneDoc4 } from '../scene-v2/types';
 import { OrbitCamera, invert, multiply, transformPoint, type V3 } from '../render/core/math';
 import { WaterRenderer, type WaterLook } from '../render/core/WaterRenderer';
 import {
-  LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
+  DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
+  type FieldSpec, type ShakeSpec, type LightSpec,
   type LiquidRuntimeHandle, type LiquidStatus, type LiquidTool, type LoadProgress, type PlaybackRate, type TimeControl,
 } from './api';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
@@ -49,6 +50,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private polling = false;
   private lastPoll = 0;
   private size = { width: 1, height: 1 };
+  private selection: string | null = null;
 
   constructor(private readonly options: LiquidRuntimeOptions) {
     this.current = { phase: 'loading', backend: 'mpm', particles: 0, bodies: [], simSeconds: 0, tick: 0,
@@ -236,6 +238,23 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
 
   zoom(factor: number): void { this.camera.zoom(factor); }
+
+  /** A null result preserves the published nullable picking contract until M6. */
+  pickWorld(_css: Vec2): Vec3 | null { return null; }
+  setSelection(id: string | null): Result<void> {
+    const state = this.ready();
+    if (!state.ok) return state;
+    if (id !== null && !this.current.bodies.some(body => body.id === id)) return refusal('invalid-input', 'Unknown body');
+    if (this.selection === id) return success(undefined);
+    this.selection = id; // Rendered selection arrives with M6.
+    this.publish({});
+    return success(undefined);
+  }
+  setFields(_fields: readonly FieldSpec[]): Result<void> { return refusal('unsupported', 'setFields arrives with M9'); }
+  setShake(_shake: ShakeSpec | null): Result<void> { return refusal('unsupported', 'setShake arrives with M9'); }
+  setLight(_light: LightSpec): Result<void> { return refusal('unsupported', 'setLight arrives with M11'); }
+  light(): LightSpec { return DEFAULT_LIGHT; }
+  async captureImage(): Promise<Result<Blob>> { return refusal('unsupported', 'captureImage arrives with M6'); }
 
   /** Body under a canvas CSS pixel (nearest along the camera ray), from the latest body read-back. */
   bodyAt(css: readonly [number, number]): string | null {

@@ -1,10 +1,11 @@
-import { refusal, success, type Result } from '../contracts/common';
+import { finiteVec, refusal, success, type Result, type Vec3 } from '../contracts/common';
 import type { SimCommand } from '../contracts/simulation';
 import type { ToolPointerEvent } from '../contracts/tools';
 import {
-  LIQUID_API_VERSION, LIQUID_LIMITS, LOAD_STAGES, SIM_QUANTUM_SECONDS, bodyVolumeM3, checkBodyRequest, checkDensity,
+  DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, LOAD_STAGES, SIM_QUANTUM_SECONDS, bodyVolumeM3, checkBodyRequest, checkDensity,
+  checkFields, checkShake, checkLight,
   isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability, type LiquidRuntimeHandle, type LiquidStatus,
-  type LiquidTool, type LoadProgress, type LoadStage, type PlaybackRate, type TimeControl,
+  type LiquidTool, type LoadProgress, type LoadStage, type PlaybackRate, type TimeControl, type FieldSpec, type ShakeSpec, type LightSpec,
 } from './api';
 
 export interface LiquidRuntimeFakeOptions {
@@ -24,9 +25,14 @@ export interface LiquidRuntimeFake extends LiquidRuntimeHandle {
   /** Advances display time; simulated time follows pause/rate in fixed quanta, like the real runtime. */
   advance(displaySeconds: number): void;
   readonly events: readonly FakeEvent[];
+  readonly fields: readonly FieldSpec[];
+  readonly shake: ShakeSpec | null;
+  readonly selection: string | null;
 }
 
 const DEFAULT_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'rewind'];
+/** Constant 2×2 RGBA PNG, colour [24, 96, 144, 255]; no canvas or GPU dependency. */
+const FAKE_PNG = Uint8Array.from('89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001149444154789c63904898f01f8419600c004344081d7b856b660000000049454e44ae426082'.match(/../g)!, byte => parseInt(byte, 16));
 
 /** CPU-only, deterministic stand-in for the GPU runtime. No physics: it tracks state and contracts. */
 export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}): LiquidRuntimeFake {
@@ -35,6 +41,9 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
   const progressListeners = new Set<(progress: LoadProgress) => void>();
   const events: FakeEvent[] = [];
   const bodies = new Map<string, BodyInfo>();
+  const positions = new Map<string, Vec3>();
+  let fields: readonly FieldSpec[] = [], shake: ShakeSpec | null = null, light: LightSpec = structuredClone(DEFAULT_LIGHT);
+  let selection: string | null = null, zoom = 1;
   const liquidDensity = options.liquidDensityKgPerM3 ?? 1000;
   let nextBody = 1, disposed = false, debt = 0, tick = 0, oldestTick = 0;
   let progress: LoadProgress = { stage: 'adapter', fraction: 0 };
@@ -83,6 +92,9 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
   const handle: LiquidRuntimeFake = {
     apiVersion: LIQUID_API_VERSION,
     get events() { return events; },
+    get fields() { return structuredClone(fields); },
+    get shake() { return structuredClone(shake); },
+    get selection() { return selection; },
     status: () => status,
     subscribe(listener) {
       listeners.add(listener);
@@ -123,6 +135,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       const id = `body-${nextBody++}`;
       const massKg = request.densityKgPerM3 * bodyVolumeM3(request.shape, request.sizeMetres);
       bodies.set(id, { id, shape: request.shape, sizeMetres: request.sizeMetres, massKg, densityKgPerM3: request.densityKgPerM3, held: false });
+      positions.set(id, [...(request.positionMetres ?? [0, 0.18, 0])]);
       publish({});
       return success(id);
     },
@@ -142,6 +155,8 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       const state = ready();
       if (!state.ok) return state;
       if (!bodies.delete(id)) return refusal('invalid-input', 'Unknown body');
+      positions.delete(id);
+      if (selection === id) selection = null;
       publish({});
       return success(undefined);
     },
@@ -166,6 +181,71 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (!has('gravity-vector')) return refusal('unsupported', 'Gravity changes are not supported by this runtime');
       if (!gravity.every(Number.isFinite) || Math.hypot(...gravity) > 100) return refusal('invalid-input', 'Gravity must be finite and at most 100 m/s²');
       return success(undefined);
+    },
+    // Fictitious top-down 600×400 CSS viewport: x/z span 0.6/0.4 m, resting water y = 0.18 m.
+    // Zoom scales distance from [300, 200]; this is a UI fixture, not a physical camera.
+    pickWorld(css) {
+      if (!ready().ok || !finiteVec(css, 2) || css[0] < 0 || css[0] > 600 || css[1] < 0 || css[1] > 400) return null;
+      const x = (css[0] - 300) * zoom / 1000, z = (css[1] - 200) * zoom / 1000;
+      return Math.abs(x) <= 0.3 && Math.abs(z) <= 0.2 ? [x, 0.18, z] : null;
+    },
+    bodyAt(css) {
+      const point = handle.pickWorld(css);
+      if (!point) return null;
+      // The highest body wins; ties retain insertion order.
+      let hit: string | null = null, height = -Infinity;
+      for (const body of bodies.values()) {
+        const p = positions.get(body.id)!;
+        if (Math.hypot(point[0] - p[0], point[2] - p[2]) <= body.sizeMetres && p[1] > height) { hit = body.id; height = p[1]; }
+      }
+      return hit;
+    },
+    zoom(factor) {
+      if (ready().ok && Number.isFinite(factor) && factor > 0 && Number.isFinite(zoom * factor) && zoom * factor > 0) zoom *= factor;
+    },
+    setSelection(id) {
+      const state = ready();
+      if (!state.ok) return state;
+      if (id !== null && !bodies.has(id)) return refusal('invalid-input', 'Unknown body');
+      selection = id;
+      publish({});
+      return success(undefined);
+    },
+    setFields(value) {
+      const state = ready();
+      if (!state.ok) return state;
+      if (!has('gravity-fields')) return refusal('unsupported', 'Fields require gravity-fields');
+      const checked = checkFields(value);
+      if (!checked.ok) return checked;
+      fields = structuredClone(checked.value);
+      publish({});
+      return success(undefined);
+    },
+    setShake(value) {
+      const state = ready();
+      if (!state.ok) return state;
+      if (!has('shake')) return refusal('unsupported', 'Shake requires shake');
+      const checked = checkShake(value);
+      if (!checked.ok) return checked;
+      shake = structuredClone(checked.value);
+      publish({});
+      return success(undefined);
+    },
+    setLight(value) {
+      const state = ready();
+      if (!state.ok) return state;
+      if (!has('caustics')) return refusal('unsupported', 'Light requires caustics');
+      const checked = checkLight(value);
+      if (!checked.ok) return checked;
+      light = structuredClone(checked.value);
+      publish({});
+      return success(undefined);
+    },
+    light: () => structuredClone(light),
+    async captureImage() {
+      const state = ready();
+      if (!state.ok) return state;
+      return success(new Blob([FAKE_PNG], { type: 'image/png' }));
     },
     time: () => time,
     setTime(patch) {

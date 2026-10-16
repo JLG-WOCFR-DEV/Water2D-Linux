@@ -459,6 +459,8 @@ Jeu : `?engine=next` ouvre un bac 3D MPM, eau tracée, objets couplés, dock et 
 
 ## 5. Contrats d'interface v1 — RF-15 gelé
 
+API liquide produit : `LIQUID_API_VERSION = 4` ([types et bornes](../../src/next/liquid/api.ts), [faux CPU](../../src/next/liquid/fake.ts), [tests de contrat](../../tests/nextLiquidFake.test.ts)), publiée par M0 / V2-API4 : vue, sélection, champs, secousse, lumière et PNG. Le runtime expose `bodyAt`/`zoom` et mémorise la sélection ; champs/secousse/lumière/capture refusés `unsupported` jusqu'à M9/M11/M6. `pickWorld` renvoie `null` jusqu'à M6 conformément à sa signature nullable. Les capacités réelles restent inchangées.
+
 Source normative : [index des contrats](../../src/next/contracts/index.ts), avec [tests CPU](../../tests/nextContracts.test.ts). Toute évolution incompatible augmente la version et met à jour cette section. Les types et gardes CPU ne qualifient ni allocations, ni fences, ni mappings ou perte matérielle GPU ; ces preuves appartiennent à RF-12 et aux backends réels.
 
 ### 5.1 `SimBackend` — temps, publication et sauvegarde

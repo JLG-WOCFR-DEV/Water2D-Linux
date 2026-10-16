@@ -1,4 +1,4 @@
-import { refusal, success, type Result, type Vec3 } from '../contracts/common';
+import { finiteVec, refusal, success, type Result, type Vec2, type Vec3 } from '../contracts/common';
 import type { SimCommand } from '../contracts/simulation';
 import type { ToolPointerEvent } from '../contracts/tools';
 
@@ -7,7 +7,7 @@ import type { ToolPointerEvent } from '../contracts/tools';
  * file and on `fake.ts` only; the GPU runtime implements the same handle in V2-14.
  * Incompatible changes increment LIQUID_API_VERSION and update the fake in the same commit.
  */
-export const LIQUID_API_VERSION = 3 as const; // v2 : liftBody ; v3 (15 octobre) : makeWave, setGravity
+export const LIQUID_API_VERSION = 4 as const; // v4 : view, fields, shake, light and image capture (V2-API4)
 
 export const LOAD_STAGES = ['adapter', 'pipelines', 'scene', 'first-frame', 'ready'] as const;
 export type LoadStage = typeof LOAD_STAGES[number];
@@ -68,6 +68,28 @@ export interface AddBodyRequest {
   readonly positionMetres?: Vec3;
 }
 
+export interface FieldSpec {
+  readonly id: string;
+  readonly kind: 'attractor' | 'repulsor';
+  readonly centerMetres: Vec3;
+  readonly rangeMetres: number;
+  readonly strengthMPerSecond2: number;
+}
+export interface ShakeSpec {
+  readonly axis: 'x' | 'y';
+  readonly amplitudeMetres: number;
+  readonly frequencyHz: number;
+}
+export interface LightSpec {
+  readonly sun: { readonly azimuthDeg: number; readonly elevationDeg: number; readonly colorTemperatureK: number; readonly intensity: number };
+  readonly spot: null | { readonly positionMetres: Vec3; readonly targetMetres: Vec3; readonly coneDeg: number; readonly intensity: number };
+}
+
+/** Authored v4 lighting default (roadmap §5.1), not a measured physical material property. */
+export const DEFAULT_LIGHT: LightSpec = Object.freeze({
+  sun: Object.freeze({ azimuthDeg: 35, elevationDeg: 55, colorTemperatureK: 5600, intensity: 1 }), spot: null,
+});
+
 export interface LiquidRuntimeHandle {
   readonly apiVersion: typeof LIQUID_API_VERSION;
   status(): LiquidStatus;
@@ -87,6 +109,24 @@ export interface LiquidRuntimeHandle {
   makeWave(strength: number): Result<void>;
   /** Gravity in m/s², any direction including zero. Requires `gravity-vector`. */
   setGravity(gravityMPerSecond2: Vec3): Result<void>;
+  /** Nearest body under a canvas CSS pixel, or null when no body is hit. */
+  bodyAt(canvasCss: Vec2): string | null;
+  /** Multiplies camera distance by a positive finite factor. */
+  zoom(factor: number): void;
+  /** Surface/floor point under a canvas CSS pixel; null for a miss or until supported. */
+  pickWorld(canvasCss: Vec2): Vec3 | null;
+  /** Selects a known body, or clears selection with null; presentation is separate. */
+  setSelection(id: string | null): Result<void>;
+  /** Replaces all prescribed fields; requires `gravity-fields`. */
+  setFields(fields: readonly FieldSpec[]): Result<void>;
+  /** Sets a periodic shake, or stops it immediately with null; requires `shake`. */
+  setShake(shake: ShakeSpec | null): Result<void>;
+  /** Replaces lighting; requires `caustics`. */
+  setLight(light: LightSpec): Result<void>;
+  /** Returns current lighting, even while a lighting implementation is unavailable. */
+  light(): LightSpec;
+  /** PNG of the last rendered image, excluding interface elements. */
+  captureImage(): Promise<Result<Blob>>;
   time(): TimeControl;
   setTime(patch: { readonly paused?: boolean; readonly rate?: PlaybackRate }): Result<void>;
   /** Advances exactly one fixed quantum; refused unless paused. */
@@ -101,9 +141,52 @@ export const LIQUID_LIMITS = {
   bodySizeMetres: { min: 0.005, max: 0.25 },
   maxBodies: 8,
   rewindMaxSeconds: 10,
+  fields: { max: 4, rangeMetres: { min: 0.02, max: 0.5 }, strength: { min: 0, max: 30 } },
+  shake: { amplitudeMetres: { min: 0, max: 0.02 }, frequencyHz: { min: 0.2, max: 20 } },
+  light: { elevationDeg: { min: 5, max: 90 }, colorTemperatureK: { min: 2000, max: 10000 }, intensity: { min: 0, max: 2 } },
 } as const;
 
 export const SIM_QUANTUM_SECONDS = 1 / 120;
+
+const within = (value: number, bounds: { readonly min: number; readonly max: number }) => Number.isFinite(value) && value >= bounds.min && value <= bounds.max;
+
+/** Input bounds only; the field profile is implemented by M9, not by the interface. */
+export function checkFields(fields: readonly FieldSpec[]): Result<readonly FieldSpec[]> {
+  const limits = LIQUID_LIMITS.fields;
+  if (!Array.isArray(fields) || fields.length > limits.max) return refusal('invalid-input', `At most ${limits.max} fields`);
+  const ids = new Set<string>();
+  for (const field of fields) {
+    if (!field || typeof field.id !== 'string' || !field.id.trim() || ids.has(field.id)
+      || !['attractor', 'repulsor'].includes(field.kind) || !finiteVec(field.centerMetres, 3)
+      || !within(field.rangeMetres, limits.rangeMetres) || !within(field.strengthMPerSecond2, limits.strength)) {
+      return refusal('invalid-input', 'Invalid field id, kind, position, range or strength');
+    }
+    ids.add(field.id);
+  }
+  return success(fields);
+}
+
+export function checkShake(shake: ShakeSpec | null): Result<ShakeSpec | null> {
+  if (shake === null) return success(null);
+  return shake && ['x', 'y'].includes(shake.axis) && within(shake.amplitudeMetres, LIQUID_LIMITS.shake.amplitudeMetres)
+    && within(shake.frequencyHz, LIQUID_LIMITS.shake.frequencyHz) ? success(shake)
+    : refusal('invalid-input', 'Invalid shake axis, amplitude or frequency');
+}
+
+export function checkLight(light: LightSpec): Result<LightSpec> {
+  const sun = light?.sun, spot = light?.spot, limits = LIQUID_LIMITS.light;
+  if (!sun || !Number.isFinite(sun.azimuthDeg) || !within(sun.elevationDeg, limits.elevationDeg)
+    || !within(sun.colorTemperatureK, limits.colorTemperatureK) || !within(sun.intensity, limits.intensity)) {
+    return refusal('invalid-input', 'Invalid sun direction, temperature or intensity');
+  }
+  // Azimuth is periodic; a spot cone is an angle strictly between 0 and 180 degrees.
+  if (spot !== null && (!spot || !finiteVec(spot.positionMetres, 3) || !finiteVec(spot.targetMetres, 3)
+    || spot.positionMetres.every((value, index) => value === spot.targetMetres[index])
+    || !Number.isFinite(spot.coneDeg) || spot.coneDeg <= 0 || spot.coneDeg >= 180 || !within(spot.intensity, limits.intensity))) {
+    return refusal('invalid-input', 'Invalid spot position, target, cone or intensity');
+  }
+  return success(light);
+}
 
 export function checkDensity(value: number): Result<number> {
   const { min, max } = LIQUID_LIMITS.densityKgPerM3;
