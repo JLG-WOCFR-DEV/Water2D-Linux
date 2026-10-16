@@ -17,7 +17,7 @@ struct Params {
   sim: vec4f,      // dt s, fixed-point scale, rest density (particles/cell), particle radius for phi (cells)
   gravity: vec4f,  // xyz cells/s^2
   solver: vec4f,   // SOR omega, max speed cells/s, FLIP ratio, unused
-  flags: vec4u,    // red/black colour, impulse count, body slots, unused
+  flags: vec4u,    // red/black colour (2 = extension init), impulse count, body slots, surface force model
 }
 // Rigid sphere (V2-12). Cells and cells/s; k = water mass of one cell / body mass, so a = k * sum(p n) (+ gravity).
 struct Body {
@@ -43,6 +43,13 @@ struct Impulses { items: array<Impulse, 16> }
 @group(0) @binding(10) var<storage, read_write> bodies: array<Body, 8>;
 @group(0) @binding(11) var<storage, read_write> bodyForces: array<atomic<i32>, 32>; // 4 per body, fixed point x 256
 @group(0) @binding(12) var<storage, read_write> faceVelOld: array<vec4f>;      // transferred velocity before forces (FLIP reference)
+@group(0) @binding(13) var<storage, read_write> bodyForceLast: array<vec4f, 8>;
+@group(0) @binding(14) var<storage, read> pressureExtRead: array<f32>;
+@group(0) @binding(15) var<storage, read_write> pressureExtWrite: array<f32>;
+@group(0) @binding(16) var<storage, read_write> bodySurfaceForce: array<vec4f, 8>;
+
+override BODY_SURFACE_SAMPLES: u32 = 256u;
+var<workgroup> surfaceTerms: array<vec3f, 256>;
 
 const WG = 64u;
 
@@ -294,13 +301,92 @@ fn accumulateBodyForces(@builtin(global_invocation_id) id: vec3u) {
   }
 }
 
+// Pressure is a derived field: never overwrite the warm-start solver pressure in body cells.
+@compute @workgroup_size(WG)
+fn extendPressure(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
+  let c = vec3i(i32(id.x % P.dims.x), i32((id.x / P.dims.x) % P.dims.y), i32(id.x / (P.dims.x * P.dims.y)));
+  let kind = cellType[id.x];
+  if (P.flags.x == 2u) {
+    var value = 1e30; // unfilled; distant air must not seed a hydrostatic gradient inside a dry body
+    if (kind == 1u) { value = pressure[id.x]; }
+    if (kind == 0u) {
+      var sum = 0.0;
+      var count = 0.0;
+      for (var a = 0; a < 3; a++) { for (var s = -1; s <= 1; s += 2) {
+        let nb = c + s * axisCell(a);
+        if (!cellSolid(nb) && cellType[cellIndex(nb)] == 1u) {
+          sum += pressure[cellIndex(nb)] * (1.0 - 1.0 / ghostTheta(cellPhi(nb), cellPhi(c))); count += 1.0;
+        }
+      } }
+      if (count > 0.0) { value = sum / count; }
+    }
+    pressureExtWrite[id.x] = value;
+    return;
+  }
+  var value = pressureExtRead[id.x];
+  if (kind == 3u && value > 1e29) {
+    var sum = 0.0;
+    var count = 0.0;
+    for (var a = 0; a < 3; a++) { for (var s = -1; s <= 1; s += 2) {
+      let nb = c + s * axisCell(a);
+      if (cellSolid(nb)) { continue; }
+      let p = pressureExtRead[cellIndex(nb)];
+      if (p < 1e29) { sum += p + dot(P.gravity.xyz, vec3f(c - nb)); count += 1.0; }
+    } }
+    if (count > 0.0) { value = sum / count; }
+  }
+  pressureExtWrite[id.x] = value;
+}
+
+fn extendedPressureAt(point: vec3f) -> f32 {
+  let sample = point - 0.5;
+  let base = vec3i(floor(sample));
+  let f = fract(sample);
+  let lo = vec3i(ceil(P.lo.xyz - 0.5));
+  let hi = vec3i(floor(P.hi.xyz - 0.5));
+  var pressureSum = 0.0;
+  for (var z = 0; z < 2; z++) { for (var y = 0; y < 2; y++) { for (var x = 0; x < 2; x++) {
+    // Nearest non-wall cell for samples outside the tank or in its guard cells.
+    let c = clamp(base + vec3i(x, y, z), lo, hi);
+    let p = pressureExtRead[cellIndex(c)];
+    let w = select(1.0 - f.x, f.x, x == 1) * select(1.0 - f.y, f.y, y == 1) * select(1.0 - f.z, f.z, z == 1);
+    if (p < 1e29) { pressureSum += w * p; }
+  } } }
+  // Ghost air values locate p=0 but are not tensile traction on the dry part of the sphere.
+  return max(0.0, pressureSum);
+}
+
+@compute @workgroup_size(256)
+fn bodySurfaceForces(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) lane: u32) {
+  let body = bodies[group.x];
+  var term = vec3f(0.0);
+  let area = 12.566370614359172 * body.posRadius.w * body.posRadius.w / f32(BODY_SURFACE_SAMPLES);
+  for (var q = lane; q < BODY_SURFACE_SAMPLES; q += 256u) {
+    let y = 1.0 - 2.0 * (f32(q) + 0.5) / f32(BODY_SURFACE_SAMPLES);
+    let radial = sqrt(max(0.0, 1.0 - y * y));
+    let angle = f32(q) * 2.399963229728653;
+    let normal = vec3f(cos(angle) * radial, y, sin(angle) * radial);
+    term -= extendedPressureAt(body.posRadius.xyz + body.posRadius.w * normal) * normal * area;
+  }
+  surfaceTerms[lane] = select(vec3f(0.0), term, body.velocity.w > 0.5);
+  workgroupBarrier();
+  for (var stride = 128u; stride > 0u; stride /= 2u) {
+    if (lane < stride) { surfaceTerms[lane] += surfaceTerms[lane + stride]; }
+    workgroupBarrier();
+  }
+  if (lane == 0u) { bodySurfaceForce[group.x] = vec4f(surfaceTerms[0], 0.0); }
+}
+
 // One invocation integrates every body in a fixed order: deterministic contacts.
 @compute @workgroup_size(1)
 fn integrateBodies() {
   let dt = P.sim.x;
   for (var i = 0u; i < P.flags.z; i++) {
     var b = bodies[i];
-    let force = vec3f(f32(atomicLoad(&bodyForces[i * 4u])), f32(atomicLoad(&bodyForces[i * 4u + 1u])), f32(atomicLoad(&bodyForces[i * 4u + 2u]))) / 256.0;
+    var force = vec3f(f32(atomicLoad(&bodyForces[i * 4u])), f32(atomicLoad(&bodyForces[i * 4u + 1u])), f32(atomicLoad(&bodyForces[i * 4u + 2u]))) / 256.0;
+    if (P.flags.w == 1u) { force = bodySurfaceForce[i].xyz; }
+    bodyForceLast[i] = vec4f(force, 0.0);
     for (var a = 0u; a < 3u; a++) { atomicStore(&bodyForces[i * 4u + a], 0); }
     if (b.velocity.w < 0.5) { continue; }
     var v = b.velocity.xyz;

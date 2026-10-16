@@ -20,6 +20,7 @@ const MAX_SPEED_M_PER_S = 4;
 
 export const MAX_BODIES = 8;
 export const BODY_STRIDE_BYTES = 80;
+export const BODY_SURFACE_SAMPLES = 256;
 const BODY_RESTITUTION = 0.25;
 
 export interface BodySpec {
@@ -56,10 +57,13 @@ export class ApicSim3d {
   private readonly faceNodes: number;
   private readonly particles: GPUBuffer;
   private readonly buffers: Record<'faceAcc' | 'cellCount' | 'faceVel' | 'faceVelOld' | 'pressure' | 'rhs' | 'cellType' | 'phiAcc', GPUBuffer>;
-  private readonly params: [GPUBuffer, GPUBuffer];
+  private readonly params: [GPUBuffer, GPUBuffer, GPUBuffer];
   private readonly impulseBuffer: GPUBuffer;
   private readonly bodyBuffer: GPUBuffer;
   private readonly bodyForceBuffer: GPUBuffer;
+  private readonly bodyForceLast: GPUBuffer;
+  private readonly pressureExt: [GPUBuffer, GPUBuffer];
+  private readonly bodySurfaceForce: GPUBuffer;
   private readonly bodySpecs: (BodySpec & { held: boolean })[] = [];
   private readonly liquidDensity: number;
   private bodySlots = 0;
@@ -89,10 +93,13 @@ export class ApicSim3d {
       faceVel: make('faceVel', this.faceNodes * 16), faceVelOld: make('faceVelOld', this.faceNodes * 16), pressure: make('pressure', this.cells * 4),
       rhs: make('rhs', this.cells * 4), cellType: make('cellType', this.cells * 4), phiAcc: make('phiAcc', this.cells * 4),
     };
-    this.params = [0, 1].map(colour => device.createBuffer({ label: `apic params ${colour}`, size: PARAM_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })) as [GPUBuffer, GPUBuffer];
+    this.params = [0, 1, 2].map(colour => device.createBuffer({ label: `apic params ${colour}`, size: PARAM_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })) as [GPUBuffer, GPUBuffer, GPUBuffer];
     this.impulseBuffer = device.createBuffer({ label: 'apic impulses', size: MAX_IMPULSES * 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.bodyBuffer = device.createBuffer({ label: 'apic bodies', size: MAX_BODIES * BODY_STRIDE_BYTES, usage: storage });
     this.bodyForceBuffer = device.createBuffer({ label: 'apic body forces', size: MAX_BODIES * 16, usage: storage });
+    this.bodyForceLast = make('body force last', MAX_BODIES * 16);
+    this.pressureExt = [make('pressure extension A', this.cells * 4), make('pressure extension B', this.cells * 4)];
+    this.bodySurfaceForce = make('body surface force', MAX_BODIES * 16);
     this.writeParams(0);
   }
 
@@ -122,7 +129,7 @@ export class ApicSim3d {
 
   private writeParams(impulseCount: number): void {
     const { dims, lo, hi, dxMetres } = this.layout;
-    for (const colour of [0, 1]) {
+    for (const colour of [0, 1, 2]) {
       const data = new ArrayBuffer(PARAM_BYTES), u = new Uint32Array(data), f = new Float32Array(data);
       u.set([dims[0], dims[1], dims[2], this.count], 0);
       f.set([lo[0], lo[1], lo[2], 0], 4);
@@ -130,7 +137,7 @@ export class ApicSim3d {
       f.set([this.dtSubstep, FIXED_POINT_SCALE, PARTICLES_PER_CELL, this.tier.phiRadiusCells ?? PHI_RADIUS_CELLS], 12);
       f.set([...this.gravityCells, 0], 16);
       f.set([SOR_OMEGA, MAX_SPEED_M_PER_S / dxMetres, this.tier.flipRatio ?? 0, 0], 20);
-      u.set([colour, impulseCount, this.bodySlots, 0], 24);
+      u.set([colour, impulseCount, this.bodySlots, this.tier.bodyForceModel === 'surface' ? 1 : 0], 24);
       this.device.queue.writeBuffer(this.params[colour], 0, data);
     }
   }
@@ -140,8 +147,9 @@ export class ApicSim3d {
     const info = await module.getCompilationInfo();
     const errors = info.messages.filter(message => message.type === 'error');
     if (errors.length) return refusal('faulted', errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
-    for (const entryPoint of ['applyImpulses', 'p2g', 'faces', 'cells', 'pressureSweep', 'project', 'accumulateBodyForces', 'integrateBodies', 'g2p']) {
-      this.pipelines.set(entryPoint, await this.device.createComputePipelineAsync({ label: `apic ${entryPoint}`, layout: 'auto', compute: { module, entryPoint } }));
+    for (const entryPoint of ['applyImpulses', 'p2g', 'faces', 'cells', 'pressureSweep', 'project', 'accumulateBodyForces', 'extendPressure', 'bodySurfaceForces', 'integrateBodies', 'g2p']) {
+      this.pipelines.set(entryPoint, await this.device.createComputePipelineAsync({ label: `apic ${entryPoint}`, layout: 'auto', compute: { module, entryPoint,
+        ...(entryPoint === 'bodySurfaceForces' ? { constants: { BODY_SURFACE_SAMPLES } } : {}) } }));
     }
     const b = this.buffers, P = this.params[0];
     const bind = (entry: string, key: string, slots: Record<number, GPUBuffer>) => {
@@ -157,7 +165,14 @@ export class ApicSim3d {
     for (const colour of [0, 1]) bind('pressureSweep', `pressure${colour}`, { 0: this.params[colour], 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc });
     bind('project', 'project', { 0: P, 4: b.faceVel, 5: b.pressure, 7: b.cellType, 8: b.phiAcc });
     bind('accumulateBodyForces', 'accumulateBodyForces', { 0: P, 5: b.pressure, 7: b.cellType, 10: B, 11: BF });
-    bind('integrateBodies', 'integrateBodies', { 0: P, 10: B, 11: BF });
+    const [EA, EB] = this.pressureExt;
+    bind('extendPressure', 'extendInit', { 0: this.params[2], 5: b.pressure, 7: b.cellType, 8: b.phiAcc, 14: EB, 15: EA });
+    bind('extendPressure', 'extendAB', { 0: P, 5: b.pressure, 7: b.cellType, 8: b.phiAcc, 14: EA, 15: EB });
+    bind('extendPressure', 'extendBA', { 0: P, 5: b.pressure, 7: b.cellType, 8: b.phiAcc, 14: EB, 15: EA });
+    for (const [key, buffer] of [['surfaceA', EA], ['surfaceB', EB]] as const) {
+      bind('bodySurfaceForces', key, { 0: P, 10: B, 14: buffer, 16: this.bodySurfaceForce });
+    }
+    bind('integrateBodies', 'integrateBodies', { 0: P, 10: B, 11: BF, 13: this.bodyForceLast, 16: this.bodySurfaceForce });
     bind('g2p', 'g2p', { 0: P, 1: this.particles, 3: b.cellCount, 4: b.faceVel, 10: B, 12: b.faceVelOld });
     return success(undefined);
   }
@@ -206,7 +221,16 @@ export class ApicSim3d {
         run('cells', 'cells', cellGroups);
         for (let i = 0; i < this.tier.pressureSweeps; i++) { run('pressureSweep', 'pressure0', cellGroups); run('pressureSweep', 'pressure1', cellGroups); }
         run('project', 'project', faceGroups);
-        if (this.bodySlots) { run('accumulateBodyForces', 'accumulateBodyForces', cellGroups); run('integrateBodies', 'integrateBodies', 1); }
+        if (this.bodySlots) {
+          if (this.tier.bodyForceModel === 'surface') {
+            run('extendPressure', 'extendInit', cellGroups);
+            const maxRadius = this.bodySpecs.reduce((radius, body) => Math.max(radius, body?.radiusMetres ?? 0), 0) / this.layout.dxMetres;
+            const passes = Math.min(16, Math.ceil(maxRadius) + 1);
+            for (let i = 0; i < passes; i++) run('extendPressure', i % 2 === 0 ? 'extendAB' : 'extendBA', cellGroups);
+            run('bodySurfaceForces', passes % 2 === 0 ? 'surfaceA' : 'surfaceB', this.bodySlots);
+          } else run('accumulateBodyForces', 'accumulateBodyForces', cellGroups);
+          run('integrateBodies', 'integrateBodies', 1);
+        }
         run('g2p', 'g2p', particleGroups);
         pass.end();
       }
@@ -298,6 +322,36 @@ export class ApicSim3d {
 
   bodyView(): BodyBufferView { return { buffer: this.bodyBuffer, slots: this.bodySlots }; }
 
+  /** Diagnostic copy of the level set used by ghostTheta, independent of the pressure field. */
+  async readCellPhi(): Promise<Float32Array> {
+    const source = this.buffers.phiAcc;
+    const staging = this.device.createBuffer({ size: source.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    try {
+      const encoder = this.device.createCommandEncoder();
+      encoder.copyBufferToBuffer(source, 0, staging, 0, source.size);
+      this.device.queue.submit([encoder.finish()]);
+      await staging.mapAsync(GPUMapMode.READ);
+      const encoded = new Uint32Array(staging.getMappedRange().slice(0)); staging.unmap();
+      const radius = this.tier.phiRadiusCells ?? 0.55;
+      return Float32Array.from(encoded, value => (value > 0 ? (1e6 - value) / 1000 : 1000) - radius);
+    } finally { staging.destroy(); }
+  }
+
+  /** Last substep's pressure force, sampled before clearing, including for held bodies. SI newtons. */
+  async readBodyPressureForces(): Promise<Vec3[]> {
+    const staging = this.device.createBuffer({ size: MAX_BODIES * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    try {
+      const encoder = this.device.createCommandEncoder();
+      encoder.copyBufferToBuffer(this.bodyForceLast, 0, staging, 0, staging.size);
+      this.device.queue.submit([encoder.finish()]);
+      await staging.mapAsync(GPUMapMode.READ);
+      const data = new Float32Array(staging.getMappedRange().slice(0)); staging.unmap();
+      // p_grid = p_SI/(rho*dx^2), area_grid = area_SI/dx^2, so F_SI = rho*dx^4 * F_grid.
+      const scale = this.liquidDensity * this.layout.dxMetres ** 4;
+      return Array.from({ length: this.bodySlots }, (_, i) => [data[4 * i] * scale, data[4 * i + 1] * scale, data[4 * i + 2] * scale] as Vec3);
+    } finally { staging.destroy(); }
+  }
+
   particleView(): ParticleBufferView {
     return { buffer: this.particles, count: this.count, strideBytes: PARTICLE_STRIDE_BYTES, originMetres: this.layout.originMetres, dxMetres: this.layout.dxMetres };
   }
@@ -331,6 +385,6 @@ export class ApicSim3d {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer]) buffer.destroy();
+    for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer, this.bodyForceLast, ...this.pressureExt, this.bodySurfaceForce]) buffer.destroy();
   }
 }
