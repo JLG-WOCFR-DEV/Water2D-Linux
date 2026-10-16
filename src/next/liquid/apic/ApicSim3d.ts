@@ -20,7 +20,8 @@ const MAX_SPEED_M_PER_S = 4;
 
 export const MAX_BODIES = 8;
 export const BODY_STRIDE_BYTES = 80;
-export const BODY_SURFACE_SAMPLES = 256;
+// M1 fallback: two Fibonacci samples per lane, retaining the fixed 256-lane reduction.
+export const BODY_SURFACE_SAMPLES = 512;
 const BODY_RESTITUTION = 0.25;
 
 export interface BodySpec {
@@ -64,6 +65,8 @@ export class ApicSim3d {
   private readonly bodyForceLast: GPUBuffer;
   private readonly pressureExt: [GPUBuffer, GPUBuffer];
   private readonly bodySurfaceForce: GPUBuffer;
+  private readonly cutFaceOpen: GPUBuffer;
+  private readonly cutSolidFlux: GPUBuffer;
   private readonly bodySpecs: (BodySpec & { held: boolean })[] = [];
   private readonly liquidDensity: number;
   private bodySlots = 0;
@@ -100,6 +103,8 @@ export class ApicSim3d {
     this.bodyForceLast = make('body force last', MAX_BODIES * 16);
     this.pressureExt = [make('pressure extension A', this.cells * 4), make('pressure extension B', this.cells * 4)];
     this.bodySurfaceForce = make('body surface force', MAX_BODIES * 16);
+    this.cutFaceOpen = make('cut face open fractions', this.faceNodes * 16);
+    this.cutSolidFlux = make('cut face solid flux', this.faceNodes * 16);
     this.writeParams(0);
   }
 
@@ -137,7 +142,7 @@ export class ApicSim3d {
       f.set([this.dtSubstep, FIXED_POINT_SCALE, PARTICLES_PER_CELL, this.tier.phiRadiusCells ?? PHI_RADIUS_CELLS], 12);
       f.set([...this.gravityCells, 0], 16);
       f.set([SOR_OMEGA, MAX_SPEED_M_PER_S / dxMetres, this.tier.flipRatio ?? 0, 0], 20);
-      u.set([colour, impulseCount, this.bodySlots, this.tier.bodyForceModel === 'surface' ? 1 : 0], 24);
+      u.set([colour, impulseCount, this.bodySlots, this.tier.bodyForceModel === 'cut-cell' ? 2 : this.tier.bodyForceModel === 'surface' ? 1 : 0], 24);
       this.device.queue.writeBuffer(this.params[colour], 0, data);
     }
   }
@@ -147,7 +152,7 @@ export class ApicSim3d {
     const info = await module.getCompilationInfo();
     const errors = info.messages.filter(message => message.type === 'error');
     if (errors.length) return refusal('faulted', errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
-    for (const entryPoint of ['applyImpulses', 'p2g', 'faces', 'cells', 'pressureSweep', 'project', 'accumulateBodyForces', 'extendPressure', 'bodySurfaceForces', 'integrateBodies', 'g2p']) {
+    for (const entryPoint of ['applyImpulses', 'p2g', 'cutFaceGeometry', 'faces', 'cells', 'pressureSweep', 'project', 'accumulateBodyForces', 'extendPressure', 'bodySurfaceForces', 'integrateBodies', 'g2p']) {
       this.pipelines.set(entryPoint, await this.device.createComputePipelineAsync({ label: `apic ${entryPoint}`, layout: 'auto', compute: { module, entryPoint,
         ...(entryPoint === 'bodySurfaceForces' ? { constants: { BODY_SURFACE_SAMPLES } } : {}) } }));
     }
@@ -160,15 +165,17 @@ export class ApicSim3d {
     bind('applyImpulses', 'applyImpulses', { 0: P, 1: this.particles, 9: this.impulseBuffer });
     bind('p2g', 'p2g', { 0: P, 1: this.particles, 2: b.faceAcc, 3: b.cellCount, 8: b.phiAcc });
     const B = this.bodyBuffer, BF = this.bodyForceBuffer;
-    bind('faces', 'faces', { 0: P, 2: b.faceAcc, 4: b.faceVel, 10: B, 12: b.faceVelOld });
-    bind('cells', 'cells', { 0: P, 4: b.faceVel, 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc, 10: B });
-    for (const colour of [0, 1]) bind('pressureSweep', `pressure${colour}`, { 0: this.params[colour], 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc });
-    bind('project', 'project', { 0: P, 4: b.faceVel, 5: b.pressure, 7: b.cellType, 8: b.phiAcc });
+    const geometry = { 17: this.cutFaceOpen, 18: this.cutSolidFlux };
+    bind('cutFaceGeometry', 'cutFaceGeometry', { 0: P, 10: B, ...geometry });
+    bind('faces', 'faces', { 0: P, 2: b.faceAcc, 4: b.faceVel, 10: B, 12: b.faceVelOld, ...geometry });
+    bind('cells', 'cells', { 0: P, 4: b.faceVel, 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc, 10: B, ...geometry });
+    for (const colour of [0, 1]) bind('pressureSweep', `pressure${colour}`, { 0: this.params[colour], 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc, 10: B, 17: this.cutFaceOpen });
+    bind('project', 'project', { 0: P, 4: b.faceVel, 5: b.pressure, 7: b.cellType, 8: b.phiAcc, 10: B, ...geometry });
     bind('accumulateBodyForces', 'accumulateBodyForces', { 0: P, 5: b.pressure, 7: b.cellType, 10: B, 11: BF });
     const [EA, EB] = this.pressureExt;
-    bind('extendPressure', 'extendInit', { 0: this.params[2], 5: b.pressure, 7: b.cellType, 8: b.phiAcc, 14: EB, 15: EA });
-    bind('extendPressure', 'extendAB', { 0: P, 5: b.pressure, 7: b.cellType, 8: b.phiAcc, 14: EA, 15: EB });
-    bind('extendPressure', 'extendBA', { 0: P, 5: b.pressure, 7: b.cellType, 8: b.phiAcc, 14: EB, 15: EA });
+    bind('extendPressure', 'extendInit', { 0: this.params[2], 5: b.pressure, 7: b.cellType, 8: b.phiAcc, 10: B, 14: EB, 15: EA });
+    bind('extendPressure', 'extendAB', { 0: P, 5: b.pressure, 7: b.cellType, 8: b.phiAcc, 10: B, 14: EA, 15: EB });
+    bind('extendPressure', 'extendBA', { 0: P, 5: b.pressure, 7: b.cellType, 8: b.phiAcc, 10: B, 14: EB, 15: EA });
     for (const [key, buffer] of [['surfaceA', EA], ['surfaceB', EB]] as const) {
       bind('bodySurfaceForces', key, { 0: P, 10: B, 14: buffer, 16: this.bodySurfaceForce });
     }
@@ -217,12 +224,13 @@ export class ApicSim3d {
         };
         if (q === 0 && s === 0 && impulses.length) run('applyImpulses', 'applyImpulses', particleGroups);
         run('p2g', 'p2g', particleGroups);
+        if (this.tier.bodyForceModel === 'cut-cell' && this.bodySlots) run('cutFaceGeometry', 'cutFaceGeometry', faceGroups);
         run('faces', 'faces', faceGroups);
         run('cells', 'cells', cellGroups);
         for (let i = 0; i < this.tier.pressureSweeps; i++) { run('pressureSweep', 'pressure0', cellGroups); run('pressureSweep', 'pressure1', cellGroups); }
         run('project', 'project', faceGroups);
         if (this.bodySlots) {
-          if (this.tier.bodyForceModel === 'surface') {
+          if (this.tier.bodyForceModel === 'surface' || this.tier.bodyForceModel === 'cut-cell') {
             run('extendPressure', 'extendInit', cellGroups);
             const maxRadius = this.bodySpecs.reduce((radius, body) => Math.max(radius, body?.radiusMetres ?? 0), 0) / this.layout.dxMetres;
             const passes = Math.min(16, Math.ceil(maxRadius) + 1);
@@ -356,6 +364,17 @@ export class ApicSim3d {
     return { buffer: this.particles, count: this.count, strideBytes: PARTICLE_STRIDE_BYTES, originMetres: this.layout.originMetres, dxMetres: this.layout.dxMetres };
   }
 
+  /** Diagnostic only: one vec4 per MAC face node, xyz open face fractions. */
+  async readCutFaceFractions(): Promise<Float32Array> {
+    const staging = this.device.createBuffer({ size: this.cutFaceOpen.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    try {
+      const encoder = this.device.createCommandEncoder();
+      encoder.copyBufferToBuffer(this.cutFaceOpen, 0, staging, 0, staging.size);
+      this.device.queue.submit([encoder.finish()]); await staging.mapAsync(GPUMapMode.READ);
+      const result = new Float32Array(staging.getMappedRange().slice(0)); staging.unmap(); return result;
+    } finally { staging.destroy(); }
+  }
+
   /** Lossless state needed to resume: particles and the warm-start pressure. */
   async snapshot(): Promise<{ readonly ticks: number; readonly particles: ArrayBuffer; readonly pressure: ArrayBuffer; readonly bodies: ArrayBuffer }> {
     const read = async (source: GPUBuffer) => {
@@ -385,6 +404,6 @@ export class ApicSim3d {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer, this.bodyForceLast, ...this.pressureExt, this.bodySurfaceForce]) buffer.destroy();
+    for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer, this.bodyForceLast, ...this.pressureExt, this.bodySurfaceForce, this.cutFaceOpen, this.cutSolidFlux]) buffer.destroy();
   }
 }

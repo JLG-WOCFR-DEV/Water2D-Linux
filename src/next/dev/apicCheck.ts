@@ -1,13 +1,13 @@
 import { ApicSim3d, BODY_SURFACE_SAMPLES, PARTICLE_STRIDE_BYTES, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
 import { DEFAULT_TIER, type ApicTier } from '../liquid/apic/layout';
 import { productBaseScene } from '../liquid/productTank';
-import { remoteGhostSurface, submergedSphereVolume, voxelVolumeDiagnostic } from '../liquid/apic/bodyGeometry';
+import { BODY_DIAGNOSTIC_PHASES, remoteGhostSurface, sphereFaceOpenFraction, submergedSphereVolume, voxelVolumeDiagnostic } from '../liquid/apic/bodyGeometry';
 
 /** V2-10 liquid suite on the product tank: `?counts=65536,131072&rest=10`. Results in window.__apicCheck. */
 const log = (line: string) => { const element = document.getElementById('log'); if (element) element.textContent += line + '\n'; };
 function measurementTier(count: number): ApicTier {
   const model = new URLSearchParams(location.search).get('forceModel') ?? DEFAULT_TIER.bodyForceModel ?? 'faces';
-  if (model !== 'faces' && model !== 'surface') throw new Error('Invalid forceModel');
+  if (model !== 'faces' && model !== 'surface' && model !== 'cut-cell') throw new Error('Invalid forceModel');
   return { ...DEFAULT_TIER, targetParticles: count, bodyForceModel: model };
 }
 
@@ -164,8 +164,9 @@ async function forceProbe(device: GPUDevice, count: number, radius: number) {
   return rows;
 }
 async function bodyCost(device: GPUDevice, count: number) {
-  const runs: { model: 'faces' | 'surface'; msPerQuantum: number }[] = [];
-  for (const model of ['faces', 'surface', 'surface', 'faces'] as const) {
+  const candidate = measurementTier(count).bodyForceModel === 'cut-cell' ? 'cut-cell' : 'surface';
+  const runs: { model: 'faces' | 'surface' | 'cut-cell'; msPerQuantum: number }[] = [];
+  for (const model of ['faces', candidate, candidate, 'faces'] as const) {
     const created = await ApicSim3d.create(device, productBaseScene(), { ...measurementTier(count), bodyForceModel: model });
     if (!created.ok) throw new Error(created.detail);
     const sim = created.value;
@@ -184,8 +185,46 @@ async function bodyCost(device: GPUDevice, count: number) {
       }
     } finally { sim.dispose(); }
   }
-  const median = (model: 'faces' | 'surface') => { const v = runs.filter(run => run.model === model).map(run => run.msPerQuantum).sort((a, b) => a - b); return (v[2] + v[3]) / 2; };
-  return { bodies: 8, radiusM: 0.03, samples: BODY_SURFACE_SAMPLES, facesMs: median('faces'), surfaceMs: median('surface'), addedMs: median('surface') - median('faces'), runs };
+  const median = (model: 'faces' | 'surface' | 'cut-cell') => { const v = runs.filter(run => run.model === model).map(run => run.msPerQuantum).sort((a, b) => a - b); return (v[2] + v[3]) / 2; };
+  return { bodies: 8, radiusM: 0.03, samples: BODY_SURFACE_SAMPLES, surfaceModel: candidate, facesMs: median('faces'), surfaceMs: median(candidate), addedMs: median(candidate) - median('faces'), runs };
+}
+
+async function cutFaceProbe(device: GPUDevice, count: number) {
+  const rows = [];
+  for (const radiusCells of [1.47, 1.76]) for (const phase of BODY_DIAGNOSTIC_PHASES) {
+    const created = await ApicSim3d.create(device, productBaseScene(), { ...measurementTier(count), bodyForceModel: 'cut-cell' });
+    if (!created.ok) throw new Error(created.detail);
+    const sim = created.value;
+    try {
+      const { dims, dxMetres: dx, originMetres: origin } = sim.layout;
+      const centerCells = dims.map((value, a) => Math.floor(value / 2) + phase[a]) as [number, number, number];
+      const center = centerCells.map((value, a) => origin[a] + value * dx) as [number, number, number];
+      const added = sim.addBody({ centerMetres: center, radiusMetres: radiusCells * dx, densityKgPerM3: 600, colourLinear: [0.6, 0.4, 0.2] });
+      if (!added.ok) throw new Error(added.detail);
+      const held = await sim.updateBody(added.value, { grabMetres: center });
+      if (!held.ok) throw new Error(held.detail);
+      await advance(device, sim, 1);
+      const fractions = await sim.readCutFaceFractions();
+      const fd = dims.map(value => value + 1);
+      let maxError = 0, compared = 0, nonFinite = 0;
+      let worstFace = null;
+      for (let z = 1; z < dims[2]; z++) for (let y = 1; y < dims[1]; y++) for (let x = 1; x < dims[0]; x++) {
+        const index = x + fd[0] * (y + fd[1] * z);
+        for (const axis of [0, 1, 2] as const) {
+          const face: [number, number, number] = [x + 0.5, y + 0.5, z + 0.5]; face[axis] -= 0.5;
+          const expected = sphereFaceOpenFraction(centerCells, radiusCells, axis, face);
+          const actual = fractions[4 * index + axis];
+          if (!Number.isFinite(actual)) nonFinite++;
+          else if (Math.abs(actual - expected) > maxError) {
+            maxError = Math.abs(actual - expected); worstFace = { axis, face, expected, actual };
+          }
+          compared++;
+        }
+      }
+      rows.push({ radiusCells, phase, maxError, compared, nonFinite, worstFace });
+    } finally { sim.dispose(); }
+  }
+  return rows;
 }
 async function determinism(device: GPUDevice, withBodies = false) {
   const run = async () => {
@@ -220,6 +259,10 @@ async function main() {
   const radii = (params.get('radii') ?? '0.03').split(',').map(Number);
   if (radii.some(radius => !Number.isFinite(radius) || radius <= 0)) throw new Error('Invalid radius');
   const forceModel = measurementTier(counts[0]).bodyForceModel, surfaceSamples = BODY_SURFACE_SAMPLES;
+  if (params.get('scenario') === 'cut-face-probe') {
+    const geometry = await cutFaceProbe(device, counts[0]);
+    return { status: errors.length || geometry.some(row => row.nonFinite || row.maxError > 0.0001) ? 'fail' : 'done', geometry, errors };
+  }
   if (params.get('scenario') === 'body-cost') {
     const cost = await bodyCost(device, counts[0]);
     return { status: errors.length ? 'fail' : 'done', cost, errors };

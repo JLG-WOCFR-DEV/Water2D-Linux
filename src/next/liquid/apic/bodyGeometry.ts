@@ -39,6 +39,40 @@ export function submergedSphereVolume(radius: number, depth: number): number {
   return Math.PI * h * h * (3 * radius - h) / 3;
 }
 
+/** Exact area of a disk intersected with an axis-aligned rectangle (same length units). */
+export function diskRectangleArea(radius: number, min: readonly [number, number], max: readonly [number, number]): number {
+  if (!Number.isFinite(radius) || radius < 0 || ![...min, ...max].every(Number.isFinite)
+    || min[0] > max[0] || min[1] > max[1]) throw new RangeError('Invalid disk rectangle');
+  if (radius === 0) return 0;
+  // Integral from (0,0) to (x,y). Reflection keeps the primitive valid in every quadrant.
+  const primitive = (x: number, y: number) => {
+    const a = Math.min(radius, Math.abs(x)), b = Math.min(radius, Math.abs(y));
+    const split = Math.sqrt(Math.max(0, radius * radius - b * b));
+    let area = a * b;
+    if (a > split) {
+      const circularIntegral = (u: number) => 0.5 * (u * Math.sqrt(Math.max(0, radius * radius - u * u))
+        + radius * radius * Math.asin(Math.min(1, u / radius)));
+      area = b * split + circularIntegral(a) - circularIntegral(split);
+    }
+    return Math.sign(x) * Math.sign(y) * area;
+  };
+  const area = primitive(max[0], max[1]) - primitive(min[0], max[1])
+    - primitive(max[0], min[1]) + primitive(min[0], min[1]);
+  return Math.min((max[0] - min[0]) * (max[1] - min[1]), Math.max(0, area));
+}
+
+/** Fluid fraction of one unit MAC face: exact sphere/plane disk area, not corner sampling. */
+export function sphereFaceOpenFraction(center: Vec3, radius: number, axis: 0 | 1 | 2, faceCenter: Vec3): number {
+  if (!center.every(Number.isFinite) || !faceCenter.every(Number.isFinite) || !Number.isFinite(radius)
+    || radius <= 0 || ![0, 1, 2].includes(axis)) throw new RangeError('Invalid sphere face');
+  const distance = faceCenter[axis] - center[axis];
+  if (Math.abs(distance) >= radius) return 1;
+  const u = (axis + 1) % 3, v = (axis + 2) % 3;
+  const x = faceCenter[u] - center[u], y = faceCenter[v] - center[v];
+  const diskRadius = Math.sqrt(radius * radius - distance * distance);
+  return Math.min(1, Math.max(0, 1 - diskRectangleArea(diskRadius, [x - 0.5, y - 0.5], [x + 0.5, y + 0.5])));
+}
+
 /** CPU oracle for the fixed-order Fibonacci quadrature; never supplied as a force to the solver. */
 export function pressureQuadratureReference(center: Vec3, radius: number, pressureAt: (point: Vec3) => number, count = 256): Vec3 {
   const force = [0, 0, 0], area = 4 * Math.PI * radius * radius / count;

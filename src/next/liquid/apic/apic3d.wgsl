@@ -47,8 +47,10 @@ struct Impulses { items: array<Impulse, 16> }
 @group(0) @binding(14) var<storage, read> pressureExtRead: array<f32>;
 @group(0) @binding(15) var<storage, read_write> pressureExtWrite: array<f32>;
 @group(0) @binding(16) var<storage, read_write> bodySurfaceForce: array<vec4f, 8>;
+@group(0) @binding(17) var<storage, read_write> cutFaceOpen: array<vec4f>;
+@group(0) @binding(18) var<storage, read_write> cutSolidFlux: array<vec4f>;
 
-override BODY_SURFACE_SAMPLES: u32 = 256u;
+override BODY_SURFACE_SAMPLES: u32 = 512u;
 var<workgroup> surfaceTerms: array<vec3f, 256>;
 
 const WG = 64u;
@@ -78,6 +80,72 @@ fn bodyAt(c: vec3i) -> i32 {
   return -1;
 }
 
+fn cutMode() -> bool { return P.flags.w == 2u && P.flags.z > 0u; }
+// Closed-form disk/rectangle intersection, in grid face-area units; CPU oracle in bodyGeometry.ts.
+fn circleIntegral(x: f32, r: f32) -> f32 {
+  let y = sqrt(max(0.0, r * r - x * x));
+  // atan2 avoids the loss of accuracy of asin near its endpoint on Metal.
+  return 0.5 * (x * y + r * r * atan2(x, y));
+}
+fn diskPrimitive(x: f32, y: f32, r: f32) -> f32 {
+  let a = min(r, abs(x)); let b = min(r, abs(y));
+  let split = sqrt(max(0.0, r * r - b * b));
+  var area = a * b;
+  if (a > split) { area = b * split + circleIntegral(a, r) - circleIntegral(split, r); }
+  return sign(x) * sign(y) * area;
+}
+fn sphereFaceBlocked(b: Body, a: i32, center: vec3f) -> f32 {
+  let d = center - b.posRadius.xyz;
+  let r2 = b.posRadius.w * b.posRadius.w - d[a] * d[a];
+  if (r2 <= 0.0) { return 0.0; }
+  let u = (a + 1) % 3; let v = (a + 2) % 3;
+  let low = vec2f(d[u], d[v]) - 0.5; let high = low + 1.0;
+  let nearest = max(low, min(high, vec2f(0.0)));
+  if (dot(nearest, nearest) >= r2) { return 0.0; }
+  let farthest = max(abs(low), abs(high));
+  if (dot(farthest, farthest) <= r2) { return 1.0; }
+  let r = sqrt(r2);
+  return clamp(diskPrimitive(high.x, high.y, r) - diskPrimitive(low.x, high.y, r)
+    - diskPrimitive(high.x, low.y, r) + diskPrimitive(low.x, low.y, r), 0.0, 1.0);
+}
+// Batty/Bertails/Bridson (ACM 2007), §2.1, face-area approximation of staggered fluid masses.
+// https://www.cs.ubc.ca/labs/imager/tr/2007/Batty_VariationalFluids/ (consulted 2026-10-16).
+// Geometry is frozen for each substep. Rigid contacts keep sphere interiors disjoint.
+@compute @workgroup_size(WG)
+fn cutFaceGeometry(@builtin(global_invocation_id) id: vec3u) {
+  let d = fdims();
+  if (id.x >= d.x * d.y * d.z) { return; }
+  let n = vec3f(f32(id.x % d.x), f32((id.x / d.x) % d.y), f32(id.x / (d.x * d.y)));
+  var open = vec3f(1.0); var flux = vec3f(0.0);
+  for (var a = 0; a < 3; a++) {
+    let center = n + 0.5 - 0.5 * axisUnit(a);
+    for (var i = 0u; i < P.flags.z; i++) {
+      let b = bodies[i];
+      if (b.velocity.w < 0.5) { continue; }
+      let blocked = sphereFaceBlocked(b, a, center);
+      open[a] -= blocked; flux[a] += blocked * b.velocity[a];
+    }
+  }
+  cutFaceOpen[id.x] = vec4f(clamp(open, vec3f(0.0), vec3f(1.0)), 0.0);
+  cutSolidFlux[id.x] = vec4f(flux, 0.0);
+}
+fn openFace(n: vec3i, a: i32) -> f32 {
+  if (!cutMode()) { return 1.0; }
+  return cutFaceOpen[faceIndex(n)][a];
+}
+fn faceFlux(n: vec3i, a: i32) -> f32 {
+  if (!cutMode()) { return faceVel[faceIndex(n)][a]; }
+  return cutFaceOpen[faceIndex(n)][a] * faceVel[faceIndex(n)][a] + cutSolidFlux[faceIndex(n)][a];
+}
+fn fullBodyCell(c: vec3i) -> bool {
+  let center = vec3f(c) + 0.5;
+  for (var i = 0u; i < P.flags.z; i++) {
+    let b = bodies[i];
+    if (b.velocity.w > 0.5 && length(abs(center - b.posRadius.xyz) + 0.5) <= b.posRadius.w) { return true; }
+  }
+  return false;
+}
+
 struct Weights { w: array<vec3f, 3>, base: vec3i }
 // Quadratic B-spline weights for nodes at base + i + 0.5 (i = 0..2).
 fn weights(p: vec3f) -> Weights {
@@ -91,6 +159,18 @@ fn cellPhi(c: vec3i) -> f32 {
   return distance - P.sim.w;
 }
 fn ghostTheta(phiFluid: f32, phiAir: f32) -> f32 { return clamp(phiFluid / (phiFluid - phiAir), 0.1, 1.0); }
+// Fill only the virtual liquid level set inside the solid; open face areas remove the solid volume.
+// This does not create particles. Fully solid cells remain excluded from the pressure solve.
+fn pressurePhi(c: vec3i) -> f32 {
+  var phi = cellPhi(c);
+  if (cutMode()) {
+    for (var i = 0u; i < P.flags.z; i++) {
+      let b = bodies[i];
+      if (b.velocity.w > 0.5) { phi = min(phi, length(vec3f(c) + 0.5 - b.posRadius.xyz) - b.posRadius.w); }
+    }
+  }
+  return phi;
+}
 
 // Commands: smooth velocity kicks around a centre (stir, splash), applied once per quantum before transfer.
 @compute @workgroup_size(WG)
@@ -145,12 +225,15 @@ fn faces(@builtin(global_invocation_id) id: vec3u) {
     if (cellSolid(n) || cellSolid(n - axisCell(a))) { bits |= 1u << u32(a); continue; } // wall: valid, zero
     let bodyHi = bodyAt(n);
     let bodyLo = bodyAt(n - axisCell(a));
-    if (bodyHi >= 0 || bodyLo >= 0) {
+    if (!cutMode() && (bodyHi >= 0 || bodyLo >= 0)) {
       let vHi = select(0.0, bodies[max(bodyHi, 0)].velocity[a], bodyHi >= 0);
       let vLo = select(0.0, bodies[max(bodyLo, 0)].velocity[a], bodyLo >= 0);
       v[a] = select(select(vLo, vHi, bodyHi >= 0), 0.5 * (vHi + vLo), bodyHi >= 0 && bodyLo >= 0);
       bits |= 1u << u32(a);
       continue;
+    }
+    if (cutMode() && openFace(n, a) == 0.0) {
+      v[a] = cutSolidFlux[id.x][a]; bits |= 1u << u32(a); continue;
     }
     let b = id.x * 6u + u32(a) * 2u;
     let w = dec(atomicLoad(&faceAcc[b + 1u]));
@@ -158,10 +241,12 @@ fn faces(@builtin(global_invocation_id) id: vec3u) {
       v[a] = dec(atomicLoad(&faceAcc[b])) / w;
       bits |= 1u << u32(a);
     }
+    if (cutMode() && openFace(n, a) < 1.0) { bits |= 1u << u32(a); }
   }
   faceVelOld[id.x] = vec4f(v, f32(bits));
   for (var a = 0; a < 3; a++) {
-    if ((bits & (1u << u32(a))) != 0u && !(cellSolid(n) || cellSolid(n - axisCell(a))) && bodyAt(n) < 0 && bodyAt(n - axisCell(a)) < 0) {
+    let fluidFace = select(bodyAt(n) < 0 && bodyAt(n - axisCell(a)) < 0, openFace(n, a) > 0.0, cutMode());
+    if ((bits & (1u << u32(a))) != 0u && !(cellSolid(n) || cellSolid(n - axisCell(a))) && fluidFace) {
       v[a] += P.gravity[a] * P.sim.x;
     }
   }
@@ -173,12 +258,12 @@ fn cells(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
   let c = vec3i(i32(id.x % P.dims.x), i32((id.x / P.dims.x) % P.dims.y), i32(id.x / (P.dims.x * P.dims.y)));
   if (cellSolid(c)) { cellType[id.x] = 2u; pressure[id.x] = 0.0; return; }
-  if (bodyAt(c) >= 0) { cellType[id.x] = 3u; pressure[id.x] = 0.0; return; }
-  if (cellPhi(c) >= 0.0) { cellType[id.x] = 0u; pressure[id.x] = 0.0; return; }
+  if (select(bodyAt(c) >= 0, fullBodyCell(c), cutMode())) { cellType[id.x] = 3u; pressure[id.x] = 0.0; return; }
+  if (pressurePhi(c) >= 0.0) { cellType[id.x] = 0u; pressure[id.x] = 0.0; return; }
   cellType[id.x] = 1u;
   var divergence = 0.0;
   for (var a = 0; a < 3; a++) {
-    divergence += faceVel[faceIndex(c + axisCell(a))][a] - faceVel[faceIndex(c)][a];
+    divergence += faceFlux(c + axisCell(a), a) - faceFlux(c, a);
   }
   rhs[id.x] = divergence / P.sim.x;
 }
@@ -191,16 +276,17 @@ fn pressureSweep(@builtin(global_invocation_id) id: vec3u) {
   if (u32(c.x + c.y + c.z) % 2u != P.flags.x) { return; }
   var sum = 0.0;
   var diagonal = 0.0;
-  let phiC = cellPhi(c);
+  let phiC = pressurePhi(c);
   for (var a = 0; a < 3; a++) {
     for (var s = -1; s <= 1; s += 2) {
       let nb = c + s * axisCell(a);
       if (cellSolid(nb) || cellType[cellIndex(nb)] == 3u) { continue; }
-      if (cellType[cellIndex(nb)] == 1u) { sum += pressure[cellIndex(nb)]; diagonal += 1.0; }
-      else { diagonal += 1.0 / ghostTheta(phiC, cellPhi(nb)); } // ghost pressure p_c (1 - 1/theta)
+      let area = openFace(c + max(s, 0) * axisCell(a), a);
+      if (cellType[cellIndex(nb)] == 1u) { sum += area * pressure[cellIndex(nb)]; diagonal += area; }
+      else { diagonal += area / ghostTheta(phiC, pressurePhi(nb)); } // ghost pressure p_c (1 - 1/theta)
     }
   }
-  if (diagonal < 0.5) { return; }
+  if (diagonal < select(0.5, 1e-8, cutMode())) { return; }
   pressure[id.x] = mix(pressure[id.x], (sum - rhs[id.x]) / diagonal, P.solver.x);
 }
 
@@ -214,14 +300,15 @@ fn project(@builtin(global_invocation_id) id: vec3u) {
   for (var a = 0; a < 3; a++) {
     let lo = n - axisCell(a);
     if (cellSolid(n) || cellSolid(lo)) { f[a] = 0.0; continue; }
+    if (cutMode() && openFace(n, a) == 0.0) { f[a] = cutSolidFlux[id.x][a]; continue; }
     let tHi = cellType[cellIndex(n)];
     let tLo = cellType[cellIndex(lo)];
     if (tHi == 3u || tLo == 3u) { continue; } // rigid body face keeps the body velocity
     if (tHi != 1u && tLo != 1u) { continue; }
     var pHi = pressure[cellIndex(n)];
     var pLo = pressure[cellIndex(lo)];
-    if (tHi != 1u) { pHi = pLo * (1.0 - 1.0 / ghostTheta(cellPhi(lo), cellPhi(n))); }
-    if (tLo != 1u) { pLo = pHi * (1.0 - 1.0 / ghostTheta(cellPhi(n), cellPhi(lo))); }
+    if (tHi != 1u) { pHi = pLo * (1.0 - 1.0 / ghostTheta(pressurePhi(lo), pressurePhi(n))); }
+    if (tLo != 1u) { pLo = pHi * (1.0 - 1.0 / ghostTheta(pressurePhi(n), pressurePhi(lo))); }
     f[a] -= P.sim.x * (pHi - pLo);
     bits |= 1u << u32(a);
   }
@@ -316,7 +403,7 @@ fn extendPressure(@builtin(global_invocation_id) id: vec3u) {
       for (var a = 0; a < 3; a++) { for (var s = -1; s <= 1; s += 2) {
         let nb = c + s * axisCell(a);
         if (!cellSolid(nb) && cellType[cellIndex(nb)] == 1u) {
-          sum += pressure[cellIndex(nb)] * (1.0 - 1.0 / ghostTheta(cellPhi(nb), cellPhi(c))); count += 1.0;
+          sum += pressure[cellIndex(nb)] * (1.0 - 1.0 / ghostTheta(pressurePhi(nb), pressurePhi(c))); count += 1.0;
         }
       } }
       if (count > 0.0) { value = sum / count; }
@@ -385,7 +472,7 @@ fn integrateBodies() {
   for (var i = 0u; i < P.flags.z; i++) {
     var b = bodies[i];
     var force = vec3f(f32(atomicLoad(&bodyForces[i * 4u])), f32(atomicLoad(&bodyForces[i * 4u + 1u])), f32(atomicLoad(&bodyForces[i * 4u + 2u]))) / 256.0;
-    if (P.flags.w == 1u) { force = bodySurfaceForce[i].xyz; }
+    if (P.flags.w > 0u) { force = bodySurfaceForce[i].xyz; }
     bodyForceLast[i] = vec4f(force, 0.0);
     for (var a = 0u; a < 3u; a++) { atomicStore(&bodyForces[i * 4u + a], 0); }
     if (b.velocity.w < 0.5) { continue; }

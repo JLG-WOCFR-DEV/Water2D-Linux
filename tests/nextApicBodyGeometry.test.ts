@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pressureQuadratureReference, remoteGhostSurface, submergedSphereVolume, voxelVolumeCells, voxelVolumeDiagnostic } from '../src/next/liquid/apic/bodyGeometry';
+import { BODY_DIAGNOSTIC_PHASES, diskRectangleArea, pressureQuadratureReference, remoteGhostSurface, sphereFaceOpenFraction, submergedSphereVolume, voxelVolumeCells, voxelVolumeDiagnostic } from '../src/next/liquid/apic/bodyGeometry';
 import type { ApicLayout } from '../src/next/liquid/apic/layout';
 
 describe('M1 body geometry diagnostics', () => {
@@ -43,12 +43,41 @@ describe('M1 body geometry diagnostics', () => {
     expect(submergedSphereVolume(r, 2 * r)).toBeCloseTo(full, 14);
     expect(submergedSphereVolume(r, 1)).toBeCloseTo(full, 14);
   });
-  it('integrates hydrostatic pressure as minus gravity times immersed volume, without a supplied buoyancy force', () => {
+  it('integrates disk rectangles across quadrants, with exact empty/full/quarter-disk cases', () => {
+    expect(diskRectangleArea(0.25, [-0.5, -0.5], [0.5, 0.5])).toBeCloseTo(Math.PI * 0.25 ** 2, 12);
+    expect(diskRectangleArea(1, [0, 0], [1, 1])).toBeCloseTo(Math.PI / 4, 12);
+    expect(diskRectangleArea(1, [-1, -1], [0, 0])).toBeCloseTo(Math.PI / 4, 12);
+    expect(diskRectangleArea(2, [-0.5, -0.5], [0.5, 0.5])).toBe(1);
+    expect(diskRectangleArea(1, [2, 2], [3, 3])).toBe(0);
+    expect(diskRectangleArea(0, [-1, -1], [1, 1])).toBe(0);
+    expect(() => diskRectangleArea(-1, [0, 0], [1, 1])).toThrow();
+    expect(() => diskRectangleArea(1, [2, 0], [1, 1])).toThrow();
+    expect(() => sphereFaceOpenFraction([NaN, 0, 0], 1, 0, [0, 0, 0])).toThrow();
+  });
+  it('recovers the analytical sphere cross-section at every diagnostic grid phase and face orientation', () => {
+    for (const radius of [1.47, 1.76]) for (const center of BODY_DIAGNOSTIC_PHASES) for (const axis of [0, 1, 2] as const) {
+      for (const ratio of [0, 0.5, 0.99, 1.01]) {
+        const distance = ratio * radius, u = (axis + 1) % 3, v = (axis + 2) % 3;
+        let blockedArea = 0;
+        for (let i = Math.floor(center[u] - radius); i <= Math.ceil(center[u] + radius); i++) {
+          for (let j = Math.floor(center[v] - radius); j <= Math.ceil(center[v] + radius); j++) {
+            const face: [number, number, number] = [0, 0, 0];
+            face[axis] = center[axis] + distance; face[u] = i + 0.5; face[v] = j + 0.5;
+            const open = sphereFaceOpenFraction(center, radius, axis, face);
+            expect(open).toBeGreaterThanOrEqual(0); expect(open).toBeLessThanOrEqual(1);
+            blockedArea += 1 - open;
+          }
+        }
+        expect(blockedArea).toBeCloseTo(Math.PI * Math.max(0, radius * radius - distance * distance), 10);
+      }
+    }
+  });
+  it.each([256, 512])('integrates hydrostatic pressure with %i samples, without a supplied buoyancy force', count => {
     // Cell units: p(x) = gravity.y * (x.y - surface); k*F + gravity cancels at rho_body*V = rho_water*V_sub.
     const radius = 1.76, gravityY = -9.81;
     for (const fraction of [0.25, 0.5, 0.75, 1]) {
       const depth = 2 * radius * fraction, center = [0, radius - depth, 0] as const;
-      const force = pressureQuadratureReference(center, radius, point => Math.max(0, gravityY * point[1]));
+      const force = pressureQuadratureReference(center, radius, point => Math.max(0, gravityY * point[1]), count);
       const expected = -gravityY * submergedSphereVolume(radius, depth);
       expect(Math.abs(force[1] / expected - 1)).toBeLessThan(0.001);
       const rhoWater = 998.2, rhoBody = rhoWater * submergedSphereVolume(radius, depth) / submergedSphereVolume(radius, 2 * radius);
