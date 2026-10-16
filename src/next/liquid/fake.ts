@@ -2,6 +2,8 @@ import { finiteVec, refusal, success, type Result, type Vec3 } from '../contract
 import type { SimCommand } from '../contracts/simulation';
 import type { ToolPointerEvent } from '../contracts/tools';
 import liquidCatalog from '../content/liquids.json';
+import { checkObjective, checkObjectiveFixture, checkGridFixture, gridComponents, isGridField, measureObjectiveFixture,
+  type GridFixture, type ObjectiveFixture, type ObjectiveSpec, type ObjectiveReading } from './objectives/model';
 import {
   DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, LOAD_STAGES, SIM_QUANTUM_SECONDS, bodyVolumeM3, checkBodyRequest, checkDensity,
   checkFields, checkShake, checkLight, checkPour, checkDye, type PourRequest, type DyeRequest, type LiquidEvent,
@@ -17,6 +19,9 @@ export interface LiquidRuntimeFakeOptions {
   readonly failAt?: LoadStage;
   readonly particles?: number;
   readonly liquidDensityKgPerM3?: number;
+  /** Authored static geometry and synthetic grid channels; never inferred from the GPU. */
+  readonly objectiveFixture?: ObjectiveFixture;
+  readonly gridFixture?: GridFixture;
 }
 
 export type FakeEvent = { readonly kind: 'pointer'; readonly tool: LiquidTool; readonly phase: ToolPointerEvent['phase'] }
@@ -31,14 +36,24 @@ export interface LiquidRuntimeFake extends LiquidRuntimeHandle {
   readonly selection: string | null;
   readonly pours: readonly (PourRequest & { readonly id: string })[];
   readonly dyePaints: readonly DyeRequest[];
+  readonly rotationRadiansPerSecond: number;
 }
 
 const DEFAULT_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'rewind'];
+let nextGridOwner = 1;
 /** Constant 2×2 RGBA PNG, colour [24, 96, 144, 255]; no canvas or GPU dependency. */
 const FAKE_PNG = Uint8Array.from('89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001149444154789c63904898f01f8419600c004344081d7b856b660000000049454e44ae426082'.match(/../g)!, byte => parseInt(byte, 16));
 
 /** CPU-only, deterministic stand-in for the GPU runtime. No physics: it tracks state and contracts. */
 export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}): LiquidRuntimeFake {
+  const fixture = structuredClone<ObjectiveFixture>(options.objectiveFixture ?? { fluidRegions: [] });
+  const grid = structuredClone<GridFixture>(options.gridFixture ?? { boundsMetres: { min: [0, 0, 0], max: [1, 1, 1] }, dimensions: [2, 2, 2], fields: {} });
+  const checkedFixture = checkObjectiveFixture(fixture), checkedGrid = checkGridFixture(grid);
+  if (!checkedFixture.ok) throw new Error(checkedFixture.detail);
+  if (!checkedGrid.ok) throw new Error(checkedGrid.detail);
+  const gridOwner = `liquid-fake-grid-${nextGridOwner++}`;
+  let gridRevision = 0, rotation = 0;
+  const objectiveListeners = new Set<{ objective: ObjectiveSpec; listener: (reading: ObjectiveReading) => void }>();
   const schedule = options.schedule ?? queueMicrotask;
   const listeners = new Set<(status: LiquidStatus) => void>();
   const progressListeners = new Set<(progress: LoadProgress) => void>();
@@ -47,6 +62,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
   const emitters = new Map<string, { request: PourRequest; startTick: number; bubbles: number }>();
   const dyePaints: DyeRequest[] = [];
   const materialIds = new Set(liquidCatalog.liquids.map(liquid => liquid.id));
+  if (fixture.fluidRegions.some(region => !materialIds.has(region.materialId))) throw new Error('Unknown liquid material in authored objective fixture');
   let nextEmitter = 1;
   const events: FakeEvent[] = [];
   const bodies = new Map<string, BodyInfo>();
@@ -67,7 +83,12 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
     if (disposed) return;
     status = { ...status, ...patch, bodies: [...bodies.values()], simSeconds: tick * SIM_QUANTUM_SECONDS, tick };
     time = { ...time, rewindAvailableSeconds: rewindWindow() };
+    gridRevision++;
     for (const listener of [...listeners]) listener(status);
+    if (!disposed && status.phase === 'ready') for (const subscription of [...objectiveListeners]) {
+      if (disposed) break;
+      if (objectiveListeners.has(subscription)) subscription.listener(readObjective(subscription.objective));
+    }
   };
   const emitProgress = (next: LoadProgress) => {
     progress = next;
@@ -75,6 +96,15 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
   };
   const ready = (): Result<void> => disposed ? refusal('disposed', 'Runtime disposed')
     : status.phase !== 'ready' ? refusal('busy', `Runtime is ${status.phase}`) : success(undefined);
+  const readObjective = (objective: ObjectiveSpec) => measureObjectiveFixture(objective, fixture,
+    [...positions].map(([id, positionMetres]) => ({ id, positionMetres })), { tick, simSeconds: tick * SIM_QUANTUM_SECONDS });
+  const validObjective = (objective: ObjectiveSpec): Result<ObjectiveSpec> => {
+    const checked = checkObjective(objective);
+    if (!checked.ok) return checked;
+    const p = checked.value.parameters;
+    if ('materialId' in p && p.materialId !== null && !materialIds.has(p.materialId)) return refusal('invalid-input', 'Unknown liquid material');
+    return checked;
+  };
   const queueEvent = (event: LiquidEvent) => {
     if (has('audio-events') && eventListeners.size) pendingEvents.push(event);
   };
@@ -130,6 +160,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
     get selection() { return selection; },
     get pours() { return [...emitters].map(([id, emitter]) => ({ id, ...structuredClone(emitter.request) })); },
     get dyePaints() { return structuredClone(dyePaints); },
+    get rotationRadiansPerSecond() { return rotation; },
     status: () => status,
     subscribe(listener) {
       listeners.add(listener);
@@ -144,6 +175,51 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (disposed || !has('audio-events')) return () => {};
       eventListeners.add(listener);
       return () => { eventListeners.delete(listener); };
+    },
+    evaluate(objective) {
+      const state = ready();
+      if (!state.ok) return state;
+      if (!has('objectives')) return refusal('unsupported', 'Objectives require objectives');
+      const checked = validObjective(objective);
+      return checked.ok ? success(readObjective(checked.value)) : checked;
+    },
+    subscribeObjective(objective, listener) {
+      if (disposed || !has('objectives')) return () => {};
+      const checked = validObjective(objective);
+      if (!checked.ok) return () => {};
+      const subscription = { objective: structuredClone(checked.value), listener };
+      objectiveListeners.add(subscription);
+      if (status.phase === 'ready') listener(readObjective(subscription.objective));
+      return () => { objectiveListeners.delete(subscription); };
+    },
+    acquireGrid(field) {
+      const state = ready();
+      if (!state.ok) return state;
+      if (!isGridField(field)) return refusal('invalid-input', 'Unknown grid field');
+      const components = gridComponents(field), revision = gridRevision;
+      const values = Float32Array.from(grid.fields[field] ?? Array(grid.dimensions.reduce((a, b) => a * b, 1) * components).fill(0));
+      let released = false;
+      return success({
+        field, tick, boundsMetres: structuredClone(grid.boundsMetres), dimensions: [...grid.dimensions] as [number, number, number],
+        components, format: components === 4 ? 'rgba32float' : 'r32float',
+        unit: field === 'velocity' ? 'm/s' : field === 'vorticity' ? '1/s' : field === 'pressure' ? 'Pa' : 'kg/m³',
+        revision: { ownerId: gridOwner, deviceGeneration: 0, epoch: 0, revision, allocationGeneration: 0 },
+        read() {
+          if (disposed) return refusal('disposed', 'Runtime disposed');
+          if (released || revision !== gridRevision) return refusal('stale', 'Grid lease released or superseded');
+          return success({ kind: 'cpu' as const, values: new Float32Array(values) });
+        },
+        release() { released = true; },
+      });
+    },
+    setRotation(radiansPerSecond) {
+      const state = ready();
+      if (!state.ok) return state;
+      if (!has('rotation')) return refusal('unsupported', 'Tank rotation requires rotation');
+      if (!Number.isFinite(radiansPerSecond)) return refusal('invalid-input', 'Rotation must be finite rad/s');
+      rotation = radiansPerSecond;
+      publish({});
+      return success(undefined);
     },
     pointer(event, tool) {
       if (ready().ok === false) return;
@@ -369,6 +445,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       listeners.clear();
       progressListeners.clear();
       eventListeners.clear(); pendingEvents = []; emitters.clear(); dyePaints.length = 0;
+      objectiveListeners.clear();
     },
   };
   return handle;

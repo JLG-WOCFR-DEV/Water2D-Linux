@@ -1,13 +1,16 @@
 import { finiteVec, refusal, success, type Result, type Vec2, type Vec3 } from '../contracts/common';
 import type { SimCommand } from '../contracts/simulation';
 import type { ToolPointerEvent } from '../contracts/tools';
+import type { GridField, GridView, ObjectiveReading, ObjectiveSpec } from './objectives/model';
+export { checkObjective, GRID_FIELDS, isGridField } from './objectives/model';
+export type { GridField, GridPayload, GridView, ObjectiveKind, ObjectiveReading, ObjectiveSpec } from './objectives/model';
 
 /**
  * UI-facing liquid runtime API (plan V2, V2-01). Consumers (UI, tools, play) depend on this
  * file and on `fake.ts` only; the GPU runtime implements the same handle in V2-14.
  * Incompatible changes increment LIQUID_API_VERSION and update the fake in the same commit.
  */
-export const LIQUID_API_VERSION = 5 as const; // v5: pouring, dye and event batches (V2-API5)
+export const LIQUID_API_VERSION = 6 as const; // v6: objectives, grid leases and tank rotation (V2-API6 publication)
 
 export const LOAD_STAGES = ['adapter', 'pipelines', 'scene', 'first-frame', 'ready'] as const;
 export type LoadStage = typeof LOAD_STAGES[number];
@@ -151,6 +154,14 @@ export interface LiquidRuntimeHandle {
   paintDye(request: DyeRequest): Result<void>;
   /** Future event batches only, once per frame; no replay. Requires `audio-events`; otherwise silent. */
   onEvents(listener: (events: readonly LiquidEvent[]) => void): () => void;
+  /** Current reading, or busy while awaiting GPU read-back (at most one rendered frame). Requires `objectives`. */
+  evaluate(objective: ObjectiveSpec): Result<ObjectiveReading>;
+  /** Initial current reading then publications; invalid/unsupported requests stay silent. */
+  subscribeObjective(objective: ObjectiveSpec, listener: (reading: ObjectiveReading) => void): () => void;
+  /** 3D, cell-centred SI data; pressure is positive in compression. Release every acquired lease. */
+  acquireGrid(view: GridField): Result<GridView>;
+  /** Signed tank angular speed in rad/s. Requires `rotation`; real implementation: M25. */
+  setRotation(radiansPerSecond: number): Result<void>;
   time(): TimeControl;
   setTime(patch: { readonly paused?: boolean; readonly rate?: PlaybackRate }): Result<void>;
   /** Advances exactly one fixed quantum; refused unless paused. */
