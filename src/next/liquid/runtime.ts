@@ -7,7 +7,7 @@ import { WaterRenderer, type WaterLook } from '../render/core/WaterRenderer';
 import {
   DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
   type FieldSpec, type ShakeSpec, type LightSpec, type PourRequest, type DyeRequest, type LiquidEvent,
-  type ObjectiveSpec, type ObjectiveReading, type GridField, type GridView,
+  type ObjectiveSpec, type ObjectiveReading, type GridField, type GridView, type PassTiming,
   type LiquidRuntimeHandle, type LiquidStatus, type LiquidTool, type LoadProgress, type PlaybackRate, type TimeControl,
 } from './api';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
@@ -350,6 +350,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   evaluate(_objective: ObjectiveSpec): Result<ObjectiveReading> { return refusal('unsupported', 'GPU objectives arrive with the implementation of M23'); }
   subscribeObjective(_objective: ObjectiveSpec, _listener: (reading: ObjectiveReading) => void): () => void { return () => {}; }
   acquireGrid(_view: GridField): Result<GridView> { return refusal('unsupported', 'GPU grid views arrive with the implementation of M23'); }
+  passTimings(): readonly PassTiming[] { return []; } // M23: timestamp-query is not enabled yet; no wall-time substitute.
   setRotation(_radiansPerSecond: number): Result<void> { return refusal('unsupported', 'Tank rotation arrives with M25'); }
 
   /** Body under a canvas CSS pixel (nearest along the camera ray), from the latest body read-back. */

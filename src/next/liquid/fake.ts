@@ -6,7 +6,7 @@ import { checkObjective, checkObjectiveFixture, checkGridFixture, gridComponents
   type GridFixture, type ObjectiveFixture, type ObjectiveSpec, type ObjectiveReading } from './objectives/model';
 import {
   DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, LOAD_STAGES, SIM_QUANTUM_SECONDS, bodyVolumeM3, checkBodyRequest, checkDensity,
-  checkFields, checkShake, checkLight, checkPour, checkDye, type PourRequest, type DyeRequest, type LiquidEvent,
+  checkFields, checkShake, checkLight, checkPour, checkDye, type PourRequest, type DyeRequest, type LiquidEvent, type PassTiming,
   isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability, type LiquidRuntimeHandle, type LiquidStatus,
   type LiquidTool, type LoadProgress, type LoadStage, type PlaybackRate, type TimeControl, type FieldSpec, type ShakeSpec, type LightSpec,
 } from './api';
@@ -22,6 +22,9 @@ export interface LiquidRuntimeFakeOptions {
   /** Authored static geometry and synthetic grid channels; never inferred from the GPU. */
   readonly objectiveFixture?: ObjectiveFixture;
   readonly gridFixture?: GridFixture;
+  /** Simulates enabled GPU timestamps; defaults to false. Fixtures are synthetic, never measurements. */
+  readonly timestampQuery?: boolean;
+  readonly passTimingFixture?: readonly PassTiming[];
 }
 
 export type FakeEvent = { readonly kind: 'pointer'; readonly tool: LiquidTool; readonly phase: ToolPointerEvent['phase'] }
@@ -51,6 +54,16 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
   const checkedFixture = checkObjectiveFixture(fixture), checkedGrid = checkGridFixture(grid);
   if (!checkedFixture.ok) throw new Error(checkedFixture.detail);
   if (!checkedGrid.ok) throw new Error(checkedGrid.detail);
+  const timestampQuery = options.timestampQuery === undefined ? false : options.timestampQuery;
+  const timingInput = options.passTimingFixture === undefined ? [] : options.passTimingFixture;
+  if (typeof timestampQuery !== 'boolean' || !Array.isArray(timingInput)) throw new Error('Invalid pass timing fixture');
+  const timings: PassTiming[] = [];
+  for (const timing of timingInput) {
+    if (!timing || typeof timing.name !== 'string' || !timing.name.trim() || !Number.isFinite(timing.ms) || timing.ms < 0) {
+      throw new Error('Invalid pass timing fixture');
+    }
+    timings.push({ name: timing.name, ms: timing.ms });
+  }
   const gridOwner = `liquid-fake-grid-${nextGridOwner++}`;
   let gridRevision = 0, rotation = 0;
   const objectiveListeners = new Set<{ objective: ObjectiveSpec; listener: (reading: ObjectiveReading) => void }>();
@@ -212,6 +225,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
         release() { released = true; },
       });
     },
+    passTimings: () => !disposed && status.phase === 'ready' && timestampQuery ? timings.map(timing => ({ ...timing })) : [],
     setRotation(radiansPerSecond) {
       const state = ready();
       if (!state.ok) return state;
