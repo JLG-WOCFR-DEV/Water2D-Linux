@@ -1,0 +1,420 @@
+{
+  "schema": "water2d.liquids",
+  "version": 1,
+  "liquids": [
+    {
+      "id": "eau",
+      "name": {
+        "fr": "Eau douce",
+        "en": "Fresh water"
+      },
+      "referenceTemperatureCelsius": 20,
+      "densityKgPerM3": {
+        "value": 998.2,
+        "source": {
+          "title": "Absolute viscosity of water at 20°C — §8.3, density at 1 atm",
+          "publisher": "National Bureau of Standards",
+          "year": 1952,
+          "url": "https://nvlpubs.nist.gov/nistpubs/jres/048/jresv48n1p1_A1b.pdf"
+        }
+      },
+      "viscosityPaSeconds": {
+        "value": 0.001002,
+        "source": {
+          "title": "Thermophysical properties of seawater — tables 2, 8 and 21 (2023 update)",
+          "publisher": "MIT, Lienhard Research Group",
+          "year": 2023,
+          "url": "https://web.mit.edu/seawater/2017_MIT_Seawater_Property_Tables_r2b_2023c.pdf"
+        }
+      },
+      "surfaceTensionNewtonsPerMetre": {
+        "value": 0.07274,
+        "source": {
+          "title": "Thermophysical properties of seawater — tables 2, 8 and 21 (2023 update)",
+          "publisher": "MIT, Lienhard Research Group",
+          "year": 2023,
+          "url": "https://web.mit.edu/seawater/2017_MIT_Seawater_Property_Tables_r2b_2023c.pdf"
+        }
+      },
+      "refractiveIndex": {
+        "value": 1.33299,
+        "source": {
+          "title": "Empirical equation for the index of refraction of seawater — table 1, 589.3 nm",
+          "publisher": "Optical Society of America",
+          "year": 1995,
+          "url": "https://doi.org/10.1364/AO.34.003477"
+        }
+      },
+      "miscibleWithWater": true,
+      "colorSrgb": "#e8f4f8"
+    },
+    {
+      "id": "eau-salee",
+      "name": {
+        "fr": "Eau salée à 3,5 % (sels marins)",
+        "en": "Salt water at 3.5% (sea salts)"
+      },
+      "referenceTemperatureCelsius": 20,
+      "densityKgPerM3": {
+        "value": 1024.9,
+        "source": {
+          "title": "Thermophysical properties of seawater — tables 2, 8 and 21 (2023 update)",
+          "publisher": "MIT, Lienhard Research Group",
+          "year": 2023,
+          "url": "https://web.mit.edu/seawater/2017_MIT_Seawater_Property_Tables_r2b_2023c.pdf"
+        }
+      },
+      "viscosityPaSeconds": {
+        "value": 0.001077,
+        "source": {
+          "title": "Thermophysical properties of seawater — tables 2, 8 and 21 (2023 update)",
+          "publisher": "MIT, Lienhard Research Group",
+          "year": 2023,
+          "url": "https://web.mit.edu/seawater/2017_MIT_Seawater_Property_Tables_r2b_2023c.pdf"
+        }
+      },
+      "surfaceTensionNewtonsPerMetre": {
+        "value": 0.073815,
+        "source": {
+          "title": "Thermophysical properties of seawater — table 8; linear interpolation at 35 g/kg",
+          "publisher": "MIT, Lienhard Research Group",
+          "year": 2023,
+          "url": "https://web.mit.edu/seawater/2017_MIT_Seawater_Property_Tables_r2b_2023c.pdf"
+        }
+      },
+      "refractiveIndex": {
+        "value": 1.33938,
+        "source": {
+          "title": "Empirical equation for the index of refraction of seawater — table 1, 589.3 nm",
+          "publisher": "Optical Society of America",
+          "year": 1995,
+          "url": "https://doi.org/10.1364/AO.34.003477"
+        }
+      },
+      "miscibleWithWater": true,
+      "colorSrgb": "#dceff4"
+    },
+    {
+      "id": "saumure",
+      "name": {
+        "fr": "Saumure saturée (NaCl)",
+        "en": "Saturated brine (NaCl)"
+      },
+      "referenceTemperatureCelsius": 20,
+      "densityKgPerM3": {
+        "value": 1200.01,
+        "source": {
+          "title": "Solid-liquid equilibrium of NaCl + NaClO3 + H2O — binary NaCl/water endpoint, 293.15 K",
+          "publisher": "Elsevier / NIST ThermoML",
+          "year": 2018,
+          "url": "https://trc.nist.gov/ThermoML/10.1016/j.jct.2018.06.026.html"
+        }
+      },
+      "viscosityPaSeconds": {
+        "value": 0.0019,
+        "source": {
+          "title": "EN 14805:2022 — §4.3.8, saturated NaCl solution at 20°C",
+          "publisher": "European Committee for Standardization (CEN)",
+          "year": 2022,
+          "url": "https://cdn.standards.iteh.ai/samples/69879/8f742c49e3a94a95811ff7e49ffa1f2a/SIST-EN-14805-2022.pdf"
+        }
+      },
+      "surfaceTensionNewtonsPerMetre": {
+        "value": 0.081,
+        "source": {
+          "title": "Thermophysical properties of sodium nitrate and sodium chloride solutions — p.19, saturated NaCl at 20°C",
+          "publisher": "Lawrence Berkeley National Laboratory",
+          "year": 2001,
+          "url": "https://digital.library.unt.edu/ark:/67531/metadc718985/m2/1/high_res_d/790019.pdf"
+        }
+      },
+      "refractiveIndex": {
+        "value": 1.38027,
+        "source": {
+          "title": "Solid-liquid equilibrium of NaCl + NaClO3 + H2O — binary NaCl/water endpoint, 293.15 K",
+          "publisher": "Elsevier / NIST ThermoML",
+          "year": 2018,
+          "url": "https://trc.nist.gov/ThermoML/10.1016/j.jct.2018.06.026.html"
+        }
+      },
+      "miscibleWithWater": true,
+      "colorSrgb": "#d9e9ef"
+    },
+    {
+      "id": "sirop",
+      "name": {
+        "fr": "Sirop de saccharose à 55 % en masse",
+        "en": "Sucrose syrup at 55% by mass"
+      },
+      "referenceTemperatureCelsius": 20,
+      "densityKgPerM3": {
+        "value": 1259.8,
+        "source": {
+          "title": "Power Input Measurements in Stirred Bioreactors at Laboratory Scale — table 1, 55% sucrose at 20°C",
+          "publisher": "Journal of Visualized Experiments",
+          "year": 2018,
+          "url": "https://api.jove.com/api/article/pdf/56078"
+        }
+      },
+      "viscosityPaSeconds": {
+        "value": 0.02807,
+        "source": {
+          "title": "Viscosities of sucrose solutions at various temperatures — table 132, revised 1957",
+          "publisher": "National Bureau of Standards",
+          "year": 1958,
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-C13-460ee4bd09700cede94e020c588b4326/pdf/GOVPUB-C13-460ee4bd09700cede94e020c588b4326.pdf"
+        }
+      },
+      "surfaceTensionNewtonsPerMetre": {
+        "value": 0.07645,
+        "source": {
+          "title": "Surface Tension — data table, 55% sucrose by mass at 20°C (PDF dated 2011)",
+          "publisher": "INDOSAW",
+          "year": 2011,
+          "url": "https://srisriuniversity.edu.in/wp-content/uploads/2017/09/Indosaw_SURFACE-TENSION.pdf"
+        }
+      },
+      "refractiveIndex": {
+        "value": 1.4308,
+        "source": {
+          "title": "OIV-OENO 466-2012 — table II, 55% sucrose by mass, refractive index at 20°C",
+          "publisher": "International Organisation of Vine and Wine",
+          "year": 2012,
+          "url": "https://www.oiv.int/public/medias/1448/oiv-oeno-466-2012-en.pdf"
+        }
+      },
+      "miscibleWithWater": true,
+      "colorSrgb": "#eee4c8"
+    },
+    {
+      "id": "miel",
+      "name": {
+        "fr": "Miel (échantillon à 18,8 % d’eau)",
+        "en": "Honey (sample with 18.8% water)"
+      },
+      "referenceTemperatureCelsius": 30,
+      "densityKgPerM3": {
+        "value": 1496,
+        "source": {
+          "title": "Influence of particle fluorination on the stability of honey foam — table 1, 30 ± 2°C",
+          "publisher": "Frontiers in Soft Matter",
+          "year": 2023,
+          "url": "https://www.frontiersin.org/journals/soft-matter/articles/10.3389/frsfm.2023.1163393/full"
+        }
+      },
+      "viscosityPaSeconds": {
+        "value": 7.85,
+        "source": {
+          "title": "Influence of particle fluorination on the stability of honey foam — table 1, 30 ± 2°C",
+          "publisher": "Frontiers in Soft Matter",
+          "year": 2023,
+          "url": "https://www.frontiersin.org/journals/soft-matter/articles/10.3389/frsfm.2023.1163393/full"
+        }
+      },
+      "surfaceTensionNewtonsPerMetre": {
+        "value": 0.0801,
+        "source": {
+          "title": "Influence of particle fluorination on the stability of honey foam — table 1, 30 ± 2°C",
+          "publisher": "Frontiers in Soft Matter",
+          "year": 2023,
+          "url": "https://www.frontiersin.org/journals/soft-matter/articles/10.3389/frsfm.2023.1163393/full"
+        }
+      },
+      "refractiveIndex": {
+        "value": 1.481,
+        "source": {
+          "title": "Influence of particle fluorination on the stability of honey foam — table 1, 30 ± 2°C",
+          "publisher": "Frontiers in Soft Matter",
+          "year": 2023,
+          "url": "https://www.frontiersin.org/journals/soft-matter/articles/10.3389/frsfm.2023.1163393/full"
+        }
+      },
+      "miscibleWithWater": true,
+      "colorSrgb": "#b97924"
+    },
+    {
+      "id": "glycerine",
+      "name": {
+        "fr": "Glycérine non diluée",
+        "en": "Undiluted glycerol"
+      },
+      "referenceTemperatureCelsius": 20.85,
+      "densityKgPerM3": {
+        "value": 1261.51,
+        "source": {
+          "title": "Physical Properties of Ethanol + Glycerol — undiluted endpoints at 294 K",
+          "publisher": "American Chemical Society / NIST ThermoML",
+          "year": 2008,
+          "url": "https://trc.nist.gov/ThermoML/10.1021/je8004479.html"
+        }
+      },
+      "viscosityPaSeconds": {
+        "value": 1.39,
+        "source": {
+          "title": "Physical Properties of Ethanol + Glycerol — undiluted endpoints at 294 K",
+          "publisher": "American Chemical Society / NIST ThermoML",
+          "year": 2008,
+          "url": "https://trc.nist.gov/ThermoML/10.1021/je8004479.html"
+        }
+      },
+      "surfaceTensionNewtonsPerMetre": {
+        "value": 0.0631,
+        "source": {
+          "title": "Physical Properties of Ethanol + Glycerol — undiluted endpoints at 294 K",
+          "publisher": "American Chemical Society / NIST ThermoML",
+          "year": 2008,
+          "url": "https://trc.nist.gov/ThermoML/10.1021/je8004479.html"
+        }
+      },
+      "refractiveIndex": {
+        "value": 1.474,
+        "source": {
+          "title": "Physical Properties of Ethanol + Glycerol — undiluted endpoints at 294 K",
+          "publisher": "American Chemical Society / NIST ThermoML",
+          "year": 2008,
+          "url": "https://trc.nist.gov/ThermoML/10.1021/je8004479.html"
+        }
+      },
+      "miscibleWithWater": true,
+      "colorSrgb": "#e8ece6"
+    },
+    {
+      "id": "huile-olive",
+      "name": {
+        "fr": "Huile d’olive",
+        "en": "Olive oil"
+      },
+      "referenceTemperatureCelsius": 25,
+      "densityKgPerM3": {
+        "value": 910,
+        "source": {
+          "title": "Oil-in-oil emulsions stabilised solely by solid particles — materials and table 2, 25°C",
+          "publisher": "Royal Society of Chemistry",
+          "year": 2016,
+          "url": "https://doi.org/10.1039/C5SM02438B"
+        }
+      },
+      "viscosityPaSeconds": {
+        "value": 0.0675,
+        "source": {
+          "title": "Physical Properties of fats and Oils — p.26; viscosity at 25°C interpolated from 20 and 30°C",
+          "publisher": "Deutsche Gesellschaft für Fettwissenschaft / Institut für Lipidforschung",
+          "year": 2013,
+          "url": "https://dgfett.de/wp-content/uploads/2025/03/physikalische_eigenschaften.pdf"
+        }
+      },
+      "surfaceTensionNewtonsPerMetre": {
+        "value": 0.0331,
+        "source": {
+          "title": "Oil-in-oil emulsions stabilised solely by solid particles — materials and table 2, 25°C",
+          "publisher": "Royal Society of Chemistry",
+          "year": 2016,
+          "url": "https://doi.org/10.1039/C5SM02438B"
+        }
+      },
+      "refractiveIndex": {
+        "value": 1.4676,
+        "source": {
+          "title": "The quality of olive oil extracted from some olive varieties cultivated by highly intensive in Egypt — table 2",
+          "publisher": "Egyptian Journal of Chemistry",
+          "year": 2022,
+          "url": "https://doi.org/10.21608/ejchem.2022.126792.5637"
+        }
+      },
+      "miscibleWithWater": false,
+      "colorSrgb": "#a5a34e"
+    },
+    {
+      "id": "huile-tournesol",
+      "name": {
+        "fr": "Huile de tournesol",
+        "en": "Sunflower oil"
+      },
+      "referenceTemperatureCelsius": 25,
+      "densityKgPerM3": {
+        "value": 920,
+        "source": {
+          "title": "Oil-in-oil emulsions stabilised solely by solid particles — materials and table 2, 25°C",
+          "publisher": "Royal Society of Chemistry",
+          "year": 2016,
+          "url": "https://doi.org/10.1039/C5SM02438B"
+        }
+      },
+      "viscosityPaSeconds": {
+        "value": 0.0426,
+        "source": {
+          "title": "Sunflower oil obtained by a new device and extraction system using hydrostatic pressing — table 8, 25°C",
+          "publisher": "Grasas y Aceites, CSIC",
+          "year": 2024,
+          "url": "https://grasasyaceites.revistas.csic.es/index.php/grasasyaceites/article/download/2244/3266?inline=1"
+        }
+      },
+      "surfaceTensionNewtonsPerMetre": {
+        "value": 0.0322,
+        "source": {
+          "title": "Oil-in-oil emulsions stabilised solely by solid particles — materials and table 2, 25°C",
+          "publisher": "Royal Society of Chemistry",
+          "year": 2016,
+          "url": "https://doi.org/10.1039/C5SM02438B"
+        }
+      },
+      "refractiveIndex": {
+        "value": 1.476,
+        "source": {
+          "title": "Rapid adulteration detection of cold pressed oils with their refined versions by UV–Vis spectroscopy — table 1",
+          "publisher": "Scientific Reports",
+          "year": 2020,
+          "url": "https://doi.org/10.1038/s41598-020-72558-7"
+        }
+      },
+      "miscibleWithWater": false,
+      "colorSrgb": "#e9d66e"
+    },
+    {
+      "id": "ethanol",
+      "name": {
+        "fr": "Éthanol non dilué",
+        "en": "Undiluted ethanol"
+      },
+      "referenceTemperatureCelsius": 20.85,
+      "densityKgPerM3": {
+        "value": 789.91,
+        "source": {
+          "title": "Physical Properties of Ethanol + Glycerol — undiluted endpoints at 294 K",
+          "publisher": "American Chemical Society / NIST ThermoML",
+          "year": 2008,
+          "url": "https://trc.nist.gov/ThermoML/10.1021/je8004479.html"
+        }
+      },
+      "viscosityPaSeconds": {
+        "value": 0.001214,
+        "source": {
+          "title": "Physical Properties of Ethanol + Glycerol — undiluted endpoints at 294 K",
+          "publisher": "American Chemical Society / NIST ThermoML",
+          "year": 2008,
+          "url": "https://trc.nist.gov/ThermoML/10.1021/je8004479.html"
+        }
+      },
+      "surfaceTensionNewtonsPerMetre": {
+        "value": 0.0222,
+        "source": {
+          "title": "Physical Properties of Ethanol + Glycerol — undiluted endpoints at 294 K",
+          "publisher": "American Chemical Society / NIST ThermoML",
+          "year": 2008,
+          "url": "https://trc.nist.gov/ThermoML/10.1021/je8004479.html"
+        }
+      },
+      "refractiveIndex": {
+        "value": 1.3618,
+        "source": {
+          "title": "Physical Properties of Ethanol + Glycerol — undiluted endpoints at 294 K",
+          "publisher": "American Chemical Society / NIST ThermoML",
+          "year": 2008,
+          "url": "https://trc.nist.gov/ThermoML/10.1021/je8004479.html"
+        }
+      },
+      "miscibleWithWater": true,
+      "colorSrgb": "#edf2ef"
+    }
+  ]
+}
