@@ -7,6 +7,7 @@ import { WaterRenderer, type WaterLook } from '../render/core/WaterRenderer';
 import {
   DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
   type FieldSpec, type ShakeSpec, type LightSpec, type PourRequest, type DyeRequest, type LiquidEvent,
+  type ObjectiveSpec, type ObjectiveReading, type GridField, type GridView,
   type LiquidRuntimeHandle, type LiquidStatus, type LiquidTool, type LoadProgress, type PlaybackRate, type TimeControl,
 } from './api';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
@@ -259,6 +260,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   stopPour(_id: string): Result<void> { return refusal('unsupported', 'stopPour arrives with M16'); }
   paintDye(_request: DyeRequest): Result<void> { return refusal('unsupported', 'paintDye arrives with M17'); }
   onEvents(_listener: (events: readonly LiquidEvent[]) => void): () => void { return () => {}; } // Silent until M21.
+  evaluate(_objective: ObjectiveSpec): Result<ObjectiveReading> { return refusal('unsupported', 'GPU objectives arrive with the implementation of M23'); }
+  subscribeObjective(_objective: ObjectiveSpec, _listener: (reading: ObjectiveReading) => void): () => void { return () => {}; }
+  acquireGrid(_view: GridField): Result<GridView> { return refusal('unsupported', 'GPU grid views arrive with the implementation of M23'); }
+  setRotation(_radiansPerSecond: number): Result<void> { return refusal('unsupported', 'Tank rotation arrives with M25'); }
 
   /** Body under a canvas CSS pixel (nearest along the camera ray), from the latest body read-back. */
   bodyAt(css: readonly [number, number]): string | null {

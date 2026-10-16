@@ -16,7 +16,7 @@ const bubbles = (events: readonly LiquidEvent[]) => events.filter(event => event
 
 describe('API v5 pure input guards', () => {
   it('publishes the exact inclusive pour and dye bounds', () => {
-    expect(LIQUID_API_VERSION).toBe(5);
+    expect(LIQUID_API_VERSION).toBe(6);
     expect(LIQUID_LIMITS.pour).toEqual({ rateLitresPerSecond: { min: 0.01, max: 0.5 } });
     expect(LIQUID_LIMITS.dye).toEqual({ radiusMetres: { min: 0.01, max: 0.1 }, amount: { min: 0, max: 1 } });
     for (const rateLitresPerSecond of [0.01, 0.5]) expect(checkPour({ ...pour, rateLitresPerSecond }).ok).toBe(true);
@@ -47,7 +47,7 @@ describe('v5 real runtime publication, without a device', () => {
     const getContext = vi.fn();
     const runtime = new LiquidRuntime({ canvas: { getContext } as unknown as HTMLCanvasElement,
       scene: { fluidMaterials: [] } as unknown as SceneDoc4 });
-    expect(runtime.apiVersion).toBe(5);
+    expect(runtime.apiVersion).toBe(6);
     expect(runtime.pour(pour)).toMatchObject({ code: 'unsupported', detail: expect.stringContaining('M16') });
     expect(runtime.stopPour('pour-1')).toMatchObject({ code: 'unsupported', detail: expect.stringContaining('M16') });
     expect(runtime.paintDye(dye)).toMatchObject({ code: 'unsupported', detail: expect.stringContaining('M17') });

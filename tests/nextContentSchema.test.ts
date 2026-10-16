@@ -27,7 +27,7 @@ describe('content schemas (V2-01)', () => {
     expect(detail(validateExperiences(experiences([{ ...experience, tools: ['grab', 'grab'] }])))).toContain('duplicate');
     expect(detail(validateExperiences(experiences([experience, experience])))).toContain('duplicate "lacher-balle"');
     expect(detail(validateExperiences(experiences([{ ...experience, id: 'Lacher_Balle' }])))).toContain('kebab-case');
-    expect(validateExperiences({ schema: 'water2d.experiences', version: 2, experiences: [experience] }).ok).toBe(false);
+    expect(validateExperiences({ schema: 'water2d.experiences', version: 3, experiences: [experience] }).ok).toBe(false);
     expect(validateExperiences(experiences([])).ok).toBe(false);
   });
 
@@ -53,12 +53,12 @@ describe('content schemas (V2-01)', () => {
     expect(validateSolids({ schema: 'water2d.solids', version: 1, solids: [{ ...cork, densityKgPerM3: value(5) }] }).ok).toBe(false);
   });
 
-  it('validates provisional challenges with ascending star thresholds', () => {
+  it('validates frozen v2 challenges with typed regions and ascending at-least thresholds', () => {
     const challenge = { id: 'verre-plein', title: { fr: 'Verre plein', en: 'Full glass' }, brief: { fr: 'Remplis le verre sans renverser.', en: 'Fill the glass without spilling.' },
-      scene: 'verre', objective: { kind: 'volume-in-region', parameters: { litres: 0.25 } }, stars: [0.5, 0.75, 0.95] };
-    expect(validateChallenges({ schema: 'water2d.challenges', version: 1, challenges: [challenge] }).ok).toBe(true);
-    expect(validateChallenges({ schema: 'water2d.challenges', version: 1, challenges: [{ ...challenge, stars: [0.9, 0.5, 1] }] }).ok).toBe(false);
-    expect(validateChallenges({ schema: 'water2d.challenges', version: 1, challenges: [{ ...challenge, objective: { kind: 'teleport', parameters: {} } }] }).ok).toBe(false);
+      scene: 'verre', objective: { kind: 'volume-in-region', parameters: { materialId: null, regionMetres: { min: [0, 0, 0], max: [0.1, 0.1, 0.1] } } }, comparison: 'at-least', stars: [0.5, 0.75, 0.95] };
+    expect(validateChallenges({ schema: 'water2d.challenges', version: 2, challenges: [challenge] }).ok).toBe(true);
+    expect(validateChallenges({ schema: 'water2d.challenges', version: 2, challenges: [{ ...challenge, stars: [0.9, 0.5, 1] }] }).ok).toBe(false);
+    expect(validateChallenges({ schema: 'water2d.challenges', version: 2, challenges: [{ ...challenge, objective: { kind: 'teleport', parameters: {} } }] }).ok).toBe(false);
   });
 
   it('validates the shipped experience inventory (V2-05) and keeps T1 within bodies/waves', () => {
