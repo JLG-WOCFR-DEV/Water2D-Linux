@@ -2,6 +2,7 @@ import shader from './apic3d.wgsl?raw';
 import { refusal, success, type Result, type Vec3 } from '../../contracts/common';
 import type { SceneDoc4 } from '../../scene-v2/types';
 import { DEFAULT_TIER, PARTICLES_PER_CELL, apicLayout, seedParticles, toCells, type ApicLayout, type ApicTier } from './layout';
+export type { SurfaceHeightView } from '../../render/core/surfaceMetrics';
 
 /**
  * APIC + MAC projection core (V2-10a). Owns its GPU buffers and encodes fixed quanta into a caller's
