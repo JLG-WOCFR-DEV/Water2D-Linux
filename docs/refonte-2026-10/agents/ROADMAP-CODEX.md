@@ -3,6 +3,11 @@
 Version 2, 16 octobre 2026, écrite par Claude. Source : [bilan du 16 octobre](../bilan-2026-10-16.md), [plan V2](../PLAN-V2.md),
 [cadre des agents v3](CADRE.md). Le cadre **prévaut** sur ce document ; en cas de contradiction, s'arrêter et le signaler.
 
+**Poursuite autonome autorisée le 16 octobre 2026 :** sur instruction « Oui, intégrer, pousser et continuer sans Claude »,
+Codex réalise aussi la revue, l'intégration et les push ordinaires, puis poursuit cette file sans attendre Claude.
+Cette instruction remplace les attentes de Claude et le non-push ci-dessous ; fiches, preuves, seuils et portes
+utilisateur sont conservés (voir le cadre).
+
 **Décision de l'utilisateur du 16 octobre : Codex réalise tout**, y compris le chemin critique (solveur, flottaison, corps,
 surface, optique, caustiques, matières, API). Claude écrit ces fiches, revoit et fusionne. Ce document contient donc deux
 pistes : la **piste moteur** (missions `M…`, §3) et la **piste interface** (missions `A…` à `D…`, §4 et §6 à §8), réunies dans une file

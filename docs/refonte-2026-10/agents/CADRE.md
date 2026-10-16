@@ -4,6 +4,13 @@ Version 3, 16 octobre 2026 (toutes les missions confiées à Codex, §1 ; versio
 Ce cadre **prévaut** sur les habitudes propres à chaque outil. Une mission qui
 le contredit est refusée en revue, même si ses tests passent.
 
+**Instruction utilisateur ultérieure du 16 octobre 2026 : « Oui, intégrer, pousser et continuer sans Claude ».**
+Codex prend aussi en charge la revue, l'intégration dans `refonte/v2`, les commits et les push ordinaires, sans attendre
+Claude. Cette instruction prévaut sur les réservations de revue/fusion et les attentes de Claude ci-dessous et dans la
+roadmap. Les fiches existantes restent exécutables directement ; l'ordre, les périmètres et les seuils sont conservés.
+La vérification des sources physiques revient également à Codex. Les verdicts de porte, le verdict visuel M5 et la
+décision de bascule M29 restent réservés à l'utilisateur ; aucun push forcé, déploiement ou assouplissement de tolérance.
+
 ---
 
 ## 1. Rôles
