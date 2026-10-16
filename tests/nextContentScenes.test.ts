@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { params } from '../src/next/params';
 import { validateSceneDoc4 } from '../src/next/scene-v2/codec';
 import type { SceneDoc4 } from '../src/next/scene-v2/types';
-import { GATE_SCENE_IDS, T1_SCENES, type GateSceneId } from '../src/next/content/scenes';
+import { GATE_SCENE_IDS, T1_SCENES, T2_SCENES, T2_SCENE_IDS, sceneById, type GateSceneId } from '../src/next/content/scenes';
 import experiencesJson from '../src/next/content/experiences.json';
 import solidsJson from '../src/next/content/solids.json';
 import { LIQUID_LIMITS, bodyVolumeM3 } from '../src/next/liquid/api';
@@ -126,5 +126,68 @@ describe('T1 content scenes', () => {
         }
       });
     }
+  });
+});
+
+describe('prepared T2 content scenes (A4 / V2-29a)', () => {
+  it('registers three distinct validated scenes without expanding or replacing the T1 gate', () => {
+    expect(T2_SCENE_IDS).toEqual(['gravite-lunaire', 'gravite-inversee', 'planete-eau']);
+    expect(Object.keys(T2_SCENES)).toEqual(T2_SCENE_IDS);
+    expect(GATE_SCENE_IDS).toEqual(['calme', 'lacher-balle', 'bois-pierre', 'vagues', 'grand-splash', 'canard']);
+    for (const id of T2_SCENE_IDS) {
+      const scene = T2_SCENES[id], result = validateSceneDoc4(scene, params);
+      if (!result.ok) throw new Error(result.detail);
+      expect(scene.id).toBe(id); expect(sceneById(id)).toBe(scene);
+      expect(scene.tank).toEqual(productBaseScene().tank);
+      expect(scene.fluidMaterials).toEqual(productBaseScene().fluidMaterials);
+      expect(scene.initialFluidRegions).toEqual(productBaseScene().initialFluidRegions);
+      const experience = experiencesJson.experiences.find(experience => experience.id === id);
+      expect(experience?.scene).toBe(id); expect(scene.title).toBe(experience?.title.fr);
+    }
+    for (const id of GATE_SCENE_IDS) expect(sceneById(id)).toBe(T1_SCENES[id]);
+    for (const unknown of ['absente', '__proto__', 'constructor']) expect(sceneById(unknown)).toBeUndefined();
+  });
+
+  it('uses lunar gravity and two catalog spheres whose bottoms start 10 cm above the water', () => {
+    const scene = T2_SCENES['gravite-lunaire'];
+    expect(scene.gravityMPerSecond2).toEqual([0, -1.62, 0]);
+    expect(scene.cameras).toEqual(T1_SCENES['lacher-balle'].cameras);
+    expect(scene.activeCameraId).toBe(T1_SCENES['lacher-balle'].activeCameraId);
+    expect(scene.bodies.map(body => body.pbrMaterialId)).toEqual(['pin', 'granite']);
+    const level = scene.initialFluidRegions![0].bounds.max[1];
+    for (const body of scene.bodies) {
+      const radius = sphereRadius(body), solid = solids.get(body.pbrMaterialId)!;
+      expect(radius).toBe(0.025);
+      expect(body.transform.position[1] - radius - level).toBeCloseTo(0.1, 12);
+      expect(body.massKg).toBeCloseTo(solid.densityKgPerM3.value * bodyVolumeM3('sphere', radius), 12);
+      expect(body.velocityMPerSecond).toEqual([0, 0, 0]);
+      for (let axis = 0; axis < 3; axis++) {
+        expect(body.transform.position[axis] - radius).toBeGreaterThanOrEqual(scene.tank.bounds.min[axis]);
+        expect(body.transform.position[axis] + radius).toBeLessThanOrEqual(scene.tank.bounds.max[axis]);
+      }
+    }
+    expect(Math.hypot(...scene.bodies[0].transform.position.map((v, axis) => v - scene.bodies[1].transform.position[axis])))
+      .toBeGreaterThanOrEqual(0.05);
+  });
+
+  it('starts upside-down gravity with Earth gravity and a closed tank lid for the player to invert', () => {
+    const scene = T2_SCENES['gravite-inversee'];
+    expect(scene.gravityMPerSecond2).toEqual(PRODUCT_TANK.gravityMPerSecond2);
+    expect(scene.world).toEqual({ ...productBaseScene().world, tankTopBoundary: 'closed' });
+    expect(scene.gravityFields).toEqual([]);
+    expect(scene.bodies).toEqual(T1_SCENES['lacher-balle'].bodies);
+  });
+
+  it('prescribes an external, softened central attractor in zero uniform gravity for the legacy preview', () => {
+    const scene = T2_SCENES['planete-eau'];
+    expect(scene.gravityMPerSecond2).toEqual([0, 0, 0]);
+    expect(scene.gravityFields).toEqual([{
+      id: 'attracteur-central', kind: 'attractor',
+      centerMetres: scene.tank.bounds.min.map((v, axis) => (v + scene.tank.bounds.max[axis]) / 2),
+      rangeMetres: 0.3, softeningMetres: 0.03, maxAccelerationMPerSecond2: 9.81,
+      profile: 'softened-quadratic-v1', contribution: 'external',
+      affectOutsideTank: false, affectFluid: true, affectBodies: true, enabled: true,
+    }]);
+    expect(scene.bodies).toEqual(T1_SCENES['lacher-balle'].bodies);
   });
 });

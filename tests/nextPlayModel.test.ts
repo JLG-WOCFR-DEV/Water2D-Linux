@@ -24,11 +24,14 @@ it('chooses the runtime from each experience requirements and routes only known 
   expect(routeOf('#/water')).toEqual({ kind: 'other' });
 });
 
-it('uses an authored T1 scene when present and the product base scene otherwise', () => {
+it('uses each authored T1/T2 scene and preserves the product fallback for unknown or absent scenes', () => {
   const experiences = loadExperiences();
   const byId = (id: string) => experiences.find(experience => experience.id === id)!;
   expect(experienceScene(byId('vagues')).id).toBe('vagues');
-  expect(experienceScene(byId('gravite-inversee')).id).toBe('calme');
+  for (const id of ['gravite-lunaire', 'gravite-inversee', 'planete-eau']) expect(experienceScene(byId(id)).id).toBe(id);
+  expect(experienceScene({ ...byId('vagues'), scene: null }).id).toBe('calme');
+  expect(experienceScene({ ...byId('vagues'), scene: 'absente' }).id).toBe('calme');
+  expect(experienceScene({ ...byId('vagues'), scene: '__proto__' }).id).toBe('calme');
 });
 
 it('keeps authored order for playable cards and orders upcoming cards by tranche', () => {

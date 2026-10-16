@@ -225,7 +225,7 @@
         "fr": "L'eau s'arrondit autour d'un centre qui l'attire.",
         "en": "Water gathers into a ball around a pull."
       },
-      "scene": null,
+      "scene": "planete-eau",
       "tools": [
         "gravity",
         "orbit",
@@ -261,7 +261,7 @@
         "fr": "Tout tombe au ralenti, comme sur la Lune.",
         "en": "Everything falls in a slow drift, as on the Moon."
       },
-      "scene": null,
+      "scene": "gravite-lunaire",
       "tools": [
         "gravity",
         "ball",
@@ -297,7 +297,7 @@
         "fr": "Le haut devient le bas : l'eau tombe au plafond.",
         "en": "Up is down: the water falls to the ceiling."
       },
-      "scene": null,
+      "scene": "gravite-inversee",
       "tools": [
         "gravity",
         "grab"
