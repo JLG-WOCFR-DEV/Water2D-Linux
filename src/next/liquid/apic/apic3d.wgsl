@@ -16,7 +16,7 @@ struct Params {
   hi: vec4f,       // interior upper walls (cells), dx (metres)
   sim: vec4f,      // dt s, fixed-point scale, rest density (particles/cell), particle radius for phi (cells)
   gravity: vec4f,  // xyz cells/s^2
-  solver: vec4f,   // SOR omega, max speed cells/s, FLIP ratio, unused
+  solver: vec4f,   // SOR omega, max speed cells/s, interior FLIP ratio, surface FLIP ratio
   flags: vec4u,    // red/black colour (2 = extension init), impulse count, body slots, surface force model
 }
 // Rigid sphere (V2-12). Cells and cells/s; k = water mass of one cell / body mass, so a = k * sum(p n) (+ gravity).
@@ -47,6 +47,8 @@ struct Impulses { items: array<Impulse, 16> }
 @group(0) @binding(14) var<storage, read> pressureExtRead: array<f32>;
 @group(0) @binding(15) var<storage, read_write> pressureExtWrite: array<f32>;
 @group(0) @binding(16) var<storage, read_write> bodySurfaceForce: array<vec4f, 8>;
+@group(0) @binding(18) var<storage, read_write> residualBlocks: array<vec4f>;
+var<workgroup> divergenceTerms: array<vec2f, 64>;
 
 override BODY_SURFACE_SAMPLES: u32 = 256u;
 var<workgroup> surfaceTerms: array<vec3f, 256>;
@@ -245,10 +247,49 @@ fn project(@builtin(global_invocation_id) id: vec3u) {
   faceVel[id.x] = vec4f(f.xyz, f32(bits));
 }
 
+// Read-only diagnostic after projection: velocities are cells/s, so their cell differences are divergence in s^-1.
+@compute @workgroup_size(64)
+fn diagnoseDivergence(@builtin(global_invocation_id) id: vec3u, @builtin(local_invocation_index) lane: u32, @builtin(workgroup_id) group: vec3u) {
+  var term = vec2f(0.0);
+  if (id.x < P.dims.x * P.dims.y * P.dims.z && cellType[id.x] == 1u) {
+    let c = vec3i(i32(id.x % P.dims.x), i32((id.x / P.dims.x) % P.dims.y), i32(id.x / (P.dims.x * P.dims.y)));
+    var divergence = 0.0;
+    for (var a = 0; a < 3; a++) { divergence += faceVel[faceIndex(c + axisCell(a))][a] - faceVel[faceIndex(c)][a]; }
+    term = vec2f(abs(divergence), abs(rhs[id.x]) * P.sim.x);
+  }
+  divergenceTerms[lane] = term; workgroupBarrier();
+  for (var stride = 32u; stride > 0u; stride /= 2u) {
+    if (lane < stride) { divergenceTerms[lane] = max(divergenceTerms[lane], divergenceTerms[lane + stride]); }
+    workgroupBarrier();
+  }
+  if (lane == 0u) { residualBlocks[group.x] = vec4f(divergenceTerms[0], 0.0, 0.0); }
+}
+
+// cellPhi is nearest-particle distance minus radius, not a distance into the bulk (it never falls below -radius).
+// Extend the actual fluid-air face crossings inward by one cell for FLIP blending; walls and bodies are not free surfaces.
+fn surfaceFlipWeight(c: vec3i) -> f32 {
+  if (P.solver.w == P.solver.z) { return 0.0; }
+  if (!insideCells(c)) { return 1.0; }
+  let kind = cellType[cellIndex(c)];
+  if (kind == 0u) { return 1.0; }
+  if (kind != 1u) { return 0.0; }
+  let phiC = cellPhi(c);
+  var weight = 0.0;
+  for (var a = 0; a < 3; a++) { for (var s = -1; s <= 1; s += 2) {
+    let nb = c + s * axisCell(a);
+    if (insideCells(nb) && cellType[cellIndex(nb)] == 0u) {
+      let distance = phiC / (phiC - cellPhi(nb));
+      weight = max(weight, clamp(1.0 - distance, 0.0, 1.0));
+    }
+  } }
+  return weight;
+}
+
 @compute @workgroup_size(WG)
 fn g2p(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w) { return; }
   var p = particles[id.x];
+  let flip = mix(P.solver.z, P.solver.w, surfaceFlipWeight(vec3i(floor(p.pos.xyz))));
   var v = vec3f(0.0);
   var rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
   for (var a = 0; a < 3; a++) {
@@ -270,7 +311,7 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
       total += w;
     }}}
     // APIC velocity plus a FLIP share of the particle's own history: less numerical damping of waves
-    if (total > 1e-6) { v[a] = sum / total + P.solver.z * (p.vel[a] - sumOld / total); rows[a] = 4.0 * row / total; }
+    if (total > 1e-6) { v[a] = sum / total + flip * (p.vel[a] - sumOld / total); rows[a] = 4.0 * row / total; }
   }
   // Safety bound on transport (not a display-rate lever): never move more than the configured speed.
   let speed = length(v);

@@ -13,12 +13,16 @@ export interface ApicTier {
   readonly pressureSweeps: number;
   /** Free-surface offset of the ghost fluid beyond the nearest particle, in cells (V2-11). */
   readonly phiRadiusCells?: number;
-  /** FLIP share of the velocity update (0 = pure APIC); 0.5 halves wave damping without surface noise (V2-11). */
+  /** Interior FLIP share of the velocity update (0 = pure APIC); the surface share may be lower. */
   readonly flipRatio?: number;
+  /** Optional FLIP share at the free surface, blended over one fluid-cell layer; omitted means uniform FLIP. */
+  readonly surfaceFlipRatio?: number;
   /** Pressure integration geometry; the old faces model remains an explicit diagnostic control. */
   readonly bodyForceModel?: 'faces' | 'surface';
 }
-export const DEFAULT_TIER: ApicTier = { targetParticles: 65_536, substepsPerQuantum: 2, pressureSweeps: 40, flipRatio: 0.5, bodyForceModel: 'surface' };
+// M2, M4/Metal 2026-10-17, 64k: T=1.05565 s, amplitude ratio 0.70886 (uniform 0.5: 0.65116).
+// 80/160 sweeps do not improve the period; keep 40. Measured curves: output/v2-11c/.
+export const DEFAULT_TIER: ApicTier = { targetParticles: 65_536, substepsPerQuantum: 2, pressureSweeps: 40, flipRatio: 0.7, surfaceFlipRatio: 0.5, bodyForceModel: 'surface' };
 
 export interface ApicLayout {
   readonly dxMetres: number;
