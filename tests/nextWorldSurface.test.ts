@@ -14,6 +14,7 @@ describe('M13 frozen world-surface reconstruction, CPU publication', () => {
     expect(grid.density.reduce((sum, value) => sum + value, 0) * grid.dxMetres ** 3).toBeCloseTo(input.particleVolumeMetres3, 14);
     expect(positions).toEqual(before); expect(reconstructWorldDensity(input).density).toEqual(grid.density);
     expect(() => reconstructWorldDensity({ ...input, positions: [0, 0, 0, 0] })).toThrow('kernel');
+    expect(() => reconstructWorldDensity({ ...input, positions: [0.16, 0.5, 0.5, 0] })).toThrow('kernel');
     expect(() => reconstructWorldDensity({ ...input, simulationDims: [1000, 1000, 1000] })).toThrow('budget');
   });
   it('solves the causal one-, two- and three-axis Eikonal updates', () => {

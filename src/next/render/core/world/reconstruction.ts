@@ -41,8 +41,8 @@ export function reconstructWorldDensity(snapshot: WorldParticleSnapshot) {
   for (let particle = 0; particle < snapshot.count; particle++) {
     const p = [0, 1, 2].map(axis => snapshot.positions[particle * 4 + axis]);
     // The supplied guard region must contain the entire kernel: otherwise mass would be silently clipped.
-    if (p.some((value, axis) => !Number.isFinite(value) || value - 1.5 * h < snapshot.simulationOriginMetres[axis]
-      || value + 1.5 * h > snapshot.simulationOriginMetres[axis] + dims[axis] * dxMetres)) throw new Error('Particle kernel leaves the snapshot domain');
+    if (p.some((value, axis) => !Number.isFinite(value) || value - 1.5 * h < bounds.min[axis]
+      || value + 1.5 * h > bounds.max[axis])) throw new Error('Particle kernel leaves the snapshot domain');
     const first = p.map((value, axis) => Math.max(0, Math.ceil((value - 1.5 * h - bounds.min[axis]) / dxMetres)));
     const last = p.map((value, axis) => Math.min(dims[axis] - 1, Math.floor((value + 1.5 * h - bounds.min[axis]) / dxMetres)));
     for (let z = first[2]; z <= last[2]; z++) {
