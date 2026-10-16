@@ -18,7 +18,7 @@ export type WaterLook = keyof typeof WATER_LOOKS;
 
 export interface RenderCamera { readonly view: Mat4; readonly proj: Mat4; readonly eye: V3; readonly near: number; readonly far: number }
 
-const FRAME_BYTES = 4 * 64 + 11 * 16 + SCENE_UNIFORM_FLOATS * 4;
+const FRAME_BYTES = 4 * 64 + 12 * 16 + SCENE_UNIFORM_FLOATS * 4;
 /** Sprite radius relative to the cell size, and the thickness correction for overlapping sprites. */
 const SPRITE_RADIUS_CELLS = 0.7;
 const THICKNESS_SCALE = (1 / 8) / (4 / 3 * Math.PI * SPRITE_RADIUS_CELLS ** 3);
@@ -28,11 +28,14 @@ export class WaterRenderer {
   private readonly passes: [GPUBuffer, GPUBuffer, GPUBuffer];
   private readonly emptySurface: GPUTexture;
   private readonly sceneUniforms = packSceneUniforms();
-  private readonly pipelines: { depth: GPURenderPipeline; thickness: GPURenderPipeline; smooth: GPUComputePipeline; composite: GPURenderPipeline };
+  private readonly pipelines: { depth: GPURenderPipeline; thickness: GPURenderPipeline; smooth: GPUComputePipeline; composite: GPURenderPipeline; capture: GPURenderPipeline };
   private readonly emptyBodies: GPUBuffer;
   private targets: { width: number; height: number; depth: GPUTexture; zbuffer: GPUTexture; thickness: GPUTexture; ping: GPUTexture } | null = null;
   look: WaterLook = 'pool';
   sun: V3 = DEFAULT_SCENE.legacySunDirection;
+  selectedSlot = -1;
+  /** Display-referred sRGB accent resolved from the UI tokens, not tone mapped with scene radiance. */
+  selectionAccent: V3 = [0, 0, 0];
   /** 0 none, 1 thickness, 2 depth coverage, 3 world normals, 4 visible-frame mask including refraction. */
   debugView = 0;
 
@@ -66,7 +69,9 @@ export class WaterRenderer {
       device.createRenderPipelineAsync({ label: 'water composite', layout: 'auto', vertex: { module, entryPoint: 'fullscreenVs' },
         fragment: { module, entryPoint: 'compositeFs', targets: [{ format }] }, primitive: { topology: 'triangle-list' } }),
     ]);
-    return new WaterRenderer(device, { depth, thickness, smooth, composite });
+    const capture = format === 'rgba8unorm' ? composite : await device.createRenderPipelineAsync({ label: 'water PNG composite', layout: 'auto',
+      vertex: { module, entryPoint: 'fullscreenVs' }, fragment: { module, entryPoint: 'compositeFs', targets: [{ format: 'rgba8unorm' }] }, primitive: { topology: 'triangle-list' } });
+    return new WaterRenderer(device, { depth, thickness, smooth, composite, capture });
   }
 
   private ensureTargets(width: number, height: number) {
@@ -99,12 +104,13 @@ export class WaterRenderer {
     data.set(surface ? [...surface.dims, surface.dxMetres, 1] : [0, 0, particles.dxMetres, 0], 100);
     data.set(surface ? [...surface.originMetres, 0] : [...particles.originMetres, 0], 104);
     data.set(this.sceneUniforms, 108);
+    data.set([this.selectedSlot, ...this.selectionAccent], 108 + SCENE_UNIFORM_FLOATS);
     this.device.queue.writeBuffer(this.frame, 0, data);
   }
 
   render(encoder: GPUCommandEncoder, target: GPUTextureView, width: number, height: number,
     particles: ParticleBufferView, camera: RenderCamera, tank: Aabb, glassMetres: number = DEFAULT_SCENE.glass.thicknessMetres, bodies: BodyBufferView | null = null,
-    surface: SurfaceHeightView | null = null, gravity: V3 = [0, -9.81, 0]): void {
+    surface: SurfaceHeightView | null = null, gravity: V3 = [0, -9.81, 0], targetFormat: 'canvas' | 'rgba8unorm' = 'canvas'): void {
     const t = this.ensureTargets(width, height);
     const heightSurface = heightSurfaceSupported(gravity) ? surface : null;
     this.writeFrame(width, height, particles, camera, tank, glassMetres, bodies?.slots ?? 0, heightSurface);
@@ -138,8 +144,9 @@ export class WaterRenderer {
 
     const composite = encoder.beginRenderPass({ label: 'water composite',
       colorAttachments: [{ view: target, clearValue: [0, 0, 0, 1], loadOp: 'clear', storeOp: 'store' }] });
-    composite.setPipeline(this.pipelines.composite);
-    composite.setBindGroup(0, group(this.pipelines.composite, [[0, { buffer: this.frame }], [5, t.ping.createView()], [6, t.thickness.createView()],
+    const pipeline = targetFormat === 'rgba8unorm' ? this.pipelines.capture : this.pipelines.composite;
+    composite.setPipeline(pipeline);
+    composite.setBindGroup(0, group(pipeline, [[0, { buffer: this.frame }], [5, t.ping.createView()], [6, t.thickness.createView()],
       [7, { buffer: bodies?.buffer ?? this.emptyBodies }], [8, (heightSurface?.texture ?? this.emptySurface).createView()]]));
     composite.draw(3); composite.end();
   }

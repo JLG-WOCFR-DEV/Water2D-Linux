@@ -12,6 +12,8 @@ import {
 } from './api';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
 import { DEFAULT_TIER, type ApicTier } from './apic/layout';
+import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
+import { pickSurfaceOrFloor, textureCopyLayout, unpackHeights, unpackRgba, type HeightSnapshot } from './capture';
 
 /** Capabilities of the APIC runtime today; rewind arrives with V2-21. Spheres only for bodies (V2-12). */
 export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector'];
@@ -53,6 +55,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private size = { width: 1, height: 1 };
   private selection: string | null = null;
   private renderGravity: Vec3;
+  private surfaceReadback: GPUBuffer | null = null;
+  private surfaceSnapshot: HeightSnapshot | null = null;
+  private surfacePolling = false;
+  private capturing = false;
+  private cleanupAccent: (() => void) | null = null;
 
   constructor(private readonly options: LiquidRuntimeOptions) {
     this.renderGravity = options.scene.gravityMPerSecond2;
@@ -100,6 +107,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.setProgress({ stage: 'scene', fraction: 0.5 });
       this.sim = created.value;
       this.renderer = renderer;
+      this.cleanupAccent = this.watchSelectionAccent(renderer);
       renderer.look = this.options.look ?? 'pool';
       this.setProgress({ stage: 'first-frame', fraction: 0.75 });
       this.renderFrame(0);
@@ -131,7 +139,44 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.render(encoder, context.getCurrentTexture().createView(), width, height, sim.particleView(),
       { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 }, this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(),
       sim.surfaceView(), this.renderGravity);
+    // One reusable, nonblocking read-back in flight; this never changes the quantum count or simulation inputs.
+    const surface = sim.surfaceView();
+    const readSurface = !this.surfacePolling && heightSurfaceSupported(this.renderGravity);
+    if (readSurface) {
+      const layout = textureCopyLayout(...surface.dims);
+      this.surfaceReadback ??= device.createBuffer({ label: 'liquid pick height readback', size: layout.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+      encoder.copyTextureToBuffer({ texture: surface.texture }, { buffer: this.surfaceReadback, bytesPerRow: layout.bytesPerRow }, [...surface.dims]);
+      this.surfacePolling = true;
+    }
     device.queue.submit([encoder.finish()]);
+    if (readSurface) void this.readSurface(surface);
+  }
+
+  private async readSurface(surface: ReturnType<ApicSim3d['surfaceView']>): Promise<void> {
+    const buffer = this.surfaceReadback!;
+    try {
+      await buffer.mapAsync(GPUMapMode.READ);
+      if (!this.disposed) this.surfaceSnapshot = { dims: surface.dims, originMetres: surface.originMetres, dxMetres: surface.dxMetres,
+        heights: unpackHeights(new Uint8Array(buffer.getMappedRange()), ...surface.dims) };
+    } catch { /* Device loss is reported by the device listener; a disposed map cannot publish. */ }
+    finally { if (buffer.mapState === 'mapped') buffer.unmap(); this.surfacePolling = false; }
+  }
+
+  /** Resolve light-dark/OKLCH through the existing CSS token and the browser's sRGB canvas conversion. */
+  private watchSelectionAccent(renderer: WaterRenderer): () => void {
+    const document = this.options.canvas.ownerDocument, probe = document.createElement('span'), pixel = document.createElement('canvas');
+    probe.style.cssText = 'display:none;color:var(--ui-accent, currentColor)';
+    this.options.canvas.parentElement?.append(probe); pixel.width = pixel.height = 1;
+    const context = pixel.getContext('2d')!, media = matchMedia('(prefers-color-scheme: dark)');
+    const update = () => {
+      context.clearRect(0, 0, 1, 1); context.fillStyle = getComputedStyle(probe).color; context.fillRect(0, 0, 1, 1);
+      const value = context.getImageData(0, 0, 1, 1).data;
+      renderer.selectionAccent = [value[0] / 255, value[1] / 255, value[2] / 255];
+    };
+    const observer = new MutationObserver(update);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+    media.addEventListener('change', update); update();
+    return () => { observer.disconnect(); media.removeEventListener('change', update); probe.remove(); };
   }
 
   private loop(now: number): void {
@@ -160,6 +205,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (this.disposed) return;
       const bodies: BodyInfo[] = this.bodyStates.map(body => ({ id: bodyId(body.slot), shape: 'sphere', sizeMetres: body.radiusMetres,
         massKg: body.massKg, densityKgPerM3: body.densityKgPerM3, held: body.held }));
+      if (this.selection && !bodies.some(body => body.id === this.selection)) { this.selection = null; if (this.renderer) this.renderer.selectedSlot = -1; }
       if (JSON.stringify(bodies) !== JSON.stringify(this.current.bodies)) this.publish({ bodies });
     } catch { /* device lost: reported by the device listener */ }
     finally { this.polling = false; }
@@ -243,14 +289,21 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   zoom(factor: number): void { this.camera.zoom(factor); }
 
-  /** A null result preserves the published nullable picking contract until M6. */
-  pickWorld(_css: Vec2): Vec3 | null { return null; }
+  /** Latest completed height read-back; at most one read in flight. A sky/outside click remains a miss. */
+  pickWorld(css: Vec2): Vec3 | null {
+    if (!this.ready().ok || !css.every(Number.isFinite)) return null;
+    const rect = this.options.canvas.getBoundingClientRect();
+    if (css[0] < 0 || css[1] < 0 || css[0] > rect.width || css[1] > rect.height) return null;
+    const { origin, direction } = this.ray(css);
+    return pickSurfaceOrFloor(origin, direction, this.options.scene.tank.bounds, heightSurfaceSupported(this.renderGravity) ? this.surfaceSnapshot : null);
+  }
   setSelection(id: string | null): Result<void> {
     const state = this.ready();
     if (!state.ok) return state;
     if (id !== null && !this.current.bodies.some(body => body.id === id)) return refusal('invalid-input', 'Unknown body');
     if (this.selection === id) return success(undefined);
-    this.selection = id; // Rendered selection arrives with M6.
+    this.selection = id;
+    if (this.renderer) this.renderer.selectedSlot = id === null ? -1 : slotOf(id);
     this.publish({});
     return success(undefined);
   }
@@ -258,7 +311,38 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   setShake(_shake: ShakeSpec | null): Result<void> { return refusal('unsupported', 'setShake arrives with M9'); }
   setLight(_light: LightSpec): Result<void> { return refusal('unsupported', 'setLight arrives with M11'); }
   light(): LightSpec { return DEFAULT_LIGHT; }
-  async captureImage(): Promise<Result<Blob>> { return refusal('unsupported', 'captureImage arrives with M6'); }
+  async captureImage(): Promise<Result<Blob>> {
+    const ready = this.ready();
+    if (!ready.ok) return ready;
+    const { device, sim, renderer } = this;
+    if (!device || !sim || !renderer) return refusal('unsupported', 'M6 capture requires a running GPU renderer');
+    if (this.capturing) return refusal('busy', 'An image capture is already in flight');
+    this.capturing = true;
+    let texture: GPUTexture | null = null, buffer: GPUBuffer | null = null;
+    try {
+      const { width, height } = this.size, layout = textureCopyLayout(width, height), m = this.camera.matrices(width / height, 0.01, 20);
+      texture = device.createTexture({ label: 'liquid PNG RGBA', size: [width, height], format: 'rgba8unorm', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
+      buffer = device.createBuffer({ label: 'liquid PNG readback', size: layout.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+      const encoder = device.createCommandEncoder({ label: 'liquid PNG, no simulation step' });
+      renderer.render(encoder, texture.createView(), width, height, sim.particleView(), { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 },
+        this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(), sim.surfaceView(), this.renderGravity, 'rgba8unorm');
+      encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: layout.bytesPerRow }, [width, height]);
+      device.queue.submit([encoder.finish()]);
+      await buffer.mapAsync(GPUMapMode.READ);
+      if (this.disposed) return refusal('disposed', 'Runtime disposed during capture');
+      const pixels = unpackRgba(new Uint8Array(buffer.getMappedRange()), width, height, 'rgba8unorm');
+      buffer.unmap();
+      const canvas = new OffscreenCanvas(width, height), context = canvas.getContext('2d');
+      if (!context) return refusal('unsupported', 'PNG encoder unavailable');
+      context.putImageData(new ImageData(pixels, width, height), 0, 0);
+      const blob = await canvas.convertToBlob({ type: 'image/png' });
+      return this.disposed ? refusal('disposed', 'Runtime disposed during PNG encoding') : success(blob);
+    } catch (error) {
+      return refusal(this.disposed ? 'disposed' : 'device-lost', error instanceof Error ? error.message : String(error));
+    } finally {
+      if (buffer?.mapState === 'mapped') buffer.unmap(); buffer?.destroy(); texture?.destroy(); this.capturing = false;
+    }
+  }
   pour(_request: PourRequest): Result<string> { return refusal('unsupported', 'pour arrives with M16'); }
   stopPour(_id: string): Result<void> { return refusal('unsupported', 'stopPour arrives with M16'); }
   paintDye(_request: DyeRequest): Result<void> { return refusal('unsupported', 'paintDye arrives with M17'); }
@@ -382,6 +466,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.disposed = true;
     cancelAnimationFrame(this.frameHandle);
     this.listeners.clear(); this.progressListeners.clear();
+    this.cleanupAccent?.(); this.surfaceReadback?.destroy(); this.surfaceSnapshot = null;
     this.sim?.dispose(); this.renderer?.dispose();
     this.context?.unconfigure();
     this.device?.destroy();
