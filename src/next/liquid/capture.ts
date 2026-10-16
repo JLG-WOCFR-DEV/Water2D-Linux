@@ -38,14 +38,14 @@ export function unpackHeights(bytes: Uint8Array, width: number, height: number):
 /** Match the renderer's cell-centred bilinear field, ignoring empty (-1) columns. No rest-level substitution. */
 export function surfaceHeightAt(surface: HeightSnapshot, x: number, z: number): number | null {
   const [nx, nz] = surface.dims, dx = surface.dxMetres;
+  if (x < surface.originMetres[0] || z < surface.originMetres[2] || x > surface.originMetres[0] + nx * dx || z > surface.originMetres[2] + nz * dx) return null;
   const gx = (x - surface.originMetres[0]) / dx - 0.5, gz = (z - surface.originMetres[2]) / dx - 0.5;
   const ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz;
   let weight = 0, height = 0;
   for (let dz = 0; dz < 2; dz++) for (let dx = 0; dx < 2; dx++) {
-    const cx = ix + dx, cz = iz + dz;
-    if (cx < 0 || cz < 0 || cx >= nx || cz >= nz) continue;
+    const cx = Math.min(nx - 1, Math.max(0, ix + dx)), cz = Math.min(nz - 1, Math.max(0, iz + dz));
     const h = surface.heights[cx + cz * nx], w = (dx ? fx : 1 - fx) * (dz ? fz : 1 - fz);
-    if (!Number.isFinite(h) || h === -1 || w <= 0) continue;
+    if (!Number.isFinite(h) || h < 0 || w <= 0) continue;
     height += h * w; weight += w;
   }
   return weight > 0 ? height / weight : null;

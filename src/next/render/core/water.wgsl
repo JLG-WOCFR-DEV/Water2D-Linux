@@ -30,6 +30,7 @@ struct Frame {
   ceilingColor: vec4f,
   sceneDetails: vec4f,  // tile metres, grout fraction, contact bias metres, background fade per metre
   sourceShape: vec4f,   // window aspect, ceiling aspect, source edge softness, matte frame specular
+  selection: vec4f,     // selected body slot (-1 clears), display-referred sRGB accent
 }
 
 struct SceneSample { colour: vec3f, frame: f32 }
@@ -430,6 +431,25 @@ fn compositeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
   }
   let tankHit = boxHit(F.eye.xyz, direction, F.tankMin.xyz - F.tankMin.w, F.tankMax.xyz + vec3f(F.tankMin.w, 0.0, F.tankMin.w));
   let frontBody = bodyHit(F.eye.xyz, direction);
+  // The sphere's projected silhouette is a quadratic conic in pixel coordinates.
+  // Solve its boundary along the local normal, retaining curvature instead of the first-order f/gradient estimate.
+  let selected = bodies[u32(clamp(F.selection.x, 0.0, 7.0))];
+  let center = (F.view * vec4f(F.particle.xyz + selected.posRadius.xyz * F.particle.w, 1.0)).xyz;
+  let radius = selected.posRadius.w * F.particle.w;
+  let viewRay = (F.view * vec4f(direction, 0.0)).xyz;
+  let q = viewRay / max(-viewRay.z, 1e-8);
+  let qx = vec3f(2.0 / (F.viewport.x * F.proj[0][0]), 0.0, 0.0);
+  let qy = vec3f(0.0, -2.0 / (F.viewport.y * F.proj[1][1]), 0.0);
+  let k = dot(center, center) - radius * radius;
+  let along = dot(center, q);
+  let discriminant = along * along - k * dot(q, q);
+  let gradient = 2.0 * vec2f(along * dot(center, qx) - k * dot(q, qx), along * dot(center, qy) - k * dot(q, qy));
+  let magnitude = length(gradient);
+  let normal = select(vec2f(1.0, 0.0), gradient / max(magnitude, 1e-10), magnitude > 1e-10);
+  let deltaRay = qx * normal.x + qy * normal.y;
+  let curvature = 2.0 * (pow(dot(center, deltaRay), 2.0) - k * dot(deltaRay, deltaRay));
+  let edgePixels = 2.0 * discriminant / max(magnitude + sqrt(max(magnitude * magnitude - 2.0 * curvature * discriminant, 0.0)), 1e-10);
+  let selectedEdge = F.selection.x >= 0.0 && frontBody.y == F.selection.x && edgePixels >= 0.0 && edgePixels < 2.0;
   let interior = boxHit(F.eye.xyz, direction, F.tankMin.xyz, F.tankMax.xyz);
   var pane = vec3f(0.0);
   var paneWet = false;
@@ -517,5 +537,6 @@ fn compositeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
     }
   }
   if (F.eye.w > 3.5) { return vec4f(vec3f(select(0.0, 1.0, visibleFrame > 0.0)), 1.0); }
+  if (selectedEdge && visibleFrame == 0.0) { return vec4f(F.selection.yzw, 1.0); }
   return vec4f(tonemap(colour), 1.0);
 }

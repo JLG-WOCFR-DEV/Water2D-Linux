@@ -35,6 +35,7 @@ describe('M6 texture capture and world picking, CPU publication', () => {
     expect(surfaceHeightAt({ ...surface, heights: new Float32Array([-1, -1, -1, -1]) }, 0.5, 0.5)).toBeNull();
     expect(surfaceHeightAt({ ...surface, heights: new Float32Array([0.25, -1, -1, -1]) }, 0.5, 0.5)).toBe(0.25);
     expect(surfaceHeightAt(surface, -2, 0.5)).toBeNull();
+    expect(surfaceHeightAt(surface, 0, 0)).toBeCloseTo(0.3, 7);
   });
   it('picks a sloped surface at half-cell steps and resolves the crossing against its analytic height', () => {
     const hit = pickSurfaceOrFloor([0.5, 2, 0.5], [0, -2, 0], bounds, surface)!;
