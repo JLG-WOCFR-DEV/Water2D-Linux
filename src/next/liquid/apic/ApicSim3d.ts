@@ -67,6 +67,7 @@ export class ApicSim3d {
   private readonly bodyForceLast: GPUBuffer;
   private readonly pressureExt: [GPUBuffer, GPUBuffer];
   private readonly bodySurfaceForce: GPUBuffer;
+  private readonly divergenceBuffer: GPUBuffer;
   private readonly bodySpecs: (BodySpec & { held: boolean })[] = [];
   private readonly liquidDensity: number;
   private bodySlots = 0;
@@ -106,6 +107,7 @@ export class ApicSim3d {
     this.bodyForceLast = make('body force last', MAX_BODIES * 16);
     this.pressureExt = [make('pressure extension A', this.cells * 4), make('pressure extension B', this.cells * 4)];
     this.bodySurfaceForce = make('body surface force', MAX_BODIES * 16);
+    this.divergenceBuffer = make('divergence diagnostic blocks', Math.ceil(this.cells / 64) * 16);
     this.writeParams(0);
   }
 
@@ -142,7 +144,7 @@ export class ApicSim3d {
       f.set([hi[0], hi[1], hi[2], dxMetres], 8);
       f.set([this.dtSubstep, FIXED_POINT_SCALE, PARTICLES_PER_CELL, this.tier.phiRadiusCells ?? PHI_RADIUS_CELLS], 12);
       f.set([...this.gravityCells, 0], 16);
-      f.set([SOR_OMEGA, MAX_SPEED_M_PER_S / dxMetres, this.tier.flipRatio ?? 0, 0], 20);
+      f.set([SOR_OMEGA, MAX_SPEED_M_PER_S / dxMetres, this.tier.flipRatio ?? 0, this.tier.surfaceFlipRatio ?? this.tier.flipRatio ?? 0], 20);
       u.set([colour, impulseCount, this.bodySlots, this.tier.bodyForceModel === 'surface' ? 1 : 0], 24);
       this.device.queue.writeBuffer(this.params[colour], 0, data);
     }
@@ -153,7 +155,7 @@ export class ApicSim3d {
     const info = await module.getCompilationInfo();
     const errors = info.messages.filter(message => message.type === 'error');
     if (errors.length) return refusal('faulted', errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
-    for (const entryPoint of ['applyImpulses', 'p2g', 'faces', 'cells', 'pressureSweep', 'project', 'accumulateBodyForces', 'extendPressure', 'bodySurfaceForces', 'integrateBodies', 'g2p', 'surfaceHeight']) {
+    for (const entryPoint of ['applyImpulses', 'p2g', 'faces', 'cells', 'pressureSweep', 'project', 'diagnoseDivergence', 'accumulateBodyForces', 'extendPressure', 'bodySurfaceForces', 'integrateBodies', 'g2p', 'surfaceHeight']) {
       this.pipelines.set(entryPoint, await this.device.createComputePipelineAsync({ label: `apic ${entryPoint}`, layout: 'auto', compute: { module, entryPoint,
         ...(entryPoint === 'bodySurfaceForces' ? { constants: { BODY_SURFACE_SAMPLES } } : {}) } }));
     }
@@ -170,6 +172,7 @@ export class ApicSim3d {
     bind('cells', 'cells', { 0: P, 4: b.faceVel, 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc, 10: B });
     for (const colour of [0, 1]) bind('pressureSweep', `pressure${colour}`, { 0: this.params[colour], 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc });
     bind('project', 'project', { 0: P, 4: b.faceVel, 5: b.pressure, 7: b.cellType, 8: b.phiAcc });
+    bind('diagnoseDivergence', 'diagnoseDivergence', { 0: P, 4: b.faceVel, 6: b.rhs, 7: b.cellType, 18: this.divergenceBuffer });
     bind('accumulateBodyForces', 'accumulateBodyForces', { 0: P, 5: b.pressure, 7: b.cellType, 10: B, 11: BF });
     const [EA, EB] = this.pressureExt;
     bind('extendPressure', 'extendInit', { 0: this.params[2], 5: b.pressure, 7: b.cellType, 8: b.phiAcc, 14: EB, 15: EA });
@@ -179,7 +182,7 @@ export class ApicSim3d {
       bind('bodySurfaceForces', key, { 0: P, 10: B, 14: buffer, 16: this.bodySurfaceForce });
     }
     bind('integrateBodies', 'integrateBodies', { 0: P, 10: B, 11: BF, 17: this.bodyForceLast, 16: this.bodySurfaceForce });
-    bind('g2p', 'g2p', { 0: P, 1: this.particles, 3: b.cellCount, 4: b.faceVel, 10: B, 12: b.faceVelOld });
+    bind('g2p', 'g2p', { 0: P, 1: this.particles, 3: b.cellCount, 4: b.faceVel, 7: b.cellType, 8: b.phiAcc, 10: B, 12: b.faceVelOld });
     this.groups.set('surfaceHeight', this.device.createBindGroup({ label: 'apic surface height', layout: this.pipelines.get('surfaceHeight')!.getBindGroupLayout(0), entries: [
       { binding: 0, resource: { buffer: P } }, { binding: 7, resource: { buffer: b.cellType } },
       { binding: 8, resource: { buffer: b.phiAcc } }, { binding: 13, resource: this.surfaceTexture.createView() },
@@ -335,6 +338,39 @@ export class ApicSim3d {
 
   bodyView(): BodyBufferView { return { buffer: this.bodyBuffer, slots: this.bodySlots }; }
 
+  /** Fixed-order max divergence after projection; optional CPU oracle, never encoded in the product's timestep. */
+  async readDivergenceResidual(withCpuOracle = false) {
+    const sources = [this.divergenceBuffer, ...(withCpuOracle ? [this.buffers.faceVel, this.buffers.rhs, this.buffers.cellType] : [])];
+    const staging = sources.map(source => this.device.createBuffer({ size: source.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }));
+    try {
+      const encoder = this.device.createCommandEncoder(), pass = encoder.beginComputePass({ label: 'read-only divergence diagnostic' });
+      pass.setPipeline(this.pipelines.get('diagnoseDivergence')!); pass.setBindGroup(0, this.groups.get('diagnoseDivergence')!);
+      pass.dispatchWorkgroups(Math.ceil(this.cells / 64)); pass.end();
+      sources.forEach((source, i) => encoder.copyBufferToBuffer(source, 0, staging[i], 0, source.size));
+      this.device.queue.submit([encoder.finish()]);
+      await Promise.all(staging.map(buffer => buffer.mapAsync(GPUMapMode.READ)));
+      const data = staging.map(buffer => buffer.getMappedRange().slice(0));
+      const blocks = new Float32Array(data[0]);
+      let maxAfter = 0, maxBefore = 0;
+      for (let i = 0; i < blocks.length; i += 4) { maxAfter = Math.max(maxAfter, blocks[i]); maxBefore = Math.max(maxBefore, blocks[i + 1]); }
+      if (![maxAfter, maxBefore].every(Number.isFinite)) throw new Error('Non-finite divergence diagnostic');
+      let cpuOracleError: number | null = null;
+      if (withCpuOracle) {
+        const velocities = new Float32Array(data[1]), rhs = new Float32Array(data[2]), types = new Uint32Array(data[3]);
+        const [nx, ny] = this.layout.dims, fx = nx + 1, fy = ny + 1, strides = [1, fx, fx * fy];
+        let cpuAfter = 0, cpuBefore = 0;
+        for (let i = 0; i < this.cells; i++) if (types[i] === 1) {
+          const x = i % nx, y = Math.floor(i / nx) % ny, z = Math.floor(i / (nx * ny)), face = x + fx * (y + fy * z);
+          let divergence = 0;
+          for (let a = 0; a < 3; a++) divergence = Math.fround(divergence + Math.fround(velocities[4 * (face + strides[a]) + a] - velocities[4 * face + a]));
+          cpuAfter = Math.max(cpuAfter, Math.abs(divergence)); cpuBefore = Math.max(cpuBefore, Math.fround(Math.abs(rhs[i]) * Math.fround(this.dtSubstep)));
+        }
+        cpuOracleError = Math.max(Math.abs(maxAfter - cpuAfter), Math.abs(maxBefore - cpuBefore));
+      }
+      return { maxAfter, maxBefore, relative: maxBefore > 0 ? maxAfter / maxBefore : maxAfter === 0 ? 0 : null, cpuOracleError };
+    } finally { for (const buffer of staging) { if (buffer.mapState === 'mapped') buffer.unmap(); buffer.destroy(); } }
+  }
+
   /** Diagnostic copy of the level set used by ghostTheta, independent of the pressure field. */
   async readCellPhi(): Promise<Float32Array> {
     const source = this.buffers.phiAcc;
@@ -408,7 +444,7 @@ export class ApicSim3d {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer, this.bodyForceLast, ...this.pressureExt, this.bodySurfaceForce]) buffer.destroy();
+    for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer, this.bodyForceLast, ...this.pressureExt, this.bodySurfaceForce, this.divergenceBuffer]) buffer.destroy();
     this.surfaceTexture.destroy();
   }
 }

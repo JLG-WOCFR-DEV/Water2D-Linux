@@ -2,13 +2,19 @@ import { ApicSim3d, BODY_SURFACE_SAMPLES, PARTICLE_STRIDE_BYTES, QUANTUM_SECONDS
 import { DEFAULT_TIER, type ApicTier } from '../liquid/apic/layout';
 import { productBaseScene } from '../liquid/productTank';
 import { remotePhiSurface, submergedSphereVolume, voxelVolumeDiagnostic } from '../liquid/apic/bodyGeometry';
+import { sloshPeriod, zeroCrossingPeriod } from '../liquid/spike/scenes';
 
 /** V2-10 liquid suite on the product tank: `?counts=65536,131072&rest=10`. Results in window.__apicCheck. */
 const log = (line: string) => { const element = document.getElementById('log'); if (element) element.textContent += line + '\n'; };
 function measurementTier(count: number): ApicTier {
-  const model = new URLSearchParams(location.search).get('forceModel') ?? DEFAULT_TIER.bodyForceModel ?? 'faces';
+  const params = new URLSearchParams(location.search), model = params.get('forceModel') ?? DEFAULT_TIER.bodyForceModel ?? 'faces';
   if (model !== 'faces' && model !== 'surface') throw new Error('Invalid forceModel');
-  return { ...DEFAULT_TIER, targetParticles: count, bodyForceModel: model };
+  const pressureSweeps = Number(params.get('sweeps') ?? DEFAULT_TIER.pressureSweeps);
+  const phiRadiusCells = Number(params.get('phi') ?? DEFAULT_TIER.phiRadiusCells ?? 0.55);
+  const flipRatio = Number(params.get('flip') ?? DEFAULT_TIER.flipRatio ?? 0);
+  const surfaceFlipRatio = Number(params.get('surfaceFlip') ?? DEFAULT_TIER.surfaceFlipRatio ?? flipRatio);
+  if (!Number.isSafeInteger(pressureSweeps) || pressureSweeps <= 0 || !Number.isFinite(phiRadiusCells) || phiRadiusCells <= 0 || ![flipRatio, surfaceFlipRatio].every(value => Number.isFinite(value) && value >= 0 && value <= 1)) throw new Error('Invalid measurement tier');
+  return { ...DEFAULT_TIER, targetParticles: count, bodyForceModel: model, pressureSweeps, phiRadiusCells, flipRatio, surfaceFlipRatio };
 }
 
 async function advance(device: GPUDevice, sim: ApicSim3d, quanta: number) {
@@ -97,9 +103,8 @@ function pressureHeadProfile(sim: ApicSim3d, buffer: ArrayBuffer, surface: numbe
   return Object.fromEntries(Object.entries(regions).map(([name, values]) => [name, { meanM: values.sum / values.count, minM: values.min, maxM: values.max, cells: values.count }]));
 }
 async function buoyancy(device: GPUDevice, density: number, count: number, r = 0.03) {
-  const phi = Number(new URLSearchParams(location.search).get('phi') ?? 0.55);
   const scene = productBaseScene(), rho = scene.fluidMaterials[0].densityKgPerM3;
-  const created = await ApicSim3d.create(device, scene, { ...measurementTier(count), phiRadiusCells: phi });
+  const created = await ApicSim3d.create(device, scene, measurementTier(count));
   if (!created.ok) throw new Error(created.detail);
   const sim = created.value;
   try {
@@ -166,6 +171,52 @@ async function forceProbe(device: GPUDevice, count: number, radius: number) {
     } finally { sim.dispose(); }
   }
   return rows;
+}
+/** Equal column weights, linear phi=0, outer quarters of the tank; no screen-space height or percentile. */
+function quarterHeights(sim: ApicSim3d, phi: Float32Array) {
+  const { dims, lo, hi, originMetres: origin, dxMetres: dx, tank } = sim.layout;
+  if (!phi.every(Number.isFinite)) throw new Error('Non-finite slosh level set');
+  const length = tank.max[0] - tank.min[0], sum = [0, 0], columns = [0, 0];
+  for (let z = Math.ceil(lo[2] - 0.5); z + 0.5 <= hi[2]; z++) for (let x = Math.ceil(lo[0] - 0.5); x + 0.5 <= hi[0]; x++) {
+    const fraction = (origin[0] + (x + 0.5) * dx - tank.min[0]) / length, side = fraction < 0.25 ? 0 : fraction > 0.75 ? 1 : -1;
+    if (side < 0) continue;
+    for (let y = Math.floor(hi[1] - 0.5) - 1; y >= Math.ceil(lo[1] - 0.5); y--) {
+      const index = x + dims[0] * (y + dims[1] * z), lower = phi[index], upper = phi[index + dims[0]];
+      if (!(lower < 0 && upper >= 0)) continue;
+      sum[side] += origin[1] + (y + 0.5 + lower / (lower - upper)) * dx; columns[side]++; break;
+    }
+  }
+  if (columns.some(count => count === 0)) throw new Error('Missing slosh quarter surface');
+  return { left: sum[0] / columns[0], right: sum[1] / columns[1], columns };
+}
+async function slosh(device: GPUDevice, count: number) {
+  const scene = productBaseScene(), tier = measurementTier(count), created = await ApicSim3d.create(device, scene, tier);
+  if (!created.ok) throw new Error(created.detail);
+  const sim = created.value, length = scene.tank.bounds.max[0] - scene.tank.bounds.min[0];
+  const depth = 0.18, referencePeriod = sloshPeriod(length, depth, 9.81);
+  const samples: { seconds: number; left: number; right: number; columns: number[]; differenceM: number; residual: Awaited<ReturnType<ApicSim3d['readDivergenceResidual']>> }[] = [];
+  try {
+    await advance(device, sim, 240); // settle before the prescribed 0.5 s tilt; simulated time only
+    sim.setGravity([1, -9.81, 0]); await advance(device, sim, 60); sim.setGravity([0, -9.81, 0]);
+    for (let quantum = 1; quantum <= 720; quantum++) {
+      await advance(device, sim, 1);
+      const heights = quarterHeights(sim, await sim.readCellPhi()), residual = await sim.readDivergenceResidual(quantum === 1 || quantum === 360);
+      if (residual.cpuOracleError !== null && residual.cpuOracleError > 1e-6) throw new Error('GPU divergence differs from the independent CPU oracle');
+      samples.push({ seconds: quantum * QUANTUM_SECONDS, ...heights, differenceM: heights.left - heights.right, residual });
+    }
+    const periodSamples = samples.filter(sample => sample.seconds >= referencePeriod / 2);
+    const period = zeroCrossingPeriod(periodSamples.map(sample => sample.seconds), periodSamples.map(sample => sample.differenceM));
+    const amplitude = (rows: typeof samples) => (Math.max(...rows.map(row => row.differenceM)) - Math.min(...rows.map(row => row.differenceM))) / 2;
+    const firstAmplitude = amplitude(samples.filter(row => row.seconds <= 3)), secondAmplitude = amplitude(samples.filter(row => row.seconds > 3));
+    const costRuns = [];
+    for (let repeat = 0; repeat < 5; repeat++) { const start = performance.now(); await advance(device, sim, 60); costRuns.push((performance.now() - start) / 60); }
+    const sortedCosts = [...costRuns].sort((a, b) => a - b), relatives = samples.flatMap(sample => sample.residual.relative === null ? [] : [sample.residual.relative]);
+    return { tier, particles: sim.count, reference: { lengthM: length, depthM: depth, gravityMPerSecond2: 9.81, periodSeconds: referencePeriod },
+      periodSeconds: period, relativePeriodError: period === null ? null : Math.abs(period / referencePeriod - 1), firstAmplitudeM: firstAmplitude,
+      secondAmplitudeM: secondAmplitude, amplitudeRatio: secondAmplitude / firstAmplitude, msPerQuantum: sortedCosts[2], costRuns,
+      maxDivergence: Math.max(...samples.map(sample => sample.residual.maxAfter)), maxRelativeResidual: relatives.length ? Math.max(...relatives) : null,
+      maxCpuOracleError: Math.max(...samples.map(sample => sample.residual.cpuOracleError ?? 0)), samples };
+  } finally { sim.dispose(); }
 }
 async function bodyCost(device: GPUDevice, count: number) {
   type Model = 'faces' | 'surface';
@@ -242,6 +293,10 @@ async function main() {
   if (densities.some(density => !Number.isFinite(density) || density <= 0)) throw new Error('Invalid density');
   const protocol = { decisionDate: '2026-10-17', surfaceReference: 'phi-zero-linear', neutralDensityKgPerM3: rho };
   const forceModel = measurementTier(counts[0]).bodyForceModel, surfaceSamples = BODY_SURFACE_SAMPLES;
+  if (params.get('scenario') === 'slosh') {
+    const result = await slosh(device, counts[0]);
+    return { status: errors.length ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture }, protocol, slosh: result, errors };
+  }
   if (params.get('scenario') === 'body-cost') {
     const cost = await bodyCost(device, counts[0]);
     return { status: errors.length ? 'fail' : 'done', protocol, cost, errors };

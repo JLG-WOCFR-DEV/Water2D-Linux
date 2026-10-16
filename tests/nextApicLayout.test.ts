@@ -1,6 +1,17 @@
 import { expect, it } from 'vitest';
 import { productBaseScene, PRODUCT_TANK } from '../src/next/liquid/productTank';
 import { APIC_LIMITS, DEFAULT_TIER, GUARD_CELLS, PARTICLES_PER_CELL, apicLayout, fluidBoxes, seedParticles, toCells, toMetres } from '../src/next/liquid/apic/layout';
+import { sloshPeriod, zeroCrossingPeriod } from '../src/next/liquid/spike/scenes';
+
+it('rechecks the prescribed product-tank slosh reference and resolves a decaying mode sampled at fixed quanta', () => {
+  const period = sloshPeriod(0.6, 0.18, 9.81);
+  expect(period).toBeCloseTo(1.02, 2);
+  expect(period).toBeGreaterThanOrEqual(0.970); expect(period).toBeLessThanOrEqual(1.073);
+  const times = Array.from({ length: 720 }, (_, i) => (i + 1) / 120).filter(time => time >= period / 2);
+  const values = times.map(time => 0.02 * Math.exp(-0.1 * time) * Math.cos(2 * Math.PI * time / period) + 0.001);
+  const measured = zeroCrossingPeriod(times, values);
+  expect(measured).not.toBeNull(); expect(Math.abs(measured! / period - 1)).toBeLessThan(0.01);
+});
 
 it('lays out a grid around the product tank with guard cells and a cell size from the particle budget', () => {
   const scene = productBaseScene(), layout = apicLayout(scene, DEFAULT_TIER);
