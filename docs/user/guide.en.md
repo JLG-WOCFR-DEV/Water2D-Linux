@@ -38,9 +38,11 @@ Choose a **Material**, or enter a **Density** in kg/m³ and select **Apply**. **
 
 ## Time
 
-**Pause** freezes the experience; **Resume** starts it again. While paused, `.` advances one small step.
+The time bar shows simulated time. **Pause** freezes the experience; **Resume** starts it again. **One step** advances one small step while paused. On the tank, `Space` pauses or resumes and `.` advances one step.
 
-**Speed** cycles through ×1, ×0.5, ×0.25 and ×0.1, then returns to ×1. This lets you watch a movement in slow motion.
+Choose ×1, ×½, ×¼ or ×⅒ directly to slow the movement. Left/right arrows change speed within the selector; on the tank, `-` slows down and `+` (or `=`) speeds up.
+
+When the engine supports rewind, **One step back** and a timeline appear for up to the last ten available seconds. Dragging pauses; releasing applies the indicated rewind and leaves the experience paused. `,` goes back one step. These controls are absent in the current engine. Time shortcuts do not apply in a field, on a button or in a dialog.
 
 ## Keyboard shortcuts
 

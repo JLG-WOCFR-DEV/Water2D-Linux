@@ -83,9 +83,8 @@ describe('liquid workshop pure model', () => {
     });
   });
 
-  it('maps pause, step and wave shortcuts but ignores focused fields', () => {
-    expect(shortcutFor(' ', false)).toBe('toggle-pause');
-    expect(shortcutFor('.', false)).toBe('step');
+  it('leaves time shortcuts to TimeBar and maps waves without consuming focused fields', () => {
+    for (const key of [' ', 'Spacebar', '.', ',', '-', '+', '=']) expect(shortcutFor(key, false)).toBeNull();
     expect(shortcutFor('W', false)).toBe('wave');
     expect(shortcutFor('w', true)).toBeNull();
     expect(shortcutFor('x', false)).toBeNull();

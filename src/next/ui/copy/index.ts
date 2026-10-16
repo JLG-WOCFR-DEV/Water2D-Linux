@@ -1,5 +1,27 @@
 import type { I18n } from '../../params/types';
 
+/** Barre de temps (A5 / V2-27). */
+export const timeCopy = {
+  controls: { fr: 'Temps de l’expérience', en: 'Experience time' },
+  pause: { fr: 'Pause', en: 'Pause' },
+  resume: { fr: 'Reprendre', en: 'Resume' },
+  step: { fr: 'Un pas', en: 'One step' },
+  stepBack: { fr: 'Un pas en arrière', en: 'One step back' },
+  speed: { fr: 'Vitesse', en: 'Speed' },
+  normalSpeed: { fr: 'vitesse normale', en: 'normal speed' },
+  halfSpeed: { fr: 'moitié de la vitesse', en: 'half speed' },
+  quarterSpeed: { fr: 'quart de la vitesse', en: 'quarter speed' },
+  tenthSpeed: { fr: 'dixième de la vitesse', en: 'one tenth speed' },
+  elapsed: { fr: 'Temps simulé', en: 'Simulated time' },
+  rewind: { fr: 'Revenir en arrière', en: 'Rewind' },
+  rewindHint: { fr: 'Glissez puis relâchez pour revenir en arrière. L’expérience reste en pause.', en: 'Drag, then release to rewind. The experience stays paused.' },
+  paused: { fr: 'En pause.', en: 'Paused.' },
+  playing: { fr: 'Lecture.', en: 'Playing.' },
+  rateAnnouncement: { fr: 'Vitesse : {rate}.', en: 'Speed: {rate}.' },
+  rewindAnnouncement: { fr: 'Retour de {time}.', en: 'Rewound {time}.' },
+  refusedHint: { fr: 'La commande est indisponible. L’état affiché reste celui de l’expérience.', en: 'This control is unavailable. The display keeps the current experience state.' },
+} as const satisfies Record<string, I18n>;
+
 /** Chargement (V2-16). Une étape par valeur de LoadStage, ton rassurant, pas de jargon technique. */
 export const loadingCopy = {
   title: { fr: 'Préparation de l\'eau', en: 'Getting the water ready' }, // titre pendant la préparation

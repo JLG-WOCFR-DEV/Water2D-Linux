@@ -1,0 +1,54 @@
+import { LIQUID_LIMITS, SIM_QUANTUM_SECONDS, type LiquidCapability, type PlaybackRate, type TimeControl } from '../../liquid/api';
+import type { Locale } from '../../params/types';
+import { timeCopy } from '../../ui/copy';
+
+export function formatSimTime(seconds: number, locale: Locale): string {
+  const value = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+  const tenths = Math.round(value * 10);
+  if (tenths < 600) return `${(tenths / 10).toFixed(1).replace('.', locale === 'fr' ? ',' : '.')} s`;
+  const whole = Math.round(value);
+  return `${Math.floor(whole / 60)} min ${String(whole % 60).padStart(2, '0')} s`;
+}
+
+const rateNames = { 1: 'normalSpeed', 0.5: 'halfSpeed', 0.25: 'quarterSpeed', 0.1: 'tenthSpeed' } as const;
+export function rateLabel(rate: PlaybackRate): string { return { 1: '×1', 0.5: '×½', 0.25: '×¼', 0.1: '×⅒' }[rate]; }
+export function rateAccessibleName(rate: PlaybackRate, locale: Locale): string { return timeCopy[rateNames[rate]][locale]; }
+
+export type TimeShortcut = 'toggle' | 'step' | 'step-back' | 'rate-down' | 'rate-up';
+export function timeShortcut(key: string, focusInField: boolean): TimeShortcut | null {
+  if (focusInField) return null;
+  if (key === ' ' || key === 'Spacebar') return 'toggle';
+  if (key === '.') return 'step';
+  if (key === ',') return 'step-back';
+  if (key === '-') return 'rate-down';
+  return key === '+' || key === '=' ? 'rate-up' : null;
+}
+
+/** The range runs from -available to 0. Never request a partial or unavailable quantum. */
+export function rewindTarget(available: number, sliderValue: number): number {
+  if (!Number.isFinite(available) || !Number.isFinite(sliderValue)) return 0;
+  const maximumTicks = Math.floor(Math.min(LIQUID_LIMITS.rewindMaxSeconds, Math.max(0, available)) / SIM_QUANTUM_SECONDS + 1e-9);
+  const ticks = Math.min(maximumTicks, Math.max(0, Math.round(-sliderValue / SIM_QUANTUM_SECONDS)));
+  return ticks * SIM_QUANTUM_SECONDS;
+}
+
+export function timeControls(capabilities: readonly LiquidCapability[], time: TimeControl, ready = true) {
+  const rewindVisible = capabilities.includes('rewind');
+  const available = rewindTarget(time.rewindAvailableSeconds, -LIQUID_LIMITS.rewindMaxSeconds);
+  return { rewindVisible, available, stepEnabled: ready && time.paused,
+    stepBackEnabled: ready && rewindVisible && available >= SIM_QUANTUM_SECONDS,
+    scrubEnabled: ready && rewindVisible && available > 0 };
+}
+
+export interface TimeSnapshot extends TimeControl { readonly simSeconds: number }
+export function timeAnnouncement(previous: TimeSnapshot, next: TimeSnapshot, locale: Locale): string | null {
+  const parts: string[] = [];
+  if (previous.paused !== next.paused) parts.push(timeCopy[next.paused ? 'paused' : 'playing'][locale]);
+  if (previous.rate !== next.rate) parts.push(timeCopy.rateAnnouncement[locale].replace('{rate}', rateLabel(next.rate)));
+  if (next.simSeconds < previous.simSeconds - SIM_QUANTUM_SECONDS / 2) {
+    const seconds = previous.simSeconds - next.simSeconds;
+    parts.push(seconds < SIM_QUANTUM_SECONDS * 1.5 ? `${timeCopy.stepBack[locale]}.`
+      : timeCopy.rewindAnnouncement[locale].replace('{time}', formatSimTime(seconds, locale)));
+  }
+  return parts.length ? parts.join(' ') : null;
+}
