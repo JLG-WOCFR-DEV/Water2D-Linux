@@ -52,8 +52,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private lastPoll = 0;
   private size = { width: 1, height: 1 };
   private selection: string | null = null;
+  private renderGravity: Vec3;
 
   constructor(private readonly options: LiquidRuntimeOptions) {
+    this.renderGravity = options.scene.gravityMPerSecond2;
     this.current = { phase: 'loading', backend: 'mpm', particles: 0, bodies: [], simSeconds: 0, tick: 0,
       capabilities: [...APIC_RUNTIME_CAPABILITIES], liquidDensityKgPerM3: options.scene.fluidMaterials[0]?.densityKgPerM3 ?? 1000 };
   }
@@ -127,7 +129,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const { width, height } = this.size;
     const m = this.camera.matrices(width / height, 0.01, 20);
     renderer.render(encoder, context.getCurrentTexture().createView(), width, height, sim.particleView(),
-      { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 }, this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView());
+      { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 }, this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(),
+      sim.surfaceView(), this.renderGravity);
     device.queue.submit([encoder.finish()]);
   }
 
@@ -350,7 +353,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   setGravity(gravity: Vec3): Result<void> {
     const state = this.ready();
     if (!state.ok || !this.sim) return state;
-    return this.sim.setGravity(gravity);
+    const result = this.sim.setGravity(gravity);
+    if (result.ok) this.renderGravity = [...gravity];
+    return result;
   }
 
   time(): TimeControl { return this.timeControl; }

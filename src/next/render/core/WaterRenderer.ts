@@ -1,7 +1,8 @@
 import shader from './water.wgsl?raw';
 import type { Aabb } from '../../contracts/common';
-import type { BodyBufferView, ParticleBufferView } from '../../liquid/apic/ApicSim3d';
+import type { BodyBufferView, ParticleBufferView, SurfaceHeightView } from '../../liquid/apic/ApicSim3d';
 import { invert, type Mat4, type V3 } from './math';
+import { heightSurfaceSupported } from './surfaceMetrics';
 
 /**
  * Water look presets. `clear` uses pure-water absorption (Pope & Fry 1997): almost colourless at tank scale,
@@ -16,31 +17,34 @@ export type WaterLook = keyof typeof WATER_LOOKS;
 
 export interface RenderCamera { readonly view: Mat4; readonly proj: Mat4; readonly eye: V3; readonly near: number; readonly far: number }
 
-const FRAME_BYTES = 4 * 64 + 9 * 16;
+const FRAME_BYTES = 4 * 64 + 11 * 16;
 /** Sprite radius relative to the cell size, and the thickness correction for overlapping sprites. */
 const SPRITE_RADIUS_CELLS = 0.7;
 const THICKNESS_SCALE = (1 / 8) / (4 / 3 * Math.PI * SPRITE_RADIUS_CELLS ** 3);
 
 export class WaterRenderer {
   private readonly frame: GPUBuffer;
-  private readonly passes: [GPUBuffer, GPUBuffer];
+  private readonly passes: [GPUBuffer, GPUBuffer, GPUBuffer];
+  private readonly emptySurface: GPUTexture;
   private readonly pipelines: { depth: GPURenderPipeline; thickness: GPURenderPipeline; smooth: GPUComputePipeline; composite: GPURenderPipeline };
   private readonly emptyBodies: GPUBuffer;
   private targets: { width: number; height: number; depth: GPUTexture; zbuffer: GPUTexture; thickness: GPUTexture; ping: GPUTexture } | null = null;
   look: WaterLook = 'pool';
   sun: V3 = [0.45, 0.8, 0.35];
-  /** 0 none, 1 thickness (grey = metres × 2.5), 2 depth coverage. */
+  /** 0 none, 1 thickness (grey = metres × 2.5), 2 depth coverage, 3 world normals encoded linearly in RGB. */
   debugView = 0;
 
   private constructor(private readonly device: GPUDevice, pipelines: WaterRenderer['pipelines']) {
     this.pipelines = pipelines;
     this.frame = device.createBuffer({ label: 'water frame', size: FRAME_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.emptyBodies = device.createBuffer({ label: 'water no bodies', size: 8 * 80, usage: GPUBufferUsage.STORAGE });
-    this.passes = [[1, 0], [0, 1]].map((direction, i) => {
+    this.emptySurface = device.createTexture({ label: 'water no height field', size: [1, 1], format: 'r32float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+    device.queue.writeTexture({ texture: this.emptySurface }, new Float32Array([-1]), {}, [1, 1]);
+    this.passes = [[1, 0], [0, 1], [0, 0]].map((direction, i) => {
       const buffer = device.createBuffer({ label: `water smooth ${i}`, size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
       device.queue.writeBuffer(buffer, 0, new Float32Array([direction[0], direction[1], i, 0]));
       return buffer;
-    }) as [GPUBuffer, GPUBuffer];
+    }) as [GPUBuffer, GPUBuffer, GPUBuffer];
   }
 
   static async create(device: GPUDevice, format: GPUTextureFormat): Promise<WaterRenderer> {
@@ -76,7 +80,7 @@ export class WaterRenderer {
     return this.targets;
   }
 
-  private writeFrame(width: number, height: number, particles: ParticleBufferView, camera: RenderCamera, tank: Aabb, glassMetres: number, bodySlots: number): void {
+  private writeFrame(width: number, height: number, particles: ParticleBufferView, camera: RenderCamera, tank: Aabb, glassMetres: number, bodySlots: number, surface: SurfaceHeightView | null): void {
     const data = new Float32Array(FRAME_BYTES / 4);
     data.set(camera.view, 0); data.set(camera.proj, 16); data.set(invert(camera.view), 32); data.set(invert(camera.proj), 48);
     data.set([...camera.eye, this.debugView], 64);
@@ -90,13 +94,17 @@ export class WaterRenderer {
     const look = WATER_LOOKS[this.look];
     data.set([...look.absorb, 0], 92);
     data.set(look.scatter, 96);
+    data.set(surface ? [...surface.dims, surface.dxMetres, 1] : [0, 0, particles.dxMetres, 0], 100);
+    data.set(surface ? [...surface.originMetres, 0] : [...particles.originMetres, 0], 104);
     this.device.queue.writeBuffer(this.frame, 0, data);
   }
 
   render(encoder: GPUCommandEncoder, target: GPUTextureView, width: number, height: number,
-    particles: ParticleBufferView, camera: RenderCamera, tank: Aabb, glassMetres = 0.008, bodies: BodyBufferView | null = null): void {
+    particles: ParticleBufferView, camera: RenderCamera, tank: Aabb, glassMetres = 0.008, bodies: BodyBufferView | null = null,
+    surface: SurfaceHeightView | null = null, gravity: V3 = [0, -9.81, 0]): void {
     const t = this.ensureTargets(width, height);
-    this.writeFrame(width, height, particles, camera, tank, glassMetres, bodies?.slots ?? 0);
+    const heightSurface = heightSurfaceSupported(gravity) ? surface : null;
+    this.writeFrame(width, height, particles, camera, tank, glassMetres, bodies?.slots ?? 0, heightSurface);
     const group = (pipeline: GPURenderPipeline | GPUComputePipeline, entries: [number, GPUBindingResource][]) =>
       this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: entries.map(([binding, resource]) => ({ binding, resource })) });
     const spriteEntries: [number, GPUBindingResource][] = [[0, { buffer: this.frame }], [1, { buffer: particles.buffer }]];
@@ -121,13 +129,15 @@ export class WaterRenderer {
       compute.setBindGroup(0, group(this.pipelines.smooth, [[0, { buffer: this.frame }], [2, t.ping.createView()], [3, t.depth.createView()], [4, { buffer: this.passes[1] }]]));
       compute.dispatchWorkgroups(groupsX, groupsY);
     }
+    compute.setBindGroup(0, group(this.pipelines.smooth, [[0, { buffer: this.frame }], [2, t.depth.createView()], [3, t.ping.createView()], [4, { buffer: this.passes[2] }]]));
+    compute.dispatchWorkgroups(groupsX, groupsY);
     compute.end();
 
     const composite = encoder.beginRenderPass({ label: 'water composite',
       colorAttachments: [{ view: target, clearValue: [0, 0, 0, 1], loadOp: 'clear', storeOp: 'store' }] });
     composite.setPipeline(this.pipelines.composite);
-    composite.setBindGroup(0, group(this.pipelines.composite, [[0, { buffer: this.frame }], [5, t.depth.createView()], [6, t.thickness.createView()],
-      [7, { buffer: bodies?.buffer ?? this.emptyBodies }]]));
+    composite.setBindGroup(0, group(this.pipelines.composite, [[0, { buffer: this.frame }], [5, t.ping.createView()], [6, t.thickness.createView()],
+      [7, { buffer: bodies?.buffer ?? this.emptyBodies }], [8, (heightSurface?.texture ?? this.emptySurface).createView()]]));
     composite.draw(3); composite.end();
   }
 
@@ -140,5 +150,6 @@ export class WaterRenderer {
   dispose(): void {
     this.disposeTargets();
     for (const buffer of [this.frame, ...this.passes, this.emptyBodies]) buffer.destroy();
+    this.emptySurface.destroy();
   }
 }
