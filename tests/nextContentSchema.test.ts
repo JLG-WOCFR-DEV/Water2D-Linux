@@ -13,6 +13,8 @@ const experience = {
 };
 const experiences = (items: unknown[]) => ({ schema: 'water2d.experiences', version: 1, experiences: items });
 const detail = (result: { ok: boolean; detail?: string }) => result.ok ? '' : result.detail;
+const authoredScenes = import.meta.glob<{ readonly id: string }>('../src/next/content/scenes/*.json', { eager: true, import: 'default' });
+const authoredSceneIds = new Set(Object.values(authoredScenes).map(scene => scene.id));
 
 describe('content schemas (V2-01)', () => {
   it('accepts a valid experience list', () => {
@@ -67,9 +69,17 @@ describe('content schemas (V2-01)', () => {
     expect(result.value.length).toBeGreaterThanOrEqual(12);
     const t1Scenes = new Set(['calme', 'lacher-balle', 'bois-pierre', 'vagues', 'grand-splash', 'canard']);
     for (const experience of result.value) {
-      if (experience.tranche === 'T1') expect(experience.requires.every(capability => capability === 'bodies' || capability === 'waves')).toBe(true);
-      if (experience.scene !== null) expect(t1Scenes.has(experience.scene)).toBe(true);
+      if (experience.tranche === 'T1') {
+        expect(experience.requires.every(capability => capability === 'bodies' || capability === 'waves')).toBe(true);
+        if (experience.scene !== null) expect(t1Scenes.has(experience.scene)).toBe(true);
+      }
+      if (experience.scene !== null) expect(authoredSceneIds.has(experience.scene)).toBe(true);
     }
+  });
+
+  it('keeps authored scene ids unique and consistent with their JSON filenames across tranches', () => {
+    expect(authoredSceneIds.size).toBe(Object.keys(authoredScenes).length);
+    for (const [file, scene] of Object.entries(authoredScenes)) expect(file.endsWith(`/${scene.id}.json`)).toBe(true);
   });
 
   it('validates the shipped solids (V2-1C) and orders them light to heavy', () => {
