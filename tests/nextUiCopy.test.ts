@@ -6,7 +6,7 @@ const JARGON = /\b(MPM|APIC|SSFR|WebGPU|shader|pipeline|particule|particle|GPU)\
 describe('UI copy modules (V2-1A)', () => {
   const modules = Object.entries(copy) as [string, Record<string, { fr: string; en: string }>][];
   it('exports the four copy modules', () => {
-    expect(modules.map(([name]) => name).sort()).toEqual(['inspectorCopy', 'liquidWorkshopCopy', 'loadingCopy', 'playCopy']);
+    expect(modules.map(([name]) => name).sort()).toEqual(['inspectorCopy', 'liquidWorkshopCopy', 'loadingCopy', 'playCopy', 'timeCopy']);
   });
   it('fills every key in both locales, trimmed and short', () => {
     for (const [name, entries] of modules) for (const [key, text] of Object.entries(entries)) {

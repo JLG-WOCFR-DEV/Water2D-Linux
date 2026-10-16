@@ -10,6 +10,7 @@ import type { SceneDoc4 } from '../scene-v2/types';
 import { BodyInspector } from './BodyInspector';
 export { selectionView } from './BodyInspector';
 import { Loading } from './Loading';
+import { TimeBar } from './TimeBar';
 import { inspectorCopy, liquidWorkshopCopy } from './copy';
 import { Dialog, Inspector } from './overlays';
 import { Icon } from './primitives';
@@ -97,8 +98,6 @@ export function shortcutFor(key: string, focusInField: boolean, modifiers: boole
     && !modifiers.metaKey && (!modifiers.ctrlKey || modifiers.altGraph);
   const modified = typeof modifiers === 'boolean' ? modifiers : !!(modifiers.metaKey || modifiers.ctrlKey || modifiers.altKey) && !layoutBracket;
   if (focusInField || modified) return null;
-  if (key === ' ' || key === 'Spacebar') return 'toggle-pause';
-  if (key === '.') return 'step';
   if (key.toLowerCase() === 'w') return 'wave';
   if (key.toLowerCase() === 'b') return 'add-ball';
   if (key === '[') return 'previous-body';
@@ -188,20 +187,6 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     return () => query.removeEventListener('change', update);
   }, []);
 
-  const refreshTime = (instance: LiquidRuntime) => setTime(instance.time());
-  const togglePause = () => {
-    const instance = runtimeRef.current;
-    if (!instance) return;
-    const current = instance.time();
-    if (instance.setTime({ paused: !current.paused }).ok) refreshTime(instance);
-    setHelp('pause');
-  };
-  const changeRate = () => {
-    const instance = runtimeRef.current;
-    if (!instance) return;
-    if (instance.setTime({ rate: nextRate(instance.time().rate) }).ok) refreshTime(instance);
-    setHelp('rate');
-  };
   const makeWave = () => { runtimeRef.current?.makeWave(0.6); setHelp('waves'); };
   const chooseGravity = (id: GravityPresetId) => {
     const preset = GRAVITY_PRESETS.find(candidate => candidate.id === id)!;
@@ -241,8 +226,7 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
       if (shortcut === 'add-ball' && !visibleRef.current.includes('ball')) return;
       if (event.repeat && (shortcut === 'add-ball' || shortcut === 'remove-body')) { event.preventDefault(); return; }
       event.preventDefault();
-      if (shortcut === 'toggle-pause') togglePause();
-      else if (shortcut === 'step') instance.step();
+      if (shortcut === 'step') instance.step();
       else if (shortcut === 'wave') makeWave();
       else if (shortcut === 'add-ball') {
         if (instance.status().bodies.length >= LIQUID_LIMITS.maxBodies) notify(text(inspectorCopy.limitReached));
@@ -303,9 +287,10 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
       onContextMenu: (event: MouseEvent) => event.preventDefault(),
       onWheel: (event: WheelEvent) => { if (!ready) return; event.preventDefault(); runtimeRef.current?.zoom(Math.exp(Math.max(-700, Math.min(700, event.deltaY)) * 0.001)); },
     }),
-    h('p', { id: 'liquid-summary', class: 'ui-sr-only', role: 'status', 'aria-live': 'polite', 'aria-atomic': true }, summary),
+    h('p', { id: 'liquid-summary', class: 'ui-sr-only' }, summary),
     h('p', { id: 'liquid-selection-status', class: 'ui-sr-only', role: 'status', 'aria-live': 'polite', 'aria-atomic': true }, selectionAnnouncement),
     h('div', { class: 'ui-workshop-dock liquid-workshop-dock' },
+      runtime && h(TimeBar, { runtime, capabilities: status?.capabilities ?? [] }),
       h('div', { class: 'ui-toolbar liquid-workshop-toolbar', role: 'toolbar', 'aria-label': text(liquidWorkshopCopy.dockLabel) },
         visible.includes('stir') && h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.stir), disabled: !ready, 'aria-pressed': tool === 'stir', onClick: () => chooseTool('stir') },
           h(Icon, { name: 'waves' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.stir))),
@@ -325,10 +310,7 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
             key: preset.id, type: 'button', role: 'menuitemradio', 'aria-checked': preset.id === gravity, disabled: !ready,
             onClick: () => chooseGravity(preset.id),
           }, h('span', { 'aria-hidden': true }, preset.id === gravity ? '✓' : ''), text(liquidWorkshopCopy[preset.copy]))))),
-        visible.includes('pause') && h('button', { type: 'button', 'aria-label': text(time.paused ? liquidWorkshopCopy.resume : liquidWorkshopCopy.pause), disabled: !ready, 'aria-pressed': time.paused, onClick: togglePause },
-          h(Icon, { name: time.paused ? 'play' : 'pause' }), h('span', { class: 'ui-tool-label' }, text(time.paused ? liquidWorkshopCopy.resume : liquidWorkshopCopy.pause))),
-        visible.includes('rate') && h('button', { type: 'button', disabled: !ready, onClick: changeRate, 'aria-label': `${text(liquidWorkshopCopy.speed)} ×${time.rate}` },
-          h('span', { class: 'liquid-rate', 'aria-hidden': true }, `×${time.rate}`), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.speed)))),
+      ),
       h('div', { class: 'liquid-workshop-hints' },
         h('p', { id: 'liquid-help', class: 'liquid-workshop-help' }, showBallLimit
           ? h('span', { id: 'liquid-ball-limit' }, text(inspectorCopy.limitReached)) : text(helpCopy)),

@@ -1,0 +1,129 @@
+import { h } from 'preact';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { StepBack, StepForward } from 'lucide';
+import { PLAYBACK_RATES, SIM_QUANTUM_SECONDS, type LiquidCapability, type LiquidRuntimeHandle, type PlaybackRate } from '../liquid/api';
+import { formatSimTime, rateAccessibleName, rateLabel, rewindTarget, timeAnnouncement, timeControls, timeShortcut, type TimeSnapshot } from '../tools/time/timeModel';
+import { timeCopy } from './copy';
+import { Icon } from './primitives';
+import { notify, ui } from './state';
+import './timeBar.css';
+
+interface DisplayTime extends TimeSnapshot { readonly ready: boolean }
+interface Scrub { readonly available: number; value: number }
+const rangeKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']);
+function StepIcon({ back = false }: { back?: boolean }) {
+  return h('svg', { class: 'ui-icon', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8,
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': true, focusable: false },
+  (back ? StepBack : StepForward).map(([tag, attributes], index) => h(tag, { ...attributes, key: index })));
+}
+
+export function TimeBar({ runtime, capabilities }: { runtime: LiquidRuntimeHandle; capabilities: readonly LiquidCapability[] }) {
+  const locale = ui.params.locale.value, hintId = useId();
+  const read = (): DisplayTime => ({ ...runtime.time(), simSeconds: runtime.status().simSeconds, ready: runtime.status().phase === 'ready' });
+  const [display, setDisplay] = useState(read);
+  const [announcement, setAnnouncement] = useState({ id: 0, text: '' });
+  const [preview, setPreview] = useState<number | null>(null);
+  const scrub = useRef<Scrub | null>(null), pointerScrub = useRef(false);
+  const controls = timeControls(capabilities, display, display.ready);
+  const text = (key: keyof typeof timeCopy) => timeCopy[key][locale];
+
+  useEffect(() => {
+    let previous = read(), latest = previous;
+    setDisplay(previous); setAnnouncement({ id: 0, text: '' }); setPreview(null); scrub.current = null;
+    const detach = runtime.subscribe(() => {
+      const next = read(), message = timeAnnouncement(previous, next, locale);
+      latest = next;
+      if (message || previous.ready !== next.ready) setDisplay(current => ({ ...next, simSeconds: current.simSeconds }));
+      if (message) setAnnouncement(current => ({ id: current.id + 1, text: message }));
+      previous = next;
+    });
+    // This clock only publishes runtime readings. It never advances simulated time.
+    const timer = window.setInterval(() => setDisplay(latest), 100);
+    return () => { detach(); window.clearInterval(timer); scrub.current = null; pointerScrub.current = false; };
+  }, [runtime, locale]);
+
+  const refused = () => notify(text('refusedHint'));
+  const pause = () => { const result = runtime.setTime({ paused: !runtime.time().paused }); if (!result.ok) refused(); };
+  const rate = (value: PlaybackRate) => { if (!runtime.setTime({ rate: value }).ok) refused(); };
+  const step = () => { if (runtime.time().paused && runtime.status().phase === 'ready' && !runtime.step().ok) refused(); };
+  const back = () => {
+    if (!timeControls(capabilities, runtime.time(), runtime.status().phase === 'ready').stepBackEnabled) return;
+    if (!runtime.setTime({ paused: true }).ok || !runtime.rewind(SIM_QUANTUM_SECONDS).ok) refused();
+  };
+  const begin = () => {
+    if (scrub.current) return true;
+    const current = timeControls(capabilities, runtime.time(), runtime.status().phase === 'ready');
+    if (!current.scrubEnabled) return false;
+    if (!runtime.setTime({ paused: true }).ok) { refused(); return false; }
+    scrub.current = { available: current.available, value: 0 }; setPreview(0); return true;
+  };
+  const cancel = () => { scrub.current = null; pointerScrub.current = false; setPreview(null); };
+  const commit = () => {
+    const active = scrub.current;
+    cancel();
+    if (!active) return;
+    const seconds = rewindTarget(Math.min(active.available, runtime.time().rewindAvailableSeconds), active.value);
+    if (seconds > 0 && !runtime.rewind(seconds).ok) refused();
+  };
+
+  useEffect(() => {
+    const keydown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      const contexts = [event.target, document.activeElement, ...event.composedPath()].filter((node): node is Element => node instanceof Element);
+      const editing = contexts.some(node => node.closest('input, select, textarea, button, a, summary, [contenteditable]:not([contenteditable="false"]), dialog[open], [role="dialog"], [role="menu"]'));
+      const action = timeShortcut(event.key, editing);
+      if (!action || runtime.status().phase !== 'ready') return;
+      if (action === 'step' && !runtime.time().paused) return;
+      if (action === 'step-back' && !timeControls(capabilities, runtime.time()).stepBackEnabled) return;
+      event.preventDefault();
+      if (action === 'toggle') pause();
+      else if (action === 'step') step();
+      else if (action === 'step-back') back();
+      else {
+        const index = PLAYBACK_RATES.indexOf(runtime.time().rate);
+        rate(PLAYBACK_RATES[Math.min(PLAYBACK_RATES.length - 1, Math.max(0, index + (action === 'rate-down' ? 1 : -1)))]);
+      }
+    };
+    window.addEventListener('keydown', keydown);
+    return () => window.removeEventListener('keydown', keydown);
+  }, [runtime, capabilities, locale]);
+
+  const rateKey = (event: KeyboardEvent, current: PlaybackRate) => {
+    let index = PLAYBACK_RATES.indexOf(current);
+    if (event.key === 'ArrowRight') index = (index + 1) % PLAYBACK_RATES.length;
+    else if (event.key === 'ArrowLeft') index = (index + PLAYBACK_RATES.length - 1) % PLAYBACK_RATES.length;
+    else if (event.key === 'Home') index = 0;
+    else if (event.key === 'End') index = PLAYBACK_RATES.length - 1;
+    else return;
+    event.preventDefault(); rate(PLAYBACK_RATES[index]);
+    (event.currentTarget as HTMLButtonElement).parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[index]?.focus();
+  };
+  const offset = preview === null ? null : rewindTarget(scrub.current?.available ?? controls.available, preview);
+  return h('section', { class: 'time-bar', 'aria-label': text('controls') },
+    h('div', { class: 'time-bar-main' },
+      h('div', { class: 'time-bar-actions' },
+        h('button', { type: 'button', disabled: !display.ready, 'aria-label': text(display.paused ? 'resume' : 'pause'), 'aria-keyshortcuts': 'Space', onClick: pause },
+          h(Icon, { name: display.paused ? 'play' : 'pause' }), h('span', { class: 'time-bar-label' }, text(display.paused ? 'resume' : 'pause'))),
+        controls.rewindVisible && h('button', { type: 'button', disabled: !controls.stepBackEnabled, 'aria-label': text('stepBack'), 'aria-keyshortcuts': ',', onClick: back }, h(StepIcon, { back: true })),
+        h('button', { type: 'button', disabled: !controls.stepEnabled, 'aria-label': text('step'), 'aria-keyshortcuts': '.', onClick: step }, h(StepIcon, { back: false }))),
+      h('div', { class: 'time-bar-rates', role: 'radiogroup', 'aria-label': text('speed') }, PLAYBACK_RATES.map(value => h('button', {
+        key: value, type: 'button', role: 'radio', disabled: !display.ready, 'aria-checked': display.rate === value,
+        'aria-label': rateAccessibleName(value, locale), tabIndex: display.rate === value ? 0 : -1,
+        onClick: () => rate(value), onKeyDown: (event: KeyboardEvent) => rateKey(event, value),
+      }, h('span', { 'aria-hidden': true }, rateLabel(value))))),
+      h('output', { class: 'time-bar-clock', role: 'timer', 'aria-live': 'off', 'aria-label': text('elapsed') }, formatSimTime(display.simSeconds, locale))),
+    controls.rewindVisible && h('div', { class: 'time-bar-rewind' },
+      h('label', { class: 'ui-sr-only', for: `${hintId}-range` }, text('rewind')),
+      h('input', { id: `${hintId}-range`, type: 'range', min: -controls.available, max: 0, step: SIM_QUANTUM_SECONDS,
+        value: preview ?? 0, disabled: !controls.scrubEnabled, 'aria-describedby': hintId,
+        'aria-valuetext': `−${formatSimTime(offset ?? 0, locale)}`,
+        onPointerDown: () => { pointerScrub.current = begin(); },
+        onInput: (event: Event) => { if (begin()) { const value = Number((event.currentTarget as HTMLInputElement).value); scrub.current!.value = value; setPreview(value); } },
+        onPointerUp: commit, onChange: () => { if (pointerScrub.current) commit(); }, onPointerCancel: cancel, onBlur: commit,
+        onKeyDown: (event: KeyboardEvent) => { if (rangeKeys.has(event.key)) begin(); if (event.key === 'Escape') { event.preventDefault(); cancel(); } },
+        onKeyUp: (event: KeyboardEvent) => { if (rangeKeys.has(event.key)) commit(); },
+      }),
+      h('output', { class: 'time-bar-offset', 'aria-hidden': true }, `−${formatSimTime(offset ?? 0, locale)}`),
+      h('p', { id: hintId, class: 'ui-sr-only' }, text('rewindHint'))),
+    h('p', { class: 'ui-sr-only', role: 'status', 'aria-live': 'polite', 'aria-atomic': true }, h('span', { key: announcement.id }, announcement.text)));
+}

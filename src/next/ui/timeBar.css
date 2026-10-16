@@ -1,0 +1,29 @@
+.time-bar { padding: var(--ui-space-1); color: var(--ui-text); background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-panel); box-shadow: var(--ui-shadow); max-width: min(100%, calc(100vw - 24px)); }
+.time-bar-main, .time-bar-actions, .time-bar-rates { display: flex; align-items: center; }
+.time-bar-main { gap: var(--ui-space-2); flex-wrap: wrap; }
+.time-bar-actions { gap: var(--ui-space-1); }
+.time-bar button { display: inline-flex; gap: var(--ui-space-2); align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: var(--ui-space-2); color: var(--ui-text); background: transparent; border: 0; border-radius: var(--ui-radius-control); }
+.time-bar .ui-icon { flex: 0 0 20px; }
+.time-bar-rates { border: 1px solid var(--ui-line); border-radius: var(--ui-radius-control); }
+.time-bar-rates button { padding-inline: var(--ui-space-1); font-weight: 600; }
+.time-bar-rates button[aria-checked=true] { color: var(--ui-on-accent); background: var(--ui-accent); }
+.time-bar-clock, .time-bar-offset { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.time-bar-clock { min-width: 64px; margin-inline-start: auto; padding-inline: var(--ui-space-1); text-align: right; }
+.time-bar-rewind { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ui-space-2); align-items: center; }
+.time-bar-rewind input { width: 100%; margin: 0; padding: 0; accent-color: var(--ui-accent); border: 0; background: transparent; }
+.time-bar-offset { min-width: 68px; padding-inline-end: var(--ui-space-1); text-align: right; color: var(--ui-muted); }
+.liquid-workshop-dock:has(.time-bar) { grid-template-columns: auto auto; column-gap: var(--ui-space-2); }
+.liquid-workshop-dock > .time-bar { grid-column: 2; grid-row: 1; }
+.liquid-workshop-dock:has(.time-bar) > .liquid-workshop-toolbar { grid-column: 1; grid-row: 1; }
+.liquid-workshop-dock:has(.time-bar) > .liquid-workshop-hints { grid-column: 1 / -1; }
+@media (hover: hover) and (pointer: fine) { .time-bar button:not(:disabled):hover { color: var(--ui-accent); background: var(--ui-wash); } .time-bar-rates button[aria-checked=true]:hover { color: var(--ui-on-accent); background: var(--ui-accent); } }
+@media (max-width: 1000px) {
+  .liquid-workshop-dock:has(.time-bar) { grid-template-columns: minmax(0, 1fr); }
+  .liquid-workshop-dock > .time-bar { grid-column: 1; grid-row: 1; }
+  .liquid-workshop-dock:has(.time-bar) > .liquid-workshop-toolbar { grid-column: 1; grid-row: 2; }
+}
+@media (max-width: 420px) {
+  .time-bar { max-width: min(100%, calc(100vw - 16px)); }
+  .time-bar-main { gap: var(--ui-space-1); }
+  .time-bar-label { display: none; }
+}

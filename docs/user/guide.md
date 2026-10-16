@@ -38,9 +38,11 @@ Choisissez une **Matière**, ou saisissez une **Densité** en kg/m³ puis **Appl
 
 ## Le temps
 
-**Pause** immobilise l’expérience ; **Reprendre** la relance. En pause, `.` avance d’un petit pas.
+La barre de temps affiche le temps simulé. **Pause** immobilise l’expérience ; **Reprendre** la relance. **Un pas** avance d’un petit pas seulement en pause. Sur le bac, `Espace` met en pause ou reprend et `.` avance d’un pas.
 
-**Vitesse** fait défiler ×1, ×0,5, ×0,25 et ×0,1, puis revient à ×1. Cela permet de regarder un mouvement au ralenti.
+Choisissez directement ×1, ×½, ×¼ ou ×⅒ pour ralentir le mouvement. Les flèches gauche/droite changent la vitesse dans le sélecteur ; sur le bac, `-` ralentit et `+` (ou `=`) accélère.
+
+Quand le moteur permet de revenir en arrière, **Un pas en arrière** et une frise apparaissent pour les dix dernières secondes disponibles. Glisser met en pause ; relâcher applique le retour indiqué, puis l’expérience reste en pause. `,` revient d’un pas. Sur le moteur actuel, ces contrôles sont absents. Les raccourcis du temps ne s’appliquent pas dans un champ, un bouton ou une fenêtre de dialogue.
 
 ## Raccourcis clavier
 
