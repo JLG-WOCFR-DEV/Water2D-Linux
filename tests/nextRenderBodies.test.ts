@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BODY_VISUAL, parseBakedBodies, visualForMaterial } from '../src/next/render/core/bodies/visuals';
+import { BODY_VISUAL, invert3, parseBakedBodies, visualForMaterial } from '../src/next/render/core/bodies/visuals';
 
 const halfToFloat = (h: number) => {
   const sign = h >> 15 ? -1 : 1, exponent = (h >> 10) & 31, mantissa = h & 1023;
@@ -29,10 +29,26 @@ describe('baked body shapes', () => {
       expect(corner).toBeGreaterThan(0);
     }
     expect(new Set(baked.materials.slice(0, cells))).toEqual(new Set([0, 1, 2])); // duck body, beak, eyes
+    // Outer-surface samples: positive areas, unit normals pointing away from the centroid on average; inertia SPD.
+    for (let shape = 0; shape < baked.count; shape++) {
+      let area = 0, outward = 0;
+      for (let k = 0; k < baked.samplesPerShape; k++) {
+        const o = (shape * baked.samplesPerShape + k) * 8, p = baked.samples.slice(o, o + 3), nrm = baked.samples.slice(o + 4, o + 7);
+        expect(baked.samples[o + 3]).toBeGreaterThan(0); expect(Math.hypot(...nrm)).toBeCloseTo(1, 3);
+        area += baked.samples[o + 3]; outward += p[0] * nrm[0] + p[1] * nrm[1] + p[2] * nrm[2];
+      }
+      expect(area).toBeGreaterThan(4 * Math.PI * 0.95); expect(area).toBeLessThan(4 * Math.PI * 1.35);
+      expect(outward).toBeGreaterThan(0);
+      const inertia = baked.inertia.slice(shape * 9, shape * 9 + 9);
+      for (const k of [0, 4, 8]) { expect(inertia[k]).toBeGreaterThan(0.25); expect(inertia[k]).toBeLessThan(0.7); }
+      const inverse = invert3(inertia);
+      const product = [0, 1, 2].map(r => [0, 1, 2].map(c => inertia[r * 3] * inverse[c] + inertia[r * 3 + 1] * inverse[3 + c] + inertia[r * 3 + 2] * inverse[6 + c]));
+      product.forEach((row, r) => row.forEach((value, c) => expect(value).toBeCloseTo(r === c ? 1 : 0, 5)));
+    }
   });
   it('refuses foreign or truncated files', () => {
     expect(() => parseBakedBodies(new ArrayBuffer(8))).toThrow();
-    const header = new Uint8Array(16); header.set([83, 68, 70, 49]); new DataView(header.buffer).setUint32(4, 8, true);
+    const header = new Uint8Array(20); header.set([83, 68, 70, 50]); new DataView(header.buffer).setUint32(4, 8, true);
     new DataView(header.buffer).setUint32(8, 1, true); new DataView(header.buffer).setFloat32(12, 1.7, true);
     expect(() => parseBakedBodies(header.buffer)).toThrow();
   });

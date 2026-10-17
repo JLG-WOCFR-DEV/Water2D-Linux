@@ -37,6 +37,14 @@ struct Level {
 @group(0) @binding(16) var<storage, read_write> fineFill: array<f32>;
 @group(0) @binding(17) var<storage, read_write> coarseFill: array<f32>;
 fn fractionMode() -> bool { return (G.coarse.w & 4u) != 0u; }
+// S2: open fraction of each level-0 face cut by a body (apic3d.wgsl faceWeight); coarse levels ignore it.
+@group(0) @binding(24) var<storage, read_write> faceWeight: array<vec4f>;
+fn level0Weight(c: vec3i, a: i32, s: i32) -> f32 {
+  if (G.scale.w < 0.5) { return 1.0; }
+  let f = G.fine.xyz + 1u;
+  let n = select(c, c + axisCell(a), s > 0);
+  return faceWeight[u32(n.x) + f.x * (u32(n.y) + f.y * u32(n.z))][a];
+}
 const DONE = 0u;  // 1 once converged
 const RZ = 1u;    // r . z of the current iteration
 const ALPHA = 2u;
@@ -72,9 +80,11 @@ fn stencil(c: vec3i, i: u32) -> vec2f {
       if (!inside(nb, d)) { continue; }
       let j = index(nb, d);
       let kind = fineType[j];
-      if (kind == 1u) { sum += fineValue[j]; diagonal += 1.0; }
+      let theta = level0Weight(c, a, s);
+      if (theta <= 0.0) { continue; }
+      if (kind == 1u) { sum += theta * fineValue[j]; diagonal += theta; }
       else if (kind == 0u) {
-        if (G.scale.w > 0.5) { diagonal += 1.0 / ghostTheta(cellPhi(i), cellPhi(j)); }
+        if (G.scale.w > 0.5) { diagonal += theta / ghostTheta(cellPhi(i), cellPhi(j)); }
         else if (fractionMode()) { diagonal += 1.0 / clamp(fineFill[i] - 0.5 + fineFill[j], 0.1, 1.0); }
         else { diagonal += 1.0; }
       }
@@ -111,7 +121,7 @@ fn smoothLevel(@builtin(global_invocation_id) id: vec3u) {
   let c = coord(id.x, d);
   if (u32(c.x + c.y + c.z) % 2u != G.fine.w) { return; }
   let st = stencil(c, id.x);
-  if (st.y < 0.5) { return; }
+  if (st.y < 1e-6) { return; }
   fineValue[id.x] = (st.x + rhsOf(id.x) / G.scale.x) / st.y;
 }
 
@@ -212,8 +222,10 @@ fn applyTo(c: vec3i, i: u32, centre: f32, which: u32) -> f32 {
       if (!inside(nb, d)) { continue; }
       let j = index(nb, d);
       let kind = fineType[j];
-      if (kind == 1u) { sum += select(fineValue[j], cgP[j], which == 1u); diagonal += 1.0; }
-      else if (kind == 0u) { diagonal += 1.0 / ghostTheta(cellPhi(i), cellPhi(j)); }
+      let theta = level0Weight(c, a, s);
+      if (theta <= 0.0) { continue; }
+      if (kind == 1u) { sum += theta * select(fineValue[j], cgP[j], which == 1u); diagonal += theta; }
+      else if (kind == 0u) { diagonal += theta / ghostTheta(cellPhi(i), cellPhi(j)); }
     }
   }
   return diagonal * centre - sum;

@@ -14,7 +14,7 @@ import {
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
 import { TIERS, type ApicTier } from './apic/layout';
 import { chooseTier } from './tier';
-import { visualForMaterial } from '../render/core/bodies/visuals';
+import { loadBakedBodies, visualForMaterial } from '../render/core/bodies/visuals';
 /** Drawn shape id (render/core/bodies/visuals.ts) to the interface's object kind. */
 const BODY_KINDS: readonly BodyKind[] = ['ball', 'duck', 'cube', 'pebble'];
 import { gestureFor, type Gesture } from '../ui/workshopGestures';
@@ -108,8 +108,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (!context) { this.fault('Canvas WebGPU context unavailable'); return; }
       context.configure({ device, format, alphaMode: 'opaque' });
       this.context = context;
+      const shapes = await loadBakedBodies(); // duck, cube and pebble couple with their shapes (S2); null keeps spheres
       const [created, renderer] = await Promise.all([
-        ApicSim3d.create(device, this.options.scene, tier),
+        ApicSim3d.create(device, this.options.scene, tier, shapes),
         WaterRenderer.create(device, format),
       ]);
       if (this.disposed) { renderer.dispose(); if (created.ok) created.value.dispose(); return; }

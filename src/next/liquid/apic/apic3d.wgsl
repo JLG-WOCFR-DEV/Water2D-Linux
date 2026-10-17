@@ -18,6 +18,7 @@ struct Params {
   gravity: vec4f,  // xyz cells/s^2
   solver: vec4f,   // SOR omega, max speed cells/s, interior FLIP ratio, surface FLIP ratio
   flags: vec4u,    // red/black colour (2 = extension init), impulse count, body slots, surface force model
+  shapes: vec4f,   // baked shape field: cells per axis, shape count, extent (radius units), loaded (1/0)
 }
 // Rigid sphere (V2-12). Cells and cells/s; k = water mass of one cell / body mass, so a = k * sum(p n) (+ gravity).
 struct Body {
@@ -46,11 +47,29 @@ struct Impulses { items: array<Impulse, 16> }
 @group(0) @binding(17) var<storage, read_write> bodyForceLast: array<vec4f, 8>; // binding 13 belongs to M4's surface texture
 @group(0) @binding(14) var<storage, read> pressureExtRead: array<f32>;
 @group(0) @binding(15) var<storage, read_write> pressureExtWrite: array<f32>;
-@group(0) @binding(16) var<storage, read_write> bodySurfaceForce: array<vec4f, 8>;
+@group(0) @binding(16) var<storage, read_write> bodySurfaceForce: array<vec4f, 16>; // force, torque per body
 @group(0) @binding(18) var<storage, read_write> residualBlocks: array<vec4f>;
+// S2: rigid shapes with rotation and cut-cell faces. Separate buffers keep the shared 80-byte Body layout unchanged.
+struct Pose {
+  orientation: vec4f, // unit quaternion xyz w, body frame to world
+  angular: vec4f,     // angular velocity (rad/s), shape id (0 sphere, 1.. baked shapes)
+  inverseInertia0: vec4f, // rows of the body-frame inverse inertia per unit mass for unit radius, about the centre of
+                          // mass; w of the three rows: centre of mass relative to the shape's centroid (radius units)
+  inverseInertia1: vec4f,
+  inverseInertia2: vec4f,
+}
+@group(0) @binding(23) var<storage, read_write> poses: array<Pose, 8>;
+@group(0) @binding(24) var shapeField: texture_3d<f32>;
+@group(0) @binding(25) var shapeSampler: sampler;
+@group(0) @binding(26) var<storage, read> shapeSamples: array<vec4f>; // per shape 256 x (position, area), (normal, 0)
+@group(0) @binding(27) var<storage, read_write> faceWeight: array<vec4f>; // open fraction of each face (x, y, z)
+@group(0) @binding(28) var<storage, read_write> faceSolid: array<vec4f>;  // solid velocity normal to each face (x, y, z)
+const SHAPE_SAMPLES = 256u;
+const SHAPE_BOUND = 1.8; // radius units from the centre of mass: every baked shape, ballast offset included, fits in it
+// Centre of mass relative to the shape's centroid (radius units, body frame): shape-frame point = body-frame point + it.
+fn massOffset(i: u32) -> vec3f { return vec3f(poses[i].inverseInertia0.w, poses[i].inverseInertia1.w, poses[i].inverseInertia2.w); }
 var<workgroup> divergenceTerms: array<vec2f, 64>;
 
-override BODY_SURFACE_SAMPLES: u32 = 256u;
 var<workgroup> surfaceTerms: array<vec3f, 256>;
 
 const WG = 64u;
@@ -72,13 +91,58 @@ fn axisCell(a: i32) -> vec3i { return vec3i(axisUnit(a)); }
 fn clampInside(x: vec3f) -> vec3f { return clamp(x, P.lo.xyz + 0.001, P.hi.xyz - 0.001); }
 // Index of the active body whose sphere contains the centre of cell c, or -1.
 fn bodyAt(c: vec3i) -> i32 {
-  let x = vec3f(c) + 0.5;
+  let hit = nearestBody(vec3f(c) + 0.5);
+  return select(-1, i32(hit.x), hit.x >= 0.0 && hit.y < 0.0);
+}
+fn quatRotate(q: vec4f, v: vec3f) -> vec3f { let t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
+fn quatInverseRotate(q: vec4f, v: vec3f) -> vec3f { return quatRotate(vec4f(-q.xyz, q.w), v); }
+fn shapeOf(i: u32) -> u32 {
+  let shape = u32(round(poses[i].angular.w));
+  return select(0u, shape, P.shapes.w > 0.5 && shape <= u32(P.shapes.y));
+}
+// Signed distance in radius units at a body-frame point; the unit sphere for shape 0.
+fn shapeDistance(shape: u32, q: vec3f) -> f32 {
+  if (shape == 0u) { return length(q) - 1.0; }
+  let e = P.shapes.z;
+  let inside = clamp(q, vec3f(-e), vec3f(e));
+  let uvw = (inside + e) / (2.0 * e);
+  let halfTexel = 0.5 / P.shapes.x;
+  let w = (f32(shape - 1u) + clamp(uvw.z, halfTexel, 1.0 - halfTexel)) / P.shapes.y;
+  return textureSampleLevel(shapeField, shapeSampler, vec3f(uvw.xy, w), 0.0).r + length(q - inside);
+}
+// Signed distance (cells) from x (cells) to body i.
+fn bodyDistance(i: u32, x: vec3f) -> f32 {
+  let b = bodies[i];
+  let r = b.posRadius.w;
+  return shapeDistance(shapeOf(i), quatInverseRotate(poses[i].orientation, x - b.posRadius.xyz) / r + massOffset(i)) * r;
+}
+// World outward normal of body i at x (cells).
+fn bodyNormal(i: u32, x: vec3f) -> vec3f {
+  let b = bodies[i];
+  let r = b.posRadius.w;
+  let q = quatInverseRotate(poses[i].orientation, x - b.posRadius.xyz) / r + massOffset(i);
+  let shape = shapeOf(i);
+  if (shape == 0u) { return normalize(x - b.posRadius.xyz + vec3f(1e-6, 0.0, 0.0)); }
+  let h = 0.04;
+  let g = vec3f(shapeDistance(shape, q + vec3f(h, 0, 0)) - shapeDistance(shape, q - vec3f(h, 0, 0)),
+    shapeDistance(shape, q + vec3f(0, h, 0)) - shapeDistance(shape, q - vec3f(0, h, 0)),
+    shapeDistance(shape, q + vec3f(0, 0, h)) - shapeDistance(shape, q - vec3f(0, 0, h)));
+  return quatRotate(poses[i].orientation, normalize(g + vec3f(1e-9)));
+}
+// (index, signed distance in cells) of the nearest active body within reach of x; index -1 when none.
+fn nearestBody(x: vec3f) -> vec2f {
+  var best = vec2f(-1.0, 1e9);
   for (var i = 0u; i < P.flags.z; i++) {
     let b = bodies[i];
-    if (b.velocity.w > 0.5 && length(x - b.posRadius.xyz) < b.posRadius.w) { return i32(i); }
+    if (b.velocity.w < 0.5) { continue; }
+    if (length(x - b.posRadius.xyz) > SHAPE_BOUND * b.posRadius.w + 2.0) { continue; }
+    let d = bodyDistance(i, x);
+    if (d < best.y) { best = vec2f(f32(i), d); }
   }
-  return -1;
+  return best;
 }
+// Rigid velocity (cells/s) of body i at x: v + omega x r.
+fn bodyPointVelocity(i: u32, x: vec3f) -> vec3f { return bodies[i].velocity.xyz + cross(poses[i].angular.xyz, x - bodies[i].posRadius.xyz); }
 
 struct Weights { w: array<vec3f, 3>, base: vec3i }
 // Quadratic B-spline weights for nodes at base + i + 0.5 (i = 0..2).
@@ -281,24 +345,45 @@ fn p2gTiled(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index
   if (value != 0u && insideCells(c)) { atomicAdd(&cellCount[cellIndex(c)], value); }
 }
 
+// Open fraction of a MAC face against body i, from the signed distance at its four corners (Ng et al. 2009).
+fn faceFraction(face: vec3f, a: i32, body: u32) -> f32 {
+  let u = 0.5 * axisUnit((a + 1) % 3);
+  let w = 0.5 * axisUnit((a + 2) % 3);
+  let phi = vec4f(bodyDistance(body, face - u - w), bodyDistance(body, face + u - w), bodyDistance(body, face + u + w), bodyDistance(body, face - u + w));
+  if (all(phi >= vec4f(0.0))) { return 1.0; }
+  if (all(phi <= vec4f(0.0))) { return 0.0; }
+  return dot(max(phi, vec4f(0.0)), vec4f(1.0)) / dot(abs(phi), vec4f(1.0));
+}
+
+// Face velocities from P2G, cut by the bodies (S2): each face keeps its open fraction and the solid velocity at its
+// centre; a face entirely inside a body takes that velocity. Also marks the cells entirely inside a body (type 3).
 @compute @workgroup_size(WG)
 fn faces(@builtin(global_invocation_id) id: vec3u) {
   let d = fdims();
   if (id.x >= d.x * d.y * d.z) { return; }
   let n = vec3i(i32(id.x % d.x), i32((id.x / d.x) % d.y), i32(id.x / (d.x * d.y)));
+  if (insideCells(n)) {
+    // Marker read by `cells`: a cell whose centre lies inside a body is solid (3).
+    cellType[cellIndex(n)] = select(0u, 3u, nearestBody(vec3f(n) + 0.5).y < 0.0);
+  }
   var v = vec3f(0.0);
   var bits = 0u;
+  var weight = vec3f(1.0);
+  var solid = vec3f(0.0);
   for (var a = 0; a < 3; a++) {
-    if (cellSolid(n) || cellSolid(n - axisCell(a))) { bits |= 1u << u32(a); continue; } // wall: valid, zero
-    let bodyHi = bodyAt(n);
-    let bodyLo = bodyAt(n - axisCell(a));
-    if (bodyHi >= 0 || bodyLo >= 0) {
-      let vHi = select(0.0, bodies[max(bodyHi, 0)].velocity[a], bodyHi >= 0);
-      let vLo = select(0.0, bodies[max(bodyLo, 0)].velocity[a], bodyLo >= 0);
-      v[a] = select(select(vLo, vHi, bodyHi >= 0), 0.5 * (vHi + vLo), bodyHi >= 0 && bodyLo >= 0);
-      bits |= 1u << u32(a);
-      continue;
+    if (cellSolid(n) || cellSolid(n - axisCell(a))) { bits |= 1u << u32(a); weight[a] = 0.0; continue; } // wall: valid, zero
+    let centre = vec3f(n) + 0.5 - 0.5 * axisUnit(a);
+    let near = nearestBody(centre);
+    if (near.x >= 0.0 && near.y < 1.0) {
+      let body = u32(near.x);
+      // Hybrid cut cells: a face next to a solid cell is closed (no pressure unknown behind it); between two liquid
+      // cells the shape's cut sets the open fraction; slivers under 0.1 are closed, as their pressure is ill-conditioned.
+      let solidSide = bodyDistance(body, vec3f(n) + 0.5) < 0.0 || bodyDistance(body, vec3f(n - axisCell(a)) + 0.5) < 0.0;
+      let fraction = select(faceFraction(centre, a, body), 0.0, solidSide);
+      weight[a] = select(fraction, 0.0, fraction < 0.1);
+      solid[a] = bodyPointVelocity(body, centre)[a];
     }
+    if (weight[a] <= 0.0) { v[a] = solid[a]; bits |= 1u << u32(a); continue; }
     let b = id.x * 6u + u32(a) * 2u;
     let w = dec(atomicLoad(&faceAcc[b + 1u]));
     if (w > 1e-6) {
@@ -308,26 +393,32 @@ fn faces(@builtin(global_invocation_id) id: vec3u) {
   }
   faceVelOld[id.x] = vec4f(v, f32(bits));
   for (var a = 0; a < 3; a++) {
-    if ((bits & (1u << u32(a))) != 0u && !(cellSolid(n) || cellSolid(n - axisCell(a))) && bodyAt(n) < 0 && bodyAt(n - axisCell(a)) < 0) {
-      v[a] += P.gravity[a] * P.sim.x;
-    }
+    if ((bits & (1u << u32(a))) != 0u && weight[a] > 0.0) { v[a] += P.gravity[a] * P.sim.x; }
   }
   faceVel[id.x] = vec4f(v, f32(bits));
+  faceWeight[id.x] = vec4f(weight, 0.0);
+  faceSolid[id.x] = vec4f(solid, 0.0);
 }
 
+// Divergence of the cut faces: fluid velocity over the open fraction, solid velocity over the rest (Batty et al. 2007).
+fn cutDivergence(c: vec3i) -> f32 {
+  var divergence = 0.0;
+  for (var a = 0; a < 3; a++) {
+    let hi = faceIndex(c + axisCell(a));
+    let lo = faceIndex(c);
+    divergence += mix(faceSolid[hi][a], faceVel[hi][a], faceWeight[hi][a]) - mix(faceSolid[lo][a], faceVel[lo][a], faceWeight[lo][a]);
+  }
+  return divergence;
+}
 @compute @workgroup_size(WG)
 fn cells(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
   let c = vec3i(i32(id.x % P.dims.x), i32((id.x / P.dims.x) % P.dims.y), i32(id.x / (P.dims.x * P.dims.y)));
   if (cellSolid(c)) { cellType[id.x] = 2u; pressure[id.x] = 0.0; return; }
-  if (bodyAt(c) >= 0) { cellType[id.x] = 3u; pressure[id.x] = 0.0; return; }
+  if (cellType[id.x] == 3u) { pressure[id.x] = 0.0; return; } // centre inside a body, marked by `faces`
   if (cellPhi(c) >= 0.0) { cellType[id.x] = 0u; pressure[id.x] = 0.0; return; }
   cellType[id.x] = 1u;
-  var divergence = 0.0;
-  for (var a = 0; a < 3; a++) {
-    divergence += faceVel[faceIndex(c + axisCell(a))][a] - faceVel[faceIndex(c)][a];
-  }
-  rhs[id.x] = divergence / P.sim.x;
+  rhs[id.x] = cutDivergence(c) / P.sim.x;
 }
 
 // Red-black SOR on the Poisson equation, warm-started from the previous substep's pressure.
@@ -343,11 +434,13 @@ fn pressureSweep(@builtin(global_invocation_id) id: vec3u) {
     for (var s = -1; s <= 1; s += 2) {
       let nb = c + s * axisCell(a);
       if (cellSolid(nb) || cellType[cellIndex(nb)] == 3u) { continue; }
-      if (cellType[cellIndex(nb)] == 1u) { sum += pressure[cellIndex(nb)]; diagonal += 1.0; }
-      else { diagonal += 1.0 / ghostTheta(phiC, cellPhi(nb)); } // ghost pressure p_c (1 - 1/theta)
+      let theta = faceWeight[select(faceIndex(c), faceIndex(c + axisCell(a)), s > 0)][a]; // open fraction of the shared face
+      if (theta <= 0.0) { continue; }
+      if (cellType[cellIndex(nb)] == 1u) { sum += theta * pressure[cellIndex(nb)]; diagonal += theta; }
+      else { diagonal += theta / ghostTheta(phiC, cellPhi(nb)); } // ghost pressure p_c (1 - 1/theta)
     }
   }
-  if (diagonal < 0.5) { return; }
+  if (diagonal < 1e-6) { return; }
   pressure[id.x] = mix(pressure[id.x], (sum - rhs[id.x]) / diagonal, P.solver.x);
 }
 
@@ -361,6 +454,7 @@ fn project(@builtin(global_invocation_id) id: vec3u) {
   for (var a = 0; a < 3; a++) {
     let lo = n - axisCell(a);
     if (cellSolid(n) || cellSolid(lo)) { f[a] = 0.0; continue; }
+    if (faceWeight[id.x][a] <= 0.0) { continue; } // closed face keeps the solid velocity
     let tHi = cellType[cellIndex(n)];
     let tLo = cellType[cellIndex(lo)];
     if (tHi == 3u || tLo == 3u) { continue; } // rigid body face keeps the body velocity
@@ -381,9 +475,7 @@ fn diagnoseDivergence(@builtin(global_invocation_id) id: vec3u, @builtin(local_i
   var term = vec2f(0.0);
   if (id.x < P.dims.x * P.dims.y * P.dims.z && cellType[id.x] == 1u) {
     let c = vec3i(i32(id.x % P.dims.x), i32((id.x / P.dims.x) % P.dims.y), i32(id.x / (P.dims.x * P.dims.y)));
-    var divergence = 0.0;
-    for (var a = 0; a < 3; a++) { divergence += faceVel[faceIndex(c + axisCell(a))][a] - faceVel[faceIndex(c)][a]; }
-    term = vec2f(abs(divergence), abs(rhs[id.x]) * P.sim.x);
+    term = vec2f(abs(cutDivergence(c)), abs(rhs[id.x]) * P.sim.x);
   }
   divergenceTerms[lane] = term; workgroupBarrier();
   for (var stride = 32u; stride > 0u; stride /= 2u) {
@@ -451,13 +543,13 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
   var x = p.pos.xyz + v * P.sim.x;
   for (var i = 0u; i < P.flags.z; i++) {
     let b = bodies[i];
-    if (b.velocity.w < 0.5) { continue; }
-    let d = x - b.posRadius.xyz;
-    let r = length(d);
-    if (r < b.posRadius.w && r > 1e-5) {
-      let n = d / r;
-      x = b.posRadius.xyz + n * b.posRadius.w * 1.001;
-      let inward = dot(v - b.velocity.xyz, n);
+    if (b.velocity.w < 0.5 || length(x - b.posRadius.xyz) > SHAPE_BOUND * b.posRadius.w) { continue; }
+    let distance = bodyDistance(i, x);
+    if (distance < 0.0) {
+      // Out of the shape along its normal; the normal relative velocity into the body is removed.
+      let n = bodyNormal(i, x);
+      x += n * (0.001 - distance);
+      let inward = dot(v - bodyPointVelocity(i, x), n);
       if (inward < 0.0) { v -= inward * n; }
     }
   }
@@ -543,55 +635,116 @@ fn extendedPressureAt(point: vec3f) -> f32 {
   return max(0.0, pressureSum);
 }
 
+// Pressure force and torque on each body: the extended pressure integrated over its 256 outer-surface samples.
+var<workgroup> torqueTerms: array<vec3f, 256>;
 @compute @workgroup_size(256)
 fn bodySurfaceForces(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) lane: u32) {
   let body = bodies[group.x];
-  var term = vec3f(0.0);
-  let area = 12.566370614359172 * body.posRadius.w * body.posRadius.w / f32(BODY_SURFACE_SAMPLES);
-  for (var q = lane; q < BODY_SURFACE_SAMPLES; q += 256u) {
-    let y = 1.0 - 2.0 * (f32(q) + 0.5) / f32(BODY_SURFACE_SAMPLES);
-    let radial = sqrt(max(0.0, 1.0 - y * y));
-    let angle = f32(q) * 2.399963229728653;
-    let normal = vec3f(cos(angle) * radial, y, sin(angle) * radial);
-    term -= extendedPressureAt(body.posRadius.xyz + body.posRadius.w * normal) * normal * area;
-  }
-  surfaceTerms[lane] = select(vec3f(0.0), term, body.velocity.w > 0.5);
+  let pose = poses[group.x];
+  let r = body.posRadius.w;
+  let base = shapeOf(group.x) * SHAPE_SAMPLES * 2u + lane * 2u;
+  let sample = shapeSamples[base];
+  let arm = quatRotate(pose.orientation, sample.xyz - massOffset(group.x)) * r;
+  let normal = quatRotate(pose.orientation, shapeSamples[base + 1u].xyz);
+  let force = -extendedPressureAt(body.posRadius.xyz + arm) * normal * sample.w * r * r;
+  let live = body.velocity.w > 0.5;
+  surfaceTerms[lane] = select(vec3f(0.0), force, live);
+  torqueTerms[lane] = select(vec3f(0.0), cross(arm, force), live);
   workgroupBarrier();
   for (var stride = 128u; stride > 0u; stride /= 2u) {
-    if (lane < stride) { surfaceTerms[lane] += surfaceTerms[lane + stride]; }
+    if (lane < stride) { surfaceTerms[lane] += surfaceTerms[lane + stride]; torqueTerms[lane] += torqueTerms[lane + stride]; }
     workgroupBarrier();
   }
-  if (lane == 0u) { bodySurfaceForce[group.x] = vec4f(surfaceTerms[0], 0.0); }
+  if (lane == 0u) { bodySurfaceForce[group.x * 2u] = vec4f(surfaceTerms[0], 0.0); bodySurfaceForce[group.x * 2u + 1u] = vec4f(torqueTerms[0], 0.0); }
 }
 
 // One invocation integrates every body in a fixed order: deterministic contacts.
+fn quatMatrix(q: vec4f) -> mat3x3f { return mat3x3f(quatRotate(q, vec3f(1, 0, 0)), quatRotate(q, vec3f(0, 1, 0)), quatRotate(q, vec3f(0, 0, 1))); }
+// World inverse inertia per unit mass, divided by r^2 so that alpha = k * this * torque (grid units).
+fn inverseInertiaWorld(pose: Pose, r: f32) -> mat3x3f {
+  let local = transpose(mat3x3f(pose.inverseInertia0.xyz, pose.inverseInertia1.xyz, pose.inverseInertia2.xyz));
+  let rotation = quatMatrix(pose.orientation);
+  return rotation * local * transpose(rotation) * (1.0 / (r * r));
+}
+const ANGULAR_DAMPING = 2.0; // 1/s: viscous and wave drag on rotation, which the pressure-only coupling lacks (tuned, S2)
+const CONTACT_FRICTION = 0.4;
+// Rotational added inertia: a turning non-spherical shape sets water moving, worth about rho_water / rho_body of its
+// own inertia. With an explicit update, a light shape whose added inertia exceeds its own spins up unstably; using
+// I (1 + C rho_water / rho_body) slows the rotational response but keeps it stable (C = 5, tuned on the S2 shapes).
+const ROTATIONAL_ADDED_INERTIA = 5.0;
+const PIVOT_DAMPING = 20.0; // 1/s: spin about a contact normal, which one-point friction cannot stop
 @compute @workgroup_size(1)
 fn integrateBodies() {
   let dt = P.sim.x;
   for (var i = 0u; i < P.flags.z; i++) {
     var b = bodies[i];
+    var pose = poses[i];
     var force = vec3f(f32(atomicLoad(&bodyForces[i * 4u])), f32(atomicLoad(&bodyForces[i * 4u + 1u])), f32(atomicLoad(&bodyForces[i * 4u + 2u]))) / 256.0;
-    if (P.flags.w == 1u) { force = bodySurfaceForce[i].xyz; }
+    var torque = vec3f(0.0);
+    if (P.flags.w == 1u) { force = bodySurfaceForce[i * 2u].xyz; torque = bodySurfaceForce[i * 2u + 1u].xyz; }
     bodyForceLast[i] = vec4f(force, 0.0);
     for (var a = 0u; a < 3u; a++) { atomicStore(&bodyForces[i * 4u + a], 0); }
     if (b.velocity.w < 0.5) { continue; }
+    let r = b.posRadius.w;
     var v = b.velocity.xyz;
+    var w = pose.angular.xyz;
+    var inverseInertia = inverseInertiaWorld(pose, r);
     if (b.props.z > 0.5) {
       v = (b.grabTarget.xyz - b.posRadius.xyz) * b.grabTarget.w;
+      w *= max(0.0, 1.0 - 8.0 * dt);
     } else {
       v += (force * b.props.x + P.gravity.xyz) * dt;
+      let densityRatio = b.props.x * 4.18879020478639 * r * r * r; // rho_water / rho_body = k V / dx^3
+      w += inverseInertia * torque * b.props.x * dt / (1.0 + ROTATIONAL_ADDED_INERTIA * densityRatio);
+      w *= max(0.0, 1.0 - ANGULAR_DAMPING * dt);
     }
     let speed = length(v);
     if (speed > P.solver.y) { v *= P.solver.y / speed; }
+    let spin = length(w);
+    if (spin * r > P.solver.y) { w *= P.solver.y / (spin * r); }
     var x = b.posRadius.xyz + v * dt;
-    let r = b.posRadius.w;
+    var q = normalize(pose.orientation + 0.5 * dt * vec4f(w.x * pose.orientation.w + w.y * pose.orientation.z - w.z * pose.orientation.y,
+      -w.x * pose.orientation.z + w.y * pose.orientation.w + w.z * pose.orientation.x,
+      w.x * pose.orientation.y - w.y * pose.orientation.x + w.z * pose.orientation.w,
+      -w.x * pose.orientation.x - w.y * pose.orientation.y - w.z * pose.orientation.z));
+    pose.orientation = q;
+    inverseInertia = inverseInertiaWorld(pose, r);
+    // Walls: the deepest surface sample on each side is pushed out; restitution and friction act at that point.
+    let base = shapeOf(i) * SHAPE_SAMPLES * 2u;
     for (var a = 0; a < 3; a++) {
-      if (x[a] - r < P.lo[a]) { x[a] = P.lo[a] + r; if (v[a] < 0.0) { v[a] = -v[a] * b.props.y; } }
-      if (x[a] + r > P.hi[a]) { x[a] = P.hi[a] - r; if (v[a] > 0.0) { v[a] = -v[a] * b.props.y; } }
+      for (var side = 0; side < 2; side++) {
+        let wall = select(P.lo[a], P.hi[a], side == 1);
+        let sign = select(1.0, -1.0, side == 1); // inward normal component
+        if (sign * (x[a] - wall) > SHAPE_BOUND * r) { continue; }
+        var depth = 0.0;
+        var arm = vec3f(0.0);
+        for (var k = 0u; k < SHAPE_SAMPLES; k++) {
+          let offset = quatRotate(q, shapeSamples[base + 2u * k].xyz - massOffset(i)) * r;
+          let penetration = sign * (wall - (x[a] + offset[a]));
+          if (penetration > depth) { depth = penetration; arm = offset; }
+        }
+        if (depth <= 0.0) { continue; }
+        x[a] += sign * depth;
+        let n = sign * axisUnit(a);
+        w -= n * dot(w, n) * min(1.0, PIVOT_DAMPING * dt);
+        let normalSpeed = dot(v + cross(w, arm), n);
+        if (normalSpeed >= 0.0) { continue; }
+        let impulse = -(1.0 + b.props.y) * normalSpeed / (1.0 + dot(n, cross(inverseInertia * cross(arm, n), arm)));
+        v += impulse * n; w += inverseInertia * cross(arm, impulse * n);
+        let slip = v + cross(w, arm) - n * dot(v + cross(w, arm), n);
+        let slipSpeed = length(slip);
+        if (slipSpeed > 1e-6) {
+          let t = slip / slipSpeed;
+          let friction = min(slipSpeed / (1.0 + dot(t, cross(inverseInertia * cross(arm, t), arm))), CONTACT_FRICTION * impulse);
+          v -= friction * t; w -= inverseInertia * cross(arm, friction * t);
+        }
+      }
     }
     b.posRadius = vec4f(x, r);
     b.velocity = vec4f(v, 1.0);
     bodies[i] = b;
+    pose.angular = vec4f(w, pose.angular.w);
+    poses[i] = pose;
   }
   // sphere-sphere contacts, momentum-conserving with masses taken from k (m ~ 1/k)
   for (var i = 0u; i < P.flags.z; i++) {

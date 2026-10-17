@@ -4,7 +4,7 @@ import { refusal, success, type Result, type Vec3 } from '../../contracts/common
 import type { SceneDoc4 } from '../../scene-v2/types';
 import { DEFAULT_TIER, PARTICLES_PER_CELL, apicLayout, multigridLevels, seedParticles, toCells, type ApicLayout, type ApicTier } from './layout';
 import type { SurfaceHeightView } from '../../render/core/surfaceMetrics';
-import { visualForMaterial } from '../../render/core/bodies/visuals';
+import { invert3, visualForMaterial, type BakedBodies } from '../../render/core/bodies/visuals';
 export type { SurfaceHeightView } from '../../render/core/surfaceMetrics';
 
 /**
@@ -14,7 +14,15 @@ export type { SurfaceHeightView } from '../../render/core/surfaceMetrics';
  */
 export const QUANTUM_SECONDS = 1 / 120;
 export const PARTICLE_STRIDE_BYTES = 80;
-const PARAM_BYTES = 7 * 16;
+const PARAM_BYTES = 8 * 16;
+const POSE_BYTES = 80;
+/**
+ * Centre of mass relative to each shape's centroid (radius units, product axes): a bath duck is ballasted low so that
+ * it floats upright, as the toy is; the cube and the pebble are uniform. Shape 0 is the sphere.
+ */
+export const SHAPE_MASS_OFFSET: readonly (readonly [number, number, number])[] = [[0, 0, 0], [0, -0.3, 0], [0, 0, 0], [0, 0, 0]];
+/** Surface samples per shape in the solver (bodies.sdf ships the same count); shape 0 is the analytic sphere. */
+const SHAPE_SAMPLES = 256;
 const MAX_IMPULSES = 16;
 const FIXED_POINT_SCALE = 2 ** 16;
 const PHI_RADIUS_CELLS = 0.55;
@@ -35,7 +43,7 @@ const MG_COARSEST_SWEEPS = 8;
 
 export const MAX_BODIES = 8;
 export const BODY_STRIDE_BYTES = 80;
-export const BODY_SURFACE_SAMPLES = 256;
+export const BODY_SURFACE_SAMPLES = SHAPE_SAMPLES;
 const BODY_RESTITUTION = 0.25;
 
 export interface BodySpec {
@@ -58,7 +66,7 @@ export interface BodyState {
   /** Drawn shape id (props.w), echoed for the interface. */
   readonly visual: number;
 }
-export interface BodyBufferView { readonly buffer: GPUBuffer; readonly slots: number }
+export interface BodyBufferView { readonly buffer: GPUBuffer; readonly slots: number; /** S2 orientations (Pose, 80 bytes each). */ readonly poses: GPUBuffer }
 
 export interface ParticleBufferView {
   readonly buffer: GPUBuffer;
@@ -84,6 +92,14 @@ export class ApicSim3d {
   private readonly bodyForceLast: GPUBuffer;
   private readonly pressureExt: [GPUBuffer, GPUBuffer];
   private readonly bodySurfaceForce: GPUBuffer;
+  // S2: rigid shapes with rotation and cut-cell faces
+  private readonly poseBuffer: GPUBuffer;
+  private readonly shapeField: GPUTexture;
+  private readonly shapeSampler: GPUSampler;
+  private readonly shapeSamples: GPUBuffer;
+  private readonly faceWeight: GPUBuffer;
+  private readonly faceSolid: GPUBuffer;
+  private readonly shapes: BakedBodies | null;
   private readonly divergenceBuffer: GPUBuffer;
   private readonly sortBuffers: Record<'blockCount' | 'blockStart' | 'particleBin' | 'sortedIndex', GPUBuffer>;
   private readonly blockDims: readonly [number, number, number];
@@ -106,7 +122,7 @@ export class ApicSim3d {
   /** Diagnostic GPU timing: one compute pass per dispatch with timestamps (same results, slower encoding). */
   private profiler: { querySet: GPUQuerySet; resolve: GPUBuffer; staging: GPUBuffer; capacity: number; labels: string[]; pending: string[] } | null = null;
 
-  private constructor(private readonly device: GPUDevice, scene: SceneDoc4, layout: ApicLayout, tier: ApicTier, seed: Float32Array) {
+  private constructor(private readonly device: GPUDevice, scene: SceneDoc4, layout: ApicLayout, tier: ApicTier, seed: Float32Array, shapes: BakedBodies | null) {
     this.layout = layout;
     this.tier = tier;
     this.count = seed.length / 3;
@@ -134,7 +150,24 @@ export class ApicSim3d {
     this.clearSurface();
     this.bodyForceLast = make('body force last', MAX_BODIES * 16);
     this.pressureExt = [make('pressure extension A', this.cells * 4), make('pressure extension B', this.cells * 4)];
-    this.bodySurfaceForce = make('body surface force', MAX_BODIES * 16);
+    this.bodySurfaceForce = make('body surface force and torque', MAX_BODIES * 32);
+    this.shapes = shapes && shapes.samplesPerShape === SHAPE_SAMPLES ? shapes : null;
+    this.poseBuffer = make('body poses', MAX_BODIES * POSE_BYTES);
+    this.faceWeight = make('face open fraction', this.faceNodes * 16);
+    this.faceSolid = make('face solid velocity', this.faceNodes * 16);
+    const baked = this.shapes, fieldSize: [number, number, number] = baked ? [baked.n, baked.n, baked.n * baked.count] : [1, 1, 1];
+    this.shapeField = device.createTexture({ label: 'apic shape distances', dimension: '3d', size: fieldSize, format: 'r16float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+    if (baked) device.queue.writeTexture({ texture: this.shapeField }, baked.distances, { bytesPerRow: baked.n * 2, rowsPerImage: baked.n }, fieldSize);
+    this.shapeSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+    const samples = new Float32Array((1 + (baked?.count ?? 0)) * SHAPE_SAMPLES * 8);
+    for (let k = 0; k < SHAPE_SAMPLES; k++) { // unit sphere, Fibonacci points of equal area
+      const y = 1 - 2 * (k + 0.5) / SHAPE_SAMPLES, radial = Math.sqrt(Math.max(0, 1 - y * y)), angle = k * 2.399963229728653;
+      const point = [Math.cos(angle) * radial, y, Math.sin(angle) * radial];
+      samples.set([...point, 4 * Math.PI / SHAPE_SAMPLES, ...point, 0], k * 8);
+    }
+    if (baked) samples.set(baked.samples, SHAPE_SAMPLES * 8);
+    this.shapeSamples = device.createBuffer({ label: 'apic shape surface samples', size: samples.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(this.shapeSamples, 0, samples);
     this.divergenceBuffer = make('divergence diagnostic blocks', Math.ceil(this.cells / 64) * 16);
     this.blockDims = layout.dims.map(d => Math.ceil(d / SORT_BLOCK)) as unknown as [number, number, number];
     const blocks = this.blockDims[0] * this.blockDims[1] * this.blockDims[2];
@@ -186,12 +219,13 @@ export class ApicSim3d {
   }
 
   /** Validates the scene, lays out the grid, seeds the fluid and compiles pipelines asynchronously. */
-  static async create(device: GPUDevice, scene: SceneDoc4, tier: ApicTier = DEFAULT_TIER): Promise<Result<ApicSim3d>> {
+  /** `shapes`: baked duck, cube and pebble (render/core/bodies); without them every body couples as its sphere. */
+  static async create(device: GPUDevice, scene: SceneDoc4, tier: ApicTier = DEFAULT_TIER, shapes: BakedBodies | null = null): Promise<Result<ApicSim3d>> {
     const layout = apicLayout(scene, tier);
     if (!layout.ok) return layout;
     const seed = seedParticles(scene, layout.value);
     if (seed.length === 0) return refusal('invalid-input', 'The seed produced no particle');
-    const sim = new ApicSim3d(device, scene, layout.value, tier, seed);
+    const sim = new ApicSim3d(device, scene, layout.value, tier, seed, shapes);
     for (const body of scene.bodies) {
       if (body.shape.kind !== 'sphere') continue;
       const r = body.shape.radiusMetres, density = body.massKg / (4 / 3 * Math.PI * r ** 3);
@@ -220,6 +254,7 @@ export class ApicSim3d {
       f.set([...this.gravityCells, 0], 16);
       f.set([SOR_OMEGA, MAX_SPEED_M_PER_S / dxMetres, this.tier.flipRatio ?? 0, this.tier.surfaceFlipRatio ?? this.tier.flipRatio ?? 0], 20);
       u.set([colour, impulseCount, this.bodySlots, this.tier.bodyForceModel === 'surface' ? 1 : 0], 24);
+      f.set(this.shapes ? [this.shapes.n, this.shapes.count, this.shapes.extent, 1] : [1, 1, 1, 0], 28);
       this.device.queue.writeBuffer(this.params[colour], 0, data);
     }
   }
@@ -231,7 +266,7 @@ export class ApicSim3d {
     if (errors.length) return refusal('faulted', errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
     for (const entryPoint of ['applyImpulses', 'p2g', 'binParticles', 'scanBlocks', 'scatterIndices', 'p2gTiled', 'faces', 'cells', 'pressureSweep', 'project', 'diagnoseDivergence', 'accumulateBodyForces', 'extendPressure', 'bodySurfaceForces', 'integrateBodies', 'g2p', 'surfaceHeight']) {
       this.pipelines.set(entryPoint, await this.device.createComputePipelineAsync({ label: `apic ${entryPoint}`, layout: 'auto', compute: { module, entryPoint,
-        ...(entryPoint === 'bodySurfaceForces' ? { constants: { BODY_SURFACE_SAMPLES } } : {}) } }));
+      } }));
     }
     const mgModule = this.device.createShaderModule({ label: 'apic pressure multigrid', code: multigridShader });
     const mgErrors = (await mgModule.getCompilationInfo()).messages.filter(message => message.type === 'error');
@@ -241,10 +276,11 @@ export class ApicSim3d {
       this.pipelines.set(`mg.${entryPoint}`, await this.device.createComputePipelineAsync({ label: `apic mg ${entryPoint}`, layout: 'auto', compute: { module: mgModule, entryPoint } }));
     }
     const b = this.buffers, P = this.params[0];
-    const bind = (entry: string, key: string, slots: Record<number, BufferView>) => {
+    const bind = (entry: string, key: string, slots: Record<number, BufferView | GPUTextureView | GPUSampler>) => {
       const pipeline = this.pipelines.get(entry)!;
       this.groups.set(key, this.device.createBindGroup({ label: `apic ${key}`, layout: pipeline.getBindGroupLayout(0),
-        entries: Object.entries(slots).map(([binding, buffer]) => ({ binding: Number(binding), resource: buffer instanceof GPUBuffer ? { buffer } : buffer })) }));
+        entries: Object.entries(slots).map(([binding, resource]) => ({ binding: Number(binding),
+          resource: resource instanceof GPUBuffer ? { buffer: resource } : resource as GPUBindingResource })) }));
     };
     bind('applyImpulses', 'applyImpulses', { 0: P, 1: this.particles, 9: this.impulseBuffer });
     bind('p2g', 'p2g', { 0: P, 1: this.particles, 2: b.faceAcc, 3: b.cellCount, 8: b.phiAcc });
@@ -254,26 +290,28 @@ export class ApicSim3d {
     bind('scatterIndices', 'scatterIndices', { 0: P, 20: S.blockStart, 21: S.particleBin, 22: S.sortedIndex });
     bind('p2gTiled', 'p2gTiled', { 0: P, 1: this.particles, 2: b.faceAcc, 3: b.cellCount, 8: b.phiAcc, 19: S.blockCount, 20: S.blockStart, 22: S.sortedIndex });
     const B = this.bodyBuffer, BF = this.bodyForceBuffer;
-    bind('faces', 'faces', { 0: P, 2: b.faceAcc, 4: b.faceVel, 10: B, 12: b.faceVelOld });
-    bind('cells', 'cells', { 0: P, 4: b.faceVel, 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc, 10: B });
-    for (const colour of [0, 1]) bind('pressureSweep', `pressure${colour}`, { 0: this.params[colour], 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc });
-    bind('project', 'project', { 0: P, 4: b.faceVel, 5: b.pressure, 7: b.cellType, 8: b.phiAcc });
-    bind('diagnoseDivergence', 'diagnoseDivergence', { 0: P, 4: b.faceVel, 6: b.rhs, 7: b.cellType, 18: this.divergenceBuffer });
-    bind('accumulateBodyForces', 'accumulateBodyForces', { 0: P, 5: b.pressure, 7: b.cellType, 10: B, 11: BF });
+    const shape = { 23: this.poseBuffer, 24: this.shapeField.createView(), 25: this.shapeSampler };
+    const cut = { 27: this.faceWeight, 28: this.faceSolid };
+    bind('faces', 'faces', { 0: P, 2: b.faceAcc, 4: b.faceVel, 7: b.cellType, 10: B, 12: b.faceVelOld, ...shape, ...cut });
+    bind('cells', 'cells', { 0: P, 4: b.faceVel, 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc, ...cut });
+    for (const colour of [0, 1]) bind('pressureSweep', `pressure${colour}`, { 0: this.params[colour], 5: b.pressure, 6: b.rhs, 7: b.cellType, 8: b.phiAcc, 27: this.faceWeight });
+    bind('project', 'project', { 0: P, 4: b.faceVel, 5: b.pressure, 7: b.cellType, 8: b.phiAcc, 27: this.faceWeight });
+    bind('diagnoseDivergence', 'diagnoseDivergence', { 0: P, 4: b.faceVel, 6: b.rhs, 7: b.cellType, 18: this.divergenceBuffer, ...cut });
+    bind('accumulateBodyForces', 'accumulateBodyForces', { 0: P, 5: b.pressure, 7: b.cellType, 10: B, 11: BF, ...shape });
     const [EA, EB] = this.pressureExt;
     bind('extendPressure', 'extendInit', { 0: this.params[2], 5: b.pressure, 7: b.cellType, 8: b.phiAcc, 14: EB, 15: EA });
     bind('extendPressure', 'extendAB', { 0: P, 5: b.pressure, 7: b.cellType, 8: b.phiAcc, 14: EA, 15: EB });
     bind('extendPressure', 'extendBA', { 0: P, 5: b.pressure, 7: b.cellType, 8: b.phiAcc, 14: EB, 15: EA });
     for (const [key, buffer] of [['surfaceA', EA], ['surfaceB', EB]] as const) {
-      bind('bodySurfaceForces', key, { 0: P, 10: B, 14: buffer, 16: this.bodySurfaceForce });
+      bind('bodySurfaceForces', key, { 0: P, 10: B, 14: buffer, 16: this.bodySurfaceForce, 23: this.poseBuffer, 26: this.shapeSamples });
     }
     const C = this.cgBuffers;
     this.mgBuffers.forEach((level, l) => {
       const coarse = this.mgBuffers[l + 1], phi = b.phiAcc;
-      for (const colour of [0, 1] as const) bind('mg.smoothLevel', `mg.smooth.${l}.${colour}`, { 0: level.params[colour], 1: level.type, 2: level.value, 3: level.rhs, 8: phi, 14: C.scalars, 16: level.fill });
+      for (const colour of [0, 1] as const) bind('mg.smoothLevel', `mg.smooth.${l}.${colour}`, { 0: level.params[colour], 1: level.type, 2: level.value, 3: level.rhs, 8: phi, 14: C.scalars, 16: level.fill, 24: this.faceWeight });
       if (l === 0) bind('mg.fineFillFromPhi', 'mg.fill.0', { 0: level.params[0], 1: level.type, 8: phi, 16: level.fill });
       if (!coarse) return;
-      bind('mg.residual', `mg.residual.${l}`, { 0: level.params[0], 1: level.type, 2: level.value, 3: level.rhs, 4: level.residual, 8: phi, 14: C.scalars, 16: level.fill });
+      bind('mg.residual', `mg.residual.${l}`, { 0: level.params[0], 1: level.type, 2: level.value, 3: level.rhs, 4: level.residual, 8: phi, 14: C.scalars, 16: level.fill, 24: this.faceWeight });
       bind('mg.coarsenType', `mg.coarsenType.${l}`, { 0: level.params[0], 1: level.type, 5: coarse.type, 16: level.fill, 17: coarse.fill });
       bind('mg.restrictResidual', `mg.restrictResidual.${l}`, { 0: level.params[0], 1: level.type, 4: level.residual, 5: coarse.type, 6: coarse.value, 7: coarse.rhs, 14: C.scalars });
       bind('mg.prolongCorrect', `mg.prolongCorrect.${l}`, { 0: level.params[0], 1: level.type, 2: level.value, 5: coarse.type, 6: coarse.value, 14: C.scalars });
@@ -281,14 +319,14 @@ export class ApicSim3d {
     const M = this.mgPacked;
     bind('mg.tailCycle', 'mg.tail', { 14: C.scalars, 18: this.mgTail.uniform, 19: M.type, 20: M.value, 21: M.rhs, 22: M.residual, 23: M.fill });
     const G0 = this.mgBuffers[0].params[0];
-    bind('mg.cgInit', 'cg.init', { 0: G0, 1: b.cellType, 2: b.pressure, 3: b.rhs, 8: b.phiAcc, 9: C.r, 10: C.z, 11: C.p });
+    bind('mg.cgInit', 'cg.init', { 0: G0, 1: b.cellType, 2: b.pressure, 3: b.rhs, 8: b.phiAcc, 9: C.r, 10: C.z, 11: C.p, 24: this.faceWeight });
     for (const entry of ['partialMax', 'partialRZ', 'partialPQ']) bind(`mg.${entry}`, `cg.${entry}`, { 0: G0, 1: b.cellType, 3: b.rhs, 9: C.r, 10: C.z, 11: C.p, 12: C.q, 13: C.partials, 15: C.zPrev });
     for (const entry of ['reduceInit', 'reduceRZ', 'reducePQ', 'reduceResidual']) bind(`mg.${entry}`, `cg.${entry}`, { 0: G0, 13: C.partials, 14: C.scalars });
     bind('mg.cgUpdateP', 'cg.updateP', { 0: G0, 10: C.z, 11: C.p, 14: C.scalars });
-    bind('mg.cgApply', 'cg.apply', { 0: G0, 1: b.cellType, 2: b.pressure, 8: b.phiAcc, 11: C.p, 12: C.q, 14: C.scalars });
+    bind('mg.cgApply', 'cg.apply', { 0: G0, 1: b.cellType, 2: b.pressure, 8: b.phiAcc, 11: C.p, 12: C.q, 14: C.scalars, 24: this.faceWeight });
     bind('mg.cgUpdateXR', 'cg.updateXR', { 0: G0, 2: b.pressure, 9: C.r, 10: C.z, 11: C.p, 12: C.q, 14: C.scalars, 15: C.zPrev });
-    bind('integrateBodies', 'integrateBodies', { 0: P, 10: B, 11: BF, 17: this.bodyForceLast, 16: this.bodySurfaceForce });
-    bind('g2p', 'g2p', { 0: P, 1: this.particles, 3: b.cellCount, 4: b.faceVel, 7: b.cellType, 8: b.phiAcc, 10: B, 12: b.faceVelOld });
+    bind('integrateBodies', 'integrateBodies', { 0: P, 10: B, 11: BF, 17: this.bodyForceLast, 16: this.bodySurfaceForce, 23: this.poseBuffer, 26: this.shapeSamples });
+    bind('g2p', 'g2p', { 0: P, 1: this.particles, 3: b.cellCount, 4: b.faceVel, 7: b.cellType, 8: b.phiAcc, 10: B, 12: b.faceVelOld, ...shape });
     this.groups.set('surfaceHeight', this.device.createBindGroup({ label: 'apic surface height', layout: this.pipelines.get('surfaceHeight')!.getBindGroupLayout(0), entries: [
       { binding: 0, resource: { buffer: P } }, { binding: 7, resource: { buffer: b.cellType } },
       { binding: 8, resource: { buffer: b.phiAcc } }, { binding: 13, resource: this.surfaceTexture.createView() },
@@ -490,6 +528,17 @@ export class ApicSim3d {
     const t = target ? toCells(this.layout, target) : center;
     return new Float32Array([...center, r / dx, ...velocity, 1, k, BODY_RESTITUTION, held ? 1 : 0, spec.visual ?? 0, ...t, 12, ...spec.colourLinear, spec.densityKgPerM3]);
   }
+  /** Upright pose at rest; shape id = drawn shape when its baked field is loaded, else the sphere. */
+  private poseRecord(visual: number): Float32Array {
+    const shape = this.shapes && visual >= 1 && visual <= this.shapes.count ? visual : 0;
+    const offset = SHAPE_MASS_OFFSET[shape] ?? [0, 0, 0];
+    const centroid = shape ? Array.from(this.shapes!.inertia.slice((shape - 1) * 9, shape * 9)) : [0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4];
+    // Parallel axis: inertia per unit mass about the centre of mass, displaced by `offset` from the centroid.
+    const d2 = offset[0] ** 2 + offset[1] ** 2 + offset[2] ** 2;
+    const inertia = centroid.map((value, index) => value + (index % 4 === 0 ? d2 : 0) - offset[Math.floor(index / 3)] * offset[index % 3]);
+    const inverse = invert3(inertia);
+    return new Float32Array([0, 0, 0, 1, 0, 0, 0, shape, ...inverse.slice(0, 3), offset[0], ...inverse.slice(3, 6), offset[1], ...inverse.slice(6, 9), offset[2]]);
+  }
   private writeSlot(slot: number, record: Float32Array): void {
     this.device.queue.writeBuffer(this.bodyBuffer, slot * BODY_STRIDE_BYTES, record);
   }
@@ -504,6 +553,7 @@ export class ApicSim3d {
     if (slot >= MAX_BODIES) return refusal('budget', `At most ${MAX_BODIES} bodies`);
     this.bodySpecs[slot] = { ...spec, held: false };
     this.writeSlot(slot, this.bodyRecord(spec, false, null));
+    this.device.queue.writeBuffer(this.poseBuffer, slot * POSE_BYTES, this.poseRecord(spec.visual ?? 0));
     this.bodySlots = Math.max(this.bodySlots, slot + 1);
     this.writeParams(0);
     return success(slot);
@@ -517,6 +567,7 @@ export class ApicSim3d {
     if (!current) return refusal('invalid-input', 'Unknown body');
     if (change.remove) {
       this.writeSlot(slot, new Float32Array(BODY_STRIDE_BYTES / 4));
+      this.device.queue.writeBuffer(this.poseBuffer, slot * POSE_BYTES, new Float32Array(POSE_BYTES / 4));
       delete this.bodySpecs[slot];
       return success(undefined);
     }
@@ -564,11 +615,28 @@ export class ApicSim3d {
     return out;
   }
 
-  bodyView(): BodyBufferView { return { buffer: this.bodyBuffer, slots: this.bodySlots }; }
+  /** Orientation (quaternion xyzw) and angular velocity (rad/s) of each active slot, read back from the GPU. */
+  async readPoses(): Promise<{ readonly slot: number; readonly orientation: readonly [number, number, number, number]; readonly angularRadPerSecond: Vec3; readonly shape: number }[]> {
+    if (!this.bodySlots) return [];
+    const staging = this.device.createBuffer({ size: this.bodySlots * POSE_BYTES, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    try {
+      const encoder = this.device.createCommandEncoder();
+      encoder.copyBufferToBuffer(this.poseBuffer, 0, staging, 0, staging.size);
+      this.device.queue.submit([encoder.finish()]);
+      await staging.mapAsync(GPUMapMode.READ);
+      const data = new Float32Array(staging.getMappedRange().slice(0)); staging.unmap();
+      return Array.from({ length: this.bodySlots }, (_, slot) => slot).filter(slot => this.bodySpecs[slot]).map(slot => {
+        const o = slot * POSE_BYTES / 4;
+        return { slot, orientation: [data[o], data[o + 1], data[o + 2], data[o + 3]] as const, angularRadPerSecond: [data[o + 4], data[o + 5], data[o + 6]] as Vec3, shape: data[o + 7] };
+      });
+    } finally { staging.destroy(); }
+  }
+
+  bodyView(): BodyBufferView { return { buffer: this.bodyBuffer, slots: this.bodySlots, poses: this.poseBuffer }; }
 
   /** Fixed-order max divergence after projection; optional CPU oracle, never encoded in the product's timestep. */
   async readDivergenceResidual(withCpuOracle = false) {
-    const sources = [this.divergenceBuffer, ...(withCpuOracle ? [this.buffers.faceVel, this.buffers.rhs, this.buffers.cellType] : [])];
+    const sources = [this.divergenceBuffer, ...(withCpuOracle ? [this.buffers.faceVel, this.buffers.rhs, this.buffers.cellType, this.faceWeight, this.faceSolid] : [])];
     const staging = sources.map(source => this.device.createBuffer({ size: source.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }));
     try {
       const encoder = this.device.createCommandEncoder(), pass = encoder.beginComputePass({ label: 'read-only divergence diagnostic' });
@@ -585,12 +653,15 @@ export class ApicSim3d {
       let cpuOracleError: number | null = null;
       if (withCpuOracle) {
         const velocities = new Float32Array(data[1]), rhs = new Float32Array(data[2]), types = new Uint32Array(data[3]);
+        const weights = new Float32Array(data[4]), solids = new Float32Array(data[5]);
+        // Same cut-face divergence as cutDivergence() in apic3d.wgsl: mix(solid, fluid, open fraction).
+        const cut = (index: number) => Math.fround(solids[index] + Math.fround(weights[index] * Math.fround(velocities[index] - solids[index])));
         const [nx, ny] = this.layout.dims, fx = nx + 1, fy = ny + 1, strides = [1, fx, fx * fy];
         let cpuAfter = 0, cpuBefore = 0;
         for (let i = 0; i < this.cells; i++) if (types[i] === 1) {
           const x = i % nx, y = Math.floor(i / nx) % ny, z = Math.floor(i / (nx * ny)), face = x + fx * (y + fy * z);
           let divergence = 0;
-          for (let a = 0; a < 3; a++) divergence = Math.fround(divergence + Math.fround(velocities[4 * (face + strides[a]) + a] - velocities[4 * face + a]));
+          for (let a = 0; a < 3; a++) divergence = Math.fround(divergence + Math.fround(cut(4 * (face + strides[a]) + a) - cut(4 * face + a)));
           cpuAfter = Math.max(cpuAfter, Math.abs(divergence)); cpuBefore = Math.max(cpuBefore, Math.fround(Math.abs(rhs[i]) * Math.fround(this.dtSubstep)));
         }
         cpuOracleError = Math.max(Math.abs(maxAfter - cpuAfter), Math.abs(maxBefore - cpuBefore));
@@ -678,14 +749,19 @@ export class ApicSim3d {
       return copy;
     };
     const ticks = this.ticks;
-    return { ticks, particles: await read(this.particles), pressure: await read(this.buffers.pressure), bodies: await read(this.bodyBuffer) };
+    const [bodies, poses] = [await read(this.bodyBuffer), await read(this.poseBuffer)];
+    const joined = new Uint8Array(bodies.byteLength + poses.byteLength); joined.set(new Uint8Array(bodies)); joined.set(new Uint8Array(poses), bodies.byteLength);
+    return { ticks, particles: await read(this.particles), pressure: await read(this.buffers.pressure), bodies: joined.buffer };
   }
 
   restore(state: { readonly ticks: number; readonly particles: ArrayBuffer; readonly pressure: ArrayBuffer; readonly bodies?: ArrayBuffer }): Result<void> {
     if (state.particles.byteLength !== this.particles.size || state.pressure.byteLength !== this.buffers.pressure.size) return refusal('invalid-input', 'Snapshot does not match this layout');
     this.device.queue.writeBuffer(this.particles, 0, state.particles);
     this.device.queue.writeBuffer(this.buffers.pressure, 0, state.pressure);
-    if (state.bodies) this.device.queue.writeBuffer(this.bodyBuffer, 0, state.bodies);
+    if (state.bodies) {
+      this.device.queue.writeBuffer(this.bodyBuffer, 0, state.bodies, 0, Math.min(state.bodies.byteLength, this.bodyBuffer.size));
+      if (state.bodies.byteLength >= this.bodyBuffer.size + this.poseBuffer.size) this.device.queue.writeBuffer(this.poseBuffer, 0, state.bodies, this.bodyBuffer.size, this.poseBuffer.size);
+    }
     this.ticks = state.ticks;
     this.pendingImpulses = [];
     this.clearSurface(); // Derived fields are rebuilt by the next quantum; never render pre-restore heights.
@@ -695,7 +771,9 @@ export class ApicSim3d {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer, this.bodyForceLast, ...this.pressureExt, this.bodySurfaceForce, this.divergenceBuffer, ...Object.values(this.sortBuffers)]) buffer.destroy();
+    for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer, this.bodyForceLast, ...this.pressureExt, this.bodySurfaceForce, this.divergenceBuffer, ...Object.values(this.sortBuffers),
+      this.poseBuffer, this.shapeSamples, this.faceWeight, this.faceSolid]) buffer.destroy();
+    this.shapeField.destroy();
     for (const buffer of Object.values(this.cgBuffers)) buffer.destroy();
     if (this.profiler) { this.profiler.querySet.destroy(); this.profiler.resolve.destroy(); this.profiler.staging.destroy(); }
     for (const level of this.mgBuffers) for (const buffer of level.params) buffer.destroy();

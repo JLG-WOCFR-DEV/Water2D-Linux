@@ -8,9 +8,13 @@ Unit space: the solver's sphere proxy has radius 1. Each shape has (about) the v
 on screen matches what floats in the simulation. Product axes, Y up: product (x, y, z) is Blender (x, -z, y).
 
 Output `bodies.sdf`, little endian:
-  'SDF1', u32 n, u32 count, f32 extent      (grid of n^3 cell centres over [-extent, extent]^3 per shape)
+  'SDF2', u32 n, u32 count, f32 extent, u32 samples   (grid of n^3 cell centres over [-extent, extent]^3 per shape)
   count * n^3 float16 signed distances (radius units, negative inside), x fastest, then product y, then product z
   count * n^3 uint8 material ids (nearest part): 0 duck yellow, 1 beak orange, 2 eye black, 3 oak, 4 stone
+  zero padding to a multiple of 4 bytes
+  count * samples * 8 float32 outer-surface samples: position xyz, area, outward normal xyz, 0 (product axes, unit radius)
+  count * 9 float32 inertia per unit mass about the centroid, row major (unit radius, uniform density)
+The solver integrates pressure and torque over the samples and rotates the body with the inertia (S2).
 Shapes: 0 duck, 1 oak cube, 2 pebble. Sources are saved next to the output as bodies.blend.
 """
 import math
@@ -154,13 +158,108 @@ for index, parts in enumerate(shapes):
     print(f"shape {index}: volume {volume:.3f} (sphere {UNIT_SPHERE_VOLUME:.3f}), centroid {tuple(round(c, 3) for c in centroid)}")
     distances += field
     materials += ids
+SAMPLES = 256
+
+
+def blender_to_product(v):
+    return (v.x, v.z, -v.y)
+
+
+def surface_samples(parts):
+    """Area-weighted points of the union's outer surface: candidates inside another part are dropped."""
+    import random
+    rng = random.Random(7)
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    trees = [BVHTree.FromObject(obj, depsgraph) for obj, _ in parts]
+    triangles = []
+    for obj, _ in parts:
+        mesh = obj.evaluated_get(depsgraph).to_mesh()
+        mesh.calc_loop_triangles()
+        for tri in mesh.loop_triangles:
+            a, b, c = (mesh.vertices[i].co.copy() for i in tri.vertices)
+            triangles.append((a, b, c, tri.normal.copy(), tri.area))
+        obj.evaluated_get(depsgraph).to_mesh_clear()
+    total = sum(t[4] for t in triangles)
+    cumulative, running = [], 0.0
+    for t in triangles:
+        running += t[4]
+        cumulative.append(running)
+    import bisect
+    kept, tried = [], 0
+    while len(kept) < 8 * SAMPLES and tried < 200000:
+        tried += 1
+        a, b, c, normal, _ = triangles[bisect.bisect_left(cumulative, rng.random() * total)]
+        u, v = rng.random(), rng.random()
+        if u + v > 1:
+            u, v = 1 - u, 1 - v
+        point = a + (b - a) * u + (c - a) * v
+        outer = True
+        for tree in trees:
+            location, n2, _, distance = tree.find_nearest(point)
+            if location is not None and distance > 1e-4 and (point - location).dot(n2) < 0:
+                outer = False
+                break
+        if outer:
+            kept.append((point, normal))
+    outer_area = total * len(kept) / tried
+    chosen = kept[::max(1, len(kept) // SAMPLES)][:SAMPLES]
+    return [(blender_to_product(p), outer_area / len(chosen), blender_to_product(n)) for p, n in chosen]
+
+
+def inertia_per_mass(field):
+    """(1/V) integral of (|x|^2 I - x x^T) over the inside cells, about the origin (the centroid), product axes."""
+    cell = 2 * extent / n
+    tensor = [[0.0] * 3 for _ in range(3)]
+    count = 0
+    for index, value in enumerate(field):
+        if value >= 0:
+            continue
+        i, j, k = index % n, (index // n) % n, index // (n * n)
+        x = [-extent + (c + 0.5) * cell for c in (i, j, k)]
+        r2 = sum(v * v for v in x)
+        for a in range(3):
+            for b in range(3):
+                tensor[a][b] += (r2 if a == b else 0.0) - x[a] * x[b]
+        count += 1
+    return [tensor[a][b] / count for a in range(3) for b in range(3)]
+
+
+def exact_for_linear_pressure(samples, volume):
+    """Smallest relative change of the sample areas that makes the quadrature exact for any linear pressure field:
+    sum(n A) = 0 and sum(x_a n_b A) = V delta_ab (divergence theorem). Random samples miss both by a few percent, which
+    turns the depth pressure into a spurious force on a submerged shape."""
+    import numpy as np
+    pos = np.array([s[0] for s in samples]); area = np.array([s[1] for s in samples]); nrm = np.array([s[2] for s in samples])
+    rows = [nrm[:, b] * area for b in range(3)] + [pos[:, a] * nrm[:, b] * area for a in range(3) for b in range(3)]
+    contributions = np.array(rows)
+    target = np.array([0.0, 0.0, 0.0] + [volume if a == b else 0.0 for a in range(3) for b in range(3)])
+    delta = contributions.T @ np.linalg.lstsq(contributions @ contributions.T, target - contributions.sum(axis=1), rcond=None)[0]
+    delta = np.clip(delta, -0.8, 4.0)
+    return [(s[0], float(s[1] * (1 + d)), s[2]) for s, d in zip(samples, delta)]
+
+
+samples, inertia = [], []
+for index, parts in enumerate(shapes):
+    field_volume, _ = volume_and_centroid(distances[index * n ** 3:(index + 1) * n ** 3])
+    shape_volume = mesh_volume(parts[0][0]) if len(parts) == 1 else field_volume
+    shape_samples = exact_for_linear_pressure(surface_samples(parts), shape_volume)
+    assert len(shape_samples) == SAMPLES, len(shape_samples)
+    samples += shape_samples
+    shape_inertia = inertia_per_mass(distances[index * n ** 3:(index + 1) * n ** 3])
+    inertia += shape_inertia
+    print(f"shape {index}: surface {sum(s[1] for s in shape_samples):.3f}, inertia diag {[round(shape_inertia[k], 3) for k in (0, 4, 8)]}")
+
 for index, parts in enumerate(shapes):  # lay the three shapes side by side in the saved .blend only
     for obj, _ in parts:
         obj.location.y += 3.0 * index
 
 with open(os.path.join(out_dir, "bodies.sdf"), "wb") as out:
-    out.write(b"SDF1" + struct.pack("<IIf", n, len(shapes), extent))
+    out.write(b"SDF2" + struct.pack("<IIfI", n, len(shapes), extent, SAMPLES))
     out.write(struct.pack(f"<{len(distances)}e", *distances))
     out.write(bytes(materials))
+    out.write(bytes((-out.tell()) % 4))
+    for position, area, normal in samples:
+        out.write(struct.pack("<8f", *position, area, *normal, 0.0))
+    out.write(struct.pack(f"<{len(inertia)}f", *inertia))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join("artifacts", "blender", "bodies.blend")))
 print("baked", len(shapes), "shapes at", n, "per axis")

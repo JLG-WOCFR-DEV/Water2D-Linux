@@ -1,7 +1,8 @@
-import { ApicSim3d, BODY_SURFACE_SAMPLES, PARTICLE_STRIDE_BYTES, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
+import { ApicSim3d, BODY_SURFACE_SAMPLES, PARTICLE_STRIDE_BYTES, QUANTUM_SECONDS, SHAPE_MASS_OFFSET } from '../liquid/apic/ApicSim3d';
 import { DEFAULT_TIER, TIERS, type ApicTier } from '../liquid/apic/layout';
 import { chooseTier } from '../liquid/tier';
 import { productBaseScene } from '../liquid/productTank';
+import { loadBakedBodies } from '../render/core/bodies/visuals';
 import { remotePhiSurface, submergedSphereVolume, voxelVolumeDiagnostic } from '../liquid/apic/bodyGeometry';
 import { interpolate, MARTIN_MOYCE, percentile, sloshPeriod, zeroCrossingPeriod } from '../liquid/spike/scenes';
 
@@ -426,6 +427,46 @@ async function profileKernels(device: GPUDevice, count: number) {
       wallMsPerQuantumProfiled: wall / quanta, dispatchesPerQuantum: kernels.reduce((sum, k) => sum + k.dispatchesPerQuantum, 0), kernels };
   } finally { sim.dispose(); }
 }
+/** S2: baked shapes floating at several densities; immersed volume of the oriented shape against the density ratio. */
+async function shapes(device: GPUDevice, count: number) {
+  const baked = await loadBakedBodies();
+  if (!baked) throw new Error('Baked shapes unavailable');
+  const rows = [];
+  const rotate = (q: readonly number[], v: readonly number[]) => {
+    const [x, y, z, w] = q, t = [2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])];
+    return [v[0] + w * t[0] + (y * t[2] - z * t[1]), v[1] + w * t[1] + (z * t[0] - x * t[2]), v[2] + w * t[2] + (x * t[1] - y * t[0])];
+  };
+  const cells = baked.n ** 3, step = 2 * baked.extent / baked.n;
+  const half = (h: number) => { const sign = h >> 15 ? -1 : 1, e = (h >> 10) & 31, m = h & 1023; return sign * (e ? 2 ** (e - 15) * (1 + m / 1024) : 2 ** -14 * m / 1024); };
+  for (const [visual, name, radius] of [[1, 'duck', 0.04], [2, 'cube', 0.03], [3, 'pebble', 0.03]] as const) {
+    for (const density of [300, 600, 900, 2700]) {
+      const created = await ApicSim3d.create(device, productBaseScene(), measurementTier(count), baked);
+      if (!created.ok) throw new Error(created.detail);
+      const sim = created.value;
+      try {
+        const added = sim.addBody({ centerMetres: [0, 0.26, 0], radiusMetres: radius, densityKgPerM3: density, colourLinear: [0.6, 0.4, 0.2], visual });
+        if (!added.ok) throw new Error(added.detail);
+        await advance(device, sim, Math.round(8 / QUANTUM_SECONDS));
+        const [body] = await sim.readBodies(), [pose] = await sim.readPoses();
+        const surface = remotePhiSurface(await sim.readCellPhi(), sim.layout, radius * 1.5).meanM;
+        let inside = 0, below = 0;
+        for (let i = 0; i < cells; i++) {
+          if (half(baked.distances[(visual - 1) * cells + i]) >= 0) continue;
+          const q = [i % baked.n, Math.floor(i / baked.n) % baked.n, Math.floor(i / baked.n ** 2)].map(c => -baked.extent + (c + 0.5) * step);
+          const offset = SHAPE_MASS_OFFSET[visual]; // body position is the ballasted centre of mass
+          const y = body.centerMetres[1] + rotate(pose.orientation, q.map((value, axis) => value - offset[axis]))[1] * radius;
+          inside++; if (y < surface) below++;
+        }
+        const expected = Math.min(1, density / 998.2), fraction = below / inside;
+        rows.push({ shape: name, density, radiusM: radius, immersedFraction: fraction, expectedFraction: expected,
+          relativeError: density < 998.2 ? Math.abs(fraction - expected) / expected : null, onFloor: body.centerMetres[1] < radius * 1.4,
+          speedMs: Math.hypot(...body.velocityMPerSecond), angularRadPerSecond: Math.hypot(...pose.angularRadPerSecond),
+          upright: rotate(pose.orientation, [0, 1, 0])[1], finite: [...body.centerMetres, ...pose.orientation].every(Number.isFinite) });
+      } finally { sim.dispose(); }
+    }
+  }
+  return rows;
+}
 async function determinism(device: GPUDevice, withBodies = false, tiers?: readonly [ApicTier, ApicTier]) {
   const run = async (tier: ApicTier) => {
     const created = await ApicSim3d.create(device, productBaseScene(), tier);
@@ -475,6 +516,9 @@ async function main() {
     const profiles = [];
     for (const count of counts) profiles.push(await profileKernels(device, count));
     return { status: errors.length ? 'fail' : 'done', profiles, errors };
+  }
+  if (params.get('scenario') === 'shapes') {
+    return { status: errors.length ? 'fail' : 'done', shapes: await shapes(device, counts[0]), errors };
   }
   if (params.get('scenario') === 'hotspots') {
     return { status: errors.length ? 'fail' : 'done', hotspots: await hotspots(device, counts[0]), errors };

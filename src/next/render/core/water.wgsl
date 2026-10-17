@@ -51,6 +51,18 @@ struct Diffuse { pos: vec4f, vel: vec4f } // xyz m, remaining life s; xyz m/s, k
 @group(0) @binding(13) var<storage, read_write> diffuseCursor: atomic<u32>;
 @group(0) @binding(14) var sceneDepth: texture_2d<f32>;
 @group(0) @binding(15) var<storage, read> diffuseRead: array<Diffuse>;
+// S2 orientations from the solver (apic3d.wgsl Pose): quaternion body frame to world, angular velocity and shape id.
+struct Pose { orientation: vec4f, angular: vec4f, inverseInertia0: vec4f, inverseInertia1: vec4f, inverseInertia2: vec4f }
+@group(0) @binding(16) var<storage, read> poses: array<Pose, 8>;
+fn quatRotate(q: vec4f, v: vec3f) -> vec3f { let t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
+// Body-frame point (radius units) of world point p for body i.
+fn bodyLocal(i: u32, p: vec3f) -> vec3f {
+  let b = bodies[i];
+  let q = poses[i].orientation;
+  let pose = poses[i];
+  let offset = vec3f(pose.inverseInertia0.w, pose.inverseInertia1.w, pose.inverseInertia2.w); // ballast: centre of mass minus centroid
+  return quatRotate(vec4f(-q.xyz, select(q.w, 1.0, dot(q, q) < 0.5)), p - bodyCentre(b)) / bodyRadius(b) + offset;
+}
 
 const WATER_IOR = 1.333;
 const SPLAT_SCALE = 1024.0;
@@ -162,7 +174,7 @@ fn dielectricFresnel(cosine: f32, n1: f32, n2: f32) -> f32 {
   return r0 + (1.0 - r0) * pow(1.0 - clamp(cosine, 0.0, 1.0), 5.0);
 }
 // ---------- bodies: sphere proxies drawn as baked shapes (duck, oak cube, pebble) ----------
-const SHAPE_BOUND = 1.45; // radius units: every baked shape fits in this sphere
+const SHAPE_BOUND = 1.8; // radius units from the centre of mass: every baked shape, ballast offset included, fits in it
 fn bodyCentre(b: Body) -> vec3f { return F.particle.xyz + b.posRadius.xyz * F.particle.w; }
 fn bodyRadius(b: Body) -> f32 { return b.posRadius.w * F.particle.w; }
 fn bodyVisual(b: Body) -> u32 {
@@ -212,7 +224,7 @@ fn bodyHit(origin: vec3f, direction: vec3f) -> vec2f {
     if (span.x > span.y || span.y < 1e-5 || span.x >= best.x) { continue; }
     var t = max(span.x, 1e-5);
     for (var k = 0; k < 64; k++) {
-      let d = shapeDistance(visual, (origin + direction * t - c) / r) * r;
+      let d = shapeDistance(visual, bodyLocal(i, origin + direction * t)) * r;
       if (d < 0.0015 * r) { if (t < best.x) { best = vec2f(t, f32(i)); } break; }
       t += max(d, 0.004 * r);
       if (t > span.y || t >= best.x) { break; }
@@ -233,7 +245,7 @@ fn bodyShadow(p: vec3f, light: vec3f) -> f32 {
     let visual = bodyVisual(b);
     var t = max(span.x, 0.002);
     for (var k = 0; k < 32; k++) {
-      let d = shapeDistance(visual, (p + light * t - c) / r) * r;
+      let d = shapeDistance(visual, bodyLocal(i, p + light * t)) * r;
       visibility = min(visibility, clamp(4.0 * d / t, 0.0, 1.0));
       if (d < 0.001 * r) { visibility = 0.0; break; }
       t += max(d, 0.01 * r);
@@ -345,8 +357,9 @@ fn shadeFrame(normal: vec3f, direction: vec3f) -> vec3f {
 fn shadeBody(index: u32, point: vec3f, direction: vec3f) -> vec3f {
   let b = bodies[index];
   let visual = bodyVisual(b);
-  let q = (point - bodyCentre(b)) / bodyRadius(b);
-  let n = shapeNormal(visual, q);
+  let q = bodyLocal(index, point);
+  let orientation = poses[index].orientation;
+  let n = quatRotate(select(orientation, vec4f(0.0, 0.0, 0.0, 1.0), dot(orientation, orientation) < 0.5), shapeNormal(visual, q));
   let surface = shapeSurface(b, visual, q);
   let fresnel = surface.gloss + (1.0 - surface.gloss) * pow(1.0 - clamp(dot(-direction, n), 0.0, 1.0), 5.0);
   return surface.albedo * diffuseLight(n) * (1.0 - fresnel) + environmentRadiance(reflect(direction, n)) * fresnel;
