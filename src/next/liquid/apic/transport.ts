@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../contracts/common';
 
 /** Internal APIC transport choices. Momentum transfer stays APIC/FLIP; only marker trajectories vary. */
-export const APIC_TRANSPORT_MODELS = ['particle-euler', 'grid-rk2', 'compatible-rk2', 'cell-rk2'] as const;
+export const APIC_TRANSPORT_MODELS = ['particle-euler', 'grid-rk2', 'compatible-rk2', 'cell-rk2', 'cell-exact'] as const;
 export type ApicTransportModel = typeof APIC_TRANSPORT_MODELS[number];
 /** Flags keep the existing 112-byte uniform ABI and surface-force bit; no public liquid API changes. */
 export function packApicOptions(surfaceForce: boolean, transport: ApicTransportModel = 'particle-euler'): number {
@@ -25,7 +25,7 @@ function linear(x: number) {
 export function sampleMacVelocity(point: Vec3, field: MacFaceField, model: GridTransportModel): Vec3 {
   const out = [0, 0, 0];
   for (let component = 0; component < 3; component++) {
-    if (model === 'cell-rk2') {
+    if (model === 'cell-rk2' || model === 'cell-exact') {
       const cell = point.map(Math.floor), fraction = point[component] - cell[component];
       const right = [...cell]; right[component]++;
       out[component] = (1 - fraction) * field(cell as unknown as Vec3, component) + fraction * field(right as unknown as Vec3, component);
@@ -50,4 +50,34 @@ export function advanceMarker(point: Vec3, dt: number, velocity: (point: Vec3) =
   const second = velocity(midpoint);
   if (![...first, ...second].every(Number.isFinite)) throw new RangeError('Non-finite marker velocity');
   return point.map((x, a) => x + dt * second[a]) as unknown as Vec3;
+}
+
+/** Reference seam for exact trajectories through the piecewise affine MAC cell field. */
+export function advanceMacCell(point: Vec3, dt: number, field: MacFaceField): Vec3 {
+  if (!(dt > 0) || !Number.isFinite(dt) || !point.every(Number.isFinite)) throw new RangeError('Invalid marker step');
+  const p = [...point], cell = point.map(Math.floor);
+  let remaining = dt;
+  for (let segment = 0; segment < 32 && remaining > 0; segment++) {
+    const low = [0, 1, 2].map(a => field(cell as unknown as Vec3, a));
+    const slope = low.map((v, a) => { const right = [...cell]; right[a]++; return field(right as unknown as Vec3, a) - v; });
+    const velocity = low.map((v, a) => v + slope[a] * (p[a] - cell[a]));
+    if (![...slope, ...velocity].every(Number.isFinite)) throw new RangeError('Non-finite marker velocity');
+    let time = remaining, crossed = -1;
+    for (let a = 0; a < 3; a++) {
+      if (Math.abs(velocity[a]) < 1e-14) continue;
+      const target = cell[a] + Number(velocity[a] > 0), distance = target - p[a];
+      const ratio = slope[a] * distance / velocity[a];
+      if (ratio <= -1) continue; // approaches a zero of the velocity before reaching this face
+      const exit = Math.abs(slope[a]) < 1e-10 ? distance / velocity[a] : Math.log1p(ratio) / slope[a];
+      if (exit >= -1e-12 && exit < time) { time = Math.max(0, exit); crossed = a; }
+    }
+    for (let a = 0; a < 3; a++) p[a] += velocity[a] * (Math.abs(slope[a]) < 1e-10 ? time : Math.expm1(slope[a] * time) / slope[a]);
+    remaining -= time;
+    if (crossed < 0) return p as unknown as Vec3;
+    const direction = velocity[crossed] > 0 ? 1 : -1;
+    p[crossed] = cell[crossed] + Number(direction > 0);
+    cell[crossed] += direction;
+  }
+  if (remaining > 0) throw new RangeError('Marker crossed more than 32 cells in one substep');
+  return p as unknown as Vec3;
 }

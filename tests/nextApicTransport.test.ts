@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Vec3 } from '../src/next/contracts/common';
-import { APIC_TRANSPORT_MODELS, advanceMarker, packApicOptions, sampleMacVelocity, type MacFaceField } from '../src/next/liquid/apic/transport';
+import { APIC_TRANSPORT_MODELS, advanceMacCell, advanceMarker, packApicOptions, sampleMacVelocity, type MacFaceField } from '../src/next/liquid/apic/transport';
 
 const potential = (i: number, j: number, k: number) => Math.sin(0.71 * i + 0.17 * k) * Math.cos(0.53 * j) + 0.1 * Math.sin(1.3 * i - 0.9 * j);
 // A fake discrete curl: its MAC divergence cancels algebraically before any interpolation.
@@ -59,4 +59,28 @@ it('keeps surface traction independent of the selected transport and rejects unk
   expect(packApicOptions(true)).toBe(1);
   expect(() => packApicOptions(false, 'invalid' as never)).toThrow(RangeError);
   expect(() => advanceMarker([0, 0, 0], NaN, () => [0, 0, 0])).toThrow(RangeError);
+});
+
+it('preserves volume through MAC cell crossings rather than applying midpoint across tangential jumps', () => {
+  for (const p of points) {
+    const dt = 0.4, epsilon = 1e-6;
+    const columns = [0, 1, 2].map(a => {
+      const lo = [...p], hi = [...p]; lo[a] -= epsilon; hi[a] += epsilon;
+      const l = advanceMacCell(lo as unknown as Vec3, dt, curlFake), h = advanceMacCell(hi as unknown as Vec3, dt, curlFake);
+      return h.map((v, b) => (v - l[b]) / (2 * epsilon));
+    });
+    const [a, b, c] = columns;
+    const determinant = a[0] * (b[1] * c[2] - b[2] * c[1]) - b[0] * (a[1] * c[2] - a[2] * c[1]) + c[0] * (a[1] * b[2] - a[2] * b[1]);
+    expect(determinant).toBeCloseTo(1, 7);
+  }
+});
+
+it('matches the exponential affine flow across cells and handles negative crossings from an exact face', () => {
+  const field: MacFaceField = (n, a) => a === 0 ? 0.8 + 0.3 * n[0] : a === 1 ? 0.6 - 0.3 * n[1] : 0.2;
+  for (const p of [...points, [1, 2, 3] as const]) {
+    const dt = 0.4, expected = [(p[0] + 0.8 / 0.3) * Math.exp(0.3 * dt) - 0.8 / 0.3, (p[1] - 2) * Math.exp(-0.3 * dt) + 2, p[2] + 0.2 * dt];
+    advanceMacCell(p, dt, field).forEach((v, a) => expect(v).toBeCloseTo(expected[a], 12));
+    const translation = [-2, 1, -0.25];
+    advanceMacCell(p, 1.1, (_n, a) => translation[a]).forEach((v, a) => expect(v).toBeCloseTo(p[a] + 1.1 * translation[a], 12));
+  }
 });
