@@ -1,5 +1,6 @@
 import { refusal, success, type Aabb, type Result, type Vec3 } from '../../contracts/common';
 import type { SceneDoc4 } from '../../scene-v2/types';
+import type { ApicTransportModel } from './transport';
 
 /** Pure layout of the APIC backend (V2-10): grid from SI scene, deterministic particle seed. */
 export const PARTICLES_PER_CELL = 8;
@@ -19,6 +20,8 @@ export interface ApicTier {
   readonly surfaceFlipRatio?: number;
   /** Pressure integration geometry; the old faces model remains an explicit diagnostic control. */
   readonly bodyForceModel?: 'faces' | 'surface';
+  /** Creation-time marker advection scheme; absent keeps the published particle-Euler diagnostic control. */
+  readonly transportModel?: ApicTransportModel;
 }
 // M2, M4/Metal 2026-10-17, 64k: T=1.05565 s, amplitude ratio 0.70886 (uniform 0.5: 0.65116).
 // 80/160 sweeps do not improve the period; keep 40. Measured curves: output/v2-11c/.
