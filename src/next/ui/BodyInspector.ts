@@ -49,8 +49,10 @@ export function selectionView(selectedId: string | null, bodies: readonly Pick<B
 export function bodyListLabel(body: BodyInfo, index: number, liquidDensity: number, locale: Locale, definitions: readonly SolidDef[]): string {
   const material = definitions.find(definition => definition.densityKgPerM3.value === body.densityKgPerM3);
   const density = new Intl.NumberFormat(localeTag(locale), { maximumFractionDigits: 3 }).format(body.densityKgPerM3);
-  const name = localized(inspectorCopy.ballNumber, locale).replace('{number}', String(index + 1));
-  const matter = material?.name[locale] ?? `${localized(inspectorCopy.custom, locale)} (${density} kg/m³)`;
+  const names = { ball: inspectorCopy.ballNumber, duck: inspectorCopy.duckNumber, cube: inspectorCopy.cubeNumber, pebble: inspectorCopy.pebbleNumber } as const;
+  const name = localized(names[body.kind ?? 'ball'], locale).replace('{number}', String(index + 1));
+  const custom = body.kind === 'duck' ? localized(inspectorCopy.hollowRubber, locale) : localized(inspectorCopy.custom, locale);
+  const matter = material?.name[locale] ?? `${custom} (${density} kg/m³)`;
   const prediction = localized(inspectorCopy[floatPrediction(body.densityKgPerM3, liquidDensity)], locale);
   return `${name} · ${matter} · ${prediction}`;
 }

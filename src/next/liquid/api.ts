@@ -40,7 +40,10 @@ export interface BodyInfo {
   readonly massKg: number;
   readonly densityKgPerM3: number;
   readonly held: boolean;
+  /** What the object looks like (phase 3); omitted means a ball. */
+  readonly kind?: BodyKind;
 }
+export type BodyKind = 'ball' | 'duck' | 'cube' | 'pebble';
 
 export interface LiquidStatus {
   readonly phase: LiquidPhase;
@@ -75,6 +78,9 @@ export interface AddBodyRequest {
   readonly densityKgPerM3: number;
   /** Omitted: the runtime drops the body above the tank centre. */
   readonly positionMetres?: Vec3;
+  /** Catalogue or scene material, which picks the drawn shape (duck, cube, pebble); omitted keeps a sphere. */
+  readonly materialId?: string;
+  readonly colourLinear?: Vec3;
 }
 
 export interface FieldSpec {

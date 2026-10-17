@@ -88,29 +88,19 @@ export function TimeBar({ runtime, capabilities }: { runtime: LiquidRuntimeHandl
     return () => window.removeEventListener('keydown', keydown);
   }, [runtime, capabilities, locale]);
 
-  const rateKey = (event: KeyboardEvent, current: PlaybackRate) => {
-    let index = PLAYBACK_RATES.indexOf(current);
-    if (event.key === 'ArrowRight') index = (index + 1) % PLAYBACK_RATES.length;
-    else if (event.key === 'ArrowLeft') index = (index + PLAYBACK_RATES.length - 1) % PLAYBACK_RATES.length;
-    else if (event.key === 'Home') index = 0;
-    else if (event.key === 'End') index = PLAYBACK_RATES.length - 1;
-    else return;
-    event.preventDefault(); rate(PLAYBACK_RATES[index]);
-    (event.currentTarget as HTMLButtonElement).parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[index]?.focus();
-  };
+  // One button cycles ×1 → ×½ → ×¼ → ×⅒ (phase 3 short bar); the arrow-key shortcuts still step through the rates.
+  const nextRate = () => rate(PLAYBACK_RATES[(PLAYBACK_RATES.indexOf(runtime.time().rate) + 1) % PLAYBACK_RATES.length]);
   const offset = preview === null ? null : rewindTarget(scrub.current?.available ?? controls.available, preview);
   return h('section', { class: 'time-bar', 'aria-label': text('controls') },
     h('div', { class: 'time-bar-main' },
       h('div', { class: 'time-bar-actions' },
         h('button', { type: 'button', disabled: !display.ready, 'aria-label': text(display.paused ? 'resume' : 'pause'), 'aria-keyshortcuts': 'Space', onClick: pause },
           h(Icon, { name: display.paused ? 'play' : 'pause' }), h('span', { class: 'time-bar-label' }, text(display.paused ? 'resume' : 'pause'))),
-        controls.rewindVisible && h('button', { type: 'button', disabled: !controls.stepBackEnabled, 'aria-label': text('stepBack'), 'aria-keyshortcuts': ',', onClick: back }, h(StepIcon, { back: true })),
-        h('button', { type: 'button', disabled: !controls.stepEnabled, 'aria-label': text('step'), 'aria-keyshortcuts': '.', onClick: step }, h(StepIcon, { back: false }))),
-      h('div', { class: 'time-bar-rates', role: 'radiogroup', 'aria-label': text('speed') }, PLAYBACK_RATES.map(value => h('button', {
-        key: value, type: 'button', role: 'radio', disabled: !display.ready, 'aria-checked': display.rate === value,
-        'aria-label': rateAccessibleName(value, locale), tabIndex: display.rate === value ? 0 : -1,
-        onClick: () => rate(value), onKeyDown: (event: KeyboardEvent) => rateKey(event, value),
-      }, h('span', { 'aria-hidden': true }, rateLabel(value))))),
+        display.paused && controls.rewindVisible && h('button', { type: 'button', disabled: !controls.stepBackEnabled, 'aria-label': text('stepBack'), 'aria-keyshortcuts': ',', onClick: back }, h(StepIcon, { back: true })),
+        display.paused && h('button', { type: 'button', disabled: !controls.stepEnabled, 'aria-label': text('step'), 'aria-keyshortcuts': '.', onClick: step }, h(StepIcon, { back: false })),
+        h('button', { type: 'button', class: 'time-bar-rate', disabled: !display.ready, title: text('speed'),
+          'aria-label': `${text('speed')} : ${rateAccessibleName(display.rate, locale)}`, onClick: nextRate },
+        h('span', { 'aria-hidden': true }, rateLabel(display.rate)))),
       h('output', { class: 'time-bar-clock', role: 'timer', 'aria-live': 'off', 'aria-label': text('elapsed') }, formatSimTime(display.simSeconds, locale))),
     controls.rewindVisible && h('div', { class: 'time-bar-rewind' },
       h('label', { class: 'ui-sr-only', for: `${hintId}-range` }, text('rewind')),

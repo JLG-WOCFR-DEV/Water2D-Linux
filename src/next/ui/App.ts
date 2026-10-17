@@ -5,12 +5,13 @@ import { Toast } from './overlays';
 import { initializeUi, say, ui } from './state';
 import { PlayHome } from '../play/PlayHome';
 import { experienceRuntime, experienceScene, experienceState, loadExperiences, routeOf } from '../play/model';
-import { playCopy } from './copy';
+import { liquidWorkshopCopy } from './copy';
+import { WorkshopBanner } from './ExperiencesDrawer';
+import { productBaseScene } from '../liquid/productTank';
+import type { ExperienceTool } from '../content/schema';
 import './tokens.css';
 import './components.css';
 import './pages.css';
-import './workshop.css';
-import './water.css';
 
 function PlayExperienceRoute({ id }: { readonly id: string }) {
   const definition = useMemo(() => loadExperiences().find(experience => experience.id === id), [id]);
@@ -28,13 +29,28 @@ function PlayExperienceRoute({ id }: { readonly id: string }) {
   if (soon) {
     return h(PlayHome, { focusId: id });
   }
-  return h('div', null, h('div', { class: 'play-experience-banner' },
-    h('a', { href: '#/play' }, say(playCopy.backToExperiences.fr, playCopy.backToExperiences.en)),
-    h('strong', null, say(definition.title.fr, definition.title.en))), runtime === 'apic' && scene && LiquidWorkshop
+  return h('div', null, h(WorkshopBanner, { title: definition.title, currentId: definition.id }), runtime === 'apic' && scene && LiquidWorkshop
       ? h(LiquidWorkshop, { scene, title: definition.title, tools: definition.tools })
       : h('main', { id: 'main', tabIndex: -1, class: 'ui-workshop' }, h('div', { class: 'ui-water-state', role: 'status' },
         h('h1', null, say('Préparation du bassin', 'Preparing the tank')))));
 }
+
+/** Phase 3: the app opens on the water. A free workshop with every playable action; experiments are in the drawer. */
+const FREE_TOOLS: readonly ExperienceTool[] = ['stir', 'grab', 'orbit', 'ball', 'waves', 'gravity'];
+function FreeWorkshopRoute() {
+  const scene = useMemo(() => productBaseScene(), []);
+  const [LiquidWorkshop, setLiquidWorkshop] = useState<typeof import('./LiquidWorkshop').LiquidWorkshop | null>(null);
+  useEffect(() => {
+    let mounted = true;
+    void import('./LiquidWorkshop').then(module => { if (mounted) setLiquidWorkshop(() => module.LiquidWorkshop); });
+    return () => { mounted = false; };
+  }, []);
+  return h('div', null, h(WorkshopBanner, { title: liquidWorkshopCopy.workshopTitle, currentId: null }), LiquidWorkshop
+    ? h(LiquidWorkshop, { scene, title: liquidWorkshopCopy.workshopTitle, tools: FREE_TOOLS })
+    : h('main', { id: 'main', tabIndex: -1, class: 'ui-workshop' }, h('div', { class: 'ui-water-state', role: 'status' },
+      h('h1', null, say('Préparation du bassin', 'Preparing the tank')))));
+}
+const freeRoute = (hash: string) => hash === '' || hash === '#' || hash === '#/' || hash === '#/atelier';
 
 function App() {
   const [route, setRoute] = useState(location.hash);
@@ -48,7 +64,7 @@ function App() {
   return h('div', null, h('a', { href: '#main', class: 'ui-skip', onClick: (event: Event) => {
     event.preventDefault(); document.getElementById('main')?.focus();
   } }, say('Aller au contenu', 'Skip to content')),
-    route === '#/styleguide' ? h(Styleguide, null)
+    route === '#/styleguide' ? h(Styleguide, null) : freeRoute(route) ? h(FreeWorkshopRoute, null)
       : playRoute.kind === 'experience' ? h(PlayExperienceRoute, { id: playRoute.id }) : h(PlayHome, { focusId: returnFocusId }), h(Toast, null));
 }
 export function mountNextApp(): void {

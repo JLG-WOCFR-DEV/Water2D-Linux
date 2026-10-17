@@ -1,9 +1,8 @@
 import { h } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { ExperienceTool, SolidDef } from '../content/schema';
-import solidsDocument from '../content/solids.json';
+import type { ExperienceTool } from '../content/schema';
 import type { ToolPointerEvent } from '../contracts/tools';
-import { LIQUID_LIMITS, type LiquidCapability, type LiquidStatus, type LiquidTool, type PlaybackRate, type TimeControl } from '../liquid/api';
+import { LIQUID_LIMITS, type LiquidCapability, type LiquidStatus, type LiquidTool, type PlaybackRate } from '../liquid/api';
 import { LiquidRuntime } from '../liquid/runtime';
 import type { I18n } from '../params/types';
 import type { SceneDoc4 } from '../scene-v2/types';
@@ -14,6 +13,9 @@ import { TimeBar } from './TimeBar';
 import { inspectorCopy, liquidWorkshopCopy } from './copy';
 import { Dialog, Inspector } from './overlays';
 import { Icon } from './primitives';
+import { TRAY_OBJECTS, type TrayObject } from './objectTray';
+import { pinchStep } from './workshopGestures';
+import type { Vec2 } from '../contracts/common';
 import { notify, say } from './state';
 import './liquidWorkshop.css';
 
@@ -27,9 +29,16 @@ export type GravityPresetId = typeof GRAVITY_PRESETS[number]['id'];
 
 export type LiquidWorkshopTool = 'stir' | 'grab' | 'orbit' | 'ball' | 'waves' | 'gravity' | 'pause' | 'rate';
 type PointerTool = LiquidTool;
+const HINT_STORAGE_KEY = 'water2d.gestureHintSeen';
+/** Drop points walk a 4 x 2 pattern above the water so new objects do not land on one another. */
+export function dropPoint(tank: { readonly min: readonly number[]; readonly max: readonly number[] }, size: number, index: number): [number, number, number] {
+  const column = index % 4, row = Math.floor(index / 4) % 2;
+  const x = tank.min[0] + (tank.max[0] - tank.min[0]) * (0.2 + 0.2 * column), z = tank.min[2] + (tank.max[2] - tank.min[2]) * (row ? 0.65 : 0.35);
+  return [x, tank.max[1] - size * 1.5, z];
+}
+const readHintSeen = () => { try { return localStorage.getItem(HINT_STORAGE_KEY) === '1'; } catch { return false; } };
+const writeHintSeen = () => { try { localStorage.setItem(HINT_STORAGE_KEY, '1'); } catch { /* private mode: the hint simply returns */ } };
 const RATES: readonly PlaybackRate[] = [1, 0.5, 0.25, 0.1];
-const solids = solidsDocument.solids as readonly SolidDef[];
-const pin = solids.find(material => material.id === 'pin');
 const TOOL_HINTS = { stir: 'stirHint', grab: 'grabHint', orbit: 'orbitHint', ball: 'ballHint', waves: 'waveHint',
   gravity: 'gravityHint', pause: 'pauseHint', rate: 'speedHint' } as const satisfies Record<LiquidWorkshopTool, keyof typeof liquidWorkshopCopy>;
 
@@ -39,6 +48,7 @@ export function nextRate(rate: PlaybackRate): PlaybackRate {
   return RATES[(RATES.indexOf(rate) + 1) % RATES.length];
 }
 
+/** Dock actions of an experience; stir, grab and turn are gestures (phase 3) but stay listed for help and capability checks. */
 export function visibleTools(capabilities: readonly LiquidCapability[], tools: readonly ExperienceTool[]): readonly LiquidWorkshopTool[] {
   const visible: LiquidWorkshopTool[] = [];
   if (tools.includes('stir')) visible.push('stir');
@@ -49,12 +59,6 @@ export function visibleTools(capabilities: readonly LiquidCapability[], tools: r
   if (tools.includes('gravity') && capabilities.includes('gravity-vector')) visible.push('gravity');
   visible.push('pause', 'rate');
   return visible;
-}
-
-export function pointerToolFor(button: number, tool: PointerTool, hasBodyUnderPointer: boolean): PointerTool | null {
-  if (button === 2) return 'orbit';
-  if (tool === 'grab') return hasBodyUnderPointer ? 'grab' : null;
-  return tool;
 }
 
 export interface PointerEventLike {
@@ -113,7 +117,6 @@ export interface LiquidWorkshopProps {
   readonly tools: readonly ExperienceTool[];
 }
 
-const initialTime: TimeControl = { paused: false, rate: 1, rewindAvailableSeconds: 0 };
 const text = (copy: I18n) => say(copy.fr, copy.en);
 const sameGravity = (left: readonly number[], right: readonly number[]) => left.every((value, index) => value === right[index]);
 const presetFor = (gravity: readonly number[]): GravityPresetId => GRAVITY_PRESETS.find(preset => sameGravity(preset.gravity, gravity))?.id ?? 'earth';
@@ -123,23 +126,23 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<LiquidRuntime | null>(null);
   const activePointers = useRef(new Map<number, PointerTool>());
+  const touches = useRef(new Map<number, Vec2>());
+  const pinch = useRef<[Vec2, Vec2] | null>(null);
   const [runtime, setRuntime] = useState<LiquidRuntime | null>(null);
   const [status, setStatus] = useState<LiquidStatus | null>(null);
-  const [time, setTime] = useState<TimeControl>(initialTime);
   const [retry, setRetry] = useState(0);
-  const [tool, setTool] = useState<PointerTool>(() => tools.includes('stir') ? 'stir' : 'orbit');
-  const [help, setHelp] = useState<LiquidWorkshopTool>(tool);
+  const [gesture, setGesture] = useState<PointerTool | null>(null);
   const [gravity, setGravity] = useState<GravityPresetId>(() => presetFor(scene.gravityMPerSecond2));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingSelection | null>(null);
   const [selectionAnnouncement, setSelectionAnnouncement] = useState('');
+  const [hintSeen, setHintSeen] = useState(readHintSeen);
   const selectedRef = useRef(selectedId); selectedRef.current = selectedId;
   const [mobile, setMobile] = useState(false);
   const visible = visibleTools(status?.capabilities ?? [], tools);
   const ready = status?.phase === 'ready';
   const limitReached = (status?.bodies.length ?? 0) >= LIQUID_LIMITS.maxBodies;
-  const showBallLimit = visible.includes('ball') && limitReached;
-  const timeRef = useRef(time); timeRef.current = time;
+  const canAdd = visible.includes('ball') || visible.includes('grab');
   const visibleRef = useRef(visible); visibleRef.current = visible;
   const selectionPending = pendingSelectionActive(pending, selectedId, performance.now());
 
@@ -158,15 +161,10 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     let mounted = true;
     const instance = new LiquidRuntime({ canvas: element, scene });
     runtimeRef.current = instance;
-    setRuntime(instance); setStatus(instance.status()); setTime(instance.time());
-    setTool(tools.includes('stir') ? 'stir' : 'orbit');
-    setHelp(tools.includes('stir') ? 'stir' : 'orbit');
+    setRuntime(instance); setStatus(instance.status());
     setGravity(presetFor(scene.gravityMPerSecond2));
     setSelectedId(null); setPending(null); setSelectionAnnouncement('');
-    const detach = instance.subscribe(next => {
-      if (!mounted) return;
-      setStatus(next); setTime(instance.time());
-    });
+    const detach = instance.subscribe(next => { if (mounted) setStatus(next); });
     const resize = () => {
       const rect = element.getBoundingClientRect();
       instance.resize(rect.width, rect.height, window.devicePixelRatio);
@@ -175,7 +173,7 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     observer.observe(element); resize();
     void instance.start();
     return () => {
-      mounted = false; observer.disconnect(); detach(); instance.dispose(); activePointers.current.clear();
+      mounted = false; observer.disconnect(); detach(); instance.dispose(); activePointers.current.clear(); touches.current.clear(); pinch.current = null;
       if (runtimeRef.current === instance) runtimeRef.current = null;
     };
   }, [scene, retry]);
@@ -187,11 +185,10 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     return () => query.removeEventListener('change', update);
   }, []);
 
-  const makeWave = () => { runtimeRef.current?.makeWave(0.6); setHelp('waves'); };
+  const makeWave = () => { runtimeRef.current?.makeWave(0.6); };
   const chooseGravity = (id: GravityPresetId) => {
     const preset = GRAVITY_PRESETS.find(candidate => candidate.id === id)!;
     if (runtimeRef.current?.setGravity(preset.gravity).ok) setGravity(id);
-    setHelp('gravity');
   };
   const selectBody = (id: string | null) => {
     setSelectedId(id);
@@ -201,14 +198,18 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     if (id !== null && id !== selectedRef.current && index !== -1) setSelectionAnnouncement(text(inspectorCopy.selected).replace('{number}', String(index + 1)));
     if (id === null) queueMicrotask(() => canvas.current?.focus());
   };
-  const addBall = () => {
+  const addObject = (object: TrayObject) => {
     const instance = runtimeRef.current;
-    if (!instance || !pin) return;
-    const result = instance.addBody({ shape: 'sphere', sizeMetres: 0.025, densityKgPerM3: pin.densityKgPerM3.value });
+    if (!instance) return;
+    const tank = scene.tank.bounds, count = instance.status().bodies.length;
+    const result = instance.addBody({ shape: 'sphere', sizeMetres: object.sizeMetres, densityKgPerM3: object.densityKgPerM3,
+      materialId: object.materialId ?? undefined, colourLinear: object.colourLinear,
+      positionMetres: dropPoint(tank, object.sizeMetres, count) });
     if (result.ok) selectBody(result.value);
     else notify(text(result.code === 'budget' ? inspectorCopy.limitReached : inspectorCopy.refusedHint));
-    setHelp('ball');
   };
+  const restart = () => { setSelectedId(null); setPending(null); setRetry(value => value + 1); };
+  const dismissHint = () => { writeHintSeen(); setHintSeen(true); };
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
@@ -222,15 +223,14 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
       const canvasShortcut = shortcut === 'toggle-pause' || shortcut === 'step' || shortcut === 'wave';
       if (canvasShortcut && (modal || contexts.some(node => node.closest('button, a, summary')))) return;
       if (shortcut === 'wave' && !visibleRef.current.includes('waves')) return;
-      if (shortcut === 'step' && !timeRef.current.paused) return;
-      if (shortcut === 'add-ball' && !visibleRef.current.includes('ball')) return;
+      if (shortcut === 'add-ball' && !(visibleRef.current.includes('ball') || visibleRef.current.includes('grab'))) return;
       if (event.repeat && (shortcut === 'add-ball' || shortcut === 'remove-body')) { event.preventDefault(); return; }
       event.preventDefault();
       if (shortcut === 'step') instance.step();
       else if (shortcut === 'wave') makeWave();
       else if (shortcut === 'add-ball') {
         if (instance.status().bodies.length >= LIQUID_LIMITS.maxBodies) notify(text(inspectorCopy.limitReached));
-        else addBall();
+        else addObject(TRAY_OBJECTS[0]);
       } else if (shortcut === 'deselect') selectBody(null);
       else if (shortcut === 'remove-body') {
         if (!selectedRef.current) return;
@@ -251,35 +251,60 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     return () => window.removeEventListener('keydown', keydown);
   }, []);
 
+  // A synthetic orbit pointer at the two fingers' midpoint; id -1 never collides with a real pointer.
+  const pinchPointer = (pair: [Vec2, Vec2], phase: ToolPointerEvent['phase']) => {
+    const rect = canvas.current!.getBoundingClientRect(), mid: Vec2 = [(pair[0][0] + pair[1][0]) / 2, (pair[0][1] + pair[1][1]) / 2];
+    runtimeRef.current?.pointer(toPointerEvent({ clientX: mid[0], clientY: mid[1], pointerId: -1, pointerType: 'touch', pressure: 0.5,
+      tiltX: 0, tiltY: 0, buttons: 1, timeStamp: performance.now() }, rect, phase), 'orbit');
+  };
   const pointer = (event: PointerEvent, phase: ToolPointerEvent['phase']) => {
     if (!ready) return;
     event.preventDefault();
-    const translated = toPointerEvent(event, canvas.current!.getBoundingClientRect(), phase);
+    const instance = runtimeRef.current!, rect = canvas.current!.getBoundingClientRect();
+    const translated = toPointerEvent(event, rect, phase);
+    if (event.pointerType === 'touch') {
+      if (phase === 'start') touches.current.set(event.pointerId, [event.clientX, event.clientY]);
+      else if (phase === 'move' && touches.current.has(event.pointerId)) touches.current.set(event.pointerId, [event.clientX, event.clientY]);
+      const fingers = [...touches.current.values()];
+      if (phase === 'start' && fingers.length === 2) {
+        // A second finger turns the touch into a pinch: the first finger's stir or grab ends here.
+        for (const [id, tool] of activePointers.current) instance.pointer({ ...translated, pointerId: id, phase: 'cancel' }, tool);
+        activePointers.current.clear();
+        pinch.current = [fingers[0], fingers[1]]; pinchPointer(pinch.current, 'start'); setGesture('orbit');
+        canvas.current?.setPointerCapture(event.pointerId);
+        return;
+      }
+      if (pinch.current) {
+        if (phase === 'move' && fingers.length === 2) {
+          const next: [Vec2, Vec2] = [fingers[0], fingers[1]], step = pinchStep(pinch.current, next);
+          instance.zoom(step.zoom); pinchPointer(next, 'move'); pinch.current = next;
+        }
+        if (phase === 'end' || phase === 'cancel') {
+          touches.current.delete(event.pointerId); pinchPointer(pinch.current, 'end'); pinch.current = null; setGesture(null);
+        }
+        return;
+      }
+      if (phase === 'end' || phase === 'cancel') touches.current.delete(event.pointerId);
+    }
     let pointerTool = activePointers.current.get(event.pointerId);
     if (phase === 'start') {
-      let bodyId: string | null = null;
-      if (event.button !== 2 && tool === 'grab') {
-        bodyId = runtimeRef.current?.bodyAt(translated.canvasCssPixels) ?? null;
-        selectBody(bodyId);
-      }
-      pointerTool = pointerToolFor(event.button, tool, bodyId !== null) ?? undefined;
-      if (!pointerTool) return;
+      pointerTool = instance.gestureAt(translated.canvasCssPixels, event.button, event.shiftKey);
+      if (pointerTool === 'grab') selectBody(instance.bodyAt(translated.canvasCssPixels));
       activePointers.current.set(event.pointerId, pointerTool);
       canvas.current?.setPointerCapture(event.pointerId);
+      setGesture(pointerTool);
     }
     if (!pointerTool) return;
-    runtimeRef.current?.pointer(translated, pointerTool);
-    if (phase === 'end' || phase === 'cancel') activePointers.current.delete(event.pointerId);
+    instance.pointer(translated, pointerTool);
+    if (phase === 'end' || phase === 'cancel') { activePointers.current.delete(event.pointerId); if (!activePointers.current.size) setGesture(null); }
   };
-  const chooseTool = (next: PointerTool) => { setTool(next); setHelp(next); };
-  const helpCopy = workshopHint(help);
   const gravityCopy = liquidWorkshopCopy[GRAVITY_PRESETS.find(preset => preset.id === gravity)!.copy];
-  const summary = `${text(time.paused ? liquidWorkshopCopy.summaryPaused : liquidWorkshopCopy.summaryPlaying)}. ${text(liquidWorkshopCopy.summaryRate)} ×${time.rate}. ${text(liquidWorkshopCopy.summaryGravity)} : ${text(gravityCopy)}.`;
+  const summary = `${text(liquidWorkshopCopy.summaryGravity)} : ${text(gravityCopy)}.`;
 
   return h('main', { class: 'ui-workshop liquid-workshop', id: 'main', tabIndex: -1 },
     h('h1', { class: 'ui-sr-only' }, text(title)),
     h('canvas', { ref: canvas, class: 'ui-water-canvas liquid-workshop-canvas', tabIndex: 0, role: 'img',
-      'aria-label': text(liquidWorkshopCopy.canvasLabel), 'aria-describedby': `liquid-help liquid-summary${visible.includes('grab') || visible.includes('ball') ? ' liquid-keyboard-help' : ''}`, 'data-tool': tool,
+      'aria-label': text(liquidWorkshopCopy.canvasLabel), 'aria-describedby': 'liquid-help liquid-summary liquid-keyboard-help', 'data-gesture': gesture ?? 'idle',
       onPointerDown: (event: PointerEvent) => pointer(event, 'start'),
       onPointerMove: (event: PointerEvent) => pointer(event, 'move'),
       onPointerUp: (event: PointerEvent) => pointer(event, 'end'),
@@ -288,33 +313,32 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
       onWheel: (event: WheelEvent) => { if (!ready) return; event.preventDefault(); runtimeRef.current?.zoom(Math.exp(Math.max(-700, Math.min(700, event.deltaY)) * 0.001)); },
     }),
     h('p', { id: 'liquid-summary', class: 'ui-sr-only' }, summary),
+    h('p', { id: 'liquid-help', class: 'ui-sr-only' }, text(liquidWorkshopCopy.gestureHint)),
+    h('p', { id: 'liquid-keyboard-help', class: 'ui-sr-only' }, text(liquidWorkshopCopy.keyboardHint)),
     h('p', { id: 'liquid-selection-status', class: 'ui-sr-only', role: 'status', 'aria-live': 'polite', 'aria-atomic': true }, selectionAnnouncement),
+    ready && !hintSeen && h('div', { class: 'liquid-gesture-hint', role: 'note' },
+      h('p', null, text(liquidWorkshopCopy.gestureHint)), mobile && h('p', null, text(liquidWorkshopCopy.pinchHint)),
+      h('button', { type: 'button', class: 'ui-button ui-secondary', onClick: dismissHint }, text(liquidWorkshopCopy.gotIt))),
     h('div', { class: 'ui-workshop-dock liquid-workshop-dock' },
-      runtime && h(TimeBar, { runtime, capabilities: status?.capabilities ?? [] }),
       h('div', { class: 'ui-toolbar liquid-workshop-toolbar', role: 'toolbar', 'aria-label': text(liquidWorkshopCopy.dockLabel) },
-        visible.includes('stir') && h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.stir), disabled: !ready, 'aria-pressed': tool === 'stir', onClick: () => chooseTool('stir') },
-          h(Icon, { name: 'waves' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.stir))),
-        visible.includes('grab') && h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.grab), disabled: !ready, 'aria-pressed': tool === 'grab', onClick: () => chooseTool('grab') },
-          h(Icon, { name: 'hand' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.grab))),
-        visible.includes('orbit') && h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.orbit), disabled: !ready, 'aria-pressed': tool === 'orbit', onClick: () => chooseTool('orbit') },
-          h(Icon, { name: 'select' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.orbit))),
-        visible.includes('ball') && h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.ball), 'aria-keyshortcuts': 'B', disabled: !ready || limitReached, onClick: addBall,
-          'aria-describedby': showBallLimit ? 'liquid-ball-limit' : undefined,
-          title: limitReached ? text(inspectorCopy.limitReached) : text(liquidWorkshopCopy.ballHint) },
-          h(Icon, { name: 'plus' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.ball))),
-        visible.includes('waves') && h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.waves), disabled: !ready, onClick: makeWave },
+        canAdd && h('details', { class: 'liquid-menu liquid-add-menu' },
+          h('summary', { class: 'liquid-menu-trigger', 'aria-label': text(liquidWorkshopCopy.add) }, h(Icon, { name: 'plus' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.add))),
+          h('div', { class: 'liquid-menu-options liquid-tray', role: 'menu', 'aria-label': text(liquidWorkshopCopy.trayTitle) },
+            limitReached && h('p', { class: 'liquid-tray-limit' }, text(inspectorCopy.limitReached)),
+            TRAY_OBJECTS.map(object => h('button', { key: object.id, type: 'button', role: 'menuitem', disabled: !ready || limitReached,
+              onClick: (event: MouseEvent) => { addObject(object); (event.currentTarget as HTMLElement).closest('details')?.removeAttribute('open'); } },
+            h('span', { class: `liquid-tray-swatch liquid-tray-${object.id}`, 'aria-hidden': true }), text(object.label))))),
+        visible.includes('waves') && h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.waves), title: text(liquidWorkshopCopy.waveHint), disabled: !ready, onClick: makeWave },
           h(Icon, { name: 'waves' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.waves))),
-        visible.includes('gravity') && h('details', { class: 'liquid-gravity-menu', onToggle: () => setHelp('gravity') },
-          h('summary', { class: 'liquid-gravity-trigger', 'aria-label': text(liquidWorkshopCopy.gravity) }, text(liquidWorkshopCopy.gravity)),
-          h('div', { class: 'liquid-gravity-options', role: 'menu' }, GRAVITY_PRESETS.map(preset => h('button', {
+        visible.includes('gravity') && h('details', { class: 'liquid-menu liquid-gravity-menu' },
+          h('summary', { class: 'liquid-menu-trigger', 'aria-label': text(liquidWorkshopCopy.gravity) }, h(Icon, { name: 'gravity' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.gravity))),
+          h('div', { class: 'liquid-menu-options', role: 'menu' }, GRAVITY_PRESETS.map(preset => h('button', {
             key: preset.id, type: 'button', role: 'menuitemradio', 'aria-checked': preset.id === gravity, disabled: !ready,
             onClick: () => chooseGravity(preset.id),
           }, h('span', { 'aria-hidden': true }, preset.id === gravity ? '✓' : ''), text(liquidWorkshopCopy[preset.copy]))))),
-      ),
-      h('div', { class: 'liquid-workshop-hints' },
-        h('p', { id: 'liquid-help', class: 'liquid-workshop-help' }, showBallLimit
-          ? h('span', { id: 'liquid-ball-limit' }, text(inspectorCopy.limitReached)) : text(helpCopy)),
-        (visible.includes('grab') || visible.includes('ball')) && h('p', { id: 'liquid-keyboard-help', class: 'liquid-workshop-help liquid-keyboard-help' }, text(liquidWorkshopCopy.keyboardHint)))),
+        runtime && h(TimeBar, { runtime, capabilities: status?.capabilities ?? [] }),
+        h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.restart), disabled: !runtime, onClick: restart },
+          h(Icon, { name: 'restart' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.restart))))),
     runtime && selectedId && !mobile && h(Inspector, { title: text(inspectorCopy.title), onClose: () => selectBody(null) },
       h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending })),
     runtime && h(Dialog, { open: mobile && selectedId !== null, onClose: () => selectBody(null), title: text(inspectorCopy.title), sheet: true,

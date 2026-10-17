@@ -20,7 +20,14 @@
 .play-science h4 { margin-bottom: 6px; font-size: 13px; color: var(--ui-text); }
 .play-science ul { margin: 0; padding-left: 20px; }
 .play-experience-banner { position: fixed; z-index: 2; top: max(12px, env(safe-area-inset-top)); left: 50%; display: flex; max-width: calc(100vw - 24px); align-items: center; gap: 12px; padding: 6px 10px; transform: translateX(-50%); background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-panel); box-shadow: var(--ui-shadow); }
-.play-experience-banner a { display: inline-flex; min-height: 32px; align-items: center; white-space: nowrap; }
+.play-experience-banner { left: max(12px, env(safe-area-inset-left)); transform: none; }
+.play-drawer-trigger { display: inline-flex; gap: 6px; min-height: 44px; align-items: center; white-space: nowrap; }
+.play-drawer-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.play-drawer-list button { display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 10px 12px; text-align: left; color: var(--ui-text); border: 0; border-radius: var(--ui-radius-control); background: transparent; }
+.play-drawer-list button[aria-current=page] { background: var(--ui-wash); }
+.play-drawer-list span { font-size: 13px; color: var(--ui-muted); }
+.play-drawer-all { display: inline-flex; min-height: 44px; align-items: center; margin-top: 8px; }
+@media (hover: hover) and (pointer: fine) { .play-drawer-list button:hover { background: var(--ui-wash); } }
 .play-experience-banner strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 999px) { .play-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 599px) { .play-home { padding: 32px 16px 64px; } .play-grid { grid-template-columns: minmax(0, 1fr); } .play-card { min-height: 0; } }

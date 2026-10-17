@@ -34,6 +34,8 @@ it('labels the object list with exact material matches, localized custom density
   expect(bodyListLabel(body('near-pin', 512.5), 1, 1000, 'fr', solids)).toBe('Balle 2 · Personnalisée (512,5 kg/m³) · Flotte');
   expect(bodyListLabel(body('custom', 1000), 2, 1000, 'en', solids)).toBe('Ball 3 · Custom (1,000 kg/m³) · Neither sinks nor floats');
   expect(bodyListLabel(body('custom', 1500), 3, 1000, 'fr', solids)).toBe('Balle 4 · Personnalisée (1 500 kg/m³) · Coule');
+  expect(bodyListLabel({ ...body('duck', 350), kind: 'duck' }, 4, 1000, 'fr', solids)).toBe('Canard 5 · Caoutchouc creux (350 kg/m³) · Flotte');
+  expect(bodyListLabel({ ...body('granite', 2700), kind: 'pebble' }, 5, 1000, 'en', solids)).toBe('Pebble 6 · Granite · Sinks');
 });
 
 it('recognizes materials within 0.5% and keeps a custom density distinct', () => {

@@ -55,6 +55,8 @@ export interface BodyState {
   readonly densityKgPerM3: number;
   readonly massKg: number;
   readonly held: boolean;
+  /** Drawn shape id (props.w), echoed for the interface. */
+  readonly visual: number;
 }
 export interface BodyBufferView { readonly buffer: GPUBuffer; readonly slots: number }
 
@@ -557,7 +559,7 @@ export class ApicSim3d {
       const radius = data[o + 3] * dx;
       out.push({ slot, centerMetres: [data[o], data[o + 1], data[o + 2]].map((c, i) => this.layout.originMetres[i] + c * dx) as unknown as Vec3,
         velocityMPerSecond: [data[o + 4] * dx, data[o + 5] * dx, data[o + 6] * dx], radiusMetres: radius,
-        densityKgPerM3: data[o + 19], massKg: data[o + 19] * 4 / 3 * Math.PI * radius ** 3, held: data[o + 10] > 0.5 });
+        densityKgPerM3: data[o + 19], massKg: data[o + 19] * 4 / 3 * Math.PI * radius ** 3, held: data[o + 10] > 0.5, visual: Math.round(data[o + 11]) });
     }
     return out;
   }

@@ -70,8 +70,13 @@ export class OrbitCamera {
     this.pitch = Math.min(1.45, Math.max(-0.35, this.pitch + deltaPitch));
   }
   zoom(factor: number): void { this.distance = Math.min(3, Math.max(0.35, this.distance * factor)); }
+  /** Vertical field of view: narrower than 4:3, it widens so the horizontal view stays that of 4:3 (phones in portrait). */
+  fovFor(aspect: number): number {
+    const minimumAspect = 4 / 3;
+    return aspect >= minimumAspect ? this.fovY : Math.min(1.75, 2 * Math.atan(Math.tan(this.fovY / 2) * minimumAspect / aspect));
+  }
   matrices(aspect: number, near = 0.01, far = 20): { view: Mat4; proj: Mat4; viewProj: Mat4 } {
-    const view = lookAt(this.eye, this.target), proj = perspective(this.fovY, aspect, near, far);
+    const view = lookAt(this.eye, this.target), proj = perspective(this.fovFor(aspect), aspect, near, far);
     return { view, proj, viewProj: multiply(proj, view) };
   }
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { cycleSelection, GRAVITY_PRESETS, nextRate, pendingSelectionActive, pointerToolFor, selectionView, shortcutFor, toPointerEvent, visibleTools, workshopHint } from '../src/next/ui/LiquidWorkshop';
+import { cycleSelection, dropPoint, GRAVITY_PRESETS, nextRate, pendingSelectionActive, selectionView, shortcutFor, toPointerEvent, visibleTools, workshopHint } from '../src/next/ui/LiquidWorkshop';
+import { gestureFor, pinchStep } from '../src/next/ui/workshopGestures';
+import { srgbToLinear, TRAY_OBJECTS } from '../src/next/ui/objectTray';
 
 describe('liquid workshop pure model', () => {
   it('has authored help for every tool, including the differently named wave and speed hints', () => {
@@ -68,11 +70,37 @@ describe('liquid workshop pure model', () => {
     expect(visibleTools(['gravity-vector'], ['gravity', 'grab'])).toEqual(['orbit', 'gravity', 'pause', 'rate']);
   });
 
-  it('maps right click and pointer tools while refusing an empty grab', () => {
-    expect(pointerToolFor(2, 'grab', false)).toBe('orbit');
-    expect(pointerToolFor(0, 'grab', true)).toBe('grab');
-    expect(pointerToolFor(0, 'grab', false)).toBeNull();
-    expect(pointerToolFor(0, 'stir', false)).toBe('stir');
+  it('chooses the gesture from where the pointer starts, with no tool to pick', () => {
+    const at = (overrides: Partial<Parameters<typeof gestureFor>[0]>) => gestureFor({ button: 0, shiftKey: false, overBody: false, overTank: false, ...overrides });
+    expect(at({ overBody: true, overTank: true })).toBe('grab');
+    expect(at({ overTank: true })).toBe('stir');
+    expect(at({})).toBe('orbit');
+    expect(at({ button: 2, overBody: true, overTank: true })).toBe('orbit');
+    expect(at({ shiftKey: true, overTank: true })).toBe('orbit');
+  });
+
+  it('turns two fingers into a bounded zoom and a midpoint pan', () => {
+    const spread = pinchStep([[100, 100], [200, 100]], [[50, 100], [250, 100]]);
+    expect(spread.zoom).toBeCloseTo(0.67, 6); expect(spread.pan).toEqual([0, 0]);
+    expect(pinchStep([[100, 100], [200, 100]], [[125, 100], [175, 100]]).zoom).toBeCloseTo(1.5, 6);
+    expect(pinchStep([[0, 0], [100, 0]], [[10, 20], [110, 20]])).toEqual({ zoom: 1, pan: [10, 20] });
+    expect(pinchStep([[0, 0], [1, 0]], [[0, 0], [200, 0]]).zoom).toBe(1);
+  });
+
+  it('offers a ball, a duck, an oak cube and a pebble with sourced densities and sphere-proxy sizes', () => {
+    expect(TRAY_OBJECTS.map(object => object.id)).toEqual(['ball', 'duck', 'cube', 'pebble']);
+    expect(TRAY_OBJECTS.map(object => object.materialId)).toEqual([null, 'canard', 'chene', 'granite']);
+    const byId = Object.fromEntries(TRAY_OBJECTS.map(object => [object.id, object]));
+    expect(byId.ball.densityKgPerM3).toBe(510); expect(byId.cube.densityKgPerM3).toBe(720); expect(byId.pebble.densityKgPerM3).toBe(2700);
+    expect(byId.duck.densityKgPerM3).toBeCloseTo(350, 0); expect(byId.duck.sizeMetres).toBe(0.04);
+    for (const object of TRAY_OBJECTS) {
+      expect(object.label.fr.length).toBeGreaterThan(0); expect(object.label.en.length).toBeGreaterThan(0);
+      expect(object.colourLinear.every(value => value >= 0 && value <= 1)).toBe(true);
+    }
+    expect(srgbToLinear('#ffffff')).toEqual([1, 1, 1]);
+    expect(srgbToLinear('#000000')).toEqual([0, 0, 0]);
+    expect(srgbToLinear('#808080')[0]).toBeCloseTo(0.2159, 4);
+    expect(() => srgbToLinear('red')).toThrow();
   });
 
   it('converts pointer coordinates, tilt and event time without making a simulation step', () => {
@@ -89,4 +117,14 @@ describe('liquid workshop pure model', () => {
     expect(shortcutFor('w', true)).toBeNull();
     expect(shortcutFor('x', false)).toBeNull();
   });
+});
+
+it('drops successive objects at distinct points inside the tank, under its rim', () => {
+  const tank = { min: [-0.3, 0, -0.2], max: [0.3, 0.4, 0.2] };
+  const points = Array.from({ length: 8 }, (_, index) => dropPoint(tank, 0.03, index));
+  expect(new Set(points.map(point => point.join())).size).toBe(8);
+  for (const [x, y, z] of points) {
+    expect(x).toBeGreaterThan(-0.3); expect(x).toBeLessThan(0.3); expect(z).toBeGreaterThan(-0.2); expect(z).toBeLessThan(0.2);
+    expect(y).toBeCloseTo(0.355, 6);
+  }
 });

@@ -9,10 +9,15 @@ import {
   type FieldSpec, type ShakeSpec, type LightSpec, type PourRequest, type DyeRequest, type LiquidEvent,
   type ObjectiveSpec, type ObjectiveReading, type GridField, type GridView, type PassTiming,
   type LiquidRuntimeHandle, type LiquidStatus, type LiquidTool, type LoadProgress, type PlaybackRate, type TimeControl,
+  type BodyKind,
 } from './api';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
 import { TIERS, type ApicTier } from './apic/layout';
 import { chooseTier } from './tier';
+import { visualForMaterial } from '../render/core/bodies/visuals';
+/** Drawn shape id (render/core/bodies/visuals.ts) to the interface's object kind. */
+const BODY_KINDS: readonly BodyKind[] = ['ball', 'duck', 'cube', 'pebble'];
+import { gestureFor, type Gesture } from '../ui/workshopGestures';
 import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { pickSurfaceOrFloor, textureCopyLayout, unpackHeights, unpackRgba, type HeightSnapshot } from './capture';
 
@@ -209,7 +214,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.bodyStates = await this.sim.readBodies();
       if (this.disposed) return;
       const bodies: BodyInfo[] = this.bodyStates.map(body => ({ id: bodyId(body.slot), shape: 'sphere', sizeMetres: body.radiusMetres,
-        massKg: body.massKg, densityKgPerM3: body.densityKgPerM3, held: body.held }));
+        massKg: body.massKg, densityKgPerM3: body.densityKgPerM3, held: body.held , kind: BODY_KINDS[body.visual] ?? 'ball'}));
       if (this.selection && !bodies.some(body => body.id === this.selection)) { this.selection = null; if (this.renderer) this.renderer.selectedSlot = -1; }
       if (JSON.stringify(bodies) !== JSON.stringify(this.current.bodies)) this.publish({ bodies });
     } catch { /* device lost: reported by the device listener */ }
@@ -358,6 +363,18 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   passTimings(): readonly PassTiming[] { return []; } // M23: timestamp-query is not enabled yet; no wall-time substitute.
   setRotation(_radiansPerSecond: number): Result<void> { return refusal('unsupported', 'Tank rotation arrives with M25'); }
 
+  /** Gesture for a pointer starting at this CSS pixel: an object is grabbed, the tank is stirred, elsewhere turns the view. */
+  gestureAt(css: readonly [number, number], button = 0, shiftKey = false): Gesture {
+    const { origin, direction } = this.ray(css), tank = this.options.scene.tank.bounds;
+    let near = -Infinity, far = Infinity;
+    for (let axis = 0; axis < 3; axis++) {
+      if (Math.abs(direction[axis]) < 1e-12) { if (origin[axis] < tank.min[axis] || origin[axis] > tank.max[axis]) far = -1; continue; }
+      const a = (tank.min[axis] - origin[axis]) / direction[axis], b = (tank.max[axis] - origin[axis]) / direction[axis];
+      near = Math.max(near, Math.min(a, b)); far = Math.min(far, Math.max(a, b));
+    }
+    return gestureFor({ button, shiftKey, overBody: this.bodyAt(css) !== null, overTank: far >= Math.max(near, 0) });
+  }
+
   /** Body under a canvas CSS pixel (nearest along the camera ray), from the latest body read-back. */
   bodyAt(css: readonly [number, number]): string | null {
     const { origin, direction } = this.ray(css);
@@ -394,7 +411,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (this.bodyStates.length >= LIQUID_LIMITS.maxBodies) return refusal('budget', `At most ${LIQUID_LIMITS.maxBodies} bodies`);
     const tank = this.options.scene.tank.bounds;
     const center = request.positionMetres ?? [(tank.min[0] + tank.max[0]) / 2, tank.max[1] - request.sizeMetres * 1.5, (tank.min[2] + tank.max[2]) / 2];
-    const added = this.sim.addBody({ centerMetres: center, radiusMetres: request.sizeMetres, densityKgPerM3: request.densityKgPerM3, colourLinear: [0.62, 0.42, 0.2] });
+    const added = this.sim.addBody({ centerMetres: center, radiusMetres: request.sizeMetres, densityKgPerM3: request.densityKgPerM3,
+      colourLinear: request.colourLinear ?? [0.62, 0.42, 0.2], visual: visualForMaterial(request.materialId) });
     if (!added.ok) return added;
     void this.pollBodies(performance.now());
     return success(bodyId(added.value));

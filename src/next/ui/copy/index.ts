@@ -95,6 +95,16 @@ export const liquidWorkshopCopy = {
   summaryRate: { fr: 'Vitesse', en: 'Speed' },
   summaryGravity: { fr: 'Gravité', en: 'Gravity' },
   keyboardHint: { fr: 'B : balle · [ ] : changer · Suppr : retirer', en: 'B: ball · [ ]: switch · Delete: remove' },
+  add: { fr: 'Ajouter', en: 'Add' },
+  trayTitle: { fr: 'Objets à poser dans l’eau', en: 'Objects to drop in the water' },
+  restart: { fr: 'Recommencer', en: 'Restart' },
+  experiences: { fr: 'Expériences', en: 'Experiments' },
+  allExperiences: { fr: 'Toutes les expériences', en: 'All experiments' },
+  workshopTitle: { fr: 'Atelier libre', en: 'Free workshop' },
+  gotIt: { fr: 'Compris', en: 'Got it' },
+  gestureHint: { fr: 'Glissez dans l’eau pour l’agiter, saisissez un objet pour le lancer, glissez autour du bac pour tourner.',
+    en: 'Drag in the water to stir it, grab an object to throw it, drag around the tank to turn.' },
+  pinchHint: { fr: 'Deux doigts : écartez pour zoomer, déplacez pour tourner.', en: 'Two fingers: spread to zoom, move to turn.' },
 } as const satisfies Record<string, I18n>;
 
 /** Inspecteur d'objet (V2-19). */
@@ -102,9 +112,13 @@ export const inspectorCopy = {
   title: { fr: 'Détails de l\'objet', en: 'Object details' }, // titre de l'inspecteur d'un objet
   objectsTitle: { fr: 'Objets dans le bac', en: 'Objects in the tank' },
   ballNumber: { fr: 'Balle {number}', en: 'Ball {number}' },
-  selected: { fr: 'Balle {number} sélectionnée', en: 'Ball {number} selected' },
-  adding: { fr: 'Ajout de la balle…', en: 'Adding the ball…' },
-  removed: { fr: 'Balle retirée', en: 'Ball removed' },
+  duckNumber: { fr: 'Canard {number}', en: 'Duck {number}' },
+  cubeNumber: { fr: 'Cube {number}', en: 'Cube {number}' },
+  pebbleNumber: { fr: 'Galet {number}', en: 'Pebble {number}' },
+  hollowRubber: { fr: 'Caoutchouc creux', en: 'Hollow rubber' },
+  selected: { fr: 'Objet {number} sélectionné', en: 'Object {number} selected' },
+  adding: { fr: 'Ajout de l’objet…', en: 'Adding the object…' },
+  removed: { fr: 'Objet retiré', en: 'Object removed' },
   material: { fr: 'Matière', en: 'Material' },
   density: { fr: 'Densité', en: 'Density' }, // libellé, unité affichée à part (kg/m³)
   mass: { fr: 'Masse', en: 'Mass' },
