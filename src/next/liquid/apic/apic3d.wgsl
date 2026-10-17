@@ -395,6 +395,9 @@ fn levelSet(@builtin(global_invocation_id) id: vec3u) {
     let mean = vec3f(dec(atomicLoad(&phiSum[id.x * 4u + 1u])), dec(atomicLoad(&phiSum[id.x * 4u + 2u])), dec(atomicLoad(&phiSum[id.x * 4u + 3u]))) / w;
     value = min(length(mean) - P.sim.w, PHI_FAR);
   }
+  // A cell holding at least half the rest density is liquid whatever its mean: particles packed far from the centre
+  // would otherwise make an air cell inside the water, a zero-pressure sink that draws in ever more particles (S4).
+  if (f32(atomicLoad(&cellCount[id.x])) >= 0.5 * P.sim.z) { value = min(value, -0.05); }
   phiOut[id.x] = value;
 }
 // A cell is on the interface when a face neighbour has the other sign; signs never change while redistancing.
@@ -568,6 +571,80 @@ fn project(@builtin(global_invocation_id) id: vec3u) {
     bits |= 1u << u32(a);
   }
   faceVel[id.x] = vec4f(f.xyz, f32(bits));
+}
+
+// ---------- S4: implicit density projection (Kugelstadt, Longva, Thuerey and Bender 2019), positions only ----------
+// A second solve with the pressure operator (ghost-fluid free surface, cut faces) on rhs = -(rho/rho0 - 1) moves the
+// particles by -grad q (cells); their velocities are untouched, so it removes packing without adding momentum.
+// Density comes from the P2G weights of the six faces of a cell (quadratic B-spline, 8 per face at the seeded rest
+// density). In the bulk the correction is two-sided, so voids close as packs open and the volume is kept; near air, a
+// wall or a body, where the estimate reads low, only an excess is corrected.
+@group(0) @binding(31) var<storage, read_write> faceShift: array<vec4f>; // displacement of each face (x, y, z), cells
+const DENSITY_MAX_ERROR = 0.5;  // density error corrected in one application (once per quantum), at most
+const DENSITY_TOLERANCE = 0.05; // dead band around the rest density
+const MAX_SHIFT = 0.25;         // cells per application, per face
+
+fn faceWeightSum(n: vec3i, a: i32) -> f32 {
+  if (!insideFace(n)) { return 0.0; }
+  return dec(atomicLoad(&faceAcc[faceIndex(n) * 6u + u32(a) * 2u + 1u]));
+}
+@compute @workgroup_size(WG)
+fn densityRhs(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
+  if (cellType[id.x] != 1u) { rhs[id.x] = 0.0; return; }
+  let c = cellOf(id.x);
+  var sum = 0.0;
+  for (var a = 0; a < 3; a++) { sum += faceWeightSum(c, a) + faceWeightSum(c + axisCell(a), a); }
+  // Bulk: the B-spline supports of the six faces (1.5 cells) see only full cells, at least two cells from the free
+  // surface (the redistanced phi of S3), from the walls and from a body.
+  let centre = vec3f(c) + 0.5;
+  var bulk = cellPhi(c) < -2.0 && all(centre - P.lo.xyz > vec3f(2.0)) && all(P.hi.xyz - centre > vec3f(2.0));
+  for (var i = -1; i <= 1; i++) { for (var j = -1; j <= 1; j++) { for (var k = -1; k <= 1; k++) {
+    if (cellType[cellIndex(c + vec3i(i, j, k))] == 3u) { bulk = false; }
+  }}}
+  let error = sum / (6.0 * P.sim.z) - 1.0;
+  let excess = max(abs(error) - DENSITY_TOLERANCE, 0.0) * sign(error);
+  rhs[id.x] = -clamp(excess, select(0.0, -DENSITY_MAX_ERROR, bulk), DENSITY_MAX_ERROR);
+}
+@compute @workgroup_size(WG)
+fn densityShift(@builtin(global_invocation_id) id: vec3u) {
+  let d = fdims();
+  if (id.x >= d.x * d.y * d.z) { return; }
+  let n = vec3i(i32(id.x % d.x), i32((id.x / d.x) % d.y), i32(id.x / (d.x * d.y)));
+  var shift = vec3f(0.0);
+  for (var a = 0; a < 3; a++) {
+    let lo = n - axisCell(a);
+    if (cellSolid(n) || cellSolid(lo) || faceWeight[id.x][a] <= 0.0) { continue; }
+    let tHi = cellType[cellIndex(n)];
+    let tLo = cellType[cellIndex(lo)];
+    if (tHi == 3u || tLo == 3u || (tHi != 1u && tLo != 1u)) { continue; }
+    var qHi = pressure[cellIndex(n)];
+    var qLo = pressure[cellIndex(lo)];
+    if (tHi != 1u) { qHi = qLo * (1.0 - 1.0 / ghostTheta(cellPhi(lo), cellPhi(n))); }
+    if (tLo != 1u) { qLo = qHi * (1.0 - 1.0 / ghostTheta(cellPhi(n), cellPhi(lo))); }
+    shift[a] = clamp(-(qHi - qLo), -MAX_SHIFT, MAX_SHIFT);
+  }
+  faceShift[id.x] = vec4f(shift, 0.0);
+}
+@compute @workgroup_size(WG)
+fn applyShift(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.w) { return; }
+  var p = particles[id.x];
+  var delta = vec3f(0.0);
+  for (var a = 0; a < 3; a++) { // trilinear on the staggered a-faces: the shift is smooth, 8 nodes are enough
+    let q = p.pos.xyz + 0.5 * axisUnit(a) - 0.5;
+    let base = vec3i(floor(q));
+    let f = q - floor(q);
+    for (var k = 0u; k < 8u; k++) {
+      let o = vec3i(i32(k & 1u), i32((k >> 1u) & 1u), i32(k >> 2u));
+      let n = base + o;
+      if (!insideFace(n)) { continue; }
+      let w = select(1.0 - f, f, vec3<bool>(o == vec3i(1)));
+      delta[a] += w.x * w.y * w.z * faceShift[faceIndex(n)][a];
+    }
+  }
+  p.pos = vec4f(clampInside(p.pos.xyz + delta), p.pos.w);
+  particles[id.x] = p;
 }
 
 // Read-only diagnostic after projection: velocities are cells/s, so their cell differences are divergence in s^-1.

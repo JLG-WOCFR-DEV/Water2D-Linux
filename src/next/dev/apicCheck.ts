@@ -26,7 +26,8 @@ function measurementTier(count: number): ApicTier {
   if (!Number.isSafeInteger(pressureSweeps) || pressureSweeps <= 0 || (phiRadiusCells !== undefined && !(phiRadiusCells > 0)) || ![flipRatio, surfaceFlipRatio].every(value => Number.isFinite(value) && value >= 0 && value <= 1)) throw new Error('Invalid measurement tier');
   return { ...DEFAULT_TIER, targetParticles: count, bodyForceModel: model, pressureSweeps, phiRadiusCells, flipRatio, surfaceFlipRatio, transfer, pressureSolver, multigridCycles, pcgTolerance, multigridCoarsening,
     multigridTailCells: params.has('tail') ? Number(params.get('tail')) : DEFAULT_TIER.multigridTailCells,
-    multigridPostSweeps: Number(params.get('postSweeps') ?? DEFAULT_TIER.multigridPostSweeps ?? 0) };
+    multigridPostSweeps: Number(params.get('postSweeps') ?? DEFAULT_TIER.multigridPostSweeps ?? 0),
+    densityCorrection: params.has('density') ? params.get('density') !== '0' : DEFAULT_TIER.densityCorrection };
 }
 
 async function advance(device: GPUDevice, sim: ApicSim3d, quanta: number) {
@@ -265,6 +266,68 @@ function quarterHeights(sim: ApicSim3d, phi: Float32Array) {
   }
   if (columns.some(count => count === 0)) throw new Error('Missing slosh quarter surface');
   return { left: sum[0] / columns[0], right: sum[1] / columns[1], columns };
+}
+/** S4: particles per cell over the cells whose six neighbours also hold particles (the bulk), relative to the seed rate. */
+function bulkDensity(sim: ApicSim3d, particles: ArrayBuffer) {
+  const f = new Float32Array(particles), [nx, ny, nz] = sim.layout.dims, counts = new Uint16Array(nx * ny * nz);
+  for (let i = 0; i < sim.count; i++) {
+    const o = i * PARTICLE_STRIDE_BYTES / 4, x = Math.floor(f[o]), y = Math.floor(f[o + 1]), z = Math.floor(f[o + 2]);
+    if (x >= 0 && y >= 0 && z >= 0 && x < nx && y < ny && z < nz) counts[x + nx * (y + ny * z)]++;
+  }
+  const ratios: number[] = [];
+  for (let z = 1; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) {
+    const i = x + nx * (y + ny * z);
+    if (counts[i] && counts[i - 1] && counts[i + 1] && counts[i - nx] && counts[i + nx] && counts[i - nx * ny] && counts[i + nx * ny]) ratios.push(counts[i] / 8);
+  }
+  ratios.sort((a, b) => a - b);
+  let occupied = 0, maxCount = 0, packed = 0;
+  const piles: { cell: number[]; count: number }[] = [];
+  counts.forEach((c, i) => { if (c) occupied++; maxCount = Math.max(maxCount, c); if (c > 16) packed += c; if (c > 64) piles.push({ cell: [i % nx, Math.floor(i / nx) % ny, Math.floor(i / (nx * ny))], count: c }); });
+  piles.sort((a, b) => b.count - a.count); piles.length = Math.min(piles.length, 8);
+  return { occupiedCells: occupied, maxCount, piles, lo: sim.layout.lo, hi: sim.layout.hi, particlesInCellsOver16: packed / sim.count, bulkCells: ratios.length, mean: ratios.reduce((sum, r) => sum + r, 0) / ratios.length, p05: ratios[Math.floor(ratios.length * 0.05)],
+    p95: ratios[Math.floor(ratios.length * 0.95)], over150: ratios.filter(r => r > 1.5).length / ratios.length, under50: ratios.filter(r => r < 0.5).length / ratios.length };
+}
+/** S4 diagnostic: where the density projection acts on water at rest, by height. */
+async function densityField(device: GPUDevice, count: number) {
+  const created = await ApicSim3d.create(device, productBaseScene(), measurementTier(count));
+  if (!created.ok) throw new Error(created.detail);
+  const sim = created.value, [nx, ny] = sim.layout.dims, rows = [];
+  try {
+    for (const seconds of [0.1, 2, 10]) {
+      await advance(device, sim, Math.round(seconds / QUANTUM_SECONDS) - (rows.length ? Math.round(rows[rows.length - 1].seconds / QUANTUM_SECONDS) : 0));
+      const rhs = await sim.readDensityRhs(), byY: Record<number, { expand: number; contract: number; sum: number }> = {};
+      rhs.forEach((value, i) => {
+        if (!value) return;
+        const y = Math.floor(i / nx) % ny, row = byY[y] ??= { expand: 0, contract: 0, sum: 0 };
+        if (value < 0) row.expand++; else row.contract++;
+        row.sum += value;
+      });
+      rows.push({ seconds, byY });
+    }
+    return rows;
+  } finally { sim.dispose(); }
+}
+/** S4: repeated kicks for 20 s, then 6 s of rest: lost free-surface level and packing of the particles. */
+async function compaction(device: GPUDevice, count: number) {
+  const scene = productBaseScene(), created = await ApicSim3d.create(device, scene, measurementTier(count));
+  if (!created.ok) throw new Error(created.detail);
+  const sim = created.value, depthM = 0.18, k = Number(new URLSearchParams(location.search).get('kick') ?? 0.9);
+  const kicks = [[k, 0, 0], [0, 0.8 * k, 0.5 * k], [-k, 0, 0], [0, 0.8 * k, -0.5 * k]];
+  try {
+    await advance(device, sim, 240);
+    const initialLevel = remotePhiSurface(await sim.readCellPhi(), sim.layout, 0).meanM, initial = bulkDensity(sim, (await sim.snapshot()).particles);
+    const t0 = performance.now();
+    for (let second = 0; second < 20; second++) {
+      sim.impulse([second % 2 ? 0.08 : -0.08, 0.1, 0], 0.09, kicks[second % kicks.length] as [number, number, number]);
+      await advance(device, sim, 120);
+    }
+    const agitatedMsPerQuantum = (performance.now() - t0) / 2400, agitated = bulkDensity(sim, (await sim.snapshot()).particles);
+    await advance(device, sim, 720);
+    const state = await sim.snapshot(), finalLevel = remotePhiSurface(await sim.readCellPhi(), sim.layout, 0).meanM;
+    return { particles: sim.count, initialLevelM: initialLevel, finalLevelM: finalLevel, levelLossRelative: (initialLevel - finalLevel) / depthM,
+      initial, agitated, final: bulkDensity(sim, state.particles), p99SpeedMs: stats(sim, state.particles).p99Speed, agitatedMsPerQuantum,
+      nonFinite: [...new Float32Array(state.particles)].filter(value => !Number.isFinite(value)).length };
+  } finally { sim.dispose(); }
 }
 async function slosh(device: GPUDevice, count: number) {
   const scene = productBaseScene(), tier = measurementTier(count), created = await ApicSim3d.create(device, scene, tier);
@@ -536,6 +599,12 @@ async function main() {
       results.push({ count, ...await determinism(device, true, [{ ...base, transfer: 'scatter' }, { ...base, transfer: 'tiled' }]) });
     }
     return { status: errors.length ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture }, equivalence: results, errors };
+  }
+  if (params.get('scenario') === 'density-field') {
+    return { status: errors.length ? 'fail' : 'done', densityField: await densityField(device, counts[0]), errors };
+  }
+  if (params.get('scenario') === 'compaction') {
+    return { status: errors.length ? 'fail' : 'done', compaction: await compaction(device, counts[0]), errors };
   }
   if (params.get('scenario') === 'slosh') {
     const result = await slosh(device, counts[0]);
