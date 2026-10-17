@@ -24,6 +24,7 @@ struct Frame {
   floorTiles: vec4f,  // tile size (m), grout fraction, grout contrast, caustic strength
   sun: vec4f,         // direction towards the dominant light, caustic sharpness
   selection: vec4f,   // selected body slot (-1 none), display-referred sRGB accent
+  bodyField: vec4f,   // baked shapes: cells per axis, shape count, extent (radius units), loaded (1/0)
   sh: array<vec4f, 9>,
 }
 
@@ -37,6 +38,9 @@ struct Frame {
 @group(0) @binding(7) var tableAlbedo: texture_2d<f32>;
 struct Body { posRadius: vec4f, velocity: vec4f, props: vec4f, grabTarget: vec4f, colour: vec4f }
 @group(0) @binding(8) var<storage, read> bodies: array<Body, 8>;
+@group(0) @binding(9) var bodyDistance: texture_3d<f32>; // shapes stacked along z, signed distance in radius units
+@group(0) @binding(10) var bodyMaterial: texture_3d<u32>;
+@group(0) @binding(11) var clampSampler: sampler;
 
 const WATER_IOR = 1.333;
 const SPLAT_SCALE = 1024.0;
@@ -134,27 +138,114 @@ fn dielectricFresnel(cosine: f32, n1: f32, n2: f32) -> f32 {
   let r0 = pow((n1 - n2) / (n1 + n2), 2.0);
   return r0 + (1.0 - r0) * pow(1.0 - clamp(cosine, 0.0, 1.0), 5.0);
 }
+// ---------- bodies: sphere proxies drawn as baked shapes (duck, oak cube, pebble) ----------
+const SHAPE_BOUND = 1.45; // radius units: every baked shape fits in this sphere
+fn bodyCentre(b: Body) -> vec3f { return F.particle.xyz + b.posRadius.xyz * F.particle.w; }
+fn bodyRadius(b: Body) -> f32 { return b.posRadius.w * F.particle.w; }
+fn bodyVisual(b: Body) -> u32 {
+  let visual = u32(round(b.props.w));
+  return select(0u, visual, F.bodyField.w > 0.5 && visual <= u32(F.bodyField.y));
+}
+// Signed distance in radius units at local point q; the unit sphere for visual 0.
+fn shapeDistance(visual: u32, q: vec3f) -> f32 {
+  if (visual == 0u) { return length(q) - 1.0; }
+  let e = F.bodyField.z;
+  let inside = clamp(q, vec3f(-e), vec3f(e));
+  let uvw = (inside + e) / (2.0 * e);
+  let halfTexel = 0.5 / F.bodyField.x;
+  let w = (f32(visual - 1u) + clamp(uvw.z, halfTexel, 1.0 - halfTexel)) / F.bodyField.y;
+  return textureSampleLevel(bodyDistance, clampSampler, vec3f(uvw.xy, w), 0.0).r + length(q - inside);
+}
+fn shapeNormal(visual: u32, q: vec3f) -> vec3f {
+  if (visual == 0u) { return normalize(q); }
+  let h = 0.04;
+  return normalize(vec3f(shapeDistance(visual, q + vec3f(h, 0, 0)) - shapeDistance(visual, q - vec3f(h, 0, 0)),
+    shapeDistance(visual, q + vec3f(0, h, 0)) - shapeDistance(visual, q - vec3f(0, h, 0)),
+    shapeDistance(visual, q + vec3f(0, 0, h)) - shapeDistance(visual, q - vec3f(0, 0, h))));
+}
+fn sphereSpan(origin: vec3f, direction: vec3f, centre: vec3f, radius: f32) -> vec2f {
+  let oc = origin - centre;
+  let half_b = dot(oc, direction);
+  let disc = half_b * half_b - (dot(oc, oc) - radius * radius);
+  if (disc < 0.0) { return vec2f(1.0, -1.0); }
+  let root = sqrt(disc);
+  return vec2f(-half_b - root, -half_b + root);
+}
+// Nearest body along a ray: (t, index), t = 1e9 when none. Spheres analytically, shapes by bounded sphere tracing.
 fn bodyHit(origin: vec3f, direction: vec3f) -> vec2f {
   var best = vec2f(1e9, -1.0);
   for (var i = 0u; i < u32(F.tankMax.w); i++) {
     let b = bodies[i];
     if (b.velocity.w < 0.5) { continue; }
-    let c = F.particle.xyz + b.posRadius.xyz * F.particle.w;
-    let r = b.posRadius.w * F.particle.w;
-    let oc = origin - c;
-    let half_b = dot(oc, direction);
-    let disc = half_b * half_b - (dot(oc, oc) - r * r);
-    if (disc < 0.0) { continue; }
-    let t = -half_b - sqrt(disc);
-    if (t > 1e-5 && t < best.x) { best = vec2f(t, f32(i)); }
+    let c = bodyCentre(b);
+    let r = bodyRadius(b);
+    let visual = bodyVisual(b);
+    if (visual == 0u) {
+      let span = sphereSpan(origin, direction, c, r);
+      if (span.x <= span.y && span.x > 1e-5 && span.x < best.x) { best = vec2f(span.x, f32(i)); }
+      continue;
+    }
+    let span = sphereSpan(origin, direction, c, SHAPE_BOUND * r);
+    if (span.x > span.y || span.y < 1e-5 || span.x >= best.x) { continue; }
+    var t = max(span.x, 1e-5);
+    for (var k = 0; k < 64; k++) {
+      let d = shapeDistance(visual, (origin + direction * t - c) / r) * r;
+      if (d < 0.0015 * r) { if (t < best.x) { best = vec2f(t, f32(i)); } break; }
+      t += max(d, 0.004 * r);
+      if (t > span.y || t >= best.x) { break; }
+    }
   }
   return best;
+}
+// Soft visibility of the light from p through the bodies (penumbra from the closest approach along the ray).
+fn bodyShadow(p: vec3f, light: vec3f) -> f32 {
+  var visibility = 1.0;
+  for (var i = 0u; i < u32(F.tankMax.w); i++) {
+    let b = bodies[i];
+    if (b.velocity.w < 0.5) { continue; }
+    let c = bodyCentre(b);
+    let r = bodyRadius(b);
+    let span = sphereSpan(p, light, c, 2.0 * SHAPE_BOUND * r);
+    if (span.x > span.y || span.y <= 0.0) { continue; }
+    let visual = bodyVisual(b);
+    var t = max(span.x, 0.002);
+    for (var k = 0; k < 32; k++) {
+      let d = shapeDistance(visual, (p + light * t - c) / r) * r;
+      visibility = min(visibility, clamp(4.0 * d / t, 0.0, 1.0));
+      if (d < 0.001 * r) { visibility = 0.0; break; }
+      t += max(d, 0.01 * r);
+      if (t > span.y) { break; }
+    }
+  }
+  return visibility;
+}
+fn hash3(p: vec3f) -> f32 { return fract(sin(dot(p, vec3f(127.1, 311.7, 74.7))) * 43758.5453); }
+fn valueNoise(p: vec3f) -> f32 {
+  let i = floor(p); let f = fract(p); let u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash3(i), hash3(i + vec3f(1, 0, 0)), u.x), mix(hash3(i + vec3f(0, 1, 0)), hash3(i + vec3f(1, 1, 0)), u.x), u.y),
+    mix(mix(hash3(i + vec3f(0, 0, 1)), hash3(i + vec3f(1, 0, 1)), u.x), mix(hash3(i + vec3f(0, 1, 1)), hash3(i + vec3f(1, 1, 1)), u.x), u.y), u.z);
+}
+struct Surface { albedo: vec3f, gloss: f32 }
+// Material of a shape point: 0 duck body (scene colour), 1 beak, 2 eye, 3 oak (scene colour, rings), 4 stone (scene colour, grain).
+fn shapeSurface(b: Body, visual: u32, q: vec3f) -> Surface {
+  if (visual == 0u) { return Surface(b.colour.rgb, 0.04); }
+  let n = F.bodyField.x;
+  let cell = clamp(vec3i(floor((q + F.bodyField.z) / (2.0 * F.bodyField.z) * n)), vec3i(0), vec3i(i32(n) - 1));
+  let id = textureLoad(bodyMaterial, cell + vec3i(0, 0, i32(visual - 1u) * i32(n)), 0).r;
+  if (id == 1u) { return Surface(vec3f(0.9, 0.28, 0.03), 0.06); }
+  if (id == 2u) { return Surface(vec3f(0.01), 0.3); }
+  if (id == 3u) {
+    let rings = 0.5 + 0.5 * sin(18.0 * length(q.xy + 0.15 * valueNoise(q * 3.0)) + 4.0 * valueNoise(q * 5.0));
+    return Surface(b.colour.rgb * mix(0.72, 1.08, rings), 0.03);
+  }
+  if (id == 4u) { return Surface(b.colour.rgb * mix(0.65, 1.25, valueNoise(q * 9.0) * 0.6 + valueNoise(q * 31.0) * 0.4), 0.025); }
+  return Surface(b.colour.rgb, 0.05);
 }
 
 // ---------- water field ----------
 fn density(p: vec3f) -> f32 {
   let uvw = (p - F.volumeMin.xyz) / (F.volumeMin.w * F.volumeDims.xyz);
-  return textureSampleLevel(volume, linearSampler, uvw, 0.0).r;
+  return textureSampleLevel(volume, clampSampler, uvw, 0.0).r;
 }
 fn wet(p: vec3f) -> bool { return density(p) > F.volumeDims.w; }
 // Outward normal of the water (pointing to decreasing density).
@@ -230,11 +321,14 @@ fn shadeFrame(normal: vec3f, direction: vec3f) -> vec3f {
 }
 fn shadeBody(index: u32, point: vec3f, direction: vec3f) -> vec3f {
   let b = bodies[index];
-  let c = F.particle.xyz + b.posRadius.xyz * F.particle.w;
-  let n = normalize(point - c);
-  let fresnel = dielectricFresnel(dot(-direction, n), 1.0, 1.5);
-  return b.colour.rgb * diffuseLight(n) * (1.0 - fresnel) + environmentRadiance(reflect(direction, n)) * fresnel;
+  let visual = bodyVisual(b);
+  let q = (point - bodyCentre(b)) / bodyRadius(b);
+  let n = shapeNormal(visual, q);
+  let surface = shapeSurface(b, visual, q);
+  let fresnel = surface.gloss + (1.0 - surface.gloss) * pow(1.0 - clamp(dot(-direction, n), 0.0, 1.0), 5.0);
+  return surface.albedo * diffuseLight(n) * (1.0 - fresnel) + environmentRadiance(reflect(direction, n)) * fresnel;
 }
+fn lightDirection() -> vec3f { return normalize(F.sun.xyz); }
 // Closed-form cosine-weighted solid angle of the tank box seen from a table point: soft contact shadow.
 fn boxPlaneOcclusion(receiver: vec3f, lo: vec3f, hi: vec3f) -> f32 {
   var corners: array<vec3f, 8>;
@@ -266,7 +360,7 @@ fn outside(origin: vec3f, direction: vec3f) -> vec3f {
     if (t > 0.0 && all(abs(p.xz) <= F.table.xy)) {
       var albedo = vec3f(0.45, 0.32, 0.2);
       if (F.table.z > 0.5) { albedo = textureSampleLevel(tableAlbedo, linearSampler, vec2f(0.5 + p.x / (2.0 * F.table.x), 0.5 + p.z / (2.0 * F.table.y)), 0.0).rgb; }
-      let shadow = 1.0 - F.table.w * boxPlaneOcclusion(p, outerLo(), outerHi());
+      let shadow = (1.0 - F.table.w * boxPlaneOcclusion(p, outerLo(), outerHi())) * mix(0.35, 1.0, bodyShadow(p, lightDirection()));
       let up = vec3f(0.0, 1.0, 0.0);
       let gloss = dielectricFresnel(-direction.y, 1.0, 1.5) * 0.6;
       return albedo * diffuseLight(up) * shadow * (1.0 - gloss) + environmentRadiance(reflect(direction, up)) * gloss;
@@ -333,7 +427,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
     let p = origin + direction * limit;
     if (body.y >= 0.0 && body.x <= box.y) { return colour + throughput * shadeBody(u32(body.y), p, direction); }
     if (p.y <= F.tankMin.y + 1e-4) {
-      let light = diffuseLight(vec3f(0.0, 1.0, 0.0)) * select(1.0, caustic(p), inWater);
+      let light = diffuseLight(vec3f(0.0, 1.0, 0.0)) * select(1.0, caustic(p), inWater) * mix(0.4, 1.0, bodyShadow(p, lightDirection()));
       return colour + throughput * tiles(p) * light;
     }
     if (p.y >= F.tankMax.y - 1e-4) { return colour + throughput * outside(p, direction); }

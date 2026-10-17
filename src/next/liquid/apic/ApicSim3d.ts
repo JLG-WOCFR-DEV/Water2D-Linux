@@ -4,6 +4,7 @@ import { refusal, success, type Result, type Vec3 } from '../../contracts/common
 import type { SceneDoc4 } from '../../scene-v2/types';
 import { DEFAULT_TIER, PARTICLES_PER_CELL, apicLayout, multigridLevels, seedParticles, toCells, type ApicLayout, type ApicTier } from './layout';
 import type { SurfaceHeightView } from '../../render/core/surfaceMetrics';
+import { visualForMaterial } from '../../render/core/bodies/visuals';
 export type { SurfaceHeightView } from '../../render/core/surfaceMetrics';
 
 /**
@@ -43,6 +44,8 @@ export interface BodySpec {
   readonly densityKgPerM3: number;
   readonly colourLinear: Vec3;
   readonly velocityMPerSecond?: Vec3;
+  /** Drawn shape (render/core/bodies/visuals.ts), stored in the record's unused props.w; no effect on the physics. */
+  readonly visual?: number;
 }
 export interface BodyState {
   readonly slot: number;
@@ -193,7 +196,7 @@ export class ApicSim3d {
       const material = scene.pbrMaterials.find(item => item.id === body.pbrMaterialId);
       const added = sim.addBody({ centerMetres: body.transform.position, radiusMetres: r, densityKgPerM3: density,
         colourLinear: material ? [material.baseColorLinear[0], material.baseColorLinear[1], material.baseColorLinear[2]] : [0.6, 0.45, 0.3],
-        velocityMPerSecond: body.velocityMPerSecond });
+        velocityMPerSecond: body.velocityMPerSecond, visual: visualForMaterial(body.pbrMaterialId) });
       if (!added.ok) { sim.dispose(); return added; }
     }
     const compiled = await sim.compile();
@@ -483,7 +486,7 @@ export class ApicSim3d {
     const mass = spec.densityKgPerM3 * 4 / 3 * Math.PI * r ** 3, k = this.liquidDensity * dx ** 3 / mass;
     const center = toCells(this.layout, spec.centerMetres), velocity = (spec.velocityMPerSecond ?? [0, 0, 0]).map(v => v / dx);
     const t = target ? toCells(this.layout, target) : center;
-    return new Float32Array([...center, r / dx, ...velocity, 1, k, BODY_RESTITUTION, held ? 1 : 0, 0, ...t, 12, ...spec.colourLinear, spec.densityKgPerM3]);
+    return new Float32Array([...center, r / dx, ...velocity, 1, k, BODY_RESTITUTION, held ? 1 : 0, spec.visual ?? 0, ...t, 12, ...spec.colourLinear, spec.densityKgPerM3]);
   }
   private writeSlot(slot: number, record: Float32Array): void {
     this.device.queue.writeBuffer(this.bodyBuffer, slot * BODY_STRIDE_BYTES, record);

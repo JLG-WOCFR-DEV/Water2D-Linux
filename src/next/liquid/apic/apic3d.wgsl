@@ -23,7 +23,7 @@ struct Params {
 struct Body {
   posRadius: vec4f,
   velocity: vec4f,  // xyz, active (1 = yes)
-  props: vec4f,     // k, restitution, held (1 = yes), unused
+  props: vec4f,     // k, restitution, held (1 = yes), drawn shape id (renderer only)
   grabTarget: vec4f, // grab target xyz (cells), responsiveness (1/s)
   colour: vec4f,    // linear rgb, density kg/m3 (for the UI)
 }

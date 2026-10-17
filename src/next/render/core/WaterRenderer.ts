@@ -4,6 +4,7 @@ import type { BodyBufferView, ParticleBufferView, SurfaceHeightView } from '../.
 import { invert, type Mat4, type V3 } from './math';
 import { DEFAULT_SCENE } from './scene/environment';
 import { decodeRgbe, irradianceSh, toRgbaHalf } from './environment/hdr';
+import { parseBakedBodies } from './bodies/visuals';
 
 /**
  * Water look presets. `clear` uses pure-water absorption (Pope & Fry 1997): almost colourless at tank scale,
@@ -22,17 +23,21 @@ export interface RenderCamera { readonly view: Mat4; readonly proj: Mat4; readon
 /** Atelier panorama and oak table top rendered by artifacts/blender/atelier_env.py. */
 const ENVIRONMENT_URL = new URL('./environment/assets/atelier.hdr', import.meta.url).href;
 const TABLE_URL = new URL('./environment/assets/table_albedo.jpg', import.meta.url).href;
+/** Duck, oak cube and pebble baked by artifacts/blender/bodies_sdf.py. */
+const BODIES_URL = new URL('./bodies/assets/bodies.sdf', import.meta.url).href;
 const TABLE_HALF_SIZE: readonly [number, number] = [0.8, 0.45];
 /** Visual choices, uncalibrated: panorama exposure, contact shadow, caustic gain, iso-level of the normalized density. */
 const LOOK = { exposure: 1.0, contactShadow: 0.35, caustic: 0.35, iso: 0.5, sun: [0.15, 0.85, -0.5] as V3 } as const;
-const FRAME_FLOATS = 64 + 15 * 4 + 9 * 4;
+const FRAME_FLOATS = 64 + 16 * 4 + 9 * 4;
 const MARGIN_VOXELS = 2;
 
 interface Environment { readonly texture: GPUTexture; readonly sh: Float32Array; readonly loaded: boolean }
+interface BodyShapes { readonly distance: GPUTexture; readonly material: GPUTexture; readonly field: readonly [number, number, number, number] }
 
 export class WaterRenderer {
   private readonly frame: GPUBuffer;
   private readonly sampler: GPUSampler;
+  private readonly clampSampler: GPUSampler;
   private readonly emptyBodies: GPUBuffer;
   private volume: { dims: [number, number, number]; min: V3; voxel: number; accumulator: GPUBuffer; texture: GPUTexture } | null = null;
   look: WaterLook = 'aquarium';
@@ -42,10 +47,12 @@ export class WaterRenderer {
   selectionAccent: V3 = [0, 0, 0];
 
   private constructor(private readonly device: GPUDevice, private readonly pipelines: { splat: GPUComputePipeline; resolve: GPUComputePipeline;
-    composite: GPURenderPipeline; capture: GPURenderPipeline }, private readonly environment: Environment, private readonly table: { texture: GPUTexture; loaded: boolean }) {
+    composite: GPURenderPipeline; capture: GPURenderPipeline }, private readonly environment: Environment, private readonly table: { texture: GPUTexture; loaded: boolean },
+    private readonly shapes: BodyShapes) {
     this.frame = device.createBuffer({ label: 'water frame', size: FRAME_FLOATS * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.emptyBodies = device.createBuffer({ label: 'water no bodies', size: 8 * 80, usage: GPUBufferUsage.STORAGE });
     this.sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'repeat', addressModeV: 'clamp-to-edge', addressModeW: 'clamp-to-edge' });
+    this.clampSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   }
 
   static async create(device: GPUDevice, format: GPUTextureFormat): Promise<WaterRenderer> {
@@ -55,12 +62,12 @@ export class WaterRenderer {
     if (errors.length) throw new Error(errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
     const fullscreen = (target: GPUTextureFormat) => device.createRenderPipelineAsync({ label: `water composite ${target}`, layout: 'auto',
       vertex: { module, entryPoint: 'fullscreenVs' }, fragment: { module, entryPoint: 'compositeFs', targets: [{ format: target }] }, primitive: { topology: 'triangle-list' } });
-    const [splat, resolve, composite, environment, table] = await Promise.all([
+    const [splat, resolve, composite, environment, table, shapes] = await Promise.all([
       device.createComputePipelineAsync({ label: 'water splat', layout: 'auto', compute: { module, entryPoint: 'splat' } }),
       device.createComputePipelineAsync({ label: 'water resolve', layout: 'auto', compute: { module, entryPoint: 'resolve' } }),
-      fullscreen(format), loadEnvironment(device), loadTable(device)]);
+      fullscreen(format), loadEnvironment(device), loadTable(device), loadBodyShapes(device)]);
     const capture = format === 'rgba8unorm' ? composite : await fullscreen('rgba8unorm');
-    return new WaterRenderer(device, { splat, resolve, composite, capture }, environment, table);
+    return new WaterRenderer(device, { splat, resolve, composite, capture }, environment, table, shapes);
   }
 
   /** Density volume over the tank interior plus a margin, one voxel per solver cell. */
@@ -97,6 +104,7 @@ export class WaterRenderer {
       [DEFAULT_SCENE.floor.tileSizeMetres, DEFAULT_SCENE.floor.groutFraction, DEFAULT_SCENE.floor.groutContrast, LOOK.caustic],
       [this.sun[0] / sun, this.sun[1] / sun, this.sun[2] / sun, 0],
       [this.selectedSlot, ...this.selectionAccent],
+      [...this.shapes.field],
     ];
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
     data.set(this.environment.sh, 64 + 4 * rows.length);
@@ -125,13 +133,15 @@ export class WaterRenderer {
     const pipeline = targetFormat === 'rgba8unorm' ? this.pipelines.capture : this.pipelines.composite;
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, group(pipeline, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [5, this.sampler],
-      [6, this.environment.texture.createView()], [7, this.table.texture.createView()], [8, { buffer: bodies?.buffer ?? this.emptyBodies }]]));
+      [6, this.environment.texture.createView()], [7, this.table.texture.createView()], [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
+      [9, this.shapes.distance.createView()], [10, this.shapes.material.createView()], [11, this.clampSampler]]));
     pass.draw(3); pass.end();
   }
 
   dispose(): void {
     this.volume?.accumulator.destroy(); this.volume?.texture.destroy(); this.volume = null;
     this.frame.destroy(); this.emptyBodies.destroy(); this.environment.texture.destroy(); this.table.texture.destroy();
+    this.shapes.distance.destroy(); this.shapes.material.destroy();
   }
 }
 
@@ -163,5 +173,22 @@ async function loadTable(device: GPUDevice): Promise<{ texture: GPUTexture; load
     return { texture, loaded: true };
   } catch {
     return { texture: device.createTexture({ label: 'no table top', size: [1, 1], format: 'rgba8unorm-srgb', usage: GPUTextureUsage.TEXTURE_BINDING }), loaded: false };
+  }
+}
+
+/** Baked body shapes as two stacked 3D textures, or 1x1x1 placeholders (every body drawn as its sphere) on failure. */
+async function loadBodyShapes(device: GPUDevice): Promise<BodyShapes> {
+  try {
+    const response = await fetch(BODIES_URL);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const baked = parseBakedBodies(await response.arrayBuffer()), size: [number, number, number] = [baked.n, baked.n, baked.n * baked.count];
+    const distance = device.createTexture({ label: 'body shape distances', dimension: '3d', size, format: 'r16float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+    const material = device.createTexture({ label: 'body shape materials', dimension: '3d', size, format: 'r8uint', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+    device.queue.writeTexture({ texture: distance }, baked.distances, { bytesPerRow: baked.n * 2, rowsPerImage: baked.n }, size);
+    device.queue.writeTexture({ texture: material }, baked.materials, { bytesPerRow: baked.n, rowsPerImage: baked.n }, size);
+    return { distance, material, field: [baked.n, baked.count, baked.extent, 1] };
+  } catch {
+    const placeholder = (format: GPUTextureFormat) => device.createTexture({ label: 'no body shapes', dimension: '3d', size: [1, 1, 1], format, usage: GPUTextureUsage.TEXTURE_BINDING });
+    return { distance: placeholder('r16float'), material: placeholder('r8uint'), field: [1, 1, 1, 0] };
   }
 }
