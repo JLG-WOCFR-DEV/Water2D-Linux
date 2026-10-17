@@ -14,7 +14,7 @@ struct Params {
   dims: vec4u,     // nx, ny, nz (cells), live particles
   lo: vec4f,       // interior lower walls (cells), SI origin Y (metres)
   hi: vec4f,       // interior upper walls (cells), dx (metres)
-  sim: vec4f,      // dt s, fixed-point scale, rest density (particles/cell), particle radius for phi (cells)
+  sim: vec4f,      // dt s, fixed-point scale, rest density (particles/cell), Zhu-Bridson particle radius (cells)
   gravity: vec4f,  // xyz cells/s^2
   solver: vec4f,   // SOR omega, max speed cells/s, interior FLIP ratio, surface FLIP ratio
   flags: vec4u,    // red/black colour (2 = extension init), impulse count, body slots, surface force model
@@ -39,7 +39,7 @@ struct Impulses { items: array<Impulse, 16> }
 @group(0) @binding(5) var<storage, read_write> pressure: array<f32>;
 @group(0) @binding(6) var<storage, read_write> rhs: array<f32>;
 @group(0) @binding(7) var<storage, read_write> cellType: array<u32>;          // 0 air, 1 fluid, 2 solid
-@group(0) @binding(8) var<storage, read_write> phiAcc: array<atomic<u32>>;     // 1e6 - 1000 * distance to nearest particle
+@group(0) @binding(8) var<storage, read> phi: array<f32>;                     // free-surface signed distance (cells), < 0 in liquid
 @group(0) @binding(9) var<uniform> impulses: Impulses;
 @group(0) @binding(10) var<storage, read_write> bodies: array<Body, 8>;
 @group(0) @binding(11) var<storage, read_write> bodyForces: array<atomic<i32>, 32>; // 4 per body, fixed point x 256
@@ -64,6 +64,8 @@ struct Pose {
 @group(0) @binding(26) var<storage, read> shapeSamples: array<vec4f>; // per shape 256 x (position, area), (normal, 0)
 @group(0) @binding(27) var<storage, read_write> faceWeight: array<vec4f>; // open fraction of each face (x, y, z)
 @group(0) @binding(28) var<storage, read_write> faceSolid: array<vec4f>;  // solid velocity normal to each face (x, y, z)
+@group(0) @binding(29) var<storage, read_write> phiSum: array<atomic<i32>>; // S3: 4 per cell, sum w and sum w (x - centre), fixed point
+@group(0) @binding(30) var<storage, read_write> phiOut: array<f32>;         // S3: level set being built (ping-pong with phi)
 const SHAPE_SAMPLES = 256u;
 const SHAPE_BOUND = 1.8; // radius units from the centre of mass: every baked shape, ballast offset included, fits in it
 // Centre of mass relative to the shape's centroid (radius units, body frame): shape-frame point = body-frame point + it.
@@ -151,10 +153,39 @@ fn weights(p: vec3f) -> Weights {
   let f = p - cell - 0.5;
   return Weights(array<vec3f, 3>(0.5 * (0.5 - f) * (0.5 - f), 0.75 - f * f, 0.5 * (0.5 + f) * (0.5 + f)), vec3i(cell) - 1);
 }
-fn cellPhi(c: vec3i) -> f32 {
-  let encoded = atomicLoad(&phiAcc[cellIndex(c)]);
-  let distance = select(1000.0, (1e6 - f32(encoded)) / 1000.0, encoded > 0u);
-  return distance - P.sim.w;
+fn cellPhi(c: vec3i) -> f32 { return phi[cellIndex(c)]; }
+
+// ---------- S3: free surface by weighted particle average (Zhu and Bridson 2005), then redistanced ----------
+// phi(x) = |x - xbar| - r, xbar the kernel-weighted mean of nearby particles, k(s) = (1 - s^2)^3 on s = d / R.
+// R = 1.5 cells is the largest support the 27-cell stencil around a particle covers entirely; r is ApicSim3d
+// PHI_RADIUS_CELLS. On a flat surface the zero level is about four times less noisy than with the nearest particle.
+const PHI_SUPPORT = 1.5;
+const PHI_FAR = 5.0;      // cells: beyond the redistanced band, or no particle within the support
+// Weight and weighted offset of particle p for cell c, (0, 0) beyond the support.
+fn phiTerms(c: vec3i, p: vec3f) -> vec4f {
+  let offset = p - (vec3f(c) + 0.5);
+  let s = length(offset) / PHI_SUPPORT;
+  if (s >= 1.0) { return vec4f(0.0); }
+  let w = (1.0 - s * s) * (1.0 - s * s) * (1.0 - s * s);
+  return vec4f(w, w * offset);
+}
+// The tank walls are mirrors for the average: without the images of particles within the support of a wall, the
+// truncated kernel pulls xbar inward and the wall columns lose about 0.1 cell of surface. Images within the support of
+// a fluid cell always fall in the particle's own 27-cell stencil, so the tiled transfer still sees all of them.
+fn phiTermsMirrored(c: vec3i, p: vec3f) -> vec4f {
+  let support = vec3f(PHI_SUPPORT);
+  let nearLo = p - P.lo.xyz < support;
+  let nearHi = P.hi.xyz - p < support;
+  let mirrored = select(2.0 * P.hi.xyz - p, 2.0 * P.lo.xyz - p, nearLo);
+  let near = nearLo | nearHi;
+  if (!any(near)) { return phiTerms(c, p); }
+  var sum = vec4f(0.0);
+  for (var k = 0u; k < 8u; k++) {
+    let pick = vec3<bool>((k & 1u) != 0u, (k & 2u) != 0u, (k & 4u) != 0u);
+    if (any(pick & !near)) { continue; }
+    sum += phiTerms(c, select(p, mirrored, pick));
+  }
+  return sum;
 }
 fn ghostTheta(phiFluid: f32, phiAir: f32) -> f32 { return clamp(phiFluid / (phiFluid - phiAir), 0.1, 1.0); }
 
@@ -213,7 +244,9 @@ fn p2g(@builtin(global_invocation_id) id: vec3u) {
   for (var i = -1; i <= 1; i++) { for (var j = -1; j <= 1; j++) { for (var k = -1; k <= 1; k++) {
     let c = cell + vec3i(i, j, k);
     if (!insideCells(c)) { continue; }
-    atomicMax(&phiAcc[cellIndex(c)], u32(max(1e6 - 1000.0 * length(vec3f(c) + 0.5 - p.pos.xyz), 1.0)));
+    let terms = phiTermsMirrored(c, p.pos.xyz);
+    if (terms.x == 0.0) { continue; }
+    for (var j = 0u; j < 4u; j++) { atomicAdd(&phiSum[cellIndex(c) * 4u + j], enc(terms[j])); }
   }}}
 }
 
@@ -224,13 +257,13 @@ const BLOCK = 4u;
 const TILE = 7u;     // face nodes of a block span block origin - 1 .. origin + 5 on every axis
 const PHI_TILE = 6u; // phi cells span block origin - 1 .. origin + 4
 const TILE_NODES = 343u;
-const PHI_CELLS = 216u;
+const PHI_CELLS = 216u;  // x 4 sums
 @group(0) @binding(19) var<storage, read_write> blockCount: array<atomic<u32>>;
 @group(0) @binding(20) var<storage, read_write> blockStart: array<u32>;
 @group(0) @binding(21) var<storage, read_write> particleBin: array<vec2u>; // block, rank inside the block
 @group(0) @binding(22) var<storage, read_write> sortedIndex: array<u32>;
 var<workgroup> tileAcc: array<atomic<i32>, 2058>; // TILE_NODES x (momentum, weight) x 3 axes
-var<workgroup> tilePhi: array<atomic<u32>, 216>;
+var<workgroup> tilePhi: array<atomic<i32>, 864>;
 var<workgroup> tileCount: array<atomic<u32>, 64>;
 var<workgroup> blockParticles: u32;
 var<workgroup> scanTerms: array<u32, 256>;
@@ -291,7 +324,7 @@ fn p2gTiled(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index
   if (count == 0u) { return; }
   let origin = vec3i(blockCoord * BLOCK);
   for (var i = lane; i < TILE_NODES * 6u; i += WG) { atomicStore(&tileAcc[i], 0); }
-  for (var i = lane; i < PHI_CELLS; i += WG) { atomicStore(&tilePhi[i], 0u); }
+  for (var i = lane; i < PHI_CELLS * 4u; i += WG) { atomicStore(&tilePhi[i], 0); }
   atomicStore(&tileCount[lane], 0u);
   workgroupBarrier();
   let start = blockStart[b];
@@ -323,7 +356,10 @@ fn p2gTiled(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index
       if (!insideCells(c)) { continue; }
       let t = c - origin + 1;
       if (any(t < vec3i(0)) || any(t >= vec3i(i32(PHI_TILE)))) { continue; }
-      atomicMax(&tilePhi[u32(t.x) + PHI_TILE * (u32(t.y) + PHI_TILE * u32(t.z))], u32(max(1e6 - 1000.0 * length(vec3f(c) + 0.5 - p.pos.xyz), 1.0)));
+      let terms = phiTermsMirrored(c, p.pos.xyz);
+      if (terms.x == 0.0) { continue; }
+      let slot = (u32(t.x) + PHI_TILE * (u32(t.y) + PHI_TILE * u32(t.z))) * 4u;
+      for (var j = 0u; j < 4u; j++) { atomicAdd(&tilePhi[slot + j], enc(terms[j])); }
     }}}
   }
   workgroupBarrier();
@@ -337,8 +373,11 @@ fn p2gTiled(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index
   }
   for (var i = lane; i < PHI_CELLS; i += WG) {
     let c = origin - 1 + vec3i(i32(i % PHI_TILE), i32((i / PHI_TILE) % PHI_TILE), i32(i / (PHI_TILE * PHI_TILE)));
-    let value = atomicLoad(&tilePhi[i]);
-    if (value != 0u && insideCells(c)) { atomicMax(&phiAcc[cellIndex(c)], value); }
+    if (!insideCells(c)) { continue; }
+    for (var j = 0u; j < 4u; j++) {
+      let value = atomicLoad(&tilePhi[i * 4u + j]);
+      if (value != 0) { atomicAdd(&phiSum[cellIndex(c) * 4u + j], value); }
+    }
   }
   let c = origin + vec3i(i32(lane % BLOCK), i32((lane / BLOCK) % BLOCK), i32(lane / (BLOCK * BLOCK)));
   let value = atomicLoad(&tileCount[lane]);
@@ -346,6 +385,68 @@ fn p2gTiled(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index
 }
 
 // Open fraction of a MAC face against body i, from the signed distance at its four corners (Ng et al. 2009).
+fn cellOf(i: u32) -> vec3i { return vec3i(i32(i % P.dims.x), i32((i / P.dims.x) % P.dims.y), i32(i / (P.dims.x * P.dims.y))); }
+@compute @workgroup_size(WG)
+fn levelSet(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
+  let w = dec(atomicLoad(&phiSum[id.x * 4u]));
+  var value = PHI_FAR;
+  if (w > 1e-4) {
+    let mean = vec3f(dec(atomicLoad(&phiSum[id.x * 4u + 1u])), dec(atomicLoad(&phiSum[id.x * 4u + 2u])), dec(atomicLoad(&phiSum[id.x * 4u + 3u]))) / w;
+    value = min(length(mean) - P.sim.w, PHI_FAR);
+  }
+  phiOut[id.x] = value;
+}
+// A cell is on the interface when a face neighbour has the other sign; signs never change while redistancing.
+// Its distance comes from the linear zero crossings, 1 / sqrt(sum 1 / theta_a^2) (first-order initialisation), which
+// keeps every crossing where Zhu-Bridson put it; elsewhere the eikonal |grad phi| = 1 is relaxed outward (Godunov).
+fn crossingDistance(c: vec3i, value: f32) -> f32 {
+  var inverse = 0.0;
+  for (var a = 0; a < 3; a++) {
+    var theta = 2.0;
+    for (var s = -1; s <= 1; s += 2) {
+      let nb = c + s * axisCell(a);
+      if (!insideCells(nb)) { continue; }
+      let other = phi[cellIndex(nb)];
+      if ((other < 0.0) != (value < 0.0)) { theta = min(theta, value / (value - other)); }
+    }
+    if (theta <= 1.0) { let t = max(theta, 1e-3); inverse += 1.0 / (t * t); }
+  }
+  return select(-1.0, 1.0 / sqrt(inverse), inverse > 0.0);
+}
+@compute @workgroup_size(WG)
+fn redistanceInit(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
+  let value = phi[id.x];
+  let sign = select(1.0, -1.0, value < 0.0);
+  let d = crossingDistance(cellOf(id.x), value);
+  phiOut[id.x] = sign * select(PHI_FAR, d, d >= 0.0);
+}
+@compute @workgroup_size(WG)
+fn redistance(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
+  let c = cellOf(id.x);
+  let value = phi[id.x];
+  var near = vec3f(PHI_FAR);
+  for (var a = 0; a < 3; a++) { for (var s = -1; s <= 1; s += 2) {
+    let nb = c + s * axisCell(a);
+    if (!insideCells(nb)) { continue; }
+    let other = phi[cellIndex(nb)];
+    if ((other < 0.0) != (value < 0.0)) { phiOut[id.x] = value; return; } // interface: fixed
+    near[a] = min(near[a], abs(other));
+  } }
+  // Sorted upwind neighbours, then the 1-, 2- or 3-axis Godunov solution of the unit-spacing eikonal equation.
+  let a0 = min(near.x, min(near.y, near.z));
+  let a2 = max(near.x, max(near.y, near.z));
+  let a1 = near.x + near.y + near.z - a0 - a2;
+  var d = a0 + 1.0;
+  if (d > a1) {
+    d = 0.5 * (a0 + a1 + sqrt(max(2.0 - (a0 - a1) * (a0 - a1), 0.0)));
+    if (d > a2) { let t = a0 + a1 + a2; d = (t + sqrt(max(t * t - 3.0 * (a0 * a0 + a1 * a1 + a2 * a2 - 1.0), 0.0))) / 3.0; }
+  }
+  phiOut[id.x] = select(1.0, -1.0, value < 0.0) * min(min(abs(value), d), PHI_FAR);
+}
+
 fn faceFraction(face: vec3f, a: i32, body: u32) -> f32 {
   let u = 0.5 * axisUnit((a + 1) % 3);
   let w = 0.5 * axisUnit((a + 2) % 3);
@@ -485,7 +586,6 @@ fn diagnoseDivergence(@builtin(global_invocation_id) id: vec3u, @builtin(local_i
   if (lane == 0u) { residualBlocks[group.x] = vec4f(divergenceTerms[0], 0.0, 0.0); }
 }
 
-// cellPhi is nearest-particle distance minus radius, not a distance into the bulk (it never falls below -radius).
 // Extend the actual fluid-air face crossings inward by one cell for FLIP blending; walls and bodies are not free surfaces.
 fn surfaceFlipWeight(c: vec3i) -> f32 {
   if (P.solver.w == P.solver.z) { return 0.0; }

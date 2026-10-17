@@ -12,7 +12,7 @@ function measurementTier(count: number): ApicTier {
   const params = new URLSearchParams(location.search), model = params.get('forceModel') ?? DEFAULT_TIER.bodyForceModel ?? 'faces';
   if (model !== 'faces' && model !== 'surface') throw new Error('Invalid forceModel');
   const pressureSweeps = Number(params.get('sweeps') ?? DEFAULT_TIER.pressureSweeps);
-  const phiRadiusCells = Number(params.get('phi') ?? DEFAULT_TIER.phiRadiusCells ?? 0.55);
+  const phiRadiusCells = params.has('phi') ? Number(params.get('phi')) : DEFAULT_TIER.phiRadiusCells;
   const flipRatio = Number(params.get('flip') ?? DEFAULT_TIER.flipRatio ?? 0);
   const surfaceFlipRatio = Number(params.get('surfaceFlip') ?? DEFAULT_TIER.surfaceFlipRatio ?? flipRatio);
   const transfer = params.get('p2g') ?? DEFAULT_TIER.transfer ?? 'scatter';
@@ -23,7 +23,7 @@ function measurementTier(count: number): ApicTier {
   if (multigridCoarsening !== 'air' && multigridCoarsening !== 'fraction') throw new Error('Invalid coarsening');
   if ((pressureSolver !== 'sor' && pressureSolver !== 'multigrid' && pressureSolver !== 'mgpcg') || !Number.isSafeInteger(multigridCycles) || multigridCycles <= 0 || !(pcgTolerance > 0)) throw new Error('Invalid pressure solver');
   if (transfer !== 'scatter' && transfer !== 'tiled') throw new Error('Invalid p2g');
-  if (!Number.isSafeInteger(pressureSweeps) || pressureSweeps <= 0 || !Number.isFinite(phiRadiusCells) || phiRadiusCells <= 0 || ![flipRatio, surfaceFlipRatio].every(value => Number.isFinite(value) && value >= 0 && value <= 1)) throw new Error('Invalid measurement tier');
+  if (!Number.isSafeInteger(pressureSweeps) || pressureSweeps <= 0 || (phiRadiusCells !== undefined && !(phiRadiusCells > 0)) || ![flipRatio, surfaceFlipRatio].every(value => Number.isFinite(value) && value >= 0 && value <= 1)) throw new Error('Invalid measurement tier');
   return { ...DEFAULT_TIER, targetParticles: count, bodyForceModel: model, pressureSweeps, phiRadiusCells, flipRatio, surfaceFlipRatio, transfer, pressureSolver, multigridCycles, pcgTolerance, multigridCoarsening,
     multigridTailCells: params.has('tail') ? Number(params.get('tail')) : DEFAULT_TIER.multigridTailCells,
     multigridPostSweeps: Number(params.get('postSweeps') ?? DEFAULT_TIER.multigridPostSweeps ?? 0) };

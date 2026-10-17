@@ -11,7 +11,7 @@ export interface ApicTier {
   readonly targetParticles: number;
   readonly substepsPerQuantum: number;
   readonly pressureSweeps: number;
-  /** Free-surface offset of the ghost fluid beyond the nearest particle, in cells (V2-11). */
+  /** Zhu-Bridson particle radius of the free-surface level set, in cells (S3; V2-11 before). */
   readonly phiRadiusCells?: number;
   /** Interior FLIP share of the velocity update (0 = pure APIC); the surface share may be lower. */
   readonly flipRatio?: number;

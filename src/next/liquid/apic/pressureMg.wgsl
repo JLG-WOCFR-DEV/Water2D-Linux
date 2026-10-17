@@ -14,7 +14,7 @@
 struct Level {
   fine: vec4u,   // this level's dims, red/black colour
   coarse: vec4u, // next coarser level's dims, flags (1: stop when the CG has converged, 2: right-hand side is -rhs, 4: fraction coarsening)
-  scale: vec4f,  // operator scale of this level (4^-l), of the coarser level, free-surface phi offset (cells), 1 on level 0
+  scale: vec4f,  // operator scale of this level (4^-l), of the coarser level, unused (phi offset before S3), 1 on level 0
   solve: vec4f,  // CG: relative max-residual tolerance, unused x3
 }
 
@@ -26,7 +26,7 @@ struct Level {
 @group(0) @binding(5) var<storage, read_write> coarseType: array<u32>;
 @group(0) @binding(6) var<storage, read_write> coarseValue: array<f32>;
 @group(0) @binding(7) var<storage, read_write> coarseRhs: array<f32>;
-@group(0) @binding(8) var<storage, read_write> phi: array<u32>;        // apic3d.wgsl phiAcc, level 0 only
+@group(0) @binding(8) var<storage, read> phi: array<f32>;              // apic3d.wgsl free-surface signed distance, level 0 only
 @group(0) @binding(9) var<storage, read_write> cgR: array<f32>;
 @group(0) @binding(10) var<storage, read_write> cgZ: array<f32>;
 @group(0) @binding(11) var<storage, read_write> cgP: array<f32>;
@@ -61,10 +61,7 @@ fn coord(i: u32, d: vec3u) -> vec3i { return vec3i(i32(i % d.x), i32((i / d.x) %
 fn index(c: vec3i, d: vec3u) -> u32 { return u32(c.x) + d.x * (u32(c.y) + d.y * u32(c.z)); }
 fn inside(c: vec3i, d: vec3u) -> bool { return all(c >= vec3i(0)) && all(vec3u(c) < d); }
 fn axisCell(a: i32) -> vec3i { return vec3i(select(0, 1, a == 0), select(0, 1, a == 1), select(0, 1, a == 2)); }
-fn cellPhi(i: u32) -> f32 {
-  let encoded = phi[i];
-  return select(1000.0, (1e6 - f32(encoded)) / 1000.0, encoded > 0u) - G.scale.z;
-}
+fn cellPhi(i: u32) -> f32 { return phi[i]; }
 fn ghostTheta(phiFluid: f32, phiAir: f32) -> f32 { return clamp(phiFluid / (phiFluid - phiAir), 0.1, 1.0); }
 fn rhsOf(i: u32) -> f32 { return select(fineRhs[i], -fineRhs[i], (G.coarse.w & 2u) != 0u); }
 fn stopped() -> bool { return (G.coarse.w & 1u) != 0u && scalars[DONE] > 0.5; }
