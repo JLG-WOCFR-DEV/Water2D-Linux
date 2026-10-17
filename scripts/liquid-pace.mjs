@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Product pace: opens an experience per capacity tier, stirs the water with the mouse, and measures display frames and
 // simulated time against wall time. Uses the shared GPU lock. Usage:
-// node scripts/liquid-pace.mjs [--base http://127.0.0.1:4186] [--route vagues] [--tiers low,default,high] [--seconds 10] [--out output/liquid-pace.json] [--capture <dir>]
+// node scripts/liquid-pace.mjs [--base http://127.0.0.1:4186] [--route vagues] [--tiers low,default,high] [--seconds 10] [--out output/liquid-pace.json] [--capture <dir>] [--query splashes=0] [--warm 3] [--still]
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -10,6 +10,8 @@ import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
 const args = process.argv.slice(2), option = (name, fallback) => args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
 const base = option('--base', 'http://127.0.0.1:4186'), route = option('--route', 'vagues'), seconds = Number(option('--seconds', '10'));
 const tiers = option('--tiers', 'low,default,high').split(','), out = option('--out', 'output/liquid-pace.json'), captureDir = option('--capture', null);
+const warm = Number(option('--warm', '3')), still = args.includes('--still');
+const extra = option('--query', '') ? `&${option('--query', '')}` : '';
 const clockSeconds = text => Number(String(text).replace(/[^\d,.-]/g, '').replace(',', '.'));
 
 const lockPath = defaultLockPath(), mission = 'liquid-pace', lock = acquire(lockPath, mission, { ttlMinutes: 30 });
@@ -24,7 +26,7 @@ try {
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     try {
       await page.bringToFront();
-      await page.goto(`${base}/?tier=${tier}#/play/${route}`, { waitUntil: 'domcontentloaded', timeout: 90_000 });
+      await page.goto(`${base}/?tier=${tier}${extra}#/play/${route}`, { waitUntil: 'domcontentloaded', timeout: 90_000 });
       await page.waitForFunction(() => !!document.querySelector('canvas.liquid-workshop-canvas') && !document.querySelector('.loading-view')
         && !!document.querySelector('.time-bar-clock'), undefined, { timeout: 120_000 });
       const box = await page.locator('canvas.liquid-workshop-canvas').boundingBox();
@@ -36,14 +38,14 @@ try {
           await page.mouse.move(cx + reach, cy, { steps: 12 }); await page.mouse.move(cx - reach, cy, { steps: 12 }); await page.mouse.up();
         }
       };
-      await stir(3);
+      await stir(warm);
       await page.evaluate(() => {
         const frames = []; window.__pace = frames;
         const tick = time => { frames.push(time); if (frames.length < 100000) requestAnimationFrame(tick); };
         requestAnimationFrame(tick);
       });
       const simStart = clockSeconds(await page.locator('.time-bar-clock').textContent()), wallStart = Date.now();
-      await stir(seconds);
+      if (still) await page.waitForTimeout(seconds * 1000); else await stir(seconds);
       const simEnd = clockSeconds(await page.locator('.time-bar-clock').textContent()), wall = (Date.now() - wallStart) / 1000;
       const frames = await page.evaluate(() => window.__pace);
       let capture = null;

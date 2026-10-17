@@ -119,6 +119,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.renderer = renderer;
       this.cleanupAccent = this.watchSelectionAccent(renderer);
       renderer.look = this.options.look ?? 'pool';
+      renderer.splashes = new URLSearchParams(location.search).get('splashes') !== '0'; // measurement and comparison switch
       this.setProgress({ stage: 'first-frame', fraction: 0.75 });
       this.renderFrame(0);
       await device.queue.onSubmittedWorkDone();
@@ -146,6 +147,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (quanta) sim.encodeQuanta(encoder, quanta);
     const { width, height } = this.size;
     const m = this.camera.matrices(width / height, 0.01, 20);
+    renderer.stepSeconds = quanta * QUANTUM_SECONDS; // splashes follow simulated time: frozen in pause, slowed by the rate
     renderer.render(encoder, context.getCurrentTexture().createView(), width, height, sim.particleView(),
       { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 }, this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(),
       sim.surfaceView(), this.renderGravity);
@@ -334,6 +336,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       texture = device.createTexture({ label: 'liquid PNG RGBA', size: [width, height], format: 'rgba8unorm', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
       buffer = device.createBuffer({ label: 'liquid PNG readback', size: layout.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
       const encoder = device.createCommandEncoder({ label: 'liquid PNG, no simulation step' });
+      renderer.stepSeconds = 0; // a capture never advances the splashes
       renderer.render(encoder, texture.createView(), width, height, sim.particleView(), { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 },
         this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(), sim.surfaceView(), this.renderGravity, 'rgba8unorm');
       encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: layout.bytesPerRow }, [width, height]);

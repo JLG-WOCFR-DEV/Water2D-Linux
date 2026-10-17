@@ -2,6 +2,9 @@
 // quadratic B-spline as the solver's P2G), blurred, and the full-screen composite traces camera rays through the glass
 // tank: the free surface is the 0.5 iso-level of the normalized density, refracted and reflected with Fresnel, absorbed
 // per metre of water, lit by an equirectangular HDR environment (irradiance as nine SH coefficients).
+// Splashes (phase 2): solver particles outside the iso-surface are drawn as droplets, and visual-only diffuse particles
+// (spray, foam, bubbles, after Ihmsen et al. 2012, simplified) are emitted, advected in simulated time and drawn as
+// sprites over the composite, occluded by a per-pixel scene depth.
 // World units: metres, Y up. Particle buffer: 5 vec4 per particle, position in solver grid cells in the first.
 
 struct Frame {
@@ -25,12 +28,14 @@ struct Frame {
   sun: vec4f,         // direction towards the dominant light, caustic sharpness
   selection: vec4f,   // selected body slot (-1 none), display-referred sRGB accent
   bodyField: vec4f,   // baked shapes: cells per axis, shape count, extent (radius units), loaded (1/0)
+  diffuse: vec4f,     // simulated seconds since the last frame, random seed, capacity, enabled (1/0)
+  gravity: vec4f,     // m/s^2
   sh: array<vec4f, 9>,
 }
 
 @group(0) @binding(0) var<uniform> F: Frame;
 @group(0) @binding(1) var<storage, read> particles: array<vec4f>;
-@group(0) @binding(2) var<storage, read_write> densityAcc: array<atomic<u32>>;
+@group(0) @binding(2) var<storage, read_write> densityAcc: array<atomic<i32>>; // per voxel: weight, momentum x, y, z
 @group(0) @binding(3) var volumeOut: texture_storage_3d<rgba16float, write>;
 @group(0) @binding(4) var volume: texture_3d<f32>;
 @group(0) @binding(5) var linearSampler: sampler;
@@ -41,9 +46,15 @@ struct Body { posRadius: vec4f, velocity: vec4f, props: vec4f, grabTarget: vec4f
 @group(0) @binding(9) var bodyDistance: texture_3d<f32>; // shapes stacked along z, signed distance in radius units
 @group(0) @binding(10) var bodyMaterial: texture_3d<u32>;
 @group(0) @binding(11) var clampSampler: sampler;
+struct Diffuse { pos: vec4f, vel: vec4f } // xyz m, remaining life s; xyz m/s, kind (0 spray, 1 foam, 2 bubble)
+@group(0) @binding(12) var<storage, read_write> diffuse: array<Diffuse>;
+@group(0) @binding(13) var<storage, read_write> diffuseCursor: atomic<u32>;
+@group(0) @binding(14) var sceneDepth: texture_2d<f32>;
+@group(0) @binding(15) var<storage, read> diffuseRead: array<Diffuse>;
 
 const WATER_IOR = 1.333;
 const SPLAT_SCALE = 1024.0;
+const MOMENTUM_SCALE = 4096.0; // fixed point of weight x velocity (m/s)
 const PI = 3.141592653589793;
 const MARGIN = 2; // voxels around the tank interior, as MARGIN_VOXELS in WaterRenderer.ts
 
@@ -68,10 +79,16 @@ fn splat(@builtin(global_invocation_id) id: vec3u) {
   let w = array<vec3f, 3>(0.5 * (0.5 - f) * (0.5 - f), 0.75 - f * f, 0.5 * (0.5 + f) * (0.5 + f));
   let base = vec3i(cell) - 1;
   let d = vec3i(dims());
+  let velocity = particles[id.x * 5u + 1u].xyz * F.particle.w;
   for (var k = 0; k < 3; k++) { for (var j = 0; j < 3; j++) { for (var i = 0; i < 3; i++) {
     let c = interiorVoxel(base + vec3i(i, j, k));
     if (any(c < vec3i(0)) || any(c >= d)) { continue; }
-    atomicAdd(&densityAcc[voxelIndex(c)], u32(round(w[i].x * w[j].y * w[k].z * SPLAT_SCALE)));
+    let weight = w[i].x * w[j].y * w[k].z;
+    let slot = voxelIndex(c) * 4u;
+    atomicAdd(&densityAcc[slot], i32(round(weight * SPLAT_SCALE)));
+    atomicAdd(&densityAcc[slot + 1u], i32(round(weight * velocity.x * MOMENTUM_SCALE)));
+    atomicAdd(&densityAcc[slot + 2u], i32(round(weight * velocity.y * MOMENTUM_SCALE)));
+    atomicAdd(&densityAcc[slot + 3u], i32(round(weight * velocity.z * MOMENTUM_SCALE)));
   }}}
 }
 
@@ -84,11 +101,17 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
   let rest = 8.0 * pow(F.volumeMin.w / F.particle.w, 3.0) * SPLAT_SCALE;
   let taps = array<f32, 5>(1.0, 4.0, 6.0, 4.0, 1.0);
   var sum = 0.0;
+  var momentum = vec3f(0.0);
   for (var k = -2; k <= 2; k++) { for (var j = -2; j <= 2; j++) { for (var i = -2; i <= 2; i++) {
     let c = clamp(interiorVoxel(vec3i(id) + vec3i(i, j, k)), vec3i(0), vec3i(d) - 1);
-    sum += taps[i + 2] * taps[j + 2] * taps[k + 2] * f32(atomicLoad(&densityAcc[voxelIndex(c)]));
+    let tap = taps[i + 2] * taps[j + 2] * taps[k + 2];
+    let slot = voxelIndex(c) * 4u;
+    sum += tap * f32(atomicLoad(&densityAcc[slot]));
+    momentum += tap * vec3f(f32(atomicLoad(&densityAcc[slot + 1u])), f32(atomicLoad(&densityAcc[slot + 2u])), f32(atomicLoad(&densityAcc[slot + 3u])));
   }}}
-  textureStore(volumeOut, vec3i(id), vec4f(sum / (4096.0 * rest), 0.0, 0.0, 1.0));
+  // Fluid velocity (m/s) for foam and bubbles: blurred momentum over blurred weight.
+  let velocity = select(vec3f(0.0), momentum / MOMENTUM_SCALE / (sum / SPLAT_SCALE), sum > 0.01 * SPLAT_SCALE);
+  textureStore(volumeOut, vec3i(id), vec4f(sum / (4096.0 * rest), velocity));
 }
 
 // ---------- environment ----------
@@ -452,8 +475,30 @@ fn fullscreenVs(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f {
   return vec4f(points[v], 0.0, 1.0);
 }
 
+struct CompositeOut { @location(0) colour: vec4f, @location(1) depth: f32 }
+// Distance along the camera ray to the first thing a sprite cannot be seen through: a body, the tank floor, the table.
+fn opaqueDepth(eye: vec3f, direction: vec3f) -> f32 {
+  var depth = min(bodyHit(eye, direction).x, 1e6);
+  if (direction.y < -1e-4) {
+    let floor = (F.tankMin.y - eye.y) / direction.y;
+    let p = eye + direction * floor;
+    if (floor > 0.0 && all(p.xz >= F.tankMin.xz) && all(p.xz <= F.tankMax.xz)) { depth = min(depth, floor); }
+    let table = (F.tankMin.y - F.tankMin.w - eye.y) / direction.y;
+    if (table > 0.0) { depth = min(depth, table); }
+  }
+  return depth;
+}
 @fragment
-fn compositeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
+fn compositeFs(@builtin(position) fragment: vec4f) -> CompositeOut {
+  let depthOut = opaqueDepth(F.eye.xyz, cameraDirection(fragment.xy));
+  return CompositeOut(compositeColour(fragment), depthOut);
+}
+fn cameraDirection(pixel: vec2f) -> vec3f {
+  let ndc = vec2f(pixel.x * F.viewport.z * 2.0 - 1.0, 1.0 - pixel.y * F.viewport.w * 2.0);
+  let farWorld = F.invView * (F.invProj * vec4f(ndc, 1.0, 1.0));
+  return normalize(farWorld.xyz / farWorld.w - F.eye.xyz);
+}
+fn compositeColour(fragment: vec4f) -> vec4f {
   let ndc = vec2f(fragment.x * F.viewport.z * 2.0 - 1.0, 1.0 - fragment.y * F.viewport.w * 2.0);
   let farWorld = F.invView * (F.invProj * vec4f(ndc, 1.0, 1.0));
   let direction = normalize(farWorld.xyz / farWorld.w - F.eye.xyz);
@@ -486,4 +531,147 @@ fn compositeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
     } else { colour = outside(eye, direction); }
   } else { colour = outside(eye, direction); }
   return vec4f(tonemap(colour), 1.0);
+}
+
+// ---------- splashes: diffuse particles (visual only, simulated time) ----------
+fn hash1(seed: u32) -> f32 {
+  var x = seed * 747796405u + 2891336453u;
+  x = ((x >> ((x >> 28u) + 4u)) ^ x) * 277803737u;
+  return f32((x >> 22u) ^ x) / 4294967295.0;
+}
+fn fluidVelocity(p: vec3f) -> vec3f {
+  let uvw = (p - F.volumeMin.xyz) / (F.volumeMin.w * F.volumeDims.xyz);
+  return textureSampleLevel(volume, clampSampler, uvw, 0.0).gba;
+}
+fn upAxis() -> vec3f { let g = length(F.gravity.xyz); return select(vec3f(0.0, 1.0, 0.0), -F.gravity.xyz / g, g > 1e-3); }
+
+// Emission per solver particle: fast particles that left the surface throw spray, fast ones near it make foam,
+// fast downward ones just under it entrain bubbles. Expected count per frame = rate x simulated seconds.
+const SPRAY_RATE = 2.5; // per second per particle at full energy (visual choice)
+const BUBBLE_RATE = 1.5;
+@compute @workgroup_size(64)
+fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
+  let dt = F.diffuse.x;
+  if (id.x >= u32(F.absorb.w) || dt <= 0.0 || F.diffuse.w < 0.5) { return; }
+  let p = F.particle.xyz + particles[id.x * 5u].xyz * F.particle.w;
+  let v = particles[id.x * 5u + 1u].xyz * F.particle.w;
+  let speed = length(v);
+  let energy = clamp((speed - 0.3) / 0.9, 0.0, 1.0);
+  if (energy <= 0.0) { return; }
+  let rho = density(p);
+  let up = upAxis();
+  var rate = 0.0;
+  var kind = 0.0;
+  if (rho < 0.45) { rate = SPRAY_RATE * energy; }
+  else if (rho < 0.85) { rate = 0.4 * SPRAY_RATE * energy; kind = select(1.0, 0.0, dot(v, up) > 0.4); }
+  else if (dot(v, up) < -0.35 && rho < 1.3) { rate = BUBBLE_RATE * energy; kind = 2.0; }
+  let seed = id.x * 9781u + u32(F.diffuse.y);
+  if (hash1(seed) >= rate * dt) { return; }
+  let slot = atomicAdd(&diffuseCursor, 1u) % u32(F.diffuse.z);
+  let jitter = vec3f(hash1(seed + 1u), hash1(seed + 2u), hash1(seed + 3u)) - 0.5;
+  let life = select(select(0.8 + 0.8 * hash1(seed + 4u), 2.0 + 2.0 * hash1(seed + 4u), kind == 1.0), 1.0 + 2.0 * hash1(seed + 4u), kind == 2.0);
+  diffuse[slot] = Diffuse(vec4f(p + jitter * F.particle.w, life), vec4f(v * (0.9 + 0.2 * hash1(seed + 5u)) + jitter * 0.3 * speed, kind));
+}
+
+// Spray flies ballistically in air, foam rides the surface flow, bubbles rise through the water; each kind becomes the
+// next when the medium changes (spray landing turns to foam, a bubble reaching the surface pops into foam).
+@compute @workgroup_size(64)
+fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
+  let dt = F.diffuse.x;
+  if (id.x >= u32(F.diffuse.z) || dt <= 0.0) { return; }
+  var d = diffuse[id.x];
+  if (d.pos.w <= 0.0) { return; }
+  var p = d.pos.xyz;
+  var v = d.vel.xyz;
+  let rho = density(p);
+  let up = upAxis();
+  var kind = d.vel.w;
+  if (rho < 0.3) {
+    if (kind == 2.0) { kind = 1.0; d.pos.w = min(d.pos.w, 1.5); }
+    if (kind == 1.0 && rho < 0.05) { kind = 0.0; }
+    if (kind == 0.0) { v = (v + F.gravity.xyz * dt) * (1.0 - 0.4 * dt); }
+    else { v = mix(v, fluidVelocity(p), 1.0 - exp(-6.0 * dt)); }
+  } else if (rho < 0.8 || kind == 1.0) {
+    if (kind == 0.0) { kind = 1.0; d.pos.w = min(d.pos.w + 1.0, 3.0); }
+    if (kind == 2.0) { kind = 1.0; }
+    let flow = fluidVelocity(p);
+    // Foam floats: it follows the surface flow and is pulled back to the 0.5 level from either side.
+    v = mix(v, flow - up * dot(flow, up) + up * (rho - 0.5) * 0.6, 1.0 - exp(-6.0 * dt));
+  } else {
+    if (kind == 0.0) { kind = 2.0; }
+    v = mix(v, fluidVelocity(p) + up * 0.22, 1.0 - exp(-8.0 * dt)); // millimetre bubbles rise at about 0.2 m/s
+  }
+  p += v * dt;
+  let lo = F.tankMin.xyz + 0.002;
+  let hi = vec3f(F.tankMax.x, F.tankMax.y + 0.3, F.tankMax.z) - 0.002;
+  if (any(p < lo) || any(p > hi)) { v = v * select(vec3f(1.0), vec3f(-0.2), (p < lo) | (p > hi)); p = clamp(p, lo, hi); }
+  let decay = select(select(1.0, 0.45, kind == 1.0), 0.6, kind == 2.0);
+  d.pos = vec4f(p, d.pos.w - decay * dt);
+  if (p.y <= F.tankMin.y + 0.003 && kind == 0.0) { d.pos.w = 0.0; }
+  d.vel = vec4f(v, kind);
+  diffuse[id.x] = d;
+}
+
+struct SpriteOut {
+  @builtin(position) clip: vec4f,
+  @location(0) uv: vec2f,
+  @location(1) @interpolate(flat) style: vec4f, // kind (0 spray, 1 foam, 2 bubble, 3 droplet), opacity, view depth, radius
+  @location(2) world: vec3f,
+}
+fn billboard(centre: vec3f, radius: f32, corner: vec2f) -> vec4f {
+  let view = (F.view * vec4f(centre, 1.0)).xyz;
+  return F.proj * vec4f(view + vec3f(corner * radius, 0.0), 1.0);
+}
+fn spriteCorner(v: u32) -> vec2f {
+  var corners = array<vec2f, 6>(vec2f(-1, -1), vec2f(1, -1), vec2f(1, 1), vec2f(-1, -1), vec2f(1, 1), vec2f(-1, 1));
+  return corners[v];
+}
+fn hidden() -> SpriteOut { var out: SpriteOut; out.clip = vec4f(2.0, 2.0, 2.0, 1.0); return out; }
+
+// Solver particles outside the iso-surface: real water the surface cannot show (drops, sheets, jets).
+@vertex
+fn dropletVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpriteOut {
+  let centre = F.particle.xyz + particles[i * 5u].xyz * F.particle.w;
+  if (density(centre) >= 0.45 || any(centre < F.tankMin.xyz)) { return hidden(); }
+  let radius = 0.3 * F.particle.w;
+  var out: SpriteOut;
+  out.clip = billboard(centre, radius, spriteCorner(v)); out.uv = spriteCorner(v);
+  out.style = vec4f(3.0, 1.0, distance(centre, F.eye.xyz), radius); out.world = centre;
+  return out;
+}
+@vertex
+fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpriteOut {
+  let d = diffuseRead[i];
+  if (d.pos.w <= 0.0) { return hidden(); }
+  let kind = d.vel.w;
+  let size = select(select(0.0018, 0.0042, kind == 1.0), 0.0016, kind == 2.0) * (0.7 + 0.6 * hash1(i * 31u));
+  var out: SpriteOut;
+  out.clip = billboard(d.pos.xyz, size, spriteCorner(v)); out.uv = spriteCorner(v);
+  out.style = vec4f(kind, clamp(d.pos.w * 1.5, 0.0, 1.0), distance(d.pos.xyz, F.eye.xyz), size); out.world = d.pos.xyz;
+  return out;
+}
+@fragment
+fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
+  let r2 = dot(in.uv, in.uv);
+  if (r2 > 1.0) { discard; }
+  if (in.style.z > textureLoad(sceneDepth, vec2i(in.clip.xy), 0).x) { discard; }
+  let kind = in.style.x;
+  let toEye = normalize(F.eye.xyz - in.world);
+  if (kind == 1.0) { // foam: soft white patch, lit from above
+    let alpha = in.style.y * 0.6 * (1.0 - r2);
+    return vec4f(tonemap(vec3f(1.25) * diffuseLight(upAxis())), alpha);
+  }
+  // spray, droplet and bubble: a small sphere, reflection and refraction of the room; a bubble is an empty rim.
+  let viewNormal = vec3f(in.uv, sqrt(1.0 - r2));
+  let normal = normalize((F.invView * vec4f(viewNormal, 0.0)).xyz);
+  let incident = -toEye;
+  let fresnel = dielectricFresnel(dot(toEye, normal), 1.0, WATER_IOR);
+  // A drop transmits what lies behind it, which this pass cannot read: it is drawn as its reflection (rim and
+  // highlight) over the composite, transparent in the middle.
+  let reflection = environmentRadiance(reflect(incident, normal));
+  let highlight = pow(max(dot(reflect(incident, normal), normalize(F.sun.xyz)), 0.0), 60.0) * 3.0;
+  var colour = reflection + vec3f(highlight);
+  var alpha = in.style.y * clamp(1.6 * fresnel + 0.12 + highlight, 0.0, 0.95);
+  if (kind == 2.0) { alpha = in.style.y * smoothstep(0.45, 0.95, r2) * 0.8; colour = vec3f(1.0) * diffuseLight(upAxis()) * 1.3; }
+  return vec4f(tonemap(colour), alpha);
 }
