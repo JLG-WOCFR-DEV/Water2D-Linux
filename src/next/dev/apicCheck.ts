@@ -18,10 +18,13 @@ function measurementTier(count: number): ApicTier {
   const pressureSolver = params.get('solver') ?? DEFAULT_TIER.pressureSolver ?? 'sor';
   const multigridCycles = Number(params.get('cycles') ?? DEFAULT_TIER.multigridCycles ?? 2);
   const pcgTolerance = Number(params.get('tol') ?? DEFAULT_TIER.pcgTolerance ?? 1e-3);
+  const multigridCoarsening = params.get('coarsening') ?? DEFAULT_TIER.multigridCoarsening ?? 'air';
+  if (multigridCoarsening !== 'air' && multigridCoarsening !== 'fraction') throw new Error('Invalid coarsening');
   if ((pressureSolver !== 'sor' && pressureSolver !== 'multigrid' && pressureSolver !== 'mgpcg') || !Number.isSafeInteger(multigridCycles) || multigridCycles <= 0 || !(pcgTolerance > 0)) throw new Error('Invalid pressure solver');
   if (transfer !== 'scatter' && transfer !== 'tiled') throw new Error('Invalid p2g');
   if (!Number.isSafeInteger(pressureSweeps) || pressureSweeps <= 0 || !Number.isFinite(phiRadiusCells) || phiRadiusCells <= 0 || ![flipRatio, surfaceFlipRatio].every(value => Number.isFinite(value) && value >= 0 && value <= 1)) throw new Error('Invalid measurement tier');
-  return { ...DEFAULT_TIER, targetParticles: count, bodyForceModel: model, pressureSweeps, phiRadiusCells, flipRatio, surfaceFlipRatio, transfer, pressureSolver, multigridCycles, pcgTolerance,
+  return { ...DEFAULT_TIER, targetParticles: count, bodyForceModel: model, pressureSweeps, phiRadiusCells, flipRatio, surfaceFlipRatio, transfer, pressureSolver, multigridCycles, pcgTolerance, multigridCoarsening,
+    multigridTailCells: params.has('tail') ? Number(params.get('tail')) : DEFAULT_TIER.multigridTailCells,
     multigridPostSweeps: Number(params.get('postSweeps') ?? DEFAULT_TIER.multigridPostSweeps ?? 0) };
 }
 
@@ -336,12 +339,19 @@ async function bodyCost(device: GPUDevice, count: number) {
 }
 /** Interleaved cost of resident solver variants (`variants=sor-scatter,sor-tiled,mg2-tiled`): rotating order, median. */
 async function solverCost(device: GPUDevice, count: number, variants: readonly string[]) {
+  // name = solver[t<cells>]-transfer
   const parse = (name: string): ApicTier => {
-    const match = /^(sor|mg(\d)(?:p(\d+))?|pcg(\d))-(scatter|tiled)$/.exec(name);
+    const [head, ...options] = name.split(/[+ :]/);
+    const match = /^(sor|mg(\d)(?:p(\d+))?|pcg(\d))(?:t(\d+))?-(scatter|tiled)$/.exec(head);
     if (!match) throw new Error(`Invalid variant ${name}`);
-    return { ...measurementTier(count), transfer: match[5] as 'scatter' | 'tiled', pressureSolver: match[1] === 'sor' ? 'sor' : match[4] ? 'mgpcg' : 'multigrid',
-      multigridCycles: Number(match[2] ?? match[4] ?? 2), multigridPostSweeps: match[3] ? Number(match[3]) : 0 };
+    const base = measurementTier(count);
+    const tier: ApicTier = { ...base, transfer: match[6] as 'scatter' | 'tiled', pressureSolver: match[1] === 'sor' ? 'sor' : match[4] ? 'mgpcg' : 'multigrid',
+      multigridCycles: Number(match[2] ?? match[4] ?? 2), multigridPostSweeps: match[3] ? Number(match[3]) : 0,
+      multigridTailCells: match[5] !== undefined ? Number(match[5]) : base.multigridTailCells };
+    if (options.length) throw new Error(`Invalid options in ${name}`);
+    return tier;
   };
+
   const sims: ApicSim3d[] = [];
   try {
     for (const name of variants) {
@@ -352,13 +362,14 @@ async function solverCost(device: GPUDevice, count: number, variants: readonly s
     }
     for (let warm = 0; warm < 6; warm++) for (const sim of sims) await advance(device, sim, 20);
     const runs: number[][] = variants.map(() => []);
-    for (let round = 0; round < 24; round++) for (let k = 0; k < sims.length; k++) {
+    const rounds = Number(new URLSearchParams(location.search).get('rounds') ?? 24);
+    for (let round = 0; round < rounds; round++) for (let k = 0; k < sims.length; k++) {
       const v = (k + round) % sims.length, start = performance.now();
       await advance(device, sims[v], 30); await device.queue.onSubmittedWorkDone();
       runs[v].push((performance.now() - start) / 30);
     }
     const median = (values: number[]) => { const v = [...values].sort((x, y) => x - y); return (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2; };
-    return { particles: sims[0].count, sampling: '24 rotating rounds x 30 quanta per variant, 120 warm quanta each, median',
+    return { particles: sims[0].count, sampling: `${rounds} rotating rounds x 30 quanta per variant, 120 warm quanta each, median`,
       variants: variants.map((name, v) => ({ name, medianMsPerQuantum: median(runs[v]), minMs: Math.min(...runs[v]), maxMs: Math.max(...runs[v]) })) };
   } finally { for (const sim of sims) sim.dispose(); }
 }
@@ -388,6 +399,31 @@ async function hotspots(device: GPUDevice, count: number) {
     return { particles: sim.count, dims, fluidCells: fluid, airAdjacentShare: airAdjacent / fluid,
       top200AirAdjacentShare: airAdjacentAbove / top.length, top200Depth: top.reduce((s, r) => s + Math.max(0, r.depthToAirCells), 0) / top.length,
       worst: rows.slice(0, 12) };
+  } finally { sim.dispose(); }
+}
+/** GPU time per kernel (timestamps, one pass per dispatch), averaged over profiled quanta after a stir. */
+async function profileKernels(device: GPUDevice, count: number) {
+  const created = await ApicSim3d.create(device, productBaseScene(), measurementTier(count));
+  if (!created.ok) throw new Error(created.detail);
+  const sim = created.value;
+  try {
+    sim.impulse([0.1, 0.1, 0], 0.1, [0.8, 0.5, 0]); await advance(device, sim, 120);
+    const enabled = sim.enableProfiling(); if (!enabled.ok) throw new Error(enabled.detail);
+    const totals = new Map<string, { ms: number; dispatches: number }>(), quanta = 20;
+    let wall = 0;
+    for (let q = 0; q < quanta; q++) {
+      const start = performance.now(), encoder = device.createCommandEncoder();
+      sim.encodeQuanta(encoder, 1); device.queue.submit([encoder.finish()]);
+      const rows = await sim.readProfile(); wall += performance.now() - start;
+      for (const row of rows) {
+        const group = row.label.startsWith('mg.') ? row.label.replace(/\.\d+(\.\d)?$/, '') : row.label;
+        const entry = totals.get(group) ?? { ms: 0, dispatches: 0 }; entry.ms += row.ms; entry.dispatches++; totals.set(group, entry);
+      }
+    }
+    const kernels = [...totals].map(([label, value]) => ({ label, msPerQuantum: value.ms / quanta, dispatchesPerQuantum: value.dispatches / quanta }))
+      .sort((a, b) => b.msPerQuantum - a.msPerQuantum);
+    return { particles: sim.count, dims: sim.layout.dims, quanta, gpuMsPerQuantum: kernels.reduce((sum, k) => sum + k.msPerQuantum, 0),
+      wallMsPerQuantumProfiled: wall / quanta, dispatchesPerQuantum: kernels.reduce((sum, k) => sum + k.dispatchesPerQuantum, 0), kernels };
   } finally { sim.dispose(); }
 }
 async function determinism(device: GPUDevice, withBodies = false, tiers?: readonly [ApicTier, ApicTier]) {
@@ -420,7 +456,8 @@ async function main() {
   const selectedTier = chooseTier(adapter.info, adapter.limits, params.get('tier'));
   const counts = (params.get('counts') ?? String(TIERS[selectedTier].targetParticles)).split(',').map(Number), restSeconds = Number(params.get('rest') ?? 10);
   log(JSON.stringify({ selectedTier, counts, adapterFallback: adapter.info.isFallbackAdapter, maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize }));
-  const device = await adapter.requestDevice();
+  const profile = params.get('scenario') === 'profile' && adapter.features.has('timestamp-query');
+  const device = await adapter.requestDevice(profile ? { requiredFeatures: ['timestamp-query'] } : undefined);
   const errors: string[] = []; device.addEventListener('uncapturederror', event => errors.push((event as GPUUncapturedErrorEvent).error.message));
   const radii = (params.get('radii') ?? '0.03').split(',').map(Number);
   if (radii.some(radius => !Number.isFinite(radius) || radius <= 0)) throw new Error('Invalid radius');
@@ -433,6 +470,11 @@ async function main() {
     const scenario = params.get('scenario')!, result = scenario === 'dam' ? await dam(device, counts[0]) : await longrun(device, counts[0]);
     return { status: errors.length ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture },
       selectedTier, protocol, [scenario]: result, errors };
+  }
+  if (params.get('scenario') === 'profile') {
+    const profiles = [];
+    for (const count of counts) profiles.push(await profileKernels(device, count));
+    return { status: errors.length ? 'fail' : 'done', profiles, errors };
   }
   if (params.get('scenario') === 'hotspots') {
     return { status: errors.length ? 'fail' : 'done', hotspots: await hotspots(device, counts[0]), errors };

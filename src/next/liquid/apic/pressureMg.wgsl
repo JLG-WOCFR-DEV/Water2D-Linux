@@ -7,10 +7,13 @@
 // (MGPCG, McAdams et al. 2010) that stops on the measured max residual. The wall-renormalized transfers make the V-cycle
 // slightly nonsymmetric, so beta uses the flexible Polak-Ribière form r.(z - z_prev) / (r_prev . z_prev). CG scalars stay on the GPU; reductions use a
 // fixed tree order, so the solve is deterministic.
+// Fraction coarsening (flag 4, S1): a coarse cell is fluid if any child is fluid, and carries the mean fluid fill of its
+// children; a coarse fluid-air pair places its Dirichlet value at theta = fill_fluid - 0.5 + fill_air cells, the coarse
+// analogue of the level-0 ghost fluid. Level-0 fill: 1 in fluid, the ghost-fluid overshoot theta - 0.5 in air cells.
 
 struct Level {
   fine: vec4u,   // this level's dims, red/black colour
-  coarse: vec4u, // next coarser level's dims, flags (1: stop when the CG has converged, 2: right-hand side is -rhs)
+  coarse: vec4u, // next coarser level's dims, flags (1: stop when the CG has converged, 2: right-hand side is -rhs, 4: fraction coarsening)
   scale: vec4f,  // operator scale of this level (4^-l), of the coarser level, free-surface phi offset (cells), 1 on level 0
   solve: vec4f,  // CG: relative max-residual tolerance, unused x3
 }
@@ -31,6 +34,9 @@ struct Level {
 @group(0) @binding(13) var<storage, read_write> partials: array<vec2f>;
 @group(0) @binding(14) var<storage, read_write> scalars: array<f32, 8>;
 @group(0) @binding(15) var<storage, read_write> cgZPrev: array<f32>;
+@group(0) @binding(16) var<storage, read_write> fineFill: array<f32>;
+@group(0) @binding(17) var<storage, read_write> coarseFill: array<f32>;
+fn fractionMode() -> bool { return (G.coarse.w & 4u) != 0u; }
 const DONE = 0u;  // 1 once converged
 const RZ = 1u;    // r . z of the current iteration
 const ALPHA = 2u;
@@ -67,10 +73,34 @@ fn stencil(c: vec3i, i: u32) -> vec2f {
       let j = index(nb, d);
       let kind = fineType[j];
       if (kind == 1u) { sum += fineValue[j]; diagonal += 1.0; }
-      else if (kind == 0u) { diagonal += select(1.0, 1.0 / ghostTheta(cellPhi(i), cellPhi(j)), G.scale.w > 0.5); }
+      else if (kind == 0u) {
+        if (G.scale.w > 0.5) { diagonal += 1.0 / ghostTheta(cellPhi(i), cellPhi(j)); }
+        else if (fractionMode()) { diagonal += 1.0 / clamp(fineFill[i] - 0.5 + fineFill[j], 0.1, 1.0); }
+        else { diagonal += 1.0; }
+      }
     }
   }
   return vec2f(sum, diagonal);
+}
+
+// Level-0 fluid fill for fraction coarsening, from the same ghost-fluid crossing as the level-0 operator.
+@compute @workgroup_size(WG)
+fn fineFillFromPhi(@builtin(global_invocation_id) id: vec3u) {
+  let d = G.fine.xyz;
+  if (id.x >= d.x * d.y * d.z) { return; }
+  let kind = fineType[id.x];
+  if (kind == 1u) { fineFill[id.x] = 1.0; return; }
+  var fill = 0.0;
+  if (kind == 0u) {
+    let c = coord(id.x, d);
+    for (var a = 0; a < 3; a++) { for (var s = -1; s <= 1; s += 2) {
+      let nb = c + s * axisCell(a);
+      if (!inside(nb, d)) { continue; }
+      let j = index(nb, d);
+      if (fineType[j] == 1u) { fill = max(fill, clamp(ghostTheta(cellPhi(j), cellPhi(id.x)) - 0.5, 0.0, 1.0)); }
+    } }
+  }
+  fineFill[id.x] = fill;
 }
 
 // Red-black Gauss-Seidel on the fine level of G.
@@ -101,14 +131,20 @@ fn coarsenType(@builtin(global_invocation_id) id: vec3u) {
   let c = coord(id.x, d);
   var air = false;
   var fluid = false;
+  var fill = 0.0;
+  var open = 0.0;
   for (var k = 0; k < 8; k++) {
     let f = 2 * c + vec3i(k & 1, (k >> 1) & 1, (k >> 2) & 1);
     if (!inside(f, G.fine.xyz)) { continue; }
-    let kind = fineType[index(f, G.fine.xyz)];
+    let j = index(f, G.fine.xyz);
+    let kind = fineType[j];
     air = air || kind == 0u;
     fluid = fluid || kind == 1u;
+    if (kind <= 1u) { fill += fineFill[j]; open += 1.0; }
   }
-  coarseType[id.x] = select(select(2u, 1u, fluid), 0u, air);
+  coarseFill[id.x] = select(0.0, fill / open, open > 0.0);
+  if (fractionMode()) { coarseType[id.x] = select(select(2u, 0u, air), 1u, fluid); }
+  else { coarseType[id.x] = select(select(2u, 1u, fluid), 0u, air); }
 }
 
 fn transferWeight(offset: i32) -> f32 { return select(0.25, 0.75, offset == 0 || offset == 1); }
@@ -293,4 +329,132 @@ fn cgUpdateXR(@builtin(global_invocation_id) id: vec3u) {
   cgR[id.x] -= alpha * cgQ[id.x];
   cgZPrev[id.x] = cgZ[id.x];
   cgZ[id.x] = 0.0;
+}
+
+// ---------- Fused V-cycle tail (S1): every level from `first` down, in one workgroup ----------
+// Small levels cost far more in dispatch overhead than in arithmetic. Their buffers are packed (aligned offsets) so a
+// single 256-lane workgroup runs pre-smoothing, restriction, the coarsest sweeps, prolongation and post-smoothing,
+// separated by storage barriers. Same operations and order as the per-level kernels above.
+struct Tail {
+  levels: array<vec4u, 8>, // dims xyz, element offset in the packed buffers
+  info: vec4u,             // first level, last level, flags (as G.coarse.w), smoothing sweeps
+  coarsest: vec4u,         // sweeps each way on the coarsest level
+}
+@group(0) @binding(18) var<uniform> T: Tail;
+@group(0) @binding(19) var<storage, read_write> packedType: array<u32>;
+@group(0) @binding(20) var<storage, read_write> packedValue: array<f32>;
+@group(0) @binding(21) var<storage, read_write> packedRhs: array<f32>;
+@group(0) @binding(22) var<storage, read_write> packedResidual: array<f32>;
+@group(0) @binding(23) var<storage, read_write> packedFill: array<f32>;
+var<workgroup> tailStopped: u32;
+
+fn tailDims(l: u32) -> vec3u { return T.levels[l].xyz; }
+fn tailAt(l: u32, c: vec3i) -> u32 { return T.levels[l].w + index(c, tailDims(l)); }
+fn tailCells(l: u32) -> u32 { let d = tailDims(l); return d.x * d.y * d.z; }
+fn tailScale(l: u32) -> f32 { return pow(0.25, f32(l)); }
+
+fn tailStencil(l: u32, c: vec3i, i: u32) -> vec2f {
+  let d = tailDims(l);
+  var sum = 0.0;
+  var diagonal = 0.0;
+  for (var a = 0; a < 3; a++) { for (var s = -1; s <= 1; s += 2) {
+    let nb = c + s * axisCell(a);
+    if (!inside(nb, d)) { continue; }
+    let j = tailAt(l, nb);
+    let kind = packedType[j];
+    if (kind == 1u) { sum += packedValue[j]; diagonal += 1.0; }
+    else if (kind == 0u) {
+      if ((T.info.z & 4u) != 0u) { diagonal += 1.0 / clamp(packedFill[i] - 0.5 + packedFill[j], 0.1, 1.0); }
+      else { diagonal += 1.0; }
+    }
+  } }
+  return vec2f(sum, diagonal);
+}
+fn tailSmooth(l: u32, lane: u32, sweeps: u32, reverse: bool) {
+  let d = tailDims(l);
+  for (var sweep = 0u; sweep < sweeps; sweep++) { for (var k = 0u; k < 2u; k++) {
+    let colour = select(k, 1u - k, reverse);
+    for (var i = lane; i < tailCells(l); i += 256u) {
+      let c = coord(i, d);
+      let j = T.levels[l].w + i;
+      if (packedType[j] != 1u || u32(c.x + c.y + c.z) % 2u != colour) { continue; }
+      let st = tailStencil(l, c, j);
+      if (st.y < 0.5) { continue; }
+      packedValue[j] = (st.x + packedRhs[j] / tailScale(l)) / st.y;
+    }
+    storageBarrier();
+  } }
+}
+fn tailResidualRestrict(l: u32, lane: u32) {
+  let d = tailDims(l);
+  for (var i = lane; i < tailCells(l); i += 256u) {
+    let j = T.levels[l].w + i;
+    if (packedType[j] != 1u) { packedResidual[j] = 0.0; continue; }
+    let st = tailStencil(l, coord(i, d), j);
+    packedResidual[j] = packedRhs[j] - tailScale(l) * (st.y * packedValue[j] - st.x);
+  }
+  storageBarrier();
+  let cd = tailDims(l + 1u);
+  for (var i = lane; i < tailCells(l + 1u); i += 256u) {
+    let jc = T.levels[l + 1u].w + i;
+    packedValue[jc] = 0.0;
+    if (packedType[jc] != 1u) { packedRhs[jc] = 0.0; continue; }
+    let c = coord(i, cd);
+    var sum = 0.0;
+    var weight = 0.0;
+    for (var z = -1; z <= 2; z++) { for (var y = -1; y <= 2; y++) { for (var x = -1; x <= 2; x++) {
+      let f = 2 * c + vec3i(x, y, z);
+      if (!inside(f, d)) { continue; }
+      let jf = tailAt(l, f);
+      if (packedType[jf] >= 2u) { continue; }
+      let w = transferWeight(x) * transferWeight(y) * transferWeight(z);
+      sum += w * packedResidual[jf];
+      weight += w;
+    } } }
+    packedRhs[jc] = select(0.0, sum / weight, weight > 0.0);
+  }
+  storageBarrier();
+}
+fn tailProlong(l: u32, lane: u32) {
+  let d = tailDims(l);
+  let cd = tailDims(l + 1u);
+  for (var i = lane; i < tailCells(l); i += 256u) {
+    let j = T.levels[l].w + i;
+    if (packedType[j] != 1u) { continue; }
+    let f = coord(i, d);
+    let lower = select((f - 1) / 2, vec3i(-1), f == vec3i(0));
+    let near = f / 2;
+    var sum = 0.0;
+    var weight = 0.0;
+    for (var k = 0; k < 8; k++) {
+      let c = lower + vec3i(k & 1, (k >> 1) & 1, (k >> 2) & 1);
+      if (!inside(c, cd)) { continue; }
+      let jc = tailAt(l + 1u, c);
+      let kind = packedType[jc];
+      if (kind >= 2u) { continue; }
+      let w = select(vec3f(0.25), vec3f(0.75), c == near);
+      let product = w.x * w.y * w.z;
+      weight += product;
+      if (kind == 1u) { sum += product * packedValue[jc]; }
+    }
+    if (weight > 0.0) { packedValue[j] += sum / weight; }
+  }
+  storageBarrier();
+}
+@compute @workgroup_size(256)
+fn tailCycle(@builtin(local_invocation_index) lane: u32) {
+  if (lane == 0u) { tailStopped = select(0u, 1u, (T.info.z & 1u) != 0u && scalars[DONE] > 0.5); }
+  if (workgroupUniformLoad(&tailStopped) != 0u) { return; }
+  let first = T.info.x;
+  let last = T.info.y;
+  for (var l = first; l < last; l++) {
+    tailSmooth(l, lane, T.info.w, false);
+    tailResidualRestrict(l, lane);
+  }
+  tailSmooth(last, lane, T.coarsest.x, false);
+  tailSmooth(last, lane, T.coarsest.x, true);
+  for (var l = last; l > first; l--) {
+    tailProlong(l - 1u, lane);
+    tailSmooth(l - 1u, lane, T.info.w, true);
+  }
 }

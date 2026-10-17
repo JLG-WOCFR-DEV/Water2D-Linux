@@ -24,6 +24,10 @@ const MAX_SPEED_M_PER_S = 4;
 const SORT_BLOCK = 4;
 const MG_LEVEL_BYTES = 64;
 const PCG_DEFAULT_TOLERANCE = 1e-3;
+/** Default size limit of the levels run in the fused single-workgroup tail of the V-cycle (S1). */
+const MG_TAIL_MAX_CELLS = 512;
+const MG_TAIL_BYTES = 8 * 16 + 32;
+type BufferView = GPUBuffer | GPUBufferBinding;
 /** Red-black Gauss-Seidel sweeps before and after each coarse correction, and on the coarsest level. */
 const MG_SMOOTHING_SWEEPS = 2;
 const MG_COARSEST_SWEEPS = 8;
@@ -79,7 +83,11 @@ export class ApicSim3d {
   private readonly sortBuffers: Record<'blockCount' | 'blockStart' | 'particleBin' | 'sortedIndex', GPUBuffer>;
   private readonly blockDims: readonly [number, number, number];
   private readonly mgLevels: [number, number, number][];
-  private readonly mgBuffers: { type: GPUBuffer; value: GPUBuffer; rhs: GPUBuffer; residual: GPUBuffer; params: [GPUBuffer, GPUBuffer] }[] = [];
+  private readonly mgBuffers: { type: BufferView; value: BufferView; rhs: BufferView; residual: BufferView; fill: BufferView; params: [GPUBuffer, GPUBuffer] }[] = [];
+  /** Levels 1.. in packed buffers (offsets aligned to 256 bytes); the tail kernel reads them all at once. */
+  private readonly mgPacked: Record<'type' | 'value' | 'rhs' | 'residual' | 'fill', GPUBuffer>;
+  private readonly mgOwned: GPUBuffer[] = [];
+  private readonly mgTail: { first: number; uniform: GPUBuffer };
   private readonly cgBuffers: Record<'r' | 'z' | 'zPrev' | 'p' | 'q' | 'partials' | 'scalars', GPUBuffer>;
   private readonly bodySpecs: (BodySpec & { held: boolean })[] = [];
   private readonly liquidDensity: number;
@@ -90,6 +98,8 @@ export class ApicSim3d {
   private pendingImpulses: { centerCells: Vec3; radiusCells: number; deltaCells: Vec3 }[] = [];
   private disposed = false;
   private ticks = 0;
+  /** Diagnostic GPU timing: one compute pass per dispatch with timestamps (same results, slower encoding). */
+  private profiler: { querySet: GPUQuerySet; resolve: GPUBuffer; staging: GPUBuffer; capacity: number; labels: string[]; pending: string[] } | null = null;
 
   private constructor(private readonly device: GPUDevice, scene: SceneDoc4, layout: ApicLayout, tier: ApicTier, seed: Float32Array) {
     this.layout = layout;
@@ -129,23 +139,43 @@ export class ApicSim3d {
     const pcg = tier.pressureSolver === 'mgpcg';
     this.cgBuffers = { r: make('cg r', this.cells * 4), z: make('cg z', this.cells * 4), zPrev: make('cg z previous', this.cells * 4), p: make('cg p', this.cells * 4), q: make('cg q', this.cells * 4),
       partials: make('cg partials', Math.ceil(this.cells / 256) * 8), scalars: make('cg scalars', 32) };
+    const flagsFor = (level: number) => (pcg ? 1 : 0) | (level === 0 && !pcg ? 2 : 0) | (tier.multigridCoarsening === 'fraction' ? 4 : 0);
+    const offsets: number[] = [0];
+    let packedCells = 0;
+    for (let l = 1; l < this.mgLevels.length; l++) {
+      offsets[l] = packedCells; packedCells += Math.ceil(this.mgLevels[l][0] * this.mgLevels[l][1] * this.mgLevels[l][2] / 64) * 64;
+    }
+    this.mgPacked = { type: make('mg packed type', packedCells * 4), value: make('mg packed value', packedCells * 4), rhs: make('mg packed rhs', packedCells * 4),
+      residual: make('mg packed residual', packedCells * 4), fill: make('mg packed fill', packedCells * 4) };
+    const tailCells = tier.multigridTailCells ?? MG_TAIL_MAX_CELLS;
+    const fused = this.mgLevels.findIndex(dims => dims[0] * dims[1] * dims[2] <= tailCells);
+    const first = tailCells > 0 && fused >= 0 ? Math.max(1, fused) : this.mgLevels.length;
+    const tailData = new ArrayBuffer(MG_TAIL_BYTES), tailU = new Uint32Array(tailData);
+    this.mgLevels.forEach((dims, l) => { if (l > 0 && l < 8) tailU.set([...dims, offsets[l]], 4 * l); });
+    tailU.set([Math.min(first, this.mgLevels.length - 1), this.mgLevels.length - 1, flagsFor(1), MG_SMOOTHING_SWEEPS], 32);
+    tailU.set([MG_COARSEST_SWEEPS / 2, 0, 0, 0], 36);
+    this.mgTail = { first, uniform: device.createBuffer({ label: 'apic mg tail', size: MG_TAIL_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }) };
+    device.queue.writeBuffer(this.mgTail.uniform, 0, tailData);
     this.mgLevels.forEach((dims, level) => {
       const cells = dims[0] * dims[1] * dims[2];
+      const view = (buffer: GPUBuffer): GPUBufferBinding => ({ buffer, offset: offsets[level] * 4, size: cells * 4 });
       const params = [0, 1].map(colour => {
         const buffer = device.createBuffer({ label: `apic mg level ${level} colour ${colour}`, size: MG_LEVEL_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
         const data = new ArrayBuffer(MG_LEVEL_BYTES), u = new Uint32Array(data), f = new Float32Array(data), coarse = this.mgLevels[level + 1] ?? dims;
         // flags: 1 = skip once the CG has converged (preconditioner use), 2 = level-0 right-hand side is -rhs (standalone)
-        const flags = (pcg ? 1 : 0) | (level === 0 && !pcg ? 2 : 0);
+        const flags = flagsFor(level);
         u.set([...dims, colour], 0); u.set([...coarse, flags], 4);
         f.set([4 ** -level, 4 ** -(level + 1), tier.phiRadiusCells ?? PHI_RADIUS_CELLS, level === 0 ? 1 : 0], 8);
         f.set([tier.pcgTolerance ?? PCG_DEFAULT_TOLERANCE, 0, 0, 0], 12);
         device.queue.writeBuffer(buffer, 0, data);
         return buffer;
       }) as [GPUBuffer, GPUBuffer];
+      if (level === 0) this.mgOwned.push(make('mg residual 0', cells * 4), make('mg fill 0', cells * 4));
+      const P = this.mgPacked;
       this.mgBuffers.push(level === 0
         ? { type: this.buffers.cellType, value: pcg ? this.cgBuffers.z : this.buffers.pressure, rhs: pcg ? this.cgBuffers.r : this.buffers.rhs,
-          residual: make('mg residual 0', cells * 4), params }
-        : { type: make(`mg type ${level}`, cells * 4), value: make(`mg value ${level}`, cells * 4), rhs: make(`mg rhs ${level}`, cells * 4), residual: make(`mg residual ${level}`, cells * 4), params });
+          residual: this.mgOwned[0], fill: this.mgOwned[1], params }
+        : { type: view(P.type), value: view(P.value), rhs: view(P.rhs), residual: view(P.residual), fill: view(P.fill), params });
     });
     this.writeParams(0);
   }
@@ -201,15 +231,15 @@ export class ApicSim3d {
     const mgModule = this.device.createShaderModule({ label: 'apic pressure multigrid', code: multigridShader });
     const mgErrors = (await mgModule.getCompilationInfo()).messages.filter(message => message.type === 'error');
     if (mgErrors.length) return refusal('faulted', mgErrors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
-    for (const entryPoint of ['smoothLevel', 'residual', 'coarsenType', 'restrictResidual', 'prolongCorrect', 'cgInit', 'partialMax', 'partialRZ', 'partialPQ',
+    for (const entryPoint of ['smoothLevel', 'residual', 'coarsenType', 'fineFillFromPhi', 'tailCycle', 'restrictResidual', 'prolongCorrect', 'cgInit', 'partialMax', 'partialRZ', 'partialPQ',
       'reduceInit', 'reduceRZ', 'reducePQ', 'reduceResidual', 'cgUpdateP', 'cgApply', 'cgUpdateXR']) {
       this.pipelines.set(`mg.${entryPoint}`, await this.device.createComputePipelineAsync({ label: `apic mg ${entryPoint}`, layout: 'auto', compute: { module: mgModule, entryPoint } }));
     }
     const b = this.buffers, P = this.params[0];
-    const bind = (entry: string, key: string, slots: Record<number, GPUBuffer>) => {
+    const bind = (entry: string, key: string, slots: Record<number, BufferView>) => {
       const pipeline = this.pipelines.get(entry)!;
       this.groups.set(key, this.device.createBindGroup({ label: `apic ${key}`, layout: pipeline.getBindGroupLayout(0),
-        entries: Object.entries(slots).map(([binding, buffer]) => ({ binding: Number(binding), resource: { buffer } })) }));
+        entries: Object.entries(slots).map(([binding, buffer]) => ({ binding: Number(binding), resource: buffer instanceof GPUBuffer ? { buffer } : buffer })) }));
     };
     bind('applyImpulses', 'applyImpulses', { 0: P, 1: this.particles, 9: this.impulseBuffer });
     bind('p2g', 'p2g', { 0: P, 1: this.particles, 2: b.faceAcc, 3: b.cellCount, 8: b.phiAcc });
@@ -235,13 +265,16 @@ export class ApicSim3d {
     const C = this.cgBuffers;
     this.mgBuffers.forEach((level, l) => {
       const coarse = this.mgBuffers[l + 1], phi = b.phiAcc;
-      for (const colour of [0, 1] as const) bind('mg.smoothLevel', `mg.smooth.${l}.${colour}`, { 0: level.params[colour], 1: level.type, 2: level.value, 3: level.rhs, 8: phi, 14: C.scalars });
+      for (const colour of [0, 1] as const) bind('mg.smoothLevel', `mg.smooth.${l}.${colour}`, { 0: level.params[colour], 1: level.type, 2: level.value, 3: level.rhs, 8: phi, 14: C.scalars, 16: level.fill });
+      if (l === 0) bind('mg.fineFillFromPhi', 'mg.fill.0', { 0: level.params[0], 1: level.type, 8: phi, 16: level.fill });
       if (!coarse) return;
-      bind('mg.residual', `mg.residual.${l}`, { 0: level.params[0], 1: level.type, 2: level.value, 3: level.rhs, 4: level.residual, 8: phi, 14: C.scalars });
-      bind('mg.coarsenType', `mg.coarsenType.${l}`, { 0: level.params[0], 1: level.type, 5: coarse.type });
+      bind('mg.residual', `mg.residual.${l}`, { 0: level.params[0], 1: level.type, 2: level.value, 3: level.rhs, 4: level.residual, 8: phi, 14: C.scalars, 16: level.fill });
+      bind('mg.coarsenType', `mg.coarsenType.${l}`, { 0: level.params[0], 1: level.type, 5: coarse.type, 16: level.fill, 17: coarse.fill });
       bind('mg.restrictResidual', `mg.restrictResidual.${l}`, { 0: level.params[0], 1: level.type, 4: level.residual, 5: coarse.type, 6: coarse.value, 7: coarse.rhs, 14: C.scalars });
       bind('mg.prolongCorrect', `mg.prolongCorrect.${l}`, { 0: level.params[0], 1: level.type, 2: level.value, 5: coarse.type, 6: coarse.value, 14: C.scalars });
     });
+    const M = this.mgPacked;
+    bind('mg.tailCycle', 'mg.tail', { 14: C.scalars, 18: this.mgTail.uniform, 19: M.type, 20: M.value, 21: M.rhs, 22: M.residual, 23: M.fill });
     const G0 = this.mgBuffers[0].params[0];
     bind('mg.cgInit', 'cg.init', { 0: G0, 1: b.cellType, 2: b.pressure, 3: b.rhs, 8: b.phiAcc, 9: C.r, 10: C.z, 11: C.p });
     for (const entry of ['partialMax', 'partialRZ', 'partialPQ']) bind(`mg.${entry}`, `cg.${entry}`, { 0: G0, 1: b.cellType, 3: b.rhs, 9: C.r, 10: C.z, 11: C.p, 12: C.q, 13: C.partials, 15: C.zPrev });
@@ -293,9 +326,17 @@ export class ApicSim3d {
         encoder.clearBuffer(this.buffers.cellCount);
         encoder.clearBuffer(this.buffers.phiAcc);
         if (tiled) encoder.clearBuffer(this.sortBuffers.blockCount);
-        const pass = encoder.beginComputePass({ label: 'apic substep' });
+        const shared: { pass: GPUComputePassEncoder | null } = { pass: null };
         const run = (entry: string, key: string, groups: number, groupsY = 1) => {
+          const profiler = this.profiler;
+          let pass: GPUComputePassEncoder;
+          if (profiler && profiler.labels.length * 2 + 2 <= profiler.capacity) {
+            shared.pass?.end(); shared.pass = null;
+            const index = profiler.labels.length; profiler.labels.push(entry.startsWith('mg.') ? key : entry);
+            pass = encoder.beginComputePass({ label: key, timestampWrites: { querySet: profiler.querySet, beginningOfPassWriteIndex: 2 * index, endOfPassWriteIndex: 2 * index + 1 } });
+          } else pass = shared.pass ??= encoder.beginComputePass({ label: 'apic substep' });
           pass.setPipeline(this.pipelines.get(entry)!); pass.setBindGroup(0, this.groups.get(key)!); pass.dispatchWorkgroups(groups, groupsY);
+          if (pass !== shared.pass) pass.end();
         };
         if (q === 0 && s === 0 && impulses.length) run('applyImpulses', 'applyImpulses', particleGroups);
         if (tiled) {
@@ -324,13 +365,40 @@ export class ApicSim3d {
           run('integrateBodies', 'integrateBodies', 1);
         }
         run('g2p', 'g2p', particleGroups);
-        pass.end();
+        shared.pass?.end();
       }
       const height = encoder.beginComputePass({ label: 'apic surface height after final substep' });
       height.setPipeline(this.pipelines.get('surfaceHeight')!); height.setBindGroup(0, this.groups.get('surfaceHeight')!);
       height.dispatchWorkgroups(Math.ceil(this.layout.dims[0] / 8), Math.ceil(this.layout.dims[2] / 8)); height.end();
       this.ticks++;
     }
+    const profiler = this.profiler;
+    if (profiler && profiler.labels.length && !profiler.pending.length && profiler.staging.mapState === 'unmapped') {
+      encoder.resolveQuerySet(profiler.querySet, 0, profiler.labels.length * 2, profiler.resolve, 0);
+      encoder.copyBufferToBuffer(profiler.resolve, 0, profiler.staging, 0, profiler.labels.length * 16);
+      profiler.pending = profiler.labels; profiler.labels = [];
+    }
+  }
+
+  /** Starts per-dispatch GPU timing; needs a device created with the `timestamp-query` feature. */
+  enableProfiling(capacity = 4096): Result<void> {
+    if (!this.device.features.has('timestamp-query')) return refusal('unsupported', 'timestamp-query is not enabled on this device');
+    if (this.profiler) return success(undefined);
+    this.profiler = { querySet: this.device.createQuerySet({ type: 'timestamp', count: capacity }), capacity, labels: [], pending: [],
+      resolve: this.device.createBuffer({ size: capacity * 8, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC }),
+      staging: this.device.createBuffer({ size: capacity * 8, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }) };
+    return success(undefined);
+  }
+
+  /** GPU durations (ms) of the dispatches of the last profiled `encodeQuanta`, in encoding order. Submit first. */
+  async readProfile(): Promise<{ label: string; ms: number }[]> {
+    const profiler = this.profiler;
+    if (!profiler?.pending.length) return [];
+    const labels = profiler.pending;
+    await profiler.staging.mapAsync(GPUMapMode.READ, 0, labels.length * 16);
+    const times = new BigInt64Array(profiler.staging.getMappedRange(0, labels.length * 16).slice(0));
+    profiler.staging.unmap(); profiler.pending = [];
+    return labels.map((label, i) => ({ label, ms: Number(times[2 * i + 1] - times[2 * i]) / 1e6 }));
   }
 
   /** P2: one symmetric V-cycle on z = M r (red then black going down, black then red coming up). */
@@ -340,14 +408,16 @@ export class ApicSim3d {
     const sweep = (l: number, count: number, reverse: boolean) => {
       for (let i = 0; i < count; i++) for (const colour of reverse ? [1, 0] : [0, 1]) run('mg.smoothLevel', `mg.smooth.${l}.${colour}`, groups(l));
     };
+    const tail = this.mgTail.first;
     sweep(0, MG_SMOOTHING_SWEEPS, false);
     for (let l = 0; l < last; l++) {
       run('mg.residual', `mg.residual.${l}`, groups(l));
       run('mg.restrictResidual', `mg.restrictResidual.${l}`, groups(l + 1));
+      if (l + 1 === tail) { run('mg.tailCycle', 'mg.tail', 1); break; }
       if (l + 1 === last) { sweep(last, MG_COARSEST_SWEEPS / 2, false); sweep(last, MG_COARSEST_SWEEPS / 2, true); }
       else sweep(l + 1, MG_SMOOTHING_SWEEPS, false);
     }
-    for (let l = last - 1; l >= 0; l--) {
+    for (let l = Math.min(tail, last) - 1; l >= 0; l--) {
       run('mg.prolongCorrect', `mg.prolongCorrect.${l}`, groups(l));
       sweep(l, MG_SMOOTHING_SWEEPS, true);
     }
@@ -356,6 +426,7 @@ export class ApicSim3d {
   /** P2: MGPCG on the warm-started pressure; every kernel becomes a no-op once the GPU-side test has converged. */
   private encodePcg(run: (entry: string, key: string, groups: number) => void, cellGroups: number): void {
     const levels = this.mgLevels, partialGroups = Math.ceil(this.cells / 256);
+    if (this.tier.multigridCoarsening === 'fraction') run('mg.fineFillFromPhi', 'mg.fill.0', cellGroups);
     for (let l = 0; l + 1 < levels.length; l++) run('mg.coarsenType', `mg.coarsenType.${l}`, Math.ceil(levels[l + 1][0] * levels[l + 1][1] * levels[l + 1][2] / 64));
     run('mg.cgInit', 'cg.init', cellGroups);
     run('mg.partialMax', 'cg.partialMax', partialGroups); run('mg.reduceInit', 'cg.reduceInit', 1);
@@ -390,6 +461,7 @@ export class ApicSim3d {
     const smooth = (l: number, sweeps: number) => {
       for (let i = 0; i < sweeps; i++) { run('mg.smoothLevel', `mg.smooth.${l}.0`, groups(l)); run('mg.smoothLevel', `mg.smooth.${l}.1`, groups(l)); }
     };
+    if (this.tier.multigridCoarsening === 'fraction') run('mg.fineFillFromPhi', 'mg.fill.0', groups(0));
     for (let l = 0; l < last; l++) run('mg.coarsenType', `mg.coarsenType.${l}`, groups(l + 1));
     for (let cycle = 0; cycle < (this.tier.multigridCycles ?? 2); cycle++) {
       smooth(0, MG_SMOOTHING_SWEEPS);
@@ -620,7 +692,9 @@ export class ApicSim3d {
     this.disposed = true;
     for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer, this.bodyForceLast, ...this.pressureExt, this.bodySurfaceForce, this.divergenceBuffer, ...Object.values(this.sortBuffers)]) buffer.destroy();
     for (const buffer of Object.values(this.cgBuffers)) buffer.destroy();
-    for (const [l, level] of this.mgBuffers.entries()) for (const buffer of [...(l ? [level.type, level.value, level.rhs] : []), level.residual, ...level.params]) buffer.destroy();
+    if (this.profiler) { this.profiler.querySet.destroy(); this.profiler.resolve.destroy(); this.profiler.staging.destroy(); }
+    for (const level of this.mgBuffers) for (const buffer of level.params) buffer.destroy();
+    for (const buffer of [...this.mgOwned, ...Object.values(this.mgPacked), this.mgTail.uniform]) buffer.destroy();
     this.surfaceTexture.destroy();
   }
 }

@@ -48,5 +48,5 @@ it('builds the pressure multigrid hierarchy of the product tiers down to a 4-cel
   expect(multigridLevels([41, 29, 29])).toEqual([[41, 29, 29], [21, 15, 15], [11, 8, 8], [6, 4, 4]]);
   expect(multigridLevels([61, 43, 43])).toEqual([[61, 43, 43], [31, 22, 22], [16, 11, 11], [8, 6, 6], [4, 3, 3]]);
   expect(multigridLevels([4, 9, 9])).toEqual([[4, 9, 9]]);
-  expect(DEFAULT_TIER).toMatchObject({ transfer: 'tiled', pressureSolver: 'mgpcg', multigridCycles: 4, pcgTolerance: 1e-3 });
+  expect(DEFAULT_TIER).toMatchObject({ transfer: 'tiled', pressureSolver: 'mgpcg', multigridCycles: 4, pcgTolerance: 1e-3, multigridCoarsening: 'fraction' });
 });

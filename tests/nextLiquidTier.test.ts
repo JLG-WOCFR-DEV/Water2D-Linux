@@ -9,7 +9,7 @@ const smallFake: TierLimits = Object.freeze({ maxStorageBufferBindingSize: 64 * 
 
 it('publishes three particle budgets with the same integration, pressure and transport settings', () => {
   expect(Object.keys(TIERS)).toEqual(['low', 'default', 'high']);
-  expect(Object.values(TIERS).map(tier => tier.targetParticles)).toEqual([32768, 65536, 131072]);
+  expect(Object.values(TIERS).map(tier => tier.targetParticles)).toEqual([32768, 65536, 262144]);
   for (const tier of Object.values(TIERS)) {
     expect({ ...tier, targetParticles: 65536 }).toEqual(DEFAULT_TIER);
     expect(Object.isFrozen(tier)).toBe(true);

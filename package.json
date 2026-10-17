@@ -21,7 +21,8 @@
     "params:check": "vite-node scripts/generate-params.ts --check",
     "format": "prettier --write .",
     "liquid:suite": "node scripts/liquid-spike.mjs --suite 'counts=65536&rest=10&densities=300,600,900,2700' 1500 output/liquid-suite.json",
-    "liquid:smoke": "node scripts/liquid-smoke.mjs"
+    "liquid:smoke": "node scripts/liquid-smoke.mjs",
+    "liquid:pace": "node scripts/liquid-pace.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

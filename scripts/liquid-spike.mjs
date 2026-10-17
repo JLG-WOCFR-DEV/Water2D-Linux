@@ -18,7 +18,7 @@ const lockPath = defaultLockPath();
 const mission = 'liquid-suite';
 const lock = acquire(lockPath, mission, { ttlMinutes: 30 });
 if (!lock.ok) { console.error(`GPU lock held by ${lock.record?.mission}`); process.exit(3); }
-const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu'] });
+const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu', '--enable-webgpu-developer-features'] });
 try {
   const page = await browser.newPage();
   const errors = [];
