@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { productBaseScene, PRODUCT_TANK } from '../src/next/liquid/productTank';
-import { APIC_LIMITS, DEFAULT_TIER, GUARD_CELLS, PARTICLES_PER_CELL, apicLayout, fluidBoxes, seedParticles, toCells, toMetres } from '../src/next/liquid/apic/layout';
+import { APIC_LIMITS, DEFAULT_TIER, GUARD_CELLS, PARTICLES_PER_CELL, apicLayout, fluidBoxes, multigridLevels, seedParticles, toCells, toMetres } from '../src/next/liquid/apic/layout';
 import { sloshPeriod, zeroCrossingPeriod } from '../src/next/liquid/spike/scenes';
 
 it('rechecks the prescribed product-tank slosh reference and resolves a decaying mode sampled at fixed quanta', () => {
@@ -42,4 +42,11 @@ it('seeds about eight particles per fluid cell, deterministically, inside the fl
 it('refuses budgets outside the limits and scenes without fluid', () => {
   expect(apicLayout(productBaseScene(), { ...DEFAULT_TIER, targetParticles: APIC_LIMITS.maxParticles + 1 }).ok).toBe(false);
   expect(apicLayout({ ...productBaseScene(), initialFluidRegions: [] }, DEFAULT_TIER)).toMatchObject({ ok: false, code: 'invalid-input' });
+});
+
+it('builds the pressure multigrid hierarchy of the product tiers down to a 4-cell axis', () => {
+  expect(multigridLevels([41, 29, 29])).toEqual([[41, 29, 29], [21, 15, 15], [11, 8, 8], [6, 4, 4]]);
+  expect(multigridLevels([61, 43, 43])).toEqual([[61, 43, 43], [31, 22, 22], [16, 11, 11], [8, 6, 6], [4, 3, 3]]);
+  expect(multigridLevels([4, 9, 9])).toEqual([[4, 9, 9]]);
+  expect(DEFAULT_TIER).toMatchObject({ transfer: 'tiled', pressureSolver: 'mgpcg', multigridCycles: 4, pcgTolerance: 1e-3 });
 });

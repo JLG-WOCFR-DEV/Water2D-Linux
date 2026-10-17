@@ -6,7 +6,7 @@
 | Phase | Contenu | État |
 | --- | --- | --- |
 | 0 · Ménage | Bascule vers `next` à `/`, tag `legacy-final`, code mort retiré, cadre allégé | Fait le 17 octobre |
-| 1 · Moteur | P2G sans atomiques, pression multigrille, 256 k particules, solides en cellules coupées avec rotation, surface libre lissée, correction de densité | À faire |
+| 1 · Moteur | P2G sans atomiques, pression multigrille, 256 k particules, solides en cellules coupées avec rotation, surface libre lissée, correction de densité | P1 et P2 faits le 17 octobre ([journal](docs/refonte-2026-10/journal/P1.md)) ; S1 à S4 à faire |
 | 2 · Image | Surface monde, lumière HDR, caustiques, ombres, eau claire, décor et objets Blender, particules diffuses | À faire, en parallèle |
 | 3 · Interface | Ouverture sur l'eau, gestes sans mode, plateau d'objets, barre courte, inspecteur ancré, mobile | À faire, en parallèle |
 | 4 · Contenu | Expériences T2 à T4 du [plan V2](docs/refonte-2026-10/PLAN-V2.md) sur le nouveau moteur | Après les phases 1 à 3 |

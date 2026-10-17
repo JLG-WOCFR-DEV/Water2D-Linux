@@ -153,6 +153,134 @@ fn p2g(@builtin(global_invocation_id) id: vec3u) {
   }}}
 }
 
+// ---------- P1: particles binned by 4x4x4-cell block, P2G accumulated per block in workgroup memory ----------
+// Every term is still rounded by enc() and summed as an integer, so the tiled transfer equals the scatter `p2g` bit for
+// bit whatever the order of particles inside a block (integer addition is associative, including on wrap-around).
+const BLOCK = 4u;
+const TILE = 7u;     // face nodes of a block span block origin - 1 .. origin + 5 on every axis
+const PHI_TILE = 6u; // phi cells span block origin - 1 .. origin + 4
+const TILE_NODES = 343u;
+const PHI_CELLS = 216u;
+@group(0) @binding(19) var<storage, read_write> blockCount: array<atomic<u32>>;
+@group(0) @binding(20) var<storage, read_write> blockStart: array<u32>;
+@group(0) @binding(21) var<storage, read_write> particleBin: array<vec2u>; // block, rank inside the block
+@group(0) @binding(22) var<storage, read_write> sortedIndex: array<u32>;
+var<workgroup> tileAcc: array<atomic<i32>, 2058>; // TILE_NODES x (momentum, weight) x 3 axes
+var<workgroup> tilePhi: array<atomic<u32>, 216>;
+var<workgroup> tileCount: array<atomic<u32>, 64>;
+var<workgroup> blockParticles: u32;
+var<workgroup> scanTerms: array<u32, 256>;
+
+fn blockDims() -> vec3u { return (P.dims.xyz + BLOCK - 1u) / BLOCK; }
+fn blockOf(cell: vec3i) -> u32 {
+  let c = vec3u(clamp(cell, vec3i(0), vec3i(P.dims.xyz) - 1)) / BLOCK;
+  let d = blockDims();
+  return c.x + d.x * (c.y + d.y * c.z);
+}
+
+@compute @workgroup_size(WG)
+fn binParticles(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.w) { return; }
+  let b = blockOf(vec3i(floor(particles[id.x].pos.xyz)));
+  particleBin[id.x] = vec2u(b, atomicAdd(&blockCount[b], 1u));
+}
+
+// One workgroup: exclusive prefix sum of the block populations (fixed order, no float).
+@compute @workgroup_size(256)
+fn scanBlocks(@builtin(local_invocation_index) lane: u32) {
+  let d = blockDims();
+  let n = d.x * d.y * d.z;
+  let chunk = (n + 255u) / 256u;
+  let first = min(lane * chunk, n);
+  let last = min(first + chunk, n);
+  var sum = 0u;
+  for (var i = first; i < last; i++) { sum += atomicLoad(&blockCount[i]); }
+  scanTerms[lane] = sum;
+  workgroupBarrier();
+  for (var offset = 1u; offset < 256u; offset *= 2u) {
+    var value = 0u;
+    if (lane >= offset) { value = scanTerms[lane - offset]; }
+    workgroupBarrier();
+    scanTerms[lane] += value;
+    workgroupBarrier();
+  }
+  var running = 0u;
+  if (lane > 0u) { running = scanTerms[lane - 1u]; }
+  for (var i = first; i < last; i++) { blockStart[i] = running; running += atomicLoad(&blockCount[i]); }
+}
+
+@compute @workgroup_size(WG)
+fn scatterIndices(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.w) { return; }
+  let bin = particleBin[id.x];
+  sortedIndex[blockStart[bin.x] + bin.y] = id.x;
+}
+
+// Dispatched as (blocks x * blocks y, blocks z) workgroups.
+@compute @workgroup_size(WG)
+fn p2gTiled(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) lane: u32) {
+  let d = blockDims();
+  let blockCoord = vec3u(group.x % d.x, group.x / d.x, group.y);
+  let b = blockCoord.x + d.x * (blockCoord.y + d.y * blockCoord.z);
+  if (lane == 0u) { blockParticles = atomicLoad(&blockCount[b]); }
+  let count = workgroupUniformLoad(&blockParticles);
+  if (count == 0u) { return; }
+  let origin = vec3i(blockCoord * BLOCK);
+  for (var i = lane; i < TILE_NODES * 6u; i += WG) { atomicStore(&tileAcc[i], 0); }
+  for (var i = lane; i < PHI_CELLS; i += WG) { atomicStore(&tilePhi[i], 0u); }
+  atomicStore(&tileCount[lane], 0u);
+  workgroupBarrier();
+  let start = blockStart[b];
+  for (var k = lane; k < count; k += WG) {
+    let p = particles[sortedIndex[start + k]];
+    for (var a = 0; a < 3; a++) {
+      let shift = 0.5 * axisUnit(a);
+      let W = weights(p.pos.xyz + shift);
+      let row = select(select(p.c2.xyz, p.c1.xyz, a == 1), p.c0.xyz, a == 0);
+      for (var i = 0; i < 3; i++) { for (var j = 0; j < 3; j++) { for (var k2 = 0; k2 < 3; k2++) {
+        let n = W.base + vec3i(i, j, k2);
+        if (!insideFace(n)) { continue; }
+        let t = n - origin + 1;
+        if (any(t < vec3i(0)) || any(t >= vec3i(i32(TILE)))) { continue; }
+        let w = W.w[i].x * W.w[j].y * W.w[k2].z;
+        let offset = vec3f(n) + 0.5 - shift - p.pos.xyz;
+        let slot = (u32(t.x) + TILE * (u32(t.y) + TILE * u32(t.z))) * 6u + u32(a) * 2u;
+        atomicAdd(&tileAcc[slot], enc(w * (p.vel[a] + dot(row, offset))));
+        atomicAdd(&tileAcc[slot + 1u], enc(w));
+      }}}
+    }
+    let cell = vec3i(floor(p.pos.xyz));
+    let local = cell - origin;
+    if (insideCells(cell) && all(local >= vec3i(0)) && all(local < vec3i(i32(BLOCK)))) {
+      atomicAdd(&tileCount[u32(local.x) + BLOCK * (u32(local.y) + BLOCK * u32(local.z))], 1u);
+    }
+    for (var i = -1; i <= 1; i++) { for (var j = -1; j <= 1; j++) { for (var k2 = -1; k2 <= 1; k2++) {
+      let c = cell + vec3i(i, j, k2);
+      if (!insideCells(c)) { continue; }
+      let t = c - origin + 1;
+      if (any(t < vec3i(0)) || any(t >= vec3i(i32(PHI_TILE)))) { continue; }
+      atomicMax(&tilePhi[u32(t.x) + PHI_TILE * (u32(t.y) + PHI_TILE * u32(t.z))], u32(max(1e6 - 1000.0 * length(vec3f(c) + 0.5 - p.pos.xyz), 1.0)));
+    }}}
+  }
+  workgroupBarrier();
+  for (var i = lane; i < TILE_NODES; i += WG) {
+    let n = origin - 1 + vec3i(i32(i % TILE), i32((i / TILE) % TILE), i32(i / (TILE * TILE)));
+    if (!insideFace(n)) { continue; }
+    for (var j = 0u; j < 6u; j++) {
+      let value = atomicLoad(&tileAcc[i * 6u + j]);
+      if (value != 0) { atomicAdd(&faceAcc[faceIndex(n) * 6u + j], value); }
+    }
+  }
+  for (var i = lane; i < PHI_CELLS; i += WG) {
+    let c = origin - 1 + vec3i(i32(i % PHI_TILE), i32((i / PHI_TILE) % PHI_TILE), i32(i / (PHI_TILE * PHI_TILE)));
+    let value = atomicLoad(&tilePhi[i]);
+    if (value != 0u && insideCells(c)) { atomicMax(&phiAcc[cellIndex(c)], value); }
+  }
+  let c = origin + vec3i(i32(lane % BLOCK), i32((lane / BLOCK) % BLOCK), i32(lane / (BLOCK * BLOCK)));
+  let value = atomicLoad(&tileCount[lane]);
+  if (value != 0u && insideCells(c)) { atomicAdd(&cellCount[cellIndex(c)], value); }
+}
+
 @compute @workgroup_size(WG)
 fn faces(@builtin(global_invocation_id) id: vec3u) {
   let d = fdims();

@@ -19,10 +19,24 @@ export interface ApicTier {
   readonly surfaceFlipRatio?: number;
   /** Pressure integration geometry; the old faces model remains an explicit diagnostic control. */
   readonly bodyForceModel?: 'faces' | 'surface';
+  /** P2G kernel: per-particle scatter of global atomics, or block-sorted particles accumulated in workgroup memory (P1). Bit-identical. */
+  readonly transfer?: 'scatter' | 'tiled';
+  /**
+   * Pressure solver: `pressureSweeps` red-black SOR sweeps; `multigridCycles` geometric multigrid V-cycles; or a conjugate
+   * gradient preconditioned by one V-cycle (P2), at most `multigridCycles` iterations, stopped on the GPU once the max
+   * residual falls below `pcgTolerance` times the max right-hand side.
+   */
+  readonly pressureSolver?: 'sor' | 'multigrid' | 'mgpcg';
+  readonly multigridCycles?: number;
+  readonly pcgTolerance?: number;
+  /** Red-black SOR sweeps after the V-cycles, for the few cells the coarse levels hold at zero near the free surface. */
+  readonly multigridPostSweeps?: number;
 }
 // M2, M4/Metal 2026-10-17, 64k: T=1.05565 s, amplitude ratio 0.70886 (uniform 0.5: 0.65116).
-// 80/160 sweeps do not improve the period; keep 40. Measured curves: output/v2-11c/.
-export const DEFAULT_TIER: ApicTier = { targetParticles: 65_536, substepsPerQuantum: 2, pressureSweeps: 40, flipRatio: 0.7, surfaceFlipRatio: 0.5, bodyForceModel: 'surface' };
+// Phase 1 (journal/P1.md), M4/Metal 2026-10-17: block-tiled P2G is bit-identical to the scatter kernel; MGPCG (at most 4
+// iterations, max residual 1e-3 of max |b|) replaces 40 SOR sweeps (kept as `pressureSolver: 'sor'`, still used if chosen).
+export const DEFAULT_TIER: ApicTier = { targetParticles: 65_536, substepsPerQuantum: 2, pressureSweeps: 40, flipRatio: 0.7, surfaceFlipRatio: 0.5,
+  bodyForceModel: 'surface', transfer: 'tiled', pressureSolver: 'mgpcg', multigridCycles: 4, pcgTolerance: 1e-3 };
 /** Capacity only: all three budgets retain the measured M2 integration and transport. */
 export const TIERS = Object.freeze({
   low: Object.freeze({ ...DEFAULT_TIER, targetParticles: 32_768 }),
@@ -96,3 +110,13 @@ export function seedParticles(scene: SceneDoc4, layout: ApicLayout): Float32Arra
 
 export const toCells = (layout: ApicLayout, metres: Vec3): Vec3 => metres.map((m, i) => (m - layout.originMetres[i]) / layout.dxMetres) as unknown as Vec3;
 export const toMetres = (layout: ApicLayout, cells: Vec3): Vec3 => cells.map((c, i) => layout.originMetres[i] + c * layout.dxMetres) as unknown as Vec3;
+
+const MG_MAX_LEVELS = 8;
+/** Pressure multigrid hierarchy (P2): each coarse level halves every axis (ceil) until an axis reaches 4 cells. */
+export function multigridLevels(dims: readonly [number, number, number]): [number, number, number][] {
+  const levels: [number, number, number][] = [[dims[0], dims[1], dims[2]]];
+  while (Math.min(...levels[levels.length - 1]) > 4 && levels.length < MG_MAX_LEVELS) {
+    levels.push(levels[levels.length - 1].map(d => Math.ceil(d / 2)) as [number, number, number]);
+  }
+  return levels;
+}

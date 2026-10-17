@@ -14,8 +14,15 @@ function measurementTier(count: number): ApicTier {
   const phiRadiusCells = Number(params.get('phi') ?? DEFAULT_TIER.phiRadiusCells ?? 0.55);
   const flipRatio = Number(params.get('flip') ?? DEFAULT_TIER.flipRatio ?? 0);
   const surfaceFlipRatio = Number(params.get('surfaceFlip') ?? DEFAULT_TIER.surfaceFlipRatio ?? flipRatio);
+  const transfer = params.get('p2g') ?? DEFAULT_TIER.transfer ?? 'scatter';
+  const pressureSolver = params.get('solver') ?? DEFAULT_TIER.pressureSolver ?? 'sor';
+  const multigridCycles = Number(params.get('cycles') ?? DEFAULT_TIER.multigridCycles ?? 2);
+  const pcgTolerance = Number(params.get('tol') ?? DEFAULT_TIER.pcgTolerance ?? 1e-3);
+  if ((pressureSolver !== 'sor' && pressureSolver !== 'multigrid' && pressureSolver !== 'mgpcg') || !Number.isSafeInteger(multigridCycles) || multigridCycles <= 0 || !(pcgTolerance > 0)) throw new Error('Invalid pressure solver');
+  if (transfer !== 'scatter' && transfer !== 'tiled') throw new Error('Invalid p2g');
   if (!Number.isSafeInteger(pressureSweeps) || pressureSweeps <= 0 || !Number.isFinite(phiRadiusCells) || phiRadiusCells <= 0 || ![flipRatio, surfaceFlipRatio].every(value => Number.isFinite(value) && value >= 0 && value <= 1)) throw new Error('Invalid measurement tier');
-  return { ...DEFAULT_TIER, targetParticles: count, bodyForceModel: model, pressureSweeps, phiRadiusCells, flipRatio, surfaceFlipRatio };
+  return { ...DEFAULT_TIER, targetParticles: count, bodyForceModel: model, pressureSweeps, phiRadiusCells, flipRatio, surfaceFlipRatio, transfer, pressureSolver, multigridCycles, pcgTolerance,
+    multigridPostSweeps: Number(params.get('postSweeps') ?? DEFAULT_TIER.multigridPostSweeps ?? 0) };
 }
 
 async function advance(device: GPUDevice, sim: ApicSim3d, quanta: number) {
@@ -261,13 +268,16 @@ async function slosh(device: GPUDevice, count: number) {
   const sim = created.value, length = scene.tank.bounds.max[0] - scene.tank.bounds.min[0];
   const depth = 0.18, referencePeriod = sloshPeriod(length, depth, 9.81);
   const samples: { seconds: number; left: number; right: number; columns: number[]; differenceM: number; residual: Awaited<ReturnType<ApicSim3d['readDivergenceResidual']>> }[] = [];
+  const pcg: Awaited<ReturnType<ApicSim3d['readPcgStatus']>>[] = [];
   try {
     await advance(device, sim, 240); // settle before the prescribed 0.5 s tilt; simulated time only
     sim.setGravity([1, -9.81, 0]); await advance(device, sim, 60); sim.setGravity([0, -9.81, 0]);
     for (let quantum = 1; quantum <= 720; quantum++) {
       await advance(device, sim, 1);
       const heights = quarterHeights(sim, await sim.readCellPhi()), residual = await sim.readDivergenceResidual(quantum === 1 || quantum === 360);
-      if (residual.cpuOracleError !== null && residual.cpuOracleError > 1e-6) throw new Error('GPU divergence differs from the independent CPU oracle');
+      if (sim.tier.pressureSolver === 'mgpcg') pcg.push(await sim.readPcgStatus());
+      // A few float32 ULPs of the compared magnitude: absolute 1e-6 is below one ULP once the pre-projection divergence exceeds 8 cells/s.
+      if (residual.cpuOracleError !== null && residual.cpuOracleError > 1e-6 * Math.max(1, residual.maxBefore)) throw new Error(`GPU divergence differs from the independent CPU oracle: ${JSON.stringify(residual)} at quantum ${quantum}`);
       samples.push({ seconds: quantum * QUANTUM_SECONDS, ...heights, differenceM: heights.left - heights.right, residual });
     }
     const periodSamples = samples.filter(sample => sample.seconds >= referencePeriod / 2);
@@ -281,7 +291,9 @@ async function slosh(device: GPUDevice, count: number) {
       periodSeconds: period, relativePeriodError: period === null ? null : Math.abs(period / referencePeriod - 1), firstAmplitudeM: firstAmplitude,
       secondAmplitudeM: secondAmplitude, amplitudeRatio: secondAmplitude / firstAmplitude, msPerQuantum: sortedCosts[2], costRuns,
       maxDivergence: Math.max(...samples.map(sample => sample.residual.maxAfter)), maxRelativeResidual: relatives.length ? Math.max(...relatives) : null,
-      maxCpuOracleError: Math.max(...samples.map(sample => sample.residual.cpuOracleError ?? 0)), samples };
+      maxCpuOracleError: Math.max(...samples.map(sample => sample.residual.cpuOracleError ?? 0)),
+      pcg: pcg.length ? { meanIterations: pcg.reduce((sum, row) => sum + row.iterations, 0) / pcg.length, maxIterations: Math.max(...pcg.map(row => row.iterations)),
+        convergedShare: pcg.filter(row => row.converged).length / pcg.length } : null, samples };
   } finally { sim.dispose(); }
 }
 async function bodyCost(device: GPUDevice, count: number) {
@@ -322,9 +334,65 @@ async function bodyCost(device: GPUDevice, count: number) {
       pairedMedianAddedMs: median(pairedAddedMs), pairedAddedMs, runs };
   } finally { for (const sim of sims.values()) sim.dispose(); }
 }
-async function determinism(device: GPUDevice, withBodies = false) {
-  const run = async () => {
-    const created = await ApicSim3d.create(device, productBaseScene(), measurementTier(16384));
+/** Interleaved cost of resident solver variants (`variants=sor-scatter,sor-tiled,mg2-tiled`): rotating order, median. */
+async function solverCost(device: GPUDevice, count: number, variants: readonly string[]) {
+  const parse = (name: string): ApicTier => {
+    const match = /^(sor|mg(\d)(?:p(\d+))?|pcg(\d))-(scatter|tiled)$/.exec(name);
+    if (!match) throw new Error(`Invalid variant ${name}`);
+    return { ...measurementTier(count), transfer: match[5] as 'scatter' | 'tiled', pressureSolver: match[1] === 'sor' ? 'sor' : match[4] ? 'mgpcg' : 'multigrid',
+      multigridCycles: Number(match[2] ?? match[4] ?? 2), multigridPostSweeps: match[3] ? Number(match[3]) : 0 };
+  };
+  const sims: ApicSim3d[] = [];
+  try {
+    for (const name of variants) {
+      const created = await ApicSim3d.create(device, productBaseScene(), parse(name));
+      if (!created.ok) throw new Error(created.detail);
+      sims.push(created.value);
+      created.value.impulse([0.1, 0.1, 0], 0.1, [0.8, 0.5, 0]);
+    }
+    for (let warm = 0; warm < 6; warm++) for (const sim of sims) await advance(device, sim, 20);
+    const runs: number[][] = variants.map(() => []);
+    for (let round = 0; round < 24; round++) for (let k = 0; k < sims.length; k++) {
+      const v = (k + round) % sims.length, start = performance.now();
+      await advance(device, sims[v], 30); await device.queue.onSubmittedWorkDone();
+      runs[v].push((performance.now() - start) / 30);
+    }
+    const median = (values: number[]) => { const v = [...values].sort((x, y) => x - y); return (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2; };
+    return { particles: sims[0].count, sampling: '24 rotating rounds x 30 quanta per variant, 120 warm quanta each, median',
+      variants: variants.map((name, v) => ({ name, medianMsPerQuantum: median(runs[v]), minMs: Math.min(...runs[v]), maxMs: Math.max(...runs[v]) })) };
+  } finally { for (const sim of sims) sim.dispose(); }
+}
+/** Where the projection leaves divergence: the 12 worst fluid cells after a sloshing tilt, with depth and neighbour kinds. */
+async function hotspots(device: GPUDevice, count: number) {
+  const created = await ApicSim3d.create(device, productBaseScene(), measurementTier(count));
+  if (!created.ok) throw new Error(created.detail);
+  const sim = created.value, { dims } = sim.layout;
+  try {
+    await advance(device, sim, 240); sim.setGravity([1, -9.81, 0]); await advance(device, sim, 60); sim.setGravity([0, -9.81, 0]);
+    await advance(device, sim, 90);
+    const { divergence, before, types } = await sim.readCellDivergence();
+    const at = (x: number, y: number, z: number) => x < 0 || y < 0 || z < 0 || x >= dims[0] || y >= dims[1] || z >= dims[2] ? 2 : types[x + dims[0] * (y + dims[1] * z)];
+    const maxBefore = before.reduce((m, v) => Math.max(m, Math.abs(v)), 0), rows = [];
+    let fluid = 0, airAdjacent = 0, airAdjacentAbove = 0;
+    for (let i = 0; i < divergence.length; i++) if (types[i] === 1) {
+      const x = i % dims[0], y = Math.floor(i / dims[0]) % dims[1], z = Math.floor(i / (dims[0] * dims[1]));
+      const nbs = [at(x - 1, y, z), at(x + 1, y, z), at(x, y - 1, z), at(x, y + 1, z), at(x, y, z - 1), at(x, y, z + 1)];
+      let depth = 0; while (at(x, y + depth + 1, z) === 1) depth++;
+      const air = nbs.filter(kind => kind === 0).length, solid = nbs.filter(kind => kind === 2 || kind === 3).length;
+      fluid++; if (air) airAdjacent++;
+      rows.push({ x, y, z, relative: Math.abs(divergence[i]) / maxBefore, air, solid, depthToAirCells: at(x, y + depth + 1, z) === 0 ? depth : -1 });
+    }
+    rows.sort((a, b) => b.relative - a.relative);
+    const top = rows.slice(0, 200);
+    airAdjacentAbove = top.filter(row => row.air > 0).length;
+    return { particles: sim.count, dims, fluidCells: fluid, airAdjacentShare: airAdjacent / fluid,
+      top200AirAdjacentShare: airAdjacentAbove / top.length, top200Depth: top.reduce((s, r) => s + Math.max(0, r.depthToAirCells), 0) / top.length,
+      worst: rows.slice(0, 12) };
+  } finally { sim.dispose(); }
+}
+async function determinism(device: GPUDevice, withBodies = false, tiers?: readonly [ApicTier, ApicTier]) {
+  const run = async (tier: ApicTier) => {
+    const created = await ApicSim3d.create(device, productBaseScene(), tier);
     if (!created.ok) throw new Error(created.detail);
     const sim = created.value;
     try {
@@ -341,7 +409,7 @@ async function determinism(device: GPUDevice, withBodies = false) {
     }
     finally { sim.dispose(); }
   };
-  const [a, b] = [await run(), await run()];
+  const [a, b] = tiers ? [await run(tiers[0]), await run(tiers[1])] : [await run(measurementTier(16384)), await run(measurementTier(16384))];
   let differing = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) differing++;
   return { bytes: a.length, differingBytes: differing, identical: differing === 0 };
 }
@@ -365,6 +433,23 @@ async function main() {
     const scenario = params.get('scenario')!, result = scenario === 'dam' ? await dam(device, counts[0]) : await longrun(device, counts[0]);
     return { status: errors.length ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture },
       selectedTier, protocol, [scenario]: result, errors };
+  }
+  if (params.get('scenario') === 'hotspots') {
+    return { status: errors.length ? 'fail' : 'done', hotspots: await hotspots(device, counts[0]), errors };
+  }
+  if (params.get('scenario') === 'solver-cost') {
+    const variants = (params.get('variants') ?? 'sor-scatter,sor-tiled,mg2-tiled').split(','), costs = [];
+    for (const count of counts) costs.push(await solverCost(device, count, variants));
+    return { status: errors.length ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture }, costs, errors };
+  }
+  if (params.get('scenario') === 'p2g-equivalence') {
+    // P1 acceptance: block-tiled and scatter P2G produce the same bytes after 600 quanta with an impulse and two bodies.
+    const results = [];
+    for (const count of counts) {
+      const base = measurementTier(count);
+      results.push({ count, ...await determinism(device, true, [{ ...base, transfer: 'scatter' }, { ...base, transfer: 'tiled' }]) });
+    }
+    return { status: errors.length ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture }, equivalence: results, errors };
   }
   if (params.get('scenario') === 'slosh') {
     const result = await slosh(device, counts[0]);
