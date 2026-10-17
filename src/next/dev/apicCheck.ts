@@ -1,8 +1,9 @@
 import { ApicSim3d, BODY_SURFACE_SAMPLES, PARTICLE_STRIDE_BYTES, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
-import { DEFAULT_TIER, type ApicTier } from '../liquid/apic/layout';
+import { DEFAULT_TIER, TIERS, type ApicTier } from '../liquid/apic/layout';
+import { chooseTier } from '../liquid/tier';
 import { productBaseScene } from '../liquid/productTank';
 import { remotePhiSurface, submergedSphereVolume, voxelVolumeDiagnostic } from '../liquid/apic/bodyGeometry';
-import { sloshPeriod, zeroCrossingPeriod } from '../liquid/spike/scenes';
+import { interpolate, MARTIN_MOYCE, percentile, sloshPeriod, zeroCrossingPeriod } from '../liquid/spike/scenes';
 
 /** V2-10 liquid suite on the product tank: `?counts=65536,131072&rest=10`. Results in window.__apicCheck. */
 const log = (line: string) => { const element = document.getElementById('log'); if (element) element.textContent += line + '\n'; };
@@ -23,6 +24,71 @@ async function advance(device: GPUDevice, sim: ApicSim3d, quanta: number) {
     sim.encodeQuanta(encoder, batch); device.queue.submit([encoder.finish()]); done += batch;
     if (done % 60 === 0 || done === quanta) await device.queue.onSubmittedWorkDone();
   }
+}
+/** Full saved particle/pressure state, not just position and velocity; SI kinetic energy of equal-volume particles. */
+function enduranceStats(sim: ApicSim3d, state: Awaited<ReturnType<ApicSim3d['snapshot']>>, rho: number) {
+  const values = stats(sim, state.particles), data = new Float32Array(state.particles), dx = sim.layout.dxMetres;
+  let sumV2 = 0, nonFiniteValues = 0;
+  for (const buffer of [state.particles, state.pressure, state.bodies]) for (const value of new Float32Array(buffer)) if (!Number.isFinite(value)) nonFiniteValues++;
+  for (let i = 0; i < sim.count; i++) {
+    const o = i * PARTICLE_STRIDE_BYTES / 4;
+    sumV2 += dx * dx * (data[o + 4] ** 2 + data[o + 5] ** 2 + data[o + 6] ** 2);
+  }
+  return { particleCentileLevelM: values.level, p99SpeedMPerSecond: values.p99Speed,
+    kineticEnergyJ: 0.5 * rho * dx ** 3 / 8 * sumV2, nonFiniteValues };
+}
+async function longrun(device: GPUDevice, count: number) {
+  if (count !== 65536) throw new Error('M3 endurance requires the 64k tier');
+  const scene = productBaseScene(), tier = measurementTier(count), created = await ApicSim3d.create(device, scene, tier);
+  if (!created.ok) throw new Error(created.detail);
+  const sim = created.value, samples = [], depthM = 0.18;
+  const protocol = { seconds: 1200, settleSeconds: 2, impulseEverySeconds: 2, sampleEverySeconds: 60,
+    impulseCenterM: [0, 0.10, 0] as const, impulseRadiusM: 0.08, impulseMotifMPerSecond: [[0.25, 0, 0], [-0.25, 0, 0]] as const,
+    levelReference: 'equal-column mean of linear phi-zero crossings; centile also reported', depthM };
+  try {
+    await advance(device, sim, 240);
+    const initial = remotePhiSurface(await sim.readCellPhi(), sim.layout, 0);
+    for (let seconds = 0; seconds <= 1200; seconds += 2) {
+      if (seconds % 60 === 0) {
+        const state = await sim.snapshot(), values = enduranceStats(sim, state, scene.fluidMaterials[0].densityKgPerM3);
+        const surface = remotePhiSurface(await sim.readCellPhi(), sim.layout, 0);
+        const sample = { seconds, tick: state.ticks, ...values, phiSurface: surface,
+          driftRelative: Math.abs(surface.meanM - initial.meanM) / depthM };
+        samples.push(sample); window.__apicProgress = { scenario: 'longrun', sample, checkpoints: samples.length }; log(JSON.stringify(sample));
+        if (values.nonFiniteValues) throw new Error(`Non-finite saved state at endurance second ${seconds}`);
+      }
+      if (seconds === 1200) break;
+      const impulse = protocol.impulseMotifMPerSecond[(seconds / 2) % protocol.impulseMotifMPerSecond.length];
+      sim.impulse(protocol.impulseCenterM, protocol.impulseRadiusM, impulse);
+      await advance(device, sim, 240);
+    }
+    return { tier, particles: sim.count, dxMetres: sim.layout.dxMetres, protocol, samples,
+      maxDriftRelative: Math.max(...samples.map(sample => sample.driftRelative)), nonFiniteValues: samples.reduce((sum, sample) => sum + sample.nonFiniteValues, 0) };
+  } finally { sim.dispose(); }
+}
+async function dam(device: GPUDevice, count: number) {
+  const base = productBaseScene(), bounds = base.tank.bounds, a = 0.12, height = 0.24, gravity = 9.81, maxT = 2.5;
+  const scene = { ...base, initialFluidRegions: [{ ...base.initialFluidRegions![0],
+    bounds: { min: bounds.min, max: [bounds.min[0] + a, height, bounds.max[2]] as const } }] };
+  const tier = measurementTier(count), created = await ApicSim3d.create(device, scene, tier);
+  if (!created.ok) throw new Error(created.detail);
+  const sim = created.value, samples = [];
+  try {
+    // Preserve the research banc's 99.9th percentile front; report the raw furthest particle too, without a fitted offset.
+    for (let q = 0; q <= Math.ceil(maxT / Math.sqrt(2 * gravity / a) / QUANTUM_SECONDS); q++) {
+      if (q) await advance(device, sim, 1);
+      const state = await sim.snapshot(), data = new Float32Array(state.particles), xs = [];
+      for (let i = 0; i < sim.count; i++) xs.push(sim.layout.originMetres[0] + data[i * PARTICLE_STRIDE_BYTES / 4] * sim.layout.dxMetres - bounds.min[0]);
+      const seconds = q * QUANTUM_SECONDS, T = seconds * Math.sqrt(2 * gravity / a), referenceZ = interpolate(MARTIN_MOYCE, T);
+      const frontM = percentile(xs, 0.999), maximumParticleM = xs.reduce((maximum, x) => Math.max(maximum, x), -Infinity), values = enduranceStats(sim, state, scene.fluidMaterials[0].densityKgPerM3);
+      samples.push({ seconds, T, frontM, maximumParticleM, referenceZ, relativeError: referenceZ === null ? null : Math.abs(frontM / a / referenceZ - 1), ...values });
+    }
+    const compared = samples.filter(sample => sample.T <= maxT && sample.relativeError !== null);
+    return { tier, particles: sim.count, dxMetres: sim.layout.dxMetres, dims: sim.layout.dims,
+      protocol: { a, heightM: height, gravityMPerSecond2: gravity, maxT, front: 'particle x percentile 0.999 from left wall', timeShiftSeconds: 0,
+        reference: 'Martin & Moyce 1952, table 2, n²=2, a=2¼ in mean; original pp.313,317' },
+      maxRelativeError: compared.length ? Math.max(...compared.map(sample => sample.relativeError!)) : null, points: compared.length, samples };
+  } finally { sim.dispose(); }
 }
 function stats(sim: ApicSim3d, particles: ArrayBuffer) {
   const f = new Float32Array(particles), n = sim.count, dx = sim.layout.dxMetres, ys: number[] = [];
@@ -281,9 +347,11 @@ async function determinism(device: GPUDevice, withBodies = false) {
 }
 async function main() {
   const params = new URLSearchParams(location.search);
-  const counts = (params.get('counts') ?? '65536,131072').split(',').map(Number), restSeconds = Number(params.get('rest') ?? 10);
   const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
   if (!adapter) throw new Error('WebGPU adapter unavailable');
+  const selectedTier = chooseTier(adapter.info, adapter.limits, params.get('tier'));
+  const counts = (params.get('counts') ?? String(TIERS[selectedTier].targetParticles)).split(',').map(Number), restSeconds = Number(params.get('rest') ?? 10);
+  log(JSON.stringify({ selectedTier, counts, adapterFallback: adapter.info.isFallbackAdapter, maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize }));
   const device = await adapter.requestDevice();
   const errors: string[] = []; device.addEventListener('uncapturederror', event => errors.push((event as GPUUncapturedErrorEvent).error.message));
   const radii = (params.get('radii') ?? '0.03').split(',').map(Number);
@@ -293,6 +361,11 @@ async function main() {
   if (densities.some(density => !Number.isFinite(density) || density <= 0)) throw new Error('Invalid density');
   const protocol = { decisionDate: '2026-10-17', surfaceReference: 'phi-zero-linear', neutralDensityKgPerM3: rho };
   const forceModel = measurementTier(counts[0]).bodyForceModel, surfaceSamples = BODY_SURFACE_SAMPLES;
+  if (params.get('scenario') === 'dam' || params.get('scenario') === 'longrun') {
+    const scenario = params.get('scenario')!, result = scenario === 'dam' ? await dam(device, counts[0]) : await longrun(device, counts[0]);
+    return { status: errors.length ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture },
+      selectedTier, protocol, [scenario]: result, errors };
+  }
   if (params.get('scenario') === 'slosh') {
     const result = await slosh(device, counts[0]);
     return { status: errors.length ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture }, protocol, slosh: result, errors };
@@ -318,5 +391,5 @@ async function main() {
   return { status: errors.length ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture },
     protocol, forceModel, surfaceSamples, results, deterministic, deterministicWithBodies, floating, geometry: voxelVolumeDiagnostic(), errors };
 }
-declare global { interface Window { __apicCheck?: unknown } }
+declare global { interface Window { __apicCheck?: unknown; __apicProgress?: unknown } }
 main().then(result => { window.__apicCheck = result; }, error => { window.__apicCheck = { status: 'fail', error: String(error instanceof Error ? error.stack ?? error.message : error) }; });

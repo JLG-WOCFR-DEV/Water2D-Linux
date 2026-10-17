@@ -11,7 +11,8 @@ import {
   type LiquidRuntimeHandle, type LiquidStatus, type LiquidTool, type LoadProgress, type PlaybackRate, type TimeControl,
 } from './api';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
-import { DEFAULT_TIER, type ApicTier } from './apic/layout';
+import { TIERS, type ApicTier } from './apic/layout';
+import { chooseTier } from './tier';
 import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { pickSurfaceOrFloor, textureCopyLayout, unpackHeights, unpackRgba, type HeightSnapshot } from './capture';
 
@@ -87,6 +88,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.setProgress({ stage: 'adapter', fraction: 0 });
       const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
       if (!adapter) { this.fault('WebGPU adapter unavailable'); return; }
+      const override = new URLSearchParams(location.search).get('tier');
+      const selected = chooseTier(adapter.info, adapter.limits, override);
+      const tier = override === 'low' || override === 'default' || override === 'high'
+        ? TIERS[selected] : this.options.tier ?? TIERS[selected];
       const device = await adapter.requestDevice();
       if (this.disposed) { device.destroy(); return; }
       this.device = device;
@@ -99,7 +104,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       context.configure({ device, format, alphaMode: 'opaque' });
       this.context = context;
       const [created, renderer] = await Promise.all([
-        ApicSim3d.create(device, this.options.scene, this.options.tier ?? DEFAULT_TIER),
+        ApicSim3d.create(device, this.options.scene, tier),
         WaterRenderer.create(device, format),
       ]);
       if (this.disposed) { renderer.dispose(); if (created.ok) created.value.dispose(); return; }
