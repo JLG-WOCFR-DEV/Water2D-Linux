@@ -21,7 +21,7 @@ export interface RenderCamera { readonly view: Mat4; readonly proj: Mat4; readon
 
 /** Atelier panorama and oak table top rendered by artifacts/blender/atelier_env.py. */
 const ENVIRONMENT_URL = new URL('./environment/assets/atelier.hdr', import.meta.url).href;
-const TABLE_URL = new URL('./environment/assets/table_albedo.png', import.meta.url).href;
+const TABLE_URL = new URL('./environment/assets/table_albedo.jpg', import.meta.url).href;
 const TABLE_HALF_SIZE: readonly [number, number] = [0.8, 0.45];
 /** Visual choices, uncalibrated: panorama exposure, contact shadow, caustic gain, iso-level of the normalized density. */
 const LOOK = { exposure: 1.0, contactShadow: 0.35, caustic: 0.35, iso: 0.5, sun: [0.15, 0.85, -0.5] as V3 } as const;

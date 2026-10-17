@@ -41,6 +41,14 @@ struct Body { posRadius: vec4f, velocity: vec4f, props: vec4f, grabTarget: vec4f
 const WATER_IOR = 1.333;
 const SPLAT_SCALE = 1024.0;
 const PI = 3.141592653589793;
+const MARGIN = 2; // voxels around the tank interior, as MARGIN_VOXELS in WaterRenderer.ts
+
+// Walls and floor are mirrors for the field: mass splatted beyond them, and blur taps reaching past them, fold back
+// to the last interior voxel, so water keeps full density up to the glass and meets it flat. The open top stays free.
+fn interiorVoxel(c: vec3i) -> vec3i {
+  let d = vec3i(dims());
+  return vec3i(clamp(c.x, MARGIN, d.x - 1 - MARGIN), max(c.y, MARGIN), clamp(c.z, MARGIN, d.z - 1 - MARGIN));
+}
 
 fn dims() -> vec3u { return vec3u(F.volumeDims.xyz); }
 fn voxelIndex(c: vec3i) -> u32 { let d = dims(); return u32(c.x) + d.x * (u32(c.y) + d.y * u32(c.z)); }
@@ -57,25 +65,26 @@ fn splat(@builtin(global_invocation_id) id: vec3u) {
   let base = vec3i(cell) - 1;
   let d = vec3i(dims());
   for (var k = 0; k < 3; k++) { for (var j = 0; j < 3; j++) { for (var i = 0; i < 3; i++) {
-    let c = base + vec3i(i, j, k);
+    let c = interiorVoxel(base + vec3i(i, j, k));
     if (any(c < vec3i(0)) || any(c >= d)) { continue; }
     atomicAdd(&densityAcc[voxelIndex(c)], u32(round(w[i].x * w[j].y * w[k].z * SPLAT_SCALE)));
   }}}
 }
 
-// Binomial 3x3x3 blur of the splatted counts, normalized so that resting water reads 1 (8 particles per solver cell).
+// Binomial 5x5x5 blur (about one voxel of standard deviation) of the splatted counts, normalized so that resting water
+// reads 1 (8 particles per solver cell). Particle-scale noise is below the voxel and would read as a crumpled surface.
 @compute @workgroup_size(4, 4, 4)
 fn resolve(@builtin(global_invocation_id) id: vec3u) {
   let d = dims();
   if (any(id >= d)) { return; }
   let rest = 8.0 * pow(F.volumeMin.w / F.particle.w, 3.0) * SPLAT_SCALE;
+  let taps = array<f32, 5>(1.0, 4.0, 6.0, 4.0, 1.0);
   var sum = 0.0;
-  for (var k = -1; k <= 1; k++) { for (var j = -1; j <= 1; j++) { for (var i = -1; i <= 1; i++) {
-    let c = clamp(vec3i(id) + vec3i(i, j, k), vec3i(0), vec3i(d) - 1);
-    let weight = f32((2 - abs(i)) * (2 - abs(j)) * (2 - abs(k)));
-    sum += weight * f32(atomicLoad(&densityAcc[voxelIndex(c)]));
+  for (var k = -2; k <= 2; k++) { for (var j = -2; j <= 2; j++) { for (var i = -2; i <= 2; i++) {
+    let c = clamp(interiorVoxel(vec3i(id) + vec3i(i, j, k)), vec3i(0), vec3i(d) - 1);
+    sum += taps[i + 2] * taps[j + 2] * taps[k + 2] * f32(atomicLoad(&densityAcc[voxelIndex(c)]));
   }}}
-  textureStore(volumeOut, vec3i(id), vec4f(sum / (64.0 * rest), 0.0, 0.0, 1.0));
+  textureStore(volumeOut, vec3i(id), vec4f(sum / (4096.0 * rest), 0.0, 0.0, 1.0));
 }
 
 // ---------- environment ----------
@@ -150,7 +159,7 @@ fn density(p: vec3f) -> f32 {
 fn wet(p: vec3f) -> bool { return density(p) > F.volumeDims.w; }
 // Outward normal of the water (pointing to decreasing density).
 fn waterNormal(p: vec3f) -> vec3f {
-  let h = 0.75 * F.volumeMin.w;
+  let h = F.volumeMin.w;
   let g = vec3f(density(p + vec3f(h, 0, 0)) - density(p - vec3f(h, 0, 0)), density(p + vec3f(0, h, 0)) - density(p - vec3f(0, h, 0)),
     density(p + vec3f(0, 0, h)) - density(p - vec3f(0, 0, h)));
   let length2 = dot(g, g);
@@ -175,15 +184,25 @@ fn marchSurface(origin: vec3f, direction: vec3f, limit: f32, inWater: bool) -> f
   }
   return -1.0;
 }
-// Water height above a floor point (column march), for the caustic estimate.
+// Water height above a floor point (column march refined by bisection), for the caustic estimate.
 fn columnHeight(x: f32, z: f32) -> f32 {
   let stepMetres = 0.5 * F.volumeMin.w;
-  var y = F.tankMin.y + 0.25 * F.volumeMin.w;
+  let inside = clamp(vec2f(x, z), F.tankMin.xz + 0.5 * F.volumeMin.w, F.tankMax.xz - 0.5 * F.volumeMin.w);
+  var lo = F.tankMin.y + 0.25 * F.volumeMin.w;
   for (var i = 0u; i < 256u; i++) {
-    if (y >= F.tankMax.y || !wet(vec3f(x, y, z))) { return y; }
-    y += stepMetres;
+    let hi = lo + stepMetres;
+    if (hi >= F.tankMax.y) { return F.tankMax.y; }
+    if (!wet(vec3f(inside.x, hi, inside.y))) {
+      var a = lo; var b = hi;
+      for (var k = 0; k < 8; k++) {
+        let mid = 0.5 * (a + b);
+        if (wet(vec3f(inside.x, mid, inside.y))) { a = mid; } else { b = mid; }
+      }
+      return 0.5 * (a + b);
+    }
+    lo = hi;
   }
-  return y;
+  return lo;
 }
 
 // ---------- shading ----------
@@ -194,15 +213,16 @@ fn tiles(p: vec3f) -> vec3f {
   return vec3f(0.82, 0.84, 0.85) * mix(1.0 - F.floorTiles.z, 1.0, tile);
 }
 // Caustic factor on the tank floor: the light focused by a curved column surface scales with minus its Laplacian
-// (small-slope geometric optics); clamped, it is an estimate, not a photon trace.
+// (small-slope geometric optics), taken over a fixed 2 cm so every capacity tier gives the same look; exponential
+// response, clamped. An estimate, not a photon trace.
+const CAUSTIC_SPACING_METRES = 0.02;
 fn caustic(p: vec3f) -> f32 {
   if (F.floorTiles.w <= 0.0) { return 1.0; }
-  let h = F.volumeMin.w;
+  let h = CAUSTIC_SPACING_METRES;
   let centre = columnHeight(p.x, p.z);
-  if (centre <= F.tankMin.y + h) { return 1.0; }
+  if (centre <= F.tankMin.y + F.volumeMin.w) { return 1.0; }
   let laplacian = (columnHeight(p.x + h, p.z) + columnHeight(p.x - h, p.z) + columnHeight(p.x, p.z + h) + columnHeight(p.x, p.z - h) - 4.0 * centre) / (h * h);
-  let depth = centre - p.y;
-  return clamp(1.0 - F.floorTiles.w * depth * laplacian, 0.25, 3.0);
+  return clamp(exp(-F.floorTiles.w * (centre - p.y) * laplacian), 0.45, 2.2);
 }
 fn shadeFrame(normal: vec3f, direction: vec3f) -> vec3f {
   let reflection = reflect(direction, normal);
@@ -361,9 +381,9 @@ fn compositeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
     let flat = faceNormal(point, outerLo(), outerHi());
     if (frameAtPoint(point)) { colour = shadeFrame(flat, direction); }
     else if (abs(flat.y) < 0.5) {
-      // Front pane: the medium behind it decides air-glass-air or air-glass-water refraction.
-      let inner = point + direction * (F.tankMin.w / max(abs(dot(direction, flat)), 0.2) + 0.5 * F.volumeMin.w);
-      let water = wet(inner);
+      // Front pane: the medium at the ray's actual exit from the glass decides air-glass-air or air-glass-water.
+      let dry = throughPane(point, direction, outerLo(), outerHi(), 1.0, 1.0, F.glass.z);
+      let water = wet(dry.origin + dry.direction * 0.25 * F.volumeMin.w);
       let pane = throughPane(point, direction, outerLo(), outerHi(), 1.0, n1Of(water), F.glass.z);
       colour = pane.reflectance * environmentRadiance(pane.reflection);
       if (pane.reflectance < 1.0) { colour += (1.0 - pane.reflectance) * traceInterior(pane.origin, pane.direction, water); }

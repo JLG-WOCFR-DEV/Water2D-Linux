@@ -7,7 +7,7 @@
 | --- | --- | --- |
 | 0 · Ménage | Bascule vers `next` à `/`, tag `legacy-final`, code mort retiré, cadre allégé | Fait le 17 octobre |
 | 1 · Moteur | P2G sans atomiques, pression multigrille, 256 k particules, solides en cellules coupées avec rotation, surface libre lissée, correction de densité | P1, P2 et S1 (convergence, palier haut 256 k) faits le 17 octobre ([P1](docs/refonte-2026-10/journal/P1.md), [S1](docs/refonte-2026-10/journal/S1.md)) ; 256 k par défaut en attente d'une décision (pas de temps réel sur M4) ; S2 à S4 à faire |
-| 2 · Image | Surface monde, lumière HDR, caustiques, ombres, eau claire, décor et objets Blender, particules diffuses | À faire, en parallèle |
+| 2 · Image | Surface monde, lumière HDR, caustiques, ombres, eau claire, décor et objets Blender, particules diffuses | Surface monde, atelier HDR Blender, caustiques et cadre faits le 17 octobre ([journal](docs/refonte-2026-10/journal/P2.md)) ; ombres, objets Blender et particules diffuses à faire |
 | 3 · Interface | Ouverture sur l'eau, gestes sans mode, plateau d'objets, barre courte, inspecteur ancré, mobile | À faire, en parallèle |
 | 4 · Contenu | Expériences T2 à T4 du [plan V2](docs/refonte-2026-10/PLAN-V2.md) sur le nouveau moteur | Après les phases 1 à 3 |
 

@@ -2,7 +2,7 @@
 
 Outputs, in the directory given after `--`:
   atelier.hdr       equirectangular radiance seen from the tank centre (Radiance RGBE)
-  table_albedo.png  top view of the oak table top albedo (sRGB), 1.6 m x 0.9 m
+  table_albedo.jpg  top view of the oak table top albedo (sRGB), 1.6 m x 0.9 m
 
 Run headless:
   Blender -b -P artifacts/blender/atelier_env.py -- src/next/render/core/environment/assets [--width 2048] [--samples 256] [--probe]
@@ -198,7 +198,8 @@ scene.camera = ortho
 scene.render.resolution_x, scene.render.resolution_y = 1600, 900
 scene.cycles.samples = 16
 scene.view_settings.view_transform = "Standard"
-scene.render.image_settings.file_format = "PNG"
+scene.render.image_settings.file_format = "JPEG"
+scene.render.image_settings.quality = 88
 scene.render.image_settings.color_mode = "RGB"
-scene.render.filepath = os.path.join(out_dir, "table_albedo.png")
+scene.render.filepath = os.path.join(out_dir, "table_albedo.jpg")
 bpy.ops.render.render(write_still=True)

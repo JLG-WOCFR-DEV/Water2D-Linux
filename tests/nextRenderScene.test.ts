@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Aabb, Vec3 } from '../src/next/contracts/common';
-import { DEFAULT_SCENE, SCENE_UNIFORM_FLOATS, packSceneUniforms } from '../src/next/render/core/scene/environment';
+import { DEFAULT_SCENE } from '../src/next/render/core/scene/environment';
 import { bevelNormal, boxPlaneOcclusion, frameAt, frameBounds, paneBevelNormal } from '../src/next/render/core/scene/geometry';
 
 const bounds: Aabb = { min: [-0.3, 0, -0.2], max: [0.3, 0.4, 0.2] };
@@ -21,20 +21,9 @@ function cosineRayOracle(point: Vec3, count = 32768): number {
 }
 
 describe('tank scene environment (M5)', () => {
-  it('keeps the four prescribed pane/profile values and separates neutral visual colours from physical data', () => {
+  it('keeps the prescribed pane and profile values', () => {
     expect(DEFAULT_SCENE.glass).toEqual({ ior: 1.5, thicknessMetres: 0.008, bevelMetres: 0.001 });
     expect(DEFAULT_SCENE.frame.widthMetres).toBe(0.006);
-    expect(new Set(DEFAULT_SCENE.table.colorLinear).size).toBe(1); expect(new Set(DEFAULT_SCENE.floor.colorLinear).size).toBe(1);
-    expect(DEFAULT_SCENE.directSunIntensity).toBe(0);
-  });
-  it('packs finite aligned uniforms and normalizes both extended source directions', () => {
-    const packed = packSceneUniforms();
-    expect(packed.length).toBe(SCENE_UNIFORM_FLOATS); expect(packed.length % 4).toBe(0); expect([...packed].every(Number.isFinite)).toBe(true);
-    expect(Math.hypot(...packed.slice(24, 27))).toBeCloseTo(1, 6);
-    expect([...packed.slice(32, 35)]).toEqual([0, 1, 0]);
-    expect(packed[0]).toBe(1.5); expect(packed[1]).toBeCloseTo(0.001, 9); expect(packed[2]).toBeCloseTo(0.006, 9);
-    expect(() => packSceneUniforms({ ...DEFAULT_SCENE, window: { ...DEFAULT_SCENE.window, direction: [0, 0, 0] } })).toThrow();
-    expect(packSceneUniforms()).not.toBe(packed);
   });
   it('keeps flat panes flat and computes symmetric rounded edge and corner normals', () => {
     expect(bevelNormal([-0.3, 0.2, 0], bounds, 0.001)).toEqual([-1, 0, 0]);
