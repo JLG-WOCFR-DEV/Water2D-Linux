@@ -2,8 +2,8 @@ import shader from './water.wgsl?raw';
 import type { Aabb } from '../../contracts/common';
 import type { BodyBufferView, ParticleBufferView, SurfaceHeightView } from '../../liquid/apic/ApicSim3d';
 import { invert, type Mat4, type V3 } from './math';
-import { heightSurfaceSupported } from './surfaceMetrics';
-import { DEFAULT_SCENE, SCENE_UNIFORM_FLOATS, packSceneUniforms } from './scene/environment';
+import { DEFAULT_SCENE } from './scene/environment';
+import { decodeRgbe, irradianceSh, toRgbaHalf } from './environment/hdr';
 
 /**
  * Water look presets. `clear` uses pure-water absorption (Pope & Fry 1997): almost colourless at tank scale,
@@ -11,6 +11,7 @@ import { DEFAULT_SCENE, SCENE_UNIFORM_FLOATS, packSceneUniforms } from './scene/
  */
 export const WATER_LOOKS = {
   clear: { absorb: [0.34, 0.057, 0.0092], scatter: [0.0, 0.0, 0.0, 0.0] },
+  aquarium: { absorb: [1.6, 0.42, 0.3], scatter: [0.01, 0.05, 0.06, 0.25] },
   pool: { absorb: [3.6, 1.05, 0.55], scatter: [0.04, 0.24, 0.32, 0.6] },
   sea: { absorb: [3.4, 1.0, 0.75], scatter: [0.02, 0.20, 0.24, 0.65] },
 } as const;
@@ -18,38 +19,33 @@ export type WaterLook = keyof typeof WATER_LOOKS;
 
 export interface RenderCamera { readonly view: Mat4; readonly proj: Mat4; readonly eye: V3; readonly near: number; readonly far: number }
 
-const FRAME_BYTES = 4 * 64 + 12 * 16 + SCENE_UNIFORM_FLOATS * 4;
-/** Sprite radius relative to the cell size, and the thickness correction for overlapping sprites. */
-const SPRITE_RADIUS_CELLS = 0.7;
-const THICKNESS_SCALE = (1 / 8) / (4 / 3 * Math.PI * SPRITE_RADIUS_CELLS ** 3);
+/** Atelier panorama and oak table top rendered by artifacts/blender/atelier_env.py. */
+const ENVIRONMENT_URL = new URL('./environment/assets/atelier.hdr', import.meta.url).href;
+const TABLE_URL = new URL('./environment/assets/table_albedo.png', import.meta.url).href;
+const TABLE_HALF_SIZE: readonly [number, number] = [0.8, 0.45];
+/** Visual choices, uncalibrated: panorama exposure, contact shadow, caustic gain, iso-level of the normalized density. */
+const LOOK = { exposure: 1.0, contactShadow: 0.35, caustic: 0.35, iso: 0.5, sun: [0.15, 0.85, -0.5] as V3 } as const;
+const FRAME_FLOATS = 64 + 15 * 4 + 9 * 4;
+const MARGIN_VOXELS = 2;
+
+interface Environment { readonly texture: GPUTexture; readonly sh: Float32Array; readonly loaded: boolean }
 
 export class WaterRenderer {
   private readonly frame: GPUBuffer;
-  private readonly passes: [GPUBuffer, GPUBuffer, GPUBuffer];
-  private readonly emptySurface: GPUTexture;
-  private readonly sceneUniforms = packSceneUniforms();
-  private readonly pipelines: { depth: GPURenderPipeline; thickness: GPURenderPipeline; smooth: GPUComputePipeline; composite: GPURenderPipeline; capture: GPURenderPipeline };
+  private readonly sampler: GPUSampler;
   private readonly emptyBodies: GPUBuffer;
-  private targets: { width: number; height: number; depth: GPUTexture; zbuffer: GPUTexture; thickness: GPUTexture; ping: GPUTexture } | null = null;
-  look: WaterLook = 'pool';
-  sun: V3 = DEFAULT_SCENE.legacySunDirection;
+  private volume: { dims: [number, number, number]; min: V3; voxel: number; accumulator: GPUBuffer; texture: GPUTexture } | null = null;
+  look: WaterLook = 'aquarium';
+  sun: V3 = LOOK.sun;
   selectedSlot = -1;
   /** Display-referred sRGB accent resolved from the UI tokens, not tone mapped with scene radiance. */
   selectionAccent: V3 = [0, 0, 0];
-  /** 0 none, 1 thickness, 2 depth coverage, 3 world normals, 4 visible-frame mask including refraction. */
-  debugView = 0;
 
-  private constructor(private readonly device: GPUDevice, pipelines: WaterRenderer['pipelines']) {
-    this.pipelines = pipelines;
-    this.frame = device.createBuffer({ label: 'water frame', size: FRAME_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  private constructor(private readonly device: GPUDevice, private readonly pipelines: { splat: GPUComputePipeline; resolve: GPUComputePipeline;
+    composite: GPURenderPipeline; capture: GPURenderPipeline }, private readonly environment: Environment, private readonly table: { texture: GPUTexture; loaded: boolean }) {
+    this.frame = device.createBuffer({ label: 'water frame', size: FRAME_FLOATS * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.emptyBodies = device.createBuffer({ label: 'water no bodies', size: 8 * 80, usage: GPUBufferUsage.STORAGE });
-    this.emptySurface = device.createTexture({ label: 'water no height field', size: [1, 1], format: 'r32float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
-    device.queue.writeTexture({ texture: this.emptySurface }, new Float32Array([-1]), {}, [1, 1]);
-    this.passes = [[1, 0], [0, 1], [0, 0]].map((direction, i) => {
-      const buffer = device.createBuffer({ label: `water smooth ${i}`, size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-      device.queue.writeBuffer(buffer, 0, new Float32Array([direction[0], direction[1], i, 0]));
-      return buffer;
-    }) as [GPUBuffer, GPUBuffer, GPUBuffer];
+    this.sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'repeat', addressModeV: 'clamp-to-edge', addressModeW: 'clamp-to-edge' });
   }
 
   static async create(device: GPUDevice, format: GPUTextureFormat): Promise<WaterRenderer> {
@@ -57,109 +53,115 @@ export class WaterRenderer {
     const info = await module.getCompilationInfo();
     const errors = info.messages.filter(message => message.type === 'error');
     if (errors.length) throw new Error(errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
-    const [depth, thickness, smooth, composite] = await Promise.all([
-      device.createRenderPipelineAsync({ label: 'water depth', layout: 'auto', vertex: { module, entryPoint: 'spriteVs' },
-        fragment: { module, entryPoint: 'depthFs', targets: [{ format: 'r32float' }] },
-        depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' }, primitive: { topology: 'triangle-list' } }),
-      device.createRenderPipelineAsync({ label: 'water thickness', layout: 'auto', vertex: { module, entryPoint: 'spriteVs' },
-        fragment: { module, entryPoint: 'thicknessFs', targets: [{ format: 'r16float',
-          blend: { color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' }, alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' } } }] },
-        primitive: { topology: 'triangle-list' } }),
-      device.createComputePipelineAsync({ label: 'water smooth', layout: 'auto', compute: { module, entryPoint: 'smoothDepth' } }),
-      device.createRenderPipelineAsync({ label: 'water composite', layout: 'auto', vertex: { module, entryPoint: 'fullscreenVs' },
-        fragment: { module, entryPoint: 'compositeFs', targets: [{ format }] }, primitive: { topology: 'triangle-list' } }),
-    ]);
-    const capture = format === 'rgba8unorm' ? composite : await device.createRenderPipelineAsync({ label: 'water PNG composite', layout: 'auto',
-      vertex: { module, entryPoint: 'fullscreenVs' }, fragment: { module, entryPoint: 'compositeFs', targets: [{ format: 'rgba8unorm' }] }, primitive: { topology: 'triangle-list' } });
-    return new WaterRenderer(device, { depth, thickness, smooth, composite, capture });
+    const fullscreen = (target: GPUTextureFormat) => device.createRenderPipelineAsync({ label: `water composite ${target}`, layout: 'auto',
+      vertex: { module, entryPoint: 'fullscreenVs' }, fragment: { module, entryPoint: 'compositeFs', targets: [{ format: target }] }, primitive: { topology: 'triangle-list' } });
+    const [splat, resolve, composite, environment, table] = await Promise.all([
+      device.createComputePipelineAsync({ label: 'water splat', layout: 'auto', compute: { module, entryPoint: 'splat' } }),
+      device.createComputePipelineAsync({ label: 'water resolve', layout: 'auto', compute: { module, entryPoint: 'resolve' } }),
+      fullscreen(format), loadEnvironment(device), loadTable(device)]);
+    const capture = format === 'rgba8unorm' ? composite : await fullscreen('rgba8unorm');
+    return new WaterRenderer(device, { splat, resolve, composite, capture }, environment, table);
   }
 
-  private ensureTargets(width: number, height: number) {
-    if (this.targets && this.targets.width === width && this.targets.height === height) return this.targets;
-    this.disposeTargets();
-    const make = (label: string, format: GPUTextureFormat, usage: number) => this.device.createTexture({ label, size: [width, height], format, usage });
-    const attach = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
-    this.targets = { width, height,
-      depth: make('water depth', 'r32float', attach | GPUTextureUsage.STORAGE_BINDING),
-      zbuffer: make('water z', 'depth32float', GPUTextureUsage.RENDER_ATTACHMENT),
-      thickness: make('water thickness', 'r16float', attach),
-      ping: make('water depth ping', 'r32float', GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING) };
-    return this.targets;
+  /** Density volume over the tank interior plus a margin, one voxel per solver cell. */
+  private ensureVolume(tank: Aabb, dx: number) {
+    const min = tank.min.map(value => value - MARGIN_VOXELS * dx) as unknown as V3;
+    const dims = tank.min.map((value, axis) => Math.ceil((tank.max[axis] - value) / dx) + 2 * MARGIN_VOXELS) as [number, number, number];
+    const current = this.volume;
+    if (current && current.voxel === dx && current.dims.every((value, axis) => value === dims[axis]) && current.min.every((value, axis) => value === min[axis])) return current;
+    current?.accumulator.destroy(); current?.texture.destroy();
+    this.volume = { dims, min, voxel: dx,
+      accumulator: this.device.createBuffer({ label: 'water density accumulator', size: dims[0] * dims[1] * dims[2] * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }),
+      texture: this.device.createTexture({ label: 'water density volume', dimension: '3d', size: dims, format: 'rgba16float',
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING }) };
+    return this.volume;
   }
 
-  private writeFrame(width: number, height: number, particles: ParticleBufferView, camera: RenderCamera, tank: Aabb, glassMetres: number, bodySlots: number, surface: SurfaceHeightView | null): void {
-    const data = new Float32Array(FRAME_BYTES / 4);
+  private writeFrame(width: number, height: number, particles: ParticleBufferView, camera: RenderCamera, tank: Aabb, glassMetres: number, bodySlots: number,
+    volume: NonNullable<WaterRenderer['volume']>): void {
+    const data = new Float32Array(FRAME_FLOATS), look = WATER_LOOKS[this.look], sun = Math.hypot(...this.sun);
     data.set(camera.view, 0); data.set(camera.proj, 16); data.set(invert(camera.view), 32); data.set(invert(camera.proj), 48);
-    data.set([...camera.eye, this.debugView], 64);
-    data.set([width, height, 1 / width, 1 / height], 68);
-    data.set([...particles.originMetres, particles.dxMetres], 72);
-    data.set([SPRITE_RADIUS_CELLS * particles.dxMetres, THICKNESS_SCALE, camera.near, camera.far], 76);
-    data.set([...tank.min, glassMetres], 80);
-    data.set([...tank.max, bodySlots], 84);
-    const length = Math.hypot(...this.sun);
-    data.set([this.sun[0] / length, this.sun[1] / length, this.sun[2] / length, DEFAULT_SCENE.directSunIntensity], 88);
-    const look = WATER_LOOKS[this.look];
-    data.set([...look.absorb, 0], 92);
-    data.set(look.scatter, 96);
-    data.set(surface ? [...surface.dims, surface.dxMetres, 1] : [0, 0, particles.dxMetres, 0], 100);
-    data.set(surface ? [...surface.originMetres, 0] : [...particles.originMetres, 0], 104);
-    data.set(this.sceneUniforms, 108);
-    data.set([this.selectedSlot, ...this.selectionAccent], 108 + SCENE_UNIFORM_FLOATS);
+    const rows: number[][] = [
+      [...camera.eye, this.environment.loaded ? 1 : 0],
+      [width, height, 1 / width, 1 / height],
+      [...particles.originMetres, particles.dxMetres],
+      [...volume.min, volume.voxel],
+      [...volume.dims, LOOK.iso],
+      [...tank.min, glassMetres],
+      [...tank.max, bodySlots],
+      [...look.absorb, particles.count],
+      [...look.scatter],
+      [DEFAULT_SCENE.glass.ior, DEFAULT_SCENE.glass.bevelMetres, DEFAULT_SCENE.frame.widthMetres, LOOK.exposure],
+      [...DEFAULT_SCENE.frame.colorLinear, DEFAULT_SCENE.frame.specular],
+      [...TABLE_HALF_SIZE, this.table.loaded ? 1 : 0, LOOK.contactShadow],
+      [DEFAULT_SCENE.floor.tileSizeMetres, DEFAULT_SCENE.floor.groutFraction, DEFAULT_SCENE.floor.groutContrast, LOOK.caustic],
+      [this.sun[0] / sun, this.sun[1] / sun, this.sun[2] / sun, 0],
+      [this.selectedSlot, ...this.selectionAccent],
+    ];
+    rows.forEach((row, i) => data.set(row, 64 + 4 * i));
+    data.set(this.environment.sh, 64 + 4 * rows.length);
     this.device.queue.writeBuffer(this.frame, 0, data);
   }
 
+  /** `_surface` and `_gravity` are accepted for API compatibility: the volume needs no height field and no up axis. */
   render(encoder: GPUCommandEncoder, target: GPUTextureView, width: number, height: number,
     particles: ParticleBufferView, camera: RenderCamera, tank: Aabb, glassMetres: number = DEFAULT_SCENE.glass.thicknessMetres, bodies: BodyBufferView | null = null,
-    surface: SurfaceHeightView | null = null, gravity: V3 = [0, -9.81, 0], targetFormat: 'canvas' | 'rgba8unorm' = 'canvas'): void {
-    const t = this.ensureTargets(width, height);
-    const heightSurface = heightSurfaceSupported(gravity) ? surface : null;
-    this.writeFrame(width, height, particles, camera, tank, glassMetres, bodies?.slots ?? 0, heightSurface);
+    _surface: SurfaceHeightView | null = null, _gravity: V3 = [0, -9.81, 0], targetFormat: 'canvas' | 'rgba8unorm' = 'canvas'): void {
+    const volume = this.ensureVolume(tank, particles.dxMetres);
+    this.writeFrame(width, height, particles, camera, tank, glassMetres, bodies?.slots ?? 0, volume);
     const group = (pipeline: GPURenderPipeline | GPUComputePipeline, entries: [number, GPUBindingResource][]) =>
       this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: entries.map(([binding, resource]) => ({ binding, resource })) });
-    const spriteEntries: [number, GPUBindingResource][] = [[0, { buffer: this.frame }], [1, { buffer: particles.buffer }]];
-
-    const depthPass = encoder.beginRenderPass({ label: 'water depth',
-      colorAttachments: [{ view: t.depth.createView(), clearValue: [camera.far, 0, 0, 0], loadOp: 'clear', storeOp: 'store' }],
-      depthStencilAttachment: { view: t.zbuffer.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard' } });
-    depthPass.setPipeline(this.pipelines.depth); depthPass.setBindGroup(0, group(this.pipelines.depth, spriteEntries));
-    depthPass.draw(6, particles.count); depthPass.end();
-
-    const thicknessPass = encoder.beginRenderPass({ label: 'water thickness',
-      colorAttachments: [{ view: t.thickness.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store' }] });
-    thicknessPass.setPipeline(this.pipelines.thickness); thicknessPass.setBindGroup(0, group(this.pipelines.thickness, spriteEntries));
-    thicknessPass.draw(6, particles.count); thicknessPass.end();
-
-    const compute = encoder.beginComputePass({ label: 'water smooth' });
-    compute.setPipeline(this.pipelines.smooth);
-    const groupsX = Math.ceil(width / 8), groupsY = Math.ceil(height / 8);
-    for (let iteration = 0; iteration < 3; iteration++) {
-      compute.setBindGroup(0, group(this.pipelines.smooth, [[0, { buffer: this.frame }], [2, t.depth.createView()], [3, t.ping.createView()], [4, { buffer: this.passes[0] }]]));
-      compute.dispatchWorkgroups(groupsX, groupsY);
-      compute.setBindGroup(0, group(this.pipelines.smooth, [[0, { buffer: this.frame }], [2, t.ping.createView()], [3, t.depth.createView()], [4, { buffer: this.passes[1] }]]));
-      compute.dispatchWorkgroups(groupsX, groupsY);
-    }
-    compute.setBindGroup(0, group(this.pipelines.smooth, [[0, { buffer: this.frame }], [2, t.depth.createView()], [3, t.ping.createView()], [4, { buffer: this.passes[2] }]]));
-    compute.dispatchWorkgroups(groupsX, groupsY);
+    encoder.clearBuffer(volume.accumulator);
+    const compute = encoder.beginComputePass({ label: 'water density volume' });
+    compute.setPipeline(this.pipelines.splat);
+    compute.setBindGroup(0, group(this.pipelines.splat, [[0, { buffer: this.frame }], [1, { buffer: particles.buffer }], [2, { buffer: volume.accumulator }]]));
+    compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
+    compute.setPipeline(this.pipelines.resolve);
+    compute.setBindGroup(0, group(this.pipelines.resolve, [[0, { buffer: this.frame }], [2, { buffer: volume.accumulator }], [3, volume.texture.createView()]]));
+    compute.dispatchWorkgroups(...volume.dims.map(value => Math.ceil(value / 4)) as [number, number, number]);
     compute.end();
-
-    const composite = encoder.beginRenderPass({ label: 'water composite',
+    const pass = encoder.beginRenderPass({ label: 'water composite',
       colorAttachments: [{ view: target, clearValue: [0, 0, 0, 1], loadOp: 'clear', storeOp: 'store' }] });
     const pipeline = targetFormat === 'rgba8unorm' ? this.pipelines.capture : this.pipelines.composite;
-    composite.setPipeline(pipeline);
-    composite.setBindGroup(0, group(pipeline, [[0, { buffer: this.frame }], [5, t.ping.createView()], [6, t.thickness.createView()],
-      [7, { buffer: bodies?.buffer ?? this.emptyBodies }], [8, (heightSurface?.texture ?? this.emptySurface).createView()]]));
-    composite.draw(3); composite.end();
-  }
-
-  private disposeTargets(): void {
-    if (!this.targets) return;
-    for (const texture of [this.targets.depth, this.targets.zbuffer, this.targets.thickness, this.targets.ping]) texture.destroy();
-    this.targets = null;
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(0, group(pipeline, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [5, this.sampler],
+      [6, this.environment.texture.createView()], [7, this.table.texture.createView()], [8, { buffer: bodies?.buffer ?? this.emptyBodies }]]));
+    pass.draw(3); pass.end();
   }
 
   dispose(): void {
-    this.disposeTargets();
-    for (const buffer of [this.frame, ...this.passes, this.emptyBodies]) buffer.destroy();
-    this.emptySurface.destroy();
+    this.volume?.accumulator.destroy(); this.volume?.texture.destroy(); this.volume = null;
+    this.frame.destroy(); this.emptyBodies.destroy(); this.environment.texture.destroy(); this.table.texture.destroy();
+  }
+}
+
+/** The panorama, or a 1x1 placeholder and the shader's procedural sky when it cannot be fetched or decoded. */
+async function loadEnvironment(device: GPUDevice): Promise<Environment> {
+  try {
+    const response = await fetch(ENVIRONMENT_URL);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const image = decodeRgbe(new Uint8Array(await response.arrayBuffer()));
+    const texture = device.createTexture({ label: 'atelier environment', size: [image.width, image.height], format: 'rgba16float',
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+    device.queue.writeTexture({ texture }, toRgbaHalf(image), { bytesPerRow: image.width * 8 }, [image.width, image.height]);
+    return { texture, sh: irradianceSh(image), loaded: true };
+  } catch {
+    const texture = device.createTexture({ label: 'no environment', size: [1, 1], format: 'rgba16float', usage: GPUTextureUsage.TEXTURE_BINDING });
+    return { texture, sh: new Float32Array(36), loaded: false };
+  }
+}
+
+async function loadTable(device: GPUDevice): Promise<{ texture: GPUTexture; loaded: boolean }> {
+  try {
+    const response = await fetch(TABLE_URL);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const bitmap = await createImageBitmap(await response.blob());
+    const texture = device.createTexture({ label: 'oak table top', size: [bitmap.width, bitmap.height], format: 'rgba8unorm-srgb',
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
+    device.queue.copyExternalImageToTexture({ source: bitmap }, { texture }, [bitmap.width, bitmap.height]);
+    bitmap.close();
+    return { texture, loaded: true };
+  } catch {
+    return { texture: device.createTexture({ label: 'no table top', size: [1, 1], format: 'rgba8unorm-srgb', usage: GPUTextureUsage.TEXTURE_BINDING }), loaded: false };
   }
 }
