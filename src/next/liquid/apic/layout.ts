@@ -43,8 +43,8 @@ export interface ApicTier {
 // iterations, max residual 1e-3 of max |b|) replaces 40 SOR sweeps (kept as `pressureSolver: 'sor'`, still used if chosen).
 // S1 (journal/S1.md): fraction coarsening of the V-cycle; 256 k particles (dx 11 mm) is the opt-in `high` tier because
 // it does not hold real time on the M4 (measured 13 frames/s, half speed); the default stays at 64 k until decided.
-// S4 (journal/S4.md): implicit density projection once per quantum; FLIP stays 0.7 / 0.5 until the user decides on 0.85
-// (livelier sloshing, spheres still within 5 %, baked shapes less settled after 8 s).
+// S4 (journal/S4.md): implicit density projection once per quantum. FLIP 0.7 / 0.5 kept by the user on 2026-10-18; 0.85
+// was measured (livelier sloshing, spheres within 5 %, baked shapes less settled after 8 s).
 export const DEFAULT_TIER: ApicTier = { targetParticles: 65_536, substepsPerQuantum: 2, pressureSweeps: 40, flipRatio: 0.7, surfaceFlipRatio: 0.5,
   bodyForceModel: 'surface', transfer: 'tiled', pressureSolver: 'mgpcg', multigridCycles: 4, pcgTolerance: 1e-3, multigridCoarsening: 'fraction',
   densityCorrection: true };
