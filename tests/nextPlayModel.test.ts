@@ -16,7 +16,8 @@ it('chooses the runtime from each experience requirements and routes only known 
   expect(experienceRuntime(byId('gravite-inversee'))).toBe('apic');
   expect(experienceRuntime(byId('lacher-balle'))).toBe('apic'); // bodies on APIC since V2-12
   expect(experienceRuntime(byId('gravite-lunaire'))).toBe('apic');
-  expect(experienceRuntime(byId('planete-eau'))).toBe('legacy'); // radial fields: legacy preview until V2-20
+  expect(experienceRuntime(byId('planete-eau'))).toBeNull(); // radial fields: upcoming until APIC gravity fields (S6)
+  expect(experienceState(byId('planete-eau'))).toBe('soon');
   expect(experienceState(byId('encre'))).toBe('soon');
   expect(routeOf('#/play')).toEqual({ kind: 'home' });
   expect(routeOf('#/play/vagues')).toEqual({ kind: 'experience', id: 'vagues' });

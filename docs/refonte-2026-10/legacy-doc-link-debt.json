@@ -1,5 +1,5 @@
 {
-  "explanation": "Immutable historical input copies and the exact AGENTS section retain their original relative URLs. They are provenance snapshots, not live navigation. No active-document error is allowlisted.",
+  "explanation": "Immutable historical input copies and the exact AGENTS section retain their original relative URLs. They are provenance snapshots, not live navigation. No active-document error is allowlisted. 17 October 2026: dated reports, contracts, archives and benchmarks keep links to code, scripts, tests and raw reviews removed at the switch; that state is preserved at tag legacy-final.",
   "broken": [
     {
       "file": "output/playwright/ink-geometry-world-cpu/8559c986-cc1d-4112-84e0-312f8f3ca054/inputs/docs/reviews/2026-10-03-ink-geometry-world/software-syntax-followup-review.md",
@@ -680,6 +680,4446 @@
       "file": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/inputs/source-review.md",
       "destination": "red-software-result.json",
       "target": "output/playwright/reset-telemetry-3d/2026-10-03T07-40-37-344Z-8ba026f2-c926-4f53-abbb-97189bf4ad75/inputs/red-software-result.json"
+    },
+    {
+      "file": "benchmarks/grok-r4a-2026-09-06/README.md",
+      "destination": "../../docs/reviews/2026-09-06-contact-contract.md",
+      "target": "docs/reviews/2026-09-06-contact-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/README.md",
+      "destination": "../../docs/reviews/2026-09-07-air-water-path-contract.md",
+      "target": "docs/reviews/2026-09-07-air-water-path-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/README.md",
+      "destination": "../../docs/reviews/2026-09-07-snell-tir-contract.md",
+      "target": "docs/reviews/2026-09-07-snell-tir-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/README.md",
+      "destination": "../../docs/reviews/2026-09-07-ssfr-drop-isolation-contract.md",
+      "target": "docs/reviews/2026-09-07-ssfr-drop-isolation-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/README.md",
+      "destination": "../../docs/reviews/2026-09-07-ssfr-world-filter-contract.md",
+      "target": "docs/reviews/2026-09-07-ssfr-world-filter-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/README.md",
+      "destination": "../../docs/reviews/2026-09-07-heightfield-caustics-contract.md",
+      "target": "docs/reviews/2026-09-07-heightfield-caustics-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/README.md",
+      "destination": "../../docs/reviews/2026-09-08-ssfr-caustics-contract.md",
+      "target": "docs/reviews/2026-09-08-ssfr-caustics-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/README.md",
+      "destination": "../../docs/reviews/2026-09-08-lamp-caustics-contract.md",
+      "target": "docs/reviews/2026-09-08-lamp-caustics-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/README.md",
+      "destination": "../../docs/reviews/2026-09-08-r8a-scene-visible-contract.md",
+      "target": "docs/reviews/2026-09-08-r8a-scene-visible-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/README.md",
+      "destination": "../../docs/reviews/2026-09-08-r7b-auto-quality-contract.md",
+      "target": "docs/reviews/2026-09-08-r7b-auto-quality-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/README.md",
+      "destination": "../../docs/reviews/2026-09-08-r8b-lighting-ambiance-contract.md",
+      "target": "docs/reviews/2026-09-08-r8b-lighting-ambiance-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/README.md",
+      "destination": "../../docs/reviews/2026-09-07-camera-crossing-contract.md",
+      "target": "docs/reviews/2026-09-07-camera-crossing-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/gpu-hf-caustics/README.md",
+      "destination": "../../../docs/reviews/2026-09-07-heightfield-caustics-contract.md",
+      "target": "docs/reviews/2026-09-07-heightfield-caustics-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/gpu-r7b-auto-quality/README.md",
+      "destination": "../../../docs/reviews/2026-09-08-r7b-auto-quality-contract.md",
+      "target": "docs/reviews/2026-09-08-r7b-auto-quality-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-ambiance/README.md",
+      "destination": "../../../docs/reviews/2026-09-08-r8b-lighting-ambiance-contract.md",
+      "target": "docs/reviews/2026-09-08-r8b-lighting-ambiance-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-caustics/README.md",
+      "destination": "../../../docs/reviews/2026-09-08-ssfr-caustics-contract.md",
+      "target": "docs/reviews/2026-09-08-ssfr-caustics-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-isolation/README.md",
+      "destination": "../../../docs/reviews/2026-09-07-ssfr-drop-isolation-contract.md",
+      "target": "docs/reviews/2026-09-07-ssfr-drop-isolation-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-lamp-caustics/README.md",
+      "destination": "../../../docs/reviews/2026-09-08-lamp-caustics-contract.md",
+      "target": "docs/reviews/2026-09-08-lamp-caustics-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-scene-visible/README.md",
+      "destination": "../../../docs/reviews/2026-09-08-r8a-scene-visible-contract.md",
+      "target": "docs/reviews/2026-09-08-r8a-scene-visible-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r5a-2026-09-07/gpu-ssfr-world-filter/README.md",
+      "destination": "../../../docs/reviews/2026-09-07-ssfr-world-filter-contract.md",
+      "target": "docs/reviews/2026-09-07-ssfr-world-filter-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r7a-2026-09-06/README.md",
+      "destination": "../../docs/reviews/2026-09-06-clock-contract.md",
+      "target": "docs/reviews/2026-09-06-clock-contract.md"
+    },
+    {
+      "file": "benchmarks/grok-r7a-2026-09-06/contract-review.md",
+      "destination": "../../docs/reviews/2026-09-06-clock-contract.md",
+      "target": "docs/reviews/2026-09-06-clock-contract.md"
+    },
+    {
+      "file": "docs/archive/AI-WORKFLOW-2026-10-17.md",
+      "destination": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "target": "docs/archive/docs/archive/PLAN-CORRECTIONS-2026-09-13.md"
+    },
+    {
+      "file": "docs/archive/AI-WORKFLOW-2026-10-17.md",
+      "destination": "docs/archive/ROADMAP-2026-10-03.md",
+      "target": "docs/archive/docs/archive/ROADMAP-2026-10-03.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-08.md",
+      "destination": "../reviews/2026-09-08-bilan/manifest.json",
+      "target": "docs/reviews/2026-09-08-bilan/manifest.json"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-08.md",
+      "destination": "../reviews/2026-09-08-bilan/assessment-a-01-menu.png",
+      "target": "docs/reviews/2026-09-08-bilan/assessment-a-01-menu.png"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-08.md",
+      "destination": "../reviews/2026-09-08-bilan/assessment-a-02-3d-simple.png",
+      "target": "docs/reviews/2026-09-08-bilan/assessment-a-02-3d-simple.png"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-08.md",
+      "destination": "../reviews/2026-09-08-bilan/assessment-a-03-3d-expert.png",
+      "target": "docs/reviews/2026-09-08-bilan/assessment-a-03-3d-expert.png"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-08.md",
+      "destination": "../reviews/2026-09-08-bilan/04-2d.png",
+      "target": "docs/reviews/2026-09-08-bilan/04-2d.png"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-08.md",
+      "destination": "../reviews/2026-09-08-bilan/05-2d-retry.png",
+      "target": "docs/reviews/2026-09-08-bilan/05-2d-retry.png"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-bilan/assessment-a.md",
+      "target": "docs/reviews/2026-09-12-bilan/assessment-a.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-bilan/assessment-b.md",
+      "target": "docs/reviews/2026-09-12-bilan/assessment-b.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-bilan/detector.json",
+      "target": "docs/reviews/2026-09-12-bilan/detector.json"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-bilan/reproduce-storage.ts",
+      "target": "docs/reviews/2026-09-12-bilan/reproduce-storage.ts"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-bilan/captures/3d-mobile.png",
+      "target": "docs/reviews/2026-09-12-bilan/captures/3d-mobile.png"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-bilan/captures/3d-desktop.png",
+      "target": "docs/reviews/2026-09-12-bilan/captures/3d-desktop.png"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-bilan/captures/library.png",
+      "target": "docs/reviews/2026-09-12-bilan/captures/library.png"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-bilan/browser-smoke.json",
+      "target": "docs/reviews/2026-09-12-bilan/browser-smoke.json"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-bilan/captures/2d-desktop.png",
+      "target": "docs/reviews/2026-09-12-bilan/captures/2d-desktop.png"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-bilan/captures/flex-desktop.png",
+      "target": "docs/reviews/2026-09-12-bilan/captures/flex-desktop.png"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "destination": "../reviews/2026-09-08-g14/README.md",
+      "target": "docs/reviews/2026-09-08-g14/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-bilan/concurrents.md",
+      "target": "docs/reviews/2026-09-12-bilan/concurrents.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-bilan/water2d-outdated-before.json",
+      "target": "docs/reviews/2026-09-12-bilan/water2d-outdated-before.json"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-bilan/water2d-audit-before.json",
+      "target": "docs/reviews/2026-09-12-bilan/water2d-audit-before.json"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-bilan/validation.json",
+      "target": "docs/reviews/2026-09-12-bilan/validation.json"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-bilan/bug-reproductions.json",
+      "target": "docs/reviews/2026-09-12-bilan/bug-reproductions.json"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-bilan/validation-final.json",
+      "target": "docs/reviews/2026-09-12-bilan/validation-final.json"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-13.md",
+      "destination": "../reviews/2026-09-12-c8/README.md",
+      "target": "docs/reviews/2026-09-12-c8/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-bilan/validation.log",
+      "target": "docs/reviews/2026-09-13-bilan/validation.log"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-vite-json/README.md",
+      "target": "docs/reviews/2026-09-16-vite-json/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-r1-traction/README.md",
+      "target": "docs/reviews/2026-09-16-r1-traction/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-r1-traction/README.md",
+      "target": "docs/reviews/2026-09-16-r1-traction/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-13.md",
+      "destination": "../reviews/2026-09-15-library-abort/README.md",
+      "target": "docs/reviews/2026-09-15-library-abort/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-c7-headed/README.md",
+      "target": "docs/reviews/2026-09-16-c7-headed/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-vite-json/README.md",
+      "target": "docs/reviews/2026-09-16-vite-json/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-u2-summary/README.md",
+      "target": "docs/reviews/2026-09-16-u2-summary/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-l4b-swim-lamp/README.md",
+      "target": "docs/reviews/2026-09-16-l4b-swim-lamp/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-u3-swim-pad/README.md",
+      "target": "docs/reviews/2026-09-16-u3-swim-pad/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-17.md",
+      "destination": "../reviews/2026-09-17-bilan/README.md",
+      "target": "docs/reviews/2026-09-17-bilan/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-17.md",
+      "destination": "../reviews/2026-09-17-bilan/manifest.json",
+      "target": "docs/reviews/2026-09-17-bilan/manifest.json"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-17.md",
+      "destination": "../reviews/2026-09-17-bilan/git-status-avant-docs.txt",
+      "target": "docs/reviews/2026-09-17-bilan/git-status-avant-docs.txt"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-17.md",
+      "destination": "../reviews/2026-09-12-c8/README.md",
+      "target": "docs/reviews/2026-09-12-c8/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-17.md",
+      "destination": "../reviews/2026-09-15-lundin-optics/README.md",
+      "target": "docs/reviews/2026-09-15-lundin-optics/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-17.md",
+      "destination": "../reviews/2026-09-15-library-abort/README.md",
+      "target": "docs/reviews/2026-09-15-library-abort/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-17.md",
+      "destination": "../reviews/2026-09-16-c7-headed/README.md",
+      "target": "docs/reviews/2026-09-16-c7-headed/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-17.md",
+      "destination": "../reviews/2026-09-17-bilan/console.json",
+      "target": "docs/reviews/2026-09-17-bilan/console.json"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-17.md",
+      "destination": "../reviews/2026-09-12-c8/README.md",
+      "target": "docs/reviews/2026-09-12-c8/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-17.md",
+      "destination": "../reviews/2026-09-16-r1-traction/README.md",
+      "target": "docs/reviews/2026-09-16-r1-traction/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-19.md",
+      "destination": "../reviews/2026-09-19-bilan/README.md",
+      "target": "docs/reviews/2026-09-19-bilan/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-25-REALISME.md",
+      "destination": "../reviews/2026-09-25-realism/README.md",
+      "target": "docs/reviews/2026-09-25-realism/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-25-REALISME.md",
+      "destination": "../reviews/2026-09-25-grok-ui-batch/README.md",
+      "target": "docs/reviews/2026-09-25-grok-ui-batch/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-25-REALISME.md",
+      "destination": "../reviews/2026-09-19-g19-1/README.md",
+      "target": "docs/reviews/2026-09-19-g19-1/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-25-REALISME.md",
+      "destination": "../reviews/2026-09-19-g19-2/README.md",
+      "target": "docs/reviews/2026-09-19-g19-2/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-25-REALISME.md",
+      "destination": "../../src/shaders/3d/shade.ts",
+      "target": "src/shaders/3d/shade.ts"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-25-REALISME.md",
+      "destination": "../../src/heightfieldRender3d.ts",
+      "target": "src/heightfieldRender3d.ts"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-25-REALISME.md",
+      "destination": "../../src/heightfieldRender3d.ts",
+      "target": "src/heightfieldRender3d.ts"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-25-REALISME.md",
+      "destination": "../../src/lampCaustic3d.ts",
+      "target": "src/lampCaustic3d.ts"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-25-REALISME.md",
+      "destination": "../../src/glbMesh.ts",
+      "target": "src/glbMesh.ts"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-25-REALISME.md",
+      "destination": "../../src/shaders/3d/kernels.ts",
+      "target": "src/shaders/3d/kernels.ts"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-25-REALISME.md",
+      "destination": "../../src/floatReadout.ts",
+      "target": "src/floatReadout.ts"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-25-REALISME.md",
+      "destination": "../../src/main3d.ts",
+      "target": "src/main3d.ts"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-25-REALISME.md",
+      "destination": "../reviews/2026-09-25-aq25-0/grok-review.md",
+      "target": "docs/reviews/2026-09-25-aq25-0/grok-review.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-27.md",
+      "destination": "../reviews/2026-09-27-grok-quality-ui/README.md",
+      "target": "docs/reviews/2026-09-27-grok-quality-ui/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-27.md",
+      "destination": "../reviews/2026-09-27-grok-g5/README.md",
+      "target": "docs/reviews/2026-09-27-grok-g5/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-29.md",
+      "destination": "../reviews/2026-09-27-grok-quality-ui/README.md",
+      "target": "docs/reviews/2026-09-27-grok-quality-ui/README.md"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-29.md",
+      "destination": "../../src/lampCaustic3d.ts",
+      "target": "src/lampCaustic3d.ts"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-29.md",
+      "destination": "../../src/glbMesh.ts",
+      "target": "src/glbMesh.ts"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-29.md",
+      "destination": "../../src/visualQuality.ts",
+      "target": "src/visualQuality.ts"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-29.md",
+      "destination": "../../src/renderTargetAllocation3d.ts",
+      "target": "src/renderTargetAllocation3d.ts"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-29.md",
+      "destination": "../../src/fluidRenderer3d.ts",
+      "target": "src/fluidRenderer3d.ts"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-29.md",
+      "destination": "../../src/sim3d.ts",
+      "target": "src/sim3d.ts"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-29.md",
+      "destination": "../../tests/renderTargetAllocation3d.test.ts",
+      "target": "tests/renderTargetAllocation3d.test.ts"
+    },
+    {
+      "file": "docs/archive/BILAN-2026-09-29.md",
+      "destination": "../../tests/sim3dCapacityAbort.test.ts",
+      "target": "tests/sim3dCapacityAbort.test.ts"
+    },
+    {
+      "file": "docs/archive/CADRE-v3-2026-10-16.md",
+      "destination": "../PLAN-V2.md",
+      "target": "docs/PLAN-V2.md"
+    },
+    {
+      "file": "docs/archive/CADRE-v3-2026-10-16.md",
+      "destination": "ROADMAP-CODEX.md",
+      "target": "docs/archive/ROADMAP-CODEX.md"
+    },
+    {
+      "file": "docs/archive/CADRE-v3-2026-10-16.md",
+      "destination": "../PLAN-CODEX.md",
+      "target": "docs/PLAN-CODEX.md"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../../AI-WORKFLOW.md",
+      "target": "AI-WORKFLOW.md"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../reviews/2026-09-05/tests-final.txt",
+      "target": "docs/reviews/2026-09-05/tests-final.txt"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../reviews/2026-09-05/lint-final.txt",
+      "target": "docs/reviews/2026-09-05/lint-final.txt"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../reviews/2026-09-05/build.txt",
+      "target": "docs/reviews/2026-09-05/build.txt"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../reviews/2026-09-05/build-final.txt",
+      "target": "docs/reviews/2026-09-05/build-final.txt"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../reviews/2026-09-05/probes.json",
+      "target": "docs/reviews/2026-09-05/probes.json"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../reviews/2026-09-05/manifest.json",
+      "target": "docs/reviews/2026-09-05/manifest.json"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../reviews/2026-09-05/manifest-final.json",
+      "target": "docs/reviews/2026-09-05/manifest-final.json"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../../src/main3d.ts#L1203",
+      "target": "src/main3d.ts"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../../src/shapeMatch.ts#L214",
+      "target": "src/shapeMatch.ts"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../../scripts/waterContactOracle.mjs#L125",
+      "target": "scripts/waterContactOracle.mjs"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../../src/shaders/3d/bodySdf.ts",
+      "target": "src/shaders/3d/bodySdf.ts"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../../src/heightfieldRender3d.ts#L156",
+      "target": "src/heightfieldRender3d.ts"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../../src/shaders/3d/shade.ts#L653",
+      "target": "src/shaders/3d/shade.ts"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../../scripts/waterContactOracle.mjs#L27",
+      "target": "scripts/waterContactOracle.mjs"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../../src/main3d.ts#L1602",
+      "target": "src/main3d.ts"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../../src/heightfieldSurface3d.ts#L236",
+      "target": "src/heightfieldSurface3d.ts"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../../src/main3d.ts#L1392",
+      "target": "src/main3d.ts"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../../src/main3d.ts#L2515",
+      "target": "src/main3d.ts"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../../src/tapAsset3d.ts#L66",
+      "target": "src/tapAsset3d.ts"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../../src/persist.ts#L39",
+      "target": "src/persist.ts"
+    },
+    {
+      "file": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "destination": "../../src/main3d.ts#L2301",
+      "target": "src/main3d.ts"
+    },
+    {
+      "file": "docs/archive/GROK-HANDOFF.md",
+      "destination": "../../AI-WORKFLOW.md",
+      "target": "AI-WORKFLOW.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-CURSOR-GROK-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-vite-json/README.md",
+      "target": "docs/reviews/2026-09-16-vite-json/README.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-CURSOR-GROK-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-q1/README.md",
+      "target": "docs/reviews/2026-09-13-q1/README.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-CURSOR-GROK-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-r1-traction/README.md",
+      "target": "docs/reviews/2026-09-16-r1-traction/README.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-GROK-2026-09-18.md",
+      "destination": "../reviews/2026-09-17-bilan/README.md",
+      "target": "docs/reviews/2026-09-17-bilan/README.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-GROK-2026-09-18.md",
+      "destination": "../reviews/2026-09-17-bilan/manifest.json",
+      "target": "docs/reviews/2026-09-17-bilan/manifest.json"
+    },
+    {
+      "file": "docs/archive/HANDOFF-GROK-2026-09-18.md",
+      "destination": "../reviews/2026-09-18-grok-handoff/README.md",
+      "target": "docs/reviews/2026-09-18-grok-handoff/README.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-GROK-2026-09-19.md",
+      "destination": "../reviews/2026-09-27-grok-g5/README.md",
+      "target": "docs/reviews/2026-09-27-grok-g5/README.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-GROK-2026-09-19.md",
+      "destination": "../reviews/2026-09-27-grok-quality-ui/README.md",
+      "target": "docs/reviews/2026-09-27-grok-quality-ui/README.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-GROK-2026-09-19.md",
+      "destination": "../reviews/2026-09-27-aq25-7c/README.md",
+      "target": "docs/reviews/2026-09-27-aq25-7c/README.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-GROK-2026-09-19.md",
+      "destination": "../reviews/2026-09-27-aq25-7c/grok-reviewed.md",
+      "target": "docs/reviews/2026-09-27-aq25-7c/grok-reviewed.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-GROK-2026-09-19.md",
+      "destination": "../reviews/2026-09-27-aq25-7a/README.md",
+      "target": "docs/reviews/2026-09-27-aq25-7a/README.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-GROK-2026-09-19.md",
+      "destination": "../reviews/2026-09-27-aq25-7b/README.md",
+      "target": "docs/reviews/2026-09-27-aq25-7b/README.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-GROK-2026-09-19.md",
+      "destination": "../reviews/2026-09-19-bilan/README.md",
+      "target": "docs/reviews/2026-09-19-bilan/README.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-GROK-2026-09-19.md",
+      "destination": "../reviews/2026-09-19-g19-1/README.md",
+      "target": "docs/reviews/2026-09-19-g19-1/README.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-GROK-2026-09-19.md",
+      "destination": "../reviews/2026-09-19-g19-2/README.md",
+      "target": "docs/reviews/2026-09-19-g19-2/README.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-GROK-2026-09-19.md",
+      "destination": "../reviews/2026-09-25-grok-ui-batch/README.md",
+      "target": "docs/reviews/2026-09-25-grok-ui-batch/README.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-GROK-2026-09-19.md",
+      "destination": "../reviews/2026-09-26-rg26-1/README.md",
+      "target": "docs/reviews/2026-09-26-rg26-1/README.md"
+    },
+    {
+      "file": "docs/archive/HANDOFF-GROK-2026-09-19.md",
+      "destination": "../reviews/2026-09-26-grok-chain/README.md",
+      "target": "docs/reviews/2026-09-26-grok-chain/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CODEX-GROK-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-bilan/concurrents.md",
+      "target": "docs/reviews/2026-09-12-bilan/concurrents.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CODEX-GROK-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-handoff/README.md",
+      "target": "docs/reviews/2026-09-12-handoff/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-water-ux-audit/README.md",
+      "target": "docs/reviews/2026-09-13-water-ux-audit/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-i1/README.md",
+      "target": "docs/reviews/2026-09-13-i1/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-i1/piston.md",
+      "target": "docs/reviews/2026-09-13-i1/piston.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-i1/stir.md",
+      "target": "docs/reviews/2026-09-13-i1/stir.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-l4/README.md",
+      "target": "docs/reviews/2026-09-13-l4/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-l5/README.md",
+      "target": "docs/reviews/2026-09-13-l5/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-u1/README.md",
+      "target": "docs/reviews/2026-09-13-u1/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-q1/README.md",
+      "target": "docs/reviews/2026-09-13-q1/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-15-lundin-optics/README.md",
+      "target": "docs/reviews/2026-09-15-lundin-optics/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-15-lundin-optics/o2.md",
+      "target": "docs/reviews/2026-09-15-lundin-optics/o2.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-15-lundin-optics/o3.md",
+      "target": "docs/reviews/2026-09-15-lundin-optics/o3.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-15-library-abort/README.md",
+      "target": "docs/reviews/2026-09-15-library-abort/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-c7-headed/README.md",
+      "target": "docs/reviews/2026-09-16-c7-headed/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-vite-json/README.md",
+      "target": "docs/reviews/2026-09-16-vite-json/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-r1-traction/README.md",
+      "target": "docs/reviews/2026-09-16-r1-traction/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-u2-summary/README.md",
+      "target": "docs/reviews/2026-09-16-u2-summary/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-l4b-swim-lamp/README.md",
+      "target": "docs/reviews/2026-09-16-l4b-swim-lamp/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-u3-swim-pad/README.md",
+      "target": "docs/reviews/2026-09-16-u3-swim-pad/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-water-ux-audit/reference-tsl.md",
+      "target": "docs/reviews/2026-09-13-water-ux-audit/reference-tsl.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../../AI-WORKFLOW.md",
+      "target": "AI-WORKFLOW.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-water-ux-audit/icons/README.md",
+      "target": "docs/reviews/2026-09-13-water-ux-audit/icons/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-l1/README.md",
+      "target": "docs/reviews/2026-09-13-l1/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-l2/README.md",
+      "target": "docs/reviews/2026-09-13-l2/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-w0/README.md",
+      "target": "docs/reviews/2026-09-13-w0/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-w1/README.md",
+      "target": "docs/reviews/2026-09-13-w1/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-q1/README.md",
+      "target": "docs/reviews/2026-09-13-q1/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-i1/README.md",
+      "target": "docs/reviews/2026-09-13-i1/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-q1/README.md",
+      "target": "docs/reviews/2026-09-13-q1/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-l3/README.md",
+      "target": "docs/reviews/2026-09-13-l3/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-l4/README.md",
+      "target": "docs/reviews/2026-09-13-l4/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-l4b-swim-lamp/README.md",
+      "target": "docs/reviews/2026-09-16-l4b-swim-lamp/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-l5/README.md",
+      "target": "docs/reviews/2026-09-13-l5/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-u1/README.md",
+      "target": "docs/reviews/2026-09-13-u1/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-q1/README.md",
+      "target": "docs/reviews/2026-09-13-q1/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-15-lundin-optics/README.md",
+      "target": "docs/reviews/2026-09-15-lundin-optics/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-15-lundin-optics/o2.md",
+      "target": "docs/reviews/2026-09-15-lundin-optics/o2.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-15-lundin-optics/o3.md",
+      "target": "docs/reviews/2026-09-15-lundin-optics/o3.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-c7-headed/README.md",
+      "target": "docs/reviews/2026-09-16-c7-headed/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-vite-json/README.md",
+      "target": "docs/reviews/2026-09-16-vite-json/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-r1-traction/README.md",
+      "target": "docs/reviews/2026-09-16-r1-traction/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-u2-summary/README.md",
+      "target": "docs/reviews/2026-09-16-u2-summary/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-l4b-swim-lamp/README.md",
+      "target": "docs/reviews/2026-09-16-l4b-swim-lamp/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-u3-swim-pad/README.md",
+      "target": "docs/reviews/2026-09-16-u3-swim-pad/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-16-u3-swim-pad/README.md",
+      "target": "docs/reviews/2026-09-16-u3-swim-pad/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-l5/README.md",
+      "target": "docs/reviews/2026-09-13-l5/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-13-u1/README.md",
+      "target": "docs/reviews/2026-09-13-u1/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-CORRECTIONS-2026-09-13.md",
+      "destination": "../reviews/2026-09-12-c8/README.md",
+      "target": "docs/reviews/2026-09-12-c8/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-GROK-2026-09-29.md",
+      "destination": "../reviews/2026-09-27-grok-quality-ui/README.md",
+      "target": "docs/reviews/2026-09-27-grok-quality-ui/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-GROK-2026-09-29.md",
+      "destination": "../reviews/2026-09-26-grok-chain/material-reviewed.md",
+      "target": "docs/reviews/2026-09-26-grok-chain/material-reviewed.md"
+    },
+    {
+      "file": "docs/archive/PLAN-GROK-2026-09-29.md",
+      "destination": "../reviews/2026-09-26-grok-chain/foam-reviewed.md",
+      "target": "docs/reviews/2026-09-26-grok-chain/foam-reviewed.md"
+    },
+    {
+      "file": "docs/archive/PLAN-GROK-2026-09-29.md",
+      "destination": "../reviews/2026-09-26-grok-chain/pour-reviewed.md",
+      "target": "docs/reviews/2026-09-26-grok-chain/pour-reviewed.md"
+    },
+    {
+      "file": "docs/archive/PLAN-LUNDIN-OPTICS-2026-09-15.md",
+      "destination": "../reviews/2026-09-07-snell-tir-contract.md",
+      "target": "docs/reviews/2026-09-07-snell-tir-contract.md"
+    },
+    {
+      "file": "docs/archive/PLAN-LUNDIN-OPTICS-2026-09-15.md",
+      "destination": "../reviews/2026-09-15-lundin-optics/README.md",
+      "target": "docs/reviews/2026-09-15-lundin-optics/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-LUNDIN-OPTICS-2026-09-15.md",
+      "destination": "../reviews/2026-09-15-lundin-optics/o2.md",
+      "target": "docs/reviews/2026-09-15-lundin-optics/o2.md"
+    },
+    {
+      "file": "docs/archive/PLAN-LUNDIN-OPTICS-2026-09-15.md",
+      "destination": "../reviews/2026-09-15-lundin-optics/o3.md",
+      "target": "docs/reviews/2026-09-15-lundin-optics/o3.md"
+    },
+    {
+      "file": "docs/archive/PLAN-LUNDIN-OPTICS-2026-09-15.md",
+      "destination": "../reviews/2026-09-15-lundin-optics/README.md",
+      "target": "docs/reviews/2026-09-15-lundin-optics/README.md"
+    },
+    {
+      "file": "docs/archive/PLAN-LUNDIN-OPTICS-2026-09-15.md",
+      "destination": "../reviews/2026-09-15-lundin-optics/o2.md",
+      "target": "docs/reviews/2026-09-15-lundin-optics/o2.md"
+    },
+    {
+      "file": "docs/archive/PLAN-LUNDIN-OPTICS-2026-09-15.md",
+      "destination": "../reviews/2026-09-15-lundin-optics/o3.md",
+      "target": "docs/reviews/2026-09-15-lundin-optics/o3.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/archive/ROADMAP-2026-10-03.md",
+      "target": "docs/archive/docs/archive/ROADMAP-2026-10-03.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/reviews/2026-09-30-water-audit/README.md",
+      "target": "docs/archive/docs/reviews/2026-09-30-water-audit/README.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/reviews/2026-09-30-water-audit/etat-art.md",
+      "target": "docs/archive/docs/reviews/2026-09-30-water-audit/etat-art.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/archive/PLAN-GROK-2026-09-30.md",
+      "target": "docs/archive/docs/archive/PLAN-GROK-2026-09-30.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/archive/BILAN-2026-09-29.md",
+      "target": "docs/archive/docs/archive/BILAN-2026-09-29.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/archive/PLAN-GROK-2026-09-29.md",
+      "target": "docs/archive/docs/archive/PLAN-GROK-2026-09-29.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/reviews/2026-09-30-water-audit/RECONSTRUIRE-3D.md",
+      "target": "docs/archive/docs/reviews/2026-09-30-water-audit/RECONSTRUIRE-3D.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/reviews/2026-10-01-optical-world-geometry/README.md",
+      "target": "docs/archive/docs/reviews/2026-10-01-optical-world-geometry/README.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/reviews/2026-10-01-optical-world-integration/README.md",
+      "target": "docs/archive/docs/reviews/2026-10-01-optical-world-integration/README.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "AI-WORKFLOW.md",
+      "target": "docs/archive/AI-WORKFLOW.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/archive/HANDOFF-GROK-2026-09-19.md",
+      "target": "docs/archive/docs/archive/HANDOFF-GROK-2026-09-19.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/reviews/2026-09-12-g21/README.md",
+      "target": "docs/archive/docs/reviews/2026-09-12-g21/README.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/reviews/2026-09-12-g15/README.md",
+      "target": "docs/archive/docs/reviews/2026-09-12-g15/README.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/reviews/2026-09-12-c8/README.md",
+      "target": "docs/archive/docs/reviews/2026-09-12-c8/README.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/reviews/2026-09-18-a17-6/README.md",
+      "target": "docs/archive/docs/reviews/2026-09-18-a17-6/README.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/research/APIC.md",
+      "target": "docs/archive/docs/research/APIC.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "benchmarks/grok-r0b-2026-09-05-production-003/README.md",
+      "target": "docs/archive/benchmarks/grok-r0b-2026-09-05-production-003/README.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "benchmarks/grok-r13a-2026-09-05/README.md",
+      "target": "docs/archive/benchmarks/grok-r13a-2026-09-05/README.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "benchmarks/grok-r4a-2026-09-06/README.md",
+      "target": "docs/archive/benchmarks/grok-r4a-2026-09-06/README.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/research/APIC.md",
+      "target": "docs/archive/docs/research/APIC.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/research/IPBF.md",
+      "target": "docs/archive/docs/research/IPBF.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/archive/ROADMAP-2026-10-03.md",
+      "target": "docs/archive/docs/archive/ROADMAP-2026-10-03.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/archive/CODE-REVIEW-2026-09-05.md",
+      "target": "docs/archive/docs/archive/CODE-REVIEW-2026-09-05.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/archive/ROADMAP-HISTORY.md",
+      "target": "docs/archive/docs/archive/ROADMAP-HISTORY.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/archive/VISUAL.md",
+      "target": "docs/archive/docs/archive/VISUAL.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/archive/FUTURE.md",
+      "target": "docs/archive/docs/archive/FUTURE.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/archive/REVIEW.md",
+      "target": "docs/archive/docs/archive/REVIEW.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/archive/AUDIT-2026-09-05.md",
+      "target": "docs/archive/docs/archive/AUDIT-2026-09-05.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "docs/archive/GROK-HANDOFF.md",
+      "target": "docs/archive/docs/archive/GROK-HANDOFF.md"
+    },
+    {
+      "file": "docs/archive/README-2026-10-17.md",
+      "destination": "./LICENSE",
+      "target": "docs/archive/LICENSE"
+    },
+    {
+      "file": "docs/archive/REVIEW.md",
+      "destination": "../../AI-WORKFLOW.md",
+      "target": "AI-WORKFLOW.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-geometry-world/README.md",
+      "target": "docs/reviews/2026-10-03-ink-geometry-world/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-geometry-world/final-review.md",
+      "target": "docs/reviews/2026-10-03-ink-geometry-world/final-review.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-native-front/README.md",
+      "target": "docs/reviews/2026-10-03-ink-native-front/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-native-front/final-review.md",
+      "target": "docs/reviews/2026-10-03-ink-native-front/final-review.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-reset-telemetry-3d/README.md",
+      "target": "docs/reviews/2026-10-03-reset-telemetry-3d/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-reset-telemetry-3d/final-review.md",
+      "target": "docs/reviews/2026-10-03-reset-telemetry-3d/final-review.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/README.md",
+      "target": "docs/reviews/2026-10-03-ink-appearance-3d/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/proxy-boundaries-review.md",
+      "target": "docs/reviews/2026-10-03-ink-appearance-3d/proxy-boundaries-review.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/README.md",
+      "target": "docs/reviews/2026-10-03-ink-appearance-3d/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/proxy-fragments-review.md",
+      "target": "docs/reviews/2026-10-03-ink-appearance-3d/proxy-fragments-review.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/README.md",
+      "target": "docs/reviews/2026-10-03-ink-appearance-3d/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/proxy-contract.md",
+      "target": "docs/reviews/2026-10-03-ink-appearance-3d/proxy-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/proxy-selection-lifecycle-review.md",
+      "target": "docs/reviews/2026-10-03-ink-appearance-3d/proxy-selection-lifecycle-review.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/README.md",
+      "target": "docs/reviews/2026-10-03-ink-appearance-3d/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/astra-field-review.md",
+      "target": "docs/reviews/2026-10-03-ink-appearance-3d/astra-field-review.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-passive-ink-3d/README.md",
+      "target": "docs/reviews/2026-10-03-passive-ink-3d/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-passive-ink-3d/final-review.md",
+      "target": "docs/reviews/2026-10-03-passive-ink-3d/final-review.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-02-fluid-state-of-art/README.md",
+      "target": "docs/reviews/2026-10-02-fluid-state-of-art/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-02-fluid-state-of-art/github-snapshot.json",
+      "target": "docs/reviews/2026-10-02-fluid-state-of-art/github-snapshot.json"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-01-optical-world-integration/gpu-followup.md",
+      "target": "docs/reviews/2026-10-01-optical-world-integration/gpu-followup.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-02-passive-ink/README.md",
+      "target": "docs/reviews/2026-10-02-passive-ink/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-02-ink-appearance/README.md",
+      "target": "docs/reviews/2026-10-02-ink-appearance/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-02-ink-diffusion/README.md",
+      "target": "docs/reviews/2026-10-02-ink-diffusion/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-02-ink-diffusion/final-review.md",
+      "target": "docs/reviews/2026-10-02-ink-diffusion/final-review.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-01-optical-world-geometry/README.md",
+      "target": "docs/reviews/2026-10-01-optical-world-geometry/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-01-optical-world-geometry/consumer-map.md",
+      "target": "docs/reviews/2026-10-01-optical-world-geometry/consumer-map.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-10-01-optical-world-geometry/integration-next.md",
+      "target": "docs/reviews/2026-10-01-optical-world-geometry/integration-next.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-30-water-audit/camera-crossing-followup.md",
+      "target": "docs/reviews/2026-09-30-water-audit/camera-crossing-followup.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-30-water-audit/RECONSTRUIRE-3D.md",
+      "target": "docs/reviews/2026-09-30-water-audit/RECONSTRUIRE-3D.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-30-water-audit/README.md",
+      "target": "docs/reviews/2026-09-30-water-audit/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-30-water-audit/etat-art.md",
+      "target": "docs/reviews/2026-09-30-water-audit/etat-art.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-30-water-audit/PLAN-REFACTOR.md",
+      "target": "docs/reviews/2026-09-30-water-audit/PLAN-REFACTOR.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-30-water-audit/surface-fix-followup.md",
+      "target": "docs/reviews/2026-09-30-water-audit/surface-fix-followup.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-19-bilan/README.md",
+      "target": "docs/reviews/2026-09-19-bilan/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-17-bilan/README.md",
+      "target": "docs/reviews/2026-09-17-bilan/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-27-aq25-7a/README.md",
+      "target": "docs/reviews/2026-09-27-aq25-7a/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-27-aq25-7b/README.md",
+      "target": "docs/reviews/2026-09-27-aq25-7b/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-27-aq25-7c/README.md",
+      "target": "docs/reviews/2026-09-27-aq25-7c/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-27-grok-g5/README.md",
+      "target": "docs/reviews/2026-09-27-grok-g5/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-27-grok-quality-ui/README.md",
+      "target": "docs/reviews/2026-09-27-grok-quality-ui/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-19-g19-1/README.md",
+      "target": "docs/reviews/2026-09-19-g19-1/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-19-g19-2/README.md",
+      "target": "docs/reviews/2026-09-19-g19-2/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-25-grok-ui-batch/README.md",
+      "target": "docs/reviews/2026-09-25-grok-ui-batch/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-25-aq25-0/README.md",
+      "target": "docs/reviews/2026-09-25-aq25-0/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-25-aq25-0/grok-review.md",
+      "target": "docs/reviews/2026-09-25-aq25-0/grok-review.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-26-rg26-1/README.md",
+      "target": "docs/reviews/2026-09-26-rg26-1/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-26-grok-chain/README.md",
+      "target": "docs/reviews/2026-09-26-grok-chain/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-18-a17-1a/README.md",
+      "target": "docs/reviews/2026-09-18-a17-1a/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-18-a17-1b/README.md",
+      "target": "docs/reviews/2026-09-18-a17-1b/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-18-a17-1c/README.md",
+      "target": "docs/reviews/2026-09-18-a17-1c/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-18-a17-2a/README.md",
+      "target": "docs/reviews/2026-09-18-a17-2a/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-18-a17-2b/README.md",
+      "target": "docs/reviews/2026-09-18-a17-2b/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-18-a17-3/README.md",
+      "target": "docs/reviews/2026-09-18-a17-3/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-18-a17-4/README.md",
+      "target": "docs/reviews/2026-09-18-a17-4/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-18-a17-5/README.md",
+      "target": "docs/reviews/2026-09-18-a17-5/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-18-a17-6/README.md",
+      "target": "docs/reviews/2026-09-18-a17-6/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-18-a17-7/README.md",
+      "target": "docs/reviews/2026-09-18-a17-7/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-18-a17-7-boot/README.md",
+      "target": "docs/reviews/2026-09-18-a17-7-boot/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-18-a17-8/README.md",
+      "target": "docs/reviews/2026-09-18-a17-8/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-18-a17-9/README.md",
+      "target": "docs/reviews/2026-09-18-a17-9/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-18-a17-9b/README.md",
+      "target": "docs/reviews/2026-09-18-a17-9b/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-19-a17-4-early/README.md",
+      "target": "docs/reviews/2026-09-19-a17-4-early/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-12-c8/README.md",
+      "target": "docs/reviews/2026-09-12-c8/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../reviews/2026-09-08-r7b-auto-quality-contract.md",
+      "target": "docs/reviews/2026-09-08-r7b-auto-quality-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-03.md",
+      "destination": "../../AI-WORKFLOW.md",
+      "target": "AI-WORKFLOW.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/PLAN-V2.md",
+      "target": "docs/archive/docs/refonte-2026-10/PLAN-V2.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/agents/CADRE.md",
+      "target": "docs/archive/docs/refonte-2026-10/agents/CADRE.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/PLAN-CODEX.md",
+      "target": "docs/archive/docs/refonte-2026-10/PLAN-CODEX.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/README.md",
+      "target": "docs/archive/docs/refonte-2026-10/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/journal/W0.md",
+      "target": "docs/archive/docs/refonte-2026-10/journal/W0.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/journal/W1.md",
+      "target": "docs/archive/docs/refonte-2026-10/journal/W1.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf21-rest-projection-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf21-rest-projection-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf21-slosh-scaling-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf21-slosh-scaling-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf20-pbf-sloshing-si-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf20-pbf-sloshing-si-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf21-rf31-shared-field-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf21-rf31-shared-field-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf21-pressure-apply-gpu-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf21-pressure-apply-gpu-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf21-pressure-prepare-gpu-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf21-pressure-prepare-gpu-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf21-pressure-solve-gpu-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf21-pressure-solve-gpu-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf21-pressure-multistep-gpu-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf21-pressure-multistep-gpu-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf21-pressure-bins-gpu-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf21-pressure-bins-gpu-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf21-pressure-large-step-gpu-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf21-pressure-large-step-gpu-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf21-pressure-multilevel-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf21-pressure-multilevel-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf21-pressure-multilevel-gpu-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf21-pressure-multilevel-gpu-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf25-pbf-scale-100k-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf25-pbf-scale-100k-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf23-geometric-tank-face-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf23-geometric-tank-face-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf23-refined-cloud-boundary-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf23-refined-cloud-boundary-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf23-rim-channel-pressure-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf23-rim-channel-pressure-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf23-alternating-constraints-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf23-alternating-constraints-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf23-joint-constraint-projection-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf23-joint-constraint-projection-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf23-common-free-space-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf23-common-free-space-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf23-hybrid-rim-transfer-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf23-hybrid-rim-transfer-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf23-three-region-transfer-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf23-three-region-transfer-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf23-geometric-fragment-topology-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf23-geometric-fragment-topology-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf23-convex-cover-transfer-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf23-convex-cover-transfer-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf23-disjoint-world-pressure-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf23-disjoint-world-pressure-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf23-visible-face-coupling-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf23-visible-face-coupling-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf23-visible-face-apic-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf23-visible-face-apic-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf23-rf31-material-volume-grid-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf23-rf31-material-volume-grid-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf31-discrete-volume-gpu-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf31-discrete-volume-gpu-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/rf23-world-volume-transport-2026-10-12.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/rf23-world-volume-transport-2026-10-12.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/PLAN-CODEX.md",
+      "target": "docs/archive/docs/refonte-2026-10/PLAN-CODEX.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/PLAN-CODEX.md#ia-effort-physique",
+      "target": "docs/archive/docs/refonte-2026-10/PLAN-CODEX.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/archive/ROADMAP-2026-10-03.md#ordre-actif-ia--effort--validé-le-27-septembre",
+      "target": "docs/archive/docs/archive/ROADMAP-2026-10-03.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/archive/ROADMAP-2026-10-03.md",
+      "target": "docs/archive/docs/archive/ROADMAP-2026-10-03.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-2026-10-17.md",
+      "destination": "docs/archive/agents-current-execution-2026-10-03.md",
+      "target": "docs/archive/docs/archive/agents-current-execution-2026-10-03.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-13-water-ux-audit/README.md",
+      "target": "docs/reviews/2026-09-13-water-ux-audit/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-13-water-ux-audit/icons/README.md",
+      "target": "docs/reviews/2026-09-13-water-ux-audit/icons/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-13-l1/README.md",
+      "target": "docs/reviews/2026-09-13-l1/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-13-l2/README.md",
+      "target": "docs/reviews/2026-09-13-l2/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-13-w0/README.md",
+      "target": "docs/reviews/2026-09-13-w0/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-13-w1/README.md",
+      "target": "docs/reviews/2026-09-13-w1/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-13-i1/README.md",
+      "target": "docs/reviews/2026-09-13-i1/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-13-l3/README.md",
+      "target": "docs/reviews/2026-09-13-l3/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-13-l4/README.md",
+      "target": "docs/reviews/2026-09-13-l4/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-13-l5/README.md",
+      "target": "docs/reviews/2026-09-13-l5/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-13-u1/README.md",
+      "target": "docs/reviews/2026-09-13-u1/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-13-q1/README.md",
+      "target": "docs/reviews/2026-09-13-q1/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-15-lundin-optics/README.md",
+      "target": "docs/reviews/2026-09-15-lundin-optics/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-15-lundin-optics/o2.md",
+      "target": "docs/reviews/2026-09-15-lundin-optics/o2.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-15-lundin-optics/o3.md",
+      "target": "docs/reviews/2026-09-15-lundin-optics/o3.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-15-library-abort/README.md",
+      "target": "docs/reviews/2026-09-15-library-abort/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-16-c7-headed/README.md",
+      "target": "docs/reviews/2026-09-16-c7-headed/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-16-vite-json/README.md",
+      "target": "docs/reviews/2026-09-16-vite-json/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-16-r1-traction/README.md",
+      "target": "docs/reviews/2026-09-16-r1-traction/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-16-u2-summary/README.md",
+      "target": "docs/reviews/2026-09-16-u2-summary/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-16-l4b-swim-lamp/README.md",
+      "target": "docs/reviews/2026-09-16-l4b-swim-lamp/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-16-u3-swim-pad/README.md",
+      "target": "docs/reviews/2026-09-16-u3-swim-pad/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-13-water-ux-audit/reference-tsl.md",
+      "target": "docs/reviews/2026-09-13-water-ux-audit/reference-tsl.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-16-r1-traction/README.md",
+      "target": "docs/reviews/2026-09-16-r1-traction/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-12-c8/README.md",
+      "target": "docs/reviews/2026-09-12-c8/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-16-r1-traction/README.md",
+      "target": "docs/reviews/2026-09-16-r1-traction/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g7/README.md",
+      "target": "docs/reviews/2026-09-08-g7/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g8/README.md",
+      "target": "docs/reviews/2026-09-08-g8/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g9/README.md",
+      "target": "docs/reviews/2026-09-08-g9/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g10/README.md",
+      "target": "docs/reviews/2026-09-08-g10/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g11/README.md",
+      "target": "docs/reviews/2026-09-08-g11/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g12/README.md",
+      "target": "docs/reviews/2026-09-08-g12/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g13/README.md",
+      "target": "docs/reviews/2026-09-08-g13/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g14/README.md",
+      "target": "docs/reviews/2026-09-08-g14/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-c0/README.md",
+      "target": "docs/reviews/2026-09-08-c0/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g7/README.md",
+      "target": "docs/reviews/2026-09-08-g7/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g8/README.md",
+      "target": "docs/reviews/2026-09-08-g8/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g9/README.md",
+      "target": "docs/reviews/2026-09-08-g9/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g10/README.md",
+      "target": "docs/reviews/2026-09-08-g10/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g11/README.md",
+      "target": "docs/reviews/2026-09-08-g11/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g12/README.md",
+      "target": "docs/reviews/2026-09-08-g12/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g13/README.md",
+      "target": "docs/reviews/2026-09-08-g13/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g14/README.md",
+      "target": "docs/reviews/2026-09-08-g14/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../../AI-WORKFLOW.md",
+      "target": "AI-WORKFLOW.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-05/manifest-final.json",
+      "target": "docs/reviews/2026-09-05/manifest-final.json"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-07-ssfr-drop-isolation-contract.md",
+      "target": "docs/reviews/2026-09-07-ssfr-drop-isolation-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-07-ssfr-world-filter-contract.md",
+      "target": "docs/reviews/2026-09-07-ssfr-world-filter-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-07-heightfield-caustics-contract.md",
+      "target": "docs/reviews/2026-09-07-heightfield-caustics-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-ssfr-caustics-contract.md",
+      "target": "docs/reviews/2026-09-08-ssfr-caustics-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-r8a-scene-visible-contract.md",
+      "target": "docs/reviews/2026-09-08-r8a-scene-visible-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-r8a-scene-gpu-contract.md",
+      "target": "docs/reviews/2026-09-08-r8a-scene-gpu-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-lamp-caustics-contract.md",
+      "target": "docs/reviews/2026-09-08-lamp-caustics-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-r7b-auto-quality-contract.md",
+      "target": "docs/reviews/2026-09-08-r7b-auto-quality-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-06-contact-contract.md",
+      "target": "docs/reviews/2026-09-06-contact-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-06-clock-contract.md",
+      "target": "docs/reviews/2026-09-06-clock-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-06-stir-contract.md",
+      "target": "docs/reviews/2026-09-06-stir-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-07-air-water-path-contract.md",
+      "target": "docs/reviews/2026-09-07-air-water-path-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-07-snell-tir-contract.md",
+      "target": "docs/reviews/2026-09-07-snell-tir-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-07-camera-crossing-contract.md",
+      "target": "docs/reviews/2026-09-07-camera-crossing-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-07-ssfr-drop-isolation-contract.md",
+      "target": "docs/reviews/2026-09-07-ssfr-drop-isolation-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-07-ssfr-world-filter-contract.md",
+      "target": "docs/reviews/2026-09-07-ssfr-world-filter-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-07-heightfield-caustics-contract.md",
+      "target": "docs/reviews/2026-09-07-heightfield-caustics-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-ssfr-caustics-contract.md",
+      "target": "docs/reviews/2026-09-08-ssfr-caustics-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-lamp-caustics-contract.md",
+      "target": "docs/reviews/2026-09-08-lamp-caustics-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-r8a-scene-visible-contract.md",
+      "target": "docs/reviews/2026-09-08-r8a-scene-visible-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g10/README.md",
+      "target": "docs/reviews/2026-09-08-g10/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g8/README.md",
+      "target": "docs/reviews/2026-09-08-g8/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g9/README.md",
+      "target": "docs/reviews/2026-09-08-g9/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g13/README.md",
+      "target": "docs/reviews/2026-09-08-g13/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g11/README.md",
+      "target": "docs/reviews/2026-09-08-g11/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g12/README.md",
+      "target": "docs/reviews/2026-09-08-g12/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-g14/README.md",
+      "target": "docs/reviews/2026-09-08-g14/README.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-r8b-lighting-ambiance-contract.md",
+      "target": "docs/reviews/2026-09-08-r8b-lighting-ambiance-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-ARCHIVE-2026-09-16.md",
+      "destination": "../reviews/2026-09-08-r7b-auto-quality-contract.md",
+      "target": "docs/reviews/2026-09-08-r7b-auto-quality-contract.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-CODEX-2026-10-16.md",
+      "destination": "../bilan-2026-10-16.md",
+      "target": "docs/bilan-2026-10-16.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-CODEX-2026-10-16.md",
+      "destination": "../PLAN-V2.md",
+      "target": "docs/PLAN-V2.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-CODEX-2026-10-16.md",
+      "destination": "CADRE.md",
+      "target": "docs/archive/CADRE.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-CODEX-2026-10-16.md",
+      "destination": "CADRE.md",
+      "target": "docs/archive/CADRE.md"
+    },
+    {
+      "file": "docs/archive/ROADMAP-CODEX-2026-10-16.md",
+      "destination": "../bilan-2026-10-16.md",
+      "target": "docs/bilan-2026-10-16.md"
+    },
+    {
+      "file": "docs/archive/agents-current-execution-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/agents/ROADMAP-CODEX.md",
+      "target": "docs/archive/docs/refonte-2026-10/agents/ROADMAP-CODEX.md"
+    },
+    {
+      "file": "docs/archive/agents-current-execution-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/bilan-2026-10-16.md",
+      "target": "docs/archive/docs/refonte-2026-10/bilan-2026-10-16.md"
+    },
+    {
+      "file": "docs/archive/agents-current-execution-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/agents/CADRE.md",
+      "target": "docs/archive/docs/refonte-2026-10/agents/CADRE.md"
+    },
+    {
+      "file": "docs/archive/agents-current-execution-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/bilan-2026-10-13.md",
+      "target": "docs/archive/docs/refonte-2026-10/bilan-2026-10-13.md"
+    },
+    {
+      "file": "docs/archive/agents-current-execution-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/PLAN-V2.md",
+      "target": "docs/archive/docs/refonte-2026-10/PLAN-V2.md"
+    },
+    {
+      "file": "docs/archive/agents-current-execution-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/agents/CADRE.md",
+      "target": "docs/archive/docs/refonte-2026-10/agents/CADRE.md"
+    },
+    {
+      "file": "docs/archive/agents-current-execution-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/PLAN-CODEX.md",
+      "target": "docs/archive/docs/refonte-2026-10/PLAN-CODEX.md"
+    },
+    {
+      "file": "docs/archive/agents-current-execution-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/G0.md",
+      "target": "docs/archive/docs/refonte-2026-10/G0.md"
+    },
+    {
+      "file": "docs/archive/agents-current-execution-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/journal/W1.md",
+      "target": "docs/archive/docs/refonte-2026-10/journal/W1.md"
+    },
+    {
+      "file": "docs/archive/agents-current-execution-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/README.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/README.md"
+    },
+    {
+      "file": "docs/archive/agents-current-execution-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/baseline/timestamp-audit.md",
+      "target": "docs/archive/docs/refonte-2026-10/baseline/timestamp-audit.md"
+    },
+    {
+      "file": "docs/archive/agents-current-execution-2026-10-17.md",
+      "destination": "docs/params.md",
+      "target": "docs/archive/docs/params.md"
+    },
+    {
+      "file": "docs/archive/agents-current-execution-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/PLAN-CODEX.md#5-contrats-dinterface-v1--rf-15-gelé",
+      "target": "docs/archive/docs/refonte-2026-10/PLAN-CODEX.md"
+    },
+    {
+      "file": "docs/archive/agents-current-execution-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/styleguide/README.md",
+      "target": "docs/archive/docs/refonte-2026-10/styleguide/README.md"
+    },
+    {
+      "file": "docs/archive/agents-current-execution-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/workshop/README.md",
+      "target": "docs/archive/docs/refonte-2026-10/workshop/README.md"
+    },
+    {
+      "file": "docs/archive/agents-current-execution-2026-10-17.md",
+      "destination": "docs/archive/agents-current-execution-2026-10-03.md",
+      "target": "docs/archive/docs/archive/agents-current-execution-2026-10-03.md"
+    },
+    {
+      "file": "docs/archive/agents-current-execution-2026-10-17.md",
+      "destination": "docs/refonte-2026-10/PLAN-V2.md#3-politique-de-preuve-v2",
+      "target": "docs/archive/docs/refonte-2026-10/PLAN-V2.md"
+    },
+    {
+      "file": "docs/contracts/fluid-material-ink-2026-10-02.md",
+      "destination": "../reviews/2026-10-02-passive-ink/README.md",
+      "target": "docs/reviews/2026-10-02-passive-ink/README.md"
+    },
+    {
+      "file": "docs/contracts/fluid-material-ink-2026-10-02.md",
+      "destination": "../reviews/2026-10-02-fluid-state-of-art/README.md",
+      "target": "docs/reviews/2026-10-02-fluid-state-of-art/README.md"
+    },
+    {
+      "file": "docs/contracts/ink-appearance-m2-2026-10-02.md",
+      "destination": "../reviews/2026-10-02-passive-ink/astra-gpu-review.md",
+      "target": "docs/reviews/2026-10-02-passive-ink/astra-gpu-review.md"
+    },
+    {
+      "file": "docs/contracts/ink-appearance-m2-2026-10-02.md",
+      "destination": "../reviews/2026-10-02-ink-appearance/implementation-plan.md",
+      "target": "docs/reviews/2026-10-02-ink-appearance/implementation-plan.md"
+    },
+    {
+      "file": "docs/contracts/ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-passive-ink-3d/final-review.md",
+      "target": "docs/reviews/2026-10-03-passive-ink-3d/final-review.md"
+    },
+    {
+      "file": "docs/contracts/ink-appearance-m5-2026-10-03.md",
+      "destination": "../reviews/2026-10-03-ink-appearance-3d/implementation-ready.md",
+      "target": "docs/reviews/2026-10-03-ink-appearance-3d/implementation-ready.md"
+    },
+    {
+      "file": "docs/contracts/ink-diffusion-m3-2026-10-02.md",
+      "destination": "../reviews/2026-10-02-ink-diffusion/implementation-ready.md",
+      "target": "docs/reviews/2026-10-02-ink-diffusion/implementation-ready.md"
+    },
+    {
+      "file": "docs/contracts/lamp-swim-l4b-v1.md",
+      "destination": "../reviews/2026-09-16-l4b-swim-lamp/README.md",
+      "target": "docs/reviews/2026-09-16-l4b-swim-lamp/README.md"
+    },
+    {
+      "file": "docs/contracts/library-capture-2026-09-12.md",
+      "destination": "../reviews/2026-09-12-handoff/README.md",
+      "target": "docs/reviews/2026-09-12-handoff/README.md"
+    },
+    {
+      "file": "docs/contracts/optical-world-geometry-r31.md",
+      "destination": "../reviews/2026-09-30-water-audit/RECONSTRUIRE-3D.md",
+      "target": "docs/reviews/2026-09-30-water-audit/RECONSTRUIRE-3D.md"
+    },
+    {
+      "file": "docs/contracts/optical-world-geometry-r31.md",
+      "destination": "../reviews/2026-09-30-water-audit/camera-crossing-followup.md",
+      "target": "docs/reviews/2026-09-30-water-audit/camera-crossing-followup.md"
+    },
+    {
+      "file": "docs/contracts/optical-world-integration-r31b.md",
+      "destination": "../reviews/2026-10-01-optical-world-geometry/integration-next.md",
+      "target": "docs/reviews/2026-10-01-optical-world-geometry/integration-next.md"
+    },
+    {
+      "file": "docs/contracts/pick-c7-v1.md",
+      "destination": "../reviews/2026-09-16-c7-headed/README.md",
+      "target": "docs/reviews/2026-09-16-c7-headed/README.md"
+    },
+    {
+      "file": "docs/contracts/reconstruction-rg26-1a.md",
+      "destination": "../reviews/2026-09-26-rg26-1/README.md",
+      "target": "docs/reviews/2026-09-26-rg26-1/README.md"
+    },
+    {
+      "file": "docs/contracts/scene-summary-u2-v1.md",
+      "destination": "../reviews/2026-09-16-u2-summary/README.md",
+      "target": "docs/reviews/2026-09-16-u2-summary/README.md"
+    },
+    {
+      "file": "docs/contracts/stir-2d-v1.md",
+      "destination": "../reviews/2026-09-06-stir-contract.md",
+      "target": "docs/reviews/2026-09-06-stir-contract.md"
+    },
+    {
+      "file": "docs/contracts/stir-2d-v1.md",
+      "destination": "../reviews/2026-09-06-clock-contract.md",
+      "target": "docs/reviews/2026-09-06-clock-contract.md"
+    },
+    {
+      "file": "docs/contracts/swim-pad-insp-u3-v1.md",
+      "destination": "../reviews/2026-09-16-u3-swim-pad/README.md",
+      "target": "docs/reviews/2026-09-16-u3-swim-pad/README.md"
+    },
+    {
+      "file": "docs/contracts/traction-r1-v1.md",
+      "destination": "../reviews/2026-09-16-r1-traction/README.md",
+      "target": "docs/reviews/2026-09-16-r1-traction/README.md"
+    },
+    {
+      "file": "docs/grok-cli-handoff.md",
+      "destination": "reviews/2026-09-25-aq25-0/grok-review.md",
+      "target": "docs/reviews/2026-09-25-aq25-0/grok-review.md"
+    },
+    {
+      "file": "docs/grok-cli-handoff.md",
+      "destination": "reviews/2026-09-25-grok-ui-batch/prompt.txt",
+      "target": "docs/reviews/2026-09-25-grok-ui-batch/prompt.txt"
+    },
+    {
+      "file": "docs/grok-cli-handoff.md",
+      "destination": "reviews/2026-09-25-grok-ui-batch/README.md",
+      "target": "docs/reviews/2026-09-25-grok-ui-batch/README.md"
+    },
+    {
+      "file": "docs/references/2026-09-25-simone-water/options-2026-09-26.md",
+      "destination": "../../reviews/2026-09-26-rg26-1/README.md",
+      "target": "docs/reviews/2026-09-26-rg26-1/README.md"
+    },
+    {
+      "file": "docs/references/2026-09-27-caustic-volume/README.md",
+      "destination": "../../../src/autoQuality3d.ts",
+      "target": "src/autoQuality3d.ts"
+    },
+    {
+      "file": "docs/references/2026-09-27-caustic-volume/README.md",
+      "destination": "../../../src/render3d.ts",
+      "target": "src/render3d.ts"
+    },
+    {
+      "file": "docs/references/2026-09-27-caustic-volume/README.md",
+      "destination": "../../../src/heightfieldRender3d.ts",
+      "target": "src/heightfieldRender3d.ts"
+    },
+    {
+      "file": "docs/references/2026-09-27-caustic-volume/README.md",
+      "destination": "../../../src/shaders/3d/shade.ts",
+      "target": "src/shaders/3d/shade.ts"
+    },
+    {
+      "file": "docs/references/2026-09-27-caustic-volume/README.md",
+      "destination": "../../../src/main3d.ts",
+      "target": "src/main3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf03-rf20-protocol-2026-10-11.md",
+      "destination": "../../../scripts/baseline-capture.mjs",
+      "target": "scripts/baseline-capture.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf03-rf20-protocol-2026-10-11.md",
+      "destination": "../../../scripts/baselineCore.mjs",
+      "target": "scripts/baselineCore.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf03-rf20-protocol-2026-10-11.md",
+      "destination": "../../../scripts/baselineQualificationCore.mjs",
+      "target": "scripts/baselineQualificationCore.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf03-rf20-protocol-2026-10-11.md",
+      "destination": "../../../scripts/baseline-finalize.mjs",
+      "target": "scripts/baseline-finalize.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf03-rf20-protocol-2026-10-11.md",
+      "destination": "../../../scripts/baseline-qualify.mjs",
+      "target": "scripts/baseline-qualify.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf03-rf20-protocol-2026-10-11.md",
+      "destination": "../../../tests/baselineQualification.test.ts",
+      "target": "tests/baselineQualification.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf03-rf20-protocol-2026-10-11.md",
+      "destination": "../../../scripts/physicsLongrunCore.ts",
+      "target": "scripts/physicsLongrunCore.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf03-rf20-protocol-2026-10-11.md",
+      "destination": "../../../scripts/apic-benchmark.mjs",
+      "target": "scripts/apic-benchmark.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf03-rf20-protocol-2026-10-11.md",
+      "destination": "../../../tests/stirCommand2d.test.ts",
+      "target": "tests/stirCommand2d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf03-rf20-protocol-2026-10-11.md",
+      "destination": "../../../tests/stirCommand3d.test.ts",
+      "target": "tests/stirCommand3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf03-rf20-protocol-2026-10-11.md",
+      "destination": "../../../src/next/dev/waterAudit.ts",
+      "target": "src/next/dev/waterAudit.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf03-rf20-protocol-2026-10-11.md",
+      "destination": "../../../src/next/dev/waveBodyProbe.ts",
+      "target": "src/next/dev/waveBodyProbe.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-dye-column-2026-10-11.md",
+      "destination": "../../../scripts/rf20-dye-column-core.ts",
+      "target": "scripts/rf20-dye-column-core.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-mpm-oracle-2026-10-11.md",
+      "destination": "../../../tests/oracles/mpmReference.ts",
+      "target": "tests/oracles/mpmReference.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-mpm-oracle-2026-10-11.md",
+      "destination": "../../../tests/mpmReference.test.ts",
+      "target": "tests/mpmReference.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-mpm-oracle-2026-10-11.md",
+      "destination": "../../../tests/mpmReference.test.ts",
+      "target": "tests/mpmReference.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-mpm-oracle-2026-10-11.md",
+      "destination": "../../../tests/mpmReference.test.ts",
+      "target": "tests/mpmReference.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-pbf-body-transfer-si-2026-10-12.md",
+      "destination": "../../../src/next/rf20/legacyBodyTransfer2d.ts",
+      "target": "src/next/rf20/legacyBodyTransfer2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-pbf-body-transfer-si-2026-10-12.md",
+      "destination": "../../../scripts/rf20-pbf-body-transfer-si.ts",
+      "target": "scripts/rf20-pbf-body-transfer-si.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-pbf-sloshing-si-2026-10-12.md",
+      "destination": "../../../scripts/rf20-pbf-slosh-si.ts",
+      "target": "scripts/rf20-pbf-slosh-si.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-pbf-sloshing-si-2026-10-12.md",
+      "destination": "../../../src/next/rf20/legacyRest2d.ts",
+      "target": "src/next/rf20/legacyRest2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-pbf-volume3d-2026-10-11.md",
+      "destination": "../../../scripts/rf20-pbf-volume3d.mjs",
+      "target": "scripts/rf20-pbf-volume3d.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-pbf-volume3d-2026-10-11.md",
+      "destination": "../../../src/next/dev/particleVolume3d.ts",
+      "target": "src/next/dev/particleVolume3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-pbf-volume3d-2026-10-11.md",
+      "destination": "../../../tests/nextParticleVolume3d.test.ts",
+      "target": "tests/nextParticleVolume3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-pouring-2026-10-11.md",
+      "destination": "../../../scripts/rf20-pouring-core.ts",
+      "target": "scripts/rf20-pouring-core.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-preliminary-2026-10-11.md",
+      "destination": "../../../src/next/water/rf20Preliminary.ts",
+      "target": "src/next/water/rf20Preliminary.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-preliminary-2026-10-11.md",
+      "destination": "../../../scripts/rf20-preliminary.ts",
+      "target": "scripts/rf20-preliminary.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-preliminary-2026-10-11.md",
+      "destination": "../../../tests/nextRf20Preliminary.test.ts",
+      "target": "tests/nextRf20Preliminary.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-si-rest-2026-10-11.md",
+      "destination": "../../../src/next/rf20/manifest.ts",
+      "target": "src/next/rf20/manifest.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-si-rest-2026-10-11.md",
+      "destination": "../../../src/next/rf20/legacyRest2d.ts",
+      "target": "src/next/rf20/legacyRest2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-si-transient-2026-10-11.md",
+      "destination": "../../../src/next/rf20/legacyTransient2d.ts",
+      "target": "src/next/rf20/legacyTransient2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-si-transient-2026-10-11.md",
+      "destination": "../../../src/next/rf20/manifest.ts",
+      "target": "src/next/rf20/manifest.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf20-wave-field-2026-10-11.md",
+      "destination": "../../../scripts/rf20-wave-field.mjs",
+      "target": "scripts/rf20-wave-field.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-occupancy-100k-2026-10-11.md",
+      "destination": "../../../src/next/mpm/fixedPoint.ts",
+      "target": "src/next/mpm/fixedPoint.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-p2g-gpu-2026-10-11.md",
+      "destination": "../../../src/next/mpm/fixedPoint.ts",
+      "target": "src/next/mpm/fixedPoint.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-p2g-gpu-2026-10-11.md",
+      "destination": "../../../src/next/mpm/p2g.wgsl",
+      "target": "src/next/mpm/p2g.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-apply-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/nodalPressureApply2d.wgsl",
+      "target": "src/next/mpm/nodalPressureApply2d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-apply-gpu-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmNodalProjection.ts",
+      "target": "tests/oracles/mpmNodalProjection.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-apply-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/p2g.wgsl",
+      "target": "src/next/mpm/p2g.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-apply-gpu-2026-10-12.md",
+      "destination": "../../../scripts/rf21-pressure-apply-gpu.mjs",
+      "target": "scripts/rf21-pressure-apply-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-bins-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/nodalPressureBinned2d.wgsl",
+      "target": "src/next/mpm/nodalPressureBinned2d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-bins-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/nodalPressurePrepare2d.wgsl",
+      "target": "src/next/mpm/nodalPressurePrepare2d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-bins-gpu-2026-10-12.md",
+      "destination": "../../../scripts/rf21-pressure-apply-gpu.mjs",
+      "target": "scripts/rf21-pressure-apply-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-conditioning-2026-10-12.md",
+      "destination": "../../../scripts/rf21-pressure-apply-gpu.mjs",
+      "target": "scripts/rf21-pressure-apply-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-conditioning-2026-10-12.md",
+      "destination": "../../../scripts/rf21-operator-topology-compare.mjs",
+      "target": "scripts/rf21-operator-topology-compare.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-large-step-gpu-2026-10-12.md",
+      "destination": "../../../scripts/rf21-pressure-apply-gpu.mjs",
+      "target": "scripts/rf21-pressure-apply-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-large-step-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/nodalPressureCg2d.wgsl",
+      "target": "src/next/mpm/nodalPressureCg2d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-multilevel-2026-10-12.md",
+      "destination": "../../../scripts/rf21-multilevel-prototype.mjs",
+      "target": "scripts/rf21-multilevel-prototype.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-multilevel-gpu-2026-10-12.md",
+      "destination": "../../../scripts/rf21-multilevel-prototype.mjs",
+      "target": "scripts/rf21-multilevel-prototype.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-multilevel-gpu-2026-10-12.md",
+      "destination": "../../../scripts/rf21-multilevel-gpu.mjs",
+      "target": "scripts/rf21-multilevel-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-multilevel-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/multilevelSpmvProbe.wgsl",
+      "target": "src/next/mpm/multilevelSpmvProbe.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-multistep-gpu-2026-10-12.md",
+      "destination": "../../../scripts/rf21-pressure-apply-gpu.mjs",
+      "target": "scripts/rf21-pressure-apply-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-parity-gpu-2026-10-12.md",
+      "destination": "../../../scripts/rf21-pressure-apply-gpu.mjs",
+      "target": "scripts/rf21-pressure-apply-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-parity-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/nodalPressureOperator2d.wgsl",
+      "target": "src/next/mpm/nodalPressureOperator2d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-prepare-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/nodalPressurePrepare2d.wgsl",
+      "target": "src/next/mpm/nodalPressurePrepare2d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-prepare-gpu-2026-10-12.md",
+      "destination": "../../../scripts/rf21-pressure-apply-gpu.mjs",
+      "target": "scripts/rf21-pressure-apply-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-prepare-gpu-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmNodalProjection.ts",
+      "target": "tests/oracles/mpmNodalProjection.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-solve-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/p2g.wgsl",
+      "target": "src/next/mpm/p2g.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-solve-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/nodalPressurePrepare2d.wgsl",
+      "target": "src/next/mpm/nodalPressurePrepare2d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-solve-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/nodalPressureOperator2d.wgsl",
+      "target": "src/next/mpm/nodalPressureOperator2d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-solve-gpu-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmNodalProjection.ts",
+      "target": "tests/oracles/mpmNodalProjection.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-solve-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/nodalPressureCg2d.wgsl",
+      "target": "src/next/mpm/nodalPressureCg2d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-solve-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/nodalPressureApply2d.wgsl",
+      "target": "src/next/mpm/nodalPressureApply2d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-pressure-solve-gpu-2026-10-12.md",
+      "destination": "../../../scripts/rf21-pressure-apply-gpu.mjs",
+      "target": "scripts/rf21-pressure-apply-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-rest-gpu-2026-10-11.md",
+      "destination": "../../../scripts/rf21-rest-gpu.mjs",
+      "target": "scripts/rf21-rest-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-rest-gpu-2026-10-11.md",
+      "destination": "../../../src/next/mpm/p2g.wgsl",
+      "target": "src/next/mpm/p2g.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-rest-gpu-2026-10-11.md",
+      "destination": "../../../src/next/rf20/manifest.ts",
+      "target": "src/next/rf20/manifest.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-rest-gpu-2026-10-11.md",
+      "destination": "../../../tests/oracles/particleLagrangianArea2d.ts",
+      "target": "tests/oracles/particleLagrangianArea2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-rest-gpu-2026-10-11.md",
+      "destination": "../../../src/next/dev/particleSurface2d.ts",
+      "target": "src/next/dev/particleSurface2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-rest-gpu-2026-10-11.md",
+      "destination": "../../../src/next/mpm/fixedPoint.ts",
+      "target": "src/next/mpm/fixedPoint.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-rest-projection-2026-10-12.md",
+      "destination": "../../../scripts/rf21-rest-oracle-compare.ts",
+      "target": "scripts/rf21-rest-oracle-compare.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-rest-projection-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmReference.ts",
+      "target": "tests/oracles/mpmReference.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-rest-projection-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmNodalProjection.ts",
+      "target": "tests/oracles/mpmNodalProjection.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-rest-projection-2026-10-12.md",
+      "destination": "../../../tests/mpmNodalProjection.test.ts",
+      "target": "tests/mpmNodalProjection.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-rest-projection-2026-10-12.md",
+      "destination": "../../../scripts/rf21-kick-study.ts",
+      "target": "scripts/rf21-kick-study.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-rf31-shared-field-2026-10-12.md",
+      "destination": "../../../src/next/dev/particleSurface2d.ts",
+      "target": "src/next/dev/particleSurface2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-rf31-shared-field-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmNodalProjection.ts",
+      "target": "tests/oracles/mpmNodalProjection.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-rf31-shared-field-2026-10-12.md",
+      "destination": "../../../scripts/rf21-kick-study.ts",
+      "target": "scripts/rf21-kick-study.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-rf31-shared-field-2026-10-12.md",
+      "destination": "../../../tests/mpmNodalProjection.test.ts",
+      "target": "tests/mpmNodalProjection.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-slosh-scaling-2026-10-12.md",
+      "destination": "../../../scripts/rf21-kick-study.ts",
+      "target": "scripts/rf21-kick-study.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-step-gpu-2026-10-11.md",
+      "destination": "../../../src/next/mpm/p2g.wgsl",
+      "target": "src/next/mpm/p2g.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-step-gpu-2026-10-11.md",
+      "destination": "../../../src/next/mpm/fixedPoint.ts",
+      "target": "src/next/mpm/fixedPoint.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf21-walls-open-rim-2026-10-11.md",
+      "destination": "../../../tests/oracles/mpmReference.ts",
+      "target": "tests/oracles/mpmReference.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-alternating-constraints-2026-10-12.md",
+      "destination": "../../../scripts/rf23-alternating-constraint-oracle.ts",
+      "target": "scripts/rf23-alternating-constraint-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-apic-volume-cg-gpu-2026-10-13.md",
+      "destination": "../../../src/next/mpm/apicVolumeProjection3d.wgsl",
+      "target": "src/next/mpm/apicVolumeProjection3d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-apic-volume-cg-gpu-2026-10-13.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-apic-volume-cg-gpu-2026-10-13.md",
+      "destination": "../../../scripts/rf23-cg-projection-audit.mjs",
+      "target": "scripts/rf23-cg-projection-audit.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-apic-volume-integrator-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmReference.ts",
+      "target": "tests/oracles/mpmReference.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-apic-volume-integrator-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmNodalProjection3d.ts",
+      "target": "tests/oracles/mpmNodalProjection3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-apic-volume-integrator-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmParticleDivergence3d.ts",
+      "target": "tests/oracles/mpmParticleDivergence3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-apic-volume-integrator-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmDeformationExponential3d.ts",
+      "target": "tests/oracles/mpmDeformationExponential3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-apic-volume-integrator-2026-10-12.md",
+      "destination": "../../../tests/mpmNodalProjection3d.test.ts",
+      "target": "tests/mpmNodalProjection3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-apic-volume-integrator-2026-10-12.md",
+      "destination": "../../../tests/mpmDeformationExponential3d.test.ts",
+      "target": "tests/mpmDeformationExponential3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-apic-volume-projection-gpu-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorGpuPilot3d.ts",
+      "target": "src/next/mpm/exteriorGpuPilot3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-apic-volume-projection-gpu-2026-10-13.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-apic-volume-projection-gpu-2026-10-13.md",
+      "destination": "../../../src/next/mpm/apicVolumeProjection3d.wgsl",
+      "target": "src/next/mpm/apicVolumeProjection3d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-apic-volume-projection-gpu-2026-10-13.md",
+      "destination": "../../../src/next/mpm/p2g3d.wgsl",
+      "target": "src/next/mpm/p2g3d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-apic-volume-projection-gpu-2026-10-13.md",
+      "destination": "../../../scripts/rf23-projection-energy-audit.mjs",
+      "target": "scripts/rf23-projection-energy-audit.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-closed-world-contact-gpu-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorBox3d.ts",
+      "target": "src/next/mpm/exteriorBox3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-closed-world-contact-gpu-2026-10-13.md",
+      "destination": "../../../tests/nextExteriorBox3d.test.ts",
+      "target": "tests/nextExteriorBox3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-closed-world-contact-gpu-2026-10-13.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-closed-world-contact-gpu-2026-10-13.md",
+      "destination": "../../../scripts/rf23-projection-energy-audit.mjs",
+      "target": "scripts/rf23-projection-energy-audit.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-common-free-space-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmSharedFreeSpace3d.ts",
+      "target": "tests/oracles/mpmSharedFreeSpace3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-common-free-space-2026-10-12.md",
+      "destination": "../../../scripts/rf23-common-free-space-oracle.ts",
+      "target": "scripts/rf23-common-free-space-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-common-free-space-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmJointDivergence3d.ts",
+      "target": "tests/oracles/mpmJointDivergence3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-common-free-space-2026-10-12.md",
+      "destination": "../../../tests/mpmSharedFreeSpace3d.test.ts",
+      "target": "tests/mpmSharedFreeSpace3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-convex-cover-transfer-2026-10-12.md",
+      "destination": "../../../scripts/rf23-visible-node-transfer-oracle.ts",
+      "target": "scripts/rf23-visible-node-transfer-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-convex-cover-transfer-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmVisibleNodeTransfer3d.ts",
+      "target": "tests/oracles/mpmVisibleNodeTransfer3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-convex-cover-transfer-2026-10-12.md",
+      "destination": "../../../tests/mpmVisibleNodeTransfer3d.test.ts",
+      "target": "tests/mpmVisibleNodeTransfer3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-detached-publication-v2-2026-10-13.md",
+      "destination": "../../../scripts/rf23-initial-water-gpu.mjs",
+      "target": "scripts/rf23-initial-water-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-detached-publication-v2-2026-10-13.md",
+      "destination": "../../../scripts/rf23-initial-water-gpu.mjs",
+      "target": "scripts/rf23-initial-water-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-disjoint-world-pressure-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmOpenTankWorldProjection3d.ts",
+      "target": "tests/oracles/mpmOpenTankWorldProjection3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-disjoint-world-pressure-2026-10-12.md",
+      "destination": "../../../scripts/rf23-world-projection-oracle.ts",
+      "target": "scripts/rf23-world-projection-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-disjoint-world-pressure-2026-10-12.md",
+      "destination": "../../../tests/mpmOpenTankWorldProjection3d.test.ts",
+      "target": "tests/mpmOpenTankWorldProjection3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-box-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/exteriorBox3d.ts",
+      "target": "src/next/mpm/exteriorBox3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-box-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/exteriorBox3d.wgsl",
+      "target": "src/next/mpm/exteriorBox3d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-box-gpu-2026-10-12.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-box-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/exteriorBox3d.ts",
+      "target": "src/next/mpm/exteriorBox3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-box-preflight-2026-10-12.md",
+      "destination": "../../../src/next/mpm/radialGridForce3d.ts",
+      "target": "src/next/mpm/radialGridForce3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-box-preflight-2026-10-12.md",
+      "destination": "../../../src/next/mpm/transfer3d.ts",
+      "target": "src/next/mpm/transfer3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-box-preflight-2026-10-12.md",
+      "destination": "../../../src/next/water/previewGravityScene.ts",
+      "target": "src/next/water/previewGravityScene.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-box-preflight-2026-10-12.md",
+      "destination": "../../../src/next/mpm/exteriorBox3d.ts",
+      "target": "src/next/mpm/exteriorBox3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-box-preflight-2026-10-12.md",
+      "destination": "../../../tests/nextExteriorBox3d.test.ts",
+      "target": "tests/nextExteriorBox3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-gpu-pilot-2026-10-12.md",
+      "destination": "../../../src/next/mpm/exteriorGpuPilot3d.ts",
+      "target": "src/next/mpm/exteriorGpuPilot3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-gpu-pilot-2026-10-12.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-publication-2026-10-12.md",
+      "destination": "../../../src/next/mpm/exteriorPublication3d.ts",
+      "target": "src/next/mpm/exteriorPublication3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-publication-2026-10-12.md",
+      "destination": "../../../src/next/mpm/exteriorGpuPilot3d.ts",
+      "target": "src/next/mpm/exteriorGpuPilot3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-publication-2026-10-12.md",
+      "destination": "../../../src/next/mpm/time3d.ts",
+      "target": "src/next/mpm/time3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-publication-2026-10-12.md",
+      "destination": "../../../src/next/mpm/exteriorSnapshot3d.ts",
+      "target": "src/next/mpm/exteriorSnapshot3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-publication-2026-10-12.md",
+      "destination": "../../../tests/nextExteriorPublication3d.test.ts",
+      "target": "tests/nextExteriorPublication3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-publication-2026-10-12.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-publication-2026-10-12.md",
+      "destination": "../../../tests/nextExteriorPublication3d.test.ts",
+      "target": "tests/nextExteriorPublication3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-snapshot-2026-10-12.md",
+      "destination": "../../../src/next/mpm/exteriorSnapshot3d.ts",
+      "target": "src/next/mpm/exteriorSnapshot3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-snapshot-2026-10-12.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-exterior-time-admission-2026-10-12.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-fixed-slot-batch-bound-2026-10-13.md",
+      "destination": "../../../src/next/mpm/stability3d.ts",
+      "target": "src/next/mpm/stability3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-fixed-slot-batch-bound-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorPublication3d.ts",
+      "target": "src/next/mpm/exteriorPublication3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-fixed-slot-batch-bound-2026-10-13.md",
+      "destination": "../../../scripts/rf23-initial-water-gpu.mjs",
+      "target": "scripts/rf23-initial-water-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-frame-accumulator-2026-10-12.md",
+      "destination": "../../../src/next/mpm/frame3d.ts",
+      "target": "src/next/mpm/frame3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-frame-accumulator-2026-10-12.md",
+      "destination": "../../../src/next/mpm/time3d.ts",
+      "target": "src/next/mpm/time3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-frame-accumulator-2026-10-12.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-framegraph-step-2026-10-13.md",
+      "destination": "../../../scripts/rf23-initial-water-gpu.mjs",
+      "target": "scripts/rf23-initial-water-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-geometric-fragment-topology-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmOpenTankSupportTopology3d.ts",
+      "target": "tests/oracles/mpmOpenTankSupportTopology3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-geometric-fragment-topology-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmVisibleNodeTransfer3d.ts",
+      "target": "tests/oracles/mpmVisibleNodeTransfer3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-geometric-fragment-topology-2026-10-12.md",
+      "destination": "../../../scripts/rf23-visible-node-transfer-oracle.ts",
+      "target": "scripts/rf23-visible-node-transfer-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-geometric-fragment-topology-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmOpenTankFaceOperator3d.ts",
+      "target": "tests/oracles/mpmOpenTankFaceOperator3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-geometric-tank-face-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmTankFaceConstraint3d.ts",
+      "target": "tests/oracles/mpmTankFaceConstraint3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-geometric-tank-face-2026-10-12.md",
+      "destination": "../../../tests/mpmTankFaceConstraint3d.test.ts",
+      "target": "tests/mpmTankFaceConstraint3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-gpu-particle-channels-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorGpuPilot3d.ts",
+      "target": "src/next/mpm/exteriorGpuPilot3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-gpu-particle-channels-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorParticleViews3d.ts",
+      "target": "src/next/mpm/exteriorParticleViews3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-gpu-particle-channels-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorPublication3d.ts",
+      "target": "src/next/mpm/exteriorPublication3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-gpu-particle-channels-2026-10-13.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-hybrid-rim-transfer-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmHybridNodeAlias3d.ts",
+      "target": "tests/oracles/mpmHybridNodeAlias3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-hybrid-rim-transfer-2026-10-12.md",
+      "destination": "../../../scripts/rf23-hybrid-rim-transfer-oracle.ts",
+      "target": "scripts/rf23-hybrid-rim-transfer-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-hybrid-rim-transfer-2026-10-12.md",
+      "destination": "../../../tests/mpmHybridNodeAlias3d.test.ts",
+      "target": "tests/mpmHybridNodeAlias3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-hybrid-rim-transfer-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmTankSweep3d.ts",
+      "target": "tests/oracles/mpmTankSweep3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-hybrid-rim-transfer-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmReference.ts",
+      "target": "tests/oracles/mpmReference.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-hybrid-rim-transfer-2026-10-12.md",
+      "destination": "../../../tests/mpmTankSweep3d.test.ts",
+      "target": "tests/mpmTankSweep3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-impulse-command-gpu-2026-10-13.md",
+      "destination": "../../../scripts/rf23-initial-water-gpu.mjs",
+      "target": "scripts/rf23-initial-water-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-impulse-command-gpu-2026-10-13.md",
+      "destination": "../../../src/next/mpm/radialGridForce3d.ts",
+      "target": "src/next/mpm/radialGridForce3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-impulse-command-gpu-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorSession3d.ts",
+      "target": "src/next/mpm/exteriorSession3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-initial-water-gpu-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorInitialCheckpoint3d.ts",
+      "target": "src/next/mpm/exteriorInitialCheckpoint3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-initial-water-gpu-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorSession3d.ts",
+      "target": "src/next/mpm/exteriorSession3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-initial-water-gpu-2026-10-13.md",
+      "destination": "../../../scripts/rf23-initial-water-gpu.mjs",
+      "target": "scripts/rf23-initial-water-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-initial-water-gpu-2026-10-13.md",
+      "destination": "../../../tests/nextExteriorInitialCheckpoint3d.test.ts",
+      "target": "tests/nextExteriorInitialCheckpoint3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-initial-water-gpu-2026-10-13.md",
+      "destination": "../../../tests/nextExteriorSession3d.test.ts",
+      "target": "tests/nextExteriorSession3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-joint-constraint-projection-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmJointDivergence3d.ts",
+      "target": "tests/oracles/mpmJointDivergence3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-joint-constraint-projection-2026-10-12.md",
+      "destination": "../../../scripts/rf23-joint-constraint-oracle.ts",
+      "target": "scripts/rf23-joint-constraint-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-joint-constraint-projection-2026-10-12.md",
+      "destination": "../../../tests/mpmJointDivergence3d.test.ts",
+      "target": "tests/mpmJointDivergence3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-nodal-pressure3d-prototype-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmNodalProjection3d.ts",
+      "target": "tests/oracles/mpmNodalProjection3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-nodal-pressure3d-prototype-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmReference.ts",
+      "target": "tests/oracles/mpmReference.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-nodal-pressure3d-prototype-2026-10-12.md",
+      "destination": "../../../scripts/rf23-volume-cause-oracle.ts",
+      "target": "scripts/rf23-volume-cause-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-nodal-pressure3d-prototype-2026-10-12.md",
+      "destination": "../../../tests/mpmNodalProjection3d.test.ts",
+      "target": "tests/mpmNodalProjection3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plateau-pressure3d-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmReference.ts",
+      "target": "tests/oracles/mpmReference.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plateau-pressure3d-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmNodalProjection3d.ts",
+      "target": "tests/oracles/mpmNodalProjection3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plateau-pressure3d-2026-10-12.md",
+      "destination": "../../../scripts/rf23-plateau-pressure-oracle.ts",
+      "target": "scripts/rf23-plateau-pressure-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plateau-pressure3d-2026-10-12.md",
+      "destination": "../../../scripts/rf23-volume-cause-oracle.ts",
+      "target": "scripts/rf23-volume-cause-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plateau-pressure3d-2026-10-12.md",
+      "destination": "../../../tests/mpmNodalProjection3d.test.ts",
+      "target": "tests/mpmNodalProjection3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plateau-volume-ablation-2026-10-13.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-affine-boundary-flux-2026-10-13.md",
+      "destination": "../../../src/next/mpm/plicWetFaceArea3d.ts",
+      "target": "src/next/mpm/plicWetFaceArea3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-affine-boundary-flux-2026-10-13.md",
+      "destination": "../../../src/next/mpm/plicAffineBoundaryFlux3d.ts",
+      "target": "src/next/mpm/plicAffineBoundaryFlux3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-affine-boundary-flux-2026-10-13.md",
+      "destination": "../../../tests/nextPlicAffineBoundaryFlux3d.test.ts",
+      "target": "tests/nextPlicAffineBoundaryFlux3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-affine-boundary-flux-2026-10-13.md",
+      "destination": "../../../tests/oracles/mpmPlicBox3d.ts",
+      "target": "tests/oracles/mpmPlicBox3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-affine-boundary-flux-2026-10-13.md",
+      "destination": "../../../tests/nextPlicWetFaceArea3d.test.ts",
+      "target": "tests/nextPlicWetFaceArea3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-apic-bridge-2026-10-13.md",
+      "destination": "../../../tests/oracles/mpmPlicApicPatchProjection3d.ts",
+      "target": "tests/oracles/mpmPlicApicPatchProjection3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-apic-bridge-2026-10-13.md",
+      "destination": "../../../tests/oracles/mpmVisibleNodeTransfer3d.ts",
+      "target": "tests/oracles/mpmVisibleNodeTransfer3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-apic-bridge-2026-10-13.md",
+      "destination": "../../../tests/mpmPlicApicPatchProjection3d.test.ts",
+      "target": "tests/mpmPlicApicPatchProjection3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-boundary-assembly-2026-10-13.md",
+      "destination": "../../../tests/oracles/mpmPlicRectCellPatches3d.ts",
+      "target": "tests/oracles/mpmPlicRectCellPatches3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-boundary-assembly-2026-10-13.md",
+      "destination": "../../../tests/oracles/mpmPlicApicPatchProjection3d.ts",
+      "target": "tests/oracles/mpmPlicApicPatchProjection3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-boundary-assembly-2026-10-13.md",
+      "destination": "../../../tests/mpmPlicRectCellPatches3d.test.ts",
+      "target": "tests/mpmPlicRectCellPatches3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-free-facet-2026-10-13.md",
+      "destination": "../../../src/next/mpm/plicWetFaceArea3d.ts",
+      "target": "src/next/mpm/plicWetFaceArea3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-free-facet-2026-10-13.md",
+      "destination": "../../../tests/nextPlicWetFaceArea3d.test.ts",
+      "target": "tests/nextPlicWetFaceArea3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-free-facet-2026-10-13.md",
+      "destination": "../../../tests/oracles/mpmOpenTankWetFacePartition3d.ts",
+      "target": "tests/oracles/mpmOpenTankWetFacePartition3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-free-facet-centroid-2026-10-13.md",
+      "destination": "../../../src/next/mpm/plicWetFaceArea3d.ts",
+      "target": "src/next/mpm/plicWetFaceArea3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-free-facet-centroid-2026-10-13.md",
+      "destination": "../../../tests/nextPlicWetFaceArea3d.test.ts",
+      "target": "tests/nextPlicWetFaceArea3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-free-facet-centroid-2026-10-13.md",
+      "destination": "../../../tests/oracles/mpmOpenTankWetFacePartition3d.ts",
+      "target": "tests/oracles/mpmOpenTankWetFacePartition3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-interface-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmPlicBox3d.ts",
+      "target": "tests/oracles/mpmPlicBox3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-interface-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmOpenTankVolumeTransport3d.ts",
+      "target": "tests/oracles/mpmOpenTankVolumeTransport3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-interface-2026-10-12.md",
+      "destination": "../../../tests/mpmPlicBox3d.test.ts",
+      "target": "tests/mpmPlicBox3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-interface-2026-10-12.md",
+      "destination": "../../../tests/mpmOpenTankVolumeTransport3d.test.ts",
+      "target": "tests/mpmOpenTankVolumeTransport3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-interface-2026-10-12.md",
+      "destination": "../../../tests/mpmOpenTankVolumeTransport3d.test.ts",
+      "target": "tests/mpmOpenTankVolumeTransport3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-multiaxis-translation-2026-10-13.md",
+      "destination": "../../../src/next/mpm/plicBox3d.ts",
+      "target": "src/next/mpm/plicBox3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-multiaxis-translation-2026-10-13.md",
+      "destination": "../../../src/next/mpm/plicTranslation3d.ts",
+      "target": "src/next/mpm/plicTranslation3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-multiaxis-translation-2026-10-13.md",
+      "destination": "../../../tests/nextPlicTranslation3d.test.ts",
+      "target": "tests/nextPlicTranslation3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-patch-pressure-2026-10-13.md",
+      "destination": "../../../tests/oracles/mpmPlicPatchPressure3d.ts",
+      "target": "tests/oracles/mpmPlicPatchPressure3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-patch-pressure-2026-10-13.md",
+      "destination": "../../../tests/mpmPlicPatchPressure3d.test.ts",
+      "target": "tests/mpmPlicPatchPressure3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-patch-pressure-2026-10-13.md",
+      "destination": "../../../src/next/mpm/plicWetFaceArea3d.ts",
+      "target": "src/next/mpm/plicWetFaceArea3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-rim-slab-transport-2026-10-13.md",
+      "destination": "../../../tests/oracles/mpmOpenTankPlicSlabStep3d.ts",
+      "target": "tests/oracles/mpmOpenTankPlicSlabStep3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-rim-slab-transport-2026-10-13.md",
+      "destination": "../../../tests/oracles/mpmOpenTankVolumeTransport3d.ts",
+      "target": "tests/oracles/mpmOpenTankVolumeTransport3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-rim-slab-transport-2026-10-13.md",
+      "destination": "../../../tests/oracles/mpmPlicRectCellPatches3d.ts",
+      "target": "tests/oracles/mpmPlicRectCellPatches3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-rim-slab-transport-2026-10-13.md",
+      "destination": "../../../tests/mpmOpenTankPlicSlabStep3d.test.ts",
+      "target": "tests/mpmOpenTankPlicSlabStep3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-shared-face-flux-2026-10-13.md",
+      "destination": "../../../src/next/mpm/plicSharedFaceFlux3d.ts",
+      "target": "src/next/mpm/plicSharedFaceFlux3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-shared-face-flux-2026-10-13.md",
+      "destination": "../../../src/next/mpm/plicWetFaceArea3d.ts",
+      "target": "src/next/mpm/plicWetFaceArea3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-shared-face-flux-2026-10-13.md",
+      "destination": "../../../tests/nextPlicSharedFaceFlux3d.test.ts",
+      "target": "tests/nextPlicSharedFaceFlux3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-shared-face-flux-2026-10-13.md",
+      "destination": "../../../tests/oracles/mpmOpenTankWetFacePartition3d.ts",
+      "target": "tests/oracles/mpmOpenTankWetFacePartition3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-shared-face-moments-2026-10-13.md",
+      "destination": "../../../src/next/mpm/plicWetFaceArea3d.ts",
+      "target": "src/next/mpm/plicWetFaceArea3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-shared-face-moments-2026-10-13.md",
+      "destination": "../../../tests/nextPlicWetFaceArea3d.test.ts",
+      "target": "tests/nextPlicWetFaceArea3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-traced-pressure-2026-10-13.md",
+      "destination": "../../../tests/oracles/mpmPlicPatchTraceProjection3d.ts",
+      "target": "tests/oracles/mpmPlicPatchTraceProjection3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-traced-pressure-2026-10-13.md",
+      "destination": "../../../tests/mpmPlicPatchTraceProjection3d.test.ts",
+      "target": "tests/mpmPlicPatchTraceProjection3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-traced-pressure-2026-10-13.md",
+      "destination": "../../../tests/oracles/mpmPlicBox3d.ts",
+      "target": "tests/oracles/mpmPlicBox3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-wet-faces-2026-10-12.md",
+      "destination": "../../../src/next/mpm/plicWetFaceArea3d.ts",
+      "target": "src/next/mpm/plicWetFaceArea3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-wet-faces-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmOpenTankWetFacePartition3d.ts",
+      "target": "tests/oracles/mpmOpenTankWetFacePartition3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-wet-faces-2026-10-12.md",
+      "destination": "../../../tests/nextPlicWetFaceArea3d.test.ts",
+      "target": "tests/nextPlicWetFaceArea3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-plic-wet-faces-2026-10-12.md",
+      "destination": "../../../tests/mpmOpenTankWetFacePartition3d.test.ts",
+      "target": "tests/mpmOpenTankWetFacePartition3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-publication-physical-recovery-2026-10-13.md",
+      "destination": "../../../tests/nextExteriorPublication3d.test.ts",
+      "target": "tests/nextExteriorPublication3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-publication-physical-recovery-2026-10-13.md",
+      "destination": "../../../scripts/rf23-initial-water-gpu.mjs",
+      "target": "scripts/rf23-initial-water-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-publication-physical-recovery-2026-10-13.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-published-gpu-lease-2026-10-13.md",
+      "destination": "../../../tests/nextExteriorPublication3d.test.ts",
+      "target": "tests/nextExteriorPublication3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-published-gpu-lease-2026-10-13.md",
+      "destination": "../../../scripts/rf23-initial-water-gpu.mjs",
+      "target": "scripts/rf23-initial-water-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-published-material-balance-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorPublication3d.ts",
+      "target": "src/next/mpm/exteriorPublication3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-published-material-balance-2026-10-13.md",
+      "destination": "../../../src/next/mpm/materialVolumeGrid3d.ts",
+      "target": "src/next/mpm/materialVolumeGrid3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-published-material-balance-2026-10-13.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-published-material-balance-2026-10-13.md",
+      "destination": "../../../tests/nextExteriorPublication3d.test.ts",
+      "target": "tests/nextExteriorPublication3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-radial-grid-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/radialGridForce3d.ts",
+      "target": "src/next/mpm/radialGridForce3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-radial-grid-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/radialGridForce3d.wgsl",
+      "target": "src/next/mpm/radialGridForce3d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-radial-grid-gpu-2026-10-12.md",
+      "destination": "../../../scripts/rf23-radial-grid-gpu.mjs",
+      "target": "scripts/rf23-radial-grid-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-radial-spill-oracle-2026-10-12.md",
+      "destination": "../../../scripts/rf23-radial-spill-oracle.ts",
+      "target": "scripts/rf23-radial-spill-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-radial-spill-oracle-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmReference.ts",
+      "target": "tests/oracles/mpmReference.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-refined-cloud-boundary-2026-10-12.md",
+      "destination": "../../../scripts/rf23-plateau-pressure-oracle.ts",
+      "target": "scripts/rf23-plateau-pressure-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-refined-cloud-boundary-2026-10-12.md",
+      "destination": "../../../scripts/rf23-cloud-compare.mjs",
+      "target": "scripts/rf23-cloud-compare.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-refined-cloud-boundary-2026-10-12.md",
+      "destination": "../../../tests/mpmParticleDivergence3d.test.ts",
+      "target": "tests/mpmParticleDivergence3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-dense-route-and-field-2026-10-13.md",
+      "destination": "../../../src/next/mpm/apicVolumeProjection3d.wgsl",
+      "target": "src/next/mpm/apicVolumeProjection3d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-dense-route-and-field-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorVolumeField3d.wgsl",
+      "target": "src/next/mpm/exteriorVolumeField3d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-dense-route-and-field-2026-10-13.md",
+      "destination": "../../../src/next/mpm/transfer3d.ts",
+      "target": "src/next/mpm/transfer3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-dense-route-and-field-2026-10-13.md",
+      "destination": "../../../src/next/mpm/radialGridForce3d.wgsl",
+      "target": "src/next/mpm/radialGridForce3d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-dense-route-and-field-2026-10-13.md",
+      "destination": "../../../scripts/rf31-exterior-splat-gpu.mjs",
+      "target": "scripts/rf31-exterior-splat-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-dense-route-and-field-2026-10-13.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-exterior-multiparticle-2026-10-12.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-exterior-multiparticle-2026-10-12.md",
+      "destination": "../../../src/next/mpm/exteriorBox3d.ts",
+      "target": "src/next/mpm/exteriorBox3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-exterior-multiparticle-2026-10-12.md",
+      "destination": "../../../src/next/dev/rf31Fields.ts",
+      "target": "src/next/dev/rf31Fields.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-exterior-multiparticle-2026-10-12.md",
+      "destination": "../../../src/next/dev/rf31Fields.ts",
+      "target": "src/next/dev/rf31Fields.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-exterior-multiparticle-2026-10-12.md",
+      "destination": "../../../tests/nextRf31Fields.test.ts",
+      "target": "tests/nextRf31Fields.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-framegraph-volume-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorVolumeField3d.ts",
+      "target": "src/next/mpm/exteriorVolumeField3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-framegraph-volume-2026-10-13.md",
+      "destination": "../../../scripts/rf23-initial-water-gpu.mjs",
+      "target": "scripts/rf23-initial-water-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-gpu-particle-lease-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorPublication3d.ts",
+      "target": "src/next/mpm/exteriorPublication3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-gpu-particle-lease-2026-10-13.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-gpu-particle-lease-2026-10-13.md",
+      "destination": "../../../tests/nextExteriorPublication3d.test.ts",
+      "target": "tests/nextExteriorPublication3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-shared-candidate-volume-2026-10-12.md",
+      "destination": "../../../src/next/mpm/exteriorVolumeField3d.ts",
+      "target": "src/next/mpm/exteriorVolumeField3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-shared-candidate-volume-2026-10-12.md",
+      "destination": "../../../src/next/mpm/exteriorPublication3d.ts",
+      "target": "src/next/mpm/exteriorPublication3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-shared-candidate-volume-2026-10-12.md",
+      "destination": "../../../tests/nextExteriorVolumeField3d.test.ts",
+      "target": "tests/nextExteriorVolumeField3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rf31-shared-candidate-volume-2026-10-12.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rim-channel-pressure-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmReference.ts",
+      "target": "tests/oracles/mpmReference.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rim-channel-pressure-2026-10-12.md",
+      "destination": "../../../tests/mpmRimChannelOverlap.test.ts",
+      "target": "tests/mpmRimChannelOverlap.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rim-channel-pressure-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmRimChannelConstraint3d.ts",
+      "target": "tests/oracles/mpmRimChannelConstraint3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rim-channel-pressure-2026-10-12.md",
+      "destination": "../../../tests/mpmRimChannelConstraint3d.test.ts",
+      "target": "tests/mpmRimChannelConstraint3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rim-channel-pressure-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmNodalProjection3d.ts",
+      "target": "tests/oracles/mpmNodalProjection3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-rim-channel-pressure-2026-10-12.md",
+      "destination": "../../../scripts/rf23-interface-invariance-oracle.ts",
+      "target": "scripts/rf23-interface-invariance-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-session-frame-clock-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorPublication3d.ts",
+      "target": "src/next/mpm/exteriorPublication3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-session-frame-clock-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorSession3d.ts",
+      "target": "src/next/mpm/exteriorSession3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-session-frame-clock-2026-10-13.md",
+      "destination": "../../../scripts/rf23-initial-water-gpu.mjs",
+      "target": "scripts/rf23-initial-water-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-session-frame-clock-2026-10-13.md",
+      "destination": "../../../tests/nextExteriorPublication3d.test.ts",
+      "target": "tests/nextExteriorPublication3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-shared-submission-ticket-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorPublication3d.ts",
+      "target": "src/next/mpm/exteriorPublication3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-shared-submission-ticket-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorSession3d.ts",
+      "target": "src/next/mpm/exteriorSession3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-shared-submission-ticket-2026-10-13.md",
+      "destination": "../../../scripts/rf23-initial-water-gpu.mjs",
+      "target": "scripts/rf23-initial-water-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-shared-submission-ticket-2026-10-13.md",
+      "destination": "../../../tests/nextExteriorPublication3d.test.ts",
+      "target": "tests/nextExteriorPublication3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-shared-submission-ticket-2026-10-13.md",
+      "destination": "../../../tests/nextExteriorSession3d.test.ts",
+      "target": "tests/nextExteriorSession3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-speculative-batch-admission-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorBatchAdmission3d.ts",
+      "target": "src/next/mpm/exteriorBatchAdmission3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-speculative-batch-admission-2026-10-13.md",
+      "destination": "../../../scripts/rf23-initial-water-gpu.mjs",
+      "target": "scripts/rf23-initial-water-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-stability-time3d-2026-10-12.md",
+      "destination": "../../../src/next/mpm/stability3d.ts",
+      "target": "src/next/mpm/stability3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-stability-time3d-2026-10-12.md",
+      "destination": "../../../src/next/mpm/time3d.ts",
+      "target": "src/next/mpm/time3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-stability-time3d-2026-10-12.md",
+      "destination": "../../../src/next/mpm/transfer3d.ts",
+      "target": "src/next/mpm/transfer3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-stability-time3d-2026-10-12.md",
+      "destination": "../../../src/next/mpm/time3d.ts",
+      "target": "src/next/mpm/time3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-stability-time3d-2026-10-12.md",
+      "destination": "../../../tests/nextMpm3dTime.test.ts",
+      "target": "tests/nextMpm3dTime.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-stability-time3d-2026-10-12.md",
+      "destination": "../../../scripts/rf23-transfer3d-multistep-gpu.mjs",
+      "target": "scripts/rf23-transfer3d-multistep-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-stability-time3d-2026-10-12.md",
+      "destination": "../../../scripts/rf23-transfer3d-gpu.mjs",
+      "target": "scripts/rf23-transfer3d-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-tank-boundary-trajectory-2026-10-12.md",
+      "destination": "../../../scripts/rf23-plateau-pressure-oracle.ts",
+      "target": "scripts/rf23-plateau-pressure-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-tank-boundary-trajectory-2026-10-12.md",
+      "destination": "../../../scripts/rf23-trajectory-compare.mjs",
+      "target": "scripts/rf23-trajectory-compare.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-three-region-transfer-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmThreeRegionTransfer3d.ts",
+      "target": "tests/oracles/mpmThreeRegionTransfer3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-three-region-transfer-2026-10-12.md",
+      "destination": "../../../scripts/rf23-three-region-transfer-oracle.ts",
+      "target": "scripts/rf23-three-region-transfer-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-ticket-window-lifetime-2026-10-13.md",
+      "destination": "../../../tests/nextExteriorGpuRetirement.test.ts",
+      "target": "tests/nextExteriorGpuRetirement.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-ticket-window-lifetime-2026-10-13.md",
+      "destination": "../../../tests/nextExteriorPublication3d.test.ts",
+      "target": "tests/nextExteriorPublication3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-ticket-window-lifetime-2026-10-13.md",
+      "destination": "../../../scripts/rf23-initial-water-gpu.mjs",
+      "target": "scripts/rf23-initial-water-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-ticket-window-lifetime-2026-10-13.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-transfer3d-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/transfer3d.ts",
+      "target": "src/next/mpm/transfer3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-transfer3d-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/p2g3d.wgsl",
+      "target": "src/next/mpm/p2g3d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-transfer3d-gpu-2026-10-12.md",
+      "destination": "../../../scripts/rf23-transfer3d-gpu.mjs",
+      "target": "scripts/rf23-transfer3d-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-transfer3d-gpu-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmReference.ts",
+      "target": "tests/oracles/mpmReference.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-transfer3d-multistep-gpu-2026-10-12.md",
+      "destination": "../../../scripts/rf23-transfer3d-multistep-gpu.mjs",
+      "target": "scripts/rf23-transfer3d-multistep-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-transfer3d-multistep-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/transfer3d.ts",
+      "target": "src/next/mpm/transfer3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-transfer3d-multistep-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/p2g3d.wgsl",
+      "target": "src/next/mpm/p2g3d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-transfer3d-multistep-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/radialGridForce3d.wgsl",
+      "target": "src/next/mpm/radialGridForce3d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-transfer3d-multistep-gpu-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmReference.ts",
+      "target": "tests/oracles/mpmReference.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-two-step-gpu-batch-2026-10-13.md",
+      "destination": "../../../scripts/rf23-initial-water-gpu.mjs",
+      "target": "scripts/rf23-initial-water-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-visible-face-apic-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmVisibleFaceApicProjection3d.ts",
+      "target": "tests/oracles/mpmVisibleFaceApicProjection3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-visible-face-apic-2026-10-12.md",
+      "destination": "../../../tests/mpmVisibleFaceApicProjection3d.test.ts",
+      "target": "tests/mpmVisibleFaceApicProjection3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-visible-face-apic-2026-10-12.md",
+      "destination": "../../../scripts/rf23-visible-face-apic-oracle.ts",
+      "target": "scripts/rf23-visible-face-apic-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-visible-face-coupling-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmVisibleFaceCoupling3d.ts",
+      "target": "tests/oracles/mpmVisibleFaceCoupling3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-visible-face-coupling-2026-10-12.md",
+      "destination": "../../../scripts/rf23-visible-face-coupling-oracle.ts",
+      "target": "scripts/rf23-visible-face-coupling-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-visible-face-coupling-2026-10-12.md",
+      "destination": "../../../tests/mpmVisibleFaceCoupling3d.test.ts",
+      "target": "tests/mpmVisibleFaceCoupling3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-volume-boundary-control-2026-10-12.md",
+      "destination": "../../../scripts/rf23-volume-cause-oracle.ts",
+      "target": "scripts/rf23-volume-cause-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-volume-boundary-control-2026-10-12.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-volume-transient-audit-2026-10-12.md",
+      "destination": "../../../scripts/rf23-volume-trace-audit.mjs",
+      "target": "scripts/rf23-volume-trace-audit.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-volume-transient-audit-2026-10-12.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-wall-aware-material-remap-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmWallAwareMaterialVolume3d.ts",
+      "target": "tests/oracles/mpmWallAwareMaterialVolume3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-wall-aware-material-remap-2026-10-12.md",
+      "destination": "../../../tests/mpmWallAwareMaterialVolume3d.test.ts",
+      "target": "tests/mpmWallAwareMaterialVolume3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-wall-aware-material-remap-2026-10-12.md",
+      "destination": "../../../tests/mpmWallAwareQuadrature3d.test.ts",
+      "target": "tests/mpmWallAwareQuadrature3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-wall-contact-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/p2g3d.wgsl",
+      "target": "src/next/mpm/p2g3d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-wall-contact-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/radialGridForce3d.wgsl",
+      "target": "src/next/mpm/radialGridForce3d.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-wall-contact-gpu-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmReference.ts",
+      "target": "tests/oracles/mpmReference.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-wall-contact-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/radialGridForce3d.ts",
+      "target": "src/next/mpm/radialGridForce3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-wall-contact-gpu-2026-10-12.md",
+      "destination": "../../../scripts/rf23-transfer3d-multistep-gpu.mjs",
+      "target": "scripts/rf23-transfer3d-multistep-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-wall-contact-gpu-2026-10-12.md",
+      "destination": "../../../scripts/rf23-radial-grid-gpu.mjs",
+      "target": "scripts/rf23-radial-grid-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-world-volume-transport-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmOpenTankVolumeTransport3d.ts",
+      "target": "tests/oracles/mpmOpenTankVolumeTransport3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-world-volume-transport-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmOpenTankWorldProjection3d.ts",
+      "target": "tests/oracles/mpmOpenTankWorldProjection3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-world-volume-transport-2026-10-12.md",
+      "destination": "../../../tests/mpmOpenTankVolumeTransport3d.test.ts",
+      "target": "tests/mpmOpenTankVolumeTransport3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-world-volume-transport-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmOpenTankWorldProjection3d.ts",
+      "target": "tests/oracles/mpmOpenTankWorldProjection3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf23-world-volume-transport-2026-10-12.md",
+      "destination": "../../../src/next/mpm/materialVolumeGrid3d.ts",
+      "target": "src/next/mpm/materialVolumeGrid3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-body-node-gpu-2026-10-11.md",
+      "destination": "../../../src/next/mpm/bodyNodeGpu.wgsl",
+      "target": "src/next/mpm/bodyNodeGpu.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-body-node-gpu-2026-10-11.md",
+      "destination": "../../../src/next/mpm/p2g.wgsl",
+      "target": "src/next/mpm/p2g.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-body-node-gpu-2026-10-11.md",
+      "destination": "../../../src/next/mpm/bodyNodeGpu.ts",
+      "target": "src/next/mpm/bodyNodeGpu.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-body-node-gpu-2026-10-11.md",
+      "destination": "../../../scripts/rf24-body-node-gpu.mjs",
+      "target": "scripts/rf24-body-node-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-body-node-gpu-2026-10-11.md",
+      "destination": "../../../scripts/rf24-body-node-gpu.mjs",
+      "target": "scripts/rf24-body-node-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-body-node-motion-2026-10-11.md",
+      "destination": "../../../src/next/mpm/bodyNodeCoupling2d.ts",
+      "target": "src/next/mpm/bodyNodeCoupling2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-body-node-motion-2026-10-11.md",
+      "destination": "../../../src/next/mpm/p2g.wgsl",
+      "target": "src/next/mpm/p2g.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-body-node-motion-2026-10-11.md",
+      "destination": "../../../tests/nextBodyNodeCoupling2d.test.ts",
+      "target": "tests/nextBodyNodeCoupling2d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-body-node-motion-2026-10-11.md",
+      "destination": "../../../src/next/mpm/bodyPressureCoupling2d.ts",
+      "target": "src/next/mpm/bodyPressureCoupling2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-body-node-motion-2026-10-11.md",
+      "destination": "../../../scripts/rf24-body-node-motion.ts",
+      "target": "scripts/rf24-body-node-motion.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-cut-cell-body-moving-2026-10-12.md",
+      "destination": "../../../src/next/mpm/cutCellBodyProjection2d.ts",
+      "target": "src/next/mpm/cutCellBodyProjection2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-cut-cell-body-moving-2026-10-12.md",
+      "destination": "../../../scripts/rf24-cut-cell-body-moving.mjs",
+      "target": "scripts/rf24-cut-cell-body-moving.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-cut-cell-body-moving-2026-10-12.md",
+      "destination": "../../../src/next/mpm/sweptVolumeFlux2d.ts",
+      "target": "src/next/mpm/sweptVolumeFlux2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-cut-cell-hydrostatic-2026-10-12.md",
+      "destination": "../../../scripts/rf24-cut-cell-geometry.mjs",
+      "target": "scripts/rf24-cut-cell-geometry.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-cut-cell-hydrostatic-2026-10-12.md",
+      "destination": "../../../scripts/rf24-cut-cell-geometry-study.mjs",
+      "target": "scripts/rf24-cut-cell-geometry-study.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-cut-cell-hydrostatic-2026-10-12.md",
+      "destination": "../../../scripts/rf24-cut-cell-hydrostatic.mjs",
+      "target": "scripts/rf24-cut-cell-hydrostatic.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-cut-cell-mac-transfer-2026-10-12.md",
+      "destination": "../../../src/next/mpm/cutCellMacTransfer2d.ts",
+      "target": "src/next/mpm/cutCellMacTransfer2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-cut-cell-mac-transfer-2026-10-12.md",
+      "destination": "../../../scripts/rf24-cut-cell-mac-transfer.mjs",
+      "target": "scripts/rf24-cut-cell-mac-transfer.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-disk-water-step-product-2026-10-12.md",
+      "destination": "../../../src/next/mpm/diskWaterStep2d.ts",
+      "target": "src/next/mpm/diskWaterStep2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-disk-water-step-product-2026-10-12.md",
+      "destination": "../../../src/next/mpm/diskCutCells2d.ts",
+      "target": "src/next/mpm/diskCutCells2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-disk-water-step-product-2026-10-12.md",
+      "destination": "../../../scripts/rf24-cut-cell-geometry.mjs",
+      "target": "scripts/rf24-cut-cell-geometry.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-disk-water-step-product-2026-10-12.md",
+      "destination": "../../../scripts/rf24-disk-water-step-product.mjs",
+      "target": "scripts/rf24-disk-water-step-product.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-disk-water-step-product-2026-10-12.md",
+      "destination": "../../../scripts/rf24-cut-cell-body-moving.mjs",
+      "target": "scripts/rf24-cut-cell-body-moving.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-disk-water-step-product-2026-10-12.md",
+      "destination": "../../../tests/nextDiskWaterStep2d.test.ts",
+      "target": "tests/nextDiskWaterStep2d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-dual-mass-hydrostatic-2026-10-12.md",
+      "destination": "../../../scripts/rf24-cut-cell-geometry-study.mjs",
+      "target": "scripts/rf24-cut-cell-geometry-study.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-dual-mass-hydrostatic-2026-10-12.md",
+      "destination": "../../../scripts/rf24-cut-cell-hydrostatic.mjs",
+      "target": "scripts/rf24-cut-cell-hydrostatic.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-face-flux-hydrostatic-2026-10-12.md",
+      "destination": "../../../scripts/rf24-face-flux-hydrostatic.mjs",
+      "target": "scripts/rf24-face-flux-hydrostatic.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-hydrostatic-moment-2026-10-12.md",
+      "destination": "../../../scripts/rf24-cut-cell-hydrostatic.mjs",
+      "target": "scripts/rf24-cut-cell-hydrostatic.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-hydrostatic-moment-2026-10-12.md",
+      "destination": "../../../scripts/rf24-hydrostatic-balance.mjs",
+      "target": "scripts/rf24-hydrostatic-balance.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-joint-hydrostatic-boundary-2026-10-12.md",
+      "destination": "../../../src/next/mpm/jointBodyProjection2d.ts",
+      "target": "src/next/mpm/jointBodyProjection2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-joint-hydrostatic-boundary-2026-10-12.md",
+      "destination": "../../../scripts/rf24-hydrostatic-joint.ts",
+      "target": "scripts/rf24-hydrostatic-joint.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-joint-hydrostatic-boundary-2026-10-12.md",
+      "destination": "../../../tests/nextJointBodyProjection2d.test.ts",
+      "target": "tests/nextJointBodyProjection2d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-joint-solid-projection-2026-10-12.md",
+      "destination": "../../../src/next/mpm/jointBodyProjection2d.ts",
+      "target": "src/next/mpm/jointBodyProjection2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-joint-solid-projection-2026-10-12.md",
+      "destination": "../../../scripts/rf24-joint-projection.ts",
+      "target": "scripts/rf24-joint-projection.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-joint-solid-projection-2026-10-12.md",
+      "destination": "../../../tests/oracles/mpmReference.ts",
+      "target": "tests/oracles/mpmReference.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-joint-solid-projection-2026-10-12.md",
+      "destination": "../../../src/next/mpm/solidDiskTransfer2d.ts",
+      "target": "src/next/mpm/solidDiskTransfer2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-mass-contact-2026-10-11.md",
+      "destination": "../../../src/next/water/massAwareBodyCollision.ts",
+      "target": "src/next/water/massAwareBodyCollision.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-mass-contact-2026-10-11.md",
+      "destination": "../../../src/next/water/runtime.ts",
+      "target": "src/next/water/runtime.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-mass-contact-2026-10-11.md",
+      "destination": "../../../scripts/rf24-mass-contact-gpu.mjs",
+      "target": "scripts/rf24-mass-contact-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-moving-cut-cells-2026-10-12.md",
+      "destination": "../../../scripts/rf24-variational-ghost.mjs",
+      "target": "scripts/rf24-variational-ghost.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-moving-disk-oracle-2026-10-12.md",
+      "destination": "../../../src/next/mpm/particleDiskStep2d.ts",
+      "target": "src/next/mpm/particleDiskStep2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-moving-disk-oracle-2026-10-12.md",
+      "destination": "../../../src/next/mpm/particleDiskProjection2d.ts",
+      "target": "src/next/mpm/particleDiskProjection2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-moving-disk-oracle-2026-10-12.md",
+      "destination": "../../../scripts/rf24-moving-disk-oracle.ts",
+      "target": "scripts/rf24-moving-disk-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-mpm-body-bridge-2026-10-11.md",
+      "destination": "../../../scripts/rf24-mpm-body-bridge.mjs",
+      "target": "scripts/rf24-mpm-body-bridge.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-mpm-body-bridge-2026-10-11.md",
+      "destination": "../../../src/next/mpm/p2g.wgsl",
+      "target": "src/next/mpm/p2g.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-mpm-body-bridge-2026-10-11.md",
+      "destination": "../../../src/next/mpm/bodyNodeGpu.wgsl",
+      "target": "src/next/mpm/bodyNodeGpu.wgsl"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-partial-immersion-2026-10-12.md",
+      "destination": "../../../scripts/rf24-variational-ghost.mjs",
+      "target": "scripts/rf24-variational-ghost.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-particle-disk-oracle-2026-10-12.md",
+      "destination": "../../../src/next/mpm/particleDiskProjection2d.ts",
+      "target": "src/next/mpm/particleDiskProjection2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-particle-disk-oracle-2026-10-12.md",
+      "destination": "../../../scripts/rf24-particle-disk-oracle.ts",
+      "target": "scripts/rf24-particle-disk-oracle.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-positive-first-moment-2026-10-12.md",
+      "destination": "../../../src/next/mpm/solidDiskTransfer2d.ts",
+      "target": "src/next/mpm/solidDiskTransfer2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-positive-first-moment-2026-10-12.md",
+      "destination": "../../../scripts/rf24-joint-projection.ts",
+      "target": "scripts/rf24-joint-projection.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-positive-first-moment-2026-10-12.md",
+      "destination": "../../../scripts/rf24-firstmoment-coverage.ts",
+      "target": "scripts/rf24-firstmoment-coverage.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-pressure-body-2d-2026-10-11.md",
+      "destination": "../../../src/next/mpm/bodyPressureCoupling2d.ts",
+      "target": "src/next/mpm/bodyPressureCoupling2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-pressure-body-2d-2026-10-11.md",
+      "destination": "../../../tests/nextBodyPressureCoupling2d.test.ts",
+      "target": "tests/nextBodyPressureCoupling2d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-pressure-body-2d-2026-10-11.md",
+      "destination": "../../../scripts/rf24-pressure-body-prototype.ts",
+      "target": "scripts/rf24-pressure-body-prototype.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-remap-locality-2026-10-12.md",
+      "destination": "../../../scripts/rf24-volume-match-remap.mjs",
+      "target": "scripts/rf24-volume-match-remap.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-remap-locality-2026-10-12.md",
+      "destination": "../../../scripts/rf24-variational-ghost.mjs",
+      "target": "scripts/rf24-variational-ghost.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-remap-locality-2026-10-12.md",
+      "destination": "../../../src/next/mpm/solidDiskTransfer2d.ts",
+      "target": "src/next/mpm/solidDiskTransfer2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-swept-volume-flux-2026-10-12.md",
+      "destination": "../../../scripts/rf24-swept-volume-flux.mjs",
+      "target": "scripts/rf24-swept-volume-flux.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-swept-volume-flux-2026-10-12.md",
+      "destination": "../../../scripts/rf24-swept-gcl.mjs",
+      "target": "scripts/rf24-swept-gcl.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-swept-volume-product-2026-10-12.md",
+      "destination": "../../../src/next/mpm/sweptVolumeFlux2d.ts",
+      "target": "src/next/mpm/sweptVolumeFlux2d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-swept-volume-product-2026-10-12.md",
+      "destination": "../../../scripts/rf24-swept-volume-flux.mjs",
+      "target": "scripts/rf24-swept-volume-flux.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-swept-volume-product-2026-10-12.md",
+      "destination": "../../../scripts/rf24-swept-flux-product-parity.mjs",
+      "target": "scripts/rf24-swept-flux-product-parity.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-swept-volume-product-2026-10-12.md",
+      "destination": "../../../scripts/rf24-swept-flux-dust.mjs",
+      "target": "scripts/rf24-swept-flux-dust.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-swept-volume-product-2026-10-12.md",
+      "destination": "../../../tests/nextSweptVolumeFlux2d.test.ts",
+      "target": "tests/nextSweptVolumeFlux2d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-swept-volume-product-2026-10-12.md",
+      "destination": "../../../scripts/rf24-cut-cell-body-moving.mjs",
+      "target": "scripts/rf24-cut-cell-body-moving.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-variational-ghost-2026-10-12.md",
+      "destination": "../../../scripts/rf24-variational-ghost.mjs",
+      "target": "scripts/rf24-variational-ghost.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf24-variational-hydrostatic-2026-10-12.md",
+      "destination": "../../../scripts/rf24-variational-hydrostatic.mjs",
+      "target": "scripts/rf24-variational-hydrostatic.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf25-pbf-scale-100k-2026-10-12.md",
+      "destination": "../../../scripts/benchmark.mjs",
+      "target": "scripts/benchmark.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf31-density-isosurface-mesh-2026-10-13.md",
+      "destination": "../../../src/next/mpm/densityIsosurface3d.ts",
+      "target": "src/next/mpm/densityIsosurface3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf31-density-isosurface-mesh-2026-10-13.md",
+      "destination": "../../../scripts/rf23-initial-water-gpu.mjs",
+      "target": "scripts/rf23-initial-water-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf31-density-isosurface-mesh-2026-10-13.md",
+      "destination": "../../../tests/nextDensityIsosurface3d.test.ts",
+      "target": "tests/nextDensityIsosurface3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf31-discrete-volume-gpu-2026-10-12.md",
+      "destination": "../../../src/next/mpm/materialVolumeGrid3d.ts",
+      "target": "src/next/mpm/materialVolumeGrid3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf31-discrete-volume-gpu-2026-10-12.md",
+      "destination": "../../../scripts/rf31-discrete-volume-gpu.mjs",
+      "target": "scripts/rf31-discrete-volume-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf31-discrete-volume-gpu-2026-10-12.md",
+      "destination": "../../../scripts/rf23-exterior-box-gpu.mjs",
+      "target": "scripts/rf23-exterior-box-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf31-external-target-2026-10-13.md",
+      "destination": "../../../src/next/mpm/exteriorVolumeField3d.ts",
+      "target": "src/next/mpm/exteriorVolumeField3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf31-external-target-2026-10-13.md",
+      "destination": "../../../scripts/rf23-initial-water-gpu.mjs",
+      "target": "scripts/rf23-initial-water-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf31-external-target-2026-10-13.md",
+      "destination": "../../../scripts/rf31-discrete-volume-gpu.mjs",
+      "target": "scripts/rf31-discrete-volume-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf31-external-target-2026-10-13.md",
+      "destination": "../../../tests/nextExteriorVolumeField3d.test.ts",
+      "target": "tests/nextExteriorVolumeField3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf43-radial-gravity-2026-10-11.md",
+      "destination": "../../../scripts/rf43-radial-gravity-gpu.mjs",
+      "target": "scripts/rf43-radial-gravity-gpu.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/baseline/rf43-radial-gravity-2026-10-11.md",
+      "destination": "../../../scripts/rf43-gravity-ui.mjs",
+      "target": "scripts/rf43-gravity-ui.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/bilan-2026-10-13.md",
+      "destination": "../reviews/2026-09-30-water-audit/etat-art.md",
+      "target": "docs/reviews/2026-09-30-water-audit/etat-art.md"
+    },
+    {
+      "file": "docs/refonte-2026-10/bilan-2026-10-13.md",
+      "destination": "../reviews/2026-09-30-water-audit/etat-art.md",
+      "target": "docs/reviews/2026-09-30-water-audit/etat-art.md"
+    },
+    {
+      "file": "docs/refonte-2026-10/decisions/solveur-v2.md",
+      "destination": "../../../src/next/dev/mpmSpike.html",
+      "target": "src/next/dev/mpmSpike.html"
+    },
+    {
+      "file": "docs/refonte-2026-10/journal/T0.md",
+      "destination": "../../../src/next/dev/mpmSpike.html",
+      "target": "src/next/dev/mpmSpike.html"
+    },
+    {
+      "file": "docs/refonte-2026-10/rf13-gpu-conformance.md",
+      "destination": "../../scripts/gpu-conformance.mjs",
+      "target": "scripts/gpu-conformance.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/rf13-gpu-conformance.md",
+      "destination": "../../src/next/dev/gpuConformanceCases.ts",
+      "target": "src/next/dev/gpuConformanceCases.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/rf14-initial-fluid-seed-2026-10-13.md",
+      "destination": "../../src/next/mpm/initialFluidSeed3d.ts",
+      "target": "src/next/mpm/initialFluidSeed3d.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/rf14-initial-fluid-seed-2026-10-13.md",
+      "destination": "../../tests/nextInitialFluidSeed3d.test.ts",
+      "target": "tests/nextInitialFluidSeed3d.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/rf14-legacy-spatial-calibration.md",
+      "destination": "../../src/next/scene-v2/legacySpatial.ts",
+      "target": "src/next/scene-v2/legacySpatial.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/rf14-legacy-spatial-calibration.md",
+      "destination": "../../src/next/scene-v2/legacyWaterSeed.ts",
+      "target": "src/next/scene-v2/legacyWaterSeed.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/snapshots/README.md",
+      "destination": "../../../scripts/rf30-snapshots.mjs",
+      "target": "scripts/rf30-snapshots.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/snapshots/README.md",
+      "destination": "../../../src/next/dev/particleSnapshot.ts",
+      "target": "src/next/dev/particleSnapshot.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/snapshots/README.md",
+      "destination": "../../../scripts/rf30-snapshot-render-smoke.mjs",
+      "target": "scripts/rf30-snapshot-render-smoke.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/snapshots/README.md",
+      "destination": "../../../tests/nextParticleSnapshot.test.ts",
+      "target": "tests/nextParticleSnapshot.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/surface/rf31-gpu-field-2026-10-11.md",
+      "destination": "../../../src/next/dev/rf31GpuField.ts",
+      "target": "src/next/dev/rf31GpuField.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/surface/rf31-gpu-field-2026-10-11.md",
+      "destination": "../../../scripts/rf31-gpu-field.mjs",
+      "target": "scripts/rf31-gpu-field.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/surface/rf31-gpu-field-2026-10-11.md",
+      "destination": "../../../tests/nextRf31Fields.test.ts",
+      "target": "tests/nextRf31Fields.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/surface/rf31-preliminary-2026-10-11.md",
+      "destination": "../../../src/next/dev/rf31Fields.ts",
+      "target": "src/next/dev/rf31Fields.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/surface/rf31-preliminary-2026-10-11.md",
+      "destination": "../../../scripts/rf31-field-probe.mjs",
+      "target": "scripts/rf31-field-probe.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/surface/rf31-preliminary-2026-10-11.md",
+      "destination": "../../../tests/nextRf31Fields.test.ts",
+      "target": "tests/nextRf31Fields.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/workshop/README.md",
+      "destination": "../../../tests/nextWorkshop.test.ts",
+      "target": "tests/nextWorkshop.test.ts"
+    },
+    {
+      "file": "docs/refonte-2026-10/workshop/water-preview.md",
+      "destination": "../../../src/next/dev/buildIsolationCheck.mjs",
+      "target": "src/next/dev/buildIsolationCheck.mjs"
+    },
+    {
+      "file": "docs/refonte-2026-10/workshop/water-preview.md",
+      "destination": "../../../src/next/water/interaction.ts",
+      "target": "src/next/water/interaction.ts"
     }
   ]
 }

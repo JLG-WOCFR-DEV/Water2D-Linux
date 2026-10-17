@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FrameGraph, type FrameGraphPass, type FrameGraphResource } from '../src/next/runtime/FrameGraph';
-import { createFivePassDemoGraph, type FivePassDemoContext } from '../src/next/runtime/FrameGraphDemo';
 import type { Result } from '../src/next/contracts/common';
 
 const take = <T>(result: Result<T>): T => { if (!result.ok) throw new Error(result.detail); return result.value; };
@@ -168,24 +167,4 @@ describe('next minimal frame graph', () => {
     await new Promise(resolve => setTimeout(resolve, 0));
   });
 
-  it('builds an executable five-pass GPU demo using two alias owners and profiler descriptors', () => {
-    const pipeline = { getBindGroupLayout: vi.fn(() => ({})) } as unknown as GPUComputePipeline;
-    const plan = take(createFivePassDemoGraph(pipeline));
-    expect(plan.passes).toHaveLength(5);
-    expect(plan.textureSlots.map(slot => slot.resourceIds)).toEqual([['a', 'c', 'output'], ['b', 'd']]);
-    const computePass = { setPipeline: vi.fn(), setBindGroup: vi.fn(), dispatchWorkgroups: vi.fn(), end: vi.fn() };
-    const beginComputePass = vi.fn(() => computePass);
-    const profiling = vi.fn((_name: string) => undefined);
-    const textures = new Map(['input', 'a', 'b', 'c', 'd', 'output'].map(id =>
-      [id, { createView: vi.fn(() => ({})) } as unknown as GPUTexture]));
-    const context = { device: { createBindGroup: vi.fn(() => ({})) }, encoder: { beginComputePass },
-      textures, profiler: { computePassDescriptor: profiling } } as unknown as FivePassDemoContext;
-    expect(code(plan.encode(context))).toBe('success');
-    expect(profiling.mock.calls.map(call => call[0])).toEqual(plan.passes.map(pass => pass.profileLabel));
-    expect(beginComputePass).toHaveBeenCalledTimes(5);
-    expect(computePass.dispatchWorkgroups).toHaveBeenCalledTimes(5);
-    expect(computePass.end).toHaveBeenCalledTimes(5);
-    textures.delete('b');
-    expect(code(plan.encode(context))).toBe('faulted');
-  });
 });

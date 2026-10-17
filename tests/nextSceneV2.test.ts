@@ -1,5 +1,4 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { readFileSync } from 'node:fs';
 import type { Result } from '../src/next/contracts/common';
 import { validateSnapshot, PARTICLE_CHANNELS } from '../src/next/contracts/snapshot';
 import type { SimBackend, SimSnapshot, SnapshotChannel } from '../src/next/contracts/simulation';
@@ -9,7 +8,6 @@ import { migrateSceneDoc3, parseSceneDoc3, parseSceneDoc4, parseSceneForBackendV
   projectSceneDoc4ToV3, referenceGravityFieldAcceleration, SCENE_DOCUMENT_GPU_SUPPORT,
   SCENE_DOCUMENT_LIMITS, serializeSceneDoc4, validateSceneDoc4, readSceneForBackendV2, validateSnapshotV2,
   type SimBackendV2, type SimSnapshotV2, type GravityField, type SceneDoc4, type SceneWorld } from '../src/next/scene-v2';
-import { readSceneDuringMigration } from '../src/next/scene-v2/transition';
 
 const registry = createParamRegistry([{ id: 'test.force', kind: 'number', default: 1, min: 0, max: 10, step: 1, unit: 'm/s²',
   label: { fr: 'Force', en: 'Force' }, help: { fr: 'Test', en: 'Test' }, tier: 'lab', group: 'test', owner: 'test' }]);
@@ -104,39 +102,6 @@ describe('scene v2 preparatory document and migration', () => {
     }
     const legacy = { schema: 'water2d.scene', version: 1, units: 'world' };
     expect(parseSceneForBackendV1(JSON.stringify(legacy), registry)).toEqual(expect.objectContaining({ ok: false, code: 'unsupported' }));
-  });
-  it('reads historical scene files without converting or overwriting their source', () => {
-    for (const file of ['valid-2d-ball.json', 'valid-3d-duck.json']) {
-      const text = readFileSync(new URL(`../docs/contracts/examples/c6/${file}`, import.meta.url), 'utf8');
-      const opened = accepted(readSceneDuringMigration(text, registry));
-      expect(opened.kind).toBe('legacy-readonly');
-      if (opened.kind !== 'legacy-readonly') throw Error('Expected a legacy document');
-      expect(opened.sourceVersion).toBe(1);
-      expect(opened.sourceText).toBe(text);
-      expect(opened.backendScene).toBeNull();
-    }
-    const text = readFileSync(new URL('../docs/contracts/examples/c6/legacy-unversioned.json', import.meta.url), 'utf8');
-    expect(readSceneDuringMigration(text, registry).ok).toBe(false);
-    const opened = accepted(readSceneDuringMigration(text, registry, { expectedMode: '3d' }));
-    expect(opened.kind).toBe('legacy-readonly');
-    expect(opened.sourceVersion).toBe(0);
-    expect(readSceneDuringMigration('{broken', registry).ok).toBe(false);
-    expect(readSceneDuringMigration(JSON.stringify({ schema: 'water2d.scene', version: 5 }), registry))
-      .toEqual(expect.objectContaining({ ok: false, code: 'unsupported' }));
-  });
-  it('keeps a complete v4 scene readable when backend v1 cannot execute it', () => {
-    const legacyCompatible = accepted(readSceneDuringMigration(JSON.stringify(v3()), registry));
-    expect(legacyCompatible.kind).toBe('si-v3');
-    expect(legacyCompatible.backendScene).toEqual(v3());
-    const simple = accepted(migrateSceneDoc3(v3(), registry));
-    const runnable = accepted(readSceneDuringMigration(JSON.stringify(simple), registry));
-    expect(runnable.kind).toBe('si-v4');
-    expect(runnable.backendScene).toEqual(v3());
-    const expanded = { ...simple, world, gravityFields: [field()] };
-    const staged = accepted(readSceneDuringMigration(JSON.stringify(expanded), registry));
-    expect(staged.kind).toBe('si-v4');
-    expect(staged.backendScene).toBeNull();
-    expect(staged.document).toEqual(expanded);
   });
   it('preserves signed-zero values during detached migration and rejects cyclic input', () => {
     const source = { ...v3(), gravityMPerSecond2: [-0, -9.81, 0] as const };

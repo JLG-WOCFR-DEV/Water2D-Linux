@@ -1,3 +1,0 @@
-[portly] starting: /Users/legoussejerome/.nvm/versions/node/v22.23.2/bin/node scripts/quality-qualification.mjs --base http://127.0.0.1:5194 --output benchmarks/2026-09-08-c3/h1-quality-smoke --smoke --renderer hybrid --quality low --fps 60 --chromium "/Users/legoussejerome/Library/Caches/ms-playwright/chromium-1234/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" > /private/tmp/water-h1-smoke.txt 2>&1  (cwd: /Volumes/Dev/Code/Water2D-Linux)
-[portly] process exited (0)
-✓ tmp_b205a5eb succeeded · 139.0s · exit 0

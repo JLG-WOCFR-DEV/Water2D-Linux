@@ -36,7 +36,7 @@ export const loadingCopy = {
   faultTitle: { fr: 'La simulation s\'est arrêtée', en: 'The simulation has stopped' }, // la simulation s'est arrêtée en cours de route
   faultBody: { fr: 'Un souci est survenu pendant la simulation. Vous pouvez réessayer.', en: 'Something went wrong during the simulation. You can try again.' },
   retry: { fr: 'Réessayer', en: 'Try again' },
-  previousVersion: { fr: 'Ancienne version', en: 'Previous version' }, // lien vers l'atelier actuel (ancienne version)
+  backToExperiences: { fr: 'Retour aux expériences', en: 'Back to experiences' },
 } as const satisfies Record<string, I18n>;
 
 /** Accueil par expériences (V2-17). */
@@ -51,7 +51,6 @@ export const playCopy = {
   scienceToggle: { fr: 'Voir l\'explication scientifique', en: 'Show the scientific explanation' }, // afficher l'explication scientifique d'une carte
   sourcesLabel: { fr: 'Sources', en: 'Sources' }, // libellé de la liste des sources
   backToExperiences: { fr: 'Retour aux expériences', en: 'Back to experiences' },
-  previousVersion: { fr: 'Ancienne version', en: 'Previous version' }, // lien discret vers l'ancienne version
   toolsLabel: { fr: 'Outils :', en: 'Tools:' }, // « Outils : » avant la liste
   toolStir: { fr: 'Agiter', en: 'Stir' },
   toolGrab: { fr: 'Saisir', en: 'Grab' },

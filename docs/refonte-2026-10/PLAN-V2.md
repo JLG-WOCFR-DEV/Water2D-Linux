@@ -1,5 +1,9 @@
 # Plan V2 — Water2D jouable
 
+> **17 octobre 2026 :** ce plan n'est plus la file de travail. Il reste la référence des tranches, du contenu et des
+> tolérances (§6). La file est le [plan du bilan du 17 octobre](bilan-2026-10-17.md#8-plan-proposé) ; les règles sont le
+> [cadre v4](agents/CADRE.md).
+
 Version 1, 13 octobre 2026. **File de travail active.** Remplace l'ordre de
 travail de [PLAN-CODEX](PLAN-CODEX.md) ; ses contrats d'interface (§5) et ses
 règles d'engagement (§0.1) restent en vigueur, sauf la politique de preuve,
@@ -56,7 +60,7 @@ modèles : [agents/CADRE.md](agents/CADRE.md).
 
 **16 octobre :** l'utilisateur confie **toutes** les missions à Codex, y compris le chemin critique (solveur, corps,
 surface, optique, caustiques, matières, API). Claude écrit les fiches, revoit et fusionne. La file complète est détaillée,
-fiche par fiche, dans la [roadmap Codex](agents/ROADMAP-CODEX.md), issue du [bilan du 16 octobre](bilan-2026-10-16.md) ; ses
+fiche par fiche, dans la [roadmap Codex](../archive/ROADMAP-CODEX-2026-10-16.md), issue du [bilan du 16 octobre](bilan-2026-10-16.md) ; ses
 fiches précisent ou découpent les missions de ce plan et font foi pour Codex. La colonne « Claude » du tableau ci-dessus
 désigne désormais le **réviseur** de ces missions.
 

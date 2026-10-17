@@ -11,7 +11,7 @@ export interface LoadingProps {
   /** false when navigator.gpu is absent: renders the GPU-unavailable state directly. */
   readonly gpuAvailable: boolean;
   readonly onRetry: () => void;
-  readonly previousHref: string;
+  readonly backHref: string;
   readonly posterUrl?: string | null;
 }
 
@@ -90,7 +90,7 @@ export function Loading(props: LoadingProps): VNode | null {
       h('section', { class: 'loading-panel', 'aria-labelledby': 'loading-gpu-title' },
         h('h1', { id: 'loading-gpu-title', tabIndex: -1 }, localized(loadingCopy.gpuUnavailableTitle)),
         h('p', null, localized(loadingCopy.gpuUnavailableBody)),
-        h('a', { class: 'ui-button ui-secondary', href: props.previousHref }, localized(loadingCopy.previousVersion)))) as VNode;
+        h('a', { class: 'ui-button ui-secondary', href: props.backHref }, localized(loadingCopy.backToExperiences)))) as VNode;
   }
   if (view.kind === 'fault') {
     return h('div', { class: 'loading-view', style: background },
@@ -99,7 +99,7 @@ export function Loading(props: LoadingProps): VNode | null {
         h('p', null, localized(loadingCopy.faultBody)),
         h('div', { class: 'loading-actions' },
           h('button', { class: 'ui-button ui-primary', type: 'button', onClick: props.onRetry }, localized(loadingCopy.retry)),
-          h('a', { class: 'ui-button ui-secondary', href: props.previousHref }, localized(loadingCopy.previousVersion))))) as VNode;
+          h('a', { class: 'ui-button ui-secondary', href: props.backHref }, localized(loadingCopy.backToExperiences))))) as VNode;
   }
   return h('div', { class: 'loading-view', style: background },
     h('section', { class: 'loading-panel', 'aria-labelledby': 'loading-title' },

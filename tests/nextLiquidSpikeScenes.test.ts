@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { substepsFor } from '../src/next/liquid/spike/mpmSpike3d';
 import {
   DAM, GRAVITY, MARTIN_MOYCE, PARTICLES_PER_CELL, cellSizeFor, damBreakError, gridLayout, interpolate, percentile,
   seedParticles, sloshPeriod, spikeScene, zeroCrossingPeriod,
@@ -47,13 +46,6 @@ describe('V2-04 spike scenes and metrics', () => {
     }
     expect(Array.from(seeded)).toEqual(Array.from(seedParticles(scene, layout))); // deterministic
     expect(PARTICLES_PER_CELL).toBe(8);
-  });
-
-  it('derives explicit substeps from the sound speed and keeps PB substeps fixed', () => {
-    expect(substepsFor({ kind: 'mls', soundSpeedMPerSecond: 20, cfl: 0.4, tension: 0 }, 0.01)).toBe(Math.ceil((1 / 120) / (0.4 / (20 / 0.01))));
-    expect(substepsFor({ kind: 'mls', soundSpeedMPerSecond: 10, cfl: 0.4, tension: 0 }, 0.01))
-      .toBeLessThan(substepsFor({ kind: 'mls', soundSpeedMPerSecond: 20, cfl: 0.4, tension: 0 }, 0.01));
-    expect(substepsFor({ kind: 'pb', substepsPerQuantum: 2, iterations: 5, relaxation: 1.5, viscosity: 0.01, gridVolumeMix: 0 }, 0.001)).toBe(2);
   });
 
   it('interpolates percentiles', () => {

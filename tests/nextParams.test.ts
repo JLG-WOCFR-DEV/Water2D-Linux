@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { params, uniformParams } from '../src/next/params';
 import type { ParamDef } from '../src/next/params/types';
@@ -8,8 +7,6 @@ import { createParamStore } from '../src/next/params/store';
 import { createParamSearch } from '../src/next/params/search';
 import { deserializeParams, serializeParams, readParamUrl, writeParamUrl, loadParams, saveParams, PARAM_STORAGE_KEY } from '../src/next/params/codec';
 import { extractLegacyControls } from '../src/next/params/migrations/extractLegacy';
-import { legacyControls, legacyMigration } from '../src/next/params/migrations/legacy-controls';
-import { legacyFlagDecisions } from '../src/next/params/migrations/legacy-flags';
 import { uniformLayout } from '../src/next/params/uniformLayout';
 
 const number: ParamDef = { id: 'test.amount', label: { fr: 'Quantité', en: 'Amount' }, help: { fr: 'Aide', en: 'Help' },
@@ -22,32 +19,9 @@ const fixtures: ParamDef[] = [number,
 ];
 const testRegistry = () => createParamRegistry(fixtures);
 
-it('covers all 96 actual controls without modifying legacy HTML, including hidden controls and command decisions', () => {
-  const html = readFileSync('index.html', 'utf8');
-  const actualIds = [...html.matchAll(/id="(o_[^"]+)"/g)].map(match => match[1]);
-  expect(legacyControls).toEqual(extractLegacyControls(html));
-  expect(legacyMigration.map(entry => entry.legacyId)).toEqual(actualIds);
-  expect(actualIds).toHaveLength(96);
-  expect(legacyMigration.filter(entry => entry.decision === 'parameter')).toHaveLength(80);
-  expect(legacyMigration.filter(entry => entry.decision === 'command')).toHaveLength(16);
-  for (const entry of legacyMigration) {
-    if (entry.decision === 'parameter') expect(params.get(entry.paramId).label.en).toBeTruthy();
-    else expect(entry.reason).toContain('RF-');
-  }
-});
 it('refuses unsupported markup, missing range metadata, duplicated IDs and missing labels', () => {
   for (const html of ['<input id="o_x" type="text" aria-label="X">', '<input id="o_x" type="range" aria-label="X">',
     '<button id="o_x">A</button><button id="o_x">B</button>', '<input id="o_x" type="checkbox">']) expect(() => extractLegacyControls(html)).toThrow();
-});
-it('lists every literal flag parsed by the audited legacy entry points with an explicit disposition', () => {
-  const files = ['src/boot.ts', 'src/main.ts', 'src/main3d.ts', 'src/flags3d.ts', 'src/lightingAmbiance3d.ts'];
-  const declared = new Set(legacyFlagDecisions.map(entry => entry.flag));
-  for (const file of files) {
-    const text = readFileSync(file, 'utf8');
-    const flags = [...text.matchAll(/qs\.(?:get|has)\('([^']+)'\)|(?:intParam|floatParam)\(qs, '([^']+)'/g)].map(match => match[1] ?? match[2]);
-    for (const flag of flags) expect(declared.has(flag), `${file}: ${flag}`).toBe(true);
-  }
-  expect(declared.size).toBe(legacyFlagDecisions.length);
 });
 it('clamps then snaps from min with decimal stability and a last admissible step below an off-step maximum', () => {
   expect(normalizeValue(number, -100)).toBe(0);

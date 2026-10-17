@@ -1,11 +1,6 @@
 import { expect, it } from 'vitest';
-import { navigationIndex, parseNumberDraft, useNextRoute } from '../src/next/ui/navigation';
+import { navigationIndex, parseNumberDraft } from '../src/next/ui/navigation';
 
-it('keeps the historical route by default and recognizes only the next opt-in/styleguide', () => {
-  expect(useNextRoute('', '')).toBe(false); expect(useNextRoute('?engine=pbf', '')).toBe(false);
-  expect(useNextRoute('?engine=next', '')).toBe(true); expect(useNextRoute('', '#/styleguide')).toBe(true);
-  expect(useNextRoute('', '#/other')).toBe(false);
-});
 it('wraps composite navigation and leaves Tab/typing to native controls', () => {
   expect(navigationIndex('ArrowRight', 5, 6)).toBe(0); expect(navigationIndex('ArrowLeft', 0, 6)).toBe(5);
   expect(navigationIndex('Home', 4, 6)).toBe(0); expect(navigationIndex('End', 0, 6)).toBe(5);

@@ -14,6 +14,3 @@ export function parseNumberDraft(draft: string, locale: 'fr' | 'en'): number | n
   if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(canonical)) return null;
   const number = Number(canonical); return Number.isFinite(number) ? number : null;
 }
-export function useNextRoute(search: string, hash: string): boolean {
-  return new URLSearchParams(search).get('engine') === 'next' || hash === '#/styleguide';
-}

@@ -1,3 +1,0 @@
-run 1: completed p95 62.20ms, 17.47fps, budget FAIL
-run 2: completed p95 65.60ms, 17.57fps, budget FAIL
-run 3: completed p95 52.90ms, 21.98fps, budget FAIL

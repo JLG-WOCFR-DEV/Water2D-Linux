@@ -1,5 +1,0 @@
-c9745184e580981e8e61531446396f88f08b4f3c8170cc146102b37f97106bf0  src/main3d.ts
-352147b323804a3acf0e58a35c00b43755c427806da0ca10be382dc385513463  tests/sceneVisible3d.test.ts
-2a269c4a9a43a0badabe70f6ffa52e54860ff3bcf2ec66740eacf36772e30c68  tests/keyboardMap.test.ts
-3960403af0f9cd990fe471ae50d24dc3a08b8bce063650f1b72699a7eb59ca8a  docs/contracts/scene-summary-u2-v1.md
-8770632a6c22759b78d30e9f95babdd346e588afb74eef95319d29e025a87f1c  docs/reviews/2026-09-16-u2-summary/capture-u2-ui.mjs

@@ -1,3 +1,0 @@
-[portly] starting: /Users/legoussejerome/.grok/bin/grok --cwd /private/tmp/water2d-grok-ui-batch-20260925 --tools "" --deny "*" --permission-mode dontAsk --no-subagents --disable-web-search --verbatim --max-turns 1 --output-format streaming-json --prompt-file /private/tmp/water2d-grok-ui-batch-20260925/prompt.txt > /private/tmp/water2d-grok-ui-batch-20260925/events.jsonl 2> /private/tmp/water2d-grok-ui-batch-20260925/stderr.log  (cwd: /private/tmp/water2d-grok-ui-batch-20260925)
-[portly] process exited (0)
-✓ tmp_abe83969 succeeded · 243.0s · exit 0

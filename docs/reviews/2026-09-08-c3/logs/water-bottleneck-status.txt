@@ -1,3 +1,0 @@
-[portly] starting: /Users/legoussejerome/.nvm/versions/node/v22.23.2/bin/node /private/tmp/water-bottleneck.mjs > /private/tmp/water-bottleneck.txt 2>&1  (cwd: /Volumes/Dev/Code/Water2D-Linux)
-[portly] process exited (1)
-✕ tmp_5f6b0a28 failed · 24.0s · exit 1

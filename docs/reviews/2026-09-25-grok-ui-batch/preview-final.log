@@ -1,8 +1,0 @@
-[portly] starting: npm run preview -- --host 127.0.0.1 --port 4296 --strictPort  (cwd: /Volumes/Dev/Code/Water2D-Linux)
-npm notice run water2d@1.0.0 preview
-npm notice run vite preview --host 127.0.0.1 --port 4296 --strictPort
-  ➜  Local:   http://127.0.0.1:4296/
-  ➜  press h + enter to show help
-[portly] stopping (SIGTERM to process group 2342)
-⠙[portly] process exited (143)
-✕ tmp_f172e412 failed · 321.0s · exit 143

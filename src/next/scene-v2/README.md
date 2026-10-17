@@ -5,8 +5,7 @@
 The frozen `SceneDoc3`, `SimBackend`, `ToolContext` and snapshots v1 stay intact.
 `SCENE_DOCUMENT_GPU_SUPPORT` is `not-connected` for the product backend: these
 documents cannot yet initialize `SimBackendV2`, preserve overflow water in the
-app or drive its forces. The bounded [MPM session pilot](../mpm/exteriorSession3d.ts)
-can start from explicit initial fluid regions or a v2 checkpoint on GPU.
+app or drive its forces. The product APIC backend (`src/next/liquid/`) reads `SceneDoc4` directly.
 
 `backend.ts` now defines a separate `SimBackendV2` with `contractVersion: 2`.
 It retains the v1 time and command shapes but takes `SceneDoc4` for init/reset
@@ -27,8 +26,7 @@ V4 also admits an `orthographic-xy` camera for 2D scenes, with a center and
 vertical span in SI. It does not change the frozen v1 perspective camera. The
 codec rejects XY optics in 3D and a center outside the XY plane. V1 projection
 refuses any orthographic camera even if all world and gravity fields are v1
-compatible; a v2 checkpoint retains it. Legacy canvas size and zoom determine
-the exact SI center/span through `legacySpatial.ts`.
+compatible; a v2 checkpoint retains it.
 
 `world.bounds` includes `tank.bounds`; both use XY/z=0 in 2D, XYZ in 3D.
 The world has an intended closed outer boundary, independent of the tank lid.
@@ -66,7 +64,7 @@ fields and excluded target categories also produce zero.
 An optional `initialFluidRegions` array now records physical initial volumes
 without selecting a particle count. Each nonoverlapping box references a fluid
 material and stores an initial velocity and dye state. Old v4 files omit it and
-remain unchanged. The [deterministic 3D seed](../mpm/initialFluidSeed3d.ts)
+remain unchanged. The APIC seed (`liquid/apic/layout.ts`)
 uses backend-selected spacing and preserves the prescribed volume and mass
 within an explicit f32 admission tolerance; it refuses capacity truncation.
 This is a continuum initial condition, not an initialized GPU backend, an
@@ -96,28 +94,9 @@ without inventing a lid. Expanded bounds, a lid and exterior collider
 classification require an explicit `world` argument. There is
 no downgrade that could silently discard exterior/fields.
 
-The transitional reader `readSceneDuringMigration` opens v0/v1 files with the
-historical parser **read-only**, retaining the exact source text and keeping
-them assigned to the historical engine. V3 files are admitted for backend v1;
-v4 files retain their complete v4 document. `projectSceneDoc4ToV3` supplies a
-detached v3 copy only when the world exactly equals the tank, its top is open,
-and exterior collider IDs and gravity fields are empty. A disabled field still
-prevents projection because saving it as v3 would lose that future setting.
-Otherwise the v4 scene stays readable with `backendScene: null`; it is never
-silently truncated. This is a read/compatibility API, not a UI import or a
-simulation backend. Tests cover the three historical example files and v3/v4
-transitions. Earlier versions are not converted to SI: their explicit scale,
-materials/body semantics, full library migration, compressed sharing and
-storage integration remain RF-14 work.
-
-The [legacy spatial adapter](../../../docs/refonte-2026-10/rf14-legacy-spatial-calibration.md)
-requires an explicit historical canvas size in 2D and scale in all modes. It
-converts geometry and saved 2D/3D cameras only; it never publishes a complete v4
-document or guesses fluid initialization, mass, gravity or photometry.
-`legacyWaterSeed.ts` separately reproduces the historical initial particle
-count **when these settings are passed directly to the historical spawn**
-using explicit runtime count/fill,
-device capacity and (for 2D) canvas
-dimensions. The count can be clipped by the tank lattice; it is not an SI
-volume, surface height or reconstructable particle snapshot. The historical UI
-range may normalize imported values separately.
+`projectSceneDoc4ToV3` supplies a detached v3 copy only when the world exactly
+equals the tank, its top is open, and exterior collider IDs and gravity fields
+are empty; otherwise the v4 scene is never silently truncated. The historical
+readers and adapters for v0/v1 files (`transition.ts`, `legacySpatial.ts`,
+`legacyWaterSeed.ts`) were removed with the historical engine on 17 October 2026;
+they remain at tag `legacy-final`.

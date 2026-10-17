@@ -321,5 +321,5 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
       returnFocus: () => canvas.current },
       mobile && selectedId && h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending })),
     runtime && status?.phase !== 'ready' && h(Loading, { source: runtime, gpuAvailable: !!navigator.gpu,
-      onRetry: () => setRetry(value => value + 1), previousHref: '/' }));
+      onRetry: () => setRetry(value => value + 1), backHref: '#/play' }));
 }

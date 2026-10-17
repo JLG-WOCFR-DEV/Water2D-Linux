@@ -57,6 +57,5 @@ export function PlayHome({ focusId = null }: { readonly focusId?: string | null 
     h('section', { class: 'play-section', 'aria-labelledby': 'play-available' }, h('h2', { id: 'play-available' }, text(playCopy.sectionAvailable)),
       h(ExperienceGrid, { definitions: sections.playable, focusId })),
     h('section', { class: 'play-section', 'aria-labelledby': 'play-soon' }, h('h2', { id: 'play-soon' }, text(playCopy.sectionSoon)),
-      h(ExperienceGrid, { definitions: sections.soon, focusId })),
-    h('a', { class: 'play-previous-version', href: '/' }, text(playCopy.previousVersion)));
+      h(ExperienceGrid, { definitions: sections.soon, focusId })));
 }

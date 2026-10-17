@@ -19,7 +19,7 @@ export function loadExperiences(): readonly ExperienceDef[] {
   return result.value;
 }
 
-export function experienceRuntime(definition: ExperienceDef): 'apic' | 'legacy' | null {
+export function experienceRuntime(definition: ExperienceDef): 'apic' | null {
   return runtimeFor(definition.requires);
 }
 

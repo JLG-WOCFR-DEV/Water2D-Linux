@@ -20,10 +20,10 @@ export function Styleguide() {
   const locale = ui.params.locale.value;
   return h('main', { class: 'ui-guide', id: 'main', tabIndex: -1 },
     h('header', { class: 'ui-guide-header' }, h('div', null,
-      h('a', { href: '/?engine=next', class: 'ui-brand' }, h(Icon, { name: 'waves' }), 'Water2D'),
+      h('a', { href: '/#/play', class: 'ui-brand' }, h(Icon, { name: 'waves' }), 'Water2D'),
       h('h1', null, say('Composants de l’atelier', 'Workshop components')),
       h('p', null, say('Des prises simples autour de l’eau. Essayez les états, le clavier et la saisie précise.', 'Simple controls around the water. Try states, keyboard navigation and precise input.'))),
-    h('div', { class: 'ui-stack' }, h(Preferences, null), h('a', { class: 'ui-button ui-quiet', href: '/?engine=next' }, say('Ouvrir l’atelier', 'Open workshop')))),
+    h('div', { class: 'ui-stack' }, h(Preferences, null), h('a', { class: 'ui-button ui-quiet', href: '/#/play' }, say('Ouvrir l’atelier', 'Open workshop')))),
     h(Specimen, { title: say('Couleurs et surfaces', 'Colors and surfaces'), description: say('Un accent aquatique. Des panneaux opaques pour garder les textes lisibles.', 'One aquatic accent. Opaque panels keep text readable.') },
       h('ul', { class: 'ui-palette' }, [
         ['--ui-bg', say('Fond', 'Background')], ['--ui-surface', say('Surface', 'Surface')], ['--ui-text', say('Texte', 'Text')],
@@ -63,7 +63,7 @@ export function Styleguide() {
     h(Specimen, { title: say('Panneaux et messages', 'Panels and messages'), description: say('Échap ferme les superpositions. Un dialogue conserve le focus, puis le rend à son déclencheur.', 'Escape closes overlays. A dialog contains focus, then returns it to its trigger.') },
       h('div', { class: 'ui-stack' }, h('div', { class: 'ui-row' },
         h(Popover, { label: say('Menu Scène', 'Scene menu') },
-          h('a', { href: '/?engine=next', class: 'ui-button ui-quiet' }, say('Ouvrir l’atelier', 'Open workshop')),
+          h('a', { href: '/#/play', class: 'ui-button ui-quiet' }, say('Ouvrir l’atelier', 'Open workshop')),
           h('button', { type: 'button', class: 'ui-button ui-quiet', 'data-close-popover': true, onClick: () => notify(say('Copie de démonstration prête.', 'Demo copy ready.')) }, say('Dupliquer la démo', 'Duplicate demo'))),
         h(Button, { onClick: () => setDialog(true) }, say('Ouvrir le dialogue', 'Open dialog')),
         h(Button, { onClick: () => setSheet(true) }, say('Ouvrir la feuille', 'Open bottom sheet')),
