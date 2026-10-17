@@ -1,6 +1,7 @@
 import { ApicSim3d, BODY_SURFACE_SAMPLES, PARTICLE_STRIDE_BYTES, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
 import { DEFAULT_TIER, TIERS, type ApicTier } from '../liquid/apic/layout';
 import { chooseTier } from '../liquid/tier';
+import { APIC_TRANSPORT_MODELS, type ApicTransportModel } from '../liquid/apic/transport';
 import { productBaseScene } from '../liquid/productTank';
 import { remotePhiSurface, submergedSphereVolume, voxelVolumeDiagnostic } from '../liquid/apic/bodyGeometry';
 import { interpolate, MARTIN_MOYCE, percentile, sloshPeriod, zeroCrossingPeriod } from '../liquid/spike/scenes';
@@ -14,8 +15,10 @@ function measurementTier(count: number): ApicTier {
   const phiRadiusCells = Number(params.get('phi') ?? DEFAULT_TIER.phiRadiusCells ?? 0.55);
   const flipRatio = Number(params.get('flip') ?? DEFAULT_TIER.flipRatio ?? 0);
   const surfaceFlipRatio = Number(params.get('surfaceFlip') ?? DEFAULT_TIER.surfaceFlipRatio ?? flipRatio);
+  const transportModel = params.get('transport') ?? DEFAULT_TIER.transportModel ?? 'particle-euler';
+  if (!APIC_TRANSPORT_MODELS.includes(transportModel as ApicTransportModel)) throw new Error('Invalid transport model');
   if (!Number.isSafeInteger(pressureSweeps) || pressureSweeps <= 0 || !Number.isFinite(phiRadiusCells) || phiRadiusCells <= 0 || ![flipRatio, surfaceFlipRatio].every(value => Number.isFinite(value) && value >= 0 && value <= 1)) throw new Error('Invalid measurement tier');
-  return { ...DEFAULT_TIER, targetParticles: count, bodyForceModel: model, pressureSweeps, phiRadiusCells, flipRatio, surfaceFlipRatio };
+  return { ...DEFAULT_TIER, targetParticles: count, bodyForceModel: model, pressureSweeps, phiRadiusCells, flipRatio, surfaceFlipRatio, transportModel: transportModel as ApicTransportModel };
 }
 
 async function advance(device: GPUDevice, sim: ApicSim3d, quanta: number) {

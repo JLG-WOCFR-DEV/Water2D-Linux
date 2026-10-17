@@ -2,6 +2,7 @@ import shader from './apic3d.wgsl?raw';
 import { refusal, success, type Result, type Vec3 } from '../../contracts/common';
 import type { SceneDoc4 } from '../../scene-v2/types';
 import { DEFAULT_TIER, PARTICLES_PER_CELL, apicLayout, seedParticles, toCells, type ApicLayout, type ApicTier } from './layout';
+import { packApicOptions } from './transport';
 import type { SurfaceHeightView } from '../../render/core/surfaceMetrics';
 export type { SurfaceHeightView } from '../../render/core/surfaceMetrics';
 
@@ -145,7 +146,7 @@ export class ApicSim3d {
       f.set([this.dtSubstep, FIXED_POINT_SCALE, PARTICLES_PER_CELL, this.tier.phiRadiusCells ?? PHI_RADIUS_CELLS], 12);
       f.set([...this.gravityCells, 0], 16);
       f.set([SOR_OMEGA, MAX_SPEED_M_PER_S / dxMetres, this.tier.flipRatio ?? 0, this.tier.surfaceFlipRatio ?? this.tier.flipRatio ?? 0], 20);
-      u.set([colour, impulseCount, this.bodySlots, this.tier.bodyForceModel === 'surface' ? 1 : 0], 24);
+      u.set([colour, impulseCount, this.bodySlots, packApicOptions(this.tier.bodyForceModel === 'surface', this.tier.transportModel)], 24);
       this.device.queue.writeBuffer(this.params[colour], 0, data);
     }
   }

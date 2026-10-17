@@ -17,7 +17,7 @@ struct Params {
   sim: vec4f,      // dt s, fixed-point scale, rest density (particles/cell), particle radius for phi (cells)
   gravity: vec4f,  // xyz cells/s^2
   solver: vec4f,   // SOR omega, max speed cells/s, interior FLIP ratio, surface FLIP ratio
-  flags: vec4u,    // red/black colour (2 = extension init), impulse count, body slots, surface force model
+  flags: vec4u,    // colour (2 = extension init), impulse count, body slots, force bit 0 / transport bits 1..3
 }
 // Rigid sphere (V2-12). Cells and cells/s; k = water mass of one cell / body mass, so a = k * sum(p n) (+ gravity).
 struct Body {
@@ -285,6 +285,86 @@ fn surfaceFlipWeight(c: vec3i) -> f32 {
   return weight;
 }
 
+// Marker transport is separate from APIC/FLIP momentum. Degree (2,1,1) per MAC component
+// commutes with the discrete divergence on a complete field (CPU oracle: transport.ts).
+fn markerVelocity(x: vec3f, model: u32) -> vec3f {
+  var velocity = vec3f(0.0);
+  for (var a = 0; a < 3; a++) {
+    if (model == 3u) {
+      let cell = vec3i(floor(x));
+      let right = cell + axisCell(a);
+      if (insideFace(cell) && insideFace(right)) {
+        velocity[a] = mix(faceVel[faceIndex(cell)][a], faceVel[faceIndex(right)][a], fract(x[a]));
+      }
+      continue;
+    }
+    var W = weights(x + 0.5 * axisUnit(a));
+    var extent = vec3i(3);
+    if (model == 2u) {
+      let base = floor(x - 0.5);
+      let f = x - 0.5 - base;
+      for (var b = 0; b < 3; b++) { if (b != a) {
+        W.base[b] = i32(base[b]);
+        W.w[0][b] = 1.0 - f[b]; W.w[1][b] = f[b]; W.w[2][b] = 0.0;
+        extent[b] = 2;
+      } }
+    }
+    for (var i = 0; i < extent.x; i++) { for (var j = 0; j < extent.y; j++) { for (var k = 0; k < extent.z; k++) {
+      let n = W.base + vec3i(i, j, k);
+      if (!insideFace(n)) { continue; }
+      // Missing faces are explicitly zero; renormalising would destroy the compatible basis.
+      velocity[a] += W.w[i].x * W.w[j].y * W.w[k].z * faceVel[faceIndex(n)][a];
+    } } }
+  }
+  let speed = length(velocity);
+  if (speed > P.solver.y) { velocity *= P.solver.y / speed; }
+  return velocity;
+}
+
+// Exact flow of the separable affine velocity inside each MAC cell. The normal component
+// is continuous at a shared face; tangential jumps are handled at the calculated exit time.
+fn advanceMacCell(start: vec3f) -> vec3f {
+  var x = start;
+  var cell = vec3i(floor(start));
+  var remaining = P.sim.x;
+  for (var segment = 0; segment < 32; segment++) {
+    if (remaining <= 0.0) { return x; }
+    if (!insideFace(cell)) { return x; }
+    let low = faceVel[faceIndex(cell)].xyz;
+    var slope = vec3f(0.0);
+    for (var a = 0; a < 3; a++) {
+      let right = cell + axisCell(a);
+      if (insideFace(right)) { slope[a] = faceVel[faceIndex(right)][a] - low[a]; }
+    }
+    let velocity = low + slope * (x - vec3f(cell));
+    var time = remaining;
+    var crossed = -1;
+    for (var a = 0; a < 3; a++) {
+      if (abs(velocity[a]) < 1e-8) { continue; }
+      let faceCoordinate = f32(cell[a]) + select(0.0, 1.0, velocity[a] > 0.0);
+      let distance = faceCoordinate - x[a];
+      let ratio = slope[a] * distance / velocity[a];
+      if (ratio <= -1.0) { continue; }
+      var exit = distance / velocity[a] * (1.0 + ratio * (-0.5 + ratio * (1.0 / 3.0 - 0.25 * ratio)));
+      if (abs(ratio) >= 0.01) { exit = log(1.0 + ratio) / slope[a]; }
+      if (exit >= -1e-7 && exit < time) { time = max(0.0, exit); crossed = a; }
+    }
+    for (var a = 0; a < 3; a++) {
+      let z = slope[a] * time;
+      var integral = time * (1.0 + z * (0.5 + z * (1.0 / 6.0 + z / 24.0)));
+      if (abs(z) >= 0.01) { integral = (exp(z) - 1.0) / slope[a]; }
+      x[a] += velocity[a] * integral;
+    }
+    remaining -= time;
+    if (crossed < 0) { return x; }
+    let direction = select(-1, 1, velocity[crossed] > 0.0);
+    x[crossed] = f32(cell[crossed]) + select(0.0, 1.0, direction > 0);
+    cell[crossed] += direction;
+  }
+  // The CPU reference throws on this same invalid substep; never silently drop remaining time.
+  return vec3f(bitcast<f32>(0x7fc00000u | P.flags.w));
+}
+
 @compute @workgroup_size(WG)
 fn g2p(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w) { return; }
@@ -321,6 +401,18 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
   let cell = vec3i(floor(p.pos.xyz));
   if (insideCells(cell)) { p.pos.w = f32(atomicLoad(&cellCount[cellIndex(cell)])) / P.sim.z; }
   var x = p.pos.xyz + v * P.sim.x;
+  let transport = P.flags.w >> 1u;
+  if (transport == 4u) {
+    x = advanceMacCell(p.pos.xyz);
+    let displacement = x - p.pos.xyz;
+    let distance = length(displacement);
+    let limit = P.solver.y * P.sim.x;
+    if (distance > limit) { x = p.pos.xyz + displacement * (limit / distance); }
+  } else if (transport != 0u) {
+    let first = markerVelocity(p.pos.xyz, transport);
+    let midpoint = clampInside(p.pos.xyz + 0.5 * P.sim.x * first);
+    x = p.pos.xyz + P.sim.x * markerVelocity(midpoint, transport);
+  }
   for (var i = 0u; i < P.flags.z; i++) {
     let b = bodies[i];
     if (b.velocity.w < 0.5) { continue; }
@@ -443,7 +535,7 @@ fn integrateBodies() {
   for (var i = 0u; i < P.flags.z; i++) {
     var b = bodies[i];
     var force = vec3f(f32(atomicLoad(&bodyForces[i * 4u])), f32(atomicLoad(&bodyForces[i * 4u + 1u])), f32(atomicLoad(&bodyForces[i * 4u + 2u]))) / 256.0;
-    if (P.flags.w == 1u) { force = bodySurfaceForce[i].xyz; }
+    if ((P.flags.w & 1u) == 1u) { force = bodySurfaceForce[i].xyz; }
     bodyForceLast[i] = vec4f(force, 0.0);
     for (var a = 0u; a < 3u; a++) { atomicStore(&bodyForces[i * 4u + a], 0); }
     if (b.velocity.w < 0.5) { continue; }
