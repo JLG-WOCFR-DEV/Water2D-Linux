@@ -10,6 +10,10 @@ import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
 const pageName = 'apicCheck';
 const global = '__apicCheck';
 const args = process.argv.slice(2);
+const captureIndex = args.indexOf('--capture');
+const capture = captureIndex === -1 ? null : args[captureIndex + 1];
+if (captureIndex !== -1 && !capture) { console.error('--capture requires a PNG path'); process.exit(2); }
+if (captureIndex !== -1) args.splice(captureIndex, 2);
 const baseIndex = args.indexOf('--base');
 const base = baseIndex === -1 ? 'http://127.0.0.1:4186' : args[baseIndex + 1];
 if (!base || !/^https?:\/\//.test(base)) { console.error('--base requires an HTTP(S) URL'); process.exit(2); }
@@ -28,6 +32,7 @@ try {
   await page.goto(`${base.replace(/\/$/, '')}/src/next/dev/${pageName}.html?${query}`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(name => !!window[name], global, { timeout: Number(timeout) * 1000 });
   const result = await page.evaluate(name => window[name], global);
+  if (capture) await page.screenshot({ path: capture, fullPage: true });
   writeFileSync(output, JSON.stringify({ query, result, errors }));
   console.log(`${result.status} · ${result.results?.length ?? 0} runs · ${errors.length} page errors → ${output}`);
   process.exitCode = result.status === 'done' && !errors.length ? 0 : 1;

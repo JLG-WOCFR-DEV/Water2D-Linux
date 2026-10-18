@@ -49,6 +49,8 @@ export interface InitialFluidRegion {
   readonly velocityMPerSecond: Vec3;
   readonly dyeConcentration: number;
   readonly colorLinear: Vec4;
+  /** Sine displacement of the lower horizontal interface with its adjacent region. No change to the free surface. */
+  readonly interfacePerturbation?: { readonly amplitudeMetres: number; readonly wavelengthMetres: number };
 }
 
 /** Version 4 deliberately cannot be passed to the frozen simulation/tools v1 interfaces. */

@@ -43,18 +43,18 @@ describe('API v5 pure input guards', () => {
 });
 
 describe('v5 real runtime publication, without a device', () => {
-  it('keeps mutations unsupported and its event subscription silent before M16/M17/M21', () => {
+  it('keeps pouring unsupported, dye busy until readiness, and events silent', () => {
     const getContext = vi.fn();
     const runtime = new LiquidRuntime({ canvas: { getContext } as unknown as HTMLCanvasElement,
       scene: { fluidMaterials: [] } as unknown as SceneDoc4 });
     expect(runtime.apiVersion).toBe(7);
     expect(runtime.pour(pour)).toMatchObject({ code: 'unsupported', detail: expect.stringContaining('M16') });
     expect(runtime.stopPour('pour-1')).toMatchObject({ code: 'unsupported', detail: expect.stringContaining('M16') });
-    expect(runtime.paintDye(dye)).toMatchObject({ code: 'unsupported', detail: expect.stringContaining('M17') });
+    expect(runtime.paintDye(dye)).toMatchObject({ code: 'busy' });
     const listener = vi.fn(), unsubscribe = runtime.onEvents(listener);
     unsubscribe(); unsubscribe();
     expect(listener).not.toHaveBeenCalled(); expect(getContext).not.toHaveBeenCalled();
-    expect(runtime.status().capabilities).toEqual(['bodies', 'waves', 'gravity-vector', 'gravity-fields', 'shake', 'rotation']);
+    expect(runtime.status().capabilities).toEqual(['bodies', 'waves', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'dye', 'salinity']);
   });
 });
 
