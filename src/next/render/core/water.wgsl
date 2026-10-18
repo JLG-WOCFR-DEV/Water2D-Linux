@@ -30,6 +30,7 @@ struct Frame {
   bodyField: vec4f,   // baked shapes: cells per axis, shape count, extent (radius units), loaded (1/0)
   diffuse: vec4f,     // simulated seconds since the last frame, random seed, capacity, enabled (1/0)
   gravity: vec4f,     // m/s^2
+  tankMotion: vec4f,  // P4: tank offset in the room (m), yaw about its vertical centre line (rad); identity when still
   sh: array<vec4f, 9>,
 }
 
@@ -138,12 +139,25 @@ fn proceduralSky(d: vec3f) -> vec3f {
   let t = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
   return mix(vec3f(0.55, 0.5, 0.45), vec3f(0.75, 0.82, 0.92), t) + vec3f(4.0) * smoothstep(0.92, 0.97, dot(d, normalize(F.sun.xyz)));
 }
-fn environmentRadiance(d: vec3f) -> vec3f {
+// P4: the scene is drawn in the tank's frame (the camera carries the inverse motion), so water, bodies and refraction need
+// no change; the room — panorama, irradiance, sun and table — stays put and is looked up in the world frame.
+fn rotateYaw(v: vec3f, angle: f32) -> vec3f {
+  let c = cos(angle); let s = sin(angle);
+  return vec3f(c * v.x + s * v.z, v.y, -s * v.x + c * v.z);
+}
+fn tankCentre() -> vec3f { return vec3f(0.5 * (F.tankMin.x + F.tankMax.x), 0.0, 0.5 * (F.tankMin.z + F.tankMax.z)); }
+fn toWorldDir(d: vec3f) -> vec3f { return rotateYaw(d, F.tankMotion.w); }
+fn toTankDir(d: vec3f) -> vec3f { return rotateYaw(d, -F.tankMotion.w); }
+fn toWorldPoint(p: vec3f) -> vec3f { return rotateYaw(p - tankCentre(), F.tankMotion.w) + tankCentre() + F.tankMotion.xyz; }
+fn toTankPoint(p: vec3f) -> vec3f { return rotateYaw(p - F.tankMotion.xyz - tankCentre(), -F.tankMotion.w) + tankCentre(); }
+fn environmentRadiance(tankDirection: vec3f) -> vec3f {
+  let d = toWorldDir(tankDirection);
   if (F.eye.w < 0.5) { return proceduralSky(d); }
   let uv = vec2f(0.5 + atan2(d.x, -d.z) / (2.0 * PI), 0.5 - asin(clamp(d.y, -1.0, 1.0)) / PI);
   return textureSampleLevel(environment, linearSampler, uv, 0.0).rgb * F.glass.w;
 }
-fn diffuseLight(n: vec3f) -> vec3f {
+fn diffuseLight(tankNormal: vec3f) -> vec3f {
+  let n = toWorldDir(tankNormal);
   if (F.eye.w < 0.5) { return vec3f(0.6) + vec3f(0.5) * max(dot(n, normalize(F.sun.xyz)), 0.0); }
   return shIrradiance(n) * F.glass.w;
 }
@@ -371,7 +385,7 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f) -> vec3f {
   }
   return colour;
 }
-fn lightDirection() -> vec3f { return normalize(F.sun.xyz); }
+fn lightDirection() -> vec3f { return toTankDir(normalize(F.sun.xyz)); } // tank frame
 // Closed-form cosine-weighted solid angle of the tank box seen from a table point: soft contact shadow.
 fn boxPlaneOcclusion(receiver: vec3f, lo: vec3f, hi: vec3f) -> f32 {
   var corners: array<vec3f, 8>;
@@ -395,21 +409,24 @@ fn boxPlaneOcclusion(receiver: vec3f, lo: vec3f, hi: vec3f) -> f32 {
   return clamp(-integral / 6.283185307179586, 0.0, 1.0);
 }
 // Table top (textured within its extent) or the environment.
-fn outside(origin: vec3f, direction: vec3f) -> vec3f {
+fn outside(tankOrigin: vec3f, tankDirection: vec3f) -> vec3f {
   let tableY = F.tankMin.y - F.tankMin.w;
+  let origin = toWorldPoint(tankOrigin);
+  let direction = toWorldDir(tankDirection);
   if (direction.y < -1e-4) {
     let t = (tableY - origin.y) / direction.y;
     let p = origin + direction * t;
     if (t > 0.0 && all(abs(p.xz) <= F.table.xy)) {
       var albedo = vec3f(0.45, 0.32, 0.2);
       if (F.table.z > 0.5) { albedo = textureSampleLevel(tableAlbedo, linearSampler, vec2f(0.5 + p.x / (2.0 * F.table.x), 0.5 + p.z / (2.0 * F.table.y)), 0.0).rgb; }
-      let shadow = (1.0 - F.table.w * boxPlaneOcclusion(p, outerLo(), outerHi())) * mix(0.35, 1.0, bodyShadow(p, lightDirection()));
+      let receiver = toTankPoint(p); // the tank and its objects cast their shadows in the tank's frame
+      let shadow = (1.0 - F.table.w * boxPlaneOcclusion(receiver, outerLo(), outerHi())) * mix(0.35, 1.0, bodyShadow(receiver, lightDirection()));
       let up = vec3f(0.0, 1.0, 0.0);
       let gloss = dielectricFresnel(-direction.y, 1.0, 1.5) * 0.6;
-      return albedo * diffuseLight(up) * shadow * (1.0 - gloss) + environmentRadiance(reflect(direction, up)) * gloss;
+      return albedo * diffuseLight(toTankDir(up)) * shadow * (1.0 - gloss) + environmentRadiance(toTankDir(reflect(direction, up))) * gloss;
     }
   }
-  return environmentRadiance(direction);
+  return environmentRadiance(tankDirection);
 }
 
 struct PaneRay { origin: vec3f, direction: vec3f, reflection: vec3f, reflectance: f32 }
@@ -498,7 +515,10 @@ fn opaqueDepth(eye: vec3f, direction: vec3f) -> f32 {
     let floor = (F.tankMin.y - eye.y) / direction.y;
     let p = eye + direction * floor;
     if (floor > 0.0 && all(p.xz >= F.tankMin.xz) && all(p.xz <= F.tankMax.xz)) { depth = min(depth, floor); }
-    let table = (F.tankMin.y - F.tankMin.w - eye.y) / direction.y;
+  }
+  let worldEye = toWorldPoint(eye); let worldDirection = toWorldDir(direction);
+  if (worldDirection.y < -1e-4) {
+    let table = (F.tankMin.y - F.tankMin.w - worldEye.y) / worldDirection.y;
     if (table > 0.0) { depth = min(depth, table); }
   }
   return depth;
@@ -674,7 +694,7 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   // A drop transmits what lies behind it, which this pass cannot read: it is drawn as its reflection (rim and
   // highlight) over the composite, transparent in the middle.
   let reflection = environmentRadiance(reflect(incident, normal));
-  let highlight = pow(max(dot(reflect(incident, normal), normalize(F.sun.xyz)), 0.0), 60.0) * 3.0;
+  let highlight = pow(max(dot(reflect(incident, normal), lightDirection()), 0.0), 60.0) * 3.0;
   var colour = reflection + vec3f(highlight);
   var alpha = in.style.y * clamp(1.6 * fresnel + 0.12 + highlight, 0.0, 0.95);
   if (kind == 2.0) { alpha = in.style.y * smoothstep(0.45, 0.95, r2) * 0.8; colour = vec3f(1.0) * diffuseLight(upAxis()) * 1.3; }

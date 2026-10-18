@@ -85,3 +85,19 @@ describe('P4 shake and spin controls', async () => {
     expect(visibleTools(['shake', 'rotation'], ['stir'])).not.toEqual(expect.arrayContaining(['spin']));
   });
 });
+
+describe('P4 tank drawn in its own frame', async () => {
+  const { tankToRoom } = await import('../src/next/render/core/WaterRenderer');
+  const { transformPoint } = await import('../src/next/render/core/math');
+  const tank = { min: [-0.3, 0, -0.2] as const, max: [0.3, 0.4, 0.2] as const };
+  it('is the identity for a still tank', () => {
+    expect(Array.from(tankToRoom(tank, { offsetMetres: [0, 0, 0], angleRadians: 0 }))).toEqual([1, 0, -0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  });
+  it('turns about the tank centre line, as rotateYaw in the shader, then offsets', () => {
+    const m = tankToRoom({ min: [0.1, 0, 0.1], max: [0.5, 0.4, 0.3] }, { offsetMetres: [0, 0.01, 0], angleRadians: Math.PI / 2 });
+    const centre = transformPoint(m, [0.3, 0.2, 0.2]);
+    expect(centre[0]).toBeCloseTo(0.3); expect(centre[1]).toBeCloseTo(0.21); expect(centre[2]).toBeCloseTo(0.2);
+    const edge = transformPoint(m, [0.4, 0, 0.2]); // +x of the centre by 0.1 → (cos, -sin) = (0, -1) × 0.1
+    expect(edge[0]).toBeCloseTo(0.3); expect(edge[2]).toBeCloseTo(0.1);
+  });
+});

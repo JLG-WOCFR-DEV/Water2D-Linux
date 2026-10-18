@@ -2,7 +2,7 @@ import shader from './water.wgsl?raw';
 import postShader from './post.wgsl?raw';
 import type { Aabb } from '../../contracts/common';
 import type { BodyBufferView, ParticleBufferView, SurfaceHeightView } from '../../liquid/apic/ApicSim3d';
-import { invert, type Mat4, type V3 } from './math';
+import { invert, multiply, transformPoint, type Mat4, type V3 } from './math';
 import { DEFAULT_SCENE } from './scene/environment';
 import { decodeRgbe, irradianceSh, toRgbaHalf } from './environment/hdr';
 import { loadBakedBodies } from './bodies/visuals';
@@ -27,7 +27,7 @@ const TABLE_URL = new URL('./environment/assets/table_albedo.jpg', import.meta.u
 const TABLE_HALF_SIZE: readonly [number, number] = [0.8, 0.45];
 /** Visual choices, uncalibrated: panorama exposure, contact shadow, caustic gain, iso-level of the normalized density. */
 const LOOK = { exposure: 1.0, contactShadow: 0.35, caustic: 0.35, iso: 0.5, sun: [0.15, 0.85, -0.5] as V3 } as const;
-const FRAME_FLOATS = 64 + 18 * 4 + 9 * 4;
+const FRAME_FLOATS = 64 + 19 * 4 + 9 * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
@@ -63,6 +63,8 @@ export class WaterRenderer {
   selectionAccent: V3 = [0, 0, 0];
   /** Tone mapping operator of the final pass. */
   toneMapping: 'agx' | 'aces' = 'agx';
+  /** P4: where the moving tank is in the room (offset, yaw about its vertical centre line); the scene is drawn in its frame. */
+  tankMotion: { offsetMetres: V3; angleRadians: number } = { offsetMetres: [0, 0, 0], angleRadians: 0 };
   private targets: { width: number; height: number; hdr: GPUTexture; levels: GPUTexture[]; uniforms: GPUBuffer[] } | null = null;
 
   private constructor(private readonly device: GPUDevice, private readonly pipelines: { splat: GPUComputePipeline; resolve: GPUComputePipeline;
@@ -123,9 +125,11 @@ export class WaterRenderer {
   private writeFrame(width: number, height: number, particles: ParticleBufferView, camera: RenderCamera, tank: Aabb, glassMetres: number, bodySlots: number,
     volume: NonNullable<WaterRenderer['volume']>, gravity: V3): void {
     const data = new Float32Array(FRAME_FLOATS), look = WATER_LOOKS[this.look], sun = Math.hypot(...this.sun);
-    data.set(camera.view, 0); data.set(camera.proj, 16); data.set(invert(camera.view), 32); data.set(invert(camera.proj), 48);
+    // The camera carries the inverse tank motion: view·M, M = tank frame → room.
+    const toRoom = tankToRoom(tank, this.tankMotion), view = multiply(camera.view, toRoom), eye = transformPoint(invert(toRoom), camera.eye);
+    data.set(view, 0); data.set(camera.proj, 16); data.set(invert(view), 32); data.set(invert(camera.proj), 48);
     const rows: number[][] = [
-      [...camera.eye, this.environment.loaded ? 1 : 0],
+      [...eye, this.environment.loaded ? 1 : 0],
       [width, height, 1 / width, 1 / height],
       [...particles.originMetres, particles.dxMetres],
       [...volume.min, volume.voxel],
@@ -143,6 +147,7 @@ export class WaterRenderer {
       [...this.shapes.field],
       [this.stepSeconds, this.frameIndex * 7919 % 1_000_003, DIFFUSE_CAPACITY, this.splashes ? 1 : 0],
       [...gravity, 0],
+      [...this.tankMotion.offsetMetres, this.tankMotion.angleRadians],
     ];
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
     data.set(this.environment.sh, 64 + 4 * rows.length);
@@ -304,4 +309,13 @@ async function loadBodyShapes(device: GPUDevice): Promise<BodyShapes> {
     const placeholder = (format: GPUTextureFormat) => device.createTexture({ label: 'no body shapes', dimension: '3d', size: [1, 1, 1], format, usage: GPUTextureUsage.TEXTURE_BINDING });
     return { distance: placeholder('r16float'), material: placeholder('r8uint'), field: [1, 1, 1, 0] };
   }
+}
+
+/** Tank frame → room: yaw about the tank's vertical centre line, then the offset (P4). Identity for a still tank. */
+export function tankToRoom(tank: Aabb, motion: { readonly offsetMetres: V3; readonly angleRadians: number }): Mat4 {
+  const cx = (tank.min[0] + tank.max[0]) / 2, cz = (tank.min[2] + tank.max[2]) / 2, c = Math.cos(motion.angleRadians), s = Math.sin(motion.angleRadians);
+  const [ox, oy, oz] = motion.offsetMetres, m = new Float32Array(16);
+  // Column-major: x' = c x + s z, z' = -s x + c z around (cx, cz), as rotateYaw in water.wgsl.
+  m.set([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, cx - c * cx - s * cz + ox, oy, cz + s * cx - c * cz + oz, 1]);
+  return m;
 }
