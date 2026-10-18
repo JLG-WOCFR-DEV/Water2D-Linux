@@ -148,7 +148,8 @@ export interface LiquidRuntimeHandle {
   pickWorld(canvasCss: Vec2): Vec3 | null;
   /** Selects a known body, or clears selection with null; presentation is separate. */
   setSelection(id: string | null): Result<void>;
-  /** Replaces all prescribed fields; requires `gravity-fields`. */
+  /** Replaces all prescribed fields; requires `gravity-fields`. Tank-only, both fluid and bodies, enabled;
+   * softened-quadratic-v1 with softening min(3 cm, range). Full scene fields retain their authored semantics. */
   setFields(fields: readonly FieldSpec[]): Result<void>;
   /** Sets a periodic shake, or stops it immediately with null; requires `shake`. */
   setShake(shake: ShakeSpec | null): Result<void>;
@@ -216,7 +217,7 @@ export function checkDye(request: DyeRequest): Result<DyeRequest> {
     ? success(request) : refusal('invalid-input', 'Invalid dye position, radius, pigment or amount');
 }
 
-/** Input bounds only; the field profile is implemented by M9, not by the interface. */
+/** Input bounds only; the runtime also checks the scene codec's id and world constraints. */
 export function checkFields(fields: readonly FieldSpec[]): Result<readonly FieldSpec[]> {
   const limits = LIQUID_LIMITS.fields;
   if (!Array.isArray(fields) || fields.length > limits.max) return refusal('invalid-input', `At most ${limits.max} fields`);

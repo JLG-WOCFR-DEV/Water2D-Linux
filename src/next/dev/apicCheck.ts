@@ -5,6 +5,9 @@ import { productBaseScene } from '../liquid/productTank';
 import { loadBakedBodies } from '../render/core/bodies/visuals';
 import { remotePhiSurface, submergedSphereVolume, voxelVolumeDiagnostic } from '../liquid/apic/bodyGeometry';
 import { interpolate, MARTIN_MOYCE, percentile, sloshPeriod, zeroCrossingPeriod } from '../liquid/spike/scenes';
+import planetScene from '../content/scenes/planete-eau.json';
+import type { SceneDoc4 } from '../scene-v2/types';
+import { immersedPlanetBallFraction, phiVolume, planetSurface } from './planetMetrics';
 
 /** V2-10 liquid suite on the product tank: `?counts=65536,131072&rest=10`. Results in window.__apicCheck. */
 const log = (line: string) => { const element = document.getElementById('log'); if (element) element.textContent += line + '\n'; };
@@ -116,6 +119,10 @@ function stats(sim: ApicSim3d, particles: ArrayBuffer) {
   }
   ys.sort((a, b) => a - b); const sorted = Float32Array.from(speeds).sort();
   return { level: ys[Math.floor(ys.length * 0.995)], meanMomentum: momentum.map(m => m / n), p99Speed: sorted[Math.floor(n * 0.99)], maxSpeed, nonFinite };
+}
+async function digestBytes(bytes: Uint8Array): Promise<string> {
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from(bytes).buffer)))
+    .map(value => value.toString(16).padStart(2, '0')).join('');
 }
 async function measure(device: GPUDevice, count: number, restSeconds: number) {
   const created = await ApicSim3d.create(device, productBaseScene(), measurementTier(count));
@@ -551,7 +558,68 @@ async function determinism(device: GPUDevice, withBodies = false, tiers?: readon
   };
   const [a, b] = tiers ? [await run(tiers[0]), await run(tiers[1])] : [await run(measurementTier(16384)), await run(measurementTier(16384))];
   let differing = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) differing++;
-  return { bytes: a.length, differingBytes: differing, identical: differing === 0 };
+  return { bytes: a.length, differingBytes: differing, identical: differing === 0, sha256: [await digestBytes(a), await digestBytes(b)] };
+}
+
+/** Authored upload versus live replacement, then clearing and replacing while both solvers are running. */
+async function liveFields(device: GPUDevice, count: number) {
+  const scene = planetScene as unknown as SceneDoc4, sims: ApicSim3d[] = [], phases = [];
+  try {
+    for (const gravityFields of [scene.gravityFields, []]) {
+      const created = await ApicSim3d.create(device, { ...scene, gravityFields }, measurementTier(count));
+      if (!created.ok) throw new Error(created.detail);
+      sims.push(created.value);
+    }
+    const replaced = sims[1].setFields(scene.gravityFields);
+    if (!replaced.ok) throw new Error(replaced.detail);
+    for (const [phase, fields] of [['create-vs-set', scene.gravityFields], ['cleared', []],
+      ['repulsor', scene.gravityFields.map(f => ({ ...f, kind: 'repulsor' as const }))]] as const) {
+      if (phase !== 'create-vs-set') for (const sim of sims) {
+        const changed = sim.setFields(fields); if (!changed.ok) throw new Error(changed.detail);
+      }
+      const hashes: string[][] = [];
+      for (const sim of sims) {
+        await advance(device, sim, 120);
+        const state = await sim.snapshot();
+        hashes.push(await Promise.all([state.particles, state.pressure, state.bodies].map(b => digestBytes(new Uint8Array(b)))));
+      }
+      phases.push({ phase, hashes, identical: hashes[0].every((hash, i) => hash === hashes[1][i]) });
+    }
+    return { phases, identical: phases.every(p => p.identical) };
+  } finally { sims.forEach(sim => sim.dispose()); }
+}
+
+/** S6: authored planet, fixed 10 simulated seconds, including radial flotation and geometric volume. */
+async function planet(device: GPUDevice, count: number) {
+  const scene = planetScene as unknown as SceneDoc4, tier = measurementTier(count);
+  const created = await ApicSim3d.create(device, scene, tier);
+  if (!created.ok) throw new Error(created.detail);
+  const sim = created.value, center = scene.gravityFields[0].centerMetres, samples = [];
+  const seededVolumeM3 = sim.count * sim.layout.dxMetres ** 3 / 8;
+  try {
+    for (let seconds = 0; seconds <= 10; seconds++) {
+      if (seconds) await advance(device, sim, Math.round(1 / QUANTUM_SECONDS));
+      const state = await sim.snapshot(), phi = await sim.readCellPhi(), bodies = await sim.readBodies();
+      const surface = seconds ? planetSurface(phi, sim.layout, center, bodies) : null;
+      const ball = bodies[0], distance = ball ? Math.hypot(...ball.centerMetres.map((v, a) => v - center[a])) : null;
+      const values = enduranceStats(sim, state, scene.fluidMaterials[0].densityKgPerM3);
+      const sample = { seconds, ...values, surface, phiVolumeM3: seconds ? phiVolume(phi, sim.layout) : null,
+        nonFinitePhi: phi.reduce((n, v) => n + (Number.isFinite(v) ? 0 : 1), 0),
+        ball: ball && distance !== null ? { centerMetres: ball.centerMetres, distanceFromAttractorM: distance,
+          speedMPerSecond: Math.hypot(...ball.velocityMPerSecond), surfaceOffsetM: surface ? distance - surface.meanRadiusM : null,
+          immersedFraction: surface ? immersedPlanetBallFraction(surface.meanRadiusM, ball.radiusMetres, distance) : null,
+          expectedImmersedFraction: ball.densityKgPerM3 / scene.fluidMaterials[0].densityKgPerM3,
+          intersectsSurface: surface ? Math.abs(distance - surface.meanRadiusM) <= ball.radiusMetres : false } : null };
+      samples.push(sample); log(JSON.stringify(sample));
+    }
+    const settled = samples.filter(s => s.seconds >= 6), volumes = settled.map(s => s.phiVolumeM3!);
+    return { tier, particles: sim.count, dxMetres: sim.layout.dxMetres, centerMetres: center, seededVolumeM3,
+      equivalentVolumeRadiusM: Math.cbrt(3 * seededVolumeM3 / (4 * Math.PI)),
+      protocol: { seconds: 10, sampleEverySeconds: 1, surface: '512 equal-solid-angle rays, outermost trilinear phi=0; ball wake excluded',
+        volume: 'cell-centred linear Heaviside over phi, body cavity included; mass from fixed particle count' },
+      settledVolumeDriftRelative: (Math.max(...volumes) - Math.min(...volumes)) / volumes[0],
+      nonFiniteValues: samples.reduce((n, s) => n + s.nonFiniteValues + s.nonFinitePhi, 0), samples };
+  } finally { sim.dispose(); }
 }
 async function main() {
   const params = new URLSearchParams(location.search);
@@ -570,6 +638,14 @@ async function main() {
   if (densities.some(density => !Number.isFinite(density) || density <= 0)) throw new Error('Invalid density');
   const protocol = { decisionDate: '2026-10-17', surfaceReference: 'phi-zero-linear', neutralDensityKgPerM3: rho };
   const forceModel = measurementTier(counts[0]).bodyForceModel, surfaceSamples = BODY_SURFACE_SAMPLES;
+  if (params.get('scenario') === 'fields-live') {
+    const result = await liveFields(device, counts[0]);
+    return { status: errors.length || !result.identical ? 'fail' : 'done', liveFields: result, errors };
+  }
+  if (params.get('scenario') === 'planet') {
+    const result = await planet(device, counts[0]);
+    return { status: errors.length || result.nonFiniteValues ? 'fail' : 'done', planet: result, errors };
+  }
   if (params.get('scenario') === 'dam' || params.get('scenario') === 'longrun') {
     const scenario = params.get('scenario')!, result = scenario === 'dam' ? await dam(device, counts[0]) : await longrun(device, counts[0]);
     return { status: errors.length ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture },

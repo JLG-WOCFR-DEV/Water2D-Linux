@@ -7,8 +7,8 @@ it('routes experiences to the APIC runtime when it can play them, else marks the
   expect(runtimeFor(['gravity-vector'])).toBe('apic');
   expect(runtimeFor(['bodies'])).toBe('apic');
   expect(runtimeFor(['bodies', 'gravity-vector'])).toBe('apic');
-  expect(runtimeFor(['gravity-fields', 'bodies'])).toBeNull();
+  expect(runtimeFor(['gravity-fields', 'bodies'])).toBe('apic');
   expect(runtimeFor(['dye'])).toBeNull();
   expect(PREVIEW_CAPABILITIES).toEqual(expect.arrayContaining(['bodies', 'waves', 'gravity-vector']));
-  expect(PREVIEW_CAPABILITIES).not.toContain('gravity-fields');
+  expect(PREVIEW_CAPABILITIES).toContain('gravity-fields');
 });

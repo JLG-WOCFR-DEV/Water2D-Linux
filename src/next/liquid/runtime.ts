@@ -6,7 +6,7 @@ import { OrbitCamera, invert, multiply, transformPoint, type V3 } from '../rende
 import { apparentCss } from './apparentPosition';
 import { WaterRenderer, type WaterLook } from '../render/core/WaterRenderer';
 import {
-  DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
+  DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, checkFields, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
   type FieldSpec, type ShakeSpec, type LightSpec, type PourRequest, type DyeRequest, type LiquidEvent,
   type ObjectiveSpec, type ObjectiveReading, type GridField, type GridView, type PassTiming,
   type LiquidRuntimeHandle, type LiquidStatus, type LiquidTool, type LoadProgress, type PlaybackRate, type TimeControl,
@@ -23,7 +23,7 @@ import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { pickSurfaceOrFloor, textureCopyLayout, unpackHeights, unpackRgba, type HeightSnapshot } from './capture';
 
 /** Capabilities of the APIC runtime today; rewind arrives with V2-21. Spheres only for bodies (V2-12). */
-export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector'];
+export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector', 'gravity-fields'];
 const BODY_POLL_MS = 120;
 /** Water refractive index of the renderer (water.wgsl WATER_IOR), for anchoring on submerged objects. */
 const WATER_IOR = 1.333;
@@ -325,7 +325,18 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.publish({});
     return success(undefined);
   }
-  setFields(_fields: readonly FieldSpec[]): Result<void> { return refusal('unsupported', 'setFields arrives with M9'); }
+  setFields(fields: readonly FieldSpec[]): Result<void> {
+    const ready = this.ready();
+    if (!ready.ok) return ready;
+    if (!this.sim) return refusal('unsupported', 'Fields require a running APIC solver');
+    const checked = checkFields(fields);
+    if (!checked.ok) return checked;
+    return this.sim.setFields(checked.value.map(field => ({
+      id: field.id, kind: field.kind, centerMetres: field.centerMetres, rangeMetres: field.rangeMetres,
+      softeningMetres: Math.min(0.03, field.rangeMetres), maxAccelerationMPerSecond2: field.strengthMPerSecond2,
+      profile: 'softened-quadratic-v1', contribution: 'external', affectOutsideTank: false, affectFluid: true, affectBodies: true, enabled: true,
+    })));
+  }
   setShake(_shake: ShakeSpec | null): Result<void> { return refusal('unsupported', 'setShake arrives with M9'); }
   setLight(_light: LightSpec): Result<void> { return refusal('unsupported', 'setLight arrives with M11'); }
   light(): LightSpec { return DEFAULT_LIGHT; }
