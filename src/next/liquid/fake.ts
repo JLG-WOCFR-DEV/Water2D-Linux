@@ -2,6 +2,7 @@ import { finiteVec, refusal, success, type Result, type Vec3 } from '../contract
 import type { SimCommand } from '../contracts/simulation';
 import type { ToolPointerEvent } from '../contracts/tools';
 import liquidCatalog from '../content/liquids.json';
+import { TankMotionClock } from './apic/tankMotion';
 import { checkObjective, checkObjectiveFixture, checkGridFixture, gridComponents, isGridField, measureObjectiveFixture,
   type GridFixture, type ObjectiveFixture, type ObjectiveSpec, type ObjectiveReading } from './objectives/model';
 import {
@@ -49,6 +50,7 @@ const FAKE_PNG = Uint8Array.from('89504e470d0a1a0a0000000d4948445200000002000000
 
 /** CPU-only, deterministic stand-in for the GPU runtime. No physics: it tracks state and contracts. */
 export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}): LiquidRuntimeFake {
+  const tankClock = new TankMotionClock();
   const fixture = structuredClone<ObjectiveFixture>(options.objectiveFixture ?? { fluidRegions: [] });
   const grid = structuredClone<GridFixture>(options.gridFixture ?? { boundsMetres: { min: [0, 0, 0], max: [1, 1, 1] }, dimensions: [2, 2, 2], fields: {} });
   const checkedFixture = checkObjectiveFixture(fixture), checkedGrid = checkGridFixture(grid);
@@ -230,11 +232,13 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       const state = ready();
       if (!state.ok) return state;
       if (!has('rotation')) return refusal('unsupported', 'Tank rotation requires rotation');
-      if (!Number.isFinite(radiansPerSecond)) return refusal('invalid-input', 'Rotation must be finite rad/s');
+      const checked = tankClock.setRotation(radiansPerSecond, tick);
+      if (!checked.ok) return checked;
       rotation = radiansPerSecond;
       publish({});
       return success(undefined);
     },
+    tankMotion: () => tankClock.at(tick),
     pointer(event, tool) {
       if (ready().ok === false) return;
       events.push({ kind: 'pointer', tool, phase: event.phase });
@@ -357,6 +361,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (!has('shake')) return refusal('unsupported', 'Shake requires shake');
       const checked = checkShake(value);
       if (!checked.ok) return checked;
+      tankClock.setShake(checked.value, tick);
       shake = structuredClone(checked.value);
       publish({});
       return success(undefined);

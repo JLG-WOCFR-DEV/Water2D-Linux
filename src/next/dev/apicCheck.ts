@@ -6,6 +6,9 @@ import { loadBakedBodies } from '../render/core/bodies/visuals';
 import { remotePhiSurface, submergedSphereVolume, voxelVolumeDiagnostic } from '../liquid/apic/bodyGeometry';
 import { interpolate, MARTIN_MOYCE, percentile, sloshPeriod, zeroCrossingPeriod } from '../liquid/spike/scenes';
 import planetScene from '../content/scenes/planete-eau.json';
+import faradayScene from '../content/scenes/ondes-faraday.json';
+import bucketScene from '../content/scenes/seau-newton.json';
+import { bucketProfile, heightSpectrum, motionSurface, surfaceModes } from './motionMetrics';
 import type { SceneDoc4 } from '../scene-v2/types';
 import { immersedPlanetBallFraction, phiVolume, planetSurface } from './planetMetrics';
 
@@ -621,6 +624,118 @@ async function planet(device: GPUDevice, count: number) {
       nonFiniteValues: samples.reduce((n, s) => n + s.nonFiniteValues + s.nonFinitePhi, 0), samples };
   } finally { sim.dispose(); }
 }
+/** P4: frame batching, live replacement, one-quantum stop, fields combination, bodies and snapshot resume. */
+async function liveMotion(device: GPUDevice, count: number) {
+  const base = productBaseScene(), fields = (planetScene as unknown as SceneDoc4).gravityFields.map(f => ({ ...f, maxAccelerationMPerSecond2: 0.3 }));
+  const scene: SceneDoc4 = { ...base, gravityFields: fields, tankMotion: { shake: { axis: 'y', amplitudeMetres: 0.004, frequencyHz: 7.3 }, rotationRadiansPerSecond: 2 } };
+  const sims: ApicSim3d[] = [], phases = [];
+  try {
+    for (let i = 0; i < 2; i++) {
+      const created = await ApicSim3d.create(device, scene, measurementTier(count));
+      if (!created.ok) throw new Error(created.detail);
+      sims.push(created.value);
+      const added = created.value.addBody({ centerMetres: [0.04, 0.3, 0.02], radiusMetres: 0.03, densityKgPerM3: 510, colourLinear: [0.5, 0.3, 0.1] });
+      if (!added.ok) throw new Error(added.detail);
+    }
+    for (const [phase, quanta] of [['moving-fields', 600], ['changed-and-stopped', 7], ['no-motion', 120], ['restored', 120]] as const) {
+      if (phase === 'changed-and-stopped') for (const sim of sims) { sim.setRotation(-3); sim.setShake(null); }
+      if (phase === 'no-motion') for (const sim of sims) { sim.setRotation(0); sim.setFields([]); }
+      if (phase === 'restored') {
+        for (const sim of sims) { sim.setShake({ axis: 'x', amplitudeMetres: 0.008, frequencyHz: 2.7 }); sim.setRotation(6); }
+        sims[1].setShake({ axis: 'y', amplitudeMetres: 0.001, frequencyHz: 20 }); sims[1].setRotation(-1);
+        sims[1].restore(await sims[0].snapshot());
+      }
+      const hashes: string[][] = [], poses = [], finite = [];
+      for (let i = 0; i < 2; i++) {
+        if (i === 0) await advance(device, sims[i], quanta);
+        else for (let q = 0; q < quanta; q++) await advance(device, sims[i], 1);
+        const state = await sims[i].snapshot();
+        hashes.push(await Promise.all([state.particles, state.pressure, state.bodies].map(b => digestBytes(new Uint8Array(b)))));
+        poses.push(sims[i].tankMotion()); finite.push(enduranceStats(sims[i], state, base.fluidMaterials[0].densityKgPerM3).nonFiniteValues);
+      }
+      phases.push({ phase, hashes, poses, nonFiniteValues: finite, identical: hashes[0].every((hash, j) => hash === hashes[1][j]) && JSON.stringify(poses[0]) === JSON.stringify(poses[1]) });
+    }
+    return { phases, identical: phases.every(p => p.identical && p.nonFiniteValues.every(n => n === 0)) };
+  } finally { sims.forEach(sim => sim.dispose()); }
+}
+
+async function bucket(device: GPUDevice, count: number) {
+  const params = new URLSearchParams(location.search), omegas = (params.get('omegas') ?? '2,4,6').split(',').map(Number);
+  const seconds = Number(params.get('seconds') ?? 30), results = [];
+  for (const omega of omegas) {
+    const initialOmega = params.has('from') ? Number(params.get('from')) : omega;
+    const scene = { ...bucketScene, tankMotion: { shake: null, rotationRadiansPerSecond: initialOmega } } as unknown as SceneDoc4;
+    const created = await ApicSim3d.create(device, scene, measurementTier(count));
+    if (!created.ok) throw new Error(created.detail);
+    const sim = created.value, samples = [];
+    try {
+      if (params.has('from')) {
+        await advance(device, sim, 2400);
+        const changed = sim.setRotation(omega); if (!changed.ok) throw new Error(changed.detail);
+      }
+      for (let time = 2; time <= seconds; time += 2) {
+        await advance(device, sim, 240);
+        const state = await sim.snapshot(), phi = await sim.readCellPhi();
+        samples.push({ seconds: time, ...bucketProfile(motionSurface(phi, sim.layout), omega, [0, 0, 0]),
+          phiVolumeM3: phiVolume(phi, sim.layout),
+          ...enduranceStats(sim, state, scene.fluidMaterials[0].densityKgPerM3) });
+      }
+      const final = samples.at(-1)!;
+      const result = { omega, initialOmega, dxMetres: sim.layout.dxMetres, particles: sim.count, seededVolumeM3: sim.count * sim.layout.dxMetres ** 3 / 8, final, samples,
+        passed: final.slopeRelativeError <= 0.05 && final.radialMaxRelativeError <= 0.05 && samples.every(s => s.nonFiniteValues === 0) };
+      results.push(result); log(JSON.stringify(result));
+    } finally { sim.dispose(); }
+  }
+  return { protocol: { seconds, initial: 'solid rotation, zero relative velocity; initially flat surface', surface: 'linear phi=0, two-cell wall exclusion',
+    criterion: 'relative slope error and MAX error of the ten radial annular means / reference height span <= 5%; free volume intercept; raw column RMS retained' }, results, passed: results.every(r => r.passed) };
+}
+
+async function faraday(device: GPUDevice, count: number) {
+  const params = new URLSearchParams(location.search), frequencyHz = Number(params.get('frequency') ?? 4.2);
+  const amplitudes = (params.get('amplitudes') ?? '0.001,0.004').split(',').map(Number), seconds = Number(params.get('seconds') ?? 24), runs = [];
+  for (const amplitudeMetres of amplitudes) {
+    const scene = { ...faradayScene, tankMotion: { shake: null, rotationRadiansPerSecond: 0 } } as unknown as SceneDoc4;
+    const created = await ApicSim3d.create(device, scene, measurementTier(count));
+    if (!created.ok) throw new Error(created.detail);
+    const sim = created.value, modes: number[][] = [], envelopes = [], b = scene.tank.bounds;
+    try {
+      await advance(device, sim, 240);
+      // Identical small, local vertical perturbation in both trials. Not renewed during forcing.
+      sim.impulse([-0.11, 0.045, 0.03], 0.05, [0, 0.003, 0]);
+      sim.setShake({ axis: 'y', amplitudeMetres, frequencyHz });
+      for (let q = 0; q < seconds * 120; q += 2) {
+        await advance(device, sim, 2);
+        const phi = await sim.readCellPhi(), columns = motionSurface(phi, sim.layout);
+        const row = surfaceModes(columns, b.max[0] - b.min[0], b.max[2] - b.min[2], b.min[0], b.min[2]);
+        modes.push(row); // signed heights at 60 Hz; spectrum discards the first two seconds below
+        if (q % 120 === 0) {
+          const mean = columns.reduce((s, p) => s + p.height, 0) / columns.length;
+          envelopes.push({ seconds: (q + 2) / 120, spatialRmsM: Math.sqrt(columns.reduce((s, p) => s + (p.height - mean) ** 2, 0) / columns.length),
+            phiVolumeM3: phiVolume(phi, sim.layout) });
+        }
+      }
+      const windowRms = (from: number, to: number) => {
+        const rows = modes.slice(Math.round(from * 60), Math.round(to * 60));
+        const mean = rows[0].map((_, j) => rows.reduce((s, r) => s + r[j], 0) / rows.length);
+        return Math.sqrt(rows.reduce((s, r) => s + r.reduce((sum, v, j) => sum + (v - mean[j]) ** 2, 0), 0) / (rows.length * mean.length));
+      };
+      // Measure onset after the C2 ramp, before an unstable wave can reach nonlinear saturation.
+      const startRmsM = windowRms(0.5, 1.5), endRmsM = windowRms(seconds - 4, seconds), spectrum = heightSpectrum(modes.slice(120), 60, frequencyHz * 1.5);
+      const state = await sim.snapshot();
+      runs.push({ amplitudeMetres, accelerationOverG: amplitudeMetres * (2 * Math.PI * frequencyHz) ** 2 / 9.81,
+        dxMetres: sim.layout.dxMetres, ...spectrum, startRmsM, endRmsM, growth: endRmsM / startRmsM,
+        subharmonicRelativeError: Math.abs(spectrum.dominantHz / (frequencyHz / 2) - 1), envelopes,
+        seededVolumeM3: sim.count * sim.layout.dxMetres ** 3 / 8, finalPhiVolumeM3: phiVolume(await sim.readCellPhi(), sim.layout),
+        ...enduranceStats(sim, state, scene.fluidMaterials[0].densityKgPerM3) });
+      log(JSON.stringify(runs.at(-1)));
+    } finally { sim.dispose(); }
+  }
+  const low = runs[0], high = runs.at(-1)!;
+  return { frequencyHz, protocol: { seconds, sampleHz: 60, spectrum: 'sum of Hann-windowed signed cosine modal height powers, modes 0..8 × 0..6, mean mode excluded',
+    criterion: 'RMS onset 0.5..1.5s vs final 4s: low growth <= 1.2; high growth >= 2; high final RMS >= 3 × low; dominant peak at f/2 ± 5%' }, runs,
+    passed: low.growth <= 1.2 && high.growth >= 2 && high.endRmsM >= 3 * low.endRmsM && high.subharmonicRelativeError <= 0.05 && runs.every(r => r.nonFiniteValues === 0) };
+}
+
 async function main() {
   const params = new URLSearchParams(location.search);
   const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
@@ -638,6 +753,14 @@ async function main() {
   if (densities.some(density => !Number.isFinite(density) || density <= 0)) throw new Error('Invalid density');
   const protocol = { decisionDate: '2026-10-17', surfaceReference: 'phi-zero-linear', neutralDensityKgPerM3: rho };
   const forceModel = measurementTier(counts[0]).bodyForceModel, surfaceSamples = BODY_SURFACE_SAMPLES;
+  if (params.get('scenario') === 'motion-live') {
+    const result = await liveMotion(device, counts[0]);
+    return { status: errors.length || !result.identical ? 'fail' : 'done', liveMotion: result, errors };
+  }
+  if (params.get('scenario') === 'faraday' || params.get('scenario') === 'bucket') {
+    const scenario = params.get('scenario')!, result = scenario === 'faraday' ? await faraday(device, counts[0]) : await bucket(device, counts[0]);
+    return { status: errors.length || !result.passed ? 'fail' : 'done', [scenario]: result, errors };
+  }
   if (params.get('scenario') === 'fields-live') {
     const result = await liveFields(device, counts[0]);
     return { status: errors.length || !result.identical ? 'fail' : 'done', liveFields: result, errors };

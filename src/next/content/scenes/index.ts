@@ -10,6 +10,14 @@ import vaguesJson from './vagues.json';
 import graviteLunaireJson from './gravite-lunaire.json';
 import graviteInverseeJson from './gravite-inversee.json';
 import planeteEauJson from './planete-eau.json';
+import faradayJson from './ondes-faraday.json';
+import bucketJson from './seau-newton.json';
+// P4 authored dimensions/forcing: finite-depth dispersion (mode n=4, h=0.06 m, f=4.2 Hz) and Faraday resonance,
+// Benjamin & Ursell, The stability of the plane free surface of a liquid in vertical periodic motion,
+// The Royal Society, 1954, https://doi.org/10.1098/rspa.1954.0218 (accessed 2026-10-18).
+// Bucket volume intercept and omega²r²/(2g): Price, A Coriolis Tutorial, WHOI, 2003, MIT OCW,
+// https://ocw.mit.edu/courses/12-800-fluid-dynamics-of-the-atmosphere-and-ocean-fall-2004/df1b6591f0a93bba0c56ba7735efb057_price_coriolis.pdf
+// (accessed 2026-10-18). Forcing amplitude 4 mm: qualified on M4, journal/P4.md; not an experimental water threshold.
 
 export const GATE_SCENE_IDS = [
   'calme',
@@ -22,7 +30,7 @@ export const GATE_SCENE_IDS = [
 
 export type GateSceneId = typeof GATE_SCENE_IDS[number];
 
-function validatedScene(id: string, value: unknown, tranche: 'T1' | 'T2' = 'T1'): SceneDoc4 {
+function validatedScene(id: string, value: unknown, tranche: 'T1' | 'T2' | 'T4' = 'T1'): SceneDoc4 {
   const result = validateSceneDoc4(value, params);
   if (!result.ok) throw new Error(`Invalid ${tranche} scene "${id}": ${result.detail}`);
   if (result.value.id !== id) throw new Error(`Invalid ${tranche} scene "${id}": document id is "${result.value.id}"`);
@@ -39,16 +47,19 @@ export const T1_SCENES: Readonly<Record<GateSceneId, SceneDoc4>> = Object.freeze
   canard: validatedScene('canard', canardJson),
 });
 
-export const T2_SCENE_IDS = ['gravite-lunaire', 'gravite-inversee', 'planete-eau'] as const;
+export const T2_SCENE_IDS = ['gravite-lunaire', 'gravite-inversee', 'planete-eau', 'ondes-faraday'] as const;
 export type T2SceneId = typeof T2_SCENE_IDS[number];
 export const T2_SCENES: Readonly<Record<T2SceneId, SceneDoc4>> = Object.freeze({
   'gravite-lunaire': validatedScene('gravite-lunaire', graviteLunaireJson, 'T2'),
   'gravite-inversee': validatedScene('gravite-inversee', graviteInverseeJson, 'T2'),
   'planete-eau': validatedScene('planete-eau', planeteEauJson, 'T2'),
+  'ondes-faraday': validatedScene('ondes-faraday', faradayJson, 'T2'),
 });
+export const T4_SCENES = Object.freeze({ 'seau-newton': validatedScene('seau-newton', bucketJson, 'T4') });
 
 /** Authored scene lookup only; the caller owns the fallback for unknown experience scenes. */
 export function sceneById(id: string): SceneDoc4 | undefined {
   if (Object.hasOwn(T1_SCENES, id)) return T1_SCENES[id as GateSceneId];
-  return Object.hasOwn(T2_SCENES, id) ? T2_SCENES[id as T2SceneId] : undefined;
+  if (Object.hasOwn(T2_SCENES, id)) return T2_SCENES[id as T2SceneId];
+  return Object.hasOwn(T4_SCENES, id) ? T4_SCENES[id as keyof typeof T4_SCENES] : undefined;
 }

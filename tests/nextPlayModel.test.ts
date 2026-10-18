@@ -18,6 +18,10 @@ it('chooses the runtime from each experience requirements and routes only known 
   expect(experienceRuntime(byId('gravite-lunaire'))).toBe('apic');
   expect(experienceRuntime(byId('planete-eau'))).toBe('apic');
   expect(experienceState(byId('planete-eau'))).toBe('playable');
+  for (const id of ['ondes-faraday', 'seau-newton']) {
+    expect(experienceRuntime(byId(id))).toBe('apic'); expect(experienceState(byId(id))).toBe('playable');
+    expect(experienceScene(byId(id)).id).toBe(id);
+  }
   expect(experienceState(byId('encre'))).toBe('soon');
   expect(routeOf('#/play')).toEqual({ kind: 'home' });
   expect(routeOf('#/play/vagues')).toEqual({ kind: 'experience', id: 'vagues' });

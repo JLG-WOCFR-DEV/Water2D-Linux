@@ -331,7 +331,7 @@
         "fr": "Secouez le bac vers le haut : des motifs naissent.",
         "en": "Shake the tank upward: patterns appear on top."
       },
-      "scene": null,
+      "scene": "ondes-faraday",
       "tools": [
         "shake"
       ],
@@ -713,7 +713,7 @@
         "fr": "Faites tourner le bac : l'eau creuse un puits.",
         "en": "Spin the tank: the water hollows into a well."
       },
-      "scene": null,
+      "scene": "seau-newton",
       "tools": [
         "spin",
         "stir",

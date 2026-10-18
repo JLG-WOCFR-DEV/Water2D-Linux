@@ -10,7 +10,7 @@ export type { GridField, GridPayload, GridView, ObjectiveKind, ObjectiveReading,
  * file and on `fake.ts` only; the GPU runtime implements the same handle in V2-14.
  * Incompatible changes increment LIQUID_API_VERSION and update the fake in the same commit.
  */
-export const LIQUID_API_VERSION = 6 as const; // v6: objectives, grid leases, pass timings and tank rotation (M23)
+export const LIQUID_API_VERSION = 7 as const; // v7: simulated tank presentation transform (P4)
 
 export const LOAD_STAGES = ['adapter', 'pipelines', 'scene', 'first-frame', 'ready'] as const;
 export type LoadStage = typeof LOAD_STAGES[number];
@@ -91,10 +91,13 @@ export interface FieldSpec {
   readonly strengthMPerSecond2: number;
 }
 export interface ShakeSpec {
+  /** Fixed world/presentation axis; acceleration is transformed back to tank axes if the tank also rotates. */
   readonly axis: 'x' | 'y';
   readonly amplitudeMetres: number;
   readonly frequencyHz: number;
 }
+/** Tank frame → presentation world: rotate about tank centre on +Y, then translate. Fluid/body data stay tank-local. */
+export interface TankMotion { readonly offsetMetres: Vec3; readonly angleRadians: number }
 export interface LightSpec {
   readonly sun: { readonly azimuthDeg: number; readonly elevationDeg: number; readonly colorTemperatureK: number; readonly intensity: number };
   readonly spot: null | { readonly positionMetres: Vec3; readonly targetMetres: Vec3; readonly coneDeg: number; readonly intensity: number };
@@ -151,7 +154,7 @@ export interface LiquidRuntimeHandle {
   /** Replaces all prescribed fields; requires `gravity-fields`. Tank-only, both fluid and bodies, enabled;
    * softened-quadratic-v1 with softening min(3 cm, range). Full scene fields retain their authored semantics. */
   setFields(fields: readonly FieldSpec[]): Result<void>;
-  /** Sets a periodic shake, or stops it immediately with null; requires `shake`. */
+  /** Starts with a 0.25 s C2 ramp; null brakes continuously within the next quantum. Requires `shake`. */
   setShake(shake: ShakeSpec | null): Result<void>;
   /** Replaces lighting; requires `caustics`. */
   setLight(light: LightSpec): Result<void>;
@@ -176,8 +179,10 @@ export interface LiquidRuntimeHandle {
   /** Owned copy of the latest completed frame's GPU timings, in pass order. Empty before results,
    * without enabled `timestamp-query`, while loading/faulted, or after disposal; never CPU/wall time. */
   passTimings(): readonly PassTiming[];
-  /** Signed tank angular speed in rad/s. Requires `rotation`; real implementation: M25. */
+  /** Signed tank angular speed, within ±2π rad/s. Requires `rotation`; changing it preserves inertial velocities. */
   setRotation(radiansPerSecond: number): Result<void>;
+  /** Transform at the latest completed simulated tick; frozen while paused. */
+  tankMotion(): TankMotion;
   time(): TimeControl;
   setTime(patch: { readonly paused?: boolean; readonly rate?: PlaybackRate }): Result<void>;
   /** Advances exactly one fixed quantum; refused unless paused. */
@@ -194,6 +199,7 @@ export const LIQUID_LIMITS = {
   rewindMaxSeconds: 10,
   fields: { max: 4, rangeMetres: { min: 0.02, max: 0.5 }, strength: { min: 0, max: 30 } },
   shake: { amplitudeMetres: { min: 0, max: 0.02 }, frequencyHz: { min: 0.2, max: 20 } },
+  rotation: { radiansPerSecond: { min: -2 * Math.PI, max: 2 * Math.PI } },
   light: { elevationDeg: { min: 5, max: 90 }, colorTemperatureK: { min: 2000, max: 10000 }, intensity: { min: 0, max: 2 } },
   pour: { rateLitresPerSecond: { min: 0.01, max: 0.5 } },
   dye: { radiusMetres: { min: 0.01, max: 0.1 }, amount: { min: 0, max: 1 } },
