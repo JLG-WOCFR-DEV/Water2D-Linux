@@ -11,6 +11,9 @@ import bucketScene from '../content/scenes/seau-newton.json';
 import { bucketProfile, heightSpectrum, motionSurface, surfaceModes } from './motionMetrics';
 import type { SceneDoc4 } from '../scene-v2/types';
 import { immersedPlanetBallFraction, phiVolume, planetSurface } from './planetMetrics';
+import { shapeStack } from './shapeStack';
+import { immersedMeshFraction } from './shapeMetrics';
+import { shapeSurfaceTriangles, SHAPE_TRACTION_SAMPLES } from '../liquid/apic/shapeQuadrature';
 
 /** V2-10 liquid suite on the product tank: `?counts=65536,131072&rest=10`. Results in window.__apicCheck. */
 const log = (line: string) => { const element = document.getElementById('log'); if (element) element.textContent += line + '\n'; };
@@ -477,11 +480,24 @@ async function hotspots(device: GPUDevice, count: number) {
 }
 /** GPU time per kernel (timestamps, one pass per dispatch), averaged over profiled quanta after a stir. */
 async function profileKernels(device: GPUDevice, count: number) {
-  const created = await ApicSim3d.create(device, productBaseScene(), measurementTier(count));
+  const visual = Number(new URLSearchParams(location.search).get('visual') ?? 0);
+  const baked = visual ? await loadBakedBodies() : null;
+  const created = await ApicSim3d.create(device, productBaseScene(), measurementTier(count), baked);
   if (!created.ok) throw new Error(created.detail);
   const sim = created.value;
   try {
+    if (visual) {
+      const added = sim.addBody({ centerMetres: [0, 0.20, 0], radiusMetres: 0.04, densityKgPerM3: 600, colourLinear: [0.6, 0.4, 0.2], visual });
+      if (!added.ok) throw new Error(added.detail);
+      const held = await sim.updateBody(added.value, { grabMetres: [0, 0.20, 0] });
+      if (!held.ok) throw new Error(held.detail);
+    }
     sim.impulse([0.1, 0.1, 0], 0.1, [0.8, 0.5, 0]); await advance(device, sim, 120);
+    const warm = await sim.snapshot(), buffers = [warm.particles, warm.pressure, warm.bodies];
+    const bytes = new Uint8Array(buffers.reduce((sum, buffer) => sum + buffer.byteLength, 0));
+    let offset = 0;
+    for (const buffer of buffers) { bytes.set(new Uint8Array(buffer), offset); offset += buffer.byteLength; }
+    const warmStateSha256 = await digestBytes(bytes);
     const enabled = sim.enableProfiling(); if (!enabled.ok) throw new Error(enabled.detail);
     const totals = new Map<string, { ms: number; dispatches: number }>(), quanta = 20;
     let wall = 0;
@@ -496,7 +512,7 @@ async function profileKernels(device: GPUDevice, count: number) {
     }
     const kernels = [...totals].map(([label, value]) => ({ label, msPerQuantum: value.ms / quanta, dispatchesPerQuantum: value.dispatches / quanta }))
       .sort((a, b) => b.msPerQuantum - a.msPerQuantum);
-    return { particles: sim.count, dims: sim.layout.dims, quanta, gpuMsPerQuantum: kernels.reduce((sum, k) => sum + k.msPerQuantum, 0),
+    return { particles: sim.count, dims: sim.layout.dims, visual, warmStateSha256, quanta, gpuMsPerQuantum: kernels.reduce((sum, k) => sum + k.msPerQuantum, 0),
       wallMsPerQuantumProfiled: wall / quanta, dispatchesPerQuantum: kernels.reduce((sum, k) => sum + k.dispatchesPerQuantum, 0), kernels };
   } finally { sim.dispose(); }
 }
@@ -504,7 +520,7 @@ async function profileKernels(device: GPUDevice, count: number) {
 async function shapes(device: GPUDevice, count: number) {
   const baked = await loadBakedBodies();
   if (!baked) throw new Error('Baked shapes unavailable');
-  const rows = [];
+  const rows = [], params = new URLSearchParams(location.search);
   const rotate = (q: readonly number[], v: readonly number[]) => {
     const [x, y, z, w] = q, t = [2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])];
     return [v[0] + w * t[0] + (y * t[2] - z * t[1]), v[1] + w * t[1] + (z * t[0] - x * t[2]), v[2] + w * t[2] + (x * t[1] - y * t[0])];
@@ -512,14 +528,22 @@ async function shapes(device: GPUDevice, count: number) {
   const cells = baked.n ** 3, step = 2 * baked.extent / baked.n;
   const half = (h: number) => { const sign = h >> 15 ? -1 : 1, e = (h >> 10) & 31, m = h & 1023; return sign * (e ? 2 ** (e - 15) * (1 + m / 1024) : 2 ** -14 * m / 1024); };
   for (const [visual, name, radius] of [[1, 'duck', 0.04], [2, 'cube', 0.03], [3, 'pebble', 0.03]] as const) {
-    for (const density of [300, 600, 900, 2700]) {
+    if (params.has('shapeNames') && !params.get('shapeNames')!.split(',').includes(name)) continue;
+    for (const density of (params.get('densities') ?? '300,600,900,2700').split(',').map(Number)) {
       const created = await ApicSim3d.create(device, productBaseScene(), measurementTier(count), baked);
       if (!created.ok) throw new Error(created.detail);
       const sim = created.value;
       try {
         const added = sim.addBody({ centerMetres: [0, 0.26, 0], radiusMetres: radius, densityKgPerM3: density, colourLinear: [0.6, 0.4, 0.2], visual });
         if (!added.ok) throw new Error(added.detail);
-        await advance(device, sim, Math.round(8 / QUANTUM_SECONDS));
+        const seconds = Number(params.get('seconds') ?? 8);
+        const late: { centerMetres: readonly number[]; orientation: readonly number[]; angularRadPerSecond: number }[] = [];
+        await advance(device, sim, Math.round((seconds - 1) / QUANTUM_SECONDS));
+        for (let step = 0; step < 10; step++) {
+          await advance(device, sim, 12);
+          const [body] = await sim.readBodies(), [pose] = await sim.readPoses();
+          late.push({ centerMetres: body.centerMetres, orientation: pose.orientation, angularRadPerSecond: Math.hypot(...pose.angularRadPerSecond) });
+        }
         const [body] = await sim.readBodies(), [pose] = await sim.readPoses();
         const surface = remotePhiSurface(await sim.readCellPhi(), sim.layout, radius * 1.5).meanM;
         let inside = 0, below = 0;
@@ -530,11 +554,20 @@ async function shapes(device: GPUDevice, count: number) {
           const y = body.centerMetres[1] + rotate(pose.orientation, q.map((value, axis) => value - offset[axis]))[1] * radius;
           inside++; if (y < surface) below++;
         }
-        const expected = Math.min(1, density / 998.2), fraction = below / inside;
+        const q = pose.orientation, normal = rotate([-q[0], -q[1], -q[2], q[3]], [0, 1, 0]);
+        const height = (surface - body.centerMetres[1]) / radius + normal.reduce((sum, value, a) => sum + value * SHAPE_MASS_OFFSET[visual][a], 0);
+        const expected = Math.min(1, density / 998.2), fraction = immersedMeshFraction(shapeSurfaceTriangles(baked, visual - 1), normal, height);
         rows.push({ shape: name, density, radiusM: radius, immersedFraction: fraction, expectedFraction: expected,
+          voxelImmersedFraction: below / inside, voxelRelativeError: density < 998.2 ? Math.abs(below / inside - expected) / expected : null,
+          surfaceM: surface, surfaceReference: 'remote phi zero; exact plane clip of the triangulated baked SDF', tractionSamples: SHAPE_TRACTION_SAMPLES,
           relativeError: density < 998.2 ? Math.abs(fraction - expected) / expected : null, onFloor: body.centerMetres[1] < radius * 1.4,
           speedMs: Math.hypot(...body.velocityMPerSecond), angularRadPerSecond: Math.hypot(...pose.angularRadPerSecond),
-          upright: rotate(pose.orientation, [0, 1, 0])[1], finite: [...body.centerMetres, ...pose.orientation].every(Number.isFinite) });
+          upright: rotate(pose.orientation, [0, 1, 0])[1], finite: [...body.centerMetres, ...pose.orientation].every(Number.isFinite),
+          centerMetres: body.centerMetres, orientation: pose.orientation, late,
+          lateCenterRangeMetres: Math.hypot(...[0, 1, 2].map(a => Math.max(...late.map(s => s.centerMetres[a])) - Math.min(...late.map(s => s.centerMetres[a])))),
+          lateHeightRangeMetres: Math.max(...late.map(s => s.centerMetres[1])) - Math.min(...late.map(s => s.centerMetres[1])),
+          lateOrientationRangeRadians: Math.max(...late.map(s => 2 * Math.acos(Math.min(1, Math.abs(s.orientation.reduce((sum, value, a) => sum + value * q[a], 0)))))),
+          lateAngularMax: Math.max(...late.map(s => s.angularRadPerSecond)) });
       } finally { sim.dispose(); }
     }
   }
@@ -780,7 +813,14 @@ async function main() {
     return { status: errors.length ? 'fail' : 'done', profiles, errors };
   }
   if (params.get('scenario') === 'shapes') {
-    return { status: errors.length ? 'fail' : 'done', shapes: await shapes(device, counts[0]), errors };
+    const rows = await shapes(device, counts[0]);
+    const passed = rows.every(row => row.finite && (row.relativeError === null || row.relativeError <= 0.05)
+      && (row.shape !== 'cube' || row.density !== 900 || row.angularRadPerSecond < 0.5));
+    return { status: errors.length || !passed ? 'fail' : 'done', shapes: rows, passed, errors };
+  }
+  if (params.get('scenario') === 'stack') {
+    const result = await shapeStack(device, measurementTier(counts[0]));
+    return { status: errors.length || !result.passed ? 'fail' : 'done', stack: result, errors };
   }
   if (params.get('scenario') === 'hotspots') {
     return { status: errors.length ? 'fail' : 'done', hotspots: await hotspots(device, counts[0]), errors };

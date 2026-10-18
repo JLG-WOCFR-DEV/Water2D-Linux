@@ -1,10 +1,12 @@
 import shader from './apic3d.wgsl?raw';
+import shapeContactsShader from './shapeContacts.wgsl?raw';
 import multigridShader from './pressureMg.wgsl?raw';
 import { refusal, success, type Result, type Vec3 } from '../../contracts/common';
 import type { GravityField, SceneDoc4 } from '../../scene-v2/types';
 import { encodeGravityFields, GRAVITY_FIELDS_BYTES } from './gravityFields';
 import { encodeTankMotion, TankMotionClock, TANK_MOTION_BYTES, type TankMotionState } from './tankMotion';
 import type { ShakeSpec, TankMotion } from '../api';
+import { shapeTractionQuadrature } from './shapeQuadrature';
 import { DEFAULT_TIER, PARTICLES_PER_CELL, apicLayout, multigridLevels, seedParticles, toCells, type ApicLayout, type ApicTier } from './layout';
 import type { SurfaceHeightView } from '../../render/core/surfaceMetrics';
 import { invert3, visualForMaterial, type BakedBodies } from '../../render/core/bodies/visuals';
@@ -19,6 +21,7 @@ export const QUANTUM_SECONDS = 1 / 120;
 export const PARTICLE_STRIDE_BYTES = 80;
 const PARAM_BYTES = 8 * 16;
 const GRAVITY_ENTRIES = ['faces', 'extendPressure', 'integrateBodies'];
+const SHAPE_ENTRIES = ['extendPressure', 'bodySurfaceForces', 'integrateBodies'];
 const MAX_MOTION_SUBSTEPS = 16384;
 const POSE_BYTES = 80;
 /**
@@ -66,7 +69,7 @@ export interface BodySpec {
   readonly densityKgPerM3: number;
   readonly colourLinear: Vec3;
   readonly velocityMPerSecond?: Vec3;
-  /** Drawn shape (render/core/bodies/visuals.ts), stored in the record's unused props.w; no effect on the physics. */
+  /** Visual id; also selects the physical shape when the corresponding baked SDF is loaded (otherwise a sphere). */
   readonly visual?: number;
 }
 export interface BodyState {
@@ -116,6 +119,7 @@ export class ApicSim3d {
   private readonly shapeField: GPUTexture;
   private readonly shapeSampler: GPUSampler;
   private readonly shapeSamples: GPUBuffer;
+  private readonly shapeTraction: GPUBuffer;
   private readonly faceWeight: GPUBuffer;
   private readonly faceSolid: GPUBuffer;
   private readonly shapes: BakedBodies | null;
@@ -198,6 +202,9 @@ export class ApicSim3d {
     if (baked) samples.set(baked.samples, SHAPE_SAMPLES * 8);
     this.shapeSamples = device.createBuffer({ label: 'apic shape surface samples', size: samples.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
     device.queue.writeBuffer(this.shapeSamples, 0, samples);
+    const traction = baked ? shapeTractionQuadrature(baked) : new Float32Array(8);
+    this.shapeTraction = device.createBuffer({ label: 'apic dense shape traction quadrature', size: traction.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(this.shapeTraction, 0, traction);
     this.divergenceBuffer = make('divergence diagnostic blocks', Math.ceil(this.cells / 64) * 16);
     this.blockDims = layout.dims.map(d => Math.ceil(d / SORT_BLOCK)) as unknown as [number, number, number];
     const blocks = this.blockDims[0] * this.blockDims[1] * this.blockDims[2];
@@ -295,7 +302,7 @@ export class ApicSim3d {
   }
 
   private async compile(): Promise<Result<void>> {
-    const module = this.device.createShaderModule({ label: 'apic3d', code: shader });
+    const module = this.device.createShaderModule({ label: 'apic3d', code: shader + '\n' + shapeContactsShader });
     const info = await module.getCompilationInfo();
     const errors = info.messages.filter(message => message.type === 'error');
     if (errors.length) return refusal('faulted', errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
@@ -310,6 +317,13 @@ export class ApicSim3d {
         this.pipelines.set(entryPoint + suffix, await this.device.createComputePipelineAsync({ label: `apic ${entryPoint}${suffix}`, layout: 'auto',
           compute: { module, entryPoint, constants: { USE_GRAVITY_FIELDS: fields ? 1 : 0, USE_TANK_MOTION: 1 } } }));
       }
+      if (SHAPE_ENTRIES.includes(entryPoint)) for (const fields of GRAVITY_ENTRIES.includes(entryPoint) ? [false, true] : [false]) {
+        for (const motion of GRAVITY_ENTRIES.includes(entryPoint) ? [false, true] : [false]) {
+          const suffix = (fields ? '.fields' : '') + (motion ? '.motion' : '') + '.shapes';
+          this.pipelines.set(entryPoint + suffix, await this.device.createComputePipelineAsync({ label: `apic ${entryPoint}${suffix}`, layout: 'auto',
+            compute: { module, entryPoint, constants: { USE_GRAVITY_FIELDS: Number(fields), USE_TANK_MOTION: Number(motion), USE_SHAPE_DYNAMICS: 1 } } }));
+        }
+      }
     }
     const mgModule = this.device.createShaderModule({ label: 'apic pressure multigrid', code: multigridShader });
     const mgErrors = (await mgModule.getCompilationInfo()).messages.filter(message => message.type === 'error');
@@ -320,7 +334,8 @@ export class ApicSim3d {
     }
     const b = this.buffers, P = this.params[0];
     const bind = (entry: string, key: string, slots: Record<number, BufferView | GPUTextureView | GPUSampler>) => {
-      for (const suffix of GRAVITY_ENTRIES.includes(entry) ? ['', '.fields', '.motion', '.fields.motion'] : ['']) {
+      const baseSuffixes = GRAVITY_ENTRIES.includes(entry) ? ['', '.fields', '.motion', '.fields.motion'] : [''];
+      for (const suffix of SHAPE_ENTRIES.includes(entry) ? [...baseSuffixes, ...baseSuffixes.map(s => s + '.shapes')] : baseSuffixes) {
         const pipeline = this.pipelines.get(entry + suffix)!;
         const resources = GRAVITY_ENTRIES.includes(entry) ? { ...slots, 33: this.motionBuffer } : slots;
         this.groups.set(key + suffix, this.device.createBindGroup({ label: `apic ${key}${suffix}`, layout: pipeline.getBindGroupLayout(0),
@@ -354,11 +369,11 @@ export class ApicSim3d {
     bind('diagnoseDivergence', 'diagnoseDivergence', { 0: P, 4: b.faceVel, 6: b.rhs, 7: b.cellType, 18: this.divergenceBuffer, ...cut });
     bind('accumulateBodyForces', 'accumulateBodyForces', { 0: P, 5: b.pressure, 7: b.cellType, 10: B, 11: BF, ...shape });
     const [EA, EB] = this.pressureExt;
-    bind('extendPressure', 'extendInit', { 0: this.params[2], 5: b.pressure, 7: b.cellType, 8: b.phi, 14: EB, 15: EA, 32: this.gravityFieldBuffer });
-    bind('extendPressure', 'extendAB', { 0: P, 5: b.pressure, 7: b.cellType, 8: b.phi, 14: EA, 15: EB, 32: this.gravityFieldBuffer });
-    bind('extendPressure', 'extendBA', { 0: P, 5: b.pressure, 7: b.cellType, 8: b.phi, 14: EB, 15: EA, 32: this.gravityFieldBuffer });
+    bind('extendPressure', 'extendInit', { 0: this.params[2], 5: b.pressure, 7: b.cellType, 8: b.phi, 10: B, ...shape, 14: EB, 15: EA, 32: this.gravityFieldBuffer });
+    bind('extendPressure', 'extendAB', { 0: P, 5: b.pressure, 7: b.cellType, 8: b.phi, 10: B, ...shape, 14: EA, 15: EB, 32: this.gravityFieldBuffer });
+    bind('extendPressure', 'extendBA', { 0: P, 5: b.pressure, 7: b.cellType, 8: b.phi, 10: B, ...shape, 14: EB, 15: EA, 32: this.gravityFieldBuffer });
     for (const [key, buffer] of [['surfaceA', EA], ['surfaceB', EB]] as const) {
-      bind('bodySurfaceForces', key, { 0: P, 10: B, 14: buffer, 16: this.bodySurfaceForce, 23: this.poseBuffer, 26: this.shapeSamples });
+      bind('bodySurfaceForces', key, { 0: P, 10: B, 14: buffer, 16: this.bodySurfaceForce, 23: this.poseBuffer, 26: this.shapeSamples, 34: this.shapeTraction });
     }
     const C = this.cgBuffers;
     this.mgBuffers.forEach((level, l) => {
@@ -385,7 +400,7 @@ export class ApicSim3d {
     for (const entry of ['partialMax', 'partialRZ', 'partialPQ']) bind(`mg.${entry}`, `cg.${entry}.density`, { 0: G0, 1: b.cellType, 3: b.densityRhs, 9: C.r, 10: C.z, 11: C.p, 12: C.q, 13: C.partials, 15: C.zPrev });
     bind('mg.cgApply', 'cg.apply.density', { 0: G0, 1: b.cellType, 2: b.densityPressure, 8: b.phi, 11: C.p, 12: C.q, 14: C.scalars, 24: this.faceWeight });
     bind('mg.cgUpdateXR', 'cg.updateXR.density', { 0: G0, 2: b.densityPressure, 9: C.r, 10: C.z, 11: C.p, 12: C.q, 14: C.scalars, 15: C.zPrev });
-    bind('integrateBodies', 'integrateBodies', { 0: P, 10: B, 11: BF, 17: this.bodyForceLast, 16: this.bodySurfaceForce, 23: this.poseBuffer, 26: this.shapeSamples, 32: this.gravityFieldBuffer });
+    bind('integrateBodies', 'integrateBodies', { 0: P, 4: b.faceVel, 10: B, 11: BF, 17: this.bodyForceLast, 16: this.bodySurfaceForce, ...shape, 26: this.shapeSamples, 32: this.gravityFieldBuffer });
     bind('g2p', 'g2p', { 0: P, 1: this.particles, 3: b.cellCount, 4: b.faceVel, 7: b.cellType, 8: b.phi, 10: B, 12: b.faceVelOld, ...shape });
     this.groups.set('surfaceHeight', this.device.createBindGroup({ label: 'apic surface height', layout: this.pipelines.get('surfaceHeight')!.getBindGroupLayout(0), entries: [
       { binding: 0, resource: { buffer: P } }, { binding: 7, resource: { buffer: b.cellType } },
@@ -449,6 +464,7 @@ export class ApicSim3d {
     const particleGroups = Math.ceil(this.count / 64), cellGroups = Math.ceil(this.cells / 64), faceGroups = Math.ceil(this.faceNodes / 64);
     const impulses = this.pendingImpulses.splice(0, MAX_IMPULSES), tiled = (this.tier.transfer ?? 'scatter') === 'tiled';
     const density = this.tier.densityCorrection === true && this.tier.pressureSolver === 'mgpcg';
+    const shaped = this.shapes !== null && this.bodySpecs.some(body => body && (body.visual ?? 0) >= 1 && (body.visual ?? 0) <= this.shapes!.count);
     if (impulses.length) {
       const data = new Float32Array(MAX_IMPULSES * 8);
       impulses.forEach((item, i) => data.set([...item.centerCells, item.radiusCells, ...item.deltaCells, 0], i * 8));
@@ -474,7 +490,8 @@ export class ApicSim3d {
             const index = profiler.labels.length; profiler.labels.push(entry.startsWith('mg.') ? key : entry);
             pass = encoder.beginComputePass({ label: key, timestampWrites: { querySet: profiler.querySet, beginningOfPassWriteIndex: 2 * index, endOfPassWriteIndex: 2 * index + 1 } });
           } else pass = shared.pass ??= encoder.beginComputePass({ label: 'apic substep' });
-          const suffix = GRAVITY_ENTRIES.includes(entry) ? (this.hasGravityFields ? '.fields' : '') + (motionActive ? '.motion' : '') : '';
+          const suffix = (GRAVITY_ENTRIES.includes(entry) ? (this.hasGravityFields ? '.fields' : '') + (motionActive ? '.motion' : '') : '')
+            + (shaped && SHAPE_ENTRIES.includes(entry) ? '.shapes' : '');
           pass.setPipeline(this.pipelines.get(entry + suffix)!); pass.setBindGroup(0, this.groups.get(key + suffix)!); pass.dispatchWorkgroups(groups, groupsY);
           if (pass !== shared.pass) pass.end();
         };
@@ -505,7 +522,7 @@ export class ApicSim3d {
           if (this.tier.bodyForceModel === 'surface') {
             run('extendPressure', 'extendInit', cellGroups);
             const maxRadius = this.bodySpecs.reduce((radius, body) => Math.max(radius, body?.radiusMetres ?? 0), 0) / this.layout.dxMetres;
-            const passes = Math.min(16, Math.ceil(maxRadius) + 1);
+            const passes = Math.min(16, Math.ceil((shaped ? 1.8 : 1) * maxRadius) + (shaped ? 2 : 1));
             for (let i = 0; i < passes; i++) run('extendPressure', i % 2 === 0 ? 'extendAB' : 'extendBA', cellGroups);
             run('bodySurfaceForces', passes % 2 === 0 ? 'surfaceA' : 'surfaceB', this.bodySlots);
           } else run('accumulateBodyForces', 'accumulateBodyForces', cellGroups);
@@ -903,7 +920,7 @@ export class ApicSim3d {
     if (this.disposed) return;
     this.disposed = true;
     for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer, this.bodyForceLast, ...this.pressureExt, this.bodySurfaceForce, this.divergenceBuffer, ...Object.values(this.sortBuffers),
-      this.poseBuffer, this.shapeSamples, this.faceWeight, this.faceSolid, this.pcgStatus, this.gravityFieldBuffer, this.motionBuffer, this.motionUpload]) buffer.destroy();
+      this.poseBuffer, this.shapeSamples, this.shapeTraction, this.faceWeight, this.faceSolid, this.pcgStatus, this.gravityFieldBuffer, this.motionBuffer, this.motionUpload]) buffer.destroy();
     this.shapeField.destroy();
     for (const buffer of Object.values(this.cgBuffers)) buffer.destroy();
     if (this.profiler) { this.profiler.querySet.destroy(); this.profiler.resolve.destroy(); this.profiler.staging.destroy(); }
