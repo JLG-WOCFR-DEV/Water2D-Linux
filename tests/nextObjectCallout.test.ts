@@ -59,3 +59,16 @@ describe('U5 apparent position of submerged objects', () => {
     expect(Math.asin(Math.hypot(bent.direction[0], bent.direction[2]))).toBeCloseTo(Math.asin(Math.sin(0.5) / 1.333), 6);
   });
 });
+
+describe('G8 camera stays above the table', () => {
+  it('clamps orbit and zoom so the eye never goes under the table top', () => {
+    const camera = new OrbitCamera();
+    camera.floorY = 0.012;
+    camera.orbit(0, -5);
+    expect(camera.eye[1]).toBeGreaterThanOrEqual(0.012 - 1e-9);
+    camera.zoom(3);
+    expect(camera.eye[1]).toBeGreaterThanOrEqual(0.012 - 1e-9);
+    camera.orbit(0, 5);
+    expect(camera.pitch).toBeCloseTo(1.45);
+  });
+});

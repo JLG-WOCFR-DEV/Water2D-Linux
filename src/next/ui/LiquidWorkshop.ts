@@ -236,6 +236,11 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     return () => cancelAnimationFrame(frame);
   }, [runtime]);
 
+  // G7: the renderer draws a rim on the selected object (an id still being added is ignored until it exists).
+  useEffect(() => {
+    if (runtime && status?.phase === 'ready') runtime.setSelection(selectedId && status.bodies.some(body => body.id === selectedId) ? selectedId : null);
+  }, [runtime, selectedId, status?.phase, status?.bodies]);
+
   const makeWave = () => { runtimeRef.current?.makeWave(0.6); };
   const chooseGravity = (id: GravityPresetId) => {
     const preset = GRAVITY_PRESETS.find(candidate => candidate.id === id)!;

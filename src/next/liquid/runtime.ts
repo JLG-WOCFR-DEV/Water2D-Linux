@@ -76,7 +76,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   constructor(private readonly options: LiquidRuntimeOptions) {
     this.renderGravity = options.scene.gravityMPerSecond2;
-    this.fields = options.scene.gravityFields;
+    this.fields = options.scene.gravityFields ?? [];
+    // The table top is the tank floor minus the glass; keep the eye 2 cm above it (renderer: TABLE at tank.min.y - glass).
+    const tank = options.scene.tank;
+    if (tank) this.camera.floorY = tank.bounds.min[1] - tank.wallThicknessMetres + 0.02;
     this.current = { phase: 'loading', backend: 'mpm', particles: 0, bodies: [], simSeconds: 0, tick: 0,
       capabilities: [...APIC_RUNTIME_CAPABILITIES], liquidDensityKgPerM3: options.scene.fluidMaterials[0]?.densityKgPerM3 ?? 1000 };
   }
@@ -129,6 +132,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.cleanupAccent = this.watchSelectionAccent(renderer);
       renderer.look = this.options.look ?? 'pool';
       renderer.splashes = new URLSearchParams(location.search).get('splashes') !== '0'; // measurement and comparison switch
+      if (new URLSearchParams(location.search).get('tone') === 'aces') renderer.toneMapping = 'aces'; // G7 comparison switch
       this.setProgress({ stage: 'first-frame', fraction: 0.75 });
       this.renderFrame(0);
       await device.queue.onSubmittedWorkDone();

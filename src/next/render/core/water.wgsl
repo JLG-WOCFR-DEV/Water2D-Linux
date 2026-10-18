@@ -26,7 +26,7 @@ struct Frame {
   table: vec4f,       // half size x, z (m) of the textured top, table texture loaded (1/0), contact shadow strength
   floorTiles: vec4f,  // tile size (m), grout fraction, grout contrast, caustic strength
   sun: vec4f,         // direction towards the dominant light, caustic sharpness
-  selection: vec4f,   // selected body slot (-1 none), display-referred sRGB accent
+  selection: vec4f,   // selected body slot (-1 none), display-referred sRGB accent (rim on the selected object)
   bodyField: vec4f,   // baked shapes: cells per axis, shape count, extent (radius units), loaded (1/0)
   diffuse: vec4f,     // simulated seconds since the last frame, random seed, capacity, enabled (1/0)
   gravity: vec4f,     // m/s^2
@@ -361,8 +361,15 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f) -> vec3f {
   let orientation = poses[index].orientation;
   let n = quatRotate(select(orientation, vec4f(0.0, 0.0, 0.0, 1.0), dot(orientation, orientation) < 0.5), shapeNormal(visual, q));
   let surface = shapeSurface(b, visual, q);
-  let fresnel = surface.gloss + (1.0 - surface.gloss) * pow(1.0 - clamp(dot(-direction, n), 0.0, 1.0), 5.0);
-  return surface.albedo * diffuseLight(n) * (1.0 - fresnel) + environmentRadiance(reflect(direction, n)) * fresnel;
+  let facing = clamp(dot(-direction, n), 0.0, 1.0);
+  let fresnel = surface.gloss + (1.0 - surface.gloss) * pow(1.0 - facing, 5.0);
+  var colour = surface.albedo * diffuseLight(n) * (1.0 - fresnel) + environmentRadiance(reflect(direction, n)) * fresnel;
+  // G7 selection: a rim of the interface accent on the object itself, so it follows its shape, rotation and refraction.
+  if (f32(index) == F.selection.x) {
+    let accent = pow(F.selection.yzw, vec3f(2.2));
+    colour += accent / max(max(accent.r, accent.g), max(accent.b, 1e-3)) * 1.6 * pow(1.0 - facing, 4.0);
+  }
+  return colour;
 }
 fn lightDirection() -> vec3f { return normalize(F.sun.xyz); }
 // Closed-form cosine-weighted solid angle of the tank box seen from a table point: soft contact shadow.
@@ -476,11 +483,6 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
 }
 fn n1Of(inWater: bool) -> f32 { return select(1.0, WATER_IOR, inWater); }
 
-fn tonemap(colour: vec3f) -> vec3f {
-  let x = colour * 0.9;
-  let mapped = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), vec3f(0.0), vec3f(1.0));
-  return pow(mapped, vec3f(1.0 / 2.2));
-}
 
 @vertex
 fn fullscreenVs(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f {
@@ -516,16 +518,6 @@ fn compositeColour(fragment: vec4f) -> vec4f {
   let farWorld = F.invView * (F.invProj * vec4f(ndc, 1.0, 1.0));
   let direction = normalize(farWorld.xyz / farWorld.w - F.eye.xyz);
   let eye = F.eye.xyz;
-  // Selection outline: the silhouette band of the selected sphere, in display-referred colour.
-  if (F.selection.x >= 0.0) {
-    let b = bodies[u32(clamp(F.selection.x, 0.0, 7.0))];
-    let c = F.particle.xyz + b.posRadius.xyz * F.particle.w;
-    let r = b.posRadius.w * F.particle.w;
-    let along = dot(c - eye, direction);
-    let miss = length(c - eye - direction * along);
-    let pixel = along * 2.0 / (F.viewport.y * F.proj[1][1]);
-    if (b.velocity.w > 0.5 && along > 0.0 && miss > r - 1.5 * pixel && miss < r + 1.0 * pixel) { return vec4f(F.selection.yzw, 1.0); }
-  }
   var colour: vec3f;
   let outer = boxHit(eye, direction, outerLo(), outerHi());
   if (outer.x > 0.0 && outer.x < outer.y) {
@@ -543,7 +535,7 @@ fn compositeColour(fragment: vec4f) -> vec4f {
       colour = traceInterior(eye + direction * max(boxHit(eye, direction, F.tankMin.xyz, F.tankMax.xyz).x, outer.x) + direction * 1e-4, direction, false);
     } else { colour = outside(eye, direction); }
   } else { colour = outside(eye, direction); }
-  return vec4f(tonemap(colour), 1.0);
+  return vec4f(colour, 1.0); // linear HDR; post.wgsl tone maps
 }
 
 // ---------- splashes: diffuse particles (visual only, simulated time) ----------
@@ -672,7 +664,7 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   let toEye = normalize(F.eye.xyz - in.world);
   if (kind == 1.0) { // foam: soft white patch, lit from above
     let alpha = in.style.y * 0.6 * (1.0 - r2);
-    return vec4f(tonemap(vec3f(1.25) * diffuseLight(upAxis())), alpha);
+    return vec4f(vec3f(1.25) * diffuseLight(upAxis()), alpha);
   }
   // spray, droplet and bubble: a small sphere, reflection and refraction of the room; a bubble is an empty rim.
   let viewNormal = vec3f(in.uv, sqrt(1.0 - r2));
@@ -686,5 +678,5 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   var colour = reflection + vec3f(highlight);
   var alpha = in.style.y * clamp(1.6 * fresnel + 0.12 + highlight, 0.0, 0.95);
   if (kind == 2.0) { alpha = in.style.y * smoothstep(0.45, 0.95, r2) * 0.8; colour = vec3f(1.0) * diffuseLight(upAxis()) * 1.3; }
-  return vec4f(tonemap(colour), alpha);
+  return vec4f(colour, alpha);
 }

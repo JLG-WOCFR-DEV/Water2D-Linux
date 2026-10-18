@@ -1,4 +1,5 @@
 import shader from './water.wgsl?raw';
+import postShader from './post.wgsl?raw';
 import type { Aabb } from '../../contracts/common';
 import type { BodyBufferView, ParticleBufferView, SurfaceHeightView } from '../../liquid/apic/ApicSim3d';
 import { invert, type Mat4, type V3 } from './math';
@@ -30,6 +31,12 @@ const FRAME_FLOATS = 64 + 18 * 4 + 9 * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
+/**
+ * G7 finishing, visual choices: the scene is rendered in linear HDR, then a light bloom picks up only the highlights
+ * above `threshold` (sun glints on water and glass), and AgX tone maps (ACES fit kept for comparison).
+ */
+const POST = { threshold: 1.4, knee: 0.7, bloom: 0.05, exposure: 1.0, levels: 4 } as const;
+const HDR_FORMAT: GPUTextureFormat = 'rgba16float';
 
 interface Environment { readonly texture: GPUTexture; readonly sh: Float32Array; readonly loaded: boolean }
 interface BodyShapes { readonly distance: GPUTexture; readonly material: GPUTexture; readonly field: readonly [number, number, number, number] }
@@ -52,12 +59,16 @@ export class WaterRenderer {
   look: WaterLook = 'aquarium';
   sun: V3 = LOOK.sun;
   selectedSlot = -1;
-  /** Display-referred sRGB accent resolved from the UI tokens, not tone mapped with scene radiance. */
+  /** Display-referred sRGB accent resolved from the UI tokens; the selected object gets a rim of it in the image. */
   selectionAccent: V3 = [0, 0, 0];
+  /** Tone mapping operator of the final pass. */
+  toneMapping: 'agx' | 'aces' = 'agx';
+  private targets: { width: number; height: number; hdr: GPUTexture; levels: GPUTexture[]; uniforms: GPUBuffer[] } | null = null;
 
   private constructor(private readonly device: GPUDevice, private readonly pipelines: { splat: GPUComputePipeline; resolve: GPUComputePipeline;
     emit: GPUComputePipeline; update: GPUComputePipeline; composite: GPURenderPipeline; capture: GPURenderPipeline;
-    droplets: GPURenderPipeline; diffuse: GPURenderPipeline; dropletsCapture: GPURenderPipeline; diffuseCapture: GPURenderPipeline }, private readonly environment: Environment, private readonly table: { texture: GPUTexture; loaded: boolean },
+    droplets: GPURenderPipeline; diffuse: GPURenderPipeline; prefilter: GPURenderPipeline; downsample: GPURenderPipeline; upsample: GPURenderPipeline;
+    finish: GPURenderPipeline; finishCapture: GPURenderPipeline }, private readonly environment: Environment, private readonly table: { texture: GPUTexture; loaded: boolean },
     private readonly shapes: BodyShapes) {
     this.frame = device.createBuffer({ label: 'water frame', size: FRAME_FLOATS * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.emptyBodies = device.createBuffer({ label: 'water no bodies', size: 8 * 80, usage: GPUBufferUsage.STORAGE });
@@ -80,12 +91,19 @@ export class WaterRenderer {
     const sprites = (entryPoint: 'dropletVs' | 'diffuseVs', target: GPUTextureFormat) => device.createRenderPipelineAsync({ label: `water ${entryPoint} ${target}`, layout: 'auto',
       vertex: { module, entryPoint }, fragment: { module, entryPoint: 'spriteFs', targets: [{ format: target, blend }] }, primitive: { topology: 'triangle-list' } });
     const compute = (entryPoint: string) => device.createComputePipelineAsync({ label: `water ${entryPoint}`, layout: 'auto', compute: { module, entryPoint } });
-    const [splat, resolve, emit, update, composite, droplets, diffuse, environment, table, shapes] = await Promise.all([
-      compute('splat'), compute('resolve'), compute('emitDiffuse'), compute('updateDiffuse'), fullscreen(format), sprites('dropletVs', format), sprites('diffuseVs', format),
+    const postModule = device.createShaderModule({ label: 'water post', code: postShader });
+    const postErrors = (await postModule.getCompilationInfo()).messages.filter(message => message.type === 'error');
+    if (postErrors.length) throw new Error(postErrors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
+    const additive: GPUBlendState = { color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' }, alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' } };
+    const post = (entryPoint: string, target: GPUTextureFormat, blendState?: GPUBlendState) => device.createRenderPipelineAsync({ label: `water post ${entryPoint} ${target}`,
+      layout: 'auto', vertex: { module: postModule, entryPoint: 'fullscreenVs' }, fragment: { module: postModule, entryPoint, targets: [{ format: target, blend: blendState }] },
+      primitive: { topology: 'triangle-list' } });
+    const [splat, resolve, emit, update, composite, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, environment, table, shapes] = await Promise.all([
+      compute('splat'), compute('resolve'), compute('emitDiffuse'), compute('updateDiffuse'), fullscreen(HDR_FORMAT), sprites('dropletVs', HDR_FORMAT), sprites('diffuseVs', HDR_FORMAT),
+      post('prefilterFs', HDR_FORMAT), post('downsampleFs', HDR_FORMAT), post('upsampleFs', HDR_FORMAT, additive), post('finishFs', format), post('finishFs', 'rgba8unorm'),
       loadEnvironment(device), loadTable(device), loadBodyShapes(device)]);
-    const [capture, dropletsCapture, diffuseCapture] = format === 'rgba8unorm' ? [composite, droplets, diffuse]
-      : await Promise.all([fullscreen('rgba8unorm'), sprites('dropletVs', 'rgba8unorm'), sprites('diffuseVs', 'rgba8unorm')]);
-    return new WaterRenderer(device, { splat, resolve, emit, update, composite, capture, droplets, diffuse, dropletsCapture, diffuseCapture }, environment, table, shapes);
+    return new WaterRenderer(device, { splat, resolve, emit, update, composite, capture: composite, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture },
+      environment, table, shapes);
   }
 
   /** Density volume over the tank interior plus a margin, one voxel per solver cell. */
@@ -159,31 +177,68 @@ export class WaterRenderer {
       compute.dispatchWorkgroups(Math.ceil(DIFFUSE_CAPACITY / 64));
     }
     compute.end();
+    const targets = this.ensureTargets(width, height), hdr = targets.hdr.createView();
     const pass = encoder.beginRenderPass({ label: 'water composite',
-      colorAttachments: [{ view: target, clearValue: [0, 0, 0, 1], loadOp: 'clear', storeOp: 'store' },
+      colorAttachments: [{ view: hdr, clearValue: [0, 0, 0, 1], loadOp: 'clear', storeOp: 'store' },
         { view: depth.createView(), clearValue: [1e6, 0, 0, 0], loadOp: 'clear', storeOp: 'store' }] });
-    const pipeline = targetFormat === 'rgba8unorm' ? this.pipelines.capture : this.pipelines.composite;
+    const pipeline = this.pipelines.composite;
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, group(pipeline, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [5, this.sampler],
       [6, this.environment.texture.createView()], [7, this.table.texture.createView()], [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
       [9, this.shapes.distance.createView()], [10, this.shapes.material.createView()], [11, this.clampSampler],
       [16, { buffer: bodies?.poses ?? this.emptyPoses }]]));
     pass.draw(3); pass.end();
-    const capture = targetFormat === 'rgba8unorm';
-    const sprites = encoder.beginRenderPass({ label: 'water splashes', colorAttachments: [{ view: target, loadOp: 'load', storeOp: 'store' }] });
-    const droplets = capture ? this.pipelines.dropletsCapture : this.pipelines.droplets;
+    const sprites = encoder.beginRenderPass({ label: 'water splashes', colorAttachments: [{ view: hdr, loadOp: 'load', storeOp: 'store' }] });
+    const droplets = this.pipelines.droplets;
     sprites.setPipeline(droplets);
     sprites.setBindGroup(0, group(droplets, [[0, { buffer: this.frame }], [1, { buffer: particles.buffer }], [4, volume.texture.createView()], [5, this.sampler],
       [6, this.environment.texture.createView()], [11, this.clampSampler], [14, depth.createView()]]));
     sprites.draw(6, particles.count);
     if (this.splashes) {
-      const diffuse = capture ? this.pipelines.diffuseCapture : this.pipelines.diffuse;
+      const diffuse = this.pipelines.diffuse;
       sprites.setPipeline(diffuse);
       sprites.setBindGroup(0, group(diffuse, [[0, { buffer: this.frame }], [5, this.sampler], [6, this.environment.texture.createView()],
         [14, depth.createView()], [15, { buffer: this.diffuse }]]));
       sprites.draw(6, DIFFUSE_CAPACITY);
     }
     sprites.end();
+    this.encodePost(encoder, targets, target, targetFormat === 'rgba8unorm');
+  }
+
+  /** Bloom chain (half, quarter, eighth, sixteenth resolution), then tone mapping into the display or capture target. */
+  private encodePost(encoder: GPUCommandEncoder, targets: NonNullable<WaterRenderer['targets']>, target: GPUTextureView, capture: boolean): void {
+    const { hdr, levels, uniforms } = targets;
+    const sizeOf = (texture: GPUTexture) => [1 / texture.width, 1 / texture.height] as const;
+    // Uniform per pass: texel of the pass's source, then the look.
+    const look = [POST.bloom, POST.exposure, this.frameIndex % 64, this.toneMapping === 'aces' ? 1 : 0];
+    const sources = [hdr, ...levels.slice(0, -1), ...levels.slice(1).reverse(), hdr];
+    sources.forEach((source, index) => this.device.queue.writeBuffer(uniforms[index], 0, new Float32Array([...sizeOf(source), POST.threshold, POST.knee, ...look])));
+    const run = (pipeline: GPURenderPipeline, uniform: GPUBuffer, source: GPUTexture, view: GPUTextureView, load: boolean, bloom?: GPUTexture) => {
+      const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer: uniform } }, { binding: 1, resource: source.createView() }, { binding: 2, resource: this.clampSampler }];
+      if (bloom) entries.push({ binding: 3, resource: bloom.createView() });
+      const pass = encoder.beginRenderPass({ label: pipeline.label, colorAttachments: [{ view, clearValue: [0, 0, 0, 1], loadOp: load ? 'load' : 'clear', storeOp: 'store' }] });
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries }));
+      pass.draw(3); pass.end();
+    };
+    let u = 0;
+    run(this.pipelines.prefilter, uniforms[u++], hdr, levels[0].createView(), false);
+    for (let i = 1; i < levels.length; i++) run(this.pipelines.downsample, uniforms[u++], levels[i - 1], levels[i].createView(), false);
+    for (let i = levels.length - 1; i > 0; i--) run(this.pipelines.upsample, uniforms[u++], levels[i], levels[i - 1].createView(), true);
+    run(capture ? this.pipelines.finishCapture : this.pipelines.finish, uniforms[u], hdr, target, false, levels[0]);
+  }
+
+  private ensureTargets(width: number, height: number): NonNullable<WaterRenderer['targets']> {
+    const current = this.targets;
+    if (current && current.width === width && current.height === height) return current;
+    current?.hdr.destroy(); current?.levels.forEach(level => level.destroy()); current?.uniforms.forEach(buffer => buffer.destroy());
+    const usage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
+    const levels = Array.from({ length: POST.levels }, (_, i) => this.device.createTexture({ label: `water bloom ${i + 1}`,
+      size: [Math.max(1, Math.ceil(width / 2 ** (i + 1))), Math.max(1, Math.ceil(height / 2 ** (i + 1)))], format: HDR_FORMAT, usage }));
+    this.targets = { width, height, levels,
+      hdr: this.device.createTexture({ label: 'water scene hdr', size: [width, height], format: HDR_FORMAT, usage }),
+      uniforms: Array.from({ length: 2 * POST.levels }, (_, i) => this.device.createBuffer({ label: `water post ${i}`, size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })) };
+    return this.targets;
   }
 
   private ensureDepth(width: number, height: number): GPUTexture {
@@ -196,6 +251,7 @@ export class WaterRenderer {
 
   dispose(): void {
     this.volume?.accumulator.destroy(); this.volume?.texture.destroy(); this.volume = null;
+    this.targets?.hdr.destroy(); this.targets?.levels.forEach(level => level.destroy()); this.targets?.uniforms.forEach(buffer => buffer.destroy()); this.targets = null;
     this.frame.destroy(); this.emptyBodies.destroy(); this.emptyPoses.destroy(); this.environment.texture.destroy(); this.table.texture.destroy();
     this.shapes.distance.destroy(); this.shapes.material.destroy();
     this.diffuse.destroy(); this.diffuseCursor.destroy(); this.sceneDepth?.destroy();

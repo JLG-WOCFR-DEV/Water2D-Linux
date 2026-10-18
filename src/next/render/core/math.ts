@@ -74,11 +74,20 @@ export class OrbitCamera {
     const c = Math.cos(this.pitch);
     return [this.target[0] + this.distance * c * Math.sin(this.yaw), this.target[1] + this.distance * Math.sin(this.pitch), this.target[2] + this.distance * c * Math.cos(this.yaw)];
   }
+  /** Lowest eye height (metres): the table top plus a margin, set by the runtime; the view never goes under the table. */
+  floorY = -Infinity;
   orbit(deltaYaw: number, deltaPitch: number): void {
     this.yaw += deltaYaw;
-    this.pitch = Math.min(1.45, Math.max(-0.35, this.pitch + deltaPitch));
+    this.pitch = Math.min(1.45, Math.max(this.minPitch(), this.pitch + deltaPitch));
   }
-  zoom(factor: number): void { this.distance = Math.min(3, Math.max(0.35, this.distance * factor)); }
+  zoom(factor: number): void {
+    this.distance = Math.min(3, Math.max(0.35, this.distance * factor));
+    this.pitch = Math.max(this.minPitch(), this.pitch);
+  }
+  private minPitch(): number {
+    const above = (this.floorY - this.target[1]) / this.distance;
+    return Math.max(-0.35, above <= -1 ? -Math.PI / 2 : Math.asin(Math.min(1, above)));
+  }
   /** Vertical field of view: narrower than 4:3, it widens so the horizontal view stays that of 4:3 (phones in portrait). */
   fovFor(aspect: number): number {
     const minimumAspect = 4 / 3;
