@@ -11,7 +11,8 @@ describe('baked body shapes', () => {
   it('draws the duck, wooden and ice cubes and the granite pebble, and keeps everything else a sphere', () => {
     expect(visualForMaterial('canard')).toBe(BODY_VISUAL.duck);
     expect(visualForMaterial('chene')).toBe(BODY_VISUAL.cube);
-    expect(visualForMaterial('glace')).toBe(BODY_VISUAL.cube);
+    expect(visualForMaterial('glace')).toBe(BODY_VISUAL.sphere); // balls are pine, ice, balsa: spheres (phase 5)
+    expect(visualForMaterial('pin')).toBe(BODY_VISUAL.sphere);
     expect(visualForMaterial('granite')).toBe(BODY_VISUAL.pebble);
     for (const id of ['acier', 'verre', undefined, null, '__proto__', 'toString']) expect(visualForMaterial(id)).toBe(BODY_VISUAL.sphere);
   });

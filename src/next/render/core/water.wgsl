@@ -31,6 +31,7 @@ struct Frame {
   diffuse: vec4f,     // simulated seconds since the last frame, random seed, capacity, enabled (1/0)
   gravity: vec4f,     // m/s^2
   tankMotion: vec4f,  // P4: tank offset in the room (m), yaw about its vertical centre line (rad); identity when still
+  sunLight: vec4f,    // P6: movable sun, linear colour x intensity; w = 1 when a scene light drives it (0: panorama only)
   sh: array<vec4f, 9>,
 }
 
@@ -150,16 +151,22 @@ fn toWorldDir(d: vec3f) -> vec3f { return rotateYaw(d, F.tankMotion.w); }
 fn toTankDir(d: vec3f) -> vec3f { return rotateYaw(d, -F.tankMotion.w); }
 fn toWorldPoint(p: vec3f) -> vec3f { return rotateYaw(p - tankCentre(), F.tankMotion.w) + tankCentre() + F.tankMotion.xyz; }
 fn toTankPoint(p: vec3f) -> vec3f { return rotateYaw(p - F.tankMotion.xyz - tankCentre(), -F.tankMotion.w) + tankCentre(); }
+// P6: a movable sun over the panorama: a small bright disc (seen in reflections, picked up by the bloom) and a direct
+// lambert term, both in the room's frame. Off (w = 0) the image is the panorama's alone, as before.
+fn sunDisc(worldDirection: vec3f) -> vec3f {
+  if (F.sunLight.w < 0.5) { return vec3f(0.0); }
+  return F.sunLight.rgb * 40.0 * smoothstep(0.994, 0.9985, dot(worldDirection, normalize(F.sun.xyz)));
+}
 fn environmentRadiance(tankDirection: vec3f) -> vec3f {
   let d = toWorldDir(tankDirection);
   if (F.eye.w < 0.5) { return proceduralSky(d); }
   let uv = vec2f(0.5 + atan2(d.x, -d.z) / (2.0 * PI), 0.5 - asin(clamp(d.y, -1.0, 1.0)) / PI);
-  return textureSampleLevel(environment, linearSampler, uv, 0.0).rgb * F.glass.w;
+  return textureSampleLevel(environment, linearSampler, uv, 0.0).rgb * F.glass.w + sunDisc(d);
 }
 fn diffuseLight(tankNormal: vec3f) -> vec3f {
   let n = toWorldDir(tankNormal);
   if (F.eye.w < 0.5) { return vec3f(0.6) + vec3f(0.5) * max(dot(n, normalize(F.sun.xyz)), 0.0); }
-  return shIrradiance(n) * F.glass.w;
+  return shIrradiance(n) * F.glass.w + F.sunLight.rgb * F.sunLight.w * 1.6 * max(dot(n, normalize(F.sun.xyz)), 0.0);
 }
 
 // ---------- geometry ----------
@@ -356,12 +363,17 @@ fn tiles(p: vec3f) -> vec3f {
 // (small-slope geometric optics), taken over a fixed 2 cm so every capacity tier gives the same look; exponential
 // response, clamped. An estimate, not a photon trace.
 const CAUSTIC_SPACING_METRES = 0.02;
+// The light reaching floor point p crossed the surface up-sun of it: the column is read where the refracted sun ray
+// (Snell, 1 / 1.333) enters the water, so the pattern slides with the sun (P6) instead of sitting under its focus.
 fn caustic(p: vec3f) -> f32 {
   if (F.floorTiles.w <= 0.0) { return 1.0; }
   let h = CAUSTIC_SPACING_METRES;
-  let centre = columnHeight(p.x, p.z);
+  let above = max(columnHeight(p.x, p.z) - p.y, 0.0);
+  let inWater = refract(-lightDirection(), vec3f(0.0, 1.0, 0.0), 1.0 / WATER_IOR);
+  let entry = select(p.xz, p.xz + above * inWater.xz / inWater.y, inWater.y < -1e-3);
+  let centre = columnHeight(entry.x, entry.y);
   if (centre <= F.tankMin.y + F.volumeMin.w) { return 1.0; }
-  let laplacian = (columnHeight(p.x + h, p.z) + columnHeight(p.x - h, p.z) + columnHeight(p.x, p.z + h) + columnHeight(p.x, p.z - h) - 4.0 * centre) / (h * h);
+  let laplacian = (columnHeight(entry.x + h, entry.y) + columnHeight(entry.x - h, entry.y) + columnHeight(entry.x, entry.y + h) + columnHeight(entry.x, entry.y - h) - 4.0 * centre) / (h * h);
   return clamp(exp(-F.floorTiles.w * (centre - p.y) * laplacian), 0.45, 2.2);
 }
 fn shadeFrame(normal: vec3f, direction: vec3f) -> vec3f {
@@ -539,6 +551,8 @@ fn compositeColour(fragment: vec4f) -> vec4f {
   let direction = normalize(farWorld.xyz / farWorld.w - F.eye.xyz);
   let eye = F.eye.xyz;
   var colour: vec3f;
+  // P6: the eye inside the tank (diving): the interior trace starts at the eye, in water or in the air above it.
+  if (all(eye > F.tankMin.xyz) && all(eye < F.tankMax.xyz)) { return vec4f(traceInterior(eye, direction, wet(eye)), 1.0); }
   let outer = boxHit(eye, direction, outerLo(), outerHi());
   if (outer.x > 0.0 && outer.x < outer.y) {
     let point = eye + direction * outer.x;

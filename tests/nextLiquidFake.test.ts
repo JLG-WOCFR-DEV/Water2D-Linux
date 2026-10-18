@@ -59,9 +59,9 @@ for (const [name, create] of [['fake without capabilities', () => fake({ capabil
     it('retains the v4 methods in v7 with explicit unavailable or uninitialised responses', async () => {
       const runtime = create();
       expect(runtime.apiVersion).toBe(7);
-      for (const result of [runtime.setFields([field]), runtime.setLight(DEFAULT_LIGHT)]) {
-        expect(result).toMatchObject({ ok: false, code: 'unsupported' });
-      }
+      expect(runtime.setFields([field])).toMatchObject({ ok: false, code: 'unsupported' });
+      // P6: the light is a capability of both runtimes now; before readiness the double is busy, the real one has no device.
+      expect(runtime.setLight(DEFAULT_LIGHT)).toMatchObject({ ok: false, code: name === 'GPU-free runtime double' ? 'busy' : 'unsupported' });
       expect(runtime.setShake(shake)).toMatchObject({ ok: false, code: name === 'GPU-free runtime double' ? 'busy' : 'unsupported' });
       expect(runtime.light()).toEqual(DEFAULT_LIGHT);
       if (name === 'GPU-free runtime double') expect(await runtime.captureImage()).toMatchObject({ ok: false, code: 'unsupported', detail: expect.stringContaining('M6') });

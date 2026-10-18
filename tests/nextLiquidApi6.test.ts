@@ -145,6 +145,6 @@ describe('API6 real runtime, CPU-only double', () => {
     expect(runtime.acquireGrid('pressure')).toMatchObject({ code: 'unsupported' });
     expect(runtime.setRotation(1)).toMatchObject({ code: 'busy' });
     expect(listener).not.toHaveBeenCalled(); expect(getContext).not.toHaveBeenCalled();
-    expect(runtime.status().capabilities).toEqual(['bodies', 'waves', 'gravity-vector', 'gravity-fields', 'shake', 'rotation']);
+    expect(runtime.status().capabilities).toEqual(['bodies', 'waves', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater']);
   });
 });

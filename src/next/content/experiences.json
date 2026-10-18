@@ -364,9 +364,11 @@
         "fr": "Déplacez la lumière : des nappes brillantes dansent.",
         "en": "Move the light: bright sheets dance in the tank."
       },
-      "scene": null,
+      "scene": "soleil-caustiques",
       "tools": [
         "light",
+        "waves",
+        "stir",
         "orbit"
       ],
       "requires": [
@@ -398,8 +400,10 @@
         "fr": "Passez sous l'eau : le dehors tient dans un disque.",
         "en": "Go under: the outside world fits in a disk."
       },
-      "scene": null,
+      "scene": "fenetre-snell",
       "tools": [
+        "dive",
+        "stir",
         "orbit"
       ],
       "requires": [

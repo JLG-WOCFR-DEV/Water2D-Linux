@@ -130,8 +130,8 @@ describe('T1 content scenes', () => {
 });
 
 describe('prepared T2 content scenes (A4 / V2-29a)', () => {
-  it('registers four distinct validated scenes without expanding or replacing the T1 gate', () => {
-    expect(T2_SCENE_IDS).toEqual(['gravite-lunaire', 'gravite-inversee', 'planete-eau', 'ondes-faraday']);
+  it('registers six distinct validated scenes without expanding or replacing the T1 gate', () => {
+    expect(T2_SCENE_IDS).toEqual(['gravite-lunaire', 'gravite-inversee', 'planete-eau', 'ondes-faraday', 'soleil-caustiques', 'fenetre-snell']);
     expect(Object.keys(T2_SCENES)).toEqual(T2_SCENE_IDS);
     expect(GATE_SCENE_IDS).toEqual(['calme', 'lacher-balle', 'bois-pierre', 'vagues', 'grand-splash', 'canard']);
     for (const id of T2_SCENE_IDS) {

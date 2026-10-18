@@ -110,3 +110,31 @@ describe('P4 shake presets follow the scene', async () => {
     expect(shakeSpecFor('off', 0.6, 0.06)).toBeNull();
   });
 });
+
+describe('U3 drag and drop from the tray', async () => {
+  const { dropPointAt } = await import('../src/next/ui/LiquidWorkshop');
+  const tank = { min: [-0.3, 0, -0.2], max: [0.3, 0.4, 0.2] };
+  it('drops from the rim above the picked point', () => {
+    expect(dropPointAt(tank, 0.03, [0.1, 0.15, -0.05])).toEqual([0.1, 0.4 - 0.045, -0.05]);
+  });
+  it('keeps the object off the walls', () => {
+    const [x, , z] = dropPointAt(tank, 0.03, [0.31, 0.1, -0.25]);
+    expect(x).toBeCloseTo(0.3 - 0.036); expect(z).toBeCloseTo(-0.2 + 0.036);
+  });
+});
+
+describe('P6 movable sun', async () => {
+  const { sunDirection, blackbodyLinear } = await import('../src/next/liquid/runtime');
+  it('points towards the far wall at azimuth 0 and straight up at elevation 90', () => {
+    const d = sunDirection(0, 30);
+    expect(d[2]).toBeLessThan(0); expect(d[0]).toBeCloseTo(0); expect(d[1]).toBeCloseTo(0.5);
+    expect(sunDirection(0, 90)[1]).toBeCloseTo(1);
+  });
+  it('tints warm below 5600 K and is white at 5600 K', () => {
+    expect(blackbodyLinear(5600)).toEqual([1, 1, 1]);
+    const warm = blackbodyLinear(3200);
+    expect(warm[0]).toBeGreaterThan(warm[2]); expect(warm[2]).toBeLessThan(0.6);
+    const cool = blackbodyLinear(9000);
+    expect(cool[2]).toBeGreaterThanOrEqual(cool[0]);
+  });
+});

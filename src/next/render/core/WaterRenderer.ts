@@ -27,7 +27,7 @@ const TABLE_URL = new URL('./environment/assets/table_albedo.jpg', import.meta.u
 const TABLE_HALF_SIZE: readonly [number, number] = [0.8, 0.45];
 /** Visual choices, uncalibrated: panorama exposure, contact shadow, caustic gain, iso-level of the normalized density. */
 const LOOK = { exposure: 1.0, contactShadow: 0.35, caustic: 0.35, iso: 0.5, sun: [0.15, 0.85, -0.5] as V3 } as const;
-const FRAME_FLOATS = 64 + 19 * 4 + 9 * 4;
+const FRAME_FLOATS = 64 + 20 * 4 + 9 * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
@@ -65,6 +65,8 @@ export class WaterRenderer {
   toneMapping: 'agx' | 'aces' = 'agx';
   /** P4: where the moving tank is in the room (offset, yaw about its vertical centre line); the scene is drawn in its frame. */
   tankMotion: { offsetMetres: V3; angleRadians: number } = { offsetMetres: [0, 0, 0], angleRadians: 0 };
+  /** P6: a movable sun (linear colour × intensity) on top of the panorama; null keeps the panorama's light alone. */
+  sunLight: V3 | null = null;
   private targets: { width: number; height: number; hdr: GPUTexture; levels: GPUTexture[]; uniforms: GPUBuffer[] } | null = null;
 
   private constructor(private readonly device: GPUDevice, private readonly pipelines: { splat: GPUComputePipeline; resolve: GPUComputePipeline;
@@ -148,6 +150,7 @@ export class WaterRenderer {
       [this.stepSeconds, this.frameIndex * 7919 % 1_000_003, DIFFUSE_CAPACITY, this.splashes ? 1 : 0],
       [...gravity, 0],
       [...this.tankMotion.offsetMetres, this.tankMotion.angleRadians],
+      this.sunLight ? [...this.sunLight, 1] : [0, 0, 0, 0],
     ];
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
     data.set(this.environment.sh, 64 + 4 * rows.length);

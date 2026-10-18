@@ -6,7 +6,7 @@ import { OrbitCamera, invert, multiply, transformPoint, type Mat4, type V3 } fro
 import { apparentCss } from './apparentPosition';
 import { WaterRenderer, tankToRoom, type WaterLook } from '../render/core/WaterRenderer';
 import {
-  DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, checkFields, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
+  DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, checkFields, checkLight, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
   type FieldSpec, type ShakeSpec, type LightSpec, type PourRequest, type DyeRequest, type LiquidEvent,
   type ObjectiveSpec, type ObjectiveReading, type GridField, type GridView, type PassTiming,
   type LiquidRuntimeHandle, type LiquidStatus, type LiquidTool, type LoadProgress, type PlaybackRate, type TimeControl,
@@ -23,7 +23,7 @@ import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { pickSurfaceOrFloor, textureCopyLayout, unpackHeights, unpackRgba, type HeightSnapshot } from './capture';
 
 /** Capabilities of the APIC runtime today; rewind arrives with V2-21. Spheres only for bodies (V2-12). */
-export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector', 'gravity-fields', 'shake', 'rotation'];
+export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater'];
 const BODY_POLL_MS = 120;
 /** Water refractive index of the renderer (water.wgsl WATER_IOR), for anchoring on submerged objects. */
 const WATER_IOR = 1.333;
@@ -66,6 +66,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private size = { width: 1, height: 1 };
   private selection: string | null = null;
   private renderGravity: Vec3;
+  private lightSpec: LightSpec = DEFAULT_LIGHT;
   /** Gravity fields in force (scene, then `setFields`); the interface aims stirs at the water ball they make. */
   private fields: readonly GravityField[];
   private surfaceReadback: GPUBuffer | null = null;
@@ -133,6 +134,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       renderer.look = this.options.look ?? 'pool';
       renderer.splashes = new URLSearchParams(location.search).get('splashes') !== '0'; // measurement and comparison switch
       if (new URLSearchParams(location.search).get('tone') === 'aces') renderer.toneMapping = 'aces'; // G7 comparison switch
+      if (this.lightSpec !== DEFAULT_LIGHT) applyLight(renderer, this.lightSpec);
       this.setProgress({ stage: 'first-frame', fraction: 0.75 });
       this.renderFrame(0);
       await device.queue.onSubmittedWorkDone();
@@ -377,8 +379,24 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!state.ok) return state;
     return this.sim ? this.sim.setShake(shake) : refusal('busy', 'Simulation not ready');
   }
-  setLight(_light: LightSpec): Result<void> { return refusal('unsupported', 'setLight arrives with M11'); }
-  light(): LightSpec { return DEFAULT_LIGHT; }
+  /** P6: a movable sun over the atelier panorama; intensity 0 leaves the panorama's own light (the default look). */
+  setLight(light: LightSpec): Result<void> {
+    const state = this.ready();
+    if (!state.ok) return state;
+    if (!this.sim) return refusal('busy', 'Simulation not ready');
+    const checked = checkLight(light);
+    if (!checked.ok) return checked;
+    this.lightSpec = checked.value;
+    if (this.renderer) applyLight(this.renderer, checked.value);
+    return success(undefined);
+  }
+  light(): LightSpec { return this.lightSpec; }
+  /** P6 underwater: the camera dives into the water (a point below the resting level, in the tank's frame) or surfaces. */
+  setUnderwater(on: boolean): void {
+    const tank = this.options.scene.tank.bounds, level = this.options.scene.initialFluidRegions?.[0]?.bounds.max[1] ?? tank.min[1] + 0.15;
+    this.camera.dive(on ? [(tank.min[0] + tank.max[0]) / 2, tank.min[1] + 0.45 * (level - tank.min[1]), (tank.min[2] + tank.max[2]) / 2] : null);
+  }
+  get underwater(): boolean { return this.camera.underwater; }
   async captureImage(): Promise<Result<Blob>> {
     const ready = this.ready();
     if (!ready.ok) return ready;
@@ -580,4 +598,23 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.context?.unconfigure();
     this.device?.destroy();
   }
+}
+
+/** Sun direction from azimuth (degrees clockwise from the far wall, -z) and elevation; blackbody tint of the colour temperature. */
+export function sunDirection(azimuthDeg: number, elevationDeg: number): V3 {
+  const az = azimuthDeg * Math.PI / 180, el = elevationDeg * Math.PI / 180;
+  return [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];
+}
+/** Linear RGB of a blackbody, normalised to 1 at 5600 K: a three-point fit good enough for a tint (2000–10000 K). */
+export function blackbodyLinear(kelvin: number): V3 {
+  const t = Math.min(10000, Math.max(2000, kelvin)) / 1000;
+  const r = t <= 6.6 ? 1 : Math.min(1, 1.2929 * (t - 6) ** -0.1332), g = Math.min(1, t <= 6.6 ? 0.3901 * Math.log(t) - 0.6318 : 1.1298 * (t - 6) ** -0.0755);
+  const b = t >= 6.6 ? 1 : t <= 1.9 ? 0 : Math.min(1, 0.5432 * Math.log(t - 1) - 0.7118);
+  const [r0, g0, b0] = [1, 0.3901 * Math.log(5.6) - 0.6318, 0.5432 * Math.log(4.6) - 0.7118];
+  return [r / r0, g / g0, b / b0].map(v => Math.max(0, v) ** 2.2) as unknown as V3;
+}
+function applyLight(renderer: WaterRenderer, light: LightSpec): void {
+  const { sun } = light;
+  renderer.sun = sunDirection(sun.azimuthDeg, sun.elevationDeg);
+  renderer.sunLight = sun.intensity > 0 ? blackbodyLinear(sun.colorTemperatureK).map(v => v * sun.intensity) as unknown as V3 : null;
 }

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revue visuelle — 18 octobre 2026</title>
+<style>
+  :root { color-scheme: light dark; --bg: light-dark(#f4f6f8, #1d2329); --card: light-dark(#fff, #262e36); --text: light-dark(#243038, #eef2f5); --muted: light-dark(#5a6a75, #b6c2cb); --line: light-dark(#cfd7dd, #4a5661); --accent: light-dark(#1f6f8b, #8fd0e6); }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 64px; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; }
+  h1 { font-size: 26px; letter-spacing: -0.02em; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 40px 0 12px; }
+  p { margin: 0 0 10px; } .muted { color: var(--muted); }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin: 12px 0 8px; }
+  figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; background: #000; }
+  figcaption { padding: 10px 12px; font-size: 13px; color: var(--muted); }
+  figcaption b { color: var(--text); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0 16px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ask { background: var(--card); border: 1px solid var(--accent); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .ask h3 { margin: 0 0 6px; font-size: 15px; }
+  ol { padding-left: 20px; } li { margin: 4px 0; }
+  code { font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Revue visuelle — phases 1 à 4</h1>
+  <p class="muted">18 octobre 2026, <code>refonte/v2</code>. Page prévue par le cadre v4 : des captures avant/après, le verdict appartient à l'utilisateur.
+  « Avant » : ancien moteur et ancien rendu (baseline du 3 octobre). « Après » : captures de la simulation réelle prises aujourd'hui, GPU libre, 65 k particules, Apple M4.</p>
+
+  <h2>1 · L'eau au repos et le décor (phases 1 et 2)</h2>
+  <div class="pair">
+    <figure><img src="../baseline/images/3d-repos.png" alt=""><figcaption><b>Avant</b> — ancien moteur, cadre noir, fond gris, eau cyan laiteuse.</figcaption></figure>
+    <figure><img src="2026-10-18/calme.jpg" alt=""><figcaption><b>Après</b> — « Le bac au repos » : atelier HDR, table en chêne, verre biseauté, caustiques, AgX.</figcaption></figure>
+  </div>
+  <table>
+    <tr><th>Mesure</th><th class="num">Avant (bilan du 17)</th><th class="num">Après</th></tr>
+    <tr><td>Repos 8 s : dérive du niveau / vitesse résiduelle p99</td><td class="num">0,001 % / 0,11 mm/s</td><td class="num">0,010 % / 0,15 mm/s</td></tr>
+    <tr><td>Cadence, route <code>vagues</code> agitée, GPU libre</td><td class="num">59,9 i/s</td><td class="num">59,1 i/s, temps réel ×1,00, avec bloom et AgX</td></tr>
+  </table>
+
+  <h2>2 · Les objets : flottaison, formes, rotation (S2, phase 5)</h2>
+  <div class="pair">
+    <figure><img src="../baseline/images/3d-impact-canard.png" alt=""><figcaption><b>Avant</b> — canard de l'ancien moteur : une sphère habillée, sans rotation.</figcaption></figure>
+    <figure><img src="2026-10-18/canard.jpg" alt=""><figcaption><b>Après</b> — canard Blender lesté, qui tourne et se redresse ; flotte à 4 % de la fraction attendue.</figcaption></figure>
+    <figure><img src="2026-10-18/bois-pierre.jpg" alt=""><figcaption><b>Après</b> — « Bois et pierre » : balle en pin, galet de granit au fond, contacts par la forme.</figcaption></figure>
+    <figure><img src="2026-10-18/lacher-balle.jpg" alt=""><figcaption><b>Après</b> — « Lâcher une balle », 6 s : la balle en pin revient à sa ligne de flottaison.</figcaption></figure>
+  </div>
+  <table>
+    <tr><th>Flottaison, erreur sur la fraction immergée (300 / 600 / 900 kg/m³)</th><th class="num">Avant S2</th><th class="num">Après phase 5</th></tr>
+    <tr><td>Sphère 3 cm</td><td class="num">0,6 / 0,4 / 3,3 %</td><td class="num">3,6 / 0,3 / 2,1 %</td></tr>
+    <tr><td>Canard</td><td class="num">— (pas de forme)</td><td class="num">4,0 / 2,0 / 0,3 %</td></tr>
+    <tr><td>Cube</td><td class="num">—</td><td class="num">0,5 / 0,5 / 0,8 % ; le cube de 900 s'immobilise (0,09 rad/s)</td></tr>
+    <tr><td>Galet</td><td class="num">—</td><td class="num">1,3 / 2,7 / 0,8 %</td></tr>
+  </table>
+
+  <h2>3 · Vagues, éclaboussures, tassement (S3, S4, S5, G7)</h2>
+  <div class="pair">
+    <figure><img src="../journal/P2/vagues-65k-apres.png" alt=""><figcaption><b>Pendant la phase 2</b> — surface monde, avant les éclaboussures.</figcaption></figure>
+    <figure><img src="2026-10-18/vagues.jpg" alt=""><figcaption><b>Après</b> — « Faire des vagues », 2,5 s après la vague : gouttes, écume seulement là où l'eau se détache.</figcaption></figure>
+    <figure><img src="../journal/P2/g7-aces-avant.jpg" alt=""><figcaption><b>Tone mapping avant (ACES)</b> — même scène, même instant.</figcaption></figure>
+    <figure><img src="2026-10-18/grand-splash.jpg" alt=""><figcaption><b>Après (AgX)</b> — « Grand splash », 2,5 s : galet au fond, gerbe en l'air.</figcaption></figure>
+  </div>
+  <table>
+    <tr><th>Mesure</th><th class="num">Avant</th><th class="num">Après</th></tr>
+    <tr><td>Ballottement : erreur de période / amplitude conservée après une période</td><td class="num">+3,3 % / 0,708</td><td class="num">+2,6 % / 0,790</td></tr>
+    <tr><td>Tassement après 20 s de fortes poussées : hauteur d'eau perdue</td><td class="num">87 %</td><td class="num">0,9 %</td></tr>
+    <tr><td>Bruit de la surface au repos, d'une colonne à l'autre</td><td class="num">0,09 cellule</td><td class="num">0,02 cellule</td></tr>
+  </table>
+
+  <h2>4 · Nouvelles expériences (S6, phase 4)</h2>
+  <div class="pair">
+    <figure><img src="2026-10-18/planete-eau.jpg" alt=""><figcaption><b>Planète d'eau</b> — l'eau en boule autour de l'attracteur, balle en pin à sa surface (écart-type du rayon 4 mm).</figcaption></figure>
+    <figure><img src="2026-10-18/seau-newton.jpg" alt=""><figcaption><b>Seau de Newton</b> — bac en rotation à 4 rad/s, dessiné en mouvement dans la pièce ; profil à 0,96 % du paraboloïde.</figcaption></figure>
+    <figure><img src="2026-10-18/ondes-faraday.jpg" alt=""><figcaption><b>Ondes de Faraday</b> — 3 mm à 4,2 Hz, 30 s : motif d'ondes croisées à la moitié de la fréquence (0,34 % près).</figcaption></figure>
+    <figure><img src="../journal/P3/bulle-cube.jpg" alt=""><figcaption><b>Interface</b> — bulle ancrée sur l'objet, Tab entre les objets, barre courte.</figcaption></figure>
+  </div>
+
+  <h2>5 · Ce que la page ne montre pas</h2>
+  <p>Le mouvement : la rotation du canard, le bac qui tourne, la naissance des ondes de Faraday (vingt secondes) ne se jugent que dans l'app. Les gestes à deux doigts n'ont jamais été essayés sur un vrai téléphone. Les motifs de Faraday réels, millimétriques, sont sous la maille de 1,7 cm.</p>
+
+  <div class="ask">
+    <h3>Ce qui est demandé</h3>
+    <ol>
+      <li>L'image : le nouveau bassin est-il préféré à l'ancien (critère de fin de la phase 2) ? Les couleurs AgX plutôt que l'ACES ?</li>
+      <li>Les objets : la flottaison, la rotation et les contacts sont-ils crédibles à l'œil ?</li>
+      <li>Les ondes de Faraday : l'attente de vingt secondes est-elle acceptable, ou faut-il une amplitude plus forte et une onde plus haute ?</li>
+      <li>Le thème (U6) : clair comme aujourd'hui, ou sombre ?</li>
+    </ol>
+  </div>
+</main>
+</body>
+</html>

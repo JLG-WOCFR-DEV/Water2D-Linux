@@ -12,6 +12,8 @@ import graviteInverseeJson from './gravite-inversee.json';
 import planeteEauJson from './planete-eau.json';
 import faradayJson from './ondes-faraday.json';
 import bucketJson from './seau-newton.json';
+import soleilJson from './soleil-caustiques.json';
+import snellJson from './fenetre-snell.json';
 // P4 authored dimensions/forcing: finite-depth dispersion (mode n=4, h=0.06 m, f=4.2 Hz) and Faraday resonance,
 // Benjamin & Ursell, The stability of the plane free surface of a liquid in vertical periodic motion,
 // The Royal Society, 1954, https://doi.org/10.1098/rspa.1954.0218 (accessed 2026-10-18).
@@ -47,13 +49,16 @@ export const T1_SCENES: Readonly<Record<GateSceneId, SceneDoc4>> = Object.freeze
   canard: validatedScene('canard', canardJson),
 });
 
-export const T2_SCENE_IDS = ['gravite-lunaire', 'gravite-inversee', 'planete-eau', 'ondes-faraday'] as const;
+export const T2_SCENE_IDS = ['gravite-lunaire', 'gravite-inversee', 'planete-eau', 'ondes-faraday', 'soleil-caustiques', 'fenetre-snell'] as const;
 export type T2SceneId = typeof T2_SCENE_IDS[number];
 export const T2_SCENES: Readonly<Record<T2SceneId, SceneDoc4>> = Object.freeze({
   'gravite-lunaire': validatedScene('gravite-lunaire', graviteLunaireJson, 'T2'),
   'gravite-inversee': validatedScene('gravite-inversee', graviteInverseeJson, 'T2'),
   'planete-eau': validatedScene('planete-eau', planeteEauJson, 'T2'),
   'ondes-faraday': validatedScene('ondes-faraday', faradayJson, 'T2'),
+  // P6: the calm tank, lit by a movable sun, or seen from under the water (the light and the dive are interface state).
+  'soleil-caustiques': validatedScene('soleil-caustiques', soleilJson, 'T2'),
+  'fenetre-snell': validatedScene('fenetre-snell', snellJson, 'T2'),
 });
 export const T4_SCENES = Object.freeze({ 'seau-newton': validatedScene('seau-newton', bucketJson, 'T4') });
 

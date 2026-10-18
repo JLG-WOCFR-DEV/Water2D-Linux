@@ -6,9 +6,11 @@
 export const BODY_VISUAL = { sphere: 0, duck: 1, cube: 2, pebble: 3 } as const;
 export type BodyVisual = typeof BODY_VISUAL[keyof typeof BODY_VISUAL];
 
+// Only materials that name a product object: the oak cube and the granite pebble of the tray, the duck. Pine, balsa,
+// cork and ice are the materials of balls (every scene ball is pine), so they stay spheres (phase 5).
 const BY_MATERIAL: Readonly<Record<string, BodyVisual>> = {
   canard: BODY_VISUAL.duck, caoutchouc: BODY_VISUAL.duck,
-  balsa: BODY_VISUAL.cube, liege: BODY_VISUAL.cube, pin: BODY_VISUAL.cube, chene: BODY_VISUAL.cube, glace: BODY_VISUAL.cube,
+  chene: BODY_VISUAL.cube,
   granite: BODY_VISUAL.pebble,
 };
 
