@@ -42,6 +42,7 @@ struct GravityFields {
 // A separate uniform-only pipeline lets Metal compile the original arithmetic with no dynamic branch (S6).
 override USE_GRAVITY_FIELDS: bool = false;
 override USE_TANK_MOTION: bool = false;
+override USE_SHAPE_DYNAMICS: bool = false;
 struct TankMotion {
   acceleration: vec4f, // inertial translation cells/s²; w = omega²
   center: vec4f,       // rotation centre cells; w = instantaneous delta omega (Euler kick)
@@ -117,6 +118,7 @@ struct Pose {
 @group(0) @binding(24) var shapeField: texture_3d<f32>;
 @group(0) @binding(25) var shapeSampler: sampler;
 @group(0) @binding(26) var<storage, read> shapeSamples: array<vec4f>; // per shape 256 x (position, area), (normal, 0)
+@group(0) @binding(34) var<storage, read> shapeTraction: array<vec4f>; // per baked shape 2048 x (position, area), (normal, 0)
 @group(0) @binding(27) var<storage, read_write> faceWeight: array<vec4f>; // open fraction of each face (x, y, z)
 @group(0) @binding(28) var<storage, read_write> faceSolid: array<vec4f>;  // solid velocity normal to each face (x, y, z)
 @group(0) @binding(29) var<storage, read_write> phiSum: array<atomic<i32>>; // S3: 4 per cell, sum w and sum w (x - centre), fixed point
@@ -861,6 +863,7 @@ fn extendPressure(@builtin(global_invocation_id) id: vec3u) {
   let kind = cellType[id.x];
   if (P.flags.x == 2u) {
     var value = 1e30; // unfilled; distant air must not seed a hydrostatic gradient inside a dry body
+    if (USE_SHAPE_DYNAMICS && nearestBody(vec3f(c) + 0.5).y < 1.0) { pressureExtWrite[id.x] = value; return; }
     if (kind == 1u) { value = pressure[id.x]; }
     if (kind == 0u) {
       var sum = 0.0;
@@ -868,7 +871,18 @@ fn extendPressure(@builtin(global_invocation_id) id: vec3u) {
       for (var a = 0; a < 3; a++) { for (var s = -1; s <= 1; s += 2) {
         let nb = c + s * axisCell(a);
         if (!cellSolid(nb) && cellType[cellIndex(nb)] == 1u) {
-          sum += pressure[cellIndex(nb)] * (1.0 - 1.0 / ghostTheta(cellPhi(nb), cellPhi(c))); count += 1.0;
+          if (USE_SHAPE_DYNAMICS && nearestBody(vec3f(nb) + 0.5).y < 1.0) { continue; }
+          if (USE_SHAPE_DYNAMICS) {
+            // P5: atmospheric pressure at the geometric phi zero, not at theta clamped to 0.1 for the solver.
+            // Hydrostatic gradient dp/dx = rho*g, in grid pressure units. No tensile traction is applied to a body.
+            let theta = clamp(cellPhi(nb) / (cellPhi(nb) - cellPhi(c)), 0.0, 1.0);
+            let point = 0.5 * (vec3f(c) + vec3f(nb)) + 0.5;
+            var g = P.gravity.xyz;
+            if (USE_GRAVITY_FIELDS) { g = gravityAt(point, 1u); }
+            if (USE_TANK_MOTION) { g += tankAcceleration(point); }
+            sum += dot(g, (1.0 - theta) * vec3f(c - nb));
+          } else { sum += pressure[cellIndex(nb)] * (1.0 - 1.0 / ghostTheta(cellPhi(nb), cellPhi(c))); }
+          count += 1.0;
         }
       } }
       if (count > 0.0) { value = sum / count; }
@@ -877,7 +891,7 @@ fn extendPressure(@builtin(global_invocation_id) id: vec3u) {
     return;
   }
   var value = pressureExtRead[id.x];
-  if (kind == 3u && value > 1e29) {
+  if ((kind == 3u || (USE_SHAPE_DYNAMICS && !cellSolid(c))) && value > 1e29) {
     var sum = 0.0;
     var count = 0.0;
     for (var a = 0; a < 3; a++) { for (var s = -1; s <= 1; s += 2) {
@@ -920,8 +934,9 @@ fn extendedPressureAt(point: vec3f) -> f32 {
   return max(0.0, pressureSum);
 }
 
-// Pressure force and torque on each body: the extended pressure integrated over its 256 outer-surface samples.
+// Pressure force and torque: 256 samples for spheres, 2048 SDF samples on the specialized baked-shape path.
 var<workgroup> torqueTerms: array<vec3f, 256>;
+var<workgroup> wetTerms: array<vec2f, 256>;
 @compute @workgroup_size(256)
 fn bodySurfaceForces(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) lane: u32) {
   let body = bodies[group.x];
@@ -931,16 +946,32 @@ fn bodySurfaceForces(@builtin(workgroup_id) group: vec3u, @builtin(local_invocat
   let sample = shapeSamples[base];
   let arm = quatRotate(pose.orientation, sample.xyz - massOffset(group.x)) * r;
   let normal = quatRotate(pose.orientation, shapeSamples[base + 1u].xyz);
-  let force = -extendedPressureAt(body.posRadius.xyz + arm) * normal * sample.w * r * r;
+  var force = -extendedPressureAt(body.posRadius.xyz + arm) * normal * sample.w * r * r;
+  var torque = cross(arm, force);
+  var wetArea = 0.0; var totalArea = 0.0;
+  if (USE_SHAPE_DYNAMICS && shapeOf(group.x) > 0u) {
+    force = vec3f(0.0); torque = vec3f(0.0);
+    for (var k = lane; k < 2048u; k += 256u) {
+      let index = (shapeOf(group.x) - 1u) * 2048u * 2u + k * 2u;
+      let s = shapeTraction[index];
+      let lever = quatRotate(pose.orientation, s.xyz - massOffset(group.x)) * r;
+      let n = quatRotate(pose.orientation, shapeTraction[index + 1u].xyz);
+      let p = extendedPressureAt(body.posRadius.xyz + lever);
+      let f = -p * n * s.w * r * r;
+      force += f; torque += cross(lever, f);
+      totalArea += s.w; if (p > 0.0) { wetArea += s.w; }
+    }
+  }
   let live = body.velocity.w > 0.5;
   surfaceTerms[lane] = select(vec3f(0.0), force, live);
-  torqueTerms[lane] = select(vec3f(0.0), cross(arm, force), live);
+  torqueTerms[lane] = select(vec3f(0.0), torque, live);
+  wetTerms[lane] = vec2f(wetArea, totalArea);
   workgroupBarrier();
   for (var stride = 128u; stride > 0u; stride /= 2u) {
-    if (lane < stride) { surfaceTerms[lane] += surfaceTerms[lane + stride]; torqueTerms[lane] += torqueTerms[lane + stride]; }
+    if (lane < stride) { surfaceTerms[lane] += surfaceTerms[lane + stride]; torqueTerms[lane] += torqueTerms[lane + stride]; wetTerms[lane] += wetTerms[lane + stride]; }
     workgroupBarrier();
   }
-  if (lane == 0u) { bodySurfaceForce[group.x * 2u] = vec4f(surfaceTerms[0], 0.0); bodySurfaceForce[group.x * 2u + 1u] = vec4f(torqueTerms[0], 0.0); }
+  if (lane == 0u) { bodySurfaceForce[group.x * 2u] = vec4f(surfaceTerms[0], wetTerms[0].x / max(wetTerms[0].y, 1e-6)); bodySurfaceForce[group.x * 2u + 1u] = vec4f(torqueTerms[0], 0.0); }
 }
 
 // One invocation integrates every body in a fixed order: deterministic contacts.
@@ -987,8 +1018,22 @@ fn integrateBodies() {
         v.z += (M.step.x - 1.0) * previous.z + M.step.y * previous.x;
       }
       let densityRatio = b.props.x * 4.18879020478639 * r * r * r; // rho_water / rho_body = k V / dx^3
+      if (USE_SHAPE_DYNAMICS && shapeOf(i) != 0u) {
+        let ambient = shapeAmbientVelocity(b.posRadius.xyz, SHAPE_BOUND * r + 1.0);
+        let relative = v - ambient;
+        let wet = bodySurfaceForce[i * 2u].w;
+        // Unresolved form drag: projected area pi*r² and mass 4/3*pi*r³*rho_body. Cd=2 is a tuned closure.
+        // Relative to the surrounding liquid, with an implicit dissipative update; never a frame-rate parameter.
+        v = ambient + relative / (1.0 + 0.75 * densityRatio * wet * length(relative) * dt / r);
+      }
       w += inverseInertia * torque * b.props.x * dt / (1.0 + ROTATIONAL_ADDED_INERTIA * densityRatio);
       w *= max(0.0, 1.0 - ANGULAR_DAMPING * dt);
+      if (USE_SHAPE_DYNAMICS && shapeOf(i) == 2u) {
+        // Quadratic rotational drag (numerical closure, coefficient 16). The 2/s linear damping is unchanged.
+        // D = 1/2 rho Cd A v²: NASA Glenn, Drag Equation, undated,
+        // https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-equation/ (consulted 2026-10-18).
+        w /= 1.0 + 16.0 * densityRatio * length(w) * dt;
+      }
     }
     let speed = length(v);
     if (speed > P.solver.y) { v *= P.solver.y / speed; }
@@ -1004,6 +1049,7 @@ fn integrateBodies() {
     // Walls: the deepest surface sample on each side is pushed out; restitution and friction act at that point.
     let base = shapeOf(i) * SHAPE_SAMPLES * 2u;
     for (var a = 0; a < 3; a++) {
+      if (USE_SHAPE_DYNAMICS) { continue; }
       for (var side = 0; side < 2; side++) {
         let wall = select(P.lo[a], P.hi[a], side == 1);
         let sign = select(1.0, -1.0, side == 1); // inward normal component
@@ -1038,6 +1084,7 @@ fn integrateBodies() {
     pose.angular = vec4f(w, pose.angular.w);
     poses[i] = pose;
   }
+  if (USE_SHAPE_DYNAMICS) { solveShapeContacts(); return; }
   // sphere-sphere contacts, momentum-conserving with masses taken from k (m ~ 1/k)
   for (var i = 0u; i < P.flags.z; i++) {
     for (var j = i + 1u; j < P.flags.z; j++) {
