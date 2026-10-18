@@ -2,9 +2,9 @@ import { refusal, success, type Result, type Vec2, type Vec3 } from '../contract
 import type { SimCommand } from '../contracts/simulation';
 import type { ToolPointerEvent } from '../contracts/tools';
 import type { GravityField, SceneDoc4 } from '../scene-v2/types';
-import { OrbitCamera, invert, multiply, transformPoint, type V3 } from '../render/core/math';
+import { OrbitCamera, invert, multiply, transformPoint, type Mat4, type V3 } from '../render/core/math';
 import { apparentCss } from './apparentPosition';
-import { WaterRenderer, type WaterLook } from '../render/core/WaterRenderer';
+import { WaterRenderer, tankToRoom, type WaterLook } from '../render/core/WaterRenderer';
 import {
   DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, checkFields, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
   type FieldSpec, type ShakeSpec, type LightSpec, type PourRequest, type DyeRequest, type LiquidEvent,
@@ -161,6 +161,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const { width, height } = this.size;
     const m = this.camera.matrices(width / height, 0.01, 20);
     renderer.stepSeconds = quanta * QUANTUM_SECONDS; // splashes follow simulated time: frozen in pause, slowed by the rate
+    renderer.tankMotion = this.tankMotion(); // P4: the tank moves in the room; the scene is drawn in its frame
     renderer.render(encoder, context.getCurrentTexture().createView(), width, height, sim.particleView(),
       { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 }, this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(),
       sim.surfaceView(), this.renderGravity);
@@ -252,8 +253,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private ray(css: readonly [number, number]): { origin: V3; direction: V3 } {
     const rect = this.options.canvas.getBoundingClientRect();
     const ndc: V3 = [(css[0] / Math.max(rect.width, 1)) * 2 - 1, 1 - (css[1] / Math.max(rect.height, 1)) * 2, 1];
-    const m = this.camera.matrices(this.size.width / this.size.height);
-    const far = transformPoint(invert(multiply(m.proj, m.view)), ndc), eye = this.camera.eye;
+    // In the tank's frame, where the solver's bodies and water live (P4: the tank may be shaken or turning).
+    const { viewProj, eye } = this.tankCamera();
+    const far = transformPoint(invert(viewProj), ndc);
     const d = far.map((v, i) => v - eye[i]), length = Math.hypot(...d);
     return { origin: eye, direction: d.map(v => v / length) as unknown as V3 };
   }
@@ -266,6 +268,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!field) return null;
     const volume = fluidBoxes(this.options.scene).reduce((sum, box) => sum + (box.max[0] - box.min[0]) * (box.max[1] - box.min[1]) * (box.max[2] - box.min[2]), 0);
     return { centre: field.centerMetres, radius: Math.cbrt(3 * volume / (4 * Math.PI)) };
+  }
+  /** The camera seen from the tank's frame: view·M and the eye mapped by M⁻¹, M = tank → room (as the renderer draws). */
+  private tankCamera(): { viewProj: Mat4; eye: V3 } {
+    const m = this.camera.matrices(this.size.width / this.size.height), toRoom = tankToRoom(this.options.scene.tank.bounds, this.tankMotion());
+    return { viewProj: multiply(m.viewProj, toRoom), eye: transformPoint(invert(toRoom), this.camera.eye) };
   }
   /** Where a stir under the pointer acts: the water ball's near side around an attractor, else the resting water plane. */
   private surfacePoint(css: readonly [number, number]): V3 | null {
@@ -386,6 +393,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       buffer = device.createBuffer({ label: 'liquid PNG readback', size: layout.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
       const encoder = device.createCommandEncoder({ label: 'liquid PNG, no simulation step' });
       renderer.stepSeconds = 0; // a capture never advances the splashes
+      renderer.tankMotion = this.tankMotion();
       renderer.render(encoder, texture.createView(), width, height, sim.particleView(), { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 },
         this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(), sim.surfaceView(), this.renderGravity, 'rgba8unorm');
       encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: layout.bytesPerRow }, [width, height]);
@@ -439,7 +447,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   bodyScreenAnchors(): readonly BodyScreenAnchor[] {
     const rect = this.options.canvas.getBoundingClientRect();
     if (!(rect.width > 0 && rect.height > 0)) return [];
-    const viewProj = this.camera.matrices(this.size.width / this.size.height).viewProj, invViewProj = invert(viewProj), eye = this.camera.eye;
+    const { viewProj, eye } = this.tankCamera(), invViewProj = invert(viewProj);
     // Submerged objects are drawn bent by the water: anchor where they appear (resting water box, gravity downward only).
     const tank = this.options.scene.tank.bounds, level = this.options.scene.initialFluidRegions?.[0]?.bounds.max[1];
     const box = level !== undefined && this.renderGravity[1] < 0 ? { min: tank.min, max: [tank.max[0], level, tank.max[2]] as V3, ior: WATER_IOR } : null;

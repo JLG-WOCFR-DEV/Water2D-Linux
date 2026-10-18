@@ -101,3 +101,12 @@ describe('P4 tank drawn in its own frame', async () => {
     expect(edge[0]).toBeCloseTo(0.3); expect(edge[2]).toBeCloseTo(0.1);
   });
 });
+
+describe('P4 shake presets follow the scene', async () => {
+  const { shakeSpecFor } = await import('../src/next/ui/LiquidWorkshop');
+  it('drives Faraday waves at 4.2 Hz on 6 cm of water in the 60 cm tank (journal/P4.md)', () => {
+    const spec = shakeSpecFor('vertical', 0.6, 0.06)!;
+    expect(spec.axis).toBe('y'); expect(spec.frequencyHz).toBeCloseTo(4.2, 1); expect(spec.amplitudeMetres).toBe(0.004);
+    expect(shakeSpecFor('off', 0.6, 0.06)).toBeNull();
+  });
+});

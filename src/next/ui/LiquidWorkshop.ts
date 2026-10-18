@@ -2,7 +2,7 @@ import { h } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ExperienceTool } from '../content/schema';
 import type { ToolPointerEvent } from '../contracts/tools';
-import { LIQUID_LIMITS, type LiquidCapability, type LiquidStatus, type LiquidTool, type PlaybackRate } from '../liquid/api';
+import { LIQUID_LIMITS, type LiquidCapability, type LiquidStatus, type LiquidTool, type PlaybackRate, type ShakeSpec } from '../liquid/api';
 import { LiquidRuntime } from '../liquid/runtime';
 import type { I18n } from '../params/types';
 import type { SceneDoc4 } from '../scene-v2/types';
@@ -31,17 +31,27 @@ export const GRAVITY_PRESETS = [
 export type GravityPresetId = typeof GRAVITY_PRESETS[number]['id'];
 
 /**
- * P4 shake presets. Side to side drives the tank's first sloshing mode, f = sqrt(g k tanh(k h)) / 2π with k = π / L
- * (linear water waves); up and down is a Faraday drive whose values come from the experience's scene study.
+ * P4 shake presets, from linear water waves f = sqrt(g k tanh(k h)) / 2π (MIT OCW, Hydrodynamics, 2005). Side to side
+ * drives the first sloshing mode, k = π / L, 4 mm. Up and down drives Faraday waves at twice the frequency of the mode
+ * of half the tank length, k = 2π / (L / 2), 4 mm: the scene study of journal/P4.md (6 cm of water: 4.2 Hz).
  */
 export type ShakePresetId = 'off' | 'vertical' | 'horizontal';
-export const FARADAY_DRIVE = { amplitudeMetres: 0.002, frequencyHz: 10 } as const;
-export function sloshFrequencyHz(lengthMetres: number, depthMetres: number, gravity = 9.81): number {
-  const k = Math.PI / lengthMetres;
+const SHAKE_AMPLITUDE_METRES = 0.004;
+export function waveFrequencyHz(wavelengthMetres: number, depthMetres: number, gravity = 9.81): number {
+  const k = 2 * Math.PI / wavelengthMetres;
   return Math.sqrt(gravity * k * Math.tanh(k * depthMetres)) / (2 * Math.PI);
 }
-/** P4 spin presets, rad/s (Newton's bucket: the dip at radius r is ω²r² / 2g). */
-export const SPIN_PRESETS = [{ id: 'off', radiansPerSecond: 0 }, { id: 'slow', radiansPerSecond: 2.5 }, { id: 'fast', radiansPerSecond: 4.5 }] as const;
+export const sloshFrequencyHz = (lengthMetres: number, depthMetres: number, gravity = 9.81) => waveFrequencyHz(2 * lengthMetres, depthMetres, gravity);
+export function shakeSpecFor(id: ShakePresetId, lengthMetres: number, depthMetres: number): ShakeSpec | null {
+  if (id === 'off') return null;
+  return id === 'vertical' ? { axis: 'y', amplitudeMetres: SHAKE_AMPLITUDE_METRES, frequencyHz: 2 * waveFrequencyHz(lengthMetres / 2, depthMetres) }
+    : { axis: 'x', amplitudeMetres: SHAKE_AMPLITUDE_METRES, frequencyHz: sloshFrequencyHz(lengthMetres, depthMetres) };
+}
+const shakePresetOf = (shake: { readonly axis: 'x' | 'y' } | null | undefined): ShakePresetId => !shake ? 'off' : shake.axis === 'y' ? 'vertical' : 'horizontal';
+/** P4 spin presets, rad/s (Newton's bucket: the surface is z = ω²r² / 2g; 4 rad/s is the scene's default). */
+export const SPIN_PRESETS = [{ id: 'off', radiansPerSecond: 0 }, { id: 'slow', radiansPerSecond: 2 }, { id: 'fast', radiansPerSecond: 4 }] as const;
+const spinPresetOf = (omega: number | undefined): SpinPresetId => SPIN_PRESETS.reduce((best, preset) =>
+  Math.abs(preset.radiansPerSecond - (omega ?? 0)) < Math.abs(best.radiansPerSecond - (omega ?? 0)) ? preset : best).id;
 export type SpinPresetId = typeof SPIN_PRESETS[number]['id'];
 
 export type LiquidWorkshopTool = 'stir' | 'grab' | 'orbit' | 'ball' | 'waves' | 'gravity' | 'shake' | 'spin' | 'pause' | 'rate';
@@ -156,8 +166,8 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
   const [retry, setRetry] = useState(0);
   const [gesture, setGesture] = useState<PointerTool | null>(null);
   const [gravity, setGravity] = useState<GravityPresetId>(() => presetFor(scene.gravityMPerSecond2));
-  const [shake, setShake] = useState<ShakePresetId>('off');
-  const [spin, setSpin] = useState<SpinPresetId>('off');
+  const [shake, setShake] = useState<ShakePresetId>(() => shakePresetOf(scene.tankMotion?.shake));
+  const [spin, setSpin] = useState<SpinPresetId>(() => spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingSelection | null>(null);
   const [selectionAnnouncement, setSelectionAnnouncement] = useState('');
@@ -189,7 +199,7 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     const instance = new LiquidRuntime({ canvas: element, scene });
     runtimeRef.current = instance;
     setRuntime(instance); setStatus(instance.status());
-    setGravity(presetFor(scene.gravityMPerSecond2)); setShake('off'); setSpin('off');
+    setGravity(presetFor(scene.gravityMPerSecond2)); setShake(shakePresetOf(scene.tankMotion?.shake)); setSpin(spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond));
     setSelectedId(null); setPending(null); setSelectionAnnouncement('');
     const detach = instance.subscribe(next => { if (mounted) setStatus(next); });
     const resize = () => {
@@ -266,9 +276,7 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
   };
   const chooseShake = (id: ShakePresetId) => {
     const tank = scene.tank.bounds, depth = (scene.initialFluidRegions?.[0]?.bounds.max[1] ?? tank.min[1] + 0.1) - tank.min[1];
-    const spec = id === 'off' ? null : id === 'vertical' ? { axis: 'y' as const, ...FARADAY_DRIVE }
-      : { axis: 'x' as const, amplitudeMetres: 0.004, frequencyHz: sloshFrequencyHz(tank.max[0] - tank.min[0], depth) };
-    if (runtimeRef.current?.setShake(spec).ok) setShake(id);
+    if (runtimeRef.current?.setShake(shakeSpecFor(id, tank.max[0] - tank.min[0], depth)).ok) setShake(id);
   };
   const chooseSpin = (id: SpinPresetId) => {
     if (runtimeRef.current?.setRotation(SPIN_PRESETS.find(preset => preset.id === id)!.radiansPerSecond).ok) setSpin(id);
