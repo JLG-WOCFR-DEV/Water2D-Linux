@@ -3,6 +3,7 @@ import type { SimCommand } from '../contracts/simulation';
 import type { ToolPointerEvent } from '../contracts/tools';
 import type { SceneDoc4 } from '../scene-v2/types';
 import { OrbitCamera, invert, multiply, transformPoint, type V3 } from '../render/core/math';
+import { apparentCss } from './apparentPosition';
 import { WaterRenderer, type WaterLook } from '../render/core/WaterRenderer';
 import {
   DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
@@ -24,11 +25,15 @@ import { pickSurfaceOrFloor, textureCopyLayout, unpackHeights, unpackRgba, type 
 /** Capabilities of the APIC runtime today; rewind arrives with V2-21. Spheres only for bodies (V2-12). */
 export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector'];
 const BODY_POLL_MS = 120;
+/** Water refractive index of the renderer (water.wgsl WATER_IOR), for anchoring on submerged objects. */
+const WATER_IOR = 1.333;
 const bodyId = (slot: number) => `body-${slot}`;
 const slotOf = (id: string) => /^body-(\d+)$/.test(id) ? Number(id.slice(5)) : -1;
 /** Display may fall behind: at most this many quanta per frame, the rest of the debt is dropped (slow motion, same physics). */
 const MAX_QUANTA_PER_FRAME = 4;
 
+/** A body's centre and the top and bottom of its bounding sphere, in canvas CSS pixels. */
+export interface BodyScreenAnchor { readonly id: string; readonly centre: [number, number]; readonly top: [number, number]; readonly bottom: [number, number] }
 export interface LiquidRuntimeOptions {
   readonly canvas: HTMLCanvasElement;
   readonly scene: SceneDoc4;
@@ -377,6 +382,26 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       near = Math.max(near, Math.min(a, b)); far = Math.min(far, Math.max(a, b));
     }
     return gestureFor({ button, shiftKey, overBody: this.bodyAt(css) !== null, overTank: far >= Math.max(near, 0) });
+  }
+
+  /**
+   * Canvas CSS positions of each body's centre and of the top and bottom of its bounding sphere, from the latest body
+   * read-back (every BODY_POLL_MS). Presentation only: the interface anchors its callout and keyboard targets on them.
+   */
+  bodyScreenAnchors(): readonly BodyScreenAnchor[] {
+    const rect = this.options.canvas.getBoundingClientRect();
+    if (!(rect.width > 0 && rect.height > 0)) return [];
+    const viewProj = this.camera.matrices(this.size.width / this.size.height).viewProj, invViewProj = invert(viewProj), eye = this.camera.eye;
+    // Submerged objects are drawn bent by the water: anchor where they appear (resting water box, gravity downward only).
+    const tank = this.options.scene.tank.bounds, level = this.options.scene.initialFluidRegions?.[0]?.bounds.max[1];
+    const box = level !== undefined && this.renderGravity[1] < 0 ? { min: tank.min, max: [tank.max[0], level, tank.max[2]] as V3, ior: WATER_IOR } : null;
+    const at = (p: V3) => apparentCss(p, eye, viewProj, invViewProj, rect.width, rect.height, box), out: BodyScreenAnchor[] = [];
+    for (const body of this.bodyStates) {
+      const c = body.centerMetres, r = body.radiusMetres;
+      const centre = at(c), top = at([c[0], c[1] + r, c[2]]), bottom = at([c[0], c[1] - r, c[2]]);
+      if (centre && top && bottom) out.push({ id: bodyId(body.slot), centre, top, bottom });
+    }
+    return out;
   }
 
   /** Body under a canvas CSS pixel (nearest along the camera ray), from the latest body read-back. */

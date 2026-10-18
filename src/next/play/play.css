@@ -23,7 +23,9 @@
 .play-experience-banner { left: max(12px, env(safe-area-inset-left)); transform: none; }
 .play-drawer-trigger { display: inline-flex; gap: 6px; min-height: 44px; align-items: center; white-space: nowrap; }
 .play-drawer-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.play-drawer-list button { display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 10px 12px; text-align: left; color: var(--ui-text); border: 0; border-radius: var(--ui-radius-control); background: transparent; }
+.play-drawer-list button { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 12px; row-gap: 2px; align-items: start; width: 100%; min-height: 44px; padding: 8px; text-align: left; color: var(--ui-text); border: 0; border-radius: var(--ui-radius-control); background: transparent; }
+.play-drawer-list .play-thumbnail { grid-row: 1 / 3; width: 96px; height: 60px; object-fit: cover; border-radius: 6px; background: var(--ui-wash); }
+.play-card-thumbnail { width: calc(100% + 40px); height: auto; aspect-ratio: 16 / 10; margin: -20px -20px 0; object-fit: cover; border-radius: var(--ui-radius-panel) var(--ui-radius-panel) 0 0; background: var(--ui-wash); }
 .play-drawer-list button[aria-current=page] { background: var(--ui-wash); }
 .play-drawer-list span { font-size: 13px; color: var(--ui-muted); }
 .play-drawer-all { display: inline-flex; min-height: 44px; align-items: center; margin-top: 8px; }

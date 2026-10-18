@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { calloutPlacement, easeToward } from '../src/next/ui/callout';
+import { apparentCss, cssRay, refractIntoBox } from '../src/next/liquid/apparentPosition';
+import { OrbitCamera, invert, projectToCss, type V3 } from '../src/next/render/core/math';
+
+const canvas = { width: 800, height: 600 }, size = { width: 264, height: 220 }, reserve = { top: 72, bottom: 88 };
+
+describe('U5 callout placement', () => {
+  it('sits above an object with room, centred, its tail on the object', () => {
+    const placement = calloutPlacement({ centre: [400, 420], top: [400, 400], bottom: [400, 440] }, size, canvas, reserve);
+    expect(placement.side).toBe('above');
+    expect(placement.y + size.height).toBeLessThanOrEqual(400);
+    expect(placement.x + placement.tailX).toBeCloseTo(400);
+  });
+  it('goes below when the header band leaves no room above', () => {
+    const placement = calloutPlacement({ centre: [400, 200], top: [400, 185], bottom: [400, 215] }, size, canvas, reserve);
+    expect(placement.side).toBe('below');
+    expect(placement.y).toBeGreaterThanOrEqual(215);
+    expect(placement.y + size.height).toBeLessThanOrEqual(canvas.height - reserve.bottom);
+  });
+  it('stays inside the canvas at the edges and keeps the tail inside the box', () => {
+    const left = calloutPlacement({ centre: [5, 420], top: [5, 400], bottom: [5, 440] }, size, canvas, reserve);
+    expect(left.x).toBeGreaterThanOrEqual(12);
+    expect(left.tailX).toBeGreaterThanOrEqual(18);
+    const right = calloutPlacement({ centre: [795, 420], top: [795, 400], bottom: [795, 440] }, size, canvas, reserve);
+    expect(right.x + size.width).toBeLessThanOrEqual(canvas.width - 12);
+    expect(right.tailX).toBeLessThanOrEqual(size.width - 18);
+  });
+  it('never overlaps the header or the dock when neither side fits', () => {
+    const small = { width: 800, height: 380 };
+    const placement = calloutPlacement({ centre: [400, 190], top: [400, 150], bottom: [400, 230] }, size, small, reserve);
+    expect(placement.y).toBeGreaterThanOrEqual(reserve.top);
+  });
+  it('eases toward the target independently of the frame rate', () => {
+    const once = easeToward(0, 100, 32), twice = easeToward(easeToward(0, 100, 16), 100, 16);
+    expect(twice).toBeCloseTo(once, 9);
+    expect(easeToward(Number.NaN, 7, 16)).toBe(7);
+  });
+});
+
+describe('U5 apparent position of submerged objects', () => {
+  const camera = new OrbitCamera(), aspect = 800 / 600, { viewProj } = camera.matrices(aspect), inv = invert(viewProj), eye = camera.eye;
+  const box = { min: [-0.3, 0, -0.2] as V3, max: [0.3, 0.18, 0.2] as V3, ior: 1.333 };
+
+  it('is the plain projection above the water', () => {
+    const point: V3 = [0.05, 0.25, 0];
+    expect(apparentCss(point, eye, viewProj, inv, 800, 600, box)).toEqual(projectToCss(viewProj, point, 800, 600));
+  });
+  it('is the pixel whose refracted ray passes through the immersed point', () => {
+    const point: V3 = [0.02, 0.05, -0.05], css = apparentCss(point, eye, viewProj, inv, 800, 600, box)!;
+    const bent = refractIntoBox(eye, cssRay(inv, eye, css, 800, 600), box)!;
+    const toPoint = point.map((v, i) => v - bent.point[i]), along = toPoint.reduce((sum, v, i) => sum + v * bent.direction[i], 0);
+    const miss = Math.hypot(...toPoint.map((v, i) => v - along * bent.direction[i]));
+    expect(miss).toBeLessThan(1e-3);
+    expect(Math.hypot(css[0] - projectToCss(viewProj, point, 800, 600)![0], css[1] - projectToCss(viewProj, point, 800, 600)![1])).toBeGreaterThan(2);
+  });
+  it('bends towards the normal entering water (Snell)', () => {
+    const bent = refractIntoBox([-0.2, 0.5, 0], [Math.sin(0.5), -Math.cos(0.5), 0], box)!; // enters the top face
+    expect(Math.asin(Math.hypot(bent.direction[0], bent.direction[2]))).toBeCloseTo(Math.asin(Math.sin(0.5) / 1.333), 6);
+  });
+});

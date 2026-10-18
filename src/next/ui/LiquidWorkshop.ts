@@ -6,17 +6,20 @@ import { LIQUID_LIMITS, type LiquidCapability, type LiquidStatus, type LiquidToo
 import { LiquidRuntime } from '../liquid/runtime';
 import type { I18n } from '../params/types';
 import type { SceneDoc4 } from '../scene-v2/types';
-import { BodyInspector } from './BodyInspector';
+import type { SolidDef } from '../content/schema';
+import solidsDocument from '../content/solids.json';
+import { BodyInspector, bodyListLabel, bodyName } from './BodyInspector';
 export { selectionView } from './BodyInspector';
+import { calloutPlacement, easeToward } from './callout';
 import { Loading } from './Loading';
 import { TimeBar } from './TimeBar';
 import { inspectorCopy, liquidWorkshopCopy } from './copy';
-import { Dialog, Inspector } from './overlays';
+import { Dialog } from './overlays';
 import { Icon } from './primitives';
 import { TRAY_OBJECTS, type TrayObject } from './objectTray';
 import { pinchStep } from './workshopGestures';
 import type { Vec2 } from '../contracts/common';
-import { notify, say } from './state';
+import { notify, say, ui } from './state';
 import './liquidWorkshop.css';
 
 export const GRAVITY_PRESETS = [
@@ -39,6 +42,10 @@ export function dropPoint(tank: { readonly min: readonly number[]; readonly max:
 const readHintSeen = () => { try { return localStorage.getItem(HINT_STORAGE_KEY) === '1'; } catch { return false; } };
 const writeHintSeen = () => { try { localStorage.setItem(HINT_STORAGE_KEY, '1'); } catch { /* private mode: the hint simply returns */ } };
 const RATES: readonly PlaybackRate[] = [1, 0.5, 0.25, 0.1];
+const SOLIDS = solidsDocument.solids as readonly SolidDef[];
+/** Canvas bands the callout stays out of: the header bar above, the dock below (CSS pixels). */
+const CALLOUT_RESERVE = { top: 72, bottom: 88 } as const;
+const OBJECT_TARGET_MIN = 36;
 const TOOL_HINTS = { stir: 'stirHint', grab: 'grabHint', orbit: 'orbitHint', ball: 'ballHint', waves: 'waveHint',
   gravity: 'gravityHint', pause: 'pauseHint', rate: 'speedHint' } as const satisfies Record<LiquidWorkshopTool, keyof typeof liquidWorkshopCopy>;
 
@@ -139,6 +146,8 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
   const [hintSeen, setHintSeen] = useState(readHintSeen);
   const selectedRef = useRef(selectedId); selectedRef.current = selectedId;
   const [mobile, setMobile] = useState(false);
+  const objectLayer = useRef<HTMLDivElement>(null);
+  const callout = useRef<HTMLElement>(null);
   const visible = visibleTools(status?.capabilities ?? [], tools);
   const ready = status?.phase === 'ready';
   const limitReached = (status?.bodies.length ?? 0) >= LIQUID_LIMITS.maxBodies;
@@ -184,6 +193,48 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     update(); query.addEventListener('change', update);
     return () => query.removeEventListener('change', update);
   }, []);
+
+  // U5: object targets and the callout follow the objects on screen; eased because positions arrive every body read-back.
+  useEffect(() => {
+    if (!runtime) return;
+    let frame = 0, last = performance.now();
+    const shown = new Map<string, { cx: number; cy: number; top: number; bottom: number }>();
+    const tick = (now: number) => {
+      const elapsed = now - last; last = now;
+      const element = canvas.current, main = element?.closest('main');
+      if (element && main) {
+        const rect = element.getBoundingClientRect(), origin = main.getBoundingClientRect();
+        const offsetX = rect.left - origin.left, offsetY = rect.top - origin.top, live = new Set<string>();
+        for (const anchor of runtime.bodyScreenAnchors()) {
+          live.add(anchor.id);
+          const previous = shown.get(anchor.id), top = Math.min(anchor.top[1], anchor.bottom[1]), bottom = Math.max(anchor.top[1], anchor.bottom[1]);
+          shown.set(anchor.id, previous ? { cx: easeToward(previous.cx, anchor.centre[0], elapsed), cy: easeToward(previous.cy, anchor.centre[1], elapsed),
+            top: easeToward(previous.top, top, elapsed), bottom: easeToward(previous.bottom, bottom, elapsed) }
+            : { cx: anchor.centre[0], cy: anchor.centre[1], top, bottom });
+        }
+        for (const id of shown.keys()) if (!live.has(id)) shown.delete(id);
+        for (const target of objectLayer.current?.querySelectorAll<HTMLElement>('[data-body]') ?? []) {
+          const at = shown.get(target.dataset.body!);
+          if (!at) { target.style.visibility = 'hidden'; continue; }
+          const size = Math.max(OBJECT_TARGET_MIN, at.bottom - at.top);
+          target.style.visibility = '';
+          target.style.width = target.style.height = `${size}px`;
+          target.style.transform = `translate(${offsetX + at.cx - size / 2}px, ${offsetY + at.cy - size / 2}px)`;
+        }
+        const box = callout.current, at = selectedRef.current ? shown.get(selectedRef.current) : undefined;
+        if (box && at) {
+          const placement = calloutPlacement({ centre: [at.cx, at.cy], top: [at.cx, at.top], bottom: [at.cx, at.bottom] },
+            { width: box.offsetWidth, height: box.offsetHeight }, { width: rect.width, height: rect.height }, CALLOUT_RESERVE);
+          box.style.transform = `translate(${offsetX + placement.x}px, ${offsetY + placement.y}px)`;
+          box.style.setProperty('--tail-x', `${placement.tailX}px`);
+          box.dataset.side = placement.side; box.dataset.placed = 'true';
+        } else if (box) box.dataset.placed = 'false';
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [runtime]);
 
   const makeWave = () => { runtimeRef.current?.makeWave(0.6); };
   const chooseGravity = (id: GravityPresetId) => {
@@ -242,8 +293,8 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
         const id = shortcut === 'inspect-body' ? (ids.includes(selectedRef.current ?? '') ? selectedRef.current : ids[0] ?? null)
           : cycleSelection(ids, selectedRef.current, shortcut === 'previous-body' ? -1 : 1);
         selectBody(id);
-        if (shortcut === 'inspect-body' || contexts.some(node => node.closest('.body-list'))) {
-          queueMicrotask(() => canvas.current?.closest('main')?.querySelector<HTMLElement>('.body-list button[aria-pressed="true"]')?.focus());
+        if (shortcut === 'inspect-body' || contexts.some(node => node.closest('.liquid-objects'))) {
+          queueMicrotask(() => canvas.current?.closest('main')?.querySelector<HTMLElement>('.liquid-object[aria-pressed="true"]')?.focus());
         }
       }
     };
@@ -298,6 +349,8 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     instance.pointer(translated, pointerTool);
     if (phase === 'end' || phase === 'cancel') { activePointers.current.delete(event.pointerId); if (!activePointers.current.size) setGesture(null); }
   };
+  const selectedIndex = status?.bodies.findIndex(body => body.id === selectedId) ?? -1;
+  const selectedName = selectedIndex >= 0 ? bodyName(status!.bodies[selectedIndex], selectedIndex, ui.params.locale.value) : null;
   const gravityCopy = liquidWorkshopCopy[GRAVITY_PRESETS.find(preset => preset.id === gravity)!.copy];
   const summary = `${text(liquidWorkshopCopy.summaryGravity)} : ${text(gravityCopy)}.`;
 
@@ -316,6 +369,23 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     h('p', { id: 'liquid-help', class: 'ui-sr-only' }, text(liquidWorkshopCopy.gestureHint)),
     h('p', { id: 'liquid-keyboard-help', class: 'ui-sr-only' }, text(liquidWorkshopCopy.keyboardHint)),
     h('p', { id: 'liquid-selection-status', class: 'ui-sr-only', role: 'status', 'aria-live': 'polite', 'aria-atomic': true }, selectionAnnouncement),
+    // U5: one keyboard target per object, over the object; Tab walks them, Enter opens the settings next to it.
+    ready && (status?.bodies.length ?? 0) > 0 && h('div', { ref: objectLayer, class: 'liquid-objects', role: 'group', 'aria-label': text(inspectorCopy.objectsTitle),
+      'aria-describedby': 'liquid-object-help' },
+      h('p', { id: 'liquid-object-help', class: 'ui-sr-only' }, text(inspectorCopy.objectKeyHint)),
+      status!.bodies.map((body, index) => h('button', { key: body.id, type: 'button', class: 'liquid-object', 'data-body': body.id,
+        'aria-pressed': body.id === selectedId, 'aria-label': bodyListLabel(body, index, status!.liquidDensityKgPerM3, ui.params.locale.value, SOLIDS),
+        onFocus: () => { if (selectedRef.current !== body.id) selectBody(body.id); },
+        onClick: () => { selectBody(body.id); queueMicrotask(() => callout.current?.querySelector<HTMLElement>('select, button:not(.ui-icon-button)')?.focus()); } }))),
+    // Right after the objects in the tab order: Tab from the last object, or Enter on one, lands in its settings.
+    runtime && selectedId && !mobile && h('aside', { ref: callout, class: 'liquid-callout', 'data-placed': 'false', 'aria-labelledby': 'liquid-callout-title',
+      onKeyDown: (event: KeyboardEvent) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault(); event.stopPropagation(); selectBody(null);
+      } },
+      h('span', { class: 'liquid-callout-tail', 'aria-hidden': true }),
+      h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending, onClose: () => selectBody(null), headingId: 'liquid-callout-title' })),
+
     ready && !hintSeen && h('div', { class: 'liquid-gesture-hint', role: 'note' },
       h('p', null, text(liquidWorkshopCopy.gestureHint)), mobile && h('p', null, text(liquidWorkshopCopy.pinchHint)),
       h('button', { type: 'button', class: 'ui-button ui-secondary', onClick: dismissHint }, text(liquidWorkshopCopy.gotIt))),
@@ -339,11 +409,10 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
         runtime && h(TimeBar, { runtime, capabilities: status?.capabilities ?? [] }),
         h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.restart), disabled: !runtime, onClick: restart },
           h(Icon, { name: 'restart' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.restart))))),
-    runtime && selectedId && !mobile && h(Inspector, { title: text(inspectorCopy.title), onClose: () => selectBody(null) },
-      h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending })),
-    runtime && h(Dialog, { open: mobile && selectedId !== null, onClose: () => selectBody(null), title: text(inspectorCopy.title), sheet: true,
+
+    runtime && h(Dialog, { open: mobile && selectedId !== null, onClose: () => selectBody(null), title: selectedName ?? text(inspectorCopy.title), sheet: true,
       returnFocus: () => canvas.current },
-      mobile && selectedId && h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending })),
+      mobile && selectedId && h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending, untitled: true })),
     runtime && status?.phase !== 'ready' && h(Loading, { source: runtime, gpuAvailable: !!navigator.gpu,
       onRetry: () => setRetry(value => value + 1), backHref: '#/play' }));
 }

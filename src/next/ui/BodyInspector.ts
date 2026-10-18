@@ -1,5 +1,5 @@
 import { h, type VNode } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import type { Result } from '../contracts/common';
 import type { SolidDef } from '../content/schema';
 import solidsDocument from '../content/solids.json';
@@ -19,10 +19,15 @@ import { notify, ui } from './state';
 import './bodyInspector.css';
 
 export interface BodyInspectorProps {
-  readonly runtime: Pick<LiquidRuntimeHandle, 'status' | 'subscribe' | 'setBody' | 'removeBody' | 'addBody' | 'liftBody'>;
+  readonly runtime: Pick<LiquidRuntimeHandle, 'status' | 'subscribe' | 'setBody' | 'removeBody' | 'liftBody'>;
   readonly selectedId: string | null;
   readonly onSelect: (id: string | null) => void;
   readonly pending?: boolean;
+  /** Close button in the header (the bubble); the phone sheet has its own. */
+  readonly onClose?: () => void;
+  readonly headingId?: string;
+  /** The container already names the object (the phone sheet's title). */
+  readonly untitled?: boolean;
 }
 
 export interface BodyInspectorView {
@@ -46,11 +51,16 @@ export function selectionView(selectedId: string | null, bodies: readonly Pick<B
   return selectedId !== null && pending ? 'pending' : 'empty';
 }
 
+/** « Canard 1 », « Cube 2 »… : the kind and the position in the tank's list. */
+export function bodyName(body: Pick<BodyInfo, 'kind'>, index: number, locale: Locale): string {
+  const names = { ball: inspectorCopy.ballNumber, duck: inspectorCopy.duckNumber, cube: inspectorCopy.cubeNumber, pebble: inspectorCopy.pebbleNumber } as const;
+  return localized(names[body.kind ?? 'ball'], locale).replace('{number}', String(index + 1));
+}
+
 export function bodyListLabel(body: BodyInfo, index: number, liquidDensity: number, locale: Locale, definitions: readonly SolidDef[]): string {
   const material = definitions.find(definition => definition.densityKgPerM3.value === body.densityKgPerM3);
   const density = new Intl.NumberFormat(localeTag(locale), { maximumFractionDigits: 3 }).format(body.densityKgPerM3);
-  const names = { ball: inspectorCopy.ballNumber, duck: inspectorCopy.duckNumber, cube: inspectorCopy.cubeNumber, pebble: inspectorCopy.pebbleNumber } as const;
-  const name = localized(names[body.kind ?? 'ball'], locale).replace('{number}', String(index + 1));
+  const name = bodyName(body, index, locale);
   const custom = body.kind === 'duck' ? localized(inspectorCopy.hollowRubber, locale) : localized(inspectorCopy.custom, locale);
   const matter = material?.name[locale] ?? `${custom} (${density} kg/m³)`;
   const prediction = localized(inspectorCopy[floatPrediction(body.densityKgPerM3, liquidDensity)], locale);
@@ -96,6 +106,10 @@ export function attachBodyInspectorSource(
   return runtime.subscribe(onChange);
 }
 
+/**
+ * U5: the compact settings of the selected object — name, floats or sinks against the liquid, material, lift and
+ * remove; exact density, mass and size folded below. Placed next to the object by the workshop (a sheet on phones).
+ */
 export function BodyInspector(props: BodyInspectorProps): VNode {
   const locale = ui.params.locale.value;
   const [status, setStatus] = useState(() => props.runtime.status());
@@ -103,7 +117,6 @@ export function BodyInspector(props: BodyInspectorProps): VNode {
   const selection = selectionView(props.selectedId, status.bodies, props.pending ?? false);
   const [densityDraft, setDensityDraft] = useState(view.densityText);
   const [refusal, setRefusal] = useState<{ readonly text: string; readonly density: boolean } | null>(null);
-  const addButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => attachBodyInspectorSource(props.runtime, setStatus), [props.runtime]);
   // Commit a new selection before input can arrive; a passive reset can overwrite its first edit.
@@ -127,16 +140,6 @@ export function BodyInspector(props: BodyInspectorProps): VNode {
     if (!request.ok) showRefusal(request, true);
     else setDensity(request.value);
   };
-  const add = () => {
-    const pin = solids.find(material => material.id === 'pin');
-    if (!pin) return;
-    const result = props.runtime.addBody({ shape: 'sphere', sizeMetres: 0.02, densityKgPerM3: pin.densityKgPerM3.value });
-    if (!result.ok) showRefusal(result);
-    else {
-      setRefusal(null);
-      props.onSelect(result.value);
-    }
-  };
   const remove = () => {
     if (!view.body) return;
     const result = props.runtime.removeBody(view.body.id);
@@ -145,7 +148,6 @@ export function BodyInspector(props: BodyInspectorProps): VNode {
       setRefusal(null);
       props.onSelect(null);
       notify(localized(inspectorCopy.removed, locale));
-      queueMicrotask(() => addButton.current?.focus());
     }
   };
   const lift = () => {
@@ -155,67 +157,67 @@ export function BodyInspector(props: BodyInspectorProps): VNode {
     else setRefusal(null);
   };
 
+  const index = status.bodies.findIndex(body => body.id === props.selectedId);
+  const number = new Intl.NumberFormat(localeTag(locale), { maximumFractionDigits: 0 });
   const predictionCopy = view.prediction ? inspectorCopy[view.prediction] : null;
   const predictionIcon = view.prediction === 'floats' ? '↑' : view.prediction === 'sinks' ? '↓' : '↔';
+  const customLabel = view.body?.kind === 'duck' ? localized(inspectorCopy.hollowRubber, locale) : localized(extraCopy.custom, locale);
   const materialOptions = solids.map(material => ({
     value: material.id,
-    label: `${material.name[locale]} · ${new Intl.NumberFormat(localeTag(locale), { maximumFractionDigits: 1 }).format(material.densityKgPerM3.value)} kg/m³`,
+    label: `${material.name[locale]} · ${number.format(material.densityKgPerM3.value)} kg/m³`,
   }));
-  if (!view.materialId) materialOptions.push({ value: 'custom', label: localized(extraCopy.custom, locale) });
+  if (!view.materialId) materialOptions.push({ value: 'custom', label: `${customLabel} · ${view.densityText} kg/m³` });
+  const ready = status.phase === 'ready';
+  const headingId = props.headingId ?? 'body-inspector-title';
 
-  return h('aside', { class: 'ui-inspector body-inspector', 'aria-labelledby': 'body-inspector-title' },
-    h('div', { class: 'ui-panel-heading' },
-      h('h2', { id: 'body-inspector-title' }, localized(inspectorCopy.title, locale))),
-    h('div', { class: 'ui-panel-content body-inspector-content' },
-      status.bodies.length > 0 && h('section', { class: 'body-list', 'aria-labelledby': 'body-list-title' },
-        h('h3', { id: 'body-list-title' }, localized(inspectorCopy.objectsTitle, locale)),
-        h('ul', null, status.bodies.map((body, index) => h('li', { key: body.id },
-          h('button', { type: 'button', 'aria-pressed': props.selectedId === body.id,
-            onClick: () => props.onSelect(body.id) }, bodyListLabel(body, index, status.liquidDensityKgPerM3, locale, solids)))))),
-      selection !== 'body' && h('p', { class: 'ui-help', role: selection === 'pending' ? 'status' : undefined },
-        localized(selection === 'pending' ? inspectorCopy.adding : extraCopy.empty, locale)),
-      view.body && h('div', { class: 'body-inspector-fields' },
-        h(Select, {
-          label: localized(inspectorCopy.material, locale),
-          value: view.materialId ?? 'custom',
-          options: materialOptions,
-          disabled: status.phase !== 'ready',
-          onChange: materialId => {
-            const material = solids.find(candidate => candidate.id === materialId);
-            if (material) setDensity(material.densityKgPerM3.value);
-          },
-        }),
-        h('form', { class: 'body-density', noValidate: true, onSubmit: submitDensity },
-          h('label', { for: 'body-density-input' }, localized(inspectorCopy.density, locale)),
-          h('div', { class: 'body-density-input' },
-            h('input', {
-              id: 'body-density-input',
-              type: 'text',
-              inputMode: 'decimal',
-              value: densityDraft,
-              disabled: status.phase !== 'ready',
-              'aria-label': localized(extraCopy.exactDensity, locale),
-              'aria-invalid': refusal?.density ?? false,
-              'aria-describedby': refusal?.density ? 'body-density-unit body-inspector-refusal' : 'body-density-unit',
-              onInput: (event: Event) => {
-                setDensityDraft((event.currentTarget as HTMLInputElement).value);
-                setRefusal(null);
-              },
-            }),
-            h('span', { id: 'body-density-unit' }, 'kg/m³')),
-          h(Button, { type: 'submit', disabled: status.phase !== 'ready' }, localized(extraCopy.apply, locale)),
-          h('p', { class: 'ui-applied' }, `${localized(extraCopy.applied, locale)} : ${view.densityText} kg/m³`)),
-        h('dl', { class: 'ui-properties body-properties' },
-          h('dt', null, localized(inspectorCopy.mass, locale)), h('dd', null, `${view.massText} kg`),
-          h('dt', null, localized(inspectorCopy.size, locale)), h('dd', null, `${view.sizeText} cm`)),
-        predictionCopy && h('div', { class: `body-prediction body-prediction-${view.prediction}`, 'aria-live': 'polite', 'aria-atomic': true },
-          h('p', { class: 'body-prediction-result' }, h('span', { 'aria-hidden': true }, predictionIcon), localized(predictionCopy, locale)),
-          h('p', { class: 'ui-help' }, localized(inspectorCopy.predictionHint, locale))),
-        h('div', { class: 'body-inspector-actions' },
-          h(Button, { onClick: lift, disabled: status.phase !== 'ready' }, localized(inspectorCopy.lift, locale)),
-          h(Button, { onClick: remove, disabled: status.phase !== 'ready' }, localized(inspectorCopy.remove, locale)))),
-      h('button', { ref: addButton, type: 'button', class: 'ui-button ui-primary', disabled: !view.canAdd, onClick: add },
-        localized(inspectorCopy.add, locale)),
-      status.bodies.length >= LIQUID_LIMITS.maxBodies && h('p', { class: 'ui-help body-limit' }, localized(inspectorCopy.limitReached, locale)),
-      refusal && h('p', { id: 'body-inspector-refusal', class: 'ui-error', role: 'alert' }, refusal.text))) as VNode;
+  return h('div', { class: 'body-inspector' },
+    !props.untitled && h('header', { class: 'body-inspector-header' },
+      h('h2', { id: headingId }, view.body ? bodyName(view.body, index, locale) : localized(inspectorCopy.title, locale)),
+      props.onClose && h(Button, { icon: 'close', variant: 'quiet', label: localized(inspectorCopy.close, locale), onClick: props.onClose })),
+    selection !== 'body' && h('p', { class: 'ui-help', role: selection === 'pending' ? 'status' : undefined },
+      localized(selection === 'pending' ? inspectorCopy.adding : extraCopy.empty, locale)),
+    view.body && predictionCopy && h('p', { class: `body-prediction body-prediction-${view.prediction}`, 'aria-live': 'polite', 'aria-atomic': true,
+      title: localized(inspectorCopy.predictionHint, locale) },
+      h('span', { class: 'body-prediction-icon', 'aria-hidden': true }, predictionIcon),
+      h('strong', null, localized(predictionCopy, locale)),
+      h('span', { class: 'body-prediction-detail' },
+        `${number.format(view.body.densityKgPerM3)} kg/m³ · ${localized(inspectorCopy.water, locale)} ${number.format(status.liquidDensityKgPerM3)} kg/m³`)),
+    view.body && h(Select, {
+      label: localized(inspectorCopy.material, locale),
+      value: view.materialId ?? 'custom',
+      options: materialOptions,
+      disabled: !ready,
+      onChange: materialId => {
+        const material = solids.find(candidate => candidate.id === materialId);
+        if (material) setDensity(material.densityKgPerM3.value);
+      },
+    }),
+    view.body && h('div', { class: 'body-inspector-actions' },
+      h(Button, { onClick: lift, disabled: !ready }, localized(inspectorCopy.liftShort, locale)),
+      h(Button, { onClick: remove, disabled: !ready }, localized(inspectorCopy.remove, locale))),
+    view.body && h('details', { class: 'body-inspector-more', open: refusal?.density ?? undefined },
+      h('summary', null, localized(inspectorCopy.more, locale)),
+      h('form', { class: 'body-density', noValidate: true, onSubmit: submitDensity },
+        h('label', { for: `${headingId}-density` }, localized(inspectorCopy.density, locale)),
+        h('div', { class: 'body-density-input' },
+          h('input', {
+            id: `${headingId}-density`,
+            type: 'text',
+            inputMode: 'decimal',
+            value: densityDraft,
+            disabled: !ready,
+            'aria-label': localized(extraCopy.exactDensity, locale),
+            'aria-invalid': refusal?.density ?? false,
+            'aria-describedby': refusal?.density ? `${headingId}-unit ${headingId}-refusal` : `${headingId}-unit`,
+            onInput: (event: Event) => {
+              setDensityDraft((event.currentTarget as HTMLInputElement).value);
+              setRefusal(null);
+            },
+          }),
+          h('span', { id: `${headingId}-unit` }, 'kg/m³'),
+          h(Button, { type: 'submit', disabled: !ready }, localized(extraCopy.apply, locale)))),
+      h('dl', { class: 'ui-properties body-properties' },
+        h('dt', null, localized(inspectorCopy.mass, locale)), h('dd', null, `${view.massText} kg`),
+        h('dt', null, localized(inspectorCopy.size, locale)), h('dd', null, `${view.sizeText} cm`))),
+    refusal && h('p', { id: `${headingId}-refusal`, class: 'ui-error', role: 'alert' }, refusal.text)) as VNode;
 }

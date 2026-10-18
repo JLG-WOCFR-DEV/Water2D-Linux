@@ -94,13 +94,14 @@ export const liquidWorkshopCopy = {
   summaryPaused: { fr: 'En pause', en: 'Paused' },
   summaryRate: { fr: 'Vitesse', en: 'Speed' },
   summaryGravity: { fr: 'Gravité', en: 'Gravity' },
-  keyboardHint: { fr: 'B : balle · [ ] : changer · Suppr : retirer', en: 'B: ball · [ ]: switch · Delete: remove' },
+  keyboardHint: { fr: 'Tab ou [ ] : choisir un objet · B : balle · Suppr : retirer', en: 'Tab or [ ]: pick an object · B: ball · Delete: remove' },
   add: { fr: 'Ajouter', en: 'Add' },
   trayTitle: { fr: 'Objets à poser dans l’eau', en: 'Objects to drop in the water' },
   restart: { fr: 'Recommencer', en: 'Restart' },
   experiences: { fr: 'Expériences', en: 'Experiments' },
   allExperiences: { fr: 'Toutes les expériences', en: 'All experiments' },
   workshopTitle: { fr: 'Atelier libre', en: 'Free workshop' },
+  workshopSummary: { fr: 'Le bac au repos, tous les objets, les vagues et la gravité.', en: 'The tank at rest, every object, waves and gravity.' },
   gotIt: { fr: 'Compris', en: 'Got it' },
   gestureHint: { fr: 'Glissez dans l’eau pour l’agiter, saisissez un objet pour le lancer, glissez autour du bac pour tourner.',
     en: 'Drag in the water to stir it, grab an object to throw it, drag around the tank to turn.' },
@@ -137,4 +138,9 @@ export const inspectorCopy = {
   apply: { fr: 'Appliquer', en: 'Apply' },
   applied: { fr: 'Valeur appliquée', en: 'Applied value' },
   refusedHint: { fr: 'La modification a été refusée. La valeur appliquée est conservée.', en: 'The change was refused. The applied value is unchanged.' }, // nombre maximal d'objets atteint (8)
+  liftShort: { fr: 'Remonter', en: 'Lift up' }, // bouton court de la bulle : remonter l'objet à la surface
+  more: { fr: 'Densité exacte, masse, taille', en: 'Exact density, mass, size' }, // section repliée de la bulle
+  water: { fr: 'eau', en: 'water' }, // comparaison « 350 kg/m³ · eau 998 kg/m³ »
+  close: { fr: 'Fermer', en: 'Close' },
+  objectKeyHint: { fr: 'Tab passe d’un objet à l’autre, Entrée ouvre ses réglages, Échap ferme.', en: 'Tab moves between objects, Enter opens its settings, Escape closes.' },
 } as const satisfies Record<string, I18n>;

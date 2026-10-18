@@ -6,6 +6,7 @@ import { say } from '../ui/state';
 import { PREVIEW_CAPABILITIES } from '../liquid/capabilities';
 import type { ExperienceDef, ExperienceTool } from '../content/schema';
 import { experienceState, loadExperiences, orderedSections } from './model';
+import { thumbnailFor } from './thumbnails';
 import './play.css';
 
 const toolCopy: Record<ExperienceTool, keyof typeof playCopy> = {
@@ -19,11 +20,13 @@ function ExperienceCard({ definition, focusOnMount }: { definition: ExperienceDe
   const state = experienceState(definition, PREVIEW_CAPABILITIES);
   const card = useRef<HTMLElement>(null);
   useEffect(() => { if (focusOnMount) card.current?.focus(); }, [focusOnMount]);
+  const thumbnail = state === 'playable' ? thumbnailFor(definition.id) : null;
   const goToExperience = () => { if (state === 'playable') location.hash = `#/play/${definition.id}`; };
   return h('article', { ref: card, class: `play-card play-card-${state}`, tabIndex: 0, id: `experience-${definition.id}`,
     onKeyDown: (event: KeyboardEvent) => {
       if (event.key === 'Enter' && state === 'playable' && event.target === event.currentTarget) { event.preventDefault(); goToExperience(); }
     } },
+  thumbnail && h('img', { class: 'play-card-thumbnail', src: thumbnail, alt: '', width: 320, height: 200, loading: 'lazy', decoding: 'async' }),
   h('div', { class: 'play-card-heading' }, h('h3', null, text(definition.title)),
     state === 'soon' && h('span', { class: 'play-badge' }, text(playCopy.soonBadge))),
   h('p', { class: 'play-summary' }, text(definition.summary)),

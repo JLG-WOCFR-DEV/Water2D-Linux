@@ -2,12 +2,18 @@ import { h } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { PREVIEW_CAPABILITIES } from '../liquid/capabilities';
 import { loadExperiences, orderedSections } from '../play/model';
+import { thumbnailFor } from '../play/thumbnails';
 import { liquidWorkshopCopy } from './copy';
 import { Dialog } from './overlays';
 import { Icon } from './primitives';
 import { say } from './state';
 
 const text = (copy: { readonly fr: string; readonly en: string }) => say(copy.fr, copy.en);
+/** Decorative: the title next to it names the experience. */
+const thumbnail = (id: string) => {
+  const src = thumbnailFor(id);
+  return src ? h('img', { class: 'play-thumbnail', src, alt: '', width: 320, height: 200, loading: 'lazy', decoding: 'async' }) : h('span', { class: 'play-thumbnail play-thumbnail-empty', 'aria-hidden': true });
+};
 
 /** Top banner of every workshop (phase 3): the experiments are a drawer over the water, not a page in front of it. */
 export function WorkshopBanner({ title, currentId }: { readonly title: { readonly fr: string; readonly en: string }; readonly currentId: string | null }) {
@@ -21,9 +27,9 @@ export function WorkshopBanner({ title, currentId }: { readonly title: { readonl
     h(Dialog, { open, onClose: () => setOpen(false), title: text(liquidWorkshopCopy.experiences), sheet: true },
       h('ul', { class: 'play-drawer-list' },
         h('li', { key: 'atelier' }, h('button', { type: 'button', 'aria-current': currentId === null ? 'page' : undefined, onClick: () => go('#/atelier') },
-          h('strong', null, text(liquidWorkshopCopy.workshopTitle)))),
+          thumbnail('atelier'), h('strong', null, text(liquidWorkshopCopy.workshopTitle)), h('span', null, text(liquidWorkshopCopy.workshopSummary)))),
         playable.map(experience => h('li', { key: experience.id }, h('button', { type: 'button',
           'aria-current': currentId === experience.id ? 'page' : undefined, onClick: () => go(`#/play/${experience.id}`) },
-        h('strong', null, text(experience.title)), h('span', null, text(experience.summary)))))),
+        thumbnail(experience.id), h('strong', null, text(experience.title)), h('span', null, text(experience.summary)))))),
       h('a', { class: 'play-drawer-all', href: '#/play', onClick: () => setOpen(false) }, text(liquidWorkshopCopy.allExperiences))));
 }

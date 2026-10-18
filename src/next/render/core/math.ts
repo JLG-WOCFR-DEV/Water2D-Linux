@@ -58,6 +58,15 @@ export function transformPoint(m: Mat4, p: V3): V3 {
   return [(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w, (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w, (m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]) / w];
 }
 
+/** Canvas CSS pixel of a world point (y down), or null behind the camera. */
+export function projectToCss(viewProj: Mat4, p: V3, width: number, height: number): [number, number] | null {
+  const w = viewProj[3] * p[0] + viewProj[7] * p[1] + viewProj[11] * p[2] + viewProj[15];
+  if (!(w > 1e-6)) return null;
+  const x = (viewProj[0] * p[0] + viewProj[4] * p[1] + viewProj[8] * p[2] + viewProj[12]) / w;
+  const y = (viewProj[1] * p[0] + viewProj[5] * p[1] + viewProj[9] * p[2] + viewProj[13]) / w;
+  return [(x + 1) * 0.5 * width, (1 - y) * 0.5 * height];
+}
+
 /** Orbit camera around a target; angles in radians, distance in metres. */
 export class OrbitCamera {
   constructor(public target: V3 = [0, 0.12, 0], public distance = 1.05, public yaw = 0.62, public pitch = 0.42, public fovY = Math.PI / 4) {}

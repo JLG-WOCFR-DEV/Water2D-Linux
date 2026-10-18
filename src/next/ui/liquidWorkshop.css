@@ -23,9 +23,19 @@
 .liquid-tray-limit { margin: 4px 8px 8px; font-size: 12px; color: var(--ui-muted); }
 .liquid-gesture-hint { position: absolute; z-index: 2; left: 50%; bottom: 96px; display: grid; gap: 8px; justify-items: center; width: min(460px, calc(100vw - 32px)); padding: 12px 16px; transform: translateX(-50%); text-align: center; font-size: 14px; color: var(--ui-text); border-radius: var(--ui-radius-panel); background: var(--ui-surface); box-shadow: var(--ui-shadow); }
 .liquid-gesture-hint p { margin: 0; }
-.liquid-workshop .ui-panel-content > .body-inspector { display: contents; }
-.liquid-workshop .ui-panel-content > .body-inspector > .ui-panel-heading { display: none; }
-.liquid-workshop .ui-panel-content > .body-inspector > .body-inspector-content { padding: 0; }
+/* U5: invisible keyboard targets over the objects (the canvas keeps every pointer gesture), and the callout beside the
+   selected object; both are moved by LiquidWorkshop each frame with transforms. */
+.liquid-objects { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.liquid-object { position: absolute; top: 0; left: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; pointer-events: none; will-change: transform; }
+.liquid-object:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 4px; box-shadow: 0 0 0 6px color-mix(in oklch, var(--ui-surface) 55%, transparent); }
+.liquid-callout { --tail-x: 50%; position: absolute; top: 0; left: 0; z-index: 2; width: 264px; padding: 12px 14px 14px; color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-panel); background: var(--ui-surface); box-shadow: var(--ui-shadow); will-change: transform; }
+.liquid-callout[data-placed=false] { visibility: hidden; }
+.liquid-callout[data-placed=true] { animation: liquid-callout-in 160ms var(--ui-spring); }
+.liquid-callout-tail { position: absolute; left: calc(var(--tail-x) - 7px); width: 14px; height: 14px; border: 1px solid var(--ui-line); background: var(--ui-surface); transform: rotate(45deg); }
+.liquid-callout[data-side=above] .liquid-callout-tail { bottom: -8px; border-top: 0; border-left: 0; }
+.liquid-callout[data-side=below] .liquid-callout-tail { top: -8px; border-bottom: 0; border-right: 0; }
+.liquid-callout h2 { font-size: 15px; }
+@keyframes liquid-callout-in { from { opacity: 0; } to { opacity: 1; } }
 .liquid-workshop > .loading-view { position: absolute; z-index: 1; inset: 0; }
 @media (hover: hover) and (pointer: fine) {
   .liquid-workshop-toolbar > button:not(:disabled):hover, .liquid-menu-trigger:hover, .liquid-menu-options button:not(:disabled):hover { color: var(--ui-accent); background: var(--ui-wash); }
