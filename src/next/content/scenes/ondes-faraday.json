@@ -4,7 +4,7 @@
   "tank": { "bounds": { "min": [-0.3, 0, -0.2], "max": [0.3, 0.4, 0.2] }, "wallThicknessMetres": 0.008 },
   "world": { "bounds": { "min": [-0.3, 0, -0.2], "max": [0.3, 0.4, 0.2] }, "boundary": "closed", "tankTopBoundary": "open", "exteriorColliderIds": [] },
   "gravityMPerSecond2": [0, -9.81, 0], "gravityFields": [],
-  "tankMotion": { "shake": { "axis": "y", "amplitudeMetres": 0.004, "frequencyHz": 4.2 }, "rotationRadiansPerSecond": 0 },
+  "tankMotion": { "shake": { "axis": "y", "amplitudeMetres": 0.003, "frequencyHz": 4.2 }, "rotationRadiansPerSecond": 0 },
   "colliders": [], "bodies": [], "emitters": [], "drains": [],
   "lights": [{ "id": "sun", "kind": "directional", "transform": { "position": [0.4, 1.2, 0.6], "orientation": [0, 0, 0, 1], "scale": [1, 1, 1] }, "colorLinear": [1, 0.98, 0.94], "illuminanceLux": 1000 }],
   "cameras": [{ "id": "camera", "position": [0.55, 0.42, 0.75], "orientation": [0, 0, 0, 1], "verticalFovRadians": 0.7853981633974483, "nearMetres": 0.01, "farMetres": 20 }],

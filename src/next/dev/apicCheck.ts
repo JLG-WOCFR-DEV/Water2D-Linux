@@ -701,7 +701,7 @@ async function faraday(device: GPUDevice, count: number) {
     try {
       await advance(device, sim, 240);
       // Identical small, local vertical perturbation in both trials. Not renewed during forcing.
-      sim.impulse([-0.11, 0.045, 0.03], 0.05, [0, 0.003, 0]);
+      sim.impulse([-0.11, 0.045, 0.03], 0.05, [0, Number(params.get('seed') ?? 0.003), 0]);
       sim.setShake({ axis: 'y', amplitudeMetres, frequencyHz });
       for (let q = 0; q < seconds * 120; q += 2) {
         await advance(device, sim, 2);

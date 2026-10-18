@@ -570,10 +570,11 @@ fn fluidVelocity(p: vec3f) -> vec3f {
 }
 fn upAxis() -> vec3f { let g = length(F.gravity.xyz); return select(vec3f(0.0, 1.0, 0.0), -F.gravity.xyz / g, g > 1e-3); }
 
-// Emission per solver particle: fast particles that left the surface throw spray, fast ones near it make foam,
+// Emission per solver particle, when it breaks away from the local flow: fast particles that left the surface throw spray, fast ones near it make foam,
 // fast downward ones just under it entrain bubbles. Expected count per frame = rate x simulated seconds.
 const SPRAY_RATE = 2.5; // per second per particle at full energy (visual choice)
 const BUBBLE_RATE = 1.5;
+const BREAKING_SPEED = 0.25; // m/s of particle speed relative to the local flow below which nothing is emitted (visual choice)
 @compute @workgroup_size(64)
 fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let dt = F.diffuse.x;
@@ -581,7 +582,11 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let p = F.particle.xyz + particles[id.x * 5u].xyz * F.particle.w;
   let v = particles[id.x * 5u + 1u].xyz * F.particle.w;
   let speed = length(v);
-  let energy = clamp((speed - 0.3) / 0.9, 0.0, 1.0);
+  // Breaking, not just speed: a smooth wave moves with the water around it (a large standing wave in a shaken tank
+  // would foam everywhere), a splash or a breaking crest does not. Relative speed to the blurred local flow is the
+  // trapped-air cue of Ihmsen et al. 2012, "Unified spray, foam and bubbles for particle-based fluids".
+  let relative = length(v - fluidVelocity(p));
+  let energy = clamp((speed - 0.3) / 0.9, 0.0, 1.0) * clamp((relative - BREAKING_SPEED) / 0.3, 0.0, 1.0);
   if (energy <= 0.0) { return; }
   let rho = density(p);
   let up = upAxis();
@@ -657,7 +662,12 @@ fn hidden() -> SpriteOut { var out: SpriteOut; out.clip = vec4f(2.0, 2.0, 2.0, 1
 @vertex
 fn dropletVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpriteOut {
   let centre = F.particle.xyz + particles[i * 5u].xyz * F.particle.w;
-  if (density(centre) >= 0.45 || any(centre < F.tankMin.xyz)) { return hidden(); }
+  let rho = density(centre);
+  if (rho >= 0.45 || any(centre < F.tankMin.xyz)) { return hidden(); }
+  // Only water that has left: well outside the surface, or breaking away from the local flow. A still particle of the
+  // top layer against a wall (where the blurred density dips) is surface, not a drop.
+  let relative = length(particles[i * 5u + 1u].xyz * F.particle.w - fluidVelocity(centre));
+  if (rho >= 0.15 && relative < BREAKING_SPEED) { return hidden(); }
   let radius = 0.3 * F.particle.w;
   var out: SpriteOut;
   out.clip = billboard(centre, radius, spriteCorner(v)); out.uv = spriteCorner(v);

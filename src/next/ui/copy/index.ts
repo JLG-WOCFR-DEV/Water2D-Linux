@@ -87,7 +87,7 @@ export const liquidWorkshopCopy = {
   shakeOff: { fr: 'Immobile', en: 'Still' },
   shakeVertical: { fr: 'De haut en bas', en: 'Up and down' }, // secousse verticale (ondes de Faraday)
   shakeHorizontal: { fr: 'De gauche à droite', en: 'Side to side' }, // secousse horizontale (ballottement)
-  shakeHint: { fr: 'Secouez le bac : de haut en bas, des motifs naissent à la surface.', en: 'Shake the tank: up and down, patterns appear on the surface.' },
+  shakeHint: { fr: 'Secouez le bac de haut en bas : une onde deux fois plus lente que la secousse naît en une vingtaine de secondes.', en: 'Shake the tank up and down: a wave at half the shaking rate grows within about twenty seconds.' },
   spin: { fr: 'Tourner', en: 'Spin' },
   spinOff: { fr: 'Arrêté', en: 'Stopped' },
   spinSlow: { fr: 'Lentement', en: 'Slowly' },

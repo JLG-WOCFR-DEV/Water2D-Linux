@@ -33,10 +33,14 @@ export type GravityPresetId = typeof GRAVITY_PRESETS[number]['id'];
 /**
  * P4 shake presets, from linear water waves f = sqrt(g k tanh(k h)) / 2π (MIT OCW, Hydrodynamics, 2005). Side to side
  * drives the first sloshing mode, k = π / L, 4 mm. Up and down drives Faraday waves at twice the frequency of the mode
- * of half the tank length, k = 2π / (L / 2), 4 mm: the scene study of journal/P4.md (6 cm of water: 4.2 Hz).
+ * of half the tank length, k = 2π / (L / 2) (6 cm of water: 4.2 Hz), at 3 mm: 1.5 times the measured threshold (2 mm),
+ * a saturated wave of about 15 mm instead of 4 mm's 42 mm overshoot (journal/P4.md, sweep of 18 October).
  */
 export type ShakePresetId = 'off' | 'vertical' | 'horizontal';
 const SHAKE_AMPLITUDE_METRES = 0.004;
+const FARADAY_AMPLITUDE_METRES = 0.003;
+/** The seed of the bench (`seed=0.03`): a 3 cm/s local upward kick that starts the subharmonic ~4 s sooner than noise. */
+export const FARADAY_SEED = { radiusMetres: 0.05, upMetresPerSecond: 0.03 } as const;
 export function waveFrequencyHz(wavelengthMetres: number, depthMetres: number, gravity = 9.81): number {
   const k = 2 * Math.PI / wavelengthMetres;
   return Math.sqrt(gravity * k * Math.tanh(k * depthMetres)) / (2 * Math.PI);
@@ -44,7 +48,7 @@ export function waveFrequencyHz(wavelengthMetres: number, depthMetres: number, g
 export const sloshFrequencyHz = (lengthMetres: number, depthMetres: number, gravity = 9.81) => waveFrequencyHz(2 * lengthMetres, depthMetres, gravity);
 export function shakeSpecFor(id: ShakePresetId, lengthMetres: number, depthMetres: number): ShakeSpec | null {
   if (id === 'off') return null;
-  return id === 'vertical' ? { axis: 'y', amplitudeMetres: SHAKE_AMPLITUDE_METRES, frequencyHz: 2 * waveFrequencyHz(lengthMetres / 2, depthMetres) }
+  return id === 'vertical' ? { axis: 'y', amplitudeMetres: FARADAY_AMPLITUDE_METRES, frequencyHz: 2 * waveFrequencyHz(lengthMetres / 2, depthMetres) }
     : { axis: 'x', amplitudeMetres: SHAKE_AMPLITUDE_METRES, frequencyHz: sloshFrequencyHz(lengthMetres, depthMetres) };
 }
 const shakePresetOf = (shake: { readonly axis: 'x' | 'y' } | null | undefined): ShakePresetId => !shake ? 'off' : shake.axis === 'y' ? 'vertical' : 'horizontal';
@@ -274,9 +278,20 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     const preset = GRAVITY_PRESETS.find(candidate => candidate.id === id)!;
     if (runtimeRef.current?.setGravity(preset.gravity).ok) setGravity(id);
   };
+  // Faraday waves grow from a disturbance; the bench's small upward kick, a third of the way along the tank.
+  const seedFaraday = () => {
+    const tank = scene.tank.bounds, depth = (scene.initialFluidRegions?.[0]?.bounds.max[1] ?? tank.min[1] + 0.1) - tank.min[1];
+    runtimeRef.current?.command({ kind: 'impulse', centerMetres: [tank.min[0] + 0.32 * (tank.max[0] - tank.min[0]), tank.min[1] + 0.75 * depth, 0.03],
+      radiusMetres: FARADAY_SEED.radiusMetres, deltaVelocityMPerSecond: [0, FARADAY_SEED.upMetresPerSecond, 0] });
+  };
+  const seeded = useRef(false);
+  useEffect(() => { // a scene that starts shaking up and down is seeded once it is ready
+    if (status?.phase !== 'ready') { seeded.current = false; return; }
+    if (!seeded.current && scene.tankMotion?.shake?.axis === 'y') { seeded.current = true; seedFaraday(); }
+  }, [status?.phase, runtime]);
   const chooseShake = (id: ShakePresetId) => {
     const tank = scene.tank.bounds, depth = (scene.initialFluidRegions?.[0]?.bounds.max[1] ?? tank.min[1] + 0.1) - tank.min[1];
-    if (runtimeRef.current?.setShake(shakeSpecFor(id, tank.max[0] - tank.min[0], depth)).ok) setShake(id);
+    if (runtimeRef.current?.setShake(shakeSpecFor(id, tank.max[0] - tank.min[0], depth)).ok) { setShake(id); if (id === 'vertical') seedFaraday(); }
   };
   const chooseSpin = (id: SpinPresetId) => {
     if (runtimeRef.current?.setRotation(SPIN_PRESETS.find(preset => preset.id === id)!.radiansPerSecond).ok) setSpin(id);
