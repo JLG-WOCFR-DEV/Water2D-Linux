@@ -61,6 +61,7 @@ export const playCopy = {
   toolLight: { fr: 'Lumière', en: 'Light' },
   toolTime: { fr: 'Temps', en: 'Time' },
   toolShake: { fr: 'Secouer', en: 'Shake' },
+  toolSpin: { fr: 'Tourner le bac', en: 'Spin the tank' },
   toolPour: { fr: 'Verser', en: 'Pour' },
   toolMatter: { fr: 'Matière', en: 'Matter' },
 } as const satisfies Record<string, I18n>;
@@ -82,6 +83,18 @@ export const liquidWorkshopCopy = {
   moon: { fr: 'Lune', en: 'Moon' },
   weightless: { fr: 'Apesanteur', en: 'Weightless' },
   inverted: { fr: 'Inversée', en: 'Inverted' },
+  shake: { fr: 'Secouer', en: 'Shake' },
+  shakeOff: { fr: 'Immobile', en: 'Still' },
+  shakeVertical: { fr: 'De haut en bas', en: 'Up and down' }, // secousse verticale (ondes de Faraday)
+  shakeHorizontal: { fr: 'De gauche à droite', en: 'Side to side' }, // secousse horizontale (ballottement)
+  shakeHint: { fr: 'Secouez le bac : de haut en bas, des motifs naissent à la surface.', en: 'Shake the tank: up and down, patterns appear on the surface.' },
+  spin: { fr: 'Tourner', en: 'Spin' },
+  spinOff: { fr: 'Arrêté', en: 'Stopped' },
+  spinSlow: { fr: 'Lentement', en: 'Slowly' },
+  spinFast: { fr: 'Vite', en: 'Fast' },
+  spinHint: { fr: 'Faites tourner le bac : l’eau se creuse au centre.', en: 'Spin the tank: the water dips in the middle.' },
+  summaryShake: { fr: 'Secousse', en: 'Shake' },
+  summarySpin: { fr: 'Rotation', en: 'Spin' },
   stirHint: { fr: 'Glissez sur l’eau pour l’agiter.', en: 'Drag across the water to stir it.' },
   grabHint: { fr: 'Saisissez une balle et relâchez pour la lancer.', en: 'Grab a ball and release to throw it.' },
   orbitHint: { fr: 'Glissez pour tourner autour du bac.', en: 'Drag to orbit around the tank.' },

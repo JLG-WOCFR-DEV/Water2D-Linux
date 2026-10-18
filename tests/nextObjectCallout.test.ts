@@ -72,3 +72,16 @@ describe('G8 camera stays above the table', () => {
     expect(camera.pitch).toBeCloseTo(1.45);
   });
 });
+
+describe('P4 shake and spin controls', async () => {
+  const { sloshFrequencyHz, visibleTools } = await import('../src/next/ui/LiquidWorkshop');
+  it('drives side to side at the first sloshing mode of the tank', () => {
+    // 60 cm tank, 18 cm of water: T = 1.02 s (the slosh scenario measures 1.048 s on the solver).
+    expect(1 / sloshFrequencyHz(0.6, 0.18)).toBeCloseTo(1.017, 2);
+  });
+  it('shows shake and spin only when the experience lists them and the runtime supports them', () => {
+    expect(visibleTools(['shake', 'rotation'], ['shake', 'spin'])).toEqual(expect.arrayContaining(['shake', 'spin']));
+    expect(visibleTools([], ['shake', 'spin'])).not.toEqual(expect.arrayContaining(['shake']));
+    expect(visibleTools(['shake', 'rotation'], ['stir'])).not.toEqual(expect.arrayContaining(['spin']));
+  });
+});

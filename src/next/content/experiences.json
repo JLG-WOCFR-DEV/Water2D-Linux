@@ -715,6 +715,7 @@
       },
       "scene": null,
       "tools": [
+        "spin",
         "stir",
         "orbit"
       ],

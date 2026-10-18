@@ -11,7 +11,7 @@ import './play.css';
 
 const toolCopy: Record<ExperienceTool, keyof typeof playCopy> = {
   stir: 'toolStir', grab: 'toolGrab', orbit: 'toolOrbit', ball: 'toolBall', waves: 'toolWaves', gravity: 'toolGravity',
-  light: 'toolLight', time: 'toolTime', shake: 'toolShake', pour: 'toolPour', matter: 'toolMatter',
+  light: 'toolLight', time: 'toolTime', shake: 'toolShake', spin: 'toolSpin', pour: 'toolPour', matter: 'toolMatter',
 };
 
 const text = (copy: { readonly fr: string; readonly en: string }) => say(copy.fr, copy.en);

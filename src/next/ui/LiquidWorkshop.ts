@@ -30,7 +30,21 @@ export const GRAVITY_PRESETS = [
 ] as const;
 export type GravityPresetId = typeof GRAVITY_PRESETS[number]['id'];
 
-export type LiquidWorkshopTool = 'stir' | 'grab' | 'orbit' | 'ball' | 'waves' | 'gravity' | 'pause' | 'rate';
+/**
+ * P4 shake presets. Side to side drives the tank's first sloshing mode, f = sqrt(g k tanh(k h)) / 2π with k = π / L
+ * (linear water waves); up and down is a Faraday drive whose values come from the experience's scene study.
+ */
+export type ShakePresetId = 'off' | 'vertical' | 'horizontal';
+export const FARADAY_DRIVE = { amplitudeMetres: 0.002, frequencyHz: 10 } as const;
+export function sloshFrequencyHz(lengthMetres: number, depthMetres: number, gravity = 9.81): number {
+  const k = Math.PI / lengthMetres;
+  return Math.sqrt(gravity * k * Math.tanh(k * depthMetres)) / (2 * Math.PI);
+}
+/** P4 spin presets, rad/s (Newton's bucket: the dip at radius r is ω²r² / 2g). */
+export const SPIN_PRESETS = [{ id: 'off', radiansPerSecond: 0 }, { id: 'slow', radiansPerSecond: 2.5 }, { id: 'fast', radiansPerSecond: 4.5 }] as const;
+export type SpinPresetId = typeof SPIN_PRESETS[number]['id'];
+
+export type LiquidWorkshopTool = 'stir' | 'grab' | 'orbit' | 'ball' | 'waves' | 'gravity' | 'shake' | 'spin' | 'pause' | 'rate';
 type PointerTool = LiquidTool;
 const HINT_STORAGE_KEY = 'water2d.gestureHintSeen';
 /** Drop points walk a 4 x 2 pattern above the water so new objects do not land on one another. */
@@ -47,7 +61,7 @@ const SOLIDS = solidsDocument.solids as readonly SolidDef[];
 const CALLOUT_RESERVE = { top: 72, bottom: 88 } as const;
 const OBJECT_TARGET_MIN = 36;
 const TOOL_HINTS = { stir: 'stirHint', grab: 'grabHint', orbit: 'orbitHint', ball: 'ballHint', waves: 'waveHint',
-  gravity: 'gravityHint', pause: 'pauseHint', rate: 'speedHint' } as const satisfies Record<LiquidWorkshopTool, keyof typeof liquidWorkshopCopy>;
+  gravity: 'gravityHint', shake: 'shakeHint', spin: 'spinHint', pause: 'pauseHint', rate: 'speedHint' } as const satisfies Record<LiquidWorkshopTool, keyof typeof liquidWorkshopCopy>;
 
 export function workshopHint(tool: LiquidWorkshopTool): I18n { return liquidWorkshopCopy[TOOL_HINTS[tool]]; }
 
@@ -64,6 +78,8 @@ export function visibleTools(capabilities: readonly LiquidCapability[], tools: r
   if (tools.includes('ball') && capabilities.includes('bodies')) visible.push('ball');
   if (tools.includes('waves') && capabilities.includes('waves')) visible.push('waves');
   if (tools.includes('gravity') && capabilities.includes('gravity-vector')) visible.push('gravity');
+  if (tools.includes('shake') && capabilities.includes('shake')) visible.push('shake');
+  if (tools.includes('spin') && capabilities.includes('rotation')) visible.push('spin');
   visible.push('pause', 'rate');
   return visible;
 }
@@ -140,6 +156,8 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
   const [retry, setRetry] = useState(0);
   const [gesture, setGesture] = useState<PointerTool | null>(null);
   const [gravity, setGravity] = useState<GravityPresetId>(() => presetFor(scene.gravityMPerSecond2));
+  const [shake, setShake] = useState<ShakePresetId>('off');
+  const [spin, setSpin] = useState<SpinPresetId>('off');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingSelection | null>(null);
   const [selectionAnnouncement, setSelectionAnnouncement] = useState('');
@@ -171,7 +189,7 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     const instance = new LiquidRuntime({ canvas: element, scene });
     runtimeRef.current = instance;
     setRuntime(instance); setStatus(instance.status());
-    setGravity(presetFor(scene.gravityMPerSecond2));
+    setGravity(presetFor(scene.gravityMPerSecond2)); setShake('off'); setSpin('off');
     setSelectedId(null); setPending(null); setSelectionAnnouncement('');
     const detach = instance.subscribe(next => { if (mounted) setStatus(next); });
     const resize = () => {
@@ -245,6 +263,15 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
   const chooseGravity = (id: GravityPresetId) => {
     const preset = GRAVITY_PRESETS.find(candidate => candidate.id === id)!;
     if (runtimeRef.current?.setGravity(preset.gravity).ok) setGravity(id);
+  };
+  const chooseShake = (id: ShakePresetId) => {
+    const tank = scene.tank.bounds, depth = (scene.initialFluidRegions?.[0]?.bounds.max[1] ?? tank.min[1] + 0.1) - tank.min[1];
+    const spec = id === 'off' ? null : id === 'vertical' ? { axis: 'y' as const, ...FARADAY_DRIVE }
+      : { axis: 'x' as const, amplitudeMetres: 0.004, frequencyHz: sloshFrequencyHz(tank.max[0] - tank.min[0], depth) };
+    if (runtimeRef.current?.setShake(spec).ok) setShake(id);
+  };
+  const chooseSpin = (id: SpinPresetId) => {
+    if (runtimeRef.current?.setRotation(SPIN_PRESETS.find(preset => preset.id === id)!.radiansPerSecond).ok) setSpin(id);
   };
   const selectBody = (id: string | null) => {
     setSelectedId(id);
@@ -358,7 +385,18 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
   const selectedIndex = status?.bodies.findIndex(body => body.id === selectedId) ?? -1;
   const selectedName = selectedIndex >= 0 ? bodyName(status!.bodies[selectedIndex], selectedIndex, ui.params.locale.value) : null;
   const gravityCopy = liquidWorkshopCopy[GRAVITY_PRESETS.find(preset => preset.id === gravity)!.copy];
-  const summary = `${text(liquidWorkshopCopy.summaryGravity)} : ${text(gravityCopy)}.`;
+  const shakeCopy = { off: liquidWorkshopCopy.shakeOff, vertical: liquidWorkshopCopy.shakeVertical, horizontal: liquidWorkshopCopy.shakeHorizontal } as const;
+  const spinCopy = { off: liquidWorkshopCopy.spinOff, slow: liquidWorkshopCopy.spinSlow, fast: liquidWorkshopCopy.spinFast } as const;
+  const summary = [`${text(liquidWorkshopCopy.summaryGravity)} : ${text(gravityCopy)}.`,
+    visible.includes('shake') ? `${text(liquidWorkshopCopy.summaryShake)} : ${text(shakeCopy[shake])}.` : '',
+    visible.includes('spin') ? `${text(liquidWorkshopCopy.summarySpin)} : ${text(spinCopy[spin])}.` : ''].filter(Boolean).join(' ');
+  const radioMenu = <Id extends string>(className: string, label: I18n, icon: 'shake' | 'spin', options: readonly Id[], current: Id, copy: Record<Id, I18n>, choose: (id: Id) => void) =>
+    h('details', { class: `liquid-menu ${className}` },
+      h('summary', { class: 'liquid-menu-trigger', 'aria-label': text(label) }, h(Icon, { name: icon }), h('span', { class: 'ui-tool-label' }, text(label))),
+      h('div', { class: 'liquid-menu-options', role: 'menu' }, options.map(id => h('button', {
+        key: id, type: 'button', role: 'menuitemradio', 'aria-checked': id === current, disabled: !ready,
+        onClick: (event: MouseEvent) => { choose(id); (event.currentTarget as HTMLElement).closest('details')?.removeAttribute('open'); },
+      }, h('span', { 'aria-hidden': true }, id === current ? '✓' : ''), text(copy[id])))));
 
   return h('main', { class: 'ui-workshop liquid-workshop', id: 'main', tabIndex: -1 },
     h('h1', { class: 'ui-sr-only' }, text(title)),
@@ -412,6 +450,8 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
             key: preset.id, type: 'button', role: 'menuitemradio', 'aria-checked': preset.id === gravity, disabled: !ready,
             onClick: () => chooseGravity(preset.id),
           }, h('span', { 'aria-hidden': true }, preset.id === gravity ? '✓' : ''), text(liquidWorkshopCopy[preset.copy]))))),
+        visible.includes('shake') && radioMenu('liquid-shake-menu', liquidWorkshopCopy.shake, 'shake', ['off', 'vertical', 'horizontal'] as const, shake, shakeCopy, chooseShake),
+        visible.includes('spin') && radioMenu('liquid-spin-menu', liquidWorkshopCopy.spin, 'spin', SPIN_PRESETS.map(preset => preset.id), spin, spinCopy, chooseSpin),
         runtime && h(TimeBar, { runtime, capabilities: status?.capabilities ?? [] }),
         h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.restart), disabled: !runtime, onClick: restart },
           h(Icon, { name: 'restart' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.restart))))),
