@@ -349,6 +349,7 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     instance.pointer(translated, pointerTool);
     if (phase === 'end' || phase === 'cancel') { activePointers.current.delete(event.pointerId); if (!activePointers.current.size) setGesture(null); }
   };
+  const canLift = (gravity === 'earth' || gravity === 'moon') && !scene.gravityFields.some(field => field.enabled && field.affectBodies);
   const selectedIndex = status?.bodies.findIndex(body => body.id === selectedId) ?? -1;
   const selectedName = selectedIndex >= 0 ? bodyName(status!.bodies[selectedIndex], selectedIndex, ui.params.locale.value) : null;
   const gravityCopy = liquidWorkshopCopy[GRAVITY_PRESETS.find(preset => preset.id === gravity)!.copy];
@@ -384,7 +385,7 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
         event.preventDefault(); event.stopPropagation(); selectBody(null);
       } },
       h('span', { class: 'liquid-callout-tail', 'aria-hidden': true }),
-      h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending, onClose: () => selectBody(null), headingId: 'liquid-callout-title' })),
+      h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending, onClose: () => selectBody(null), headingId: 'liquid-callout-title', canLift })),
 
     ready && !hintSeen && h('div', { class: 'liquid-gesture-hint', role: 'note' },
       h('p', null, text(liquidWorkshopCopy.gestureHint)), mobile && h('p', null, text(liquidWorkshopCopy.pinchHint)),
@@ -412,7 +413,7 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
 
     runtime && h(Dialog, { open: mobile && selectedId !== null, onClose: () => selectBody(null), title: selectedName ?? text(inspectorCopy.title), sheet: true,
       returnFocus: () => canvas.current },
-      mobile && selectedId && h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending, untitled: true })),
+      mobile && selectedId && h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending, untitled: true, canLift })),
     runtime && status?.phase !== 'ready' && h(Loading, { source: runtime, gpuAvailable: !!navigator.gpu,
       onRetry: () => setRetry(value => value + 1), backHref: '#/play' }));
 }

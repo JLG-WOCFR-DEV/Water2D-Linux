@@ -1,7 +1,7 @@
 import { refusal, success, type Result, type Vec2, type Vec3 } from '../contracts/common';
 import type { SimCommand } from '../contracts/simulation';
 import type { ToolPointerEvent } from '../contracts/tools';
-import type { SceneDoc4 } from '../scene-v2/types';
+import type { GravityField, SceneDoc4 } from '../scene-v2/types';
 import { OrbitCamera, invert, multiply, transformPoint, type V3 } from '../render/core/math';
 import { apparentCss } from './apparentPosition';
 import { WaterRenderer, type WaterLook } from '../render/core/WaterRenderer';
@@ -13,7 +13,7 @@ import {
   type BodyKind,
 } from './api';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
-import { TIERS, type ApicTier } from './apic/layout';
+import { TIERS, fluidBoxes, type ApicTier } from './apic/layout';
 import { chooseTier } from './tier';
 import { loadBakedBodies, visualForMaterial } from '../render/core/bodies/visuals';
 /** Drawn shape id (render/core/bodies/visuals.ts) to the interface's object kind. */
@@ -66,6 +66,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private size = { width: 1, height: 1 };
   private selection: string | null = null;
   private renderGravity: Vec3;
+  /** Gravity fields in force (scene, then `setFields`); the interface aims stirs at the water ball they make. */
+  private fields: readonly GravityField[];
   private surfaceReadback: GPUBuffer | null = null;
   private surfaceSnapshot: HeightSnapshot | null = null;
   private surfacePolling = false;
@@ -74,6 +76,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   constructor(private readonly options: LiquidRuntimeOptions) {
     this.renderGravity = options.scene.gravityMPerSecond2;
+    this.fields = options.scene.gravityFields;
     this.current = { phase: 'loading', backend: 'mpm', particles: 0, bodies: [], simSeconds: 0, tick: 0,
       capabilities: [...APIC_RUNTIME_CAPABILITIES], liquidDensityKgPerM3: options.scene.fluidMaterials[0]?.densityKgPerM3 ?? 1000 };
   }
@@ -250,9 +253,27 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const d = far.map((v, i) => v - eye[i]), length = Math.hypot(...d);
     return { origin: eye, direction: d.map(v => v / length) as unknown as V3 };
   }
-  /** Point on the resting water plane under the pointer, kept inside the tank. */
+  /**
+   * Centre and radius of the water ball around the first enabled attractor that pulls the liquid (S6), or null. The
+   * radius is that of a sphere holding the initial fluid volume.
+   */
+  private waterBall(): { centre: V3; radius: number } | null {
+    const field = this.fields.find(candidate => candidate.enabled && candidate.kind === 'attractor' && candidate.affectFluid);
+    if (!field) return null;
+    const volume = fluidBoxes(this.options.scene).reduce((sum, box) => sum + (box.max[0] - box.min[0]) * (box.max[1] - box.min[1]) * (box.max[2] - box.min[2]), 0);
+    return { centre: field.centerMetres, radius: Math.cbrt(3 * volume / (4 * Math.PI)) };
+  }
+  /** Where a stir under the pointer acts: the water ball's near side around an attractor, else the resting water plane. */
   private surfacePoint(css: readonly [number, number]): V3 | null {
-    const { origin, direction } = this.ray(css), tank = this.options.scene.tank.bounds;
+    const { origin, direction } = this.ray(css), tank = this.options.scene.tank.bounds, ball = this.waterBall();
+    if (ball) {
+      const oc = origin.map((v, i) => v - ball.centre[i]), b = oc.reduce((sum, v, i) => sum + v * direction[i], 0);
+      const disc = b * b - (oc.reduce((sum, v) => sum + v * v, 0) - (0.85 * ball.radius) ** 2);
+      const t = disc >= 0 ? -b - Math.sqrt(disc) : -b; // just inside the near surface, or the ray's closest approach
+      if (t <= 0) return null;
+      const p = origin.map((v, i) => v + direction[i] * t);
+      return p.map((v, i) => Math.min(tank.max[i] - 0.03, Math.max(tank.min[i] + 0.03, v))) as unknown as V3;
+    }
     const level = (this.options.scene.initialFluidRegions?.[0]?.bounds.max[1] ?? tank.min[1] + 0.15) - 0.02;
     if (Math.abs(direction[1]) < 1e-4) return null;
     const t = (level - origin[1]) / direction[1];
@@ -331,11 +352,14 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!this.sim) return refusal('unsupported', 'Fields require a running APIC solver');
     const checked = checkFields(fields);
     if (!checked.ok) return checked;
-    return this.sim.setFields(checked.value.map(field => ({
+    const solverFields: GravityField[] = checked.value.map(field => ({
       id: field.id, kind: field.kind, centerMetres: field.centerMetres, rangeMetres: field.rangeMetres,
       softeningMetres: Math.min(0.03, field.rangeMetres), maxAccelerationMPerSecond2: field.strengthMPerSecond2,
       profile: 'softened-quadratic-v1', contribution: 'external', affectOutsideTank: false, affectFluid: true, affectBodies: true, enabled: true,
-    })));
+    }));
+    const result = this.sim.setFields(solverFields);
+    if (result.ok) this.fields = solverFields;
+    return result;
   }
   setShake(_shake: ShakeSpec | null): Result<void> { return refusal('unsupported', 'setShake arrives with M9'); }
   setLight(_light: LightSpec): Result<void> { return refusal('unsupported', 'setLight arrives with M11'); }

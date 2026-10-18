@@ -28,6 +28,8 @@ export interface BodyInspectorProps {
   readonly headingId?: string;
   /** The container already names the object (the phone sheet's title). */
   readonly untitled?: boolean;
+  /** « Remonter » puts the object back on a horizontal surface: offered only when gravity pulls straight down (S6). */
+  readonly canLift?: boolean;
 }
 
 export interface BodyInspectorView {
@@ -192,8 +194,8 @@ export function BodyInspector(props: BodyInspectorProps): VNode {
         if (material) setDensity(material.densityKgPerM3.value);
       },
     }),
-    view.body && h('div', { class: 'body-inspector-actions' },
-      h(Button, { onClick: lift, disabled: !ready }, localized(inspectorCopy.liftShort, locale)),
+    view.body && h('div', { class: `body-inspector-actions${props.canLift === false ? ' body-inspector-actions-single' : ''}` },
+      props.canLift !== false && h(Button, { onClick: lift, disabled: !ready }, localized(inspectorCopy.liftShort, locale)),
       h(Button, { onClick: remove, disabled: !ready }, localized(inspectorCopy.remove, locale))),
     view.body && h('details', { class: 'body-inspector-more', open: refusal?.density ?? undefined },
       h('summary', null, localized(inspectorCopy.more, locale)),
