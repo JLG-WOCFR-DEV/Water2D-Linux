@@ -23,7 +23,7 @@ import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { pickSurfaceOrFloor, textureCopyLayout, unpackHeights, unpackRgba, type HeightSnapshot } from './capture';
 
 /** Capabilities of the APIC runtime today; rewind arrives with V2-21. Spheres only for bodies (V2-12). */
-export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector', 'gravity-fields'];
+export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector', 'gravity-fields', 'shake', 'rotation'];
 const BODY_POLL_MS = 120;
 /** Water refractive index of the renderer (water.wgsl WATER_IOR), for anchoring on submerged objects. */
 const WATER_IOR = 1.333;
@@ -361,7 +361,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (result.ok) this.fields = solverFields;
     return result;
   }
-  setShake(_shake: ShakeSpec | null): Result<void> { return refusal('unsupported', 'setShake arrives with M9'); }
+  setShake(shake: ShakeSpec | null): Result<void> {
+    const state = this.ready();
+    if (!state.ok) return state;
+    return this.sim ? this.sim.setShake(shake) : refusal('busy', 'Simulation not ready');
+  }
   setLight(_light: LightSpec): Result<void> { return refusal('unsupported', 'setLight arrives with M11'); }
   light(): LightSpec { return DEFAULT_LIGHT; }
   async captureImage(): Promise<Result<Blob>> {
@@ -405,7 +409,12 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   subscribeObjective(_objective: ObjectiveSpec, _listener: (reading: ObjectiveReading) => void): () => void { return () => {}; }
   acquireGrid(_view: GridField): Result<GridView> { return refusal('unsupported', 'GPU grid views arrive with the implementation of M23'); }
   passTimings(): readonly PassTiming[] { return []; } // M23: timestamp-query is not enabled yet; no wall-time substitute.
-  setRotation(_radiansPerSecond: number): Result<void> { return refusal('unsupported', 'Tank rotation arrives with M25'); }
+  setRotation(radiansPerSecond: number): Result<void> {
+    const state = this.ready();
+    if (!state.ok) return state;
+    return this.sim ? this.sim.setRotation(radiansPerSecond) : refusal('busy', 'Simulation not ready');
+  }
+  tankMotion() { return this.sim?.tankMotion() ?? { offsetMetres: [0, 0, 0] as Vec3, angleRadians: 0 }; }
 
   /** Gesture for a pointer starting at this CSS pixel: an object is grabbed, the tank is stirred, elsewhere turns the view. */
   gestureAt(css: readonly [number, number], button = 0, shiftKey = false): Gesture {

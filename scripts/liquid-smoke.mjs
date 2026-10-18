@@ -6,7 +6,7 @@ import path from 'node:path';
 import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
 import { liquidSmokeVerdict, parseLiquidSmokeArgs } from './liquidSmokeCore.mjs';
 
-const MISSION = 'liquid-smoke';
+const MISSION = `liquid-smoke:${process.pid}`;
 const usage = 'node scripts/liquid-smoke.mjs [--base http://127.0.0.1:4186] [--routes calme,lacher-balle,vagues] [--seconds 8] [--out output/liquid-smoke/<timestamp>]';
 
 async function smokeRoute(browser, options, route) {

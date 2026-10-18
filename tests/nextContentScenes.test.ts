@@ -130,8 +130,8 @@ describe('T1 content scenes', () => {
 });
 
 describe('prepared T2 content scenes (A4 / V2-29a)', () => {
-  it('registers three distinct validated scenes without expanding or replacing the T1 gate', () => {
-    expect(T2_SCENE_IDS).toEqual(['gravite-lunaire', 'gravite-inversee', 'planete-eau']);
+  it('registers four distinct validated scenes without expanding or replacing the T1 gate', () => {
+    expect(T2_SCENE_IDS).toEqual(['gravite-lunaire', 'gravite-inversee', 'planete-eau', 'ondes-faraday']);
     expect(Object.keys(T2_SCENES)).toEqual(T2_SCENE_IDS);
     expect(GATE_SCENE_IDS).toEqual(['calme', 'lacher-balle', 'bois-pierre', 'vagues', 'grand-splash', 'canard']);
     for (const id of T2_SCENE_IDS) {
@@ -140,7 +140,7 @@ describe('prepared T2 content scenes (A4 / V2-29a)', () => {
       expect(scene.id).toBe(id); expect(sceneById(id)).toBe(scene);
       expect(scene.tank).toEqual(productBaseScene().tank);
       expect(scene.fluidMaterials).toEqual(productBaseScene().fluidMaterials);
-      if (id !== 'planete-eau') expect(scene.initialFluidRegions).toEqual(productBaseScene().initialFluidRegions);
+      if (id !== 'planete-eau' && id !== 'ondes-faraday') expect(scene.initialFluidRegions).toEqual(productBaseScene().initialFluidRegions);
       const experience = experiencesJson.experiences.find(experience => experience.id === id);
       expect(experience?.scene).toBe(id); expect(scene.title).toBe(experience?.title.fr);
     }

@@ -41,6 +41,27 @@ struct GravityFields {
 @group(0) @binding(32) var<uniform> G: GravityFields;
 // A separate uniform-only pipeline lets Metal compile the original arithmetic with no dynamic branch (S6).
 override USE_GRAVITY_FIELDS: bool = false;
+override USE_TANK_MOTION: bool = false;
+struct TankMotion {
+  acceleration: vec4f, // inertial translation cells/s²; w = omega²
+  center: vec4f,       // rotation centre cells; w = instantaneous delta omega (Euler kick)
+  step: vec4f,         // cos(2 omega dt), sin(2 omega dt), wall decay rate 1/s, wall layer width cells
+  rotation: vec4f,     // omega rad/s, reserved
+}
+@group(0) @binding(33) var<uniform> M: TankMotion;
+fn tankAcceleration(point: vec3f) -> vec3f {
+  return M.acceleration.xyz + M.acceleration.w * vec3f(point.x - M.center.x, 0.0, point.z - M.center.z);
+}
+fn wallDecay(point: vec3f, component: i32) -> f32 {
+  var distance = M.step.w;
+  for (var a = 0; a < 3; a++) {
+    if (a == component) { continue; } // tangential stress only; the normal boundary is still slip/no penetration
+    distance = min(distance, point[a] - P.lo[a]);
+    if (a != 1) { distance = min(distance, P.hi[a] - point[a]); } // open free top, no viscous lid
+  }
+  let weight = clamp(1.0 - distance / M.step.w, 0.0, 1.0);
+  return exp(-M.step.z * weight * P.sim.x);
+}
 
 // Semantic reference: scene-v2/gravity.ts, softened-quadratic-v1. Fixed authored order, no atomics.
 fn gravityAt(point: vec3f, category: u32) -> vec3f {
@@ -125,6 +146,37 @@ fn cellSolid(c: vec3i) -> bool {
 fn axisUnit(a: i32) -> vec3f { return select(select(vec3f(0.0, 0.0, 1.0), vec3f(0.0, 1.0, 0.0), a == 1), vec3f(1.0, 0.0, 0.0), a == 0); }
 fn axisCell(a: i32) -> vec3i { return vec3i(axisUnit(a)); }
 fn clampInside(x: vec3f) -> vec3f { return clamp(x, P.lo.xyz + 0.001, P.hi.xyz - 0.001); }
+// Read immutable P2G momentum, never another invocation's faceVel. Fixed four-neighbour MAC interpolation.
+fn transferredComponent(n: vec3i, a: i32) -> f32 {
+  if (!insideFace(n) || cellSolid(n) || cellSolid(n - axisCell(a))) { return 0.0; }
+  let b = faceIndex(n) * 6u + u32(a) * 2u;
+  let weight = dec(atomicLoad(&faceAcc[b + 1u]));
+  if (weight <= 1e-6) { return 0.0; }
+  return dec(atomicLoad(&faceAcc[b])) / weight;
+}
+fn crossComponent(n: vec3i, a: i32, b: i32) -> f32 {
+  let ea = axisCell(a); let eb = axisCell(b);
+  return 0.25 * (transferredComponent(n, b) + transferredComponent(n - ea, b)
+    + transferredComponent(n + eb, b) + transferredComponent(n - ea + eb, b));
+}
+
+// Changing the rotating frame preserves inertial velocities: u_new = u_old - deltaOmega × r.
+@compute @workgroup_size(WG)
+fn reframeParticles(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.w) { return; }
+  var p = particles[id.x]; let r = p.pos.xyz - M.center.xyz; let d = M.center.w;
+  p.vel.x -= d * r.z; p.vel.z += d * r.x;
+  p.c0.z -= d; p.c2.x += d;
+  particles[id.x] = p;
+}
+@compute @workgroup_size(1)
+fn reframeBodies() {
+  for (var i = 0u; i < P.flags.z; i++) {
+    let r = bodies[i].posRadius.xyz - M.center.xyz; let d = M.center.w;
+    bodies[i].velocity.x -= d * r.z; bodies[i].velocity.z += d * r.x;
+    poses[i].angular.y -= d;
+  }
+}
 // Index of the active body whose sphere contains the centre of cell c, or -1.
 fn bodyAt(c: vec3i) -> i32 {
   let hit = nearestBody(vec3f(c) + 0.5);
@@ -530,10 +582,18 @@ fn faces(@builtin(global_invocation_id) id: vec3u) {
     }
   }
   faceVelOld[id.x] = vec4f(v, f32(bits));
+  let transferred = v;
   for (var a = 0; a < 3; a++) {
     if ((bits & (1u << u32(a))) != 0u && weight[a] > 0.0) {
       if (!USE_GRAVITY_FIELDS) { v[a] += P.gravity[a] * P.sim.x; }
       else { v[a] += gravityAt(vec3f(n) + 0.5 - 0.5 * axisUnit(a), 1u)[a] * P.sim.x; }
+      if (USE_TANK_MOTION) {
+        let point = vec3f(n) + 0.5 - 0.5 * axisUnit(a);
+        v[a] += tankAcceleration(point)[a] * P.sim.x;
+        if (a == 0) { v[a] += (M.step.x - 1.0) * transferred[a] - M.step.y * crossComponent(n, a, 2); }
+        if (a == 2) { v[a] += (M.step.x - 1.0) * transferred[a] + M.step.y * crossComponent(n, a, 0); }
+        v[a] *= wallDecay(point, a);
+      }
     }
   }
   faceVel[id.x] = vec4f(v, f32(bits));
@@ -826,7 +886,13 @@ fn extendPressure(@builtin(global_invocation_id) id: vec3u) {
       let p = pressureExtRead[cellIndex(nb)];
       if (p < 1e29) {
         // Hydrostatic extension uses fluid acceleration at the segment midpoint, even for body-only fields.
-        if (!USE_GRAVITY_FIELDS) { sum += p + dot(P.gravity.xyz, vec3f(c - nb)); }
+        if (USE_TANK_MOTION) {
+          let point = 0.5 * (vec3f(c) + vec3f(nb)) + 0.5;
+          var g = P.gravity.xyz;
+          if (USE_GRAVITY_FIELDS) { g = gravityAt(point, 1u); }
+          sum += p + dot(g + tankAcceleration(point), vec3f(c - nb));
+        }
+        else if (!USE_GRAVITY_FIELDS) { sum += p + dot(P.gravity.xyz, vec3f(c - nb)); }
         else { sum += p + dot(gravityAt(0.5 * (vec3f(c) + vec3f(nb)) + 0.5, 1u), vec3f(c - nb)); }
         count += 1.0;
       }
@@ -912,8 +978,14 @@ fn integrateBodies() {
       v = (b.grabTarget.xyz - b.posRadius.xyz) * b.grabTarget.w;
       w *= max(0.0, 1.0 - 8.0 * dt);
     } else {
+      let previous = v;
       if (!USE_GRAVITY_FIELDS) { v += (force * b.props.x + P.gravity.xyz) * dt; }
       else { v += (force * b.props.x + gravityAt(b.posRadius.xyz, 2u)) * dt; }
+      if (USE_TANK_MOTION) {
+        v += tankAcceleration(b.posRadius.xyz) * dt;
+        v.x += (M.step.x - 1.0) * previous.x - M.step.y * previous.z;
+        v.z += (M.step.x - 1.0) * previous.z + M.step.y * previous.x;
+      }
       let densityRatio = b.props.x * 4.18879020478639 * r * r * r; // rho_water / rho_body = k V / dx^3
       w += inverseInertia * torque * b.props.x * dt / (1.0 + ROTATIONAL_ADDED_INERTIA * densityRatio);
       w *= max(0.0, 1.0 - ANGULAR_DAMPING * dt);

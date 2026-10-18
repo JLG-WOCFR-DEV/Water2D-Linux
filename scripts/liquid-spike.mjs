@@ -15,7 +15,8 @@ const base = baseIndex === -1 ? 'http://127.0.0.1:4186' : args[baseIndex + 1];
 if (!base || !/^https?:\/\//.test(base)) { console.error('--base requires an HTTP(S) URL'); process.exit(2); }
 const [query = 'counts=65536&rest=10', timeout = '1200', output = 'output/liquid-spike.json'] = args.filter((arg, index) => arg !== '--suite' && (baseIndex === -1 || (index !== baseIndex && index !== baseIndex + 1)));
 const lockPath = defaultLockPath();
-const mission = 'liquid-suite';
+// gpu-lock permits same-mission renewal: identify the process so concurrent worktrees cannot renew each other.
+const mission = `liquid-suite:${process.pid}`;
 const lock = acquire(lockPath, mission, { ttlMinutes: 30 });
 if (!lock.ok) { console.error(`GPU lock held by ${lock.record?.mission}`); process.exit(3); }
 const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu', '--enable-webgpu-developer-features'] });
