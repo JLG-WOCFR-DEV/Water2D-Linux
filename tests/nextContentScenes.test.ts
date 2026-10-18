@@ -140,7 +140,7 @@ describe('prepared T2 content scenes (A4 / V2-29a)', () => {
       expect(scene.id).toBe(id); expect(sceneById(id)).toBe(scene);
       expect(scene.tank).toEqual(productBaseScene().tank);
       expect(scene.fluidMaterials).toEqual(productBaseScene().fluidMaterials);
-      expect(scene.initialFluidRegions).toEqual(productBaseScene().initialFluidRegions);
+      if (id !== 'planete-eau') expect(scene.initialFluidRegions).toEqual(productBaseScene().initialFluidRegions);
       const experience = experiencesJson.experiences.find(experience => experience.id === id);
       expect(experience?.scene).toBe(id); expect(scene.title).toBe(experience?.title.fr);
     }
@@ -178,7 +178,7 @@ describe('prepared T2 content scenes (A4 / V2-29a)', () => {
     expect(scene.bodies).toEqual(T1_SCENES['lacher-balle'].bodies);
   });
 
-  it('prescribes an external, softened central attractor in zero uniform gravity for the legacy preview', () => {
+  it('prescribes a softened central attractor and a fluid volume that fits a sphere and its floating ball', () => {
     const scene = T2_SCENES['planete-eau'];
     expect(scene.gravityMPerSecond2).toEqual([0, 0, 0]);
     expect(scene.gravityFields).toEqual([{
@@ -189,5 +189,11 @@ describe('prepared T2 content scenes (A4 / V2-29a)', () => {
       affectOutsideTank: false, affectFluid: true, affectBodies: true, enabled: true,
     }]);
     expect(scene.bodies).toEqual(T1_SCENES['lacher-balle'].bodies);
+    const bounds = scene.initialFluidRegions![0].bounds;
+    const volume = bounds.max.reduce((v, maximum, axis) => v * (maximum - bounds.min[axis]), 1);
+    const radius = Math.cbrt(3 * volume / (4 * Math.PI));
+    expect(radius + sphereRadius(scene.bodies[0])).toBeLessThan(0.2);
+    for (const corner of [bounds.min, bounds.max]) expect(Math.hypot(...corner.map((v, a) => v - scene.gravityFields[0].centerMetres[a])))
+      .toBeLessThan(scene.gravityFields[0].rangeMetres);
   });
 });

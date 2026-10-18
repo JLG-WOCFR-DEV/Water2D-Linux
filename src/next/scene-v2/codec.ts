@@ -252,6 +252,23 @@ function attempt<T>(operation: () => T): Result<T> {
   try { return success(operation()); } catch (error) { return refusal('invalid-input', error instanceof Error ? error.message : String(error)); }
 }
 
+/** Same admission as scene fields, for atomic replacement while a solver is running. */
+export function validateGravityFields(value: unknown, scene: SceneDoc4): Result<readonly GravityField[]> {
+  return attempt(() => {
+    checkJsonTree(value);
+    list(fieldCheck(scene.dimension))(value, 'scene.gravityFields');
+    const fields = value as readonly GravityField[];
+    const ids = new Set([scene.colliders, scene.bodies, scene.emitters, scene.drains, scene.lights, scene.cameras,
+      scene.pbrMaterials, scene.fluidMaterials, scene.dyeZones, scene.initialFluidRegions ?? []].flatMap(items => items.map(item => item.id)));
+    for (const field of fields) {
+      if (ids.has(field.id)) fail('scene.gravityFields', `duplicate id ${field.id}`);
+      ids.add(field.id);
+      if (!contains(scene.world.bounds, { min: field.centerMetres, max: field.centerMetres })) fail(`scene.gravityFields.${field.id}`, 'center outside world');
+    }
+    return freeze(structuredClone(fields));
+  });
+}
+
 /** Frozen v1-backend scene admission, separate from the v4 extension. */
 export function validateSceneDoc3(value: unknown, registry: ParamRegistry): Result<SceneDoc3> {
   return attempt(() => {

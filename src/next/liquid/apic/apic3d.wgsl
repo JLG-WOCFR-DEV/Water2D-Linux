@@ -30,6 +30,40 @@ struct Body {
 }
 struct Impulse { centerRadius: vec4f, delta: vec4f } // cells, cells; delta velocity cells/s
 struct Impulses { items: array<Impulse, 16> }
+// S6 ABI (gravityFields.ts): all positions/distances in cells, signed strength in cells/s².
+struct GravityField { centerRange: vec4f, force: vec4f } // signed A, softening, target/scope bits, unused
+struct GravityFields {
+  counts: vec4u,
+  worldLo: vec4f, worldHi: vec4f,
+  tankLo: vec4f, tankHi: vec4f,
+  items: array<GravityField, 4>,
+}
+@group(0) @binding(32) var<uniform> G: GravityFields;
+// A separate uniform-only pipeline lets Metal compile the original arithmetic with no dynamic branch (S6).
+override USE_GRAVITY_FIELDS: bool = false;
+
+// Semantic reference: scene-v2/gravity.ts, softened-quadratic-v1. Fixed authored order, no atomics.
+fn gravityAt(point: vec3f, category: u32) -> vec3f {
+  var acceleration = P.gravity.xyz;
+  if (any(point < G.worldLo.xyz) || any(point > G.worldHi.xyz)) { return acceleration; }
+  for (var i = 0u; i < G.counts.x; i++) {
+    let field = G.items[i];
+    let flags = u32(field.force.z);
+    if ((flags & category) == 0u) { continue; }
+    let delta = point - field.centerRange.xyz;
+    let radius = length(delta);
+    if (radius == 0.0 || radius >= field.centerRange.w) { continue; }
+    var fade = 1.0;
+    if ((flags & 4u) == 0u) {
+      let distances = min(point - G.tankLo.xyz, G.tankHi.xyz - point);
+      fade = clamp(min(distances.x, min(distances.y, distances.z)) / field.force.y, 0.0, 1.0);
+    }
+    let falloff = 1.0 - radius / field.centerRange.w;
+    let factor = field.force.x * fade * falloff * falloff / max(radius, field.force.y);
+    acceleration += delta * factor;
+  }
+  return acceleration;
+}
 
 @group(0) @binding(0) var<uniform> P: Params;
 @group(0) @binding(1) var<storage, read_write> particles: array<Particle>;
@@ -497,7 +531,10 @@ fn faces(@builtin(global_invocation_id) id: vec3u) {
   }
   faceVelOld[id.x] = vec4f(v, f32(bits));
   for (var a = 0; a < 3; a++) {
-    if ((bits & (1u << u32(a))) != 0u && weight[a] > 0.0) { v[a] += P.gravity[a] * P.sim.x; }
+    if ((bits & (1u << u32(a))) != 0u && weight[a] > 0.0) {
+      if (!USE_GRAVITY_FIELDS) { v[a] += P.gravity[a] * P.sim.x; }
+      else { v[a] += gravityAt(vec3f(n) + 0.5 - 0.5 * axisUnit(a), 1u)[a] * P.sim.x; }
+    }
   }
   faceVel[id.x] = vec4f(v, f32(bits));
   faceWeight[id.x] = vec4f(weight, 0.0);
@@ -787,7 +824,12 @@ fn extendPressure(@builtin(global_invocation_id) id: vec3u) {
       let nb = c + s * axisCell(a);
       if (cellSolid(nb)) { continue; }
       let p = pressureExtRead[cellIndex(nb)];
-      if (p < 1e29) { sum += p + dot(P.gravity.xyz, vec3f(c - nb)); count += 1.0; }
+      if (p < 1e29) {
+        // Hydrostatic extension uses fluid acceleration at the segment midpoint, even for body-only fields.
+        if (!USE_GRAVITY_FIELDS) { sum += p + dot(P.gravity.xyz, vec3f(c - nb)); }
+        else { sum += p + dot(gravityAt(0.5 * (vec3f(c) + vec3f(nb)) + 0.5, 1u), vec3f(c - nb)); }
+        count += 1.0;
+      }
     } }
     if (count > 0.0) { value = sum / count; }
   }
@@ -870,7 +912,8 @@ fn integrateBodies() {
       v = (b.grabTarget.xyz - b.posRadius.xyz) * b.grabTarget.w;
       w *= max(0.0, 1.0 - 8.0 * dt);
     } else {
-      v += (force * b.props.x + P.gravity.xyz) * dt;
+      if (!USE_GRAVITY_FIELDS) { v += (force * b.props.x + P.gravity.xyz) * dt; }
+      else { v += (force * b.props.x + gravityAt(b.posRadius.xyz, 2u)) * dt; }
       let densityRatio = b.props.x * 4.18879020478639 * r * r * r; // rho_water / rho_body = k V / dx^3
       w += inverseInertia * torque * b.props.x * dt / (1.0 + ROTATIONAL_ADDED_INERTIA * densityRatio);
       w *= max(0.0, 1.0 - ANGULAR_DAMPING * dt);

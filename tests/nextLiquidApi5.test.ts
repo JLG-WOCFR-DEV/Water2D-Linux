@@ -54,7 +54,7 @@ describe('v5 real runtime publication, without a device', () => {
     const listener = vi.fn(), unsubscribe = runtime.onEvents(listener);
     unsubscribe(); unsubscribe();
     expect(listener).not.toHaveBeenCalled(); expect(getContext).not.toHaveBeenCalled();
-    expect(runtime.status().capabilities).toEqual(['bodies', 'waves', 'gravity-vector']);
+    expect(runtime.status().capabilities).toEqual(['bodies', 'waves', 'gravity-vector', 'gravity-fields']);
   });
 });
 
