@@ -39,7 +39,8 @@ function measurementTier(count: number): ApicTier {
   return { ...DEFAULT_TIER, targetParticles: count, bodyForceModel: model, pressureSweeps, phiRadiusCells, flipRatio, surfaceFlipRatio, transfer, pressureSolver, multigridCycles, pcgTolerance, multigridCoarsening,
     multigridTailCells: params.has('tail') ? Number(params.get('tail')) : DEFAULT_TIER.multigridTailCells,
     multigridPostSweeps: Number(params.get('postSweeps') ?? DEFAULT_TIER.multigridPostSweeps ?? 0),
-    densityCorrection: params.has('density') ? params.get('density') !== '0' : DEFAULT_TIER.densityCorrection };
+    densityCorrection: params.has('density') ? params.get('density') !== '0' : DEFAULT_TIER.densityCorrection,
+    fusedCg: params.has('fusedCg') ? params.get('fusedCg') !== '0' : DEFAULT_TIER.fusedCg };
 }
 
 async function advance(device: GPUDevice, sim: ApicSim3d, quanta: number) {
@@ -427,8 +428,9 @@ async function solverCost(device: GPUDevice, count: number, variants: readonly s
     const base = measurementTier(count);
     const tier: ApicTier = { ...base, transfer: match[6] as 'scatter' | 'tiled', pressureSolver: match[1] === 'sor' ? 'sor' : match[4] ? 'mgpcg' : 'multigrid',
       multigridCycles: Number(match[2] ?? match[4] ?? 2), multigridPostSweeps: match[3] ? Number(match[3]) : 0,
-      multigridTailCells: match[5] !== undefined ? Number(match[5]) : base.multigridTailCells };
-    if (options.length) throw new Error(`Invalid options in ${name}`);
+      multigridTailCells: match[5] !== undefined ? Number(match[5]) : base.multigridTailCells,
+      fusedCg: options.includes('fused') ? true : options.includes('separate') ? false : base.fusedCg };
+    if (options.length > 1 || options.some(option => !['fused', 'separate'].includes(option))) throw new Error(`Invalid options in ${name}`);
     return tier;
   };
 
@@ -880,14 +882,17 @@ async function main() {
     for (const count of counts) costs.push(await solverCost(device, count, variants));
     return { status: errors.length ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture }, costs, errors };
   }
-  if (params.get('scenario') === 'p2g-equivalence') {
+  if (['p2g-equivalence', 'fusion-equivalence'].includes(params.get('scenario') ?? '')) {
     // P1 acceptance: block-tiled and scatter P2G produce the same bytes after 600 quanta with an impulse and two bodies.
     const results = [];
     for (const count of counts) {
       const base = measurementTier(count);
-      results.push({ count, ...await determinism(device, true, [{ ...base, transfer: 'scatter' }, { ...base, transfer: 'tiled' }]) });
+      const variants: [ApicTier, ApicTier] = params.get('scenario') === 'fusion-equivalence'
+        ? [{ ...base, fusedCg: false }, { ...base, fusedCg: true }]
+        : [{ ...base, transfer: 'scatter' }, { ...base, transfer: 'tiled' }];
+      results.push({ count, ...await determinism(device, true, variants) });
     }
-    return { status: errors.length ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture }, equivalence: results, errors };
+    return { status: errors.length || results.some(result => !result.identical) ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture }, equivalence: results, errors };
   }
   if (params.get('scenario') === 'density-field') {
     return { status: errors.length ? 'fail' : 'done', densityField: await densityField(device, counts[0]), errors };

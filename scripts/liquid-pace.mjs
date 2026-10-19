@@ -14,7 +14,7 @@ const warm = Number(option('--warm', '3')), still = args.includes('--still');
 const extra = option('--query', '') ? `&${option('--query', '')}` : '';
 const clockSeconds = text => Number(String(text).replace(/[^\d,.-]/g, '').replace(',', '.'));
 
-const lockPath = defaultLockPath(), mission = 'liquid-pace', lock = acquire(lockPath, mission, { ttlMinutes: 30 });
+const lockPath = defaultLockPath(), mission = `liquid-pace:${process.pid}`, lock = acquire(lockPath, mission, { ttlMinutes: 30 });
 if (!lock.ok) { console.error(`GPU lock held by ${lock.record?.mission}`); process.exit(3); }
 const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu'] });
 const results = [];
