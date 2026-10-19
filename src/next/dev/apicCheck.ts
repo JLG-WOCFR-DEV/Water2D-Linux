@@ -41,7 +41,8 @@ function measurementTier(count: number): ApicTier {
     multigridTailCells: params.has('tail') ? Number(params.get('tail')) : DEFAULT_TIER.multigridTailCells,
     multigridPostSweeps: Number(params.get('postSweeps') ?? DEFAULT_TIER.multigridPostSweeps ?? 0),
     densityCorrection: params.has('density') ? params.get('density') !== '0' : DEFAULT_TIER.densityCorrection,
-    fusedCg: params.has('fusedCg') ? params.get('fusedCg') !== '0' : DEFAULT_TIER.fusedCg };
+    fusedCg: params.has('fusedCg') ? params.get('fusedCg') !== '0' : DEFAULT_TIER.fusedCg,
+    narrowBand: params.get('band') === '1' };
 }
 
 async function advance(device: GPUDevice, sim: ApicSim3d, quanta: number) {
@@ -549,7 +550,7 @@ async function profileKernels(device: GPUDevice, count: number) {
     }
     const kernels = [...totals].map(([label, value]) => ({ label, msPerQuantum: value.ms / quanta, dispatchesPerQuantum: value.dispatches / quanta }))
       .sort((a, b) => b.msPerQuantum - a.msPerQuantum);
-    return { particles: sim.count, dims: sim.layout.dims, visual, still, commandsPerQuantum: commands, bandCandidates, warmStateSha256, quanta, gpuMsPerQuantum: kernels.reduce((sum, k) => sum + k.msPerQuantum, 0),
+    return { particles: sim.count, dims: sim.layout.dims, visual, still, commandsPerQuantum: commands, bandCandidates, narrowBand: await sim.narrowBandStatus(), warmStateSha256, quanta, gpuMsPerQuantum: kernels.reduce((sum, k) => sum + k.msPerQuantum, 0),
       wallMsPerQuantumProfiled: wall / quanta, dispatchesPerQuantum: kernels.reduce((sum, k) => sum + k.dispatchesPerQuantum, 0), kernels };
   } finally { sim.dispose(); }
 }

@@ -17,8 +17,10 @@ async function advance(device: GPUDevice, sim: ApicSim3d, ticks: number, batch =
   await device.queue.onSubmittedWorkDone();
 }
 async function fingerprints(state: Awaited<ReturnType<ApicSim3d['snapshot']>>) {
-  const { particles, pressure, bodies, materials, ...controls } = state, { codes, overflow, ...materialControls } = materials;
-  const buffers = { particles, pressure, bodies, codes, overflow, controls: new TextEncoder().encode(JSON.stringify({ ...controls, materialControls })).buffer };
+  const { particles, pressure, bodies, materials, band, ...controls } = state, { codes, overflow, ...materialControls } = materials;
+  const buffers = { particles, pressure, bodies, codes, overflow,
+    ...(band ? { bandPool: band.pool, ...Object.fromEntries(band.buffers.map((b, i) => [`bandGrid${i}`, b])) } : {}),
+    controls: new TextEncoder().encode(JSON.stringify({ ...controls, materialControls })).buffer };
   const sha = async (buffer: ArrayBuffer) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buffer))).map(v => v.toString(16).padStart(2, '0')).join('');
   return Object.fromEntries(await Promise.all(Object.entries(buffers).map(async ([key, bytes]) => [key, await sha(bytes)])));
 }

@@ -39,6 +39,8 @@ export interface ApicTier {
   readonly multigridPostSweeps?: number;
   /** Merge pointwise CG updates with their fixed-tree reductions. No changes to reduction order. */
   readonly fusedCg?: boolean;
+  /** P9 research path, pure closed water only. Never selected by a product tier before qualification. */
+  readonly narrowBand?: boolean;
 }
 // M2, M4/Metal 2026-10-17, 64k: T=1.05565 s, amplitude ratio 0.70886 (uniform 0.5: 0.65116).
 // Phase 1 (journal/P1.md), M4/Metal 2026-10-17: block-tiled P2G is bit-identical to the scatter kernel; MGPCG (at most 4

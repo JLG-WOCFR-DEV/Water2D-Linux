@@ -121,6 +121,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       const selected = chooseTier(adapter.info, adapter.limits, override);
       const tier = override === 'low' || override === 'default' || override === 'high'
         ? TIERS[selected] : this.options.tier ?? TIERS[selected];
+      // P9 research switch, deliberately absent from production tier selection and product UI.
+      const solverTier = import.meta.env.DEV && new URLSearchParams(location.search).get('band') === '1' ? { ...tier, narrowBand: true } : tier;
       const device = await adapter.requestDevice();
       if (this.disposed) { device.destroy(); return; }
       this.device = device;
@@ -134,7 +136,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.context = context;
       const shapes = await loadBakedBodies(); // duck, cube and pebble couple with their shapes (S2); null keeps spheres
       const [created, renderer] = await Promise.all([
-        ApicSim3d.create(device, this.options.scene, tier, shapes),
+        ApicSim3d.create(device, this.options.scene, solverTier, shapes),
         WaterRenderer.create(device, format),
       ]);
       if (this.disposed) { renderer.dispose(); if (created.ok) created.value.dispose(); return; }

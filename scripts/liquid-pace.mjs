@@ -22,6 +22,14 @@ try {
   for (const tier of tiers) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
     const page = await context.newPage(), errors = [];
+    // Keep the loaded build stable while another worktree edits watched dependencies.
+    await page.route('**/@vite/client', route => route.fulfill({ contentType: 'application/javascript', body: `
+      const styles = new Map();
+      export function createHotContext() { return { data: {}, accept(){}, dispose(){}, prune(){}, invalidate(){}, on(){}, off(){}, send(){} }; }
+      export function updateStyle(id, css) { let style = styles.get(id); if (!style) { style = document.createElement('style'); styles.set(id, style); document.head.append(style); } style.textContent = css; }
+      export function removeStyle(id) { styles.get(id)?.remove(); styles.delete(id); }
+      export function injectQuery(url, query) { return url + (url.includes('?') ? '&' : '?') + query; }
+    ` }));
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     try {
