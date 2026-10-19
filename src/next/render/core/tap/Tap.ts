@@ -8,6 +8,8 @@ const TAP_URL = new URL('../assets/robinet_chrome.glb', import.meta.url).href;
 export const TAP_OUTLET_LOCAL: V3 = [0.21, 0.2091, 0];
 /** The model is a full-size kitchen tap (21 cm of reach); scaled down to fit the rim of a 60 cm tank and the view. */
 export const TAP_SCALE = 0.5;
+/** The scale of the product tank (44 cm wide); a narrower tank shrinks the tap with it, never below a third (P8 Goutte, 12 cm). */
+export function tapScale(tank: Aabb): number { return TAP_SCALE * Math.min(1, Math.max(0.35, (tank.max[0] - tank.min[0]) / 0.44)); }
 /** Vertex: position, normal, colour, metallic, roughness. */
 export const TAP_VERTEX_FLOATS = 11;
 
@@ -26,7 +28,7 @@ export function meshBounds(triangles: readonly MeshTriangle[]): { min: V3; max: 
 export function tapPlacement(tank: Aabb, glassMetres: number, fraction: number): TapPlacement {
   const x = tank.min[0] + (tank.max[0] - tank.min[0]) * Math.min(0.9, Math.max(0.1, fraction));
   const origin: V3 = [x, tank.max[1], tank.min[2] - glassMetres / 2];
-  const s = TAP_SCALE, model = new Float32Array([0, 0, s, 0, 0, s, 0, 0, -s, 0, 0, 0, origin[0], origin[1], origin[2], 1]);
+  const s = tapScale(tank), model = new Float32Array([0, 0, s, 0, 0, s, 0, 0, -s, 0, 0, 0, origin[0], origin[1], origin[2], 1]);
   const outlet: V3 = [origin[0] - s * TAP_OUTLET_LOCAL[2], origin[1] + s * TAP_OUTLET_LOCAL[1], origin[2] + s * TAP_OUTLET_LOCAL[0]];
   return { model, outletMetres: outlet };
 }

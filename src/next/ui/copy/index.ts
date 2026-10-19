@@ -122,6 +122,10 @@ export const liquidWorkshopCopy = {
   pourOil: { fr: 'Huile', en: 'Oil' },
   pourHoney: { fr: 'Miel', en: 'Honey' },
   summaryPour: { fr: 'Robinet', en: 'Tap' },
+  jetStart: { fr: 'Jet', en: 'Jet' }, // P8 Fontaine : la buse relance le jet
+  jetStop: { fr: 'Couper', en: 'Cut' },
+  jetHint: { fr: 'Lancez le jet : la lumière suit sa courbe.', en: 'Start the jet: the light follows its curve.' },
+  summaryJet: { fr: 'Buse', en: 'Nozzle' },
   pourEmpty: { fr: 'réserve vide', en: 'reservoir empty' },
   overflowed: { fr: 'Débordé', en: 'Overflowed' }, // volume sorti du bac, en mL
   soundOn: { fr: 'Son', en: 'Sound' },

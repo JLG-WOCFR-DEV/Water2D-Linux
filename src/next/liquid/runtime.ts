@@ -183,6 +183,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.tankMotion = this.tankMotion(); // P4: the tank moves in the room; the scene is drawn in its frame
     renderer.dye = sim.dyeActive ? sim.dyeView() : null; // P6: pigments and salt tint the water
     renderer.materials = sim.materialsActive ? sim.materialView() : null; // P7: oil and honey
+    renderer.jet = this.litJet(); // P8: light guided in the Colladon jet
     renderer.render(encoder, context.getCurrentTexture().createView(), width, height, sim.particleView(),
       { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 }, this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(),
       sim.surfaceView(), this.renderGravity);
@@ -425,6 +426,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.camera.dive(on ? [(tank.min[0] + tank.max[0]) / 2, tank.min[1] + 0.45 * (level - tank.min[1]), (tank.min[2] + tank.max[2]) / 2] : null, tank.min[1] + 0.012);
   }
   get underwater(): boolean { return this.camera.underwater; }
+  /** P8 Colladon: the solver's directed nozzle as the renderer's lit jet (tank frame). The lamp sits behind the nozzle,
+   * so the glow does not follow the sun: the room preset keeps it, which is the experiment. */
+  private litJet(): WaterRenderer['jet'] {
+    const jet = this.sim?.jet();
+    if (!jet?.active) return null;
+    return { nozzleMetres: [...jet.positionMetres] as V3, velocityMPerSecond: [...jet.velocityMPerSecond] as V3, radiusMetres: jet.radiusMetres, intensity: 1 };
+  }
   /** P7: places the tap on the back rim at a fraction of the width, or removes it; presentation only until `pour`. */
   setTap(fraction: number | null): void {
     this.tapFraction = fraction;
@@ -453,6 +461,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       const encoder = device.createCommandEncoder({ label: 'liquid PNG, no simulation step' });
       renderer.stepSeconds = 0; // a capture never advances the splashes
       renderer.tankMotion = this.tankMotion(); renderer.dye = sim.dyeActive ? sim.dyeView() : null; renderer.materials = sim.materialsActive ? sim.materialView() : null;
+      renderer.jet = this.litJet();
       renderer.render(encoder, texture.createView(), width, height, sim.particleView(), { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 },
         this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(), sim.surfaceView(), this.renderGravity, 'rgba8unorm');
       encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: layout.bytesPerRow }, [width, height]);
@@ -663,6 +672,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const ready = this.ready(); if (!ready.ok) return ready;
     const result = this.sim!.rewind(seconds); if (!result.ok) return result;
     this.timeEpoch++; this.bodyStates = []; this.drag = null;
+    this.renderer?.resetTemporal(); // TAA history and spray are not physical state: they restart from the restored frame
     this.debt = 0; this.pendingSteps = 0; this.last = performance.now(); this.surfaceSnapshot = null;
     this.renderGravity = this.sim!.gravity(); this.fields = this.sim!.gravityFields();
     this.publish({ tick: this.sim!.completedTicks, simSeconds: this.sim!.completedTicks * QUANTUM_SECONDS, pour: this.sim!.pourState() });

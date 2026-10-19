@@ -73,6 +73,7 @@ export class WaterRenderer {
   toneMapping: 'agx' | 'aces' = 'agx';
   /** G7 temporal antialiasing; off for captures and comparisons. */
   taa = true;
+  private clearTemporal = false;
   private taaState: { history: [GPUTexture, GPUTexture]; index: number; valid: boolean; prevViewProj: Mat4; uniform: GPUBuffer; width: number; height: number } | null = null;
   /** P4: where the moving tank is in the room (offset, yaw about its vertical centre line); the scene is drawn in its frame. */
   tankMotion: { offsetMetres: V3; angleRadians: number } = { offsetMetres: [0, 0, 0], angleRadians: 0 };
@@ -103,8 +104,8 @@ export class WaterRenderer {
     this.frame = device.createBuffer({ label: 'water frame', size: FRAME_FLOATS * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.emptyBodies = device.createBuffer({ label: 'water no bodies', size: 8 * 80, usage: GPUBufferUsage.STORAGE });
     this.emptyPoses = device.createBuffer({ label: 'water no poses', size: 8 * 80, usage: GPUBufferUsage.STORAGE });
-    this.diffuse = device.createBuffer({ label: 'water diffuse particles', size: DIFFUSE_CAPACITY * 32, usage: GPUBufferUsage.STORAGE });
-    this.diffuseCursor = device.createBuffer({ label: 'water diffuse cursor', size: 16, usage: GPUBufferUsage.STORAGE });
+    this.diffuse = device.createBuffer({ label: 'water diffuse particles', size: DIFFUSE_CAPACITY * 32, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+    this.diffuseCursor = device.createBuffer({ label: 'water diffuse cursor', size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
     this.sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'repeat', addressModeV: 'clamp-to-edge', addressModeW: 'clamp-to-edge' });
     this.clampSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
     this.noDye = device.createTexture({ label: 'water no dye', dimension: '3d', size: [1, 1, 1], format: 'rgba16float', usage: GPUTextureUsage.TEXTURE_BINDING });
@@ -208,6 +209,9 @@ export class WaterRenderer {
     this.device.queue.writeBuffer(this.frame, 0, data);
   }
 
+  /** P8 rewind: forgets the TAA history and the spray in flight; the next frame starts from the restored state alone. */
+  resetTemporal(): void { if (this.taaState) this.taaState.valid = false; this.clearTemporal = true; }
+
   /** `_surface` and `_gravity` are accepted for API compatibility: the volume needs no height field and no up axis. */
   render(encoder: GPUCommandEncoder, target: GPUTextureView, width: number, height: number,
     particles: ParticleBufferView, camera: RenderCamera, tank: Aabb, glassMetres: number = DEFAULT_SCENE.glass.thicknessMetres, bodies: BodyBufferView | null = null,
@@ -220,6 +224,7 @@ export class WaterRenderer {
     const group = (pipeline: GPURenderPipeline | GPUComputePipeline, entries: [number, GPUBindingResource][]) =>
       this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: entries.map(([binding, resource]) => ({ binding, resource })) });
     encoder.clearBuffer(volume.accumulator);
+    if (this.clearTemporal) { encoder.clearBuffer(this.diffuse); encoder.clearBuffer(this.diffuseCursor); this.clearTemporal = false; }
     const compute = encoder.beginComputePass({ label: 'water density volume' });
     compute.setPipeline(this.pipelines.splat);
     compute.setBindGroup(0, group(this.pipelines.splat, [[0, { buffer: this.frame }], [1, { buffer: particles.buffer }], [2, { buffer: volume.accumulator }]]));

@@ -497,7 +497,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
       colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g);
       if (F.jetNozzle.w > 0.0) { colour += throughput * jetLight(origin, direction, travelled); }
       throughput *= transmission;
-    }
+    } else if (F.jetNozzle.w > 0.0) { colour += throughput * jetThread(origin, direction, travelled); }
     if (t >= 0.0) {
       let p = origin + direction * t;
       let outward = waterNormal(p);
@@ -534,6 +534,36 @@ fn jetLight(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
   var glow = 0.0;
   for (var i = 0u; i < 8u; i++) { glow += jetGlow(origin + direction * (f32(i) + 0.5) / 8.0 * travelled); }
   return vec3f(1.0, 0.95, 0.8) * glow * travelled / 8.0 * 60.0;
+}
+
+// The jet in the air is thinner than the density volume resolves (about two cells): the lit thread is drawn from the
+// parabola itself. Nearest approach between the ray's air span and the parabola (sampled on the flight time, then
+// refined), so a thin bright arc never falls between ray samples. The glow leaks along the arc as in jetGlow.
+fn jetThread(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
+  let v = F.jetVelocity.xyz; let g = F.gravity.xyz; let n = F.jetNozzle.xyz; let r = F.jetNozzle.w;
+  var best = 1e9; var bestT = 0.0;
+  for (var i = 0u; i <= 24u; i++) {
+    let t = f32(i) * 0.05;
+    let q = n + v * t + 0.5 * g * t * t;
+    if (q.y < F.tankMin.y) { break; }
+    let d = distance(q, origin + direction * clamp(dot(q - origin, direction), 0.0, travelled));
+    if (d < best) { best = d; bestT = t; }
+  }
+  var lo = max(bestT - 0.05, 0.0); var hi = bestT + 0.05;
+  for (var k = 0u; k < 8u; k++) {
+    let m1 = mix(lo, hi, 0.382); let m2 = mix(lo, hi, 0.618);
+    let q1 = n + v * m1 + 0.5 * g * m1 * m1; let q2 = n + v * m2 + 0.5 * g * m2 * m2;
+    let d1 = distance(q1, origin + direction * clamp(dot(q1 - origin, direction), 0.0, travelled));
+    let d2 = distance(q2, origin + direction * clamp(dot(q2 - origin, direction), 0.0, travelled));
+    if (d1 < d2) { hi = m2; } else { lo = m1; }
+  }
+  let t = 0.5 * (lo + hi);
+  let q = n + v * t + 0.5 * g * t * t;
+  let d = distance(q, origin + direction * clamp(dot(q - origin, direction), 0.0, travelled));
+  let water = min(1.0, density(q) / F.volumeDims.w); // only where the jet's water has arrived
+  let core = 1.0 - smoothstep(0.4 * r, 1.0 * r, d);   // the water thread, lit from inside
+  let halo = 1.0 - smoothstep(r, 3.0 * r, d);          // light leaking at the thread's breaks
+  return vec3f(1.0, 0.9, 0.7) * (core * 0.9 + halo * 0.05) * water * exp(-t * 1.5) * F.jetVelocity.w;
 }
 
 // P6 ink: subtractive pigments. Absorption per metre at full concentration (visual choice, no measured ink): each
@@ -818,7 +848,7 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   let reflection = environmentRadiance(reflect(incident, normal));
   let highlight = pow(max(dot(reflect(incident, normal), lightDirection()), 0.0), 60.0) * 3.0;
   var colour = reflection + vec3f(highlight);
-  if (kind == 3.0 && F.jetNozzle.w > 0.0) { colour += vec3f(1.0, 0.95, 0.8) * jetGlow(in.world) * 6.0; }
+  if (kind == 3.0 && F.jetNozzle.w > 0.0) { colour += vec3f(1.0, 0.95, 0.8) * jetGlow(in.world) * 2.0; }
   var alpha = in.style.y * clamp(1.6 * fresnel + 0.12 + highlight, 0.0, 0.95);
   if (kind == 2.0) { alpha = in.style.y * smoothstep(0.45, 0.95, r2) * 0.8; colour = vec3f(1.0) * diffuseLight(upAxis()) * 1.3; }
   return vec4f(colour, alpha);

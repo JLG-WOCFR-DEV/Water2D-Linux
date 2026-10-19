@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { cycleSelection, dropPoint, GRAVITY_PRESETS, nextRate, pendingSelectionActive, selectionView, shortcutFor, toPointerEvent, visibleTools, workshopHint } from '../src/next/ui/LiquidWorkshop';
+import { cycleSelection, dropPoint, GRAVITY_PRESETS, nextRate, pendingSelectionActive, sceneNozzle, selectionView, shortcutFor, toPointerEvent, visibleTools, workshopHint } from '../src/next/ui/LiquidWorkshop';
+import { fountainScene, dropScene } from '../src/next/content/scenes/timeScenes';
+import { productBaseScene } from '../src/next/liquid/productTank';
 import { gestureFor, pinchStep } from '../src/next/ui/workshopGestures';
 import { srgbToLinear, TRAY_OBJECTS } from '../src/next/ui/objectTray';
 
@@ -128,4 +130,15 @@ it('drops successive objects at distinct points inside the tank, under its rim',
     expect(x).toBeGreaterThan(-0.3); expect(x).toBeLessThan(0.3); expect(z).toBeGreaterThan(-0.2); expect(z).toBeLessThan(0.2);
     expect(y).toBeCloseTo(0.355, 6);
   }
+});
+
+describe('P8 directed nozzle', () => {
+  it('reads the Fontaine nozzle from its emitter (centre, 0.05 L/s, horizontal jet) and finds none elsewhere', () => {
+    const nozzle = sceneNozzle(fountainScene)!;
+    expect(nozzle.materialId).toBe('eau');
+    expect(nozzle.positionMetres[0]).toBeCloseTo(-0.114, 6); expect(nozzle.positionMetres[1]).toBeCloseTo(0.12, 6);
+    expect(nozzle.rateLitresPerSecond).toBeCloseTo(0.05, 3);
+    expect(nozzle.velocityMPerSecond[0]).toBeGreaterThan(0.6); expect(nozzle.velocityMPerSecond[1]).toBe(0);
+    expect(sceneNozzle(dropScene)).toBeNull(); expect(sceneNozzle(productBaseScene())).toBeNull();
+  });
 });

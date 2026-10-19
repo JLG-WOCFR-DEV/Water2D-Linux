@@ -19,7 +19,7 @@ import { Dialog } from './overlays';
 import { Icon } from './primitives';
 import { TRAY_OBJECTS, type TrayObject } from './objectTray';
 import { pinchStep } from './workshopGestures';
-import type { Vec2 } from '../contracts/common';
+import type { Vec2, Vec3 } from '../contracts/common';
 import { notify, say, ui } from './state';
 import './liquidWorkshop.css';
 
@@ -64,6 +64,14 @@ export type LiquidWorkshopTool = 'stir' | 'grab' | 'orbit' | 'ball' | 'waves' | 
 export const POUR_MATERIALS = ['eau', 'eau-salee', 'huile-tournesol', 'miel'] as const;
 export type PourMaterial = typeof POUR_MATERIALS[number];
 export const POUR_RATE_LITRES_PER_SECOND = 0.08;
+/** P8: a scene whose emitter has an initial velocity is a directed nozzle (Fontaine de Colladon); Verser relaunches it. */
+export function sceneNozzle(scene: SceneDoc4): { materialId: string; positionMetres: Vec3; rateLitresPerSecond: number; velocityMPerSecond: Vec3 } | null {
+  const emitter = scene.emitters.find(candidate => candidate.enabled && candidate.massKgPerSecond > 0 && Math.hypot(...candidate.velocityMPerSecond) > 0);
+  const density = emitter && scene.fluidMaterials.find(material => material.id === emitter.fluidMaterialId)?.densityKgPerM3;
+  if (!emitter || !density) return null;
+  return { materialId: emitter.fluidMaterialId, positionMetres: emitter.bounds.min.map((v, a) => (v + emitter.bounds.max[a]) / 2) as unknown as Vec3,
+    rateLitresPerSecond: emitter.massKgPerSecond / density * 1000, velocityMPerSecond: [...emitter.velocityMPerSecond] as unknown as Vec3 };
+}
 /** The liquid an experience pours by default: the one of its fluid materials that is not water, else water. */
 export function defaultPourMaterial(scene: SceneDoc4, tools: readonly ExperienceTool[]): PourMaterial {
   if (!tools.includes('pour')) return 'eau';
@@ -228,6 +236,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
   const sound = useRef<BubbleSound | null>(null);
   // P7 tap: one pour at a time, from the spout, of the experience's liquid (a menu picks it when several make sense).
   const [pourMaterial, setPourMaterial] = useState<PourMaterial>(() => defaultPourMaterial(authoredScene, tools));
+  const nozzle = useMemo(() => sceneNozzle(authoredScene), [authoredScene]);
   const pourCopy = { eau: liquidWorkshopCopy.pourWater, 'eau-salee': liquidWorkshopCopy.pourSalt, 'huile-tournesol': liquidWorkshopCopy.pourOil, miel: liquidWorkshopCopy.pourHoney } as const;
   const [soundOn, setSoundOn] = useState(false);
   useEffect(() => () => { sound.current?.dispose(); sound.current = null; }, []);
@@ -345,7 +354,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
   }, [runtime]);
 
   // P7: experiences that pour show the tap on the back rim (the pour control itself needs the `pour` runtime).
-  useEffect(() => { runtime?.setTap(tools.includes('pour') || (import.meta.env.DEV && new URLSearchParams(location.search).has('tap')) ? 0.5 : null); }, [runtime, tools]);
+  // A directed nozzle (P8 Fontaine) replaces the tap: the jet leaves the wall, not a spout.
+  useEffect(() => { runtime?.setTap((tools.includes('pour') && !nozzle) || (import.meta.env.DEV && new URLSearchParams(location.search).has('tap')) ? 0.5 : null); }, [runtime, tools, nozzle]);
   // G7: the renderer draws a rim on the selected object (an id still being added is ignored until it exists).
   useEffect(() => {
     if (runtime && status?.phase === 'ready') runtime.setSelection(selectedId && status.bodies.some(body => body.id === selectedId) ? selectedId : null);
@@ -380,8 +390,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
     if (!instance) return;
     if (pourId) { instance.stopPour(pourId); return; }
     const outlet = instance.tapOutlet();
-    if (!outlet) return;
-    const result = instance.pour({ materialId: pourMaterial, positionMetres: outlet, rateLitresPerSecond: POUR_RATE_LITRES_PER_SECOND });
+    if (!nozzle && !outlet) return;
+    const result = instance.pour(nozzle ?? { materialId: pourMaterial, positionMetres: outlet!, rateLitresPerSecond: POUR_RATE_LITRES_PER_SECOND });
     if (!result.ok) notify(text(result.code === 'budget' ? liquidWorkshopCopy.pourEmpty : inspectorCopy.refusedHint));
   };
   const toggleSound = async () => {
@@ -554,7 +564,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
     visible.includes('light') ? `${text(liquidWorkshopCopy.summaryLight)} : ${text(lightCopy[light])}.` : '',
     visible.includes('dive') && underwater ? `${text(liquidWorkshopCopy.summaryUnderwater)}.` : '',
     visible.includes('matter') ? `${text(liquidWorkshopCopy.summaryInk)} : ${text(inkCopy[pigment])}.` : '',
-    visible.includes('pour') ? `${text(liquidWorkshopCopy.summaryPour)} : ${text(pourCopy[pourMaterial])}${pourId ? ' (' + text(liquidWorkshopCopy.pourStart).toLowerCase() + ')' : ''}${pourEmpty ? ', ' + text(liquidWorkshopCopy.pourEmpty) : ''}.` : '',
+    visible.includes('pour') ? `${text(nozzle ? liquidWorkshopCopy.summaryJet : liquidWorkshopCopy.summaryPour)} : ${text(pourCopy[pourMaterial])}${pourId ? ' (' + text(nozzle ? liquidWorkshopCopy.jetStart : liquidWorkshopCopy.pourStart).toLowerCase() + ')' : ''}${pourEmpty ? ', ' + text(liquidWorkshopCopy.pourEmpty) : ''}.` : '',
     overflowedMl !== null ? `${text(liquidWorkshopCopy.overflowed)} : ${overflowedMl} mL.` : '',
     visible.includes('layers') ? `${text(heavyOnTop ? liquidWorkshopCopy.layersHeavyTop : liquidWorkshopCopy.layersHeavyBottom)}.` : '',
     visible.includes('shake') ? `${text(liquidWorkshopCopy.summaryShake)} : ${text(shakeCopy[shake])}.` : '',
@@ -625,8 +635,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
         visible.includes('spin') && radioMenu('liquid-spin-menu', liquidWorkshopCopy.spin, 'spin', SPIN_PRESETS.map(preset => preset.id), spin, spinCopy, chooseSpin),
         visible.includes('light') && radioMenu('liquid-light-menu', liquidWorkshopCopy.light, 'light', LIGHT_PRESETS.map(preset => preset.id), light, lightCopy, chooseLight),
         overflowedMl !== null && h('span', { class: 'liquid-readout', role: 'status', 'aria-live': 'polite' }, `${text(liquidWorkshopCopy.overflowed)} ${overflowedMl} mL`),
-        visible.includes('pour') && h('button', { type: 'button', 'aria-pressed': pourId !== null, title: text(liquidWorkshopCopy.pourHint), disabled: !ready || (pourId === null && pourEmpty), onClick: togglePour },
-          h(Icon, { name: 'pour' }), h('span', { class: 'ui-tool-label' }, text(pourId ? liquidWorkshopCopy.pourStop : liquidWorkshopCopy.pourStart))),
+        visible.includes('pour') && h('button', { type: 'button', 'aria-pressed': pourId !== null, title: text(nozzle ? liquidWorkshopCopy.jetHint : liquidWorkshopCopy.pourHint), disabled: !ready || (pourId === null && pourEmpty), onClick: togglePour },
+          h(Icon, { name: 'pour' }), h('span', { class: 'ui-tool-label' }, text(pourId ? (nozzle ? liquidWorkshopCopy.jetStop : liquidWorkshopCopy.pourStop) : (nozzle ? liquidWorkshopCopy.jetStart : liquidWorkshopCopy.pourStart)))),
         visible.includes('pour') && scene.id === 'tour-densite' && radioMenu('liquid-pour-menu', liquidWorkshopCopy.summaryPour, 'material', ['eau-salee', 'huile-tournesol'] as const, pourMaterial, pourCopy, setPourMaterial),
         visible.includes('matter') && radioMenu('liquid-ink-menu', liquidWorkshopCopy.ink, 'material', ['cyan', 'magenta', 'yellow'] as const, pigment, inkCopy, setPigment),
         visible.includes('layers') && h('button', { type: 'button', 'aria-pressed': heavyOnTop, title: text(liquidWorkshopCopy.layersHint), disabled: !ready,
