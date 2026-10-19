@@ -21,7 +21,7 @@ export class MaterialSystem {
   private readonly honeyRelaxation: number;
   private readonly params: GPUBuffer;
   private readonly sums: GPUBuffer;
-  private readonly overflow: GPUBuffer;
+  readonly overflow: GPUBuffer;
   private readonly emission: GPUBuffer;
   private readonly uploads: GPUBuffer;
   private readonly texture: GPUTexture;
@@ -32,6 +32,8 @@ export class MaterialSystem {
   private overflowCounts = new Uint32Array(4);
   private activePopulation: number;
   private readonly events: LiquidEvent[] = [];
+  private directedEmission = false;
+  lastJet: { id: string; request: PourRequest } | null = null;
   readonly openTop: boolean;
   constructor(private readonly device: GPUDevice, readonly layout: ApicLayout, scene: SceneDoc4, seed: Float32Array, tierCount: number, dt: number, faceBytes: number) {
     this.capacity = particleCapacity(seed.length / 3, tierCount);
@@ -71,6 +73,11 @@ export class MaterialSystem {
       const pipeline = await this.device.createComputePipelineAsync({ label: entry, layout: 'auto', compute: { module, entryPoint: entry } });
       this.pipelines.set(entry, pipeline);
       this.groups.set(entry, this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: bindings.map(binding => ({ binding, resource: resources[binding] })) }));
+      if (entry === 'emit') {
+        const directed = await this.device.createComputePipelineAsync({ label: 'directed jet', layout: 'auto', compute: { module, entryPoint: entry, constants: { DIRECTED_JET: 1 } } });
+        this.pipelines.set('emit.jet', directed);
+        this.groups.set('emit.jet', this.device.createBindGroup({ layout: directed.getBindGroupLayout(0), entries: bindings.map(binding => ({ binding, resource: resources[binding] })) }));
+      }
     }
     const pipeline = await this.device.createComputePipelineAsync({ label: 'implicit viscosity', layout: 'auto', compute: { module, entryPoint: 'viscosity' } });
     this.pipelines.set('viscosity', pipeline);
@@ -87,12 +94,14 @@ export class MaterialSystem {
   start(request: PourRequest, tick: number) {
     const result = this.clock.start(request, tick, this.layout.tank);
     if (result.ok) {
+      if (request.velocityMPerSecond) this.lastJet = { id: result.value, request: structuredClone(request) };
       this.population = true; this.physics ||= materialCode(request.materialId) >= 3 || request.materialId === 'eau-salee'; this.honey ||= request.materialId === 'miel';
       this.device.queue.writeBuffer(this.params, 36, new Float32Array([this.honey ? this.honeyRelaxation : 1]));
     }
     return result;
   }
   prepare(tick: number, quanta: number) {
+    this.directedEmission = !!this.clock.emitter?.velocityMPerSecond;
     if (!this.clock.emitter) return Array<number>(quanta).fill(0);
     if (quanta > MAX_BATCH) throw new Error('Emission batch exceeds 8192 ticks');
     const data = new ArrayBuffer(quanta * EMISSION_BYTES), u = new Uint32Array(data), f = new Float32Array(data);
@@ -101,15 +110,15 @@ export class MaterialSystem {
       const emission = this.clock.next(tick + q); counts.push(emission?.count ?? 0);
       if (!emission?.count) continue;
       const { first, count, emitter } = emission; const p = toCells(this.layout, emitter.positionMetres);
-      // 1 cm of gravitational fall through the nozzle: v = sqrt(2 g h); the tank handles the remaining fall.
-      const speed = Math.sqrt(2 * 9.81 * 0.01), radius = Math.sqrt(emitter.rateLitresPerSecond / 1000 / (Math.PI * speed));
-      u.set([first, count, materialCode(emitter.materialId), 0], q * 12);
-      f.set([...p, radius / this.layout.dxMetres, 0, -speed / this.layout.dxMetres, 0, 0], q * 12 + 4);
+      // Default P7 tap: 1 cm of fall gives v = sqrt(2 g h). Directed nozzles supply their physical velocity.
+      const velocity = emitter.velocityMPerSecond ?? [0, -Math.sqrt(2 * 9.81 * 0.01), 0], speed = Math.hypot(...velocity), radius = Math.sqrt(emitter.rateLitresPerSecond / 1000 / (Math.PI * speed));
+      u.set([first, count, materialCode(emitter.materialId), emitter.velocityMPerSecond ? 1 : 0], q * 12);
+      f.set([...p, radius / this.layout.dxMetres, ...velocity.map(v => v / this.layout.dxMetres), 0], q * 12 + 4);
       this.events.push({ kind: 'pour', tick: tick + q + 1, positionMetres: [...emitter.positionMetres], rateLitresPerSecond: count * particleLitres(this.layout.dxMetres) * 120 });
     }
     this.device.queue.writeBuffer(this.uploads, 0, data); return counts;
   }
-  emit(encoder: GPUCommandEncoder, q: number, count: number) { if (!count) return; encoder.copyBufferToBuffer(this.uploads, q * EMISSION_BYTES, this.emission, 0, EMISSION_BYTES); this.run(encoder, 'emit', count); }
+  emit(encoder: GPUCommandEncoder, q: number, count: number) { if (!count) return; encoder.copyBufferToBuffer(this.uploads, q * EMISSION_BYTES, this.emission, 0, EMISSION_BYTES); this.run(encoder, this.directedEmission ? 'emit.jet' : 'emit', count); }
   gather(encoder: GPUCommandEncoder) { encoder.clearBuffer(this.sums); this.run(encoder, 'scatterMaterials', this.capacity); this.run(encoder, 'resolveMaterials', this.grid.size / 16); }
   removeOverflow(encoder: GPUCommandEncoder) { if (this.openTop) this.run(encoder, 'removeOverflow', this.capacity); }
   viscosity(encoder: GPUCommandEncoder, velocity: GPUBuffer) {
@@ -147,10 +156,15 @@ export class MaterialSystem {
     this.device.queue.submit([encoder.finish()]); await staging.mapAsync(GPUMapMode.READ);
     const result = staging.getMappedRange().slice(0); staging.unmap(); staging.destroy(); return result;
   }
-  async snapshot() { return { clock: this.clock.save(), population: this.population, physics: this.physics, honey: this.honey, codes: await this.read(this.codes), overflow: await this.read(this.overflow) }; }
-  restore(state: Awaited<ReturnType<MaterialSystem['snapshot']>>) {
+  saveControls() { return { clock: this.clock.save(), population: this.population, physics: this.physics, honey: this.honey, lastJet: structuredClone(this.lastJet) }; }
+  async snapshot() { return { ...this.saveControls(), codes: await this.read(this.codes), overflow: await this.read(this.overflow) }; }
+  restoreControls(state: ReturnType<MaterialSystem['saveControls']>) {
     this.clock.restore(state.clock); this.population = state.population; this.physics = state.physics; this.honey = state.honey; this.events.length = 0;
+    this.lastJet = structuredClone(state.lastJet ?? null);
     this.device.queue.writeBuffer(this.params, 36, new Float32Array([this.honey ? this.honeyRelaxation : 1]));
+  }
+  restore(state: Awaited<ReturnType<MaterialSystem['snapshot']>>) {
+    this.restoreControls(state);
     const counters = new Uint32Array(state.overflow); this.overflowCounts = counters.slice(0, 4); this.activePopulation = counters[4];
     this.device.queue.writeBuffer(this.codes, 0, state.codes); this.device.queue.writeBuffer(this.overflow, 0, state.overflow);
   }

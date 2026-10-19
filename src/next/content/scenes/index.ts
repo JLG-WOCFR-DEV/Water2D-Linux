@@ -18,6 +18,7 @@ import inkJson from './encre.json';
 import rayleighJson from './doigts-rayleigh.json';
 import foamJson from './ecume-bulles.json';
 import { honeyScene, vinaigretteScene, densityTowerScene, eurekaScene } from './matterScenes';
+import { dropScene, fountainScene } from './timeScenes';
 // P6 liquid properties: NBS, Absolute viscosity of water at 20°C, 1952 (density 998.2 kg/m³),
 // https://nvlpubs.nist.gov/nistpubs/jres/048/jresv48n1p1_A1b.pdf ; MIT Lienhard Research Group,
 // Thermophysical properties of seawater, tables 2/8/21, 2023 (35 g/kg at 20°C: 1024.9 kg/m³),
@@ -71,7 +72,8 @@ export const T2_SCENES: Readonly<Record<T2SceneId, SceneDoc4>> = Object.freeze({
   'soleil-caustiques': validatedScene('soleil-caustiques', soleilJson, 'T2'),
   'fenetre-snell': validatedScene('fenetre-snell', snellJson, 'T2'),
 });
-export const T4_SCENES = Object.freeze({ 'seau-newton': validatedScene('seau-newton', bucketJson, 'T4'), eureka: validatedScene('eureka', eurekaScene, 'T4') });
+export const T4_SCENES = Object.freeze({ 'seau-newton': validatedScene('seau-newton', bucketJson, 'T4'), eureka: validatedScene('eureka', eurekaScene, 'T4'),
+  'goutte-apesanteur': validatedScene('goutte-apesanteur', dropScene, 'T4'), 'fontaine-colladon': validatedScene('fontaine-colladon', fountainScene, 'T4') });
 export const T3_SCENES = Object.freeze({ encre: validatedScene('encre', inkJson, 'T3'), 'doigts-rayleigh': validatedScene('doigts-rayleigh', rayleighJson, 'T3'),
   'ecume-bulles': validatedScene('ecume-bulles', foamJson, 'T3'), // P7: the waves tank; foam and bubbles come from stirring
   miel: validatedScene('miel', honeyScene, 'T3'), vinaigrette: validatedScene('vinaigrette', vinaigretteScene, 'T3'), 'tour-densite': validatedScene('tour-densite', densityTowerScene, 'T3') });

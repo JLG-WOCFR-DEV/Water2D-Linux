@@ -10,7 +10,7 @@ export type { GridField, GridPayload, GridView, ObjectiveKind, ObjectiveReading,
  * file and on `fake.ts` only; the GPU runtime implements the same handle in V2-14.
  * Incompatible changes increment LIQUID_API_VERSION and update the fake in the same commit.
  */
-export const LIQUID_API_VERSION = 7 as const; // v7: simulated tank presentation transform (P4)
+export const LIQUID_API_VERSION = 8 as const; // v8: rewind storage and directed jet descriptor (P8)
 
 export const LOAD_STAGES = ['adapter', 'pipelines', 'scene', 'first-frame', 'ready'] as const;
 export type LoadStage = typeof LOAD_STAGES[number];
@@ -53,6 +53,8 @@ export interface LiquidStatus {
   readonly overflowedLitres?: Readonly<Record<string, number>>;
   /** CPU command state, also published in pause; lets the interface stop an authored tap and show exhaustion. */
   readonly pour?: { readonly activeEmitterId: string | null; readonly remainingParticles: number; readonly capacity: number };
+  readonly jet?: JetDescriptor | null;
+  readonly rewind?: { readonly gpuBytes: number; readonly gpuMaxBytes: number; readonly gpuBudgetBytes: number; readonly journalBytes: number; readonly journalBudgetBytes: number; readonly snapshotIntervalSeconds: number };
   readonly bodies: readonly BodyInfo[];
   /** Completed simulated time; independent of display frame rate. */
   readonly simSeconds: number;
@@ -111,6 +113,15 @@ export interface PourRequest {
   readonly materialId: string;
   readonly positionMetres: Vec3;
   readonly rateLitresPerSecond: number;
+  /** Directed nozzle; omitted retains the P7 vertical tap. Radius follows Q = pi*r²*|v|. */
+  readonly velocityMPerSecond?: Vec3;
+}
+export interface JetDescriptor {
+  readonly positionMetres: Vec3;
+  readonly direction: Vec3;
+  readonly velocityMPerSecond: Vec3;
+  readonly radiusMetres: number;
+  readonly active: boolean;
 }
 export interface DyeRequest {
   readonly positionMetres: Vec3;
@@ -201,6 +212,8 @@ export const LIQUID_LIMITS = {
   bodySizeMetres: { min: 0.005, max: 0.25 },
   maxBodies: 8,
   rewindMaxSeconds: 10,
+  rewindGpuBudgetBytes: 256 * 1024 ** 2,
+  rewindJournalBudgetBytes: 4 * 1024 ** 2,
   fields: { max: 4, rangeMetres: { min: 0.02, max: 0.5 }, strength: { min: 0, max: 30 } },
   shake: { amplitudeMetres: { min: 0, max: 0.02 }, frequencyHz: { min: 0.2, max: 20 } },
   rotation: { radiansPerSecond: { min: -2 * Math.PI, max: 2 * Math.PI } },
@@ -218,6 +231,7 @@ export function checkPour(request: PourRequest): Result<PourRequest> {
   return request && typeof request.materialId === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(request.materialId)
     && request.materialId.length <= 64 && finiteVec(request.positionMetres, 3)
     && within(request.rateLitresPerSecond, LIQUID_LIMITS.pour.rateLitresPerSecond)
+    && (request.velocityMPerSecond === undefined || finiteVec(request.velocityMPerSecond, 3) && Math.hypot(...request.velocityMPerSecond) > 0 && Math.hypot(...request.velocityMPerSecond) <= 4)
     ? success(request) : refusal('invalid-input', 'Invalid material, position or pour rate');
 }
 

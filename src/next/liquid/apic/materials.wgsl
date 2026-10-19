@@ -1,6 +1,7 @@
 struct Particle { pos: vec4f, vel: vec4f, c0: vec4f, c1: vec4f, c2: vec4f }
 struct Params { dims: vec4u, rim: vec4f, step: vec4f, properties: array<vec4f, 4> }
 struct Emission { range: vec4u, position: vec4f, velocity: vec4f }
+override DIRECTED_JET: bool = false;
 @group(0) @binding(0) var<uniform> P: Params;
 @group(0) @binding(1) var<storage, read_write> particles: array<Particle>;
 @group(0) @binding(2) var<storage, read_write> codes: array<u32>;
@@ -27,7 +28,14 @@ fn emit(@builtin(global_invocation_id) id: vec3u) {
   let i = E.range.x + id.x;
   // Disk in the horizontal plane, deterministic stratified phases. No random state or wall time.
   let angle = 6.28318530718 * hash(i * 2u); let radius = E.position.w * sqrt(hash(i * 2u + 1u));
-  particles[i] = Particle(vec4f(E.position.xyz + vec3f(radius * cos(angle), 0.0, radius * sin(angle)), 1.0),
+  var offset = vec3f(radius * cos(angle), 0.0, radius * sin(angle));
+  if (DIRECTED_JET) {
+    let direction = normalize(E.velocity.xyz);
+    let reference = select(vec3f(0.0, 1.0, 0.0), vec3f(1.0, 0.0, 0.0), abs(direction.y) > 0.9);
+    let u = normalize(cross(direction, reference)); let v = cross(direction, u);
+    offset = radius * (cos(angle) * u + sin(angle) * v);
+  }
+  particles[i] = Particle(vec4f(E.position.xyz + offset, 1.0),
     vec4f(E.velocity.xyz, 0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0, 0.0, 0.0, select(0.0, 1.0, E.range.z == 2u)));
   codes[i] = E.range.z;
   if (id.x == 0u) { atomicAdd(&overflow[4], E.range.y); }

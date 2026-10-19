@@ -757,7 +757,7 @@
         "fr": "Un jet d'eau guide la lumière dans sa courbe.",
         "en": "A water jet guides the light along its curve."
       },
-      "scene": null,
+      "scene": "fontaine-colladon",
       "tools": [
         "light",
         "pour"
@@ -797,7 +797,7 @@
         "fr": "Coupez la gravité : la goutte devient une bille.",
         "en": "Cut gravity: the drop pulls itself into a bead."
       },
-      "scene": null,
+      "scene": "goutte-apesanteur",
       "tools": [
         "gravity",
         "pour"

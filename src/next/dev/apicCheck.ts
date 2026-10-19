@@ -16,6 +16,7 @@ import { immersedMeshFraction } from './shapeMetrics';
 import { shapeSurfaceTriangles, SHAPE_TRACTION_SAMPLES } from '../liquid/apic/shapeQuadrature';
 import { dyeCheck, rayleighCheck } from './matterCheck';
 import { eurekaCheck, honeyCheck, vinaigretteCheck, pourCheck, materialCostCheck } from './materialCheck';
+import { rewindCheck, dropCheck, fountainCheck, rewindCostCheck } from './timeCheck';
 
 /** V2-10 liquid suite on the product tank: `?counts=65536,131072&rest=10`. Results in window.__apicCheck. */
 const log = (line: string) => { const element = document.getElementById('log'); if (element) element.textContent += line + '\n'; };
@@ -778,7 +779,7 @@ async function main() {
   const selectedTier = chooseTier(adapter.info, adapter.limits, params.get('tier'));
   const counts = (params.get('counts') ?? String(TIERS[selectedTier].targetParticles)).split(',').map(Number), restSeconds = Number(params.get('rest') ?? 10);
   log(JSON.stringify({ selectedTier, counts, adapterFallback: adapter.info.isFallbackAdapter, maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize }));
-  const profile = ['profile', 'material-cost'].includes(params.get('scenario') ?? '') && adapter.features.has('timestamp-query');
+  const profile = ['profile', 'material-cost', 'rewind-cost'].includes(params.get('scenario') ?? '') && adapter.features.has('timestamp-query');
   const device = await adapter.requestDevice(profile ? { requiredFeatures: ['timestamp-query'] } : undefined);
   const errors: string[] = []; device.addEventListener('uncapturederror', event => errors.push((event as GPUUncapturedErrorEvent).error.message));
   const radii = (params.get('radii') ?? '0.03').split(',').map(Number);
@@ -788,6 +789,11 @@ async function main() {
   if (densities.some(density => !Number.isFinite(density) || density <= 0)) throw new Error('Invalid density');
   const protocol = { decisionDate: '2026-10-17', surfaceReference: 'phi-zero-linear', neutralDensityKgPerM3: rho };
   const forceModel = measurementTier(counts[0]).bodyForceModel, surfaceSamples = BODY_SURFACE_SAMPLES;
+  if (['rewind', 'drop', 'fountain', 'rewind-cost'].includes(params.get('scenario') ?? '')) {
+    const scenario = params.get('scenario')!, checks = { rewind: rewindCheck, drop: dropCheck, fountain: fountainCheck, 'rewind-cost': rewindCostCheck };
+    const result = await checks[scenario as keyof typeof checks](device, measurementTier(counts[0]));
+    return { status: errors.length || !result.passed ? 'fail' : 'done', [scenario]: result, errors };
+  }
   if (['eureka', 'honey', 'vinaigrette', 'pour', 'material-cost'].includes(params.get('scenario') ?? '')) {
     const scenario = params.get('scenario')!;
     const checks = { eureka: eurekaCheck, honey: honeyCheck, vinaigrette: vinaigretteCheck, pour: pourCheck, 'material-cost': materialCostCheck };

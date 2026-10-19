@@ -1,0 +1,166 @@
+import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
+import { DEFAULT_TIER, type ApicTier } from '../liquid/apic/layout';
+import { productBaseScene } from '../liquid/productTank';
+import { dropScene, fountainScene } from '../content/scenes/timeScenes';
+import type { SceneDoc4 } from '../scene-v2/types';
+import type { Result, Vec3 } from '../contracts/common';
+import { capillaryTimeStep } from '../liquid/apic/surfaceTension';
+import { planetSurface, phiVolume } from './planetMetrics';
+
+function take<T>(result: Result<T>): T { if (!result.ok) throw new Error(result.detail); return result.value; }
+async function make(device: GPUDevice, scene: SceneDoc4, tier: ApicTier) { return take(await ApicSim3d.create(device, scene, tier)); }
+async function advance(device: GPUDevice, sim: ApicSim3d, ticks: number, batch = 10) {
+  for (let i = 0; i < ticks; i += batch) {
+    const encoder = device.createCommandEncoder(); sim.encodeQuanta(encoder, Math.min(batch, ticks - i)); device.queue.submit([encoder.finish()]);
+    if (i % 60 === 0) await device.queue.onSubmittedWorkDone();
+  }
+  await device.queue.onSubmittedWorkDone();
+}
+async function fingerprints(state: Awaited<ReturnType<ApicSim3d['snapshot']>>) {
+  const { particles, pressure, bodies, materials, ...controls } = state, { codes, overflow, ...materialControls } = materials;
+  const buffers = { particles, pressure, bodies, codes, overflow, controls: new TextEncoder().encode(JSON.stringify({ ...controls, materialControls })).buffer };
+  const sha = async (buffer: ArrayBuffer) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buffer))).map(v => v.toString(16).padStart(2, '0')).join('');
+  return Object.fromEntries(await Promise.all(Object.entries(buffers).map(async ([key, bytes]) => [key, await sha(bytes)])));
+}
+async function fullParticleHash(device: GPUDevice, sim: ApicSim3d): Promise<string> {
+  const source = sim.particleView().buffer, staging = device.createBuffer({ size: source.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+  try {
+    const encoder = device.createCommandEncoder(); encoder.copyBufferToBuffer(source, 0, staging, 0, source.size); device.queue.submit([encoder.finish()]);
+    await staging.mapAsync(GPUMapMode.READ);
+    const bytes = staging.getMappedRange().slice(0); staging.unmap();
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map(v => v.toString(16).padStart(2, '0')).join('');
+  } finally { staging.destroy(); }
+}
+export async function rewindCheck(device: GPUDevice, tier: ApicTier) {
+  const sim = await make(device, productBaseScene(), tier);
+  try {
+    take(sim.enableRewind());
+    await advance(device, sim, 200); take(sim.impulse([0, 0.1, 0], 0.12, [0.7, 0.2, 0]));
+    take(sim.setShake({ axis: 'x', amplitudeMetres: 0.004, frequencyHz: 0.94 })); take(sim.setRotation(0.4));
+    await advance(device, sim, 50);
+    const slot = take(sim.addBody({ centerMetres: [0.08, 0.24, 0], radiusMetres: 0.03, densityKgPerM3: 600, colourLinear: [0.6, 0.3, 0.1] }));
+    await advance(device, sim, 20); take(await sim.updateBody(slot, { grabMetres: [0.08, 0.15, 0] }));
+    for (let i = 0; i < 4; i++) { take(sim.moveGrab(slot, [0.08 + i * 0.01, 0.15, 0])); await advance(device, sim, 10); }
+    take(await sim.updateBody(slot, { grabMetres: null }));
+    const tap = take(sim.pour({ materialId: 'eau-salee', positionMetres: [-0.1, 0.3, 0], rateLitresPerSecond: 0.05 }));
+    take(sim.paintDye({ positionMetres: [0, 0.1, 0], radiusMetres: 0.05, pigment: 'cyan', amount: 0.7 }));
+    await advance(device, sim, 65); const activePourState = await fingerprints(await sim.snapshot());
+    await advance(device, sim, 45); take(sim.stopPour(tap)); take(sim.setGravity([0.3, -9.81, 0]));
+    take(sim.setFields([{ id: 'rewind-field', kind: 'attractor', centerMetres: [0, 0.18, 0], rangeMetres: 0.15, softeningMetres: 0.03,
+      maxAccelerationMPerSecond2: 0.2, profile: 'softened-quadratic-v1', contribution: 'external', affectOutsideTank: false, affectFluid: true, affectBodies: true, enabled: true }]));
+    await advance(device, sim, 65); const activeFieldsState = await fingerprints(await sim.snapshot());
+    await advance(device, sim, 15); take(sim.setFields([])); take(sim.setGravity([0, -9.81, 0])); take(sim.setShake(null)); take(sim.setRotation(0));
+    take(await sim.updateBody(slot, { densityKgPerM3: 900, lift: true }));
+    await advance(device, sim, 100); take(await sim.updateBody(slot, { remove: true }));
+    take(sim.addBody({ centerMetres: [-0.08, 0.26, 0], radiusMetres: 0.025, densityKgPerM3: 300, colourLinear: [0.2, 0.4, 0.6] }));
+    await advance(device, sim, 763); // 1363 ticks; target 163 lies between checkpoints
+    const original = await sim.snapshot(), before = { ...await fingerprints(original), fullParticleBuffer: await fullParticleHash(device, sim) }, info = sim.rewindInfo();
+    take(sim.rewind(10)); const targetTick = sim.completedTicks;
+    await advance(device, sim, 1200, 7); const after = { ...await fingerprints(await sim.snapshot()), fullParticleBuffer: await fullParticleHash(device, sim) };
+    const equal = JSON.stringify(before) === JSON.stringify(after);
+    take(sim.rewind((original.ticks - 375) * QUANTUM_SECONDS));
+    const activePourRestored = JSON.stringify(await fingerprints(await sim.snapshot())) === JSON.stringify(activePourState);
+    await advance(device, sim, original.ticks - 375, 3);
+    take(sim.rewind((original.ticks - 485) * QUANTUM_SECONDS));
+    const activeFieldsRestored = JSON.stringify(await fingerprints(await sim.snapshot())) === JSON.stringify(activeFieldsState);
+    await advance(device, sim, original.ticks - 485, 9);
+    take(sim.rewind(2.3)); const branchTick = sim.completedTicks; take(sim.setGravity([0, 0, 0]));
+    await advance(device, sim, 277); const branchKeepsNewGravity = sim.gravity()[1] === 0;
+    return { passed: equal && activePourRestored && activeFieldsRestored && targetTick === original.ticks - 1200 && branchKeepsNewGravity, before, after, equal, activePourRestored, activeFieldsRestored,
+      originalTick: original.ticks, targetTick, branchTick, branchKeepsNewGravity, ...info };
+  } finally { sim.dispose(); }
+}
+function slice(sim: ApicSim3d, state: Awaited<ReturnType<ApicSim3d['snapshot']>>, title: string) {
+  const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 480; const c = canvas.getContext('2d')!;
+  c.fillStyle = '#fafafa'; c.fillRect(0, 0, 640, 480); c.fillStyle = '#222'; c.fillText(title, 20, 20);
+  const p = new Float32Array(state.particles), min = sim.layout.tank.min, max = sim.layout.tank.max;
+  const scale = Math.min(600 / (max[0] - min[0]), 420 / (max[1] - min[1])), left = 320 - (max[0] - min[0]) * scale / 2;
+  for (let i = 0; i < sim.count; i++) {
+    const o = i * 20, x = sim.layout.originMetres[0] + p[o] * sim.layout.dxMetres, y = sim.layout.originMetres[1] + p[o + 1] * sim.layout.dxMetres, z = sim.layout.originMetres[2] + p[o + 2] * sim.layout.dxMetres;
+    if (p[o + 3] < 0 || Math.abs(z) > 1.5 * sim.layout.dxMetres) continue;
+    c.fillStyle = '#1784ae'; c.fillRect(left + (x - min[0]) * scale, 460 - (y - min[1]) * scale, 2, 2);
+  }
+  document.body.append(canvas);
+}
+export async function dropCheck(device: GPUDevice, tier: ApicTier) {
+  const seconds = Number(new URLSearchParams(location.search).get('seconds') ?? 3);
+  if (!Number.isInteger(seconds) || seconds < 3 || seconds > 30) throw new Error('Drop duration must be within 3–30 seconds');
+  const results = [];
+  for (const tension of [false, true]) {
+    const sim = await make(device, { ...dropScene, surfaceTension: tension }, tier), samples = [];
+    try {
+      const mass = sim.count * sim.layout.dxMetres ** 3 / 8 * dropScene.fluidMaterials[0].densityKgPerM3;
+      for (let tick = 0; tick < seconds * 120; tick += 60) {
+        await advance(device, sim, 60); const state = await sim.snapshot(), phi = await sim.readCellPhi();
+        const p = new Float32Array(state.particles), centre = [0, 0, 0]; let nonFinite = 0, speedSquaredSum = 0;
+        for (let i = 0; i < sim.count; i++) for (let a = 0; a < 3; a++) {
+          centre[a] += (sim.layout.originMetres[a] + p[i * 20 + a] * sim.layout.dxMetres) / sim.count;
+          speedSquaredSum += (p[i * 20 + 4 + a] * sim.layout.dxMetres) ** 2;
+        }
+        for (const buffer of [state.particles, state.pressure, state.bodies]) for (const v of new Float32Array(buffer)) if (!Number.isFinite(v)) nonFinite++;
+        const surface = planetSurface(phi, sim.layout, centre as unknown as Vec3, []);
+        samples.push({ seconds: sim.completedTicks * QUANTUM_SECONDS, ...surface, axisRatio: surface.maxRadiusM / surface.minRadiusM,
+          phiLitres: phiVolume(phi, sim.layout) * 1000, massKg: sim.count * sim.layout.dxMetres ** 3 / 8 * dropScene.fluidMaterials[0].densityKgPerM3,
+          rmsSpeedMPerSecond: Math.sqrt(speedSquaredSum / sim.count), nonFinite });
+      }
+      slice(sim, await sim.snapshot(), `Goutte ${tension ? 'CSF' : 'sans tension'}, t = ${seconds} s, coupe centrale, echelles X/Y identiques`);
+      results.push({ tension, particles: sim.count, dxMetres: sim.layout.dxMetres, substeps: sim.tier.substepsPerQuantum,
+        capillaryBoundSeconds: capillaryTimeStep(998.2, sim.layout.dxMetres, dropScene.fluidMaterials[0].surfaceTensionNewtonsPerMetre), massKg: mass, samples,
+        massConserved: samples.every(s => s.massKg === mass) });
+    } finally { sim.dispose(); }
+  }
+  const final = results[1].samples.find(s => s.seconds === 3)!;
+  return { passed: final.axisRatio < 1.1 && final.sampledRays === 512 && results.every(r => r.massConserved && r.samples.every(s => s.nonFinite === 0)), results };
+}
+export async function fountainCheck(device: GPUDevice, tier: ApicTier) {
+  const sim = await make(device, fountainScene, tier);
+  try {
+    const initialCount = sim.count, jet = sim.jet()!, crossings: number[] = [];
+    let previous: Float32Array | null = null, cohort = 0;
+    const crossed = new Set<number>();
+    for (let tick = 0; tick < 30; tick++) {
+      await advance(device, sim, 1); const p = new Float32Array((await sim.snapshot()).particles);
+      if (tick === 0) cohort = sim.count - initialCount;
+      if (previous) for (let i = initialCount; i < initialCount + cohort; i++) {
+        const o = i * 20, oldY = sim.layout.originMetres[1] + previous[o + 1] * sim.layout.dxMetres, y = sim.layout.originMetres[1] + p[o + 1] * sim.layout.dxMetres;
+        if (!crossed.has(i) && oldY > 0.04 && y <= 0.04) {
+          const f = (oldY - 0.04) / (oldY - y), x = sim.layout.originMetres[0] + (previous[o] + f * (p[o] - previous[o])) * sim.layout.dxMetres;
+          crossings.push(x - jet.positionMetres[0]); crossed.add(i);
+        }
+      }
+      previous = p;
+    }
+    await advance(device, sim, 90);
+    const state = await sim.snapshot(), p = new Float32Array(state.particles), points = [];
+    const g = 9.81, speed = jet.velocityMPerSecond[0], height = 0.08, flight = Math.sqrt(2 * height / g);
+    for (let i = initialCount; i < sim.count; i++) {
+      const x = sim.layout.originMetres[0] + p[i * 20] * sim.layout.dxMetres, y = sim.layout.originMetres[1] + p[i * 20 + 1] * sim.layout.dxMetres;
+      if (x > jet.positionMetres[0] + 2 * sim.layout.dxMetres && y > 0.04 + 2 * sim.layout.dxMetres) points.push({ x, y, errorM: y - (jet.positionMetres[1] - g * ((x - jet.positionMetres[0]) / speed) ** 2 / 2) });
+    }
+    slice(sim, state, 'Fontaine : jet horizontal, t = 1 s, coupe centrale');
+    const rmsErrorM = Math.sqrt(points.reduce((s, p) => s + p.errorM ** 2, 0) / points.length);
+    return { passed: points.length > 20 && rmsErrorM < 2 * sim.layout.dxMetres, jet, dxMetres: sim.layout.dxMetres,
+      idealRangeM: speed * flight, dropM: height, flightSeconds: flight, rmsParabolaErrorM: rmsErrorM, sampledParticles: points.length,
+      observedAirborneRangeM: Math.max(...points.map(p => p.x)) - jet.positionMetres[0], emittedParticles: sim.count - initialCount,
+      landingRangeM: crossings.length ? crossings.reduce((a, b) => a + b) / crossings.length : null, landingCohort: cohort, landingCrossings: crossings.length };
+  } finally { sim.dispose(); }
+}
+export async function rewindCostCheck(device: GPUDevice) {
+  const sims = await Promise.all([false, true].map(async history => { const sim = await make(device, productBaseScene(), DEFAULT_TIER); if (history) take(sim.enableRewind()); return sim; }));
+  try {
+    for (const s of sims) { s.impulse([0.1, 0.1, 0], 0.1, [0.8, 0.5, 0]); await advance(device, s, 1320); }
+    const runs: number[][] = [[], []];
+    for (let round = 0; round < 5; round++) for (const i of round % 2 ? [1, 0] : [0, 1]) {
+      const start = performance.now(); await advance(device, sims[i], 240); runs[i].push((performance.now() - start) / 240);
+    }
+    const hashes = await Promise.all((await Promise.all(sims.map(s => s.snapshot()))).map(fingerprints));
+    const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+    const copyGpuMs: number[] = [], profiling = sims[1].enableProfiling();
+    if (profiling.ok) for (let q = 0; q < 361; q++) {
+      await advance(device, sims[1], 1);
+      copyGpuMs.push(...(await sims[1].readProfile()).filter(p => p.label === 'rewind.copy').map(p => p.ms));
+    }
+    return { passed: JSON.stringify(hashes[0]) === JSON.stringify(hashes[1]), msPerQuantum: runs.map(median), runs, hashes, rewind: sims[1].rewindInfo(),
+      copyGpuMs, medianCopyGpuMs: copyGpuMs.length ? median(copyGpuMs) : null };
+  } finally { sims.forEach(s => s.dispose()); }
+}
