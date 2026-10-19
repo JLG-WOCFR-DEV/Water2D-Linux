@@ -20,6 +20,8 @@
 .liquid-tray-duck { background: #f4c542; border-radius: 50% 50% 45% 45%; }
 .liquid-tray-cube { background: #a5764a; border-radius: 3px; }
 .liquid-tray-pebble { background: #7a7672; border-radius: 50% / 40%; }
+.liquid-tray-stone { background: #6f6b67; }
+.liquid-readout { padding-inline: 10px; font-size: 13px; color: var(--ui-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .liquid-tray-limit { margin: 4px 8px 8px; font-size: 12px; color: var(--ui-muted); }
 .liquid-tray button { touch-action: none; }
 .liquid-drag-ghost { position: fixed; z-index: 20; top: -16px; left: -16px; display: grid; place-items: center; width: 32px; height: 32px; pointer-events: none; }

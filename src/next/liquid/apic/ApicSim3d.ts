@@ -527,6 +527,8 @@ export class ApicSim3d {
   get dyeActive(): boolean { return this.matter.active; }
   readMatterCells() { return this.matter.readCells(); }
   materialView(): DyeVolumeView { return this.materials.view(); }
+  /** True when the scene holds oil or honey, or the tap poured some: the renderer then reads the material volume. */
+  get materialsActive(): boolean { return this.materials.present; }
   readMaterialCells() { return this.materials.readCells(); }
   overflowedLitres() { return this.materials.overflowedLitres(); }
   readOverflow() { return this.materials.readOverflow(); }

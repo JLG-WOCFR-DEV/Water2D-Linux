@@ -6,7 +6,7 @@ import type { SolidDef } from '../content/schema';
 
 /** Objects offered by the Add tray (phase 3). The drawn shape follows `materialId` (render/core/bodies/visuals.ts). */
 export interface TrayObject {
-  readonly id: 'ball' | 'duck' | 'cube' | 'pebble';
+  readonly id: 'ball' | 'duck' | 'cube' | 'pebble' | 'stone';
   readonly label: I18n;
   /** Catalogue or scene material; null keeps a plain sphere. */
   readonly materialId: string | null;
@@ -42,5 +42,8 @@ export const TRAY_OBJECTS: readonly TrayObject[] = Object.freeze([
   { id: 'cube', label: { fr: 'Cube de chêne', en: 'Oak cube' }, materialId: 'chene', densityKgPerM3: solid('chene').densityKgPerM3.value,
     sizeMetres: 0.03, colourLinear: srgbToLinear(solid('chene').colorSrgb) },
   { id: 'pebble', label: { fr: 'Galet', en: 'Pebble' }, materialId: 'granite', densityKgPerM3: solid('granite').densityKgPerM3.value,
+    sizeMetres: 0.03, colourLinear: srgbToLinear(solid('granite').colorSrgb) },
+  // P7 Eurêka: a granite sphere of known volume (no material id, so the solver and the renderer keep the sphere).
+  { id: 'stone', label: { fr: 'Bille de granit', en: 'Granite ball' }, materialId: null, densityKgPerM3: solid('granite').densityKgPerM3.value,
     sizeMetres: 0.03, colourLinear: srgbToLinear(solid('granite').colorSrgb) },
 ]);

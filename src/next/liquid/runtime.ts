@@ -172,6 +172,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.stepSeconds = quanta * QUANTUM_SECONDS; // splashes follow simulated time: frozen in pause, slowed by the rate
     renderer.tankMotion = this.tankMotion(); // P4: the tank moves in the room; the scene is drawn in its frame
     renderer.dye = sim.dyeActive ? sim.dyeView() : null; // P6: pigments and salt tint the water
+    renderer.materials = sim.materialsActive ? sim.materialView() : null; // P7: oil and honey
     renderer.render(encoder, context.getCurrentTexture().createView(), width, height, sim.particleView(),
       { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 }, this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(),
       sim.surfaceView(), this.renderGravity);
@@ -437,7 +438,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       buffer = device.createBuffer({ label: 'liquid PNG readback', size: layout.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
       const encoder = device.createCommandEncoder({ label: 'liquid PNG, no simulation step' });
       renderer.stepSeconds = 0; // a capture never advances the splashes
-      renderer.tankMotion = this.tankMotion(); renderer.dye = sim.dyeActive ? sim.dyeView() : null;
+      renderer.tankMotion = this.tankMotion(); renderer.dye = sim.dyeActive ? sim.dyeView() : null; renderer.materials = sim.materialsActive ? sim.materialView() : null;
       renderer.render(encoder, texture.createView(), width, height, sim.particleView(), { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 },
         this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(), sim.surfaceView(), this.renderGravity, 'rgba8unorm');
       encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: layout.bytesPerRow }, [width, height]);

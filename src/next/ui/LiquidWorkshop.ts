@@ -227,7 +227,6 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
   // P7 sound: one synth per workshop, started from the button (browsers need a gesture), silenced on leaving.
   const sound = useRef<BubbleSound | null>(null);
   // P7 tap: one pour at a time, from the spout, of the experience's liquid (a menu picks it when several make sense).
-  const [pourId, setPourId] = useState<string | null>(null);
   const [pourMaterial, setPourMaterial] = useState<PourMaterial>(() => defaultPourMaterial(authoredScene, tools));
   const pourCopy = { eau: liquidWorkshopCopy.pourWater, 'eau-salee': liquidWorkshopCopy.pourSalt, 'huile-tournesol': liquidWorkshopCopy.pourOil, miel: liquidWorkshopCopy.pourHoney } as const;
   const [soundOn, setSoundOn] = useState(false);
@@ -240,6 +239,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
   const pinch = useRef<[Vec2, Vec2] | null>(null);
   const [runtime, setRuntime] = useState<LiquidRuntime | null>(null);
   const [status, setStatus] = useState<LiquidStatus | null>(null);
+  const pourId = status?.pour?.activeEmitterId ?? null;
+  const pourEmpty = (status?.pour?.remainingParticles ?? 1) <= 0;
   const [retry, setRetry] = useState(0);
   const [gesture, setGesture] = useState<PointerTool | null>(null);
   const [gravity, setGravity] = useState<GravityPresetId>(() => presetFor(scene.gravityMPerSecond2));
@@ -278,7 +279,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
     const instance = new LiquidRuntime({ canvas: element, scene });
     runtimeRef.current = instance;
     setRuntime(instance); setStatus(instance.status());
-    setGravity(presetFor(scene.gravityMPerSecond2)); setShake(shakePresetOf(scene.tankMotion?.shake)); setSpin(spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond)); setLight('room'); setUnderwater(false); setPourId(null);
+    setGravity(presetFor(scene.gravityMPerSecond2)); setShake(shakePresetOf(scene.tankMotion?.shake)); setSpin(spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond)); setLight('room'); setUnderwater(false);
     setSelectedId(null); setPending(null); setSelectionAnnouncement('');
     const detach = instance.subscribe(next => { if (mounted) setStatus(next); });
     const resize = () => {
@@ -377,11 +378,11 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
   const togglePour = () => {
     const instance = runtimeRef.current;
     if (!instance) return;
-    if (pourId) { instance.stopPour(pourId); setPourId(null); return; }
+    if (pourId) { instance.stopPour(pourId); return; }
     const outlet = instance.tapOutlet();
     if (!outlet) return;
     const result = instance.pour({ materialId: pourMaterial, positionMetres: outlet, rateLitresPerSecond: POUR_RATE_LITRES_PER_SECOND });
-    if (result.ok) setPourId(result.value); else notify(text(inspectorCopy.refusedHint));
+    if (!result.ok) notify(text(result.code === 'budget' ? liquidWorkshopCopy.pourEmpty : inspectorCopy.refusedHint));
   };
   const toggleSound = async () => {
     const instance = runtimeRef.current;
@@ -544,13 +545,17 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
   const gravityCopy = liquidWorkshopCopy[GRAVITY_PRESETS.find(preset => preset.id === gravity)!.copy];
   const shakeCopy = { off: liquidWorkshopCopy.shakeOff, vertical: liquidWorkshopCopy.shakeVertical, horizontal: liquidWorkshopCopy.shakeHorizontal } as const;
   const spinCopy = { off: liquidWorkshopCopy.spinOff, slow: liquidWorkshopCopy.spinSlow, fast: liquidWorkshopCopy.spinFast } as const;
+  // P7 Eurêka: the water pushed out of a brim-full tank, summed over materials, in millilitres.
+  const overflowedMl = status?.overflowedLitres && (status.capabilities ?? []).includes('overflow') && scene.world.tankTopBoundary === 'open' && tools.includes('ball')
+    ? Math.round(Object.values(status.overflowedLitres).reduce((sum, litres) => sum + litres, 0) * 1000) : null;
   const inkCopy = { cyan: liquidWorkshopCopy.inkCyan, magenta: liquidWorkshopCopy.inkMagenta, yellow: liquidWorkshopCopy.inkYellow } as const;
   const lightCopy = { room: liquidWorkshopCopy.lightRoom, morning: liquidWorkshopCopy.lightMorning, noon: liquidWorkshopCopy.lightNoon, evening: liquidWorkshopCopy.lightEvening } as const;
   const summary = [`${text(liquidWorkshopCopy.summaryGravity)} : ${text(gravityCopy)}.`,
     visible.includes('light') ? `${text(liquidWorkshopCopy.summaryLight)} : ${text(lightCopy[light])}.` : '',
     visible.includes('dive') && underwater ? `${text(liquidWorkshopCopy.summaryUnderwater)}.` : '',
     visible.includes('matter') ? `${text(liquidWorkshopCopy.summaryInk)} : ${text(inkCopy[pigment])}.` : '',
-    visible.includes('pour') ? `${text(liquidWorkshopCopy.summaryPour)} : ${text(pourCopy[pourMaterial])}${pourId ? ' (' + text(liquidWorkshopCopy.pourStart).toLowerCase() + ')' : ''}.` : '',
+    visible.includes('pour') ? `${text(liquidWorkshopCopy.summaryPour)} : ${text(pourCopy[pourMaterial])}${pourId ? ' (' + text(liquidWorkshopCopy.pourStart).toLowerCase() + ')' : ''}${pourEmpty ? ', ' + text(liquidWorkshopCopy.pourEmpty) : ''}.` : '',
+    overflowedMl !== null ? `${text(liquidWorkshopCopy.overflowed)} : ${overflowedMl} mL.` : '',
     visible.includes('layers') ? `${text(heavyOnTop ? liquidWorkshopCopy.layersHeavyTop : liquidWorkshopCopy.layersHeavyBottom)}.` : '',
     visible.includes('shake') ? `${text(liquidWorkshopCopy.summaryShake)} : ${text(shakeCopy[shake])}.` : '',
     visible.includes('spin') ? `${text(liquidWorkshopCopy.summarySpin)} : ${text(spinCopy[spin])}.` : ''].filter(Boolean).join(' ');
@@ -619,7 +624,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
         visible.includes('shake') && radioMenu('liquid-shake-menu', liquidWorkshopCopy.shake, 'shake', ['off', 'vertical', 'horizontal'] as const, shake, shakeCopy, chooseShake),
         visible.includes('spin') && radioMenu('liquid-spin-menu', liquidWorkshopCopy.spin, 'spin', SPIN_PRESETS.map(preset => preset.id), spin, spinCopy, chooseSpin),
         visible.includes('light') && radioMenu('liquid-light-menu', liquidWorkshopCopy.light, 'light', LIGHT_PRESETS.map(preset => preset.id), light, lightCopy, chooseLight),
-        visible.includes('pour') && h('button', { type: 'button', 'aria-pressed': pourId !== null, title: text(liquidWorkshopCopy.pourHint), disabled: !ready, onClick: togglePour },
+        overflowedMl !== null && h('span', { class: 'liquid-readout', role: 'status', 'aria-live': 'polite' }, `${text(liquidWorkshopCopy.overflowed)} ${overflowedMl} mL`),
+        visible.includes('pour') && h('button', { type: 'button', 'aria-pressed': pourId !== null, title: text(liquidWorkshopCopy.pourHint), disabled: !ready || (pourId === null && pourEmpty), onClick: togglePour },
           h(Icon, { name: 'pour' }), h('span', { class: 'ui-tool-label' }, text(pourId ? liquidWorkshopCopy.pourStop : liquidWorkshopCopy.pourStart))),
         visible.includes('pour') && scene.id === 'tour-densite' && radioMenu('liquid-pour-menu', liquidWorkshopCopy.summaryPour, 'material', ['eau-salee', 'huile-tournesol'] as const, pourMaterial, pourCopy, setPourMaterial),
         visible.includes('matter') && radioMenu('liquid-ink-menu', liquidWorkshopCopy.ink, 'material', ['cyan', 'magenta', 'yellow'] as const, pigment, inkCopy, setPigment),

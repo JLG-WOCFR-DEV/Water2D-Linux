@@ -15,6 +15,8 @@ export class MaterialSystem {
   readonly clock: PourClock;
   population = false;
   physics = false;
+  /** Oil, honey or salt water seeded or poured: the renderer then reads the material volume (P7). */
+  get present(): boolean { return this.physics; }
   private honey = false;
   private readonly honeyRelaxation: number;
   private readonly params: GPUBuffer;

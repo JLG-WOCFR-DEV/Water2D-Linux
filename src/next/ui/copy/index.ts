@@ -122,6 +122,8 @@ export const liquidWorkshopCopy = {
   pourOil: { fr: 'Huile', en: 'Oil' },
   pourHoney: { fr: 'Miel', en: 'Honey' },
   summaryPour: { fr: 'Robinet', en: 'Tap' },
+  pourEmpty: { fr: 'réserve vide', en: 'reservoir empty' },
+  overflowed: { fr: 'Débordé', en: 'Overflowed' }, // volume sorti du bac, en mL
   soundOn: { fr: 'Son', en: 'Sound' },
   soundOff: { fr: 'Muet', en: 'Muted' },
   soundHint: { fr: 'Écoutez les bulles : chacune sonne à sa fréquence de Minnaert, plus aiguë quand elle est petite.', en: 'Listen to the bubbles: each rings at its Minnaert frequency, higher when smaller.' },
