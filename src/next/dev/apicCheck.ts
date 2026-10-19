@@ -1,4 +1,4 @@
-import { ApicSim3d, BODY_SURFACE_SAMPLES, PARTICLE_STRIDE_BYTES, QUANTUM_SECONDS, SHAPE_MASS_OFFSET } from '../liquid/apic/ApicSim3d';
+import { ApicSim3d, BODY_SURFACE_SAMPLES, QUANTUM_SECONDS, SHAPE_MASS_OFFSET } from '../liquid/apic/ApicSim3d';
 import { DEFAULT_TIER, TIERS, type ApicTier } from '../liquid/apic/layout';
 import { chooseTier } from '../liquid/tier';
 import { productBaseScene } from '../liquid/productTank';
@@ -17,6 +17,7 @@ import { shapeSurfaceTriangles, SHAPE_TRACTION_SAMPLES } from '../liquid/apic/sh
 import { dyeCheck, rayleighCheck } from './matterCheck';
 import { eurekaCheck, honeyCheck, vinaigretteCheck, pourCheck, materialCostCheck } from './materialCheck';
 import { rewindCheck, dropCheck, fountainCheck, rewindCostCheck } from './timeCheck';
+import { SNAPSHOT_PARTICLE_STRIDE_BYTES as PARTICLE_STRIDE_BYTES } from '../liquid/apic/particleLayout';
 
 /** V2-10 liquid suite on the product tank: `?counts=65536,131072&rest=10`. Results in window.__apicCheck. */
 const log = (line: string) => { const element = document.getElementById('log'); if (element) element.textContent += line + '\n'; };

@@ -2,7 +2,7 @@ import type { Vec3, Vec4 } from '../../contracts/common';
 import type { SceneDoc4 } from '../../scene-v2/types';
 import type { ApicLayout } from './layout';
 
-/** Particle ABI, floats within the unchanged 80-byte record: C, M, Y, salt fraction. */
+/** Particle ABI, floats within the canonical 80-byte CPU snapshot; GPU scalars use a separate f32 buffer: C, M, Y, salt fraction. */
 export const MATTER_LANES = [7, 11, 15, 19] as const;
 /**
  * Fluorescein proxy for the three abstract pigments (not three measured ink formulations).

@@ -3,13 +3,7 @@
 // the x-face at (n.x, n.y + 0.5, n.z + 0.5) separates cells n - ex and n (likewise for y, z).
 // Fixed-point integer atomics make P2G independent of thread order (determinism on a given device).
 
-struct Particle {
-  pos: vec4f,  // xyz cells, w = particles in its cell / rest density (diagnostic only)
-  vel: vec4f,  // xyz cells/s, w = cyan fraction
-  c0: vec4f,   // rows of the APIC affine matrix C (1/s), w = magenta fraction
-  c1: vec4f,   // w = yellow fraction
-  c2: vec4f,   // w = salt fraction (Boussinesq)
-}
+
 struct Params {
   dims: vec4u,     // nx, ny, nz (cells), live particles
   lo: vec4f,       // interior lower walls (cells), SI origin Y (metres)
@@ -123,7 +117,6 @@ fn gravityAt(point: vec3f, category: u32) -> vec3f {
 }
 
 @group(0) @binding(0) var<uniform> P: Params;
-@group(0) @binding(1) var<storage, read_write> particles: array<Particle>;
 @group(0) @binding(2) var<storage, read_write> faceAcc: array<atomic<i32>>;   // 6 per face node: momentum_a, weight_a
 @group(0) @binding(3) var<storage, read_write> cellCount: array<atomic<u32>>;
 @group(0) @binding(4) var<storage, read_write> faceVel: array<vec4f>;         // xyz velocity, w = validity bits
@@ -205,10 +198,10 @@ fn crossComponent(n: vec3i, a: i32, b: i32) -> f32 {
 @compute @workgroup_size(WG)
 fn reframeParticles(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || inactive(id.x)) { return; }
-  var p = particles[id.x]; let r = p.pos.xyz - M.center.xyz; let d = M.center.w;
+  var p = loadParticle(id.x); let r = p.pos.xyz - M.center.xyz; let d = M.center.w;
   p.vel.x -= d * r.z; p.vel.z += d * r.x;
   p.c0.z -= d; p.c2.x += d;
-  particles[id.x] = p;
+  storeParticle(id.x, p);
 }
 @compute @workgroup_size(1)
 fn reframeBodies() {
@@ -346,14 +339,13 @@ fn applyImpulses(@builtin(global_invocation_id) id: vec3u) {
     let d = length(x - item.centerRadius.xyz) / r;
     if (d < 1.0) { let s = 1.0 - d * d; v += item.delta.xyz * s * s; }
   }
-  if (USE_MATTER) { particles[id.x].vel = vec4f(v, particles[id.x].vel.w); }
-  else { particles[id.x].vel = vec4f(v, 0.0); }
+  particles[id.x].vel = v;
 }
 
 @compute @workgroup_size(WG)
 fn p2g(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || inactive(id.x)) { return; }
-  let p = particles[id.x];
+  let p = loadParticle(id.x);
   for (var a = 0; a < 3; a++) {
     let shift = 0.5 * axisUnit(a);
     let W = weights(p.pos.xyz + shift);
@@ -458,7 +450,7 @@ fn p2gTiled(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index
   workgroupBarrier();
   let start = blockStart[b];
   for (var k = lane; k < count; k += WG) {
-    let p = particles[sortedIndex[start + k]];
+    let p = loadParticle(sortedIndex[start + k]);
     for (var a = 0; a < 3; a++) {
       let shift = 0.5 * axisUnit(a);
       let W = weights(p.pos.xyz + shift);
@@ -775,7 +767,7 @@ fn densityShift(@builtin(global_invocation_id) id: vec3u) {
 @compute @workgroup_size(WG)
 fn applyShift(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || inactive(id.x)) { return; }
-  var p = particles[id.x];
+  var p = loadParticle(id.x);
   var delta = vec3f(0.0);
   for (var a = 0; a < 3; a++) { // trilinear on the staggered a-faces: the shift is smooth, 8 nodes are enough
     let q = p.pos.xyz + 0.5 * axisUnit(a) - 0.5;
@@ -790,7 +782,7 @@ fn applyShift(@builtin(global_invocation_id) id: vec3u) {
     }
   }
   p.pos = vec4f(clampInside(p.pos.xyz + delta), p.pos.w);
-  particles[id.x] = p;
+  storeParticle(id.x, p);
 }
 
 // Read-only diagnostic after projection: velocities are cells/s, so their cell differences are divergence in s^-1.
@@ -831,7 +823,7 @@ fn surfaceFlipWeight(c: vec3i) -> f32 {
 @compute @workgroup_size(WG)
 fn g2p(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || inactive(id.x)) { return; }
-  var p = particles[id.x];
+  var p = loadParticle(id.x);
   let flip = mix(P.solver.z, P.solver.w, surfaceFlipWeight(vec3i(floor(p.pos.xyz))));
   var v = vec3f(0.0);
   var rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
@@ -884,7 +876,7 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
   if (USE_MATTER) { p.vel = vec4f(v, p.vel.w); }
   else { p.vel = vec4f(v, 0.0); }
   p.pos = vec4f(clampInside(x), p.pos.w);
-  particles[id.x] = p;
+  storeParticle(id.x, p);
 }
 
 // Pressure force on each body: sum over fluid-body faces of p n, n pointing from the fluid into the body.

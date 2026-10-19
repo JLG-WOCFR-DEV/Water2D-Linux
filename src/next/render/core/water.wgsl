@@ -103,14 +103,14 @@ fn voxelIndex(c: vec3i) -> u32 { let d = dims(); return u32(c.x) + d.x * (u32(c.
 @compute @workgroup_size(64)
 fn splat(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= u32(F.absorb.w)) { return; }
-  let world = F.particle.xyz + particles[id.x * 5u].xyz * F.particle.w;
+  let world = F.particle.xyz + particles[id.x * 3u].xyz * F.particle.w;
   let q = (world - F.volumeMin.xyz) / F.volumeMin.w;
   let cell = floor(q);
   let f = q - cell - 0.5;
   let w = array<vec3f, 3>(0.5 * (0.5 - f) * (0.5 - f), 0.75 - f * f, 0.5 * (0.5 + f) * (0.5 + f));
   let base = vec3i(cell) - 1;
   let d = vec3i(dims());
-  let velocity = particles[id.x * 5u + 1u].xyz * F.particle.w;
+  let velocity = particles[id.x * 3u + 1u].xyz * F.particle.w;
   for (var k = 0; k < 3; k++) { for (var j = 0; j < 3; j++) { for (var i = 0; i < 3; i++) {
     let c = interiorVoxel(base + vec3i(i, j, k));
     if (any(c < vec3i(0)) || any(c >= d)) { continue; }
@@ -717,8 +717,8 @@ const BREAKING_SPEED = 0.25; // m/s of particle speed relative to the local flow
 fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let dt = F.diffuse.x;
   if (id.x >= u32(F.absorb.w) || dt <= 0.0 || F.diffuse.w < 0.5) { return; }
-  let p = F.particle.xyz + particles[id.x * 5u].xyz * F.particle.w;
-  let v = particles[id.x * 5u + 1u].xyz * F.particle.w;
+  let p = F.particle.xyz + particles[id.x * 3u].xyz * F.particle.w;
+  let v = particles[id.x * 3u + 1u].xyz * F.particle.w;
   let speed = length(v);
   // Breaking, not just speed: a smooth wave moves with the water around it (a large standing wave in a shaken tank
   // would foam everywhere), a splash or a breaking crest does not. Relative speed to the blurred local flow is the
@@ -803,12 +803,12 @@ fn hidden() -> SpriteOut { var out: SpriteOut; out.clip = vec4f(2.0, 2.0, 2.0, 1
 // Solver particles outside the iso-surface: real water the surface cannot show (drops, sheets, jets).
 @vertex
 fn dropletVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpriteOut {
-  let centre = F.particle.xyz + particles[i * 5u].xyz * F.particle.w;
+  let centre = F.particle.xyz + particles[i * 3u].xyz * F.particle.w;
   let rho = density(centre);
   if (rho >= 0.45 || any(centre < F.tankMin.xyz)) { return hidden(); }
   // Only water that has left: well outside the surface, or breaking away from the local flow. A still particle of the
   // top layer against a wall (where the blurred density dips) is surface, not a drop.
-  let relative = length(particles[i * 5u + 1u].xyz * F.particle.w - fluidVelocity(centre));
+  let relative = length(particles[i * 3u + 1u].xyz * F.particle.w - fluidVelocity(centre));
   if (rho >= 0.15 && relative < BREAKING_SPEED) { return hidden(); }
   let radius = 0.3 * F.particle.w;
   var out: SpriteOut;

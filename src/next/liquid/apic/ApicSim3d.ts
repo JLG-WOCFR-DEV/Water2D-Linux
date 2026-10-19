@@ -1,4 +1,6 @@
 import shader from './apic3d.wgsl?raw';
+import particleShader from './particleLayout.wgsl?raw';
+import { packParticles, unpackParticles, PARTICLE_STRIDE_BYTES, SNAPSHOT_PARTICLE_STRIDE_BYTES } from './particleLayout';
 import shapeContactsShader from './shapeContacts.wgsl?raw';
 import multigridShader from './pressureMg.wgsl?raw';
 import { refusal, success, type Result, type Vec3 } from '../../contracts/common';
@@ -25,7 +27,7 @@ export type { DyeVolumeView } from './MatterTransport';
  * Physics never depends on display rate: one call to `encodeQuantum` advances exactly QUANTUM seconds.
  */
 export const QUANTUM_SECONDS = 1 / 120;
-export const PARTICLE_STRIDE_BYTES = 80;
+export { PARTICLE_STRIDE_BYTES } from './particleLayout';
 const PARAM_BYTES = 8 * 16;
 const GRAVITY_ENTRIES = ['faces', 'extendPressure', 'integrateBodies'];
 const SHAPE_ENTRIES = ['extendPressure', 'bodySurfaceForces', 'integrateBodies'];
@@ -109,7 +111,7 @@ export interface ParticleBufferView {
   readonly buffer: GPUBuffer;
   /** Used slots, including retired particles parked above the grid with pos.w < 0; status uses activeCount. */
   readonly count: number;
-  readonly strideBytes: number; // position xyz (cells) at offset 0, velocity xyz (cells/s) at offset 16
+  readonly strideBytes: number; // 48 bytes: position xyz at 0, velocity xyz at 16; C is packed, scalars are separate
   readonly originMetres: Vec3;
   readonly dxMetres: number;
 }
@@ -172,8 +174,9 @@ export class ApicSim3d {
   private readonly mgOwned: GPUBuffer[] = [];
   private readonly mgTail: { first: number; uniform: GPUBuffer };
   private readonly cgBuffers: Record<'r' | 'z' | 'zPrev' | 'p' | 'q' | 'partials' | 'scalars', GPUBuffer>;
-  /** Copy of the pressure CG scalars taken before the S4 density solve reuses them. */
+  /** Independent density CG scalars; pressure diagnostics stay in cgBuffers.scalars. */
   private readonly pcgStatus: GPUBuffer;
+  private readonly particleMatter: GPUBuffer;
   private readonly bodySpecs: (BodySpec & { held: boolean })[] = [];
   private readonly liquidDensity: number;
   private bodySlots = 0;
@@ -204,12 +207,15 @@ export class ApicSim3d {
     this.liquidDensity = scene.fluidMaterials[0]?.densityKgPerM3 ?? 1000;
     const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
     this.materials = new MaterialSystem(device, layout, scene, seed, tier.targetParticles, this.dtSubstep, this.faceNodes * 16);
-    const initial = new Float32Array(seed.length / 3 * PARTICLE_STRIDE_BYTES / 4);
-    for (let i = 0; i < seed.length / 3; i++) initial.set([seed[i * 3], seed[i * 3 + 1], seed[i * 3 + 2], 1], i * PARTICLE_STRIDE_BYTES / 4);
+    const initial = new Float32Array(seed.length / 3 * SNAPSHOT_PARTICLE_STRIDE_BYTES / 4);
+    for (let i = 0; i < seed.length / 3; i++) initial.set([seed[i * 3], seed[i * 3 + 1], seed[i * 3 + 2], 1], i * SNAPSHOT_PARTICLE_STRIDE_BYTES / 4);
     const matterActive = seedMatter(scene, layout, seed, initial);
     this.matter = new MatterTransport(device, layout, this.count, scene, matterActive, initial.some((v, i) => i % 20 === 19 && v > 0));
     this.particles = device.createBuffer({ label: 'apic particles with reservoir', size: this.materials.capacity * PARTICLE_STRIDE_BYTES, usage: storage | GPUBufferUsage.VERTEX });
-    device.queue.writeBuffer(this.particles, 0, initial);
+    const packed = packParticles(initial.buffer);
+    this.particleMatter = device.createBuffer({ label: 'particle CMY and salt f32', size: this.materials.capacity * 16, usage: storage });
+    device.queue.writeBuffer(this.particles, 0, packed.particles);
+    device.queue.writeBuffer(this.particleMatter, 0, packed.scalars);
     const make = (label: string, bytes: number) => device.createBuffer({ label: `apic ${label}`, size: Math.max(16, bytes), usage: storage });
     this.geometryWeights = make('geometric face weights before pressure coefficients', this.faceNodes * 16);
     this.buffers = {
@@ -376,7 +382,7 @@ export class ApicSim3d {
   }
 
   private async compile(): Promise<Result<void>> {
-    const module = this.device.createShaderModule({ label: 'apic3d', code: shader + '\n' + shapeContactsShader });
+    const module = this.device.createShaderModule({ label: 'apic3d', code: particleShader + '\n' + shader + '\n' + shapeContactsShader });
     const info = await module.getCompilationInfo();
     const errors = info.messages.filter(message => message.type === 'error');
     if (errors.length) return refusal('faulted', errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
@@ -416,7 +422,7 @@ export class ApicSim3d {
       }
     }
     this.pipelines.set('weightPressure', await this.device.createComputePipelineAsync({ label: 'variable density coefficients', layout: 'auto', compute: { module, entryPoint: 'weightPressure' } }));
-    try { await this.matter.compile(this.particles, this.materials.codes); await this.materials.compile(this.particles, this.buffers.faceVel, this.faceWeight, this.buffers.cellType); }
+    try { await this.matter.compile(this.particles, this.materials.codes, this.particleMatter); await this.materials.compile(this.particles, this.buffers.faceVel, this.faceWeight, this.buffers.cellType, this.particleMatter); }
     catch (error) { return refusal('faulted', error instanceof Error ? error.message : String(error)); }
     const mgModule = this.device.createShaderModule({ label: 'apic pressure multigrid', code: multigridShader });
     const mgErrors = (await mgModule.getCompilationInfo()).messages.filter(message => message.type === 'error');
@@ -1108,6 +1114,8 @@ export class ApicSim3d {
   particleView(): ParticleBufferView {
     return { buffer: this.particles, count: this.count, strideBytes: PARTICLE_STRIDE_BYTES, originMetres: this.layout.originMetres, dxMetres: this.layout.dxMetres };
   }
+  /** Diagnostic state buffers including the scalar sidecar and reserve slots; also copied losslessly by rewind. */
+  particleStateBuffers(): readonly GPUBuffer[] { return [this.particles, this.particleMatter]; }
 
   surfaceView(): SurfaceHeightView {
     return { texture: this.surfaceTexture, dims: [this.layout.dims[0], this.layout.dims[2]], originMetres: this.layout.originMetres, dxMetres: this.layout.dxMetres };
@@ -1147,7 +1155,7 @@ export class ApicSim3d {
     this.device.queue.writeBuffer(this.gravityFieldBuffer, 0, fields);
     this.pendingImpulses = structuredClone(control.impulses); this.writeParams(0);
   }
-  private rewindSources(): GPUBuffer[] { return [this.particles, this.buffers.pressure, this.bodyBuffer, this.poseBuffer, this.materials.codes, this.materials.overflow]; }
+  private rewindSources(): GPUBuffer[] { return [this.particles, this.particleMatter, this.buffers.pressure, this.bodyBuffer, this.poseBuffer, this.materials.codes, this.materials.overflow]; }
   /** Admit a bounded ring, no readback or compression. The fixed journal budget is additional CPU memory. */
   enableRewind(budget?: number): Result<void> {
     if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
@@ -1248,7 +1256,9 @@ export class ApicSim3d {
     this.replaySequence = point.sequence; this.replayTo(target); this.materials.drainEvents(); this.rebuildSurface(); return success(undefined);
   }
 
-  /** Lossless state needed to resume: particles and the warm-start pressure. */
+  /** Canonical 80-byte CPU records: C decoded exactly from binary16, CMY/salt from f32 storage.
+   * Rewind copies both raw GPU buffers directly; it never goes through this conversion.
+   */
   async snapshot() {
     const read = async (source: GPUBuffer, size = source.size) => {
       const staging = this.device.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
@@ -1263,14 +1273,16 @@ export class ApicSim3d {
     const ticks = this.ticks;
     const [bodies, poses] = [await read(this.bodyBuffer), await read(this.poseBuffer)];
     const joined = new Uint8Array(bodies.byteLength + poses.byteLength); joined.set(new Uint8Array(bodies)); joined.set(new Uint8Array(poses), bodies.byteLength);
-    return { ticks, particles: await read(this.particles, this.count * PARTICLE_STRIDE_BYTES), pressure: await read(this.buffers.pressure), bodies: joined.buffer, tankMotion: this.motion.save(), deltaOmega: this.pendingDeltaOmega, matter: this.matter.save(), materials: await this.materials.snapshot(), control: this.controls() };
+    return { ticks, particles: unpackParticles(await read(this.particles, this.count * PARTICLE_STRIDE_BYTES), await read(this.particleMatter, this.count * 16)), pressure: await read(this.buffers.pressure), bodies: joined.buffer, tankMotion: this.motion.save(), deltaOmega: this.pendingDeltaOmega, matter: this.matter.save(), materials: await this.materials.snapshot(), control: this.controls() };
   }
 
   restore(state: { readonly ticks: number; readonly particles: ArrayBuffer; readonly pressure: ArrayBuffer; readonly bodies?: ArrayBuffer; readonly tankMotion?: TankMotionState; readonly deltaOmega?: number; readonly matter?: ReturnType<MatterTransport['save']>; readonly materials?: Awaited<ReturnType<MaterialSystem['snapshot']>>; readonly control?: ControlState }): Result<void> {
     const count = state.materials?.clock.highWater ?? this.count;
-    if (count > this.materials.capacity || state.particles.byteLength !== count * PARTICLE_STRIDE_BYTES || state.pressure.byteLength !== this.buffers.pressure.size
+    if (count > this.materials.capacity || state.particles.byteLength !== count * SNAPSHOT_PARTICLE_STRIDE_BYTES || state.pressure.byteLength !== this.buffers.pressure.size
       || state.materials && (state.materials.codes.byteLength !== this.materials.codes.size || state.materials.overflow.byteLength !== 32)) return refusal('invalid-input', 'Snapshot does not match this layout');
-    this.device.queue.writeBuffer(this.particles, 0, state.particles);
+    const packed = packParticles(state.particles);
+    this.device.queue.writeBuffer(this.particles, 0, packed.particles);
+    this.device.queue.writeBuffer(this.particleMatter, 0, packed.scalars);
     this.device.queue.writeBuffer(this.buffers.pressure, 0, state.pressure);
     if (state.bodies) {
       this.device.queue.writeBuffer(this.bodyBuffer, 0, state.bodies, 0, Math.min(state.bodies.byteLength, this.bodyBuffer.size));
@@ -1288,7 +1300,8 @@ export class ApicSim3d {
     this.matter.restore(state.matter);
     const encoder = this.device.createCommandEncoder({ label: 'restored matter volume' });
     // A previous future may have used more reserve slots. Their contents are outside this snapshot's prefix.
-    if (state.particles.byteLength < this.particles.size) encoder.clearBuffer(this.particles, state.particles.byteLength, this.particles.size - state.particles.byteLength);
+    if (packed.particles.byteLength < this.particles.size) encoder.clearBuffer(this.particles, packed.particles.byteLength, this.particles.size - packed.particles.byteLength);
+    if (packed.scalars.byteLength < this.particleMatter.size) encoder.clearBuffer(this.particleMatter, packed.scalars.byteLength, this.particleMatter.size - packed.scalars.byteLength);
     this.matter.gather(encoder); this.materials.gather(encoder); this.device.queue.submit([encoder.finish()]);
     this.clearSurface(); // Derived fields are rebuilt by the next quantum; never render pre-restore heights.
     return success(undefined);
@@ -1299,7 +1312,7 @@ export class ApicSim3d {
     this.disposed = true;
     this.history?.points.forEach(p => p.buffers.forEach(b => b.destroy())); this.history = null;
     for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer, this.bodyForceLast, ...this.pressureExt, this.bodySurfaceForce, this.divergenceBuffer, ...Object.values(this.sortBuffers),
-      this.poseBuffer, this.shapeSamples, this.shapeTraction, this.faceWeight, this.faceSolid, this.pcgStatus, this.gravityFieldBuffer, this.motionBuffer, this.motionUpload]) buffer.destroy();
+      this.particleMatter, this.poseBuffer, this.shapeSamples, this.shapeTraction, this.faceWeight, this.faceSolid, this.pcgStatus, this.gravityFieldBuffer, this.motionBuffer, this.motionUpload]) buffer.destroy();
     this.shapeField.destroy();
     for (const buffer of Object.values(this.cgBuffers)) buffer.destroy();
     if (this.profiler) { this.profiler.querySet.destroy(); this.profiler.resolve.destroy(); this.profiler.staging.destroy(); }
