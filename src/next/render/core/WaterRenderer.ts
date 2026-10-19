@@ -1,5 +1,6 @@
 import shader from './water.wgsl?raw';
 import postShader from './post.wgsl?raw';
+import taaShader from './taa.wgsl?raw';
 import type { Aabb } from '../../contracts/common';
 import type { BodyBufferView, ParticleBufferView, SurfaceHeightView } from '../../liquid/apic/ApicSim3d';
 import { invert, multiply, transformPoint, type Mat4, type V3 } from './math';
@@ -28,7 +29,7 @@ const TABLE_URL = new URL('./environment/assets/table_albedo.jpg', import.meta.u
 const TABLE_HALF_SIZE: readonly [number, number] = [0.8, 0.45];
 /** Visual choices, uncalibrated: panorama exposure, contact shadow, caustic gain, iso-level of the normalized density. */
 const LOOK = { exposure: 1.0, contactShadow: 0.35, caustic: 0.35, iso: 0.5, sun: [0.15, 0.85, -0.5] as V3 } as const;
-const FRAME_FLOATS = 64 + 23 * 4 + 16 + 4 + 9 * 4;
+const FRAME_FLOATS = 64 + 25 * 4 + 16 + 4 + 9 * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
@@ -39,6 +40,10 @@ const POP_CAPACITY = 64;
  * above `threshold` (sun glints on water and glass), and AgX tone maps (ACES fit kept for comparison).
  */
 const POST = { threshold: 1.4, knee: 0.7, bloom: 0.05, exposure: 1.0, levels: 4 } as const;
+/** G7 TAA: history weight and the 8-point Halton(2, 3) jitter sequence in pixels (±0.5). */
+const TAA_BLEND = 0.85;
+const halton = (index: number, base: number) => { let f = 1, r = 0, i = index; while (i > 0) { f /= base; r += f * (i % base); i = Math.floor(i / base); } return r; };
+const TAA_JITTER: readonly [number, number][] = Array.from({ length: 8 }, (_, i) => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
 const HDR_FORMAT: GPUTextureFormat = 'rgba16float';
 
 interface Environment { readonly texture: GPUTexture; readonly sh: Float32Array; readonly loaded: boolean }
@@ -66,10 +71,15 @@ export class WaterRenderer {
   selectionAccent: V3 = [0, 0, 0];
   /** Tone mapping operator of the final pass. */
   toneMapping: 'agx' | 'aces' = 'agx';
+  /** G7 temporal antialiasing; off for captures and comparisons. */
+  taa = true;
+  private taaState: { history: [GPUTexture, GPUTexture]; index: number; valid: boolean; prevViewProj: Mat4; uniform: GPUBuffer; width: number; height: number } | null = null;
   /** P4: where the moving tank is in the room (offset, yaw about its vertical centre line); the scene is drawn in its frame. */
   tankMotion: { offsetMetres: V3; angleRadians: number } = { offsetMetres: [0, 0, 0], angleRadians: 0 };
   /** P6: a movable sun (linear colour × intensity) on top of the panorama; null keeps the panorama's light alone. */
   sunLight: V3 | null = null;
+  /** P8 Colladon: a lit jet (nozzle, initial velocity, radius, light intensity), or none. */
+  jet: { nozzleMetres: V3; velocityMPerSecond: V3; radiusMetres: number; intensity: number } | null = null;
   /** P7: the tap on the back rim, or none. */
   tap: TapPlacement | null = null;
   private tapTargets: { width: number; height: number; colour: GPUTexture; depth: GPUTexture; zBuffer: GPUTexture } | null = null;
@@ -88,7 +98,7 @@ export class WaterRenderer {
   private constructor(private readonly device: GPUDevice, private readonly pipelines: { splat: GPUComputePipeline; resolve: GPUComputePipeline;
     emit: GPUComputePipeline; update: GPUComputePipeline; composite: GPURenderPipeline; capture: GPURenderPipeline;
     droplets: GPURenderPipeline; diffuse: GPURenderPipeline; prefilter: GPURenderPipeline; downsample: GPURenderPipeline; upsample: GPURenderPipeline;
-    finish: GPURenderPipeline; finishCapture: GPURenderPipeline; tap: GPURenderPipeline }, private readonly environment: Environment, private readonly tapMesh: TapMesh, private readonly table: { texture: GPUTexture; loaded: boolean },
+    finish: GPURenderPipeline; finishCapture: GPURenderPipeline; tap: GPURenderPipeline; taa: GPURenderPipeline }, private readonly environment: Environment, private readonly tapMesh: TapMesh, private readonly table: { texture: GPUTexture; loaded: boolean },
     private readonly shapes: BodyShapes) {
     this.frame = device.createBuffer({ label: 'water frame', size: FRAME_FLOATS * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.emptyBodies = device.createBuffer({ label: 'water no bodies', size: 8 * 80, usage: GPUBufferUsage.STORAGE });
@@ -128,11 +138,16 @@ export class WaterRenderer {
         { shaderLocation: 3, offset: 36, format: 'float32' }, { shaderLocation: 4, offset: 40, format: 'float32' }] }] },
       fragment: { module, entryPoint: 'tapFs', targets: [{ format: HDR_FORMAT }, { format: 'r32float' }] },
       primitive: { topology: 'triangle-list', cullMode: 'none' }, depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' } });
-    const [splat, resolve, emit, update, composite, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, environment, table, shapes, tapMesh] = await Promise.all([
+    const taaModule = device.createShaderModule({ label: 'water taa', code: taaShader });
+    const taaErrors = (await taaModule.getCompilationInfo()).messages.filter(message => message.type === 'error');
+    if (taaErrors.length) throw new Error(taaErrors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
+    const taaPipeline = device.createRenderPipelineAsync({ label: 'water taa', layout: 'auto', vertex: { module: taaModule, entryPoint: 'fullscreenVs' },
+      fragment: { module: taaModule, entryPoint: 'taaFs', targets: [{ format: HDR_FORMAT }] }, primitive: { topology: 'triangle-list' } });
+    const [splat, resolve, emit, update, composite, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, taa, environment, table, shapes, tapMesh] = await Promise.all([
       compute('splat'), compute('resolve'), compute('emitDiffuse'), compute('updateDiffuse'), fullscreen(HDR_FORMAT), sprites('dropletVs', HDR_FORMAT), sprites('diffuseVs', HDR_FORMAT),
-      post('prefilterFs', HDR_FORMAT), post('downsampleFs', HDR_FORMAT), post('upsampleFs', HDR_FORMAT, additive), post('finishFs', format), post('finishFs', 'rgba8unorm'), tapPipeline,
+      post('prefilterFs', HDR_FORMAT), post('downsampleFs', HDR_FORMAT), post('upsampleFs', HDR_FORMAT, additive), post('finishFs', format), post('finishFs', 'rgba8unorm'), tapPipeline, taaPipeline,
       loadEnvironment(device), loadTable(device), loadBodyShapes(device), loadTapMesh(device)]);
-    return new WaterRenderer(device, { splat, resolve, emit, update, composite, capture: composite, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap },
+    return new WaterRenderer(device, { splat, resolve, emit, update, composite, capture: composite, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, taa },
       environment, tapMesh, table, shapes);
   }
 
@@ -151,11 +166,13 @@ export class WaterRenderer {
   }
 
   private writeFrame(width: number, height: number, particles: ParticleBufferView, camera: RenderCamera, tank: Aabb, glassMetres: number, bodySlots: number,
-    volume: NonNullable<WaterRenderer['volume']>, gravity: V3): void {
+    volume: NonNullable<WaterRenderer['volume']>, gravity: V3, jitter: readonly [number, number] | null): void {
     const data = new Float32Array(FRAME_FLOATS), look = WATER_LOOKS[this.look], sun = Math.hypot(...this.sun);
     // The camera carries the inverse tank motion: view·M, M = tank frame → room.
     const toRoom = tankToRoom(tank, this.tankMotion), view = multiply(camera.view, toRoom), eye = transformPoint(invert(toRoom), camera.eye);
-    data.set(view, 0); data.set(camera.proj, 16); data.set(invert(view), 32); data.set(invert(camera.proj), 48);
+    const proj = new Float32Array(camera.proj);
+    if (jitter) { proj[8] += jitter[0] * 2 / width; proj[9] += jitter[1] * 2 / height; } // sub-pixel offset of the projection centre
+    data.set(view, 0); data.set(proj, 16); data.set(invert(view), 32); data.set(invert(proj), 48);
     const rows: number[][] = [
       [...eye, this.environment.loaded ? 1 : 0],
       [width, height, 1 / width, 1 / height],
@@ -180,6 +197,8 @@ export class WaterRenderer {
       (this.dye ?? this.materials) ? [...(this.dye ?? this.materials)!.originMetres, (this.dye ?? this.materials)!.dxMetres] : [0, 0, 0, 1],
       this.dye ? [...this.dye.dims, 1] : [1, 1, 1, 0],
       this.materials ? [...this.materials.dims, 1] : [1, 1, 1, 0],
+      this.jet ? [...this.jet.nozzleMetres, this.jet.radiusMetres] : [0, 0, 0, 0],
+      this.jet ? [...this.jet.velocityMPerSecond, this.jet.intensity] : [0, 0, 0, 0],
     ];
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
     const tapAt = 64 + 4 * rows.length, drawTap = this.tap !== null && this.tapMesh.loaded;
@@ -195,7 +214,8 @@ export class WaterRenderer {
     _surface: SurfaceHeightView | null = null, gravity: V3 = [0, -9.81, 0], targetFormat: 'canvas' | 'rgba8unorm' = 'canvas'): void {
     const volume = this.ensureVolume(tank, particles.dxMetres);
     this.frameIndex++;
-    this.writeFrame(width, height, particles, camera, tank, glassMetres, bodies?.slots ?? 0, volume, gravity);
+    const useTaa = this.taa && targetFormat !== 'rgba8unorm', taa = useTaa ? this.ensureTaa(width, height) : null;
+    this.writeFrame(width, height, particles, camera, tank, glassMetres, bodies?.slots ?? 0, volume, gravity, taa ? TAA_JITTER[taa.index % TAA_JITTER.length] : null);
     const depth = this.ensureDepth(width, height);
     const group = (pipeline: GPURenderPipeline | GPUComputePipeline, entries: [number, GPUBindingResource][]) =>
       this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: entries.map(([binding, resource]) => ({ binding, resource })) });
@@ -261,12 +281,38 @@ export class WaterRenderer {
       sprites.draw(6, DIFFUSE_CAPACITY);
     }
     sprites.end();
-    this.encodePost(encoder, targets, target, targetFormat === 'rgba8unorm');
+    let resolved = targets.hdr;
+    if (taa) {
+      // Unjittered camera of this frame (tank frame) for reprojection; the previous one is kept from the last frame.
+      const toRoom = tankToRoom(tank, this.tankMotion), view = multiply(camera.view, toRoom), viewProj = multiply(camera.proj, view);
+      const eye = transformPoint(invert(toRoom), camera.eye), weight = taa.valid ? TAA_BLEND : 0;
+      const data = new Float32Array(40);
+      data.set(taa.prevViewProj, 0); data.set(invert(viewProj), 16); data.set([...eye, weight], 32); data.set([1 / width, 1 / height, width, height], 36);
+      this.device.queue.writeBuffer(taa.uniform, 0, data);
+      const [previous, next] = taa.index % 2 === 0 ? [taa.history[0], taa.history[1]] : [taa.history[1], taa.history[0]];
+      const pass = encoder.beginRenderPass({ label: 'water taa', colorAttachments: [{ view: next.createView(), clearValue: [0, 0, 0, 1], loadOp: 'clear', storeOp: 'store' }] });
+      pass.setPipeline(this.pipelines.taa);
+      pass.setBindGroup(0, group(this.pipelines.taa, [[0, { buffer: taa.uniform }], [1, targets.hdr.createView()], [2, this.clampSampler], [3, previous.createView()], [4, depth.createView()]]));
+      pass.draw(3); pass.end();
+      taa.prevViewProj = viewProj; taa.valid = true; taa.index++;
+      resolved = next;
+    }
+    this.encodePost(encoder, targets, target, targetFormat === 'rgba8unorm', resolved);
+  }
+
+  private ensureTaa(width: number, height: number): NonNullable<WaterRenderer['taaState']> {
+    const current = this.taaState;
+    if (current && current.width === width && current.height === height) return current;
+    current?.history.forEach(texture => texture.destroy()); current?.uniform.destroy();
+    const make = (label: string) => this.device.createTexture({ label, size: [width, height], format: HDR_FORMAT, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
+    this.taaState = { history: [make('taa history A'), make('taa history B')], index: 0, valid: false, prevViewProj: new Float32Array(16), width, height,
+      uniform: this.device.createBuffer({ label: 'taa uniform', size: 160, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }) };
+    return this.taaState;
   }
 
   /** Bloom chain (half, quarter, eighth, sixteenth resolution), then tone mapping into the display or capture target. */
-  private encodePost(encoder: GPUCommandEncoder, targets: NonNullable<WaterRenderer['targets']>, target: GPUTextureView, capture: boolean): void {
-    const { hdr, levels, uniforms } = targets;
+  private encodePost(encoder: GPUCommandEncoder, targets: NonNullable<WaterRenderer['targets']>, target: GPUTextureView, capture: boolean, source = targets.hdr): void {
+    const { levels, uniforms } = targets, hdr = source;
     const sizeOf = (texture: GPUTexture) => [1 / texture.width, 1 / texture.height] as const;
     // Uniform per pass: texel of the pass's source, then the look.
     const look = [POST.bloom, POST.exposure, this.frameIndex % 64, this.toneMapping === 'aces' ? 1 : 0];
@@ -336,6 +382,7 @@ export class WaterRenderer {
     this.volume?.accumulator.destroy(); this.volume?.texture.destroy(); this.volume = null;
     this.targets?.hdr.destroy(); this.targets?.levels.forEach(level => level.destroy()); this.targets?.uniforms.forEach(buffer => buffer.destroy()); this.targets = null;
     this.tapTargets?.colour.destroy(); this.tapTargets?.depth.destroy(); this.tapTargets?.zBuffer.destroy(); this.tapTargets = null; this.tapMesh.vertices.destroy();
+    this.taaState?.history.forEach(texture => texture.destroy()); this.taaState?.uniform.destroy(); this.taaState = null;
     this.frame.destroy(); this.emptyBodies.destroy(); this.emptyPoses.destroy(); this.noDye.destroy(); this.pops.destroy(); this.popCount.destroy(); this.popStaging.destroy(); this.environment.texture.destroy(); this.table.texture.destroy();
     this.shapes.distance.destroy(); this.shapes.material.destroy();
     this.diffuse.destroy(); this.diffuseCursor.destroy(); this.sceneDepth?.destroy();

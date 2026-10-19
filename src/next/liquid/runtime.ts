@@ -140,6 +140,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       renderer.look = this.options.look ?? 'pool';
       renderer.splashes = new URLSearchParams(location.search).get('splashes') !== '0'; // measurement and comparison switch
       if (new URLSearchParams(location.search).get('tone') === 'aces') renderer.toneMapping = 'aces'; // G7 comparison switch
+      if (new URLSearchParams(location.search).get('taa') === '0') renderer.taa = false; // G7 comparison switch
       if (this.lightSpec !== DEFAULT_LIGHT) applyLight(renderer, this.lightSpec);
       if (this.tapFraction !== null) this.setTap(this.tapFraction);
       this.setProgress({ stage: 'first-frame', fraction: 0.75 });

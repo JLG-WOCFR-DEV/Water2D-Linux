@@ -35,6 +35,8 @@ struct Frame {
   dyeOrigin: vec4f,   // P6: solver dye volume (CMY + salt fractions): SI origin xyz, cell size (m)
   dyeDims: vec4f,     // cells per axis, w = 1 when the volume carries pigment or salt (0: water alone)
   materialDims: vec4f, // P7: solver material volume (R oil, G honey, B salt fractions), cells per axis; w = 1 when present
+  jetNozzle: vec4f,   // P8 Colladon: nozzle position (tank frame, m), jet radius (m); w = 0 when there is no lit jet
+  jetVelocity: vec4f, // initial jet velocity (m/s), light intensity carried by the jet
   tapModel: mat4x4f,  // P7: model → tank frame of the tap mesh (identity when no tap is placed)
   tapFlags: vec4f,    // x = 1 when the tap is drawn
   sh: array<vec4f, 9>,
@@ -493,6 +495,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
     if (inWater) {
       let transmission = select(exp(-F.absorb.rgb * travelled), exp(-opticalDepth(origin, direction, travelled)), F.dyeDims.w > 0.5 || F.materialDims.w > 0.5);
       colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g);
+      if (F.jetNozzle.w > 0.0) { colour += throughput * jetLight(origin, direction, travelled); }
       throughput *= transmission;
     }
     if (t >= 0.0) {
@@ -526,6 +529,12 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
   return colour + throughput * environmentRadiance(direction);
 }
 fn n1Of(inWater: bool) -> f32 { return select(1.0, WATER_IOR, inWater); }
+// In-scattered glow of the guided light along a water segment (eight samples; the jet is thin, the segment short).
+fn jetLight(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
+  var glow = 0.0;
+  for (var i = 0u; i < 8u; i++) { glow += jetGlow(origin + direction * (f32(i) + 0.5) / 8.0 * travelled); }
+  return vec3f(1.0, 0.95, 0.8) * glow * travelled / 8.0 * 60.0;
+}
 
 // P6 ink: subtractive pigments. Absorption per metre at full concentration (visual choice, no measured ink): each
 // pigment removes mostly its complementary channel. Salt is tinted by its own pigment in the scene, not here.
@@ -543,6 +552,32 @@ const HONEY_ABSORB = vec3f(2.0, 9.0, 24.0);
 fn materialsAt(p: vec3f) -> vec4f {
   let uvw = (p - F.dyeOrigin.xyz) / (F.dyeOrigin.w * F.materialDims.xyz);
   return textureSampleLevel(materials, clampSampler, uvw, 0.0);
+}
+// P8 Colladon: light guided in the jet by total internal reflection. The jet is the parabola from the nozzle under
+// gravity; a water point within the jet radius of it scatters the light that entered at the nozzle, attenuated along the
+// arc (the glow fades as the beam leaks at the jet's breaks). The nearest parabola point is found by a short search on the
+// flight time t: p(t) = nozzle + v t + g t² / 2.
+fn jetGlow(p: vec3f) -> f32 {
+  if (F.jetNozzle.w <= 0.0) { return 0.0; }
+  let v = F.jetVelocity.xyz; let g = F.gravity.xyz; let n = F.jetNozzle.xyz; let r = F.jetNozzle.w;
+  var best = 1e9; var bestT = 0.0;
+  for (var i = 0u; i <= 24u; i++) {
+    let t = f32(i) * 0.05;
+    let q = n + v * t + 0.5 * g * t * t;
+    let d = distance(p, q);
+    if (d < best) { best = d; bestT = t; }
+  }
+  // Refine between the neighbouring samples.
+  var lo = max(bestT - 0.05, 0.0); var hi = bestT + 0.05;
+  for (var k = 0u; k < 8u; k++) {
+    let m1 = mix(lo, hi, 0.382); let m2 = mix(lo, hi, 0.618);
+    let d1 = distance(p, n + v * m1 + 0.5 * g * m1 * m1); let d2 = distance(p, n + v * m2 + 0.5 * g * m2 * m2);
+    if (d1 < d2) { hi = m2; } else { lo = m1; }
+  }
+  let t = 0.5 * (lo + hi);
+  let d = distance(p, n + v * t + 0.5 * g * t * t);
+  let inside = 1.0 - smoothstep(0.6 * r, 1.4 * r, d);
+  return inside * exp(-t * 1.5) * F.jetVelocity.w;
 }
 // Optical depth of a water segment: water absorption plus the pigments and liquids met along it (midpoint samples,
 // one per cell).
@@ -783,6 +818,7 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   let reflection = environmentRadiance(reflect(incident, normal));
   let highlight = pow(max(dot(reflect(incident, normal), lightDirection()), 0.0), 60.0) * 3.0;
   var colour = reflection + vec3f(highlight);
+  if (kind == 3.0 && F.jetNozzle.w > 0.0) { colour += vec3f(1.0, 0.95, 0.8) * jetGlow(in.world) * 6.0; }
   var alpha = in.style.y * clamp(1.6 * fresnel + 0.12 + highlight, 0.0, 0.95);
   if (kind == 2.0) { alpha = in.style.y * smoothstep(0.45, 0.95, r2) * 0.8; colour = vec3f(1.0) * diffuseLight(upAxis()) * 1.3; }
   return vec4f(colour, alpha);

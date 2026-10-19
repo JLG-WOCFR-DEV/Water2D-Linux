@@ -6,7 +6,7 @@ import { thumbnailFor } from '../play/thumbnails';
 import { liquidWorkshopCopy } from './copy';
 import { Dialog } from './overlays';
 import { Icon } from './primitives';
-import { say } from './state';
+import { chooseTheme, say, ui } from './state';
 
 const text = (copy: { readonly fr: string; readonly en: string }) => say(copy.fr, copy.en);
 /** Decorative: the title next to it names the experience. */
@@ -31,5 +31,10 @@ export function WorkshopBanner({ title, currentId }: { readonly title: { readonl
         playable.map(experience => h('li', { key: experience.id }, h('button', { type: 'button',
           'aria-current': currentId === experience.id ? 'page' : undefined, onClick: () => go(`#/play/${experience.id}`) },
         thumbnail(experience.id), h('strong', null, text(experience.title)), h('span', null, text(experience.summary)))))),
-      h('a', { class: 'play-drawer-all', href: '#/play', onClick: () => setOpen(false) }, text(liquidWorkshopCopy.allExperiences))));
+      h('a', { class: 'play-drawer-all', href: '#/play', onClick: () => setOpen(false) }, text(liquidWorkshopCopy.allExperiences)),
+      // U6: one theme choice, kept out of the water: the interface stays discreet over the image either way.
+      h('div', { class: 'play-drawer-theme', role: 'group', 'aria-label': text(liquidWorkshopCopy.theme) },
+        h('span', null, text(liquidWorkshopCopy.theme)),
+        (['auto', 'light', 'dark'] as const).map(choice => h('button', { key: choice, type: 'button', 'aria-pressed': ui.theme.value === choice,
+          onClick: () => chooseTheme(choice) }, text(liquidWorkshopCopy[choice === 'auto' ? 'themeAuto' : choice === 'light' ? 'themeLight' : 'themeDark']))))));
 }
