@@ -66,6 +66,7 @@ export const playCopy = {
   toolPour: { fr: 'Verser', en: 'Pour' },
   toolMatter: { fr: 'Matière', en: 'Matter' },
   toolLayers: { fr: 'Couches', en: 'Layers' },
+  toolSound: { fr: 'Son', en: 'Sound' },
 } as const satisfies Record<string, I18n>;
 
 /** Atelier APIC des expériences jouables (V2-14b). */
@@ -113,6 +114,10 @@ export const liquidWorkshopCopy = {
   layersHeavyBottom: { fr: 'Lourd dessous', en: 'Heavy below' }, // eau salée au-dessous : stable
   layersHint: { fr: 'Posez l’eau salée dessus ou dessous, puis regardez.', en: 'Put the salt water on top or below, then watch.' },
   summaryInk: { fr: 'Encre', en: 'Ink' },
+  soundOn: { fr: 'Son', en: 'Sound' },
+  soundOff: { fr: 'Muet', en: 'Muted' },
+  soundHint: { fr: 'Écoutez les bulles : chacune sonne à sa fréquence de Minnaert, plus aiguë quand elle est petite.', en: 'Listen to the bubbles: each rings at its Minnaert frequency, higher when smaller.' },
+  soundUnavailable: { fr: 'Le son n’est pas disponible dans ce navigateur.', en: 'Sound is not available in this browser.' },
   summaryLight: { fr: 'Lumière', en: 'Light' },
   summaryUnderwater: { fr: 'Sous l’eau', en: 'Under the water' },
   summaryShake: { fr: 'Secousse', en: 'Shake' },

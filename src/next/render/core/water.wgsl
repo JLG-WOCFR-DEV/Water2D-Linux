@@ -34,6 +34,8 @@ struct Frame {
   sunLight: vec4f,    // P6: movable sun, linear colour x intensity; w = 1 when a scene light drives it (0: panorama only)
   dyeOrigin: vec4f,   // P6: solver dye volume (CMY + salt fractions): SI origin xyz, cell size (m)
   dyeDims: vec4f,     // cells per axis, w = 1 when the volume carries pigment or salt (0: water alone)
+  tapModel: mat4x4f,  // P7: model → tank frame of the tap mesh (identity when no tap is placed)
+  tapFlags: vec4f,    // x = 1 when the tap is drawn
   sh: array<vec4f, 9>,
 }
 
@@ -55,10 +57,18 @@ struct Diffuse { pos: vec4f, vel: vec4f } // xyz m, remaining life s; xyz m/s, k
 @group(0) @binding(13) var<storage, read_write> diffuseCursor: atomic<u32>;
 @group(0) @binding(14) var sceneDepth: texture_2d<f32>;
 @group(0) @binding(15) var<storage, read> diffuseRead: array<Diffuse>;
+// P7 audio events: bubbles that reach the surface this frame (position xyz m, radius m), at most POP_CAPACITY per frame.
+@group(0) @binding(18) var<storage, read_write> pops: array<vec4f>;
+@group(0) @binding(19) var<storage, read_write> popCount: atomic<u32>;
+const POP_CAPACITY = 64u;
 // S2 orientations from the solver (apic3d.wgsl Pose): quaternion body frame to world, angular velocity and shape id.
 struct Pose { orientation: vec4f, angular: vec4f, inverseInertia0: vec4f, inverseInertia1: vec4f, inverseInertia2: vec4f }
 @group(0) @binding(16) var<storage, read> poses: array<Pose, 8>;
 @group(0) @binding(17) var dye: texture_3d<f32>; // P6: R, G, B, A = cyan, magenta, yellow, salt fractions at cell centres
+// P7: the tap, rasterised before the composite (linear colour, distance from the eye); the composite shows it wherever
+// it is nearer than the first thing a ray would meet.
+@group(0) @binding(20) var tapColour: texture_2d<f32>;
+@group(0) @binding(21) var tapDepth: texture_2d<f32>;
 fn quatRotate(q: vec4f, v: vec3f) -> vec3f { let t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
 // Body-frame point (radius units) of world point p for body i.
 fn bodyLocal(i: u32, p: vec3f) -> vec3f {
@@ -562,7 +572,8 @@ fn opaqueDepth(eye: vec3f, direction: vec3f) -> f32 {
 }
 @fragment
 fn compositeFs(@builtin(position) fragment: vec4f) -> CompositeOut {
-  let depthOut = opaqueDepth(F.eye.xyz, cameraDirection(fragment.xy));
+  var depthOut = opaqueDepth(F.eye.xyz, cameraDirection(fragment.xy));
+  if (F.tapFlags.x > 0.5) { depthOut = min(depthOut, textureLoad(tapDepth, vec2i(fragment.xy), 0).x); } // sprites hide behind the tap
   return CompositeOut(compositeColour(fragment), depthOut);
 }
 fn cameraDirection(pixel: vec2f) -> vec3f {
@@ -579,6 +590,11 @@ fn compositeColour(fragment: vec4f) -> vec4f {
   // P6: the eye inside the tank (diving): the interior trace starts at the eye, in water or in the air above it.
   if (all(eye > F.tankMin.xyz) && all(eye < F.tankMax.xyz)) { return vec4f(traceInterior(eye, direction, wet(eye)), 1.0); }
   let outer = boxHit(eye, direction, outerLo(), outerHi());
+  if (F.tapFlags.x > 0.5) {
+    let tapAt = textureLoad(tapDepth, vec2i(fragment.xy), 0).x;
+    let first = select(opaqueDepth(eye, direction), outer.x, outer.x > 0.0 && outer.x < outer.y);
+    if (tapAt < first) { return vec4f(textureLoad(tapColour, vec2i(fragment.xy), 0).rgb, 1.0); }
+  }
   if (outer.x > 0.0 && outer.x < outer.y) {
     let point = eye + direction * outer.x;
     let flat = faceNormal(point, outerLo(), outerHi());
@@ -656,7 +672,11 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let up = upAxis();
   var kind = d.vel.w;
   if (rho < 0.3) {
-    if (kind == 2.0) { kind = 1.0; d.pos.w = min(d.pos.w, 1.5); }
+    if (kind == 2.0) {
+      kind = 1.0; d.pos.w = min(d.pos.w, 1.5);
+      let slot = atomicAdd(&popCount, 1u);
+      if (slot < POP_CAPACITY) { pops[slot] = vec4f(p, 0.0016 * (0.7 + 0.6 * hash1(id.x * 31u))); } // the drawn bubble's radius
+    }
     if (kind == 1.0 && rho < 0.05) { kind = 0.0; }
     if (kind == 0.0) { v = (v + F.gravity.xyz * dt) * (1.0 - 0.4 * dt); }
     else { v = mix(v, fluidVelocity(p), 1.0 - exp(-6.0 * dt)); }
@@ -748,4 +768,31 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   var alpha = in.style.y * clamp(1.6 * fresnel + 0.12 + highlight, 0.0, 0.95);
   if (kind == 2.0) { alpha = in.style.y * smoothstep(0.45, 0.95, r2) * 0.8; colour = vec3f(1.0) * diffuseLight(upAxis()) * 1.3; }
   return vec4f(colour, alpha);
+}
+
+// ---------- P7: the tap, a rasterised PBR mesh (factor materials from Blender) ----------
+struct TapVertex { @location(0) position: vec3f, @location(1) normal: vec3f, @location(2) colour: vec3f, @location(3) metallic: f32, @location(4) roughness: f32 }
+struct TapOut { @builtin(position) clip: vec4f, @location(0) world: vec3f, @location(1) normal: vec3f, @location(2) colour: vec3f, @location(3) metallic: f32, @location(4) roughness: f32 }
+struct TapFragment { @location(0) colour: vec4f, @location(1) depth: f32 }
+@vertex
+fn tapVs(in: TapVertex) -> TapOut {
+  let world = (F.tapModel * vec4f(in.position, 1.0)).xyz;
+  var out: TapOut;
+  out.clip = F.proj * (F.view * vec4f(world, 1.0));
+  out.world = world;
+  out.normal = normalize((F.tapModel * vec4f(in.normal, 0.0)).xyz);
+  out.colour = in.colour; out.metallic = in.metallic; out.roughness = in.roughness;
+  return out;
+}
+@fragment
+fn tapFs(in: TapOut) -> TapFragment {
+  let n = normalize(in.normal);
+  let view = normalize(F.eye.xyz - in.world);
+  let facing = select(n, -n, dot(n, view) < 0.0);
+  let f0 = mix(vec3f(0.04), in.colour, in.metallic);
+  let fresnel = f0 + (1.0 - f0) * pow(1.0 - clamp(dot(facing, view), 0.0, 1.0), 5.0);
+  // Rough metal: the mirror reflection is mixed with the irradiance; no blurred panorama here.
+  let reflection = mix(environmentRadiance(reflect(-view, facing)), diffuseLight(facing), in.roughness * in.roughness);
+  let colour = in.colour * (1.0 - in.metallic) * diffuseLight(facing) * (1.0 - fresnel) + reflection * fresnel;
+  return TapFragment(vec4f(colour, 1.0), distance(F.eye.xyz, in.world));
 }

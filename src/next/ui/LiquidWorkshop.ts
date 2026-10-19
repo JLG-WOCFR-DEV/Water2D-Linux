@@ -11,6 +11,7 @@ import solidsDocument from '../content/solids.json';
 import { BodyInspector, bodyListLabel, bodyName } from './BodyInspector';
 export { selectionView } from './BodyInspector';
 import { calloutPlacement, easeToward } from './callout';
+import { BubbleSound } from './bubbleSound';
 import { Loading } from './Loading';
 import { TimeBar } from './TimeBar';
 import { inspectorCopy, liquidWorkshopCopy } from './copy';
@@ -58,7 +59,7 @@ const spinPresetOf = (omega: number | undefined): SpinPresetId => SPIN_PRESETS.r
   Math.abs(preset.radiansPerSecond - (omega ?? 0)) < Math.abs(best.radiansPerSecond - (omega ?? 0)) ? preset : best).id;
 export type SpinPresetId = typeof SPIN_PRESETS[number]['id'];
 
-export type LiquidWorkshopTool = 'stir' | 'grab' | 'orbit' | 'ball' | 'waves' | 'gravity' | 'shake' | 'spin' | 'light' | 'dive' | 'matter' | 'layers' | 'pause' | 'rate';
+export type LiquidWorkshopTool = 'stir' | 'grab' | 'orbit' | 'ball' | 'waves' | 'gravity' | 'shake' | 'spin' | 'light' | 'dive' | 'matter' | 'layers' | 'sound' | 'pause' | 'rate';
 /** P6 ink: a tap on the water drops this much pigment in a 3 cm sphere, 2 cm under the picked surface point. */
 export const INK_DROP = { radiusMetres: 0.03, amount: 0.6, depthMetres: 0.02 } as const;
 export type Pigment = 'cyan' | 'magenta' | 'yellow';
@@ -114,7 +115,7 @@ const SOLIDS = solidsDocument.solids as readonly SolidDef[];
 const CALLOUT_RESERVE = { top: 72, bottom: 88 } as const;
 const OBJECT_TARGET_MIN = 36;
 const TOOL_HINTS = { stir: 'stirHint', grab: 'grabHint', orbit: 'orbitHint', ball: 'ballHint', waves: 'waveHint',
-  gravity: 'gravityHint', shake: 'shakeHint', spin: 'spinHint', light: 'lightHint', dive: 'diveHint', matter: 'inkHint', layers: 'layersHint', pause: 'pauseHint', rate: 'speedHint' } as const satisfies Record<LiquidWorkshopTool, keyof typeof liquidWorkshopCopy>;
+  gravity: 'gravityHint', shake: 'shakeHint', spin: 'spinHint', light: 'lightHint', dive: 'diveHint', matter: 'inkHint', layers: 'layersHint', sound: 'soundHint', pause: 'pauseHint', rate: 'speedHint' } as const satisfies Record<LiquidWorkshopTool, keyof typeof liquidWorkshopCopy>;
 
 export function workshopHint(tool: LiquidWorkshopTool): I18n { return liquidWorkshopCopy[TOOL_HINTS[tool]]; }
 
@@ -137,6 +138,7 @@ export function visibleTools(capabilities: readonly LiquidCapability[], tools: r
   if (tools.includes('dive') && capabilities.includes('underwater')) visible.push('dive');
   if (tools.includes('matter') && capabilities.includes('dye')) visible.push('matter');
   if (tools.includes('layers') && capabilities.includes('salinity')) visible.push('layers');
+  if (tools.includes('sound') && capabilities.includes('audio-events')) visible.push('sound');
   visible.push('pause', 'rate');
   return visible;
 }
@@ -208,6 +210,10 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
   const [heavyOnTop, setHeavyOnTop] = useState(authoredHeavyOnTop);
   const scene = useMemo(() => heavyOnTop === authoredHeavyOnTop ? authoredScene : layeredScene(authoredScene, heavyOnTop), [authoredScene, heavyOnTop, authoredHeavyOnTop]);
   const [pigment, setPigment] = useState<Pigment>('cyan');
+  // P7 sound: one synth per workshop, started from the button (browsers need a gesture), silenced on leaving.
+  const sound = useRef<BubbleSound | null>(null);
+  const [soundOn, setSoundOn] = useState(false);
+  useEffect(() => () => { sound.current?.dispose(); sound.current = null; }, []);
   const canvas = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<LiquidRuntime | null>(null);
   const activePointers = useRef(new Map<number, PointerTool>());
@@ -319,6 +325,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
     return () => cancelAnimationFrame(frame);
   }, [runtime]);
 
+  // P7: experiences that pour show the tap on the back rim (the pour control itself needs the `pour` runtime).
+  useEffect(() => { runtime?.setTap(tools.includes('pour') || (import.meta.env.DEV && new URLSearchParams(location.search).has('tap')) ? 0.5 : null); }, [runtime, tools]);
   // G7: the renderer draws a rim on the selected object (an id still being added is ignored until it exists).
   useEffect(() => {
     if (runtime && status?.phase === 'ready') runtime.setSelection(selectedId && status.bodies.some(body => body.id === selectedId) ? selectedId : null);
@@ -347,6 +355,14 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
   const chooseLight = (id: LightPresetId) => {
     const preset = LIGHT_PRESETS.find(candidate => candidate.id === id)!;
     if (runtimeRef.current?.setLight({ sun: preset.sun, spot: null }).ok) setLight(id);
+  };
+  const toggleSound = async () => {
+    const instance = runtimeRef.current;
+    if (!instance) return;
+    if (soundOn) { await sound.current?.disable(); setSoundOn(false); return; }
+    sound.current ??= new BubbleSound();
+    const ok = await sound.current.enable(listener => instance.onEvents(listener));
+    if (ok) setSoundOn(true); else notify(text(liquidWorkshopCopy.soundUnavailable));
   };
   const toggleDive = () => { const next = !underwater; runtimeRef.current?.setUnderwater(next); setUnderwater(next); };
   const chooseSpin = (id: SpinPresetId) => {
@@ -579,6 +595,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
         visible.includes('layers') && h('button', { type: 'button', 'aria-pressed': heavyOnTop, title: text(liquidWorkshopCopy.layersHint), disabled: !ready,
           onClick: () => { setHeavyOnTop(value => !value); setSelectedId(null); setPending(null); } },
           h(Icon, { name: 'gravity' }), h('span', { class: 'ui-tool-label' }, text(heavyOnTop ? liquidWorkshopCopy.layersHeavyTop : liquidWorkshopCopy.layersHeavyBottom))),
+        visible.includes('sound') && h('button', { type: 'button', 'aria-pressed': soundOn, title: text(liquidWorkshopCopy.soundHint), disabled: !ready, onClick: () => { void toggleSound(); } },
+          h(Icon, { name: soundOn ? 'sound' : 'muted' }), h('span', { class: 'ui-tool-label' }, text(soundOn ? liquidWorkshopCopy.soundOn : liquidWorkshopCopy.soundOff))),
         visible.includes('dive') && h('button', { type: 'button', 'aria-pressed': underwater, 'aria-label': text(underwater ? liquidWorkshopCopy.surface : liquidWorkshopCopy.dive),
           title: text(liquidWorkshopCopy.diveHint), disabled: !ready, onClick: toggleDive },
           h(Icon, { name: 'dive' }), h('span', { class: 'ui-tool-label' }, text(underwater ? liquidWorkshopCopy.surface : liquidWorkshopCopy.dive))),

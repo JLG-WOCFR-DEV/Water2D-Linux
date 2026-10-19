@@ -160,3 +160,12 @@ describe('P6 layered scenes', async () => {
     expect(layeredScene(T1_SCENES.calme, false)).toBe(T1_SCENES.calme);
   });
 });
+
+describe('P7 bubble sound', async () => {
+  const { minnaertHz } = await import('../src/next/ui/bubbleSound');
+  it('rings a 1 mm bubble near 3.3 kHz and a 3 mm one an octave and a half lower', () => {
+    expect(minnaertHz(0.001)).toBeCloseTo(3260, -1);
+    expect(minnaertHz(0.003)).toBeCloseTo(1087, -1);
+    expect(Number.isFinite(minnaertHz(0))).toBe(true);
+  });
+});

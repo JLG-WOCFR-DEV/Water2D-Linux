@@ -6,6 +6,7 @@ import { invert, multiply, transformPoint, type Mat4, type V3 } from './math';
 import { DEFAULT_SCENE } from './scene/environment';
 import { decodeRgbe, irradianceSh, toRgbaHalf } from './environment/hdr';
 import { loadBakedBodies } from './bodies/visuals';
+import { loadTapMesh, TAP_VERTEX_FLOATS, type TapMesh, type TapPlacement } from './tap/Tap';
 
 /**
  * Water look presets. `clear` uses pure-water absorption (Pope & Fry 1997): almost colourless at tank scale,
@@ -27,10 +28,12 @@ const TABLE_URL = new URL('./environment/assets/table_albedo.jpg', import.meta.u
 const TABLE_HALF_SIZE: readonly [number, number] = [0.8, 0.45];
 /** Visual choices, uncalibrated: panorama exposure, contact shadow, caustic gain, iso-level of the normalized density. */
 const LOOK = { exposure: 1.0, contactShadow: 0.35, caustic: 0.35, iso: 0.5, sun: [0.15, 0.85, -0.5] as V3 } as const;
-const FRAME_FLOATS = 64 + 22 * 4 + 9 * 4;
+const FRAME_FLOATS = 64 + 22 * 4 + 16 + 4 + 9 * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
+/** Bubble pops reported per frame at most (water.wgsl POP_CAPACITY). */
+const POP_CAPACITY = 64;
 /**
  * G7 finishing, visual choices: the scene is rendered in linear HDR, then a light bloom picks up only the highlights
  * above `threshold` (sun glints on water and glass), and AgX tone maps (ACES fit kept for comparison).
@@ -67,15 +70,23 @@ export class WaterRenderer {
   tankMotion: { offsetMetres: V3; angleRadians: number } = { offsetMetres: [0, 0, 0], angleRadians: 0 };
   /** P6: a movable sun (linear colour × intensity) on top of the panorama; null keeps the panorama's light alone. */
   sunLight: V3 | null = null;
+  /** P7: the tap on the back rim, or none. */
+  tap: TapPlacement | null = null;
+  private tapTargets: { width: number; height: number; colour: GPUTexture; depth: GPUTexture; zBuffer: GPUTexture } | null = null;
   /** P6: the solver's pigment and salt volume (ApicSim3d.dyeView) while it carries matter; null keeps plain water. */
   dye: { view: GPUTextureView; dims: readonly [number, number, number]; originMetres: V3; dxMetres: number } | null = null;
   private readonly noDye: GPUTexture;
+  /** P7 audio events: bubbles popping at the surface, read back a frame or two later. */
+  private readonly pops: GPUBuffer;
+  private readonly popCount: GPUBuffer;
+  private readonly popStaging: GPUBuffer;
+  private popPending = false;
   private targets: { width: number; height: number; hdr: GPUTexture; levels: GPUTexture[]; uniforms: GPUBuffer[] } | null = null;
 
   private constructor(private readonly device: GPUDevice, private readonly pipelines: { splat: GPUComputePipeline; resolve: GPUComputePipeline;
     emit: GPUComputePipeline; update: GPUComputePipeline; composite: GPURenderPipeline; capture: GPURenderPipeline;
     droplets: GPURenderPipeline; diffuse: GPURenderPipeline; prefilter: GPURenderPipeline; downsample: GPURenderPipeline; upsample: GPURenderPipeline;
-    finish: GPURenderPipeline; finishCapture: GPURenderPipeline }, private readonly environment: Environment, private readonly table: { texture: GPUTexture; loaded: boolean },
+    finish: GPURenderPipeline; finishCapture: GPURenderPipeline; tap: GPURenderPipeline }, private readonly environment: Environment, private readonly tapMesh: TapMesh, private readonly table: { texture: GPUTexture; loaded: boolean },
     private readonly shapes: BodyShapes) {
     this.frame = device.createBuffer({ label: 'water frame', size: FRAME_FLOATS * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.emptyBodies = device.createBuffer({ label: 'water no bodies', size: 8 * 80, usage: GPUBufferUsage.STORAGE });
@@ -85,6 +96,9 @@ export class WaterRenderer {
     this.sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'repeat', addressModeV: 'clamp-to-edge', addressModeW: 'clamp-to-edge' });
     this.clampSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
     this.noDye = device.createTexture({ label: 'water no dye', dimension: '3d', size: [1, 1, 1], format: 'rgba16float', usage: GPUTextureUsage.TEXTURE_BINDING });
+    this.pops = device.createBuffer({ label: 'water bubble pops', size: POP_CAPACITY * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    this.popCount = device.createBuffer({ label: 'water bubble pop count', size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
+    this.popStaging = device.createBuffer({ label: 'water bubble pops staging', size: 16 + POP_CAPACITY * 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
   }
 
   static async create(device: GPUDevice, format: GPUTextureFormat): Promise<WaterRenderer> {
@@ -106,12 +120,18 @@ export class WaterRenderer {
     const post = (entryPoint: string, target: GPUTextureFormat, blendState?: GPUBlendState) => device.createRenderPipelineAsync({ label: `water post ${entryPoint} ${target}`,
       layout: 'auto', vertex: { module: postModule, entryPoint: 'fullscreenVs' }, fragment: { module: postModule, entryPoint, targets: [{ format: target, blend: blendState }] },
       primitive: { topology: 'triangle-list' } });
-    const [splat, resolve, emit, update, composite, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, environment, table, shapes] = await Promise.all([
+    const tapPipeline = device.createRenderPipelineAsync({ label: 'water tap', layout: 'auto',
+      vertex: { module, entryPoint: 'tapVs', buffers: [{ arrayStride: TAP_VERTEX_FLOATS * 4, attributes: [
+        { shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'float32x3' }, { shaderLocation: 2, offset: 24, format: 'float32x3' },
+        { shaderLocation: 3, offset: 36, format: 'float32' }, { shaderLocation: 4, offset: 40, format: 'float32' }] }] },
+      fragment: { module, entryPoint: 'tapFs', targets: [{ format: HDR_FORMAT }, { format: 'r32float' }] },
+      primitive: { topology: 'triangle-list', cullMode: 'none' }, depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' } });
+    const [splat, resolve, emit, update, composite, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, environment, table, shapes, tapMesh] = await Promise.all([
       compute('splat'), compute('resolve'), compute('emitDiffuse'), compute('updateDiffuse'), fullscreen(HDR_FORMAT), sprites('dropletVs', HDR_FORMAT), sprites('diffuseVs', HDR_FORMAT),
-      post('prefilterFs', HDR_FORMAT), post('downsampleFs', HDR_FORMAT), post('upsampleFs', HDR_FORMAT, additive), post('finishFs', format), post('finishFs', 'rgba8unorm'),
-      loadEnvironment(device), loadTable(device), loadBodyShapes(device)]);
-    return new WaterRenderer(device, { splat, resolve, emit, update, composite, capture: composite, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture },
-      environment, table, shapes);
+      post('prefilterFs', HDR_FORMAT), post('downsampleFs', HDR_FORMAT), post('upsampleFs', HDR_FORMAT, additive), post('finishFs', format), post('finishFs', 'rgba8unorm'), tapPipeline,
+      loadEnvironment(device), loadTable(device), loadBodyShapes(device), loadTapMesh(device)]);
+    return new WaterRenderer(device, { splat, resolve, emit, update, composite, capture: composite, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap },
+      environment, tapMesh, table, shapes);
   }
 
   /** Density volume over the tank interior plus a margin, one voxel per solver cell. */
@@ -159,7 +179,10 @@ export class WaterRenderer {
       this.dye ? [...this.dye.dims, 1] : [1, 1, 1, 0],
     ];
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
-    data.set(this.environment.sh, 64 + 4 * rows.length);
+    const tapAt = 64 + 4 * rows.length, drawTap = this.tap !== null && this.tapMesh.loaded;
+    data.set(drawTap ? this.tap!.model : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], tapAt);
+    data.set([drawTap ? 1 : 0, 0, 0, 0], tapAt + 16);
+    data.set(this.environment.sh, tapAt + 20);
     this.device.queue.writeBuffer(this.frame, 0, data);
   }
 
@@ -187,11 +210,29 @@ export class WaterRenderer {
         [11, this.clampSampler], [12, { buffer: this.diffuse }], [13, { buffer: this.diffuseCursor }]]));
       compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
       compute.setPipeline(this.pipelines.update);
-      compute.setBindGroup(0, group(this.pipelines.update, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [11, this.clampSampler], [12, { buffer: this.diffuse }]]));
+      compute.setBindGroup(0, group(this.pipelines.update, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [11, this.clampSampler], [12, { buffer: this.diffuse }],
+        [18, { buffer: this.pops }], [19, { buffer: this.popCount }]]));
       compute.dispatchWorkgroups(Math.ceil(DIFFUSE_CAPACITY / 64));
     }
     compute.end();
+    if (this.stepSeconds > 0 && !this.popPending && this.popStaging.mapState === 'unmapped') {
+      encoder.copyBufferToBuffer(this.popCount, 0, this.popStaging, 0, 16);
+      encoder.copyBufferToBuffer(this.pops, 0, this.popStaging, 16, POP_CAPACITY * 16);
+      encoder.clearBuffer(this.popCount);
+      this.popPending = true;
+    }
     const targets = this.ensureTargets(width, height), hdr = targets.hdr.createView();
+    const tapTargets = this.ensureTapTargets(width, height), drawTap = this.tap !== null && this.tapMesh.loaded;
+    if (drawTap) {
+      const tapPass = encoder.beginRenderPass({ label: 'water tap',
+        colorAttachments: [{ view: tapTargets.colour.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store' },
+          { view: tapTargets.depth.createView(), clearValue: [1e6, 0, 0, 0], loadOp: 'clear', storeOp: 'store' }],
+        depthStencilAttachment: { view: tapTargets.zBuffer.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } });
+      tapPass.setPipeline(this.pipelines.tap);
+      tapPass.setBindGroup(0, group(this.pipelines.tap, [[0, { buffer: this.frame }], [5, this.sampler], [6, this.environment.texture.createView()]]));
+      tapPass.setVertexBuffer(0, this.tapMesh.vertices);
+      tapPass.draw(this.tapMesh.count); tapPass.end();
+    }
     const pass = encoder.beginRenderPass({ label: 'water composite',
       colorAttachments: [{ view: hdr, clearValue: [0, 0, 0, 1], loadOp: 'clear', storeOp: 'store' },
         { view: depth.createView(), clearValue: [1e6, 0, 0, 0], loadOp: 'clear', storeOp: 'store' }] });
@@ -200,7 +241,8 @@ export class WaterRenderer {
     pass.setBindGroup(0, group(pipeline, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [5, this.sampler],
       [6, this.environment.texture.createView()], [7, this.table.texture.createView()], [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
       [9, this.shapes.distance.createView()], [10, this.shapes.material.createView()], [11, this.clampSampler],
-      [16, { buffer: bodies?.poses ?? this.emptyPoses }], [17, this.dye?.view ?? this.noDye.createView()]]));
+      [16, { buffer: bodies?.poses ?? this.emptyPoses }], [17, this.dye?.view ?? this.noDye.createView()],
+      [20, tapTargets.colour.createView()], [21, tapTargets.depth.createView()]]));
     pass.draw(3); pass.end();
     const sprites = encoder.beginRenderPass({ label: 'water splashes', colorAttachments: [{ view: hdr, loadOp: 'load', storeOp: 'store' }] });
     const droplets = this.pipelines.droplets;
@@ -255,6 +297,30 @@ export class WaterRenderer {
     return this.targets;
   }
 
+  /**
+   * Bubbles that popped at the surface since the previous read (position m, radius m); empty while a read is in
+   * flight or nothing popped. Call after the frame's submit.
+   */
+  async readPops(): Promise<{ positionMetres: V3; radiusMetres: number }[]> {
+    if (!this.popPending) return [];
+    await this.popStaging.mapAsync(GPUMapMode.READ);
+    const bytes = this.popStaging.getMappedRange().slice(0), count = Math.min(new Uint32Array(bytes, 0, 1)[0], POP_CAPACITY), data = new Float32Array(bytes, 16);
+    this.popStaging.unmap(); this.popPending = false;
+    return Array.from({ length: count }, (_, i) => ({ positionMetres: [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]] as V3, radiusMetres: data[i * 4 + 3] }));
+  }
+
+  private ensureTapTargets(width: number, height: number): NonNullable<WaterRenderer['tapTargets']> {
+    const current = this.tapTargets;
+    if (current && current.width === width && current.height === height) return current;
+    current?.colour.destroy(); current?.depth.destroy(); current?.zBuffer.destroy();
+    const usage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
+    this.tapTargets = { width, height,
+      colour: this.device.createTexture({ label: 'tap colour', size: [width, height], format: HDR_FORMAT, usage }),
+      depth: this.device.createTexture({ label: 'tap distance', size: [width, height], format: 'r32float', usage }),
+      zBuffer: this.device.createTexture({ label: 'tap z', size: [width, height], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT }) };
+    return this.tapTargets;
+  }
+
   private ensureDepth(width: number, height: number): GPUTexture {
     if (this.sceneDepth && this.sceneDepth.width === width && this.sceneDepth.height === height) return this.sceneDepth;
     this.sceneDepth?.destroy();
@@ -266,7 +332,8 @@ export class WaterRenderer {
   dispose(): void {
     this.volume?.accumulator.destroy(); this.volume?.texture.destroy(); this.volume = null;
     this.targets?.hdr.destroy(); this.targets?.levels.forEach(level => level.destroy()); this.targets?.uniforms.forEach(buffer => buffer.destroy()); this.targets = null;
-    this.frame.destroy(); this.emptyBodies.destroy(); this.emptyPoses.destroy(); this.noDye.destroy(); this.environment.texture.destroy(); this.table.texture.destroy();
+    this.tapTargets?.colour.destroy(); this.tapTargets?.depth.destroy(); this.tapTargets?.zBuffer.destroy(); this.tapTargets = null; this.tapMesh.vertices.destroy();
+    this.frame.destroy(); this.emptyBodies.destroy(); this.emptyPoses.destroy(); this.noDye.destroy(); this.pops.destroy(); this.popCount.destroy(); this.popStaging.destroy(); this.environment.texture.destroy(); this.table.texture.destroy();
     this.shapes.distance.destroy(); this.shapes.material.destroy();
     this.diffuse.destroy(); this.diffuseCursor.destroy(); this.sceneDepth?.destroy();
   }

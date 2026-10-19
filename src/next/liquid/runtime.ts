@@ -5,6 +5,7 @@ import type { GravityField, SceneDoc4 } from '../scene-v2/types';
 import { OrbitCamera, invert, multiply, transformPoint, type Mat4, type V3 } from '../render/core/math';
 import { apparentCss } from './apparentPosition';
 import { WaterRenderer, tankToRoom, type WaterLook } from '../render/core/WaterRenderer';
+import { tapPlacement } from '../render/core/tap/Tap';
 import {
   DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, checkFields, checkLight, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
   type FieldSpec, type ShakeSpec, type LightSpec, type PourRequest, type DyeRequest, type LiquidEvent,
@@ -23,7 +24,7 @@ import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { pickSurfaceOrFloor, textureCopyLayout, unpackHeights, unpackRgba, type HeightSnapshot } from './capture';
 
 /** Capabilities of the APIC runtime today; rewind arrives with V2-21. Spheres only for bodies (V2-12). */
-export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity'];
+export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity', 'diffuse', 'audio-events'];
 const BODY_POLL_MS = 120;
 /** Water refractive index of the renderer (water.wgsl WATER_IOR), for anchoring on submerged objects. */
 const WATER_IOR = 1.333;
@@ -135,6 +136,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       renderer.splashes = new URLSearchParams(location.search).get('splashes') !== '0'; // measurement and comparison switch
       if (new URLSearchParams(location.search).get('tone') === 'aces') renderer.toneMapping = 'aces'; // G7 comparison switch
       if (this.lightSpec !== DEFAULT_LIGHT) applyLight(renderer, this.lightSpec);
+      if (this.tapFraction !== null) this.setTap(this.tapFraction);
       this.setProgress({ stage: 'first-frame', fraction: 0.75 });
       this.renderFrame(0);
       await device.queue.onSubmittedWorkDone();
@@ -223,6 +225,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.renderFrame(quanta);
     if (quanta) this.publish({ tick: this.sim.completedTicks, simSeconds: this.sim.completedTicks * QUANTUM_SECONDS });
     if (!this.polling && now - this.lastPoll > BODY_POLL_MS) void this.pollBodies(now);
+    void this.pollPops();
     this.frameHandle = requestAnimationFrame(next => this.loop(next));
   }
 
@@ -398,6 +401,15 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.camera.dive(on ? [(tank.min[0] + tank.max[0]) / 2, tank.min[1] + 0.45 * (level - tank.min[1]), (tank.min[2] + tank.max[2]) / 2] : null, tank.min[1] + 0.012);
   }
   get underwater(): boolean { return this.camera.underwater; }
+  /** P7: places the tap on the back rim at a fraction of the width, or removes it; presentation only until `pour`. */
+  setTap(fraction: number | null): void {
+    this.tapFraction = fraction;
+    if (this.renderer) this.renderer.tap = fraction === null ? null : tapPlacement(this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, fraction);
+    // The spout stands above the rim: the default framing looks a little higher so the tap is in view.
+    const tank = this.options.scene.tank.bounds, raised = (tank.min[1] + tank.max[1]) / 2 + 0.02;
+    if (fraction !== null && this.camera.target[1] < raised) this.camera.target = [this.camera.target[0], raised, this.camera.target[2]];
+  }
+  private tapFraction: number | null = null;
   async captureImage(): Promise<Result<Blob>> {
     const ready = this.ready();
     if (!ready.ok) return ready;
@@ -441,7 +453,24 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
   /** Solver-owned CMY + salt volume for the renderer; origin and dx use SI metres. */
   dyeView() { return this.sim?.dyeView() ?? null; }
-  onEvents(_listener: (events: readonly LiquidEvent[]) => void): () => void { return () => {}; } // Silent until M21.
+  /** P7: bubbles popping at the surface (from the diffuse particles, so simulated-time paced); one batch per frame at most. */
+  onEvents(listener: (events: readonly LiquidEvent[]) => void): () => void {
+    this.eventListeners.add(listener);
+    return () => { this.eventListeners.delete(listener); };
+  }
+  private readonly eventListeners = new Set<(events: readonly LiquidEvent[]) => void>();
+  private pollingPops = false;
+  private async pollPops(): Promise<void> {
+    const renderer = this.renderer, sim = this.sim;
+    if (!renderer || !sim || this.pollingPops || !this.eventListeners.size) return;
+    this.pollingPops = true;
+    try {
+      const pops = await renderer.readPops();
+      if (this.disposed || !pops.length) return;
+      const tick = sim.completedTicks, events: LiquidEvent[] = pops.map(pop => ({ kind: 'bubble', tick, radiusMetres: pop.radiusMetres, positionMetres: pop.positionMetres }));
+      for (const listener of this.eventListeners) listener(events);
+    } catch { /* device lost: reported by the device listener */ } finally { this.pollingPops = false; }
+  }
   evaluate(_objective: ObjectiveSpec): Result<ObjectiveReading> { return refusal('unsupported', 'GPU objectives arrive with the implementation of M23'); }
   subscribeObjective(_objective: ObjectiveSpec, _listener: (reading: ObjectiveReading) => void): () => void { return () => {}; }
   acquireGrid(_view: GridField): Result<GridView> { return refusal('unsupported', 'GPU grid views arrive with the implementation of M23'); }

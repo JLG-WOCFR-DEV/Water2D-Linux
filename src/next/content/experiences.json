@@ -597,9 +597,12 @@
         "fr": "Faites de la mousse : les bulles chantent en montant.",
         "en": "Make foam: the bubbles sing as they rise."
       },
-      "scene": null,
+      "scene": "ecume-bulles",
       "tools": [
-        "stir"
+        "sound",
+        "stir",
+        "waves",
+        "orbit"
       ],
       "requires": [
         "diffuse",
