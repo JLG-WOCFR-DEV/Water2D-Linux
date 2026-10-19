@@ -1,0 +1,150 @@
+import shader from './materials.wgsl?raw';
+import type { SceneDoc4 } from '../../scene-v2/types';
+import type { LiquidEvent, PourRequest } from '../api';
+import { toCells, type ApicLayout } from './layout';
+import { MATERIALS, MATERIAL_IDS, materialCode, particleCapacity, particleLitres, PourClock, seedMaterialCodes } from './materials';
+import type { DyeVolumeView } from './MatterTransport';
+
+const EMISSION_BYTES = 48;
+const MAX_BATCH = 8192;
+export class MaterialSystem {
+  timings: ((label: string) => GPUComputePassTimestampWrites | undefined) | undefined;
+  readonly capacity: number;
+  readonly codes: GPUBuffer;
+  readonly grid: GPUBuffer;
+  readonly clock: PourClock;
+  population = false;
+  physics = false;
+  private honey = false;
+  private readonly params: GPUBuffer;
+  private readonly sums: GPUBuffer;
+  private readonly overflow: GPUBuffer;
+  private readonly emission: GPUBuffer;
+  private readonly uploads: GPUBuffer;
+  private readonly texture: GPUTexture;
+  private readonly textureView: GPUTextureView;
+  private readonly visc: [GPUBuffer, GPUBuffer, GPUBuffer];
+  private readonly pipelines = new Map<string, GPUComputePipeline>();
+  private readonly groups = new Map<string, GPUBindGroup>();
+  private overflowCounts = new Uint32Array(4);
+  private activePopulation: number;
+  private readonly events: LiquidEvent[] = [];
+  readonly openTop: boolean;
+  constructor(private readonly device: GPUDevice, readonly layout: ApicLayout, scene: SceneDoc4, seed: Float32Array, tierCount: number, dt: number, faceBytes: number) {
+    this.capacity = particleCapacity(seed.length / 3, tierCount);
+    this.clock = new PourClock(this.capacity, layout.dxMetres, seed.length / 3);
+    this.activePopulation = seed.length / 3;
+    this.openTop = scene.world.tankTopBoundary === 'open' && scene.world.overflow === true;
+    const codes = seedMaterialCodes(scene, layout, seed, this.capacity);
+    this.physics = codes.some(c => c >= 3); this.population = this.physics || this.openTop;
+    this.honey = codes.some(c => c === 3);
+    const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST;
+    const make = (label: string, size: number, usage = storage) => device.createBuffer({ label, size, usage });
+    const cells = layout.dims.reduce((a, b) => a * b);
+    this.codes = make('particle material / activity', codes.byteLength); device.queue.writeBuffer(this.codes, 0, codes);
+    this.grid = make('material density, nu, mass', cells * 16);
+    this.sums = make('integer material populations and salt', cells * 24);
+    this.overflow = make('overflow and active population counts', 32);
+    device.queue.writeBuffer(this.overflow, 0, new Uint32Array([0, 0, 0, 0, this.activePopulation, 0, 0, 0]));
+    this.emission = make('emission command', EMISSION_BYTES, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
+    this.uploads = make('emission commands by tick', MAX_BATCH * EMISSION_BYTES, GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST);
+    this.params = make('material params', 112, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
+    const data = new ArrayBuffer(112); new Uint32Array(data).set([...layout.dims, this.capacity]);
+    new Float32Array(data).set([...layout.hi, 0.001, dt / layout.dxMetres ** 2, 0, 0, 0, ...MATERIALS.flatMap(m => [m.density, m.viscosity, 0, 0])], 4);
+    device.queue.writeBuffer(this.params, 0, data);
+    this.texture = device.createTexture({ label: 'material mass fractions oil honey salt', dimension: '3d', size: [...layout.dims], format: 'rgba16float',
+      usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC });
+    this.textureView = this.texture.createView();
+    this.visc = [0, 1, 2].map(i => make(`viscous velocity ${i}`, faceBytes)) as [GPUBuffer, GPUBuffer, GPUBuffer];
+  }
+  async compile(particles: GPUBuffer, faceVelocity: GPUBuffer, faceWeight: GPUBuffer, cellType: GPUBuffer): Promise<void> {
+    const module = this.device.createShaderModule({ label: 'APIC materials', code: shader });
+    const errors = (await module.getCompilationInfo()).messages.filter(m => m.type === 'error');
+    if (errors.length) throw new Error(errors.map(m => `${m.lineNum}: ${m.message}`).join('\n'));
+    const resources: Record<number, GPUBindingResource> = { 0: { buffer: this.params }, 1: { buffer: particles }, 2: { buffer: this.codes }, 3: { buffer: this.sums },
+      4: { buffer: this.grid }, 5: this.textureView, 6: { buffer: this.overflow }, 7: { buffer: this.emission } };
+    for (const [entry, bindings] of [['emit', [1, 2, 6, 7]], ['removeOverflow', [0, 1, 2, 6]], ['scatterMaterials', [0, 1, 2, 3]], ['resolveMaterials', [0, 3, 4, 5]]] as const) {
+      const pipeline = await this.device.createComputePipelineAsync({ label: entry, layout: 'auto', compute: { module, entryPoint: entry } });
+      this.pipelines.set(entry, pipeline);
+      this.groups.set(entry, this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: bindings.map(binding => ({ binding, resource: resources[binding] })) }));
+    }
+    const pipeline = await this.device.createComputePipelineAsync({ label: 'implicit viscosity', layout: 'auto', compute: { module, entryPoint: 'viscosity' } });
+    this.pipelines.set('viscosity', pipeline);
+    for (const [key, input, output] of [['visc0', this.visc[0], this.visc[1]], ['visc1', this.visc[1], this.visc[0]], ['viscInit', faceVelocity, this.visc[0]]] as const) {
+      this.groups.set(key, this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: Object.entries({
+        0: { buffer: this.params }, 4: { buffer: this.grid }, 8: { buffer: input }, 9: { buffer: this.visc[2] }, 10: { buffer: output }, 11: { buffer: faceWeight }, 12: { buffer: cellType },
+      }).map(([binding, resource]) => ({ binding: Number(binding), resource })) }));
+    }
+  }
+  private run(encoder: GPUCommandEncoder, entry: string, count: number, group = entry): void {
+    const pass = encoder.beginComputePass({ label: entry, timestampWrites: this.timings?.(`material.${entry}`) }); pass.setPipeline(this.pipelines.get(entry)!); pass.setBindGroup(0, this.groups.get(group)!);
+    pass.dispatchWorkgroups(Math.ceil(count / 64)); pass.end();
+  }
+  start(request: PourRequest, tick: number) {
+    const result = this.clock.start(request, tick, this.layout.tank);
+    if (result.ok) { this.population = true; this.physics ||= materialCode(request.materialId) >= 3 || request.materialId === 'eau-salee'; this.honey ||= request.materialId === 'miel'; }
+    return result;
+  }
+  prepare(tick: number, quanta: number) {
+    if (!this.clock.emitter) return Array<number>(quanta).fill(0);
+    if (quanta > MAX_BATCH) throw new Error('Emission batch exceeds 8192 ticks');
+    const data = new ArrayBuffer(quanta * EMISSION_BYTES), u = new Uint32Array(data), f = new Float32Array(data);
+    const counts: number[] = [];
+    for (let q = 0; q < quanta; q++) {
+      const emission = this.clock.next(tick + q); counts.push(emission?.count ?? 0);
+      if (!emission?.count) continue;
+      const { first, count, emitter } = emission; const p = toCells(this.layout, emitter.positionMetres);
+      // 1 cm of gravitational fall through the nozzle: v = sqrt(2 g h); the tank handles the remaining fall.
+      const speed = Math.sqrt(2 * 9.81 * 0.01), radius = Math.sqrt(emitter.rateLitresPerSecond / 1000 / (Math.PI * speed));
+      u.set([first, count, materialCode(emitter.materialId), 0], q * 12);
+      f.set([...p, radius / this.layout.dxMetres, 0, -speed / this.layout.dxMetres, 0, 0], q * 12 + 4);
+      this.events.push({ kind: 'pour', tick: tick + q + 1, positionMetres: [...emitter.positionMetres], rateLitresPerSecond: count * particleLitres(this.layout.dxMetres) * 120 });
+    }
+    this.device.queue.writeBuffer(this.uploads, 0, data); return counts;
+  }
+  emit(encoder: GPUCommandEncoder, q: number, count: number) { if (!count) return; encoder.copyBufferToBuffer(this.uploads, q * EMISSION_BYTES, this.emission, 0, EMISSION_BYTES); this.run(encoder, 'emit', count); }
+  gather(encoder: GPUCommandEncoder) { encoder.clearBuffer(this.sums); this.run(encoder, 'scatterMaterials', this.capacity); this.run(encoder, 'resolveMaterials', this.grid.size / 16); }
+  removeOverflow(encoder: GPUCommandEncoder) { if (this.openTop) this.run(encoder, 'removeOverflow', this.capacity); }
+  viscosity(encoder: GPUCommandEncoder, velocity: GPUBuffer) {
+    encoder.copyBufferToBuffer(velocity, 0, this.visc[2], 0, velocity.size);
+    this.run(encoder, 'viscosity', velocity.size / 16, 'viscInit');
+    // alpha <= 0.2 at 262k in the authored tanks; 24 Jacobi iterations converge well below f32 transfer error.
+    for (let i = 0; i < (this.honey ? 24 : 2); i++) this.run(encoder, 'viscosity', velocity.size / 16, `visc${i % 2}`);
+    encoder.copyBufferToBuffer(this.visc[0], 0, velocity, 0, velocity.size);
+  }
+  view(): DyeVolumeView { return { texture: this.texture, view: this.textureView, dims: this.layout.dims, originMetres: this.layout.originMetres, dxMetres: this.layout.dxMetres }; }
+  overflowedLitres(): Readonly<Record<string, number>> { return Object.fromEntries(MATERIAL_IDS.map((id, i) => [id, this.overflowCounts[i] * particleLitres(this.layout.dxMetres)])); }
+  get activeCount() { return this.activePopulation; }
+  drainEvents() { return this.events.splice(0); }
+  async readOverflow() {
+    const data = new Uint32Array(await this.read(this.overflow)); this.overflowCounts = data.slice(0, 4); this.activePopulation = data[4]; return this.overflowedLitres();
+  }
+  async readCells() {
+    const [nx, ny, nz] = this.layout.dims, bytesPerRow = Math.ceil(nx * 8 / 256) * 256;
+    const staging = this.device.createBuffer({ size: bytesPerRow * ny * nz, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    const encoder = this.device.createCommandEncoder(); encoder.copyTextureToBuffer({ texture: this.texture }, { buffer: staging, bytesPerRow, rowsPerImage: ny }, [nx, ny, nz]);
+    this.device.queue.submit([encoder.finish()]); await staging.mapAsync(GPUMapMode.READ);
+    const source = new Uint16Array(staging.getMappedRange()), fractions = new Float32Array(nx * ny * nz * 4);
+    const half = (h: number) => {
+      const exponent = (h >> 10) & 31, mantissa = h & 1023, sign = h & 32768 ? -1 : 1;
+      return sign * (exponent === 0 ? mantissa * 2 ** -24 : exponent === 31 ? mantissa ? NaN : Infinity : (1 + mantissa / 1024) * 2 ** (exponent - 15));
+    };
+    for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) for (let a = 0; a < 4; a++) {
+      fractions[((z * ny + y) * nx + x) * 4 + a] = half(source[(z * ny + y) * bytesPerRow / 2 + x * 4 + a]);
+    }
+    staging.unmap(); staging.destroy(); return { fractions, densityViscosityMass: new Float32Array(await this.read(this.grid)) };
+  }
+  private async read(buffer: GPUBuffer): Promise<ArrayBuffer> {
+    const staging = this.device.createBuffer({ size: buffer.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    const encoder = this.device.createCommandEncoder(); encoder.copyBufferToBuffer(buffer, 0, staging, 0, buffer.size);
+    this.device.queue.submit([encoder.finish()]); await staging.mapAsync(GPUMapMode.READ);
+    const result = staging.getMappedRange().slice(0); staging.unmap(); staging.destroy(); return result;
+  }
+  async snapshot() { return { clock: this.clock.save(), population: this.population, physics: this.physics, honey: this.honey, codes: await this.read(this.codes), overflow: await this.read(this.overflow) }; }
+  restore(state: Awaited<ReturnType<MaterialSystem['snapshot']>>) {
+    this.clock.restore(state.clock); this.population = state.population; this.physics = state.physics; this.honey = state.honey; this.events.length = 0;
+    const counters = new Uint32Array(state.overflow); this.overflowCounts = counters.slice(0, 4); this.activePopulation = counters[4];
+    this.device.queue.writeBuffer(this.codes, 0, state.codes); this.device.queue.writeBuffer(this.overflow, 0, state.overflow);
+  }
+  dispose() { for (const buffer of [this.codes, this.grid, this.params, this.sums, this.overflow, this.emission, this.uploads, ...this.visc]) buffer.destroy(); this.texture.destroy(); }
+}

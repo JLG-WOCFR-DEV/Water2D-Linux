@@ -12,6 +12,8 @@ export interface SceneWorld {
   readonly boundary: 'closed';
   /** Tank lid policy, independent of the world's outer boundary. */
   readonly tankTopBoundary: 'open' | 'closed';
+  /** Enable counted particle exits at the open rim; omitted retains the pre-P7 closed solver boundary. */
+  readonly overflow?: boolean;
   /** SI colliders describing exterior floor, rim or platform; geometry lives in colliders. */
   readonly exteriorColliderIds: readonly string[];
 }

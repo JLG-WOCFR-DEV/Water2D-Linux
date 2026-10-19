@@ -26,6 +26,8 @@ if (!lock.ok) { console.error(`GPU lock held by ${lock.record?.mission}`); proce
 const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu', '--enable-webgpu-developer-features'] });
 try {
   const page = await browser.newPage();
+  // A measurement must keep its loaded build even while another worktree edits watched dependencies.
+  await page.route('**/@vite/client', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });

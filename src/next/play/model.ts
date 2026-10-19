@@ -20,6 +20,8 @@ export function loadExperiences(): readonly ExperienceDef[] {
 }
 
 export function experienceRuntime(definition: ExperienceDef): 'apic' | null {
+  // A capability alone must not expose Colladon's unimplemented jet as a fallback calm tank.
+  if (!definition.scene || !sceneById(definition.scene)) return null;
   return runtimeFor(definition.requires);
 }
 

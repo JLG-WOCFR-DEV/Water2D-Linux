@@ -45,6 +45,28 @@ override USE_TANK_MOTION: bool = false;
 override USE_SHAPE_DYNAMICS: bool = false;
 override USE_MATTER: bool = false;
 override USE_SALINITY: bool = false;
+override USE_POPULATION: bool = false;
+override USE_OPEN_TOP: bool = false;
+override USE_MATERIAL_DENSITY: bool = false;
+@group(0) @binding(38) var<storage, read> materialGrid: array<vec4f>;
+fn inactive(i: u32) -> bool {
+  // Reserve slots have y=0 below the guarded grid; retired slots have a negative diagnostic w.
+  // This avoids a ninth storage binding in G2P on the WebGPU default limit of eight.
+  if (USE_POPULATION) { return particles[i].pos.w < 0.0 || particles[i].pos.y < P.lo.y; }
+  return false;
+}
+fn inverseFaceDensity(n: vec3i, a: i32) -> f32 {
+  let other = n - axisCell(a);
+  if (!insideCells(n) || !insideCells(other)) { return 1.0; }
+  let hi = materialGrid[cellIndex(n)]; let lo = materialGrid[cellIndex(other)];
+  return select(1.0, (hi.z + lo.z) / max(hi.x * hi.z + lo.x * lo.z, 1e-20), hi.z + lo.z > 0.0);
+}
+@compute @workgroup_size(64)
+fn weightPressure(@builtin(global_invocation_id) id: vec3u) {
+  let d = fdims(); if (id.x >= d.x * d.y * d.z) { return; }
+  let n = vec3i(i32(id.x % d.x), i32((id.x / d.x) % d.y), i32(id.x / (d.x * d.y)));
+  for (var a = 0; a < 3; a++) { faceWeight[id.x][a] *= inverseFaceDensity(n, a); }
+}
 @group(0) @binding(35) var matterVolume: texture_3d<f32>;
 @group(0) @binding(36) var matterOccupancy: texture_3d<f32>;
 // Boussinesq: reference inertial mass, density enters only the gravitational face force.
@@ -156,11 +178,15 @@ fn insideFace(n: vec3i) -> bool { return all(n >= vec3i(0)) && all(vec3u(n) < fd
 fn cellSolid(c: vec3i) -> bool {
   if (!insideCells(c)) { return true; }
   let x = vec3f(c) + 0.5;
+  if (USE_OPEN_TOP) { return any(x < P.lo.xyz) || x.x > P.hi.x || x.z > P.hi.z || c.y >= i32(P.dims.y) - 1; }
   return any(x < P.lo.xyz) || any(x > P.hi.xyz);
 }
 fn axisUnit(a: i32) -> vec3f { return select(select(vec3f(0.0, 0.0, 1.0), vec3f(0.0, 1.0, 0.0), a == 1), vec3f(1.0, 0.0, 0.0), a == 0); }
 fn axisCell(a: i32) -> vec3i { return vec3i(axisUnit(a)); }
-fn clampInside(x: vec3f) -> vec3f { return clamp(x, P.lo.xyz + 0.001, P.hi.xyz - 0.001); }
+fn clampInside(x: vec3f) -> vec3f {
+  if (USE_OPEN_TOP) { return clamp(x, P.lo.xyz + 0.001, vec3f(P.hi.x - 0.001, f32(P.dims.y) - 1.001, P.hi.z - 0.001)); }
+  return clamp(x, P.lo.xyz + 0.001, P.hi.xyz - 0.001);
+}
 // Read immutable P2G momentum, never another invocation's faceVel. Fixed four-neighbour MAC interpolation.
 fn transferredComponent(n: vec3i, a: i32) -> f32 {
   if (!insideFace(n) || cellSolid(n) || cellSolid(n - axisCell(a))) { return 0.0; }
@@ -178,7 +204,7 @@ fn crossComponent(n: vec3i, a: i32, b: i32) -> f32 {
 // Changing the rotating frame preserves inertial velocities: u_new = u_old - deltaOmega × r.
 @compute @workgroup_size(WG)
 fn reframeParticles(@builtin(global_invocation_id) id: vec3u) {
-  if (id.x >= P.dims.w) { return; }
+  if (id.x >= P.dims.w || inactive(id.x)) { return; }
   var p = particles[id.x]; let r = p.pos.xyz - M.center.xyz; let d = M.center.w;
   p.vel.x -= d * r.z; p.vel.z += d * r.x;
   p.c0.z -= d; p.c2.x += d;
@@ -276,7 +302,8 @@ fn phiTerms(c: vec3i, p: vec3f) -> vec4f {
 fn phiTermsMirrored(c: vec3i, p: vec3f) -> vec4f {
   let support = vec3f(PHI_SUPPORT);
   let nearLo = p - P.lo.xyz < support;
-  let nearHi = P.hi.xyz - p < support;
+  var nearHi = P.hi.xyz - p < support;
+  if (USE_OPEN_TOP) { nearHi.y = false; }
   let mirrored = select(2.0 * P.hi.xyz - p, 2.0 * P.lo.xyz - p, nearLo);
   let near = nearLo | nearHi;
   if (!any(near)) { return phiTerms(c, p); }
@@ -310,7 +337,7 @@ fn surfaceHeight(@builtin(global_invocation_id) id: vec3u) {
 // Commands: smooth velocity kicks around a centre (stir, splash), applied once per quantum before transfer.
 @compute @workgroup_size(WG)
 fn applyImpulses(@builtin(global_invocation_id) id: vec3u) {
-  if (id.x >= P.dims.w) { return; }
+  if (id.x >= P.dims.w || inactive(id.x)) { return; }
   var v = particles[id.x].vel.xyz;
   let x = particles[id.x].pos.xyz;
   for (var i = 0u; i < P.flags.y; i++) {
@@ -325,7 +352,7 @@ fn applyImpulses(@builtin(global_invocation_id) id: vec3u) {
 
 @compute @workgroup_size(WG)
 fn p2g(@builtin(global_invocation_id) id: vec3u) {
-  if (id.x >= P.dims.w) { return; }
+  if (id.x >= P.dims.w || inactive(id.x)) { return; }
   let p = particles[id.x];
   for (var a = 0; a < 3; a++) {
     let shift = 0.5 * axisUnit(a);
@@ -379,7 +406,7 @@ fn blockOf(cell: vec3i) -> u32 {
 
 @compute @workgroup_size(WG)
 fn binParticles(@builtin(global_invocation_id) id: vec3u) {
-  if (id.x >= P.dims.w) { return; }
+  if (id.x >= P.dims.w || inactive(id.x)) { return; }
   let b = blockOf(vec3i(floor(particles[id.x].pos.xyz)));
   particleBin[id.x] = vec2u(b, atomicAdd(&blockCount[b], 1u));
 }
@@ -410,7 +437,7 @@ fn scanBlocks(@builtin(local_invocation_index) lane: u32) {
 
 @compute @workgroup_size(WG)
 fn scatterIndices(@builtin(global_invocation_id) id: vec3u) {
-  if (id.x >= P.dims.w) { return; }
+  if (id.x >= P.dims.w || inactive(id.x)) { return; }
   let bin = particleBin[id.x];
   sortedIndex[blockStart[bin.x] + bin.y] = id.x;
 }
@@ -685,7 +712,8 @@ fn project(@builtin(global_invocation_id) id: vec3u) {
     var pLo = pressure[cellIndex(lo)];
     if (tHi != 1u) { pHi = pLo * (1.0 - 1.0 / ghostTheta(cellPhi(lo), cellPhi(n))); }
     if (tLo != 1u) { pLo = pHi * (1.0 - 1.0 / ghostTheta(cellPhi(n), cellPhi(lo))); }
-    f[a] -= P.sim.x * (pHi - pLo);
+    if (USE_MATERIAL_DENSITY) { f[a] -= P.sim.x * inverseFaceDensity(n, a) * (pHi - pLo); }
+    else { f[a] -= P.sim.x * (pHi - pLo); }
     bits |= 1u << u32(a);
   }
   faceVel[id.x] = vec4f(f.xyz, f32(bits));
@@ -746,7 +774,7 @@ fn densityShift(@builtin(global_invocation_id) id: vec3u) {
 }
 @compute @workgroup_size(WG)
 fn applyShift(@builtin(global_invocation_id) id: vec3u) {
-  if (id.x >= P.dims.w) { return; }
+  if (id.x >= P.dims.w || inactive(id.x)) { return; }
   var p = particles[id.x];
   var delta = vec3f(0.0);
   for (var a = 0; a < 3; a++) { // trilinear on the staggered a-faces: the shift is smooth, 8 nodes are enough
@@ -802,7 +830,7 @@ fn surfaceFlipWeight(c: vec3i) -> f32 {
 
 @compute @workgroup_size(WG)
 fn g2p(@builtin(global_invocation_id) id: vec3u) {
-  if (id.x >= P.dims.w) { return; }
+  if (id.x >= P.dims.w || inactive(id.x)) { return; }
   var p = particles[id.x];
   let flip = mix(P.solver.z, P.solver.w, surfaceFlipWeight(vec3i(floor(p.pos.xyz))));
   var v = vec3f(0.0);
@@ -1076,6 +1104,7 @@ fn integrateBodies() {
     for (var a = 0; a < 3; a++) {
       if (USE_SHAPE_DYNAMICS) { continue; }
       for (var side = 0; side < 2; side++) {
+        if (USE_OPEN_TOP && a == 1 && side == 1) { continue; }
         let wall = select(P.lo[a], P.hi[a], side == 1);
         let sign = select(1.0, -1.0, side == 1); // inward normal component
         if (sign * (x[a] - wall) > SHAPE_BOUND * r) { continue; }

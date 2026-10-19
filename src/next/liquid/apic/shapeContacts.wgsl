@@ -95,6 +95,7 @@ fn solveShapeWalls(i: u32) {
   var x = b.posRadius.xyz; var v = b.velocity.xyz; var w = pose.angular.xyz;
   let base = shapeOf(i) * SHAPE_SAMPLES * 2u;
   for (var a = 0; a < 3; a++) { for (var side = 0; side < 2; side++) {
+    if (USE_OPEN_TOP && a == 1 && side == 1) { continue; }
     let wall = select(P.lo[a], P.hi[a], side == 1);
     let sign = select(1.0, -1.0, side == 1);
     if (sign * (x[a] - wall) > SHAPE_BOUND * r) { continue; }
