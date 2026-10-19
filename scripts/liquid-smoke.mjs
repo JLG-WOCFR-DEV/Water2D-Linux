@@ -39,7 +39,8 @@ async function smokeRoute(browser, options, route) {
     && !!document.querySelector('.liquid-workshop button:not(:disabled)');
   try {
     await page.bringToFront();
-    run.url = `${options.base}/#/play/${route}`;
+    // P10: `atelier-boule` and the like are the drawer's workshop vignettes, `#/atelier/boule`.
+    run.url = route.startsWith('atelier-') ? `${options.base}/#/atelier/${route.slice('atelier-'.length)}` : `${options.base}/#/play/${route}`;
     const response = await page.goto(run.url, { waitUntil: 'domcontentloaded', timeout: 90_000 });
     if (!response?.ok()) throw new Error(`HTTP ${response?.status() ?? 'unavailable'}`);
     await page.waitForFunction(ready, undefined, { timeout: 90_000 });

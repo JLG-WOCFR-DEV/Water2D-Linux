@@ -14,6 +14,7 @@ const SHOTS = [
   ['gravite-lunaire', 3], ['gravite-inversee', 3], ['planete-eau', 6], ['seau-newton', 6], ['ondes-faraday', 14],
   ['soleil-caustiques', 6], ['fenetre-snell', 6], ['encre', 8], ['doigts-rayleigh', 6], ['ecume-bulles', 4], ['miel', 10], ['vinaigrette', 5], ['tour-densite', 6], ['eureka', 6],
   ['goutte-apesanteur', 3], ['fontaine-colladon', 4],
+  ['atelier-boule', 6], ['atelier-vagues', 8], ['atelier-jet', 4], // P10 workshop vignettes (#/atelier/…)
 ];
 const out = path.resolve('src/next/content/thumbnails'), work = path.resolve('output/thumbnails');
 mkdirSync(out, { recursive: true }); mkdirSync(work, { recursive: true });

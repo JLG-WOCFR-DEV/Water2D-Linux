@@ -37,6 +37,10 @@ struct Frame {
   materialDims: vec4f, // P7: solver material volume (R oil, G honey, B salt fractions), cells per axis; w = 1 when present
   jetNozzle: vec4f,   // P8 Colladon: nozzle position (tank frame, m), jet radius (m); w = 0 when there is no lit jet
   jetVelocity: vec4f, // initial jet velocity (m/s), light intensity carried by the jet
+  nozzleBase: vec4f,  // P10 jet nozzle: where it meets the wall (tank frame, m), tube radius (m)
+  nozzleAxis: vec4f,  // unit direction of the tube (and of the jet), tube length (m)
+  nozzleWall: vec4f,  // inward normal of its wall; w = 1 when a nozzle is drawn
+  nozzleFlange: vec4f, // flange radius, flange thickness (m)
   tapModel: mat4x4f,  // P7: model → tank frame of the tap mesh (identity when no tap is placed)
   tapFlags: vec4f,    // x = 1 when the tap is drawn
   sh: array<vec4f, 9>,
@@ -270,6 +274,52 @@ fn bodyHit(origin: vec3f, direction: vec3f) -> vec2f {
   }
   return best;
 }
+// P10 jet nozzle: a capped tube on a capped flange, traced like the objects so that the glass and the water in front
+// of it bend and tint it. Distance along a ray to a capped cylinder (base, unit axis, length, radius); 1e9 on a miss.
+fn cylinderHit(origin: vec3f, direction: vec3f, base: vec3f, axis: vec3f, len: f32, radius: f32) -> f32 {
+  let oc = origin - base;
+  let dd = dot(direction, axis); let od = dot(oc, axis);
+  let dp = direction - dd * axis; let op = oc - od * axis;
+  let a = dot(dp, dp); let b = dot(dp, op); let c = dot(op, op) - radius * radius;
+  var best = 1e9;
+  if (a > 1e-12) {
+    let disc = b * b - a * c;
+    if (disc >= 0.0) {
+      let t = (-b - sqrt(disc)) / a;
+      let h = od + t * dd;
+      if (t > 1e-5 && h >= 0.0 && h <= len) { best = t; }
+    }
+  }
+  if (abs(dd) > 1e-9) {
+    for (var k = 0; k < 2; k++) {
+      let t = (f32(k) * len - od) / dd;
+      let q = oc + t * direction;
+      if (t > 1e-5 && t < best && length(q - dot(q, axis) * axis) <= radius) { best = t; }
+    }
+  }
+  return best;
+}
+fn nozzleHit(origin: vec3f, direction: vec3f) -> f32 {
+  if (F.nozzleWall.w < 0.5) { return 1e9; }
+  let tube = cylinderHit(origin, direction, F.nozzleBase.xyz, F.nozzleAxis.xyz, F.nozzleAxis.w, F.nozzleBase.w);
+  return min(tube, cylinderHit(origin, direction, F.nozzleBase.xyz, F.nozzleWall.xyz, F.nozzleFlange.y, F.nozzleFlange.x));
+}
+// Signed distance and outward normal of a capped cylinder at p (x: distance, yzw: normal).
+fn cylinderSurface(p: vec3f, base: vec3f, axis: vec3f, len: f32, radius: f32) -> vec4f {
+  let q = p - base; let h = dot(q, axis); let radial = q - h * axis;
+  let side = length(radial) - radius; let cap = max(-h, h - len);
+  if (side > cap) { return vec4f(side, radial / max(length(radial), 1e-6)); }
+  return vec4f(cap, select(-axis, axis, h > 0.5 * len));
+}
+fn shadeNozzle(p: vec3f, direction: vec3f) -> vec3f {
+  let tube = cylinderSurface(p, F.nozzleBase.xyz, F.nozzleAxis.xyz, F.nozzleAxis.w, F.nozzleBase.w);
+  let flange = cylinderSurface(p, F.nozzleBase.xyz, F.nozzleWall.xyz, F.nozzleFlange.y, F.nozzleFlange.x);
+  let n = select(flange.yzw, tube.yzw, abs(tube.x) < abs(flange.x));
+  // Polished chrome, as the tap (tapFs): metallic, reflection mixed with the irradiance by the roughness.
+  let chrome = vec3f(0.92, 0.92, 0.94); let roughness = 0.18;
+  let fresnel = chrome + (1.0 - chrome) * pow(1.0 - clamp(dot(n, -direction), 0.0, 1.0), 5.0);
+  return mix(environmentRadiance(reflect(direction, n)), diffuseLight(n), roughness * roughness) * fresnel;
+}
 // Soft visibility of the light from p through the bodies (penumbra from the closest approach along the ray).
 fn bodyShadow(p: vec3f, light: vec3f) -> f32 {
   var visibility = 1.0;
@@ -489,7 +539,8 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
   for (var event = 0; event < 6; event++) {
     let box = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
     let body = bodyHit(origin, direction);
-    let limit = max(0.0, min(box.y, body.x));
+    let nozzle = nozzleHit(origin, direction);
+    let limit = max(0.0, min(box.y, min(body.x, nozzle)));
     let t = marchSurface(origin, direction, limit, inWater);
     let travelled = select(limit, t, t >= 0.0);
     if (inWater) {
@@ -515,6 +566,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
       continue;
     }
     let p = origin + direction * limit;
+    if (nozzle < body.x && nozzle <= box.y + 1e-4) { return colour + throughput * shadeNozzle(p, direction); }
     if (body.y >= 0.0 && body.x <= box.y) { return colour + throughput * shadeBody(u32(body.y), p, direction); }
     if (p.y <= F.tankMin.y + 1e-4) {
       let light = diffuseLight(vec3f(0.0, 1.0, 0.0)) * select(1.0, caustic(p), inWater) * mix(0.4, 1.0, bodyShadow(p, lightDirection()));
@@ -640,7 +692,7 @@ fn fullscreenVs(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f {
 struct CompositeOut { @location(0) colour: vec4f, @location(1) depth: f32 }
 // Distance along the camera ray to the first thing a sprite cannot be seen through: a body, the tank floor, the table.
 fn opaqueDepth(eye: vec3f, direction: vec3f) -> f32 {
-  var depth = min(bodyHit(eye, direction).x, 1e6);
+  var depth = min(min(bodyHit(eye, direction).x, nozzleHit(eye, direction)), 1e6);
   if (direction.y < -1e-4) {
     let floor = (F.tankMin.y - eye.y) / direction.y;
     let p = eye + direction * floor;

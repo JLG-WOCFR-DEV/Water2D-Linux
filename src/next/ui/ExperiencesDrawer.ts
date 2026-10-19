@@ -15,6 +15,12 @@ const thumbnail = (id: string) => {
   return src ? h('img', { class: 'play-thumbnail', src, alt: '', width: 320, height: 200, loading: 'lazy', decoding: 'async' }) : h('span', { class: 'play-thumbnail play-thumbnail-empty', 'aria-hidden': true });
 };
 
+const WORKSHOP_VIGNETTES = [
+  { id: 'boule', title: liquidWorkshopCopy.presetBall, summary: liquidWorkshopCopy.presetBallSummary },
+  { id: 'vagues', title: liquidWorkshopCopy.presetWaves, summary: liquidWorkshopCopy.presetWavesSummary },
+  { id: 'jet', title: liquidWorkshopCopy.presetJet, summary: liquidWorkshopCopy.presetJetSummary },
+] as const;
+
 /** Top banner of every workshop (phase 3): the experiments are a drawer over the water, not a page in front of it. */
 export function WorkshopBanner({ title, currentId }: { readonly title: { readonly fr: string; readonly en: string }; readonly currentId: string | null }) {
   const [open, setOpen] = useState(false);
@@ -32,6 +38,11 @@ export function WorkshopBanner({ title, currentId }: { readonly title: { readonl
           'aria-current': currentId === experience.id ? 'page' : undefined, onClick: () => go(`#/play/${experience.id}`) },
         thumbnail(experience.id), h('strong', null, text(experience.title)), h('span', null, text(experience.summary)))))),
       h('a', { class: 'play-drawer-all', href: '#/play', onClick: () => setOpen(false) }, text(liquidWorkshopCopy.allExperiences)),
+      // P10: three settings of the free workshop, one per force, under the experiments.
+      h('h3', { class: 'play-drawer-heading' }, text(liquidWorkshopCopy.workshops)),
+      h('ul', { class: 'play-drawer-list play-drawer-workshops' }, WORKSHOP_VIGNETTES.map(vignette => h('li', { key: vignette.id },
+        h('button', { type: 'button', 'aria-current': currentId === `atelier-${vignette.id}` ? 'page' : undefined, onClick: () => go(`#/atelier/${vignette.id}`) },
+          thumbnail(`atelier-${vignette.id}`), h('strong', null, text(vignette.title)), h('span', null, text(vignette.summary)))))),
       // U6: one theme choice, kept out of the water: the interface stays discreet over the image either way.
       h('div', { class: 'play-drawer-theme', role: 'group', 'aria-label': text(liquidWorkshopCopy.theme) },
         h('span', null, text(liquidWorkshopCopy.theme)),
