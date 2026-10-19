@@ -1,0 +1,59 @@
+# P9 : expérience refusée, base b7ae909. Voir P9.md ; aucune activation produit.
+diff --git a/src/next/liquid/apic/narrowBand.wgsl b/src/next/liquid/apic/narrowBand.wgsl
+index 74543b5..50155ec 100644
+--- a/src/next/liquid/apic/narrowBand.wgsl
++++ b/src/next/liquid/apic/narrowBand.wgsl
+@@ -9,7 +9,7 @@ struct NBImpulses { items: array<NBImpulse, 16> }
+ struct NBControl {
+   targetVolume: f32, offset: f32, volume: f32, area: f32,
+   free: u32, need: u32, markers: u32, budget: u32,
+-  coreWeight: u32, pad0: u32, pad1: u32, pad2: u32,
++  coreWeight: u32, lowerOffset: f32, upperOffset: f32, pad2: u32,
+ }
+ @group(0) @binding(0) var<uniform> N: NBParams;
+ // Binding 1 and PackedParticle/loadParticle/storeParticle come from particleLayout.wgsl.
+@@ -76,7 +76,7 @@ fn bodyDistanceBound(point: vec3f) -> f32 {
+   return result;
+ }
+ fn advectAt(i: u32, kick: bool, reframe: bool) {
+-  if (i == 0u) { control.offset = 0.0; }
++  if (i == 0u) { control.offset = 0.0; control.lowerOffset = -6.0; control.upperOffset = 6.0; }
+   if (i < nbCells()) {
+     let point = vec3f(nbCoord(i, N.dims.xyz)) + 0.5;
+     advectedDistance[i] = sampleDistance(point - N.sim.x * sampleVelocity(point));
+@@ -101,7 +101,7 @@ fn advectAt(i: u32, kick: bool, reframe: bool) {
+ @compute @workgroup_size(64) fn advectKick(@builtin(global_invocation_id) id: vec3u) { advectAt(id.x, true, false); }
+ @compute @workgroup_size(64) fn advectFrame(@builtin(global_invocation_id) id: vec3u) { advectAt(id.x, false, true); }
+ @compute @workgroup_size(64) fn advectBoth(@builtin(global_invocation_id) id: vec3u) { advectAt(id.x, true, true); }
+-@compute @workgroup_size(1) fn initialize() { control = NBControl(f32(N.dims.w) / N.sim.z, 0.0, 0.0, 0.0, 0u, 0u, N.dims.w, 0u, 0u, 0u, 0u, 0u); }
++@compute @workgroup_size(1) fn initialize() { control = NBControl(f32(N.dims.w) / N.sim.z, 0.0, 0.0, 0.0, 0u, 0u, N.dims.w, 0u, 0u, -6.0, 6.0, 0u); }
+ @compute @workgroup_size(64) fn retireAndCount(@builtin(global_invocation_id) id: vec3u) {
+   if (id.x >= N.dims.w) { return; } let p = particles[id.x];
+   var isLive = p.pos.w >= 0.0 && p.pos.y >= N.lo.y;
+@@ -186,7 +186,12 @@ var<workgroup> volumes: array<vec2f, 256>;
+   let n = arrayLength(&volumePartials); let chunk = (n + 255u) / 256u; var sum = vec2f(0.0);
+   for (var i = lane * chunk; i < min(n, (lane + 1u) * chunk); i++) { sum += volumePartials[i]; } volumes[lane] = sum; workgroupBarrier();
+   for (var stride = 128u; stride > 0u; stride /= 2u) { if (lane < stride) { volumes[lane] += volumes[lane + stride]; } workgroupBarrier(); }
+-  if (lane == 0u) { control.volume = volumes[0].x; control.area = volumes[0].y; control.offset = clamp(control.offset + (volumes[0].x - control.targetVolume) / max(volumes[0].y, 1.0), -0.25, 0.25); }
++  if (lane == 0u) {
++    control.volume = volumes[0].x; control.area = volumes[0].y;
++    if (abs(control.volume - control.targetVolume) <= 1e-6 * max(control.targetVolume, 1.0)) { return; }
++    if (control.volume > control.targetVolume) { control.lowerOffset = control.offset; } else { control.upperOffset = control.offset; }
++    control.offset = 0.5 * (control.lowerOffset + control.upperOffset);
++  }
+ }
+ @compute @workgroup_size(64) fn applyVolume(@builtin(global_invocation_id) id: vec3u) { if (id.x < nbCells()) { distance[id.x] += control.offset; } }
+ @compute @workgroup_size(1) fn copyDisplayControl() { displayControl = control; displayControl.need = 0u; }
+diff --git a/src/next/liquid/apic/NarrowBand.ts b/src/next/liquid/apic/NarrowBand.ts
+index dcfc6a3..04a52ed 100644
+--- a/src/next/liquid/apic/NarrowBand.ts
++++ b/src/next/liquid/apic/NarrowBand.ts
+@@ -99,7 +99,7 @@ export class NarrowBand {
+   }
+   couple(dispatch: BandDispatch, correctVolume: boolean): void {
+     if (correctVolume) {
+-      for (let i = 0; i < 3; i++) { this.run(dispatch, 'partialVolume', 'volume.partial'); this.run(dispatch, 'correctVolume', 'volume.correct'); }
++      for (let i = 0; i < 12; i++) { this.run(dispatch, 'partialVolume', 'volume.partial'); this.run(dispatch, 'correctVolume', 'volume.correct'); }
+       this.run(dispatch, 'applyVolume', 'volume.apply');
+     }
+     this.run(dispatch, 'markCore', 'mark');
