@@ -187,7 +187,11 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
       shape(value, path, { shake: nullable((shake, p) => { shape(shake, p, { axis: literal('x', 'y'), amplitudeMetres: bounded(0, 0.02), frequencyHz: bounded(0.2, 20) }); }),
         rotationRadiansPerSecond: bounded(-2 * Math.PI, 2 * Math.PI) });
     };
-    fields.world = (value, path) => { shape(value, path, { bounds, boundary: literal('closed'), tankTopBoundary: literal('open', 'closed'), exteriorColliderIds: list(id) }); };
+    fields.world = (value, path) => {
+      const world = shape(value, path, { bounds, boundary: literal('closed'), tankTopBoundary: literal('open', 'closed'), exteriorColliderIds: list(id),
+        ...(Object.hasOwn(record(value, path), 'overflow') ? { overflow: boolean } : {}) });
+      if (world.overflow === true && world.tankTopBoundary !== 'open') fail(path, 'overflow requires an open tank top');
+    };
     fields.gravityFields = list(fieldCheck(dimension));
     if (Object.hasOwn(envelope, 'initialFluidRegions')) fields.initialFluidRegions =
       list((value, path) => {
@@ -343,7 +347,7 @@ export function projectSceneDoc4ToV3(value: SceneDoc4, registry: ParamRegistry):
   const scene = checked.value;
   if (scene.cameras.some(camera => 'projection' in camera)
     || scene.gravityFields.length || scene.initialFluidRegions !== undefined || scene.tankMotion !== undefined || scene.world.exteriorColliderIds.length
-    || scene.world.boundary !== 'closed' || scene.world.tankTopBoundary !== 'open'
+    || scene.world.boundary !== 'closed' || scene.world.tankTopBoundary !== 'open' || scene.world.overflow !== undefined
     || scene.world.bounds.min.some((component, axis) => component !== scene.tank.bounds.min[axis])
     || scene.world.bounds.max.some((component, axis) => component !== scene.tank.bounds.max[axis])) {
     return refusal('unsupported', 'Scene v4 uses camera, world or gravity semantics absent from backend v1');

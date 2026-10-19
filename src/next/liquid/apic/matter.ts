@@ -25,7 +25,7 @@ export function pigments(concentration: number, color: Vec4): Vec3 {
 /** Equal reference masses (Boussinesq): salinity changes the gravitational force, not the inertial particle mass. */
 export function matterConfig(scene: SceneDoc4) {
   const referenceDensity = scene.fluidMaterials[0]?.densityKgPerM3 ?? 998.2;
-  const saltDensity = Math.max(referenceDensity, ...scene.fluidMaterials.map(m => m.densityKgPerM3));
+  const saltDensity = Math.max(referenceDensity, ...scene.fluidMaterials.filter(m => m.id !== 'miel' && m.id !== 'huile-tournesol').map(m => m.densityKgPerM3));
   return { referenceDensity, saltDensity, salinity: saltDensity > referenceDensity,
     dyeDiffusivity: Math.max(0, ...scene.fluidMaterials.map(m => m.dyeDiffusivityM2PerSecond)) || DYE_DIFFUSIVITY };
 }
@@ -47,7 +47,7 @@ export function seedMatter(scene: SceneDoc4, layout: ApicLayout, seed: Float32Ar
       region = point[1] >= h ? upper : lower;
     }
     const values = [...(region ? pigments(region.dyeConcentration, region.colorLinear) : [0, 0, 0]), 0];
-    if (region && config.salinity) {
+    if (region && config.salinity && region.fluidMaterialId !== 'miel' && region.fluidMaterialId !== 'huile-tournesol') {
       const rho = scene.fluidMaterials.find(m => m.id === region.fluidMaterialId)!.densityKgPerM3;
       values[3] = Math.max(0, Math.min(1, (rho - config.referenceDensity) / (config.saltDensity - config.referenceDensity)));
     }

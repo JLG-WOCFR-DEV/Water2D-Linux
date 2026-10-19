@@ -481,7 +481,7 @@
         "fr": "Sel, eau, huile : verse sans mélanger les couches.",
         "en": "Salt, water, oil: pour without mixing the layers."
       },
-      "scene": null,
+      "scene": "tour-densite",
       "tools": [
         "pour"
       ],
@@ -521,7 +521,7 @@
         "fr": "Agitez l'huile et l'eau, puis regardez-les se séparer.",
         "en": "Shake oil and water, then watch them separate."
       },
-      "scene": null,
+      "scene": "vinaigrette",
       "tools": [
         "shake",
         "pour",
@@ -563,7 +563,7 @@
         "fr": "Versez le miel : il file, là où l'eau aurait éclaboussé.",
         "en": "Pour the honey: it ropes, where water would splash."
       },
-      "scene": null,
+      "scene": "miel",
       "tools": [
         "pour",
         "stir"
@@ -681,7 +681,7 @@
         "fr": "Plongez un objet : l'eau qu'il chasse déborde.",
         "en": "Lower an object: the water it pushes aside spills."
       },
-      "scene": null,
+      "scene": "eureka",
       "tools": [
         "ball",
         "grab"

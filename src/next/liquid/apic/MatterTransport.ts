@@ -16,12 +16,17 @@ export interface DyeVolumeView {
 
 /** Separate module: scenes without matter dispatch none of these kernels. Particle stride stays 80 bytes. */
 export class MatterTransport {
+  timings: ((label: string) => GPUComputePassTimestampWrites | undefined) | undefined;
   readonly grid: GPUBuffer;
   readonly params: GPUBuffer;
-  readonly salinity: boolean;
+  salinity: boolean;
+  population = false;
+  private capacity = 0;
   active: boolean;
   private readonly sums: GPUBuffer;
   private readonly mass: GPUBuffer;
+  private readonly aqueousCount: GPUBuffer;
+  private readonly aqueous: GPUBuffer;
   private readonly paints: GPUBuffer;
   private readonly texture: GPUTexture;
   private readonly textureView: GPUTextureView;
@@ -37,6 +42,8 @@ export class MatterTransport {
     const cells = layout.dims.reduce((a, b) => a * b), storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST;
     this.grid = device.createBuffer({ label: 'matter cell means CMYS', size: cells * 16, usage: storage });
     this.mass = device.createBuffer({ label: 'matter cell reference masses (particle units)', size: cells * 4, usage: storage });
+    this.aqueousCount = device.createBuffer({ label: 'aqueous particle counts', size: cells * 4, usage: storage });
+    this.aqueous = device.createBuffer({ label: 'aqueous-only salt means', size: cells * 8, usage: storage });
     this.sums = device.createBuffer({ label: 'matter integer sums', size: cells * 36, usage: storage });
     this.params = device.createBuffer({ label: 'matter params', size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.paints = device.createBuffer({ label: 'matter paint commands', size: 16 + 16 * 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
@@ -53,20 +60,29 @@ export class MatterTransport {
     this.occupancyView = this.occupancy.createView();
   }
 
-  async compile(particles: GPUBuffer): Promise<void> {
+  async compile(particles: GPUBuffer, codes: GPUBuffer): Promise<void> {
     const module = this.device.createShaderModule({ label: 'APIC matter transport', code: shader });
     const errors = (await module.getCompilationInfo()).messages.filter(m => m.type === 'error');
     if (errors.length) throw new Error(errors.map(m => `${m.lineNum}: ${m.message}`).join('\n'));
     const resources: Record<number, GPUBindingResource> = { 0: { buffer: this.params }, 1: { buffer: particles }, 2: { buffer: this.sums },
-      3: { buffer: this.grid }, 4: { buffer: this.mass }, 5: this.textureView, 6: { buffer: this.paints }, 7: this.occupancyView };
+      3: { buffer: this.grid }, 4: { buffer: this.mass }, 5: this.textureView, 6: { buffer: this.paints }, 7: this.occupancyView, 8: { buffer: codes },
+      9: { buffer: this.aqueousCount }, 10: { buffer: this.aqueous } };
     for (const [entry, bindings] of [['paint', [0, 1, 6]], ['scatter', [0, 1, 2]], ['resolve', [0, 2, 3, 4, 5, 7]], ['diffuse', [0, 1, 3, 4]]] as const) {
-      const pipeline = await this.device.createComputePipelineAsync({ label: `matter ${entry}`, layout: 'auto', compute: { module, entryPoint: entry } });
-      this.pipelines.set(entry, pipeline);
-      this.groups.set(entry, this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: bindings.map(binding => ({ binding, resource: resources[binding] })) }));
+      for (const population of [false, true]) {
+        const key = entry + (population ? '.population' : '');
+        const pipeline = await this.device.createComputePipelineAsync({ label: `matter ${key}`, layout: 'auto', compute: { module, entryPoint: entry, constants: { USE_POPULATION: Number(population) } } });
+        this.pipelines.set(key, pipeline);
+        const additional = entry === 'resolve' ? [9, 10] : entry === 'scatter' ? [8, 9] : entry === 'diffuse' ? [8, 10] : [8];
+        this.groups.set(key, this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [...bindings, ...additional].map(binding => ({ binding, resource: resources[binding] })) }));
+      }
     }
   }
 
   get pendingCount(): number { return this.pending.length; }
+  enablePopulation(capacity: number): void {
+    this.capacity = capacity;
+    if (!this.population) { this.device.queue.writeBuffer(this.params, 12, new Uint32Array([capacity])); this.population = true; }
+  }
   queuePaint(request: DyeRequest): void { this.pending.push({ ...request, positionMetres: [...request.positionMetres] }); this.active = true; }
   /** Upload once per submitted batch; commands are encoded only in its first quantum. */
   uploadPaint(): boolean {
@@ -80,20 +96,27 @@ export class MatterTransport {
     this.device.queue.writeBuffer(this.paints, 0, data); return true;
   }
   private run(encoder: GPUCommandEncoder, entry: string): void {
-    const pass = encoder.beginComputePass({ label: `matter ${entry}` });
-    pass.setPipeline(this.pipelines.get(entry)!); pass.setBindGroup(0, this.groups.get(entry)!);
-    pass.dispatchWorkgroups(Math.ceil((entry === 'resolve' ? this.grid.size / 16 : this.count) / 64)); pass.end();
+    const key = entry + (this.population ? '.population' : '');
+    const pass = encoder.beginComputePass({ label: `matter ${entry}`, timestampWrites: this.timings?.(`matter.${entry}`) });
+    pass.setPipeline(this.pipelines.get(key)!); pass.setBindGroup(0, this.groups.get(key)!);
+    pass.dispatchWorkgroups(Math.ceil((entry === 'resolve' ? this.grid.size / 16 : this.population ? this.capacity : this.count) / 64)); pass.end();
   }
   paint(encoder: GPUCommandEncoder): void { this.run(encoder, 'paint'); }
   gather(encoder: GPUCommandEncoder): void {
+    if (this.population) encoder.clearBuffer(this.aqueousCount);
     encoder.clearBuffer(this.sums); this.run(encoder, 'scatter'); this.run(encoder, 'resolve');
   }
   diffuse(encoder: GPUCommandEncoder): void { this.run(encoder, 'diffuse'); }
   view(): DyeVolumeView { return { texture: this.texture, view: this.textureView, dims: this.layout.dims, originMetres: this.layout.originMetres, dxMetres: this.layout.dxMetres }; }
-  save() { return { active: this.active, pending: this.pending.map(p => ({ ...p, positionMetres: [...p.positionMetres] as Vec3 })) }; }
+  save(): { active: boolean; pending: DyeRequest[]; salinity?: boolean; population?: boolean } {
+    return { active: this.active, salinity: this.salinity, population: this.population, pending: this.pending.map(p => ({ ...p, positionMetres: [...p.positionMetres] as Vec3 })) };
+  }
   restore(state?: ReturnType<MatterTransport['save']>): void {
     this.pending.length = 0;
     this.active = state?.active ?? this.salinity;
+    this.salinity = state?.salinity ?? this.salinity;
+    this.population = state?.population ?? false;
+    this.device.queue.writeBuffer(this.params, 12, new Uint32Array([this.population ? this.capacity : this.count]));
     for (const p of state?.pending ?? []) this.queuePaint(p);
   }
   async readCells(): Promise<{ concentrations: Float32Array; mass: Float32Array }> {
@@ -106,6 +129,6 @@ export class MatterTransport {
     return { concentrations: new Float32Array(data.slice(0, this.grid.size)), mass: new Float32Array(data.slice(this.grid.size)) };
   }
   dispose(): void {
-    for (const b of [this.grid, this.mass, this.sums, this.params, this.paints]) b.destroy(); this.texture.destroy(); this.occupancy.destroy();
+    for (const b of [this.grid, this.mass, this.sums, this.params, this.paints, this.aqueousCount, this.aqueous]) b.destroy(); this.texture.destroy(); this.occupancy.destroy();
   }
 }

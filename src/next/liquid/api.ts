@@ -49,6 +49,10 @@ export interface LiquidStatus {
   readonly phase: LiquidPhase;
   readonly backend: LiquidBackendKind;
   readonly particles: number;
+  /** Counted exits at an open rim, litres by stable material id; refreshed asynchronously with the particle count. */
+  readonly overflowedLitres?: Readonly<Record<string, number>>;
+  /** CPU command state, also published in pause; lets the interface stop an authored tap and show exhaustion. */
+  readonly pour?: { readonly activeEmitterId: string | null; readonly remainingParticles: number; readonly capacity: number };
   readonly bodies: readonly BodyInfo[];
   /** Completed simulated time; independent of display frame rate. */
   readonly simSeconds: number;
@@ -162,13 +166,13 @@ export interface LiquidRuntimeHandle {
   light(): LightSpec;
   /** PNG of the last rendered image, excluding interface elements. */
   captureImage(): Promise<Result<Blob>>;
-  /** Starts an emitter using a catalog material; returns its stable id. Real implementation: M16. */
+  /** Starts the tap using a catalog material; the finite reservoir returns budget when exhausted. */
   pour(request: PourRequest): Result<string>;
   /** Stops a known emitter. */
   stopPour(id: string): Result<void>;
   /** Subtractive pigment, applied by M17. Requires `dye`. */
   paintDye(request: DyeRequest): Result<void>;
-  /** Future event batches only, once per frame; no replay. Requires `audio-events`; otherwise silent. */
+  /** Future event batches only, once per frame; no replay. Pour events do not require audio-events. */
   onEvents(listener: (events: readonly LiquidEvent[]) => void): () => void;
   /** Current reading, or busy while awaiting GPU read-back (at most one rendered frame). Requires `objectives`. */
   evaluate(objective: ObjectiveSpec): Result<ObjectiveReading>;

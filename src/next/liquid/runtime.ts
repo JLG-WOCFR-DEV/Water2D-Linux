@@ -24,7 +24,7 @@ import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { pickSurfaceOrFloor, textureCopyLayout, unpackHeights, unpackRgba, type HeightSnapshot } from './capture';
 
 /** Capabilities of the APIC runtime today; rewind arrives with V2-21. Spheres only for bodies (V2-12). */
-export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity', 'diffuse', 'audio-events'];
+export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity', 'diffuse', 'audio-events', 'viscosity', 'oil', 'overflow'];
 const BODY_POLL_MS = 120;
 /** Water refractive index of the renderer (water.wgsl WATER_IOR), for anchoring on submerged objects. */
 const WATER_IOR = 1.333;
@@ -51,6 +51,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private sim: ApicSim3d | null = null;
   private renderer: WaterRenderer | null = null;
   private listeners = new Set<(status: LiquidStatus) => void>();
+  private eventListeners = new Set<(events: readonly LiquidEvent[]) => void>();
   private progressListeners = new Set<(progress: LoadProgress) => void>();
   private progress: LoadProgress = { stage: 'adapter', fraction: 0 };
   private current: LiquidStatus;
@@ -82,6 +83,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     // The table top is the tank floor minus the glass; keep the eye 2 cm above it (renderer: TABLE at tank.min.y - glass).
     const tank = options.scene.tank;
     if (tank) this.camera.floorY = tank.bounds.min[1] - tank.wallThicknessMetres + 0.02;
+    if (tank && options.scene.world?.overflow) {
+      this.camera.target = tank.bounds.min.map((v, a) => (v + tank.bounds.max[a]) / 2) as unknown as V3;
+      this.camera.distance = Math.max(0.35, 1.75 * Math.max(...tank.bounds.max.map((v, a) => v - tank.bounds.min[a])));
+    }
     this.current = { phase: 'loading', backend: 'mpm', particles: 0, bodies: [], simSeconds: 0, tick: 0,
       capabilities: [...APIC_RUNTIME_CAPABILITIES], liquidDensityKgPerM3: options.scene.fluidMaterials[0]?.densityKgPerM3 ?? 1000 };
   }
@@ -142,7 +147,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       await device.queue.onSubmittedWorkDone();
       if (this.disposed) return;
       this.setProgress({ stage: 'ready', fraction: 1 });
-      this.publish({ phase: 'ready', particles: created.value.count });
+      this.publish({ phase: 'ready', particles: created.value.count, pour: created.value.pourState() });
       this.last = performance.now();
       this.frameHandle = requestAnimationFrame(now => this.loop(now));
     } catch (error) {
@@ -180,6 +185,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.surfacePolling = true;
     }
     device.queue.submit([encoder.finish()]);
+    const events = sim.drainEvents();
+    if (events.length) for (const listener of [...this.eventListeners]) listener(events);
     if (readSurface) void this.readSurface(surface);
   }
 
@@ -223,7 +230,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       quanta += fromDebt;
     }
     this.renderFrame(quanta);
-    if (quanta) this.publish({ tick: this.sim.completedTicks, simSeconds: this.sim.completedTicks * QUANTUM_SECONDS });
+    if (quanta) this.publish({ tick: this.sim.completedTicks, simSeconds: this.sim.completedTicks * QUANTUM_SECONDS, pour: this.sim.pourState() });
     if (!this.polling && now - this.lastPoll > BODY_POLL_MS) void this.pollBodies(now);
     void this.pollPops();
     this.frameHandle = requestAnimationFrame(next => this.loop(next));
@@ -234,6 +241,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.polling = true; this.lastPoll = now;
     try {
       this.bodyStates = await this.sim.readBodies();
+      const overflowedLitres = await this.sim.readOverflow();
+      this.publish({ particles: this.sim.activeCount, overflowedLitres });
       if (this.disposed) return;
       const bodies: BodyInfo[] = this.bodyStates.map(body => ({ id: bodyId(body.slot), shape: 'sphere', sizeMetres: body.radiusMetres,
         massKg: body.massKg, densityKgPerM3: body.densityKgPerM3, held: body.held , kind: BODY_KINDS[body.visual] ?? 'ball'}));
@@ -448,8 +457,14 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (buffer?.mapState === 'mapped') buffer.unmap(); buffer?.destroy(); texture?.destroy(); this.capturing = false;
     }
   }
-  pour(_request: PourRequest): Result<string> { return refusal('unsupported', 'pour arrives with M16'); }
-  stopPour(_id: string): Result<void> { return refusal('unsupported', 'stopPour arrives with M16'); }
+  pour(request: PourRequest): Result<string> {
+    const ready = this.ready(); if (!ready.ok) return ready;
+    const result = this.sim!.pour(request); if (result.ok) this.publish({ pour: this.sim!.pourState() }); return result;
+  }
+  stopPour(id: string): Result<void> {
+    const ready = this.ready(); if (!ready.ok) return ready;
+    const result = this.sim!.stopPour(id); if (result.ok) this.publish({ pour: this.sim!.pourState() }); return result;
+  }
   paintDye(request: DyeRequest): Result<void> {
     const state = this.ready();
     if (!state.ok) return state;
@@ -457,12 +472,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
   /** Solver-owned CMY + salt volume for the renderer; origin and dx use SI metres. */
   dyeView() { return this.sim?.dyeView() ?? null; }
+  materialView() { return this.sim?.materialView() ?? null; }
+  overflowedLitres() { return this.sim?.overflowedLitres() ?? {}; }
   /** P7: bubbles popping at the surface (from the diffuse particles, so simulated-time paced); one batch per frame at most. */
   onEvents(listener: (events: readonly LiquidEvent[]) => void): () => void {
     this.eventListeners.add(listener);
     return () => { this.eventListeners.delete(listener); };
   }
-  private readonly eventListeners = new Set<(events: readonly LiquidEvent[]) => void>();
   private pollingPops = false;
   private async pollPops(): Promise<void> {
     const renderer = this.renderer, sim = this.sim;
@@ -633,7 +649,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (this.disposed) return;
     this.disposed = true;
     cancelAnimationFrame(this.frameHandle);
-    this.listeners.clear(); this.progressListeners.clear();
+    this.listeners.clear(); this.progressListeners.clear(); this.eventListeners.clear();
     this.cleanupAccent?.(); this.surfaceReadback?.destroy(); this.surfaceSnapshot = null;
     this.sim?.dispose(); this.renderer?.dispose();
     this.context?.unconfigure();

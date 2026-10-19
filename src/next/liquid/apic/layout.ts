@@ -116,6 +116,21 @@ export function seedParticles(scene: SceneDoc4, layout: ApicLayout): Float32Arra
       }
     }
   }
+  const filledBox = fluidBoxes(scene);
+  if (scene.world.overflow && filledBox.length === 1 && [0, 1, 2].every(a => filledBox[0].min[a] === layout.tank.min[a] && filledBox[0].max[a] === layout.tank.max[a])) {
+    // A full-to-the-rim volumetric experiment cannot inherit the jittered boundary's ~1% volume rounding:
+    // the displaced 3 cm sphere is smaller than that error. Carry exactly the authored volume in equal-volume samples.
+    const desired = Math.round(volume(filledBox[0]) / (dx ** 3 / PARTICLES_PER_CELL));
+    if (out.length / 3 > desired) {
+      const keep = Array.from({ length: out.length / 3 }, (_, i) => i).sort((a, b) => out[a * 3 + 1] - out[b * 3 + 1] || a - b).slice(0, desired).sort((a, b) => a - b);
+      return new Float32Array(keep.flatMap(i => out.slice(i * 3, i * 3 + 3)));
+    }
+    const missing = desired - out.length / 3;
+    for (let i = 0; i < missing; i++) {
+      const x = ((i + 0.5) * 0.6180339887498949) % 1, z = ((i + 0.5) * 0.7548776662466927) % 1;
+      out.push(layout.lo[0] + x * (layout.hi[0] - layout.lo[0]), layout.hi[1] - 0.15 - 0.15 * ((i * 0.569840290998) % 1), layout.lo[2] + z * (layout.hi[2] - layout.lo[2]));
+    }
+  }
   return new Float32Array(out);
 }
 

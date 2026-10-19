@@ -4,6 +4,9 @@ struct Particle { pos: vec4f, vel: vec4f, c0: vec4f, c1: vec4f, c2: vec4f }
 struct Params { dims: vec4u, diffusion: vec4f, density: vec4f }
 struct Paint { centerRadius: vec4f, amounts: vec4f }
 struct Paints { count: vec4u, items: array<Paint, 16> }
+override USE_POPULATION: bool = false;
+@group(0) @binding(8) var<storage, read> materialCodes: array<u32>;
+fn inactive(i: u32) -> bool { if (USE_POPULATION) { return materialCodes[i] == 0u; } return false; }
 @group(0) @binding(0) var<uniform> P: Params;
 @group(0) @binding(1) var<storage, read_write> particles: array<Particle>;
 // Four 64-bit fixed-point sums represented by low/high u32 + a count. Carry uses integer atomics only.
@@ -13,6 +16,8 @@ struct Paints { count: vec4u, items: array<Paint, 16> }
 @group(0) @binding(5) var output: texture_storage_3d<rgba16float, write>;
 @group(0) @binding(6) var<uniform> paints: Paints;
 @group(0) @binding(7) var occupancy: texture_storage_3d<rgba16float, write>;
+@group(0) @binding(9) var<storage, read_write> aqueousCount: array<atomic<u32>>;
+@group(0) @binding(10) var<storage, read_write> aqueous: array<vec2f>; // count and salt mean in the aqueous phase only
 const SCALE = 16777216.0;
 fn index(c: vec3u) -> u32 { return (c.z * P.dims.y + c.y) * P.dims.x + c.x; }
 fn coord(i: u32) -> vec3u { return vec3u(i % P.dims.x, (i / P.dims.x) % P.dims.y, i / (P.dims.x * P.dims.y)); }
@@ -22,7 +27,7 @@ fn writeValue(i: u32, c: vec4f) {
 }
 @compute @workgroup_size(64)
 fn paint(@builtin(global_invocation_id) id: vec3u) {
-  if (id.x >= P.dims.w) { return; }
+  if (id.x >= P.dims.w || inactive(id.x)) { return; }
   let p = particles[id.x]; var c = value(p);
   for (var i = 0u; i < paints.count.x; i++) {
     let brush = paints.items[i];
@@ -32,8 +37,12 @@ fn paint(@builtin(global_invocation_id) id: vec3u) {
 }
 @compute @workgroup_size(64)
 fn scatter(@builtin(global_invocation_id) id: vec3u) {
-  if (id.x >= P.dims.w) { return; }
-  let p = particles[id.x]; let cell = index(vec3u(p.pos.xyz)); let c = value(p);
+  if (id.x >= P.dims.w || inactive(id.x)) { return; }
+  let p = particles[id.x]; let cell = index(vec3u(p.pos.xyz)); var c = value(p);
+  if (USE_POPULATION) {
+    if (materialCodes[id.x] <= 2u) { atomicAdd(&aqueousCount[cell], 1u); }
+    else { c.w = 0.0; }
+  }
   for (var a = 0u; a < 4u; a++) {
     let q = u32(round(c[a] * SCALE)); let offset = cell * 9u + a * 2u;
     let old = atomicAdd(&sums[offset], q);
@@ -50,12 +59,16 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
     c[a] = (f32(atomicLoad(&sums[o])) / SCALE + f32(atomicLoad(&sums[o + 1u])) * 256.0) / count;
   }}
   grid[id.x] = c; mass[id.x] = count;
+  if (USE_POPULATION) {
+    let aq = f32(atomicLoad(&aqueousCount[id.x]));
+    aqueous[id.x] = vec2f(aq, c.w * count / max(aq, 1.0));
+  }
   textureStore(output, coord(id.x), c);
   textureStore(occupancy, coord(id.x), vec4f(count / 4096.0, 0.0, 0.0, 0.0));
 }
 @compute @workgroup_size(64)
 fn diffuse(@builtin(global_invocation_id) id: vec3u) {
-  if (id.x >= P.dims.w) { return; }
+  if (id.x >= P.dims.w || inactive(id.x)) { return; }
   let p = particles[id.x]; let c = vec3i(p.pos.xyz); let ownMass = mass[index(vec3u(c))];
   let before = value(p); var delta = vec4f(0.0);
   // The grid mean advances by symmetric pair fluxes. Each particle takes the same bounded exchange fraction,
@@ -63,8 +76,17 @@ fn diffuse(@builtin(global_invocation_id) id: vec3u) {
   for (var a = 0; a < 3; a++) { for (var s = -1; s <= 1; s += 2) {
     var n = c; n[a] += s;
     if (any(n < vec3i(0)) || any(n >= vec3i(P.dims.xyz))) { continue; }
-    let j = index(vec3u(n)); let coefficient = P.diffusion * min(ownMass, mass[j]) / max(ownMass, 1.0);
-    delta += coefficient * (grid[j] - before);
+    let j = index(vec3u(n)); var coefficient = P.diffusion * min(ownMass, mass[j]) / max(ownMass, 1.0);
+    var neighbour = grid[j];
+    if (USE_POPULATION) {
+      coefficient.w = 0.0;
+      if (materialCodes[id.x] <= 2u) {
+        let ownAqueous = aqueous[index(vec3u(c))].x;
+        coefficient.w = P.diffusion.w * min(ownAqueous, aqueous[j].x) / max(ownAqueous, 1.0);
+        neighbour.w = aqueous[j].y;
+      }
+    }
+    delta += coefficient * (neighbour - before);
   }}
   writeValue(id.x, clamp(before + delta, vec4f(0.0), vec4f(1.0)));
 }
