@@ -38,7 +38,7 @@ try {
           await page.mouse.move(cx + reach, cy, { steps: 12 }); await page.mouse.move(cx - reach, cy, { steps: 12 }); await page.mouse.up();
         }
       };
-      await stir(warm);
+      if (still) await page.waitForTimeout(warm * 1000); else await stir(warm);
       await page.evaluate(() => {
         const frames = []; window.__pace = frames;
         const tick = time => { frames.push(time); if (frames.length < 100000) requestAnimationFrame(tick); };
