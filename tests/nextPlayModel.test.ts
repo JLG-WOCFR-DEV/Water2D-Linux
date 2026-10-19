@@ -22,7 +22,10 @@ it('chooses the runtime from each experience requirements and routes only known 
     expect(experienceRuntime(byId(id))).toBe('apic'); expect(experienceState(byId(id))).toBe('playable');
     expect(experienceScene(byId(id)).id).toBe(id);
   }
-  expect(experienceState(byId('encre'))).toBe('soon');
+  for (const id of ['encre', 'doigts-rayleigh']) {
+    expect(experienceState(byId(id))).toBe('playable');
+    expect(experienceScene(byId(id)).id).toBe(id);
+  }
   expect(routeOf('#/play')).toEqual({ kind: 'home' });
   expect(routeOf('#/play/vagues')).toEqual({ kind: 'experience', id: 'vagues' });
   expect(routeOf('#/play/not-real')).toEqual({ kind: 'home' });

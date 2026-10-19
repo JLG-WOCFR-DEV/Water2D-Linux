@@ -5,10 +5,10 @@
 
 struct Particle {
   pos: vec4f,  // xyz cells, w = particles in its cell / rest density (diagnostic only)
-  vel: vec4f,  // xyz cells/s
-  c0: vec4f,   // rows of the APIC affine matrix C (1/s)
-  c1: vec4f,
-  c2: vec4f,
+  vel: vec4f,  // xyz cells/s, w = cyan fraction
+  c0: vec4f,   // rows of the APIC affine matrix C (1/s), w = magenta fraction
+  c1: vec4f,   // w = yellow fraction
+  c2: vec4f,   // w = salt fraction (Boussinesq)
 }
 struct Params {
   dims: vec4u,     // nx, ny, nz (cells), live particles
@@ -43,6 +43,19 @@ struct GravityFields {
 override USE_GRAVITY_FIELDS: bool = false;
 override USE_TANK_MOTION: bool = false;
 override USE_SHAPE_DYNAMICS: bool = false;
+override USE_MATTER: bool = false;
+override USE_SALINITY: bool = false;
+@group(0) @binding(35) var matterVolume: texture_3d<f32>;
+@group(0) @binding(36) var matterOccupancy: texture_3d<f32>;
+// Boussinesq: reference inertial mass, density enters only the gravitational face force.
+// P.gravity.w = (rho_salt - rho_reference) / rho_reference.
+fn faceDensityRatio(n: vec3i, a: i32) -> f32 {
+  let other = n - axisCell(a);
+  let m0 = textureLoad(matterOccupancy, n, 0).x;
+  let m1 = textureLoad(matterOccupancy, other, 0).x;
+  let salt = (textureLoad(matterVolume, n, 0).w * m0 + textureLoad(matterVolume, other, 0).w * m1) / max(m0 + m1, 1e-10);
+  return 1.0 + P.gravity.w * salt;
+}
 struct TankMotion {
   acceleration: vec4f, // inertial translation cells/s²; w = omega²
   center: vec4f,       // rotation centre cells; w = instantaneous delta omega (Euler kick)
@@ -306,7 +319,8 @@ fn applyImpulses(@builtin(global_invocation_id) id: vec3u) {
     let d = length(x - item.centerRadius.xyz) / r;
     if (d < 1.0) { let s = 1.0 - d * d; v += item.delta.xyz * s * s; }
   }
-  particles[id.x].vel = vec4f(v, 0.0);
+  if (USE_MATTER) { particles[id.x].vel = vec4f(v, particles[id.x].vel.w); }
+  else { particles[id.x].vel = vec4f(v, 0.0); }
 }
 
 @compute @workgroup_size(WG)
@@ -587,7 +601,12 @@ fn faces(@builtin(global_invocation_id) id: vec3u) {
   let transferred = v;
   for (var a = 0; a < 3; a++) {
     if ((bits & (1u << u32(a))) != 0u && weight[a] > 0.0) {
-      if (!USE_GRAVITY_FIELDS) { v[a] += P.gravity[a] * P.sim.x; }
+      if (USE_SALINITY) {
+        var g = P.gravity[a];
+        if (USE_GRAVITY_FIELDS) { g = gravityAt(vec3f(n) + 0.5 - 0.5 * axisUnit(a), 1u)[a]; }
+        v[a] += g * faceDensityRatio(n, a) * P.sim.x;
+      }
+      else if (!USE_GRAVITY_FIELDS) { v[a] += P.gravity[a] * P.sim.x; }
       else { v[a] += gravityAt(vec3f(n) + 0.5 - 0.5 * axisUnit(a), 1u)[a] * P.sim.x; }
       if (USE_TANK_MOTION) {
         let point = vec3f(n) + 0.5 - 0.5 * axisUnit(a);
@@ -812,8 +831,13 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
   // Safety bound on transport (not a display-rate lever): never move more than the configured speed.
   let speed = length(v);
   if (speed > P.solver.y) { v *= P.solver.y / speed; }
-  p.vel = vec4f(v, 0.0);
-  p.c0 = vec4f(rows[0], 0.0); p.c1 = vec4f(rows[1], 0.0); p.c2 = vec4f(rows[2], 0.0);
+  if (USE_MATTER) {
+    p.vel = vec4f(v, p.vel.w);
+    p.c0 = vec4f(rows[0], p.c0.w); p.c1 = vec4f(rows[1], p.c1.w); p.c2 = vec4f(rows[2], p.c2.w);
+  } else {
+    p.vel = vec4f(v, 0.0);
+    p.c0 = vec4f(rows[0], 0.0); p.c1 = vec4f(rows[1], 0.0); p.c2 = vec4f(rows[2], 0.0);
+  }
   let cell = vec3i(floor(p.pos.xyz));
   if (insideCells(cell)) { p.pos.w = f32(atomicLoad(&cellCount[cellIndex(cell)])) / P.sim.z; }
   var x = p.pos.xyz + v * P.sim.x;
@@ -829,7 +853,8 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
       if (inward < 0.0) { v -= inward * n; }
     }
   }
-  p.vel = vec4f(v, 0.0);
+  if (USE_MATTER) { p.vel = vec4f(v, p.vel.w); }
+  else { p.vel = vec4f(v, 0.0); }
   p.pos = vec4f(clampInside(x), p.pos.w);
   particles[id.x] = p;
 }

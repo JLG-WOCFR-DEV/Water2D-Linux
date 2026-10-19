@@ -23,7 +23,7 @@ import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { pickSurfaceOrFloor, textureCopyLayout, unpackHeights, unpackRgba, type HeightSnapshot } from './capture';
 
 /** Capabilities of the APIC runtime today; rewind arrives with V2-21. Spheres only for bodies (V2-12). */
-export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater'];
+export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity'];
 const BODY_POLL_MS = 120;
 /** Water refractive index of the renderer (water.wgsl WATER_IOR), for anchoring on submerged objects. */
 const WATER_IOR = 1.333;
@@ -433,7 +433,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
   pour(_request: PourRequest): Result<string> { return refusal('unsupported', 'pour arrives with M16'); }
   stopPour(_id: string): Result<void> { return refusal('unsupported', 'stopPour arrives with M16'); }
-  paintDye(_request: DyeRequest): Result<void> { return refusal('unsupported', 'paintDye arrives with M17'); }
+  paintDye(request: DyeRequest): Result<void> {
+    const state = this.ready();
+    if (!state.ok) return state;
+    return this.sim ? this.sim.paintDye(request) : refusal('busy', 'Simulation not ready');
+  }
+  /** Solver-owned CMY + salt volume for the renderer; origin and dx use SI metres. */
+  dyeView() { return this.sim?.dyeView() ?? null; }
   onEvents(_listener: (events: readonly LiquidEvent[]) => void): () => void { return () => {}; } // Silent until M21.
   evaluate(_objective: ObjectiveSpec): Result<ObjectiveReading> { return refusal('unsupported', 'GPU objectives arrive with the implementation of M23'); }
   subscribeObjective(_objective: ObjectiveSpec, _listener: (reading: ObjectiveReading) => void): () => void { return () => {}; }

@@ -190,8 +190,13 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
     fields.world = (value, path) => { shape(value, path, { bounds, boundary: literal('closed'), tankTopBoundary: literal('open', 'closed'), exteriorColliderIds: list(id) }); };
     fields.gravityFields = list(fieldCheck(dimension));
     if (Object.hasOwn(envelope, 'initialFluidRegions')) fields.initialFluidRegions =
-      list((value, path) => { shape(value, path, { id, bounds, fluidMaterialId: id,
-        velocityMPerSecond: planeVector, dyeConcentration: fraction, colorLinear: color4 }); },
+      list((value, path) => {
+        const fields: Record<string, Check> = { id, bounds, fluidMaterialId: id, velocityMPerSecond: planeVector, dyeConcentration: fraction, colorLinear: color4 };
+        if (Object.hasOwn(record(value, path), 'interfacePerturbation')) fields.interfacePerturbation = (v, p) => {
+          shape(v, p, { amplitudeMetres: bounded(0, 0.005), wavelengthMetres: bounded(0.01, 1) });
+        };
+        shape(value, path, fields);
+      },
       SCENE_DOCUMENT_LIMITS.maxInitialFluidRegions);
   }
   const document = shape(value, 'scene', fields) as unknown as SceneDoc4;
@@ -228,6 +233,12 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
     }
     const regions: readonly InitialFluidRegion[] = document.initialFluidRegions ?? [];
     for (const [index, region] of regions.entries()) {
+      if (region.interfacePerturbation) {
+        const lower = regions.find(r => r.bounds.max[1] === region.bounds.min[1] && [0, 2].every(a => r.bounds.min[a] === region.bounds.min[a] && r.bounds.max[a] === region.bounds.max[a]));
+        if (!lower || region.interfacePerturbation.amplitudeMetres >= Math.min(region.bounds.max[1] - region.bounds.min[1], lower.bounds.max[1] - lower.bounds.min[1])) {
+          fail(`scene.initialFluidRegions.${region.id}.interfacePerturbation`, 'requires adjacent layers with matching horizontal bounds and thickness above amplitude');
+        }
+      }
       if (!contains(document.world.bounds, region.bounds))
         fail(`scene.initialFluidRegions.${region.id}.bounds`, 'initial fluid must fit inside world');
       for (let prior = 0; prior < index; prior++) {

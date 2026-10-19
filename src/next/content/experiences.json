@@ -441,7 +441,7 @@
         "fr": "Posez deux couleurs : elles s'étalent, puis se mêlent.",
         "en": "Add two colors: they spread, then blend."
       },
-      "scene": null,
+      "scene": "encre",
       "tools": [
         "matter",
         "stir"
@@ -637,7 +637,7 @@
         "fr": "L'eau salée posée dessus perce l'eau douce en doigts.",
         "en": "Salt water set on top pushes through in fingers."
       },
-      "scene": null,
+      "scene": "doigts-rayleigh",
       "tools": [
         "pour"
       ],

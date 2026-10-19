@@ -14,6 +14,15 @@ import faradayJson from './ondes-faraday.json';
 import bucketJson from './seau-newton.json';
 import soleilJson from './soleil-caustiques.json';
 import snellJson from './fenetre-snell.json';
+import inkJson from './encre.json';
+import rayleighJson from './doigts-rayleigh.json';
+// P6 liquid properties: NBS, Absolute viscosity of water at 20°C, 1952 (density 998.2 kg/m³),
+// https://nvlpubs.nist.gov/nistpubs/jres/048/jresv48n1p1_A1b.pdf ; MIT Lienhard Research Group,
+// Thermophysical properties of seawater, tables 2/8/21, 2023 (35 g/kg at 20°C: 1024.9 kg/m³),
+// https://web.mit.edu/seawater/2017_MIT_Seawater_Property_Tables_r2b_2023c.pdf (accessed 2026-10-19).
+// Pigment diffusivity proxy: Atis et al., APS, Microbial Range Expansions on Liquid Substrates, 2019,
+// https://doi.org/10.1103/PhysRevX.9.021058 (accessed 2026-10-19); see apic/matter.ts.
+// The 15 cm + 3 cm layers and dye patches are authored initial conditions, not measurements of a laboratory setup.
 // P4 authored dimensions/forcing: finite-depth dispersion (mode n=4, h=0.06 m, f=4.2 Hz) and Faraday resonance,
 // Benjamin & Ursell, The stability of the plane free surface of a liquid in vertical periodic motion,
 // The Royal Society, 1954, https://doi.org/10.1098/rspa.1954.0218 (accessed 2026-10-18).
@@ -32,7 +41,7 @@ export const GATE_SCENE_IDS = [
 
 export type GateSceneId = typeof GATE_SCENE_IDS[number];
 
-function validatedScene(id: string, value: unknown, tranche: 'T1' | 'T2' | 'T4' = 'T1'): SceneDoc4 {
+function validatedScene(id: string, value: unknown, tranche: 'T1' | 'T2' | 'T3' | 'T4' = 'T1'): SceneDoc4 {
   const result = validateSceneDoc4(value, params);
   if (!result.ok) throw new Error(`Invalid ${tranche} scene "${id}": ${result.detail}`);
   if (result.value.id !== id) throw new Error(`Invalid ${tranche} scene "${id}": document id is "${result.value.id}"`);
@@ -61,10 +70,12 @@ export const T2_SCENES: Readonly<Record<T2SceneId, SceneDoc4>> = Object.freeze({
   'fenetre-snell': validatedScene('fenetre-snell', snellJson, 'T2'),
 });
 export const T4_SCENES = Object.freeze({ 'seau-newton': validatedScene('seau-newton', bucketJson, 'T4') });
+export const T3_SCENES = Object.freeze({ encre: validatedScene('encre', inkJson, 'T3'), 'doigts-rayleigh': validatedScene('doigts-rayleigh', rayleighJson, 'T3') });
 
 /** Authored scene lookup only; the caller owns the fallback for unknown experience scenes. */
 export function sceneById(id: string): SceneDoc4 | undefined {
   if (Object.hasOwn(T1_SCENES, id)) return T1_SCENES[id as GateSceneId];
   if (Object.hasOwn(T2_SCENES, id)) return T2_SCENES[id as T2SceneId];
+  if (Object.hasOwn(T3_SCENES, id)) return T3_SCENES[id as keyof typeof T3_SCENES];
   return Object.hasOwn(T4_SCENES, id) ? T4_SCENES[id as keyof typeof T4_SCENES] : undefined;
 }

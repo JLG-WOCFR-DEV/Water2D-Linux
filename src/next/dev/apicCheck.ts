@@ -14,6 +14,7 @@ import { immersedPlanetBallFraction, phiVolume, planetSurface } from './planetMe
 import { shapeStack } from './shapeStack';
 import { immersedMeshFraction } from './shapeMetrics';
 import { shapeSurfaceTriangles, SHAPE_TRACTION_SAMPLES } from '../liquid/apic/shapeQuadrature';
+import { dyeCheck, rayleighCheck } from './matterCheck';
 
 /** V2-10 liquid suite on the product tank: `?counts=65536,131072&rest=10`. Results in window.__apicCheck. */
 const log = (line: string) => { const element = document.getElementById('log'); if (element) element.textContent += line + '\n'; };
@@ -786,6 +787,10 @@ async function main() {
   if (densities.some(density => !Number.isFinite(density) || density <= 0)) throw new Error('Invalid density');
   const protocol = { decisionDate: '2026-10-17', surfaceReference: 'phi-zero-linear', neutralDensityKgPerM3: rho };
   const forceModel = measurementTier(counts[0]).bodyForceModel, surfaceSamples = BODY_SURFACE_SAMPLES;
+  if (params.get('scenario') === 'dye' || params.get('scenario') === 'rayleigh') {
+    const scenario = params.get('scenario')!, result = scenario === 'dye' ? await dyeCheck(device, measurementTier(counts[0])) : await rayleighCheck(device, measurementTier(counts[0]));
+    return { status: errors.length || !result.passed ? 'fail' : 'done', [scenario]: result, errors };
+  }
   if (params.get('scenario') === 'motion-live') {
     const result = await liveMotion(device, counts[0]);
     return { status: errors.length || !result.identical ? 'fail' : 'done', liveMotion: result, errors };
