@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revue visuelle — 19 octobre 2026</title>
+<style>
+  :root { color-scheme: light dark; --bg: light-dark(#f4f6f8, #1d2329); --card: light-dark(#fff, #262e36); --text: light-dark(#243038, #eef2f5); --muted: light-dark(#5a6a75, #b6c2cb); --line: light-dark(#cfd7dd, #4a5661); --accent: light-dark(#1f6f8b, #8fd0e6); }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 64px; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; }
+  h1 { font-size: 26px; letter-spacing: -0.02em; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 40px 0 12px; }
+  p { margin: 0 0 10px; } .muted { color: var(--muted); }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin: 12px 0 8px; }
+  figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; background: #000; }
+  figcaption { padding: 10px 12px; font-size: 13px; color: var(--muted); }
+  figcaption b { color: var(--text); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0 16px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ask { background: var(--card); border: 1px solid var(--accent); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .ask h3 { margin: 0 0 6px; font-size: 15px; }
+  ol { padding-left: 20px; } li { margin: 4px 0; }
+  code { font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Revue visuelle — phases 6 à 8</h1>
+  <p class="muted">19 octobre 2026, <code>refonte/v2</code> (9477016). Captures de la simulation réelle, GPU libre, 65 k particules, Apple M4,
+  prises par <code>liquid-smoke</code> au temps simulé indiqué. Le verdict appartient à l'utilisateur ; les mesures sont dans les journaux
+  <a href="../journal/P6.md">P6</a>, <a href="../journal/P7.md">P7</a> et <a href="../journal/P8.md">P8</a>.</p>
+
+  <h2>1 · Lumière et colorant (phase 6)</h2>
+  <div class="pair">
+    <figure><img src="2026-10-19/soleil-caustiques.jpg" alt=""><figcaption><b>Soleil et caustiques</b>, 6 s — vue de face, devant l'étagère ; le menu Lumière déplace le soleil (matin, midi, soir) et les caustiques suivent le rayon réfracté. Le soleil lui-même n'est pas dans ce cadre.</figcaption></figure>
+    <figure><img src="2026-10-19/fenetre-snell.jpg" alt=""><figcaption><b>Fenêtre de Snell</b>, 6 s — vue depuis la rive ; le bouton Plonger met l'œil sous l'eau, où le ciel se replie dans un disque.</figcaption></figure>
+    <figure><img src="2026-10-19/encre.jpg" alt=""><figcaption><b>Encre</b>, 8 s — pigments cyan et jaune soustractifs portés par les particules, conservés à 0,003 % ; une touche dépose une goutte.</figcaption></figure>
+    <figure><img src="2026-10-19/doigts-rayleigh.jpg" alt=""><figcaption><b>Doigts de Rayleigh</b>, 6 s — eau salée teintée magenta posée sur l'eau douce : quatre doigts à 5 s (Boussinesq) ; Lourd dessous la stabilise.</figcaption></figure>
+  </div>
+
+  <h2>2 · Matières (phase 7)</h2>
+  <div class="pair">
+    <figure><img src="2026-10-19/ecume-bulles.jpg" alt=""><figcaption><b>Écume et bulles</b>, 4 s — au repos avant le geste : l'écume et les bulles naissent avec le bouton Vagues, là où l'eau se détache ; chaque bulle qui crève sonne à sa fréquence de Minnaert (bouton Son).</figcaption></figure>
+    <figure><img src="2026-10-19/miel.jpg" alt=""><figcaption><b>Miel</b>, 10 s — le robinet verse seul ; le fil est dessiné par les gouttes du solveur, le miel déjà dans l'eau est teinté en ambre (absorption 2 / 9 / 24 m⁻¹) ; viscosité implicite à −19 % de Lamb.</figcaption></figure>
+    <figure><img src="2026-10-19/vinaigrette.jpg" alt=""><figcaption><b>Vinaigrette</b>, 6 s — l'huile (jaune clair, 0,6 / 1,6 / 7 m⁻¹) remonte et se sépare de l'eau (90 % en 19 s) ; à 6 s la teinte reste discrète, une seule surface est tracée, pas d'interface huile-eau.</figcaption></figure>
+    <figure><img src="2026-10-19/tour-densite.jpg" alt=""><figcaption><b>Tour de densité</b>, 6 s — le menu du robinet verse de l'eau salée (qui coule) ou de l'huile (qui flotte) ; les couches se lisent au versement, peu dans cette image fixe.</figcaption></figure>
+    <figure><img src="2026-10-19/eureka.jpg" alt=""><figcaption><b>L'eurêka d'Archimède</b>, 6 s — petite cuve pleine à ras bord ; déposez la bille de granit du plateau : 113 mL débordent pour 113 mL de sphère (« Débordé N mL » dans la barre).</figcaption></figure>
+  </div>
+
+  <h2>3 · Temps et finitions (phase 8)</h2>
+  <div class="pair">
+    <figure><img src="2026-10-19/goutte-apesanteur.jpg" alt=""><figcaption><b>Goutte en apesanteur</b>, 3 s — cube d'eau de 6 cm sans gravité, tension de surface CSF (σ = 0,0727 N/m) : rapport d'axes 1,04 à 3 s ; il oscille ensuite (1,16 à 10 s).</figcaption></figure>
+    <figure><img src="2026-10-19/fontaine-colladon.jpg" alt=""><figcaption><b>Fontaine de Colladon</b>, 4 s — buse à 8 cm au-dessus de l'eau, 0,05 L/s ; la lumière guidée fuit aux cassures du jet (fil tracé depuis la parabole, lueur dans l'eau). L'écume à l'impact est abondante.</figcaption></figure>
+    <figure><img src="2026-10-19/frise.jpg" alt=""><figcaption><b>Frise de rembobinage</b> — Vagues en pause à 4 s : curseur « Revenir en arrière » (jusqu'à 10 s, pas d'un quantum), pas-à-pas arrière et avant ; le saut rejoue l'état au bit près.</figcaption></figure>
+    <figure><img src="2026-10-19/theme-sombre.jpg" alt=""><figcaption><b>Thème sombre</b> — Système / Clair / Sombre dans le tiroir des expériences, mémorisé ; l'image du bac ne change pas, seule l'interface.</figcaption></figure>
+  </div>
+  <table>
+    <tr><th>Mesure (P8)</th><th class="num">Valeur</th></tr>
+    <tr><td>Rembobinage de 10 s puis relecture : empreintes SHA-256 des sept tampons</td><td class="num">identiques</td></tr>
+    <tr><td>Anneau d'instantanés à 65 k / copie amortie</td><td class="num">177 MiB / 1,17 µs par quantum</td></tr>
+    <tr><td>Portée du jet pour 8 cm de chute (idéal 8,13 cm)</td><td class="num">8,02 cm</td></tr>
+    <tr><td>Cadence Vagues 65 k avec / sans anticrénelage temporel</td><td class="num">59,85 / 59,86 i/s</td></tr>
+  </table>
+
+  <h2>4 · Points connus</h2>
+  <ul>
+    <li>Fontaine : l'écume au point d'impact masque une partie du bassin ; le fil du jet en l'air est tracé depuis la parabole, le solveur ne résout pas un jet de deux cellules.</li>
+    <li>Goutte : le seuil de rondeur est atteint à 3 s mais la goutte oscille ensuite ; le ménisque et une goutte de 2 cm restent hors de la maille.</li>
+    <li>Huile : pas d'indice propre (1,47) ni d'interface tracée avec l'eau. Le son des bulles n'a été vérifié que par ses événements.</li>
+    <li>Aucun essai sur téléphone ; le mouvement (rotation, rembobinage, oscillation de la goutte) ne se juge que dans l'app.</li>
+  </ul>
+
+  <div class="ask">
+    <h3>Ce qui est demandé</h3>
+    <ol>
+      <li>La Fontaine : le jet éclairé convainc-t-il, et l'écume à l'impact doit-elle être réduite ?</li>
+      <li>La Goutte : la rondeur à 3 s suffit-elle, ou faut-il amortir les oscillations ?</li>
+      <li>L'encre, le miel, l'huile : les couleurs sont-elles justes à l'œil ?</li>
+      <li>La frise et le thème sombre : à garder tels quels ?</li>
+    </ol>
+  </div>
+</main>
+</body>
+</html>
