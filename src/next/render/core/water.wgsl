@@ -713,6 +713,7 @@ fn upAxis() -> vec3f { let g = length(F.gravity.xyz); return select(vec3f(0.0, 1
 const SPRAY_RATE = 2.5; // per second per particle at full energy (visual choice)
 const BUBBLE_RATE = 1.5;
 const BREAKING_SPEED = 0.25; // m/s of particle speed relative to the local flow below which nothing is emitted (visual choice)
+const REFERENCE_DX = 0.0174; // m, cell of the 44 cm tank at 65 k, where the rates were tuned
 @compute @workgroup_size(64)
 fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let dt = F.diffuse.x;
@@ -728,11 +729,15 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   if (energy <= 0.0) { return; }
   let rho = density(p);
   let up = upAxis();
+  // The rates were chosen for the 44 cm tank (dx 1,74 cm). Foam belongs to the breaking area, not to the particle
+  // count: a finer mesh (small tanks, the 262 k tier) emits per unit of surface, not 37 times more per litre.
+  let perArea = clamp(pow(F.particle.w / REFERENCE_DX, 2.0), 0.05, 1.0);
   var rate = 0.0;
   var kind = 0.0;
   if (rho < 0.45) { rate = SPRAY_RATE * energy; }
   else if (rho < 0.85) { rate = 0.4 * SPRAY_RATE * energy; kind = select(1.0, 0.0, dot(v, up) > 0.4); }
   else if (dot(v, up) < -0.35 && rho < 1.3) { rate = BUBBLE_RATE * energy; kind = 2.0; }
+  rate *= perArea;
   let seed = id.x * 9781u + u32(F.diffuse.y);
   if (hash1(seed) >= rate * dt) { return; }
   let slot = atomicAdd(&diffuseCursor, 1u) % u32(F.diffuse.z);
