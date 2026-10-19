@@ -114,6 +114,14 @@ export const liquidWorkshopCopy = {
   layersHeavyBottom: { fr: 'Lourd dessous', en: 'Heavy below' }, // eau salée au-dessous : stable
   layersHint: { fr: 'Posez l’eau salée dessus ou dessous, puis regardez.', en: 'Put the salt water on top or below, then watch.' },
   summaryInk: { fr: 'Encre', en: 'Ink' },
+  pourStart: { fr: 'Verser', en: 'Pour' },
+  pourStop: { fr: 'Fermer', en: 'Close' }, // fermer le robinet
+  pourHint: { fr: 'Ouvrez le robinet : il verse au-dessus du bac.', en: 'Open the tap: it pours over the tank.' },
+  pourWater: { fr: 'Eau', en: 'Water' },
+  pourSalt: { fr: 'Eau salée', en: 'Salt water' },
+  pourOil: { fr: 'Huile', en: 'Oil' },
+  pourHoney: { fr: 'Miel', en: 'Honey' },
+  summaryPour: { fr: 'Robinet', en: 'Tap' },
   soundOn: { fr: 'Son', en: 'Sound' },
   soundOff: { fr: 'Muet', en: 'Muted' },
   soundHint: { fr: 'Écoutez les bulles : chacune sonne à sa fréquence de Minnaert, plus aiguë quand elle est petite.', en: 'Listen to the bubbles: each rings at its Minnaert frequency, higher when smaller.' },

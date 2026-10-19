@@ -34,6 +34,7 @@ struct Frame {
   sunLight: vec4f,    // P6: movable sun, linear colour x intensity; w = 1 when a scene light drives it (0: panorama only)
   dyeOrigin: vec4f,   // P6: solver dye volume (CMY + salt fractions): SI origin xyz, cell size (m)
   dyeDims: vec4f,     // cells per axis, w = 1 when the volume carries pigment or salt (0: water alone)
+  materialDims: vec4f, // P7: solver material volume (R oil, G honey, B salt fractions), cells per axis; w = 1 when present
   tapModel: mat4x4f,  // P7: model → tank frame of the tap mesh (identity when no tap is placed)
   tapFlags: vec4f,    // x = 1 when the tap is drawn
   sh: array<vec4f, 9>,
@@ -67,6 +68,7 @@ struct Pose { orientation: vec4f, angular: vec4f, inverseInertia0: vec4f, invers
 @group(0) @binding(17) var dye: texture_3d<f32>; // P6: R, G, B, A = cyan, magenta, yellow, salt fractions at cell centres
 // P7: the tap, rasterised before the composite (linear colour, distance from the eye); the composite shows it wherever
 // it is nearer than the first thing a ray would meet.
+@group(0) @binding(22) var materials: texture_3d<f32>; // P7: same grid as the dye volume
 @group(0) @binding(20) var tapColour: texture_2d<f32>;
 @group(0) @binding(21) var tapDepth: texture_2d<f32>;
 fn quatRotate(q: vec4f, v: vec3f) -> vec3f { let t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
@@ -489,7 +491,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
     let t = marchSurface(origin, direction, limit, inWater);
     let travelled = select(limit, t, t >= 0.0);
     if (inWater) {
-      let transmission = select(exp(-F.absorb.rgb * travelled), exp(-opticalDepth(origin, direction, travelled)), F.dyeDims.w > 0.5);
+      let transmission = select(exp(-F.absorb.rgb * travelled), exp(-opticalDepth(origin, direction, travelled)), F.dyeDims.w > 0.5 || F.materialDims.w > 0.5);
       colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g);
       throughput *= transmission;
     }
@@ -534,15 +536,31 @@ fn dyeAt(p: vec3f) -> vec4f {
   let uvw = (p - F.dyeOrigin.xyz) / (F.dyeOrigin.w * F.dyeDims.xyz);
   return textureSampleLevel(dye, clampSampler, uvw, 0.0);
 }
-// Optical depth of a water segment: water absorption plus the pigments met along it (midpoint samples, one per cell).
+// P7 liquids as absorption per metre at full fraction (visual choices from their look, not spectrophotometry):
+// sunflower oil is a clear yellow, honey a deep amber; salt water is colourless (its scene dye shows it).
+const OIL_ABSORB = vec3f(0.6, 1.6, 7.0);
+const HONEY_ABSORB = vec3f(2.0, 9.0, 24.0);
+fn materialsAt(p: vec3f) -> vec4f {
+  let uvw = (p - F.dyeOrigin.xyz) / (F.dyeOrigin.w * F.materialDims.xyz);
+  return textureSampleLevel(materials, clampSampler, uvw, 0.0);
+}
+// Optical depth of a water segment: water absorption plus the pigments and liquids met along it (midpoint samples,
+// one per cell).
 fn opticalDepth(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
   let step = F.dyeOrigin.w;
   let count = clamp(u32(ceil(travelled / step)), 1u, 64u);
   let ds = travelled / f32(count);
   var depth = F.absorb.rgb * travelled;
   for (var i = 0u; i < count; i++) {
-    let c = dyeAt(origin + direction * (f32(i) + 0.5) * ds);
-    depth += (INK_CYAN * c.r + INK_MAGENTA * c.g + INK_YELLOW * c.b) * ds;
+    let p = origin + direction * (f32(i) + 0.5) * ds;
+    if (F.dyeDims.w > 0.5) {
+      let c = dyeAt(p);
+      depth += (INK_CYAN * c.r + INK_MAGENTA * c.g + INK_YELLOW * c.b) * ds;
+    }
+    if (F.materialDims.w > 0.5) {
+      let m = materialsAt(p);
+      depth += (OIL_ABSORB * m.r + HONEY_ABSORB * m.g) * ds;
+    }
   }
   return depth;
 }

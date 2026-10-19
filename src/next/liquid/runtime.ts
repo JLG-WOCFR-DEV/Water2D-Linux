@@ -410,6 +410,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (fraction !== null && this.camera.target[1] < raised) this.camera.target = [this.camera.target[0], raised, this.camera.target[2]];
   }
   private tapFraction: number | null = null;
+  /** Where the tap pours, in metres (tank frame), or null without a tap. */
+  tapOutlet(): Vec3 | null {
+    return this.tapFraction === null ? null : tapPlacement(this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, this.tapFraction).outletMetres;
+  }
   async captureImage(): Promise<Result<Blob>> {
     const ready = this.ready();
     if (!ready.ok) return ready;

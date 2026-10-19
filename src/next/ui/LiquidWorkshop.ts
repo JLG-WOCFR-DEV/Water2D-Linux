@@ -59,7 +59,20 @@ const spinPresetOf = (omega: number | undefined): SpinPresetId => SPIN_PRESETS.r
   Math.abs(preset.radiansPerSecond - (omega ?? 0)) < Math.abs(best.radiansPerSecond - (omega ?? 0)) ? preset : best).id;
 export type SpinPresetId = typeof SPIN_PRESETS[number]['id'];
 
-export type LiquidWorkshopTool = 'stir' | 'grab' | 'orbit' | 'ball' | 'waves' | 'gravity' | 'shake' | 'spin' | 'light' | 'dive' | 'matter' | 'layers' | 'sound' | 'pause' | 'rate';
+export type LiquidWorkshopTool = 'stir' | 'grab' | 'orbit' | 'ball' | 'waves' | 'gravity' | 'shake' | 'spin' | 'light' | 'dive' | 'matter' | 'layers' | 'sound' | 'pour' | 'pause' | 'rate';
+/** P7 tap: what it can pour (liquids.json ids) and the rate, within LIQUID_LIMITS.pour. */
+export const POUR_MATERIALS = ['eau', 'eau-salee', 'huile-tournesol', 'miel'] as const;
+export type PourMaterial = typeof POUR_MATERIALS[number];
+export const POUR_RATE_LITRES_PER_SECOND = 0.08;
+/** The liquid an experience pours by default: the one of its fluid materials that is not water, else water. */
+export function defaultPourMaterial(scene: SceneDoc4, tools: readonly ExperienceTool[]): PourMaterial {
+  if (!tools.includes('pour')) return 'eau';
+  const ids = scene.fluidMaterials.map(material => material.id);
+  if (scene.id === 'miel' || ids.includes('miel')) return 'miel';
+  if (ids.includes('huile-tournesol') || ids.includes('huile-olive')) return 'huile-tournesol';
+  if (ids.includes('eau-salee')) return 'eau-salee';
+  return 'eau';
+}
 /** P6 ink: a tap on the water drops this much pigment in a 3 cm sphere, 2 cm under the picked surface point. */
 export const INK_DROP = { radiusMetres: 0.03, amount: 0.6, depthMetres: 0.02 } as const;
 export type Pigment = 'cyan' | 'magenta' | 'yellow';
@@ -115,7 +128,7 @@ const SOLIDS = solidsDocument.solids as readonly SolidDef[];
 const CALLOUT_RESERVE = { top: 72, bottom: 88 } as const;
 const OBJECT_TARGET_MIN = 36;
 const TOOL_HINTS = { stir: 'stirHint', grab: 'grabHint', orbit: 'orbitHint', ball: 'ballHint', waves: 'waveHint',
-  gravity: 'gravityHint', shake: 'shakeHint', spin: 'spinHint', light: 'lightHint', dive: 'diveHint', matter: 'inkHint', layers: 'layersHint', sound: 'soundHint', pause: 'pauseHint', rate: 'speedHint' } as const satisfies Record<LiquidWorkshopTool, keyof typeof liquidWorkshopCopy>;
+  gravity: 'gravityHint', shake: 'shakeHint', spin: 'spinHint', light: 'lightHint', dive: 'diveHint', matter: 'inkHint', layers: 'layersHint', sound: 'soundHint', pour: 'pourHint', pause: 'pauseHint', rate: 'speedHint' } as const satisfies Record<LiquidWorkshopTool, keyof typeof liquidWorkshopCopy>;
 
 export function workshopHint(tool: LiquidWorkshopTool): I18n { return liquidWorkshopCopy[TOOL_HINTS[tool]]; }
 
@@ -139,6 +152,7 @@ export function visibleTools(capabilities: readonly LiquidCapability[], tools: r
   if (tools.includes('matter') && capabilities.includes('dye')) visible.push('matter');
   if (tools.includes('layers') && capabilities.includes('salinity')) visible.push('layers');
   if (tools.includes('sound') && capabilities.includes('audio-events')) visible.push('sound');
+  if (tools.includes('pour')) visible.push('pour'); // refused by the runtime until it pours
   visible.push('pause', 'rate');
   return visible;
 }
@@ -212,6 +226,10 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
   const [pigment, setPigment] = useState<Pigment>('cyan');
   // P7 sound: one synth per workshop, started from the button (browsers need a gesture), silenced on leaving.
   const sound = useRef<BubbleSound | null>(null);
+  // P7 tap: one pour at a time, from the spout, of the experience's liquid (a menu picks it when several make sense).
+  const [pourId, setPourId] = useState<string | null>(null);
+  const [pourMaterial, setPourMaterial] = useState<PourMaterial>(() => defaultPourMaterial(authoredScene, tools));
+  const pourCopy = { eau: liquidWorkshopCopy.pourWater, 'eau-salee': liquidWorkshopCopy.pourSalt, 'huile-tournesol': liquidWorkshopCopy.pourOil, miel: liquidWorkshopCopy.pourHoney } as const;
   const [soundOn, setSoundOn] = useState(false);
   useEffect(() => () => { sound.current?.dispose(); sound.current = null; }, []);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -260,7 +278,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
     const instance = new LiquidRuntime({ canvas: element, scene });
     runtimeRef.current = instance;
     setRuntime(instance); setStatus(instance.status());
-    setGravity(presetFor(scene.gravityMPerSecond2)); setShake(shakePresetOf(scene.tankMotion?.shake)); setSpin(spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond)); setLight('room'); setUnderwater(false);
+    setGravity(presetFor(scene.gravityMPerSecond2)); setShake(shakePresetOf(scene.tankMotion?.shake)); setSpin(spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond)); setLight('room'); setUnderwater(false); setPourId(null);
     setSelectedId(null); setPending(null); setSelectionAnnouncement('');
     const detach = instance.subscribe(next => { if (mounted) setStatus(next); });
     const resize = () => {
@@ -355,6 +373,15 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
   const chooseLight = (id: LightPresetId) => {
     const preset = LIGHT_PRESETS.find(candidate => candidate.id === id)!;
     if (runtimeRef.current?.setLight({ sun: preset.sun, spot: null }).ok) setLight(id);
+  };
+  const togglePour = () => {
+    const instance = runtimeRef.current;
+    if (!instance) return;
+    if (pourId) { instance.stopPour(pourId); setPourId(null); return; }
+    const outlet = instance.tapOutlet();
+    if (!outlet) return;
+    const result = instance.pour({ materialId: pourMaterial, positionMetres: outlet, rateLitresPerSecond: POUR_RATE_LITRES_PER_SECOND });
+    if (result.ok) setPourId(result.value); else notify(text(inspectorCopy.refusedHint));
   };
   const toggleSound = async () => {
     const instance = runtimeRef.current;
@@ -523,6 +550,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
     visible.includes('light') ? `${text(liquidWorkshopCopy.summaryLight)} : ${text(lightCopy[light])}.` : '',
     visible.includes('dive') && underwater ? `${text(liquidWorkshopCopy.summaryUnderwater)}.` : '',
     visible.includes('matter') ? `${text(liquidWorkshopCopy.summaryInk)} : ${text(inkCopy[pigment])}.` : '',
+    visible.includes('pour') ? `${text(liquidWorkshopCopy.summaryPour)} : ${text(pourCopy[pourMaterial])}${pourId ? ' (' + text(liquidWorkshopCopy.pourStart).toLowerCase() + ')' : ''}.` : '',
     visible.includes('layers') ? `${text(heavyOnTop ? liquidWorkshopCopy.layersHeavyTop : liquidWorkshopCopy.layersHeavyBottom)}.` : '',
     visible.includes('shake') ? `${text(liquidWorkshopCopy.summaryShake)} : ${text(shakeCopy[shake])}.` : '',
     visible.includes('spin') ? `${text(liquidWorkshopCopy.summarySpin)} : ${text(spinCopy[spin])}.` : ''].filter(Boolean).join(' ');
@@ -591,6 +619,9 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
         visible.includes('shake') && radioMenu('liquid-shake-menu', liquidWorkshopCopy.shake, 'shake', ['off', 'vertical', 'horizontal'] as const, shake, shakeCopy, chooseShake),
         visible.includes('spin') && radioMenu('liquid-spin-menu', liquidWorkshopCopy.spin, 'spin', SPIN_PRESETS.map(preset => preset.id), spin, spinCopy, chooseSpin),
         visible.includes('light') && radioMenu('liquid-light-menu', liquidWorkshopCopy.light, 'light', LIGHT_PRESETS.map(preset => preset.id), light, lightCopy, chooseLight),
+        visible.includes('pour') && h('button', { type: 'button', 'aria-pressed': pourId !== null, title: text(liquidWorkshopCopy.pourHint), disabled: !ready, onClick: togglePour },
+          h(Icon, { name: 'pour' }), h('span', { class: 'ui-tool-label' }, text(pourId ? liquidWorkshopCopy.pourStop : liquidWorkshopCopy.pourStart))),
+        visible.includes('pour') && scene.id === 'tour-densite' && radioMenu('liquid-pour-menu', liquidWorkshopCopy.summaryPour, 'material', ['eau-salee', 'huile-tournesol'] as const, pourMaterial, pourCopy, setPourMaterial),
         visible.includes('matter') && radioMenu('liquid-ink-menu', liquidWorkshopCopy.ink, 'material', ['cyan', 'magenta', 'yellow'] as const, pigment, inkCopy, setPigment),
         visible.includes('layers') && h('button', { type: 'button', 'aria-pressed': heavyOnTop, title: text(liquidWorkshopCopy.layersHint), disabled: !ready,
           onClick: () => { setHeavyOnTop(value => !value); setSelectedId(null); setPending(null); } },

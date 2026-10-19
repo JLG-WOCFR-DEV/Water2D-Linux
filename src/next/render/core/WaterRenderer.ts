@@ -28,7 +28,7 @@ const TABLE_URL = new URL('./environment/assets/table_albedo.jpg', import.meta.u
 const TABLE_HALF_SIZE: readonly [number, number] = [0.8, 0.45];
 /** Visual choices, uncalibrated: panorama exposure, contact shadow, caustic gain, iso-level of the normalized density. */
 const LOOK = { exposure: 1.0, contactShadow: 0.35, caustic: 0.35, iso: 0.5, sun: [0.15, 0.85, -0.5] as V3 } as const;
-const FRAME_FLOATS = 64 + 22 * 4 + 16 + 4 + 9 * 4;
+const FRAME_FLOATS = 64 + 23 * 4 + 16 + 4 + 9 * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
@@ -75,6 +75,8 @@ export class WaterRenderer {
   private tapTargets: { width: number; height: number; colour: GPUTexture; depth: GPUTexture; zBuffer: GPUTexture } | null = null;
   /** P6: the solver's pigment and salt volume (ApicSim3d.dyeView) while it carries matter; null keeps plain water. */
   dye: { view: GPUTextureView; dims: readonly [number, number, number]; originMetres: V3; dxMetres: number } | null = null;
+  /** P7: the solver's liquid fractions (oil, honey, salt) on the dye grid, while a scene carries them. */
+  materials: { view: GPUTextureView; dims: readonly [number, number, number]; originMetres: V3; dxMetres: number } | null = null;
   private readonly noDye: GPUTexture;
   /** P7 audio events: bubbles popping at the surface, read back a frame or two later. */
   private readonly pops: GPUBuffer;
@@ -175,8 +177,9 @@ export class WaterRenderer {
       [...gravity, 0],
       [...this.tankMotion.offsetMetres, this.tankMotion.angleRadians],
       this.sunLight ? [...this.sunLight, 1] : [0, 0, 0, 0],
-      this.dye ? [...this.dye.originMetres, this.dye.dxMetres] : [0, 0, 0, 1],
+      (this.dye ?? this.materials) ? [...(this.dye ?? this.materials)!.originMetres, (this.dye ?? this.materials)!.dxMetres] : [0, 0, 0, 1],
       this.dye ? [...this.dye.dims, 1] : [1, 1, 1, 0],
+      this.materials ? [...this.materials.dims, 1] : [1, 1, 1, 0],
     ];
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
     const tapAt = 64 + 4 * rows.length, drawTap = this.tap !== null && this.tapMesh.loaded;
@@ -242,7 +245,7 @@ export class WaterRenderer {
       [6, this.environment.texture.createView()], [7, this.table.texture.createView()], [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
       [9, this.shapes.distance.createView()], [10, this.shapes.material.createView()], [11, this.clampSampler],
       [16, { buffer: bodies?.poses ?? this.emptyPoses }], [17, this.dye?.view ?? this.noDye.createView()],
-      [20, tapTargets.colour.createView()], [21, tapTargets.depth.createView()]]));
+      [20, tapTargets.colour.createView()], [21, tapTargets.depth.createView()], [22, this.materials?.view ?? this.noDye.createView()]]));
     pass.draw(3); pass.end();
     const sprites = encoder.beginRenderPass({ label: 'water splashes', colorAttachments: [{ view: hdr, loadOp: 'load', storeOp: 'store' }] });
     const droplets = this.pipelines.droplets;
