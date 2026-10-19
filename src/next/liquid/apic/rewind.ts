@@ -1,0 +1,40 @@
+import { refusal, success, type Result } from '../../contracts/common';
+
+export const REWIND_TICKS = 1200;
+export const REWIND_GPU_BUDGET = 256 * 1024 ** 2;
+export const REWIND_JOURNAL_BUDGET = 4 * 1024 ** 2;
+/** One extra checkpoint retains the predecessor of the ten-second window for uneven frame batches. */
+export function rewindPlan(snapshotBytes: number, budget = REWIND_GPU_BUDGET): Result<{ intervalTicks: number; slots: number; bytes: number }> {
+  if (!Number.isSafeInteger(snapshotBytes) || snapshotBytes <= 0 || !Number.isSafeInteger(budget) || budget <= 0) return refusal('invalid-input', 'Invalid rewind budget');
+  for (const intervalTicks of [60, 120, 240, 600, 1200]) {
+    const slots = REWIND_TICKS / intervalTicks + 2, bytes = slots * snapshotBytes;
+    if (bytes <= budget) return success({ intervalTicks, slots, bytes });
+  }
+  return refusal('budget', `Rewind requires at least ${snapshotBytes * 3} GPU bytes (budget ${budget})`);
+}
+export function checkpointBefore<T extends { tick: number }>(points: readonly T[], tick: number): T | undefined {
+  return points.reduce<T | undefined>((best, point) => point.tick <= tick && (!best || point.tick > best.tick) ? point : best, undefined);
+}
+export interface TickCommand<C> { readonly tick: number; readonly sequence: number; readonly value: C; readonly bytes: number }
+/** Commands at tick t run before integration t→t+1, in acceptance order. Payloads never retain caller memory. */
+export class TickJournal<C> {
+  entries: TickCommand<C>[] = [];
+  private serial = 0;
+  bytes = 0;
+  constructor(readonly budget = REWIND_JOURNAL_BUDGET) {}
+  get sequence(): number { return this.serial; }
+  canAppend(value: C, throughTick = Infinity): boolean {
+    const bytes = new TextEncoder().encode(JSON.stringify(value)).byteLength + 24;
+    return this.entries.reduce((sum, e) => sum + (e.tick <= throughTick ? e.bytes : 0), bytes) <= this.budget;
+  }
+  append(tick: number, value: C): Result<void> {
+    const bytes = new TextEncoder().encode(JSON.stringify(value)).byteLength + 24;
+    if (this.bytes + bytes > this.budget) return refusal('budget', 'Rewind command journal is full');
+    this.entries.push({ tick, sequence: this.serial++, value: structuredClone(value), bytes }); this.bytes += bytes;
+    return success(undefined);
+  }
+  after(sequence: number, throughTick: number): TickCommand<C>[] { return this.entries.filter(e => e.sequence >= sequence && e.tick <= throughTick); }
+  prune(sequence: number): void { this.entries = this.entries.filter(e => e.sequence >= sequence); this.recount(); }
+  branch(tick: number): void { this.entries = this.entries.filter(e => e.tick <= tick); this.recount(); }
+  private recount(): void { this.bytes = this.entries.reduce((sum, e) => sum + e.bytes, 0); }
+}

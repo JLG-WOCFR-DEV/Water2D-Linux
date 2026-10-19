@@ -7,7 +7,7 @@ import type { SceneDoc4 } from '../src/next/scene-v2/types';
 const dye: DyeRequest = { positionMetres: [0, 0.1, 0], radiusMetres: 0.03, pigment: 'magenta', amount: 0.5 };
 
 it('validates dye bounds, budgets and no-ops before queueing a GPU mutation', () => {
-  const queuePaint = vi.fn(), matter = { pendingCount: 0, queuePaint }, internal = { disposed: false, matter };
+  const queuePaint = vi.fn(), matter = { pendingCount: 0, queuePaint }, internal = Object.assign(Object.create(ApicSim3d.prototype), { disposed: false, matter });
   const paint = (request: DyeRequest) => ApicSim3d.prototype.paintDye.call(internal as unknown as ApicSim3d, request);
   expect(paint({ ...dye, amount: -1 })).toMatchObject({ code: 'invalid-input' });
   expect(paint({ ...dye, radiusMetres: 0.001 })).toMatchObject({ code: 'invalid-input' });

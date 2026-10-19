@@ -26,7 +26,9 @@ it('chooses the runtime from each experience requirements and routes only known 
     expect(experienceState(byId(id))).toBe('playable');
     expect(experienceScene(byId(id)).id).toBe(id);
   }
-  expect(experienceState(byId('fontaine-colladon'))).toBe('soon');
+  for (const id of ['fontaine-colladon', 'goutte-apesanteur']) {
+    expect(experienceState(byId(id))).toBe('playable'); expect(experienceScene(byId(id)).id).toBe(id);
+  }
   expect(experienceRuntime({ ...byId('calme'), scene: null })).toBeNull();
   expect(routeOf('#/play')).toEqual({ kind: 'home' });
   expect(routeOf('#/play/vagues')).toEqual({ kind: 'experience', id: 'vagues' });

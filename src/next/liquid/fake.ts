@@ -93,10 +93,17 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
     capabilities: [...(options.capabilities ?? DEFAULT_CAPABILITIES)], liquidDensityKgPerM3: liquidDensity,
   };
   const has = (capability: LiquidCapability) => status.capabilities.includes(capability);
+  let lastJet: LiquidStatus['jet'] = null;
   const rewindWindow = () => has('rewind') ? Math.min(LIQUID_LIMITS.rewindMaxSeconds, (tick - oldestTick) * SIM_QUANTUM_SECONDS) : 0;
   const publish = (patch: Partial<LiquidStatus>) => {
     if (disposed) return;
-    status = { ...status, ...patch, bodies: [...bodies.values()], simSeconds: tick * SIM_QUANTUM_SECONDS, tick };
+    const directed = [...emitters.values()].find(e => e.request.velocityMPerSecond)?.request;
+    const velocity = directed?.velocityMPerSecond, speed = velocity ? Math.hypot(...velocity) : 0;
+    if (directed && velocity) lastJet = { positionMetres: [...directed.positionMetres], velocityMPerSecond: [...velocity],
+      direction: velocity.map(v => v / speed) as unknown as Vec3, radiusMetres: Math.sqrt(directed.rateLitresPerSecond / (1000 * Math.PI * speed)), active: true };
+    else if (lastJet) lastJet = { ...lastJet, active: false };
+    status = { ...status, ...patch, bodies: [...bodies.values()], simSeconds: tick * SIM_QUANTUM_SECONDS, tick,
+      jet: lastJet };
     time = { ...time, rewindAvailableSeconds: rewindWindow() };
     gridRevision++;
     for (const listener of [...listeners]) listener(status);

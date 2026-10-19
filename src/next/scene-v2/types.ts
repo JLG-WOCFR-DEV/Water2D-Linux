@@ -62,6 +62,8 @@ export interface SceneDoc4 extends Omit<SceneDoc3, 'version' | 'contractVersion'
   readonly contractVersion: 2;
   readonly world: SceneWorld;
   readonly gravityFields: readonly GravityField[];
+  /** Opt-in liquid/air CSF; absent preserves the established gravity-wave solver bit for bit. */
+  readonly surfaceTension?: boolean;
   /** Absent in existing v4 files; no initial fluid is implied. */
   readonly initialFluidRegions?: readonly InitialFluidRegion[];
   /** Initial tank-frame motion. Zero relative velocity means initial solid rotation in the inertial frame. */

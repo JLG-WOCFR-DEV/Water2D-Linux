@@ -23,8 +23,8 @@ import { gestureFor, type Gesture } from '../ui/workshopGestures';
 import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { pickSurfaceOrFloor, textureCopyLayout, unpackHeights, unpackRgba, type HeightSnapshot } from './capture';
 
-/** Capabilities of the APIC runtime today; rewind arrives with V2-21. Spheres only for bodies (V2-12). */
-export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity', 'diffuse', 'audio-events', 'viscosity', 'oil', 'overflow'];
+/** Qualified APIC paths; per-instance rewind admission can still refuse its memory budget. */
+export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity', 'diffuse', 'audio-events', 'viscosity', 'oil', 'overflow', 'rewind', 'surface-tension'];
 const BODY_POLL_MS = 120;
 /** Water refractive index of the renderer (water.wgsl WATER_IOR), for anchoring on submerged objects. */
 const WATER_IOR = 1.333;
@@ -75,6 +75,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private surfaceSnapshot: HeightSnapshot | null = null;
   private surfacePolling = false;
   private capturing = false;
+  private timeEpoch = 0;
   private cleanupAccent: (() => void) | null = null;
 
   constructor(private readonly options: LiquidRuntimeOptions) {
@@ -83,7 +84,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     // The table top is the tank floor minus the glass; keep the eye 2 cm above it (renderer: TABLE at tank.min.y - glass).
     const tank = options.scene.tank;
     if (tank) this.camera.floorY = tank.bounds.min[1] - tank.wallThicknessMetres + 0.02;
-    if (tank && options.scene.world?.overflow) {
+    if (tank && (options.scene.world?.overflow || options.scene.surfaceTension)) {
       this.camera.target = tank.bounds.min.map((v, a) => (v + tank.bounds.max[a]) / 2) as unknown as V3;
       this.camera.distance = Math.max(0.35, 1.75 * Math.max(...tank.bounds.max.map((v, a) => v - tank.bounds.min[a])));
     }
@@ -98,6 +99,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private publish(patch: Partial<LiquidStatus>): void {
     if (this.disposed) return;
     this.current = { ...this.current, ...patch };
+    if (this.sim) {
+      const info = this.sim.rewindInfo();
+      this.current = { ...this.current, jet: this.sim.jet(), rewind: { gpuBytes: info.gpuBytes, gpuMaxBytes: info.gpuMaxBytes, gpuBudgetBytes: LIQUID_LIMITS.rewindGpuBudgetBytes,
+        journalBytes: info.journalBytes, journalBudgetBytes: LIQUID_LIMITS.rewindJournalBudgetBytes, snapshotIntervalSeconds: info.snapshotIntervalSeconds } };
+    }
     for (const listener of [...this.listeners]) listener(this.current);
   }
   private fault(detail: string): void {
@@ -148,7 +154,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       await device.queue.onSubmittedWorkDone();
       if (this.disposed) return;
       this.setProgress({ stage: 'ready', fraction: 1 });
-      this.publish({ phase: 'ready', particles: created.value.count, pour: created.value.pourState() });
+      const rewind = created.value.enableRewind();
+      this.publish({ phase: 'ready', particles: created.value.count, pour: created.value.pourState(),
+        ...(!rewind.ok ? { capabilities: APIC_RUNTIME_CAPABILITIES.filter(c => c !== 'rewind') } : {}) });
       this.last = performance.now();
       this.frameHandle = requestAnimationFrame(now => this.loop(now));
     } catch (error) {
@@ -168,6 +176,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!device || !context || !sim || !renderer) return;
     const encoder = device.createCommandEncoder({ label: 'liquid frame' });
     if (quanta) sim.encodeQuanta(encoder, quanta);
+    this.renderGravity = sim.gravity(); this.fields = sim.gravityFields();
     const { width, height } = this.size;
     const m = this.camera.matrices(width / height, 0.01, 20);
     renderer.stepSeconds = quanta * QUANTUM_SECONDS; // splashes follow simulated time: frozen in pause, slowed by the rate
@@ -194,9 +203,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   private async readSurface(surface: ReturnType<ApicSim3d['surfaceView']>): Promise<void> {
     const buffer = this.surfaceReadback!;
+    const epoch = this.timeEpoch;
     try {
       await buffer.mapAsync(GPUMapMode.READ);
-      if (!this.disposed) this.surfaceSnapshot = { dims: surface.dims, originMetres: surface.originMetres, dxMetres: surface.dxMetres,
+      if (!this.disposed && epoch === this.timeEpoch) this.surfaceSnapshot = { dims: surface.dims, originMetres: surface.originMetres, dxMetres: surface.dxMetres,
         heights: unpackHeights(new Uint8Array(buffer.getMappedRange()), ...surface.dims) };
     } catch { /* Device loss is reported by the device listener; a disposed map cannot publish. */ }
     finally { if (buffer.mapState === 'mapped') buffer.unmap(); this.surfacePolling = false; }
@@ -240,10 +250,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   private async pollBodies(now: number): Promise<void> {
     if (!this.sim) return;
+    const epoch = this.timeEpoch;
     this.polling = true; this.lastPoll = now;
     try {
-      this.bodyStates = await this.sim.readBodies();
+      const states = await this.sim.readBodies();
       const overflowedLitres = await this.sim.readOverflow();
+      if (this.disposed || epoch !== this.timeEpoch) return;
+      this.bodyStates = states;
       this.publish({ particles: this.sim.activeCount, overflowedLitres });
       if (this.disposed) return;
       const bodies: BodyInfo[] = this.bodyStates.map(body => ({ id: bodyId(body.slot), shape: 'sphere', sizeMetres: body.radiusMetres,
@@ -486,9 +499,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const renderer = this.renderer, sim = this.sim;
     if (!renderer || !sim || this.pollingPops || !this.eventListeners.size) return;
     this.pollingPops = true;
+    const epoch = this.timeEpoch;
     try {
       const pops = await renderer.readPops();
-      if (this.disposed || !pops.length) return;
+      if (this.disposed || epoch !== this.timeEpoch || !pops.length) return;
       const tick = sim.completedTicks, events: LiquidEvent[] = pops.map(pop => ({ kind: 'bubble', tick, radiusMetres: pop.radiusMetres, positionMetres: pop.positionMetres }));
       for (const listener of this.eventListeners) listener(events);
     } catch { /* device lost: reported by the device listener */ } finally { this.pollingPops = false; }
@@ -628,7 +642,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     return result;
   }
 
-  time(): TimeControl { return this.timeControl; }
+  time(): TimeControl { return { ...this.timeControl, rewindAvailableSeconds: this.sim?.rewindInfo().availableSeconds ?? 0 }; }
   setTime(patch: { readonly paused?: boolean; readonly rate?: PlaybackRate }): Result<void> {
     const state = this.ready();
     if (!state.ok) return state;
@@ -645,7 +659,15 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.pendingSteps++;
     return success(undefined);
   }
-  rewind(_seconds: number): Result<void> { return refusal('unsupported', 'Rewind arrives with V2-21'); }
+  rewind(seconds: number): Result<void> {
+    const ready = this.ready(); if (!ready.ok) return ready;
+    const result = this.sim!.rewind(seconds); if (!result.ok) return result;
+    this.timeEpoch++; this.bodyStates = []; this.drag = null;
+    this.debt = 0; this.pendingSteps = 0; this.last = performance.now(); this.surfaceSnapshot = null;
+    this.renderGravity = this.sim!.gravity(); this.fields = this.sim!.gravityFields();
+    this.publish({ tick: this.sim!.completedTicks, simSeconds: this.sim!.completedTicks * QUANTUM_SECONDS, pour: this.sim!.pourState() });
+    void this.pollBodies(performance.now()); return result;
+  }
 
   dispose(): void {
     if (this.disposed) return;

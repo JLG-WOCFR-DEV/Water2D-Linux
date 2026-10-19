@@ -1,5 +1,5 @@
 import liquids from '../../content/liquids.json';
-import { refusal, success, type Result, type Vec3 } from '../../contracts/common';
+import { refusal, success, type Result } from '../../contracts/common';
 import type { SceneDoc4 } from '../../scene-v2/types';
 import { checkPour, type PourRequest } from '../api';
 import type { ApicLayout } from './layout';
@@ -49,10 +49,17 @@ export class PourClock {
     const valid = checkPour(request); if (!valid.ok) return valid;
     if (!materialCode(request.materialId)) return refusal('unsupported', 'Unknown APIC material');
     if (request.positionMetres.some((p, a) => p <= tank.min[a] || p >= tank.max[a])) return refusal('invalid-input', 'Tap must be inside the tank');
+    if (request.velocityMPerSecond) {
+      const speed = Math.hypot(...request.velocityMPerSecond), radius = Math.sqrt(request.rateLitresPerSecond / (1000 * Math.PI * speed));
+      const extent = request.velocityMPerSecond.map(v => radius * Math.sqrt(Math.max(0, 1 - (v / speed) ** 2)));
+      if (!Number.isFinite(radius) || extent.some((r, a) => request.positionMetres[a] - r <= tank.min[a] || request.positionMetres[a] + r >= tank.max[a])) {
+        return refusal('invalid-input', 'Directed nozzle disk must fit inside the tank');
+      }
+    }
     if (this.emitter) return refusal('busy', 'Stop the active tap first');
     if (this.highWater >= this.capacity) return refusal('budget', 'Particle reservoir exhausted');
     const id = `pour-${++this.serial}`;
-    this.emitter = { ...request, positionMetres: [...request.positionMetres], id, startTick: tick, startIndex: this.highWater };
+    this.emitter = structuredClone({ ...request, positionMetres: [...request.positionMetres], id, startTick: tick, startIndex: this.highWater });
     return success(id);
   }
   stop(id: string): Result<void> {
@@ -66,6 +73,6 @@ export class PourClock {
     if (end === this.capacity) this.emitter = null;
     return { first, count: end - first, emitter };
   }
-  save() { return { highWater: this.highWater, serial: this.serial, emitter: this.emitter ? { ...this.emitter, positionMetres: [...this.emitter.positionMetres] as Vec3 } : null }; }
-  restore(state: ReturnType<PourClock['save']>): void { this.highWater = state.highWater; this.serial = state.serial; this.emitter = state.emitter ? { ...state.emitter, positionMetres: [...state.emitter.positionMetres] } : null; }
+  save() { return structuredClone({ highWater: this.highWater, serial: this.serial, emitter: this.emitter }); }
+  restore(state: ReturnType<PourClock['save']>): void { this.highWater = state.highWater; this.serial = state.serial; this.emitter = structuredClone(state.emitter); }
 }
