@@ -44,18 +44,18 @@ describe('P6 SceneDoc4 scalar encoding', () => {
     if (!result.ok) throw new Error(result.detail);
     const seed = seedParticles(scene, result.value), records = new Float32Array(seed.length / 3 * 20);
     expect(seedMatter(scene, result.value, seed, records)).toBe(true);
-    const config = matterConfig(scene); let salt = 0, cyan = 0, yellow = 0, min = Infinity, max = -Infinity, expectedSalt = 0;
+    const config = matterConfig(scene); let salt = 0, cyan = 0, magenta = 0, yellow = 0, min = Infinity, max = -Infinity, expectedSalt = 0;
     for (let i = 0; i < seed.length / 3; i++) {
       for (const lane of MATTER_LANES) { min = Math.min(min, records[i * 20 + lane]); max = Math.max(max, records[i * 20 + lane]); }
       const point = [0, 1, 2].map(a => result.value.originMetres[a] + seed[i * 3 + a] * result.value.dxMetres);
       const h = 0.15 + 0.003 * Math.sin(2 * Math.PI * (point[0] + 0.3) / 0.12) * Math.sin(2 * Math.PI * (point[2] + 0.2) / 0.12);
       if (point[1] >= h) expectedSalt++;
-      cyan += records[i * 20 + 7]; yellow += records[i * 20 + 15]; salt += records[i * 20 + 19];
+      cyan += records[i * 20 + 7]; magenta += records[i * 20 + 11]; yellow += records[i * 20 + 15]; salt += records[i * 20 + 19];
     }
-    expect(cyan).toBeGreaterThan(0);
     expect(min).toBeGreaterThanOrEqual(0); expect(max).toBeLessThanOrEqual(1);
-    if (json.id === 'encre') { expect(yellow).toBeGreaterThan(0); expect(salt).toBe(0); expect(config.salinity).toBe(false); }
-    else { expect(salt).toBe(expectedSalt); expect(config.referenceDensity).toBe(998.2); expect(config.saltDensity).toBe(1024.9); }
+    // The ink scene carries cyan and yellow; the salt layer of the Rayleigh scene is dyed magenta (P6 interface).
+    if (json.id === 'encre') { expect(cyan).toBeGreaterThan(0); expect(yellow).toBeGreaterThan(0); expect(salt).toBe(0); expect(config.salinity).toBe(false); }
+    else { expect(magenta).toBeGreaterThan(0); expect(cyan).toBe(0); expect(salt).toBe(expectedSalt); expect(config.referenceDensity).toBe(998.2); expect(config.saltDensity).toBe(1024.9); }
   });
   it('encodes subtractive pigments, clips additions and keeps the unchanged particle lanes', () => {
     expect(pigments(0.6, [0, 1, 1, 1])).toEqual([0.6, 0, 0]);

@@ -16,6 +16,6 @@
   "provenance": { "legacyMetresPerWorldUnit": null, "sourceVersion": null },
   "initialFluidRegions": [
     { "id": "fresh-initial", "bounds": { "min": [-0.3, 0, -0.2], "max": [0.3, 0.15, 0.2] }, "fluidMaterialId": "eau", "velocityMPerSecond": [0, 0, 0], "dyeConcentration": 0, "colorLinear": [0, 0, 0, 0] },
-    { "id": "salt-initial", "bounds": { "min": [-0.3, 0.15, -0.2], "max": [0.3, 0.18, 0.2] }, "fluidMaterialId": "eau-salee", "velocityMPerSecond": [0, 0, 0], "dyeConcentration": 0.25, "colorLinear": [0, 1, 1, 1], "interfacePerturbation": { "amplitudeMetres": 0.003, "wavelengthMetres": 0.12 } }
+    { "id": "salt-initial", "bounds": { "min": [-0.3, 0.15, -0.2], "max": [0.3, 0.18, 0.2] }, "fluidMaterialId": "eau-salee", "velocityMPerSecond": [0, 0, 0], "dyeConcentration": 0.5, "colorLinear": [1, 0, 1, 1], "interfacePerturbation": { "amplitudeMetres": 0.003, "wavelengthMetres": 0.12 } }
   ]
 }
