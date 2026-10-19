@@ -77,27 +77,27 @@ export class OrbitCamera {
   /** Lowest eye height (metres): the table top plus a margin, set by the runtime; the view never goes under the table. */
   floorY = -Infinity;
   /** P6 diving: inside the tank the orbit is short and may look up through the surface. */
-  private diving: { target: V3; distance: number; pitch: number } | null = null;
+  private diving: { target: V3; distance: number; pitch: number; floorY: number } | null = null;
   get underwater(): boolean { return this.diving !== null; }
-  /** Puts the eye under the water around `point` (metres), or back where it was. */
-  dive(point: V3 | null): void {
+  /** Puts the eye under the water around `point` (metres), never below `floorY` (the tank floor), or back where it was. */
+  dive(point: V3 | null, floorY = -Infinity): void {
     if (point) {
-      if (!this.diving) this.diving = { target: this.target, distance: this.distance, pitch: this.pitch };
-      this.target = point; this.distance = 0.12; this.pitch = -0.55;
+      if (!this.diving) this.diving = { target: this.target, distance: this.distance, pitch: this.pitch, floorY };
+      this.target = point; this.distance = 0.12; this.pitch = Math.max(-0.55, this.minPitch(floorY));
     } else if (this.diving) {
       this.target = this.diving.target; this.distance = this.diving.distance; this.pitch = this.diving.pitch; this.diving = null;
     }
   }
   orbit(deltaYaw: number, deltaPitch: number): void {
     this.yaw += deltaYaw;
-    this.pitch = Math.min(this.diving ? 0.6 : 1.45, Math.max(this.diving ? -1.3 : this.minPitch(), this.pitch + deltaPitch));
+    this.pitch = Math.min(this.diving ? 0.6 : 1.45, Math.max(this.diving ? Math.max(-1.3, this.minPitch(this.diving.floorY)) : this.minPitch(), this.pitch + deltaPitch));
   }
   zoom(factor: number): void {
     this.distance = this.diving ? Math.min(0.25, Math.max(0.04, this.distance * factor)) : Math.min(3, Math.max(0.35, this.distance * factor));
-    if (!this.diving) this.pitch = Math.max(this.minPitch(), this.pitch);
+    this.pitch = Math.max(this.minPitch(this.diving ? this.diving.floorY : this.floorY), this.pitch);
   }
-  private minPitch(): number {
-    const above = (this.floorY - this.target[1]) / this.distance;
+  private minPitch(floorY = this.floorY): number {
+    const above = (floorY - this.target[1]) / this.distance;
     return Math.max(-0.35, above <= -1 ? -Math.PI / 2 : Math.asin(Math.min(1, above)));
   }
   /** Vertical field of view: narrower than 4:3, it widens so the horizontal view stays that of 4:3 (phones in portrait). */

@@ -394,7 +394,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   /** P6 underwater: the camera dives into the water (a point below the resting level, in the tank's frame) or surfaces. */
   setUnderwater(on: boolean): void {
     const tank = this.options.scene.tank.bounds, level = this.options.scene.initialFluidRegions?.[0]?.bounds.max[1] ?? tank.min[1] + 0.15;
-    this.camera.dive(on ? [(tank.min[0] + tank.max[0]) / 2, tank.min[1] + 0.45 * (level - tank.min[1]), (tank.min[2] + tank.max[2]) / 2] : null);
+    this.camera.dive(on ? [(tank.min[0] + tank.max[0]) / 2, tank.min[1] + 0.45 * (level - tank.min[1]), (tank.min[2] + tank.max[2]) / 2] : null, tank.min[1] + 0.012);
   }
   get underwater(): boolean { return this.camera.underwater; }
   async captureImage(): Promise<Result<Blob>> {
@@ -455,7 +455,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       const a = (tank.min[axis] - origin[axis]) / direction[axis], b = (tank.max[axis] - origin[axis]) / direction[axis];
       near = Math.max(near, Math.min(a, b)); far = Math.min(far, Math.max(a, b));
     }
-    return gestureFor({ button, shiftKey, overBody: this.bodyAt(css) !== null, overTank: far >= Math.max(near, 0) });
+    // Under the water (P6) every point is "over the tank": a drag turns the view, as there is no outside to grab.
+    return gestureFor({ button, shiftKey, overBody: this.bodyAt(css) !== null, overTank: !this.camera.underwater && far >= Math.max(near, 0) });
   }
 
   /**

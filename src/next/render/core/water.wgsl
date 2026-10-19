@@ -166,7 +166,7 @@ fn environmentRadiance(tankDirection: vec3f) -> vec3f {
 fn diffuseLight(tankNormal: vec3f) -> vec3f {
   let n = toWorldDir(tankNormal);
   if (F.eye.w < 0.5) { return vec3f(0.6) + vec3f(0.5) * max(dot(n, normalize(F.sun.xyz)), 0.0); }
-  return shIrradiance(n) * F.glass.w + F.sunLight.rgb * F.sunLight.w * 1.6 * max(dot(n, normalize(F.sun.xyz)), 0.0);
+  return shIrradiance(n) * F.glass.w + F.sunLight.rgb * F.sunLight.w * 0.9 * max(dot(n, normalize(F.sun.xyz)), 0.0);
 }
 
 // ---------- geometry ----------
