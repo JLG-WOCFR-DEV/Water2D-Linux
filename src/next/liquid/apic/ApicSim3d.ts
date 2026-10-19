@@ -111,7 +111,7 @@ export interface ParticleBufferView {
   readonly buffer: GPUBuffer;
   /** Used slots, including retired particles parked above the grid with pos.w < 0; status uses activeCount. */
   readonly count: number;
-  readonly strideBytes: number; // 48 bytes: position xyz at 0, velocity xyz at 16; C is packed, scalars are separate
+  readonly strideBytes: number; // 64 bytes: position xyz at 0, velocity xyz at 16; C is contiguous f32, scalars separate
   readonly originMetres: Vec3;
   readonly dxMetres: number;
 }
@@ -1256,7 +1256,7 @@ export class ApicSim3d {
     this.replaySequence = point.sequence; this.replayTo(target); this.materials.drainEvents(); this.rebuildSurface(); return success(undefined);
   }
 
-  /** Canonical 80-byte CPU records: C decoded exactly from binary16, CMY/salt from f32 storage.
+  /** Canonical 80-byte CPU records, reconstructed without float arithmetic from the two f32 buffers.
    * Rewind copies both raw GPU buffers directly; it never goes through this conversion.
    */
   async snapshot() {

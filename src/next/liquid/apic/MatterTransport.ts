@@ -15,7 +15,7 @@ export interface DyeVolumeView {
   readonly dxMetres: number;
 }
 
-/** Separate module: scenes without matter dispatch none of these kernels. Particle storage is 48 bytes; scalar storage stays f32. */
+/** Separate module: scenes without matter dispatch none of these kernels. Particle storage is 64 bytes; scalar storage stays f32. */
 export class MatterTransport {
   timings: ((label: string) => GPUComputePassTimestampWrites | undefined) | undefined;
   readonly grid: GPUBuffer;

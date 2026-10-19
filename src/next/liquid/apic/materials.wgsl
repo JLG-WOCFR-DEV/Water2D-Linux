@@ -46,7 +46,7 @@ fn removeOverflow(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || codes[id.x] == 0u) { return; }
   if (particles[id.x].pos.y > P.rim.y + P.rim.w) {
     atomicAdd(&overflow[codes[id.x] - 1u], 1u); atomicSub(&overflow[4], 1u); codes[id.x] = 0u;
-    // Park beyond every rendering volume as well; consumers see the same position and velocity offsets in the 48-byte ABI.
+    // Park beyond every rendering volume as well; position and velocity retain their offsets in the 64-byte ABI.
     particles[id.x].pos = vec4f(0.0, 10000.0, 0.0, -1.0);
     particles[id.x].vel = vec3f(0.0);
   }

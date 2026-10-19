@@ -4,7 +4,7 @@ import type { SceneDoc4 } from '../../scene-v2/types';
 import { checkPour, type PourRequest } from '../api';
 import type { ApicLayout } from './layout';
 
-/** Stable sidecar ABI: 0 inactive, 1 water, 2 salt water, 3 honey, 4 sunflower oil. The 48-byte particle record and f32 scalar sidecar are separate.
+/** Stable sidecar ABI: 0 inactive, 1 water, 2 salt water, 3 honey, 4 sunflower oil. The 64-byte particle record and f32 scalar sidecar are separate.
  * Physical values and complete references: content/liquids.json, consulted 2026-10-19.
  * Honey: Frontiers in Soft Matter, Influence of particle fluorination on the stability of honey foam, 2023.
  * Oil: RSC, Oil-in-oil emulsions stabilised solely by solid particles, 2016; CSIC, Sunflower oil obtained by a new

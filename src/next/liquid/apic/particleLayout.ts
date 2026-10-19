@@ -1,45 +1,28 @@
-/** GPU ABI: position/diagnostic at 0, velocity xyz at 16, nine binary16 C values at 28..47.
- * Scalar CMY/salt remain f32 in a separate buffer (16 bytes/slot). The CPU snapshot ABI stays five vec4f.
- * WGSL pack2x16float/unpack2x16float: W3C, WGSL 2026-09-21, §§15.7.6/17.9.9, accessed 2026-10-19.
- * https://www.w3.org/TR/2026/CRD-WGSL-20260921/#pack2x16float-builtin
- * GPU rounding/denormal behaviour is device-dependent; CPU packing uses nearest-even and is tested separately.
- * 6 f32 + 9 f16 + 4 f16 already require 50 bytes before alignment: 48 bytes cannot hold all these fields.
+/** Lossless GPU ABI: position/diagnostic at 0, velocity xyz at 16, nine f32 C coefficients at 28..63.
+ * CMY/salt use a separate 16-byte f32 buffer. The canonical CPU snapshot remains five vec4f (80 bytes).
+ * The 48-byte binary16 candidate failed qualified bucket/Eureka tolerances (P9 journal), so C stays f32.
  */
-export const PARTICLE_STRIDE_BYTES = 48;
+export const PARTICLE_STRIDE_BYTES = 64;
 export const SNAPSHOT_PARTICLE_STRIDE_BYTES = 80;
-const bits = new Uint32Array(1), floats = new Float32Array(bits.buffer);
-export function toHalf(value: number): number {
-  floats[0] = value;
-  const word = bits[0], sign = word >>> 16 & 0x8000, exponent = (word >>> 23 & 255) - 127 + 15, fraction = word & 0x7fffff;
-  if (exponent >= 31) return sign | 0x7c00 | (fraction && (word >>> 23 & 255) === 255 ? 0x200 : 0);
-  if (exponent < -10) return sign;
-  const mantissa = exponent <= 0 ? fraction | 0x800000 : fraction;
-  const shift = exponent <= 0 ? 14 - exponent : 13, quotient = mantissa >>> shift, remainder = mantissa & (2 ** shift - 1);
-  const rounded = quotient + Number(remainder > 2 ** (shift - 1) || remainder === 2 ** (shift - 1) && (quotient & 1) !== 0);
-  return sign | (exponent <= 0 ? rounded : (exponent << 10) + rounded);
-}
-export function fromHalf(value: number): number {
-  const sign = value & 0x8000 ? -1 : 1, exponent = value >>> 10 & 31, fraction = value & 1023;
-  return sign * (exponent === 31 ? fraction ? NaN : Infinity : exponent ? 2 ** (exponent - 15) * (1 + fraction / 1024) : 2 ** -24 * fraction);
-}
+const C_LANES = [8, 9, 10, 12, 13, 14, 16, 17, 18] as const;
 export function packParticles(snapshot: ArrayBuffer): { particles: ArrayBuffer; scalars: Float32Array<ArrayBuffer> } {
   if (snapshot.byteLength % SNAPSHOT_PARTICLE_STRIDE_BYTES) throw new RangeError('Invalid particle snapshot');
-  const src = new Float32Array(snapshot), count = snapshot.byteLength / SNAPSHOT_PARTICLE_STRIDE_BYTES;
-  const particles = new ArrayBuffer(count * PARTICLE_STRIDE_BYTES), dst = new Float32Array(particles), half = new Uint16Array(particles), scalars = new Float32Array(count * 4);
+  const src = new Uint32Array(snapshot), count = snapshot.byteLength / SNAPSHOT_PARTICLE_STRIDE_BYTES;
+  const particles = new ArrayBuffer(count * PARTICLE_STRIDE_BYTES), dst = new Uint32Array(particles), scalars = new Float32Array(count * 4), scalarBits = new Uint32Array(scalars.buffer);
   for (let i = 0; i < count; i++) {
-    dst.set(src.subarray(i * 20, i * 20 + 7), i * 12);
-    for (let a = 0; a < 9; a++) half[i * 24 + 14 + a] = toHalf(src[i * 20 + 8 + Math.floor(a / 3) * 4 + a % 3]);
-    for (let a = 0; a < 4; a++) scalars[i * 4 + a] = src[i * 20 + 7 + a * 4];
+    dst.set(src.subarray(i * 20, i * 20 + 7), i * 16);
+    C_LANES.forEach((lane, a) => { dst[i * 16 + 7 + a] = src[i * 20 + lane]; });
+    for (let a = 0; a < 4; a++) scalarBits[i * 4 + a] = src[i * 20 + 7 + a * 4];
   }
   return { particles, scalars };
 }
 export function unpackParticles(particles: ArrayBuffer, scalars: ArrayBuffer): ArrayBuffer {
   const count = particles.byteLength / PARTICLE_STRIDE_BYTES;
   if (!Number.isInteger(count) || scalars.byteLength !== count * 16) throw new RangeError('Invalid packed particles');
-  const src = new Float32Array(particles), half = new Uint16Array(particles), matter = new Float32Array(scalars), dst = new Float32Array(count * 20);
+  const src = new Uint32Array(particles), matter = new Uint32Array(scalars), dst = new Uint32Array(count * 20);
   for (let i = 0; i < count; i++) {
-    dst.set(src.subarray(i * 12, i * 12 + 7), i * 20);
-    for (let a = 0; a < 9; a++) dst[i * 20 + 8 + Math.floor(a / 3) * 4 + a % 3] = fromHalf(half[i * 24 + 14 + a]);
+    dst.set(src.subarray(i * 16, i * 16 + 7), i * 20);
+    C_LANES.forEach((lane, a) => { dst[i * 20 + lane] = src[i * 16 + 7 + a]; });
     for (let a = 0; a < 4; a++) dst[i * 20 + 7 + a * 4] = matter[i * 4 + a];
   }
   return dst.buffer;

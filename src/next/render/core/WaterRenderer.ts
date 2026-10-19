@@ -204,7 +204,7 @@ export class WaterRenderer {
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
     const tapAt = 64 + 4 * rows.length, drawTap = this.tap !== null && this.tapMesh.loaded;
     data.set(drawTap ? this.tap!.model : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], tapAt);
-    data.set([drawTap ? 1 : 0, 0, 0, 0], tapAt + 16);
+    data.set([drawTap ? 1 : 0, 0, 0, particles.strideBytes / 16], tapAt + 16);
     data.set(this.environment.sh, tapAt + 20);
     this.device.queue.writeBuffer(this.frame, 0, data);
   }
