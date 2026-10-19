@@ -483,6 +483,8 @@ export class ApicSim3d {
     this.matter.queuePaint(checked.value); return success(undefined);
   }
   dyeView(): DyeVolumeView { return this.matter.view(); }
+  /** True once a scene carries pigment or salt, or ink was painted: the renderer then reads the dye volume. */
+  get dyeActive(): boolean { return this.matter.active; }
   readMatterCells() { return this.matter.readCells(); }
 
   /** Encodes exactly `quanta` fixed quanta. Submit this encoder before the next encodeQuanta (queue uploads). */

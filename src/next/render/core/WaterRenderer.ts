@@ -27,7 +27,7 @@ const TABLE_URL = new URL('./environment/assets/table_albedo.jpg', import.meta.u
 const TABLE_HALF_SIZE: readonly [number, number] = [0.8, 0.45];
 /** Visual choices, uncalibrated: panorama exposure, contact shadow, caustic gain, iso-level of the normalized density. */
 const LOOK = { exposure: 1.0, contactShadow: 0.35, caustic: 0.35, iso: 0.5, sun: [0.15, 0.85, -0.5] as V3 } as const;
-const FRAME_FLOATS = 64 + 20 * 4 + 9 * 4;
+const FRAME_FLOATS = 64 + 22 * 4 + 9 * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
@@ -67,6 +67,9 @@ export class WaterRenderer {
   tankMotion: { offsetMetres: V3; angleRadians: number } = { offsetMetres: [0, 0, 0], angleRadians: 0 };
   /** P6: a movable sun (linear colour × intensity) on top of the panorama; null keeps the panorama's light alone. */
   sunLight: V3 | null = null;
+  /** P6: the solver's pigment and salt volume (ApicSim3d.dyeView) while it carries matter; null keeps plain water. */
+  dye: { view: GPUTextureView; dims: readonly [number, number, number]; originMetres: V3; dxMetres: number } | null = null;
+  private readonly noDye: GPUTexture;
   private targets: { width: number; height: number; hdr: GPUTexture; levels: GPUTexture[]; uniforms: GPUBuffer[] } | null = null;
 
   private constructor(private readonly device: GPUDevice, private readonly pipelines: { splat: GPUComputePipeline; resolve: GPUComputePipeline;
@@ -81,6 +84,7 @@ export class WaterRenderer {
     this.diffuseCursor = device.createBuffer({ label: 'water diffuse cursor', size: 16, usage: GPUBufferUsage.STORAGE });
     this.sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'repeat', addressModeV: 'clamp-to-edge', addressModeW: 'clamp-to-edge' });
     this.clampSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+    this.noDye = device.createTexture({ label: 'water no dye', dimension: '3d', size: [1, 1, 1], format: 'rgba16float', usage: GPUTextureUsage.TEXTURE_BINDING });
   }
 
   static async create(device: GPUDevice, format: GPUTextureFormat): Promise<WaterRenderer> {
@@ -151,6 +155,8 @@ export class WaterRenderer {
       [...gravity, 0],
       [...this.tankMotion.offsetMetres, this.tankMotion.angleRadians],
       this.sunLight ? [...this.sunLight, 1] : [0, 0, 0, 0],
+      this.dye ? [...this.dye.originMetres, this.dye.dxMetres] : [0, 0, 0, 1],
+      this.dye ? [...this.dye.dims, 1] : [1, 1, 1, 0],
     ];
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
     data.set(this.environment.sh, 64 + 4 * rows.length);
@@ -194,7 +200,7 @@ export class WaterRenderer {
     pass.setBindGroup(0, group(pipeline, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [5, this.sampler],
       [6, this.environment.texture.createView()], [7, this.table.texture.createView()], [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
       [9, this.shapes.distance.createView()], [10, this.shapes.material.createView()], [11, this.clampSampler],
-      [16, { buffer: bodies?.poses ?? this.emptyPoses }]]));
+      [16, { buffer: bodies?.poses ?? this.emptyPoses }], [17, this.dye?.view ?? this.noDye.createView()]]));
     pass.draw(3); pass.end();
     const sprites = encoder.beginRenderPass({ label: 'water splashes', colorAttachments: [{ view: hdr, loadOp: 'load', storeOp: 'store' }] });
     const droplets = this.pipelines.droplets;
@@ -260,7 +266,7 @@ export class WaterRenderer {
   dispose(): void {
     this.volume?.accumulator.destroy(); this.volume?.texture.destroy(); this.volume = null;
     this.targets?.hdr.destroy(); this.targets?.levels.forEach(level => level.destroy()); this.targets?.uniforms.forEach(buffer => buffer.destroy()); this.targets = null;
-    this.frame.destroy(); this.emptyBodies.destroy(); this.emptyPoses.destroy(); this.environment.texture.destroy(); this.table.texture.destroy();
+    this.frame.destroy(); this.emptyBodies.destroy(); this.emptyPoses.destroy(); this.noDye.destroy(); this.environment.texture.destroy(); this.table.texture.destroy();
     this.shapes.distance.destroy(); this.shapes.material.destroy();
     this.diffuse.destroy(); this.diffuseCursor.destroy(); this.sceneDepth?.destroy();
   }

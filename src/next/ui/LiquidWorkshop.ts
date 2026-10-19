@@ -1,5 +1,5 @@
 import { h } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ExperienceTool } from '../content/schema';
 import type { ToolPointerEvent } from '../contracts/tools';
 import { DEFAULT_LIGHT, LIQUID_LIMITS, type LiquidCapability, type LiquidStatus, type LiquidTool, type PlaybackRate, type ShakeSpec } from '../liquid/api';
@@ -58,7 +58,28 @@ const spinPresetOf = (omega: number | undefined): SpinPresetId => SPIN_PRESETS.r
   Math.abs(preset.radiansPerSecond - (omega ?? 0)) < Math.abs(best.radiansPerSecond - (omega ?? 0)) ? preset : best).id;
 export type SpinPresetId = typeof SPIN_PRESETS[number]['id'];
 
-export type LiquidWorkshopTool = 'stir' | 'grab' | 'orbit' | 'ball' | 'waves' | 'gravity' | 'shake' | 'spin' | 'light' | 'dive' | 'pause' | 'rate';
+export type LiquidWorkshopTool = 'stir' | 'grab' | 'orbit' | 'ball' | 'waves' | 'gravity' | 'shake' | 'spin' | 'light' | 'dive' | 'matter' | 'layers' | 'pause' | 'rate';
+/** P6 ink: a tap on the water drops this much pigment in a 3 cm sphere, 2 cm under the picked surface point. */
+export const INK_DROP = { radiusMetres: 0.03, amount: 0.6, depthMetres: 0.02 } as const;
+export type Pigment = 'cyan' | 'magenta' | 'yellow';
+/**
+ * P6 layers: the same two stacked liquids with the heavier one below (stable) or on top (Rayleigh-Taylor), the
+ * interface perturbation only in the unstable order. Scenes with other region layouts are returned unchanged.
+ */
+export function layeredScene(scene: SceneDoc4, heavyOnTop: boolean): SceneDoc4 {
+  const regions = scene.initialFluidRegions ?? [];
+  if (regions.length !== 2) return scene;
+  const density = (id: string) => scene.fluidMaterials.find(material => material.id === id)?.densityKgPerM3 ?? 0;
+  const [light, heavy] = [...regions].sort((a, b) => density(a.fluidMaterialId) - density(b.fluidMaterialId));
+  if (density(light.fluidMaterialId) === density(heavy.fluidMaterialId)) return scene;
+  const bottom = Math.min(light.bounds.min[1], heavy.bounds.min[1]), thick = (r: typeof light) => r.bounds.max[1] - r.bounds.min[1];
+  const lower = heavyOnTop ? light : heavy, upper = heavyOnTop ? heavy : light;
+  const place = (r: typeof light, y0: number, perturb: boolean) => ({ ...r,
+    bounds: { min: [r.bounds.min[0], y0, r.bounds.min[2]] as const, max: [r.bounds.max[0], y0 + thick(r), r.bounds.max[2]] as const },
+    ...(perturb && heavy.interfacePerturbation ? { interfacePerturbation: heavy.interfacePerturbation } : {}) });
+  const { interfacePerturbation: _dropped, ...upperBase } = upper;
+  return { ...scene, initialFluidRegions: [place({ ...lower, interfacePerturbation: undefined } as typeof light, bottom, false), place(upperBase as typeof light, bottom + thick(lower), heavyOnTop)] };
+}
 /**
  * P6 light presets (azimuth clockwise from the far wall, elevation, colour temperature): the studio window alone, or a
  * sun of the morning, noon and evening. Temperatures: CIE daylight 5 600 K at noon, warmer low sun (sourced in journal/P6).
@@ -93,7 +114,7 @@ const SOLIDS = solidsDocument.solids as readonly SolidDef[];
 const CALLOUT_RESERVE = { top: 72, bottom: 88 } as const;
 const OBJECT_TARGET_MIN = 36;
 const TOOL_HINTS = { stir: 'stirHint', grab: 'grabHint', orbit: 'orbitHint', ball: 'ballHint', waves: 'waveHint',
-  gravity: 'gravityHint', shake: 'shakeHint', spin: 'spinHint', light: 'lightHint', dive: 'diveHint', pause: 'pauseHint', rate: 'speedHint' } as const satisfies Record<LiquidWorkshopTool, keyof typeof liquidWorkshopCopy>;
+  gravity: 'gravityHint', shake: 'shakeHint', spin: 'spinHint', light: 'lightHint', dive: 'diveHint', matter: 'inkHint', layers: 'layersHint', pause: 'pauseHint', rate: 'speedHint' } as const satisfies Record<LiquidWorkshopTool, keyof typeof liquidWorkshopCopy>;
 
 export function workshopHint(tool: LiquidWorkshopTool): I18n { return liquidWorkshopCopy[TOOL_HINTS[tool]]; }
 
@@ -114,6 +135,8 @@ export function visibleTools(capabilities: readonly LiquidCapability[], tools: r
   if (tools.includes('spin') && capabilities.includes('rotation')) visible.push('spin');
   if (tools.includes('light') && capabilities.includes('caustics')) visible.push('light');
   if (tools.includes('dive') && capabilities.includes('underwater')) visible.push('dive');
+  if (tools.includes('matter') && capabilities.includes('dye')) visible.push('matter');
+  if (tools.includes('layers') && capabilities.includes('salinity')) visible.push('layers');
   visible.push('pause', 'rate');
   return visible;
 }
@@ -179,10 +202,16 @@ const sameGravity = (left: readonly number[], right: readonly number[]) => left.
 const presetFor = (gravity: readonly number[]): GravityPresetId => GRAVITY_PRESETS.find(preset => sameGravity(preset.gravity, gravity))?.id ?? 'earth';
 const focusInField = (target: EventTarget | null) => target instanceof Element && !!target.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"])');
 
-export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
+export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWorkshopProps) {
+  // P6 layers: the authored order is "heavy on top" when the scene stacks two liquids that way; the toggle restarts.
+  const authoredHeavyOnTop = useMemo(() => layeredScene(authoredScene, true) === authoredScene || JSON.stringify(layeredScene(authoredScene, true).initialFluidRegions) === JSON.stringify(authoredScene.initialFluidRegions), [authoredScene]);
+  const [heavyOnTop, setHeavyOnTop] = useState(authoredHeavyOnTop);
+  const scene = useMemo(() => heavyOnTop === authoredHeavyOnTop ? authoredScene : layeredScene(authoredScene, heavyOnTop), [authoredScene, heavyOnTop, authoredHeavyOnTop]);
+  const [pigment, setPigment] = useState<Pigment>('cyan');
   const canvas = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<LiquidRuntime | null>(null);
   const activePointers = useRef(new Map<number, PointerTool>());
+  const pressOrigin = useRef(new Map<number, Vec2>());
   const touches = useRef(new Map<number, Vec2>());
   const pinch = useRef<[Vec2, Vec2] | null>(null);
   const [runtime, setRuntime] = useState<LiquidRuntime | null>(null);
@@ -447,6 +476,7 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     }
     let pointerTool = activePointers.current.get(event.pointerId);
     if (phase === 'start') {
+      pressOrigin.current.set(event.pointerId, [event.clientX, event.clientY]);
       pointerTool = instance.gestureAt(translated.canvasCssPixels, event.button, event.shiftKey);
       if (pointerTool === 'grab') selectBody(instance.bodyAt(translated.canvasCssPixels));
       activePointers.current.set(event.pointerId, pointerTool);
@@ -455,7 +485,15 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
     }
     if (!pointerTool) return;
     instance.pointer(translated, pointerTool);
-    if (phase === 'end' || phase === 'cancel') { activePointers.current.delete(event.pointerId); if (!activePointers.current.size) setGesture(null); }
+    if (phase === 'end') {
+      // P6 ink: a tap (no drag) on the water drops pigment under the picked point.
+      const origin = pressOrigin.current.get(event.pointerId);
+      if (pointerTool === 'stir' && visibleRef.current.includes('matter') && origin && Math.hypot(event.clientX - origin[0], event.clientY - origin[1]) < DRAG_THRESHOLD_PX) {
+        const picked = instance.pickWorld(translated.canvasCssPixels);
+        if (picked) instance.paintDye({ positionMetres: [picked[0], Math.max(scene.tank.bounds.min[1] + INK_DROP.radiusMetres, picked[1] - INK_DROP.depthMetres), picked[2]], radiusMetres: INK_DROP.radiusMetres, pigment, amount: INK_DROP.amount });
+      }
+    }
+    if (phase === 'end' || phase === 'cancel') { activePointers.current.delete(event.pointerId); pressOrigin.current.delete(event.pointerId); if (!activePointers.current.size) setGesture(null); }
   };
   const canLift = (gravity === 'earth' || gravity === 'moon') && !scene.gravityFields.some(field => field.enabled && field.affectBodies);
   const selectedIndex = status?.bodies.findIndex(body => body.id === selectedId) ?? -1;
@@ -463,13 +501,16 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
   const gravityCopy = liquidWorkshopCopy[GRAVITY_PRESETS.find(preset => preset.id === gravity)!.copy];
   const shakeCopy = { off: liquidWorkshopCopy.shakeOff, vertical: liquidWorkshopCopy.shakeVertical, horizontal: liquidWorkshopCopy.shakeHorizontal } as const;
   const spinCopy = { off: liquidWorkshopCopy.spinOff, slow: liquidWorkshopCopy.spinSlow, fast: liquidWorkshopCopy.spinFast } as const;
+  const inkCopy = { cyan: liquidWorkshopCopy.inkCyan, magenta: liquidWorkshopCopy.inkMagenta, yellow: liquidWorkshopCopy.inkYellow } as const;
   const lightCopy = { room: liquidWorkshopCopy.lightRoom, morning: liquidWorkshopCopy.lightMorning, noon: liquidWorkshopCopy.lightNoon, evening: liquidWorkshopCopy.lightEvening } as const;
   const summary = [`${text(liquidWorkshopCopy.summaryGravity)} : ${text(gravityCopy)}.`,
     visible.includes('light') ? `${text(liquidWorkshopCopy.summaryLight)} : ${text(lightCopy[light])}.` : '',
     visible.includes('dive') && underwater ? `${text(liquidWorkshopCopy.summaryUnderwater)}.` : '',
+    visible.includes('matter') ? `${text(liquidWorkshopCopy.summaryInk)} : ${text(inkCopy[pigment])}.` : '',
+    visible.includes('layers') ? `${text(heavyOnTop ? liquidWorkshopCopy.layersHeavyTop : liquidWorkshopCopy.layersHeavyBottom)}.` : '',
     visible.includes('shake') ? `${text(liquidWorkshopCopy.summaryShake)} : ${text(shakeCopy[shake])}.` : '',
     visible.includes('spin') ? `${text(liquidWorkshopCopy.summarySpin)} : ${text(spinCopy[spin])}.` : ''].filter(Boolean).join(' ');
-  const radioMenu = <Id extends string>(className: string, label: I18n, icon: 'shake' | 'spin' | 'light', options: readonly Id[], current: Id, copy: Record<Id, I18n>, choose: (id: Id) => void) =>
+  const radioMenu = <Id extends string>(className: string, label: I18n, icon: 'shake' | 'spin' | 'light' | 'material', options: readonly Id[], current: Id, copy: Record<Id, I18n>, choose: (id: Id) => void) =>
     h('details', { class: `liquid-menu ${className}` },
       h('summary', { class: 'liquid-menu-trigger', 'aria-label': text(label) }, h(Icon, { name: icon }), h('span', { class: 'ui-tool-label' }, text(label))),
       h('div', { class: 'liquid-menu-options', role: 'menu' }, options.map(id => h('button', {
@@ -534,6 +575,10 @@ export function LiquidWorkshop({ scene, title, tools }: LiquidWorkshopProps) {
         visible.includes('shake') && radioMenu('liquid-shake-menu', liquidWorkshopCopy.shake, 'shake', ['off', 'vertical', 'horizontal'] as const, shake, shakeCopy, chooseShake),
         visible.includes('spin') && radioMenu('liquid-spin-menu', liquidWorkshopCopy.spin, 'spin', SPIN_PRESETS.map(preset => preset.id), spin, spinCopy, chooseSpin),
         visible.includes('light') && radioMenu('liquid-light-menu', liquidWorkshopCopy.light, 'light', LIGHT_PRESETS.map(preset => preset.id), light, lightCopy, chooseLight),
+        visible.includes('matter') && radioMenu('liquid-ink-menu', liquidWorkshopCopy.ink, 'material', ['cyan', 'magenta', 'yellow'] as const, pigment, inkCopy, setPigment),
+        visible.includes('layers') && h('button', { type: 'button', 'aria-pressed': heavyOnTop, title: text(liquidWorkshopCopy.layersHint), disabled: !ready,
+          onClick: () => { setHeavyOnTop(value => !value); setSelectedId(null); setPending(null); } },
+          h(Icon, { name: 'gravity' }), h('span', { class: 'ui-tool-label' }, text(heavyOnTop ? liquidWorkshopCopy.layersHeavyTop : liquidWorkshopCopy.layersHeavyBottom))),
         visible.includes('dive') && h('button', { type: 'button', 'aria-pressed': underwater, 'aria-label': text(underwater ? liquidWorkshopCopy.surface : liquidWorkshopCopy.dive),
           title: text(liquidWorkshopCopy.diveHint), disabled: !ready, onClick: toggleDive },
           h(Icon, { name: 'dive' }), h('span', { class: 'ui-tool-label' }, text(underwater ? liquidWorkshopCopy.surface : liquidWorkshopCopy.dive))),

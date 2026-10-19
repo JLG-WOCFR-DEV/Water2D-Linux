@@ -32,6 +32,8 @@ struct Frame {
   gravity: vec4f,     // m/s^2
   tankMotion: vec4f,  // P4: tank offset in the room (m), yaw about its vertical centre line (rad); identity when still
   sunLight: vec4f,    // P6: movable sun, linear colour x intensity; w = 1 when a scene light drives it (0: panorama only)
+  dyeOrigin: vec4f,   // P6: solver dye volume (CMY + salt fractions): SI origin xyz, cell size (m)
+  dyeDims: vec4f,     // cells per axis, w = 1 when the volume carries pigment or salt (0: water alone)
   sh: array<vec4f, 9>,
 }
 
@@ -56,6 +58,7 @@ struct Diffuse { pos: vec4f, vel: vec4f } // xyz m, remaining life s; xyz m/s, k
 // S2 orientations from the solver (apic3d.wgsl Pose): quaternion body frame to world, angular velocity and shape id.
 struct Pose { orientation: vec4f, angular: vec4f, inverseInertia0: vec4f, inverseInertia1: vec4f, inverseInertia2: vec4f }
 @group(0) @binding(16) var<storage, read> poses: array<Pose, 8>;
+@group(0) @binding(17) var dye: texture_3d<f32>; // P6: R, G, B, A = cyan, magenta, yellow, salt fractions at cell centres
 fn quatRotate(q: vec4f, v: vec3f) -> vec3f { let t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
 // Body-frame point (radius units) of world point p for body i.
 fn bodyLocal(i: u32, p: vec3f) -> vec3f {
@@ -476,7 +479,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
     let t = marchSurface(origin, direction, limit, inWater);
     let travelled = select(limit, t, t >= 0.0);
     if (inWater) {
-      let transmission = exp(-F.absorb.rgb * travelled);
+      let transmission = select(exp(-F.absorb.rgb * travelled), exp(-opticalDepth(origin, direction, travelled)), F.dyeDims.w > 0.5);
       colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g);
       throughput *= transmission;
     }
@@ -511,6 +514,28 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
   return colour + throughput * environmentRadiance(direction);
 }
 fn n1Of(inWater: bool) -> f32 { return select(1.0, WATER_IOR, inWater); }
+
+// P6 ink: subtractive pigments. Absorption per metre at full concentration (visual choice, no measured ink): each
+// pigment removes mostly its complementary channel. Salt is tinted by its own pigment in the scene, not here.
+const INK_CYAN = vec3f(28.0, 4.0, 1.0);
+const INK_MAGENTA = vec3f(3.5, 28.0, 5.0);
+const INK_YELLOW = vec3f(0.8, 3.0, 28.0);
+fn dyeAt(p: vec3f) -> vec4f {
+  let uvw = (p - F.dyeOrigin.xyz) / (F.dyeOrigin.w * F.dyeDims.xyz);
+  return textureSampleLevel(dye, clampSampler, uvw, 0.0);
+}
+// Optical depth of a water segment: water absorption plus the pigments met along it (midpoint samples, one per cell).
+fn opticalDepth(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
+  let step = F.dyeOrigin.w;
+  let count = clamp(u32(ceil(travelled / step)), 1u, 64u);
+  let ds = travelled / f32(count);
+  var depth = F.absorb.rgb * travelled;
+  for (var i = 0u; i < count; i++) {
+    let c = dyeAt(origin + direction * (f32(i) + 0.5) * ds);
+    depth += (INK_CYAN * c.r + INK_MAGENTA * c.g + INK_YELLOW * c.b) * ds;
+  }
+  return depth;
+}
 
 
 @vertex

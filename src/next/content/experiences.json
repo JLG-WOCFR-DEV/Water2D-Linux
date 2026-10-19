@@ -639,7 +639,9 @@
       },
       "scene": "doigts-rayleigh",
       "tools": [
-        "pour"
+        "layers",
+        "stir",
+        "orbit"
       ],
       "requires": [
         "salinity"

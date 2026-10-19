@@ -17,7 +17,7 @@ export interface SourceRef {
 }
 export interface Sourced<T> { readonly value: T; readonly source: SourceRef }
 
-export const EXPERIENCE_TOOLS = ['stir', 'grab', 'orbit', 'ball', 'waves', 'gravity', 'light', 'dive', 'time', 'shake', 'spin', 'pour', 'matter'] as const;
+export const EXPERIENCE_TOOLS = ['stir', 'grab', 'orbit', 'ball', 'waves', 'gravity', 'light', 'dive', 'time', 'shake', 'spin', 'pour', 'matter', 'layers'] as const;
 export type ExperienceTool = typeof EXPERIENCE_TOOLS[number];
 export const TRANCHES = ['T1', 'T2', 'T3', 'T4'] as const;
 export type Tranche = typeof TRANCHES[number];

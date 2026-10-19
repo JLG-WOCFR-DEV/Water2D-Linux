@@ -65,6 +65,7 @@ export const playCopy = {
   toolSpin: { fr: 'Tourner le bac', en: 'Spin the tank' },
   toolPour: { fr: 'Verser', en: 'Pour' },
   toolMatter: { fr: 'Matière', en: 'Matter' },
+  toolLayers: { fr: 'Couches', en: 'Layers' },
 } as const satisfies Record<string, I18n>;
 
 /** Atelier APIC des expériences jouables (V2-14b). */
@@ -103,6 +104,15 @@ export const liquidWorkshopCopy = {
   dive: { fr: 'Plonger', en: 'Dive' },
   surface: { fr: 'Remonter', en: 'Surface' },
   diveHint: { fr: 'Passez sous l’eau et regardez vers le haut : le dehors tient dans un disque.', en: 'Go under the water and look up: the outside fits in a disc.' },
+  ink: { fr: 'Encre', en: 'Ink' },
+  inkCyan: { fr: 'Cyan', en: 'Cyan' },
+  inkMagenta: { fr: 'Magenta', en: 'Magenta' },
+  inkYellow: { fr: 'Jaune', en: 'Yellow' },
+  inkHint: { fr: 'Touchez l’eau pour y poser une goutte d’encre ; glissez pour agiter.', en: 'Tap the water to drop some ink; drag to stir.' },
+  layersHeavyTop: { fr: 'Lourd dessus', en: 'Heavy on top' }, // eau salée au-dessus : instable
+  layersHeavyBottom: { fr: 'Lourd dessous', en: 'Heavy below' }, // eau salée au-dessous : stable
+  layersHint: { fr: 'Posez l’eau salée dessus ou dessous, puis regardez.', en: 'Put the salt water on top or below, then watch.' },
+  summaryInk: { fr: 'Encre', en: 'Ink' },
   summaryLight: { fr: 'Lumière', en: 'Light' },
   summaryUnderwater: { fr: 'Sous l’eau', en: 'Under the water' },
   summaryShake: { fr: 'Secousse', en: 'Shake' },

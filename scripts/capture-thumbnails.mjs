@@ -12,6 +12,7 @@ const base = option('--base', 'http://127.0.0.1:4186'), only = option('--only', 
 const SHOTS = [
   ['calme', 6], ['lacher-balle', 1.6], ['bois-pierre', 6], ['vagues', 4], ['grand-splash', 2.2], ['canard', 6],
   ['gravite-lunaire', 3], ['gravite-inversee', 3], ['planete-eau', 6], ['seau-newton', 6], ['ondes-faraday', 14],
+  ['soleil-caustiques', 6], ['fenetre-snell', 6], ['encre', 8], ['doigts-rayleigh', 6],
 ];
 const out = path.resolve('src/next/content/thumbnails'), work = path.resolve('output/thumbnails');
 mkdirSync(out, { recursive: true }); mkdirSync(work, { recursive: true });

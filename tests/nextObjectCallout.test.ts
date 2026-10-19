@@ -138,3 +138,25 @@ describe('P6 movable sun', async () => {
     expect(cool[2]).toBeGreaterThanOrEqual(cool[0]);
   });
 });
+
+describe('P6 layered scenes', async () => {
+  const { layeredScene } = await import('../src/next/ui/LiquidWorkshop');
+  const { T3_SCENES } = await import('../src/next/content/scenes');
+  const rayleigh = T3_SCENES['doigts-rayleigh'];
+  it('puts the salt water below for the stable order and drops the interface perturbation', () => {
+    const stable = layeredScene(rayleigh, false), regions = stable.initialFluidRegions!;
+    const salt = regions.find(r => r.fluidMaterialId === 'eau-salee')!, fresh = regions.find(r => r.fluidMaterialId === 'eau')!;
+    expect(salt.bounds.min[1]).toBe(0); expect(salt.bounds.max[1]).toBeCloseTo(0.03);
+    expect(fresh.bounds.min[1]).toBeCloseTo(0.03); expect(fresh.bounds.max[1]).toBeCloseTo(0.18);
+    expect(regions.every(r => r.interfacePerturbation === undefined)).toBe(true);
+  });
+  it('restores the authored unstable order, perturbation on the heavy layer', () => {
+    const regions = layeredScene(rayleigh, true).initialFluidRegions!;
+    const salt = regions.find(r => r.fluidMaterialId === 'eau-salee')!;
+    expect(salt.bounds.min[1]).toBeCloseTo(0.15); expect(salt.interfacePerturbation).toBeDefined();
+  });
+  it('leaves single-liquid scenes alone', async () => {
+    const { T1_SCENES } = await import('../src/next/content/scenes');
+    expect(layeredScene(T1_SCENES.calme, false)).toBe(T1_SCENES.calme);
+  });
+});
