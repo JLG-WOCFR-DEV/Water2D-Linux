@@ -109,7 +109,8 @@ fn viscosity(@builtin(global_invocation_id) id: vec3u) {
       sum += low * (velocityIn[fi(n - axis(b))][a] - velocityIn[fi(n)][b] + velocityIn[fi(n - axis(a))][b]);
       diagonal += high + low;
     }
-    v[a] = sum / diagonal;
+    if (P.step.y < 1.0) { v[a] = mix(velocityIn[id.x][a], sum / diagonal, P.step.y); }
+    else { v[a] = sum / diagonal; }
   }
   velocityOut[id.x] = v;
 }

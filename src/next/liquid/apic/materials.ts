@@ -18,6 +18,11 @@ export const MATERIALS = MATERIAL_IDS.map(id => {
 export const materialCode = (id: string): number => MATERIAL_IDS.indexOf(id as typeof MATERIAL_IDS[number]) + 1;
 export const particleLitres = (dx: number): number => dx ** 3 / 8 * 1000;
 export const particleCapacity = (seed: number, tier: number): number => seed + Math.floor(tier / 2);
+/** Symmetric strain at the 3D Nyquist mode: lambda(A)=1+24a, point diagonal=1+8a.
+ * Plain Jacobi reaches spectral radius 1 at a=1/8. Half weighting keeps its eigenvalues inside the unit disk.
+ * This changes convergence, not mu or the backward-Euler equation.
+ */
+export function viscosityRelaxation(alpha: number): number { return alpha < 1 / 8 ? 1 : 0.5; }
 /** Quantisation is tied to the emitter's start tick. The error is always less than one particle volume. */
 export function emittedParticles(rate: number, elapsedTicks: number, dx: number): number {
   return Math.floor(rate * elapsedTicks / (120 * particleLitres(dx)) + 1e-9);

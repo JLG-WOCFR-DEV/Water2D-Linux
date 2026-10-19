@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { MATERIALS, MATERIAL_IDS, PourClock, crossedRim, emittedParticles, materialCode, particleCapacity, particleLitres, seedMaterialCodes } from '../src/next/liquid/apic/materials';
+import { MATERIALS, MATERIAL_IDS, PourClock, crossedRim, emittedParticles, materialCode, particleCapacity, particleLitres, seedMaterialCodes, viscosityRelaxation } from '../src/next/liquid/apic/materials';
 import { apicLayout, DEFAULT_TIER, seedParticles } from '../src/next/liquid/apic/layout';
 import { productBaseScene } from '../src/next/liquid/productTank';
 import { sceneById } from '../src/next/content/scenes';
@@ -76,4 +76,14 @@ it('requires an implicit honey solve at high resolution and records the actual e
   const nu = MATERIALS[2].viscosity / MATERIALS[2].density, volume = 0.6 * 0.4 * 0.18;
   const alpha = (n: number) => nu / 120 / Math.cbrt(volume * 8 / n) ** 2;
   expect(alpha(65536)).toBeCloseTo(0.14433144, 7); expect(alpha(262144)).toBeGreaterThan(1 / 6);
+});
+it('damps the shortest 3D strain mode when plain implicit Jacobi would amplify it', () => {
+  for (const alpha of [0.0721657206, 0.181846221, 1.58, 100]) {
+    const relaxation = viscosityRelaxation(alpha), diagonal = 1 + 8 * alpha;
+    const shortestEigenvalue = (1 + 24 * alpha) / diagonal, constantEigenvalue = 1 / diagonal;
+    expect(Math.abs(1 - relaxation * shortestEigenvalue)).toBeLessThan(1);
+    expect(Math.abs(1 - relaxation * constantEigenvalue)).toBeLessThan(1);
+  }
+  const high = 0.181846221;
+  expect(Math.abs(1 - (1 + 24 * high) / (1 + 8 * high))).toBeGreaterThan(1);
 });

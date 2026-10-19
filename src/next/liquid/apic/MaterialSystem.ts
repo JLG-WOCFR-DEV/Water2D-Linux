@@ -2,7 +2,7 @@ import shader from './materials.wgsl?raw';
 import type { SceneDoc4 } from '../../scene-v2/types';
 import type { LiquidEvent, PourRequest } from '../api';
 import { toCells, type ApicLayout } from './layout';
-import { MATERIALS, MATERIAL_IDS, materialCode, particleCapacity, particleLitres, PourClock, seedMaterialCodes } from './materials';
+import { MATERIALS, MATERIAL_IDS, materialCode, particleCapacity, particleLitres, PourClock, seedMaterialCodes, viscosityRelaxation } from './materials';
 import type { DyeVolumeView } from './MatterTransport';
 
 const EMISSION_BYTES = 48;
@@ -16,6 +16,7 @@ export class MaterialSystem {
   population = false;
   physics = false;
   private honey = false;
+  private readonly honeyRelaxation: number;
   private readonly params: GPUBuffer;
   private readonly sums: GPUBuffer;
   private readonly overflow: GPUBuffer;
@@ -38,6 +39,7 @@ export class MaterialSystem {
     const codes = seedMaterialCodes(scene, layout, seed, this.capacity);
     this.physics = codes.some(c => c >= 3); this.population = this.physics || this.openTop;
     this.honey = codes.some(c => c === 3);
+    this.honeyRelaxation = viscosityRelaxation(MATERIALS[2].viscosity / MATERIALS[2].density * dt / layout.dxMetres ** 2);
     const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST;
     const make = (label: string, size: number, usage = storage) => device.createBuffer({ label, size, usage });
     const cells = layout.dims.reduce((a, b) => a * b);
@@ -50,7 +52,7 @@ export class MaterialSystem {
     this.uploads = make('emission commands by tick', MAX_BATCH * EMISSION_BYTES, GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST);
     this.params = make('material params', 112, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
     const data = new ArrayBuffer(112); new Uint32Array(data).set([...layout.dims, this.capacity]);
-    new Float32Array(data).set([...layout.hi, 0.001, dt / layout.dxMetres ** 2, 0, 0, 0, ...MATERIALS.flatMap(m => [m.density, m.viscosity, 0, 0])], 4);
+    new Float32Array(data).set([...layout.hi, 0.001, dt / layout.dxMetres ** 2, this.honey ? this.honeyRelaxation : 1, 0, 0, ...MATERIALS.flatMap(m => [m.density, m.viscosity, 0, 0])], 4);
     device.queue.writeBuffer(this.params, 0, data);
     this.texture = device.createTexture({ label: 'material mass fractions oil honey salt', dimension: '3d', size: [...layout.dims], format: 'rgba16float',
       usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC });
@@ -82,7 +84,10 @@ export class MaterialSystem {
   }
   start(request: PourRequest, tick: number) {
     const result = this.clock.start(request, tick, this.layout.tank);
-    if (result.ok) { this.population = true; this.physics ||= materialCode(request.materialId) >= 3 || request.materialId === 'eau-salee'; this.honey ||= request.materialId === 'miel'; }
+    if (result.ok) {
+      this.population = true; this.physics ||= materialCode(request.materialId) >= 3 || request.materialId === 'eau-salee'; this.honey ||= request.materialId === 'miel';
+      this.device.queue.writeBuffer(this.params, 36, new Float32Array([this.honey ? this.honeyRelaxation : 1]));
+    }
     return result;
   }
   prepare(tick: number, quanta: number) {
@@ -143,6 +148,7 @@ export class MaterialSystem {
   async snapshot() { return { clock: this.clock.save(), population: this.population, physics: this.physics, honey: this.honey, codes: await this.read(this.codes), overflow: await this.read(this.overflow) }; }
   restore(state: Awaited<ReturnType<MaterialSystem['snapshot']>>) {
     this.clock.restore(state.clock); this.population = state.population; this.physics = state.physics; this.honey = state.honey; this.events.length = 0;
+    this.device.queue.writeBuffer(this.params, 36, new Float32Array([this.honey ? this.honeyRelaxation : 1]));
     const counters = new Uint32Array(state.overflow); this.overflowCounts = counters.slice(0, 4); this.activePopulation = counters[4];
     this.device.queue.writeBuffer(this.codes, 0, state.codes); this.device.queue.writeBuffer(this.overflow, 0, state.overflow);
   }
