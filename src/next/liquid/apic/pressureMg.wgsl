@@ -39,8 +39,11 @@ struct Level {
 fn fractionMode() -> bool { return (G.coarse.w & 4u) != 0u; }
 // S2: open fraction of each level-0 face cut by a body (apic3d.wgsl faceWeight); coarse levels ignore it.
 @group(0) @binding(24) var<storage, read_write> faceWeight: array<vec4f>;
+// P9: with no bodies or material density weights, every non-solid stencil face has exactly unit open fraction.
+// Solid neighbours contribute neither diagonal nor off-diagonal, so their zero face weight need not be loaded.
+override UNIT_FINE_WEIGHTS: bool = false;
 fn level0Weight(c: vec3i, a: i32, s: i32) -> f32 {
-  if (G.scale.w < 0.5) { return 1.0; }
+  if (UNIT_FINE_WEIGHTS || G.scale.w < 0.5) { return 1.0; }
   let f = G.fine.xyz + 1u;
   let n = select(c, c + axisCell(a), s > 0);
   return faceWeight[u32(n.x) + f.x * (u32(n.y) + f.y * u32(n.z))][a];

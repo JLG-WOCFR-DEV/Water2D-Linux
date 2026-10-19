@@ -80,6 +80,7 @@ type BufferView = GPUBuffer | GPUBufferBinding;
 /** Red-black Gauss-Seidel sweeps before and after each coarse correction, and on the coarsest level. */
 const MG_SMOOTHING_SWEEPS = 2;
 const MG_COARSEST_SWEEPS = 8;
+const UNIT_MG_ENTRIES = ['mg.smoothLevel', 'mg.residual', 'mg.cgInit', 'mg.cgInitMax', 'mg.cgApply', 'mg.cgApplyPQ'];
 
 export const MAX_BODIES = 8;
 export const BODY_STRIDE_BYTES = 80;
@@ -440,6 +441,9 @@ export class ApicSim3d {
     for (const entryPoint of ['smoothLevel', 'residual', 'coarsenType', 'fineFillFromPhi', 'tailCycle', 'restrictResidual', 'prolongCorrect', 'cgInit', 'cgInitMax', 'partialMax', 'partialRZ', 'partialPQ',
       'reduceInit', 'reduceRZ', 'reducePQ', 'reduceResidual', 'cgUpdateP', 'cgApply', 'cgApplyPQ', 'cgUpdateXR', 'cgUpdateXRMax']) {
       this.pipelines.set(`mg.${entryPoint}`, await this.device.createComputePipelineAsync({ label: `apic mg ${entryPoint}`, layout: 'auto', compute: { module: mgModule, entryPoint } }));
+      if (UNIT_MG_ENTRIES.includes(`mg.${entryPoint}`)) this.pipelines.set(`mg.${entryPoint}.unit`, await this.device.createComputePipelineAsync({
+        label: `apic mg ${entryPoint} unit fractions`, layout: 'auto', compute: { module: mgModule, entryPoint, constants: { UNIT_FINE_WEIGHTS: 1 } },
+      }));
     }
     const b = this.buffers, P = this.params[0];
     const bind = (entry: string, key: string, slots: Record<number, BufferView | GPUTextureView | GPUSampler>): void => {
@@ -448,7 +452,7 @@ export class ApicSim3d {
         bind(entry, key + '.density', { ...slots, 14: this.pcgStatus });
       }
       if (entry.startsWith('mg.') && key.endsWith('.density') && slots[14] === this.cgBuffers.scalars) slots = { ...slots, 14: this.pcgStatus };
-      let baseSuffixes = GRAVITY_ENTRIES.includes(entry) ? ['', '.fields', '.motion', '.fields.motion'] : [''];
+      let baseSuffixes = GRAVITY_ENTRIES.includes(entry) ? ['', '.fields', '.motion', '.fields.motion'] : UNIT_MG_ENTRIES.includes(entry) ? ['', '.unit'] : [''];
       if (entry === 'faces') baseSuffixes = [...baseSuffixes, ...baseSuffixes.map(s => s + '.salinity')];
       if (MATTER_ENTRIES.includes(entry)) baseSuffixes.push('.matter');
       const suffixes = SHAPE_ENTRIES.includes(entry) ? [...baseSuffixes, ...baseSuffixes.map(s => s + '.shapes')] : baseSuffixes;
@@ -845,7 +849,11 @@ export class ApicSim3d {
   private encodePcg(run: (entry: string, key: string, groups: number) => void, cellGroups: number, unknown: '' | '.density' = ''): void {
     const levels = this.mgLevels, partialGroups = Math.ceil(this.cells / 256), u = unknown;
     const pressureRun = run;
-    if (u) run = (entry, key, groups) => pressureRun(entry, key.endsWith(u) ? key : key + u, groups);
+    const unit = this.tier.unitFineWeights === true && this.bodySlots === 0 && !this.materials.physics;
+    run = (entry, key, groups) => {
+      const suffix = unit && UNIT_MG_ENTRIES.includes(entry) ? '.unit' : '';
+      pressureRun(entry + suffix, (u && !key.endsWith(u) ? key + u : key) + suffix, groups);
+    };
     if (!u) { // the density solve reuses the cell types and fills of the pressure solve of the same substep
       if (this.tier.multigridCoarsening === 'fraction') run('mg.fineFillFromPhi', 'mg.fill.0', cellGroups);
       for (let l = 0; l + 1 < levels.length; l++) run('mg.coarsenType', `mg.coarsenType.${l}`, Math.ceil(levels[l + 1][0] * levels[l + 1][1] * levels[l + 1][2] / 64));

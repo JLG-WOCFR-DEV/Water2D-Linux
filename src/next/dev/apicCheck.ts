@@ -42,7 +42,8 @@ function measurementTier(count: number): ApicTier {
     multigridPostSweeps: Number(params.get('postSweeps') ?? DEFAULT_TIER.multigridPostSweeps ?? 0),
     densityCorrection: params.has('density') ? params.get('density') !== '0' : DEFAULT_TIER.densityCorrection,
     fusedCg: params.has('fusedCg') ? params.get('fusedCg') !== '0' : DEFAULT_TIER.fusedCg,
-    narrowBand: params.get('band') === '1' };
+    narrowBand: params.get('band') === '1',
+    unitFineWeights: params.has('unitWeights') ? params.get('unitWeights') !== '0' : DEFAULT_TIER.unitFineWeights };
 }
 
 async function advance(device: GPUDevice, sim: ApicSim3d, quanta: number) {
