@@ -6,10 +6,14 @@
 import { writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
+import { waitForIdleGpu } from './gpu-idle.mjs';
 
 const pageName = 'apicCheck';
 const global = '__apicCheck';
 const args = process.argv.slice(2);
+const idleIndex = args.indexOf('--gpu-idle');
+const idleLog = idleIndex < 0 ? null : args[idleIndex + 1];
+if (idleIndex >= 0) { if (!idleLog || idleLog.startsWith('--')) throw new Error('--gpu-idle requires a JSONL path'); args.splice(idleIndex, 2); }
 const captureIndex = args.indexOf('--capture');
 const capture = captureIndex === -1 ? null : args[captureIndex + 1];
 if (captureIndex !== -1 && !capture) { console.error('--capture requires a PNG path'); process.exit(2); }
@@ -23,8 +27,10 @@ const lockPath = defaultLockPath();
 const mission = `liquid-suite:${process.pid}`;
 const lock = acquire(lockPath, mission, { ttlMinutes: 30 });
 if (!lock.ok) { console.error(`GPU lock held by ${lock.record?.mission}`); process.exit(3); }
-const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu', '--enable-webgpu-developer-features'] });
+let browser;
 try {
+  if (idleLog) await waitForIdleGpu(idleLog, query);
+  browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu', '--enable-webgpu-developer-features'] });
   const page = await browser.newPage();
   // A measurement must keep its loaded build even while another worktree edits watched dependencies.
   await page.route('**/@vite/client', route => route.fulfill({ contentType: 'application/javascript', body: `
@@ -48,6 +54,6 @@ try {
   console.log(`${result.status} · ${result.results?.length ?? 0} runs · ${errors.length} page errors → ${output}`);
   process.exitCode = result.status === 'done' && !errors.length ? 0 : 1;
 } finally {
-  await browser.close();
+  await browser?.close();
   release(lockPath, mission);
 }

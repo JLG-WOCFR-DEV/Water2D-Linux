@@ -221,15 +221,30 @@ export async function forcesEquivalenceCheck(device: GPUDevice, tier: ApicTier) 
   const referenceUrl = new URLSearchParams(location.search).get('referenceModule') ?? '/output/p10e/reference-source/src/next/liquid/apic/ApicSim3d.ts';
   const reference = await import(/* @vite-ignore */ referenceUrl) as typeof import('../liquid/apic/ApicSim3d');
   const results = [];
-  for (const [name, scene] of [['null-piston', productBaseScene()], ['single-fountain', fountainScene]] as const) {
+  // P11a: compare the general (non-unit) pressure path with an API 9 reference, including population and piston BCs.
+  const forces = new URLSearchParams(location.search).get('forces') === '1';
+  const cases = forces ? [['piston-bodies-jets-field', productBaseScene()]] as const
+    : [['null-piston', productBaseScene()], ['single-fountain', fountainScene]] as const;
+  for (const [name, scene] of cases) {
     const sims = [take(await reference.ApicSim3d.create(device, scene, tier)), take(await ApicSim3d.create(device, scene, tier))];
     try {
       for (const sim of sims) {
+        if (forces) {
+          take(sim.setWaveMaker({ amplitudeMetres: 0.012, frequencyHz: 1.2 }));
+          take(sim.addBody({ centerMetres: [-0.265, 0.08, 0], radiusMetres: 0.02, densityKgPerM3: 600, colourLinear: [0.5, 0.3, 0.2] }));
+          for (const [x, z, rate] of [[-0.12, 0, 0.05], [0.12, 0, 0.03], [0, -0.08, 0.02], [0, 0.08, 0.01]]) take(sim.pour({
+            materialId: 'eau', positionMetres: [x, 0.3, z], velocityMPerSecond: [x < 0 ? 1.5 : x > 0 ? -1.5 : 0, x === 0 ? -0.5 : 0, 0], rateLitresPerSecond: rate }));
+          take(sim.setFields([{ id: 'equivalence-field', kind: 'attractor', centerMetres: [0, 0.18, 0], rangeMetres: 0.15, softeningMetres: 0.03,
+            maxAccelerationMPerSecond2: 0.2, profile: 'softened-quadratic-v1', contribution: 'external', affectOutsideTank: false, affectFluid: true, affectBodies: true, enabled: true }]));
+          take(sim.moveField('equivalence-field', [0.01, 0.18, 0]));
+        }
         sim.impulse([0, 0.1, 0], 0.08, [0.5, 0.2, 0]);
         await advance(device, sim, 600);
       }
       const hashes = await Promise.all(sims.map(async sim => {
-        const { controls: _controls, ...physical } = await hash(device, sim); void _controls; return physical;
+        const state = await hash(device, sim);
+        if (forces) return state;
+        const { controls: _controls, ...physical } = state; void _controls; return physical;
       }));
       results.push({ name, identical: same(hashes[0], hashes[1]), before: hashes[0], after: hashes[1] });
     } finally { sims.forEach(sim => sim.dispose()); }

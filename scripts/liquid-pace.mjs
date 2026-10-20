@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
+import { waitForIdleGpu } from './gpu-idle.mjs';
 
 const args = process.argv.slice(2), option = (name, fallback) => args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
 const base = option('--base', 'http://127.0.0.1:4186'), route = option('--route', 'vagues'), seconds = Number(option('--seconds', '10'));
@@ -20,6 +21,7 @@ const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe
 const results = [];
 try {
   for (const tier of tiers) {
+    if (args.includes('--gpu-idle')) await waitForIdleGpu(option('--gpu-idle', null), `${out}:${tier}:${still ? 'still' : 'stir'}`);
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
     const page = await context.newPage(), errors = [];
     // Keep the loaded build stable while another worktree edits watched dependencies.
@@ -49,6 +51,8 @@ try {
       if (still) await page.waitForTimeout(warm * 1000); else await stir(warm);
       await page.evaluate(() => {
         const frames = []; window.__pace = frames;
+        window.__paceVisibility = { start: document.visibilityState, hidden: document.visibilityState !== 'visible' };
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') window.__paceVisibility.hidden = true; });
         const tick = time => { frames.push(time); if (frames.length < 100000) requestAnimationFrame(tick); };
         requestAnimationFrame(tick);
       });
@@ -56,6 +60,8 @@ try {
       if (still) await page.waitForTimeout(seconds * 1000); else await stir(seconds);
       const simEnd = clockSeconds(await page.locator('.time-bar-clock').textContent()), wall = (Date.now() - wallStart) / 1000;
       const frames = await page.evaluate(() => window.__pace);
+      const visibility = await page.evaluate(() => ({ ...window.__paceVisibility, end: document.visibilityState }));
+      if (visibility.hidden || visibility.end !== 'visible') errors.push('Pace tab was hidden during measurement');
       let capture = null;
       if (captureDir) {
         // Right after the stir: the same gesture history at every tier. Compositor screenshot of the WebGPU canvas only.
@@ -67,7 +73,7 @@ try {
       const intervals = frames.slice(1).map((t, i) => t - frames[i]).sort((a, b) => a - b);
       const pick = q => intervals[Math.min(intervals.length - 1, Math.floor(q * intervals.length))];
       results.push({ tier, route, wallSeconds: wall, simSeconds: simEnd - simStart, realTimeRatio: (simEnd - simStart) / wall,
-        frames: intervals.length, fps: intervals.length / wall, frameMsP50: pick(0.5), frameMsP95: pick(0.95), capture, errors });
+        frames: intervals.length, fps: intervals.length / wall, frameMsP50: pick(0.5), frameMsP95: pick(0.95), visibility, capture, errors });
     } catch (error) {
       results.push({ tier, route, error: error instanceof Error ? error.message : String(error), errors });
     } finally { await context.close(); }

@@ -125,6 +125,24 @@ fn smoothLevel(@builtin(global_invocation_id) id: vec3u) {
   fineValue[id.x] = (st.x + rhsOf(id.x) / G.scale.x) / st.y;
 }
 
+// High tier: one lane per cell of this colour. Pad odd-width rows separately, including odd coarse grids.
+// The original entry point above stays unchanged for the 65 k tier.
+@compute @workgroup_size(WG)
+fn smoothLevelCompact(@builtin(global_invocation_id) id: vec3u) {
+  let d = G.fine.xyz;
+  let pairs = (d.x + 1u) / 2u;
+  let y = (id.x / pairs) % d.y;
+  let z = id.x / (pairs * d.y);
+  let x = 2u * (id.x % pairs) + ((G.fine.w + y + z) & 1u);
+  if (x >= d.x || z >= d.z || stopped()) { return; }
+  let c = vec3i(i32(x), i32(y), i32(z));
+  let i = index(c, d);
+  if (fineType[i] != 1u) { return; }
+  let st = stencil(c, i);
+  if (st.y < 1e-6) { return; }
+  fineValue[i] = (st.x + rhsOf(i) / G.scale.x) / st.y;
+}
+
 @compute @workgroup_size(WG)
 fn residual(@builtin(global_invocation_id) id: vec3u) {
   let d = G.fine.xyz;

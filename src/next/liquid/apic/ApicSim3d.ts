@@ -460,9 +460,10 @@ export class ApicSim3d {
     if (mgErrors.length) return refusal('faulted', mgErrors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
     for (const entryPoint of ['smoothLevel', 'residual', 'coarsenType', 'fineFillFromPhi', 'tailCycle', 'restrictResidual', 'prolongCorrect', 'cgInit', 'cgInitMax', 'partialMax', 'partialRZ', 'partialPQ',
       'reduceInit', 'reduceRZ', 'reducePQ', 'reduceResidual', 'cgUpdateP', 'cgApply', 'cgApplyPQ', 'cgUpdateXR', 'cgUpdateXRMax']) {
-      this.pipelines.set(`mg.${entryPoint}`, await this.device.createComputePipelineAsync({ label: `apic mg ${entryPoint}`, layout: 'auto', compute: { module: mgModule, entryPoint } }));
+      const kernel = entryPoint === 'smoothLevel' && this.tier.targetParticles >= 262_144 ? 'smoothLevelCompact' : entryPoint;
+      this.pipelines.set(`mg.${entryPoint}`, await this.device.createComputePipelineAsync({ label: `apic mg ${entryPoint}`, layout: 'auto', compute: { module: mgModule, entryPoint: kernel } }));
       if (UNIT_MG_ENTRIES.includes(`mg.${entryPoint}`)) this.pipelines.set(`mg.${entryPoint}.unit`, await this.device.createComputePipelineAsync({
-        label: `apic mg ${entryPoint} unit fractions`, layout: 'auto', compute: { module: mgModule, entryPoint, constants: { UNIT_FINE_WEIGHTS: 1 } },
+        label: `apic mg ${entryPoint} unit fractions`, layout: 'auto', compute: { module: mgModule, entryPoint: kernel, constants: { UNIT_FINE_WEIGHTS: 1 } },
       }));
     }
     const b = this.buffers, P = this.params[0];
@@ -883,7 +884,8 @@ export class ApicSim3d {
     const levels = this.mgLevels, last = levels.length - 1;
     const groups = (l: number) => Math.ceil(levels[l][0] * levels[l][1] * levels[l][2] / 64);
     const sweep = (l: number, count: number, reverse: boolean) => {
-      for (let i = 0; i < count; i++) for (const colour of reverse ? [1, 0] : [0, 1]) run('mg.smoothLevel', `mg.smooth.${l}.${colour}`, groups(l));
+      const n = this.tier.targetParticles >= 262_144 ? Math.ceil(Math.ceil(levels[l][0] / 2) * levels[l][1] * levels[l][2] / 64) : groups(l);
+      for (let i = 0; i < count; i++) for (const colour of reverse ? [1, 0] : [0, 1]) run('mg.smoothLevel', `mg.smooth.${l}.${colour}`, n);
     };
     const tail = this.mgTail.first;
     sweep(0, MG_SMOOTHING_SWEEPS, false);
