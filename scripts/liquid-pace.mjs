@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
+import { waitForIdleGpu } from './gpu-idle.mjs';
 
 const args = process.argv.slice(2), option = (name, fallback) => args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
 const base = option('--base', 'http://127.0.0.1:4186'), route = option('--route', 'vagues'), seconds = Number(option('--seconds', '10'));
@@ -20,6 +21,7 @@ const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe
 const results = [];
 try {
   for (const tier of tiers) {
+    if (args.includes('--gpu-idle')) await waitForIdleGpu(option('--gpu-idle', null), `${tier}:${still ? 'still' : 'stir'}`);
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
     const page = await context.newPage(), errors = [];
     // Keep the loaded build stable while another worktree edits watched dependencies.
