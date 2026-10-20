@@ -897,6 +897,45 @@
           }
         ]
       }
+    },
+    {
+      "id": "satellite",
+      "tranche": "T5",
+      "title": {
+        "fr": "Satellite",
+        "en": "Satellite"
+      },
+      "summary": {
+        "fr": "Une balle tourne autour de la boule d’eau.",
+        "en": "A ball orbits the water sphere."
+      },
+      "scene": "satellite",
+      "tools": [
+        "forces",
+        "grab",
+        "ball",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "gravity-vector",
+        "gravity-fields",
+        "bodies"
+      ],
+      "science": {
+        "text": {
+          "fr": "Sans gravité uniforme, un attracteur prescrit rassemble l’eau au centre. La balle part tangentiellement à v = √(ar), où a est l’accélération du champ à son rayon. Le champ est adouci et s’annule à sa portée : ce n’est pas la gravitation en inverse du carré de la distance. Le rayon choisi est dans sa zone d’orbites circulaires stables.",
+          "en": "With uniform gravity switched off, a prescribed attractor gathers water at the centre. The ball starts tangentially at v = √(ar), where a is the field acceleration at its radius. This softened field vanishes at its range; it does not follow inverse-square gravity. The chosen radius lies in its stable circular-orbit region."
+        },
+        "sources": [
+          {
+            "title": "Motion in a Circle",
+            "publisher": "NASA / Goddard Space Flight Center",
+            "year": 2004,
+            "url": "https://spdf.gsfc.nasa.gov/pub/documents/archived_websites/pwg.gsfc.nasa.gov/stargaze/Scircul.htm"
+          }
+        ]
+      }
     }
   ]
 }

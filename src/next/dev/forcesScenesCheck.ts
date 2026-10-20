@@ -1,11 +1,14 @@
-import { resonanceScene, crossedFountainsScene } from '../content/scenes/forcesScenes';
+import { resonanceScene, crossedFountainsScene, satelliteScene } from '../content/scenes/forcesScenes';
 import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
 import type { ApicTier } from '../liquid/apic/layout';
 import { emittedParticles, particleLitres } from '../liquid/apic/materials';
+import { referenceGravityFieldAcceleration } from '../scene-v2/gravity';
 import type { SceneDoc4 } from '../scene-v2/types';
 import type { Vec3 } from '../contracts/common';
 import { advance, take } from './timeCheck';
 import { harmonicHeight, midFlumeHeight } from './forcesCheck';
+import { accumulatedRevolutions } from './forceSceneMetrics';
+import { planetSurface } from './planetMetrics';
 
 function nonFinite(state: Awaited<ReturnType<ApicSim3d['snapshot']>>) {
   let count = 0;
@@ -69,5 +72,30 @@ export async function crossedFountainsCheck(device: GPUDevice, tier: ApicTier) {
       seconds, massKg, expectedMassKg, relativeError, initialCount, emittedCount: sim.count - initialCount,
       peakNearCentre, centreMetres: centre, radiusMetres: 0.02, reachedByEmitter: reached, nearCentreObservationsByEmitter: counts,
       descriptors, fifthRefused: !fifth.ok, dxMetres: sim.layout.dxMetres, nonFinite: nonFinite(state), samples };
+  } finally { sim.dispose(); }
+}
+
+export async function satelliteCheck(device: GPUDevice, tier: ApicTier) {
+  const scene = satelliteScene, sim = take(await ApicSim3d.create(device, scene, tier)), samples = [];
+  try {
+    const centre = scene.gravityFields[0].centerMetres, initialBody = (await sim.readBodies())[0];
+    const radius = Math.hypot(...initialBody.centerMetres.map((v, a) => v - centre[a]));
+    const acceleration = Math.hypot(...referenceGravityFieldAcceleration(scene.gravityFields[0], scene, scene.bodies[0].transform.position, 'body'));
+    const expectedSpeed = Math.sqrt(acceleration * radius), expectedPeriod = 2 * Math.PI * radius / expectedSpeed;
+    const ticks = Math.ceil(1.25 * expectedPeriod / QUANTUM_SECONDS / 6) * 6, angles = [0], initialCount = sim.count;
+    for (let tick = 0; tick <= ticks; tick += 6) {
+      if (tick) await advance(device, sim, 6);
+      const body = (await sim.readBodies())[0], delta = body.centerMetres.map((v, a) => v - centre[a]);
+      const angle = Math.atan2(delta[2], delta[0]); if (tick) angles.push(angle);
+      samples.push({ seconds: tick * QUANTUM_SECONDS, radiusMetres: Math.hypot(...delta), angleRadians: angle, positionMetres: body.centerMetres });
+    }
+    const revolutions = accumulatedRevolutions(angles), radii = samples.map(p => p.radiusMetres), minRadius = Math.min(...radii), maxRadius = Math.max(...radii);
+    const state = await sim.snapshot(), surface = planetSurface(await sim.readCellPhi(), sim.layout, centre, await sim.readBodies());
+    const launchVelocityError = Math.hypot(...initialBody.velocityMPerSecond.map((v, a) => v - scene.bodies[0].velocityMPerSecond[a]));
+    return { passed: revolutions >= 1 && minRadius >= 0.75 * radius && maxRadius <= 1.25 * radius && launchVelocityError < 1e-6 && sim.count === initialCount && !nonFinite(state),
+      revolutions, initialRadiusMetres: radius, minRadiusMetres: minRadius, maxRadiusMetres: maxRadius,
+      accelerationMPerSecond2: acceleration, expectedSpeedMPerSecond: expectedSpeed, expectedPeriodSeconds: expectedPeriod,
+      initialVelocityMPerSecond: initialBody.velocityMPerSecond, launchVelocityError, dxMetres: sim.layout.dxMetres, waterSurface: surface,
+      nonFinite: nonFinite(state), massConserved: sim.count === initialCount, samples };
   } finally { sim.dispose(); }
 }

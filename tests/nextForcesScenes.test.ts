@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { firstSloshFrequencyHz, resonanceScene, crossedFountainsScene } from '../src/next/content/scenes/forcesScenes';
+import { firstSloshFrequencyHz, resonanceScene, crossedFountainsScene, satelliteScene } from '../src/next/content/scenes/forcesScenes';
 import { T5_SCENES, sceneById } from '../src/next/content/scenes';
 import experiences from '../src/next/content/experiences.json';
 import { validateExperiences } from '../src/next/content/schema';
 import { validateSceneDoc4 } from '../src/next/scene-v2/codec';
+import { referenceGravityFieldAcceleration } from '../src/next/scene-v2/gravity';
 import { apicLayout, DEFAULT_TIER } from '../src/next/liquid/apic/layout';
 import { checkPour, checkWaveMaker } from '../src/next/liquid/api';
 import { params } from '../src/next/params';
+import { accumulatedRevolutions } from '../src/next/dev/forceSceneMetrics';
 
 describe('T5 force scenes and physical references', () => {
   it('registers four codec-valid, resolvable scenes and bilingual capability-gated entries', () => {
-    expect(Object.keys(T5_SCENES)).toEqual(['resonance-bac', 'fontaines-croisees']);
+    expect(Object.keys(T5_SCENES)).toEqual(['resonance-bac', 'fontaines-croisees', 'satellite']);
     const parsed = validateExperiences(experiences);
     if (!parsed.ok) throw new Error(parsed.detail);
     for (const [id, scene] of Object.entries(T5_SCENES)) {
@@ -44,5 +46,21 @@ describe('T5 force scenes and physical references', () => {
       sum += rate;
     }
     expect(sum).toBeCloseTo(0.2, 12);
+  });
+  it('launches tangentially with the actual softened-field acceleration in its stable radial interval', () => {
+    const scene = satelliteScene, body = scene.bodies[0], field = scene.gravityFields[0];
+    const delta = body.transform.position.map((v, a) => v - field.centerMetres[a]), radius = Math.hypot(...delta);
+    const acceleration = Math.hypot(...referenceGravityFieldAcceleration(field, scene, body.transform.position, 'body'));
+    expect(acceleration).toBeCloseTo(0.36, 12);
+    expect(Math.hypot(...body.velocityMPerSecond)).toBeCloseTo(Math.sqrt(acceleration * radius), 12);
+    expect(body.velocityMPerSecond.reduce((s, v, a) => s + v * delta[a], 0)).toBe(0);
+    expect(radius).toBeLessThan(0.6 * field.rangeMetres);
+    expect(scene.gravityMPerSecond2).toEqual([0, 0, 0]);
+  });
+  it('counts complete signed orbits through both angle wrap directions without counting oscillation as a revolution', () => {
+    const angles = (turns: number) => Array.from({ length: 101 }, (_, i) => Math.atan2(Math.sin(i / 100 * turns * 2 * Math.PI), Math.cos(i / 100 * turns * 2 * Math.PI)));
+    expect(accumulatedRevolutions(angles(1.25))).toBeCloseTo(1.25, 12);
+    expect(accumulatedRevolutions(angles(-1.25))).toBeCloseTo(-1.25, 12);
+    expect(accumulatedRevolutions([0, 1, 2, 1, 0])).toBeCloseTo(0, 12);
   });
 });

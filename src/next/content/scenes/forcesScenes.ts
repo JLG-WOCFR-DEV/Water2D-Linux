@@ -1,6 +1,7 @@
 import type { SceneDoc4 } from '../../scene-v2/types';
 import resonance from './resonance-bac.json';
 import fountains from './fontaines-croisees.json';
+import satellite from './satellite.json';
 
 // All dimensions, amplitudes, flow rates and field strengths below are authored initial conditions.
 // Water at 20°C: NBS, Absolute viscosity of water, 1952 (998.2 kg/m³, 0.001002 Pa s),
@@ -22,3 +23,10 @@ export const resonanceScene = resonance as unknown as SceneDoc4;
 // Continuity and projectile motion: OpenStax / Rice University, University Physics Vol.1, 2016, §§4.3,14.5,
 // https://openstax.org/books/university-physics-volume-1/pages/14-5-fluid-dynamics (consulted 2026-10-20).
 export const crossedFountainsScene = fountains as unknown as SceneDoc4;
+// v=sqrt(a*r), a=A*(1-r/R)^2 outside the 3 cm soft core: r=12 cm, R=30 cm, A=1 m/s²,
+// a=0.36 m/s², v=0.20784609690826528 m/s, period=3.6275987284684357 s.
+// Centripetal acceleration (a=v²/r): NASA/GSFC, Motion in a Circle, 2004,
+// https://spdf.gsfc.nasa.gov/pub/documents/archived_websites/pwg.gsfc.nasa.gov/stargaze/Scircul.htm
+// (consulted 2026-10-20). This prescribed softened field is not Newtonian gravity.
+// Radial stability requires d(r³*a)/dr>0, hence r<3R/5 outside the core; our r/R=0.4.
+export const satelliteScene = satellite as unknown as SceneDoc4;
