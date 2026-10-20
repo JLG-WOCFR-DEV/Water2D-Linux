@@ -2,6 +2,7 @@ import { refusal, success, type Aabb, type Result } from '../contracts/common';
 import type { SceneDoc3 } from '../contracts/scene';
 import type { ParamRegistry } from '../params/registry';
 import { normalizeValue, valuesEqual } from '../params/validation';
+import { checkWaveMaker, type WaveMakerSpec } from '../liquid/api';
 import type { GravityField, InitialFluidRegion, SceneDoc4, SceneWorld } from './types';
 
 /** Admission limits, not a performance/material qualification or a solver budget. */
@@ -183,6 +184,11 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
     provenance: (value, path) => { shape(value, path, { legacyMetresPerWorldUnit: nullable(positive), sourceVersion: nullable(integer) }); },
   };
   if (version === 4) {
+    if (Object.hasOwn(envelope, 'waveMaker')) fields.waveMaker = (value, path) => {
+      shape(value, path, { amplitudeMetres: number, frequencyHz: number });
+      const checked = checkWaveMaker(value as WaveMakerSpec);
+      if (!checked.ok) fail(path, checked.detail);
+    };
     if (Object.hasOwn(envelope, 'surfaceTension')) fields.surfaceTension = boolean;
     if (Object.hasOwn(envelope, 'tankMotion')) fields.tankMotion = (value, path) => {
       shape(value, path, { shake: nullable((shake, p) => { shape(shake, p, { axis: literal('x', 'y'), amplitudeMetres: bounded(0, 0.02), frequencyHz: bounded(0.2, 20) }); }),
@@ -347,7 +353,7 @@ export function projectSceneDoc4ToV3(value: SceneDoc4, registry: ParamRegistry):
   if (!checked.ok) return checked;
   const scene = checked.value;
   if (scene.cameras.some(camera => 'projection' in camera)
-    || scene.gravityFields.length || scene.initialFluidRegions !== undefined || scene.tankMotion !== undefined || scene.surfaceTension !== undefined || scene.world.exteriorColliderIds.length
+    || scene.gravityFields.length || scene.initialFluidRegions !== undefined || scene.tankMotion !== undefined || scene.surfaceTension !== undefined || scene.waveMaker !== undefined || scene.world.exteriorColliderIds.length
     || scene.world.boundary !== 'closed' || scene.world.tankTopBoundary !== 'open' || scene.world.overflow !== undefined
     || scene.world.bounds.min.some((component, axis) => component !== scene.tank.bounds.min[axis])
     || scene.world.bounds.max.some((component, axis) => component !== scene.tank.bounds.max[axis])) {

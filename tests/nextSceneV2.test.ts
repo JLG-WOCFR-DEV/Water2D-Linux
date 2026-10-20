@@ -41,6 +41,41 @@ function field(patch: Partial<GravityField> = {}): GravityField {
 }
 function v4(): SceneDoc4 { return { ...accepted(migrateSceneDoc3(v3(), registry, world)), gravityFields: [field()] }; }
 
+describe('initial piston scene document (P11)', () => {
+  it('round-trips an opt-in piston and never inserts one into old documents', () => {
+    const old = v4(), before = JSON.stringify(old);
+    expect(accepted(parseSceneDoc4(accepted(serializeSceneDoc4(old, registry)), registry))).not.toHaveProperty('waveMaker');
+    expect(JSON.stringify(old)).toBe(before);
+    for (const waveMaker of [{ amplitudeMetres: 0, frequencyHz: 0.2 }, { amplitudeMetres: 0.03, frequencyHz: 3 }]) {
+      const scene = { ...old, waveMaker };
+      const decoded = accepted(parseSceneDoc4(accepted(serializeSceneDoc4(scene, registry)), registry));
+      expect(decoded).toEqual(scene);
+      expect(Object.isFrozen(decoded.waveMaker)).toBe(true);
+      expect(projectSceneDoc4ToV3(scene, registry).ok).toBe(false);
+    }
+    // Projection must also refuse when the piston is the only v4 addition.
+    const compatible = accepted(migrateSceneDoc3(v3(), registry));
+    expect(projectSceneDoc4ToV3({ ...compatible, waveMaker: { amplitudeMetres: 0, frequencyHz: 1 } }, registry).ok).toBe(false);
+  });
+  it.each([null, {}, { amplitudeMetres: 0.001 }, { amplitudeMetres: -0.001, frequencyHz: 1 },
+    { amplitudeMetres: 0.030001, frequencyHz: 1 }, { amplitudeMetres: 0.001, frequencyHz: 0.199 },
+    { amplitudeMetres: 0.001, frequencyHz: 3.001 }, { amplitudeMetres: NaN, frequencyHz: 1 },
+    { amplitudeMetres: 0.001, frequencyHz: Infinity }, { amplitudeMetres: '0.001', frequencyHz: 1 },
+    { amplitudeMetres: 0.001, frequencyHz: 1, durationSeconds: 0.5 }])('refuses malformed or out-of-API piston data: %j', waveMaker => {
+    expect(validateSceneDoc4({ ...v4(), waveMaker }, registry).ok).toBe(false);
+  });
+  it('already preserves four directed emitters and nonzero body velocities without a new format', () => {
+    const old = v4(), source = { ...old,
+      bodies: [{ ...old.bodies[0], velocityMPerSecond: [1, 2, 0] as const }],
+      emitters: [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]].map((velocity, i) => ({
+        ...old.emitters[0], id: `nozzle-${i}`, velocityMPerSecond: velocity as [number, number, number],
+      })),
+    };
+    expect(accepted(parseSceneDoc4(accepted(serializeSceneDoc4(source, registry)), registry))).toEqual(source);
+    expect(validateSceneDoc4({ ...source, bodies: [{ ...source.bodies[0], velocityMPerSecond: [1, 2, Infinity] }] }, registry).ok).toBe(false);
+  });
+});
+
 describe('scene v2 preparatory document and migration', () => {
   it('preserves all v3 values and exterior floor geometry without mutating source/world', () => {
     const source = v3(), original = structuredClone(source), worldBefore = structuredClone(world);
