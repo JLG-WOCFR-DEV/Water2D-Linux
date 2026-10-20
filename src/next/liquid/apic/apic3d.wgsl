@@ -387,6 +387,8 @@ fn p2g(@builtin(global_invocation_id) id: vec3u) {
 // Every term is still rounded by enc() and summed as an integer, so the tiled transfer equals the scatter `p2g` bit for
 // bit whatever the order of particles inside a block (integer addition is associative, including on wrap-around).
 const BLOCK = 4u;
+// P11a, M4/Metal: fill the 4³ block with more simultaneous lanes; all reductions stay integer.
+const P2G_WG = 256u;
 const TILE = 7u;     // face nodes of a block span block origin - 1 .. origin + 5 on every axis
 const PHI_TILE = 6u; // phi cells span block origin - 1 .. origin + 4
 const TILE_NODES = 343u;
@@ -447,7 +449,7 @@ fn scatterIndices(@builtin(global_invocation_id) id: vec3u) {
 }
 
 // Dispatched as (blocks x * blocks y, blocks z) workgroups.
-@compute @workgroup_size(WG)
+@compute @workgroup_size(P2G_WG)
 fn p2gTiled(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) lane: u32) {
   let d = blockDims();
   let blockCoord = vec3u(group.x % d.x, group.x / d.x, group.y);
@@ -456,12 +458,12 @@ fn p2gTiled(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index
   let count = workgroupUniformLoad(&blockParticles);
   if (count == 0u) { return; }
   let origin = vec3i(blockCoord * BLOCK);
-  for (var i = lane; i < TILE_NODES * 6u; i += WG) { atomicStore(&tileAcc[i], 0); }
-  for (var i = lane; i < PHI_CELLS * 4u; i += WG) { atomicStore(&tilePhi[i], 0); }
-  atomicStore(&tileCount[lane], 0u);
+  for (var i = lane; i < TILE_NODES * 6u; i += P2G_WG) { atomicStore(&tileAcc[i], 0); }
+  for (var i = lane; i < PHI_CELLS * 4u; i += P2G_WG) { atomicStore(&tilePhi[i], 0); }
+  for (var i = lane; i < BLOCK * BLOCK * BLOCK; i += P2G_WG) { atomicStore(&tileCount[i], 0u); }
   workgroupBarrier();
   let start = blockStart[b];
-  for (var k = lane; k < count; k += WG) {
+  for (var k = lane; k < count; k += P2G_WG) {
     let p = loadParticle(sortedIndex[start + k]);
     for (var a = 0; a < 3; a++) {
       let shift = 0.5 * axisUnit(a);
@@ -496,7 +498,7 @@ fn p2gTiled(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index
     }}}
   }
   workgroupBarrier();
-  for (var i = lane; i < TILE_NODES; i += WG) {
+  for (var i = lane; i < TILE_NODES; i += P2G_WG) {
     let n = origin - 1 + vec3i(i32(i % TILE), i32((i / TILE) % TILE), i32(i / (TILE * TILE)));
     if (!insideFace(n)) { continue; }
     for (var j = 0u; j < 6u; j++) {
@@ -504,7 +506,7 @@ fn p2gTiled(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index
       if (value != 0) { atomicAdd(&faceAcc[faceIndex(n) * 6u + j], value); }
     }
   }
-  for (var i = lane; i < PHI_CELLS; i += WG) {
+  for (var i = lane; i < PHI_CELLS; i += P2G_WG) {
     let c = origin - 1 + vec3i(i32(i % PHI_TILE), i32((i / PHI_TILE) % PHI_TILE), i32(i / (PHI_TILE * PHI_TILE)));
     if (!insideCells(c)) { continue; }
     for (var j = 0u; j < 4u; j++) {
@@ -512,9 +514,11 @@ fn p2gTiled(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index
       if (value != 0) { atomicAdd(&phiSum[cellIndex(c) * 4u + j], value); }
     }
   }
-  let c = origin + vec3i(i32(lane % BLOCK), i32((lane / BLOCK) % BLOCK), i32(lane / (BLOCK * BLOCK)));
-  let value = atomicLoad(&tileCount[lane]);
-  if (value != 0u && insideCells(c)) { atomicAdd(&cellCount[cellIndex(c)], value); }
+  for (var i = lane; i < BLOCK * BLOCK * BLOCK; i += P2G_WG) {
+    let c = origin + vec3i(i32(i % BLOCK), i32((i / BLOCK) % BLOCK), i32(i / (BLOCK * BLOCK)));
+    let value = atomicLoad(&tileCount[i]);
+    if (value != 0u && insideCells(c)) { atomicAdd(&cellCount[cellIndex(c)], value); }
+  }
 }
 
 // Open fraction of a MAC face against body i, from the signed distance at its four corners (Ng et al. 2009).
