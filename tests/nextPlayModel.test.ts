@@ -2,9 +2,9 @@ import { expect, it } from 'vitest';
 import { PREVIEW_CAPABILITIES } from '../src/next/liquid/capabilities';
 import { experienceRuntime, experienceScene, experienceState, loadExperiences, orderedSections, routeOf } from '../src/next/play/model';
 
-it('validates the complete authored catalogue before exposing its 23 experiences', () => {
+it('validates the complete authored catalogue before exposing its 24 experiences', () => {
   const experiences = loadExperiences();
-  expect(experiences).toHaveLength(23);
+  expect(experiences).toHaveLength(24);
   expect(experiences.map(experience => experience.id)).toContain('encre');
 });
 

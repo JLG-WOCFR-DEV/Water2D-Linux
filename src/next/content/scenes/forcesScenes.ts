@@ -1,5 +1,6 @@
 import type { SceneDoc4 } from '../../scene-v2/types';
 import resonance from './resonance-bac.json';
+import fountains from './fontaines-croisees.json';
 
 // All dimensions, amplitudes, flow rates and field strengths below are authored initial conditions.
 // Water at 20°C: NBS, Absolute viscosity of water, 1952 (998.2 kg/m³, 0.001002 Pa s),
@@ -16,3 +17,8 @@ export function firstSloshFrequencyHz(lengthMetres: number, depthMetres: number,
 }
 
 export const resonanceScene = resonance as unknown as SceneDoc4;
+// Four Q=0.05 L/s nozzles at r=11 cm, vx/z=1.2 m/s, vy=g*r/(2*1.2)=0.449625 m/s:
+// free-flight centres meet at [0,0.08,0] after 0.0916667 s; Q=pi*r_nozzle²*|v| sets each nozzle radius.
+// Continuity and projectile motion: OpenStax / Rice University, University Physics Vol.1, 2016, §§4.3,14.5,
+// https://openstax.org/books/university-physics-volume-1/pages/14-5-fluid-dynamics (consulted 2026-10-20).
+export const crossedFountainsScene = fountains as unknown as SceneDoc4;

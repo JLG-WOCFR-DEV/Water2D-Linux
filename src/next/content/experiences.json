@@ -862,6 +862,41 @@
           }
         ]
       }
+    },
+    {
+      "id": "fontaines-croisees",
+      "tranche": "T5",
+      "title": {
+        "fr": "Fontaines croisées",
+        "en": "Crossed fountains"
+      },
+      "summary": {
+        "fr": "Quatre jets se retrouvent au centre du bac.",
+        "en": "Four jets meet in the middle of the tank."
+      },
+      "scene": "fontaines-croisees",
+      "tools": [
+        "forces",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "overflow"
+      ],
+      "science": {
+        "text": {
+          "fr": "Quatre buses versent chacune 0,05 litre par seconde. Elles visent légèrement vers le haut pour compenser la chute pendant le trajet vers le centre. La masse totale ajoutée vaut la somme des débits massiques multipliée par le temps. La réserve de particules est commune aux quatre buses.",
+          "en": "Four nozzles each pour 0.05 litres per second. They aim slightly upward to compensate for the fall on the way to the centre. Total added mass is the sum of mass flow rates multiplied by elapsed time. All four nozzles share one particle reservoir."
+        },
+        "sources": [
+          {
+            "title": "University Physics Volume 1, §14.5 Fluid Dynamics",
+            "publisher": "OpenStax / Rice University",
+            "year": 2016,
+            "url": "https://openstax.org/books/university-physics-volume-1/pages/14-5-fluid-dynamics"
+          }
+        ]
+      }
     }
   ]
 }
