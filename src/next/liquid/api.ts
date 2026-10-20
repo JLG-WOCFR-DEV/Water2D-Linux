@@ -110,13 +110,24 @@ export interface WaveMakerSpec {
   readonly amplitudeMetres: number;
   readonly frequencyHz: number;
 }
-export interface WaveMakerStatus extends WaveMakerSpec {
+export interface WaveMakerPulseSpec {
+  /** Full inward stroke from the left wall, followed by a stationary hold. */
+  readonly strokeMetres: number;
+  readonly durationSeconds: number;
+}
+interface WaveMakerKinematics {
   readonly positionMetres: number;
   readonly phaseRadians: number;
   readonly velocityMPerSecond: number;
   /** Draw the plate behind its wet face, towards tank.min.x; prescribed solid fills the space behind it. */
   readonly thicknessMetres: number;
 }
+export type WaveMakerStatus = WaveMakerKinematics & (WaveMakerSpec & {
+  readonly mode?: 'oscillation'; readonly phase?: never;
+} | WaveMakerPulseSpec & {
+  readonly mode: 'pulse'; readonly phase: 'advancing' | 'held' | 'returning' | 'parked';
+  readonly amplitudeMetres?: never; readonly frequencyHz?: never;
+});
 /** Tank frame → presentation world: rotate about tank centre on +Y, then translate. Fluid/body data stay tank-local. */
 export interface TankMotion { readonly offsetMetres: Vec3; readonly angleRadians: number }
 export interface LightSpec {
@@ -189,8 +200,12 @@ export interface LiquidRuntimeHandle {
   moveField(id: string, centerMetres: Vec3): Result<void>;
   /** Starts with a 0.25 s C2 ramp; null brakes continuously within the next quantum. Requires `shake`. */
   setShake(shake: ShakeSpec | null): Result<void>;
-  /** Prescribed left piston, starts flush with the wall at phase zero. Null removes it. Requires `wave-maker`. */
+  /** Continuous piston starts at the wall; null removes it. After a pulse, null instead requests its 3 s return.
+   * A stop during advance waits for the stroke endpoint. Requires `wave-maker`.
+   */
   setWaveMaker(waveMaker: WaveMakerSpec | null): Result<void>;
+  /** Starts at the wall; busy until the previous pulse has returned. setWaveMaker(null) requests its smooth return. */
+  pulseWaveMaker(pulse: WaveMakerPulseSpec): Result<void>;
   /** Replaces lighting; requires `caustics`. */
   setLight(light: LightSpec): Result<void>;
   /** Returns current lighting, even while a lighting implementation is unavailable. */
@@ -236,7 +251,8 @@ export const LIQUID_LIMITS = {
   rewindJournalBudgetBytes: 4 * 1024 ** 2,
   fields: { max: 4, rangeMetres: { min: 0.02, max: 0.5 }, strength: { min: 0, max: 30 } },
   shake: { amplitudeMetres: { min: 0, max: 0.02 }, frequencyHz: { min: 0.2, max: 20 } },
-  waveMaker: { amplitudeMetres: { min: 0, max: 0.03 }, frequencyHz: { min: 0.2, max: 3 } },
+  waveMaker: { amplitudeMetres: { min: 0, max: 0.03 }, frequencyHz: { min: 0.2, max: 3 },
+    strokeMetres: { min: 0, max: 0.06 }, durationSeconds: { min: 0.2, max: 3 }, returnSeconds: 3 },
   rotation: { radiansPerSecond: { min: -2 * Math.PI, max: 2 * Math.PI } },
   light: { elevationDeg: { min: 5, max: 90 }, colorTemperatureK: { min: 2000, max: 10000 }, intensity: { min: 0, max: 2 } },
   pour: { maxEmitters: 4, rateLitresPerSecond: { min: 0.01, max: 0.5 } },
@@ -290,6 +306,12 @@ export function checkWaveMaker(waveMaker: WaveMakerSpec | null): Result<WaveMake
   return waveMaker && within(waveMaker.amplitudeMetres, LIQUID_LIMITS.waveMaker.amplitudeMetres)
     && within(waveMaker.frequencyHz, LIQUID_LIMITS.waveMaker.frequencyHz) ? success(waveMaker)
     : refusal('invalid-input', 'Invalid piston amplitude or frequency');
+}
+
+export function checkWaveMakerPulse(pulse: WaveMakerPulseSpec): Result<WaveMakerPulseSpec> {
+  return pulse && within(pulse.strokeMetres, LIQUID_LIMITS.waveMaker.strokeMetres)
+    && within(pulse.durationSeconds, LIQUID_LIMITS.waveMaker.durationSeconds) ? success(pulse)
+    : refusal('invalid-input', 'Invalid piston stroke or duration');
 }
 
 export function checkLight(light: LightSpec): Result<LightSpec> {
