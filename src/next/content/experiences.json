@@ -826,6 +826,42 @@
           }
         ]
       }
+    },
+    {
+      "id": "resonance-bac",
+      "tranche": "T5",
+      "title": {
+        "fr": "Résonance",
+        "en": "Resonance"
+      },
+      "summary": {
+        "fr": "Au bon rythme, chaque coup fait grandir la vague.",
+        "en": "At the right rhythm, every stroke builds the wave."
+      },
+      "scene": "resonance-bac",
+      "tools": [
+        "forces",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "wave-maker",
+        "waves"
+      ],
+      "science": {
+        "text": {
+          "fr": "Un bac a ses rythmes propres. Ici le piston bat au premier mode de ballottement : f = √(gk tanh(kh)) / (2π), avec k = π/L. Comparez ce rythme à 0,2 Hz en gardant la même course. Le niveau près de la paroi opposée mesure la réponse du bac.",
+          "en": "A tank has natural rhythms. Here the piston drives the first sloshing mode: f = √(gk tanh(kh)) / (2π), with k = π/L. Compare it with 0.2 Hz at the same stroke. The level near the opposite wall measures the tank response."
+        },
+        "sources": [
+          {
+            "title": "The Dynamic Behavior of Liquids in Moving Containers, NASA SP-106, §2.2",
+            "publisher": "NASA",
+            "year": 1966,
+            "url": "https://ntrs.nasa.gov/citations/19670006555"
+          }
+        ]
+      }
     }
   ]
 }

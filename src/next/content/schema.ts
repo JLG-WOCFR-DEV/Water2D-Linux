@@ -19,7 +19,8 @@ export interface Sourced<T> { readonly value: T; readonly source: SourceRef }
 
 export const EXPERIENCE_TOOLS = ['stir', 'grab', 'orbit', 'ball', 'waves', 'gravity', 'light', 'dive', 'time', 'shake', 'spin', 'pour', 'matter', 'layers', 'sound', 'forces'] as const;
 export type ExperienceTool = typeof EXPERIENCE_TOOLS[number];
-export const TRANCHES = ['T1', 'T2', 'T3', 'T4'] as const;
+/** T5: Forces (phase 11). */
+export const TRANCHES = ['T1', 'T2', 'T3', 'T4', 'T5'] as const;
 export type Tranche = typeof TRANCHES[number];
 
 export interface ExperienceDef {
