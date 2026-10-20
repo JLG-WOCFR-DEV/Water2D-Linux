@@ -9,7 +9,7 @@ import type { GravityField, SceneDoc4 } from '../../scene-v2/types';
 import { encodeGravityFields, fieldCenterUpdate, GRAVITY_FIELDS_BYTES } from './gravityFields';
 import { encodeWaveMaker, WaveMakerClock, WAVE_MAKER_BYTES, type WaveMakerState } from './waveMaker';
 import { encodeTankMotion, TankMotionClock, TANK_MOTION_BYTES, type TankMotionState } from './tankMotion';
-import { checkDye, checkWaveMaker, type DyeRequest, type JetDescriptor, type PourRequest, type ShakeSpec, type TankMotion, type WaveMakerSpec } from '../api';
+import { checkDye, type DyeRequest, type JetDescriptor, type PourRequest, type ShakeSpec, type TankMotion, type WaveMakerSpec, type WaveMakerPulseSpec } from '../api';
 import { jetDescriptor } from './materials';
 import { MaterialSystem } from './MaterialSystem';
 import { checkpointBefore, REWIND_TICKS, rewindPlan, TickJournal } from './rewind';
@@ -126,6 +126,7 @@ type PhysicsCommand = BodyMutation | { kind: 'grab'; slot: number; target: Vec3 
   | { kind: 'impulse'; center: Vec3; radius: number; delta: Vec3 } | { kind: 'gravity'; value: Vec3 }
   | { kind: 'fields'; value: readonly GravityField[] } | { kind: 'shake'; value: ShakeSpec | null }
   | { kind: 'moveField'; id: string; centerMetres: Vec3 } | { kind: 'waveMaker'; value: WaveMakerSpec | null }
+  | { kind: 'waveMakerPulse'; value: WaveMakerPulseSpec }
   | { kind: 'rotation'; value: number } | { kind: 'dye'; value: DyeRequest }
   | { kind: 'pour'; value: PourRequest } | { kind: 'stopPour'; id: string };
 type ControlState = { bodySpecs: ((BodySpec & { held: boolean }) | null)[]; bodySlots: number; gravityCells: Vec3; fields: number[];
@@ -605,11 +606,18 @@ export class ApicSim3d {
 
   setWaveMaker(spec: WaveMakerSpec | null): Result<void> {
     if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
-    const checked = checkWaveMaker(spec); if (!checked.ok) return checked;
+    const checked = this.waveMakerClock.checkSet(spec, this.ticks); if (!checked.ok) return checked;
     if (spec && 2 * spec.amplitudeMetres + this.layout.dxMetres > this.layout.tank.max[0] - this.layout.tank.min[0]) return refusal('invalid-input', 'Piston stroke must leave at least one fluid grid cell');
     const logged = this.record({ kind: 'waveMaker', value: spec }); if (!logged.ok) return logged;
     if (spec) this.leaveBand();
     this.waveMakerClock.set(spec, this.ticks); return success(undefined);
+  }
+  pulseWaveMaker(spec: WaveMakerPulseSpec): Result<void> {
+    if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
+    const checked = this.waveMakerClock.checkPulse(spec, this.ticks); if (!checked.ok) return checked;
+    if (spec.strokeMetres + this.layout.dxMetres > this.layout.tank.max[0] - this.layout.tank.min[0]) return refusal('invalid-input', 'Piston stroke must leave at least one fluid grid cell');
+    const logged = this.record({ kind: 'waveMakerPulse', value: spec }); if (!logged.ok) return logged;
+    this.leaveBand(); return this.waveMakerClock.pulse(spec, this.ticks);
   }
   waveMaker() { return this.waveMakerClock.at(this.ticks); }
 
@@ -1328,6 +1336,7 @@ export class ApicSim3d {
       case 'fields': result = this.setFields(command.value); break;
       case 'moveField': result = this.moveField(command.id, command.centerMetres); break;
       case 'waveMaker': result = this.setWaveMaker(command.value); break;
+      case 'waveMakerPulse': result = this.pulseWaveMaker(command.value); break;
       case 'shake': result = this.setShake(command.value); break;
       case 'rotation': result = this.setRotation(command.value); break;
       case 'dye': result = this.paintDye(command.value); break;

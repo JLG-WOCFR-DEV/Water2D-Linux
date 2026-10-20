@@ -8,7 +8,7 @@ import { MAX_JETS, WaterRenderer, tankToRoom, type WaterLook } from '../render/c
 import { tapPlacement } from '../render/core/tap/Tap';
 import {
   DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, checkFields, checkLight, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
-  type FieldSpec, type ShakeSpec, type WaveMakerSpec, type LightSpec, type PourRequest, type DyeRequest, type LiquidEvent,
+  type FieldSpec, type ShakeSpec, type WaveMakerSpec, type WaveMakerPulseSpec, type LightSpec, type PourRequest, type DyeRequest, type LiquidEvent,
   type ObjectiveSpec, type ObjectiveReading, type GridField, type GridView, type PassTiming,
   type LiquidRuntimeHandle, type LiquidStatus, type LiquidTool, type LoadProgress, type PlaybackRate, type TimeControl,
   type BodyKind,
@@ -449,6 +449,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const state = this.ready(); if (!state.ok) return state;
     if (!this.sim) return refusal('busy', 'Simulation not ready');
     const result = this.sim.setWaveMaker(spec); if (result.ok) this.publish({}); return result;
+  }
+  pulseWaveMaker(spec: WaveMakerPulseSpec): Result<void> {
+    const state = this.ready(); if (!state.ok) return state;
+    if (!this.sim) return refusal('busy', 'Simulation not ready');
+    const result = this.sim.pulseWaveMaker(spec); if (result.ok) this.publish({}); return result;
   }
   /** P6: a movable sun over the atelier panorama; intensity 0 leaves the panorama's own light (the default look). */
   setLight(light: LightSpec): Result<void> {

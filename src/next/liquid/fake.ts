@@ -382,6 +382,12 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       const result = waveMakerClock.set(value, tick); if (!result.ok) return result;
       publish({}); return success(undefined);
     },
+    pulseWaveMaker(value) {
+      const state = ready(); if (!state.ok) return state;
+      if (!has('wave-maker')) return refusal('unsupported', 'Piston requires wave-maker');
+      const result = waveMakerClock.pulse(value, tick); if (!result.ok) return result;
+      publish({}); return success(undefined);
+    },
     setShake(value) {
       const state = ready();
       if (!state.ok) return state;

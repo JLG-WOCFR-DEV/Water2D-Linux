@@ -1,25 +1,63 @@
-import { checkWaveMaker, SIM_QUANTUM_SECONDS, type WaveMakerSpec, type WaveMakerStatus } from '../api';
-import type { Result } from '../../contracts/common';
+import { checkWaveMaker, checkWaveMakerPulse, LIQUID_LIMITS, SIM_QUANTUM_SECONDS, type WaveMakerSpec, type WaveMakerPulseSpec, type WaveMakerStatus } from '../api';
+import { refusal, success, type Result } from '../../contracts/common';
 import type { ApicLayout } from './layout';
 
 /** Chosen mechanical thickness for presentation; the solver represents the solid behind the wet face. */
 export const WAVE_MAKER_THICKNESS_METRES = 0.004;
 export const WAVE_MAKER_BYTES = 16;
-export interface WaveMakerState { readonly spec: WaveMakerSpec; readonly epochTick: number }
+// Keep the legacy state shape byte-for-byte when no pulse is played (rewind controls hashes).
+export type WaveMakerState = { readonly spec: WaveMakerSpec; readonly epochTick: number; readonly kind?: never }
+  | { readonly kind: 'pulse'; readonly spec: WaveMakerPulseSpec; readonly epochTick: number;
+    readonly returnTick?: number };
 
 /** Prescribed motion in tank coordinates, evaluated from simulated ticks alone. */
 export class WaveMakerClock {
   private state: WaveMakerState | null = null;
   get active(): boolean { return this.state !== null; }
-  set(spec: WaveMakerSpec | null, tick: number): Result<WaveMakerSpec | null> {
-    const checked = checkWaveMaker(spec);
-    if (checked.ok) this.state = spec === null ? null : { spec: structuredClone(spec), epochTick: tick };
+  checkSet(spec: WaveMakerSpec | null, tick: number): Result<WaveMakerSpec | null> {
+    const checked = checkWaveMaker(spec); if (!checked.ok) return checked;
+    if (spec && this.state?.kind === 'pulse' && this.at(tick)?.phase !== 'parked') return refusal('busy', 'Return the pulse piston before changing motion');
     return checked;
+  }
+  set(spec: WaveMakerSpec | null, tick: number): Result<WaveMakerSpec | null> {
+    const checked = this.checkSet(spec, tick);
+    if (!checked.ok) return checked;
+    if (spec === null && this.state?.kind === 'pulse') {
+      // A request during advance waits for its zero-speed endpoint. Repeated stops never restart the ramp.
+      this.state = { ...this.state, returnTick: this.state.returnTick ?? Math.max(tick,
+        this.state.epochTick + this.state.spec.durationSeconds / SIM_QUANTUM_SECONDS) };
+    } else this.state = spec === null ? null : { spec: structuredClone(spec), epochTick: tick };
+    return checked;
+  }
+  checkPulse(spec: WaveMakerPulseSpec, tick: number): Result<WaveMakerPulseSpec> {
+    const checked = checkWaveMakerPulse(spec); if (!checked.ok) return checked;
+    return this.state && this.at(tick)?.phase !== 'parked' ? refusal('busy', 'Piston must be parked at the wall before a pulse') : checked;
+  }
+  /** x=S(1-cos(pi*t/T))/2, then hold. Reverse half-cosine for the return.
+   * Harmonic law: OpenStax / Rice University, University Physics Vol.1, 2016, §15.1, eq.15.2,
+   * https://openstax.org/books/university-physics-volume-1/pages/15-1-simple-harmonic-motion (consulted 2026-10-20).
+   * Scaling, truncation and hold are engineering choices, not Goring's exact solitary-wave law.
+   * Position and velocity are continuous; acceleration need not be continuous at the joins.
+   */
+  pulse(spec: WaveMakerPulseSpec, tick: number): Result<void> {
+    const checked = this.checkPulse(spec, tick); if (!checked.ok) return checked;
+    this.state = { kind: 'pulse', spec: structuredClone(spec), epochTick: tick }; return success(undefined);
   }
   save(): WaveMakerState | null { return structuredClone(this.state); }
   restore(state: WaveMakerState | null): void { this.state = structuredClone(state); }
   at(tick: number): WaveMakerStatus | null {
     if (!this.state) return null;
+    if (this.state.kind === 'pulse') {
+      const { spec, epochTick, returnTick } = this.state;
+      const returning = returnTick !== undefined && tick >= returnTick;
+      const duration = returning ? LIQUID_LIMITS.waveMaker.returnSeconds : spec.durationSeconds;
+      const u = Math.max(0, Math.min(1, (tick - (returning ? returnTick : epochTick)) * SIM_QUANTUM_SECONDS / duration));
+      const phase = returning ? u === 1 ? 'parked' : 'returning' : u === 1 ? 'held' : 'advancing';
+      const distance = spec.strokeMetres * (1 - Math.cos(Math.PI * u)) / 2;
+      return { ...spec, mode: 'pulse', phase, positionMetres: returning ? spec.strokeMetres - distance : distance,
+        velocityMPerSecond: u === 0 || u === 1 ? 0 : (returning ? -1 : 1) * spec.strokeMetres * Math.PI / (2 * duration) * Math.sin(Math.PI * u),
+        phaseRadians: Math.PI * (returning ? 1 + u : u), thicknessMetres: WAVE_MAKER_THICKNESS_METRES };
+    }
     const { spec, epochTick } = this.state, omega = 2 * Math.PI * spec.frequencyHz;
     const phase = omega * (tick - epochTick) * SIM_QUANTUM_SECONDS;
     return { ...spec, positionMetres: spec.amplitudeMetres * (1 - Math.cos(phase)),

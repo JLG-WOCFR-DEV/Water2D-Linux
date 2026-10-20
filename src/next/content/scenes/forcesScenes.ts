@@ -31,8 +31,9 @@ export const crossedFountainsScene = fountains as unknown as SceneDoc4;
 // (consulted 2026-10-20). This prescribed softened field is not Newtonian gravity.
 // Radial stability requires d(r³*a)/dr>0, hence r<3R/5 outside the core; our r/R=0.4.
 export const satelliteScene = satellite as unknown as SceneDoc4;
-// Prepared resting canal. API 9 cannot prescribe a single half-cycle followed by a held piston:
-// no continuous waveMaker is substituted for the missing single-shot contract.
+// Resting canal: launched explicitly with pulseWaveMaker, then the piston holds its endpoint.
+// P11c: 0.9 m length, 0.06 m water depth gives 9.36 depth cells at the unchanged 65 k tier.
+// Qualified strokes: 0.036 / 0.06 m in 0.5 s; crest speed within 15% in [0.65,1.05] s.
 // Russell, Report on Waves (1844 meeting; John Murray, 1845), scan hosted by Heriot-Watt University:
 // https://www.macs.hw.ac.uk/~chris/scott_russell.html ; Boussinesq, Théorie des ondes et des remous,
 // Journal de mathématiques pures et appliquées / Gauthier-Villars, 1872,

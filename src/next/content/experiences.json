@@ -948,7 +948,7 @@
         "fr": "Un canal prêt pour une vague unique : départ bientôt.",
         "en": "A canal prepared for one pulse: launch coming soon."
       },
-      "scene": null,
+      "scene": "vague-solitaire",
       "tools": [
         "forces",
         "time",
