@@ -1,5 +1,6 @@
 import type { Aabb, Vec3, Vec4 } from '../contracts/common';
 import type { Camera, SceneDoc3 } from '../contracts/scene';
+import type { WaveMakerSpec } from '../liquid/api';
 
 /** Preparatory document contract only. SimBackend v1 still accepts SceneDoc3 exclusively. */
 export const SCENE_DOCUMENT_CONTRACT_VERSION = 2 as const;
@@ -64,6 +65,8 @@ export interface SceneDoc4 extends Omit<SceneDoc3, 'version' | 'contractVersion'
   readonly gravityFields: readonly GravityField[];
   /** Opt-in liquid/air CSF; absent preserves the established gravity-wave solver bit for bit. */
   readonly surfaceTension?: boolean;
+  /** Initial sinusoidal left-wall piston at phase zero. Absent leaves the historical solver path unchanged. */
+  readonly waveMaker?: WaveMakerSpec;
   /** Absent in existing v4 files; no initial fluid is implied. */
   readonly initialFluidRegions?: readonly InitialFluidRegion[];
   /** Initial tank-frame motion. Zero relative velocity means initial solid rotation in the inertial frame. */

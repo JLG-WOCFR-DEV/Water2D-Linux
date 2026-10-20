@@ -7,6 +7,18 @@ The frozen `SceneDoc3`, `SimBackend`, `ToolContext` and snapshots v1 stay intact
 documents cannot yet initialize `SimBackendV2`, preserve overflow water in the
 app or drive its forces. The product APIC backend (`src/next/liquid/`) reads `SceneDoc4` directly.
 
+`waveMaker?: { amplitudeMetres, frequencyHz }` starts the API 9 sinusoidal piston
+at tick zero in APIC `create()`. The codec calls `checkWaveMaker` (0–0.03 m,
+0.2–3 Hz), rejects null/extra properties, and preserves absence without defaults.
+Amplitude is half the stroke; the wet face starts against the left wall.
+This is continuous forcing: no duration, held final stroke or single-shot control
+is implied. Up to four enabled scene emitters already start in document order
+(runtime `pour` admission applies); their nonzero velocities direct the nozzle.
+Sphere bodies already receive their prescribed `velocityMPerSecond` at creation.
+Other body geometries and initial angular velocities are not connected by APIC
+`create()`. V1 projection refuses a scene containing `waveMaker`, including a
+zero-amplitude piston whose wall transport still selects a different pipeline.
+
 `backend.ts` now defines a separate `SimBackendV2` with `contractVersion: 2`.
 It retains the v1 time and command shapes but takes `SceneDoc4` for init/reset
 and `SimSnapshotV2` for snapshot/restore. Its transaction prepares an exact

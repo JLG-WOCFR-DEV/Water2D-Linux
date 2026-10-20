@@ -826,6 +826,158 @@
           }
         ]
       }
+    },
+    {
+      "id": "resonance-bac",
+      "tranche": "T5",
+      "title": {
+        "fr": "Résonance",
+        "en": "Resonance"
+      },
+      "summary": {
+        "fr": "Au bon rythme, chaque coup fait grandir la vague.",
+        "en": "At the right rhythm, every stroke builds the wave."
+      },
+      "scene": "resonance-bac",
+      "tools": [
+        "forces",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "wave-maker",
+        "waves"
+      ],
+      "science": {
+        "text": {
+          "fr": "Un bac a ses rythmes propres. Ici le piston bat au premier mode de ballottement : f = √(gk tanh(kh)) / (2π), avec k = π/L. Comparez ce rythme à 0,2 Hz en gardant la même course. Le niveau près de la paroi opposée mesure la réponse du bac.",
+          "en": "A tank has natural rhythms. Here the piston drives the first sloshing mode: f = √(gk tanh(kh)) / (2π), with k = π/L. Compare it with 0.2 Hz at the same stroke. The level near the opposite wall measures the tank response."
+        },
+        "sources": [
+          {
+            "title": "The Dynamic Behavior of Liquids in Moving Containers, NASA SP-106, §2.2",
+            "publisher": "NASA",
+            "year": 1966,
+            "url": "https://ntrs.nasa.gov/citations/19670006555"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fontaines-croisees",
+      "tranche": "T5",
+      "title": {
+        "fr": "Fontaines croisées",
+        "en": "Crossed fountains"
+      },
+      "summary": {
+        "fr": "Quatre jets se retrouvent au centre du bac.",
+        "en": "Four jets meet in the middle of the tank."
+      },
+      "scene": "fontaines-croisees",
+      "tools": [
+        "forces",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "overflow"
+      ],
+      "science": {
+        "text": {
+          "fr": "Quatre buses versent chacune 0,05 litre par seconde. Elles visent légèrement vers le haut pour compenser la chute pendant le trajet vers le centre. La masse totale ajoutée vaut la somme des débits massiques multipliée par le temps. La réserve de particules est commune aux quatre buses.",
+          "en": "Four nozzles each pour 0.05 litres per second. They aim slightly upward to compensate for the fall on the way to the centre. Total added mass is the sum of mass flow rates multiplied by elapsed time. All four nozzles share one particle reservoir."
+        },
+        "sources": [
+          {
+            "title": "University Physics Volume 1, §14.5 Fluid Dynamics",
+            "publisher": "OpenStax / Rice University",
+            "year": 2016,
+            "url": "https://openstax.org/books/university-physics-volume-1/pages/14-5-fluid-dynamics"
+          }
+        ]
+      }
+    },
+    {
+      "id": "satellite",
+      "tranche": "T5",
+      "title": {
+        "fr": "Satellite",
+        "en": "Satellite"
+      },
+      "summary": {
+        "fr": "Une balle tourne autour de la boule d’eau.",
+        "en": "A ball orbits the water sphere."
+      },
+      "scene": "satellite",
+      "tools": [
+        "forces",
+        "grab",
+        "ball",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "gravity-vector",
+        "gravity-fields",
+        "bodies"
+      ],
+      "science": {
+        "text": {
+          "fr": "Sans gravité uniforme, un attracteur prescrit rassemble l’eau au centre. La balle part tangentiellement à v = √(ar), où a est l’accélération du champ à son rayon. Le champ est adouci et s’annule à sa portée : ce n’est pas la gravitation en inverse du carré de la distance. Le rayon choisi est dans sa zone d’orbites circulaires stables.",
+          "en": "With uniform gravity switched off, a prescribed attractor gathers water at the centre. The ball starts tangentially at v = √(ar), where a is the field acceleration at its radius. This softened field vanishes at its range; it does not follow inverse-square gravity. The chosen radius lies in its stable circular-orbit region."
+        },
+        "sources": [
+          {
+            "title": "Motion in a Circle",
+            "publisher": "NASA / Goddard Space Flight Center",
+            "year": 2004,
+            "url": "https://spdf.gsfc.nasa.gov/pub/documents/archived_websites/pwg.gsfc.nasa.gov/stargaze/Scircul.htm"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vague-solitaire",
+      "tranche": "T5",
+      "title": {
+        "fr": "Vague solitaire",
+        "en": "Solitary wave"
+      },
+      "summary": {
+        "fr": "Un canal prêt pour une vague unique : départ bientôt.",
+        "en": "A canal prepared for one pulse: launch coming soon."
+      },
+      "scene": null,
+      "tools": [
+        "forces",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "wave-maker",
+        "waves"
+      ],
+      "science": {
+        "text": {
+          "fr": "Russell décrit en 1844 une élévation d’eau qui voyage seule. En eau peu profonde, sa vitesse est voisine de √(g(h + H)), h étant la profondeur et H la hauteur de la crête. Le canal est préparé ; le coup unique de batteur puis son maintien en fin de course restent à ajouter au moteur. Cette scène démarre donc au repos.",
+          "en": "In 1844 Russell described a single travelling elevation of water. In shallow water its speed is close to √(g(h + H)), where h is the depth and H the crest height. The canal is prepared; a single piston stroke held at its endpoint still needs engine support. This scene therefore starts at rest."
+        },
+        "sources": [
+          {
+            "title": "Report on Waves, meeting of 1844 (published 1845), scan",
+            "publisher": "British Association / John Murray",
+            "year": 1845,
+            "url": "https://www.macs.hw.ac.uk/~chris/scott_russell.html"
+          },
+          {
+            "title": "Théorie des ondes et des remous qui se propagent le long d’un canal rectangulaire",
+            "publisher": "Journal de mathématiques pures et appliquées / Gauthier-Villars",
+            "year": 1872,
+            "url": "https://www.numdam.org/item/JMPA_1872_2_17__55_0/"
+          }
+        ]
+      }
     }
   ]
 }

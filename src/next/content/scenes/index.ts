@@ -19,6 +19,8 @@ import rayleighJson from './doigts-rayleigh.json';
 import foamJson from './ecume-bulles.json';
 import { honeyScene, vinaigretteScene, densityTowerScene, eurekaScene } from './matterScenes';
 import { dropScene, fountainScene } from './timeScenes';
+import { resonanceScene, crossedFountainsScene, satelliteScene, solitaryWaveScene } from './forcesScenes';
+import type { Tranche } from '../schema';
 // P6 liquid properties: NBS, Absolute viscosity of water at 20°C, 1952 (density 998.2 kg/m³),
 // https://nvlpubs.nist.gov/nistpubs/jres/048/jresv48n1p1_A1b.pdf ; MIT Lienhard Research Group,
 // Thermophysical properties of seawater, tables 2/8/21, 2023 (35 g/kg at 20°C: 1024.9 kg/m³),
@@ -44,7 +46,7 @@ export const GATE_SCENE_IDS = [
 
 export type GateSceneId = typeof GATE_SCENE_IDS[number];
 
-function validatedScene(id: string, value: unknown, tranche: 'T1' | 'T2' | 'T3' | 'T4' = 'T1'): SceneDoc4 {
+function validatedScene(id: string, value: unknown, tranche: Tranche = 'T1'): SceneDoc4 {
   const result = validateSceneDoc4(value, params);
   if (!result.ok) throw new Error(`Invalid ${tranche} scene "${id}": ${result.detail}`);
   if (result.value.id !== id) throw new Error(`Invalid ${tranche} scene "${id}": document id is "${result.value.id}"`);
@@ -74,6 +76,12 @@ export const T2_SCENES: Readonly<Record<T2SceneId, SceneDoc4>> = Object.freeze({
 });
 export const T4_SCENES = Object.freeze({ 'seau-newton': validatedScene('seau-newton', bucketJson, 'T4'), eureka: validatedScene('eureka', eurekaScene, 'T4'),
   'goutte-apesanteur': validatedScene('goutte-apesanteur', dropScene, 'T4'), 'fontaine-colladon': validatedScene('fontaine-colladon', fountainScene, 'T4') });
+export const T5_SCENES = Object.freeze({
+  'resonance-bac': validatedScene('resonance-bac', resonanceScene, 'T5'),
+  'fontaines-croisees': validatedScene('fontaines-croisees', crossedFountainsScene, 'T5'),
+  satellite: validatedScene('satellite', satelliteScene, 'T5'),
+  'vague-solitaire': validatedScene('vague-solitaire', solitaryWaveScene, 'T5'),
+});
 export const T3_SCENES = Object.freeze({ encre: validatedScene('encre', inkJson, 'T3'), 'doigts-rayleigh': validatedScene('doigts-rayleigh', rayleighJson, 'T3'),
   'ecume-bulles': validatedScene('ecume-bulles', foamJson, 'T3'), // P7: the waves tank; foam and bubbles come from stirring
   miel: validatedScene('miel', honeyScene, 'T3'), vinaigrette: validatedScene('vinaigrette', vinaigretteScene, 'T3'), 'tour-densite': validatedScene('tour-densite', densityTowerScene, 'T3') });
@@ -83,5 +91,6 @@ export function sceneById(id: string): SceneDoc4 | undefined {
   if (Object.hasOwn(T1_SCENES, id)) return T1_SCENES[id as GateSceneId];
   if (Object.hasOwn(T2_SCENES, id)) return T2_SCENES[id as T2SceneId];
   if (Object.hasOwn(T3_SCENES, id)) return T3_SCENES[id as keyof typeof T3_SCENES];
-  return Object.hasOwn(T4_SCENES, id) ? T4_SCENES[id as keyof typeof T4_SCENES] : undefined;
+  if (Object.hasOwn(T4_SCENES, id)) return T4_SCENES[id as keyof typeof T4_SCENES];
+  return Object.hasOwn(T5_SCENES, id) ? T5_SCENES[id as keyof typeof T5_SCENES] : undefined;
 }

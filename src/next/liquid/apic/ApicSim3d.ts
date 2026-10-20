@@ -362,6 +362,10 @@ export class ApicSim3d {
       const display = device.createCommandEncoder(); sim.band.copyDisplay(display); device.queue.submit([display.finish()]);
     }
     if (sim.surfaceTension) await sim.surfaceTension.compile(sim.buffers.phi, sim.buffers.faceVel, sim.faceWeight);
+    if (scene.waveMaker !== undefined) {
+      const waveMaker = sim.setWaveMaker(scene.waveMaker);
+      if (!waveMaker.ok) { sim.dispose(); return waveMaker; }
+    }
     const initialMatter = device.createCommandEncoder({ label: 'initial matter volume' });
     sim.matter.gather(initialMatter); device.queue.submit([initialMatter.finish()]);
     const initialMaterials = device.createCommandEncoder({ label: 'initial material volume' });
