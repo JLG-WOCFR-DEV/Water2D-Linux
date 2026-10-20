@@ -2,27 +2,36 @@
 // Product pace: opens an experience per capacity tier, stirs the water with the mouse, and measures display frames and
 // simulated time against wall time. Uses the shared GPU lock. Usage:
 // node scripts/liquid-pace.mjs [--base http://127.0.0.1:4186] [--route vagues] [--tiers low,default,high] [--seconds 10] [--out output/liquid-pace.json] [--capture <dir>] [--query splashes=0] [--warm 3] [--still]
+// Native trace: --metal output/p12/trace --gpu-idle output/p12/gpu.jsonl [--metal-template 'Game Performance'].
 import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
 import { waitForIdleGpu } from './gpu-idle.mjs';
+import { installLiquidTrace } from './liquid-trace-browser.mjs';
 
 const args = process.argv.slice(2), option = (name, fallback) => args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
 const base = option('--base', 'http://127.0.0.1:4186'), route = option('--route', 'vagues'), seconds = Number(option('--seconds', '10'));
 const tiers = option('--tiers', 'low,default,high').split(','), out = option('--out', 'output/liquid-pace.json'), captureDir = option('--capture', null);
 const warm = Number(option('--warm', '3')), still = args.includes('--still');
-const extra = option('--query', '') ? `&${option('--query', '')}` : '';
+// Native tracing is opt-in: retain the normal product workload and one encoder per image.
+const metalDir = option('--metal', null), metalTemplate = option('--metal-template', 'Metal System Trace');
+if (metalDir && !args.includes('--gpu-idle')) throw new Error('--metal requires --gpu-idle <JSONL>');
+const extra = (option('--query', '') ? `&${option('--query', '')}` : '') + (metalDir ? '&trace=1' : '');
 const clockSeconds = text => Number(String(text).replace(/[^\d,.-]/g, '').replace(',', '.'));
 
 const lockPath = defaultLockPath(), mission = `liquid-pace:${process.pid}`, lock = acquire(lockPath, mission, { ttlMinutes: 30 });
 if (!lock.ok) { console.error(`GPU lock held by ${lock.record?.mission}`); process.exit(3); }
-const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu'] });
 const results = [];
+let browser, recorder, recording;
 try {
+  browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu',
+    ...(metalDir ? ['--enable-dawn-features=use_user_defined_labels_in_backend'] : [])] });
   for (const tier of tiers) {
     if (args.includes('--gpu-idle')) await waitForIdleGpu(option('--gpu-idle', null), `${out}:${tier}:${still ? 'still' : 'stir'}`);
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    if (metalDir) await context.addInitScript(installLiquidTrace);
     const page = await context.newPage(), errors = [];
     // Keep the loaded build stable while another worktree edits watched dependencies.
     await page.route('**/@vite/client', route => route.fulfill({ contentType: 'application/javascript', body: `
@@ -34,6 +43,7 @@ try {
     ` }));
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    let metal = null;
     try {
       await page.bringToFront();
       await page.goto(`${base}/?tier=${tier}${extra}#/play/${route}`, { waitUntil: 'domcontentloaded', timeout: 90_000 });
@@ -49,7 +59,33 @@ try {
         }
       };
       if (still) await page.waitForTimeout(warm * 1000); else await stir(warm);
+      let recorded = null;
+      if (metalDir) {
+        mkdirSync(metalDir, { recursive: true });
+        const trace = path.resolve(metalDir, `${route}-${tier}.trace`);
+        const cdp = await browser.newBrowserCDPSession();
+        const processes = await cdp.send('SystemInfo.getProcessInfo');
+        await cdp.detach();
+        metal = { template: metalTemplate, trace, processes, stdout: '', stderr: '', started: false, exitCode: null };
+        recorder = spawn('xcrun', ['xctrace', 'record', '--template', metalTemplate, '--all-processes',
+          '--time-limit', `${seconds}s`, '--output', trace, '--no-prompt']);
+        let ready;
+        const started = new Promise(resolve => { ready = resolve; });
+        recorder.stdout.on('data', bytes => {
+          metal.stdout += bytes;
+          if (/Ctrl-C to stop the recording/.test(metal.stdout)) { metal.started = true; ready(); }
+        });
+        recorder.stderr.on('data', bytes => { metal.stderr += bytes; });
+        recorded = new Promise(resolve => {
+          recorder.on('error', error => { metal.error = error.message; ready(); resolve(); });
+          recorder.on('close', (code, signal) => { metal.exitCode = code; metal.signal = signal; ready(); resolve(); });
+        });
+        recording = recorded;
+        await Promise.race([started, new Promise(resolve => setTimeout(resolve, 15000))]);
+        if (!metal.started || metal.exitCode !== null) throw new Error('Native recording did not start; see Metal recorder metadata');
+      }
       await page.evaluate(() => {
+        if (window.__liquidTrace) { window.__liquidTrace.frames = []; window.__liquidTrace.reads = []; window.__liquidTrace.readCpu = []; window.__liquidTrace.watching = true; }
         const frames = []; window.__pace = frames;
         window.__paceVisibility = { start: document.visibilityState, hidden: document.visibilityState !== 'visible' };
         document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') window.__paceVisibility.hidden = true; });
@@ -61,6 +97,17 @@ try {
       const simEnd = clockSeconds(await page.locator('.time-bar-clock').textContent()), wall = (Date.now() - wallStart) / 1000;
       const frames = await page.evaluate(() => window.__pace);
       const visibility = await page.evaluate(() => ({ ...window.__paceVisibility, end: document.visibilityState }));
+      if (metal) {
+        metal.cpu = await page.evaluate(() => { const state = window.__liquidTrace; if (state) state.watching = false; return state; });
+        if (!metal.cpu?.frames.length) errors.push('No CPU frame trace collected');
+        if (metal.cpu?.gpuErrors.length) errors.push(...metal.cpu.gpuErrors);
+        writeFileSync(path.resolve(metalDir, `${route}-${tier}-cpu.json`), JSON.stringify(metal.cpu ?? null, null, 2) + '\n');
+        delete metal.cpu;
+      }
+      if (recorded) {
+        await recorded; recorder = null; recording = null;
+        writeFileSync(path.resolve(metalDir, `${route}-${tier}-record.json`), JSON.stringify(metal, null, 2) + '\n');
+      }
       if (visibility.hidden || visibility.end !== 'visible') errors.push('Pace tab was hidden during measurement');
       let capture = null;
       if (captureDir) {
@@ -73,15 +120,19 @@ try {
       const intervals = frames.slice(1).map((t, i) => t - frames[i]).sort((a, b) => a - b);
       const pick = q => intervals[Math.min(intervals.length - 1, Math.floor(q * intervals.length))];
       results.push({ tier, route, wallSeconds: wall, simSeconds: simEnd - simStart, realTimeRatio: (simEnd - simStart) / wall,
-        frames: intervals.length, fps: intervals.length / wall, frameMsP50: pick(0.5), frameMsP95: pick(0.95), visibility, capture, errors });
+        frames: intervals.length, fps: intervals.length / wall, frameMsP50: pick(0.5), frameMsP95: pick(0.95), visibility, capture, errors, ...(metal ? { metal } : {}) });
     } catch (error) {
-      results.push({ tier, route, error: error instanceof Error ? error.message : String(error), errors });
+      if (recorder) { recorder.kill('SIGINT'); await recording; recorder = null; recording = null; }
+      if (metal) writeFileSync(path.resolve(metalDir, `${route}-${tier}-record.json`), JSON.stringify(metal, null, 2) + '\n');
+      results.push({ tier, route, error: error instanceof Error ? error.message : String(error), errors, ...(metal ? { metal } : {}) });
     } finally { await context.close(); }
     console.log(JSON.stringify(results[results.length - 1]));
   }
 } finally {
-  await browser.close();
+  recorder?.kill('SIGINT');
+  await recording;
+  await browser?.close();
   release(lockPath, mission);
 }
-writeFileSync(out, JSON.stringify({ base, route, seconds, results }, null, 2) + '\n');
-process.exitCode = results.every(row => !row.error && row.errors.length === 0) ? 0 : 1;
+writeFileSync(out, JSON.stringify({ base, route, seconds, browserVersion: browser.version(), results }, null, 2) + '\n');
+process.exitCode = results.every(row => !row.error && row.errors.length === 0 && (!row.metal || row.metal.exitCode === 0)) ? 0 : 1;
