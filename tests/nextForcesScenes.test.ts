@@ -20,8 +20,7 @@ describe('T5 force scenes and physical references', () => {
       expect(sceneById(id)).toBe(scene);
       expect(apicLayout(scene, DEFAULT_TIER).ok).toBe(true);
       const experience = parsed.value.find(item => item.id === id)!;
-      // The solitary wave stays « bientôt » until the engine can hold the piston after its half stroke (P11 journal).
-      expect(experience.tranche).toBe('T5'); expect(experience.scene).toBe(id === 'vague-solitaire' ? null : id);
+      expect(experience.tranche).toBe('T5'); expect(experience.scene).toBe(id);
       expect(experience.title.fr).toBe(scene.title);
       expect(experience.tools).toContain('forces'); expect(experience.science?.sources.length).toBeGreaterThan(0);
     }
@@ -58,10 +57,12 @@ describe('T5 force scenes and physical references', () => {
     expect(radius).toBeLessThan(0.6 * field.rangeMetres);
     expect(scene.gravityMPerSecond2).toEqual([0, 0, 0]);
   });
-  it('leaves the solitary canal at rest until a held single-shot piston is supported', () => {
+  it('leaves the playable solitary canal at rest until an explicit pulse', () => {
     expect(solitaryWaveScene).not.toHaveProperty('waveMaker');
-    expect(solitaryWaveScene.initialFluidRegions![0].bounds.max[1]).toBe(0.035);
-    expect(experiences.experiences.find(e => e.id === 'vague-solitaire')!.summary.fr).toContain('bientôt');
+    expect(solitaryWaveScene.initialFluidRegions![0].bounds.max[1]).toBe(0.06);
+    expect(solitaryWaveScene.tank.bounds.max[0]).toBe(0.9);
+    expect(solitaryWaveScene.initialFluidRegions![0].velocityMPerSecond).toEqual([0, 0, 0]);
+    expect(experiences.experiences.find(e => e.id === 'vague-solitaire')!.scene).toBe('vague-solitaire');
   });
   it('counts complete signed orbits through both angle wrap directions without counting oscillation as a revolution', () => {
     const angles = (turns: number) => Array.from({ length: 101 }, (_, i) => Math.atan2(Math.sin(i / 100 * turns * 2 * Math.PI), Math.cos(i / 100 * turns * 2 * Math.PI)));
