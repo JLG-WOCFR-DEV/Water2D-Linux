@@ -47,6 +47,6 @@
 @media (max-width: 520px) {
   /* On a phone the panel is pinned above the two-row dock across the width, whatever the trigger's place
      (the generic .liquid-menu rules load after this file: the selectors repeat them to win). */
-  .liquid-menu-options.liquid-forces-panel { position: fixed; top: auto; bottom: 164px; left: 8px; right: 8px; width: auto; min-width: 0; max-height: calc(100dvh - 184px); }
+  .liquid-menu-options.liquid-forces-panel { position: fixed; top: auto; bottom: 164px; left: 8px; right: 8px; width: auto; min-width: 0; max-height: calc(100dvh - 260px); }  /* leaves the title bar clear above */
   .liquid-forces-panel .liquid-gravity-settings { grid-template-columns: auto minmax(0, 1fr); }
 }

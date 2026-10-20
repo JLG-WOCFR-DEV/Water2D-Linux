@@ -187,6 +187,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.dye = sim.dyeActive ? sim.dyeView() : null; // P6: pigments and salt tint the water
     renderer.materials = sim.materialsActive ? sim.materialView() : null; // P7: oil and honey
     renderer.jet = this.litJet(); // P8: light guided in the Colladon jet
+    renderer.waveMaker = sim.waveMaker(); // P10: the piston plate follows the solver's prescribed motion
     renderer.render(encoder, context.getCurrentTexture().createView(), width, height, sim.particleView(),
       { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 }, this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(),
       sim.surfaceView(), this.renderGravity);
@@ -492,7 +493,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       const encoder = device.createCommandEncoder({ label: 'liquid PNG, no simulation step' });
       renderer.stepSeconds = 0; // a capture never advances the splashes
       renderer.tankMotion = this.tankMotion(); renderer.dye = sim.dyeActive ? sim.dyeView() : null; renderer.materials = sim.materialsActive ? sim.materialView() : null;
-      renderer.jet = this.litJet();
+      renderer.jet = this.litJet(); renderer.waveMaker = sim.waveMaker();
       renderer.render(encoder, texture.createView(), width, height, sim.particleView(), { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 },
         this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(), sim.surfaceView(), this.renderGravity, 'rgba8unorm');
       encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: layout.bytesPerRow }, [width, height]);

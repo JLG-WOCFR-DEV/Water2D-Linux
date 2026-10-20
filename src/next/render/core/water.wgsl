@@ -41,6 +41,7 @@ struct Frame {
   nozzleAxis: vec4f,  // unit direction of the tube (and of the jet), tube length (m)
   nozzleWall: vec4f,  // inward normal of its wall; w = 1 when a nozzle is drawn
   nozzleFlange: vec4f, // flange radius, flange thickness (m)
+  waveMaker: vec4f,   // P10 piston: wet face offset from tank.min.x (m), plate thickness towards the wall (m), z = 1 when present
   tapModel: mat4x4f,  // P7: model → tank frame of the tap mesh (identity when no tap is placed)
   tapFlags: vec4f,    // x = 1 when the tap is drawn; w = particle stride in vec4 units
   sh: array<vec4f, 9>,
@@ -320,6 +321,21 @@ fn shadeNozzle(p: vec3f, direction: vec3f) -> vec3f {
   let fresnel = chrome + (1.0 - chrome) * pow(1.0 - clamp(dot(n, -direction), 0.0, 1.0), 5.0);
   return mix(environmentRadiance(reflect(direction, n)), diffuseLight(n), roughness * roughness) * fresnel;
 }
+// P10 wave maker: a vertical plate across the tank's left end, its wet face at tank.min.x + offset; the space behind it
+// is prescribed solid (no water to draw). Light grey acrylic, matte with a touch of gloss.
+fn plateLo() -> vec3f { return vec3f(F.tankMin.x + F.waveMaker.x - F.waveMaker.y, F.tankMin.y, F.tankMin.z); }
+fn plateHi() -> vec3f { return vec3f(F.tankMin.x + F.waveMaker.x, F.tankMax.y, F.tankMax.z); }
+fn plateHit(origin: vec3f, direction: vec3f) -> f32 {
+  if (F.waveMaker.z < 0.5) { return 1e9; }
+  let t = boxHit(origin, direction, plateLo(), plateHi());
+  return select(1e9, t.x, t.y > max(t.x, 0.0) && t.x > 1e-5);
+}
+fn shadePlate(p: vec3f, direction: vec3f) -> vec3f {
+  var n = faceNormal(p, plateLo(), plateHi());
+  if (dot(n, direction) > 0.0) { n = -n; }
+  let gloss = dielectricFresnel(max(dot(-direction, n), 0.0), 1.0, 1.49) * 0.5;
+  return vec3f(0.78, 0.8, 0.82) * diffuseLight(n) * (1.0 - gloss) + environmentRadiance(reflect(direction, n)) * gloss;
+}
 // Soft visibility of the light from p through the bodies (penumbra from the closest approach along the ray).
 fn bodyShadow(p: vec3f, light: vec3f) -> f32 {
   var visibility = 1.0;
@@ -540,7 +556,8 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
     let box = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
     let body = bodyHit(origin, direction);
     let nozzle = nozzleHit(origin, direction);
-    let limit = max(0.0, min(box.y, min(body.x, nozzle)));
+    let plate = plateHit(origin, direction);
+    let limit = max(0.0, min(box.y, min(body.x, min(nozzle, plate))));
     let t = marchSurface(origin, direction, limit, inWater);
     let travelled = select(limit, t, t >= 0.0);
     if (inWater) {
@@ -566,6 +583,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
       continue;
     }
     let p = origin + direction * limit;
+    if (plate <= min(body.x, nozzle) && plate <= box.y + 1e-4) { return colour + throughput * shadePlate(p, direction); }
     if (nozzle < body.x && nozzle <= box.y + 1e-4) { return colour + throughput * shadeNozzle(p, direction); }
     if (body.y >= 0.0 && body.x <= box.y) { return colour + throughput * shadeBody(u32(body.y), p, direction); }
     if (p.y <= F.tankMin.y + 1e-4) {
@@ -692,7 +710,7 @@ fn fullscreenVs(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f {
 struct CompositeOut { @location(0) colour: vec4f, @location(1) depth: f32 }
 // Distance along the camera ray to the first thing a sprite cannot be seen through: a body, the tank floor, the table.
 fn opaqueDepth(eye: vec3f, direction: vec3f) -> f32 {
-  var depth = min(min(bodyHit(eye, direction).x, nozzleHit(eye, direction)), 1e6);
+  var depth = min(min(min(bodyHit(eye, direction).x, nozzleHit(eye, direction)), plateHit(eye, direction)), 1e6);
   if (direction.y < -1e-4) {
     let floor = (F.tankMin.y - eye.y) / direction.y;
     let p = eye + direction * floor;

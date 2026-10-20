@@ -7,7 +7,7 @@ import type { I18n } from '../params/types';
 import { liquidWorkshopCopy } from './copy';
 import {
   DIAL_STEP_DEG, GRAVITY_STRENGTHS, JET_RATES, NO_FORCES, WAVE_HEIGHTS, WAVE_RHYTHMS, aimNozzle, dialAngle, dialDirection, gravityCommands,
-  jetPour, latestPerFrame, nozzleTip, placeNozzle, presetForces, rayPlane, snapAngle, timelineAt, timelineSet, turnNozzle, waveMachineShake,
+  jetPour, latestPerFrame, nozzleTip, placeNozzle, presetForces, rayPlane, snapAngle, timelineAt, timelineSet, turnNozzle, waveMachinePiston, waveMachineShake,
   wallHit, type DialDirection, type ForcesState, type GravityForce, type GravityStrength, type JetRate, type Nozzle, type TimelineEntry,
   type WaveHeight, type WaveMachine, type WaveRhythm, type WorkshopPreset,
 } from './forces';
@@ -71,8 +71,14 @@ export function useForces({ runtime, status, tank, depthMetres, materialId, pres
   const live = useMemo(() => latestPerFrame(applyGravity, callback => requestAnimationFrame(callback), handle => cancelAnimationFrame(handle)), [runtime, tank]);
   useEffect(() => () => live.cancel(), [live]);
 
+  // The wave machine is the solver's piston when the runtime has one (P10 engine); otherwise the tank's side-to-side shake.
   const applyWaves = (machine: WaveMachine | null) => {
-    if (runtime?.setShake(machine ? waveMachineShake(machine, tank.max[0] - tank.min[0], depthMetres) : null).ok) commit({ ...stateRef.current, waves: machine });
+    if (!runtime) return;
+    const length = tank.max[0] - tank.min[0];
+    const result = runtime.status().capabilities.includes('wave-maker')
+      ? runtime.setWaveMaker(machine ? waveMachinePiston(machine, length, depthMetres) : null)
+      : runtime.setShake(machine ? waveMachineShake(machine, length, depthMetres) : null);
+    if (result.ok) commit({ ...stateRef.current, waves: machine });
   };
   const stopFlow = () => { const id = runtime?.status().pour?.activeEmitterId; if (id) runtime!.stopPour(id); };
   /** Places (or moves) the nozzle and restarts its jet; a single emitter for now, so the previous one stops first. */

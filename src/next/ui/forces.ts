@@ -1,5 +1,6 @@
 import type { Aabb, Vec3 } from '../contracts/common';
-import { LIQUID_LIMITS, type FieldSpec, type PourRequest, type ShakeSpec } from '../liquid/api';
+import { LIQUID_LIMITS, type FieldSpec, type PourRequest, type ShakeSpec, type WaveMakerSpec } from '../liquid/api';
+import { pistonHeightToStroke, waveNumber } from '../liquid/apic/waveMaker';
 import { NOZZLE_GEOMETRY } from '../render/core/tap/Nozzle';
 import type { SceneDoc4 } from '../scene-v2/types';
 
@@ -103,6 +104,18 @@ export function waveMachineShake(machine: WaveMachine, lengthMetres: number, dep
   const mode = WAVE_RHYTHMS.find(item => item.id === machine.rhythm)!.mode, limits = LIQUID_LIMITS.shake.frequencyHz;
   const frequencyHz = Math.min(limits.max, Math.max(limits.min, waveFrequencyHz(2 * lengthMetres / mode, depthMetres)));
   return { axis: 'x', amplitudeMetres: WAVE_HEIGHTS.find(item => item.id === machine.height)!.amplitudeMetres, frequencyHz };
+}
+/**
+ * The same steps on the P10 piston (`wave-maker`): the height step is read as the wave height to produce (twice the
+ * shaking amplitude: 4 / 8 / 16 mm crest to trough) and the stroke follows the linear piston theory,
+ * H / S = 2 (cosh 2kh − 1) / (sinh 2kh + 2kh) (Dean & Dalrymple 1991, ch. 6); amplitude = half the stroke, within the limits.
+ */
+export function waveMachinePiston(machine: WaveMachine, lengthMetres: number, depthMetres: number): WaveMakerSpec {
+  const mode = WAVE_RHYTHMS.find(item => item.id === machine.rhythm)!.mode, limits = LIQUID_LIMITS.waveMaker;
+  const frequencyHz = Math.min(limits.frequencyHz.max, Math.max(limits.frequencyHz.min, waveFrequencyHz(2 * lengthMetres / mode, depthMetres)));
+  const height = 2 * WAVE_HEIGHTS.find(item => item.id === machine.height)!.amplitudeMetres;
+  const ratio = pistonHeightToStroke(waveNumber(frequencyHz, depthMetres) * depthMetres);
+  return { amplitudeMetres: Math.min(limits.amplitudeMetres.max, Math.max(limits.amplitudeMetres.min, height / ratio / 2)), frequencyHz };
 }
 
 // ---------- jet ----------
