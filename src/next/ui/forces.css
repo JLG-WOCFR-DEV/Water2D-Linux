@@ -36,11 +36,35 @@
 .liquid-tray-nozzle { background: linear-gradient(90deg, #8a9097, #eef1f4 45%, #9aa1a8); border-radius: 4px; }
 .liquid-forces-also { margin: 4px 8px 2px; font-size: 12px; color: var(--ui-muted); }
 .liquid-forces-also a { color: var(--ui-accent); }
-/* Handle on the nozzle's tip: pull it to aim; it moves with the view every frame. */
-.liquid-nozzle-handle { position: absolute; top: -16px; left: -16px; z-index: 2; width: 32px; height: 32px; padding: 0; border: 2px solid var(--ui-surface); border-radius: 50%; background: color-mix(in oklch, var(--ui-accent) 70%, transparent); box-shadow: var(--ui-shadow); cursor: grab; touch-action: none; will-change: transform; }
-.liquid-nozzle-handle::after { content: ''; position: absolute; inset: 10px; border-radius: 50%; background: var(--ui-surface); }
+/* Grip on each nozzle's tip: pull the numbered handle to aim, the small cross takes the nozzle off. It moves with the view
+   every frame; the grip itself lets the canvas receive the presses around it. */
+.liquid-nozzle-grip { position: absolute; top: -16px; left: -16px; z-index: 2; width: 32px; height: 32px; pointer-events: none; will-change: transform; }
+.liquid-nozzle-handle { position: absolute; inset: 0; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 2px solid var(--ui-surface); border-radius: 50%; background: color-mix(in oklch, var(--ui-accent) 70%, transparent); box-shadow: var(--ui-shadow); cursor: grab; touch-action: none; pointer-events: auto; }
+.liquid-nozzle-number { font-size: 13px; font-weight: 700; line-height: 1; color: var(--ui-on-accent); }
+.liquid-nozzle-grip[data-flowing=false] .liquid-nozzle-handle { background: color-mix(in oklch, var(--ui-muted) 70%, transparent); }
 .liquid-nozzle-handle:active { cursor: grabbing; }
-.liquid-nozzle-handle:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 3px; }
+.liquid-nozzle-handle:focus-visible, .liquid-nozzle-remove:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 3px; }
+.liquid-nozzle-remove { position: absolute; top: -12px; left: 26px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1px solid var(--ui-line); border-radius: 50%; color: var(--ui-text); background: var(--ui-surface); box-shadow: var(--ui-shadow); cursor: pointer; pointer-events: auto; }
+.liquid-nozzle-remove .ui-icon { width: 14px; height: 14px; }
+/* The nozzles in the menu, numbered as their handles, each with its flow and a way to take it off. */
+.liquid-nozzle-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.liquid-nozzle-item { display: grid; gap: 4px; }
+.liquid-nozzle-row { display: flex; gap: 8px; align-items: center; min-height: 32px; }
+.liquid-nozzle-badge { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 700; color: var(--ui-on-accent); background: var(--ui-accent); }
+.liquid-nozzle-item[data-flowing=false] .liquid-nozzle-badge { background: var(--ui-muted); }
+.liquid-nozzle-state { font-size: 12px; color: var(--ui-muted); }
+.liquid-forces-panel .liquid-nozzle-remove-item { display: grid; place-items: center; width: 36px; height: 36px; min-height: 36px; margin-left: auto; padding: 0; border-radius: 50%; }
+.liquid-nozzle-remove-item .ui-icon { width: 16px; height: 16px; }
+.liquid-reserve { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 12px; color: var(--ui-muted); }
+.liquid-reserve meter { width: 100%; height: 8px; }
+.liquid-reserve-value { font-variant-numeric: tabular-nums; color: var(--ui-text); }
+/* « Au centre »: the line that says the drag moves the attractor, and the way back to the centre. */
+.liquid-attractor-settings { grid-column: 1 / -1; display: grid; gap: 6px; }
+.liquid-attractor-settings .liquid-force-hint { margin: 0; }
+.liquid-forces-panel .liquid-recentre { justify-self: start; min-height: 36px; padding: 4px 12px; border: 1px solid var(--ui-line); }
+/* The attractor's centre on the canvas: a ring that follows the solver's field (and so the rewind). */
+.liquid-attractor-mark { position: absolute; top: -14px; left: -14px; width: 28px; height: 28px; border: 2px solid color-mix(in oklch, var(--ui-accent) 80%, white); border-radius: 50%; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25), inset 0 0 0 1px rgb(0 0 0 / 0.2); pointer-events: none; will-change: transform; }
+.liquid-attractor-mark::after { content: ''; position: absolute; inset: 10px; border-radius: 50%; background: color-mix(in oklch, var(--ui-accent) 80%, white); }
 @media (hover: hover) and (pointer: fine) {
   .liquid-forces-panel .liquid-segmented-options button:not(:disabled):not([aria-checked=true]):hover { color: var(--ui-accent); background: var(--ui-wash); }
 }
