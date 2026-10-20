@@ -7,16 +7,16 @@ import type { Result, Vec3 } from '../contracts/common';
 import { capillaryTimeStep } from '../liquid/apic/surfaceTension';
 import { planetSurface, phiVolume } from './planetMetrics';
 
-function take<T>(result: Result<T>): T { if (!result.ok) throw new Error(result.detail); return result.value; }
+export function take<T>(result: Result<T>): T { if (!result.ok) throw new Error(result.detail); return result.value; }
 async function make(device: GPUDevice, scene: SceneDoc4, tier: ApicTier) { return take(await ApicSim3d.create(device, scene, tier)); }
-async function advance(device: GPUDevice, sim: ApicSim3d, ticks: number, batch = 10) {
+export async function advance(device: GPUDevice, sim: ApicSim3d, ticks: number, batch = 10) {
   for (let i = 0; i < ticks; i += batch) {
     const encoder = device.createCommandEncoder(); sim.encodeQuanta(encoder, Math.min(batch, ticks - i)); device.queue.submit([encoder.finish()]);
     if (i % 60 === 0) await device.queue.onSubmittedWorkDone();
   }
   await device.queue.onSubmittedWorkDone();
 }
-async function fingerprints(state: Awaited<ReturnType<ApicSim3d['snapshot']>>) {
+export async function fingerprints(state: Awaited<ReturnType<ApicSim3d['snapshot']>>) {
   const { particles, pressure, bodies, materials, band, ...controls } = state, { codes, overflow, ...materialControls } = materials;
   const buffers = { particles, pressure, bodies, codes, overflow,
     ...(band ? { bandPool: band.pool, ...Object.fromEntries(band.buffers.map((b, i) => [`bandGrid${i}`, b])) } : {}),
@@ -24,7 +24,7 @@ async function fingerprints(state: Awaited<ReturnType<ApicSim3d['snapshot']>>) {
   const sha = async (buffer: ArrayBuffer) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buffer))).map(v => v.toString(16).padStart(2, '0')).join('');
   return Object.fromEntries(await Promise.all(Object.entries(buffers).map(async ([key, bytes]) => [key, await sha(bytes)])));
 }
-async function fullParticleHash(device: GPUDevice, sim: ApicSim3d): Promise<string> {
+export async function fullParticleHash(device: GPUDevice, sim: ApicSim3d): Promise<string> {
   const sources = sim.particleStateBuffers(), size = sources.reduce((sum, source) => sum + source.size, 0);
   const staging = device.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
   try {

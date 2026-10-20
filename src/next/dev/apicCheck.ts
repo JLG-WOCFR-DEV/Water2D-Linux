@@ -17,6 +17,7 @@ import { shapeSurfaceTriangles, SHAPE_TRACTION_SAMPLES } from '../liquid/apic/sh
 import { dyeCheck, rayleighCheck } from './matterCheck';
 import { eurekaCheck, honeyCheck, vinaigretteCheck, pourCheck, materialCostCheck } from './materialCheck';
 import { rewindCheck, dropCheck, fountainCheck, rewindCostCheck } from './timeCheck';
+import { waveMakerCheck, jetsCheck, movingFieldCheck, forcesRewindCheck, forcesEquivalenceCheck, wallSlipCheck } from './forcesCheck';
 import { SNAPSHOT_PARTICLE_STRIDE_BYTES as PARTICLE_STRIDE_BYTES } from '../liquid/apic/particleLayout';
 
 /** V2-10 liquid suite on the product tank: `?counts=65536,131072&rest=10`. Results in window.__apicCheck. */
@@ -825,6 +826,11 @@ async function main() {
   if (densities.some(density => !Number.isFinite(density) || density <= 0)) throw new Error('Invalid density');
   const protocol = { decisionDate: '2026-10-17', surfaceReference: 'phi-zero-linear', neutralDensityKgPerM3: rho };
   const forceModel = measurementTier(counts[0]).bodyForceModel, surfaceSamples = BODY_SURFACE_SAMPLES;
+  if (['wavemaker', 'jets', 'moving-field', 'forces-rewind', 'forces-equivalence', 'wall-slip'].includes(params.get('scenario') ?? '')) {
+    const scenario = params.get('scenario')!, checks = { wavemaker: waveMakerCheck, jets: jetsCheck, 'moving-field': movingFieldCheck, 'forces-rewind': forcesRewindCheck, 'forces-equivalence': forcesEquivalenceCheck, 'wall-slip': wallSlipCheck };
+    const result = await checks[scenario as keyof typeof checks](device, measurementTier(counts[0]));
+    return { status: errors.length || !result.passed ? 'fail' : 'done', [scenario]: result, errors };
+  }
   if (['rewind', 'drop', 'fountain', 'rewind-cost'].includes(params.get('scenario') ?? '')) {
     const scenario = params.get('scenario')!, checks = { rewind: rewindCheck, drop: dropCheck, fountain: fountainCheck, 'rewind-cost': rewindCostCheck };
     const result = await checks[scenario as keyof typeof checks](device, measurementTier(counts[0]));

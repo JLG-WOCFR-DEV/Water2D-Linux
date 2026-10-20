@@ -96,7 +96,9 @@ fn solveShapeWalls(i: u32) {
   let base = shapeOf(i) * SHAPE_SAMPLES * 2u;
   for (var a = 0; a < 3; a++) { for (var side = 0; side < 2; side++) {
     if (USE_OPEN_TOP && a == 1 && side == 1) { continue; }
-    let wall = select(P.lo[a], P.hi[a], side == 1);
+    var wall = select(P.lo[a], P.hi[a], side == 1);
+    var wallSpeed = 0.0;
+    if (USE_WAVE_MAKER && a == 0 && side == 0) { wall = W.z; wallSpeed = W.y; }
     let sign = select(1.0, -1.0, side == 1);
     if (sign * (x[a] - wall) > SHAPE_BOUND * r) { continue; }
     var depth = 0.0; var arm = vec3f(0.0);
@@ -109,7 +111,7 @@ fn solveShapeWalls(i: u32) {
     x[a] += sign * depth;
     let n = sign * axisUnit(a);
     w -= n * dot(w, n) * min(1.0, PIVOT_DAMPING * P.sim.x / 8.0);
-    let normalSpeed = dot(v + cross(w, arm), n);
+    let normalSpeed = dot(v + cross(w, arm), n) - sign * wallSpeed;
     if (normalSpeed >= 0.0) { continue; }
     let restitution = select(0.0, b.props.y, -normalSpeed * P.hi.w > 0.2);
     let impulse = -(1.0 + restitution) * normalSpeed / (1.0 + dot(n, cross(inverseInertia * cross(arm, n), arm)));

@@ -1,7 +1,7 @@
 import shader from './materials.wgsl?raw';
 import particleShader from './particleLayout.wgsl?raw';
 import type { SceneDoc4 } from '../../scene-v2/types';
-import type { LiquidEvent, PourRequest } from '../api';
+import { LIQUID_LIMITS, type LiquidEvent, type PourRequest } from '../api';
 import { toCells, type ApicLayout } from './layout';
 import { MATERIALS, MATERIAL_IDS, materialCode, particleCapacity, particleLitres, PourClock, seedMaterialCodes, viscosityRelaxation } from './materials';
 import type { DyeVolumeView } from './MatterTransport';
@@ -33,7 +33,7 @@ export class MaterialSystem {
   private overflowCounts = new Uint32Array(4);
   private activePopulation: number;
   private readonly events: LiquidEvent[] = [];
-  private directedEmission = false;
+  private preparedEmissions: { offset: number; count: number; directed: boolean }[][] = [];
   lastJet: { id: string; request: PourRequest } | null = null;
   readonly openTop: boolean;
   constructor(private readonly device: GPUDevice, readonly layout: ApicLayout, scene: SceneDoc4, seed: Float32Array, tierCount: number, dt: number, faceBytes: number) {
@@ -54,7 +54,7 @@ export class MaterialSystem {
     this.overflow = make('overflow and active population counts', 32);
     device.queue.writeBuffer(this.overflow, 0, new Uint32Array([0, 0, 0, 0, this.activePopulation, 0, 0, 0]));
     this.emission = make('emission command', EMISSION_BYTES, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
-    this.uploads = make('emission commands by tick', MAX_BATCH * EMISSION_BYTES, GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST);
+    this.uploads = make('emission commands by tick', MAX_BATCH * LIQUID_LIMITS.pour.maxEmitters * EMISSION_BYTES, GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST);
     this.params = make('material params', 112, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
     const data = new ArrayBuffer(112); new Uint32Array(data).set([...layout.dims, this.capacity]);
     new Float32Array(data).set([...layout.hi, 0.001, dt / layout.dxMetres ** 2, this.honey ? this.honeyRelaxation : 1, 0, 0, ...MATERIALS.flatMap(m => [m.density, m.viscosity, 0, 0])], 4);
@@ -102,24 +102,34 @@ export class MaterialSystem {
     return result;
   }
   prepare(tick: number, quanta: number) {
-    this.directedEmission = !!this.clock.emitter?.velocityMPerSecond;
+    this.preparedEmissions = [];
     if (!this.clock.emitter) return Array<number>(quanta).fill(0);
     if (quanta > MAX_BATCH) throw new Error('Emission batch exceeds 8192 ticks');
-    const data = new ArrayBuffer(quanta * EMISSION_BYTES), u = new Uint32Array(data), f = new Float32Array(data);
+    const slots = this.clock.emitters.length;
+    const data = new ArrayBuffer(quanta * slots * EMISSION_BYTES), u = new Uint32Array(data), f = new Float32Array(data);
     const counts: number[] = [];
     for (let q = 0; q < quanta; q++) {
-      const emission = this.clock.next(tick + q); counts.push(emission?.count ?? 0);
-      if (!emission?.count) continue;
-      const { first, count, emitter } = emission; const p = toCells(this.layout, emitter.positionMetres);
-      // Default P7 tap: 1 cm of fall gives v = sqrt(2 g h). Directed nozzles supply their physical velocity.
-      const velocity = emitter.velocityMPerSecond ?? [0, -Math.sqrt(2 * 9.81 * 0.01), 0], speed = Math.hypot(...velocity), radius = Math.sqrt(emitter.rateLitresPerSecond / 1000 / (Math.PI * speed));
-      u.set([first, count, materialCode(emitter.materialId), emitter.velocityMPerSecond ? 1 : 0], q * 12);
-      f.set([...p, radius / this.layout.dxMetres, ...velocity.map(v => v / this.layout.dxMetres), 0], q * 12 + 4);
-      this.events.push({ kind: 'pour', tick: tick + q + 1, positionMetres: [...emitter.positionMetres], rateLitresPerSecond: count * particleLitres(this.layout.dxMetres) * 120 });
+      const emissions = this.clock.nextAll(tick + q); counts.push(emissions.reduce((sum, e) => sum + e.count, 0));
+      this.preparedEmissions[q] = [];
+      for (let j = 0; j < emissions.length; j++) {
+        const { first, count, emitter } = emissions[j]; if (!count) continue;
+        const p = toCells(this.layout, emitter.positionMetres), offset = (q * slots + j) * 12;
+        // Default P7 tap: 1 cm of fall gives v = sqrt(2 g h). Directed nozzles supply their physical velocity.
+        const velocity = emitter.velocityMPerSecond ?? [0, -Math.sqrt(2 * 9.81 * 0.01), 0], speed = Math.hypot(...velocity), radius = Math.sqrt(emitter.rateLitresPerSecond / 1000 / (Math.PI * speed));
+        u.set([first, count, materialCode(emitter.materialId), emitter.velocityMPerSecond ? 1 : 0], offset);
+        f.set([...p, radius / this.layout.dxMetres, ...velocity.map(v => v / this.layout.dxMetres), 0], offset + 4);
+        this.preparedEmissions[q].push({ offset: offset * 4, count, directed: !!emitter.velocityMPerSecond });
+        this.events.push({ kind: 'pour', tick: tick + q + 1, positionMetres: [...emitter.positionMetres], rateLitresPerSecond: count * particleLitres(this.layout.dxMetres) * 120 });
+      }
     }
     this.device.queue.writeBuffer(this.uploads, 0, data); return counts;
   }
-  emit(encoder: GPUCommandEncoder, q: number, count: number) { if (!count) return; encoder.copyBufferToBuffer(this.uploads, q * EMISSION_BYTES, this.emission, 0, EMISSION_BYTES); this.run(encoder, this.directedEmission ? 'emit.jet' : 'emit', count); }
+  emit(encoder: GPUCommandEncoder, q: number, count: number) {
+    if (!count) return;
+    for (const e of this.preparedEmissions[q]) {
+      encoder.copyBufferToBuffer(this.uploads, e.offset, this.emission, 0, EMISSION_BYTES); this.run(encoder, e.directed ? 'emit.jet' : 'emit', e.count);
+    }
+  }
   gather(encoder: GPUCommandEncoder) { encoder.clearBuffer(this.sums); this.run(encoder, 'scatterMaterials', this.capacity); this.run(encoder, 'resolveMaterials', this.grid.size / 16); }
   removeOverflow(encoder: GPUCommandEncoder) { if (this.openTop) this.run(encoder, 'removeOverflow', this.capacity); }
   viscosity(encoder: GPUCommandEncoder, velocity: GPUBuffer) {

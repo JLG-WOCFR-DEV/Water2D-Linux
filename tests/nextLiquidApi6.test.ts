@@ -20,7 +20,7 @@ const cpu = (view: GridView) => { const payload = unwrap(view.read()); if (paylo
 
 describe('API6 objective guards', () => {
   it('publishes the prescribed four kinds with explicit 3D regions and material filters', () => {
-    expect(LIQUID_API_VERSION).toBe(8);
+    expect(LIQUID_API_VERSION).toBe(9);
     for (const objective of [volume,
       { kind: 'body-in-region', parameters: { bodyId: 'body-1', regionMetres: cube } },
       { kind: 'max-height', parameters: { materialId: null, regionMetres: cube } },
@@ -139,12 +139,12 @@ describe('API6 real runtime, CPU-only double', () => {
   it('keeps reductions and grid views unavailable, and rotation busy until GPU readiness', () => {
     const getContext = vi.fn(), listener = vi.fn();
     const runtime = new LiquidRuntime({ canvas: { getContext } as unknown as HTMLCanvasElement, scene: { fluidMaterials: [] } as unknown as SceneDoc4 });
-    expect(runtime.apiVersion).toBe(8);
+    expect(runtime.apiVersion).toBe(9);
     expect(runtime.evaluate(volume)).toMatchObject({ code: 'unsupported' });
     const off = runtime.subscribeObjective(volume, listener); off(); off();
     expect(runtime.acquireGrid('pressure')).toMatchObject({ code: 'unsupported' });
     expect(runtime.setRotation(1)).toMatchObject({ code: 'busy' });
     expect(listener).not.toHaveBeenCalled(); expect(getContext).not.toHaveBeenCalled();
-    expect(runtime.status().capabilities).toEqual(['bodies', 'waves', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity', 'diffuse', 'audio-events', 'viscosity', 'oil', 'overflow', 'rewind', 'surface-tension']);
+    expect(runtime.status().capabilities).toEqual(['bodies', 'waves', 'wave-maker', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity', 'diffuse', 'audio-events', 'viscosity', 'oil', 'overflow', 'rewind', 'surface-tension']);
   });
 });
