@@ -21,6 +21,7 @@ import { loadBakedBodies, visualForMaterial } from '../render/core/bodies/visual
 const BODY_KINDS: readonly BodyKind[] = ['ball', 'duck', 'cube', 'pebble'];
 import { gestureFor, type Gesture } from '../ui/workshopGestures';
 import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
+import { PRODUCT_TANK } from './productTank';
 import { pickSurfaceOrFloor, textureCopyLayout, unpackHeights, unpackRgba, type HeightSnapshot } from './capture';
 
 /** Qualified APIC paths; per-instance rewind admission can still refuse its memory budget. */
@@ -87,7 +88,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     // The table top is the tank floor minus the glass; keep the eye 2 cm above it (renderer: TABLE at tank.min.y - glass).
     const tank = options.scene.tank;
     if (tank) this.camera.floorY = tank.bounds.min[1] - tank.wallThicknessMetres + 0.02;
-    if (tank && (options.scene.world?.overflow || options.scene.surfaceTension)) {
+    // Any tank other than the product tank is framed on its own bounds (small cuvettes, the long T5 channels).
+    if (tank && tank.bounds.min.some((v, a) => v !== PRODUCT_TANK.bounds.min[a] || tank.bounds.max[a] !== PRODUCT_TANK.bounds.max[a])) {
       this.camera.target = tank.bounds.min.map((v, a) => (v + tank.bounds.max[a]) / 2) as unknown as V3;
       this.camera.distance = Math.max(0.35, 1.75 * Math.max(...tank.bounds.max.map((v, a) => v - tank.bounds.min[a])));
     }

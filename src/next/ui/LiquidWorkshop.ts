@@ -275,7 +275,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   const visibleRef = useRef(visible); visibleRef.current = visible;
   const selectionPending = pendingSelectionActive(pending, selectedId, performance.now());
   const waterDepth = (scene.initialFluidRegions?.[0]?.bounds.max[1] ?? scene.tank.bounds.min[1] + 0.1) - scene.tank.bounds.min[1];
-  const forces = useForces({ runtime, status, tank: scene.tank.bounds, depthMetres: waterDepth, materialId: pourMaterial, preset, enabled: visible.includes('forces') });
+  const forces = useForces({ runtime, status, tank: scene.tank.bounds, depthMetres: waterDepth, materialId: pourMaterial, preset, enabled: visible.includes('forces'), scene });
   const forcesRef = useRef(forces); forcesRef.current = forces;
 
   useEffect(() => {

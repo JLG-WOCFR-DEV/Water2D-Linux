@@ -189,6 +189,8 @@ export const liquidWorkshopCopy = {
   rhythmSlow: { fr: 'Lent', en: 'Slow' },
   rhythmMedium: { fr: 'Moyen', en: 'Medium' },
   rhythmFast: { fr: 'Rapide', en: 'Fast' },
+  rhythmResonance: { fr: 'Résonance', en: 'Resonance' }, // P11 : premier mode du bac, calculé par la scène
+  rhythmOffbeat: { fr: 'Hors résonance', en: 'Off resonance' }, // même course à 0,2 Hz
   waveHeight: { fr: 'Hauteur', en: 'Height' },
   heightGentle: { fr: 'Douce', en: 'Gentle' },
   heightMedium: { fr: 'Moyenne', en: 'Medium' },

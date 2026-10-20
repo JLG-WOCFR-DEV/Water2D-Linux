@@ -15,6 +15,7 @@ const SHOTS = [
   ['soleil-caustiques', 6], ['fenetre-snell', 6], ['encre', 8], ['doigts-rayleigh', 6], ['ecume-bulles', 4], ['miel', 10], ['vinaigrette', 5], ['tour-densite', 6], ['eureka', 6],
   ['goutte-apesanteur', 3], ['fontaine-colladon', 4],
   ['atelier-boule', 6], ['atelier-vagues', 8], ['atelier-jet', 4], // P10 workshop vignettes (#/atelier/…)
+  ['resonance-bac', 10], ['fontaines-croisees', 3], ['satellite', 6], // P11 T5 « Forces »
 ];
 const out = path.resolve('src/next/content/thumbnails'), work = path.resolve('output/thumbnails');
 mkdirSync(out, { recursive: true }); mkdirSync(work, { recursive: true });

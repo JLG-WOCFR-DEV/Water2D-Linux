@@ -2,11 +2,12 @@ import { h } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Aabb, Vec2, Vec3 } from '../contracts/common';
 import type { LiquidStatus } from '../liquid/api';
+import type { SceneDoc4 } from '../scene-v2/types';
 import type { LiquidRuntime } from '../liquid/runtime';
 import type { I18n } from '../params/types';
 import { liquidWorkshopCopy } from './copy';
 import {
-  CENTRE_FIELD_ID, DIAL_STEP_DEG, GRAVITY_STRENGTHS, JET_RATES, MAX_NOZZLES, NO_FORCES, WAVE_HEIGHTS, WAVE_RHYTHMS, addJet, aimNozzle, attractorCentred,
+  CENTRE_FIELD_ID, DIAL_STEP_DEG, GRAVITY_STRENGTHS, JET_RATES, MAX_NOZZLES, NO_FORCES, SCENE_RHYTHMS, WAVE_HEIGHTS, WAVE_RHYTHMS, addJet, initialForces, sceneForces, aimNozzle, attractorCentred,
   attractorUnder, dialAngle, dialDirection, gravityCommands, jetFlowing, jetPour, latestPerFrame, nextDefaultNozzle, nozzleTip, placeNozzle, presetForces,
   rayPlane, removeJet, reservePercent, snapAngle, tankCentre, timelineAt, timelineSet, turnNozzle, updateJet, waveMachinePiston, waveMachineShake, wallHit,
   type DialDirection, type ForcesState, type GravityForce, type GravityStrength, type JetRate, type JetSetting, type Nozzle, type TimelineEntry,
@@ -19,7 +20,7 @@ import './forces.css';
 const text = (copy: I18n) => say(copy.fr, copy.en);
 const c = liquidWorkshopCopy;
 const STRENGTH_COPY: Record<GravityStrength, I18n> = { earth: c.earth, moon: c.moon, zero: c.strengthZero, centre: c.strengthCentre };
-const RHYTHM_COPY: Record<WaveRhythm, I18n> = { slow: c.rhythmSlow, medium: c.rhythmMedium, fast: c.rhythmFast };
+const RHYTHM_COPY: Record<WaveRhythm, I18n> = { slow: c.rhythmSlow, medium: c.rhythmMedium, fast: c.rhythmFast, resonance: c.rhythmResonance, offbeat: c.rhythmOffbeat };
 const HEIGHT_COPY: Record<WaveHeight, I18n> = { gentle: c.heightGentle, medium: c.heightMedium, strong: c.heightStrong };
 const FLOW_COPY: Record<JetRate, I18n> = { trickle: c.flowTrickle, medium: c.flowMedium, strong: c.flowStrong };
 const DIRECTION_COPY: Record<DialDirection, I18n> = { down: c.dirDown, downRight: c.dirDownRight, right: c.dirRight, upRight: c.dirUpRight,
@@ -38,6 +39,8 @@ export interface ForcesOptions {
   readonly materialId: string;
   readonly preset: WorkshopPreset | null;
   readonly enabled: boolean;
+  /** P11: the scene, for the forces it sets itself (attractor, piston, nozzles). */
+  readonly scene: SceneDoc4;
 }
 const numbered = (copy: I18n, n: number) => text(copy).replace('{n}', String(n));
 
@@ -45,11 +48,18 @@ const numbered = (copy: I18n, n: number) => text(copy).replace('{n}', String(n))
  * P10 forces of the free workshop. The settings live on a timeline of simulated ticks, so that the menu follows the
  * solver through a rewind and the replay of its journal; every change goes through the existing runtime commands.
  */
-export function useForces({ runtime, status, tank, depthMetres, materialId, preset, enabled }: ForcesOptions) {
+export function useForces({ runtime, status, tank, depthMetres, materialId, preset, enabled, scene }: ForcesOptions) {
   const timeline = useRef<TimelineEntry<ForcesState>[]>([]);
   const [version, setVersion] = useState(0);
   const tick = status?.tick ?? 0, ready = status?.phase === 'ready';
-  const state = useMemo(() => timelineAt(timeline.current, tick, NO_FORCES), [tick, version]);
+  // P11: what the scene does by itself (its attractor, its piston, its nozzles) is the menu's starting state, read once
+  // the solver is ready (its emitter ids); before any change and after a rewind to the start, the menu shows it.
+  const authored = useMemo(() => sceneForces(scene), [scene]);
+  const initial = useRef<{ runtime: LiquidRuntime | null; state: ForcesState }>({ runtime: null, state: NO_FORCES });
+  if (runtime && ready && initial.current.runtime !== runtime) initial.current = { runtime, state: initialForces(scene, runtime.status().jets ?? [], tank) };
+  const start = initial.current.runtime === runtime ? initial.current.state : NO_FORCES;
+  const centreId = authored.centre?.id ?? CENTRE_FIELD_ID, home = authored.centre?.centerMetres ?? tankCentre(tank);
+  const state = useMemo(() => timelineAt(timeline.current, tick, start), [tick, version, start]);
   const stateRef = useRef(state); stateRef.current = state;
   /** The nozzle whose handle is being pulled, and its live aim (the jet restarts on release). */
   const aiming = useRef<{ key: number; nozzle: Nozzle } | null>(null);
@@ -65,7 +75,7 @@ export function useForces({ runtime, status, tank, depthMetres, materialId, pres
 
   const applyGravity = (force: GravityForce | null) => {
     if (!runtime) return;
-    const before = stateRef.current.gravity, commands = gravityCommands(force, tank, runtime.screenRight());
+    const before = stateRef.current.gravity, commands = gravityCommands(force, tank, runtime.screenRight(), authored.centre);
     const centred = (before?.strength === 'centre') !== (force?.strength === 'centre');
     if (centred) {
       const fields = runtime.setFields(commands.fields);
@@ -83,7 +93,7 @@ export function useForces({ runtime, status, tank, depthMetres, materialId, pres
     if (!runtime) return;
     const length = tank.max[0] - tank.min[0];
     const result = runtime.status().capabilities.includes('wave-maker')
-      ? runtime.setWaveMaker(machine ? waveMachinePiston(machine, length, depthMetres) : null)
+      ? runtime.setWaveMaker(machine ? waveMachinePiston(machine, length, depthMetres, authored.waveMaker) : null)
       : runtime.setShake(machine ? waveMachineShake(machine, length, depthMetres) : null);
     if (result.ok) commit({ ...stateRef.current, waves: machine });
   };
@@ -188,15 +198,15 @@ export function useForces({ runtime, status, tank, depthMetres, materialId, pres
   /** The drag in progress: the plane it moves in (through the centre at its start, facing the viewer), the last centre sent. */
   const attracting = useRef<{ planePoint: Vec3; planeNormal: Vec3; centre: Vec3 | null } | null>(null);
   const moveLive = useMemo(() => latestPerFrame((centre: Vec3) => {
-    if (runtime?.moveField(CENTRE_FIELD_ID, centre).ok && attracting.current) attracting.current.centre = centre;
-  }, callback => requestAnimationFrame(callback), handle => cancelAnimationFrame(handle)), [runtime]);
+    if (runtime?.moveField(centreId, centre).ok && attracting.current) attracting.current.centre = centre;
+  }, callback => requestAnimationFrame(callback), handle => cancelAnimationFrame(handle)), [runtime, centreId]);
   useEffect(() => () => moveLive.cancel(), [moveLive]);
   /** A drag in the tank while « Au centre » is on: the attractor's centre follows the finger, one `moveField` per frame at
    * most; released, it stays there. A press without a move leaves it where it is. */
   const dragAttractor = (css: Vec2, phase: 'start' | 'move' | 'end' | 'cancel') => {
     if (!runtime) return;
     if (phase === 'start') {
-      const centre = runtime.fieldCentre(CENTRE_FIELD_ID) ?? stateRef.current.attractor ?? tankCentre(tank), at = runtime.screenPoint(centre);
+      const centre = runtime.fieldCentre(centreId) ?? stateRef.current.attractor ?? home, at = runtime.screenPoint(centre);
       attracting.current = { planePoint: centre, planeNormal: runtime.rayAt(at ?? css).direction.map(v => -v) as unknown as Vec3, centre: null };
       return;
     }
@@ -208,10 +218,10 @@ export function useForces({ runtime, status, tank, depthMetres, materialId, pres
       return;
     }
     moveLive.flush(); attracting.current = null;
-    if (drag.centre) commit({ ...stateRef.current, attractor: attractorCentred(tank, drag.centre) ? null : drag.centre });
+    if (drag.centre) commit({ ...stateRef.current, attractor: attractorCentred(tank, drag.centre, home) ? null : drag.centre });
   };
   const recentre = () => {
-    if (runtime?.moveField(CENTRE_FIELD_ID, tankCentre(tank)).ok) commit({ ...stateRef.current, attractor: null });
+    if (runtime?.moveField(centreId, home).ok) commit({ ...stateRef.current, attractor: null });
   };
 
   // Grips sit on the nozzles' tips and the mark on the attractor, every frame (the view and the tank may move; the
@@ -233,7 +243,7 @@ export function useForces({ runtime, status, tank, depthMetres, materialId, pres
         // Ahead of the tip along the jet, so the handle never hides the nozzle itself.
         place(grips.current.get(jet.key), nozzleTip(nozzle).map((p, a) => p + nozzle.direction[a] * HANDLE_AHEAD_METRES) as unknown as Vec3);
       }
-      place(mark.current, runtime.fieldCentre(CENTRE_FIELD_ID));
+      place(mark.current, runtime.fieldCentre(centreId));
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
@@ -269,7 +279,7 @@ export function useForces({ runtime, status, tank, depthMetres, materialId, pres
   ].filter(Boolean).join(' ') : '';
 
   return { state, ready, applyGravity, liveGravity: live, applyWaves, addNozzle, addDefaultNozzle, changeNozzle, removeNozzle, removeAllNozzles,
-    dropNozzle, overlays, attractorMark, summary, reserve, attractorActive, dragAttractor, recentre,
+    dropNozzle, overlays, attractorMark, summary, reserve, attractorActive, dragAttractor, recentre, sceneWaves: authored.waveMaker !== null,
     flowing: (jet: JetSetting) => jetFlowing(jet, status?.jets) };
 }
 export type Forces = ReturnType<typeof useForces>;
@@ -372,11 +382,12 @@ export function ForcesMenu({ forces, onNozzlePress, onNozzleClick, spinInBar, sh
               onClick: forces.recentre }, text(c.recentre))))),
       h('section', { class: 'liquid-force', 'data-on': !!state.waves },
         h(ForceToggle, { label: c.waveMachine, hint: c.waveMachineHint, on: !!state.waves, disabled: !ready, icon: 'waves',
-          onToggle: () => forces.applyWaves(state.waves ? null : { rhythm: 'slow', height: 'medium' }) }),
+          onToggle: () => forces.applyWaves(state.waves ? null : { rhythm: forces.sceneWaves ? 'resonance' : 'slow', height: 'medium' }) }),
         state.waves && h('div', { class: 'liquid-force-settings' },
-          h(Segmented<WaveRhythm>, { label: c.rhythm, options: WAVE_RHYTHMS.map(item => item.id), current: state.waves.rhythm, copy: RHYTHM_COPY, disabled: !ready,
+          // A scene with its own piston compares its rhythm with one far off resonance, at the same stroke.
+          h(Segmented<WaveRhythm>, { label: c.rhythm, options: forces.sceneWaves ? [...SCENE_RHYTHMS] : WAVE_RHYTHMS.map(item => item.id), current: state.waves.rhythm, copy: RHYTHM_COPY, disabled: !ready,
             onChoose: rhythm => forces.applyWaves({ ...state.waves!, rhythm }) }),
-          h(Segmented<WaveHeight>, { label: c.waveHeight, options: WAVE_HEIGHTS.map(item => item.id), current: state.waves.height, copy: HEIGHT_COPY, disabled: !ready,
+          !forces.sceneWaves && h(Segmented<WaveHeight>, { label: c.waveHeight, options: WAVE_HEIGHTS.map(item => item.id), current: state.waves.height, copy: HEIGHT_COPY, disabled: !ready,
             onChoose: height => forces.applyWaves({ ...state.waves!, height }) }))),
       h('section', { class: 'liquid-force', 'data-on': state.jets.length > 0 },
         h(ForceToggle, { label: c.waterJet, hint: c.waterJetHint, on: state.jets.length > 0, disabled: !ready, icon: 'pour',

@@ -1,5 +1,5 @@
 import type { Aabb, Vec3 } from '../contracts/common';
-import { LIQUID_LIMITS, type FieldSpec, type PourRequest, type ShakeSpec, type WaveMakerSpec } from '../liquid/api';
+import { LIQUID_LIMITS, type FieldSpec, type JetDescriptor, type PourRequest, type ShakeSpec, type WaveMakerSpec } from '../liquid/api';
 import { pistonHeightToStroke, waveNumber } from '../liquid/apic/waveMaker';
 import { NOZZLE_GEOMETRY } from '../render/core/tap/Nozzle';
 import type { SceneDoc4 } from '../scene-v2/types';
@@ -73,15 +73,16 @@ export function dialDirection(angleDeg: number): DialDirection {
 /** « Au centre »: an attractor at the tank centre reaching half the tank, 9.81 m/s² at most; the runtime softens it
  * over min(3 cm, range) (`setFields`). */
 export const CENTRE_FIELD_ID = 'centre';
-export function centreField(tank: Aabb): FieldSpec {
+export function centreField(tank: Aabb, authored: FieldSpec | null = null): FieldSpec {
+  if (authored) return { ...authored, centerMetres: [...authored.centerMetres] as unknown as Vec3 }; // P11: the scene's own attractor (Satellite)
   const extent = Math.max(...[0, 1, 2].map(a => tank.max[a] - tank.min[a])), limits = LIQUID_LIMITS.fields.rangeMetres;
   return { id: CENTRE_FIELD_ID, kind: 'attractor', centerMetres: [0, 1, 2].map(a => (tank.min[a] + tank.max[a]) / 2) as unknown as Vec3,
     rangeMetres: Math.min(limits.max, Math.max(limits.min, extent / 2)), strengthMPerSecond2: 9.81 };
 }
 /** Commands of a gravity setting; null is the default, Earth's gravity straight down and no field. */
-export function gravityCommands(force: GravityForce | null, tank: Aabb, screenRight: Vec3): { gravity: Vec3; fields: FieldSpec[] } {
+export function gravityCommands(force: GravityForce | null, tank: Aabb, screenRight: Vec3, authored: FieldSpec | null = null): { gravity: Vec3; fields: FieldSpec[] } {
   if (!force) return { gravity: [...EARTH_DOWN] as unknown as Vec3, fields: [] };
-  if (force.strength === 'centre') return { gravity: [0, 0, 0], fields: [centreField(tank)] };
+  if (force.strength === 'centre') return { gravity: [0, 0, 0], fields: [centreField(tank, authored)] };
   const magnitude = GRAVITY_STRENGTHS.find(item => item.id === force.strength)!.magnitude;
   return { gravity: magnitude ? gravityFromDial(force.angleDeg, magnitude, screenRight) : [0, 0, 0], fields: [] };
 }
@@ -96,14 +97,22 @@ export const liftMakesSense = (force: GravityForce | null) => !force || (force.s
  * University Press, 2005, chap. 1, https://doi.org/10.1017/CBO9780511536656, consulted 2026-10-19).
  */
 export const WAVE_RHYTHMS = [{ id: 'slow', mode: 1 }, { id: 'medium', mode: 3 }, { id: 'fast', mode: 5 }] as const;
-export type WaveRhythm = typeof WAVE_RHYTHMS[number]['id'];
+/**
+ * P11 « Résonance »: a scene that authors its piston offers its own rhythm (the tank's first mode, computed by the
+ * scene) and, for comparison, the same stroke at 0.2 Hz, far below it (the lower limit of the piston).
+ */
+export const SCENE_RHYTHMS = ['resonance', 'offbeat'] as const;
+export const OFFBEAT_HZ = 0.2;
+export type WaveRhythm = typeof WAVE_RHYTHMS[number]['id'] | typeof SCENE_RHYTHMS[number];
+const rhythmMode = (rhythm: WaveRhythm) => WAVE_RHYTHMS.find(item => item.id === rhythm)?.mode ?? 1;
 /** Shaking amplitudes, metres: 4 mm is the P4 side-to-side preset; 2 and 8 mm halve and double it (choices, ≤ 2 cm). */
 export const WAVE_HEIGHTS = [{ id: 'gentle', amplitudeMetres: 0.002 }, { id: 'medium', amplitudeMetres: 0.004 }, { id: 'strong', amplitudeMetres: 0.008 }] as const;
 export type WaveHeight = typeof WAVE_HEIGHTS[number]['id'];
 export interface WaveMachine { readonly rhythm: WaveRhythm; readonly height: WaveHeight }
 export function waveMachineShake(machine: WaveMachine, lengthMetres: number, depthMetres: number): ShakeSpec {
-  const mode = WAVE_RHYTHMS.find(item => item.id === machine.rhythm)!.mode, limits = LIQUID_LIMITS.shake.frequencyHz;
-  const frequencyHz = Math.min(limits.max, Math.max(limits.min, waveFrequencyHz(2 * lengthMetres / mode, depthMetres)));
+  const limits = LIQUID_LIMITS.shake.frequencyHz;
+  const natural = machine.rhythm === 'offbeat' ? OFFBEAT_HZ : waveFrequencyHz(2 * lengthMetres / rhythmMode(machine.rhythm), depthMetres);
+  const frequencyHz = Math.min(limits.max, Math.max(limits.min, natural));
   return { axis: 'x', amplitudeMetres: WAVE_HEIGHTS.find(item => item.id === machine.height)!.amplitudeMetres, frequencyHz };
 }
 /**
@@ -111,9 +120,15 @@ export function waveMachineShake(machine: WaveMachine, lengthMetres: number, dep
  * shaking amplitude: 4 / 8 / 16 mm crest to trough) and the stroke follows the linear piston theory,
  * H / S = 2 (cosh 2kh − 1) / (sinh 2kh + 2kh) (Dean & Dalrymple 1991, ch. 6); amplitude = half the stroke, within the limits.
  */
-export function waveMachinePiston(machine: WaveMachine, lengthMetres: number, depthMetres: number): WaveMakerSpec {
-  const mode = WAVE_RHYTHMS.find(item => item.id === machine.rhythm)!.mode, limits = LIQUID_LIMITS.waveMaker;
-  const frequencyHz = Math.min(limits.frequencyHz.max, Math.max(limits.frequencyHz.min, waveFrequencyHz(2 * lengthMetres / mode, depthMetres)));
+export function waveMachinePiston(machine: WaveMachine, lengthMetres: number, depthMetres: number, authored: WaveMakerSpec | null = null): WaveMakerSpec {
+  const limits = LIQUID_LIMITS.waveMaker;
+  // The scene's comparison keeps its stroke: its own rhythm, or the same stroke far off resonance.
+  if (machine.rhythm === 'resonance' || machine.rhythm === 'offbeat') {
+    const amplitudeMetres = authored?.amplitudeMetres ?? 0.002;
+    return { amplitudeMetres, frequencyHz: machine.rhythm === 'offbeat' ? OFFBEAT_HZ
+      : authored?.frequencyHz ?? Math.min(limits.frequencyHz.max, waveFrequencyHz(2 * lengthMetres, depthMetres)) };
+  }
+  const frequencyHz = Math.min(limits.frequencyHz.max, Math.max(limits.frequencyHz.min, waveFrequencyHz(2 * lengthMetres / rhythmMode(machine.rhythm), depthMetres)));
   const height = 2 * WAVE_HEIGHTS.find(item => item.id === machine.height)!.amplitudeMetres;
   const ratio = pistonHeightToStroke(waveNumber(frequencyHz, depthMetres) * depthMetres);
   return { amplitudeMetres: Math.min(limits.amplitudeMetres.max, Math.max(limits.amplitudeMetres.min, height / ratio / 2)), frequencyHz };
@@ -258,7 +273,47 @@ export function attractorUnder(tank: Aabb, origin: Vec3, direction: Vec3, planeP
   return hit ? insideTank(tank, hit) : null;
 }
 /** Whether the attractor sits at the tank's centre (within a millimetre): « Recentrer » then has nothing to do. */
-export const attractorCentred = (tank: Aabb, centre: Vec3 | null) => !centre || Math.hypot(...centre.map((c, a) => c - tankCentre(tank)[a])) < 1e-3;
+export const attractorCentred = (tank: Aabb, centre: Vec3 | null, home: Vec3 = tankCentre(tank)) => !centre || Math.hypot(...centre.map((c, a) => c - home[a])) < 1e-3;
+
+// ---------- forces a scene sets itself (P11, T5) ----------
+
+/** The attractor and the piston a scene authors; null when it has none (the free workshop). */
+export interface SceneForces { readonly centre: FieldSpec | null; readonly waveMaker: WaveMakerSpec | null }
+export function sceneForces(scene: SceneDoc4): SceneForces {
+  const field = scene.gravityFields.find(item => item.enabled && item.kind === 'attractor' && item.affectFluid);
+  return {
+    centre: field ? { id: field.id, kind: 'attractor', centerMetres: [...field.centerMetres] as unknown as Vec3, rangeMetres: field.rangeMetres,
+      strengthMPerSecond2: field.maxAccelerationMPerSecond2 } : null,
+    waveMaker: scene.waveMaker ?? null,
+  };
+}
+/** A solver jet as a nozzle on its nearest side wall (the scene places it a little inside the glass). */
+export function nozzleOfJet(tank: Aabb, jet: JetDescriptor): Nozzle {
+  const p = jet.positionMetres, walls: { axis: 0 | 2; side: 'min' | 'max'; distance: number }[] = [
+    { axis: 0, side: 'min', distance: p[0] - tank.min[0] }, { axis: 0, side: 'max', distance: tank.max[0] - p[0] },
+    { axis: 2, side: 'min', distance: p[2] - tank.min[2] }, { axis: 2, side: 'max', distance: tank.max[2] - p[2] }];
+  const wall = walls.reduce((best, item) => item.distance < best.distance ? item : best);
+  const base = [...p] as number[], normal = [0, 0, 0];
+  base[wall.axis] = wall.side === 'min' ? tank.min[wall.axis] : tank.max[wall.axis];
+  normal[wall.axis] = wall.side === 'min' ? 1 : -1;
+  return { baseMetres: base as unknown as Vec3, wallNormal: normal as unknown as Vec3, direction: normalise(jet.direction) };
+}
+/** The flow step nearest a solver jet's flow, Q = π r² |v|. */
+export function rateOfJet(jet: JetDescriptor): JetRate {
+  const litres = Math.PI * jet.radiusMetres ** 2 * Math.hypot(...jet.velocityMPerSecond) * 1000;
+  return JET_RATES.reduce((best, item) => Math.abs(item.litresPerSecond - litres) < Math.abs(best.litresPerSecond - litres) ? item : best).id;
+}
+/**
+ * The menu's state at the start of a scene: what the scene already does (its attractor or zero gravity, its piston, its
+ * directed nozzles, read from the solver so that they are not restarted). The free workshop starts on NO_FORCES.
+ */
+export function initialForces(scene: SceneDoc4, jets: readonly JetDescriptor[], tank: Aabb): ForcesState {
+  const authored = sceneForces(scene), weightless = Math.hypot(...scene.gravityMPerSecond2) < 1e-9;
+  const gravity: GravityForce | null = weightless ? { strength: authored.centre ? 'centre' : 'zero', angleDeg: 0 } : null;
+  const directed = jets.filter(jet => jet.active && jet.direction[1] > -0.99).slice(0, MAX_NOZZLES);
+  return { gravity, waves: authored.waveMaker ? { rhythm: 'resonance', height: 'medium' } : null,
+    jets: directed.map((jet, index) => ({ key: index + 1, emitterId: jet.id, nozzle: nozzleOfJet(tank, jet), rate: rateOfJet(jet) })), attractor: null };
+}
 
 // ---------- state, timeline, throttle ----------
 
