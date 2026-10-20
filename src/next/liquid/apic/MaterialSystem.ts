@@ -1,4 +1,5 @@
 import shader from './materials.wgsl?raw';
+import particleShader from './particleLayout.wgsl?raw';
 import type { SceneDoc4 } from '../../scene-v2/types';
 import type { LiquidEvent, PourRequest } from '../api';
 import { toCells, type ApicLayout } from './layout';
@@ -63,20 +64,20 @@ export class MaterialSystem {
     this.textureView = this.texture.createView();
     this.visc = [0, 1, 2].map(i => make(`viscous velocity ${i}`, faceBytes)) as [GPUBuffer, GPUBuffer, GPUBuffer];
   }
-  async compile(particles: GPUBuffer, faceVelocity: GPUBuffer, faceWeight: GPUBuffer, cellType: GPUBuffer): Promise<void> {
-    const module = this.device.createShaderModule({ label: 'APIC materials', code: shader });
+  async compile(particles: GPUBuffer, faceVelocity: GPUBuffer, faceWeight: GPUBuffer, cellType: GPUBuffer, scalars: GPUBuffer): Promise<void> {
+    const module = this.device.createShaderModule({ label: 'APIC materials', code: particleShader + '\n' + shader });
     const errors = (await module.getCompilationInfo()).messages.filter(m => m.type === 'error');
     if (errors.length) throw new Error(errors.map(m => `${m.lineNum}: ${m.message}`).join('\n'));
     const resources: Record<number, GPUBindingResource> = { 0: { buffer: this.params }, 1: { buffer: particles }, 2: { buffer: this.codes }, 3: { buffer: this.sums },
-      4: { buffer: this.grid }, 5: this.textureView, 6: { buffer: this.overflow }, 7: { buffer: this.emission } };
+      4: { buffer: this.grid }, 5: this.textureView, 6: { buffer: this.overflow }, 7: { buffer: this.emission }, 13: { buffer: scalars } };
     for (const [entry, bindings] of [['emit', [1, 2, 6, 7]], ['removeOverflow', [0, 1, 2, 6]], ['scatterMaterials', [0, 1, 2, 3]], ['resolveMaterials', [0, 3, 4, 5]]] as const) {
       const pipeline = await this.device.createComputePipelineAsync({ label: entry, layout: 'auto', compute: { module, entryPoint: entry } });
       this.pipelines.set(entry, pipeline);
-      this.groups.set(entry, this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: bindings.map(binding => ({ binding, resource: resources[binding] })) }));
+      this.groups.set(entry, this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [...bindings, ...(['emit', 'scatterMaterials'].includes(entry) ? [13] : [])].map(binding => ({ binding, resource: resources[binding] })) }));
       if (entry === 'emit') {
         const directed = await this.device.createComputePipelineAsync({ label: 'directed jet', layout: 'auto', compute: { module, entryPoint: entry, constants: { DIRECTED_JET: 1 } } });
         this.pipelines.set('emit.jet', directed);
-        this.groups.set('emit.jet', this.device.createBindGroup({ layout: directed.getBindGroupLayout(0), entries: bindings.map(binding => ({ binding, resource: resources[binding] })) }));
+        this.groups.set('emit.jet', this.device.createBindGroup({ layout: directed.getBindGroupLayout(0), entries: [...bindings, ...(['emit', 'scatterMaterials'].includes(entry) ? [13] : [])].map(binding => ({ binding, resource: resources[binding] })) }));
       }
     }
     const pipeline = await this.device.createComputePipelineAsync({ label: 'implicit viscosity', layout: 'auto', compute: { module, entryPoint: 'viscosity' } });

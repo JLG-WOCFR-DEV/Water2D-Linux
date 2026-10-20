@@ -1,4 +1,7 @@
 import shader from './apic3d.wgsl?raw';
+import particleShader from './particleLayout.wgsl?raw';
+import { NarrowBand, NARROW_BAND_FLAG, type BandDispatch } from './NarrowBand';
+import { packParticles, unpackParticles, PARTICLE_STRIDE_BYTES, SNAPSHOT_PARTICLE_STRIDE_BYTES } from './particleLayout';
 import shapeContactsShader from './shapeContacts.wgsl?raw';
 import multigridShader from './pressureMg.wgsl?raw';
 import { refusal, success, type Result, type Vec3 } from '../../contracts/common';
@@ -25,7 +28,7 @@ export type { DyeVolumeView } from './MatterTransport';
  * Physics never depends on display rate: one call to `encodeQuantum` advances exactly QUANTUM seconds.
  */
 export const QUANTUM_SECONDS = 1 / 120;
-export const PARTICLE_STRIDE_BYTES = 80;
+export { PARTICLE_STRIDE_BYTES } from './particleLayout';
 const PARAM_BYTES = 8 * 16;
 const GRAVITY_ENTRIES = ['faces', 'extendPressure', 'integrateBodies'];
 const SHAPE_ENTRIES = ['extendPressure', 'bodySurfaceForces', 'integrateBodies'];
@@ -77,6 +80,7 @@ type BufferView = GPUBuffer | GPUBufferBinding;
 /** Red-black Gauss-Seidel sweeps before and after each coarse correction, and on the coarsest level. */
 const MG_SMOOTHING_SWEEPS = 2;
 const MG_COARSEST_SWEEPS = 8;
+const UNIT_MG_ENTRIES = ['mg.smoothLevel', 'mg.residual', 'mg.cgInit', 'mg.cgInitMax', 'mg.cgApply', 'mg.cgApplyPQ'];
 
 export const MAX_BODIES = 8;
 export const BODY_STRIDE_BYTES = 80;
@@ -109,7 +113,7 @@ export interface ParticleBufferView {
   readonly buffer: GPUBuffer;
   /** Used slots, including retired particles parked above the grid with pos.w < 0; status uses activeCount. */
   readonly count: number;
-  readonly strideBytes: number; // position xyz (cells) at offset 0, velocity xyz (cells/s) at offset 16
+  readonly strideBytes: number; // 64 bytes: position xyz at 0, velocity xyz at 16; C is contiguous f32, scalars separate
   readonly originMetres: Vec3;
   readonly dxMetres: number;
 }
@@ -122,7 +126,7 @@ type PhysicsCommand = BodyMutation | { kind: 'grab'; slot: number; target: Vec3 
   | { kind: 'pour'; value: PourRequest } | { kind: 'stopPour'; id: string };
 type ControlState = { bodySpecs: ((BodySpec & { held: boolean }) | null)[]; bodySlots: number; gravityCells: Vec3; fields: number[];
   fieldDescriptors: readonly GravityField[];
-  impulses: { centerCells: Vec3; radiusCells: number; deltaCells: Vec3 }[] };
+  impulses: { centerCells: Vec3; radiusCells: number; deltaCells: Vec3 }[]; band?: { active: boolean; disabled: boolean } };
 type RewindState = { control: ControlState; motion: TankMotionState; deltaOmega: number; matter: ReturnType<MatterTransport['save']>; materials: ReturnType<MaterialSystem['saveControls']> };
 type Checkpoint = { tick: number; sequence: number; buffers: GPUBuffer[]; state: RewindState };
 
@@ -172,8 +176,10 @@ export class ApicSim3d {
   private readonly mgOwned: GPUBuffer[] = [];
   private readonly mgTail: { first: number; uniform: GPUBuffer };
   private readonly cgBuffers: Record<'r' | 'z' | 'zPrev' | 'p' | 'q' | 'partials' | 'scalars', GPUBuffer>;
-  /** Copy of the pressure CG scalars taken before the S4 density solve reuses them. */
+  /** Independent density CG scalars; pressure diagnostics stay in cgBuffers.scalars. */
   private readonly pcgStatus: GPUBuffer;
+  private readonly particleMatter: GPUBuffer;
+  private band: NarrowBand | null = null;
   private readonly bodySpecs: (BodySpec & { held: boolean })[] = [];
   private readonly liquidDensity: number;
   private bodySlots = 0;
@@ -204,12 +210,15 @@ export class ApicSim3d {
     this.liquidDensity = scene.fluidMaterials[0]?.densityKgPerM3 ?? 1000;
     const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
     this.materials = new MaterialSystem(device, layout, scene, seed, tier.targetParticles, this.dtSubstep, this.faceNodes * 16);
-    const initial = new Float32Array(seed.length / 3 * PARTICLE_STRIDE_BYTES / 4);
-    for (let i = 0; i < seed.length / 3; i++) initial.set([seed[i * 3], seed[i * 3 + 1], seed[i * 3 + 2], 1], i * PARTICLE_STRIDE_BYTES / 4);
+    const initial = new Float32Array(seed.length / 3 * SNAPSHOT_PARTICLE_STRIDE_BYTES / 4);
+    for (let i = 0; i < seed.length / 3; i++) initial.set([seed[i * 3], seed[i * 3 + 1], seed[i * 3 + 2], 1], i * SNAPSHOT_PARTICLE_STRIDE_BYTES / 4);
     const matterActive = seedMatter(scene, layout, seed, initial);
     this.matter = new MatterTransport(device, layout, this.count, scene, matterActive, initial.some((v, i) => i % 20 === 19 && v > 0));
     this.particles = device.createBuffer({ label: 'apic particles with reservoir', size: this.materials.capacity * PARTICLE_STRIDE_BYTES, usage: storage | GPUBufferUsage.VERTEX });
-    device.queue.writeBuffer(this.particles, 0, initial);
+    const packed = packParticles(initial.buffer);
+    this.particleMatter = device.createBuffer({ label: 'particle CMY and salt f32', size: this.materials.capacity * 16, usage: storage });
+    device.queue.writeBuffer(this.particles, 0, packed.particles);
+    device.queue.writeBuffer(this.particleMatter, 0, packed.scalars);
     const make = (label: string, bytes: number) => device.createBuffer({ label: `apic ${label}`, size: Math.max(16, bytes), usage: storage });
     this.geometryWeights = make('geometric face weights before pressure coefficients', this.faceNodes * 16);
     this.buffers = {
@@ -238,7 +247,7 @@ export class ApicSim3d {
     this.poseBuffer = make('body poses', MAX_BODIES * POSE_BYTES);
     this.faceWeight = make('face open fraction', this.faceNodes * 16);
     this.faceSolid = make('face solid velocity', this.faceNodes * 16);
-    this.pcgStatus = make('pressure cg status', 32);
+    this.pcgStatus = make('density cg scalars', 32);
     const baked = this.shapes, fieldSize: [number, number, number] = baked ? [baked.n, baked.n, baked.n * baked.count] : [1, 1, 1];
     this.shapeField = device.createTexture({ label: 'apic shape distances', dimension: '3d', size: fieldSize, format: 'r16float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
     if (baked) device.queue.writeTexture({ texture: this.shapeField }, baked.distances, { bytesPerRow: baked.n * 2, rowsPerImage: baked.n }, fieldSize);
@@ -335,6 +344,14 @@ export class ApicSim3d {
     }
     const compiled = await sim.compile();
     if (!compiled.ok) { sim.dispose(); return compiled; }
+    if (tier.narrowBand && !sim.materials.population && !sim.materials.physics && !sim.materials.openTop && !sim.matter.active && !sim.surfaceTension
+      && !scene.emitters.some(e => e.enabled && e.massKgPerSecond > 0)) {
+      sim.band = new NarrowBand(device, sim.count, sim.cells, sim.faceNodes, { params: sim.params, particles: sim.particles,
+        velocity: sim.buffers.faceVel, oldVelocity: sim.buffers.faceVelOld, phi: sim.buffers.phi, rhs: sim.buffers.densityRhs,
+        cells: sim.buffers.cellType, counts: sim.buffers.cellCount, bodies: sim.bodyBuffer, motion: sim.motionBuffer, impulses: sim.impulseBuffer }, tier.bodyForceModel === 'surface' ? 1 : 0);
+      try { await sim.band.compile(); } catch (error) { sim.dispose(); return refusal('faulted', String(error)); }
+      const display = device.createCommandEncoder(); sim.band.copyDisplay(display); device.queue.submit([display.finish()]);
+    }
     if (sim.surfaceTension) await sim.surfaceTension.compile(sim.buffers.phi, sim.buffers.faceVel, sim.faceWeight);
     const initialMatter = device.createCommandEncoder({ label: 'initial matter volume' });
     sim.matter.gather(initialMatter); device.queue.submit([initialMatter.finish()]);
@@ -369,14 +386,14 @@ export class ApicSim3d {
       const densities = matterConfig(this.scene);
       f.set([...this.gravityCells, (densities.saltDensity - densities.referenceDensity) / densities.referenceDensity], 16);
       f.set([SOR_OMEGA, MAX_SPEED_M_PER_S / dxMetres, this.tier.flipRatio ?? 0, this.tier.surfaceFlipRatio ?? this.tier.flipRatio ?? 0], 20);
-      u.set([colour, impulseCount, this.bodySlots, this.tier.bodyForceModel === 'surface' ? 1 : 0], 24);
+      u.set([colour, impulseCount, this.bodySlots, (this.tier.bodyForceModel === 'surface' ? 1 : 0) | (this.band?.active ? NARROW_BAND_FLAG : 0)], 24);
       f.set(this.shapes ? [this.shapes.n, this.shapes.count, this.shapes.extent, 1] : [1, 1, 1, 0], 28);
       this.device.queue.writeBuffer(this.params[colour], 0, data);
     }
   }
 
   private async compile(): Promise<Result<void>> {
-    const module = this.device.createShaderModule({ label: 'apic3d', code: shader + '\n' + shapeContactsShader });
+    const module = this.device.createShaderModule({ label: 'apic3d', code: particleShader + '\n' + shader + '\n' + shapeContactsShader });
     const info = await module.getCompilationInfo();
     const errors = info.messages.filter(message => message.type === 'error');
     if (errors.length) return refusal('faulted', errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
@@ -416,18 +433,26 @@ export class ApicSim3d {
       }
     }
     this.pipelines.set('weightPressure', await this.device.createComputePipelineAsync({ label: 'variable density coefficients', layout: 'auto', compute: { module, entryPoint: 'weightPressure' } }));
-    try { await this.matter.compile(this.particles, this.materials.codes); await this.materials.compile(this.particles, this.buffers.faceVel, this.faceWeight, this.buffers.cellType); }
+    try { await this.matter.compile(this.particles, this.materials.codes, this.particleMatter); await this.materials.compile(this.particles, this.buffers.faceVel, this.faceWeight, this.buffers.cellType, this.particleMatter); }
     catch (error) { return refusal('faulted', error instanceof Error ? error.message : String(error)); }
     const mgModule = this.device.createShaderModule({ label: 'apic pressure multigrid', code: multigridShader });
     const mgErrors = (await mgModule.getCompilationInfo()).messages.filter(message => message.type === 'error');
     if (mgErrors.length) return refusal('faulted', mgErrors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
-    for (const entryPoint of ['smoothLevel', 'residual', 'coarsenType', 'fineFillFromPhi', 'tailCycle', 'restrictResidual', 'prolongCorrect', 'cgInit', 'partialMax', 'partialRZ', 'partialPQ',
-      'reduceInit', 'reduceRZ', 'reducePQ', 'reduceResidual', 'cgUpdateP', 'cgApply', 'cgUpdateXR']) {
+    for (const entryPoint of ['smoothLevel', 'residual', 'coarsenType', 'fineFillFromPhi', 'tailCycle', 'restrictResidual', 'prolongCorrect', 'cgInit', 'cgInitMax', 'partialMax', 'partialRZ', 'partialPQ',
+      'reduceInit', 'reduceRZ', 'reducePQ', 'reduceResidual', 'cgUpdateP', 'cgApply', 'cgApplyPQ', 'cgUpdateXR', 'cgUpdateXRMax']) {
       this.pipelines.set(`mg.${entryPoint}`, await this.device.createComputePipelineAsync({ label: `apic mg ${entryPoint}`, layout: 'auto', compute: { module: mgModule, entryPoint } }));
+      if (UNIT_MG_ENTRIES.includes(`mg.${entryPoint}`)) this.pipelines.set(`mg.${entryPoint}.unit`, await this.device.createComputePipelineAsync({
+        label: `apic mg ${entryPoint} unit fractions`, layout: 'auto', compute: { module: mgModule, entryPoint, constants: { UNIT_FINE_WEIGHTS: 1 } },
+      }));
     }
     const b = this.buffers, P = this.params[0];
-    const bind = (entry: string, key: string, slots: Record<number, BufferView | GPUTextureView | GPUSampler>) => {
-      let baseSuffixes = GRAVITY_ENTRIES.includes(entry) ? ['', '.fields', '.motion', '.fields.motion'] : [''];
+    const bind = (entry: string, key: string, slots: Record<number, BufferView | GPUTextureView | GPUSampler>): void => {
+      // Independent scalar state keeps the pressure diagnostic without a copy/pass boundary before density CG.
+      if (entry.startsWith('mg.') && slots[14] === this.cgBuffers.scalars && !key.endsWith('.density')) {
+        bind(entry, key + '.density', { ...slots, 14: this.pcgStatus });
+      }
+      if (entry.startsWith('mg.') && key.endsWith('.density') && slots[14] === this.cgBuffers.scalars) slots = { ...slots, 14: this.pcgStatus };
+      let baseSuffixes = GRAVITY_ENTRIES.includes(entry) ? ['', '.fields', '.motion', '.fields.motion'] : UNIT_MG_ENTRIES.includes(entry) ? ['', '.unit'] : [''];
       if (entry === 'faces') baseSuffixes = [...baseSuffixes, ...baseSuffixes.map(s => s + '.salinity')];
       if (MATTER_ENTRIES.includes(entry)) baseSuffixes.push('.matter');
       const suffixes = SHAPE_ENTRIES.includes(entry) ? [...baseSuffixes, ...baseSuffixes.map(s => s + '.shapes')] : baseSuffixes;
@@ -450,11 +475,11 @@ export class ApicSim3d {
     bind('scanBlocks', 'scanBlocks', { 0: P, 19: S.blockCount, 20: S.blockStart });
     bind('scatterIndices', 'scatterIndices', { 0: P, 20: S.blockStart, 21: S.particleBin, 22: S.sortedIndex });
     bind('p2gTiled', 'p2gTiled', { 0: P, 1: this.particles, 2: b.faceAcc, 3: b.cellCount, 29: b.phiSum, 19: S.blockCount, 20: S.blockStart, 22: S.sortedIndex });
-    bind('levelSet', 'levelSet', { 0: P, 3: b.cellCount, 29: b.phiSum, 30: b.phiNext });
+    bind('levelSet', 'levelSet', { 0: P, 3: b.cellCount, 29: b.phiSum, 30: b.phiNext, 39: b.densityRhs });
     bind('redistanceInit', 'redistanceInit', { 0: P, 8: b.phiNext, 30: b.phi });
     bind('redistance', 'redistanceAB', { 0: P, 8: b.phi, 30: b.phiNext });
     bind('redistance', 'redistanceBA', { 0: P, 8: b.phiNext, 30: b.phi });
-    bind('densityRhs', 'densityRhs', { 0: P, 2: b.faceAcc, 6: b.densityRhs, 7: b.cellType, 8: b.phi });
+    bind('densityRhs', 'densityRhs', { 0: P, 2: b.faceAcc, 6: b.densityRhs, 7: b.cellType, 8: b.phi, 10: this.bodyBuffer });
     bind('densityShift', 'densityShift', { 0: P, 5: b.densityPressure, 7: b.cellType, 8: b.phi, 27: this.faceWeight, 31: b.faceShift });
     bind('applyShift', 'applyShift', { 0: P, 1: this.particles, 31: b.faceShift });
     const B = this.bodyBuffer, BF = this.bodyForceBuffer;
@@ -489,17 +514,25 @@ export class ApicSim3d {
     const M = this.mgPacked;
     bind('mg.tailCycle', 'mg.tail', { 14: C.scalars, 18: this.mgTail.uniform, 19: M.type, 20: M.value, 21: M.rhs, 22: M.residual, 23: M.fill });
     const G0 = this.mgBuffers[0].params[0];
-    bind('mg.cgInit', 'cg.init', { 0: G0, 1: b.cellType, 2: b.pressure, 3: b.rhs, 8: b.phi, 9: C.r, 10: C.z, 11: C.p, 24: this.faceWeight });
+    bind('mg.cgInit', 'cg.init', { 0: G0, 1: b.cellType, 2: b.pressure, 3: b.rhs, 8: b.phi, 9: C.r, 10: C.z, 24: this.faceWeight });
     for (const entry of ['partialMax', 'partialRZ', 'partialPQ']) bind(`mg.${entry}`, `cg.${entry}`, { 0: G0, 1: b.cellType, 3: b.rhs, 9: C.r, 10: C.z, 11: C.p, 12: C.q, 13: C.partials, 15: C.zPrev });
-    for (const entry of ['reduceInit', 'reduceRZ', 'reducePQ', 'reduceResidual']) bind(`mg.${entry}`, `cg.${entry}`, { 0: G0, 13: C.partials, 14: C.scalars });
-    bind('mg.cgUpdateP', 'cg.updateP', { 0: G0, 10: C.z, 11: C.p, 14: C.scalars });
+    for (const entry of ['reduceInit', 'reduceRZ', 'reducePQ', 'reduceResidual']) {
+      const slots: Record<number, BufferView> = { 0: G0, 13: C.partials, 14: C.scalars };
+      bind(`mg.${entry}`, `cg.${entry}`, slots);
+    }
+    bind('mg.cgUpdateP', 'cg.updateP', { 0: G0, 10: C.z, 11: C.p, 14: C.scalars, 15: C.zPrev });
     bind('mg.cgApply', 'cg.apply', { 0: G0, 1: b.cellType, 2: b.pressure, 8: b.phi, 11: C.p, 12: C.q, 14: C.scalars, 24: this.faceWeight });
-    bind('mg.cgUpdateXR', 'cg.updateXR', { 0: G0, 2: b.pressure, 9: C.r, 10: C.z, 11: C.p, 12: C.q, 14: C.scalars, 15: C.zPrev });
+    bind('mg.cgUpdateXR', 'cg.updateXR', { 0: G0, 2: b.pressure, 9: C.r, 11: C.p, 12: C.q, 14: C.scalars });
     // S4: the density projection runs the same CG on its own unknown and right-hand side.
-    bind('mg.cgInit', 'cg.init.density', { 0: G0, 1: b.cellType, 2: b.densityPressure, 3: b.densityRhs, 8: b.phi, 9: C.r, 10: C.z, 11: C.p, 24: this.faceWeight });
+    bind('mg.cgInit', 'cg.init.density', { 0: G0, 1: b.cellType, 2: b.densityPressure, 3: b.densityRhs, 8: b.phi, 9: C.r, 10: C.z, 24: this.faceWeight });
     for (const entry of ['partialMax', 'partialRZ', 'partialPQ']) bind(`mg.${entry}`, `cg.${entry}.density`, { 0: G0, 1: b.cellType, 3: b.densityRhs, 9: C.r, 10: C.z, 11: C.p, 12: C.q, 13: C.partials, 15: C.zPrev });
     bind('mg.cgApply', 'cg.apply.density', { 0: G0, 1: b.cellType, 2: b.densityPressure, 8: b.phi, 11: C.p, 12: C.q, 14: C.scalars, 24: this.faceWeight });
-    bind('mg.cgUpdateXR', 'cg.updateXR.density', { 0: G0, 2: b.densityPressure, 9: C.r, 10: C.z, 11: C.p, 12: C.q, 14: C.scalars, 15: C.zPrev });
+    bind('mg.cgUpdateXR', 'cg.updateXR.density', { 0: G0, 2: b.densityPressure, 9: C.r, 11: C.p, 12: C.q, 14: C.scalars });
+    for (const [suffix, value, rhs] of [['', b.pressure, b.rhs], ['.density', b.densityPressure, b.densityRhs]] as const) {
+      bind('mg.cgInitMax', `cg.initMax${suffix}`, { 0: G0, 1: b.cellType, 2: value, 3: rhs, 8: b.phi, 9: C.r, 10: C.z, 13: C.partials, 24: this.faceWeight });
+      bind('mg.cgApplyPQ', `cg.applyPQ${suffix}`, { 0: G0, 1: b.cellType, 2: value, 8: b.phi, 11: C.p, 12: C.q, 13: C.partials, 14: C.scalars, 24: this.faceWeight });
+      bind('mg.cgUpdateXRMax', `cg.updateXRMax${suffix}`, { 0: G0, 1: b.cellType, 2: value, 3: rhs, 9: C.r, 11: C.p, 12: C.q, 13: C.partials, 14: C.scalars });
+    }
     bind('integrateBodies', 'integrateBodies', { 0: P, 4: b.faceVel, 10: B, 11: BF, 17: this.bodyForceLast, 16: this.bodySurfaceForce, ...shape, 26: this.shapeSamples, 32: this.gravityFieldBuffer });
     bind('g2p', 'g2p', { 0: P, 1: this.particles, 3: b.cellCount, 4: b.faceVel, 7: b.cellType, 8: b.phi, 10: B, 12: b.faceVelOld, ...shape });
     this.groups.set('surfaceHeight', this.device.createBindGroup({ label: 'apic surface height', layout: this.pipelines.get('surfaceHeight')!.getBindGroupLayout(0), entries: [
@@ -565,6 +598,7 @@ export class ApicSim3d {
     if (request.amount === 0) return success(undefined);
     if (this.matter.pendingCount >= 16) return refusal('busy', 'At most 16 dye spheres per quantum');
     const logged = this.record({ kind: 'dye', value: request }); if (!logged.ok) return logged;
+    this.leaveBand();
     this.matter.queuePaint(checked.value); return success(undefined);
   }
   dyeView(): DyeVolumeView { return this.matter.view(); }
@@ -583,6 +617,7 @@ export class ApicSim3d {
     const previous = this.materials.saveControls(), result = this.materials.start(request, this.ticks);
     if (result.ok) {
       const logged = this.record({ kind: 'pour', value: request }); if (!logged.ok) { this.materials.restoreControls(previous); return logged; }
+      this.leaveBand();
       this.matter.enablePopulation(this.materials.capacity);
       if (request.materialId === 'eau-salee') { this.matter.salinity = true; this.matter.active = true; }
     }
@@ -641,6 +676,8 @@ export class ApicSim3d {
     }
     this.writeParams(impulses.length);
     for (let q = 0; q < quanta; q++) {
+      const bandStart = !!this.band && !this.band.active && !this.band.disabled && this.ticks >= 1;
+      if (bandStart) this.band!.setMode(encoder, true);
       this.materials.emit(encoder, q, emissions[q]);
       if (emissions[q] && this.matter.salinity) this.matter.gather(encoder);
       if (q === 0 && paint) { this.matter.paint(encoder); if (this.matter.salinity) this.matter.gather(encoder); }
@@ -656,14 +693,18 @@ export class ApicSim3d {
         if (correct) encoder.clearBuffer(this.buffers.densityPressure); // cold start: nothing to carry in snapshots
         if (tiled) encoder.clearBuffer(this.sortBuffers.blockCount);
         const shared: { pass: GPUComputePassEncoder | null } = { pass: null };
-        const run = (entry: string, key: string, groups: number, groupsY = 1) => {
+        const dispatch: BandDispatch = (label, pipeline, group, groups, groupsY = 1) => {
           const profiler = this.profiler;
           let pass: GPUComputePassEncoder;
           if (profiler && profiler.labels.length * 2 + 2 <= profiler.capacity) {
             shared.pass?.end(); shared.pass = null;
-            const index = profiler.labels.length; profiler.labels.push(entry.startsWith('mg.') ? key : entry);
-            pass = encoder.beginComputePass({ label: key, timestampWrites: { querySet: profiler.querySet, beginningOfPassWriteIndex: 2 * index, endOfPassWriteIndex: 2 * index + 1 } });
+            const index = profiler.labels.length; profiler.labels.push(label);
+            pass = encoder.beginComputePass({ label, timestampWrites: { querySet: profiler.querySet, beginningOfPassWriteIndex: 2 * index, endOfPassWriteIndex: 2 * index + 1 } });
           } else pass = shared.pass ??= encoder.beginComputePass({ label: 'apic substep' });
+          pass.setPipeline(pipeline); pass.setBindGroup(0, group); pass.dispatchWorkgroups(groups, groupsY);
+          if (pass !== shared.pass) pass.end();
+        };
+        const run = (entry: string, key: string, groups: number, groupsY = 1) => {
           const suffix = (GRAVITY_ENTRIES.includes(entry) ? (this.hasGravityFields ? '.fields' : '') + (motionActive ? '.motion' : '') : '')
             + (shaped && SHAPE_ENTRIES.includes(entry) ? '.shapes' : '')
             + (this.matter.active && MATTER_ENTRIES.includes(entry) ? '.matter' : '')
@@ -671,14 +712,17 @@ export class ApicSim3d {
             + (this.materials.population && POPULATION_ENTRIES.includes(entry) ? '.population' : '')
             + (this.materials.openTop && OPEN_ENTRIES.includes(entry) ? '.open' : '')
             + (this.materials.physics && entry === 'project' ? '.materials' : '');
-          pass.setPipeline(this.pipelines.get(entry + suffix)!); pass.setBindGroup(0, this.groups.get(key + suffix)!); pass.dispatchWorkgroups(groups, groupsY);
-          if (pass !== shared.pass) pass.end();
+          dispatch(entry.startsWith('mg.') ? key : entry, this.pipelines.get(entry + suffix)!, this.groups.get(key + suffix)!, groups, groupsY);
         };
         if (q === 0 && s === 0 && this.pendingDeltaOmega !== 0) {
           run('reframeParticles', 'reframeParticles', particleGroups);
           if (this.bodySlots) run('reframeBodies', 'reframeBodies', 1);
         }
         if (q === 0 && s === 0 && impulses.length) run('applyImpulses', 'applyImpulses', particleGroups);
+        if (this.band?.active) {
+          if (bandStart && s === 0) this.band.initialize(dispatch);
+          this.band.prepare(dispatch, q === 0 && s === 0 && impulses.length > 0, q === 0 && s === 0 && this.pendingDeltaOmega !== 0);
+        }
         if (tiled) {
           run('binParticles', 'binParticles', particleGroups);
           run('scanBlocks', 'scanBlocks', 1);
@@ -688,6 +732,7 @@ export class ApicSim3d {
         run('levelSet', 'levelSet', cellGroups);
         run('redistanceInit', 'redistanceInit', cellGroups);
         for (let i = 0; i < REDISTANCE_PASSES; i++) run('redistance', i % 2 === 0 ? 'redistanceAB' : 'redistanceBA', cellGroups);
+        if (this.band?.active) this.band.couple(dispatch, s === steps - 1);
         run('faces', 'faces', faceGroups);
         if (this.surfaceTension) { shared.pass?.end(); shared.pass = null; this.surfaceTension.encode(encoder); }
         if (this.materials.physics) {
@@ -723,8 +768,6 @@ export class ApicSim3d {
           if (!this.materials.openTop) run('integrateBodies', 'integrateBodies', 1);
         }
         if (correct) {
-          shared.pass?.end(); shared.pass = null; // keep the pressure solve's CG status for readPcgStatus
-          encoder.copyBufferToBuffer(this.cgBuffers.scalars, 0, this.pcgStatus, 0, 32);
           run('densityRhs', 'densityRhs', cellGroups);
           this.encodePcg(run, cellGroups, '.density');
           run('densityShift', 'densityShift', faceGroups);
@@ -734,16 +777,16 @@ export class ApicSim3d {
         // Keep the moving cut geometry and particle contact at the same substep on an open rim.
         // Advancing the body before G2P adds a second outward position correction to the wall flux.
         if (this.bodySlots && this.materials.openTop) run('integrateBodies', 'integrateBodies', 1);
+        // Height depends only on phi and cell types; later material gathers/overflow do not modify either.
+        if (s === steps - 1) run('surfaceHeight', 'surfaceHeight', Math.ceil(this.layout.dims[0] / 8), Math.ceil(this.layout.dims[2] / 8));
         shared.pass?.end();
         this.materials.removeOverflow(encoder);
       }
       if (this.matter.active) { this.matter.gather(encoder); this.matter.diffuse(encoder); this.matter.gather(encoder); }
       if (this.materials.population || this.matter.salinity) this.materials.gather(encoder);
-      const height = encoder.beginComputePass({ label: 'apic surface height after final substep' });
-      height.setPipeline(this.pipelines.get('surfaceHeight')!); height.setBindGroup(0, this.groups.get('surfaceHeight')!);
-      height.dispatchWorkgroups(Math.ceil(this.layout.dims[0] / 8), Math.ceil(this.layout.dims[2] / 8)); height.end();
       this.ticks++;
     }
+    this.updateBandDisplay(encoder);
     this.pendingDeltaOmega = 0;
     const profiler = this.profiler;
     if (profiler && profiler.labels.length && !profiler.pending.length && profiler.staging.mapState === 'unmapped') {
@@ -805,21 +848,31 @@ export class ApicSim3d {
   /** P2: MGPCG on the warm-started pressure; every kernel becomes a no-op once the GPU-side test has converged. */
   private encodePcg(run: (entry: string, key: string, groups: number) => void, cellGroups: number, unknown: '' | '.density' = ''): void {
     const levels = this.mgLevels, partialGroups = Math.ceil(this.cells / 256), u = unknown;
+    const pressureRun = run;
+    const unit = this.tier.unitFineWeights === true && this.bodySlots === 0 && !this.materials.physics;
+    run = (entry, key, groups) => {
+      const suffix = unit && UNIT_MG_ENTRIES.includes(entry) ? '.unit' : '';
+      pressureRun(entry + suffix, (u && !key.endsWith(u) ? key + u : key) + suffix, groups);
+    };
     if (!u) { // the density solve reuses the cell types and fills of the pressure solve of the same substep
       if (this.tier.multigridCoarsening === 'fraction') run('mg.fineFillFromPhi', 'mg.fill.0', cellGroups);
       for (let l = 0; l + 1 < levels.length; l++) run('mg.coarsenType', `mg.coarsenType.${l}`, Math.ceil(levels[l + 1][0] * levels[l + 1][1] * levels[l + 1][2] / 64));
     }
-    run('mg.cgInit', `cg.init${u}`, cellGroups);
-    run('mg.partialMax', `cg.partialMax${u}`, partialGroups); run('mg.reduceInit', 'cg.reduceInit', 1);
+    const fused = this.tier.fusedCg === true;
+    if (fused) run('mg.cgInitMax', `cg.initMax${u}`, partialGroups);
+    else { run('mg.cgInit', `cg.init${u}`, cellGroups); run('mg.partialMax', `cg.partialMax${u}`, partialGroups); }
+    run('mg.reduceInit', 'cg.reduceInit', 1);
     const iterations = u ? Math.min(DENSITY_PCG_ITERATIONS, this.tier.multigridCycles ?? 2) : this.tier.multigridCycles ?? 2;
     for (let iteration = 0; iteration < iterations; iteration++) {
       this.encodeVCycle(run);
       run('mg.partialRZ', `cg.partialRZ${u}`, partialGroups); run('mg.reduceRZ', 'cg.reduceRZ', 1);
       run('mg.cgUpdateP', 'cg.updateP', cellGroups);
-      run('mg.cgApply', `cg.apply${u}`, cellGroups);
-      run('mg.partialPQ', `cg.partialPQ${u}`, partialGroups); run('mg.reducePQ', 'cg.reducePQ', 1);
-      run('mg.cgUpdateXR', `cg.updateXR${u}`, cellGroups);
-      run('mg.partialMax', `cg.partialMax${u}`, partialGroups); run('mg.reduceResidual', 'cg.reduceResidual', 1);
+      if (fused) run('mg.cgApplyPQ', `cg.applyPQ${u}`, partialGroups);
+      else { run('mg.cgApply', `cg.apply${u}`, cellGroups); run('mg.partialPQ', `cg.partialPQ${u}`, partialGroups); }
+      run('mg.reducePQ', 'cg.reducePQ', 1);
+      if (fused) run('mg.cgUpdateXRMax', `cg.updateXRMax${u}`, partialGroups);
+      else { run('mg.cgUpdateXR', `cg.updateXR${u}`, cellGroups); run('mg.partialMax', `cg.partialMax${u}`, partialGroups); }
+      run('mg.reduceResidual', 'cg.reduceResidual', 1);
     }
   }
 
@@ -828,7 +881,7 @@ export class ApicSim3d {
     const staging = this.device.createBuffer({ size: 32, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
     try {
       const encoder = this.device.createCommandEncoder();
-      encoder.copyBufferToBuffer(this.tier.densityCorrection && this.tier.pressureSolver === 'mgpcg' ? this.pcgStatus : this.cgBuffers.scalars, 0, staging, 0, 32);
+      encoder.copyBufferToBuffer(this.cgBuffers.scalars, 0, staging, 0, 32);
       this.device.queue.submit([encoder.finish()]);
       await staging.mapAsync(GPUMapMode.READ);
       const s = new Float32Array(staging.getMappedRange().slice(0)); staging.unmap();
@@ -1089,7 +1142,33 @@ export class ApicSim3d {
   }
 
   particleView(): ParticleBufferView {
-    return { buffer: this.particles, count: this.count, strideBytes: PARTICLE_STRIDE_BYTES, originMetres: this.layout.originMetres, dxMetres: this.layout.dxMetres };
+    return { buffer: this.band?.display ?? this.particles, count: this.count, strideBytes: PARTICLE_STRIDE_BYTES, originMetres: this.layout.originMetres, dxMetres: this.layout.dxMetres };
+  }
+  /** Diagnostic state buffers including the scalar sidecar and reserve slots; also copied losslessly by rewind. */
+  particleStateBuffers(): readonly GPUBuffer[] { return [this.particles, this.particleMatter, ...(this.band?.active ? this.band.physicalBuffers() : [])]; }
+  narrowBandStatus() { return this.band?.active ? this.band.status() : Promise.resolve(null); }
+  private updateBandDisplay(encoder: GPUCommandEncoder): void {
+    if (!this.band) return;
+    if (!this.band.active) { this.band.copyDisplay(encoder); return; }
+    const profiler = this.profiler, index = profiler?.labels.length ?? 0;
+    const timing = profiler && 2 * index + 2 <= profiler.capacity;
+    if (timing) profiler.labels.push('nb.display');
+    const pass = encoder.beginComputePass({ label: 'NB derived display', ...(timing ? { timestampWrites: {
+      querySet: profiler.querySet, beginningOfPassWriteIndex: 2 * index, endOfPassWriteIndex: 2 * index + 1,
+    } } : {}) });
+    this.band.render((_label, pipeline, group, x, y = 1) => { pass.setPipeline(pipeline); pass.setBindGroup(0, group); pass.dispatchWorkgroups(x, y); });
+    pass.end();
+  }
+  /** Material transport needs full Lagrangian history. Reconstruct its core once, before accepting that command. */
+  private leaveBand(): void {
+    if (!this.band || this.band.disabled) return;
+    const encoder = this.device.createCommandEncoder({ label: 'NB return to full APIC' });
+    if (this.band.active) {
+      const pass = encoder.beginComputePass();
+      this.band.fallback((_label, pipeline, group, x, y = 1) => { pass.setPipeline(pipeline); pass.setBindGroup(0, group); pass.dispatchWorkgroups(x, y); });
+      pass.end(); this.band.setMode(encoder, false);
+    }
+    this.band.disabled = true; this.updateBandDisplay(encoder); this.device.queue.submit([encoder.finish()]);
   }
 
   surfaceView(): SurfaceHeightView {
@@ -1111,15 +1190,18 @@ export class ApicSim3d {
       pass.setPipeline(this.pipelines.get(entry + suffix)!); pass.setBindGroup(0, this.groups.get(key + suffix)!); pass.dispatchWorkgroups(groups, y);
     };
     const cells = Math.ceil(this.cells / 64);
-    run('p2g', 'p2g', Math.ceil(this.count / 64)); run('levelSet', 'levelSet', cells); run('redistanceInit', 'redistanceInit', cells);
-    for (let i = 0; i < REDISTANCE_PASSES; i++) run('redistance', i % 2 === 0 ? 'redistanceAB' : 'redistanceBA', cells);
+    if (!this.band?.active) {
+      run('p2g', 'p2g', Math.ceil(this.count / 64)); run('levelSet', 'levelSet', cells); run('redistanceInit', 'redistanceInit', cells);
+      for (let i = 0; i < REDISTANCE_PASSES; i++) run('redistance', i % 2 === 0 ? 'redistanceAB' : 'redistanceBA', cells);
+    }
     run('surfaceHeight', 'surfaceHeight', Math.ceil(this.layout.dims[0] / 8), Math.ceil(this.layout.dims[2] / 8));
-    pass.end(); this.device.queue.submit([encoder.finish()]);
+    pass.end(); this.updateBandDisplay(encoder); this.device.queue.submit([encoder.finish()]);
   }
 
   private controls(): ControlState {
     return structuredClone({ bodySpecs: Array.from({ length: this.bodySlots }, (_, i) => this.bodySpecs[i] ?? null), bodySlots: this.bodySlots,
-      gravityCells: this.gravityCells, fields: this.fieldState, fieldDescriptors: this.liveFields, impulses: this.pendingImpulses });
+      gravityCells: this.gravityCells, fields: this.fieldState, fieldDescriptors: this.liveFields, impulses: this.pendingImpulses,
+      ...(this.band ? { band: this.band.state() } : {}) });
   }
   private restoreControls(control: ControlState): void {
     this.bodySpecs.length = 0;
@@ -1128,9 +1210,10 @@ export class ApicSim3d {
     this.liveFields = structuredClone(control.fieldDescriptors);
     const fields = new Uint8Array(this.fieldState); this.hasGravityFields = new Uint32Array(fields.buffer)[0] > 0;
     this.device.queue.writeBuffer(this.gravityFieldBuffer, 0, fields);
+    this.band?.restore(control.band);
     this.pendingImpulses = structuredClone(control.impulses); this.writeParams(0);
   }
-  private rewindSources(): GPUBuffer[] { return [this.particles, this.buffers.pressure, this.bodyBuffer, this.poseBuffer, this.materials.codes, this.materials.overflow]; }
+  private rewindSources(): GPUBuffer[] { return [this.particles, this.particleMatter, this.buffers.pressure, this.bodyBuffer, this.poseBuffer, this.materials.codes, this.materials.overflow, ...(this.band?.physicalBuffers() ?? [])]; }
   /** Admit a bounded ring, no readback or compression. The fixed journal budget is additional CPU memory. */
   enableRewind(budget?: number): Result<void> {
     if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
@@ -1231,7 +1314,9 @@ export class ApicSim3d {
     this.replaySequence = point.sequence; this.replayTo(target); this.materials.drainEvents(); this.rebuildSurface(); return success(undefined);
   }
 
-  /** Lossless state needed to resume: particles and the warm-start pressure. */
+  /** Canonical 80-byte CPU records, reconstructed without float arithmetic from the two f32 buffers.
+   * Rewind copies both raw GPU buffers directly; it never goes through this conversion.
+   */
   async snapshot() {
     const read = async (source: GPUBuffer, size = source.size) => {
       const staging = this.device.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
@@ -1246,14 +1331,22 @@ export class ApicSim3d {
     const ticks = this.ticks;
     const [bodies, poses] = [await read(this.bodyBuffer), await read(this.poseBuffer)];
     const joined = new Uint8Array(bodies.byteLength + poses.byteLength); joined.set(new Uint8Array(bodies)); joined.set(new Uint8Array(poses), bodies.byteLength);
-    return { ticks, particles: await read(this.particles, this.count * PARTICLE_STRIDE_BYTES), pressure: await read(this.buffers.pressure), bodies: joined.buffer, tankMotion: this.motion.save(), deltaOmega: this.pendingDeltaOmega, matter: this.matter.save(), materials: await this.materials.snapshot(), control: this.controls() };
+    return { ticks, particles: unpackParticles(await read(this.band?.display ?? this.particles, this.count * PARTICLE_STRIDE_BYTES), await read(this.particleMatter, this.count * 16)),
+      band: this.band?.active ? { pool: await read(this.particles, this.count * PARTICLE_STRIDE_BYTES), buffers: await Promise.all(this.band.physicalBuffers().map(b => read(b))) } : undefined,
+      pressure: await read(this.buffers.pressure), bodies: joined.buffer, tankMotion: this.motion.save(), deltaOmega: this.pendingDeltaOmega, matter: this.matter.save(), materials: await this.materials.snapshot(), control: this.controls() };
   }
 
-  restore(state: { readonly ticks: number; readonly particles: ArrayBuffer; readonly pressure: ArrayBuffer; readonly bodies?: ArrayBuffer; readonly tankMotion?: TankMotionState; readonly deltaOmega?: number; readonly matter?: ReturnType<MatterTransport['save']>; readonly materials?: Awaited<ReturnType<MaterialSystem['snapshot']>>; readonly control?: ControlState }): Result<void> {
+  restore(state: { readonly ticks: number; readonly particles: ArrayBuffer; readonly pressure: ArrayBuffer; readonly bodies?: ArrayBuffer; readonly tankMotion?: TankMotionState; readonly deltaOmega?: number; readonly matter?: ReturnType<MatterTransport['save']>; readonly materials?: Awaited<ReturnType<MaterialSystem['snapshot']>>; readonly control?: ControlState;
+    readonly band?: { pool: ArrayBuffer; buffers: ArrayBuffer[] } }): Result<void> {
     const count = state.materials?.clock.highWater ?? this.count;
-    if (count > this.materials.capacity || state.particles.byteLength !== count * PARTICLE_STRIDE_BYTES || state.pressure.byteLength !== this.buffers.pressure.size
+    if (count > this.materials.capacity || state.particles.byteLength !== count * SNAPSHOT_PARTICLE_STRIDE_BYTES || state.pressure.byteLength !== this.buffers.pressure.size
       || state.materials && (state.materials.codes.byteLength !== this.materials.codes.size || state.materials.overflow.byteLength !== 32)) return refusal('invalid-input', 'Snapshot does not match this layout');
-    this.device.queue.writeBuffer(this.particles, 0, state.particles);
+    if (state.control?.band?.active && (!this.band || !state.band || state.band.pool.byteLength !== count * PARTICLE_STRIDE_BYTES
+      || state.band.buffers.length !== this.band.physicalBuffers().length || state.band.buffers.some((b, i) => b.byteLength !== this.band!.physicalBuffers()[i].size))) return refusal('invalid-input', 'Snapshot lacks the NB physical grid');
+    const packed = packParticles(state.particles);
+    this.device.queue.writeBuffer(this.particles, 0, state.control?.band?.active ? state.band!.pool : packed.particles);
+    if (state.control?.band?.active) this.band!.physicalBuffers().forEach((b, i) => this.device.queue.writeBuffer(b, 0, state.band!.buffers[i]));
+    this.device.queue.writeBuffer(this.particleMatter, 0, packed.scalars);
     this.device.queue.writeBuffer(this.buffers.pressure, 0, state.pressure);
     if (state.bodies) {
       this.device.queue.writeBuffer(this.bodyBuffer, 0, state.bodies, 0, Math.min(state.bodies.byteLength, this.bodyBuffer.size));
@@ -1263,6 +1356,7 @@ export class ApicSim3d {
     this.mutationEpoch++;
     if (this.history) { this.history.points.forEach(p => p.buffers.forEach(b => b.destroy())); this.history = null; }
     if (state.control) this.restoreControls(state.control);
+    if (this.band && !state.control?.band) this.band.restore({ active: false, disabled: true });
     if (state.tankMotion) this.motion.restore(state.tankMotion);
     this.pendingDeltaOmega = state.deltaOmega ?? 0;
     if (!state.control) this.pendingImpulses = [];
@@ -1271,8 +1365,9 @@ export class ApicSim3d {
     this.matter.restore(state.matter);
     const encoder = this.device.createCommandEncoder({ label: 'restored matter volume' });
     // A previous future may have used more reserve slots. Their contents are outside this snapshot's prefix.
-    if (state.particles.byteLength < this.particles.size) encoder.clearBuffer(this.particles, state.particles.byteLength, this.particles.size - state.particles.byteLength);
-    this.matter.gather(encoder); this.materials.gather(encoder); this.device.queue.submit([encoder.finish()]);
+    if (packed.particles.byteLength < this.particles.size) encoder.clearBuffer(this.particles, packed.particles.byteLength, this.particles.size - packed.particles.byteLength);
+    if (packed.scalars.byteLength < this.particleMatter.size) encoder.clearBuffer(this.particleMatter, packed.scalars.byteLength, this.particleMatter.size - packed.scalars.byteLength);
+    this.matter.gather(encoder); this.materials.gather(encoder); this.updateBandDisplay(encoder); this.device.queue.submit([encoder.finish()]);
     this.clearSurface(); // Derived fields are rebuilt by the next quantum; never render pre-restore heights.
     return success(undefined);
   }
@@ -1282,7 +1377,7 @@ export class ApicSim3d {
     this.disposed = true;
     this.history?.points.forEach(p => p.buffers.forEach(b => b.destroy())); this.history = null;
     for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer, this.bodyForceLast, ...this.pressureExt, this.bodySurfaceForce, this.divergenceBuffer, ...Object.values(this.sortBuffers),
-      this.poseBuffer, this.shapeSamples, this.shapeTraction, this.faceWeight, this.faceSolid, this.pcgStatus, this.gravityFieldBuffer, this.motionBuffer, this.motionUpload]) buffer.destroy();
+      this.particleMatter, this.poseBuffer, this.shapeSamples, this.shapeTraction, this.faceWeight, this.faceSolid, this.pcgStatus, this.gravityFieldBuffer, this.motionBuffer, this.motionUpload]) buffer.destroy();
     this.shapeField.destroy();
     for (const buffer of Object.values(this.cgBuffers)) buffer.destroy();
     if (this.profiler) { this.profiler.querySet.destroy(); this.profiler.resolve.destroy(); this.profiler.staging.destroy(); }
@@ -1292,5 +1387,6 @@ export class ApicSim3d {
     this.matter.dispose();
     this.materials.dispose(); this.geometryWeights.destroy();
     this.surfaceTension?.dispose();
+    this.band?.dispose();
   }
 }

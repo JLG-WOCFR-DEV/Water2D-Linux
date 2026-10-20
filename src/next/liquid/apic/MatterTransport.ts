@@ -1,4 +1,5 @@
 import shader from './matter.wgsl?raw';
+import particleShader from './particleLayout.wgsl?raw';
 import type { Vec3 } from '../../contracts/common';
 import type { SceneDoc4 } from '../../scene-v2/types';
 import type { DyeRequest } from '../api';
@@ -14,7 +15,7 @@ export interface DyeVolumeView {
   readonly dxMetres: number;
 }
 
-/** Separate module: scenes without matter dispatch none of these kernels. Particle stride stays 80 bytes. */
+/** Separate module: scenes without matter dispatch none of these kernels. Particle storage is 64 bytes; scalar storage stays f32. */
 export class MatterTransport {
   timings: ((label: string) => GPUComputePassTimestampWrites | undefined) | undefined;
   readonly grid: GPUBuffer;
@@ -60,20 +61,20 @@ export class MatterTransport {
     this.occupancyView = this.occupancy.createView();
   }
 
-  async compile(particles: GPUBuffer, codes: GPUBuffer): Promise<void> {
-    const module = this.device.createShaderModule({ label: 'APIC matter transport', code: shader });
+  async compile(particles: GPUBuffer, codes: GPUBuffer, scalars: GPUBuffer): Promise<void> {
+    const module = this.device.createShaderModule({ label: 'APIC matter transport', code: particleShader + '\n' + shader });
     const errors = (await module.getCompilationInfo()).messages.filter(m => m.type === 'error');
     if (errors.length) throw new Error(errors.map(m => `${m.lineNum}: ${m.message}`).join('\n'));
     const resources: Record<number, GPUBindingResource> = { 0: { buffer: this.params }, 1: { buffer: particles }, 2: { buffer: this.sums },
       3: { buffer: this.grid }, 4: { buffer: this.mass }, 5: this.textureView, 6: { buffer: this.paints }, 7: this.occupancyView, 8: { buffer: codes },
-      9: { buffer: this.aqueousCount }, 10: { buffer: this.aqueous } };
+      9: { buffer: this.aqueousCount }, 10: { buffer: this.aqueous }, 11: { buffer: scalars } };
     for (const [entry, bindings] of [['paint', [0, 1, 6]], ['scatter', [0, 1, 2]], ['resolve', [0, 2, 3, 4, 5, 7]], ['diffuse', [0, 1, 3, 4]]] as const) {
       for (const population of [false, true]) {
         const key = entry + (population ? '.population' : '');
         const pipeline = await this.device.createComputePipelineAsync({ label: `matter ${key}`, layout: 'auto', compute: { module, entryPoint: entry, constants: { USE_POPULATION: Number(population) } } });
         this.pipelines.set(key, pipeline);
         const additional = entry === 'resolve' ? [9, 10] : entry === 'scatter' ? [8, 9] : entry === 'diffuse' ? [8, 10] : [8];
-        this.groups.set(key, this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [...bindings, ...additional].map(binding => ({ binding, resource: resources[binding] })) }));
+        this.groups.set(key, this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [...bindings, ...additional, ...(entry === 'resolve' ? [] : [11])].map(binding => ({ binding, resource: resources[binding] })) }));
       }
     }
   }

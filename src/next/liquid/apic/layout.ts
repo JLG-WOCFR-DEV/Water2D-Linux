@@ -37,6 +37,12 @@ export interface ApicTier {
   readonly densityCorrection?: boolean;
   /** Red-black SOR sweeps after the V-cycles, for the few cells the coarse levels hold at zero near the free surface. */
   readonly multigridPostSweeps?: number;
+  /** Merge pointwise CG updates with their fixed-tree reductions. No changes to reduction order. */
+  readonly fusedCg?: boolean;
+  /** P9 research path, pure closed water only. Never selected by a product tier before qualification. */
+  readonly narrowBand?: boolean;
+  /** Specialize unit fine-grid face fractions while no body or material pressure weight exists. */
+  readonly unitFineWeights?: boolean;
 }
 // M2, M4/Metal 2026-10-17, 64k: T=1.05565 s, amplitude ratio 0.70886 (uniform 0.5: 0.65116).
 // Phase 1 (journal/P1.md), M4/Metal 2026-10-17: block-tiled P2G is bit-identical to the scatter kernel; MGPCG (at most 4
@@ -47,7 +53,7 @@ export interface ApicTier {
 // was measured (livelier sloshing, spheres within 5 %, baked shapes less settled after 8 s).
 export const DEFAULT_TIER: ApicTier = { targetParticles: 65_536, substepsPerQuantum: 2, pressureSweeps: 40, flipRatio: 0.7, surfaceFlipRatio: 0.5,
   bodyForceModel: 'surface', transfer: 'tiled', pressureSolver: 'mgpcg', multigridCycles: 4, pcgTolerance: 1e-3, multigridCoarsening: 'fraction',
-  densityCorrection: true };
+  densityCorrection: true, fusedCg: true, unitFineWeights: true };
 /** Capacity only: all three budgets retain the measured M2 integration and transport. */
 export const TIERS = Object.freeze({
   low: Object.freeze({ ...DEFAULT_TIER, targetParticles: 32_768 }),

@@ -1,9 +1,9 @@
-struct Particle { pos: vec4f, vel: vec4f, c0: vec4f, c1: vec4f, c2: vec4f }
+
+@group(0) @binding(13) var<storage, read_write> particleMatter: array<vec4f>;
 struct Params { dims: vec4u, rim: vec4f, step: vec4f, properties: array<vec4f, 4> }
 struct Emission { range: vec4u, position: vec4f, velocity: vec4f }
 override DIRECTED_JET: bool = false;
 @group(0) @binding(0) var<uniform> P: Params;
-@group(0) @binding(1) var<storage, read_write> particles: array<Particle>;
 @group(0) @binding(2) var<storage, read_write> codes: array<u32>;
 @group(0) @binding(3) var<storage, read_write> sums: array<atomic<u32>>;
 // density / reference density, kinematic viscosity (m²/s), mass in kg per reference particle volume, unused
@@ -35,8 +35,9 @@ fn emit(@builtin(global_invocation_id) id: vec3u) {
     let u = normalize(cross(direction, reference)); let v = cross(direction, u);
     offset = radius * (cos(angle) * u + sin(angle) * v);
   }
-  particles[i] = Particle(vec4f(E.position.xyz + offset, 1.0),
-    vec4f(E.velocity.xyz, 0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0, 0.0, 0.0, select(0.0, 1.0, E.range.z == 2u)));
+  storeParticle(i, Particle(vec4f(E.position.xyz + offset, 1.0),
+    vec4f(E.velocity.xyz, 0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0, 0.0, 0.0, select(0.0, 1.0, E.range.z == 2u))));
+  particleMatter[i] = vec4f(0.0, 0.0, 0.0, select(0.0, 1.0, E.range.z == 2u));
   codes[i] = E.range.z;
   if (id.x == 0u) { atomicAdd(&overflow[4], E.range.y); }
 }
@@ -45,9 +46,9 @@ fn removeOverflow(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || codes[id.x] == 0u) { return; }
   if (particles[id.x].pos.y > P.rim.y + P.rim.w) {
     atomicAdd(&overflow[codes[id.x] - 1u], 1u); atomicSub(&overflow[4], 1u); codes[id.x] = 0u;
-    // Park beyond every rendering volume as well; consumers still see the unchanged 80-byte particle ABI.
+    // Park beyond every rendering volume as well; position and velocity retain their offsets in the 64-byte ABI.
     particles[id.x].pos = vec4f(0.0, 10000.0, 0.0, -1.0);
-    particles[id.x].vel = vec4f(0.0);
+    particles[id.x].vel = vec3f(0.0);
   }
 }
 @compute @workgroup_size(64)
@@ -58,7 +59,7 @@ fn scatterMaterials(@builtin(global_invocation_id) id: vec3u) {
   let o = index(vec3u(c)) * 6u;
   atomicAdd(&sums[o + code - 1u], 1u);
   if (code <= 2u) {
-    let q = u32(round(p.c2.w * 16777216.0)); let old = atomicAdd(&sums[o + 4u], q);
+    let q = u32(round(particleMatter[id.x].w * 16777216.0)); let old = atomicAdd(&sums[o + 4u], q);
     if (old + q < old) { atomicAdd(&sums[o + 5u], 1u); }
   }
 }

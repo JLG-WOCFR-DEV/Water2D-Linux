@@ -17,15 +17,20 @@ async function advance(device: GPUDevice, sim: ApicSim3d, ticks: number, batch =
   await device.queue.onSubmittedWorkDone();
 }
 async function fingerprints(state: Awaited<ReturnType<ApicSim3d['snapshot']>>) {
-  const { particles, pressure, bodies, materials, ...controls } = state, { codes, overflow, ...materialControls } = materials;
-  const buffers = { particles, pressure, bodies, codes, overflow, controls: new TextEncoder().encode(JSON.stringify({ ...controls, materialControls })).buffer };
+  const { particles, pressure, bodies, materials, band, ...controls } = state, { codes, overflow, ...materialControls } = materials;
+  const buffers = { particles, pressure, bodies, codes, overflow,
+    ...(band ? { bandPool: band.pool, ...Object.fromEntries(band.buffers.map((b, i) => [`bandGrid${i}`, b])) } : {}),
+    controls: new TextEncoder().encode(JSON.stringify({ ...controls, materialControls })).buffer };
   const sha = async (buffer: ArrayBuffer) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buffer))).map(v => v.toString(16).padStart(2, '0')).join('');
   return Object.fromEntries(await Promise.all(Object.entries(buffers).map(async ([key, bytes]) => [key, await sha(bytes)])));
 }
 async function fullParticleHash(device: GPUDevice, sim: ApicSim3d): Promise<string> {
-  const source = sim.particleView().buffer, staging = device.createBuffer({ size: source.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+  const sources = sim.particleStateBuffers(), size = sources.reduce((sum, source) => sum + source.size, 0);
+  const staging = device.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
   try {
-    const encoder = device.createCommandEncoder(); encoder.copyBufferToBuffer(source, 0, staging, 0, source.size); device.queue.submit([encoder.finish()]);
+    const encoder = device.createCommandEncoder(); let offset = 0;
+    for (const source of sources) { encoder.copyBufferToBuffer(source, 0, staging, offset, source.size); offset += source.size; }
+    device.queue.submit([encoder.finish()]);
     await staging.mapAsync(GPUMapMode.READ);
     const bytes = staging.getMappedRange().slice(0); staging.unmap();
     return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map(v => v.toString(16).padStart(2, '0')).join('');

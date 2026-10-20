@@ -1,4 +1,4 @@
-import { ApicSim3d, BODY_SURFACE_SAMPLES, PARTICLE_STRIDE_BYTES, QUANTUM_SECONDS, SHAPE_MASS_OFFSET } from '../liquid/apic/ApicSim3d';
+import { ApicSim3d, BODY_SURFACE_SAMPLES, QUANTUM_SECONDS, SHAPE_MASS_OFFSET } from '../liquid/apic/ApicSim3d';
 import { DEFAULT_TIER, TIERS, type ApicTier } from '../liquid/apic/layout';
 import { chooseTier } from '../liquid/tier';
 import { productBaseScene } from '../liquid/productTank';
@@ -17,6 +17,7 @@ import { shapeSurfaceTriangles, SHAPE_TRACTION_SAMPLES } from '../liquid/apic/sh
 import { dyeCheck, rayleighCheck } from './matterCheck';
 import { eurekaCheck, honeyCheck, vinaigretteCheck, pourCheck, materialCostCheck } from './materialCheck';
 import { rewindCheck, dropCheck, fountainCheck, rewindCostCheck } from './timeCheck';
+import { SNAPSHOT_PARTICLE_STRIDE_BYTES as PARTICLE_STRIDE_BYTES } from '../liquid/apic/particleLayout';
 
 /** V2-10 liquid suite on the product tank: `?counts=65536,131072&rest=10`. Results in window.__apicCheck. */
 const log = (line: string) => { const element = document.getElementById('log'); if (element) element.textContent += line + '\n'; };
@@ -39,7 +40,10 @@ function measurementTier(count: number): ApicTier {
   return { ...DEFAULT_TIER, targetParticles: count, bodyForceModel: model, pressureSweeps, phiRadiusCells, flipRatio, surfaceFlipRatio, transfer, pressureSolver, multigridCycles, pcgTolerance, multigridCoarsening,
     multigridTailCells: params.has('tail') ? Number(params.get('tail')) : DEFAULT_TIER.multigridTailCells,
     multigridPostSweeps: Number(params.get('postSweeps') ?? DEFAULT_TIER.multigridPostSweeps ?? 0),
-    densityCorrection: params.has('density') ? params.get('density') !== '0' : DEFAULT_TIER.densityCorrection };
+    densityCorrection: params.has('density') ? params.get('density') !== '0' : DEFAULT_TIER.densityCorrection,
+    fusedCg: params.has('fusedCg') ? params.get('fusedCg') !== '0' : DEFAULT_TIER.fusedCg,
+    narrowBand: params.get('band') === '1',
+    unitFineWeights: params.has('unitWeights') ? params.get('unitWeights') !== '0' : DEFAULT_TIER.unitFineWeights };
 }
 
 async function advance(device: GPUDevice, sim: ApicSim3d, quanta: number) {
@@ -427,8 +431,9 @@ async function solverCost(device: GPUDevice, count: number, variants: readonly s
     const base = measurementTier(count);
     const tier: ApicTier = { ...base, transfer: match[6] as 'scatter' | 'tiled', pressureSolver: match[1] === 'sor' ? 'sor' : match[4] ? 'mgpcg' : 'multigrid',
       multigridCycles: Number(match[2] ?? match[4] ?? 2), multigridPostSweeps: match[3] ? Number(match[3]) : 0,
-      multigridTailCells: match[5] !== undefined ? Number(match[5]) : base.multigridTailCells };
-    if (options.length) throw new Error(`Invalid options in ${name}`);
+      multigridTailCells: match[5] !== undefined ? Number(match[5]) : base.multigridTailCells,
+      fusedCg: options.includes('fused') ? true : options.includes('separate') ? false : base.fusedCg };
+    if (options.length > 1 || options.some(option => !['fused', 'separate'].includes(option))) throw new Error(`Invalid options in ${name}`);
     return tier;
   };
 
@@ -438,7 +443,7 @@ async function solverCost(device: GPUDevice, count: number, variants: readonly s
       const created = await ApicSim3d.create(device, productBaseScene(), parse(name));
       if (!created.ok) throw new Error(created.detail);
       sims.push(created.value);
-      created.value.impulse([0.1, 0.1, 0], 0.1, [0.8, 0.5, 0]);
+      if (!new URLSearchParams(location.search).has('still')) created.value.impulse([0.1, 0.1, 0], 0.1, [0.8, 0.5, 0]);
     }
     for (let warm = 0; warm < 6; warm++) for (const sim of sims) await advance(device, sim, 20);
     const runs: number[][] = variants.map(() => []);
@@ -483,7 +488,7 @@ async function hotspots(device: GPUDevice, count: number) {
 }
 /** GPU time per kernel (timestamps, one pass per dispatch), averaged over profiled quanta after a stir. */
 async function profileKernels(device: GPUDevice, count: number) {
-  const visual = Number(new URLSearchParams(location.search).get('visual') ?? 0);
+  const params = new URLSearchParams(location.search), visual = Number(params.get('visual') ?? 0), still = params.has('still');
   const baked = visual ? await loadBakedBodies() : null;
   const created = await ApicSim3d.create(device, productBaseScene(), measurementTier(count), baked);
   if (!created.ok) throw new Error(created.detail);
@@ -495,8 +500,39 @@ async function profileKernels(device: GPUDevice, count: number) {
       const held = await sim.updateBody(added.value, { grabMetres: [0, 0.20, 0] });
       if (!held.ok) throw new Error(held.detail);
     }
-    sim.impulse([0.1, 0.1, 0], 0.1, [0.8, 0.5, 0]); await advance(device, sim, 120);
+    if (!still) sim.impulse([0.1, 0.1, 0], 0.1, [0.8, 0.5, 0]);
+    await advance(device, sim, 120);
+    // Count the actual unprofiled command stream; timestamp mode deliberately splits every dispatch into a pass.
+    const commands = { queueSubmits: 1, computePasses: 0, dispatches: 0, indirectDispatches: 0, copies: 0, clears: 0 };
+    const encoder = device.createCommandEncoder();
+    const counted = new Proxy(encoder, { get(target, name) {
+      if (name === 'beginComputePass') return (...args: Parameters<GPUCommandEncoder['beginComputePass']>) => {
+        commands.computePasses++; const pass = target.beginComputePass(...args);
+        return new Proxy(pass, { get(p, key) {
+          if (key === 'dispatchWorkgroups' || key === 'dispatchWorkgroupsIndirect') return (...values: number[]) => {
+            commands.dispatches++; if (key === 'dispatchWorkgroupsIndirect') commands.indirectDispatches++;
+            return (p[key] as (...args: number[]) => void).apply(p, values);
+          };
+          const value = Reflect.get(p, key); return typeof value === 'function' ? value.bind(p) : value;
+        } });
+      };
+      if (name === 'copyBufferToBuffer' || name === 'clearBuffer') return (...args: unknown[]) => {
+        if (name === 'copyBufferToBuffer') commands.copies++; else commands.clears++;
+        return (target[name] as (...args: unknown[]) => void).apply(target, args);
+      };
+      const value = Reflect.get(target, name); return typeof value === 'function' ? value.bind(target) : value;
+    } });
+    sim.encodeQuanta(counted, 1); device.queue.submit([encoder.finish()]); await device.queue.onSubmittedWorkDone();
     const warm = await sim.snapshot(), buffers = [warm.particles, warm.pressure, warm.bodies];
+    const phi = await sim.readCellPhi(), positions = new Float32Array(warm.particles), dims = sim.layout.dims;
+    const bandCandidates = [2, 3].map(widthCells => {
+      let particles = 0;
+      for (let i = 0; i < sim.count; i++) {
+        const o = i * PARTICLE_STRIDE_BYTES / 4, x = Math.floor(positions[o]), y = Math.floor(positions[o + 1]), z = Math.floor(positions[o + 2]);
+        if (phi[x + dims[0] * (y + dims[1] * z)] >= -widthCells) particles++;
+      }
+      return { widthCells, particles, fraction: particles / sim.count };
+    });
     const bytes = new Uint8Array(buffers.reduce((sum, buffer) => sum + buffer.byteLength, 0));
     let offset = 0;
     for (const buffer of buffers) { bytes.set(new Uint8Array(buffer), offset); offset += buffer.byteLength; }
@@ -515,7 +551,7 @@ async function profileKernels(device: GPUDevice, count: number) {
     }
     const kernels = [...totals].map(([label, value]) => ({ label, msPerQuantum: value.ms / quanta, dispatchesPerQuantum: value.dispatches / quanta }))
       .sort((a, b) => b.msPerQuantum - a.msPerQuantum);
-    return { particles: sim.count, dims: sim.layout.dims, visual, warmStateSha256, quanta, gpuMsPerQuantum: kernels.reduce((sum, k) => sum + k.msPerQuantum, 0),
+    return { particles: sim.count, dims: sim.layout.dims, visual, still, commandsPerQuantum: commands, bandCandidates, narrowBand: await sim.narrowBandStatus(), warmStateSha256, quanta, gpuMsPerQuantum: kernels.reduce((sum, k) => sum + k.msPerQuantum, 0),
       wallMsPerQuantumProfiled: wall / quanta, dispatchesPerQuantum: kernels.reduce((sum, k) => sum + k.dispatchesPerQuantum, 0), kernels };
   } finally { sim.dispose(); }
 }
@@ -849,14 +885,17 @@ async function main() {
     for (const count of counts) costs.push(await solverCost(device, count, variants));
     return { status: errors.length ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture }, costs, errors };
   }
-  if (params.get('scenario') === 'p2g-equivalence') {
+  if (['p2g-equivalence', 'fusion-equivalence'].includes(params.get('scenario') ?? '')) {
     // P1 acceptance: block-tiled and scatter P2G produce the same bytes after 600 quanta with an impulse and two bodies.
     const results = [];
     for (const count of counts) {
       const base = measurementTier(count);
-      results.push({ count, ...await determinism(device, true, [{ ...base, transfer: 'scatter' }, { ...base, transfer: 'tiled' }]) });
+      const variants: [ApicTier, ApicTier] = params.get('scenario') === 'fusion-equivalence'
+        ? [{ ...base, fusedCg: false }, { ...base, fusedCg: true }]
+        : [{ ...base, transfer: 'scatter' }, { ...base, transfer: 'tiled' }];
+      results.push({ count, ...await determinism(device, true, variants) });
     }
-    return { status: errors.length ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture }, equivalence: results, errors };
+    return { status: errors.length || results.some(result => !result.identical) ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture }, equivalence: results, errors };
   }
   if (params.get('scenario') === 'density-field') {
     return { status: errors.length ? 'fail' : 'done', densityField: await densityField(device, counts[0]), errors };

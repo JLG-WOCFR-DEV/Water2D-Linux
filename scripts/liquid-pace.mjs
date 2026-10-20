@@ -14,7 +14,7 @@ const warm = Number(option('--warm', '3')), still = args.includes('--still');
 const extra = option('--query', '') ? `&${option('--query', '')}` : '';
 const clockSeconds = text => Number(String(text).replace(/[^\d,.-]/g, '').replace(',', '.'));
 
-const lockPath = defaultLockPath(), mission = 'liquid-pace', lock = acquire(lockPath, mission, { ttlMinutes: 30 });
+const lockPath = defaultLockPath(), mission = `liquid-pace:${process.pid}`, lock = acquire(lockPath, mission, { ttlMinutes: 30 });
 if (!lock.ok) { console.error(`GPU lock held by ${lock.record?.mission}`); process.exit(3); }
 const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu'] });
 const results = [];
@@ -22,6 +22,14 @@ try {
   for (const tier of tiers) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
     const page = await context.newPage(), errors = [];
+    // Keep the loaded build stable while another worktree edits watched dependencies.
+    await page.route('**/@vite/client', route => route.fulfill({ contentType: 'application/javascript', body: `
+      const styles = new Map();
+      export function createHotContext() { return { data: {}, accept(){}, dispose(){}, prune(){}, invalidate(){}, on(){}, off(){}, send(){} }; }
+      export function updateStyle(id, css) { let style = styles.get(id); if (!style) { style = document.createElement('style'); styles.set(id, style); document.head.append(style); } style.textContent = css; }
+      export function removeStyle(id) { styles.get(id)?.remove(); styles.delete(id); }
+      export function injectQuery(url, query) { return url + (url.includes('?') ? '&' : '?') + query; }
+    ` }));
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     try {
@@ -38,7 +46,7 @@ try {
           await page.mouse.move(cx + reach, cy, { steps: 12 }); await page.mouse.move(cx - reach, cy, { steps: 12 }); await page.mouse.up();
         }
       };
-      await stir(warm);
+      if (still) await page.waitForTimeout(warm * 1000); else await stir(warm);
       await page.evaluate(() => {
         const frames = []; window.__pace = frames;
         const tick = time => { frames.push(time); if (frames.length < 100000) requestAnimationFrame(tick); };

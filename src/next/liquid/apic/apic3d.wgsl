@@ -3,13 +3,7 @@
 // the x-face at (n.x, n.y + 0.5, n.z + 0.5) separates cells n - ex and n (likewise for y, z).
 // Fixed-point integer atomics make P2G independent of thread order (determinism on a given device).
 
-struct Particle {
-  pos: vec4f,  // xyz cells, w = particles in its cell / rest density (diagnostic only)
-  vel: vec4f,  // xyz cells/s, w = cyan fraction
-  c0: vec4f,   // rows of the APIC affine matrix C (1/s), w = magenta fraction
-  c1: vec4f,   // w = yellow fraction
-  c2: vec4f,   // w = salt fraction (Boussinesq)
-}
+
 struct Params {
   dims: vec4u,     // nx, ny, nz (cells), live particles
   lo: vec4f,       // interior lower walls (cells), SI origin Y (metres)
@@ -49,10 +43,12 @@ override USE_POPULATION: bool = false;
 override USE_OPEN_TOP: bool = false;
 override USE_MATERIAL_DENSITY: bool = false;
 @group(0) @binding(38) var<storage, read> materialGrid: array<vec4f>;
+@group(0) @binding(39) var<storage, read> bandAdvectedPhi: array<f32>;
+fn bandEnabled() -> bool { return (P.flags.w & 256u) != 0u; }
 fn inactive(i: u32) -> bool {
   // Reserve slots have y=0 below the guarded grid; retired slots have a negative diagnostic w.
   // This avoids a ninth storage binding in G2P on the WebGPU default limit of eight.
-  if (USE_POPULATION) { return particles[i].pos.w < 0.0 || particles[i].pos.y < P.lo.y; }
+  if (USE_POPULATION || bandEnabled()) { return particles[i].pos.w < 0.0 || particles[i].pos.y < P.lo.y; }
   return false;
 }
 fn inverseFaceDensity(n: vec3i, a: i32) -> f32 {
@@ -123,7 +119,6 @@ fn gravityAt(point: vec3f, category: u32) -> vec3f {
 }
 
 @group(0) @binding(0) var<uniform> P: Params;
-@group(0) @binding(1) var<storage, read_write> particles: array<Particle>;
 @group(0) @binding(2) var<storage, read_write> faceAcc: array<atomic<i32>>;   // 6 per face node: momentum_a, weight_a
 @group(0) @binding(3) var<storage, read_write> cellCount: array<atomic<u32>>;
 @group(0) @binding(4) var<storage, read_write> faceVel: array<vec4f>;         // xyz velocity, w = validity bits
@@ -205,10 +200,10 @@ fn crossComponent(n: vec3i, a: i32, b: i32) -> f32 {
 @compute @workgroup_size(WG)
 fn reframeParticles(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || inactive(id.x)) { return; }
-  var p = particles[id.x]; let r = p.pos.xyz - M.center.xyz; let d = M.center.w;
+  var p = loadParticle(id.x); let r = p.pos.xyz - M.center.xyz; let d = M.center.w;
   p.vel.x -= d * r.z; p.vel.z += d * r.x;
   p.c0.z -= d; p.c2.x += d;
-  particles[id.x] = p;
+  storeParticle(id.x, p);
 }
 @compute @workgroup_size(1)
 fn reframeBodies() {
@@ -346,14 +341,13 @@ fn applyImpulses(@builtin(global_invocation_id) id: vec3u) {
     let d = length(x - item.centerRadius.xyz) / r;
     if (d < 1.0) { let s = 1.0 - d * d; v += item.delta.xyz * s * s; }
   }
-  if (USE_MATTER) { particles[id.x].vel = vec4f(v, particles[id.x].vel.w); }
-  else { particles[id.x].vel = vec4f(v, 0.0); }
+  particles[id.x].vel = v;
 }
 
 @compute @workgroup_size(WG)
 fn p2g(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || inactive(id.x)) { return; }
-  let p = particles[id.x];
+  let p = loadParticle(id.x);
   for (var a = 0; a < 3; a++) {
     let shift = 0.5 * axisUnit(a);
     let W = weights(p.pos.xyz + shift);
@@ -458,7 +452,7 @@ fn p2gTiled(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index
   workgroupBarrier();
   let start = blockStart[b];
   for (var k = lane; k < count; k += WG) {
-    let p = particles[sortedIndex[start + k]];
+    let p = loadParticle(sortedIndex[start + k]);
     for (var a = 0; a < 3; a++) {
       let shift = 0.5 * axisUnit(a);
       let W = weights(p.pos.xyz + shift);
@@ -527,6 +521,12 @@ fn levelSet(@builtin(global_invocation_id) id: vec3u) {
   // A cell holding at least half the rest density is liquid whatever its mean: particles packed far from the centre
   // would otherwise make an air cell inside the water, a zero-pressure sink that draws in ever more particles (S4).
   if (f32(atomicLoad(&cellCount[id.x])) >= 0.5 * P.sim.z) { value = min(value, -0.05); }
+  if (bandEnabled()) {
+    let centre = vec3f(cellOf(id.x)) + 0.5;
+    value = min(value, bandAdvectedPhi[id.x] + 1.0);
+    // Extend the liquid through the solid tank. Walls are pressure boundaries, never a free surface band.
+    if (any(centre < P.lo.xyz) || any(centre > P.hi.xyz)) { value = bandAdvectedPhi[id.x]; }
+  }
   phiOut[id.x] = value;
 }
 // A cell is on the interface when a face neighbour has the other sign; signs never change while redistancing.
@@ -617,6 +617,9 @@ fn faces(@builtin(global_invocation_id) id: vec3u) {
       solid[a] = bodyPointVelocity(body, centre)[a];
     }
     if (weight[a] <= 0.0) { v[a] = solid[a]; bits |= 1u << u32(a); continue; }
+    if (bandEnabled() && (u32(faceVelOld[id.x].w) & (1u << (u32(a) + 3u))) != 0u) {
+      v[a] = faceVelOld[id.x][a]; bits |= 1u << u32(a); continue;
+    }
     let b = id.x * 6u + u32(a) * 2u;
     let w = dec(atomicLoad(&faceAcc[b + 1u]));
     if (w > 1e-6) {
@@ -738,6 +741,15 @@ fn faceWeightSum(n: vec3i, a: i32) -> f32 {
 fn densityRhs(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.x * P.dims.y * P.dims.z) { return; }
   if (cellType[id.x] != 1u) { rhs[id.x] = 0.0; return; }
+  if (bandEnabled() && phi[id.x] < -1.5) {
+    let point = vec3f(cellOf(id.x)) + 0.5; var core = true;
+    for (var i = 0u; i < P.flags.z; i++) {
+      let body = bodies[i]; if (body.velocity.w < 0.5) { continue; }
+      let bound = select(1.0, 1.8, body.props.w >= 1.0);
+      if (length(point - body.posRadius.xyz) - bound * body.posRadius.w <= 4.0) { core = false; }
+    }
+    if (core) { rhs[id.x] = 0.0; return; }
+  }
   let c = cellOf(id.x);
   var sum = 0.0;
   for (var a = 0; a < 3; a++) { sum += faceWeightSum(c, a) + faceWeightSum(c + axisCell(a), a); }
@@ -775,7 +787,7 @@ fn densityShift(@builtin(global_invocation_id) id: vec3u) {
 @compute @workgroup_size(WG)
 fn applyShift(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || inactive(id.x)) { return; }
-  var p = particles[id.x];
+  var p = loadParticle(id.x);
   var delta = vec3f(0.0);
   for (var a = 0; a < 3; a++) { // trilinear on the staggered a-faces: the shift is smooth, 8 nodes are enough
     let q = p.pos.xyz + 0.5 * axisUnit(a) - 0.5;
@@ -790,7 +802,7 @@ fn applyShift(@builtin(global_invocation_id) id: vec3u) {
     }
   }
   p.pos = vec4f(clampInside(p.pos.xyz + delta), p.pos.w);
-  particles[id.x] = p;
+  storeParticle(id.x, p);
 }
 
 // Read-only diagnostic after projection: velocities are cells/s, so their cell differences are divergence in s^-1.
@@ -831,7 +843,7 @@ fn surfaceFlipWeight(c: vec3i) -> f32 {
 @compute @workgroup_size(WG)
 fn g2p(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || inactive(id.x)) { return; }
-  var p = particles[id.x];
+  var p = loadParticle(id.x);
   let flip = mix(P.solver.z, P.solver.w, surfaceFlipWeight(vec3i(floor(p.pos.xyz))));
   var v = vec3f(0.0);
   var rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
@@ -884,7 +896,7 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
   if (USE_MATTER) { p.vel = vec4f(v, p.vel.w); }
   else { p.vel = vec4f(v, 0.0); }
   p.pos = vec4f(clampInside(x), p.pos.w);
-  particles[id.x] = p;
+  storeParticle(id.x, p);
 }
 
 // Pressure force on each body: sum over fluid-body faces of p n, n pointing from the fluid into the body.
@@ -1050,7 +1062,7 @@ fn integrateBodies() {
     var pose = poses[i];
     var force = vec3f(f32(atomicLoad(&bodyForces[i * 4u])), f32(atomicLoad(&bodyForces[i * 4u + 1u])), f32(atomicLoad(&bodyForces[i * 4u + 2u]))) / 256.0;
     var torque = vec3f(0.0);
-    if (P.flags.w == 1u) { force = bodySurfaceForce[i * 2u].xyz; torque = bodySurfaceForce[i * 2u + 1u].xyz; }
+    if ((P.flags.w & 1u) != 0u) { force = bodySurfaceForce[i * 2u].xyz; torque = bodySurfaceForce[i * 2u + 1u].xyz; }
     bodyForceLast[i] = vec4f(force, 0.0);
     for (var a = 0u; a < 3u; a++) { atomicStore(&bodyForces[i * 4u + a], 0); }
     if (b.velocity.w < 0.5) { continue; }

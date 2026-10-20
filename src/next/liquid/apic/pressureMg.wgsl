@@ -39,8 +39,11 @@ struct Level {
 fn fractionMode() -> bool { return (G.coarse.w & 4u) != 0u; }
 // S2: open fraction of each level-0 face cut by a body (apic3d.wgsl faceWeight); coarse levels ignore it.
 @group(0) @binding(24) var<storage, read_write> faceWeight: array<vec4f>;
+// P9: with no bodies or material density weights, every non-solid stencil face has exactly unit open fraction.
+// Solid neighbours contribute neither diagonal nor off-diagonal, so their zero face weight need not be loaded.
+override UNIT_FINE_WEIGHTS: bool = false;
 fn level0Weight(c: vec3i, a: i32, s: i32) -> f32 {
-  if (G.scale.w < 0.5) { return 1.0; }
+  if (UNIT_FINE_WEIGHTS || G.scale.w < 0.5) { return 1.0; }
   let f = G.fine.xyz + 1u;
   let n = select(c, c + axisCell(a), s > 0);
   return faceWeight[u32(n.x) + f.x * (u32(n.y) + f.y * u32(n.z))][a];
@@ -228,13 +231,30 @@ fn applyTo(c: vec3i, i: u32, centre: f32, which: u32) -> f32 {
   return diagonal * centre - sum;
 }
 
+// Separate pressure-only operator avoids a ninth storage binding when initialization and max reduction are fused.
+fn applyPressure(c: vec3i, centre: f32) -> f32 {
+  var sum = 0.0;
+  var diagonal = 0.0;
+  for (var a = 0; a < 3; a++) { for (var s = -1; s <= 1; s += 2) {
+    let nb = c + s * axisCell(a);
+    if (!inside(nb, G.fine.xyz)) { continue; }
+    let j = index(nb, G.fine.xyz); let kind = fineType[j]; let theta = level0Weight(c, a, s);
+    if (theta <= 0.0) { continue; }
+    if (kind == 1u) { sum += theta * fineValue[j]; diagonal += theta; }
+    else if (kind == 0u) { diagonal += theta / ghostTheta(cellPhi(index(c, G.fine.xyz)), cellPhi(j)); }
+  } }
+  return diagonal * centre - sum;
+}
+fn initCell(i: u32) {
+  if (i >= cells0()) { return; }
+  // p, q and z_prev need no reset: beta is 0 on the first iteration and q is recomputed before use.
+  cgZ[i] = 0.0;
+  if (fineType[i] != 1u) { cgR[i] = 0.0; return; }
+  cgR[i] = -fineRhs[i] - applyPressure(coord(i, G.fine.xyz), fineValue[i]);
+}
 @compute @workgroup_size(WG)
 fn cgInit(@builtin(global_invocation_id) id: vec3u) {
-  if (id.x >= cells0()) { return; }
-  // p, q and z_prev need no reset: beta is 0 on the first iteration and q is recomputed before use.
-  cgZ[id.x] = 0.0;
-  if (fineType[id.x] != 1u) { cgR[id.x] = 0.0; return; }
-  cgR[id.x] = -fineRhs[id.x] - applyTo(coord(id.x, G.fine.xyz), id.x, fineValue[id.x], 0u);
+  initCell(id.x);
 }
 
 // Per-workgroup terms, combined in a fixed tree order. Mode is fixed per entry point.
@@ -267,6 +287,13 @@ fn partialRZ(@builtin(global_invocation_id) id: vec3u, @builtin(local_invocation
 @compute @workgroup_size(256)
 fn partialPQ(@builtin(global_invocation_id) id: vec3u, @builtin(local_invocation_index) lane: u32, @builtin(workgroup_id) group: vec3u) {
   reducePartial(lane, group.x, partialTerm(id.x, 2u), false);
+}
+@compute @workgroup_size(256)
+fn cgInitMax(@builtin(global_invocation_id) id: vec3u, @builtin(local_invocation_index) lane: u32, @builtin(workgroup_id) group: vec3u) {
+  initCell(id.x);
+  var term = vec2f(0.0);
+  if (id.x < cells0() && fineType[id.x] == 1u) { term = vec2f(abs(cgR[id.x]), abs(fineRhs[id.x])); }
+  reducePartial(lane, group.x, term, true);
 }
 // One workgroup folds the partials: each lane walks a contiguous slice in order, then a fixed tree.
 fn foldPartials(lane: u32, isMax: bool) -> vec2f {
@@ -322,22 +349,39 @@ fn reduceResidual(@builtin(local_invocation_index) lane: u32) {
 fn cgUpdateP(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= cells0() || scalars[DONE] > 0.5) { return; }
   cgP[id.x] = cgZ[id.x] + scalars[BETA] * cgP[id.x];
-}
-@compute @workgroup_size(WG)
-fn cgApply(@builtin(global_invocation_id) id: vec3u) {
-  if (id.x >= cells0() || scalars[DONE] > 0.5) { return; }
-  if (fineType[id.x] != 1u) { cgQ[id.x] = 0.0; return; }
-  cgQ[id.x] = applyTo(coord(id.x, G.fine.xyz), id.x, cgP[id.x], 1u);
-}
-// x += alpha p, r -= alpha q; z moves to z_prev and is cleared for the next preconditioner application.
-@compute @workgroup_size(WG)
-fn cgUpdateXR(@builtin(global_invocation_id) id: vec3u) {
-  if (id.x >= cells0() || scalars[DONE] > 0.5) { return; }
-  let alpha = scalars[ALPHA];
-  fineValue[id.x] += alpha * cgP[id.x];
-  cgR[id.x] -= alpha * cgQ[id.x];
+  // RZ has already consumed the previous z. Neither A*p nor p.q reads z/z_prev.
   cgZPrev[id.x] = cgZ[id.x];
   cgZ[id.x] = 0.0;
+}
+fn applyCell(i: u32) {
+  if (i >= cells0() || scalars[DONE] > 0.5) { return; }
+  if (fineType[i] != 1u) { cgQ[i] = 0.0; return; }
+  cgQ[i] = applyTo(coord(i, G.fine.xyz), i, cgP[i], 1u);
+}
+@compute @workgroup_size(WG)
+fn cgApply(@builtin(global_invocation_id) id: vec3u) { applyCell(id.x); }
+@compute @workgroup_size(256)
+fn cgApplyPQ(@builtin(global_invocation_id) id: vec3u, @builtin(local_invocation_index) lane: u32, @builtin(workgroup_id) group: vec3u) {
+  applyCell(id.x);
+  var term = vec2f(0.0);
+  if (id.x < cells0() && fineType[id.x] == 1u) { term.x = cgP[id.x] * cgQ[id.x]; }
+  reducePartial(lane, group.x, term, false);
+}
+// x += alpha p, r -= alpha q. z/z_prev have moved in updateP, after their last read.
+fn updateCell(i: u32) {
+  if (i >= cells0() || scalars[DONE] > 0.5) { return; }
+  let alpha = scalars[ALPHA];
+  fineValue[i] += alpha * cgP[i];
+  cgR[i] -= alpha * cgQ[i];
+}
+@compute @workgroup_size(WG)
+fn cgUpdateXR(@builtin(global_invocation_id) id: vec3u) { updateCell(id.x); }
+@compute @workgroup_size(256)
+fn cgUpdateXRMax(@builtin(global_invocation_id) id: vec3u, @builtin(local_invocation_index) lane: u32, @builtin(workgroup_id) group: vec3u) {
+  updateCell(id.x);
+  var term = vec2f(0.0);
+  if (id.x < cells0() && fineType[id.x] == 1u) { term = vec2f(abs(cgR[id.x]), abs(fineRhs[id.x])); }
+  reducePartial(lane, group.x, term, true);
 }
 
 // ---------- Fused V-cycle tail (S1): every level from `first` down, in one workgroup ----------
