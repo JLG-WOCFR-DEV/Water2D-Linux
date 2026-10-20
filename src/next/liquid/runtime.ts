@@ -2,7 +2,7 @@ import { refusal, success, type Result, type Vec2, type Vec3 } from '../contract
 import type { SimCommand } from '../contracts/simulation';
 import type { ToolPointerEvent } from '../contracts/tools';
 import type { GravityField, SceneDoc4 } from '../scene-v2/types';
-import { OrbitCamera, invert, multiply, transformPoint, type Mat4, type V3 } from '../render/core/math';
+import { OrbitCamera, invert, multiply, projectToCss, transformPoint, type Mat4, type V3 } from '../render/core/math';
 import { apparentCss } from './apparentPosition';
 import { WaterRenderer, tankToRoom, type WaterLook } from '../render/core/WaterRenderer';
 import { tapPlacement } from '../render/core/tap/Tap';
@@ -151,6 +151,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (new URLSearchParams(location.search).get('taa') === '0') renderer.taa = false; // G7 comparison switch
       if (this.lightSpec !== DEFAULT_LIGHT) applyLight(renderer, this.lightSpec);
       if (this.tapFraction !== null) this.setTap(this.tapFraction);
+      renderer.nozzle = this.nozzle;
       this.setProgress({ stage: 'first-frame', fraction: 0.75 });
       this.renderFrame(0);
       await device.queue.onSubmittedWorkDone();
@@ -371,6 +372,22 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
 
   zoom(factor: number): void { this.camera.zoom(factor); }
+  /** P10: the camera ray under a canvas CSS pixel, in the tank's frame (presentation: nozzle placement and aiming). */
+  rayAt(css: Vec2): { origin: Vec3; direction: Vec3 } { const ray = this.ray(css); return { origin: [...ray.origin] as unknown as Vec3, direction: [...ray.direction] as unknown as Vec3 }; }
+  /** P10: canvas CSS pixel of a tank-frame point, or null behind the camera. */
+  screenPoint(point: Vec3): Vec2 | null {
+    const rect = this.options.canvas.getBoundingClientRect();
+    return projectToCss(this.tankCamera().viewProj, point, rect.width, rect.height);
+  }
+  /** P10: the screen's right in the tank's frame (the gravity dial's horizontal axis). */
+  screenRight(): Vec3 {
+    const rect = this.options.canvas.getBoundingClientRect(), left = this.ray([0, rect.height / 2]).direction, right = this.ray([rect.width, rect.height / 2]).direction;
+    const d = right.map((v, i) => v - left[i]), length = Math.hypot(...d);
+    return (length > 1e-9 ? d.map(v => v / length) : [1, 0, 0]) as unknown as Vec3;
+  }
+  /** P10: draws a chrome nozzle on a wall (tank frame), or none; presentation only, the jet itself is `pour`. */
+  setNozzle(nozzle: WaterRenderer['nozzle']): void { this.nozzle = nozzle; if (this.renderer) this.renderer.nozzle = nozzle; }
+  private nozzle: WaterRenderer['nozzle'] = null;
 
   /** Latest completed height read-back; at most one read in flight. A sky/outside click remains a miss. */
   pickWorld(css: Vec2): Vec3 | null {

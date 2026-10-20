@@ -1,0 +1,240 @@
+import type { Aabb, Vec3 } from '../contracts/common';
+import { LIQUID_LIMITS, type FieldSpec, type PourRequest, type ShakeSpec } from '../liquid/api';
+import { NOZZLE_GEOMETRY } from '../render/core/tap/Nozzle';
+import type { SceneDoc4 } from '../scene-v2/types';
+
+/**
+ * P10 « Forces » menu of the free workshop: pure models from the controls (dial, steps, nozzle) to the runtime's
+ * existing commands (setGravity, setFields, setShake, pour). Nothing here steps the simulation or reads a clock.
+ */
+
+/** Linear water waves, f = sqrt(g k tanh(k h)) / 2π (MIT OCW, Hydrodynamics, 2005; moved here from LiquidWorkshop, P4). */
+export function waveFrequencyHz(wavelengthMetres: number, depthMetres: number, gravity = 9.81): number {
+  const k = 2 * Math.PI / wavelengthMetres;
+  return Math.sqrt(gravity * k * Math.tanh(k * depthMetres)) / (2 * Math.PI);
+}
+/** First sloshing mode of a tank of this length: half a wavelength across it. */
+export const sloshFrequencyHz = (lengthMetres: number, depthMetres: number, gravity = 9.81) => waveFrequencyHz(2 * lengthMetres, depthMetres, gravity);
+
+// ---------- gravity ----------
+
+/**
+ * Strengths of the dial. Earth: the 9.81 m/s² the product already uses (standard gravity 9.80665 m/s², BIPM, SI Brochure,
+ * 9th edition, 2019, https://www.bipm.org/en/publications/si-brochure, consulted 2026-10-19). Moon: 1.62 m/s² (NASA
+ * NSSDCA, Moon Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html, consulted 2026-10-19).
+ * « Au centre »: no uniform gravity, an attractor at the tank centre instead.
+ */
+export const GRAVITY_STRENGTHS = [
+  { id: 'earth', magnitude: 9.81 }, { id: 'moon', magnitude: 1.62 }, { id: 'zero', magnitude: 0 }, { id: 'centre', magnitude: 0 },
+] as const;
+export type GravityStrength = typeof GRAVITY_STRENGTHS[number]['id'];
+/** Free gravity: a strength and a dial angle, degrees, 0 = down on screen, 90 = towards the screen's right, 180 = up. */
+export interface GravityForce { readonly strength: GravityStrength; readonly angleDeg: number }
+export const DIAL_STEP_DEG = 15;
+const DIAL_SNAP_DEG = 5;
+const EARTH_DOWN: Vec3 = [0, -9.81, 0];
+
+const normalise = (v: readonly number[]): Vec3 => { const l = Math.hypot(...v); return (l > 0 ? v.map(x => x / l) : [0, 0, 0]) as unknown as Vec3; };
+const dot = (a: readonly number[], b: readonly number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const wrapDeg = (deg: number) => { const a = ((deg + 180) % 360 + 360) % 360 - 180; return a === -180 ? 180 : a; };
+
+/** Dial angle of a knob offset from the dial centre, in CSS pixels (y down); null at the very centre. */
+export function dialAngle(dx: number, dy: number): number | null {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy) || Math.hypot(dx, dy) < 1) return null;
+  return wrapDeg(Math.atan2(dx, dy) * 180 / Math.PI);
+}
+/** Whole degrees, pulled onto the 15° marks when within 5° of one: the usual directions are easy to hit. */
+export function snapAngle(deg: number): number {
+  const mark = Math.round(deg / DIAL_STEP_DEG) * DIAL_STEP_DEG;
+  return wrapDeg(Math.abs(deg - mark) <= DIAL_SNAP_DEG ? mark : Math.round(deg));
+}
+/** The screen's right as a horizontal unit vector of the tank frame; a vertical view falls back to +x. */
+function horizontalRight(screenRight: Vec3): Vec3 {
+  const flat = [screenRight[0], 0, screenRight[2]];
+  return Math.hypot(...flat) > 1e-6 ? normalise(flat) : [1, 0, 0];
+}
+/** Gravity of the dial: magnitude towards the angle, in the vertical plane that faces the viewer. */
+export function gravityFromDial(angleDeg: number, magnitude: number, screenRight: Vec3): Vec3 {
+  const a = angleDeg * Math.PI / 180, right = horizontalRight(screenRight), s = Math.sin(a), c = Math.cos(a);
+  return [magnitude * s * right[0], -magnitude * c, magnitude * s * right[2]].map(v => Math.abs(v) < 1e-12 ? 0 : v) as unknown as Vec3;
+}
+/** Dial angle showing a gravity vector from the current viewpoint (its part along the line of sight is not shown). */
+export function dialAngleOf(gravity: Vec3, screenRight: Vec3): number {
+  const right = horizontalRight(screenRight), across = dot(gravity, right), down = -gravity[1];
+  return Math.hypot(across, down) < 1e-9 ? 0 : wrapDeg(Math.atan2(across, down) * 180 / Math.PI);
+}
+/** Child-readable direction word of a dial angle (eight sectors). */
+export type DialDirection = 'down' | 'downRight' | 'right' | 'upRight' | 'up' | 'upLeft' | 'left' | 'downLeft';
+export function dialDirection(angleDeg: number): DialDirection {
+  const order: DialDirection[] = ['down', 'downRight', 'right', 'upRight', 'up', 'upLeft', 'left', 'downLeft'];
+  return order[((Math.round(wrapDeg(angleDeg) / 45) % 8) + 8) % 8];
+}
+/** « Au centre »: an attractor at the tank centre reaching half the tank, 9.81 m/s² at most; the runtime softens it
+ * over min(3 cm, range) (`setFields`). */
+export function centreField(tank: Aabb): FieldSpec {
+  const extent = Math.max(...[0, 1, 2].map(a => tank.max[a] - tank.min[a])), limits = LIQUID_LIMITS.fields.rangeMetres;
+  return { id: 'centre', kind: 'attractor', centerMetres: [0, 1, 2].map(a => (tank.min[a] + tank.max[a]) / 2) as unknown as Vec3,
+    rangeMetres: Math.min(limits.max, Math.max(limits.min, extent / 2)), strengthMPerSecond2: 9.81 };
+}
+/** Commands of a gravity setting; null is the default, Earth's gravity straight down and no field. */
+export function gravityCommands(force: GravityForce | null, tank: Aabb, screenRight: Vec3): { gravity: Vec3; fields: FieldSpec[] } {
+  if (!force) return { gravity: [...EARTH_DOWN] as unknown as Vec3, fields: [] };
+  if (force.strength === 'centre') return { gravity: [0, 0, 0], fields: [centreField(tank)] };
+  const magnitude = GRAVITY_STRENGTHS.find(item => item.id === force.strength)!.magnitude;
+  return { gravity: magnitude ? gravityFromDial(force.angleDeg, magnitude, screenRight) : [0, 0, 0], fields: [] };
+}
+/** Lifting an object back to the surface only means something under a downward uniform gravity. */
+export const liftMakesSense = (force: GravityForce | null) => !force || (force.strength === 'earth' || force.strength === 'moon') && force.angleDeg === 0;
+
+// ---------- wave machine ----------
+
+/**
+ * Three rhythms on the tank's own sloshing modes. Side-to-side shaking only excites the antisymmetric modes, n = 1, 3, 5
+ * (half-wavelengths across the tank); the even modes stay still (R. A. Ibrahim, Liquid Sloshing Dynamics, Cambridge
+ * University Press, 2005, chap. 1, https://doi.org/10.1017/CBO9780511536656, consulted 2026-10-19).
+ */
+export const WAVE_RHYTHMS = [{ id: 'slow', mode: 1 }, { id: 'medium', mode: 3 }, { id: 'fast', mode: 5 }] as const;
+export type WaveRhythm = typeof WAVE_RHYTHMS[number]['id'];
+/** Shaking amplitudes, metres: 4 mm is the P4 side-to-side preset; 2 and 8 mm halve and double it (choices, ≤ 2 cm). */
+export const WAVE_HEIGHTS = [{ id: 'gentle', amplitudeMetres: 0.002 }, { id: 'medium', amplitudeMetres: 0.004 }, { id: 'strong', amplitudeMetres: 0.008 }] as const;
+export type WaveHeight = typeof WAVE_HEIGHTS[number]['id'];
+export interface WaveMachine { readonly rhythm: WaveRhythm; readonly height: WaveHeight }
+export function waveMachineShake(machine: WaveMachine, lengthMetres: number, depthMetres: number): ShakeSpec {
+  const mode = WAVE_RHYTHMS.find(item => item.id === machine.rhythm)!.mode, limits = LIQUID_LIMITS.shake.frequencyHz;
+  const frequencyHz = Math.min(limits.max, Math.max(limits.min, waveFrequencyHz(2 * lengthMetres / mode, depthMetres)));
+  return { axis: 'x', amplitudeMetres: WAVE_HEIGHTS.find(item => item.id === machine.height)!.amplitudeMetres, frequencyHz };
+}
+
+// ---------- jet ----------
+
+/** Flow steps of the nozzle, L/s (brief of phase 10), within LIQUID_LIMITS.pour. */
+export const JET_RATES = [{ id: 'trickle', litresPerSecond: 0.02 }, { id: 'medium', litresPerSecond: 0.05 }, { id: 'strong', litresPerSecond: 0.1 }] as const;
+export type JetRate = typeof JET_RATES[number]['id'];
+/** Exit speed, m/s: a scene choice (the Fontaine's 0.64 m/s carries 8 cm; here the jet crosses a good part of the tank). */
+export const JET_SPEED_M_PER_S = 1.5;
+/** Drawn nozzle: a chrome tube on a flange; it leaves the wall at least this steeply (cosine to the wall normal). */
+export const NOZZLE = { ...NOZZLE_GEOMETRY, marginMetres: 0.045, minInward: 0.3 } as const;
+export interface Nozzle { readonly baseMetres: Vec3; readonly wallNormal: Vec3; readonly direction: Vec3 }
+
+/** Far inner wall a ray sees through the tank (tank frame); a floor hit moves to the nearest side wall, the open top misses. */
+export function wallHit(tank: Aabb, origin: Vec3, direction: Vec3): { point: Vec3; normal: Vec3 } | null {
+  let near = -Infinity, far = Infinity, farAxis = -1, farSign = 0;
+  for (let a = 0; a < 3; a++) {
+    if (Math.abs(direction[a]) < 1e-12) { if (origin[a] < tank.min[a] || origin[a] > tank.max[a]) return null; continue; }
+    const t0 = (tank.min[a] - origin[a]) / direction[a], t1 = (tank.max[a] - origin[a]) / direction[a];
+    near = Math.max(near, Math.min(t0, t1));
+    if (Math.max(t0, t1) < far) { far = Math.max(t0, t1); farAxis = a; farSign = direction[a] > 0 ? 1 : -1; }
+  }
+  if (farAxis < 0 || far < Math.max(near, 0)) return null;
+  const point = origin.map((o, a) => o + direction[a] * far) as unknown as Vec3;
+  if (farAxis === 1 && farSign > 0) return null;
+  if (farAxis !== 1) {
+    const normal = [0, 0, 0]; normal[farAxis] = -farSign;
+    return { point, normal: normal as unknown as Vec3 };
+  }
+  // On the floor: the closest of the four side walls.
+  const walls = [0, 2].flatMap(a => [{ a, s: -1, d: point[a] - tank.min[a] }, { a, s: 1, d: tank.max[a] - point[a] }]).sort((l, r) => l.d - r.d);
+  const wall = walls[0], moved = [...point]; moved[wall.a] = wall.s < 0 ? tank.min[wall.a] : tank.max[wall.a];
+  const normal = [0, 0, 0]; normal[wall.a] = -wall.s;
+  return { point: moved as unknown as Vec3, normal: normal as unknown as Vec3 };
+}
+/** The nozzle on the wall at the hit, kept away from edges, floor and rim, pointing straight into the tank. */
+export function placeNozzle(tank: Aabb, hit: { point: Vec3; normal: Vec3 }): Nozzle {
+  const m = NOZZLE.marginMetres, axis = hit.normal.findIndex(v => v !== 0);
+  const base = hit.point.map((p, a) => a === axis ? (hit.normal[a] > 0 ? tank.min[a] : tank.max[a]) : Math.min(tank.max[a] - m, Math.max(tank.min[a] + m, p))) as unknown as Vec3;
+  return { baseMetres: base, wallNormal: [...hit.normal] as unknown as Vec3, direction: [...hit.normal] as unknown as Vec3 };
+}
+/** Default nozzle of the jet button: on the left wall, two thirds of the way up, aimed across the tank. */
+export function defaultNozzle(tank: Aabb): Nozzle {
+  return placeNozzle(tank, { point: [tank.min[0], tank.min[1] + 0.65 * (tank.max[1] - tank.min[1]), (tank.min[2] + tank.max[2]) / 2], normal: [1, 0, 0] });
+}
+/** Direction from the nozzle towards a target point, never into or along its own wall. */
+export function aimNozzle(nozzle: Nozzle, target: Vec3): Nozzle {
+  const n = nozzle.wallNormal, raw = normalise(target.map((t, a) => t - nozzle.baseMetres[a]));
+  if (Math.hypot(...raw) === 0) return nozzle;
+  const inward = dot(raw, n);
+  if (inward >= NOZZLE.minInward) return { ...nozzle, direction: raw };
+  const tangent = normalise(raw.map((v, a) => v - inward * n[a]));
+  if (Math.hypot(...tangent) === 0) return { ...nozzle, direction: [...n] as unknown as Vec3 };
+  const along = Math.sqrt(1 - NOZZLE.minInward ** 2);
+  return { ...nozzle, direction: normalise(tangent.map((v, a) => v * along + NOZZLE.minInward * n[a])) };
+}
+/** Turns the nozzle by small angles (keyboard): yaw about the vertical, then pitch up or down; clamped as by aiming. */
+export function turnNozzle(nozzle: Nozzle, yawDeg: number, pitchDeg: number): Nozzle {
+  const d = nozzle.direction, yaw = yawDeg * Math.PI / 180, horizontal = Math.hypot(d[0], d[2]);
+  const heading = Math.atan2(d[2], d[0]) + yaw, elevation = Math.max(-1.3, Math.min(1.3, Math.atan2(d[1], horizontal) + pitchDeg * Math.PI / 180));
+  const turned: Vec3 = [Math.cos(heading) * Math.cos(elevation), Math.sin(elevation), Math.sin(heading) * Math.cos(elevation)];
+  return aimNozzle(nozzle, nozzle.baseMetres.map((b, a) => b + turned[a]) as unknown as Vec3);
+}
+export const nozzleTip = (nozzle: Nozzle): Vec3 => nozzle.baseMetres.map((b, a) => b + nozzle.direction[a] * NOZZLE.lengthMetres) as unknown as Vec3;
+/** The pour of a nozzle: from its tip, along its direction, at the step's rate. */
+export function jetPour(nozzle: Nozzle, rate: JetRate, materialId: string): PourRequest {
+  return { materialId, positionMetres: nozzleTip(nozzle), rateLitresPerSecond: JET_RATES.find(item => item.id === rate)!.litresPerSecond,
+    velocityMPerSecond: nozzle.direction.map(v => v * JET_SPEED_M_PER_S) as unknown as Vec3 };
+}
+/** Where a pointer ray meets the plane through `point` facing `normal`; null when parallel or behind. */
+export function rayPlane(origin: Vec3, direction: Vec3, point: Vec3, normal: Vec3): Vec3 | null {
+  const denominator = dot(direction, normal);
+  if (Math.abs(denominator) < 1e-9) return null;
+  const t = dot(point.map((p, a) => p - origin[a]), normal) / denominator;
+  return t > 0 ? origin.map((o, a) => o + direction[a] * t) as unknown as Vec3 : null;
+}
+
+// ---------- state, timeline, throttle ----------
+
+export interface ForcesState {
+  /** null: the default Earth gravity straight down. */
+  readonly gravity: GravityForce | null;
+  readonly waves: WaveMachine | null;
+  /** The nozzle on the wall and its rate; whether it flows is the runtime's pour state. */
+  readonly jet: { readonly nozzle: Nozzle; readonly rate: JetRate } | null;
+}
+export const NO_FORCES: ForcesState = Object.freeze({ gravity: null, waves: null, jet: null });
+
+/**
+ * The interface's force settings by simulated tick, so that a rewind and the replay of the journal that follows show
+ * the settings the simulation really has. A new setting at tick t drops every later one, as the solver's journal does.
+ */
+export interface TimelineEntry<T> { readonly tick: number; readonly value: T }
+export function timelineSet<T>(entries: readonly TimelineEntry<T>[], tick: number, value: T, keepTicks = 1500): TimelineEntry<T>[] {
+  const kept = entries.filter(entry => entry.tick < tick);
+  kept.push({ tick, value });
+  // Older than the rewind window: only the last such entry still matters.
+  const old = kept.filter(entry => entry.tick <= tick - keepTicks);
+  return old.length > 1 ? kept.slice(old.length - 1) : kept;
+}
+export function timelineAt<T>(entries: readonly TimelineEntry<T>[], tick: number, fallback: T): T {
+  let value = fallback;
+  for (const entry of entries) { if (entry.tick <= tick) value = entry.value; else break; }
+  return value;
+}
+
+/** At most one application per display frame, the latest value winning (dial drags send a command per frame at most). */
+export function latestPerFrame<T>(apply: (value: T) => void, request: (callback: () => void) => number, cancel: (handle: number) => void) {
+  let pending: { value: T } | null = null, handle: number | null = null;
+  const run = () => { handle = null; const next = pending; pending = null; if (next) apply(next.value); };
+  return {
+    push(value: T) { pending = { value }; if (handle === null) handle = request(run); },
+    flush() { if (handle !== null) { cancel(handle); handle = null; } run(); },
+    cancel() { if (handle !== null) cancel(handle); handle = null; pending = null; },
+  };
+}
+
+// ---------- workshop presets (P10 vignettes) ----------
+
+export const WORKSHOP_PRESETS = ['boule', 'vagues', 'jet'] as const;
+export type WorkshopPreset = typeof WORKSHOP_PRESETS[number];
+/** Water depth of the « Boule d'eau » preset: 8 cm of the tank make a ball of 17 cm radius around the centre, which the
+ * 18 cm of the free workshop (22 cm, more than the half height) would not. */
+export const BALL_PRESET_DEPTH_METRES = 0.08;
+export function presetForces(preset: WorkshopPreset, tank: Aabb): ForcesState {
+  if (preset === 'boule') return { ...NO_FORCES, gravity: { strength: 'centre', angleDeg: 0 } };
+  if (preset === 'vagues') return { ...NO_FORCES, waves: { rhythm: 'slow', height: 'medium' } };
+  const nozzle = defaultNozzle(tank);
+  return { ...NO_FORCES, jet: { nozzle: aimNozzle(nozzle, nozzle.baseMetres.map((b, a) => b + [1, 0.25, 0][a]) as unknown as Vec3), rate: 'medium' } };
+}
+/** The free workshop's scene with another water depth (the same tank and water, less of it). */
+export function withWaterDepth(scene: SceneDoc4, depthMetres: number): SceneDoc4 {
+  return { ...scene, initialFluidRegions: (scene.initialFluidRegions ?? []).map(region => ({ ...region,
+    bounds: { min: region.bounds.min, max: [region.bounds.max[0], region.bounds.min[1] + depthMetres, region.bounds.max[2]] as const } })) };
+}

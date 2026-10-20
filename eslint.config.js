@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['node_modules/', 'dist/', '.tmp/'] },
+  { ignores: ['node_modules/', 'dist/', '.tmp/', '.claude/', 'output/'] },
   ...tseslint.configs.recommended.map(c => ({
     ...c,
     files: ['src/**/*.ts', 'tests/**/*.ts']

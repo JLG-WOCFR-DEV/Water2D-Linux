@@ -19,6 +19,8 @@ import { Dialog } from './overlays';
 import { Icon } from './primitives';
 import { TRAY_OBJECTS, type TrayObject } from './objectTray';
 import { pinchStep } from './workshopGestures';
+import { aimNozzle, defaultNozzle, liftMakesSense, sloshFrequencyHz, waveFrequencyHz, type WorkshopPreset } from './forces';
+import { ForcesMenu, useForces } from './ForcesMenu';
 import type { Vec2, Vec3 } from '../contracts/common';
 import { notify, say, ui } from './state';
 import './liquidWorkshop.css';
@@ -42,11 +44,7 @@ const SHAKE_AMPLITUDE_METRES = 0.004;
 const FARADAY_AMPLITUDE_METRES = 0.003;
 /** The seed of the bench (`seed=0.03`): a 3 cm/s local upward kick that starts the subharmonic ~4 s sooner than noise. */
 export const FARADAY_SEED = { radiusMetres: 0.05, upMetresPerSecond: 0.03 } as const;
-export function waveFrequencyHz(wavelengthMetres: number, depthMetres: number, gravity = 9.81): number {
-  const k = 2 * Math.PI / wavelengthMetres;
-  return Math.sqrt(gravity * k * Math.tanh(k * depthMetres)) / (2 * Math.PI);
-}
-export const sloshFrequencyHz = (lengthMetres: number, depthMetres: number, gravity = 9.81) => waveFrequencyHz(2 * lengthMetres, depthMetres, gravity);
+export { sloshFrequencyHz, waveFrequencyHz } from './forces';
 export function shakeSpecFor(id: ShakePresetId, lengthMetres: number, depthMetres: number): ShakeSpec | null {
   if (id === 'off') return null;
   return id === 'vertical' ? { axis: 'y', amplitudeMetres: FARADAY_AMPLITUDE_METRES, frequencyHz: 2 * waveFrequencyHz(lengthMetres / 2, depthMetres) }
@@ -59,7 +57,7 @@ const spinPresetOf = (omega: number | undefined): SpinPresetId => SPIN_PRESETS.r
   Math.abs(preset.radiansPerSecond - (omega ?? 0)) < Math.abs(best.radiansPerSecond - (omega ?? 0)) ? preset : best).id;
 export type SpinPresetId = typeof SPIN_PRESETS[number]['id'];
 
-export type LiquidWorkshopTool = 'stir' | 'grab' | 'orbit' | 'ball' | 'waves' | 'gravity' | 'shake' | 'spin' | 'light' | 'dive' | 'matter' | 'layers' | 'sound' | 'pour' | 'pause' | 'rate';
+export type LiquidWorkshopTool = 'stir' | 'grab' | 'orbit' | 'ball' | 'waves' | 'gravity' | 'forces' | 'shake' | 'spin' | 'light' | 'dive' | 'matter' | 'layers' | 'sound' | 'pour' | 'pause' | 'rate';
 /** P7 tap: what it can pour (liquids.json ids) and the rate, within LIQUID_LIMITS.pour. */
 export const POUR_MATERIALS = ['eau', 'eau-salee', 'huile-tournesol', 'miel'] as const;
 export type PourMaterial = typeof POUR_MATERIALS[number];
@@ -136,7 +134,7 @@ const SOLIDS = solidsDocument.solids as readonly SolidDef[];
 const CALLOUT_RESERVE = { top: 72, bottom: 88 } as const;
 const OBJECT_TARGET_MIN = 36;
 const TOOL_HINTS = { stir: 'stirHint', grab: 'grabHint', orbit: 'orbitHint', ball: 'ballHint', waves: 'waveHint',
-  gravity: 'gravityHint', shake: 'shakeHint', spin: 'spinHint', light: 'lightHint', dive: 'diveHint', matter: 'inkHint', layers: 'layersHint', sound: 'soundHint', pour: 'pourHint', pause: 'pauseHint', rate: 'speedHint' } as const satisfies Record<LiquidWorkshopTool, keyof typeof liquidWorkshopCopy>;
+  gravity: 'gravityHint', forces: 'forcesHint', shake: 'shakeHint', spin: 'spinHint', light: 'lightHint', dive: 'diveHint', matter: 'inkHint', layers: 'layersHint', sound: 'soundHint', pour: 'pourHint', pause: 'pauseHint', rate: 'speedHint' } as const satisfies Record<LiquidWorkshopTool, keyof typeof liquidWorkshopCopy>;
 
 export function workshopHint(tool: LiquidWorkshopTool): I18n { return liquidWorkshopCopy[TOOL_HINTS[tool]]; }
 
@@ -153,6 +151,7 @@ export function visibleTools(capabilities: readonly LiquidCapability[], tools: r
   if (tools.includes('ball') && capabilities.includes('bodies')) visible.push('ball');
   if (tools.includes('waves') && capabilities.includes('waves')) visible.push('waves');
   if (tools.includes('gravity') && capabilities.includes('gravity-vector')) visible.push('gravity');
+  if (tools.includes('forces') && capabilities.includes('gravity-vector')) visible.push('forces'); // P10: gravity, waves and jet
   if (tools.includes('shake') && capabilities.includes('shake')) visible.push('shake');
   if (tools.includes('spin') && capabilities.includes('rotation')) visible.push('spin');
   if (tools.includes('light') && capabilities.includes('caustics')) visible.push('light');
@@ -219,6 +218,8 @@ export interface LiquidWorkshopProps {
   readonly scene: SceneDoc4;
   readonly title: I18n;
   readonly tools: readonly ExperienceTool[];
+  /** P10: a workshop vignette of the drawer (ball, wave machine, jet), applied once the water is ready. */
+  readonly preset?: WorkshopPreset | null;
 }
 
 const text = (copy: I18n) => say(copy.fr, copy.en);
@@ -226,7 +227,7 @@ const sameGravity = (left: readonly number[], right: readonly number[]) => left.
 const presetFor = (gravity: readonly number[]): GravityPresetId => GRAVITY_PRESETS.find(preset => sameGravity(preset.gravity, gravity))?.id ?? 'earth';
 const focusInField = (target: EventTarget | null) => target instanceof Element && !!target.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"])');
 
-export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWorkshopProps) {
+export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = null }: LiquidWorkshopProps) {
   // P6 layers: the authored order is "heavy on top" when the scene stacks two liquids that way; the toggle restarts.
   const authoredHeavyOnTop = useMemo(() => layeredScene(authoredScene, true) === authoredScene || JSON.stringify(layeredScene(authoredScene, true).initialFluidRegions) === JSON.stringify(authoredScene.initialFluidRegions), [authoredScene]);
   const [heavyOnTop, setHeavyOnTop] = useState(authoredHeavyOnTop);
@@ -271,6 +272,9 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
   const canAdd = visible.includes('ball') || visible.includes('grab');
   const visibleRef = useRef(visible); visibleRef.current = visible;
   const selectionPending = pendingSelectionActive(pending, selectedId, performance.now());
+  const waterDepth = (scene.initialFluidRegions?.[0]?.bounds.max[1] ?? scene.tank.bounds.min[1] + 0.1) - scene.tank.bounds.min[1];
+  const forces = useForces({ runtime, status, tank: scene.tank.bounds, depthMetres: waterDepth, materialId: pourMaterial, preset, enabled: visible.includes('forces') });
+  const forcesRef = useRef(forces); forcesRef.current = forces;
 
   useEffect(() => {
     if (!pending) return;
@@ -426,8 +430,9 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
   };
   const restart = () => { setSelectedId(null); setPending(null); setRetry(value => value + 1); };
   // U3: drag an object out of the tray and drop it where the pointer points in the tank; a plain click still works.
-  const [drag, setDrag] = useState<{ object: TrayObject; x: number; y: number } | null>(null);
-  const press = useRef<{ object: TrayObject; pointerId: number; x: number; y: number; dragging: boolean } | null>(null);
+  // P10: the nozzle is dragged the same way, out of the tray or the Forces menu, onto a wall.
+  const [drag, setDrag] = useState<{ object: TrayObject | 'nozzle'; x: number; y: number } | null>(null);
+  const press = useRef<{ object: TrayObject | 'nozzle'; pointerId: number; x: number; y: number; dragging: boolean } | null>(null);
   const dropHere = (object: TrayObject, clientX: number, clientY: number) => {
     const rect = canvas.current?.getBoundingClientRect(), instance = runtimeRef.current;
     if (!rect || !instance) return;
@@ -439,18 +444,28 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
       const p = press.current;
       if (!p || event.pointerId !== p.pointerId) return;
       if (!p.dragging && Math.hypot(event.clientX - p.x, event.clientY - p.y) < DRAG_THRESHOLD_PX) return;
-      if (!p.dragging) { p.dragging = true; canvas.current?.closest('main')?.querySelector('.liquid-add-menu')?.removeAttribute('open'); }
+      if (!p.dragging) { p.dragging = true; canvas.current?.closest('main')?.querySelectorAll('.liquid-add-menu, .liquid-forces-menu').forEach(menu => menu.removeAttribute('open')); }
       setDrag({ object: p.object, x: event.clientX, y: event.clientY });
     };
     const up = (event: PointerEvent) => {
       const p = press.current;
       if (!p || event.pointerId !== p.pointerId) return;
       press.current = null; setDrag(null);
-      if (p.dragging) dropHere(p.object, event.clientX, event.clientY);
+      if (p.dragging && p.object === 'nozzle') { const rect = canvas.current?.getBoundingClientRect(); if (rect) forcesRef.current.dropNozzle([event.clientX - rect.left, event.clientY - rect.top]); }
+      else if (p.dragging && p.object !== 'nozzle') dropHere(p.object, event.clientX, event.clientY);
     };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
   }, [scene]);
+  const pressNozzle = (event: PointerEvent) => { press.current = { object: 'nozzle', pointerId: event.pointerId, x: event.clientX, y: event.clientY, dragging: false }; };
+  /** A click on the nozzle (no drag) puts it on the left wall, aimed across and a little up; a second one moves it. */
+  const clickNozzle = (event?: MouseEvent) => {
+    if (press.current?.dragging) return;
+    (event?.currentTarget as HTMLElement | undefined)?.closest('.liquid-add-menu')?.removeAttribute('open');
+    const tank = scene.tank.bounds, nozzle = defaultNozzle(tank), jet = forces.state.jet;
+    if (jet) notify(text(liquidWorkshopCopy.nozzleMoved));
+    forces.startJet({ nozzle: aimNozzle(nozzle, nozzle.baseMetres.map((b, a) => b + [1, 0.25, 0][a]) as unknown as Vec3), rate: jet?.rate ?? 'medium' });
+  };
   const dismissHint = () => { writeHintSeen(); setHintSeen(true); };
 
   useEffect(() => {
@@ -549,7 +564,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
     }
     if (phase === 'end' || phase === 'cancel') { activePointers.current.delete(event.pointerId); pressOrigin.current.delete(event.pointerId); if (!activePointers.current.size) setGesture(null); }
   };
-  const canLift = (gravity === 'earth' || gravity === 'moon') && !scene.gravityFields.some(field => field.enabled && field.affectBodies);
+  const canLift = (gravity === 'earth' || gravity === 'moon') && !scene.gravityFields.some(field => field.enabled && field.affectBodies)
+    && (!visible.includes('forces') || liftMakesSense(forces.state.gravity));
   const selectedIndex = status?.bodies.findIndex(body => body.id === selectedId) ?? -1;
   const selectedName = selectedIndex >= 0 ? bodyName(status!.bodies[selectedIndex], selectedIndex, ui.params.locale.value) : null;
   const gravityCopy = liquidWorkshopCopy[GRAVITY_PRESETS.find(preset => preset.id === gravity)!.copy];
@@ -560,7 +576,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
     ? Math.round(Object.values(status.overflowedLitres).reduce((sum, litres) => sum + litres, 0) * 1000) : null;
   const inkCopy = { cyan: liquidWorkshopCopy.inkCyan, magenta: liquidWorkshopCopy.inkMagenta, yellow: liquidWorkshopCopy.inkYellow } as const;
   const lightCopy = { room: liquidWorkshopCopy.lightRoom, morning: liquidWorkshopCopy.lightMorning, noon: liquidWorkshopCopy.lightNoon, evening: liquidWorkshopCopy.lightEvening } as const;
-  const summary = [`${text(liquidWorkshopCopy.summaryGravity)} : ${text(gravityCopy)}.`,
+  const summary = [visible.includes('forces') ? '' : `${text(liquidWorkshopCopy.summaryGravity)} : ${text(gravityCopy)}.`,
     visible.includes('light') ? `${text(liquidWorkshopCopy.summaryLight)} : ${text(lightCopy[light])}.` : '',
     visible.includes('dive') && underwater ? `${text(liquidWorkshopCopy.summaryUnderwater)}.` : '',
     visible.includes('matter') ? `${text(liquidWorkshopCopy.summaryInk)} : ${text(inkCopy[pigment])}.` : '',
@@ -568,7 +584,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
     overflowedMl !== null ? `${text(liquidWorkshopCopy.overflowed)} : ${overflowedMl} mL.` : '',
     visible.includes('layers') ? `${text(heavyOnTop ? liquidWorkshopCopy.layersHeavyTop : liquidWorkshopCopy.layersHeavyBottom)}.` : '',
     visible.includes('shake') ? `${text(liquidWorkshopCopy.summaryShake)} : ${text(shakeCopy[shake])}.` : '',
-    visible.includes('spin') ? `${text(liquidWorkshopCopy.summarySpin)} : ${text(spinCopy[spin])}.` : ''].filter(Boolean).join(' ');
+    visible.includes('spin') ? `${text(liquidWorkshopCopy.summarySpin)} : ${text(spinCopy[spin])}.` : '', forces.summary].filter(Boolean).join(' ');
   const radioMenu = <Id extends string>(className: string, label: I18n, icon: 'shake' | 'spin' | 'light' | 'material', options: readonly Id[], current: Id, copy: Record<Id, I18n>, choose: (id: Id) => void) =>
     h('details', { class: `liquid-menu ${className}` },
       h('summary', { class: 'liquid-menu-trigger', 'aria-label': text(label) }, h(Icon, { name: icon }), h('span', { class: 'ui-tool-label' }, text(label))),
@@ -622,7 +638,10 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
               title: text(liquidWorkshopCopy.dragHint),
               onPointerDown: (event: PointerEvent) => { if (event.button === 0) press.current = { object, pointerId: event.pointerId, x: event.clientX, y: event.clientY, dragging: false }; },
               onClick: (event: MouseEvent) => { if (press.current?.dragging) return; addObject(object); (event.currentTarget as HTMLElement).closest('details')?.removeAttribute('open'); } },
-            h('span', { class: `liquid-tray-swatch liquid-tray-${object.id}`, 'aria-hidden': true }), text(object.label))))),
+            h('span', { class: `liquid-tray-swatch liquid-tray-${object.id}`, 'aria-hidden': true }), text(object.label))),
+            visible.includes('forces') && h('button', { type: 'button', role: 'menuitem', disabled: !ready, title: text(liquidWorkshopCopy.waterJetHint),
+              onPointerDown: (event: PointerEvent) => { if (event.button === 0) pressNozzle(event); }, onClick: clickNozzle },
+            h('span', { class: 'liquid-tray-swatch liquid-tray-nozzle', 'aria-hidden': true }), text(liquidWorkshopCopy.nozzle)))),
         visible.includes('waves') && h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.waves), title: text(liquidWorkshopCopy.waveHint), disabled: !ready, onClick: makeWave },
           h(Icon, { name: 'waves' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.waves))),
         visible.includes('gravity') && h('details', { class: 'liquid-menu liquid-gravity-menu' },
@@ -631,6 +650,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
             key: preset.id, type: 'button', role: 'menuitemradio', 'aria-checked': preset.id === gravity, disabled: !ready,
             onClick: () => chooseGravity(preset.id),
           }, h('span', { 'aria-hidden': true }, preset.id === gravity ? '✓' : ''), text(liquidWorkshopCopy[preset.copy]))))),
+        visible.includes('forces') && h(ForcesMenu, { forces, onNozzlePress: pressNozzle, onNozzleClick: clickNozzle,
+          spinInBar: visible.includes('spin'), shakeInBar: visible.includes('shake') }),
         visible.includes('shake') && radioMenu('liquid-shake-menu', liquidWorkshopCopy.shake, 'shake', ['off', 'vertical', 'horizontal'] as const, shake, shakeCopy, chooseShake),
         visible.includes('spin') && radioMenu('liquid-spin-menu', liquidWorkshopCopy.spin, 'spin', SPIN_PRESETS.map(preset => preset.id), spin, spinCopy, chooseSpin),
         visible.includes('light') && radioMenu('liquid-light-menu', liquidWorkshopCopy.light, 'light', LIGHT_PRESETS.map(preset => preset.id), light, lightCopy, chooseLight),
@@ -651,8 +672,9 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools }: LiquidWor
         h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.restart), disabled: !runtime, onClick: restart },
           h(Icon, { name: 'restart' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.restart))))),
 
+    forces.nozzleHandle,
     drag && h('div', { class: 'liquid-drag-ghost', 'aria-hidden': true, style: `transform: translate(${drag.x}px, ${drag.y}px)` },
-      h('span', { class: `liquid-tray-swatch liquid-tray-${drag.object.id}` })),
+      h('span', { class: `liquid-tray-swatch liquid-tray-${drag.object === 'nozzle' ? 'nozzle' : drag.object.id}` })),
     runtime && h(Dialog, { open: mobile && selectedId !== null, onClose: () => selectBody(null), title: selectedName ?? text(inspectorCopy.title), sheet: true,
       returnFocus: () => canvas.current },
       mobile && selectedId && h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending, untitled: true, canLift })),

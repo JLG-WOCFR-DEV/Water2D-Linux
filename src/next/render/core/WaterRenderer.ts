@@ -7,6 +7,7 @@ import { invert, multiply, transformPoint, type Mat4, type V3 } from './math';
 import { DEFAULT_SCENE } from './scene/environment';
 import { decodeRgbe, irradianceSh, toRgbaHalf } from './environment/hdr';
 import { loadBakedBodies } from './bodies/visuals';
+import { NOZZLE_GEOMETRY, type NozzleView } from './tap/Nozzle';
 import { loadTapMesh, TAP_VERTEX_FLOATS, type TapMesh, type TapPlacement } from './tap/Tap';
 
 /**
@@ -29,7 +30,7 @@ const TABLE_URL = new URL('./environment/assets/table_albedo.jpg', import.meta.u
 const TABLE_HALF_SIZE: readonly [number, number] = [0.8, 0.45];
 /** Visual choices, uncalibrated: panorama exposure, contact shadow, caustic gain, iso-level of the normalized density. */
 const LOOK = { exposure: 1.0, contactShadow: 0.35, caustic: 0.35, iso: 0.5, sun: [0.15, 0.85, -0.5] as V3 } as const;
-const FRAME_FLOATS = 64 + 25 * 4 + 16 + 4 + 9 * 4;
+const FRAME_FLOATS = 64 + 29 * 4 + 16 + 4 + 9 * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
@@ -81,6 +82,8 @@ export class WaterRenderer {
   sunLight: V3 | null = null;
   /** P8 Colladon: a lit jet (nozzle, initial velocity, radius, light intensity), or none. */
   jet: { nozzleMetres: V3; velocityMPerSecond: V3; radiusMetres: number; intensity: number } | null = null;
+  /** P10: the jet nozzle on a wall, or none. */
+  nozzle: NozzleView | null = null;
   /** P7: the tap on the back rim, or none. */
   tap: TapPlacement | null = null;
   private tapTargets: { width: number; height: number; colour: GPUTexture; depth: GPUTexture; zBuffer: GPUTexture } | null = null;
@@ -200,6 +203,10 @@ export class WaterRenderer {
       this.materials ? [...this.materials.dims, 1] : [1, 1, 1, 0],
       this.jet ? [...this.jet.nozzleMetres, this.jet.radiusMetres] : [0, 0, 0, 0],
       this.jet ? [...this.jet.velocityMPerSecond, this.jet.intensity] : [0, 0, 0, 0],
+      this.nozzle ? [...this.nozzle.baseMetres, NOZZLE_GEOMETRY.radiusMetres] : [0, 0, 0, 0],
+      this.nozzle ? [...this.nozzle.direction, NOZZLE_GEOMETRY.lengthMetres] : [1, 0, 0, 0],
+      this.nozzle ? [...this.nozzle.wallNormal, 1] : [1, 0, 0, 0],
+      [NOZZLE_GEOMETRY.flangeRadiusMetres, NOZZLE_GEOMETRY.flangeMetres, 0, 0],
     ];
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
     const tapAt = 64 + 4 * rows.length, drawTap = this.tap !== null && this.tapMesh.loaded;
