@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revue visuelle — 20 octobre 2026</title>
+<style>
+  :root { color-scheme: light dark; --bg: light-dark(#f4f6f8, #1d2329); --card: light-dark(#fff, #262e36); --text: light-dark(#243038, #eef2f5); --muted: light-dark(#5a6a75, #b6c2cb); --line: light-dark(#cfd7dd, #4a5661); --accent: light-dark(#1f6f8b, #8fd0e6); }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 64px; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; }
+  h1 { font-size: 26px; letter-spacing: -0.02em; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 40px 0 12px; }
+  p { margin: 0 0 10px; } .muted { color: var(--muted); }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin: 12px 0 8px; }
+  figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; background: #000; }
+  figcaption { padding: 10px 12px; font-size: 13px; color: var(--muted); }
+  figcaption b { color: var(--text); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0 16px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ask { background: var(--card); border: 1px solid var(--accent); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .ask h3 { margin: 0 0 6px; font-size: 15px; }
+  ol { padding-left: 20px; } li { margin: 4px 0; }
+  code { font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Revue visuelle — phases 9 et 10</h1>
+  <p class="muted">20 octobre 2026, <code>refonte/v2</code>. Phase 9 (vitesse, Codex) et phase 10 (jouer avec les forces, Opus), fusionnées
+  par Fable. Captures de la simulation réelle sur Apple M4, 65 k particules ; le verdict appartient à l'utilisateur. Mesures et
+  détails dans les journaux <a href="../journal/P9.md">P9</a> et <a href="../journal/P10.md">P10</a>.</p>
+
+  <h2>1 · Jouer avec les forces (phase 10, atelier libre)</h2>
+  <div class="pair">
+    <figure><img src="2026-10-20/5a-panel.jpg" alt=""><figcaption><b>Menu Forces</b> — un interrupteur par force, ses réglages dessous quand elle est active : cadran de gravité et force (Terre, Lune, Nulle, Au centre), rythme et hauteur des vagues, buse et débit du jet. Sur téléphone, le panneau s'étale au-dessus de la barre.</figcaption></figure>
+    <figure><img src="2026-10-20/4-boule.jpg" alt=""><figcaption><b>Boule d'eau</b> (vignette d'atelier, 8 cm d'eau) — gravité nulle et attracteur au centre : l'eau se met en boule de 17 cm, les embruns montent encore « vers le haut » (point connu).</figcaption></figure>
+    <figure><img src="2026-10-20/1f-ball-thrown.jpg" alt=""><figcaption><b>Balle lancée dans la boule</b> (atelier à 18 cm d'eau) — l'amas touche les parois avec cette hauteur d'eau ; la balle en pin y est tirée vers le centre, sa bulle d'objet reste lisible.</figcaption></figure>
+    <figure><img src="2026-10-20/2b-fast-strong.jpg" alt=""><figcaption><b>Machine à vagues</b>, rythme rapide et hauteur forte, 14 s — ballottement sur le troisième mode du bac (secousse latérale, 8 mm) ; le batteur de paroi viendra de Codex.</figcaption></figure>
+    <figure><img src="2026-10-20/3b-nozzle-close-view.jpg" alt=""><figcaption><b>Jet d'eau</b> — buse chromée posée sur la paroi du fond, poignée ronde pour viser ; à 0,05 L/s le jet est un pointillé de gouttes à cette maille (point connu).</figcaption></figure>
+  </div>
+  <div class="pair" id="ateliers">
+    <figure><img src="2026-10-20/vignette-boule.jpg" alt=""><figcaption><b>Vignette « Boule d'eau »</b>, 6 s — l'eau se rassemble au centre, embruns au plafond.</figcaption></figure>
+    <figure><img src="2026-10-20/vignette-vagues.jpg" alt=""><figcaption><b>Vignette « Machine à vagues »</b>, 8 s — ballottement réglé sur le premier mode.</figcaption></figure>
+    <figure><img src="2026-10-20/vignette-jet.jpg" alt=""><figcaption><b>Vignette « Jet libre »</b>, 4 s — buse sur la paroi du fond, jet en arc dans le bassin.</figcaption></figure>
+  </div>
+
+  <h2>2 · Vitesse (phase 9, Codex)</h2>
+  <table>
+    <tr><th>Mesure (GPU libre, M4)</th><th class="num">Avant</th><th class="num">Après</th></tr>
+    <tr><td>Solveur, ms par quantum, Vagues agitée, 65 k</td><td class="num">4,22</td><td class="num">3,94 (−5,8 %)</td></tr>
+    <tr><td>Solveur, ms par quantum, Vagues agitée, 262 k</td><td class="num">11,13</td><td class="num">10,64</td></tr>
+    <tr><td>Temps réel à 262 k agité (cible ≥ 0,9)</td><td class="num">×0,442</td><td class="num"><b>×0,465</b>, 13,6 i/s : cible non atteinte</td></tr>
+    <tr><td>Passes par quantum / copies</td><td class="num">4 / 1</td><td class="num">2 / 0</td></tr>
+    <tr><td>Tampon particulaire</td><td class="num">80 octets</td><td class="num">64 + 16 octets f32 (le f16 à 48 octets refusé : Seau 5,8 %, Eurêka +10,6 %)</td></tr>
+    <tr><td>Seize scénarios de référence, rembobinage</td><td class="num">—</td><td class="num">identiques, rembobinage exact</td></tr>
+  </table>
+  <p class="muted">La bande étroite (Ferstl 2016) a été prototypée puis refusée physiquement (dérive de volume, périodes fausses de 34 à 41 %) ; elle reste dans le code, désactivée par défaut, derrière <code>?band=1</code> en développement.</p>
+
+  <h2>3 · Points connus</h2>
+  <ul>
+    <li>La cible de vitesse à 262 k n'est pas atteinte : le palier par défaut reste 65 k. Les deux pistes restantes (transport conservatif en bande étroite, encodage plus précis de C) sont décrites dans P9.</li>
+    <li>Boule d'eau : dans l'atelier à 18 cm d'eau, l'amas touche les parois ; la vignette « Boule d'eau » part de 8 cm. En gravité nulle, les embruns et bulles visuels montent encore vers le haut.</li>
+    <li>Jet : un seul émetteur à la fois (poser une seconde buse remplace la première) ; filet de gouttes plutôt que jet continu à cette maille. Machine à vagues par secousse du bac, pas encore par batteur.</li>
+    <li>Parcours vérifié à la souris et à 375 px dans le navigateur ; pas d'essai sur un vrai téléphone.</li>
+  </ul>
+
+  <div class="ask">
+    <h3>Ce qui est demandé</h3>
+    <ol>
+      <li>Le menu Forces : les trois réglages (cadran, crans de vagues, buse à viser) sont-ils compréhensibles sans notice ?</li>
+      <li>La boule d'eau : préférer la vignette à 8 cm, ou garder l'atelier à 18 cm avec un amas qui touche les parois ?</li>
+      <li>Vitesse : continuer la phase 9 (bande étroite conservative, 48 octets) ou laisser 262 k à ×0,47 et passer au batteur et aux émetteurs multiples ?</li>
+    </ol>
+  </div>
+</main>
+</body>
+</html>
