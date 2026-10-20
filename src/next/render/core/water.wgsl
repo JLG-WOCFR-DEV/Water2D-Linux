@@ -35,11 +35,13 @@ struct Frame {
   dyeOrigin: vec4f,   // P6: solver dye volume (CMY + salt fractions): SI origin xyz, cell size (m)
   dyeDims: vec4f,     // cells per axis, w = 1 when the volume carries pigment or salt (0: water alone)
   materialDims: vec4f, // P7: solver material volume (R oil, G honey, B salt fractions), cells per axis; w = 1 when present
-  jetNozzle: vec4f,   // P8 Colladon: nozzle position (tank frame, m), jet radius (m); w = 0 when there is no lit jet
-  jetVelocity: vec4f, // initial jet velocity (m/s), light intensity carried by the jet
-  nozzleBase: vec4f,  // P10 jet nozzle: where it meets the wall (tank frame, m), tube radius (m)
-  nozzleAxis: vec4f,  // unit direction of the tube (and of the jet), tube length (m)
-  nozzleWall: vec4f,  // inward normal of its wall; w = 1 when a nozzle is drawn
+  jetCounts: vec4f,   // P10: lit jets, drawn nozzles (MAX_JETS each at most)
+  // P8 Colladon, P10 nozzles: per lit jet i, [2i] nozzle position (tank frame, m) and jet radius (m), [2i + 1] initial
+  // velocity (m/s) and the light intensity carried by the jet.
+  jets: array<vec4f, 8>,
+  // P10 nozzles: per nozzle i, [3i] where it meets the wall (tank frame, m) and tube radius (m), [3i + 1] unit direction
+  // of the tube (and of the jet) and tube length (m), [3i + 2] inward normal of its wall.
+  nozzles: array<vec4f, 12>,
   nozzleFlange: vec4f, // flange radius, flange thickness (m)
   waveMaker: vec4f,   // P10 piston: wet face offset from tank.min.x (m), plate thickness towards the wall (m), z = 1 when present
   tapModel: mat4x4f,  // P7: model → tank frame of the tap mesh (identity when no tap is placed)
@@ -300,10 +302,17 @@ fn cylinderHit(origin: vec3f, direction: vec3f, base: vec3f, axis: vec3f, len: f
   }
   return best;
 }
+const MAX_JETS = 4u; // WaterRenderer.MAX_JETS
+fn nozzleCount() -> u32 { return min(u32(F.jetCounts.y), MAX_JETS); }
+fn jetCount() -> u32 { return min(u32(F.jetCounts.x), MAX_JETS); }
 fn nozzleHit(origin: vec3f, direction: vec3f) -> f32 {
-  if (F.nozzleWall.w < 0.5) { return 1e9; }
-  let tube = cylinderHit(origin, direction, F.nozzleBase.xyz, F.nozzleAxis.xyz, F.nozzleAxis.w, F.nozzleBase.w);
-  return min(tube, cylinderHit(origin, direction, F.nozzleBase.xyz, F.nozzleWall.xyz, F.nozzleFlange.y, F.nozzleFlange.x));
+  var best = 1e9;
+  for (var i = 0u; i < nozzleCount(); i++) {
+    let base = F.nozzles[3u * i]; let axis = F.nozzles[3u * i + 1u]; let wall = F.nozzles[3u * i + 2u];
+    best = min(best, cylinderHit(origin, direction, base.xyz, axis.xyz, axis.w, base.w));
+    best = min(best, cylinderHit(origin, direction, base.xyz, wall.xyz, F.nozzleFlange.y, F.nozzleFlange.x));
+  }
+  return best;
 }
 // Signed distance and outward normal of a capped cylinder at p (x: distance, yzw: normal).
 fn cylinderSurface(p: vec3f, base: vec3f, axis: vec3f, len: f32, radius: f32) -> vec4f {
@@ -313,9 +322,15 @@ fn cylinderSurface(p: vec3f, base: vec3f, axis: vec3f, len: f32, radius: f32) ->
   return vec4f(cap, select(-axis, axis, h > 0.5 * len));
 }
 fn shadeNozzle(p: vec3f, direction: vec3f) -> vec3f {
-  let tube = cylinderSurface(p, F.nozzleBase.xyz, F.nozzleAxis.xyz, F.nozzleAxis.w, F.nozzleBase.w);
-  let flange = cylinderSurface(p, F.nozzleBase.xyz, F.nozzleWall.xyz, F.nozzleFlange.y, F.nozzleFlange.x);
-  let n = select(flange.yzw, tube.yzw, abs(tube.x) < abs(flange.x));
+  // The surface the point lies on: the closest tube or flange of the drawn nozzles.
+  var n = vec3f(0.0, 1.0, 0.0); var nearest = 1e9;
+  for (var i = 0u; i < nozzleCount(); i++) {
+    let base = F.nozzles[3u * i]; let axis = F.nozzles[3u * i + 1u]; let wall = F.nozzles[3u * i + 2u];
+    let tube = cylinderSurface(p, base.xyz, axis.xyz, axis.w, base.w);
+    let flange = cylinderSurface(p, base.xyz, wall.xyz, F.nozzleFlange.y, F.nozzleFlange.x);
+    if (abs(tube.x) < nearest) { nearest = abs(tube.x); n = tube.yzw; }
+    if (abs(flange.x) < nearest) { nearest = abs(flange.x); n = flange.yzw; }
+  }
   // Polished chrome, as the tap (tapFs): metallic, reflection mixed with the irradiance by the roughness.
   let chrome = vec3f(0.92, 0.92, 0.94); let roughness = 0.18;
   let fresnel = chrome + (1.0 - chrome) * pow(1.0 - clamp(dot(n, -direction), 0.0, 1.0), 5.0);
@@ -563,9 +578,9 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
     if (inWater) {
       let transmission = select(exp(-F.absorb.rgb * travelled), exp(-opticalDepth(origin, direction, travelled)), F.dyeDims.w > 0.5 || F.materialDims.w > 0.5);
       colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g);
-      if (F.jetNozzle.w > 0.0) { colour += throughput * jetLight(origin, direction, travelled); }
+      if (jetCount() > 0u) { colour += throughput * jetLight(origin, direction, travelled); }
       throughput *= transmission;
-    } else if (F.jetNozzle.w > 0.0) { colour += throughput * jetThread(origin, direction, travelled); }
+    } else if (jetCount() > 0u) { colour += throughput * jetThreads(origin, direction, travelled); }
     if (t >= 0.0) {
       let p = origin + direction * t;
       let outward = waterNormal(p);
@@ -602,15 +617,47 @@ fn n1Of(inWater: bool) -> f32 { return select(1.0, WATER_IOR, inWater); }
 // In-scattered glow of the guided light along a water segment (eight samples; the jet is thin, the segment short).
 fn jetLight(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
   var glow = 0.0;
-  for (var i = 0u; i < 8u; i++) { glow += jetGlow(origin + direction * (f32(i) + 0.5) / 8.0 * travelled); }
+  for (var j = 0u; j < jetCount(); j++) {
+    if (!jetNear(j, origin, direction, travelled)) { continue; }
+    for (var i = 0u; i < 8u; i++) { glow += jetGlowOf(j, origin + direction * (f32(i) + 0.5) / 8.0 * travelled); }
+  }
   return vec3f(1.0, 0.95, 0.8) * glow * travelled / 8.0 * 60.0;
+}
+// P10: several jets at once. Their arcs are searched on flight times up to JET_FLIGHT_SECONDS; a segment far from the
+// box of an arc (enlarged by three jet radii) skips that jet, so four jets cost little more than one where they are not.
+const JET_FLIGHT_SECONDS = 1.2;
+fn jetBoxLo(j: u32) -> vec3f {
+  let n = F.jets[2u * j].xyz; let v = F.jets[2u * j + 1u].xyz; let g = F.gravity.xyz; let T = JET_FLIGHT_SECONDS;
+  let end = n + v * T + 0.5 * g * T * T;
+  // Per axis, the arc's extreme lies at an end or at its vertex t = -v / g, when that falls inside the flight.
+  let tv = clamp(select(vec3f(0.0), -v / select(g, vec3f(1.0), abs(g) <= vec3f(1e-6)), abs(g) > vec3f(1e-6)), vec3f(0.0), vec3f(T));
+  let vertex = n + v * tv + 0.5 * g * tv * tv;
+  return max(min(min(n, end), vertex), F.tankMin.xyz) - vec3f(3.0 * F.jets[2u * j].w);
+}
+fn jetBoxHi(j: u32) -> vec3f {
+  let n = F.jets[2u * j].xyz; let v = F.jets[2u * j + 1u].xyz; let g = F.gravity.xyz; let T = JET_FLIGHT_SECONDS;
+  let end = n + v * T + 0.5 * g * T * T;
+  let tv = clamp(select(vec3f(0.0), -v / select(g, vec3f(1.0), abs(g) <= vec3f(1e-6)), abs(g) > vec3f(1e-6)), vec3f(0.0), vec3f(T));
+  let vertex = n + v * tv + 0.5 * g * tv * tv;
+  return min(max(max(n, end), vertex), F.tankMax.xyz) + vec3f(3.0 * F.jets[2u * j].w);
+}
+fn jetNear(j: u32, origin: vec3f, direction: vec3f, travelled: f32) -> bool {
+  let span = boxHit(origin, direction, jetBoxLo(j), jetBoxHi(j));
+  return span.y >= max(span.x, 0.0) && span.x <= travelled;
+}
+fn jetThreads(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
+  var colour = vec3f(0.0);
+  for (var j = 0u; j < jetCount(); j++) {
+    if (jetNear(j, origin, direction, travelled)) { colour += jetThread(j, origin, direction, travelled); }
+  }
+  return colour;
 }
 
 // The jet in the air is thinner than the density volume resolves (about two cells): the lit thread is drawn from the
 // parabola itself. Nearest approach between the ray's air span and the parabola (sampled on the flight time, then
 // refined), so a thin bright arc never falls between ray samples. The glow leaks along the arc as in jetGlow.
-fn jetThread(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
-  let v = F.jetVelocity.xyz; let g = F.gravity.xyz; let n = F.jetNozzle.xyz; let r = F.jetNozzle.w;
+fn jetThread(j: u32, origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
+  let v = F.jets[2u * j + 1u].xyz; let g = F.gravity.xyz; let n = F.jets[2u * j].xyz; let r = F.jets[2u * j].w;
   var best = 1e9; var bestT = 0.0;
   for (var i = 0u; i <= 24u; i++) {
     let t = f32(i) * 0.05;
@@ -633,7 +680,7 @@ fn jetThread(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
   let water = min(1.0, density(q) / F.volumeDims.w); // only where the jet's water has arrived
   let core = 1.0 - smoothstep(0.4 * r, 1.0 * r, d);   // the water thread, lit from inside
   let halo = 1.0 - smoothstep(r, 3.0 * r, d);          // light leaking at the thread's breaks
-  return vec3f(1.0, 0.9, 0.7) * (core * 0.9 + halo * 0.05) * water * exp(-t * 1.5) * F.jetVelocity.w;
+  return vec3f(1.0, 0.9, 0.7) * (core * 0.9 + halo * 0.05) * water * exp(-t * 1.5) * F.jets[2u * j + 1u].w;
 }
 
 // P6 ink: subtractive pigments. Absorption per metre at full concentration (visual choice, no measured ink): each
@@ -658,8 +705,15 @@ fn materialsAt(p: vec3f) -> vec4f {
 // arc (the glow fades as the beam leaks at the jet's breaks). The nearest parabola point is found by a short search on the
 // flight time t: p(t) = nozzle + v t + g t² / 2.
 fn jetGlow(p: vec3f) -> f32 {
-  if (F.jetNozzle.w <= 0.0) { return 0.0; }
-  let v = F.jetVelocity.xyz; let g = F.gravity.xyz; let n = F.jetNozzle.xyz; let r = F.jetNozzle.w;
+  var glow = 0.0;
+  for (var j = 0u; j < jetCount(); j++) {
+    if (all(p >= jetBoxLo(j)) && all(p <= jetBoxHi(j))) { glow += jetGlowOf(j, p); }
+  }
+  return glow;
+}
+fn jetGlowOf(j: u32, p: vec3f) -> f32 {
+  let v = F.jets[2u * j + 1u].xyz; let g = F.gravity.xyz; let n = F.jets[2u * j].xyz; let r = F.jets[2u * j].w;
+  if (r <= 0.0) { return 0.0; }
   var best = 1e9; var bestT = 0.0;
   for (var i = 0u; i <= 24u; i++) {
     let t = f32(i) * 0.05;
@@ -677,7 +731,7 @@ fn jetGlow(p: vec3f) -> f32 {
   let t = 0.5 * (lo + hi);
   let d = distance(p, n + v * t + 0.5 * g * t * t);
   let inside = 1.0 - smoothstep(0.6 * r, 1.4 * r, d);
-  return inside * exp(-t * 1.5) * F.jetVelocity.w;
+  return inside * exp(-t * 1.5) * F.jets[2u * j + 1u].w;
 }
 // Optical depth of a water segment: water absorption plus the pigments and liquids met along it (midpoint samples,
 // one per cell).
@@ -923,7 +977,7 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   let reflection = environmentRadiance(reflect(incident, normal));
   let highlight = pow(max(dot(reflect(incident, normal), lightDirection()), 0.0), 60.0) * 3.0;
   var colour = reflection + vec3f(highlight);
-  if (kind == 3.0 && F.jetNozzle.w > 0.0) { colour += vec3f(1.0, 0.95, 0.8) * jetGlow(in.world) * 2.0; }
+  if (kind == 3.0 && jetCount() > 0u) { colour += vec3f(1.0, 0.95, 0.8) * jetGlow(in.world) * 2.0; }
   var alpha = in.style.y * clamp(1.6 * fresnel + 0.12 + highlight, 0.0, 0.95);
   if (kind == 2.0) { alpha = in.style.y * smoothstep(0.45, 0.95, r2) * 0.8; colour = vec3f(1.0) * diffuseLight(upAxis()) * 1.3; }
   return vec4f(colour, alpha);

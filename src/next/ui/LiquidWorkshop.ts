@@ -19,7 +19,7 @@ import { Dialog } from './overlays';
 import { Icon } from './primitives';
 import { TRAY_OBJECTS, type TrayObject } from './objectTray';
 import { pinchStep } from './workshopGestures';
-import { aimNozzle, defaultNozzle, liftMakesSense, sloshFrequencyHz, waveFrequencyHz, type WorkshopPreset } from './forces';
+import { liftMakesSense, sloshFrequencyHz, waveFrequencyHz, type WorkshopPreset } from './forces';
 import { ForcesMenu, useForces } from './ForcesMenu';
 import type { Vec2, Vec3 } from '../contracts/common';
 import { notify, say, ui } from './state';
@@ -247,6 +247,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   const pressOrigin = useRef(new Map<number, Vec2>());
   const touches = useRef(new Map<number, Vec2>());
   const pinch = useRef<[Vec2, Vec2] | null>(null);
+  /** P10: the pointer moving the « Au centre » attractor, if any (one at a time). */
+  const attracting = useRef<number | null>(null);
   const [runtime, setRuntime] = useState<LiquidRuntime | null>(null);
   const [status, setStatus] = useState<LiquidStatus | null>(null);
   const pourId = status?.pour?.activeEmitterId ?? null;
@@ -458,13 +460,12 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
   }, [scene]);
   const pressNozzle = (event: PointerEvent) => { press.current = { object: 'nozzle', pointerId: event.pointerId, x: event.clientX, y: event.clientY, dragging: false }; };
-  /** A click on the nozzle (no drag) puts it on the left wall, aimed across and a little up; a second one moves it. */
+  /** A click on the nozzle (no drag) puts one more on the next free wall (left, right, back, front), aimed across and a
+   * little up; four at most. */
   const clickNozzle = (event?: MouseEvent) => {
     if (press.current?.dragging) return;
     (event?.currentTarget as HTMLElement | undefined)?.closest('.liquid-add-menu')?.removeAttribute('open');
-    const tank = scene.tank.bounds, nozzle = defaultNozzle(tank), jet = forces.state.jet;
-    if (jet) notify(text(liquidWorkshopCopy.nozzleMoved));
-    forces.startJet({ nozzle: aimNozzle(nozzle, nozzle.baseMetres.map((b, a) => b + [1, 0.25, 0][a]) as unknown as Vec3), rate: jet?.rate ?? 'medium' });
+    forces.addDefaultNozzle();
   };
   const dismissHint = () => { writeHintSeen(); setHintSeen(true); };
 
@@ -524,9 +525,10 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
       else if (phase === 'move' && touches.current.has(event.pointerId)) touches.current.set(event.pointerId, [event.clientX, event.clientY]);
       const fingers = [...touches.current.values()];
       if (phase === 'start' && fingers.length === 2) {
-        // A second finger turns the touch into a pinch: the first finger's stir or grab ends here.
+        // A second finger turns the touch into a pinch: the first finger's stir, grab or attractor drag ends here.
         for (const [id, tool] of activePointers.current) instance.pointer({ ...translated, pointerId: id, phase: 'cancel' }, tool);
         activePointers.current.clear();
+        if (attracting.current !== null) { forcesRef.current.dragAttractor(translated.canvasCssPixels, 'cancel'); attracting.current = null; }
         pinch.current = [fingers[0], fingers[1]]; pinchPointer(pinch.current, 'start'); setGesture('orbit');
         canvas.current?.setPointerCapture(event.pointerId);
         return;
@@ -543,10 +545,23 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
       }
       if (phase === 'end' || phase === 'cancel') touches.current.delete(event.pointerId);
     }
+    // P10 « Au centre »: a drag in the tank moves the attractor's centre instead of stirring the water.
+    if (attracting.current === event.pointerId) {
+      forcesRef.current.dragAttractor(translated.canvasCssPixels, phase);
+      if (phase === 'end' || phase === 'cancel') { attracting.current = null; pressOrigin.current.delete(event.pointerId); setGesture(null); }
+      return;
+    }
     let pointerTool = activePointers.current.get(event.pointerId);
     if (phase === 'start') {
       pressOrigin.current.set(event.pointerId, [event.clientX, event.clientY]);
       pointerTool = instance.gestureAt(translated.canvasCssPixels, event.button, event.shiftKey);
+      if (pointerTool === 'stir' && forcesRef.current.attractorActive && attracting.current === null) {
+        attracting.current = event.pointerId;
+        forcesRef.current.dragAttractor(translated.canvasCssPixels, 'start');
+        canvas.current?.setPointerCapture(event.pointerId);
+        setGesture('stir');
+        return;
+      }
       if (pointerTool === 'grab') selectBody(instance.bodyAt(translated.canvasCssPixels));
       activePointers.current.set(event.pointerId, pointerTool);
       canvas.current?.setPointerCapture(event.pointerId);
@@ -604,6 +619,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
       onContextMenu: (event: MouseEvent) => event.preventDefault(),
       onWheel: (event: WheelEvent) => { if (!ready) return; event.preventDefault(); runtimeRef.current?.zoom(Math.exp(Math.max(-700, Math.min(700, event.deltaY)) * 0.001)); },
     }),
+    forces.attractorMark,
     h('p', { id: 'liquid-summary', class: 'ui-sr-only' }, summary),
     h('p', { id: 'liquid-help', class: 'ui-sr-only' }, text(liquidWorkshopCopy.gestureHint)),
     h('p', { id: 'liquid-keyboard-help', class: 'ui-sr-only' }, text(liquidWorkshopCopy.keyboardHint)),
@@ -672,7 +688,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
         h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.restart), disabled: !runtime, onClick: restart },
           h(Icon, { name: 'restart' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.restart))))),
 
-    forces.nozzleHandle,
+    forces.overlays,
     drag && h('div', { class: 'liquid-drag-ghost', 'aria-hidden': true, style: `transform: translate(${drag.x}px, ${drag.y}px)` },
       h('span', { class: `liquid-tray-swatch liquid-tray-${drag.object === 'nozzle' ? 'nozzle' : drag.object.id}` })),
     runtime && h(Dialog, { open: mobile && selectedId !== null, onClose: () => selectBody(null), title: selectedName ?? text(inspectorCopy.title), sheet: true,

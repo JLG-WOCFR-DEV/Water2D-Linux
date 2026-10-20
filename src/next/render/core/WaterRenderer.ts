@@ -30,7 +30,9 @@ const TABLE_URL = new URL('./environment/assets/table_albedo.jpg', import.meta.u
 const TABLE_HALF_SIZE: readonly [number, number] = [0.8, 0.45];
 /** Visual choices, uncalibrated: panorama exposure, contact shadow, caustic gain, iso-level of the normalized density. */
 const LOOK = { exposure: 1.0, contactShadow: 0.35, caustic: 0.35, iso: 0.5, sun: [0.15, 0.85, -0.5] as V3 } as const;
-const FRAME_FLOATS = 64 + 30 * 4 + 16 + 4 + 9 * 4;
+/** P10: nozzles drawn and jets lit at once (the solver's four emitters, water.wgsl MAX_JETS). */
+export const MAX_JETS = 4;
+const FRAME_FLOATS = 64 + (26 + 5 * MAX_JETS) * 4 + 16 + 4 + 9 * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
@@ -80,10 +82,10 @@ export class WaterRenderer {
   tankMotion: { offsetMetres: V3; angleRadians: number } = { offsetMetres: [0, 0, 0], angleRadians: 0 };
   /** P6: a movable sun (linear colour × intensity) on top of the panorama; null keeps the panorama's light alone. */
   sunLight: V3 | null = null;
-  /** P8 Colladon: a lit jet (nozzle, initial velocity, radius, light intensity), or none. */
-  jet: { nozzleMetres: V3; velocityMPerSecond: V3; radiusMetres: number; intensity: number } | null = null;
-  /** P10: the jet nozzle on a wall, or none. */
-  nozzle: NozzleView | null = null;
+  /** P8 Colladon, P10 nozzles: lit jets (nozzle, initial velocity, radius, light intensity), MAX_JETS at most. */
+  jets: readonly { nozzleMetres: V3; velocityMPerSecond: V3; radiusMetres: number; intensity: number }[] = [];
+  /** P10: the jet nozzles on the walls, MAX_JETS at most. */
+  nozzles: readonly NozzleView[] = [];
   /** P10: the wave-maker piston (wet face offset from tank.min.x, plate thickness towards the wall), or none. */
   waveMaker: { positionMetres: number; thicknessMetres: number } | null = null;
   /** P7: the tap on the back rim, or none. */
@@ -176,7 +178,7 @@ export class WaterRenderer {
     const data = new Float32Array(FRAME_FLOATS), look = WATER_LOOKS[this.look], sun = Math.hypot(...this.sun);
     // The camera carries the inverse tank motion: view·M, M = tank frame → room.
     const toRoom = tankToRoom(tank, this.tankMotion), view = multiply(camera.view, toRoom), eye = transformPoint(invert(toRoom), camera.eye);
-    const proj = new Float32Array(camera.proj);
+    const proj = new Float32Array(camera.proj), jets = this.jets, nozzles = this.nozzles;
     if (jitter) { proj[8] += jitter[0] * 2 / width; proj[9] += jitter[1] * 2 / height; } // sub-pixel offset of the projection centre
     data.set(view, 0); data.set(proj, 16); data.set(invert(view), 32); data.set(invert(proj), 48);
     const rows: number[][] = [
@@ -203,11 +205,10 @@ export class WaterRenderer {
       (this.dye ?? this.materials) ? [...(this.dye ?? this.materials)!.originMetres, (this.dye ?? this.materials)!.dxMetres] : [0, 0, 0, 1],
       this.dye ? [...this.dye.dims, 1] : [1, 1, 1, 0],
       this.materials ? [...this.materials.dims, 1] : [1, 1, 1, 0],
-      this.jet ? [...this.jet.nozzleMetres, this.jet.radiusMetres] : [0, 0, 0, 0],
-      this.jet ? [...this.jet.velocityMPerSecond, this.jet.intensity] : [0, 0, 0, 0],
-      this.nozzle ? [...this.nozzle.baseMetres, NOZZLE_GEOMETRY.radiusMetres] : [0, 0, 0, 0],
-      this.nozzle ? [...this.nozzle.direction, NOZZLE_GEOMETRY.lengthMetres] : [1, 0, 0, 0],
-      this.nozzle ? [...this.nozzle.wallNormal, 1] : [1, 0, 0, 0],
+      [Math.min(jets.length, MAX_JETS), Math.min(nozzles.length, MAX_JETS), 0, 0],
+      ...Array.from({ length: MAX_JETS }, (_, i) => jets[i] ? [[...jets[i].nozzleMetres, jets[i].radiusMetres], [...jets[i].velocityMPerSecond, jets[i].intensity]] : [[0, 0, 0, 0], [0, 0, 0, 0]]).flat(),
+      ...Array.from({ length: MAX_JETS }, (_, i) => nozzles[i] ? [[...nozzles[i].baseMetres, NOZZLE_GEOMETRY.radiusMetres], [...nozzles[i].direction, NOZZLE_GEOMETRY.lengthMetres],
+        [...nozzles[i].wallNormal, 1]] : [[0, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]]).flat(),
       [NOZZLE_GEOMETRY.flangeRadiusMetres, NOZZLE_GEOMETRY.flangeMetres, 0, 0],
       this.waveMaker ? [this.waveMaker.positionMetres, this.waveMaker.thicknessMetres, 1, 0] : [0, 0, 0, 0],
     ];

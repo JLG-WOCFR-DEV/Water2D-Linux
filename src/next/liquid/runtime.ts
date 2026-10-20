@@ -4,7 +4,7 @@ import type { ToolPointerEvent } from '../contracts/tools';
 import type { GravityField, SceneDoc4 } from '../scene-v2/types';
 import { OrbitCamera, invert, multiply, projectToCss, transformPoint, type Mat4, type V3 } from '../render/core/math';
 import { apparentCss } from './apparentPosition';
-import { WaterRenderer, tankToRoom, type WaterLook } from '../render/core/WaterRenderer';
+import { MAX_JETS, WaterRenderer, tankToRoom, type WaterLook } from '../render/core/WaterRenderer';
 import { tapPlacement } from '../render/core/tap/Tap';
 import {
   DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, checkFields, checkLight, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
@@ -28,6 +28,9 @@ export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies',
 const BODY_POLL_MS = 120;
 /** Water refractive index of the renderer (water.wgsl WATER_IOR), for anchoring on submerged objects. */
 const WATER_IOR = 1.333;
+/** The P7 tap's exit velocity, straight down after a one-centimetre fall (`jetDescriptor`, materials.ts): sqrt(2 g h). */
+const TAP_FALL_M_PER_S = Math.sqrt(2 * 9.81 * 0.01);
+const isTapFall = (v: readonly number[]) => v[0] === 0 && v[2] === 0 && Math.abs(v[1] + TAP_FALL_M_PER_S) < 1e-12;
 const bodyId = (slot: number) => `body-${slot}`;
 const slotOf = (id: string) => /^body-(\d+)$/.test(id) ? Number(id.slice(5)) : -1;
 /** Display may fall behind: at most this many quanta per frame, the rest of the debt is dropped (slow motion, same physics). */
@@ -151,7 +154,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (new URLSearchParams(location.search).get('taa') === '0') renderer.taa = false; // G7 comparison switch
       if (this.lightSpec !== DEFAULT_LIGHT) applyLight(renderer, this.lightSpec);
       if (this.tapFraction !== null) this.setTap(this.tapFraction);
-      renderer.nozzle = this.nozzle;
+      renderer.nozzles = this.nozzles;
       this.setProgress({ stage: 'first-frame', fraction: 0.75 });
       this.renderFrame(0);
       await device.queue.onSubmittedWorkDone();
@@ -186,7 +189,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.tankMotion = this.tankMotion(); // P4: the tank moves in the room; the scene is drawn in its frame
     renderer.dye = sim.dyeActive ? sim.dyeView() : null; // P6: pigments and salt tint the water
     renderer.materials = sim.materialsActive ? sim.materialView() : null; // P7: oil and honey
-    renderer.jet = this.litJet(); // P8: light guided in the Colladon jet
+    renderer.jets = this.litJets(); // P8: light guided in the Colladon jet; P10: in every nozzle's jet
     renderer.waveMaker = sim.waveMaker(); // P10: the piston plate follows the solver's prescribed motion
     renderer.render(encoder, context.getCurrentTexture().createView(), width, height, sim.particleView(),
       { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 }, this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(),
@@ -386,9 +389,14 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const d = right.map((v, i) => v - left[i]), length = Math.hypot(...d);
     return (length > 1e-9 ? d.map(v => v / length) : [1, 0, 0]) as unknown as Vec3;
   }
-  /** P10: draws a chrome nozzle on a wall (tank frame), or none; presentation only, the jet itself is `pour`. */
-  setNozzle(nozzle: WaterRenderer['nozzle']): void { this.nozzle = nozzle; if (this.renderer) this.renderer.nozzle = nozzle; }
-  private nozzle: WaterRenderer['nozzle'] = null;
+  /** P10: draws chrome nozzles on the walls (tank frame), four at most; presentation only, the jets themselves are `pour`. */
+  setNozzles(nozzles: WaterRenderer['nozzles']): void { this.nozzles = nozzles.slice(0, MAX_JETS); if (this.renderer) this.renderer.nozzles = this.nozzles; }
+  private nozzles: WaterRenderer['nozzles'] = [];
+  /** P10: centre of a gravity field in force (tank frame), or null; the interface marks the attractor it moves. */
+  fieldCentre(id: string): Vec3 | null {
+    const field = this.fields.find(item => item.id === id && item.enabled);
+    return field ? [...field.centerMetres] as unknown as Vec3 : null;
+  }
 
   /** Latest completed height read-back; at most one read in flight. A sky/outside click remains a miss. */
   pickWorld(css: Vec2): Vec3 | null {
@@ -458,12 +466,12 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.camera.dive(on ? [(tank.min[0] + tank.max[0]) / 2, tank.min[1] + 0.45 * (level - tank.min[1]), (tank.min[2] + tank.max[2]) / 2] : null, tank.min[1] + 0.012);
   }
   get underwater(): boolean { return this.camera.underwater; }
-  /** P8 Colladon: the solver's directed nozzle as the renderer's lit jet (tank frame). The lamp sits behind the nozzle,
-   * so the glow does not follow the sun: the room preset keeps it, which is the experiment. */
-  private litJet(): WaterRenderer['jet'] {
-    const jet = this.sim?.jet();
-    if (!jet?.active) return null;
-    return { nozzleMetres: [...jet.positionMetres] as V3, velocityMPerSecond: [...jet.velocityMPerSecond] as V3, radiusMetres: jet.radiusMetres, intensity: 1 };
+  /** P8 Colladon, P10 nozzles: the solver's active directed jets (`jets()`, API 9) as the renderer's lit jets (tank frame).
+   * The lamp sits behind each nozzle, so the glow does not follow the sun: the room preset keeps it, which is the
+   * experiment. A tap is not lit: its descriptor carries the P7 one-centimetre fall straight down (`jetDescriptor`). */
+  private litJets(): WaterRenderer['jets'] {
+    return (this.sim?.jets() ?? []).filter(jet => jet.active && !isTapFall(jet.velocityMPerSecond)).slice(0, MAX_JETS)
+      .map(jet => ({ nozzleMetres: [...jet.positionMetres] as V3, velocityMPerSecond: [...jet.velocityMPerSecond] as V3, radiusMetres: jet.radiusMetres, intensity: 1 }));
   }
   /** P7: places the tap on the back rim at a fraction of the width, or removes it; presentation only until `pour`. */
   setTap(fraction: number | null): void {
@@ -493,7 +501,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       const encoder = device.createCommandEncoder({ label: 'liquid PNG, no simulation step' });
       renderer.stepSeconds = 0; // a capture never advances the splashes
       renderer.tankMotion = this.tankMotion(); renderer.dye = sim.dyeActive ? sim.dyeView() : null; renderer.materials = sim.materialsActive ? sim.materialView() : null;
-      renderer.jet = this.litJet(); renderer.waveMaker = sim.waveMaker();
+      renderer.jets = this.litJets(); renderer.waveMaker = sim.waveMaker();
       renderer.render(encoder, texture.createView(), width, height, sim.particleView(), { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 },
         this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(), sim.surfaceView(), this.renderGravity, 'rgba8unorm');
       encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: layout.bytesPerRow }, [width, height]);

@@ -6,7 +6,7 @@ import type { SceneDoc4 } from '../scene-v2/types';
 
 /**
  * P10 « Forces » menu of the free workshop: pure models from the controls (dial, steps, nozzle) to the runtime's
- * existing commands (setGravity, setFields, setShake, pour). Nothing here steps the simulation or reads a clock.
+ * existing commands (setGravity, setFields, moveField, setShake, setWaveMaker, pour, stopPour). Nothing here steps the simulation or reads a clock.
  */
 
 /** Linear water waves, f = sqrt(g k tanh(k h)) / 2π (MIT OCW, Hydrodynamics, 2005; moved here from LiquidWorkshop, P4). */
@@ -72,9 +72,10 @@ export function dialDirection(angleDeg: number): DialDirection {
 }
 /** « Au centre »: an attractor at the tank centre reaching half the tank, 9.81 m/s² at most; the runtime softens it
  * over min(3 cm, range) (`setFields`). */
+export const CENTRE_FIELD_ID = 'centre';
 export function centreField(tank: Aabb): FieldSpec {
   const extent = Math.max(...[0, 1, 2].map(a => tank.max[a] - tank.min[a])), limits = LIQUID_LIMITS.fields.rangeMetres;
-  return { id: 'centre', kind: 'attractor', centerMetres: [0, 1, 2].map(a => (tank.min[a] + tank.max[a]) / 2) as unknown as Vec3,
+  return { id: CENTRE_FIELD_ID, kind: 'attractor', centerMetres: [0, 1, 2].map(a => (tank.min[a] + tank.max[a]) / 2) as unknown as Vec3,
     rangeMetres: Math.min(limits.max, Math.max(limits.min, extent / 2)), strengthMPerSecond2: 9.81 };
 }
 /** Commands of a gravity setting; null is the default, Earth's gravity straight down and no field. */
@@ -161,6 +162,17 @@ export function placeNozzle(tank: Aabb, hit: { point: Vec3; normal: Vec3 }): Noz
 export function defaultNozzle(tank: Aabb): Nozzle {
   return placeNozzle(tank, { point: [tank.min[0], tank.min[1] + 0.65 * (tank.max[1] - tank.min[1]), (tank.min[2] + tank.max[2]) / 2], normal: [1, 0, 0] });
 }
+/** Walls the click on « Buse » fills in turn: left, right, back, front (inward normals). */
+const DEFAULT_WALLS: readonly Vec3[] = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
+/** The jet button's nozzle when others are already placed: the first wall in DEFAULT_WALLS without a nozzle, two thirds of
+ * the way up and in its middle, aimed across the tank and a little up. */
+export function nextDefaultNozzle(tank: Aabb, placed: readonly Nozzle[]): Nozzle {
+  const free = DEFAULT_WALLS.find(normal => !placed.some(nozzle => dot(nozzle.wallNormal, normal) > 0.99)) ?? DEFAULT_WALLS[placed.length % DEFAULT_WALLS.length];
+  const axis = free.findIndex(v => v !== 0), point = [0, 1, 2].map(a => (tank.min[a] + tank.max[a]) / 2);
+  point[1] = tank.min[1] + 0.65 * (tank.max[1] - tank.min[1]); point[axis] = free[axis] > 0 ? tank.min[axis] : tank.max[axis];
+  const nozzle = placeNozzle(tank, { point: point as unknown as Vec3, normal: free });
+  return aimNozzle(nozzle, nozzle.baseMetres.map((b, a) => b + free[a] + (a === 1 ? 0.25 : 0)) as unknown as Vec3);
+}
 /** Direction from the nozzle towards a target point, never into or along its own wall. */
 export function aimNozzle(nozzle: Nozzle, target: Vec3): Nozzle {
   const n = nozzle.wallNormal, raw = normalise(target.map((t, a) => t - nozzle.baseMetres[a]));
@@ -195,14 +207,71 @@ export function rayPlane(origin: Vec3, direction: Vec3, point: Vec3, normal: Vec
 
 // ---------- state, timeline, throttle ----------
 
+/** Jets at once: the solver's emitter limit (API 9: four, one shared particle reservoir). */
+export const MAX_NOZZLES = LIQUID_LIMITS.pour.maxEmitters;
+/**
+ * A nozzle on a wall and its rate. `key` names it in the interface for good (handles, list); `emitterId` is the solver's
+ * emitter it runs (`pour` gives a new one at each restart), null when the solver refused it.
+ */
+export interface JetSetting { readonly key: number; readonly emitterId: string | null; readonly nozzle: Nozzle; readonly rate: JetRate }
+/** Adds a nozzle at the end of the list, under a key no other nozzle uses; null when the list is full. */
+export function addJet(jets: readonly JetSetting[], jet: Omit<JetSetting, 'key'>): JetSetting[] | null {
+  if (jets.length >= MAX_NOZZLES) return null;
+  return [...jets, { ...jet, key: jets.reduce((max, item) => Math.max(max, item.key), 0) + 1 }];
+}
+/** Replaces the nozzle under `key` (moved, aimed, new rate or emitter), keeping its place and key. */
+export function updateJet(jets: readonly JetSetting[], key: number, change: Partial<Omit<JetSetting, 'key'>>): JetSetting[] {
+  return jets.map(item => item.key === key ? { ...item, ...change } : item);
+}
+export const removeJet = (jets: readonly JetSetting[], key: number): JetSetting[] => jets.filter(item => item.key !== key);
+/** A nozzle flows while its emitter is in the solver's active list (`status().jets`): the shared reservoir may run dry. */
+export const jetFlowing = (jet: JetSetting, active: readonly { readonly id: string }[] | undefined) => jet.emitterId !== null && !!active?.some(item => item.id === jet.emitterId);
+/**
+ * Whole percent of the shared reservoir left (`status().pour`). The solver's capacity also holds the scene's own water, so
+ * the percentage is taken of `fullParticles`, the most the reservoir held for the nozzles (the solver never recycles: it
+ * only shrinks, and a rewind gives back at most that); without it, of the capacity. Null before the solver reports it.
+ */
+export function reservePercent(pour: { readonly remainingParticles: number; readonly capacity: number } | null | undefined, fullParticles?: number): number | null {
+  const full = fullParticles ?? pour?.capacity ?? 0;
+  if (!pour || !(full > 0)) return null;
+  return Math.max(0, Math.min(100, Math.floor(100 * pour.remainingParticles / full)));
+}
+
+// ---------- attractor under the finger ----------
+
+export const tankCentre = (tank: Aabb): Vec3 => [0, 1, 2].map(a => (tank.min[a] + tank.max[a]) / 2) as unknown as Vec3;
+/** The attractor's centre stays this far inside the walls, floor and rim (the field's 3 cm softening, choice). */
+export const ATTRACTOR_MARGIN_METRES = 0.03;
+/** A point kept inside the tank by the margin (the solver admits any centre in the world; off the tank it means nothing). */
+export function insideTank(tank: Aabb, point: Vec3, margin = ATTRACTOR_MARGIN_METRES): Vec3 {
+  return point.map((p, a) => {
+    const lo = tank.min[a] + Math.min(margin, (tank.max[a] - tank.min[a]) / 2), hi = tank.max[a] - Math.min(margin, (tank.max[a] - tank.min[a]) / 2);
+    return Math.min(hi, Math.max(lo, p));
+  }) as unknown as Vec3;
+}
+/**
+ * The attractor's centre under the finger: where the pointer ray meets the plane through the centre at the start of the
+ * drag, facing the viewer, kept inside the tank. Null when the ray runs along that plane or away from it.
+ */
+export function attractorUnder(tank: Aabb, origin: Vec3, direction: Vec3, planePoint: Vec3, planeNormal: Vec3): Vec3 | null {
+  const hit = rayPlane(origin, direction, planePoint, planeNormal);
+  return hit ? insideTank(tank, hit) : null;
+}
+/** Whether the attractor sits at the tank's centre (within a millimetre): « Recentrer » then has nothing to do. */
+export const attractorCentred = (tank: Aabb, centre: Vec3 | null) => !centre || Math.hypot(...centre.map((c, a) => c - tankCentre(tank)[a])) < 1e-3;
+
+// ---------- state, timeline, throttle ----------
+
 export interface ForcesState {
   /** null: the default Earth gravity straight down. */
   readonly gravity: GravityForce | null;
   readonly waves: WaveMachine | null;
-  /** The nozzle on the wall and its rate; whether it flows is the runtime's pour state. */
-  readonly jet: { readonly nozzle: Nozzle; readonly rate: JetRate } | null;
+  /** Nozzles on the walls, at most MAX_NOZZLES, in the order they were placed; whether each flows is the solver's. */
+  readonly jets: readonly JetSetting[];
+  /** Where the « Au centre » attractor was left by a drag (tank frame); null at the tank's centre. */
+  readonly attractor: Vec3 | null;
 }
-export const NO_FORCES: ForcesState = Object.freeze({ gravity: null, waves: null, jet: null });
+export const NO_FORCES: ForcesState = Object.freeze({ gravity: null, waves: null, jets: Object.freeze([]) as readonly JetSetting[], attractor: null });
 
 /**
  * The interface's force settings by simulated tick, so that a rewind and the replay of the journal that follows show
@@ -243,8 +312,7 @@ export const BALL_PRESET_DEPTH_METRES = 0.08;
 export function presetForces(preset: WorkshopPreset, tank: Aabb): ForcesState {
   if (preset === 'boule') return { ...NO_FORCES, gravity: { strength: 'centre', angleDeg: 0 } };
   if (preset === 'vagues') return { ...NO_FORCES, waves: { rhythm: 'slow', height: 'medium' } };
-  const nozzle = defaultNozzle(tank);
-  return { ...NO_FORCES, jet: { nozzle: aimNozzle(nozzle, nozzle.baseMetres.map((b, a) => b + [1, 0.25, 0][a]) as unknown as Vec3), rate: 'medium' } };
+  return { ...NO_FORCES, jets: [{ key: 1, emitterId: null, nozzle: nextDefaultNozzle(tank, []), rate: 'medium' }] };
 }
 /** The free workshop's scene with another water depth (the same tank and water, less of it). */
 export function withWaterDepth(scene: SceneDoc4, depthMetres: number): SceneDoc4 {

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { checkFields, checkPour, checkShake, type PourRequest } from '../src/next/liquid/api';
 import { PRODUCT_TANK, productBaseScene } from '../src/next/liquid/productTank';
 import {
-  BALL_PRESET_DEPTH_METRES, JET_RATES, JET_SPEED_M_PER_S, NOZZLE, WAVE_HEIGHTS, WAVE_RHYTHMS, aimNozzle, centreField, defaultNozzle,
+  ATTRACTOR_MARGIN_METRES, BALL_PRESET_DEPTH_METRES, CENTRE_FIELD_ID, JET_RATES, MAX_NOZZLES, addJet, attractorCentred, attractorUnder, insideTank,
+  jetFlowing, nextDefaultNozzle, removeJet, reservePercent, tankCentre, updateJet, type JetSetting, JET_SPEED_M_PER_S, NOZZLE, WAVE_HEIGHTS, WAVE_RHYTHMS, aimNozzle, centreField, defaultNozzle,
   dialAngle, dialAngleOf, dialDirection, gravityCommands, gravityFromDial, jetPour, latestPerFrame, liftMakesSense, nozzleTip,
   placeNozzle, presetForces, rayPlane, sloshFrequencyHz, snapAngle, timelineAt, timelineSet, turnNozzle, waveFrequencyHz,
   waveMachineShake, wallHit, withWaterDepth, type Nozzle,
@@ -179,7 +180,9 @@ describe('P10 workshop presets', () => {
   it('sets the ball, the wave machine and the jet with the workshop settings, without new scenes', () => {
     expect(presetForces('boule', tank).gravity).toEqual({ strength: 'centre', angleDeg: 0 });
     expect(presetForces('vagues', tank).waves).toEqual({ rhythm: 'slow', height: 'medium' });
-    const jet = presetForces('jet', tank).jet!;
+    const jets = presetForces('jet', tank).jets;
+    expect(jets).toHaveLength(1);
+    const jet = jets[0];
     expect(diskInside(jetPour(jet.nozzle, jet.rate, 'eau'))).toBe(true);
     expect(jet.nozzle.direction[1]).toBeGreaterThan(0);
   });
@@ -189,5 +192,93 @@ describe('P10 workshop presets', () => {
     const volume = [0, 1, 2].reduce((v, a) => v * (region.max[a] - region.min[a]), 1), radius = Math.cbrt(3 * volume / (4 * Math.PI));
     expect(radius).toBeLessThan((tank.max[1] - tank.min[1]) / 2);
     expect(productBaseScene().initialFluidRegions![0].bounds.max[1]).toBe(PRODUCT_TANK.defaultWaterDepthMetres);
+  });
+});
+
+describe('P10 several nozzles', () => {
+  const nozzle = defaultNozzle(tank);
+  const fill = (count: number) => {
+    let jets: JetSetting[] = [];
+    for (let i = 0; i < count; i++) jets = addJet(jets, { emitterId: `jet-${i}`, nozzle, rate: 'medium' })!;
+    return jets;
+  };
+  it('keeps at most the solver’s four emitters, each under its own key', () => {
+    expect(MAX_NOZZLES).toBe(4);
+    const jets = fill(4);
+    expect(jets.map(jet => jet.key)).toEqual([1, 2, 3, 4]);
+    expect(addJet(jets, { emitterId: 'jet-5', nozzle, rate: 'strong' })).toBeNull();
+  });
+  it('never reuses the key of a nozzle still on a wall after another is removed', () => {
+    const jets = addJet(removeJet(fill(3), 2), { emitterId: 'jet-9', nozzle, rate: 'trickle' })!;
+    expect(jets.map(jet => jet.key)).toEqual([1, 3, 4]);
+    expect(new Set(jets.map(jet => jet.key)).size).toBe(jets.length);
+  });
+  it('changes or removes one nozzle without touching the others', () => {
+    const jets = fill(3), changed = updateJet(jets, 2, { rate: 'strong', emitterId: 'jet-7' });
+    expect(changed.map(jet => [jet.key, jet.rate, jet.emitterId])).toEqual([[1, 'medium', 'jet-0'], [2, 'strong', 'jet-7'], [3, 'medium', 'jet-2']]);
+    expect(removeJet(changed, 1).map(jet => jet.key)).toEqual([2, 3]);
+    expect(removeJet(changed, 42)).toEqual(changed);
+  });
+  it('reads a nozzle as flowing only while its emitter is in the solver’s active list', () => {
+    const [jet] = fill(1);
+    expect(jetFlowing(jet, [{ id: 'jet-0' }])).toBe(true);
+    expect(jetFlowing(jet, [{ id: 'jet-3' }])).toBe(false);
+    expect(jetFlowing(jet, undefined)).toBe(false);
+    expect(jetFlowing({ ...jet, emitterId: null }, [{ id: 'jet-0' }])).toBe(false);
+  });
+  it('shows the shared reservoir in whole percent', () => {
+    expect(reservePercent({ remainingParticles: 822, capacity: 1000 })).toBe(82);
+    expect(reservePercent({ remainingParticles: 0, capacity: 1000 })).toBe(0);
+    expect(reservePercent({ remainingParticles: -3, capacity: 1000 })).toBe(0);
+    expect(reservePercent({ remainingParticles: 5, capacity: 0 })).toBeNull();
+    expect(reservePercent(null)).toBeNull();
+    // The scene's own water fills two thirds of the capacity: the gauge counts what the nozzles can still pour.
+    expect(reservePercent({ remainingParticles: 300, capacity: 900 }, 300)).toBe(100);
+    expect(reservePercent({ remainingParticles: 150, capacity: 900 }, 300)).toBe(50);
+  });
+  it('puts the button’s nozzles on four different walls, each admitted by the solver', () => {
+    const placed: Nozzle[] = [];
+    for (let i = 0; i < MAX_NOZZLES; i++) placed.push(nextDefaultNozzle(tank, placed));
+    expect(placed.map(item => item.wallNormal)).toEqual([[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]);
+    for (const item of placed) {
+      const pour = jetPour(item, 'strong', 'eau');
+      expect(checkPour(pour).ok).toBe(true);
+      expect(diskInside(pour)).toBe(true);
+      expect(item.direction[1]).toBeGreaterThan(0);
+    }
+    close(nextDefaultNozzle(tank, []).direction, presetForces('jet', tank).jets[0].nozzle.direction);
+  });
+});
+
+describe('P10 attractor under the finger', () => {
+  const centre = tankCentre(tank);
+  it('starts at the tank’s centre, the field the « Au centre » force creates', () => {
+    expect(centre).toEqual(centreField(tank).centerMetres);
+    expect(centreField(tank).id).toBe(CENTRE_FIELD_ID);
+    expect(attractorCentred(tank, null)).toBe(true);
+    expect(attractorCentred(tank, centre)).toBe(true);
+    expect(attractorCentred(tank, [centre[0] + 0.01, centre[1], centre[2]])).toBe(false);
+  });
+  it('follows the finger in the plane through the centre that faces the viewer', () => {
+    // An eye in front of the tank (+z), looking along −z: the plane through the centre is z = centre.z.
+    const eye: Vec3 = [0, centre[1], 1.5], normal: Vec3 = [0, 0, 1];
+    const target: Vec3 = [0.1, centre[1] + 0.05, centre[2]], direction = target.map((t, a) => t - eye[a]) as unknown as Vec3;
+    close(attractorUnder(tank, eye, direction, centre, normal)!, target);
+  });
+  it('keeps the centre inside the tank, away from walls, floor and rim, wherever the finger goes', () => {
+    const eye: Vec3 = [0, centre[1], 1.5], normal: Vec3 = [0, 0, 1];
+    for (const [x, y] of [[-2, -2], [2, 3], [0, -1], [5, 0.2], [-0.29, 0.39]]) {
+      const point = attractorUnder(tank, eye, [x - eye[0], y - eye[1], centre[2] - eye[2]], centre, normal)!;
+      point.forEach((p, a) => {
+        expect(p).toBeGreaterThanOrEqual(tank.min[a] + ATTRACTOR_MARGIN_METRES - 1e-12);
+        expect(p).toBeLessThanOrEqual(tank.max[a] - ATTRACTOR_MARGIN_METRES + 1e-12);
+      });
+      expect(checkFields([{ ...centreField(tank), centerMetres: point }]).ok).toBe(true);
+    }
+    expect(insideTank(tank, centre)).toEqual(centre);
+  });
+  it('gives nothing when the ray runs along the plane or away from it', () => {
+    expect(attractorUnder(tank, [0, 0.2, 1.5], [1, 0, 0], centre, [0, 0, 1])).toBeNull();
+    expect(attractorUnder(tank, [0, 0.2, 1.5], [0, 0, 1], centre, [0, 0, 1])).toBeNull();
   });
 });
