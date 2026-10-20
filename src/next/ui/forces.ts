@@ -1,5 +1,5 @@
 import type { Aabb, Vec3 } from '../contracts/common';
-import { LIQUID_LIMITS, type FieldSpec, type JetDescriptor, type PourRequest, type ShakeSpec, type WaveMakerSpec } from '../liquid/api';
+import { LIQUID_LIMITS, type FieldSpec, type JetDescriptor, type PourRequest, type ShakeSpec, type WaveMakerPulseSpec, type WaveMakerSpec, type WaveMakerStatus } from '../liquid/api';
 import { pistonHeightToStroke, waveNumber } from '../liquid/apic/waveMaker';
 import { NOZZLE_GEOMETRY } from '../render/core/tap/Nozzle';
 import type { SceneDoc4 } from '../scene-v2/types';
@@ -133,6 +133,21 @@ export function waveMachinePiston(machine: WaveMachine, lengthMetres: number, de
   const ratio = pistonHeightToStroke(waveNumber(frequencyHz, depthMetres) * depthMetres);
   return { amplitudeMetres: Math.min(limits.amplitudeMetres.max, Math.max(limits.amplitudeMetres.min, height / ratio / 2)), frequencyHz };
 }
+
+/**
+ * P11c « Un coup »: one stroke of the piston, then it holds (`pulseWaveMaker`). The two strokes are the ones the
+ * solitary-wave bench qualified, both in 0.5 s (journal P11, Codex — coup unique: crest speed within 15 % of
+ * √(g (h + H))).
+ */
+export const PULSE_STROKES = [{ id: 'small', strokeMetres: 0.036 }, { id: 'large', strokeMetres: 0.06 }] as const;
+export type PulseStroke = typeof PULSE_STROKES[number]['id'];
+export const PULSE_DURATION_SECONDS = 0.5;
+export const pulseSpec = (stroke: PulseStroke): WaveMakerPulseSpec =>
+  ({ strokeMetres: PULSE_STROKES.find(item => item.id === stroke)!.strokeMetres, durationSeconds: PULSE_DURATION_SECONDS });
+/** A stroke can start when no piston moves: none at all, or a stroke's piston back at the wall. */
+export const pulseCanStart = (piston: WaveMakerStatus | null | undefined) => !piston || piston.mode === 'pulse' && piston.phase === 'parked';
+/** The piston can be brought back while a stroke advances (it waits for the stroke's end) or holds. */
+export const pulseCanReturn = (piston: WaveMakerStatus | null | undefined) => piston?.mode === 'pulse' && (piston.phase === 'advancing' || piston.phase === 'held');
 
 // ---------- jet ----------
 

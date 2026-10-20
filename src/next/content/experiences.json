@@ -945,8 +945,8 @@
         "en": "Solitary wave"
       },
       "summary": {
-        "fr": "Un canal prêt pour une vague unique : départ bientôt.",
-        "en": "A canal prepared for one pulse: launch coming soon."
+        "fr": "Un seul coup de batteur : une vague voyage seule le long du canal.",
+        "en": "One piston stroke: a single wave travels down the canal."
       },
       "scene": "vague-solitaire",
       "tools": [
@@ -960,8 +960,8 @@
       ],
       "science": {
         "text": {
-          "fr": "Russell décrit en 1844 une élévation d’eau qui voyage seule. En eau peu profonde, sa vitesse est voisine de √(g(h + H)), h étant la profondeur et H la hauteur de la crête. Le canal est préparé ; le coup unique de batteur puis son maintien en fin de course restent à ajouter au moteur. Cette scène démarre donc au repos.",
-          "en": "In 1844 Russell described a single travelling elevation of water. In shallow water its speed is close to √(g(h + H)), where h is the depth and H the crest height. The canal is prepared; a single piston stroke held at its endpoint still needs engine support. This scene therefore starts at rest."
+          "fr": "Russell décrit en 1844 une élévation d’eau qui voyage seule. En eau peu profonde, sa vitesse est voisine de √(g(h + H)), h étant la profondeur (6 cm ici) et H la hauteur de la crête. « Un coup » pousse le batteur de 36 ou 60 mm en une demi-seconde, puis le maintient : la crête mesurée va à 6 à 13 % près de cette vitesse.",
+          "en": "In 1844 Russell described a single travelling elevation of water. In shallow water its speed is close to √(g(h + H)), where h is the depth (6 cm here) and H the crest height. « One stroke » pushes the piston 36 or 60 mm in half a second, then holds it: the measured crest travels within 6 to 13 % of that speed."
         },
         "sources": [
           {

@@ -74,3 +74,9 @@
   .liquid-menu-options.liquid-forces-panel { position: fixed; top: auto; bottom: 164px; left: 8px; right: 8px; width: auto; min-width: 0; max-height: calc(100dvh - 260px); }  /* leaves the title bar clear above */
   .liquid-forces-panel .liquid-gravity-settings { grid-template-columns: auto minmax(0, 1fr); }
 }
+/* P11c « Un coup »: a title (no switch: a stroke is an action), the stroke, then go and bring back. */
+.liquid-pulse-title { display: flex; gap: 8px; align-items: center; min-height: 44px; padding: 6px 8px; font-weight: 600; }
+.liquid-pulse-title .ui-icon { width: 18px; height: 18px; }
+.liquid-pulse-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.liquid-forces-panel .liquid-pulse-actions button { display: inline-flex; flex: 1 1 auto; justify-content: center; min-height: 40px; padding: 6px 12px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-control); }
+.liquid-forces-panel .liquid-pulse-actions .liquid-pulse-go:not(:disabled) { color: var(--ui-on-accent); background: var(--ui-accent); border-color: var(--ui-accent); }

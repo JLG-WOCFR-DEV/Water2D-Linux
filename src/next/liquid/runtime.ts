@@ -92,6 +92,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (tank && tank.bounds.min.some((v, a) => v !== PRODUCT_TANK.bounds.min[a] || tank.bounds.max[a] !== PRODUCT_TANK.bounds.max[a])) {
       this.camera.target = tank.bounds.min.map((v, a) => (v + tank.bounds.max[a]) / 2) as unknown as V3;
       this.camera.distance = Math.max(0.35, 1.75 * Math.max(...tank.bounds.max.map((v, a) => v - tank.bounds.min[a])));
+      // A long narrow channel (Résonance, Vague solitaire) is seen from its side, low and closer, so its waves read.
+      const [length, height, width] = tank.bounds.max.map((v, a) => v - tank.bounds.min[a]);
+      if (length > 3 * Math.max(width, height)) { this.camera.yaw = 0.18; this.camera.pitch = 0.22; this.camera.distance = Math.max(0.35, 1.3 * length); }
     }
     this.current = { phase: 'loading', backend: 'mpm', particles: 0, bodies: [], simSeconds: 0, tick: 0,
       capabilities: [...APIC_RUNTIME_CAPABILITIES], liquidDensityKgPerM3: options.scene.fluidMaterials[0]?.densityKgPerM3 ?? 1000 };
