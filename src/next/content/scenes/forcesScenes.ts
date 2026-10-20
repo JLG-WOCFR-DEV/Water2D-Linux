@@ -2,6 +2,7 @@ import type { SceneDoc4 } from '../../scene-v2/types';
 import resonance from './resonance-bac.json';
 import fountains from './fontaines-croisees.json';
 import satellite from './satellite.json';
+import solitary from './vague-solitaire.json';
 
 // All dimensions, amplitudes, flow rates and field strengths below are authored initial conditions.
 // Water at 20°C: NBS, Absolute viscosity of water, 1952 (998.2 kg/m³, 0.001002 Pa s),
@@ -30,3 +31,11 @@ export const crossedFountainsScene = fountains as unknown as SceneDoc4;
 // (consulted 2026-10-20). This prescribed softened field is not Newtonian gravity.
 // Radial stability requires d(r³*a)/dr>0, hence r<3R/5 outside the core; our r/R=0.4.
 export const satelliteScene = satellite as unknown as SceneDoc4;
+// Prepared resting canal. API 9 cannot prescribe a single half-cycle followed by a held piston:
+// no continuous waveMaker is substituted for the missing single-shot contract.
+// Russell, Report on Waves (1844 meeting; John Murray, 1845), scan hosted by Heriot-Watt University:
+// https://www.macs.hw.ac.uk/~chris/scott_russell.html ; Boussinesq, Théorie des ondes et des remous,
+// Journal de mathématiques pures et appliquées / Gauthier-Villars, 1872,
+// https://www.numdam.org/item/JMPA_1872_2_17__55_0/ (consulted 2026-10-20).
+// Long shallow elevation-wave reference c=sqrt(g*(h+H)); this does not prove shape preservation.
+export const solitaryWaveScene = solitary as unknown as SceneDoc4;

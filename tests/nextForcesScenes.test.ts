@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstSloshFrequencyHz, resonanceScene, crossedFountainsScene, satelliteScene } from '../src/next/content/scenes/forcesScenes';
+import { firstSloshFrequencyHz, resonanceScene, crossedFountainsScene, satelliteScene, solitaryWaveScene } from '../src/next/content/scenes/forcesScenes';
 import { T5_SCENES, sceneById } from '../src/next/content/scenes';
 import experiences from '../src/next/content/experiences.json';
 import { validateExperiences } from '../src/next/content/schema';
@@ -12,7 +12,7 @@ import { accumulatedRevolutions } from '../src/next/dev/forceSceneMetrics';
 
 describe('T5 force scenes and physical references', () => {
   it('registers four codec-valid, resolvable scenes and bilingual capability-gated entries', () => {
-    expect(Object.keys(T5_SCENES)).toEqual(['resonance-bac', 'fontaines-croisees', 'satellite']);
+    expect(Object.keys(T5_SCENES)).toEqual(['resonance-bac', 'fontaines-croisees', 'satellite', 'vague-solitaire']);
     const parsed = validateExperiences(experiences);
     if (!parsed.ok) throw new Error(parsed.detail);
     for (const [id, scene] of Object.entries(T5_SCENES)) {
@@ -56,6 +56,11 @@ describe('T5 force scenes and physical references', () => {
     expect(body.velocityMPerSecond.reduce((s, v, a) => s + v * delta[a], 0)).toBe(0);
     expect(radius).toBeLessThan(0.6 * field.rangeMetres);
     expect(scene.gravityMPerSecond2).toEqual([0, 0, 0]);
+  });
+  it('leaves the solitary canal at rest until a held single-shot piston is supported', () => {
+    expect(solitaryWaveScene).not.toHaveProperty('waveMaker');
+    expect(solitaryWaveScene.initialFluidRegions![0].bounds.max[1]).toBe(0.035);
+    expect(experiences.experiences.find(e => e.id === 'vague-solitaire')!.summary.fr).toContain('bientôt');
   });
   it('counts complete signed orbits through both angle wrap directions without counting oscillation as a revolution', () => {
     const angles = (turns: number) => Array.from({ length: 101 }, (_, i) => Math.atan2(Math.sin(i / 100 * turns * 2 * Math.PI), Math.cos(i / 100 * turns * 2 * Math.PI)));

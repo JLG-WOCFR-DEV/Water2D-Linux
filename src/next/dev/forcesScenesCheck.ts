@@ -99,3 +99,11 @@ export async function satelliteCheck(device: GPUDevice, tier: ApicTier) {
       nonFinite: nonFinite(state), massConserved: sim.count === initialCount, samples };
   } finally { sim.dispose(); }
 }
+
+/** Explicit blocked bench, never a false success or a continuous wave presented as a solitary pulse. */
+export function solitaryWaveCheck(_device: GPUDevice, _tier: ApicTier) {
+  return { passed: false, blocked: true, speedMPerSecond: null, relativeError: null,
+    reference: 'c=sqrt(g*(h+H)); Russell 1844/1845, Boussinesq 1872', tolerance: 0.15,
+    depthMetres: 0.035, plannedHalfStrokeMetres: 0.012, plannedFrequencyHz: 1, plannedStopTick: 60,
+    missingEngineCapability: 'Tick-scheduled half-cycle then held piston at x=2A; setWaveMaker(null) retracts the solid instantly. No one-shot scene contract.' };
+}

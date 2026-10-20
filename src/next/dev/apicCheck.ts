@@ -20,7 +20,7 @@ import { rewindCheck, dropCheck, fountainCheck, rewindCostCheck } from './timeCh
 import { waveMakerCheck, jetsCheck, movingFieldCheck, forcesRewindCheck, forcesEquivalenceCheck, wallSlipCheck } from './forcesCheck';
 import { SNAPSHOT_PARTICLE_STRIDE_BYTES as PARTICLE_STRIDE_BYTES } from '../liquid/apic/particleLayout';
 import { sceneFormatCheck } from './sceneFormatCheck';
-import { resonanceCheck, crossedFountainsCheck, satelliteCheck } from './forcesScenesCheck';
+import { resonanceCheck, crossedFountainsCheck, satelliteCheck, solitaryWaveCheck } from './forcesScenesCheck';
 
 /** V2-10 liquid suite on the product tank: `?counts=65536,131072&rest=10`. Results in window.__apicCheck. */
 const log = (line: string) => { const element = document.getElementById('log'); if (element) element.textContent += line + '\n'; };
@@ -832,8 +832,9 @@ async function main() {
     const result = await sceneFormatCheck(device, measurementTier(counts[0]));
     return { status: errors.length || !result.passed ? 'fail' : 'done', 'scene-format': result, errors };
   }
-  if (["resonance-bac", "fontaines-croisees", "satellite"].includes(params.get('scenario') ?? '')) {
-    const scenario = params.get('scenario')!, checks = { 'resonance-bac': resonanceCheck, 'fontaines-croisees': crossedFountainsCheck, 'satellite': satelliteCheck };
+  if (['resonance-bac', 'fontaines-croisees', 'satellite', 'vague-solitaire'].includes(params.get('scenario') ?? '')) {
+    const scenario = params.get('scenario')!, checks = { 'resonance-bac': resonanceCheck,
+      'fontaines-croisees': crossedFountainsCheck, satellite: satelliteCheck, 'vague-solitaire': solitaryWaveCheck };
     const result = await checks[scenario as keyof typeof checks](device, measurementTier(counts[0]));
     return { status: errors.length || !result.passed ? 'fail' : 'done', [scenario]: result, errors };
   }
