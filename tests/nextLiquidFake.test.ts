@@ -21,7 +21,7 @@ function runtimeDouble(): LiquidRuntimeHandle {
 
 describe('v4 pure input bounds', () => {
   it('publishes the exact authored defaults and inclusive bounds', () => {
-    expect(LIQUID_API_VERSION).toBe(8);
+    expect(LIQUID_API_VERSION).toBe(9);
     expect(DEFAULT_LIGHT).toEqual({ sun: { azimuthDeg: 35, elevationDeg: 55, colorTemperatureK: 5600, intensity: 1 }, spot: null });
     expect(LIQUID_LIMITS.fields).toEqual({ max: 4, rangeMetres: { min: 0.02, max: 0.5 }, strength: { min: 0, max: 30 } });
     for (const [rangeMetres, strengthMPerSecond2] of [[0.02, 0], [0.5, 30]]) expect(checkFields([{ ...field, rangeMetres, strengthMPerSecond2 }]).ok).toBe(true);
@@ -58,7 +58,7 @@ for (const [name, create] of [['fake without capabilities', () => fake({ capabil
   describe(`v4 contract: ${name}`, () => {
     it('retains the v4 methods in v7 with explicit unavailable or uninitialised responses', async () => {
       const runtime = create();
-      expect(runtime.apiVersion).toBe(8);
+      expect(runtime.apiVersion).toBe(9);
       expect(runtime.setFields([field])).toMatchObject({ ok: false, code: 'unsupported' });
       // P6: the light is a capability of both runtimes now; before readiness the double is busy, the real one has no device.
       expect(runtime.setLight(DEFAULT_LIGHT)).toMatchObject({ ok: false, code: name === 'GPU-free runtime double' ? 'busy' : 'unsupported' });

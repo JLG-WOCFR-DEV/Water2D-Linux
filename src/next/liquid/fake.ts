@@ -3,6 +3,8 @@ import type { SimCommand } from '../contracts/simulation';
 import type { ToolPointerEvent } from '../contracts/tools';
 import liquidCatalog from '../content/liquids.json';
 import { TankMotionClock } from './apic/tankMotion';
+import { WaveMakerClock } from './apic/waveMaker';
+import { jetDescriptor } from './apic/materials';
 import { checkObjective, checkObjectiveFixture, checkGridFixture, gridComponents, isGridField, measureObjectiveFixture,
   type GridFixture, type ObjectiveFixture, type ObjectiveSpec, type ObjectiveReading } from './objectives/model';
 import {
@@ -51,6 +53,7 @@ const FAKE_PNG = Uint8Array.from('89504e470d0a1a0a0000000d4948445200000002000000
 /** CPU-only, deterministic stand-in for the GPU runtime. No physics: it tracks state and contracts. */
 export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}): LiquidRuntimeFake {
   const tankClock = new TankMotionClock();
+  const waveMakerClock = new WaveMakerClock();
   const fixture = structuredClone<ObjectiveFixture>(options.objectiveFixture ?? { fluidRegions: [] });
   const grid = structuredClone<GridFixture>(options.gridFixture ?? { boundsMetres: { min: [0, 0, 0], max: [1, 1, 1] }, dimensions: [2, 2, 2], fields: {} });
   const checkedFixture = checkObjectiveFixture(fixture), checkedGrid = checkGridFixture(grid);
@@ -74,7 +77,11 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
   const progressListeners = new Set<(progress: LoadProgress) => void>();
   const eventListeners = new Set<(events: readonly LiquidEvent[]) => void>();
   let pendingEvents: LiquidEvent[] = [];
-  const emitters = new Map<string, { request: PourRequest; startTick: number; bubbles: number }>();
+  const emitters = new Map<string, { request: PourRequest; startTick: number; bubbles: number; emitted: number }>();
+  const seededParticles = options.particles ?? 65536, capacity = seededParticles + Math.floor(seededParticles / 2);
+  let highWater = seededParticles;
+  // Synthetic fixture volume only, with the same finite/shared-reservoir semantics as APIC; no fluid simulation.
+  const fixtureParticleLitres = 0.6 * 0.4 * 0.18 * 1000 / Math.max(1, seededParticles);
   const dyePaints: DyeRequest[] = [];
   const materialIds = new Set(liquidCatalog.liquids.map(liquid => liquid.id));
   if (fixture.fluidRegions.some(region => !materialIds.has(region.materialId))) throw new Error('Unknown liquid material in authored objective fixture');
@@ -97,13 +104,11 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
   const rewindWindow = () => has('rewind') ? Math.min(LIQUID_LIMITS.rewindMaxSeconds, (tick - oldestTick) * SIM_QUANTUM_SECONDS) : 0;
   const publish = (patch: Partial<LiquidStatus>) => {
     if (disposed) return;
-    const directed = [...emitters.values()].find(e => e.request.velocityMPerSecond)?.request;
-    const velocity = directed?.velocityMPerSecond, speed = velocity ? Math.hypot(...velocity) : 0;
-    if (directed && velocity) lastJet = { positionMetres: [...directed.positionMetres], velocityMPerSecond: [...velocity],
-      direction: velocity.map(v => v / speed) as unknown as Vec3, radiusMetres: Math.sqrt(directed.rateLitresPerSecond / (1000 * Math.PI * speed)), active: true };
-    else if (lastJet) lastJet = { ...lastJet, active: false };
+    if (lastJet) lastJet = { ...lastJet, active: emitters.has(lastJet.id) };
     status = { ...status, ...patch, bodies: [...bodies.values()], simSeconds: tick * SIM_QUANTUM_SECONDS, tick,
-      jet: lastJet };
+      jet: lastJet, jets: [...emitters].map(([id, e]) => jetDescriptor(id, e.request)), waveMaker: waveMakerClock.at(tick),
+      pour: { activeEmitterId: emitters.keys().next().value ?? null, remainingParticles: capacity - highWater, capacity },
+      ...(status.phase === 'ready' || patch.phase === 'ready' ? { particles: highWater } : {}) };
     time = { ...time, rewindAvailableSeconds: rewindWindow() };
     gridRevision++;
     for (const listener of [...listeners]) listener(status);
@@ -143,6 +148,8 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
     tick += count;
     oldestTick = Math.max(oldestTick, tick - Math.round(LIQUID_LIMITS.rewindMaxSeconds / SIM_QUANTUM_SECONDS));
     for (const emitter of emitters.values()) {
+      const desired = Math.floor((tick - emitter.startTick) * emitter.request.rateLitresPerSecond * SIM_QUANTUM_SECONDS / fixtureParticleLitres + 1e-9);
+      const emitted = Math.min(capacity - highWater, desired - emitter.emitted); highWater += emitted; emitter.emitted += emitted;
       const litresPerTick = emitter.request.rateLitresPerSecond * SIM_QUANTUM_SECONDS;
       // Count from absolute fixed ticks, never by accumulating display-frame volumes.
       const bubbles = Math.floor((tick - emitter.startTick) * litresPerTick / 0.1 + 1e-9);
@@ -154,6 +161,7 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       }
       emitter.bubbles = bubbles;
     }
+    if (highWater === capacity) emitters.clear();
   };
 
   let stageIndex = 0;
@@ -362,6 +370,18 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       publish({});
       return success(undefined);
     },
+    moveField(id, centerMetres) {
+      const state = ready(); if (!state.ok) return state;
+      if (!has('gravity-fields')) return refusal('unsupported', 'Fields require gravity-fields');
+      if (!fields.some(f => f.id === id) || !finiteVec(centerMetres, 3)) return refusal('invalid-input', 'Unknown field or invalid centre');
+      fields = fields.map(f => f.id === id ? { ...f, centerMetres: [...centerMetres] } : f); publish({}); return success(undefined);
+    },
+    setWaveMaker(value) {
+      const state = ready(); if (!state.ok) return state;
+      if (!has('wave-maker')) return refusal('unsupported', 'Piston requires wave-maker');
+      const result = waveMakerClock.set(value, tick); if (!result.ok) return result;
+      publish({}); return success(undefined);
+    },
     setShake(value) {
       const state = ready();
       if (!state.ok) return state;
@@ -395,9 +415,12 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       const checked = checkPour(request);
       if (!checked.ok) return checked;
       if (!materialIds.has(request.materialId)) return refusal('invalid-input', 'Unknown liquid material');
+      if (emitters.size >= LIQUID_LIMITS.pour.maxEmitters) return refusal('busy', 'At most four active emitters');
+      if (highWater === capacity) return refusal('budget', 'Particle reservoir exhausted');
       const id = `pour-${nextEmitter++}`;
       const copy = structuredClone(checked.value);
-      emitters.set(id, { request: copy, startTick: tick, bubbles: 0 });
+      emitters.set(id, { request: copy, startTick: tick, bubbles: 0, emitted: 0 });
+      if (copy.velocityMPerSecond) lastJet = jetDescriptor(id, copy);
       queueEvent({ kind: 'pour', tick, rateLitresPerSecond: copy.rateLitresPerSecond, positionMetres: [...copy.positionMetres] });
       publish({});
       return success(id);

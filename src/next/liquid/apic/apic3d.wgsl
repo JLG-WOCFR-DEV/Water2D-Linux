@@ -42,6 +42,9 @@ override USE_SALINITY: bool = false;
 override USE_POPULATION: bool = false;
 override USE_OPEN_TOP: bool = false;
 override USE_MATERIAL_DENSITY: bool = false;
+override USE_WAVE_MAKER: bool = false;
+// Prescribed left piston: midpoint wet-face X, exact swept normal speed, endpoint contact X, start X (cell units).
+@group(0) @binding(40) var<uniform> W: vec4f;
 @group(0) @binding(38) var<storage, read> materialGrid: array<vec4f>;
 @group(0) @binding(39) var<storage, read> bandAdvectedPhi: array<f32>;
 fn bandEnabled() -> bool { return (P.flags.w & 256u) != 0u; }
@@ -179,6 +182,11 @@ fn cellSolid(c: vec3i) -> bool {
 fn axisUnit(a: i32) -> vec3f { return select(select(vec3f(0.0, 0.0, 1.0), vec3f(0.0, 1.0, 0.0), a == 1), vec3f(1.0, 0.0, 0.0), a == 0); }
 fn axisCell(a: i32) -> vec3i { return vec3i(axisUnit(a)); }
 fn clampInside(x: vec3f) -> vec3f {
+  if (USE_WAVE_MAKER) {
+    var lo = P.lo.xyz; lo.x = W.w;
+    if (USE_OPEN_TOP) { return clamp(x, lo + 0.001, vec3f(P.hi.x - 0.001, f32(P.dims.y) - 1.001, P.hi.z - 0.001)); }
+    return clamp(x, lo + 0.001, P.hi.xyz - 0.001);
+  }
   if (USE_OPEN_TOP) { return clamp(x, P.lo.xyz + 0.001, vec3f(P.hi.x - 0.001, f32(P.dims.y) - 1.001, P.hi.z - 0.001)); }
   return clamp(x, P.lo.xyz + 0.001, P.hi.xyz - 0.001);
 }
@@ -296,10 +304,12 @@ fn phiTerms(c: vec3i, p: vec3f) -> vec4f {
 // a fluid cell always fall in the particle's own 27-cell stencil, so the tiled transfer still sees all of them.
 fn phiTermsMirrored(c: vec3i, p: vec3f) -> vec4f {
   let support = vec3f(PHI_SUPPORT);
-  let nearLo = p - P.lo.xyz < support;
+  var lo = P.lo.xyz;
+  if (USE_WAVE_MAKER) { lo.x = W.x; }
+  let nearLo = p - lo < support;
   var nearHi = P.hi.xyz - p < support;
   if (USE_OPEN_TOP) { nearHi.y = false; }
-  let mirrored = select(2.0 * P.hi.xyz - p, 2.0 * P.lo.xyz - p, nearLo);
+  let mirrored = select(2.0 * P.hi.xyz - p, 2.0 * lo - p, nearLo);
   let near = nearLo | nearHi;
   if (!any(near)) { return phiTerms(c, p); }
   var sum = vec4f(0.0);
@@ -598,13 +608,20 @@ fn faces(@builtin(global_invocation_id) id: vec3u) {
   if (insideCells(n)) {
     // Marker read by `cells`: a cell whose centre lies inside a body is solid (3).
     cellType[cellIndex(n)] = select(0u, 3u, nearestBody(vec3f(n) + 0.5).y < 0.0);
+    // Exact planar cuts retain the pressure unknown of every partially wet cell.
+    if (USE_WAVE_MAKER && f32(n.x + 1) <= W.x) { cellType[cellIndex(n)] = 3u; }
   }
   var v = vec3f(0.0);
   var bits = 0u;
   var weight = vec3f(1.0);
   var solid = vec3f(0.0);
   for (var a = 0; a < 3; a++) {
-    if (cellSolid(n) || cellSolid(n - axisCell(a))) { bits |= 1u << u32(a); weight[a] = 0.0; continue; } // wall: valid, zero
+    if (cellSolid(n) || cellSolid(n - axisCell(a))) {
+      bits |= 1u << u32(a); weight[a] = 0.0;
+      // The stationary left tank wall is hidden behind the prescribed piston. Other walls retain zero speed.
+      if (USE_WAVE_MAKER && a == 0 && f32(n.x) <= W.x && !cellSolid(n)) { solid[a] = W.y; v[a] = W.y; }
+      continue;
+    }
     let centre = vec3f(n) + 0.5 - 0.5 * axisUnit(a);
     let near = nearestBody(centre);
     if (near.x >= 0.0 && near.y < 1.0) {
@@ -615,6 +632,11 @@ fn faces(@builtin(global_invocation_id) id: vec3u) {
       let fraction = select(faceFraction(centre, a, body), 0.0, solidSide);
       weight[a] = select(fraction, 0.0, fraction < 0.1);
       solid[a] = bodyPointVelocity(body, centre)[a];
+    }
+    if (USE_WAVE_MAKER) {
+      var fraction = clamp(f32(n.x + 1) - W.x, 0.0, 1.0);
+      if (a == 0) { fraction = select(0.0, 1.0, f32(n.x) > W.x); }
+      if (fraction < weight[a]) { weight[a] = fraction; solid[a] = select(0.0, W.y, a == 0); }
     }
     if (weight[a] <= 0.0) { v[a] = solid[a]; bits |= 1u << u32(a); continue; }
     if (bandEnabled() && (u32(faceVelOld[id.x].w) & (1u << (u32(a) + 3u))) != 0u) {
@@ -757,6 +779,7 @@ fn densityRhs(@builtin(global_invocation_id) id: vec3u) {
   // surface (the redistanced phi of S3), from the walls and from a body.
   let centre = vec3f(c) + 0.5;
   var bulk = cellPhi(c) < -2.0 && all(centre - P.lo.xyz > vec3f(2.0)) && all(P.hi.xyz - centre > vec3f(2.0));
+  if (USE_WAVE_MAKER && centre.x - W.x <= 2.0) { bulk = false; }
   for (var i = -1; i <= 1; i++) { for (var j = -1; j <= 1; j++) { for (var k = -1; k <= 1; k++) {
     if (cellType[cellIndex(c + vec3i(i, j, k))] == 3u) { bulk = false; }
   }}}
@@ -847,6 +870,16 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
   let flip = mix(P.solver.z, P.solver.w, surfaceFlipWeight(vec3i(floor(p.pos.xyz))));
   var v = vec3f(0.0);
   var rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
+  var slipLo = vec3i(0); var slipHi = vec3i(0);
+  if (USE_WAVE_MAKER) {
+    // Free-slip tangential ghost values. Reading the valid zero nodes behind a tank wall creates artificial
+    // no-slip drag over the quadratic kernel's support, especially across a narrow wave flume.
+    // NETL / US DOE, MFiX Third Edition verification manual, MMS05, undated (consulted 2026-10-20):
+    // https://mfix.netl.doe.gov/doc/vvuq-manual/main/html/mms/mms-05.html
+    slipLo = vec3i(ceil(P.lo.xyz - 0.5)); slipLo.x = i32(ceil(W.x - 0.5));
+    slipHi = vec3i(floor(P.hi.xyz - 0.5));
+    if (USE_OPEN_TOP) { slipHi.y = i32(P.dims.y) - 2; }
+  }
   for (var a = 0; a < 3; a++) {
     let shift = 0.5 * axisUnit(a);
     let W = weights(p.pos.xyz + shift);
@@ -854,14 +887,18 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
     var sumOld = 0.0;
     var total = 0.0;
     var row = vec3f(0.0);
+    var ghostLo = slipLo; var ghostHi = slipHi;
+    if (USE_WAVE_MAKER) { ghostLo[a] = 0; ghostHi[a] = i32(P.dims[a]); }
     for (var i = 0; i < 3; i++) { for (var j = 0; j < 3; j++) { for (var k = 0; k < 3; k++) {
       let n = W.base + vec3i(i, j, k);
       if (!insideFace(n)) { continue; }
-      let f = faceVel[faceIndex(n)];
+      var sampleNode = n;
+      if (USE_WAVE_MAKER) { sampleNode = clamp(n, ghostLo, ghostHi); }
+      let f = faceVel[faceIndex(sampleNode)];
       if ((u32(f.w) & (1u << u32(a))) == 0u) { continue; }
       let w = W.w[i].x * W.w[j].y * W.w[k].z;
       sum += w * f[a];
-      sumOld += w * faceVelOld[faceIndex(n)][a];
+      sumOld += w * faceVelOld[faceIndex(sampleNode)][a];
       row += w * f[a] * (vec3f(n) + 0.5 - shift - p.pos.xyz);
       total += w;
     }}}
@@ -893,9 +930,12 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
       if (inward < 0.0) { v -= inward * n; }
     }
   }
+  if (USE_WAVE_MAKER && x.x < W.z + 0.001) { v.x = max(v.x, W.y); }
   if (USE_MATTER) { p.vel = vec4f(v, p.vel.w); }
   else { p.vel = vec4f(v, 0.0); }
-  p.pos = vec4f(clampInside(x), p.pos.w);
+  var bounded = clampInside(x);
+  if (USE_WAVE_MAKER) { bounded.x = clamp(x.x, W.z + 0.001, P.hi.x - 0.001); }
+  p.pos = vec4f(bounded, p.pos.w);
   storeParticle(id.x, p);
 }
 
@@ -1117,7 +1157,9 @@ fn integrateBodies() {
       if (USE_SHAPE_DYNAMICS) { continue; }
       for (var side = 0; side < 2; side++) {
         if (USE_OPEN_TOP && a == 1 && side == 1) { continue; }
-        let wall = select(P.lo[a], P.hi[a], side == 1);
+        var wall = select(P.lo[a], P.hi[a], side == 1);
+        var wallSpeed = 0.0;
+        if (USE_WAVE_MAKER && a == 0 && side == 0) { wall = W.z; wallSpeed = W.y; }
         let sign = select(1.0, -1.0, side == 1); // inward normal component
         if (sign * (x[a] - wall) > SHAPE_BOUND * r) { continue; }
         var depth = 0.0;
@@ -1131,7 +1173,7 @@ fn integrateBodies() {
         x[a] += sign * depth;
         let n = sign * axisUnit(a);
         w -= n * dot(w, n) * min(1.0, PIVOT_DAMPING * dt);
-        let normalSpeed = dot(v + cross(w, arm), n);
+        let normalSpeed = dot(v + cross(w, arm), n) - sign * wallSpeed;
         if (normalSpeed >= 0.0) { continue; }
         let impulse = -(1.0 + b.props.y) * normalSpeed / (1.0 + dot(n, cross(inverseInertia * cross(arm, n), arm)));
         v += impulse * n; w += inverseInertia * cross(arm, impulse * n);

@@ -1,7 +1,8 @@
 import liquids from '../../content/liquids.json';
 import { refusal, success, type Result } from '../../contracts/common';
 import type { SceneDoc4 } from '../../scene-v2/types';
-import { checkPour, type PourRequest } from '../api';
+import { checkPour, LIQUID_LIMITS, type JetDescriptor, type PourRequest } from '../api';
+import type { Vec3 } from '../../contracts/common';
 import type { ApicLayout } from './layout';
 
 /** Stable sidecar ABI: 0 inactive, 1 water, 2 salt water, 3 honey, 4 sunflower oil. The 64-byte particle record and f32 scalar sidecar are separate.
@@ -39,10 +40,17 @@ export function seedMaterialCodes(scene: SceneDoc4, layout: ApicLayout, seed: Fl
   return codes;
 }
 
-export interface PourEmitter extends PourRequest { readonly id: string; readonly startTick: number; readonly startIndex: number }
-/** One tap at a time: changing its material/position means stop then pour. No hidden wall-clock remainder. */
+export interface PourEmitter extends PourRequest { readonly id: string; readonly startTick: number; readonly startIndex: number; emitted: number }
+/** Stable nozzle/tap description in SI. The default tap retains the P7 one-centimetre nozzle fall. */
+export function jetDescriptor(id: string, request: PourRequest, active = true): JetDescriptor {
+  const velocity = request.velocityMPerSecond ?? [0, -Math.sqrt(2 * 9.81 * 0.01), 0], speed = Math.hypot(...velocity);
+  return { id, positionMetres: [...request.positionMetres], direction: velocity.map(v => v / speed) as unknown as Vec3,
+    velocityMPerSecond: [...velocity] as Vec3, radiusMetres: Math.sqrt(request.rateLitresPerSecond / (1000 * Math.PI * speed)), active };
+}
+/** Four tick-quantised emitters, allocated in start order in one monotone shared reservoir. */
 export class PourClock {
-  emitter: PourEmitter | null = null;
+  emitters: PourEmitter[] = [];
+  get emitter(): PourEmitter | null { return this.emitters[0] ?? null; }
   serial = 0;
   constructor(readonly capacity: number, readonly dx: number, public highWater: number) {}
   start(request: PourRequest, tick: number, tank: ApicLayout['tank']): Result<string> {
@@ -56,23 +64,31 @@ export class PourClock {
         return refusal('invalid-input', 'Directed nozzle disk must fit inside the tank');
       }
     }
-    if (this.emitter) return refusal('busy', 'Stop the active tap first');
+    if (this.emitters.length >= LIQUID_LIMITS.pour.maxEmitters) return refusal('busy', 'At most four active emitters');
     if (this.highWater >= this.capacity) return refusal('budget', 'Particle reservoir exhausted');
     const id = `pour-${++this.serial}`;
-    this.emitter = structuredClone({ ...request, positionMetres: [...request.positionMetres], id, startTick: tick, startIndex: this.highWater });
+    this.emitters.push(structuredClone({ ...request, positionMetres: [...request.positionMetres], id, startTick: tick, startIndex: this.highWater, emitted: 0 }));
     return success(id);
   }
   stop(id: string): Result<void> {
-    if (this.emitter?.id !== id) return refusal('invalid-input', 'Unknown tap');
-    this.emitter = null; return success(undefined);
+    const index = this.emitters.findIndex(emitter => emitter.id === id);
+    if (index < 0) return refusal('invalid-input', 'Unknown tap');
+    this.emitters.splice(index, 1); return success(undefined);
   }
   next(tick: number): { first: number; count: number; emitter: PourEmitter } | null {
-    const emitter = this.emitter; if (!emitter) return null;
-    const end = Math.min(this.capacity, emitter.startIndex + emittedParticles(emitter.rateLitresPerSecond, tick + 1 - emitter.startTick, this.dx));
-    const first = this.highWater; this.highWater = end;
-    if (end === this.capacity) this.emitter = null;
-    return { first, count: end - first, emitter };
+    return this.nextAll(tick)[0] ?? null;
   }
-  save() { return structuredClone({ highWater: this.highWater, serial: this.serial, emitter: this.emitter }); }
-  restore(state: ReturnType<PourClock['save']>): void { this.highWater = state.highWater; this.serial = state.serial; this.emitter = structuredClone(state.emitter); }
+  nextAll(tick: number): { first: number; count: number; emitter: PourEmitter }[] {
+    const result = [];
+    for (const emitter of this.emitters) {
+      const desired = emittedParticles(emitter.rateLitresPerSecond, tick + 1 - emitter.startTick, this.dx);
+      const first = this.highWater, count = Math.min(this.capacity - first, Math.max(0, desired - emitter.emitted));
+      this.highWater += count; emitter.emitted += count;
+      result.push({ first, count, emitter });
+    }
+    if (this.highWater === this.capacity) this.emitters = [];
+    return result;
+  }
+  save() { return structuredClone({ highWater: this.highWater, serial: this.serial, emitters: this.emitters }); }
+  restore(state: ReturnType<PourClock['save']>): void { this.highWater = state.highWater; this.serial = state.serial; this.emitters = structuredClone(state.emitters); }
 }

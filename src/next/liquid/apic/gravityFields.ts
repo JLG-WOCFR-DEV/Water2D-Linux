@@ -1,11 +1,23 @@
-import { refusal, success, type Result } from '../../contracts/common';
+import { finiteVec, refusal, success, type Result, type Vec3 } from '../../contracts/common';
 import { validateGravityFields } from '../../scene-v2/codec';
-import type { SceneDoc4 } from '../../scene-v2/types';
+import type { GravityField, SceneDoc4 } from '../../scene-v2/types';
 import { toCells, type ApicLayout } from './layout';
 
 export const MAX_GRAVITY_FIELDS = 4;
 /** vec4u header, four vec4f bounds, then four records of two vec4f (WGSL GravityFields). */
 export const GRAVITY_FIELDS_BYTES = 5 * 16 + MAX_GRAVITY_FIELDS * 32;
+
+/** Same world/finite-f32 centre admission as a full replacement, without re-encoding other records. */
+export function fieldCenterUpdate(fields: readonly GravityField[], id: string, centerMetres: Vec3, scene: SceneDoc4, layout: ApicLayout): Result<{ index: number; byteOffset: number | null; cells: Float32Array }> {
+  const index = fields.findIndex(field => field.id === id);
+  if (index < 0 || !finiteVec(centerMetres, 3) || centerMetres.some((p, a) => p < scene.world.bounds.min[a] || p > scene.world.bounds.max[a])) {
+    return refusal('invalid-input', 'Unknown field or centre outside the finite world');
+  }
+  const cells = new Float32Array(toCells(layout, centerMetres));
+  if (!cells.every(Number.isFinite)) return refusal('unsupported', 'Gravity field centre exceeds the finite f32 grid range');
+  const active = fields.filter(field => field.enabled && field.maxAccelerationMPerSecond2 > 0).findIndex(field => field.id === id);
+  return success({ index, byteOffset: active < 0 ? null : 80 + active * 32, cells });
+}
 
 /** SI → grid units; active records keep authored order. Failed admission never changes a GPU buffer. */
 export function encodeGravityFields(fields: unknown, scene: SceneDoc4, layout: ApicLayout): Result<ArrayBuffer> {

@@ -10,7 +10,7 @@ export type { GridField, GridPayload, GridView, ObjectiveKind, ObjectiveReading,
  * file and on `fake.ts` only; the GPU runtime implements the same handle in V2-14.
  * Incompatible changes increment LIQUID_API_VERSION and update the fake in the same commit.
  */
-export const LIQUID_API_VERSION = 8 as const; // v8: rewind storage and directed jet descriptor (P8)
+export const LIQUID_API_VERSION = 9 as const; // v9: piston, four emitters with stable ids, movable field centres (P10)
 
 export const LOAD_STAGES = ['adapter', 'pipelines', 'scene', 'first-frame', 'ready'] as const;
 export type LoadStage = typeof LOAD_STAGES[number];
@@ -19,7 +19,7 @@ export interface LoadProgress { readonly stage: LoadStage; readonly fraction: nu
 
 /** Closed list used by content `requires`; a runtime advertises what it really supports. */
 export const LIQUID_CAPABILITIES = [
-  'bodies', 'waves', 'rewind', 'gravity-vector', 'gravity-fields', 'shake', 'rotation',
+  'bodies', 'waves', 'wave-maker', 'rewind', 'gravity-vector', 'gravity-fields', 'shake', 'rotation',
   'caustics', 'underwater', 'dye', 'salinity', 'surface-tension', 'viscosity', 'oil',
   'diffuse', 'audio-events', 'overflow', 'objectives',
 ] as const;
@@ -54,6 +54,9 @@ export interface LiquidStatus {
   /** CPU command state, also published in pause; lets the interface stop an authored tap and show exhaustion. */
   readonly pour?: { readonly activeEmitterId: string | null; readonly remainingParticles: number; readonly capacity: number };
   readonly jet?: JetDescriptor | null;
+  /** Active taps and directed nozzles, in start order; at most four, sharing one particle reservoir. */
+  readonly jets?: readonly JetDescriptor[];
+  readonly waveMaker?: WaveMakerStatus | null;
   readonly rewind?: { readonly gpuBytes: number; readonly gpuMaxBytes: number; readonly gpuBudgetBytes: number; readonly journalBytes: number; readonly journalBudgetBytes: number; readonly snapshotIntervalSeconds: number };
   readonly bodies: readonly BodyInfo[];
   /** Completed simulated time; independent of display frame rate. */
@@ -102,6 +105,18 @@ export interface ShakeSpec {
   readonly amplitudeMetres: number;
   readonly frequencyHz: number;
 }
+export interface WaveMakerSpec {
+  /** Half the piston stroke; the wet face travels from 0 to 2A metres inward from tank.min.x. */
+  readonly amplitudeMetres: number;
+  readonly frequencyHz: number;
+}
+export interface WaveMakerStatus extends WaveMakerSpec {
+  readonly positionMetres: number;
+  readonly phaseRadians: number;
+  readonly velocityMPerSecond: number;
+  /** Draw the plate behind its wet face, towards tank.min.x; prescribed solid fills the space behind it. */
+  readonly thicknessMetres: number;
+}
 /** Tank frame → presentation world: rotate about tank centre on +Y, then translate. Fluid/body data stay tank-local. */
 export interface TankMotion { readonly offsetMetres: Vec3; readonly angleRadians: number }
 export interface LightSpec {
@@ -117,6 +132,7 @@ export interface PourRequest {
   readonly velocityMPerSecond?: Vec3;
 }
 export interface JetDescriptor {
+  readonly id: string;
   readonly positionMetres: Vec3;
   readonly direction: Vec3;
   readonly velocityMPerSecond: Vec3;
@@ -169,8 +185,12 @@ export interface LiquidRuntimeHandle {
   /** Replaces all prescribed fields; requires `gravity-fields`. Tank-only, both fluid and bodies, enabled;
    * softened-quadratic-v1 with softening min(3 cm, range). Full scene fields retain their authored semantics. */
   setFields(fields: readonly FieldSpec[]): Result<void>;
+  /** Changes only one field centre (SI, tank frame), journalled at the current tick. Requires `gravity-fields`. */
+  moveField(id: string, centerMetres: Vec3): Result<void>;
   /** Starts with a 0.25 s C2 ramp; null brakes continuously within the next quantum. Requires `shake`. */
   setShake(shake: ShakeSpec | null): Result<void>;
+  /** Prescribed left piston, starts flush with the wall at phase zero. Null removes it. Requires `wave-maker`. */
+  setWaveMaker(waveMaker: WaveMakerSpec | null): Result<void>;
   /** Replaces lighting; requires `caustics`. */
   setLight(light: LightSpec): Result<void>;
   /** Returns current lighting, even while a lighting implementation is unavailable. */
@@ -216,9 +236,10 @@ export const LIQUID_LIMITS = {
   rewindJournalBudgetBytes: 4 * 1024 ** 2,
   fields: { max: 4, rangeMetres: { min: 0.02, max: 0.5 }, strength: { min: 0, max: 30 } },
   shake: { amplitudeMetres: { min: 0, max: 0.02 }, frequencyHz: { min: 0.2, max: 20 } },
+  waveMaker: { amplitudeMetres: { min: 0, max: 0.03 }, frequencyHz: { min: 0.2, max: 3 } },
   rotation: { radiansPerSecond: { min: -2 * Math.PI, max: 2 * Math.PI } },
   light: { elevationDeg: { min: 5, max: 90 }, colorTemperatureK: { min: 2000, max: 10000 }, intensity: { min: 0, max: 2 } },
-  pour: { rateLitresPerSecond: { min: 0.01, max: 0.5 } },
+  pour: { maxEmitters: 4, rateLitresPerSecond: { min: 0.01, max: 0.5 } },
   dye: { radiusMetres: { min: 0.01, max: 0.1 }, amount: { min: 0, max: 1 } },
 } as const;
 
@@ -262,6 +283,13 @@ export function checkShake(shake: ShakeSpec | null): Result<ShakeSpec | null> {
   return shake && ['x', 'y'].includes(shake.axis) && within(shake.amplitudeMetres, LIQUID_LIMITS.shake.amplitudeMetres)
     && within(shake.frequencyHz, LIQUID_LIMITS.shake.frequencyHz) ? success(shake)
     : refusal('invalid-input', 'Invalid shake axis, amplitude or frequency');
+}
+
+export function checkWaveMaker(waveMaker: WaveMakerSpec | null): Result<WaveMakerSpec | null> {
+  if (waveMaker === null) return success(null);
+  return waveMaker && within(waveMaker.amplitudeMetres, LIQUID_LIMITS.waveMaker.amplitudeMetres)
+    && within(waveMaker.frequencyHz, LIQUID_LIMITS.waveMaker.frequencyHz) ? success(waveMaker)
+    : refusal('invalid-input', 'Invalid piston amplitude or frequency');
 }
 
 export function checkLight(light: LightSpec): Result<LightSpec> {

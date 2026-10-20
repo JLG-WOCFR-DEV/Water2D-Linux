@@ -8,7 +8,7 @@ import { WaterRenderer, tankToRoom, type WaterLook } from '../render/core/WaterR
 import { tapPlacement } from '../render/core/tap/Tap';
 import {
   DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, checkFields, checkLight, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
-  type FieldSpec, type ShakeSpec, type LightSpec, type PourRequest, type DyeRequest, type LiquidEvent,
+  type FieldSpec, type ShakeSpec, type WaveMakerSpec, type LightSpec, type PourRequest, type DyeRequest, type LiquidEvent,
   type ObjectiveSpec, type ObjectiveReading, type GridField, type GridView, type PassTiming,
   type LiquidRuntimeHandle, type LiquidStatus, type LiquidTool, type LoadProgress, type PlaybackRate, type TimeControl,
   type BodyKind,
@@ -24,7 +24,7 @@ import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { pickSurfaceOrFloor, textureCopyLayout, unpackHeights, unpackRgba, type HeightSnapshot } from './capture';
 
 /** Qualified APIC paths; per-instance rewind admission can still refuse its memory budget. */
-export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity', 'diffuse', 'audio-events', 'viscosity', 'oil', 'overflow', 'rewind', 'surface-tension'];
+export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'wave-maker', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity', 'diffuse', 'audio-events', 'viscosity', 'oil', 'overflow', 'rewind', 'surface-tension'];
 const BODY_POLL_MS = 120;
 /** Water refractive index of the renderer (water.wgsl WATER_IOR), for anchoring on submerged objects. */
 const WATER_IOR = 1.333;
@@ -101,7 +101,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.current = { ...this.current, ...patch };
     if (this.sim) {
       const info = this.sim.rewindInfo();
-      this.current = { ...this.current, jet: this.sim.jet(), rewind: { gpuBytes: info.gpuBytes, gpuMaxBytes: info.gpuMaxBytes, gpuBudgetBytes: LIQUID_LIMITS.rewindGpuBudgetBytes,
+      this.current = { ...this.current, jet: this.sim.jet(), jets: this.sim.jets(), waveMaker: this.sim.waveMaker(), rewind: { gpuBytes: info.gpuBytes, gpuMaxBytes: info.gpuMaxBytes, gpuBudgetBytes: LIQUID_LIMITS.rewindGpuBudgetBytes,
         journalBytes: info.journalBytes, journalBudgetBytes: LIQUID_LIMITS.rewindJournalBudgetBytes, snapshotIntervalSeconds: info.snapshotIntervalSeconds } };
     }
     for (const listener of [...this.listeners]) listener(this.current);
@@ -426,6 +426,18 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const state = this.ready();
     if (!state.ok) return state;
     return this.sim ? this.sim.setShake(shake) : refusal('busy', 'Simulation not ready');
+  }
+  moveField(id: string, centerMetres: Vec3): Result<void> {
+    const state = this.ready(); if (!state.ok) return state;
+    if (!this.sim) return refusal('busy', 'Simulation not ready');
+    const result = this.sim.moveField(id, centerMetres);
+    if (result.ok) this.fields = this.sim.gravityFields();
+    return result;
+  }
+  setWaveMaker(spec: WaveMakerSpec | null): Result<void> {
+    const state = this.ready(); if (!state.ok) return state;
+    if (!this.sim) return refusal('busy', 'Simulation not ready');
+    const result = this.sim.setWaveMaker(spec); if (result.ok) this.publish({}); return result;
   }
   /** P6: a movable sun over the atelier panorama; intensity 0 leaves the panorama's own light (the default look). */
   setLight(light: LightSpec): Result<void> {

@@ -27,13 +27,22 @@ const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe
 try {
   const page = await browser.newPage();
   // A measurement must keep its loaded build even while another worktree edits watched dependencies.
-  await page.route('**/@vite/client', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
+  await page.route('**/@vite/client', route => route.fulfill({ contentType: 'application/javascript', body: `
+    export function injectQuery(url, query) {
+      if (url[0] !== '.' && url[0] !== '/') return url;
+      const pathname = url.replace(/[?#].*$/, ''), { search, hash } = new URL(url, 'http://vite.dev');
+      return pathname + '?' + query + (search ? '&' + search.slice(1) : '') + hash;
+    }
+  ` }));
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  let failLoad;
+  const failed = new Promise(resolve => { failLoad = error => resolve({ status: 'fail', error }); });
+  page.on('pageerror', error => { errors.push(error.message); failLoad(error.message); });
+  page.on('console', message => { if (message.type() === 'error') { errors.push(message.text()); failLoad(message.text()); } });
   await page.goto(`${base.replace(/\/$/, '')}/src/next/dev/${pageName}.html?${query}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(name => !!window[name], global, { timeout: Number(timeout) * 1000 });
-  const result = await page.evaluate(name => window[name], global);
+  const completed = page.waitForFunction(name => !!window[name], global, { timeout: Number(timeout) * 1000 })
+    .then(() => page.evaluate(name => window[name], global));
+  const result = await Promise.race([completed, failed]);
   if (capture) await page.screenshot({ path: capture, fullPage: true });
   writeFileSync(output, JSON.stringify({ query, result, errors }));
   console.log(`${result.status} · ${result.results?.length ?? 0} runs · ${errors.length} page errors → ${output}`);

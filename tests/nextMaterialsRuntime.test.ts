@@ -7,7 +7,7 @@ it('publishes the tap id and remaining budget for commands in pause, and refuses
   const runtime = new LiquidRuntime({ canvas: {} as HTMLCanvasElement, scene: productBaseScene() });
   let pool = { activeEmitterId: 'pour-1' as string | null, remainingParticles: 32768, capacity: 98304 };
   const pour = vi.fn(() => ({ ok: true as const, value: 'pour-1' })), stopPour = vi.fn(() => ({ ok: true as const, value: undefined }));
-  const sim = { pour, stopPour, pourState: () => pool, jet: () => null,
+  const sim = { pour, stopPour, pourState: () => pool, jet: () => null, jets: () => [], waveMaker: () => null,
     rewindInfo: () => ({ availableSeconds: 0, gpuBytes: 0, gpuMaxBytes: 0, journalBytes: 0, snapshotIntervalSeconds: 0.5 }) }, request = { materialId: 'miel', positionMetres: [0, 0.3, 0] as const, rateLitresPerSecond: 0.1 };
   const internal = runtime as unknown as { current: LiquidStatus; sim: unknown; disposed: boolean };
   internal.sim = sim;

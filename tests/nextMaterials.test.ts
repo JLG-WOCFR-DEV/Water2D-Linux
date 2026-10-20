@@ -37,6 +37,7 @@ it('refuses invalid taps and caps emission at the allocated reservoir without re
   expect(clock.start({ ...tap, rateLitresPerSecond: 0.501 }, 0, tank)).toMatchObject({ code: 'invalid-input' });
   expect(clock.start({ ...tap, positionMetres: [0, 2, 0] }, 0, tank)).toMatchObject({ code: 'invalid-input' });
   const started = clock.start(tap, 0, tank); if (!started.ok) throw new Error(started.detail);
+  for (let i = 0; i < 3; i++) expect(clock.start(tap, 0, tank).ok).toBe(true);
   expect(clock.start(tap, 0, tank)).toMatchObject({ code: 'busy' });
   expect(clock.next(0)?.count).toBe(4); expect(clock.highWater).toBe(104); expect(clock.emitter).toBeNull();
   expect(clock.start(tap, 1, tank)).toMatchObject({ code: 'budget' });
