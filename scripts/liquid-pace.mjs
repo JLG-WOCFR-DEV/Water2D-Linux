@@ -21,7 +21,7 @@ if (metalDir && !args.includes('--gpu-idle')) throw new Error('--metal requires 
 const extra = (option('--query', '') ? `&${option('--query', '')}` : '') + (metalDir ? '&trace=1' : '');
 const clockSeconds = text => Number(String(text).replace(/[^\d,.-]/g, '').replace(',', '.'));
 
-const lockPath = defaultLockPath(), mission = `liquid-pace:${process.pid}`, lock = acquire(lockPath, mission, { ttlMinutes: 30 });
+const lockPath = defaultLockPath(), mission = `liquid-pace:${process.pid}`, lock = acquire(lockPath, mission, { ttlMinutes: 210 });
 if (!lock.ok) { console.error(`GPU lock held by ${lock.record?.mission}`); process.exit(3); }
 const results = [];
 let browser, recorder, recording;
@@ -29,6 +29,7 @@ try {
   browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu',
     ...(metalDir ? ['--enable-dawn-features=use_user_defined_labels_in_backend'] : [])] });
   for (const tier of tiers) {
+    if (!acquire(lockPath, mission, { ttlMinutes: 210 }).ok) throw new Error('GPU lock renewal refused');
     if (args.includes('--gpu-idle')) await waitForIdleGpu(option('--gpu-idle', null), `${out}:${tier}:${still ? 'still' : 'stir'}`);
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
     if (metalDir) await context.addInitScript(installLiquidTrace);
