@@ -14,6 +14,7 @@ export class GpuObjectives {
   private readonly groups = new Map<string, GPUBindGroup>();
   private readonly ready: Promise<void>;
   private busy = false;
+  private disposed = false;
   constructor(private readonly device: GPUDevice, private readonly inputs: {
     particles: GPUBuffer; codes: GPUBuffer; bodies: GPUBuffer; overflow: GPUBuffer; capacity: number;
     origin: Vec3; dx: number; open: boolean;
@@ -27,12 +28,14 @@ export class GpuObjectives {
   private async compile() {
     const module = this.device.createShaderModule({ label: 'read-only objective reductions', code: shader });
     const errors = (await module.getCompilationInfo()).messages.filter(m => m.type === 'error');
+    if (this.disposed) return;
     if (errors.length) throw new Error(errors.map(e => e.message).join('\n'));
     const resources: Record<number, GPUBuffer> = { 0: this.params, 1: this.inputs.particles, 2: this.inputs.codes,
       3: this.partials, 4: this.result, 5: this.inputs.overflow, 6: this.inputs.bodies };
     for (const kind of [0, 1, 2, 3]) for (const entry of kind === 3 ? ['body'] : ['gather', 'finish']) {
       const key = `${kind}.${entry}`;
       const pipeline = await this.device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: entry, constants: entry === 'body' ? {} : { KIND: kind } } });
+      if (this.disposed) return;
       const bindings = entry === 'body' ? [0, 4, 6] : entry === 'gather' ? [0, 1, 2, 3] : [0, 3, 4, 5];
       this.pipelines.set(key, pipeline);
       this.groups.set(key, this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: bindings.map(binding => ({ binding, resource: { buffer: resources[binding] } })) }));
@@ -44,6 +47,7 @@ export class GpuObjectives {
     this.busy = true;
     try {
       await this.ready;
+      if (this.disposed) throw new Error('Objectives disposed');
       const { count, tick, simSeconds } = state(), clock = { tick, simSeconds }, { origin, dx, open } = this.inputs;
       const p = objective.parameters, bounds = 'tankBoundsMetres' in p ? p.tankBoundsMetres : p.regionMetres;
       const kind = ['volume-in-region', 'max-height', 'max-spill', 'body-in-region'].indexOf(objective.kind);
@@ -65,5 +69,5 @@ export class GpuObjectives {
       return objectiveReading(objective, new Uint32Array(bytesRead)[0], new Float32Array(bytesRead)[1], dx, clock);
     } finally { if (this.staging.mapState === 'mapped') this.staging.unmap(); this.busy = false; }
   }
-  dispose() { for (const b of [this.params, this.partials, this.result, this.staging]) b.destroy(); }
+  dispose() { this.disposed = true; for (const b of [this.params, this.partials, this.result, this.staging]) b.destroy(); }
 }

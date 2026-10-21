@@ -56,3 +56,17 @@ it('invalidates in-flight readings across time travel and stops unsubscribed pol
   internal.pollObjectives(); await finish(); expect(listener).toHaveBeenCalledOnce();
   off(); off(); internal.objectiveFrame += 3; internal.pollObjectives(); expect(readObjective).toHaveBeenCalledTimes(2);
 });
+
+it('can dispose while objective pipelines are compiling without binding destroyed buffers', async () => {
+  const { GpuObjectives } = await import('../src/next/liquid/objectives/GpuObjectives');
+  vi.stubGlobal('GPUBufferUsage', { UNIFORM: 1, COPY_DST: 2, STORAGE: 4, COPY_SRC: 8, MAP_READ: 16 });
+  let finish!: (info: { messages: [] }) => void;
+  const createComputePipelineAsync = vi.fn(), createBindGroup = vi.fn(), destroy = vi.fn();
+  const buffer = { destroy, mapState: 'unmapped' } as unknown as GPUBuffer;
+  const device = { createBuffer: () => buffer, createShaderModule: () => ({ getCompilationInfo: () => new Promise(resolve => { finish = resolve; }) }), createComputePipelineAsync, createBindGroup } as unknown as GPUDevice;
+  try {
+    const objectives = new GpuObjectives(device, { particles: buffer, codes: buffer, bodies: buffer, overflow: buffer, capacity: 1, origin: [0, 0, 0], dx: 1, open: false });
+    const reading = objectives.read(volume, () => ({ count: 1, ...clock })); objectives.dispose(); finish({ messages: [] });
+    await expect(reading).rejects.toThrow('disposed'); expect(createComputePipelineAsync).not.toHaveBeenCalled(); expect(createBindGroup).not.toHaveBeenCalled();
+  } finally { vi.unstubAllGlobals(); }
+});
