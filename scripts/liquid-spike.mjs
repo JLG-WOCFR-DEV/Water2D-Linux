@@ -25,7 +25,7 @@ const [query = 'counts=65536&rest=10', timeout = '1200', output = 'output/liquid
 const lockPath = defaultLockPath();
 // gpu-lock permits same-mission renewal: identify the process so concurrent worktrees cannot renew each other.
 const mission = `liquid-suite:${process.pid}`;
-const lock = acquire(lockPath, mission, { ttlMinutes: 30 });
+const lock = acquire(lockPath, mission, { ttlMinutes: idleLog ? 210 : 30 });
 if (!lock.ok) { console.error(`GPU lock held by ${lock.record?.mission}`); process.exit(3); }
 let browser;
 try {

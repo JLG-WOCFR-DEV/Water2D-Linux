@@ -60,6 +60,7 @@ export class WaterRenderer {
   private readonly emptyPoses: GPUBuffer;
   private readonly diffuse: GPUBuffer;
   private readonly diffuseCursor: GPUBuffer;
+  private readonly spriteIndices: GPUBuffer;
   private sceneDepth: GPUTexture | null = null;
   private frameIndex = 0;
   /** Simulated seconds advanced since the previous frame (quanta x quantum); 0 freezes splashes, e.g. while paused. */
@@ -113,6 +114,10 @@ export class WaterRenderer {
     this.emptyPoses = device.createBuffer({ label: 'water no poses', size: 8 * 80, usage: GPUBufferUsage.STORAGE });
     this.diffuse = device.createBuffer({ label: 'water diffuse particles', size: DIFFUSE_CAPACITY * 32, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
     this.diffuseCursor = device.createBuffer({ label: 'water diffuse cursor', size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+    // spriteCorner(3) = spriteCorner(0), spriteCorner(4) = spriteCorner(2). Keep both triangles and their order,
+    // while letting the GPU reuse four vertex results per instance. Neither shader nor blending changes.
+    this.spriteIndices = device.createBuffer({ label: 'water sprite quad indices', size: 12, usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(this.spriteIndices, 0, new Uint16Array([0, 1, 2, 0, 2, 5]));
     this.sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'repeat', addressModeV: 'clamp-to-edge', addressModeW: 'clamp-to-edge' });
     this.clampSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
     this.noDye = device.createTexture({ label: 'water no dye', dimension: '3d', size: [1, 1, 1], format: 'rgba16float', usage: GPUTextureUsage.TEXTURE_BINDING });
@@ -284,17 +289,18 @@ export class WaterRenderer {
       [20, tapTargets.colour.createView()], [21, tapTargets.depth.createView()], [22, this.materials?.view ?? this.noDye.createView()]]));
     pass.draw(3); pass.end();
     const sprites = encoder.beginRenderPass({ label: 'water splashes', colorAttachments: [{ view: hdr, loadOp: 'load', storeOp: 'store' }] });
+    sprites.setIndexBuffer(this.spriteIndices, 'uint16');
     const droplets = this.pipelines.droplets;
     sprites.setPipeline(droplets);
     sprites.setBindGroup(0, group(droplets, [[0, { buffer: this.frame }], [1, { buffer: particles.buffer }], [4, volume.texture.createView()], [5, this.sampler],
       [6, this.environment.texture.createView()], [11, this.clampSampler], [14, depth.createView()]]));
-    sprites.draw(6, particles.count);
+    sprites.drawIndexed(6, particles.count);
     if (this.splashes) {
       const diffuse = this.pipelines.diffuse;
       sprites.setPipeline(diffuse);
       sprites.setBindGroup(0, group(diffuse, [[0, { buffer: this.frame }], [5, this.sampler], [6, this.environment.texture.createView()],
         [14, depth.createView()], [15, { buffer: this.diffuse }]]));
-      sprites.draw(6, DIFFUSE_CAPACITY);
+      sprites.drawIndexed(6, DIFFUSE_CAPACITY);
     }
     sprites.end();
     let resolved = targets.hdr;
@@ -401,7 +407,7 @@ export class WaterRenderer {
     this.taaState?.history.forEach(texture => texture.destroy()); this.taaState?.uniform.destroy(); this.taaState = null;
     this.frame.destroy(); this.emptyBodies.destroy(); this.emptyPoses.destroy(); this.noDye.destroy(); this.pops.destroy(); this.popCount.destroy(); this.popStaging.destroy(); this.environment.texture.destroy(); this.table.texture.destroy();
     this.shapes.distance.destroy(); this.shapes.material.destroy();
-    this.diffuse.destroy(); this.diffuseCursor.destroy(); this.sceneDepth?.destroy();
+    this.diffuse.destroy(); this.diffuseCursor.destroy(); this.spriteIndices.destroy(); this.sceneDepth?.destroy();
   }
 }
 
