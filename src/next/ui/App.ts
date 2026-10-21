@@ -50,7 +50,7 @@ function FreeWorkshopRoute({ preset }: { readonly preset: WorkshopPreset | null 
     return () => { mounted = false; };
   }, []);
   return h('div', null, h(WorkshopBanner, { title, currentId: preset ? `atelier-${preset}` : null }), LiquidWorkshop
-    ? h(LiquidWorkshop, { key: preset ?? 'free', scene, title, tools: FREE_TOOLS, preset })
+    ? h(LiquidWorkshop, { key: preset ?? 'free', scene, title, tools: FREE_TOOLS, preset, tour: preset === null })
     : h('main', { id: 'main', tabIndex: -1, class: 'ui-workshop' }, h('div', { class: 'ui-water-state', role: 'status' },
       h('h1', null, say('Préparation du bassin', 'Preparing the tank')))));
 }

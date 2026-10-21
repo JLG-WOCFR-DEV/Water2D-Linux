@@ -163,6 +163,13 @@ export const liquidWorkshopCopy = {
   themeDark: { fr: 'Sombre', en: 'Dark' },
   workshopSummary: { fr: 'Le bac au repos, tous les objets, les vagues et la gravité.', en: 'The tank at rest, every object, waves and gravity.' },
   gotIt: { fr: 'Compris', en: 'Got it' },
+  tourTitle: { fr: 'Premiers pas', en: 'First steps' }, // P15 : parcours du premier lancement
+  tourStir: { fr: 'Glissez dans l’eau pour l’agiter.', en: 'Drag in the water to stir it.' },
+  tourObject: { fr: 'Ouvrez « Ajouter » et posez un objet dans l’eau.', en: 'Open « Add » and drop an object in the water.' },
+  tourForce: { fr: 'Ouvrez « Forces » et changez la gravité.', en: 'Open « Forces » and change gravity.' },
+  tourEndHint: { fr: 'Bravo ! « Expériences », en haut à gauche, propose 26 phénomènes et leurs défis.', en: 'Well done! « Experiences », top left, offers 26 phenomena and their challenges.' },
+  tourGo: { fr: 'C’est parti', en: 'Let’s go' },
+  tourSkip: { fr: 'Passer', en: 'Skip' },
   gestureHint: { fr: 'Glissez dans l’eau pour l’agiter, saisissez un objet pour le lancer, glissez autour du bac pour tourner.',
     en: 'Drag in the water to stir it, grab an object to throw it, drag around the tank to turn.' },
   pinchHint: { fr: 'Deux doigts : écartez pour zoomer, déplacez pour tourner.', en: 'Two fingers: spread to zoom, move to turn.' },

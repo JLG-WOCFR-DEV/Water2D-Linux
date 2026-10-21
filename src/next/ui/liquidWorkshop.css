@@ -74,3 +74,10 @@
 .liquid-challenge-stars { font-size: 16px; letter-spacing: 1px; color: #e0a526; }
 .liquid-challenge-wait { color: var(--ui-muted); }
 @media (max-width: 520px) { .liquid-challenge { top: 64px; right: 8px; left: 8px; width: auto; } }
+/* P15 first launch: the hint card with three dots, the current one wide, the done ones filled. */
+.liquid-tour-count { display: flex; gap: 6px; justify-content: center; }
+.liquid-tour-dot { width: 8px; height: 8px; border-radius: 4px; background: var(--ui-line); transition: width 160ms var(--ui-spring), background 160ms var(--ui-spring); }
+.liquid-tour-dot[data-done=true] { background: var(--ui-accent); }
+.liquid-tour-dot[data-current=true] { width: 20px; background: var(--ui-accent); }
+.liquid-tour-actions { display: flex; gap: 8px; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .liquid-tour-dot, .liquid-challenge-fill { transition: none; } }

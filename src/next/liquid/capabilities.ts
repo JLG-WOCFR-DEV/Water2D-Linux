@@ -1,5 +1,5 @@
 import type { LiquidCapability } from './api';
-import { APIC_RUNTIME_CAPABILITIES } from './runtime';
+import { APIC_RUNTIME_CAPABILITIES } from './apicCapabilities';
 
 /** Everything the product runtime can play today; used to tell playable experiences from upcoming ones. */
 export const PREVIEW_CAPABILITIES: readonly LiquidCapability[] = APIC_RUNTIME_CAPABILITIES;

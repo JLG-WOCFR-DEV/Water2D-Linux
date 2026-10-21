@@ -7,7 +7,7 @@ import { apparentCss } from './apparentPosition';
 import { MAX_JETS, WaterRenderer, tankToRoom, type WaterLook } from '../render/core/WaterRenderer';
 import { tapPlacement } from '../render/core/tap/Tap';
 import {
-  DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, checkFields, checkLight, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
+  DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, checkFields, checkLight, isPlaybackRate, type AddBodyRequest, type BodyInfo,
   type FieldSpec, type ShakeSpec, type WaveMakerSpec, type WaveMakerPulseSpec, type LightSpec, type PourRequest, type DyeRequest, type LiquidEvent,
   checkObjective, type ObjectiveSpec, type ObjectiveReading, type GridField, type GridView, type PassTiming,
   type LiquidRuntimeHandle, type LiquidStatus, type LiquidTool, type LoadProgress, type PlaybackRate, type TimeControl,
@@ -24,8 +24,9 @@ import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { PRODUCT_TANK } from './productTank';
 import { pickSurfaceOrFloor, textureCopyLayout, unpackHeights, unpackRgba, type HeightSnapshot } from './capture';
 
-/** Qualified APIC paths; per-instance rewind admission can still refuse its memory budget. */
-export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'wave-maker', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity', 'diffuse', 'audio-events', 'viscosity', 'oil', 'overflow', 'rewind', 'surface-tension', 'objectives'];
+// The capability list lives in a module without dependencies, so that the home page does not load the engine (P15).
+import { APIC_RUNTIME_CAPABILITIES } from './apicCapabilities';
+export { APIC_RUNTIME_CAPABILITIES };
 const BODY_POLL_MS = 120;
 /** Water refractive index of the renderer (water.wgsl WATER_IOR), for anchoring on submerged objects. */
 const WATER_IOR = 1.333;

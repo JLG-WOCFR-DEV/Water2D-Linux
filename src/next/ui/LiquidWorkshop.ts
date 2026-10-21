@@ -24,6 +24,8 @@ import { ForcesMenu, useForces } from './ForcesMenu';
 import { ShareMenu } from './ShareMenu';
 import { ChallengeCard } from './ChallengeCard';
 import { challengesFor } from '../play/challenges';
+import { thumbnailFor } from '../play/thumbnails';
+import { advanceTour, readTourDone, tourStep, writeTourDone, TOUR_STEPS, type TourStep } from './tour';
 import { decodeShare, SHARE_PARAM, trayObjectOf, type SharedSettings } from './share';
 import type { Vec2, Vec3 } from '../contracts/common';
 import { notify, say, ui } from './state';
@@ -224,6 +226,8 @@ export interface LiquidWorkshopProps {
   readonly tools: readonly ExperienceTool[];
   /** P10: a workshop vignette of the drawer (ball, wave machine, jet), applied once the water is ready. */
   readonly preset?: WorkshopPreset | null;
+  /** P15: the free workshop opened as the home page shows the first-launch tour (once per browser). */
+  readonly tour?: boolean;
 }
 
 const text = (copy: I18n) => say(copy.fr, copy.en);
@@ -231,7 +235,7 @@ const sameGravity = (left: readonly number[], right: readonly number[]) => left.
 const presetFor = (gravity: readonly number[]): GravityPresetId => GRAVITY_PRESETS.find(preset => sameGravity(preset.gravity, gravity))?.id ?? 'earth';
 const focusInField = (target: EventTarget | null) => target instanceof Element && !!target.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"])');
 
-export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = null }: LiquidWorkshopProps) {
+export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = null, tour = false }: LiquidWorkshopProps) {
   // P6 layers: the authored order is "heavy on top" when the scene stacks two liquids that way; the toggle restarts.
   const authoredHeavyOnTop = useMemo(() => layeredScene(authoredScene, true) === authoredScene || JSON.stringify(layeredScene(authoredScene, true).initialFluidRegions) === JSON.stringify(authoredScene.initialFluidRegions), [authoredScene]);
   const [heavyOnTop, setHeavyOnTop] = useState(authoredHeavyOnTop);
@@ -259,6 +263,11 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   const pourEmpty = (status?.pour?.remainingParticles ?? 1) <= 0;
   const [retry, setRetry] = useState(0);
   const [gesture, setGesture] = useState<PointerTool | null>(null);
+  // P15 first launch: three gestures, each done by doing it; the single hint stays for the other routes.
+  const [tourActive, setTourActive] = useState(() => tour && !readTourDone());
+  const [tourDone, setTourDone] = useState<TourStep[]>([]);
+  const stirredOnce = useRef(false);
+  useEffect(() => { if (gesture === 'stir') stirredOnce.current = true; }, [gesture]);
   const [gravity, setGravity] = useState<GravityPresetId>(() => presetFor(scene.gravityMPerSecond2));
   const [shake, setShake] = useState<ShakePresetId>(() => shakePresetOf(scene.tankMotion?.shake));
   const [spin, setSpin] = useState<SpinPresetId>(() => spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond));
@@ -501,6 +510,15 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     forces.addDefaultNozzle();
   };
   const dismissHint = () => { writeHintSeen(); setHintSeen(true); };
+  const tourFacts = { stirred: stirredOnce.current || gesture === 'stir', objects: status?.bodies.length ?? 0,
+    forceOn: !!(forces.state.gravity || forces.state.waves || forces.state.jets.length) };
+  useEffect(() => {
+    if (!tourActive || !ready) return;
+    const next = advanceTour(tourFacts, tourDone);
+    if (next.length !== tourDone.length) setTourDone(next);
+  }, [tourActive, ready, tourFacts.stirred, tourFacts.objects, tourFacts.forceOn]);
+  const endTour = () => { writeTourDone(); writeHintSeen(); setHintSeen(true); setTourActive(false); };
+  const step = tourActive ? tourStep(tourFacts, tourDone) : null;
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
@@ -674,7 +692,17 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
       h('span', { class: 'liquid-callout-tail', 'aria-hidden': true }),
       h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending, onClose: () => selectBody(null), headingId: 'liquid-callout-title', canLift })),
 
-    ready && !hintSeen && h('div', { class: 'liquid-gesture-hint', role: 'note' },
+    ready && tourActive && step && h('section', { class: 'liquid-gesture-hint liquid-tour', 'aria-labelledby': 'liquid-tour-title' },
+      h('p', { class: 'liquid-tour-count', 'aria-hidden': true }, TOUR_STEPS.map(id => h('span', { key: id, class: 'liquid-tour-dot', 'data-done': tourDone.includes(id), 'data-current': id === step }))),
+      h('h2', { id: 'liquid-tour-title', class: 'ui-sr-only' }, text(liquidWorkshopCopy.tourTitle)),
+      h('p', { role: 'status', 'aria-live': 'polite' }, step === 'end' ? text(liquidWorkshopCopy.tourEndHint)
+        : `${TOUR_STEPS.indexOf(step) + 1}/3 · ${text(liquidWorkshopCopy[step === 'stir' ? 'tourStir' : step === 'object' ? 'tourObject' : 'tourForce'])}`),
+      step === 'stir' && mobile && h('p', null, text(liquidWorkshopCopy.pinchHint)),
+      h('div', { class: 'liquid-tour-actions' },
+        step === 'end'
+          ? h('button', { type: 'button', class: 'ui-button ui-primary', onClick: endTour }, text(liquidWorkshopCopy.tourGo))
+          : h('button', { type: 'button', class: 'ui-button ui-quiet', onClick: endTour }, text(liquidWorkshopCopy.tourSkip)))),
+    ready && !tourActive && !hintSeen && h('div', { class: 'liquid-gesture-hint', role: 'note' },
       h('p', null, text(liquidWorkshopCopy.gestureHint)), mobile && h('p', null, text(liquidWorkshopCopy.pinchHint)),
       h('button', { type: 'button', class: 'ui-button ui-secondary', onClick: dismissHint }, text(liquidWorkshopCopy.gotIt))),
     h('div', { class: 'ui-workshop-dock liquid-workshop-dock' },
@@ -731,6 +759,6 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     runtime && h(Dialog, { open: mobile && selectedId !== null, onClose: () => selectBody(null), title: selectedName ?? text(inspectorCopy.title), sheet: true,
       returnFocus: () => canvas.current },
       mobile && selectedId && h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending, untitled: true, canLift })),
-    runtime && status?.phase !== 'ready' && h(Loading, { source: runtime, gpuAvailable: !!navigator.gpu,
+    runtime && status?.phase !== 'ready' && h(Loading, { source: runtime, gpuAvailable: !!navigator.gpu, posterUrl: thumbnailFor(authoredScene.id),
       onRetry: () => setRetry(value => value + 1), backHref: '#/play' }));
 }
