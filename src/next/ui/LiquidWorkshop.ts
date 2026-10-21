@@ -22,6 +22,8 @@ import { pinchStep } from './workshopGestures';
 import { liftMakesSense, sloshFrequencyHz, waveFrequencyHz, type WorkshopPreset } from './forces';
 import { ForcesMenu, useForces } from './ForcesMenu';
 import { ShareMenu } from './ShareMenu';
+import { ChallengeCard } from './ChallengeCard';
+import { challengesFor } from '../play/challenges';
 import { decodeShare, SHARE_PARAM, trayObjectOf, type SharedSettings } from './share';
 import type { Vec2, Vec3 } from '../contracts/common';
 import { notify, say, ui } from './state';
@@ -277,6 +279,9 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   const visibleRef = useRef(visible); visibleRef.current = visible;
   const selectionPending = pendingSelectionActive(pending, selectedId, performance.now());
   const waterDepth = (scene.initialFluidRegions?.[0]?.bounds.max[1] ?? scene.tank.bounds.min[1] + 0.1) - scene.tank.bounds.min[1];
+  // P13: the experience's challenges, measured by the engine; the card shows by default and closes to a bar button.
+  const challenges = useMemo(() => challengesFor(authoredScene.id), [authoredScene.id]);
+  const [challengeOpen, setChallengeOpen] = useState(true);
   const forces = useForces({ runtime, status, tank: scene.tank.bounds, depthMetres: waterDepth, materialId: pourMaterial, preset, enabled: visible.includes('forces'), scene });
   const forcesRef = useRef(forces); forcesRef.current = forces;
 
@@ -713,11 +718,14 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
           title: text(liquidWorkshopCopy.diveHint), disabled: !ready, onClick: toggleDive },
           h(Icon, { name: 'dive' }), h('span', { class: 'ui-tool-label' }, text(underwater ? liquidWorkshopCopy.surface : liquidWorkshopCopy.dive))),
         runtime && h(TimeBar, { runtime, capabilities: status?.capabilities ?? [] }),
+        challenges.length > 0 && !challengeOpen && h('button', { type: 'button', title: text(liquidWorkshopCopy.challengeHint), onClick: () => setChallengeOpen(true) },
+          h(Icon, { name: 'challenge' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.challenge))),
         h(ShareMenu, { runtime, canvas, experienceId: scene.id, ready, mobile, settings: shareSettings }),
         h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.restart), disabled: !runtime, onClick: restart },
           h(Icon, { name: 'restart' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.restart))))),
 
     forces.overlays,
+    challenges.length > 0 && challengeOpen && h(ChallengeCard, { runtime, status, challenges, onClose: () => setChallengeOpen(false) }),
     drag && h('div', { class: 'liquid-drag-ghost', 'aria-hidden': true, style: `transform: translate(${drag.x}px, ${drag.y}px)` },
       h('span', { class: `liquid-tray-swatch liquid-tray-${drag.object === 'nozzle' ? 'nozzle' : drag.object.id}` })),
     runtime && h(Dialog, { open: mobile && selectedId !== null, onClose: () => selectBody(null), title: selectedName ?? text(inspectorCopy.title), sheet: true,

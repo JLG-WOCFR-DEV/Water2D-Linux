@@ -3,6 +3,9 @@ import { useMemo, useState } from 'preact/hooks';
 import { PREVIEW_CAPABILITIES } from '../liquid/capabilities';
 import { loadExperiences, orderedSections } from '../play/model';
 import { thumbnailFor } from '../play/thumbnails';
+import { loadChallenges } from '../play/challenges';
+/** P13: experiences with a challenge get a small tag in the list. */
+const hasChallenge = (id: string) => loadChallenges().some(challenge => challenge.scene === id);
 import { liquidWorkshopCopy } from './copy';
 import { Dialog } from './overlays';
 import { Icon } from './primitives';
@@ -36,7 +39,8 @@ export function WorkshopBanner({ title, currentId }: { readonly title: { readonl
           thumbnail('atelier'), h('strong', null, text(liquidWorkshopCopy.workshopTitle)), h('span', null, text(liquidWorkshopCopy.workshopSummary)))),
         playable.map(experience => h('li', { key: experience.id }, h('button', { type: 'button',
           'aria-current': currentId === experience.id ? 'page' : undefined, onClick: () => go(`#/play/${experience.id}`) },
-        thumbnail(experience.id), h('strong', null, text(experience.title)), h('span', null, text(experience.summary)))))),
+        thumbnail(experience.id), h('strong', null, text(experience.title), hasChallenge(experience.id) && h('span', { class: 'play-drawer-tag' }, h(Icon, { name: 'challenge' }), text(liquidWorkshopCopy.challenge))),
+        h('span', null, text(experience.summary)))))),
       h('a', { class: 'play-drawer-all', href: '#/play', onClick: () => setOpen(false) }, text(liquidWorkshopCopy.allExperiences)),
       // P10: three settings of the free workshop, one per force, under the experiments.
       h('h3', { class: 'play-drawer-heading' }, text(liquidWorkshopCopy.workshops)),
