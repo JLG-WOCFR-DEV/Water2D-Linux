@@ -51,3 +51,7 @@
   .liquid-workshop-toolbar > button, .liquid-menu-trigger { padding-inline: 8px; }
   .liquid-gesture-hint { bottom: 76px; }
 }
+/* P14 « Partager »: three actions, then the link itself, selectable when the clipboard is refused. */
+.liquid-share-panel { right: 0; left: auto; min-width: 220px; }
+.liquid-share-link { width: 100%; min-height: 36px; margin-top: 4px; padding: 6px 8px; font-size: 12px; color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-control); background: var(--ui-surface); }
+@media (max-width: 520px) { .liquid-menu-options.liquid-share-panel { position: fixed; top: auto; bottom: 164px; left: 8px; right: 8px; width: auto; } }

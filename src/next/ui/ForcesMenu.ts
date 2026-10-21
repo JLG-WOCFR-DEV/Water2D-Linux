@@ -14,6 +14,7 @@ import {
   type PulseStroke, type WaveHeight, type WaveMachine, type WaveRhythm, type WorkshopPreset,
 } from './forces';
 import { Icon } from './primitives';
+import { SHARE_PARAM } from './share';
 import { notify, say } from './state';
 import './forces.css';
 
@@ -158,6 +159,8 @@ export function useForces({ runtime, status, tank, depthMetres, materialId, pres
   const presetDone = useRef<LiquidRuntime | null>(null);
   useEffect(() => {
     if (!runtime || !ready || !preset || !enabled || presetDone.current === runtime) return;
+    // A share link carries the whole state, the preset's included: it replaces the preset (P14).
+    if (new URLSearchParams(location.search).has(SHARE_PARAM)) { presetDone.current = runtime; return; }
     presetDone.current = runtime;
     const forces = presetForces(preset, tank);
     if (forces.gravity) applyGravity(forces.gravity);
@@ -289,7 +292,16 @@ export function useForces({ runtime, status, tank, depthMetres, materialId, pres
     state.jets.length ? `${text(c.waterJet)} : ${state.jets.map((jet, index) => `${numbered(c.nozzleNumber, index + 1).toLowerCase()} ${text(FLOW_COPY[jet.rate]).toLowerCase()}${jetFlowing(jet, status?.jets) ? '' : ` (${text(c.nozzleStopped)})`}`).join(', ')}${reserve === null ? '' : `, ${text(c.reserve).toLowerCase()} ${reserve} %`}.` : '',
   ].filter(Boolean).join(' ') : '';
 
-  return { state, ready, applyGravity, liveGravity: live, applyWaves, addNozzle, addDefaultNozzle, changeNozzle, removeNozzle, removeAllNozzles,
+  /** P14: replays the forces of a share link through the same commands as by hand (once, when the water is ready). */
+  const applyShared = (shared: { readonly gravity: GravityForce | null; readonly waves: WaveMachine | null; readonly jets: readonly { readonly nozzle: Nozzle; readonly rate: JetRate }[]; readonly attractor: Vec3 | null }) => {
+    if (!runtime) return;
+    if (shared.gravity) applyGravity(shared.gravity);
+    if (shared.waves) applyWaves(shared.waves);
+    for (const jet of shared.jets) addNozzle(jet.nozzle, jet.rate);
+    if (shared.attractor && shared.gravity?.strength === 'centre' && runtime.moveField(centreId, shared.attractor).ok) commit({ ...stateRef.current, attractor: shared.attractor });
+  };
+
+  return { state, ready, applyGravity, liveGravity: live, applyWaves, addNozzle, applyShared, addDefaultNozzle, changeNozzle, removeNozzle, removeAllNozzles,
     dropNozzle, overlays, attractorMark, summary, reserve, attractorActive, dragAttractor, recentre, sceneWaves: authored.waveMaker !== null,
     pulseAvailable, pulseReady: ready && !state.waves && pulseCanStart(piston), pulseReturnable: ready && pulseCanReturn(piston), playPulse, returnPiston,
     flowing: (jet: JetSetting) => jetFlowing(jet, status?.jets) };

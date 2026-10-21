@@ -1,10 +1,11 @@
 import { h, type ComponentChildren } from 'preact';
 import { useId } from 'preact/hooks';
-import { Waves, Droplets, Plus, Hand, MousePointer2, Paintbrush, X, Play, Pause, ChevronDown, ArrowLeft, Check, Search, RotateCcw, ArrowDown, LayoutGrid, Vibrate, RefreshCw, Sun, Eye, Volume2, VolumeX, Magnet } from 'lucide';
+import { Waves, Droplets, Plus, Hand, MousePointer2, Paintbrush, X, Play, Pause, ChevronDown, ArrowLeft, Check, Search, RotateCcw, ArrowDown, LayoutGrid, Vibrate, RefreshCw, Sun, Eye, Volume2, VolumeX, Magnet, Share2, Camera, Video, Link, CircleStop } from 'lucide';
 
 const icons = { waves: Waves, pour: Droplets, plus: Plus, hand: Hand, select: MousePointer2, material: Paintbrush,
   close: X, play: Play, pause: Pause, chevron: ChevronDown, back: ArrowLeft, check: Check, search: Search, restart: RotateCcw, gravity: ArrowDown,
-  experiences: LayoutGrid, shake: Vibrate, spin: RefreshCw, light: Sun, dive: Eye, sound: Volume2, muted: VolumeX, forces: Magnet };
+  experiences: LayoutGrid, shake: Vibrate, spin: RefreshCw, light: Sun, dive: Eye, sound: Volume2, muted: VolumeX, forces: Magnet,
+  share: Share2, camera: Camera, video: Video, link: Link, record: CircleStop };
 export type IconId = keyof typeof icons;
 export function Icon({ name }: { name: IconId }) {
   return h('svg', { class: 'ui-icon', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8,

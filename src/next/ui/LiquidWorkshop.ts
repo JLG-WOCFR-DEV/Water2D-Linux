@@ -21,6 +21,8 @@ import { TRAY_OBJECTS, type TrayObject } from './objectTray';
 import { pinchStep } from './workshopGestures';
 import { liftMakesSense, sloshFrequencyHz, waveFrequencyHz, type WorkshopPreset } from './forces';
 import { ForcesMenu, useForces } from './ForcesMenu';
+import { ShareMenu } from './ShareMenu';
+import { decodeShare, SHARE_PARAM, trayObjectOf, type SharedSettings } from './share';
 import type { Vec2, Vec3 } from '../contracts/common';
 import { notify, say, ui } from './state';
 import './liquidWorkshop.css';
@@ -420,17 +422,43 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     if (id !== null && id !== selectedRef.current && index !== -1) setSelectionAnnouncement(text(inspectorCopy.selected).replace('{number}', String(index + 1)));
     if (id === null) queueMicrotask(() => canvas.current?.focus());
   };
-  const addObject = (object: TrayObject, at?: [number, number, number]) => {
+  const addObject = (object: TrayObject, at?: [number, number, number], select = true) => {
     const instance = runtimeRef.current;
     if (!instance) return;
     const tank = scene.tank.bounds, count = instance.status().bodies.length;
     const result = instance.addBody({ shape: 'sphere', sizeMetres: object.sizeMetres, densityKgPerM3: object.densityKgPerM3,
       materialId: object.materialId ?? undefined, colourLinear: object.colourLinear,
       positionMetres: at ?? dropPoint(tank, object.sizeMetres, count) });
-    if (result.ok) selectBody(result.value);
+    if (result.ok) { if (select) selectBody(result.value); }
     else notify(text(result.code === 'budget' ? inspectorCopy.limitReached : inspectorCopy.refusedHint));
   };
   const restart = () => { setSelectedId(null); setPending(null); setRetry(value => value + 1); };
+  // P14: what a share link reopens — the light, the forces and the objects where they are now.
+  const shareSettings = (): SharedSettings => {
+    const instance = runtimeRef.current, f = forces.state;
+    return {
+      light: visible.includes('light') && light !== 'room' ? light : null,
+      forces: visible.includes('forces') ? { gravity: f.gravity, waves: f.waves, jets: f.jets.map(jet => ({ nozzle: jet.nozzle, rate: jet.rate })), attractor: f.attractor } : null,
+      objects: (instance?.bodyPlacements() ?? []).map(body => ({ id: trayObjectOf(body.kind, body.densityKgPerM3), position: body.centerMetres })),
+    };
+  };
+  // A share link is replayed once, when the water is ready, through the same commands as by hand; then it leaves the
+  // address bar, so « Recommencer » starts the experience itself again.
+  const sharedDone = useRef<LiquidRuntime | null>(null);
+  useEffect(() => {
+    if (!runtime || !ready || sharedDone.current === runtime) return;
+    sharedDone.current = runtime;
+    const code = new URLSearchParams(location.search).get(SHARE_PARAM);
+    if (!code) return;
+    const url = new URL(location.href); url.searchParams.delete(SHARE_PARAM); history.replaceState(history.state, '', url);
+    const shared = decodeShare(code);
+    if (!shared) { notify(text(liquidWorkshopCopy.linkInvalid)); return; }
+    const preset = LIGHT_PRESETS.find(item => item.id === shared.light);
+    if (preset && visible.includes('light')) chooseLight(preset.id);
+    if (shared.forces && visible.includes('forces')) forces.applyShared(shared.forces);
+    for (const object of shared.objects) { const tray = TRAY_OBJECTS.find(item => item.id === object.id); if (tray) addObject(tray, [...object.position] as [number, number, number], false); }
+    notify(text(liquidWorkshopCopy.linkApplied));
+  }, [runtime, ready]);
   // U3: drag an object out of the tray and drop it where the pointer points in the tank; a plain click still works.
   // P10: the nozzle is dragged the same way, out of the tray or the Forces menu, onto a wall.
   const [drag, setDrag] = useState<{ object: TrayObject | 'nozzle'; x: number; y: number } | null>(null);
@@ -685,6 +713,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
           title: text(liquidWorkshopCopy.diveHint), disabled: !ready, onClick: toggleDive },
           h(Icon, { name: 'dive' }), h('span', { class: 'ui-tool-label' }, text(underwater ? liquidWorkshopCopy.surface : liquidWorkshopCopy.dive))),
         runtime && h(TimeBar, { runtime, capabilities: status?.capabilities ?? [] }),
+        h(ShareMenu, { runtime, canvas, experienceId: scene.id, ready, mobile, settings: shareSettings }),
         h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.restart), disabled: !runtime, onClick: restart },
           h(Icon, { name: 'restart' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.restart))))),
 

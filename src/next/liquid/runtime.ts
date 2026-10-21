@@ -397,6 +397,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   /** P10: draws chrome nozzles on the walls (tank frame), four at most; presentation only, the jets themselves are `pour`. */
   setNozzles(nozzles: WaterRenderer['nozzles']): void { this.nozzles = nozzles.slice(0, MAX_JETS); if (this.renderer) this.renderer.nozzles = this.nozzles; }
   private nozzles: WaterRenderer['nozzles'] = [];
+  /** P14: where each object is (tank frame), with its drawn kind and density, from the latest read-back (the share link). */
+  bodyPlacements(): readonly { readonly id: string; readonly centerMetres: Vec3; readonly kind: BodyKind; readonly densityKgPerM3: number }[] {
+    return this.bodyStates.map(body => ({ id: bodyId(body.slot), centerMetres: [...body.centerMetres] as unknown as Vec3, kind: BODY_KINDS[body.visual] ?? 'ball', densityKgPerM3: body.densityKgPerM3 }));
+  }
   /** P10: centre of a gravity field in force (tank frame), or null; the interface marks the attractor it moves. */
   fieldCentre(id: string): Vec3 | null {
     const field = this.fields.find(item => item.id === id && item.enabled);
