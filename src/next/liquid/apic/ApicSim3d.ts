@@ -12,6 +12,9 @@ import { encodeTankMotion, TankMotionClock, TANK_MOTION_BYTES, type TankMotionSt
 import { checkDye, type DyeRequest, type JetDescriptor, type PourRequest, type ShakeSpec, type TankMotion, type WaveMakerSpec, type WaveMakerPulseSpec } from '../api';
 import { jetDescriptor } from './materials';
 import { MaterialSystem } from './MaterialSystem';
+import { GpuObjectives } from '../objectives/GpuObjectives';
+import { checkObjective, type ObjectiveSpec, type ObjectiveReading } from '../objectives/model';
+import { materialCode } from './materials';
 import { checkpointBefore, REWIND_TICKS, rewindPlan, TickJournal } from './rewind';
 import { capillarySubsteps } from './surfaceTension';
 import { SurfaceTension } from './CapillaryForce';
@@ -202,6 +205,7 @@ export class ApicSim3d {
   private liveFields: readonly GravityField[];
   private replaying = false;
   private mutationEpoch = 0;
+  private objectives: GpuObjectives | null = null;
   private history: { points: Checkpoint[]; journal: TickJournal<PhysicsCommand>; plan: { intervalTicks: number; slots: number; bytes: number }; head: number } | null = null;
   /** Diagnostic GPU timing: one compute pass per dispatch with timestamps (same results, slower encoding). */
   private profiler: { querySet: GPUQuerySet; resolve: GPUBuffer; staging: GPUBuffer; capacity: number; labels: string[]; pending: string[] } | null = null;
@@ -383,6 +387,32 @@ export class ApicSim3d {
 
   get dtSubstep(): number { return QUANTUM_SECONDS / this.tier.substepsPerQuantum; }
   get completedTicks(): number { return this.ticks; }
+
+  checkObjective(objective: ObjectiveSpec): Result<ObjectiveSpec> {
+    const checked = checkObjective(objective); if (!checked.ok) return checked;
+    const p = checked.value.parameters;
+    if ('materialId' in p && p.materialId !== null && !materialCode(p.materialId)) return refusal('unsupported', 'Unknown APIC objective material');
+    // Retired particles no longer retain their position/material. The canonical rim counter is exact only for this tank.
+    if (checked.value.kind === 'max-spill' && this.materials.openTop && !(['min', 'max'] as const).every(k =>
+      checked.value.kind === 'max-spill' && checked.value.parameters.tankBoundsMetres[k].every((v, a) => v === this.layout.tank[k][a]))) {
+      return refusal('unsupported', 'Open-rim spill requires the scene tank bounds');
+    }
+    return checked;
+  }
+  /** Explicit asynchronous GPU measurement; zero allocation/dispatch until first request. */
+  async readObjective(objective: ObjectiveSpec): Promise<Result<ObjectiveReading>> {
+    if (this.disposed) return refusal('disposed', 'Simulation disposed');
+    const checked = this.checkObjective(objective); if (!checked.ok) return checked;
+    const epoch = this.mutationEpoch;
+    this.objectives ??= new GpuObjectives(this.device, { particles: this.particleView().buffer, codes: this.materials.codes,
+      bodies: this.bodyBuffer, overflow: this.materials.overflow, capacity: this.materials.capacity,
+      origin: this.layout.originMetres, dx: this.layout.dxMetres, open: this.materials.openTop });
+    try {
+      const reading = await this.objectives.read(structuredClone(checked.value), () => ({ count: this.count, tick: this.ticks, simSeconds: this.ticks * QUANTUM_SECONDS }));
+      return this.disposed ? refusal('disposed', 'Simulation disposed') : epoch !== this.mutationEpoch
+        ? refusal('busy', 'Objective superseded by time travel') : success(reading);
+    } catch (error) { return refusal(this.disposed ? 'disposed' : 'busy', String(error)); }
+  }
   gravity(): Vec3 { return this.gravityCells.map(g => g * this.layout.dxMetres) as unknown as Vec3; }
   gravityFields(): readonly GravityField[] {
     // Presentation uses only active field centres/ranges; keep the accepted SI descriptors in the command state.
@@ -1461,5 +1491,6 @@ export class ApicSim3d {
     this.materials.dispose(); this.geometryWeights.destroy();
     this.surfaceTension?.dispose();
     this.band?.dispose();
+    this.objectives?.dispose();
   }
 }

@@ -54,7 +54,7 @@ describe('v5 real runtime publication, without a device', () => {
     const listener = vi.fn(), unsubscribe = runtime.onEvents(listener);
     unsubscribe(); unsubscribe();
     expect(listener).not.toHaveBeenCalled(); expect(getContext).not.toHaveBeenCalled();
-    expect(runtime.status().capabilities).toEqual(['bodies', 'waves', 'wave-maker', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity', 'diffuse', 'audio-events', 'viscosity', 'oil', 'overflow', 'rewind', 'surface-tension']);
+    expect(runtime.status().capabilities).toEqual(['bodies', 'waves', 'wave-maker', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity', 'diffuse', 'audio-events', 'viscosity', 'oil', 'overflow', 'rewind', 'surface-tension', 'objectives']);
   });
 });
 

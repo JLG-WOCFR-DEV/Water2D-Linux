@@ -1,3 +1,6 @@
+import { objectivesRuntimeCheck } from './objectivesRuntimeCheck';
+import { challengesCheck } from './challengeCheck';
+import { objectivesCheck } from './objectivesCheck';
 import { ApicSim3d, BODY_SURFACE_SAMPLES, QUANTUM_SECONDS, SHAPE_MASS_OFFSET } from '../liquid/apic/ApicSim3d';
 import { DEFAULT_TIER, TIERS, type ApicTier } from '../liquid/apic/layout';
 import { chooseTier } from '../liquid/tier';
@@ -829,6 +832,18 @@ async function main() {
   if (densities.some(density => !Number.isFinite(density) || density <= 0)) throw new Error('Invalid density');
   const protocol = { decisionDate: '2026-10-17', surfaceReference: 'phi-zero-linear', neutralDensityKgPerM3: rho };
   const forceModel = measurementTier(counts[0]).bodyForceModel, surfaceSamples = BODY_SURFACE_SAMPLES;
+  if (params.get('scenario') === 'objectives-runtime') {
+    const result = await objectivesRuntimeCheck(measurementTier(counts[0]));
+    return { status: errors.length || !result.passed ? 'fail' : 'done', 'objectives-runtime': result, errors };
+  }
+  if (params.get('scenario') === 'challenges') {
+    const result = await challengesCheck(device, measurementTier(counts[0]));
+    return { status: errors.length || !result.passed ? 'fail' : 'done', challenges: result, errors };
+  }
+  if (params.get('scenario') === 'objectives') {
+    const result = await objectivesCheck(device, measurementTier(counts[0]));
+    return { status: errors.length || !result.passed ? 'fail' : 'done', objectives: result, errors };
+  }
   if (params.get('scenario') === 'scene-format') {
     const result = await sceneFormatCheck(device, measurementTier(counts[0]));
     return { status: errors.length || !result.passed ? 'fail' : 'done', 'scene-format': result, errors };

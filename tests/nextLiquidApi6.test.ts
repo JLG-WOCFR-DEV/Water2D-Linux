@@ -136,15 +136,15 @@ describe('API6 grid leases', () => {
 });
 
 describe('API6 real runtime, CPU-only double', () => {
-  it('keeps reductions and grid views unavailable, and rotation busy until GPU readiness', () => {
+  it('keeps objectives and rotation busy until GPU readiness, and grid views unavailable', () => {
     const getContext = vi.fn(), listener = vi.fn();
     const runtime = new LiquidRuntime({ canvas: { getContext } as unknown as HTMLCanvasElement, scene: { fluidMaterials: [] } as unknown as SceneDoc4 });
     expect(runtime.apiVersion).toBe(9);
-    expect(runtime.evaluate(volume)).toMatchObject({ code: 'unsupported' });
+    expect(runtime.evaluate(volume)).toMatchObject({ code: 'busy' });
     const off = runtime.subscribeObjective(volume, listener); off(); off();
     expect(runtime.acquireGrid('pressure')).toMatchObject({ code: 'unsupported' });
     expect(runtime.setRotation(1)).toMatchObject({ code: 'busy' });
     expect(listener).not.toHaveBeenCalled(); expect(getContext).not.toHaveBeenCalled();
-    expect(runtime.status().capabilities).toEqual(['bodies', 'waves', 'wave-maker', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity', 'diffuse', 'audio-events', 'viscosity', 'oil', 'overflow', 'rewind', 'surface-tension']);
+    expect(runtime.status().capabilities).toEqual(['bodies', 'waves', 'wave-maker', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity', 'diffuse', 'audio-events', 'viscosity', 'oil', 'overflow', 'rewind', 'surface-tension', 'objectives']);
   });
 });
