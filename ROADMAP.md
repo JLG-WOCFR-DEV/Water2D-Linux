@@ -30,6 +30,24 @@ textes, revoit et fusionne ; l'utilisateur tranche à chaque fin de phase sur un
 | **11 · Vitesse et scènes de forces** (20 octobre, deux missions Codex en parallèle) | **P11a vitesse, fait** (Codex) : parcours multigrille compact au palier haut, P2G en groupes de 256 ; solveur 262 k agité 10,820 → 10,562 ms (−2,39 %), physique identique au bit près sur 18 campagnes, rembobinages hauts exacts ; bande conservative et codec C partagé refusés. **P11b scènes, fait** (Codex) : format v4 `waveMaker`, tranche T5, Résonance **×45,71**, quatre fontaines **−0,0156 %** de masse et rencontre au centre, Satellite **1,240 tour / rayon −0,28 à +2,78 %** ; Vague solitaire en « bientôt » (maintien du piston manquant) ([P11](docs/refonte-2026-10/journal/P11.md)). **P11c coup unique, fait** : `pulseWaveMaker`, maintien et retour lisse 3 s, rejeu exact ; Vague solitaire réactivée, canal 90 cm / profondeur 6 cm à 65 k, célérité **−13,10 / −6,31 %**, masse constante ; **22 non-régressions identiques**, verify **669 tests**. Bouton « Un coup » et copies à Claude ([contrat P11c](docs/refonte-2026-10/journal/P11.md#codex--coup-unique)) | Fait (Opus) : revue et fusions ; menu Forces initialisé depuis la scène (attracteur de Satellite, Résonance / Hors résonance, quatre buses reprises), cadrage des cuves T5, vignettes | Vitesse **non atteinte** : 262 k agité **×0,494, 14,7 i/s** (cible ≥ ×0,9) ; trois expériences T5 jouables et mesurées ; seize scénarios de référence tenus |
 | **12 · Trace et vitesse** (21 octobre, décision de l'utilisateur) | **Traces Metal avant/après et budgets exclusifs fermés**, GPU libre relevé : APIC reste critique. Sommets des projections réutilisés, **12/12 PNG identiques** ; rendu seul −7,9 %. Produit 262 k : **13,947 → 14,105 i/s, ×0,4680 → ×0,4733**, 65 k maintenu à 60 i/s. **Cible ×0,9 non atteinte** ; essais solveur écartés, aucune modification physique. Garde GPU : relevés 30 s, attente maximale 3 h. Détails, limites et propositions non livrées dans [P12](docs/refonte-2026-10/journal/P12.md). | Fait (Opus) : revue et fusion (images identiques, 671 tests, smoke sur cinq routes) ; décision à prendre : le solveur APIC fait 54 des 73 ms d'une image à 262 k, il manque ≈ 34 ms pour ×0,9 — piste solveur longue (bande étroite conservative 5–10 j) ou abandon de la cible 262 k temps réel | 262 k ≥ ×0,9 du temps réel ; physique et images identiques |
 
-Couplage eau-objet monolithique : proposé par Codex à la fin de la phase 9 s'il est sur le chemin critique, pas avant.
+**Décision du 21 octobre** : 65 k reste le palier par défaut ; la cible temps réel à 262 k est abandonnée pour
+l'instant (262 k reste disponible à ×0,47, le solveur y fait 54 des 73 ms d'une image ; la reprendre demanderait une
+refonte du solveur de 5 à 10 jours). Le couplage eau-objet monolithique n'est pas sur le chemin critique.
+
+## Proposition pour la suite (21 octobre, à valider)
+
+État : **26 expériences jouables** (T1 à T5), rembobinage, forces, thème, 671 tests. Ce qui manque n'est plus la
+physique mais le passage d'un bac à sable à un produit qu'on ouvre, qu'on comprend et qu'on partage.
+
+| Phase | Codex (moteur, bancs) | Opus (interface, rendu) | Critère de fin |
+| --- | --- | --- | --- |
+| **13 · Défis** (recommandée en premier) | Objectifs GPU (`evaluate`, aujourd'hui refusé « M23 ») : niveau, volume débordé, position et révolutions d'un objet, hauteur de crête ; lecture asynchrone sans coût hors défi, rejouée par le rembobinage | Un ou deux défis par expérience (« Fais déborder 100 mL », « Deux tours de satellite », « Une vague qui touche le bord opposé »), jauge de progression, réussite discrète, défis listés dans le tiroir | 15 expériences avec au moins un défi mesuré ; aucune régression |
+| **14 · Partager** (en parallèle de 13, interface seule) | — | Bouton Photo (`captureImage`, PNG), court clip vidéo du canevas (MediaRecorder, sans dépendance), lien qui rouvre l'expérience avec ses réglages (forces, lumière, objets) | Photo, clip de 10 s et lien testés sur trois expériences |
+| **15 · Ouvrir au public** | Bancs sur GPU modestes (palier 32 k automatique, iPad, Intel/AMD si disponibles), budget de cadence par appareil | Premier lancement guidé, essai réel sur téléphone et tablette, audit d'accessibilité, découpage du paquet (> 500 ko), textes relus | Cadence ≥ 30 i/s au palier choisi sur trois appareils ; verdict de l'utilisateur sur téléphone |
+| **16 · Dettes visuelles** | Bulles et embruns qui suivent un attracteur en gravité nulle ; indice propre de l'huile et interface huile-eau | Lumière du jet le long de la vraie trajectoire sous attracteur ; points sombres de l'arête ; numérotation stable des buses | Captures avant/après acceptées par l'utilisateur |
+
+Besoin de l'utilisateur à tout moment : verdicts des pages de revue du [18](docs/refonte-2026-10/revue/2026-10-18.html),
+du [19](docs/refonte-2026-10/revue/2026-10-19.html) et du [20 octobre](docs/refonte-2026-10/revue/2026-10-20.html),
+et un appareil mobile réel pour la phase 15.
 
 Historique : [feuille de route du 18 octobre au matin](docs/archive/ROADMAP-2026-10-18-matin.md), [du 17 octobre](docs/archive/ROADMAP-2026-10-17.md).
