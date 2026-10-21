@@ -9,7 +9,7 @@ import { tapPlacement } from '../render/core/tap/Tap';
 import {
   DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, checkFields, checkLight, isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability,
   type FieldSpec, type ShakeSpec, type WaveMakerSpec, type WaveMakerPulseSpec, type LightSpec, type PourRequest, type DyeRequest, type LiquidEvent,
-  type ObjectiveSpec, type ObjectiveReading, type GridField, type GridView, type PassTiming,
+  checkObjective, type ObjectiveSpec, type ObjectiveReading, type GridField, type GridView, type PassTiming,
   type LiquidRuntimeHandle, type LiquidStatus, type LiquidTool, type LoadProgress, type PlaybackRate, type TimeControl,
   type BodyKind,
 } from './api';
@@ -25,7 +25,7 @@ import { PRODUCT_TANK } from './productTank';
 import { pickSurfaceOrFloor, textureCopyLayout, unpackHeights, unpackRgba, type HeightSnapshot } from './capture';
 
 /** Qualified APIC paths; per-instance rewind admission can still refuse its memory budget. */
-export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'wave-maker', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity', 'diffuse', 'audio-events', 'viscosity', 'oil', 'overflow', 'rewind', 'surface-tension'];
+export const APIC_RUNTIME_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'wave-maker', 'gravity-vector', 'gravity-fields', 'shake', 'rotation', 'caustics', 'underwater', 'dye', 'salinity', 'diffuse', 'audio-events', 'viscosity', 'oil', 'overflow', 'rewind', 'surface-tension', 'objectives'];
 const BODY_POLL_MS = 120;
 /** Water refractive index of the renderer (water.wgsl WATER_IOR), for anchoring on submerged objects. */
 const WATER_IOR = 1.333;
@@ -80,6 +80,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private surfacePolling = false;
   private capturing = false;
   private timeEpoch = 0;
+  private objectiveFrame = 0;
+  private objectiveFlight = false;
+  private objectiveResult: { key: string; frame: number; reading: ObjectiveReading } | null = null;
+  private objectiveListeners = new Map<string, { objective: ObjectiveSpec; listeners: Set<(reading: ObjectiveReading) => void> }>();
+  private objectiveCursor = 0;
   private cleanupAccent: (() => void) | null = null;
 
   constructor(private readonly options: LiquidRuntimeOptions) {
@@ -209,6 +214,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.surfacePolling = true;
     }
     device.queue.submit([encoder.finish()]);
+    this.objectiveFrame++;
+    this.pollObjectives();
     const events = sim.drainEvents();
     if (events.length) for (const listener of [...this.eventListeners]) listener(events);
     if (readSurface) void this.readSurface(surface);
@@ -566,8 +573,36 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       for (const listener of this.eventListeners) listener(events);
     } catch { /* device lost: reported by the device listener */ } finally { this.pollingPops = false; }
   }
-  evaluate(_objective: ObjectiveSpec): Result<ObjectiveReading> { return refusal('unsupported', 'GPU objectives arrive with the implementation of M23'); }
-  subscribeObjective(_objective: ObjectiveSpec, _listener: (reading: ObjectiveReading) => void): () => void { return () => {}; }
+  evaluate(objective: ObjectiveSpec): Result<ObjectiveReading> {
+    const ready = this.ready(); if (!ready.ok) return ready;
+    const checked = this.sim!.checkObjective(objective); if (!checked.ok) return checked;
+    const key = JSON.stringify(checked.value), cached = this.objectiveResult;
+    if (this.objectiveFlight) return refusal('busy', 'Objective GPU read-back in flight');
+    if (cached?.key === key && this.objectiveFrame - cached.frame <= 1) return success(cached.reading);
+    const epoch = this.timeEpoch, frame = this.objectiveFrame;
+    this.objectiveFlight = true;
+    void this.sim!.readObjective(checked.value).then(result => {
+      if (this.disposed || epoch !== this.timeEpoch || !result.ok || this.objectiveFrame - frame > 1) return;
+      this.objectiveResult = { key, frame, reading: result.value };
+      for (const listener of this.objectiveListeners.get(key)?.listeners ?? []) listener(result.value);
+    }).finally(() => { this.objectiveFlight = false; });
+    return refusal('busy', 'Objective GPU read-back requested');
+  }
+  subscribeObjective(objective: ObjectiveSpec, listener: (reading: ObjectiveReading) => void): () => void {
+    if (this.disposed || !checkObjective(objective).ok || (this.sim && !this.sim.checkObjective(objective).ok)) return () => {};
+    const key = JSON.stringify(objective);
+    let group = this.objectiveListeners.get(key);
+    if (!group) { group = { objective: structuredClone(objective), listeners: new Set() }; this.objectiveListeners.set(key, group); }
+    group.listeners.add(listener);
+    const result = this.evaluate(group.objective); if (result.ok) listener(result.value);
+    return () => { group.listeners.delete(listener); if (!group.listeners.size) this.objectiveListeners.delete(key); };
+  }
+  private pollObjectives(): void {
+    if (!this.objectiveListeners.size || this.objectiveFlight) return;
+    const groups = [...this.objectiveListeners.values()], group = groups[this.objectiveCursor++ % groups.length];
+    // Cached values were already published by the transfer callback; only new transfers notify.
+    this.evaluate(group.objective);
+  }
   acquireGrid(_view: GridField): Result<GridView> { return refusal('unsupported', 'GPU grid views arrive with the implementation of M23'); }
   passTimings(): readonly PassTiming[] { return []; } // M23: timestamp-query is not enabled yet; no wall-time substitute.
   setRotation(radiansPerSecond: number): Result<void> {
@@ -721,7 +756,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   rewind(seconds: number): Result<void> {
     const ready = this.ready(); if (!ready.ok) return ready;
     const result = this.sim!.rewind(seconds); if (!result.ok) return result;
-    this.timeEpoch++; this.bodyStates = []; this.drag = null;
+    this.timeEpoch++; this.objectiveResult = null; this.bodyStates = []; this.drag = null;
     this.renderer?.resetTemporal(); // TAA history and spray are not physical state: they restart from the restored frame
     this.debt = 0; this.pendingSteps = 0; this.last = performance.now(); this.surfaceSnapshot = null;
     this.renderGravity = this.sim!.gravity(); this.fields = this.sim!.gravityFields();
@@ -734,6 +769,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.disposed = true;
     cancelAnimationFrame(this.frameHandle);
     this.listeners.clear(); this.progressListeners.clear(); this.eventListeners.clear();
+    this.objectiveListeners.clear(); this.objectiveResult = null;
     this.cleanupAccent?.(); this.surfaceReadback?.destroy(); this.surfaceSnapshot = null;
     this.sim?.dispose(); this.renderer?.dispose();
     this.context?.unconfigure();

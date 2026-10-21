@@ -220,7 +220,13 @@ export interface LiquidRuntimeHandle {
   paintDye(request: DyeRequest): Result<void>;
   /** Future event batches only, once per frame; no replay. Pour events do not require audio-events. */
   onEvents(listener: (events: readonly LiquidEvent[]) => void): () => void;
-  /** Current reading, or busy while awaiting GPU read-back (at most one rendered frame). Requires `objectives`. */
+  /** Instantaneous reading at its tick (max-* does not accumulate a temporal peak).
+   * Starts a lazy nonblocking read, returning busy until ready; cached results never exceed one rendered frame.
+   * Retry busy; no request/subscription means no GPU work. Rewind invalidates old results, including in-flight reads.
+   * Litres = particle mass/material density; height = highest live centre + dx/4, clipped to region, +Y (droplets included).
+   * Open-rim spill uses cumulative retired exits + live outside volume, and requires the scene tank bounds.
+   * Unknown APIC materials/other open-rim bounds return unsupported; missing body/empty region returns 0/null.
+   * Requires `objectives`. */
   evaluate(objective: ObjectiveSpec): Result<ObjectiveReading>;
   /** Initial current reading then publications; invalid/unsupported requests stay silent. */
   subscribeObjective(objective: ObjectiveSpec, listener: (reading: ObjectiveReading) => void): () => void;
