@@ -1,4 +1,5 @@
 import { objectivesRuntimeCheck } from './objectivesRuntimeCheck';
+import { challengesCheck } from './challengeCheck';
 import { objectivesCheck } from './objectivesCheck';
 import { ApicSim3d, BODY_SURFACE_SAMPLES, QUANTUM_SECONDS, SHAPE_MASS_OFFSET } from '../liquid/apic/ApicSim3d';
 import { DEFAULT_TIER, TIERS, type ApicTier } from '../liquid/apic/layout';
@@ -834,6 +835,10 @@ async function main() {
   if (params.get('scenario') === 'objectives-runtime') {
     const result = await objectivesRuntimeCheck(measurementTier(counts[0]));
     return { status: errors.length || !result.passed ? 'fail' : 'done', 'objectives-runtime': result, errors };
+  }
+  if (params.get('scenario') === 'challenges') {
+    const result = await challengesCheck(device, measurementTier(counts[0]));
+    return { status: errors.length || !result.passed ? 'fail' : 'done', challenges: result, errors };
   }
   if (params.get('scenario') === 'objectives') {
     const result = await objectivesCheck(device, measurementTier(counts[0]));

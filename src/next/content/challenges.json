@@ -1,0 +1,654 @@
+{
+  "schema": "water2d.challenges",
+  "version": 2,
+  "challenges": [
+    {
+      "id": "calme-crete",
+      "title": {
+        "fr": "Réveille l’eau",
+        "en": "Wake the water"
+      },
+      "brief": {
+        "fr": "Pousse l’eau vers le haut : vise 20 cm.",
+        "en": "Push the water upward: aim for 20 cm."
+      },
+      "scene": "calme",
+      "objective": {
+        "kind": "max-height",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              -0.3,
+              0,
+              -0.2
+            ],
+            "max": [
+              0.3,
+              0.4,
+              0.2
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.2,
+        0.21,
+        0.23
+      ]
+    },
+    {
+      "id": "calme-eau-en-air",
+      "title": {
+        "fr": "20 mL en l’air",
+        "en": "20 mL in the air"
+      },
+      "brief": {
+        "fr": "Pousse l’eau : fais passer 20 mL au-dessus de 20 cm.",
+        "en": "Push the water: lift 20 mL above 20 cm."
+      },
+      "scene": "calme",
+      "objective": {
+        "kind": "volume-in-region",
+        "parameters": {
+          "materialId": "eau",
+          "regionMetres": {
+            "min": [
+              -0.3,
+              0.2,
+              -0.2
+            ],
+            "max": [
+              0.3,
+              0.4,
+              0.2
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.02,
+        0.04,
+        0.06
+      ]
+    },
+    {
+      "id": "vagues-crete",
+      "title": {
+        "fr": "Jusqu’à l’autre rive",
+        "en": "Reach the far shore"
+      },
+      "brief": {
+        "fr": "Fais monter une vague à 20 cm près du bord droit.",
+        "en": "Raise a wave to 20 cm near the right wall."
+      },
+      "scene": "vagues",
+      "objective": {
+        "kind": "max-height",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              0.2,
+              0,
+              -0.2
+            ],
+            "max": [
+              0.3,
+              0.4,
+              0.2
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.2,
+        0.205,
+        0.21
+      ]
+    },
+    {
+      "id": "vagues-centre",
+      "title": {
+        "fr": "Une bosse au milieu",
+        "en": "A bump in the middle"
+      },
+      "brief": {
+        "fr": "Soulève l’eau au centre : vise 20 cm.",
+        "en": "Lift the water in the middle: aim for 20 cm."
+      },
+      "scene": "vagues",
+      "objective": {
+        "kind": "max-height",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              -0.08,
+              0,
+              -0.2
+            ],
+            "max": [
+              0.08,
+              0.4,
+              0.2
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.2,
+        0.21,
+        0.22
+      ]
+    },
+    {
+      "id": "lacher-balle-crete",
+      "title": {
+        "fr": "La balle fait une vague",
+        "en": "A ball makes a wave"
+      },
+      "brief": {
+        "fr": "Lâche la balle et fais monter l’eau à 19 cm.",
+        "en": "Drop the ball and raise the water to 19 cm."
+      },
+      "scene": "lacher-balle",
+      "objective": {
+        "kind": "max-height",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              -0.3,
+              0,
+              -0.2
+            ],
+            "max": [
+              0.3,
+              0.4,
+              0.2
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.19,
+        0.2,
+        0.21
+      ]
+    },
+    {
+      "id": "bois-pierre-crete",
+      "title": {
+        "fr": "Deux plongeons",
+        "en": "Two plunges"
+      },
+      "brief": {
+        "fr": "Laisse tomber les deux balles : vise 19 cm d’eau.",
+        "en": "Drop both balls: aim for water at 19 cm."
+      },
+      "scene": "bois-pierre",
+      "objective": {
+        "kind": "max-height",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              -0.3,
+              0,
+              -0.2
+            ],
+            "max": [
+              0.3,
+              0.4,
+              0.2
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.19,
+        0.2,
+        0.21
+      ]
+    },
+    {
+      "id": "grand-splash-crete",
+      "title": {
+        "fr": "Toujours plus haut",
+        "en": "Higher splash"
+      },
+      "brief": {
+        "fr": "Plonge la grosse balle : vise 20 cm d’eau.",
+        "en": "Plunge the big ball: aim for water at 20 cm."
+      },
+      "scene": "grand-splash",
+      "objective": {
+        "kind": "max-height",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              -0.3,
+              0,
+              -0.2
+            ],
+            "max": [
+              0.3,
+              0.4,
+              0.2
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.2,
+        0.23,
+        0.26
+      ]
+    },
+    {
+      "id": "gravite-lunaire-crete",
+      "title": {
+        "fr": "Un bond sur la Lune",
+        "en": "A leap on the Moon"
+      },
+      "brief": {
+        "fr": "Pousse l’eau en l’air : vise 25 cm.",
+        "en": "Push the water into the air: aim for 25 cm."
+      },
+      "scene": "gravite-lunaire",
+      "objective": {
+        "kind": "max-height",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              -0.3,
+              0,
+              -0.2
+            ],
+            "max": [
+              0.3,
+              0.4,
+              0.2
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.25,
+        0.275,
+        0.3
+      ]
+    },
+    {
+      "id": "gravite-inversee-crete",
+      "title": {
+        "fr": "Vers le plafond",
+        "en": "Toward the ceiling"
+      },
+      "brief": {
+        "fr": "Laisse l’eau monter jusqu’à 35 cm.",
+        "en": "Let the water rise to 35 cm."
+      },
+      "scene": "gravite-inversee",
+      "objective": {
+        "kind": "max-height",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              -0.3,
+              0,
+              -0.2
+            ],
+            "max": [
+              0.3,
+              0.4,
+              0.2
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.35,
+        0.37,
+        0.39
+      ]
+    },
+    {
+      "id": "planete-eau-balle-au-centre",
+      "title": {
+        "fr": "Au cœur de la boule",
+        "en": "Inside the water ball"
+      },
+      "brief": {
+        "fr": "Amène le centre de la balle dans le petit cube au cœur de l’eau.",
+        "en": "Bring the ball’s centre into the small cube at the heart of the water."
+      },
+      "scene": "planete-eau",
+      "objective": {
+        "kind": "body-in-region",
+        "parameters": {
+          "bodyId": "body-0",
+          "regionMetres": {
+            "min": [
+              -0.04,
+              0.16,
+              -0.04
+            ],
+            "max": [
+              0.04,
+              0.24,
+              0.04
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.25,
+        0.5,
+        1
+      ]
+    },
+    {
+      "id": "seau-newton-crete",
+      "title": {
+        "fr": "L’eau grimpe au bord",
+        "en": "Water climbs the wall"
+      },
+      "brief": {
+        "fr": "Fais tourner le bac : vise 19 cm près du bord droit.",
+        "en": "Spin the tank: aim for 19 cm near the right wall."
+      },
+      "scene": "seau-newton",
+      "objective": {
+        "kind": "max-height",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              0.22,
+              0,
+              -0.2
+            ],
+            "max": [
+              0.3,
+              0.4,
+              0.2
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.19,
+        0.22,
+        0.25
+      ]
+    },
+    {
+      "id": "ondes-faraday-crete",
+      "title": {
+        "fr": "Des bosses qui dansent",
+        "en": "Dancing bumps"
+      },
+      "brief": {
+        "fr": "Laisse vibrer le bac : vise 7 cm d’eau.",
+        "en": "Let the tank vibrate: aim for water at 7 cm."
+      },
+      "scene": "ondes-faraday",
+      "objective": {
+        "kind": "max-height",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              -0.3,
+              0,
+              -0.2
+            ],
+            "max": [
+              0.3,
+              0.4,
+              0.2
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.07,
+        0.08,
+        0.09
+      ]
+    },
+    {
+      "id": "tour-densite-plus-huile",
+      "title": {
+        "fr": "La couche d’huile grandit",
+        "en": "Grow the oil layer"
+      },
+      "brief": {
+        "fr": "Verse de l’huile jusqu’à en avoir 10 L dans le bac.",
+        "en": "Pour oil until there are 10 L of it in the tank."
+      },
+      "scene": "tour-densite",
+      "objective": {
+        "kind": "volume-in-region",
+        "parameters": {
+          "materialId": "huile-tournesol",
+          "regionMetres": {
+            "min": [
+              -0.3,
+              0,
+              -0.2
+            ],
+            "max": [
+              0.3,
+              0.4,
+              0.2
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        10,
+        10.2,
+        10.4
+      ]
+    },
+    {
+      "id": "eureka-debordement",
+      "title": {
+        "fr": "Eurêka : 100 mL !",
+        "en": "Eureka: 100 mL!"
+      },
+      "brief": {
+        "fr": "Enfonce la balle doucement pour faire déborder 100 mL.",
+        "en": "Push the ball down gently to spill 100 mL."
+      },
+      "scene": "eureka",
+      "objective": {
+        "kind": "max-spill",
+        "parameters": {
+          "materialId": null,
+          "tankBoundsMetres": {
+            "min": [
+              -0.0375,
+              0,
+              -0.0375
+            ],
+            "max": [
+              0.0375,
+              0.075,
+              0.0375
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.1,
+        0.105,
+        0.11
+      ]
+    },
+    {
+      "id": "vague-solitaire-crete",
+      "title": {
+        "fr": "Une seule vague",
+        "en": "One wave only"
+      },
+      "brief": {
+        "fr": "Donne un seul coup de batteur : vise 7 cm au milieu du canal.",
+        "en": "Give the paddle one push: aim for 7 cm in the middle of the channel."
+      },
+      "scene": "vague-solitaire",
+      "objective": {
+        "kind": "max-height",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              0.3,
+              0,
+              -0.02
+            ],
+            "max": [
+              0.6,
+              0.12,
+              0.02
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.07,
+        0.074,
+        0.078
+      ]
+    },
+    {
+      "id": "resonance-bac-crete",
+      "title": {
+        "fr": "Le bon rythme",
+        "en": "The right rhythm"
+      },
+      "brief": {
+        "fr": "Garde le batteur au bon rythme : vise 9 cm au bout du canal.",
+        "en": "Keep the paddle in rhythm: aim for 9 cm at the end of the channel."
+      },
+      "scene": "resonance-bac",
+      "objective": {
+        "kind": "max-height",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              0.52,
+              0,
+              -0.03
+            ],
+            "max": [
+              0.6,
+              0.16,
+              0.03
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.09,
+        0.093,
+        0.096
+      ]
+    },
+    {
+      "id": "fontaines-croisees-crete",
+      "title": {
+        "fr": "Rendez-vous au milieu",
+        "en": "Meet in the middle"
+      },
+      "brief": {
+        "fr": "Fais monter les jets à 8 cm dans le petit carré du milieu.",
+        "en": "Raise the jets to 8 cm in the small square in the middle."
+      },
+      "scene": "fontaines-croisees",
+      "objective": {
+        "kind": "max-height",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              -0.025,
+              0,
+              -0.025
+            ],
+            "max": [
+              0.025,
+              0.16,
+              0.025
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.08,
+        0.09,
+        0.1
+      ]
+    },
+    {
+      "id": "satellite-autre-cote",
+      "title": {
+        "fr": "De l’autre côté",
+        "en": "The other side"
+      },
+      "brief": {
+        "fr": "Laisse le centre de la balle passer dans la moitié gauche du bac.",
+        "en": "Let the ball’s centre pass into the left half of the tank."
+      },
+      "scene": "satellite",
+      "objective": {
+        "kind": "body-in-region",
+        "parameters": {
+          "bodyId": "body-0",
+          "regionMetres": {
+            "min": [
+              -0.15,
+              0.02,
+              -0.15
+            ],
+            "max": [
+              -0.02,
+              0.28,
+              0.15
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.25,
+        0.5,
+        1
+      ]
+    }
+  ]
+}
