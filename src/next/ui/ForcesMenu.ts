@@ -265,15 +265,15 @@ export function useForces({ runtime, status, tank, depthMetres, materialId, pres
   }, [runtime, overlaysOn]);
 
   const overlays = enabled && ready && [
-    ...state.jets.map((jet, index) => h('div', { key: `nozzle-${jet.key}`, class: 'liquid-nozzle-grip', 'data-flowing': jetFlowing(jet, status?.jets),
+    ...state.jets.map(jet => h('div', { key: `nozzle-${jet.key}`, class: 'liquid-nozzle-grip', 'data-flowing': jetFlowing(jet, status?.jets),
       ref: (element: HTMLDivElement | null) => { if (element) grips.current.set(jet.key, element); else grips.current.delete(jet.key); } },
-    h('button', { type: 'button', class: 'liquid-nozzle-handle', 'aria-label': numbered(c.aimNozzle, index + 1), title: text(c.aimNozzleHint),
+    h('button', { type: 'button', class: 'liquid-nozzle-handle', 'aria-label': numbered(c.aimNozzle, jet.label), title: text(c.aimNozzleHint),
       'aria-describedby': 'liquid-nozzle-help',
       onPointerDown: (event: PointerEvent) => aimPointer(jet.key, event, 'start'), onPointerMove: (event: PointerEvent) => aimPointer(jet.key, event, 'move'),
       onPointerUp: (event: PointerEvent) => aimPointer(jet.key, event, 'end'), onPointerCancel: (event: PointerEvent) => aimPointer(jet.key, event, 'end'),
       onKeyDown: (event: KeyboardEvent) => aimKey(jet.key, event) },
-    h('span', { class: 'liquid-nozzle-number', 'aria-hidden': true }, String(index + 1))),
-    h('button', { type: 'button', class: 'liquid-nozzle-remove', 'aria-label': numbered(c.removeNozzle, index + 1), title: text(c.removeNozzleHint),
+    h('span', { class: 'liquid-nozzle-number', 'aria-hidden': true }, String(jet.label))),
+    h('button', { type: 'button', class: 'liquid-nozzle-remove', 'aria-label': numbered(c.removeNozzle, jet.label), title: text(c.removeNozzleHint),
       onPointerDown: (event: PointerEvent) => event.stopPropagation(), onClick: () => removeNozzle(jet.key) }, h(Icon, { name: 'close' })))),
     state.jets.length > 0 && h('span', { key: 'nozzle-help', class: 'ui-sr-only', id: 'liquid-nozzle-help' }, text(c.aimNozzleHint)),
   ];
@@ -289,7 +289,7 @@ export function useForces({ runtime, status, tank, depthMetres, materialId, pres
   const summary = enabled ? [
     state.gravity ? `${text(c.freeGravity)} : ${text(STRENGTH_COPY[state.gravity.strength])}${state.gravity.strength === 'earth' || state.gravity.strength === 'moon' ? `, ${text(DIRECTION_COPY[dialDirection(state.gravity.angleDeg)])}` : ''}${attractorActive && state.attractor ? `, ${text(c.attractorMoved)}` : ''}.` : '',
     state.waves ? `${text(c.waveMachine)} : ${text(RHYTHM_COPY[state.waves.rhythm])}, ${text(HEIGHT_COPY[state.waves.height]).toLowerCase()}.` : '',
-    state.jets.length ? `${text(c.waterJet)} : ${state.jets.map((jet, index) => `${numbered(c.nozzleNumber, index + 1).toLowerCase()} ${text(FLOW_COPY[jet.rate]).toLowerCase()}${jetFlowing(jet, status?.jets) ? '' : ` (${text(c.nozzleStopped)})`}`).join(', ')}${reserve === null ? '' : `, ${text(c.reserve).toLowerCase()} ${reserve} %`}.` : '',
+    state.jets.length ? `${text(c.waterJet)} : ${state.jets.map(jet => `${numbered(c.nozzleNumber, jet.label).toLowerCase()} ${text(FLOW_COPY[jet.rate]).toLowerCase()}${jetFlowing(jet, status?.jets) ? '' : ` (${text(c.nozzleStopped)})`}`).join(', ')}${reserve === null ? '' : `, ${text(c.reserve).toLowerCase()} ${reserve} %`}.` : '',
   ].filter(Boolean).join(' ') : '';
 
   /** P14: replays the forces of a share link through the same commands as by hand (once, when the water is ready). */
@@ -437,14 +437,14 @@ export function ForcesMenu({ forces, onNozzlePress, onNozzleClick, spinInBar, sh
             onPointerDown: (event: PointerEvent) => { if (event.button === 0) onNozzlePress(event); },
             onClick: onNozzleClick },
           h('span', { class: 'liquid-tray-swatch liquid-tray-nozzle', 'aria-hidden': true }), text(c.nozzle)),
-          state.jets.length > 0 && h('ol', { class: 'liquid-nozzle-list' }, state.jets.map((jet, index) => {
-            const name = numbered(c.nozzleNumber, index + 1);
+          state.jets.length > 0 && h('ol', { class: 'liquid-nozzle-list' }, state.jets.map(jet => {
+            const name = numbered(c.nozzleNumber, jet.label);
             return h('li', { key: jet.key, class: 'liquid-nozzle-item', 'data-flowing': forces.flowing(jet) },
               h('div', { class: 'liquid-nozzle-row' },
-                h('span', { class: 'liquid-nozzle-badge', 'aria-hidden': true }, String(index + 1)),
+                h('span', { class: 'liquid-nozzle-badge', 'aria-hidden': true }, String(jet.label)),
                 h('strong', null, name),
                 !forces.flowing(jet) && h('span', { class: 'liquid-nozzle-state' }, text(c.nozzleStopped)),
-                h('button', { type: 'button', class: 'liquid-nozzle-remove-item', disabled: !ready, 'aria-label': numbered(c.removeNozzle, index + 1),
+                h('button', { type: 'button', class: 'liquid-nozzle-remove-item', disabled: !ready, 'aria-label': numbered(c.removeNozzle, jet.label),
                   title: text(c.removeNozzleHint), onClick: () => forces.removeNozzle(jet.key) }, h(Icon, { name: 'close' }))),
               h(Segmented<JetRate>, { label: c.flow, ariaLabel: `${text(c.flow)}, ${name}`, options: JET_RATES.map(item => item.id), current: jet.rate, copy: FLOW_COPY,
                 disabled: !ready, onChoose: rate => forces.changeNozzle(jet.key, { rate }) }));

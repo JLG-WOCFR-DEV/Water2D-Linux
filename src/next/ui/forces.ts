@@ -243,11 +243,18 @@ export const MAX_NOZZLES = LIQUID_LIMITS.pour.maxEmitters;
  * A nozzle on a wall and its rate. `key` names it in the interface for good (handles, list); `emitterId` is the solver's
  * emitter it runs (`pour` gives a new one at each restart), null when the solver refused it.
  */
-export interface JetSetting { readonly key: number; readonly emitterId: string | null; readonly nozzle: Nozzle; readonly rate: JetRate }
-/** Adds a nozzle at the end of the list, under a key no other nozzle uses; null when the list is full. */
-export function addJet(jets: readonly JetSetting[], jet: Omit<JetSetting, 'key'>): JetSetting[] | null {
+export interface JetSetting {
+  readonly key: number;
+  /** The number shown on the nozzle (1 to MAX_NOZZLES): kept while the nozzle exists, the smallest free one for a new nozzle. */
+  readonly label: number;
+  readonly emitterId: string | null; readonly nozzle: Nozzle; readonly rate: JetRate;
+}
+/** The smallest nozzle number not shown on the wall yet. */
+export const freeLabel = (jets: readonly { readonly label: number }[]) => { let n = 1; while (jets.some(jet => jet.label === n)) n++; return n; };
+/** Adds a nozzle at the end of the list, under a key no other nozzle uses and the smallest free number; null when full. */
+export function addJet(jets: readonly JetSetting[], jet: Omit<JetSetting, 'key' | 'label'>): JetSetting[] | null {
   if (jets.length >= MAX_NOZZLES) return null;
-  return [...jets, { ...jet, key: jets.reduce((max, item) => Math.max(max, item.key), 0) + 1 }];
+  return [...jets, { ...jet, key: jets.reduce((max, item) => Math.max(max, item.key), 0) + 1, label: freeLabel(jets) }];
 }
 /** Replaces the nozzle under `key` (moved, aimed, new rate or emitter), keeping its place and key. */
 export function updateJet(jets: readonly JetSetting[], key: number, change: Partial<Omit<JetSetting, 'key'>>): JetSetting[] {
@@ -327,7 +334,7 @@ export function initialForces(scene: SceneDoc4, jets: readonly JetDescriptor[], 
   const gravity: GravityForce | null = weightless ? { strength: authored.centre ? 'centre' : 'zero', angleDeg: 0 } : null;
   const directed = jets.filter(jet => jet.active && jet.direction[1] > -0.99).slice(0, MAX_NOZZLES);
   return { gravity, waves: authored.waveMaker ? { rhythm: 'resonance', height: 'medium' } : null,
-    jets: directed.map((jet, index) => ({ key: index + 1, emitterId: jet.id, nozzle: nozzleOfJet(tank, jet), rate: rateOfJet(jet) })), attractor: null };
+    jets: directed.map((jet, index) => ({ key: index + 1, label: index + 1, emitterId: jet.id, nozzle: nozzleOfJet(tank, jet), rate: rateOfJet(jet) })), attractor: null };
 }
 
 // ---------- state, timeline, throttle ----------
@@ -382,7 +389,7 @@ export const BALL_PRESET_DEPTH_METRES = 0.08;
 export function presetForces(preset: WorkshopPreset, tank: Aabb): ForcesState {
   if (preset === 'boule') return { ...NO_FORCES, gravity: { strength: 'centre', angleDeg: 0 } };
   if (preset === 'vagues') return { ...NO_FORCES, waves: { rhythm: 'slow', height: 'medium' } };
-  return { ...NO_FORCES, jets: [{ key: 1, emitterId: null, nozzle: nextDefaultNozzle(tank, []), rate: 'medium' }] };
+  return { ...NO_FORCES, jets: [{ key: 1, label: 1, emitterId: null, nozzle: nextDefaultNozzle(tank, []), rate: 'medium' }] };
 }
 /** The free workshop's scene with another water depth (the same tank and water, less of it). */
 export function withWaterDepth(scene: SceneDoc4, depthMetres: number): SceneDoc4 {

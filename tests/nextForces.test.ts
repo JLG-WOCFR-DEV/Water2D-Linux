@@ -282,3 +282,19 @@ describe('P10 attractor under the finger', () => {
     expect(attractorUnder(tank, [0, 0.2, 1.5], [0, 0, 1], centre, [0, 0, 1])).toBeNull();
   });
 });
+
+import { addJet as addJetLabel, removeJet as removeJetLabel } from '../src/next/ui/forces';
+describe('P16 stable nozzle numbers', () => {
+  const nozzle = { baseMetres: [0, 0.1, 0], wallNormal: [1, 0, 0], direction: [1, 0, 0] } as never;
+  it('keeps a nozzle number while it exists and gives a new one the smallest free number', () => {
+    let jets = addJetLabel([], { emitterId: 'a', nozzle, rate: 'medium' })!;
+    jets = addJetLabel(jets, { emitterId: 'b', nozzle, rate: 'medium' })!;
+    jets = addJetLabel(jets, { emitterId: 'c', nozzle, rate: 'medium' })!;
+    expect(jets.map(jet => jet.label)).toEqual([1, 2, 3]);
+    jets = removeJetLabel(jets, jets[0].key);
+    expect(jets.map(jet => jet.label)).toEqual([2, 3]);                 // the others keep their numbers
+    jets = addJetLabel(jets, { emitterId: 'd', nozzle, rate: 'medium' })!;
+    expect(jets.map(jet => jet.label)).toEqual([2, 3, 1]);              // the new one takes number 1 back
+    expect(new Set(jets.map(jet => jet.key)).size).toBe(3);             // keys stay unique and are never reused
+  });
+});
