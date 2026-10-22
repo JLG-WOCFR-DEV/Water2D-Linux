@@ -1,0 +1,22 @@
+import type { OrbitCamera, V3 } from '../render/core/math';
+
+/**
+ * P17: the first view of an experience whose phenomenon reads from one side only (the runtime frames every other tank on
+ * its bounds). Presentation choices, checked on the captures of 2026-10-23; the orbit stays free afterwards.
+ */
+export interface ExperienceView { readonly yaw: number; readonly pitch: number; readonly distance: number; readonly target?: V3 }
+export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
+  // The whole channel, the column on the left and the far shore on the right.
+  'rupture-barrage': { yaw: 0.12, pitch: 0.24, distance: 0.95 },
+  // Low and from the side: the salt front along the floor, the fresh return above it, all 80 cm.
+  'courant-densite': { yaw: 0.04, pitch: 0.1, distance: 0.86 },
+  // From above: the ink on the floor and where it gathers.
+  'feuilles-the': { yaw: 0.35, pitch: 1.2, distance: 0.74, target: [0, 0.05, 0] },
+  // From the side, the planet and the moon above it in one frame.
+  'marees': { yaw: 0, pitch: 0.1, distance: 1.0, target: [0, 0.36, 0] },
+};
+export function applyView(camera: OrbitCamera, view: ExperienceView | undefined): void {
+  if (!view) return;
+  camera.yaw = view.yaw; camera.pitch = view.pitch; camera.distance = view.distance;
+  if (view.target) camera.target = [...view.target] as unknown as V3;
+}

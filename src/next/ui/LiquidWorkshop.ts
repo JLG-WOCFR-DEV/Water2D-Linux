@@ -32,6 +32,9 @@ import { advanceTour, readTourDone, tourStep, writeTourDone, TOUR_STEPS, type To
 import { decodeShare, SHARE_PARAM, trayObjectOf, type SharedSettings } from './share';
 import type { Vec2, Vec3 } from '../contracts/common';
 import { notify, say, ui } from './state';
+import { applyView, EXPERIENCE_VIEWS } from '../play/views';
+import { MoonHandle } from './MoonHandle';
+import { tidesOf } from './tides';
 import './liquidWorkshop.css';
 
 export const GRAVITY_PRESETS = [
@@ -40,7 +43,17 @@ export const GRAVITY_PRESETS = [
   { id: 'weightless', gravity: [0, 0, 0] as const, copy: 'weightless' },
   { id: 'inverted', gravity: [0, 9.81, 0] as const, copy: 'inverted' },
 ] as const;
-export type GravityPresetId = typeof GRAVITY_PRESETS[number]['id'];
+/**
+ * P17 Courant de densité: the floor tilted towards the far end, as Codex's measured course does it (gₓ = 3 then
+ * 6 m/s², gᵧ unchanged); offered only where the experience was measured with them.
+ */
+export const SLOPE_PRESETS = [
+  { id: 'slope', gravity: [3, -9.81, 0] as const, copy: 'slope' },
+  { id: 'steep', gravity: [6, -9.81, 0] as const, copy: 'steep' },
+] as const;
+const SLOPE_SCENES: ReadonlySet<string> = new Set(['courant-densite']);
+const ALL_GRAVITY_PRESETS = [...GRAVITY_PRESETS, ...SLOPE_PRESETS] as const;
+export type GravityPresetId = typeof ALL_GRAVITY_PRESETS[number]['id'];
 
 /**
  * P4 shake presets, from linear water waves f = sqrt(g k tanh(k h)) / 2π (MIT OCW, Hydrodynamics, 2005). Side to side
@@ -61,7 +74,11 @@ export function shakeSpecFor(id: ShakePresetId, lengthMetres: number, depthMetre
 }
 const shakePresetOf = (shake: { readonly axis: 'x' | 'y' } | null | undefined): ShakePresetId => !shake ? 'off' : shake.axis === 'y' ? 'vertical' : 'horizontal';
 /** P4 spin presets, rad/s (Newton's bucket: the surface is z = ω²r² / 2g; 4 rad/s is the scene's default). */
-export const SPIN_PRESETS = [{ id: 'off', radiansPerSecond: 0 }, { id: 'slow', radiansPerSecond: 2 }, { id: 'fast', radiansPerSecond: 4 }] as const;
+export const SPIN_PRESETS = [{ id: 'off', radiansPerSecond: 0 }, { id: 'slow', radiansPerSecond: 2 }, { id: 'fast', radiansPerSecond: 4 }, { id: 'faster', radiansPerSecond: 6 }] as const;
+/** P17 Feuilles de thé: 6 rad/s is the measured course's spin; elsewhere it would spill the product tank. */
+const FASTER_SPIN_SCENES: ReadonlySet<string> = new Set(['feuilles-the']);
+/** P17 Feuilles de thé: the ink gathers once the spinning tank stops; said once, after about ten simulated seconds. */
+const STOP_REMINDER_SECONDS = 10;
 const spinPresetOf = (omega: number | undefined): SpinPresetId => SPIN_PRESETS.reduce((best, preset) =>
   Math.abs(preset.radiansPerSecond - (omega ?? 0)) < Math.abs(best.radiansPerSecond - (omega ?? 0)) ? preset : best).id;
 export type SpinPresetId = typeof SPIN_PRESETS[number]['id'];
@@ -235,7 +252,7 @@ export interface LiquidWorkshopProps {
 
 const text = (copy: I18n) => say(copy.fr, copy.en);
 const sameGravity = (left: readonly number[], right: readonly number[]) => left.every((value, index) => value === right[index]);
-const presetFor = (gravity: readonly number[]): GravityPresetId => GRAVITY_PRESETS.find(preset => sameGravity(preset.gravity, gravity))?.id ?? 'earth';
+const presetFor = (gravity: readonly number[]): GravityPresetId => ALL_GRAVITY_PRESETS.find(preset => sameGravity(preset.gravity, gravity))?.id ?? 'earth';
 const focusInField = (target: EventTarget | null) => target instanceof Element && !!target.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"])');
 
 export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = null, tour = false }: LiquidWorkshopProps) {
@@ -249,6 +266,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   // P7 tap: one pour at a time, from the spout, of the experience's liquid (a menu picks it when several make sense).
   const [pourMaterial, setPourMaterial] = useState<PourMaterial>(() => defaultPourMaterial(authoredScene, tools));
   const nozzle = useMemo(() => sceneNozzle(authoredScene), [authoredScene]);
+  const tides = useMemo(() => tidesOf(authoredScene), [authoredScene]);
   const pourCopy = { eau: liquidWorkshopCopy.pourWater, 'eau-salee': liquidWorkshopCopy.pourSalt, 'huile-tournesol': liquidWorkshopCopy.pourOil, miel: liquidWorkshopCopy.pourHoney } as const;
   const [soundOn, setSoundOn] = useState(false);
   useEffect(() => () => { sound.current?.dispose(); sound.current = null; }, []);
@@ -311,6 +329,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     const element = canvas.current!;
     let mounted = true;
     const instance = new LiquidRuntime({ canvas: element, scene, minimumTier: minimumTierFor(authoredScene.id) });
+    applyView(instance.camera, EXPERIENCE_VIEWS[authoredScene.id]);
     runtimeRef.current = instance;
     setRuntime(instance); setStatus(instance.status());
     setGravity(presetFor(scene.gravityMPerSecond2)); setShake(shakePresetOf(scene.tankMotion?.shake)); setSpin(spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond)); setLight('room'); setUnderwater(false);
@@ -388,7 +407,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
 
   const makeWave = () => { runtimeRef.current?.makeWave(0.6); };
   const chooseGravity = (id: GravityPresetId) => {
-    const preset = GRAVITY_PRESETS.find(candidate => candidate.id === id)!;
+    const preset = ALL_GRAVITY_PRESETS.find(candidate => candidate.id === id)!;
     if (runtimeRef.current?.setGravity(preset.gravity).ok) setGravity(id);
   };
   // Faraday waves grow from a disturbance; the bench's small upward kick, a third of the way along the tank.
@@ -431,6 +450,11 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   const chooseSpin = (id: SpinPresetId) => {
     if (runtimeRef.current?.setRotation(SPIN_PRESETS.find(preset => preset.id === id)!.radiansPerSecond).ok) setSpin(id);
   };
+  const reminded = useRef<LiquidRuntime | null>(null);
+  useEffect(() => {
+    if (!FASTER_SPIN_SCENES.has(scene.id) || !runtime || reminded.current === runtime || spin === 'off' || (status?.simSeconds ?? 0) < STOP_REMINDER_SECONDS) return;
+    reminded.current = runtime; notify(text(liquidWorkshopCopy.teaStopHint));
+  }, [runtime, spin, status?.simSeconds]);
   const selectBody = (id: string | null) => {
     setSelectedId(id);
     const bodies = runtimeRef.current?.status().bodies ?? [], index = bodies.findIndex(body => body.id === id);
@@ -649,15 +673,15 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     && (!visible.includes('forces') || liftMakesSense(forces.state.gravity));
   const selectedIndex = status?.bodies.findIndex(body => body.id === selectedId) ?? -1;
   const selectedName = selectedIndex >= 0 ? bodyName(status!.bodies[selectedIndex], selectedIndex, ui.params.locale.value) : null;
-  const gravityCopy = liquidWorkshopCopy[GRAVITY_PRESETS.find(preset => preset.id === gravity)!.copy];
+  const gravityCopy = liquidWorkshopCopy[ALL_GRAVITY_PRESETS.find(preset => preset.id === gravity)!.copy];
   const shakeCopy = { off: liquidWorkshopCopy.shakeOff, vertical: liquidWorkshopCopy.shakeVertical, horizontal: liquidWorkshopCopy.shakeHorizontal } as const;
-  const spinCopy = { off: liquidWorkshopCopy.spinOff, slow: liquidWorkshopCopy.spinSlow, fast: liquidWorkshopCopy.spinFast } as const;
+  const spinCopy = { off: liquidWorkshopCopy.spinOff, slow: liquidWorkshopCopy.spinSlow, fast: liquidWorkshopCopy.spinFast, faster: liquidWorkshopCopy.spinFaster } as const;
   // P7 Eurêka: the water pushed out of a brim-full tank, summed over materials, in millilitres.
   const overflowedMl = status?.overflowedLitres && (status.capabilities ?? []).includes('overflow') && scene.world.tankTopBoundary === 'open' && tools.includes('ball')
     ? Math.round(Object.values(status.overflowedLitres).reduce((sum, litres) => sum + litres, 0) * 1000) : null;
   const inkCopy = { cyan: liquidWorkshopCopy.inkCyan, magenta: liquidWorkshopCopy.inkMagenta, yellow: liquidWorkshopCopy.inkYellow } as const;
   const lightCopy = { room: liquidWorkshopCopy.lightRoom, morning: liquidWorkshopCopy.lightMorning, noon: liquidWorkshopCopy.lightNoon, evening: liquidWorkshopCopy.lightEvening } as const;
-  const summary = [visible.includes('forces') ? '' : `${text(liquidWorkshopCopy.summaryGravity)} : ${text(gravityCopy)}.`,
+  const summary = [visible.includes('forces') || tides ? '' : `${text(liquidWorkshopCopy.summaryGravity)} : ${text(gravityCopy)}.`,
     visible.includes('light') ? `${text(liquidWorkshopCopy.summaryLight)} : ${text(lightCopy[light])}.` : '',
     visible.includes('dive') && underwater ? `${text(liquidWorkshopCopy.summaryUnderwater)}.` : '',
     visible.includes('matter') ? `${text(liquidWorkshopCopy.summaryInk)} : ${text(inkCopy[pigment])}.` : '',
@@ -743,14 +767,14 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
           h(Icon, { name: 'waves' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.waves))),
         visible.includes('gravity') && h('details', { class: 'liquid-menu liquid-gravity-menu' },
           h('summary', { class: 'liquid-menu-trigger', 'aria-label': text(liquidWorkshopCopy.gravity) }, h(Icon, { name: 'gravity' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.gravity))),
-          h('div', { class: 'liquid-menu-options', role: 'menu' }, GRAVITY_PRESETS.map(preset => h('button', {
+          h('div', { class: 'liquid-menu-options', role: 'menu' }, (SLOPE_SCENES.has(scene.id) ? ALL_GRAVITY_PRESETS : GRAVITY_PRESETS).map(preset => h('button', {
             key: preset.id, type: 'button', role: 'menuitemradio', 'aria-checked': preset.id === gravity, disabled: !ready,
             onClick: () => chooseGravity(preset.id),
           }, h('span', { 'aria-hidden': true }, preset.id === gravity ? '✓' : ''), text(liquidWorkshopCopy[preset.copy]))))),
         visible.includes('forces') && h(ForcesMenu, { forces, onNozzlePress: pressNozzle, onNozzleClick: clickNozzle,
           spinInBar: visible.includes('spin'), shakeInBar: visible.includes('shake') }),
         visible.includes('shake') && radioMenu('liquid-shake-menu', liquidWorkshopCopy.shake, 'shake', ['off', 'vertical', 'horizontal'] as const, shake, shakeCopy, chooseShake),
-        visible.includes('spin') && radioMenu('liquid-spin-menu', liquidWorkshopCopy.spin, 'spin', SPIN_PRESETS.map(preset => preset.id), spin, spinCopy, chooseSpin),
+        visible.includes('spin') && radioMenu('liquid-spin-menu', liquidWorkshopCopy.spin, 'spin', SPIN_PRESETS.filter(preset => preset.id !== 'faster' || FASTER_SPIN_SCENES.has(scene.id)).map(preset => preset.id), spin, spinCopy, chooseSpin),
         visible.includes('light') && radioMenu('liquid-light-menu', liquidWorkshopCopy.light, 'light', LIGHT_PRESETS.map(preset => preset.id), light, lightCopy, chooseLight),
         overflowedMl !== null && h('span', { class: 'liquid-readout', role: 'status', 'aria-live': 'polite' }, `${text(liquidWorkshopCopy.overflowed)} ${overflowedMl} mL`),
         visible.includes('pour') && h('button', { type: 'button', 'aria-pressed': pourId !== null, title: text(nozzle ? liquidWorkshopCopy.jetHint : liquidWorkshopCopy.pourHint), disabled: !ready || (pourId === null && pourEmpty), onClick: togglePour },
@@ -773,6 +797,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
           h(Icon, { name: 'restart' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.restart))))),
 
     forces.overlays,
+    tides && h(MoonHandle, { runtime, ready, tides, world: scene.world.bounds }),
     // One message at a time on the very first launch: the challenge card waits for the end of the tour.
     challenges.length > 0 && challengeOpen && !tourActive && h(ChallengeCard, { runtime, status, challenges, onClose: () => setChallengeOpen(false) }),
     drag && h('div', { class: 'liquid-drag-ghost', 'aria-hidden': true, style: `transform: translate(${drag.x}px, ${drag.y}px)` },

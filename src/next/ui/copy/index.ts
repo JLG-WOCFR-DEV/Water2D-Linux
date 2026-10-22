@@ -87,6 +87,10 @@ export const liquidWorkshopCopy = {
   moon: { fr: 'Lune', en: 'Moon' },
   weightless: { fr: 'Apesanteur', en: 'Weightless' },
   inverted: { fr: 'Inversée', en: 'Inverted' },
+  slope: { fr: 'Pente douce', en: 'Gentle slope' }, // P17 courant de densité : gₓ = 3 m/s²
+  steep: { fr: 'Forte pente', en: 'Steep slope' }, // gₓ = 6 m/s²
+  moonHandle: { fr: 'Déplacer la lune', en: 'Move the moon' },
+  moonHint: { fr: 'Glissez la lune ou utilisez les flèches ; Début la remet à sa place.', en: 'Drag the moon or use the arrow keys; Home puts it back.' },
   shake: { fr: 'Secouer', en: 'Shake' },
   shakeOff: { fr: 'Immobile', en: 'Still' },
   shakeVertical: { fr: 'De haut en bas', en: 'Up and down' }, // secousse verticale (ondes de Faraday)
@@ -96,6 +100,8 @@ export const liquidWorkshopCopy = {
   spinOff: { fr: 'Arrêté', en: 'Stopped' },
   spinSlow: { fr: 'Lentement', en: 'Slowly' },
   spinFast: { fr: 'Vite', en: 'Fast' },
+  spinFaster: { fr: 'Très vite', en: 'Very fast' },
+  teaStopHint: { fr: 'Arrêtez le bac maintenant et regardez l’encre du fond.', en: 'Stop the tank now and watch the ink on the floor.' },
   spinHint: { fr: 'Faites tourner le bac : l’eau se creuse au centre.', en: 'Spin the tank: the water dips in the middle.' },
   light: { fr: 'Lumière', en: 'Light' },
   lightRoom: { fr: 'Fenêtre de l’atelier', en: 'Studio window' }, // panorama seul, sans soleil mobile

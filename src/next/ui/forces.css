@@ -80,3 +80,11 @@
 .liquid-pulse-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .liquid-forces-panel .liquid-pulse-actions button { display: inline-flex; flex: 1 1 auto; justify-content: center; min-height: 40px; padding: 6px 12px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-control); }
 .liquid-forces-panel .liquid-pulse-actions .liquid-pulse-go:not(:disabled) { color: var(--ui-on-accent); background: var(--ui-accent); border-color: var(--ui-accent); }
+/* P17 « Marées »: the moon under the finger (a 44 px target around a pale disc), the planet's mark, the line between. */
+.liquid-moon-handle { position: absolute; top: -22px; left: -22px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: grab; touch-action: none; will-change: transform; }
+.liquid-moon-handle::before { content: ''; width: 30px; height: 30px; border: 2px solid var(--ui-surface); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fbfaf4, #cfcabb 70%, #a9a493); box-shadow: var(--ui-shadow); }
+.liquid-moon-handle:active { cursor: grabbing; }
+.liquid-moon-handle:focus-visible { outline: 3px solid var(--ui-accent); outline-offset: 2px; }
+.liquid-moon-handle:disabled { opacity: 0.5; cursor: default; }
+.liquid-planet-mark { position: absolute; top: -5px; left: -5px; width: 10px; height: 10px; border: 2px solid var(--ui-surface); border-radius: 50%; background: var(--ui-accent); pointer-events: none; will-change: transform; }
+.liquid-moon-line { position: absolute; top: 0; left: 0; height: 0; border-top: 2px dashed color-mix(in oklch, var(--ui-surface) 75%, transparent); transform-origin: 0 50%; pointer-events: none; will-change: transform, width; }
