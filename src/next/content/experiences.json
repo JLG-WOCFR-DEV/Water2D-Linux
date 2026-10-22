@@ -1015,6 +1015,54 @@
           }
         ]
       }
+    },
+    {
+      "id": "courant-densite",
+      "tranche": "T6",
+      "title": {
+        "fr": "Courant de densité",
+        "en": "Density current"
+      },
+      "summary": {
+        "fr": "L’eau salée plonge sous l’eau douce : accompagne son courant de fond.",
+        "en": "Salt water sinks below fresh water: follow its bottom current."
+      },
+      "scene": "courant-densite",
+      "tools": [
+        "stir",
+        "gravity",
+        "matter",
+        "orbit",
+        "time"
+      ],
+      "requires": [
+        "salinity",
+        "dye",
+        "gravity-vector",
+        "rewind",
+        "objectives",
+        "wave-maker"
+      ],
+      "science": {
+        "text": {
+          "fr": "À même hauteur, l’eau salée est plus dense que l’eau douce. Au retrait de la séparation initiale, elle avance au fond tandis que l’eau douce revient en haut. Pour cet échange de pleine profondeur H, U ≈ 0,5 √(g′H), où g′ = g Δρ/ρ. Le modèle de Boussinesq P6 garde une inertie de référence constante. Sources consultées le 23 octobre 2026.",
+          "en": "Salt water is denser than fresh water at the same depth. Once the initial separation is released, it advances along the bottom while fresh water returns above. For full-depth exchange of depth H, U ≈ 0.5 √(g′H), with g′ = g Δρ/ρ. The P6 Boussinesq model keeps reference inertia constant. Sources accessed 23 October 2026."
+        },
+        "sources": [
+          {
+            "title": "Gravity currents and related phenomena",
+            "publisher": "Cambridge University Press, Journal of Fluid Mechanics 31, 209–248",
+            "year": 1968,
+            "url": "https://doi.org/10.1017/S0022112068000133"
+          },
+          {
+            "title": "Gravity currents produced by lock exchange",
+            "publisher": "Cambridge University Press, Journal of Fluid Mechanics 521, 1–34",
+            "year": 2004,
+            "url": "https://doi.org/10.1017/S002211200400165X"
+          }
+        ]
+      }
     }
   ]
 }

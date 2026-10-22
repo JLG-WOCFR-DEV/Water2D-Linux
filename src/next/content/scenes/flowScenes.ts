@@ -1,5 +1,6 @@
 import type { SceneDoc4 } from '../../scene-v2/types';
 import dam from './rupture-barrage.json';
+import current from './courant-densite.json';
 
 // T6 authored dimensions and initial conditions; no fitted force or time shift.
 // Water: NBS, Absolute viscosity of water, 1952 (998.2 kg/m³, .001002 Pa s),
@@ -14,3 +15,18 @@ import dam from './rupture-barrage.json';
 // The article normalises experimental time at Z=1.44 (T=1.19); our simulation uses tick zero without refitting.
 // ±15% is an authored numerical acceptance tolerance, NOT an experimental confidence interval.
 export const damBreakScene = dam as unknown as SceneDoc4;
+
+// Full-depth lock exchange; density contrast is unchanged from P6 (998.2 / 1024.9 kg/m³).
+// Benjamin, Gravity currents and related phenomena, Cambridge UP, JFM 31, 1968, pp.209–248,
+// https://doi.org/10.1017/S0022112068000133 ; Shin, Dalziel & Linden, Gravity currents produced by lock exchange,
+// Cambridge UP, JFM 521, 2004, pp.1–34, https://doi.org/10.1017/S002211200400165X (accessed 2026-10-23).
+// U=.5 sqrt(g' H) uses the TOTAL initial depth H, not the approximately H/2 current head depth.
+// MIT Lienhard seawater tables above: 35g/kg at 20°C. Salt fraction is the P6 Boussinesq label, not g/kg.
+// The zero-stroke stationary piston selects the P10 free-slip tangential boundary path; it never moves.
+// Channel .8×.08m, H=.12m; +/-20% numerical acceptance about Fr=.5, no increase of density contrast.
+// Free slip: NETL / US DOE, MFiX Verification and Validation Manual, MMS05 (undated),
+// https://mfix.netl.doe.gov/doc/vvuq-manual/main/html/mms/mms-05.html (accessed 2026-10-23).
+export const densityCurrentScene = current as unknown as SceneDoc4;
+export function densityCurrentSpeed(depthMetres: number, freshDensity = 998.2, saltDensity = 1024.9, gravity = 9.81) {
+  return .5 * Math.sqrt(gravity * (saltDensity - freshDensity) / freshDensity * depthMetres);
+}

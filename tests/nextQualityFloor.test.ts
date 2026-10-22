@@ -12,10 +12,10 @@ describe('P15 normal quality kept where the light tier is not qualified', () => 
     expect(raiseToMinimum('high', 'default', null, 'default')).toBe('high');        // never lowered
     expect(raiseToMinimum('default', 'default', 'garbage', 'default')).toBe('default');
   });
-  it('lists only real experiences, the thirteen outside tolerances at 32 k', () => {
+  it('lists only real experiences, the fourteen outside tolerances at 32 k', () => {
     const ids = new Set(loadExperiences().map(item => item.id));
     for (const id of FULL_QUALITY_EXPERIENCES) expect(ids.has(id)).toBe(true);
-    expect(FULL_QUALITY_EXPERIENCES.size).toBe(13);
+    expect(FULL_QUALITY_EXPERIENCES.size).toBe(14);
     expect(minimumTierFor('doigts-rayleigh')).toBe('default'); expect(minimumTierFor('calme')).toBeNull(); expect(minimumTierFor('satellite')).toBeNull();
   });
 });

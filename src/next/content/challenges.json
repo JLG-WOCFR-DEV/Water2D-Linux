@@ -685,6 +685,42 @@
         0.6,
         0.9
       ]
+    },
+    {
+      "id": "courant-autre-rive",
+      "scene": "courant-densite",
+      "title": {
+        "fr": "Le sel à l’autre bout",
+        "en": "Salt at the far end"
+      },
+      "brief": {
+        "fr": "Conduis 2 L d’eau salée dans les seize derniers centimètres du canal.",
+        "en": "Guide 2 L of salt water into the last sixteen centimetres of the channel."
+      },
+      "objective": {
+        "kind": "volume-in-region",
+        "parameters": {
+          "materialId": "eau-salee",
+          "regionMetres": {
+            "min": [
+              0.24,
+              0,
+              -0.04
+            ],
+            "max": [
+              0.4,
+              0.2,
+              0.04
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        1.4,
+        1.7,
+        2
+      ]
     }
   ]
 }

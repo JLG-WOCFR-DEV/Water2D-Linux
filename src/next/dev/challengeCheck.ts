@@ -13,6 +13,7 @@ import { advance, take } from './timeCheck';
  * Body densities match the sourced pine/granite in content/solids.json; gesture dimensions are authored choices.
  */
 export const CHALLENGE_PROTOCOLS: Readonly<Record<string, { ticks: number; action: string }>> = {
+  'courant-densite': { ticks: 2400, action: 'tilt gravity [3,-9.81,0] at tick 241, [6,-9.81,0] at tick 481' },
   'rupture-barrage': { ticks: 2400, action: 'at ticks 25,49,73 push water from [.12,.08,0], r=.30m, delta-v=[1.5,3,0]' },
   calme: { ticks: 960, action: 'P13 kick, then 3 upward kicks r=.13m, delta-v=1.4m/s at ticks 121,181,241' },
   vagues: { ticks: 960, action: 'P13 kick, then 3 kicks r=.18m, delta-v=[1.5,.5,0] at ticks 121,241,361' },
@@ -32,6 +33,7 @@ export const CHALLENGE_PROTOCOLS: Readonly<Record<string, { ticks: number; actio
   satellite: { ticks: 2400, action: 'move attractor y=.20 at tick 241, y=.27 at tick 481' },
 };
 export const MINIMAL_ACTIONS: Readonly<Record<string, string>> = {
+  'courant-densite': 'tilt gravity once to [.5,-9.81,0] at tick 241',
   'rupture-barrage': 'at tick 241 one kick at [.16,.06,0], r=.10m, delta-v=[.5,.5,0]',
   calme: 'one upward P13 kick [0,.15,0], r=.1m, delta-v=1m/s',
   vagues: 'one horizontal P13 kick [-.15,.12,0], r=.18m, delta-v=1m/s',
@@ -90,6 +92,8 @@ export async function challengesCheck(device: GPUDevice, tier: ApicTier) {
       if (id === 'tour-densite') emitter = take(sim.pour({ materialId: 'huile-tournesol', positionMetres: [0, 0.3, 0], rateLitresPerSecond: 0.2 }));
       }
       for (let tick = 1; tick <= protocol.ticks; tick++) {
+        if (id === 'courant-densite' && mode === 'minimal' && tick === 241) take(sim.setGravity([.5,-9.81,0]));
+        if (id === 'courant-densite' && mode === 'full' && [241,481].includes(tick)) take(sim.setGravity([tick === 241 ? 3 : 6,-9.81,0]));
         if (id === 'rupture-barrage' && mode === 'minimal' && tick === 241) take(sim.impulse([.16,.06,0], .1, [.5,.5,0]));
         if (id === 'rupture-barrage' && mode === 'full' && [25,49,73].includes(tick)) {
           take(sim.impulse([.12,.08,0], .3, [1.5,3,0]));
@@ -154,7 +158,9 @@ function redirectJets(sim: ApicSim3d, count: number) {
  * `natural` always uses the unmodified scene, including its orbit, falling bodies, fields, jets and machines.
  */
 export function restingScene(scene: SceneDoc4): SceneDoc4 {
-  return { ...scene, gravityFields: [], tankMotion: { shake: null, rotationRadiansPerSecond: 0 }, waveMaker: undefined,
+  return { ...scene, gravityFields: [], tankMotion: { shake: null, rotationRadiansPerSecond: 0 },
+    // An immobile piston is a boundary condition, not an automatic drive; preserve its slip path at rest.
+    waveMaker: scene.waveMaker?.amplitudeMetres === 0 ? scene.waveMaker : undefined,
     emitters: [], bodies: scene.bodies.map(body => ({ ...body, velocityMPerSecond: [0, 0, 0], angularVelocityRadPerSecond: [0, 0, 0] })),
     initialFluidRegions: scene.initialFluidRegions?.map(region => ({ ...region, velocityMPerSecond: [0, 0, 0] })) };
 }

@@ -1,4 +1,4 @@
-import { damBreakScene } from '../content/scenes/flowScenes';
+import { damBreakScene, densityCurrentScene, densityCurrentSpeed } from '../content/scenes/flowScenes';
 import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
 import type { ApicTier } from '../liquid/apic/layout';
 import { MARTIN_MOYCE, interpolate, percentile } from '../liquid/spike/scenes';
@@ -22,5 +22,38 @@ export async function damBreakCheck(device: GPUDevice, tier: ApicTier) {
     return { passed: compared.length > 0 && maxRelativeError <= tolerance && sim.count === initialCount,
       aMetres: a, heightMetres: 2 * a, dxMetres: sim.layout.dxMetres, particles: sim.count, massConserved: sim.count === initialCount,
       tolerance, maxRelativeError, protocol: 'Martin & Moyce 1952 table 2, n²=2, a=2¼in mean; front x percentile .999, no time fit, .41<=T<=2.5', samples };
+  } finally { sim.dispose(); }
+}
+
+export async function densityCurrentCheck(device: GPUDevice, tier: ApicTier) {
+  const scene = densityCurrentScene, sim = take(await ApicSim3d.create(device, scene, tier)), samples = [];
+  const depth = scene.initialFluidRegions![0].bounds.max[1], expectedSpeed = densityCurrentSpeed(depth), initialCount = sim.count;
+  let initialSalt = 0, nonFinite = 0;
+  try {
+    for (let tick = 0; tick <= 360; tick += 6) {
+      if (tick) await advance(device, sim, 6);
+      const state = await sim.snapshot(), p = new Float32Array(state.particles), xs = [];
+      let salt = 0;
+      for (const b of [state.particles, state.pressure, state.bodies]) for (const v of new Float32Array(b)) if (!Number.isFinite(v)) nonFinite++;
+      for (let i = 0; i < sim.count; i++) {
+        const s = p[i * 20 + 19], y = sim.layout.originMetres[1] + p[i * 20 + 1] * sim.layout.dxMetres;
+        salt += s;
+        if (s > .5 && y < depth / 2) xs.push(sim.layout.originMetres[0] + p[i * 20] * sim.layout.dxMetres);
+      }
+      if (!tick) initialSalt = salt;
+      samples.push({ tick, seconds: tick * QUANTUM_SECONDS, frontMetres: percentile(xs, .999), salt, saltRelativeDrift: salt / initialSalt - 1 });
+    }
+    // Fixed [1,3] s window, beyond initial collapse, before arrival/reflection at x=.4m.
+    const window = samples.filter(s => s.seconds >= 1), meanT = 2;
+    const meanX = window.reduce((s, p) => s + p.frontMetres, 0) / window.length;
+    const speed = window.reduce((s, p) => s + (p.seconds - meanT) * (p.frontMetres - meanX), 0)
+      / window.reduce((s, p) => s + (p.seconds - meanT) ** 2, 0);
+    const relativeError = speed / expectedSpeed - 1, tolerance = .2;
+    const saltRelativeDrift = Math.max(...samples.map(s => Math.abs(s.saltRelativeDrift)));
+    return { passed: Math.abs(relativeError) <= tolerance && saltRelativeDrift < 1e-4 && sim.count === initialCount && !nonFinite,
+      speedMPerSecond: speed, expectedSpeedMPerSecond: expectedSpeed, froude: .5 * speed / expectedSpeed, relativeError, tolerance,
+      depthMetres: depth, reducedGravityMPerSecond2: 9.81 * (1024.9 - 998.2) / 998.2, dxMetres: sim.layout.dxMetres,
+      massConserved: sim.count === initialCount, saltRelativeDrift, nonFinite,
+      protocol: 'Front x percentile .999 among salt>.5 and y<H/2; linear least squares on [1,3] s; U=.5 sqrt(g prime H), total depth H; stationary zero-stroke piston/free slip; authored +/-20% numerical tolerance', samples };
   } finally { sim.dispose(); }
 }
