@@ -649,6 +649,42 @@
         0.75,
         1.4
       ]
+    },
+    {
+      "id": "barrage-rive",
+      "scene": "rupture-barrage",
+      "title": {
+        "fr": "Au-delà du barrage",
+        "en": "Beyond the dam"
+      },
+      "brief": {
+        "fr": "Pousse 900 mL au-dessus de 18 cm près de la rive droite.",
+        "en": "Push 900 mL above 18 cm near the right shore."
+      },
+      "objective": {
+        "kind": "volume-in-region",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              0.12,
+              0.18,
+              -0.05
+            ],
+            "max": [
+              0.3,
+              0.36,
+              0.05
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.36,
+        0.6,
+        0.9
+      ]
     }
   ]
 }

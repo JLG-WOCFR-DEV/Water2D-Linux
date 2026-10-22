@@ -36,7 +36,9 @@ async function smokeRoute(browser, options, route) {
   page.on('pageerror', error => run.pageErrors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') run.consoleErrors.push(message.text()); });
   const ready = () => !!document.querySelector('canvas.liquid-workshop-canvas') && !document.querySelector('.loading-view')
-    && !!document.querySelector('.liquid-workshop button:not(:disabled)');
+    // The Challenge button exists before a runtime: it cannot prove that water has finished compiling.
+    // TimeBar enables its rate control only for runtime.status().phase === 'ready'.
+    && !!document.querySelector('.liquid-workshop .time-bar-rate:not(:disabled)');
   try {
     await page.bringToFront();
     // P10: `atelier-boule` and the like are the drawer's workshop vignettes, `#/atelier/boule`.

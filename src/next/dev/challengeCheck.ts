@@ -13,6 +13,7 @@ import { advance, take } from './timeCheck';
  * Body densities match the sourced pine/granite in content/solids.json; gesture dimensions are authored choices.
  */
 export const CHALLENGE_PROTOCOLS: Readonly<Record<string, { ticks: number; action: string }>> = {
+  'rupture-barrage': { ticks: 2400, action: 'at ticks 25,49,73 push water from [.12,.08,0], r=.30m, delta-v=[1.5,3,0]' },
   calme: { ticks: 960, action: 'P13 kick, then 3 upward kicks r=.13m, delta-v=1.4m/s at ticks 121,181,241' },
   vagues: { ticks: 960, action: 'P13 kick, then 3 kicks r=.18m, delta-v=[1.5,.5,0] at ticks 121,241,361' },
   'lacher-balle': { ticks: 1080, action: 'settle 2s; grab ball, 3 plunges .32→.06→.32m over 4s; release' },
@@ -31,6 +32,7 @@ export const CHALLENGE_PROTOCOLS: Readonly<Record<string, { ticks: number; actio
   satellite: { ticks: 2400, action: 'move attractor y=.20 at tick 241, y=.27 at tick 481' },
 };
 export const MINIMAL_ACTIONS: Readonly<Record<string, string>> = {
+  'rupture-barrage': 'at tick 241 one kick at [.16,.06,0], r=.10m, delta-v=[.5,.5,0]',
   calme: 'one upward P13 kick [0,.15,0], r=.1m, delta-v=1m/s',
   vagues: 'one horizontal P13 kick [-.15,.12,0], r=.18m, delta-v=1m/s',
   'lacher-balle': 'lift ball once and release', 'bois-pierre': 'lift wood ball once and release', 'grand-splash': 'lift granite ball once and release',
@@ -88,6 +90,10 @@ export async function challengesCheck(device: GPUDevice, tier: ApicTier) {
       if (id === 'tour-densite') emitter = take(sim.pour({ materialId: 'huile-tournesol', positionMetres: [0, 0.3, 0], rateLitresPerSecond: 0.2 }));
       }
       for (let tick = 1; tick <= protocol.ticks; tick++) {
+        if (id === 'rupture-barrage' && mode === 'minimal' && tick === 241) take(sim.impulse([.16,.06,0], .1, [.5,.5,0]));
+        if (id === 'rupture-barrage' && mode === 'full' && [25,49,73].includes(tick)) {
+          take(sim.impulse([.12,.08,0], .3, [1.5,3,0]));
+        }
         if (mode === 'full') {
           if (['calme', 'gravite-lunaire'].includes(id) && [121, 181, 241].includes(tick)) take(sim.impulse([0, 0.15, 0], 0.13, [0, 1.4, 0]));
           if (id === 'vagues' && [121, 241, 361].includes(tick)) take(sim.impulse([-0.15, 0.12, 0], 0.18, [1.5, 0.5, 0]));

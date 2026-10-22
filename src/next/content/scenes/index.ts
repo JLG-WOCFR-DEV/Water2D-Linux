@@ -21,6 +21,7 @@ import { honeyScene, vinaigretteScene, densityTowerScene, eurekaScene } from './
 import { dropScene, fountainScene } from './timeScenes';
 import { resonanceScene, crossedFountainsScene, satelliteScene, solitaryWaveScene } from './forcesScenes';
 import type { Tranche } from '../schema';
+import { damBreakScene } from './flowScenes';
 // P6 liquid properties: NBS, Absolute viscosity of water at 20°C, 1952 (density 998.2 kg/m³),
 // https://nvlpubs.nist.gov/nistpubs/jres/048/jresv48n1p1_A1b.pdf ; MIT Lienhard Research Group,
 // Thermophysical properties of seawater, tables 2/8/21, 2023 (35 g/kg at 20°C: 1024.9 kg/m³),
@@ -82,6 +83,9 @@ export const T5_SCENES = Object.freeze({
   satellite: validatedScene('satellite', satelliteScene, 'T5'),
   'vague-solitaire': validatedScene('vague-solitaire', solitaryWaveScene, 'T5'),
 });
+export const T6_SCENES = Object.freeze({
+  'rupture-barrage': validatedScene('rupture-barrage', damBreakScene, 'T6'),
+});
 export const T3_SCENES = Object.freeze({ encre: validatedScene('encre', inkJson, 'T3'), 'doigts-rayleigh': validatedScene('doigts-rayleigh', rayleighJson, 'T3'),
   'ecume-bulles': validatedScene('ecume-bulles', foamJson, 'T3'), // P7: the waves tank; foam and bubbles come from stirring
   miel: validatedScene('miel', honeyScene, 'T3'), vinaigrette: validatedScene('vinaigrette', vinaigretteScene, 'T3'), 'tour-densite': validatedScene('tour-densite', densityTowerScene, 'T3') });
@@ -92,5 +96,6 @@ export function sceneById(id: string): SceneDoc4 | undefined {
   if (Object.hasOwn(T2_SCENES, id)) return T2_SCENES[id as T2SceneId];
   if (Object.hasOwn(T3_SCENES, id)) return T3_SCENES[id as keyof typeof T3_SCENES];
   if (Object.hasOwn(T4_SCENES, id)) return T4_SCENES[id as keyof typeof T4_SCENES];
-  return Object.hasOwn(T5_SCENES, id) ? T5_SCENES[id as keyof typeof T5_SCENES] : undefined;
+  if (Object.hasOwn(T5_SCENES, id)) return T5_SCENES[id as keyof typeof T5_SCENES];
+  return Object.hasOwn(T6_SCENES, id) ? T6_SCENES[id as keyof typeof T6_SCENES] : undefined;
 }
