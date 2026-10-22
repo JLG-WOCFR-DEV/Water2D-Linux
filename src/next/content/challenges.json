@@ -9,8 +9,8 @@
         "en": "Wake the water"
       },
       "brief": {
-        "fr": "Pousse l’eau vers le haut : vise 20 cm.",
-        "en": "Push the water upward: aim for 20 cm."
+        "fr": "Agite plusieurs fois : fais monter l’eau à 26 cm.",
+        "en": "Stir several times: lift the water to 26 cm."
       },
       "scene": "calme",
       "objective": {
@@ -33,20 +33,20 @@
       },
       "comparison": "at-least",
       "stars": [
-        0.2,
-        0.21,
-        0.23
+        0.22,
+        0.245,
+        0.26
       ]
     },
     {
       "id": "calme-eau-en-air",
       "title": {
-        "fr": "20 mL en l’air",
-        "en": "20 mL in the air"
+        "fr": "Une gerbe d’eau",
+        "en": "A spray of water"
       },
       "brief": {
-        "fr": "Pousse l’eau : fais passer 20 mL au-dessus de 20 cm.",
-        "en": "Push the water: lift 20 mL above 20 cm."
+        "fr": "Agite plusieurs fois : soulève 600 mL au-dessus de 20 cm.",
+        "en": "Stir several times: lift 600 mL above 20 cm."
       },
       "scene": "calme",
       "objective": {
@@ -69,9 +69,9 @@
       },
       "comparison": "at-least",
       "stars": [
-        0.02,
-        0.04,
-        0.06
+        0.15,
+        0.35,
+        0.6
       ]
     },
     {
@@ -81,8 +81,8 @@
         "en": "Reach the far shore"
       },
       "brief": {
-        "fr": "Fais monter une vague à 20 cm près du bord droit.",
-        "en": "Raise a wave to 20 cm near the right wall."
+        "fr": "Pousse plusieurs vagues vers le bord droit : vise 35 cm.",
+        "en": "Send several waves to the right wall: aim for 35 cm."
       },
       "scene": "vagues",
       "objective": {
@@ -105,9 +105,9 @@
       },
       "comparison": "at-least",
       "stars": [
-        0.2,
         0.205,
-        0.21
+        0.28,
+        0.35
       ]
     },
     {
@@ -117,8 +117,8 @@
         "en": "A bump in the middle"
       },
       "brief": {
-        "fr": "Soulève l’eau au centre : vise 20 cm.",
-        "en": "Lift the water in the middle: aim for 20 cm."
+        "fr": "Fais grossir les vagues au milieu : vise 25,5 cm.",
+        "en": "Build up the waves in the middle: aim for 25.5 cm."
       },
       "scene": "vagues",
       "objective": {
@@ -141,9 +141,9 @@
       },
       "comparison": "at-least",
       "stars": [
-        0.2,
         0.21,
-        0.22
+        0.24,
+        0.255
       ]
     },
     {
@@ -153,8 +153,8 @@
         "en": "A ball makes a wave"
       },
       "brief": {
-        "fr": "Lâche la balle et fais monter l’eau à 19 cm.",
-        "en": "Drop the ball and raise the water to 19 cm."
+        "fr": "Reprends la balle et replonge-la : vise 26 cm d’eau.",
+        "en": "Pick up the ball and plunge it again: aim for water at 26 cm."
       },
       "scene": "lacher-balle",
       "objective": {
@@ -177,9 +177,9 @@
       },
       "comparison": "at-least",
       "stars": [
-        0.19,
-        0.2,
-        0.21
+        0.24,
+        0.25,
+        0.26
       ]
     },
     {
@@ -189,8 +189,8 @@
         "en": "Two plunges"
       },
       "brief": {
-        "fr": "Laisse tomber les deux balles : vise 19 cm d’eau.",
-        "en": "Drop both balls: aim for water at 19 cm."
+        "fr": "Replonge les deux balles pour faire monter l’eau à 32 cm.",
+        "en": "Plunge both balls again to lift the water to 32 cm."
       },
       "scene": "bois-pierre",
       "objective": {
@@ -213,30 +213,30 @@
       },
       "comparison": "at-least",
       "stars": [
-        0.19,
-        0.2,
-        0.21
+        0.25,
+        0.28,
+        0.32
       ]
     },
     {
       "id": "grand-splash-crete",
       "title": {
-        "fr": "Toujours plus haut",
-        "en": "Higher splash"
+        "fr": "Une grosse gerbe d’eau",
+        "en": "A big spray of water"
       },
       "brief": {
-        "fr": "Plonge la grosse balle : vise 20 cm d’eau.",
-        "en": "Plunge the big ball: aim for water at 20 cm."
+        "fr": "Replonge la grosse balle : soulève 95 mL au-dessus de 25 cm.",
+        "en": "Plunge the big ball again: lift 95 mL above 25 cm."
       },
       "scene": "grand-splash",
       "objective": {
-        "kind": "max-height",
+        "kind": "volume-in-region",
         "parameters": {
-          "materialId": null,
+          "materialId": "eau",
           "regionMetres": {
             "min": [
               -0.3,
-              0,
+              0.25,
               -0.2
             ],
             "max": [
@@ -249,9 +249,9 @@
       },
       "comparison": "at-least",
       "stars": [
-        0.2,
-        0.23,
-        0.26
+        0.065,
+        0.08,
+        0.095
       ]
     },
     {
@@ -261,8 +261,8 @@
         "en": "A leap on the Moon"
       },
       "brief": {
-        "fr": "Pousse l’eau en l’air : vise 25 cm.",
-        "en": "Push the water into the air: aim for 25 cm."
+        "fr": "Pousse l’eau plusieurs fois : vise 38 cm sur la Lune.",
+        "en": "Push the water several times: aim for 38 cm on the Moon."
       },
       "scene": "gravite-lunaire",
       "objective": {
@@ -285,29 +285,65 @@
       },
       "comparison": "at-least",
       "stars": [
-        0.25,
-        0.275,
-        0.3
+        0.29,
+        0.34,
+        0.38
       ]
     },
     {
       "id": "gravite-inversee-crete",
       "title": {
-        "fr": "Vers le plafond",
-        "en": "Toward the ceiling"
+        "fr": "L’eau dans le coin",
+        "en": "Water in the corner"
       },
       "brief": {
-        "fr": "Laisse l’eau monter jusqu’à 35 cm.",
-        "en": "Let the water rise to 35 cm."
+        "fr": "Tourne la gravité vers le coin en haut à droite : amène 24 L.",
+        "en": "Turn gravity toward the top right corner: bring 24 L there."
       },
       "scene": "gravite-inversee",
       "objective": {
-        "kind": "max-height",
+        "kind": "volume-in-region",
         "parameters": {
-          "materialId": null,
+          "materialId": "eau",
           "regionMetres": {
             "min": [
-              -0.3,
+              0.08,
+              0.1,
+              -0.2
+            ],
+            "max": [
+              0.3,
+              0.4,
+              0.2
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        16.5,
+        21,
+        24
+      ]
+    },
+    {
+      "id": "planete-eau-balle-au-centre",
+      "title": {
+        "fr": "Emporte la boule d’eau",
+        "en": "Move the water ball"
+      },
+      "brief": {
+        "fr": "Déplace le centre à droite : amène 14 L près du bord droit.",
+        "en": "Move the centre right: bring 14 L near the right wall."
+      },
+      "scene": "planete-eau",
+      "objective": {
+        "kind": "volume-in-region",
+        "parameters": {
+          "materialId": "eau",
+          "regionMetres": {
+            "min": [
+              0.18,
               0,
               -0.2
             ],
@@ -321,45 +357,9 @@
       },
       "comparison": "at-least",
       "stars": [
-        0.35,
-        0.37,
-        0.39
-      ]
-    },
-    {
-      "id": "planete-eau-balle-au-centre",
-      "title": {
-        "fr": "Au cœur de la boule",
-        "en": "Inside the water ball"
-      },
-      "brief": {
-        "fr": "Amène le centre de la balle dans le petit cube au cœur de l’eau.",
-        "en": "Bring the ball’s centre into the small cube at the heart of the water."
-      },
-      "scene": "planete-eau",
-      "objective": {
-        "kind": "body-in-region",
-        "parameters": {
-          "bodyId": "body-0",
-          "regionMetres": {
-            "min": [
-              -0.04,
-              0.16,
-              -0.04
-            ],
-            "max": [
-              0.04,
-              0.24,
-              0.04
-            ]
-          }
-        }
-      },
-      "comparison": "at-least",
-      "stars": [
-        0.25,
-        0.5,
-        1
+        2,
+        8,
+        14
       ]
     },
     {
@@ -369,18 +369,18 @@
         "en": "Water climbs the wall"
       },
       "brief": {
-        "fr": "Fais tourner le bac : vise 19 cm près du bord droit.",
-        "en": "Spin the tank: aim for 19 cm near the right wall."
+        "fr": "Accélère le bac : soulève 60 mL au-dessus de 28 cm près du bord droit.",
+        "en": "Speed up the tank: lift 60 mL above 28 cm near the right wall."
       },
       "scene": "seau-newton",
       "objective": {
-        "kind": "max-height",
+        "kind": "volume-in-region",
         "parameters": {
-          "materialId": null,
+          "materialId": "eau",
           "regionMetres": {
             "min": [
-              0.22,
-              0,
+              0.2,
+              0.28,
               -0.2
             ],
             "max": [
@@ -393,9 +393,9 @@
       },
       "comparison": "at-least",
       "stars": [
-        0.19,
-        0.22,
-        0.25
+        0.02,
+        0.04,
+        0.06
       ]
     },
     {
@@ -405,18 +405,18 @@
         "en": "Dancing bumps"
       },
       "brief": {
-        "fr": "Laisse vibrer le bac : vise 7 cm d’eau.",
-        "en": "Let the tank vibrate: aim for water at 7 cm."
+        "fr": "Règle les vibrations : soulève 60 mL au-dessus de 25 cm.",
+        "en": "Tune the shaking: lift 60 mL above 25 cm."
       },
       "scene": "ondes-faraday",
       "objective": {
-        "kind": "max-height",
+        "kind": "volume-in-region",
         "parameters": {
-          "materialId": null,
+          "materialId": "eau",
           "regionMetres": {
             "min": [
               -0.3,
-              0,
+              0.25,
               -0.2
             ],
             "max": [
@@ -429,9 +429,9 @@
       },
       "comparison": "at-least",
       "stars": [
-        0.07,
-        0.08,
-        0.09
+        0.02,
+        0.04,
+        0.06
       ]
     },
     {
@@ -441,8 +441,8 @@
         "en": "Grow the oil layer"
       },
       "brief": {
-        "fr": "Verse de l’huile jusqu’à en avoir 10 L dans le bac.",
-        "en": "Pour oil until there are 10 L of it in the tank."
+        "fr": "Verse de l’huile jusqu’à en avoir 10,4 L dans le bac.",
+        "en": "Pour oil until there are 10.4 L of it in the tank."
       },
       "scene": "tour-densite",
       "objective": {
@@ -473,12 +473,12 @@
     {
       "id": "eureka-debordement",
       "title": {
-        "fr": "Eurêka : 100 mL !",
-        "en": "Eureka: 100 mL!"
+        "fr": "Eurêka : 110 mL !",
+        "en": "Eureka: 110 mL!"
       },
       "brief": {
-        "fr": "Enfonce la balle doucement pour faire déborder 100 mL.",
-        "en": "Push the ball down gently to spill 100 mL."
+        "fr": "Enfonce la balle doucement pour faire déborder 110 mL.",
+        "en": "Push the ball down gently to spill 110 mL."
       },
       "scene": "eureka",
       "objective": {
@@ -509,12 +509,12 @@
     {
       "id": "vague-solitaire-crete",
       "title": {
-        "fr": "Une seule vague",
-        "en": "One wave only"
+        "fr": "Une grande vague",
+        "en": "A big wave"
       },
       "brief": {
-        "fr": "Donne un seul coup de batteur : vise 7 cm au milieu du canal.",
-        "en": "Give the paddle one push: aim for 7 cm in the middle of the channel."
+        "fr": "Donne un grand coup de batteur : vise 11,8 cm au milieu du canal.",
+        "en": "Give the paddle a big push: aim for 11.8 cm in the middle of the channel."
       },
       "scene": "vague-solitaire",
       "objective": {
@@ -537,9 +537,9 @@
       },
       "comparison": "at-least",
       "stars": [
-        0.07,
-        0.074,
-        0.078
+        0.09,
+        0.115,
+        0.118
       ]
     },
     {
@@ -549,18 +549,18 @@
         "en": "The right rhythm"
       },
       "brief": {
-        "fr": "Garde le batteur au bon rythme : vise 9 cm au bout du canal.",
-        "en": "Keep the paddle in rhythm: aim for 9 cm at the end of the channel."
+        "fr": "Règle le batteur : soulève 120 mL au-dessus de 12 cm au bout du canal.",
+        "en": "Tune the paddle: lift 120 mL above 12 cm at the end of the channel."
       },
       "scene": "resonance-bac",
       "objective": {
-        "kind": "max-height",
+        "kind": "volume-in-region",
         "parameters": {
-          "materialId": null,
+          "materialId": "eau",
           "regionMetres": {
             "min": [
               0.52,
-              0,
+              0.12,
               -0.03
             ],
             "max": [
@@ -573,9 +573,9 @@
       },
       "comparison": "at-least",
       "stars": [
-        0.09,
-        0.093,
-        0.096
+        0.08,
+        0.1,
+        0.12
       ]
     },
     {
@@ -585,59 +585,59 @@
         "en": "Meet in the middle"
       },
       "brief": {
-        "fr": "Fais monter les jets à 8 cm dans le petit carré du milieu.",
-        "en": "Raise the jets to 8 cm in the small square in the middle."
+        "fr": "Relève et vise les buses : réunis 12 mL au milieu, au-dessus de 11 cm.",
+        "en": "Raise and aim the nozzles: gather 12 mL in the middle, above 11 cm."
       },
       "scene": "fontaines-croisees",
       "objective": {
-        "kind": "max-height",
+        "kind": "volume-in-region",
         "parameters": {
-          "materialId": null,
+          "materialId": "eau",
           "regionMetres": {
             "min": [
-              -0.025,
-              0,
-              -0.025
+              -0.04,
+              0.11,
+              -0.04
             ],
             "max": [
-              0.025,
+              0.04,
               0.16,
-              0.025
+              0.04
             ]
           }
         }
       },
       "comparison": "at-least",
       "stars": [
-        0.08,
-        0.09,
-        0.1
+        0.005,
+        0.008,
+        0.012
       ]
     },
     {
       "id": "satellite-autre-cote",
       "title": {
-        "fr": "De l’autre côté",
-        "en": "The other side"
+        "fr": "Plus haut que l’orbite",
+        "en": "Above the orbit"
       },
       "brief": {
-        "fr": "Laisse le centre de la balle passer dans la moitié gauche du bac.",
-        "en": "Let the ball’s centre pass into the left half of the tank."
+        "fr": "Monte le centre : emporte 1,4 L d’eau au-dessus de 24 cm.",
+        "en": "Raise the centre: carry 1.4 L of water above 24 cm."
       },
       "scene": "satellite",
       "objective": {
-        "kind": "body-in-region",
+        "kind": "volume-in-region",
         "parameters": {
-          "bodyId": "body-0",
+          "materialId": "eau",
           "regionMetres": {
             "min": [
               -0.15,
-              0.02,
+              0.24,
               -0.15
             ],
             "max": [
-              -0.02,
-              0.28,
+              0.15,
+              0.3,
               0.15
             ]
           }
@@ -645,9 +645,9 @@
       },
       "comparison": "at-least",
       "stars": [
-        0.25,
-        0.5,
-        1
+        0.1,
+        0.75,
+        1.4
       ]
     }
   ]

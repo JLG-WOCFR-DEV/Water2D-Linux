@@ -4,7 +4,6 @@
 //   --base <url> overrides the shared Portly dev server (default http://127.0.0.1:4186).
 //   query example: counts=65536&rest=10&densities=300,600,900,2700
 import { writeFileSync } from 'node:fs';
-import { chromium } from 'playwright';
 import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
 import { waitForIdleGpu } from './gpu-idle.mjs';
 
@@ -28,8 +27,18 @@ const mission = `liquid-suite:${process.pid}`;
 const lock = acquire(lockPath, mission, { ttlMinutes: idleLog ? 210 : 30 });
 if (!lock.ok) { console.error(`GPU lock held by ${lock.record?.mission}`); process.exit(3); }
 let browser;
+// Portly bounds the entire process group. Close this campaign's browser before releasing only its own lock.
+let stopping = false;
+async function stop(signalCode) {
+  if (stopping) return;
+  stopping = true;
+  try { await browser?.close(); } finally { release(lockPath, mission); process.exit(signalCode); }
+}
+process.once('SIGTERM', () => { void stop(143); });
+process.once('SIGINT', () => { void stop(130); });
 try {
   if (idleLog) await waitForIdleGpu(idleLog, query);
+  const { chromium } = await import('playwright');
   browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu', '--enable-webgpu-developer-features'] });
   const page = await browser.newPage();
   // A measurement must keep its loaded build even while another worktree edits watched dependencies.

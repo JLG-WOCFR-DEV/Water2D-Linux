@@ -17,7 +17,8 @@ describe('P13 challenge rules', () => {
     expect(bestOf([{ tick: 1, value: null }], 'at-least')).toBeNull();
   });
   it('gives stars by threshold, and a presence all three at once', () => {
-    const height = all.find(challenge => challenge.id === 'calme-crete')!, presence = all.find(challenge => challenge.objective.kind === 'body-in-region')!;
+    const height = { ...all.find(challenge => challenge.id === 'calme-crete')!, stars: [0.2, 0.21, 0.23] as const };
+    const presence = { ...height, objective: { kind: 'body-in-region' as const, parameters: { bodyId: 'body-0', regionMetres: { min: [0, 0, 0] as const, max: [1, 1, 1] as const } } }, stars: [0.25, 0.5, 1] as const };
     expect([null, 0.19, 0.2, 0.215, 0.3].map(value => starsFor(height, value))).toEqual([0, 0, 1, 2, 3]);
     expect([0, 0.5, 1].map(value => starsFor(presence, value))).toEqual([0, 0, 3]);
     expect(progressOf(height, 0.23, 0.18)).toBeCloseTo(1); expect(progressOf(height, 0.18, 0.18)).toBe(0); expect(progressOf(presence, 1, 0)).toBe(1);
