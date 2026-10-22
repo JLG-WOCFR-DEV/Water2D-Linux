@@ -15,6 +15,8 @@ export interface LoadingProps {
   readonly posterUrl?: string | null;
 }
 
+const GPU_ABSENT = new Set(['webgpu-unavailable', 'adapter-unavailable', 'device-request-failed', 'context-unavailable']);
+
 export type LoadingView =
   | { kind: 'progress'; stageText: I18n; percent: number; announce: boolean }
   | { kind: 'fault' }
@@ -41,7 +43,8 @@ export function loadingView(
 ): LoadingView {
   if (!gpuAvailable) return { kind: 'gpu-unavailable' };
   if (status?.phase === 'ready') return { kind: 'hidden' };
-  if (status?.phase === 'fault') return { kind: 'fault' };
+  // P15: the runtime names its failure; a missing WebGPU, adapter, device or canvas context is not something a retry fixes.
+  if (status?.phase === 'fault') return status.errorCode && GPU_ABSENT.has(status.errorCode) ? { kind: 'gpu-unavailable' } : { kind: 'fault' };
   const stageText = stageCopy[progress?.stage ?? 'adapter'];
   return {
     kind: 'progress',

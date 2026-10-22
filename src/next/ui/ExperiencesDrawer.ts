@@ -4,6 +4,13 @@ import { PREVIEW_CAPABILITIES } from '../liquid/capabilities';
 import { loadExperiences, orderedSections } from '../play/model';
 import { thumbnailFor } from '../play/thumbnails';
 import { loadChallenges } from '../play/challenges';
+import { readTierPreference, saveTierPreference, TIER_STORAGE_KEY, type LiquidTier } from '../liquid/tier';
+/** Saves the quality (or clears it for automatic) and reloads, since the tier is chosen when the water is created. */
+function chooseQuality(tier: LiquidTier | null): void {
+  if (readTierPreference() === tier) return;
+  if (tier) saveTierPreference(tier); else { try { localStorage.removeItem(TIER_STORAGE_KEY); } catch { /* blocked storage: stays automatic */ } }
+  location.reload();
+}
 /** P13: experiences with a challenge get a small tag in the list. */
 const hasChallenge = (id: string) => loadChallenges().some(challenge => challenge.scene === id);
 import { liquidWorkshopCopy } from './copy';
@@ -49,6 +56,12 @@ export function WorkshopBanner({ title, currentId }: { readonly title: { readonl
       h('ul', { class: 'play-drawer-list play-drawer-workshops' }, WORKSHOP_VIGNETTES.map(vignette => h('li', { key: vignette.id },
         h('button', { type: 'button', 'aria-current': currentId === `atelier-${vignette.id}` ? 'page' : undefined, onClick: () => go(`#/atelier/${vignette.id}`) },
           thumbnail(`atelier-${vignette.id}`), h('strong', null, text(vignette.title)), h('span', null, text(vignette.summary)))))),
+      // P15: quality (simulation tier): automatic, light (32 k) or normal (65 k); a change reloads the water.
+      h('div', { class: 'play-drawer-theme', role: 'group', 'aria-label': text(liquidWorkshopCopy.quality) },
+        h('span', null, text(liquidWorkshopCopy.quality)),
+        ([['auto', null], ['light', 'low'], ['normal', 'default']] as const).map(([choice, tier]) => h('button', { key: choice, type: 'button',
+          'aria-pressed': readTierPreference() === tier, onClick: () => { chooseQuality(tier); } },
+          text(liquidWorkshopCopy[choice === 'auto' ? 'qualityAuto' : choice === 'light' ? 'qualityLight' : 'qualityNormal'])))),
       // U6: one theme choice, kept out of the water: the interface stays discreet over the image either way.
       h('div', { class: 'play-drawer-theme', role: 'group', 'aria-label': text(liquidWorkshopCopy.theme) },
         h('span', null, text(liquidWorkshopCopy.theme)),

@@ -24,6 +24,7 @@ import { ForcesMenu, useForces } from './ForcesMenu';
 import { ShareMenu } from './ShareMenu';
 import { ChallengeCard } from './ChallengeCard';
 import { challengesFor } from '../play/challenges';
+import { saveTierPreference } from '../liquid/api';
 import { thumbnailFor } from '../play/thumbnails';
 import { advanceTour, readTourDone, tourStep, writeTourDone, TOUR_STEPS, type TourStep } from './tour';
 import { decodeShare, SHARE_PARAM, trayObjectOf, type SharedSettings } from './share';
@@ -510,6 +511,10 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     forces.addDefaultNozzle();
   };
   const dismissHint = () => { writeHintSeen(); setHintSeen(true); };
+  // P15: the pace governor suggests a lighter tier when the water cannot keep up; accepting it recreates the simulation.
+  const [paceDismissed, setPaceDismissed] = useState(false);
+  const suggestedTier = ready && !paceDismissed && status?.pace?.suggestedTier && status.pace.suggestedTier !== status.pace.tier ? status.pace.suggestedTier : null;
+  const acceptTier = () => { if (suggestedTier) { saveTierPreference(suggestedTier); setPaceDismissed(true); restart(); } };
   const tourFacts = { stirred: stirredOnce.current || gesture === 'stir', objects: status?.bodies.length ?? 0,
     forceOn: !!(forces.state.gravity || forces.state.waves || forces.state.jets.length) };
   useEffect(() => {
@@ -692,6 +697,11 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
       h('span', { class: 'liquid-callout-tail', 'aria-hidden': true }),
       h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending, onClose: () => selectBody(null), headingId: 'liquid-callout-title', canLift })),
 
+    suggestedTier && h('div', { class: 'liquid-gesture-hint liquid-pace-offer', role: 'status' },
+      h('p', null, text(liquidWorkshopCopy.paceHint)),
+      h('div', { class: 'liquid-tour-actions' },
+        h('button', { type: 'button', class: 'ui-button ui-primary', onClick: acceptTier }, text(liquidWorkshopCopy.paceAccept)),
+        h('button', { type: 'button', class: 'ui-button ui-quiet', onClick: () => setPaceDismissed(true) }, text(liquidWorkshopCopy.paceDismiss)))),
     ready && tourActive && step && h('section', { class: 'liquid-gesture-hint liquid-tour', 'aria-labelledby': 'liquid-tour-title' },
       h('p', { class: 'liquid-tour-count', 'aria-hidden': true }, TOUR_STEPS.map(id => h('span', { key: id, class: 'liquid-tour-dot', 'data-done': tourDone.includes(id), 'data-current': id === step }))),
       h('h2', { id: 'liquid-tour-title', class: 'ui-sr-only' }, text(liquidWorkshopCopy.tourTitle)),

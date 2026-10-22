@@ -203,6 +203,13 @@ export const liquidWorkshopCopy = {
   heightMedium: { fr: 'Moyenne', en: 'Medium' },
   heightStrong: { fr: 'Forte', en: 'Strong' },
   waterJet: { fr: 'Jet d’eau', en: 'Water jet' },
+  paceHint: { fr: 'La simulation peine sur cet appareil : passer en qualité légère la rendra plus fluide, un peu moins précise.', en: 'The simulation struggles on this device: light quality makes it smoother, a little less precise.' }, // P15
+  paceAccept: { fr: 'Qualité légère', en: 'Light quality' },
+  paceDismiss: { fr: 'Non merci', en: 'No thanks' },
+  quality: { fr: 'Qualité', en: 'Quality' },
+  qualityAuto: { fr: 'Auto', en: 'Auto' },
+  qualityLight: { fr: 'Légère', en: 'Light' },
+  qualityNormal: { fr: 'Normale', en: 'Normal' },
   challenge: { fr: 'Défi', en: 'Challenge' }, // P13 : défis mesurés par le moteur
   challengeClose: { fr: 'Fermer le défi', en: 'Close the challenge' },
   challengeChoice: { fr: 'Choisir le défi', en: 'Choose the challenge' },
