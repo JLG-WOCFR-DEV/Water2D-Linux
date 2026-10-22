@@ -13,6 +13,7 @@ import { advance, take } from './timeCheck';
  * Body densities match the sourced pine/granite in content/solids.json; gesture dimensions are authored choices.
  */
 export const CHALLENGE_PROTOCOLS: Readonly<Record<string, { ticks: number; action: string }>> = {
+  'feuilles-the': { ticks: 2400, action: 'spin 6rad/s; stop at tick 1201; 3 inward/upward kicks at ticks 1321,1441,1561, r=.14m, horizontal 1 and vertical 1.2m/s' },
   'courant-densite': { ticks: 2400, action: 'tilt gravity [3,-9.81,0] at tick 241, [6,-9.81,0] at tick 481' },
   'rupture-barrage': { ticks: 2400, action: 'at ticks 25,49,73 push water from [.12,.08,0], r=.30m, delta-v=[1.5,3,0]' },
   calme: { ticks: 960, action: 'P13 kick, then 3 upward kicks r=.13m, delta-v=1.4m/s at ticks 121,181,241' },
@@ -33,6 +34,7 @@ export const CHALLENGE_PROTOCOLS: Readonly<Record<string, { ticks: number; actio
   satellite: { ticks: 2400, action: 'move attractor y=.20 at tick 241, y=.27 at tick 481' },
 };
 export const MINIMAL_ACTIONS: Readonly<Record<string, string>> = {
+  'feuilles-the': 'stop the authored 4rad/s rotation at tick 1201',
   'courant-densite': 'tilt gravity once to [.5,-9.81,0] at tick 241',
   'rupture-barrage': 'at tick 241 one kick at [.16,.06,0], r=.10m, delta-v=[.5,.5,0]',
   calme: 'one upward P13 kick [0,.15,0], r=.1m, delta-v=1m/s',
@@ -78,6 +80,7 @@ export async function challengesCheck(device: GPUDevice, tier: ApicTier) {
         if (id === 'fontaines-croisees') redirectJets(sim, 1);
       }
       if (mode === 'full') {
+      if (id === 'feuilles-the') take(sim.setRotation(6));
       if (id === 'gravite-inversee') take(sim.setGravity([0, 9.81, 0]));
       if (id === 'gravite-lunaire') take(sim.setGravity([0, -1.62, 0]));
       if (id === 'calme' || id === 'gravite-lunaire') take(sim.impulse([0, 0.15, 0], 0.1, [0, id === 'calme' ? 1 : 0.8, 0]));
@@ -92,6 +95,12 @@ export async function challengesCheck(device: GPUDevice, tier: ApicTier) {
       if (id === 'tour-densite') emitter = take(sim.pour({ materialId: 'huile-tournesol', positionMetres: [0, 0.3, 0], rateLitresPerSecond: 0.2 }));
       }
       for (let tick = 1; tick <= protocol.ticks; tick++) {
+        if (id === 'feuilles-the' && ['minimal','full'].includes(mode) && tick === 1201) take(sim.setRotation(0));
+        if (id === 'feuilles-the' && mode === 'full') {
+          if (tick === 1321) take(sim.impulse([.08,.05,0], .14, [-1,1.2,0]));
+          if (tick === 1441) take(sim.impulse([-.08,.05,0], .14, [1,1.2,0]));
+          if (tick === 1561) take(sim.impulse([0,.05,.08], .14, [0,1.2,-1]));
+        }
         if (id === 'courant-densite' && mode === 'minimal' && tick === 241) take(sim.setGravity([.5,-9.81,0]));
         if (id === 'courant-densite' && mode === 'full' && [241,481].includes(tick)) take(sim.setGravity([tick === 241 ? 3 : 6,-9.81,0]));
         if (id === 'rupture-barrage' && mode === 'minimal' && tick === 241) take(sim.impulse([.16,.06,0], .1, [.5,.5,0]));

@@ -721,6 +721,42 @@
         1.7,
         2
       ]
+    },
+    {
+      "id": "the-au-centre",
+      "scene": "feuilles-the",
+      "title": {
+        "fr": "Le retour au centre",
+        "en": "Return to the centre"
+      },
+      "brief": {
+        "fr": "Tourne, arrête puis pousse vers le centre : 350 mL au-dessus de 10 cm.",
+        "en": "Spin, stop, then push towards the centre: 350 mL above 10 cm."
+      },
+      "objective": {
+        "kind": "volume-in-region",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              -0.05,
+              0.1,
+              -0.05
+            ],
+            "max": [
+              0.05,
+              0.2,
+              0.05
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.1,
+        0.22,
+        0.35
+      ]
     }
   ]
 }

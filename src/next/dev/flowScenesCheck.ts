@@ -1,4 +1,4 @@
-import { damBreakScene, densityCurrentScene, densityCurrentSpeed } from '../content/scenes/flowScenes';
+import { damBreakScene, densityCurrentScene, densityCurrentSpeed, teaLeavesScene } from '../content/scenes/flowScenes';
 import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
 import type { ApicTier } from '../liquid/apic/layout';
 import { MARTIN_MOYCE, interpolate, percentile } from '../liquid/spike/scenes';
@@ -56,4 +56,38 @@ export async function densityCurrentCheck(device: GPUDevice, tier: ApicTier) {
       massConserved: sim.count === initialCount, saltRelativeDrift, nonFinite,
       protocol: 'Front x percentile .999 among salt>.5 and y<H/2; linear least squares on [1,3] s; U=.5 sqrt(g prime H), total depth H; stationary zero-stroke piston/free slip; authored +/-20% numerical tolerance', samples };
   } finally { sim.dispose(); }
+}
+
+/** Bottom ink is a passive tracer; the P4 two-cell momentum closure is not a resolved Ekman layer. */
+export async function teaLeavesCheck(device: GPUDevice, tier: ApicTier) {
+  const results = [];
+  for (const stop of [true, false]) {
+    const sim = take(await ApicSim3d.create(device, teaLeavesScene, tier)), samples = [], initialCount = sim.count;
+    let initialDye = 0, nonFinite = 0;
+    try {
+      for (let tick = 0; tick <= 2400; tick += 120) {
+        if (tick) await advance(device, sim, 120);
+        const state = await sim.snapshot(), p = new Float32Array(state.particles), dx = sim.layout.dxMetres;
+        let dye = 0, radial = 0, central = 0;
+        for (const b of [state.particles, state.pressure, state.bodies]) for (const v of new Float32Array(b)) if (!Number.isFinite(v)) nonFinite++;
+        for (let i = 0; i < sim.count; i++) {
+          const x = sim.layout.originMetres[0] + p[i * 20] * dx, z = sim.layout.originMetres[2] + p[i * 20 + 2] * dx;
+          const weight = p[i * 20 + 11]; // Magenta, seeded only in the bottom slab.
+          dye += weight; radial += weight * Math.hypot(x, z);
+          if (Math.abs(x) < .05 && Math.abs(z) < .05) central += weight;
+        }
+        if (!tick) initialDye = dye;
+        samples.push({ tick, seconds: tick * QUANTUM_SECONDS, meanRadiusMetres: radial / dye, centralDyeFraction: central / dye,
+          dyeRelativeDrift: dye / initialDye - 1 });
+        if (tick === 1200 && stop) take(sim.setRotation(0));
+      }
+      const before = samples[10], after = samples[20];
+      results.push({ stopped: stop, before, after, radiusRatio: after.meanRadiusMetres / before.meanRadiusMetres,
+        maxDyeRelativeDrift: Math.max(...samples.map(s => Math.abs(s.dyeRelativeDrift))), massConserved: sim.count === initialCount,
+        nonFinite, dxMetres: sim.layout.dxMetres, samples });
+    } finally { sim.dispose(); }
+  }
+  return { passed: results[0].radiusRatio <= .9 && results[0].after.meanRadiusMetres < results[1].after.meanRadiusMetres
+    && results.every(r => r.massConserved && !r.nonFinite && r.maxDyeRelativeDrift < 1e-4),
+    referenceMaximumRatio: .9, protocol: 'Einstein 1926: qualitative inward return; authored >=10% reduction of dye-weighted mean radius between stop at 10s and 20s. Matched continued-spin control; dye drift <.01%. No 32mm solid-leaf claim.', results };
 }

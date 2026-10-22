@@ -1,6 +1,7 @@
 import type { SceneDoc4 } from '../../scene-v2/types';
 import dam from './rupture-barrage.json';
 import current from './courant-densite.json';
+import tea from './feuilles-the.json';
 
 // T6 authored dimensions and initial conditions; no fitted force or time shift.
 // Water: NBS, Absolute viscosity of water, 1952 (998.2 kg/m³, .001002 Pa s),
@@ -30,3 +31,13 @@ export const densityCurrentScene = current as unknown as SceneDoc4;
 export function densityCurrentSpeed(depthMetres: number, freshDensity = 998.2, saltDensity = 1024.9, gravity = 9.81) {
   return .5 * Math.sqrt(gravity * (saltDensity - freshDensity) / freshDensity * depthMetres);
 }
+
+// Einstein, Die Ursache der Mäanderbildung der Flußläufe und des sogenannten Baerschen Gesetzes,
+// Springer, Die Naturwissenschaften 14, 1926, pp.223–224, https://doi.org/10.1007/BF01510300 (accessed 2026-10-23).
+// Authored square tank .3×.3m, .1m water, rotation 4rad/s. Passive magenta ink in the bottom 18mm,
+// rather than an unqualified 32mm solid. Stop manually: the JSON deliberately contains no timed command.
+// P4 wall momentum closure: effective diffusivity 2e-4 m²/s over two cells, NOT molecular water viscosity
+// or a resolved Ekman layer; see apic/tankMotion.ts and journal/P4.md. Only qualitative inward transport is tested.
+// Dye diffusivity proxy 4.25e-10m²/s: Atis et al., Microbial Range Expansions on Liquid Substrates, APS PRX, 2019,
+// https://doi.org/10.1103/PhysRevX.9.021058 (accessed 2026-10-23), as in P6; not an actual tea infusion diffusivity.
+export const teaLeavesScene = tea as unknown as SceneDoc4;

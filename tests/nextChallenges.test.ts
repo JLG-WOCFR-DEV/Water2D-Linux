@@ -9,7 +9,7 @@ it('ships a validated v2 catalogue for at least fifteen playable experiences and
   const parsed = validateChallenges(catalog), known = validateExperiences(experiences);
   expect(parsed.ok).toBe(true); expect(known.ok).toBe(true); if (!parsed.ok || !known.ok) return;
   const scenes = new Set(parsed.value.map(c => c.scene)); expect(scenes.size).toBeGreaterThanOrEqual(15);
-  expect(parsed.value.length).toBe(20);
+  expect(parsed.value.length).toBe(21);
   for (const c of parsed.value) {
     expect(known.value.some(e => e.scene === c.scene)).toBe(true);
     expect(sceneById(c.scene)).toBeDefined(); expect(CHALLENGE_PROTOCOLS[c.scene].ticks).toBeGreaterThan(0);

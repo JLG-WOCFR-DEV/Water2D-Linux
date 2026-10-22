@@ -1063,6 +1063,46 @@
           }
         ]
       }
+    },
+    {
+      "id": "feuilles-the",
+      "tranche": "T6",
+      "title": {
+        "fr": "Feuilles de thé",
+        "en": "Tea leaves"
+      },
+      "summary": {
+        "fr": "Arrête le bac tournant : l’encre du fond revient vers le centre.",
+        "en": "Stop the spinning tank: bottom ink returns toward the centre."
+      },
+      "scene": "feuilles-the",
+      "tools": [
+        "spin",
+        "matter",
+        "stir",
+        "orbit",
+        "time"
+      ],
+      "requires": [
+        "rotation",
+        "dye",
+        "rewind",
+        "objectives"
+      ],
+      "science": {
+        "text": {
+          "fr": "Einstein décrit le rassemblement des feuilles de thé au centre par un écoulement secondaire : le fond ralentit la rotation. À cette maille, l’expérience suit de l’encre au fond, sans prétendre résoudre des feuilles ou des galets. Le moteur P4 représente la couche de paroi par une fermeture numérique sur deux cellules ; ce n’est pas une couche d’Ekman moléculaire résolue. Compare avant et après l’arrêt. Sources consultées le 23 octobre 2026.",
+          "en": "Einstein explains tea leaves gathering at the centre through secondary circulation: the bottom slows the rotation. At this grid scale the experiment follows bottom ink, without claiming to resolve leaves or pebbles. The P4 engine uses a numerical wall closure over two cells, rather than a resolved molecular Ekman layer. Compare before and after stopping. Sources accessed 23 October 2026."
+        },
+        "sources": [
+          {
+            "title": "Die Ursache der Mäanderbildung der Flußläufe und des sogenannten Baerschen Gesetzes",
+            "publisher": "Springer, Die Naturwissenschaften 14, 223–224",
+            "year": 1926,
+            "url": "https://doi.org/10.1007/BF01510300"
+          }
+        ]
+      }
     }
   ]
 }
