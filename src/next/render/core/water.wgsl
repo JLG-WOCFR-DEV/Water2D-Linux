@@ -83,6 +83,10 @@ struct Pose { orientation: vec4f, angular: vec4f, inverseInertia0: vec4f, invers
 // P7: the tap, rasterised before the composite (linear colour, distance from the eye); the composite shows it wherever
 // it is nearer than the first thing a ray would meet.
 @group(0) @binding(22) var materials: texture_3d<f32>; // P7: same grid as the dye volume
+// Resolve writes an integer OR; the composite reads the same buffer through a read-only binding in the next pass.
+@group(0) @binding(23) var<storage, read_write> oilPresence: atomic<u32>;
+var<workgroup> oilInGroup: atomic<u32>;
+@group(0) @binding(24) var<storage, read> oilPresent: array<u32>;
 @group(0) @binding(20) var tapColour: texture_2d<f32>;
 @group(0) @binding(21) var tapDepth: texture_2d<f32>;
 fn quatRotate(q: vec4f, v: vec3f) -> vec3f { let t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
@@ -96,6 +100,10 @@ fn bodyLocal(i: u32, p: vec3f) -> vec3f {
 }
 
 const WATER_IOR = 1.333;
+// Rounded from fresh sunflower oil n=1.4720 at 25 C: Ali et al., "Enhancing the quality and oxidative stability
+// of sunflower oil during thermal treatment with an ultrasound-extracted pomegranate flower (Punica granatum L.)
+// extract", Frontiers in Nutrition, 2026, https://doi.org/10.3389/fnut.2026.1797519 (accessed 2026-10-22).
+const OIL_IOR = 1.47;
 const SPLAT_SCALE = 1024.0;
 const MOMENTUM_SCALE = 4096.0; // fixed point of weight x velocity (m/s)
 const PI = 3.141592653589793;
@@ -138,7 +146,18 @@ fn splat(@builtin(global_invocation_id) id: vec3u) {
 // Binomial 5x5x5 blur (about one voxel of standard deviation) of the splatted counts, normalized so that resting water
 // reads 1 (8 particles per solver cell). Particle-scale noise is below the voxel and would read as a crumpled surface.
 @compute @workgroup_size(4, 4, 4)
-fn resolve(@builtin(global_invocation_id) id: vec3u) {
+fn resolve(@builtin(global_invocation_id) id: vec3u, @builtin(local_invocation_index) lane: u32) {
+  // This pass already visits the volume: also detect majority-oil cells, without a dispatch or CPU readback.
+  // Reduce locally first: oil cells must not all contend on the same device-memory word.
+  if (F.materialDims.w > 0.5) {
+    if (lane == 0u) { atomicStore(&oilInGroup, 0u); }
+    workgroupBarrier();
+    if (all(id < vec3u(F.materialDims.xyz))) {
+      if (textureLoad(materials, vec3i(id), 0).r > 0.5) { atomicOr(&oilInGroup, 1u); }
+    }
+    workgroupBarrier();
+    if (lane == 0u && atomicLoad(&oilInGroup) != 0u) { atomicOr(&oilPresence, 1u); }
+  }
   let d = dims();
   if (any(id >= d)) { return; }
   let rest = 8.0 * pow(F.volumeMin.w / F.particle.w, 3.0) * SPLAT_SCALE;
@@ -434,6 +453,64 @@ fn marchSurface(origin: vec3f, direction: vec3f, limit: f32, inWater: bool) -> f
   }
   return -1.0;
 }
+// P16: in liquid, find the next majority-oil boundary together with the free surface. No second ray march.
+// The material fractions are cell-filtered; the 0.5 iso-level resolves an interface only after separation.
+fn oilAt(p: vec3f) -> bool { return F.materialDims.w > 0.5 && materialsAt(p).r > 0.5; }
+fn liquidIor(p: vec3f) -> f32 { return select(WATER_IOR, OIL_IOR, oilAt(p)); }
+struct LiquidSpan { t: f32, phase: f32, depth: vec3f }
+fn liquidAbsorption(p: vec3f, material: vec4f) -> vec3f {
+  var absorb = F.absorb.rgb + OIL_ABSORB * material.r + HONEY_ABSORB * material.g;
+  if (F.dyeDims.w > 0.5) {
+    let c = dyeAt(p); absorb += INK_CYAN * c.r + INK_MAGENTA * c.g + INK_YELLOW * c.b;
+  }
+  return absorb;
+}
+// One sample per voxel (the density is already blurred over two voxels), followed by six bisections of a crossing.
+// Density, material phase and absorption share this traversal; the oil-free tracer keeps its original half-cell step.
+fn marchLiquid(origin: vec3f, direction: vec3f, limit: f32, inOil: bool) -> LiquidSpan {
+  let ds = F.volumeMin.w;
+  var previous = 0.0;
+  var absorb = liquidAbsorption(origin, materialsAt(origin));
+  var depth = vec3f(0.0);
+  for (var i = 1u; i < 1024u; i++) {
+    let t = min(f32(i) * ds, limit); let p = origin + direction * t;
+    let freeSurface = !wet(p);
+    var material = vec4f(0.0); var phaseCrossing = false;
+    if (!freeSurface) { material = materialsAt(p); phaseCrossing = (material.r > 0.5) != inOil; }
+    if (freeSurface || phaseCrossing) {
+      var lo = previous; var hi = t;
+      for (var k = 0; k < 6; k++) {
+        let mid = 0.5 * (lo + hi); let q = origin + direction * mid;
+        var crossed = false;
+        if (freeSurface) { crossed = !wet(q); } else { crossed = oilAt(q) != inOil; }
+        if (crossed) { hi = mid; } else { lo = mid; }
+      }
+      depth += absorb * (hi - previous);
+      return LiquidSpan(hi, select(1.0, 0.0, freeSurface), max(depth, vec3f(0.0)));
+    }
+    depth += absorb * (t - previous);
+    absorb = liquidAbsorption(p, material);
+    if (t >= limit) { break; }
+    previous = t;
+  }
+  return LiquidSpan(-1.0, 0.0, depth);
+}
+fn oilNormal(p: vec3f) -> vec3f {
+  let h = 0.5 * F.dyeOrigin.w;
+  let g = vec3f(materialsAt(p + vec3f(h, 0, 0)).r - materialsAt(p - vec3f(h, 0, 0)).r,
+    materialsAt(p + vec3f(0, h, 0)).r - materialsAt(p - vec3f(0, h, 0)).r,
+    materialsAt(p + vec3f(0, 0, h)).r - materialsAt(p - vec3f(0, 0, h)).r);
+  return -g / max(length(g), 1e-8);
+}
+// Unpolarised dielectric Fresnel for two liquid phases (including total internal reflection).
+fn liquidFresnel(cosine: f32, n1: f32, n2: f32) -> f32 {
+  let c = clamp(cosine, 0.0, 1.0); let sin2 = (n1 / n2) * (n1 / n2) * (1.0 - c * c);
+  if (sin2 >= 1.0) { return 1.0; }
+  let ct = sqrt(1.0 - sin2);
+  let rs = (n1 * c - n2 * ct) / max(n1 * c + n2 * ct, 1e-8);
+  let rp = (n2 * c - n1 * ct) / max(n2 * c + n1 * ct, 1e-8);
+  return 0.5 * (rs * rs + rp * rp);
+}
 // Water height above a floor point (column march refined by bisection), for the caustic estimate.
 fn columnHeight(x: f32, z: f32) -> f32 {
   let stepMetres = 0.5 * F.volumeMin.w;
@@ -565,7 +642,12 @@ fn throughPane(point: vec3f, direction: vec3f, lo: vec3f, hi: vec3f, incidentIor
 }
 
 // A ray inside the tank interior: alternate water/air spans through the field, then floor, body, pane or open top.
-fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec3f {
+fn traceInterior(start: vec3f, direction: vec3f, inWater: bool) -> vec3f {
+  if (oilPresent[0] != 0u) { return traceMaterials(start, direction, inWater); }
+  return tracePlainInterior(start, direction, inWater);
+}
+// Keep this arithmetic unchanged for oil-free frames: sharing the material branch moved a few 8-bit pixels.
+fn tracePlainInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec3f {
   var origin = start;
   var direction = startDirection;
   var inWater = startInWater;
@@ -612,6 +694,78 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
     }
     if (p.y >= F.tankMax.y - 1e-4) { return colour + throughput * outside(p, direction); }
     let pane = throughPane(p, direction, F.tankMin.xyz, F.tankMax.xyz, n1Of(inWater), 1.0, 0.0);
+    if (frameAtPoint(pane.origin)) { return colour + throughput * shadeFrame(-faceNormal(pane.origin, outerLo(), outerHi()), direction); }
+    colour += throughput * pane.reflectance * environmentRadiance(pane.reflection);
+    return colour + throughput * (1.0 - pane.reflectance) * outside(pane.origin, pane.direction);
+  }
+  return colour + throughput * environmentRadiance(direction);
+}
+fn traceMaterials(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec3f {
+  var origin = start;
+  var direction = startDirection;
+  var inWater = startInWater;
+  var inOil = inWater && oilAt(start);
+  var colour = vec3f(0.0);
+  var throughput = vec3f(1.0);
+  let nudge = 0.6 * F.volumeMin.w;
+  for (var event = 0; event < 6; event++) {
+    let box = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
+    let body = bodyHit(origin, direction);
+    let nozzle = nozzleHit(origin, direction);
+    let plate = plateHit(origin, direction);
+    let limit = max(0.0, min(box.y, min(body.x, min(nozzle, plate))));
+    var crossing = vec2f(-1.0, 0.0); var depth = vec3f(0.0);
+    if (inWater) {
+      let span = marchLiquid(origin, direction, limit, inOil); crossing = vec2f(span.t, span.phase); depth = span.depth;
+    } else { crossing.x = marchSurface(origin, direction, limit, inWater); }
+    let t = crossing.x;
+    let travelled = select(limit, t, t >= 0.0);
+    if (inWater) {
+      let transmission = exp(-depth);
+      colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g);
+      if (jetCount() > 0u) { colour += throughput * jetLight(origin, direction, travelled); }
+      throughput *= transmission;
+    } else if (jetCount() > 0u) { colour += throughput * jetThreads(origin, direction, travelled); }
+    if (t >= 0.0) {
+      let p = origin + direction * t;
+      if (crossing.y > 0.5) {
+        let normal = oilNormal(p); let facing = select(normal, -normal, inOil);
+        let n1 = select(WATER_IOR, OIL_IOR, inOil); let n2 = select(OIL_IOR, WATER_IOR, inOil);
+        let refracted = refract(direction, facing, n1 / n2);
+        let phaseNudge = max(1e-4, 0.04 * F.volumeMin.w);
+        if (dot(refracted, refracted) < 1e-8) { direction = reflect(direction, facing); origin = p + direction * phaseNudge; continue; }
+        let fresnel = liquidFresnel(dot(-direction, facing), n1, n2);
+        colour += throughput * fresnel * environmentRadiance(reflect(direction, facing));
+        throughput *= 1.0 - fresnel;
+        direction = normalize(refracted); inOil = !inOil;
+        origin = p + direction * phaseNudge;
+        continue;
+      }
+      let outward = waterNormal(p);
+      let facing = select(outward, -outward, inWater);
+      let phaseIor = select(WATER_IOR, OIL_IOR, select(oilAt(p - outward * nudge), inOil, inWater));
+      let n1 = select(1.0, phaseIor, inWater);
+      let n2 = select(phaseIor, 1.0, inWater);
+      let refracted = refract(direction, facing, n1 / n2);
+      if (dot(refracted, refracted) < 1e-8) { direction = reflect(direction, facing); origin = p + direction * nudge; continue; }
+      let fresnel = dielectricFresnel(dot(-direction, facing), n1, n2);
+      if (!inWater) { colour += throughput * fresnel * environmentRadiance(reflect(direction, facing)); }
+      throughput *= 1.0 - fresnel;
+      direction = normalize(refracted);
+      inWater = !inWater; inOil = inWater && oilAt(p - outward * nudge);
+      origin = p + direction * nudge;
+      continue;
+    }
+    let p = origin + direction * limit;
+    if (plate <= min(body.x, nozzle) && plate <= box.y + 1e-4) { return colour + throughput * shadePlate(p, direction); }
+    if (nozzle < body.x && nozzle <= box.y + 1e-4) { return colour + throughput * shadeNozzle(p, direction); }
+    if (body.y >= 0.0 && body.x <= box.y) { return colour + throughput * shadeBody(u32(body.y), p, direction); }
+    if (p.y <= F.tankMin.y + 1e-4) {
+      let light = diffuseLight(vec3f(0.0, 1.0, 0.0)) * select(1.0, caustic(p), inWater) * mix(0.4, 1.0, bodyShadow(p, lightDirection()));
+      return colour + throughput * tiles(p) * light;
+    }
+    if (p.y >= F.tankMax.y - 1e-4) { return colour + throughput * outside(p, direction); }
+    let pane = throughPane(p, direction, F.tankMin.xyz, F.tankMax.xyz, select(n1Of(inWater), OIL_IOR, inOil), 1.0, 0.0);
     if (frameAtPoint(pane.origin)) { return colour + throughput * shadeFrame(-faceNormal(pane.origin, outerLo(), outerHi()), direction); }
     colour += throughput * pane.reflectance * environmentRadiance(pane.reflection);
     return colour + throughput * (1.0 - pane.reflectance) * outside(pane.origin, pane.direction);
@@ -861,9 +1015,15 @@ fn compositeColour(fragment: vec4f) -> vec4f {
       // Front pane: the medium at the ray's actual exit from the glass decides air-glass-air or air-glass-water.
       let dry = throughPane(point, direction, outerLo(), outerHi(), 1.0, 1.0, F.glass.z);
       let water = wet(dry.origin + dry.direction * 0.25 * F.volumeMin.w);
-      let pane = throughPane(point, direction, outerLo(), outerHi(), 1.0, n1Of(water), F.glass.z);
-      colour = pane.reflectance * environmentRadiance(pane.reflection);
-      if (pane.reflectance < 1.0) { colour += (1.0 - pane.reflectance) * traceInterior(pane.origin, pane.direction, water); }
+      if (oilPresent[0] != 0u) {
+        let pane = throughPane(point, direction, outerLo(), outerHi(), 1.0, select(n1Of(water), liquidIor(dry.origin + dry.direction * 0.25 * F.volumeMin.w), water), F.glass.z);
+        colour = pane.reflectance * environmentRadiance(pane.reflection);
+        if (pane.reflectance < 1.0) { colour += (1.0 - pane.reflectance) * traceInterior(pane.origin, pane.direction, water); }
+      } else {
+        let pane = throughPane(point, direction, outerLo(), outerHi(), 1.0, n1Of(water), F.glass.z);
+        colour = pane.reflectance * environmentRadiance(pane.reflection);
+        if (pane.reflectance < 1.0) { colour += (1.0 - pane.reflectance) * traceInterior(pane.origin, pane.direction, water); }
+      }
     } else if (flat.y > 0.5) {
       colour = traceInterior(eye + direction * max(boxHit(eye, direction, F.tankMin.xyz, F.tankMax.xyz).x, outer.x) + direction * 1e-4, direction, false);
     } else { colour = outside(eye, direction); }

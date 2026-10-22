@@ -63,6 +63,7 @@ export class WaterRenderer {
   private readonly emptyPoses: GPUBuffer;
   private readonly diffuse: GPUBuffer;
   private readonly diffuseCursor: GPUBuffer;
+  private readonly oilPresence: GPUBuffer;
   private readonly spriteIndices: GPUBuffer;
   private readonly jetPaths: GPUBuffer;
   private sceneDepth: GPUTexture | null = null;
@@ -123,6 +124,7 @@ export class WaterRenderer {
     this.emptyPoses = device.createBuffer({ label: 'water no poses', size: 8 * 80, usage: GPUBufferUsage.STORAGE });
     this.diffuse = device.createBuffer({ label: 'water diffuse particles', size: DIFFUSE_CAPACITY * 32, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
     this.diffuseCursor = device.createBuffer({ label: 'water diffuse cursor', size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+    this.oilPresence = device.createBuffer({ label: 'water oil presence', size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
     // spriteCorner(3) = spriteCorner(0), spriteCorner(4) = spriteCorner(2). Keep both triangles and their order,
     // while letting the GPU reuse four vertex results per instance. Neither shader nor blending changes.
     this.spriteIndices = device.createBuffer({ label: 'water sprite quad indices', size: 12, usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST });
@@ -261,14 +263,16 @@ export class WaterRenderer {
     const group = (pipeline: GPURenderPipeline | GPUComputePipeline, entries: [number, GPUBindingResource][]) =>
       this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: entries.map(([binding, resource]) => ({ binding, resource })) });
     encoder.clearBuffer(volume.accumulator);
+    encoder.clearBuffer(this.oilPresence);
     if (this.clearTemporal) { encoder.clearBuffer(this.diffuse); encoder.clearBuffer(this.diffuseCursor); this.clearTemporal = false; }
     const compute = encoder.beginComputePass({ label: 'water density volume' });
     compute.setPipeline(this.pipelines.splat);
     compute.setBindGroup(0, group(this.pipelines.splat, [[0, { buffer: this.frame }], [1, { buffer: particles.buffer }], [2, { buffer: volume.accumulator }]]));
     compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
     compute.setPipeline(this.pipelines.resolve);
-    compute.setBindGroup(0, group(this.pipelines.resolve, [[0, { buffer: this.frame }], [2, { buffer: volume.accumulator }], [3, volume.texture.createView()]]));
-    compute.dispatchWorkgroups(...volume.dims.map(value => Math.ceil(value / 4)) as [number, number, number]);
+    compute.setBindGroup(0, group(this.pipelines.resolve, [[0, { buffer: this.frame }], [2, { buffer: volume.accumulator }], [3, volume.texture.createView()],
+      [22, this.materials?.view ?? this.noDye.createView()], [23, { buffer: this.oilPresence }]]));
+    compute.dispatchWorkgroups(...volume.dims.map((value, axis) => Math.ceil(Math.max(value, this.materials?.dims[axis] ?? 0) / 4)) as [number, number, number]);
     if (this.stepSeconds > 0) {
       compute.setPipeline(this.pipelines.emit);
       compute.setBindGroup(0, group(this.pipelines.emit, [[0, { buffer: this.frame }], [1, { buffer: particles.buffer }], [4, volume.texture.createView()],
@@ -307,7 +311,7 @@ export class WaterRenderer {
       [6, this.environment.texture.createView()], [7, this.table.texture.createView()], [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
       [9, this.shapes.distance.createView()], [10, this.shapes.material.createView()], [11, this.clampSampler],
       [16, { buffer: bodies?.poses ?? this.emptyPoses }], [17, this.dye?.view ?? this.noDye.createView()],
-      [20, tapTargets.colour.createView()], [21, tapTargets.depth.createView()], [22, this.materials?.view ?? this.noDye.createView()], [25, { buffer: this.jetPaths }]]));
+      [20, tapTargets.colour.createView()], [21, tapTargets.depth.createView()], [22, this.materials?.view ?? this.noDye.createView()], [24, { buffer: this.oilPresence }], [25, { buffer: this.jetPaths }]]));
     pass.draw(3); pass.end();
     const sprites = encoder.beginRenderPass({ label: 'water splashes', colorAttachments: [{ view: hdr, loadOp: 'load', storeOp: 'store' }] });
     sprites.setIndexBuffer(this.spriteIndices, 'uint16');
@@ -428,7 +432,7 @@ export class WaterRenderer {
     this.taaState?.history.forEach(texture => texture.destroy()); this.taaState?.uniform.destroy(); this.taaState = null;
     this.frame.destroy(); this.jetPaths.destroy(); this.emptyBodies.destroy(); this.emptyPoses.destroy(); this.noDye.destroy(); this.pops.destroy(); this.popCount.destroy(); this.popStaging.destroy(); this.environment.texture.destroy(); this.table.texture.destroy();
     this.shapes.distance.destroy(); this.shapes.material.destroy();
-    this.diffuse.destroy(); this.diffuseCursor.destroy(); this.spriteIndices.destroy(); this.sceneDepth?.destroy();
+    this.diffuse.destroy(); this.diffuseCursor.destroy(); this.oilPresence.destroy(); this.spriteIndices.destroy(); this.sceneDepth?.destroy();
   }
 }
 
