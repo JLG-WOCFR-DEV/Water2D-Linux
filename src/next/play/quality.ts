@@ -1,0 +1,20 @@
+import type { LiquidTier } from '../liquid/tier';
+
+/**
+ * Experiences that keep the normal quality (65 k) even when « Légère » is chosen: the light tier (32 k) puts them
+ * outside their qualified tolerances (journal P15, « Codex — GPU modestes », M4, 22 octobre 2026). Decision of the
+ * user: « Garde 65 k pour les expériences qui sortent des tolérances en qualité légère, même si l'utilisateur a choisi
+ * Légère ».
+ * - Quantitative flotation (900 kg/m³ sphere 6.4 % > 5 %; small spheres refused): lâcher-balle, bois-pierre, canard.
+ * - Rayleigh fingers (4 → 0 at 5 s), lasting vinaigrette separation, drop sphericity (1.31 > 1.1), steady piston
+ *   (height +19.7 %), Newton's bucket at 2 rad/s (5.8 % > 5 %).
+ * - Challenges whose three stars were not reached at 32 k: vagues, gravité lunaire, tour de densité, Eurêka,
+ *   vague solitaire, résonance.
+ */
+export const FULL_QUALITY_EXPERIENCES: ReadonlySet<string> = new Set([
+  'lacher-balle', 'bois-pierre', 'canard',
+  'doigts-rayleigh', 'vinaigrette', 'goutte-apesanteur', 'resonance-bac', 'seau-newton',
+  'vagues', 'gravite-lunaire', 'tour-densite', 'eureka', 'vague-solitaire',
+]);
+/** The lowest tier an experience may run at; null for any. */
+export const minimumTierFor = (experienceId: string): LiquidTier | null => FULL_QUALITY_EXPERIENCES.has(experienceId) ? 'default' : null;

@@ -210,6 +210,7 @@ export const liquidWorkshopCopy = {
   qualityAuto: { fr: 'Auto', en: 'Auto' },
   qualityLight: { fr: 'Légère', en: 'Light' },
   qualityNormal: { fr: 'Normale', en: 'Normal' },
+  qualityKept: { fr: 'Qualité normale gardée ici pour rester juste.', en: 'Normal quality kept here to stay accurate.' },
   challenge: { fr: 'Défi', en: 'Challenge' }, // P13 : défis mesurés par le moteur
   challengeClose: { fr: 'Fermer le défi', en: 'Close the challenge' },
   challengeChoice: { fr: 'Choisir le défi', en: 'Choose the challenge' },

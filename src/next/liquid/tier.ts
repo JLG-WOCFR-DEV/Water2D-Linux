@@ -19,6 +19,17 @@ export function saveTierPreference(tier: LiquidTier, storage?: Pick<Storage, 'se
   try { (storage ?? localStorage).setItem(TIER_STORAGE_KEY, tier); return true; } catch { return false; }
 }
 
+const TIER_RANK: Record<LiquidTier, number> = { low: 0, default: 1, high: 2 };
+/**
+ * P15: an experience may require a minimum tier (its physics or its challenge is not qualified below). The chosen
+ * tier is raised to it, except when the URL forces a tier, or when the hardware itself is the reason for the lower
+ * tier (a small storage limit or a fallback adapter cannot hold the larger one).
+ */
+export function raiseToMinimum(chosen: LiquidTier, minimum: LiquidTier | null, override: string | null | undefined, hardware: LiquidTier): LiquidTier {
+  if (!minimum || isLiquidTier(override) || TIER_RANK[chosen] >= TIER_RANK[minimum]) return chosen;
+  return TIER_RANK[hardware] >= TIER_RANK[minimum] ? minimum : chosen;
+}
+
 /** A valid URL choice wins; otherwise use the accepted preference, then hardware selection. */
 export function chooseTier(adapterInfo: TierAdapterInfo, limits: TierLimits, override?: string | null, preference?: string | null): LiquidTier {
   if (isLiquidTier(override)) return override;

@@ -15,7 +15,7 @@ import {
 } from './api';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
 import { TIERS, fluidBoxes, type ApicTier } from './apic/layout';
-import { chooseTier, isLiquidTier, readTierPreference } from './tier';
+import { chooseTier, isLiquidTier, raiseToMinimum, readTierPreference, type LiquidTier } from './tier';
 import { PaceGovernor } from './pace';
 import { LiquidGpuError, requestLiquidAdapter, requestLiquidDevice, type LiquidFaultCode } from './gpu';
 import { DEVELOPMENT_THROTTLES, GpuFrameThrottle } from './developmentThrottle';
@@ -48,6 +48,8 @@ export interface LiquidRuntimeOptions {
   readonly scene: SceneDoc4;
   readonly tier?: ApicTier;
   readonly look?: WaterLook;
+  /** P15: the experience is not qualified below this tier; a lighter preference is raised to it (not a URL `?tier=`). */
+  readonly minimumTier?: LiquidTier | null;
 }
 
 /** Product runtime (V2-14): APIC core + surface renderer behind LiquidRuntimeHandle. */
@@ -138,8 +140,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       const adapter = await requestLiquidAdapter(navigator.gpu);
       const override = new URLSearchParams(location.search).get('tier');
       const preference = readTierPreference();
-      const selected = chooseTier(adapter.info, adapter.limits, override, preference);
-      const tier = isLiquidTier(override) || preference !== null
+      const chosen = chooseTier(adapter.info, adapter.limits, override, preference);
+      const selected = raiseToMinimum(chosen, this.options.minimumTier ?? null, override, chooseTier(adapter.info, adapter.limits, null, null));
+      const tier = isLiquidTier(override) || preference !== null || selected !== chosen
         ? TIERS[selected] : this.options.tier ?? TIERS[selected];
       const tierName = (Object.keys(TIERS) as (keyof typeof TIERS)[]).find(name => TIERS[name].targetParticles === tier.targetParticles) ?? selected;
       this.pace = new PaceGovernor(tierName);

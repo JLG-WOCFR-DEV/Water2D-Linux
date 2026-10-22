@@ -25,6 +25,8 @@ import { ShareMenu } from './ShareMenu';
 import { ChallengeCard } from './ChallengeCard';
 import { challengesFor } from '../play/challenges';
 import { saveTierPreference } from '../liquid/api';
+import { readTierPreference } from '../liquid/tier';
+import { minimumTierFor } from '../play/quality';
 import { thumbnailFor } from '../play/thumbnails';
 import { advanceTour, readTourDone, tourStep, writeTourDone, TOUR_STEPS, type TourStep } from './tour';
 import { decodeShare, SHARE_PARAM, trayObjectOf, type SharedSettings } from './share';
@@ -308,7 +310,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   useEffect(() => {
     const element = canvas.current!;
     let mounted = true;
-    const instance = new LiquidRuntime({ canvas: element, scene });
+    const instance = new LiquidRuntime({ canvas: element, scene, minimumTier: minimumTierFor(authoredScene.id) });
     runtimeRef.current = instance;
     setRuntime(instance); setStatus(instance.status());
     setGravity(presetFor(scene.gravityMPerSecond2)); setShake(shakePresetOf(scene.tankMotion?.shake)); setSpin(spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond)); setLight('room'); setUnderwater(false);
@@ -513,7 +515,15 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   const dismissHint = () => { writeHintSeen(); setHintSeen(true); };
   // P15: the pace governor suggests a lighter tier when the water cannot keep up; accepting it recreates the simulation.
   const [paceDismissed, setPaceDismissed] = useState(false);
-  const suggestedTier = ready && !paceDismissed && status?.pace?.suggestedTier && status.pace.suggestedTier !== status.pace.tier ? status.pace.suggestedTier : null;
+  // An experience held at the normal quality (P15) never offers the light one: it would be raised back anyway.
+  const minimumTier = minimumTierFor(authoredScene.id);
+  const suggestedTier = ready && !paceDismissed && !minimumTier && status?.pace?.suggestedTier && status.pace.suggestedTier !== status.pace.tier ? status.pace.suggestedTier : null;
+  // Said once per opening: « Légère » is chosen, but this experience keeps the normal quality to stay accurate.
+  const qualityNoted = useRef(false);
+  useEffect(() => {
+    if (!ready || qualityNoted.current || !minimumTier || readTierPreference() !== 'low' || status?.pace?.tier !== minimumTier) return;
+    qualityNoted.current = true; notify(text(liquidWorkshopCopy.qualityKept));
+  }, [ready, status?.pace?.tier]);
   const acceptTier = () => { if (suggestedTier) { saveTierPreference(suggestedTier); setPaceDismissed(true); restart(); } };
   const tourFacts = { stirred: stirredOnce.current || gesture === 'stir', objects: status?.bodies.length ?? 0,
     forceOn: !!(forces.state.gravity || forces.state.waves || forces.state.jets.length) };
