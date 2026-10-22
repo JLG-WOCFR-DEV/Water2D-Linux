@@ -47,13 +47,17 @@ try {
   page.on('console', message => { if (message.type() === 'error') { errors.push(message.text()); failLoad(message.text()); } });
   await page.goto(`${base.replace(/\/$/, '')}/src/next/dev/${pageName}.html?${query}`, { waitUntil: 'domcontentloaded' });
   const completed = page.waitForFunction(name => !!window[name], global, { timeout: Number(timeout) * 1000 })
-    .then(() => page.evaluate(name => window[name], global));
+    .then(() => page.evaluate(name => window[name], global))
+    .catch(error => ({ status: 'fail', error: error.message }));
   const result = await Promise.race([completed, failed]);
   if (capture) await page.screenshot({ path: capture, fullPage: true });
   writeFileSync(output, JSON.stringify({ query, result, errors }));
   console.log(`${result.status} · ${result.results?.length ?? 0} runs · ${errors.length} page errors → ${output}`);
   process.exitCode = result.status === 'done' && !errors.length ? 0 : 1;
+} catch (error) {
+  writeFileSync(output, JSON.stringify({ query, result: { status: 'fail', error: error instanceof Error ? error.message : String(error) }, errors: [] }));
+  console.error(`fail → ${output}: ${error.message}`);
+  process.exitCode = 1;
 } finally {
-  await browser?.close();
-  release(lockPath, mission);
+  try { await browser?.close(); } finally { release(lockPath, mission); }
 }

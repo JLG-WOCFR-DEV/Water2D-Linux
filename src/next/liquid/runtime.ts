@@ -15,7 +15,10 @@ import {
 } from './api';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
 import { TIERS, fluidBoxes, type ApicTier } from './apic/layout';
-import { chooseTier } from './tier';
+import { chooseTier, isLiquidTier, readTierPreference } from './tier';
+import { PaceGovernor } from './pace';
+import { LiquidGpuError, requestLiquidAdapter, requestLiquidDevice, type LiquidFaultCode } from './gpu';
+import { DEVELOPMENT_THROTTLES, GpuFrameThrottle } from './developmentThrottle';
 import { loadBakedBodies, visualForMaterial } from '../render/core/bodies/visuals';
 /** Drawn shape id (render/core/bodies/visuals.ts) to the interface's object kind. */
 const BODY_KINDS: readonly BodyKind[] = ['ball', 'duck', 'cube', 'pebble'];
@@ -87,6 +90,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private objectiveListeners = new Map<string, { objective: ObjectiveSpec; listeners: Set<(reading: ObjectiveReading) => void> }>();
   private objectiveCursor = 0;
   private cleanupAccent: (() => void) | null = null;
+  private pace: PaceGovernor | null = null;
+  private cleanupVisibility: (() => void) | null = null;
 
   constructor(private readonly options: LiquidRuntimeOptions) {
     this.renderGravity = options.scene.gravityMPerSecond2;
@@ -120,40 +125,55 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     }
     for (const listener of [...this.listeners]) listener(this.current);
   }
-  private fault(detail: string): void {
+  private fault(detail: string, errorCode: LiquidFaultCode = 'initialization-failed'): void {
+    if (this.disposed || this.current.phase === 'fault') return; // device loss often causes secondary map/creation errors
     cancelAnimationFrame(this.frameHandle);
-    this.publish({ phase: 'fault', error: detail });
+    this.publish({ phase: 'fault', error: detail, errorCode, ...(this.pace ? { pace: this.pace.reset() } : {}) });
   }
 
   /** Loads in the five announced stages; resolves when the first frame is on screen or the runtime faulted. */
   async start(): Promise<void> {
     try {
       this.setProgress({ stage: 'adapter', fraction: 0 });
-      const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
-      if (!adapter) { this.fault('WebGPU adapter unavailable'); return; }
+      const adapter = await requestLiquidAdapter(navigator.gpu);
       const override = new URLSearchParams(location.search).get('tier');
-      const selected = chooseTier(adapter.info, adapter.limits, override);
-      const tier = override === 'low' || override === 'default' || override === 'high'
+      const preference = readTierPreference();
+      const selected = chooseTier(adapter.info, adapter.limits, override, preference);
+      const tier = isLiquidTier(override) || preference !== null
         ? TIERS[selected] : this.options.tier ?? TIERS[selected];
+      const tierName = (Object.keys(TIERS) as (keyof typeof TIERS)[]).find(name => TIERS[name].targetParticles === tier.targetParticles) ?? selected;
+      this.pace = new PaceGovernor(tierName);
+      let throttleMs = 0;
+      if (import.meta.env.DEV) {
+        const throttle = Number(new URLSearchParams(location.search).get('throttle'));
+        throttleMs = Number.isFinite(throttle) ? Math.min(250, Math.max(0, throttle)) : 0;
+      }
       // P9 research switch, deliberately absent from production tier selection and product UI.
       const solverTier = import.meta.env.DEV && new URLSearchParams(location.search).get('band') === '1' ? { ...tier, narrowBand: true } : tier;
-      const device = await adapter.requestDevice();
+      const device = await requestLiquidDevice(adapter, import.meta.env.DEV && throttleMs > 0 ? { requiredFeatures: ['timestamp-query'] } : undefined);
       if (this.disposed) { device.destroy(); return; }
       this.device = device;
-      void device.lost.then(info => { if (!this.disposed) this.fault(`GPU device lost: ${info.message}`); });
-      device.addEventListener('uncapturederror', event => this.fault((event as GPUUncapturedErrorEvent).error.message));
+      void device.lost.then(info => { if (!this.disposed) this.fault(`GPU device lost: ${info.message}`, 'device-lost'); });
+      device.addEventListener('uncapturederror', event => this.fault((event as GPUUncapturedErrorEvent).error.message, 'gpu-error'));
+      if (import.meta.env.DEV && throttleMs > 0) {
+        const throttle = await GpuFrameThrottle.create(device, throttleMs);
+        if (this.disposed || this.status().phase === 'fault') { throttle.dispose(); return; }
+        DEVELOPMENT_THROTTLES.set(this, throttle);
+      }
       this.setProgress({ stage: 'pipelines', fraction: 0.25 });
       const format = navigator.gpu.getPreferredCanvasFormat();
       const context = this.options.canvas.getContext('webgpu');
-      if (!context) { this.fault('Canvas WebGPU context unavailable'); return; }
-      context.configure({ device, format, alphaMode: 'opaque' });
+      if (!context) { this.fault('Canvas WebGPU context unavailable', 'context-unavailable'); return; }
+      context.configure({ device, format, alphaMode: 'opaque', ...(import.meta.env.DEV && throttleMs > 0
+        ? { usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING } : {}) });
       this.context = context;
       const shapes = await loadBakedBodies(); // duck, cube and pebble couple with their shapes (S2); null keeps spheres
+      if (this.disposed || this.status().phase === 'fault') return;
       const [created, renderer] = await Promise.all([
         ApicSim3d.create(device, this.options.scene, solverTier, shapes),
         WaterRenderer.create(device, format),
       ]);
-      if (this.disposed) { renderer.dispose(); if (created.ok) created.value.dispose(); return; }
+      if (this.disposed || this.current.phase === 'fault') { renderer.dispose(); if (created.ok) created.value.dispose(); return; }
       if (!created.ok) { renderer.dispose(); this.fault(created.detail); return; }
       this.setProgress({ stage: 'scene', fraction: 0.5 });
       this.sim = created.value;
@@ -169,15 +189,21 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.setProgress({ stage: 'first-frame', fraction: 0.75 });
       this.renderFrame(0);
       await device.queue.onSubmittedWorkDone();
-      if (this.disposed) return;
+      if (this.disposed || this.status().phase === 'fault') return;
       this.setProgress({ stage: 'ready', fraction: 1 });
       const rewind = created.value.enableRewind();
-      this.publish({ phase: 'ready', particles: created.value.count, pour: created.value.pourState(),
+      this.publish({ phase: 'ready', pace: this.pace.status(), particles: created.value.count, pour: created.value.pourState(),
         ...(!rewind.ok ? { capabilities: APIC_RUNTIME_CAPABILITIES.filter(c => c !== 'rewind') } : {}) });
+      if (this.disposed || this.status().phase !== 'ready') return;
       this.last = performance.now();
+      const document = this.options.canvas.ownerDocument;
+      const visibilityChanged = () => this.publish({ pace: this.pace!.reset() });
+      document.addEventListener('visibilitychange', visibilityChanged);
+      this.cleanupVisibility = () => document.removeEventListener('visibilitychange', visibilityChanged);
+      this.samplePace(this.last);
       this.frameHandle = requestAnimationFrame(now => this.loop(now));
     } catch (error) {
-      this.fault(error instanceof Error ? error.message : String(error));
+      this.fault(error instanceof Error ? error.message : String(error), error instanceof LiquidGpuError ? error.code : 'initialization-failed');
     }
   }
 
@@ -202,9 +228,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.materials = sim.materialsActive ? sim.materialView() : null; // P7: oil and honey
     renderer.jets = this.litJets(); // P8: light guided in the Colladon jet; P10: in every nozzle's jet
     renderer.waveMaker = sim.waveMaker(); // P10: the piston plate follows the solver's prescribed motion
-    renderer.render(encoder, context.getCurrentTexture().createView(), width, height, sim.particleView(),
+    const frameView = context.getCurrentTexture().createView();
+    renderer.render(encoder, frameView, width, height, sim.particleView(),
       { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 }, this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(),
       sim.surfaceView(), this.renderGravity);
+    if (import.meta.env.DEV) DEVELOPMENT_THROTTLES.get(this)?.encode(encoder, frameView);
     // One reusable, nonblocking read-back in flight; this never changes the quantum count or simulation inputs.
     const surface = sim.surfaceView();
     const readSurface = !this.surfacePolling && heightSurfaceSupported(this.renderGravity);
@@ -263,10 +291,16 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       quanta += fromDebt;
     }
     this.renderFrame(quanta);
-    if (quanta) this.publish({ tick: this.sim.completedTicks, simSeconds: this.sim.completedTicks * QUANTUM_SECONDS, pour: this.sim.pourState() });
+    const pace = this.samplePace(now);
+    if (quanta || (pace && pace !== this.current.pace)) this.publish({ ...(pace ? { pace } : {}), tick: this.sim.completedTicks, simSeconds: this.sim.completedTicks * QUANTUM_SECONDS, pour: this.sim.pourState() });
     if (!this.polling && now - this.lastPoll > BODY_POLL_MS) void this.pollBodies(now);
     void this.pollPops();
     this.frameHandle = requestAnimationFrame(next => this.loop(next));
+  }
+
+  private samplePace(nowMs: number) {
+    return this.pace?.sample({ nowMs, simSeconds: this.sim!.completedTicks * QUANTUM_SECONDS,
+      paused: this.timeControl.paused, rate: this.timeControl.rate, visible: this.options.canvas.ownerDocument.visibilityState === 'visible' });
   }
 
   private async pollBodies(now: number): Promise<void> {
@@ -748,7 +782,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (patch.rate !== undefined && !isPlaybackRate(patch.rate)) return refusal('invalid-input', 'Unsupported playback rate');
     this.timeControl = { ...this.timeControl, ...(patch.paused === undefined ? {} : { paused: patch.paused }), ...(patch.rate === undefined ? {} : { rate: patch.rate }) };
     this.debt = 0;
-    this.publish({});
+    this.publish(this.pace ? { pace: this.pace.reset() } : {});
     return success(undefined);
   }
   step(): Result<void> {
@@ -764,8 +798,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.timeEpoch++; this.objectiveResult = null; this.bodyStates = []; this.drag = null;
     this.renderer?.resetTemporal(); // TAA history and spray are not physical state: they restart from the restored frame
     this.debt = 0; this.pendingSteps = 0; this.last = performance.now(); this.surfaceSnapshot = null;
+    this.pace?.reset();
     this.renderGravity = this.sim!.gravity(); this.fields = this.sim!.gravityFields();
-    this.publish({ tick: this.sim!.completedTicks, simSeconds: this.sim!.completedTicks * QUANTUM_SECONDS, pour: this.sim!.pourState() });
+    this.publish({ ...(this.pace ? { pace: this.pace.status() } : {}), tick: this.sim!.completedTicks, simSeconds: this.sim!.completedTicks * QUANTUM_SECONDS, pour: this.sim!.pourState() });
     void this.pollBodies(performance.now()); return result;
   }
 
@@ -776,6 +811,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.listeners.clear(); this.progressListeners.clear(); this.eventListeners.clear();
     this.objectiveListeners.clear(); this.objectiveResult = null;
     this.cleanupAccent?.(); this.surfaceReadback?.destroy(); this.surfaceSnapshot = null;
+    this.cleanupVisibility?.();
+    if (import.meta.env.DEV) DEVELOPMENT_THROTTLES.get(this)?.dispose();
     this.sim?.dispose(); this.renderer?.dispose();
     this.context?.unconfigure();
     this.device?.destroy();
