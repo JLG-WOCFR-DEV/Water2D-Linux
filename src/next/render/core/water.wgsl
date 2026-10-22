@@ -29,7 +29,7 @@ struct Frame {
   selection: vec4f,   // selected body slot (-1 none), display-referred sRGB accent (rim on the selected object)
   bodyField: vec4f,   // baked shapes: cells per axis, shape count, extent (radius units), loaded (1/0)
   diffuse: vec4f,     // simulated seconds since the last frame, random seed, capacity, enabled (1/0)
-  gravity: vec4f,     // m/s^2
+  gravity: vec4f,     // m/s^2, active fluid field count
   tankMotion: vec4f,  // P4: tank offset in the room (m), yaw about its vertical centre line (rad); identity when still
   sunLight: vec4f,    // P6: movable sun, linear colour x intensity; w = 1 when a scene light drives it (0: panorama only)
   dyeOrigin: vec4f,   // P6: solver dye volume (CMY + salt fractions): SI origin xyz, cell size (m)
@@ -44,10 +44,15 @@ struct Frame {
   nozzles: array<vec4f, 12>,
   nozzleFlange: vec4f, // flange radius, flange thickness (m)
   waveMaker: vec4f,   // P10 piston: wet face offset from tank.min.x (m), plate thickness towards the wall (m), z = 1 when present
+  fieldWorldLo: vec4f,
+  fieldWorldHi: vec4f,
+  fields: array<vec4f, 8>, // centre/range (m), signed acceleration/softening/outside-tank (SI)
   tapModel: mat4x4f,  // P7: model → tank frame of the tap mesh (identity when no tap is placed)
   tapFlags: vec4f,    // x = 1 when the tap is drawn; w = particle stride in vec4 units
   sh: array<vec4f, 9>,
 }
+struct JetPaths { bounds: array<vec4f, 8>, points: array<vec4f, 100> }
+@group(0) @binding(25) var<storage, read> J: JetPaths;
 
 @group(0) @binding(0) var<uniform> F: Frame;
 @group(0) @binding(1) var<storage, read> particles: array<vec4f>;
@@ -627,6 +632,7 @@ fn jetLight(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
 // box of an arc (enlarged by three jet radii) skips that jet, so four jets cost little more than one where they are not.
 const JET_FLIGHT_SECONDS = 1.2;
 fn jetBoxLo(j: u32) -> vec3f {
+  if (F.gravity.w > 0.0) { return J.bounds[2u * j].xyz; }
   let n = F.jets[2u * j].xyz; let v = F.jets[2u * j + 1u].xyz; let g = F.gravity.xyz; let T = JET_FLIGHT_SECONDS;
   let end = n + v * T + 0.5 * g * T * T;
   // Per axis, the arc's extreme lies at an end or at its vertex t = -v / g, when that falls inside the flight.
@@ -635,6 +641,7 @@ fn jetBoxLo(j: u32) -> vec3f {
   return max(min(min(n, end), vertex), F.tankMin.xyz) - vec3f(3.0 * F.jets[2u * j].w);
 }
 fn jetBoxHi(j: u32) -> vec3f {
+  if (F.gravity.w > 0.0) { return J.bounds[2u * j + 1u].xyz; }
   let n = F.jets[2u * j].xyz; let v = F.jets[2u * j + 1u].xyz; let g = F.gravity.xyz; let T = JET_FLIGHT_SECONDS;
   let end = n + v * T + 0.5 * g * T * T;
   let tv = clamp(select(vec3f(0.0), -v / select(g, vec3f(1.0), abs(g) <= vec3f(1e-6)), abs(g) > vec3f(1e-6)), vec3f(0.0), vec3f(T));
@@ -657,6 +664,7 @@ fn jetThreads(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
 // parabola itself. Nearest approach between the ray's air span and the parabola (sampled on the flight time, then
 // refined), so a thin bright arc never falls between ray samples. The glow leaks along the arc as in jetGlow.
 fn jetThread(j: u32, origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
+  if (F.gravity.w > 0.0) { return curvedJetThread(j, origin, direction, travelled); }
   let v = F.jets[2u * j + 1u].xyz; let g = F.gravity.xyz; let n = F.jets[2u * j].xyz; let r = F.jets[2u * j].w;
   var best = 1e9; var bestT = 0.0;
   for (var i = 0u; i <= 24u; i++) {
@@ -681,6 +689,48 @@ fn jetThread(j: u32, origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
   let core = 1.0 - smoothstep(0.4 * r, 1.0 * r, d);   // the water thread, lit from inside
   let halo = 1.0 - smoothstep(r, 3.0 * r, d);          // light leaking at the thread's breaks
   return vec3f(1.0, 0.9, 0.7) * (core * 0.9 + halo * 0.05) * water * exp(-t * 1.5) * F.jets[2u * j + 1u].w;
+}
+
+// P16: piecewise-linear path, integrated once per force/nozzle change on the CPU. Segment distances keep the thin
+// thread continuous between samples. With no fluid field the original analytical parabola remains untouched.
+fn curvedJetThread(j: u32, origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
+  var bestSquared = 1e18; var bestTime = 0.0; var bestPoint = F.jets[2u * j].xyz;
+  for (var i = 0u; i < 24u; i++) {
+    let a = J.points[j * 25u + i]; let b = J.points[j * 25u + i + 1u]; let edge = b.xyz - a.xyz;
+    let e2 = dot(edge, edge); if (e2 < 1e-12) { continue; }
+    // Conservative sphere around the segment's three-radius halo: skip distant segments before the divisions.
+    let centre = 0.5 * (a.xyz + b.xyz);
+    let separation = centre - (origin + direction * clamp(dot(centre - origin, direction), 0.0, travelled));
+    let radius = F.jets[2u * j].w;
+    if (dot(separation, separation) > 0.5 * e2 + 18.0 * radius * radius) { continue; }
+    let along = dot(edge, direction); let offset = a.xyz - origin;
+    var t = clamp((along * dot(direction, offset) - dot(edge, offset)) / max(e2 - along * along, 1e-12), 0.0, 1.0);
+    var rayT = clamp(dot(a.xyz + t * edge - origin, direction), 0.0, travelled);
+    t = clamp(dot(origin + rayT * direction - a.xyz, edge) / e2, 0.0, 1.0);
+    let q = a.xyz + t * edge;
+    rayT = clamp(dot(q - origin, direction), 0.0, travelled);
+    let delta = q - (origin + rayT * direction); let d2 = dot(delta, delta);
+    if (d2 < bestSquared) { bestSquared = d2; bestTime = mix(a.w, b.w, t); bestPoint = q; }
+  }
+  let best = sqrt(bestSquared);
+  let r = F.jets[2u * j].w;
+  let core = 1.0 - smoothstep(0.4 * r, r, best);
+  let halo = 1.0 - smoothstep(r, 3.0 * r, best);
+  return vec3f(1.0, 0.9, 0.7) * (core * 0.9 + halo * 0.05) * min(1.0, density(bestPoint) / F.volumeDims.w)
+    * exp(-bestTime * 1.5) * F.jets[2u * j + 1u].w;
+}
+fn curvedJetGlow(j: u32, p: vec3f) -> f32 {
+  if (any(p < J.bounds[2u * j].xyz) || any(p > J.bounds[2u * j + 1u].xyz)) { return 0.0; }
+  var bestSquared = 1e18; var bestTime = 0.0;
+  for (var i = 0u; i < 24u; i++) {
+    let a = J.points[j * 25u + i]; let b = J.points[j * 25u + i + 1u]; let edge = b.xyz - a.xyz;
+    let t = clamp(dot(p - a.xyz, edge) / max(dot(edge, edge), 1e-12), 0.0, 1.0);
+    let delta = p - (a.xyz + t * edge); let d2 = dot(delta, delta);
+    if (d2 < bestSquared) { bestSquared = d2; bestTime = mix(a.w, b.w, t); }
+  }
+  let best = sqrt(bestSquared);
+  let r = F.jets[2u * j].w;
+  return (1.0 - smoothstep(0.6 * r, 1.4 * r, best)) * exp(-bestTime * 1.5) * F.jets[2u * j + 1u].w;
 }
 
 // P6 ink: subtractive pigments. Absorption per metre at full concentration (visual choice, no measured ink): each
@@ -712,6 +762,7 @@ fn jetGlow(p: vec3f) -> f32 {
   return glow;
 }
 fn jetGlowOf(j: u32, p: vec3f) -> f32 {
+  if (F.gravity.w > 0.0) { return curvedJetGlow(j, p); }
   let v = F.jets[2u * j + 1u].xyz; let g = F.gravity.xyz; let n = F.jets[2u * j].xyz; let r = F.jets[2u * j].w;
   if (r <= 0.0) { return 0.0; }
   var best = 1e9; var bestT = 0.0;
@@ -830,7 +881,25 @@ fn fluidVelocity(p: vec3f) -> vec3f {
   let uvw = (p - F.volumeMin.xyz) / (F.volumeMin.w * F.volumeDims.xyz);
   return textureSampleLevel(volume, clampSampler, uvw, 0.0).gba;
 }
-fn upAxis() -> vec3f { let g = length(F.gravity.xyz); return select(vec3f(0.0, 1.0, 0.0), -F.gravity.xyz / g, g > 1e-3); }
+// Same softened-quadratic-v1 profile, authored order and scope as apic3d.wgsl gravityAt, in metres here.
+fn gravityAt(p: vec3f) -> vec3f {
+  var acceleration = F.gravity.xyz;
+  if (any(p < F.fieldWorldLo.xyz) || any(p > F.fieldWorldHi.xyz)) { return acceleration; }
+  for (var i = 0u; i < u32(F.gravity.w); i++) {
+    let bounds = F.fields[2u * i]; let force = F.fields[2u * i + 1u];
+    let delta = p - bounds.xyz; let radius = length(delta);
+    if (radius == 0.0 || radius >= bounds.w) { continue; }
+    var fade = 1.0;
+    if (force.z < 0.5) {
+      let distances = min(p - F.tankMin.xyz, F.tankMax.xyz - p);
+      fade = clamp(min(distances.x, min(distances.y, distances.z)) / force.y, 0.0, 1.0);
+    }
+    let falloff = 1.0 - radius / bounds.w;
+    acceleration += delta * (force.x * fade * falloff * falloff / max(radius, force.y));
+  }
+  return acceleration;
+}
+fn upAxis(p: vec3f) -> vec3f { let acceleration = gravityAt(p); let g = length(acceleration); return select(vec3f(0.0, 1.0, 0.0), -acceleration / g, g > 1e-3); }
 
 // Emission per solver particle, when it breaks away from the local flow: fast particles that left the surface throw spray, fast ones near it make foam,
 // fast downward ones just under it entrain bubbles. Expected count per frame = rate x simulated seconds.
@@ -852,7 +921,7 @@ fn emitDiffuse(@builtin(global_invocation_id) id: vec3u) {
   let energy = clamp((speed - 0.3) / 0.9, 0.0, 1.0) * clamp((relative - BREAKING_SPEED) / 0.3, 0.0, 1.0);
   if (energy <= 0.0) { return; }
   let rho = density(p);
-  let up = upAxis();
+  let up = upAxis(p);
   // The rates were chosen for the 44 cm tank (dx 1,74 cm). Foam belongs to the breaking area, not to the particle
   // count: a finer mesh (small tanks, the 262 k tier) emits per unit of surface, not 37 times more per litre.
   let perArea = clamp(pow(F.particle.w / REFERENCE_DX, 2.0), 0.05, 1.0);
@@ -881,7 +950,7 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   var p = d.pos.xyz;
   var v = d.vel.xyz;
   let rho = density(p);
-  let up = upAxis();
+  let up = upAxis(p);
   var kind = d.vel.w;
   if (rho < 0.3) {
     if (kind == 2.0) {
@@ -890,7 +959,7 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
       if (slot < POP_CAPACITY) { pops[slot] = vec4f(p, 0.0016 * (0.7 + 0.6 * hash1(id.x * 31u))); } // the drawn bubble's radius
     }
     if (kind == 1.0 && rho < 0.05) { kind = 0.0; }
-    if (kind == 0.0) { v = (v + F.gravity.xyz * dt) * (1.0 - 0.4 * dt); }
+    if (kind == 0.0) { v = (v + gravityAt(p) * dt) * (1.0 - 0.4 * dt); }
     else { v = mix(v, fluidVelocity(p), 1.0 - exp(-6.0 * dt)); }
   } else if (rho < 0.8 || kind == 1.0) {
     if (kind == 0.0) { kind = 1.0; d.pos.w = min(d.pos.w + 1.0, 3.0); }
@@ -965,7 +1034,7 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   let toEye = normalize(F.eye.xyz - in.world);
   if (kind == 1.0) { // foam: soft white patch, lit from above
     let alpha = in.style.y * 0.6 * (1.0 - r2);
-    return vec4f(vec3f(1.25) * diffuseLight(upAxis()), alpha);
+    return vec4f(vec3f(1.25) * diffuseLight(upAxis(in.world)), alpha);
   }
   // spray, droplet and bubble: a small sphere, reflection and refraction of the room; a bubble is an empty rim.
   let viewNormal = vec3f(in.uv, sqrt(1.0 - r2));
@@ -979,7 +1048,7 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   var colour = reflection + vec3f(highlight);
   if (kind == 3.0 && jetCount() > 0u) { colour += vec3f(1.0, 0.95, 0.8) * jetGlow(in.world) * 2.0; }
   var alpha = in.style.y * clamp(1.6 * fresnel + 0.12 + highlight, 0.0, 0.95);
-  if (kind == 2.0) { alpha = in.style.y * smoothstep(0.45, 0.95, r2) * 0.8; colour = vec3f(1.0) * diffuseLight(upAxis()) * 1.3; }
+  if (kind == 2.0) { alpha = in.style.y * smoothstep(0.45, 0.95, r2) * 0.8; colour = vec3f(1.0) * diffuseLight(upAxis(in.world)) * 1.3; }
   return vec4f(colour, alpha);
 }
 
