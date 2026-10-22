@@ -25,7 +25,7 @@ import { SNAPSHOT_PARTICLE_STRIDE_BYTES as PARTICLE_STRIDE_BYTES } from '../liqu
 import { sceneFormatCheck } from './sceneFormatCheck';
 import { resonanceCheck, crossedFountainsCheck, satelliteCheck } from './forcesScenesCheck';
 import { solitaryWaveCheck, pulseRewindCheck } from './solitaryCheck';
-import { damBreakCheck, densityCurrentCheck, teaLeavesCheck } from './flowScenesCheck';
+import { damBreakCheck, densityCurrentCheck, teaLeavesCheck, tidesCheck } from './flowScenesCheck';
 
 /** V2-10 liquid suite on the product tank: `?counts=65536,131072&rest=10`. Results in window.__apicCheck. */
 const log = (line: string) => { const element = document.getElementById('log'); if (element) element.textContent += line + '\n'; };
@@ -833,8 +833,8 @@ async function main() {
   if (densities.some(density => !Number.isFinite(density) || density <= 0)) throw new Error('Invalid density');
   const protocol = { decisionDate: '2026-10-17', surfaceReference: 'phi-zero-linear', neutralDensityKgPerM3: rho };
   const forceModel = measurementTier(counts[0]).bodyForceModel, surfaceSamples = BODY_SURFACE_SAMPLES;
-  if (['rupture-barrage', 'courant-densite', 'feuilles-the'].includes(params.get('scenario') ?? '')) {
-    const scenario = params.get('scenario')!, checks = { 'rupture-barrage': damBreakCheck, 'courant-densite': densityCurrentCheck, 'feuilles-the': teaLeavesCheck };
+  if (['rupture-barrage', 'courant-densite', 'feuilles-the', 'marees'].includes(params.get('scenario') ?? '')) {
+    const scenario = params.get('scenario')!, checks = { 'rupture-barrage': damBreakCheck, 'courant-densite': densityCurrentCheck, 'feuilles-the': teaLeavesCheck, marees: tidesCheck };
     const result = await checks[scenario as keyof typeof checks](device, measurementTier(counts[0]));
     return { status: errors.length || !result.passed ? 'fail' : 'done', [scenario]: result, errors };
   }

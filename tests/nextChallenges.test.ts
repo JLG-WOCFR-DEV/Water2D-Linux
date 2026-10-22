@@ -9,7 +9,7 @@ it('ships a validated v2 catalogue for at least fifteen playable experiences and
   const parsed = validateChallenges(catalog), known = validateExperiences(experiences);
   expect(parsed.ok).toBe(true); expect(known.ok).toBe(true); if (!parsed.ok || !known.ok) return;
   const scenes = new Set(parsed.value.map(c => c.scene)); expect(scenes.size).toBeGreaterThanOrEqual(15);
-  expect(parsed.value.length).toBe(21);
+  expect(parsed.value.length).toBe(22);
   for (const c of parsed.value) {
     expect(known.value.some(e => e.scene === c.scene)).toBe(true);
     expect(sceneById(c.scene)).toBeDefined(); expect(CHALLENGE_PROTOCOLS[c.scene].ticks).toBeGreaterThan(0);
@@ -35,6 +35,11 @@ it('preserves a stationary boundary at rest so the current does not silently cha
   const scene = sceneById('courant-densite')!;
   expect(scene.waveMaker?.amplitudeMetres).toBe(0);
   expect(restingScene(scene).waveMaker).toEqual(scene.waveMaker);
+});
+it('removes the moon acceleration and its uniform frame compensation together in the Tides rest control', () => {
+  const scene = sceneById('marees')!, before = structuredClone(scene), rest = restingScene(scene);
+  expect(rest.gravityFields).toEqual([]); expect(rest.gravityMPerSecond2).toEqual([0,0,0]);
+  expect(rest.initialFluidRegions).toEqual(scene.initialFluidRegions); expect(scene).toEqual(before);
 });
 it('rejects unordered stars, unknown fields and untyped objective parameters', () => {
   const mutate = (patch: object) => ({ ...catalog, challenges: [{ ...catalog.challenges[0], ...patch }] });

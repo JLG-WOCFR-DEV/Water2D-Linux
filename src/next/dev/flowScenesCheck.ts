@@ -1,4 +1,4 @@
-import { damBreakScene, densityCurrentScene, densityCurrentSpeed, teaLeavesScene } from '../content/scenes/flowScenes';
+import { damBreakScene, densityCurrentScene, densityCurrentSpeed, teaLeavesScene, tidesScene, softenedTidalReference } from '../content/scenes/flowScenes';
 import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
 import type { ApicTier } from '../liquid/apic/layout';
 import { MARTIN_MOYCE, interpolate, percentile } from '../liquid/spike/scenes';
@@ -90,4 +90,50 @@ export async function teaLeavesCheck(device: GPUDevice, tier: ApicTier) {
   return { passed: results[0].radiusRatio <= .9 && results[0].after.meanRadiusMetres < results[1].after.meanRadiusMetres
     && results.every(r => r.massConserved && !r.nonFinite && r.maxDyeRelativeDrift < 1e-4),
     referenceMaximumRatio: .9, protocol: 'Einstein 1926: qualitative inward return; authored >=10% reduction of dye-weighted mean radius between stop at 10s and 20s. Matched continued-spin control; dye drift <.01%. No 32mm solid-leaf claim.', results };
+}
+
+/** Ellipsoid-equivalent semi-axes from volume-weighted moments, about the water COM, never the tank origin. */
+function tidalMoments(sim: ApicSim3d, particles: ArrayBuffer) {
+  const p = new Float32Array(particles), dx = sim.layout.dxMetres, center = [0,0,0];
+  for (let i = 0; i < sim.count; i++) for (let a = 0; a < 3; a++) center[a] += sim.layout.originMetres[a] + p[i * 20 + a] * dx;
+  for (let a = 0; a < 3; a++) center[a] /= sim.count;
+  let parallel = 0, transverse = 0, near = 0, far = 0, nearCount = 0, farCount = 0;
+  for (let i = 0; i < sim.count; i++) {
+    const d = [0,1,2].map(a => sim.layout.originMetres[a] + p[i * 20 + a] * dx - center[a]);
+    parallel += d[1] ** 2; transverse += (d[0] ** 2 + d[2] ** 2) / 2;
+    if (d[1] >= 0) { near += d[1] ** 2; nearCount++; } else { far += d[1] ** 2; farCount++; }
+  }
+  return { centerMetres: center, ellipticity: Math.sqrt(parallel / transverse) - 1,
+    nearAxisMetres: Math.sqrt(5 * near / nearCount), farAxisMetres: Math.sqrt(5 * far / farCount),
+    transverseAxisMetres: Math.sqrt(5 * transverse / sim.count) };
+}
+export async function tidesCheck(device: GPUDevice, tier: ApicTier) {
+  const results = [];
+  let radius = 0;
+  for (const moon of [false, true]) {
+    const scene = moon ? tidesScene : { ...tidesScene, gravityFields: tidesScene.gravityFields.slice(0,1), gravityMPerSecond2: [0,0,0] as const };
+    const sim = take(await ApicSim3d.create(device, scene, tier)), initialCount = sim.count;
+    const samples: ({ tick: number; seconds: number } & ReturnType<typeof tidalMoments>)[] = [];
+    radius = Math.cbrt(3 * initialCount * sim.layout.dxMetres ** 3 / 8 / (4 * Math.PI));
+    let nonFinite = 0;
+    try {
+      await advance(device, sim, 960);
+      for (let tick = 960; tick <= 1200; tick += 6) {
+        if (tick > 960) await advance(device, sim, 6);
+        const state = await sim.snapshot();
+        for (const b of [state.particles, state.pressure, state.bodies]) for (const v of new Float32Array(b)) if (!Number.isFinite(v)) nonFinite++;
+        samples.push({ tick, seconds: tick * QUANTUM_SECONDS, ...tidalMoments(sim, state.particles) });
+      }
+      const mean = (key: 'ellipticity' | 'nearAxisMetres' | 'farAxisMetres' | 'transverseAxisMetres') => samples.reduce((s,p) => s + p[key],0) / samples.length;
+      results.push({ moon, meanEllipticity: mean('ellipticity'), meanNearAxisMetres: mean('nearAxisMetres'), meanFarAxisMetres: mean('farAxisMetres'),
+        meanTransverseAxisMetres: mean('transverseAxisMetres'), dxMetres: sim.layout.dxMetres, massConserved: sim.count === initialCount, nonFinite, samples });
+    } finally { sim.dispose(); }
+  }
+  const reference = softenedTidalReference(radius), increment = results[1].meanEllipticity - results[0].meanEllipticity;
+  const relativeError = increment / reference.ellipticity - 1, tolerance = .5;
+  const nearBulge = results[1].meanNearAxisMetres / results[0].meanNearAxisMetres - 1;
+  const farBulge = results[1].meanFarAxisMetres / results[0].meanFarAxisMetres - 1;
+  return { passed: Math.abs(relativeError) <= tolerance && nearBulge > 0 && farBulge > 0 && results.every(r => r.massConserved && !r.nonFinite),
+    reference, measuredEllipticityIncrement: increment, relativeError, tolerance, nearBulge, farBulge,
+    protocol: 'Paired with/without moon, same nearly spherical box seed; COM-centred volume moments; a/b-1 averaged at 20Hz in [8,10]s. Linear softened-field tidal potential, authored +/-50% order-of-magnitude tolerance; both half-ball axial moments must increase.', results };
 }

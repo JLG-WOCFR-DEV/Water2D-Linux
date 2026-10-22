@@ -47,6 +47,15 @@ export function report(catalog, roots, lightRoots, lightScenes) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2), option = (name, fallback) => args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
   const catalog = JSON.parse(readFileSync('src/next/content/challenges.json', 'utf8'));
+  // A content tranche can be qualified on its own without inventing results for the rest of the catalogue.
+  const selectionArgument = option('--scenes', null);
+  if (args.includes('--scenes') && !selectionArgument) throw new Error('--scenes requires a comma-separated scene list');
+  const selection = selectionArgument?.split(',');
+  if (selection) {
+    const known = new Set(catalog.challenges.map(goal => goal.scene));
+    if (new Set(selection).size !== selection.length || selection.some(scene => !known.has(scene))) throw new Error('Unknown or repeated challenge scene');
+    catalog.challenges = catalog.challenges.filter(goal => selection.includes(goal.scene));
+  }
   // Read the actual policy, so an unqualified scene cannot silently disappear from the light campaign.
   const quality = readFileSync('src/next/play/quality.ts', 'utf8').split('new Set([')[1].split(']);')[0];
   const fullOnly = new Set([...quality.matchAll(/'([^']+)'/g)].map(match => match[1]));

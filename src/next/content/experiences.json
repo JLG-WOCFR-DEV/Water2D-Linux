@@ -1103,6 +1103,45 @@
           }
         ]
       }
+    },
+    {
+      "id": "marees",
+      "tranche": "T6",
+      "title": {
+        "fr": "Marées",
+        "en": "Tides"
+      },
+      "summary": {
+        "fr": "Déplace la lune : deux renflements étirent une planète d’eau.",
+        "en": "Move the moon: two bulges stretch a water planet."
+      },
+      "scene": "marees",
+      "tools": [
+        "forces",
+        "gravity",
+        "orbit",
+        "time"
+      ],
+      "requires": [
+        "gravity-fields",
+        "gravity-vector",
+        "rewind",
+        "objectives"
+      ],
+      "science": {
+        "text": {
+          "fr": "La différence d’attraction entre les côtés proche et lointain produit deux renflements. Ici deux champs prescrits S6, adoucis et de portée finie, remplacent la gravité newtonienne. Une accélération uniforme compense celle de la lune au centre de la planète. Le banc compare l’ellipticité à l’ordre de grandeur déduit du gradient de ce champ, sans prétendre reproduire les marées terrestres. Sources consultées le 23 octobre 2026.",
+          "en": "The difference in attraction between the near and far sides produces two bulges. Here two prescribed S6 fields, softened and finite in range, replace Newtonian gravity. Uniform acceleration balances the moon’s acceleration at the planet’s centre. The benchmark compares ellipticity with the scale derived from this field’s gradient, without claiming to reproduce Earth’s tides. Sources accessed 23 October 2026."
+        },
+        "sources": [
+          {
+            "title": "Parker, Tidal analysis and prediction, §2.1.2, pp.24–26 (two bulges)",
+            "publisher": "NOAA, Special Publication NOS CO-OPS 3",
+            "year": 2007,
+            "url": "https://repository.library.noaa.gov/view/noaa/50576"
+          }
+        ]
+      }
     }
   ]
 }

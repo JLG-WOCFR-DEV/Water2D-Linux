@@ -757,6 +757,42 @@
         0.22,
         0.35
       ]
+    },
+    {
+      "id": "maree-haute",
+      "scene": "marees",
+      "title": {
+        "fr": "La haute mer",
+        "en": "High tide"
+      },
+      "brief": {
+        "fr": "Déplace la lune pour faire monter l’eau de son côté jusqu’à 34 cm.",
+        "en": "Move the moon to raise water on its side to 34 cm."
+      },
+      "objective": {
+        "kind": "max-height",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              -0.12,
+              0.3,
+              -0.12
+            ],
+            "max": [
+              0.12,
+              0.5,
+              0.12
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.325,
+        0.3325,
+        0.34
+      ]
     }
   ]
 }

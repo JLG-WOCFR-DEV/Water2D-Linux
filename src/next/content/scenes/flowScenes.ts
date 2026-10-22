@@ -2,6 +2,9 @@ import type { SceneDoc4 } from '../../scene-v2/types';
 import dam from './rupture-barrage.json';
 import current from './courant-densite.json';
 import tea from './feuilles-the.json';
+import tides from './marees.json';
+import type { Vec3 } from '../../contracts/common';
+import { referenceGravityFieldAcceleration } from '../../scene-v2/gravity';
 
 // T6 authored dimensions and initial conditions; no fitted force or time shift.
 // Water: NBS, Absolute viscosity of water, 1952 (998.2 kg/m³, .001002 Pa s),
@@ -41,3 +44,35 @@ export function densityCurrentSpeed(depthMetres: number, freshDensity = 998.2, s
 // Dye diffusivity proxy 4.25e-10m²/s: Atis et al., Microbial Range Expansions on Liquid Substrates, APS PRX, 2019,
 // https://doi.org/10.1103/PhysRevX.9.021058 (accessed 2026-10-23), as in P6; not an actual tea infusion diffusivity.
 export const teaLeavesScene = tea as unknown as SceneDoc4;
+
+// Parker, Tidal analysis and prediction, NOAA Special Publication NOS CO-OPS 3, 2007, §2.1.2 pp.24–26,
+// https://repository.library.noaa.gov/view/noaa/50576 (accessed 2026-10-23): differential field / equilibrium tide.
+// Our field is S6, NOT Newtonian. Outside the soft core, a(r)=A(1-r/R)^2 and
+// Phi(r)=A[r-r²/R+r³/(3R²)]+constant. Subtract the moon's uniform acceleration at the planet centre.
+// At moon separation d: J_parallel=2A/R(1-d/R), J_transverse=-A(1-d/R)^2/d, both in s^-2.
+// Residual potential = -[J_parallel*y²+J_transverse*(x²+z²)]/2. Constant volume fixes its isotropic part.
+// delta r_parallel=r²(J_parallel-J_transverse)/(3*g_c), delta r_transverse=-delta r_parallel/2.
+// Ellipticity (a-b)/r = r*(J_parallel-J_transverse)/(2*g_c); finite r/d≈.29 motivates order-of-magnitude +/-50%.
+// Authored near-sphere seed from 52 non-overlapping rectangular columns, 2.5cm Y/Z steps, radius .1m.
+// Tank .4×.5×.4m, moon y=.55m in the larger scene world: the solver grid remains the tank, not that world.
+export const tidesScene = tides as unknown as SceneDoc4;
+export function softenedTidalReference(radiusMetres: number) {
+  const central = tidesScene.gravityFields[0], moon = tidesScene.gravityFields[1];
+  const separation = Math.hypot(...moon.centerMetres.map((v,a) => v - central.centerMetres[a]));
+  if (!(Number.isFinite(radiusMetres) && radiusMetres > central.softeningMetres && radiusMetres < central.rangeMetres
+    && separation - radiusMetres > moon.softeningMetres && separation + radiusMetres < moon.rangeMetres)) throw new Error('Tidal expansion requires water outside both soft cores and inside both ranges');
+  const u = 1 - separation / moon.rangeMetres, A = moon.maxAccelerationMPerSecond2;
+  const parallel = 2 * A / moon.rangeMetres * u, transverse = -A * u * u / separation;
+  const centralAcceleration = central.maxAccelerationMPerSecond2 * (1 - radiusMetres / central.rangeMetres) ** 2;
+  const potentialDifference = .5 * (parallel - transverse) * radiusMetres ** 2;
+  return { radiusMetres, separationMetres: separation, parallelPerSecond2: parallel, transversePerSecond2: transverse,
+    centralAccelerationMPerSecond2: centralAcceleration, potentialDifferenceM2PerSecond2: potentialDifference,
+    polarBulgeMetres: radiusMetres ** 2 * (parallel - transverse) / (3 * centralAcceleration),
+    ellipticity: potentialDifference / (centralAcceleration * radiusMetres) };
+}
+/** Keep the planet's accelerating frame when moving the moon; two existing API commands, no solver extension. */
+export function balancedMoonGravity(centerMetres: Vec3): Vec3 {
+  const [central, moon] = tidesScene.gravityFields;
+  const a = referenceGravityFieldAcceleration({ ...moon, centerMetres }, tidesScene, central.centerMetres, 'fluid');
+  return a.map(v => -v) as unknown as Vec3;
+}
