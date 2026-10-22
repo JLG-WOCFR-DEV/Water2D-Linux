@@ -1,4 +1,5 @@
 import shader from './water.wgsl?raw';
+import { integrateJetPaths, JET_PATH_POINTS } from './jetPaths';
 import postShader from './post.wgsl?raw';
 import taaShader from './taa.wgsl?raw';
 import type { Aabb } from '../../contracts/common';
@@ -33,6 +34,7 @@ const TABLE_HALF_SIZE: readonly [number, number] = [0.8, 0.45];
 const LOOK = { exposure: 1.0, contactShadow: 0.35, caustic: 0.35, iso: 0.5, sun: [0.15, 0.85, -0.5] as V3 } as const;
 /** P10: nozzles drawn and jets lit at once (the solver's four emitters, water.wgsl MAX_JETS). */
 export const MAX_JETS = 4;
+const JET_PATH_FLOATS = (8 + 4 * JET_PATH_POINTS) * 4;
 const FRAME_FLOATS = 64 + (36 + 5 * MAX_JETS) * 4 + 16 + 4 + 9 * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
@@ -62,6 +64,7 @@ export class WaterRenderer {
   private readonly diffuse: GPUBuffer;
   private readonly diffuseCursor: GPUBuffer;
   private readonly spriteIndices: GPUBuffer;
+  private readonly jetPaths: GPUBuffer;
   private sceneDepth: GPUTexture | null = null;
   private frameIndex = 0;
   /** Simulated seconds advanced since the previous frame (quanta x quantum); 0 freezes splashes, e.g. while paused. */
@@ -71,6 +74,7 @@ export class WaterRenderer {
   /** P16: current fluid fields, in tank-frame SI units, including restored/moved centres. */
   gravityFields: readonly GravityField[] = [];
   fieldWorld: Aabb | null = null;
+  private jetPathKey = '';
   private volume: { dims: [number, number, number]; min: V3; voxel: number; accumulator: GPUBuffer; texture: GPUTexture } | null = null;
   look: WaterLook = 'aquarium';
   sun: V3 = LOOK.sun;
@@ -114,6 +118,7 @@ export class WaterRenderer {
     finish: GPURenderPipeline; finishCapture: GPURenderPipeline; tap: GPURenderPipeline; taa: GPURenderPipeline }, private readonly environment: Environment, private readonly tapMesh: TapMesh, private readonly table: { texture: GPUTexture; loaded: boolean },
     private readonly shapes: BodyShapes) {
     this.frame = device.createBuffer({ label: 'water frame', size: FRAME_FLOATS * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    this.jetPaths = device.createBuffer({ label: 'water jet paths', size: JET_PATH_FLOATS * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
     this.emptyBodies = device.createBuffer({ label: 'water no bodies', size: 8 * 80, usage: GPUBufferUsage.STORAGE });
     this.emptyPoses = device.createBuffer({ label: 'water no poses', size: 8 * 80, usage: GPUBufferUsage.STORAGE });
     this.diffuse = device.createBuffer({ label: 'water diffuse particles', size: DIFFUSE_CAPACITY * 32, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
@@ -231,6 +236,13 @@ export class WaterRenderer {
     data.set(drawTap ? this.tap!.model : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], tapAt);
     data.set([drawTap ? 1 : 0, 0, 0, particles.strideBytes / 16], tapAt + 16);
     data.set(this.environment.sh, tapAt + 20);
+    if (fields.length && jets.length) {
+      const key = JSON.stringify([jets, gravity, fields, this.fieldWorld ?? tank, tank]);
+      if (key !== this.jetPathKey) {
+        this.device.queue.writeBuffer(this.jetPaths, 0, integrateJetPaths(jets, gravity, fields, this.fieldWorld ?? tank, tank));
+        this.jetPathKey = key;
+      }
+    }
     this.device.queue.writeBuffer(this.frame, 0, data);
   }
 
@@ -295,20 +307,20 @@ export class WaterRenderer {
       [6, this.environment.texture.createView()], [7, this.table.texture.createView()], [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
       [9, this.shapes.distance.createView()], [10, this.shapes.material.createView()], [11, this.clampSampler],
       [16, { buffer: bodies?.poses ?? this.emptyPoses }], [17, this.dye?.view ?? this.noDye.createView()],
-      [20, tapTargets.colour.createView()], [21, tapTargets.depth.createView()], [22, this.materials?.view ?? this.noDye.createView()]]));
+      [20, tapTargets.colour.createView()], [21, tapTargets.depth.createView()], [22, this.materials?.view ?? this.noDye.createView()], [25, { buffer: this.jetPaths }]]));
     pass.draw(3); pass.end();
     const sprites = encoder.beginRenderPass({ label: 'water splashes', colorAttachments: [{ view: hdr, loadOp: 'load', storeOp: 'store' }] });
     sprites.setIndexBuffer(this.spriteIndices, 'uint16');
     const droplets = this.pipelines.droplets;
     sprites.setPipeline(droplets);
     sprites.setBindGroup(0, group(droplets, [[0, { buffer: this.frame }], [1, { buffer: particles.buffer }], [4, volume.texture.createView()], [5, this.sampler],
-      [6, this.environment.texture.createView()], [11, this.clampSampler], [14, depth.createView()]]));
+      [6, this.environment.texture.createView()], [11, this.clampSampler], [14, depth.createView()], [25, { buffer: this.jetPaths }]]));
     sprites.drawIndexed(6, particles.count);
     if (this.splashes) {
       const diffuse = this.pipelines.diffuse;
       sprites.setPipeline(diffuse);
       sprites.setBindGroup(0, group(diffuse, [[0, { buffer: this.frame }], [5, this.sampler], [6, this.environment.texture.createView()],
-        [14, depth.createView()], [15, { buffer: this.diffuse }]]));
+        [14, depth.createView()], [15, { buffer: this.diffuse }], [25, { buffer: this.jetPaths }]]));
       sprites.drawIndexed(6, DIFFUSE_CAPACITY);
     }
     sprites.end();
@@ -414,7 +426,7 @@ export class WaterRenderer {
     this.targets?.hdr.destroy(); this.targets?.levels.forEach(level => level.destroy()); this.targets?.uniforms.forEach(buffer => buffer.destroy()); this.targets = null;
     this.tapTargets?.colour.destroy(); this.tapTargets?.depth.destroy(); this.tapTargets?.zBuffer.destroy(); this.tapTargets = null; this.tapMesh.vertices.destroy();
     this.taaState?.history.forEach(texture => texture.destroy()); this.taaState?.uniform.destroy(); this.taaState = null;
-    this.frame.destroy(); this.emptyBodies.destroy(); this.emptyPoses.destroy(); this.noDye.destroy(); this.pops.destroy(); this.popCount.destroy(); this.popStaging.destroy(); this.environment.texture.destroy(); this.table.texture.destroy();
+    this.frame.destroy(); this.jetPaths.destroy(); this.emptyBodies.destroy(); this.emptyPoses.destroy(); this.noDye.destroy(); this.pops.destroy(); this.popCount.destroy(); this.popStaging.destroy(); this.environment.texture.destroy(); this.table.texture.destroy();
     this.shapes.distance.destroy(); this.shapes.material.destroy();
     this.diffuse.destroy(); this.diffuseCursor.destroy(); this.spriteIndices.destroy(); this.sceneDepth?.destroy();
   }
