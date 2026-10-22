@@ -5,6 +5,7 @@ import { ApicSim3d, QUANTUM_SECONDS } from '../liquid/apic/ApicSim3d';
 import type { ApicTier } from '../liquid/apic/layout';
 import { starsFor } from '../play/challenges';
 import { FULL_QUALITY_EXPERIENCES } from '../play/quality';
+import { balancedMoonGravity } from '../content/scenes/flowScenes';
 import type { SceneDoc4 } from '../scene-v2/types';
 import { advance, take } from './timeCheck';
 
@@ -13,6 +14,10 @@ import { advance, take } from './timeCheck';
  * Body densities match the sourced pine/granite in content/solids.json; gesture dimensions are authored choices.
  */
 export const CHALLENGE_PROTOCOLS: Readonly<Record<string, { ticks: number; action: string }>> = {
+  marees: { ticks: 2400, action: 'move moon at ticks 241,481,721,961,1201 to [0,.46,0], [0,.40,0], [.12,.40,0], [-.12,.40,0], [0,.40,0]; balance its uniform acceleration each time' },
+  'feuilles-the': { ticks: 2400, action: 'spin 6rad/s; stop at tick 1201; 3 inward/upward kicks at ticks 1321,1441,1561, r=.14m, horizontal 1 and vertical 1.2m/s' },
+  'courant-densite': { ticks: 2400, action: 'tilt gravity [3,-9.81,0] at tick 241, [6,-9.81,0] at tick 481' },
+  'rupture-barrage': { ticks: 2400, action: 'at ticks 25,49,73 push water from [.12,.08,0], r=.30m, delta-v=[1.5,3,0]' },
   calme: { ticks: 960, action: 'P13 kick, then 3 upward kicks r=.13m, delta-v=1.4m/s at ticks 121,181,241' },
   vagues: { ticks: 960, action: 'P13 kick, then 3 kicks r=.18m, delta-v=[1.5,.5,0] at ticks 121,241,361' },
   'lacher-balle': { ticks: 1080, action: 'settle 2s; grab ball, 3 plunges .32→.06→.32m over 4s; release' },
@@ -31,6 +36,10 @@ export const CHALLENGE_PROTOCOLS: Readonly<Record<string, { ticks: number; actio
   satellite: { ticks: 2400, action: 'move attractor y=.20 at tick 241, y=.27 at tick 481' },
 };
 export const MINIMAL_ACTIONS: Readonly<Record<string, string>> = {
+  marees: 'at tick 241 move moon once to [0,.52,0], with its matching uniform acceleration balance',
+  'feuilles-the': 'stop the authored 4rad/s rotation at tick 1201',
+  'courant-densite': 'tilt gravity once to [.5,-9.81,0] at tick 241',
+  'rupture-barrage': 'at tick 241 one kick at [.16,.06,0], r=.10m, delta-v=[.5,.5,0]',
   calme: 'one upward P13 kick [0,.15,0], r=.1m, delta-v=1m/s',
   vagues: 'one horizontal P13 kick [-.15,.12,0], r=.18m, delta-v=1m/s',
   'lacher-balle': 'lift ball once and release', 'bois-pierre': 'lift wood ball once and release', 'grand-splash': 'lift granite ball once and release',
@@ -74,6 +83,7 @@ export async function challengesCheck(device: GPUDevice, tier: ApicTier) {
         if (id === 'fontaines-croisees') redirectJets(sim, 1);
       }
       if (mode === 'full') {
+      if (id === 'feuilles-the') take(sim.setRotation(6));
       if (id === 'gravite-inversee') take(sim.setGravity([0, 9.81, 0]));
       if (id === 'gravite-lunaire') take(sim.setGravity([0, -1.62, 0]));
       if (id === 'calme' || id === 'gravite-lunaire') take(sim.impulse([0, 0.15, 0], 0.1, [0, id === 'calme' ? 1 : 0.8, 0]));
@@ -88,6 +98,26 @@ export async function challengesCheck(device: GPUDevice, tier: ApicTier) {
       if (id === 'tour-densite') emitter = take(sim.pour({ materialId: 'huile-tournesol', positionMetres: [0, 0.3, 0], rateLitresPerSecond: 0.2 }));
       }
       for (let tick = 1; tick <= protocol.ticks; tick++) {
+        if (id === 'marees' && mode === 'minimal' && tick === 241) {
+          take(sim.moveField('lune', [0,.52,0])); take(sim.setGravity(balancedMoonGravity([0,.52,0])));
+        }
+        if (id === 'marees' && mode === 'full') {
+          const positions = { 241: [0,.46,0], 481: [0,.40,0], 721: [.12,.40,0], 961: [-.12,.40,0], 1201: [0,.40,0] } as const;
+          const position = positions[tick as keyof typeof positions];
+          if (position) { take(sim.moveField('lune', position)); take(sim.setGravity(balancedMoonGravity(position))); }
+        }
+        if (id === 'feuilles-the' && ['minimal','full'].includes(mode) && tick === 1201) take(sim.setRotation(0));
+        if (id === 'feuilles-the' && mode === 'full') {
+          if (tick === 1321) take(sim.impulse([.08,.05,0], .14, [-1,1.2,0]));
+          if (tick === 1441) take(sim.impulse([-.08,.05,0], .14, [1,1.2,0]));
+          if (tick === 1561) take(sim.impulse([0,.05,.08], .14, [0,1.2,-1]));
+        }
+        if (id === 'courant-densite' && mode === 'minimal' && tick === 241) take(sim.setGravity([.5,-9.81,0]));
+        if (id === 'courant-densite' && mode === 'full' && [241,481].includes(tick)) take(sim.setGravity([tick === 241 ? 3 : 6,-9.81,0]));
+        if (id === 'rupture-barrage' && mode === 'minimal' && tick === 241) take(sim.impulse([.16,.06,0], .1, [.5,.5,0]));
+        if (id === 'rupture-barrage' && mode === 'full' && [25,49,73].includes(tick)) {
+          take(sim.impulse([.12,.08,0], .3, [1.5,3,0]));
+        }
         if (mode === 'full') {
           if (['calme', 'gravite-lunaire'].includes(id) && [121, 181, 241].includes(tick)) take(sim.impulse([0, 0.15, 0], 0.13, [0, 1.4, 0]));
           if (id === 'vagues' && [121, 241, 361].includes(tick)) take(sim.impulse([-0.15, 0.12, 0], 0.18, [1.5, 0.5, 0]));
@@ -144,11 +174,17 @@ function redirectJets(sim: ApicSim3d, count: number) {
   for (const jet of jets) take(sim.pour({ materialId: 'eau', positionMetres: [jet.positionMetres[0], 0.13, jet.positionMetres[2]],
     rateLitresPerSecond: 0.05, velocityMPerSecond: jet.velocityMPerSecond }));
 }
-/** Counterfactual rest: same geometry, bodies and uniform gravity; no initial velocity or automatic drive.
+/** Counterfactual rest: same geometry, bodies and physical uniform gravity; no initial velocity or automatic drive.
+ * The moon's accelerating-frame compensation is removed with the moon, rather than retained as a fictitious fall.
  * `natural` always uses the unmodified scene, including its orbit, falling bodies, fields, jets and machines.
  */
 export function restingScene(scene: SceneDoc4): SceneDoc4 {
-  return { ...scene, gravityFields: [], tankMotion: { shake: null, rotationRadiansPerSecond: 0 }, waveMaker: undefined,
+  return { ...scene, gravityFields: [], tankMotion: { shake: null, rotationRadiansPerSecond: 0 },
+    // In Tides the uniform term is the moon's accelerating-frame compensation, not terrestrial gravity.
+    // Removing the moon must remove that automatic term too; otherwise the counterfactual sphere falls and bounces.
+    gravityMPerSecond2: scene.id === 'marees' ? [0,0,0] : scene.gravityMPerSecond2,
+    // An immobile piston is a boundary condition, not an automatic drive; preserve its slip path at rest.
+    waveMaker: scene.waveMaker?.amplitudeMetres === 0 ? scene.waveMaker : undefined,
     emitters: [], bodies: scene.bodies.map(body => ({ ...body, velocityMPerSecond: [0, 0, 0], angularVelocityRadPerSecond: [0, 0, 0] })),
     initialFluidRegions: scene.initialFluidRegions?.map(region => ({ ...region, velocityMPerSecond: [0, 0, 0] })) };
 }

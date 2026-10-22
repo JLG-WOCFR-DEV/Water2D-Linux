@@ -10,11 +10,15 @@ import type { LiquidTier } from '../liquid/tier';
  *   (height +19.7 %), Newton's bucket at 2 rad/s (5.8 % > 5 %).
  * - Challenges whose three stars were not reached at 32 k: vagues, gravité lunaire, tour de densité, Eurêka,
  *   vague solitaire, résonance.
+ * - P17 density current speed: -23.50% at 32 k, outside the published +/-20% about Fr=.5 (65 k: -17.76%).
+ * - P17 bottom ink: radius reduction only 6.69% at 32 k, below the published 10% (65 k: 15.87%).
  */
 export const FULL_QUALITY_EXPERIENCES: ReadonlySet<string> = new Set([
   'lacher-balle', 'bois-pierre', 'canard',
   'doigts-rayleigh', 'vinaigrette', 'goutte-apesanteur', 'resonance-bac', 'seau-newton',
   'vagues', 'gravite-lunaire', 'tour-densite', 'eureka', 'vague-solitaire',
+  'courant-densite',
+  'feuilles-the',
 ]);
 /** The lowest tier an experience may run at; null for any. */
 export const minimumTierFor = (experienceId: string): LiquidTier | null => FULL_QUALITY_EXPERIENCES.has(experienceId) ? 'default' : null;

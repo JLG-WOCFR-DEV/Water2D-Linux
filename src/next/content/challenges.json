@@ -649,6 +649,150 @@
         0.75,
         1.4
       ]
+    },
+    {
+      "id": "barrage-rive",
+      "scene": "rupture-barrage",
+      "title": {
+        "fr": "Au-delà du barrage",
+        "en": "Beyond the dam"
+      },
+      "brief": {
+        "fr": "Pousse 900 mL au-dessus de 18 cm près de la rive droite.",
+        "en": "Push 900 mL above 18 cm near the right shore."
+      },
+      "objective": {
+        "kind": "volume-in-region",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              0.12,
+              0.18,
+              -0.05
+            ],
+            "max": [
+              0.3,
+              0.36,
+              0.05
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.36,
+        0.6,
+        0.9
+      ]
+    },
+    {
+      "id": "courant-autre-rive",
+      "scene": "courant-densite",
+      "title": {
+        "fr": "Le sel à l’autre bout",
+        "en": "Salt at the far end"
+      },
+      "brief": {
+        "fr": "Conduis 2 L d’eau salée dans les seize derniers centimètres du canal.",
+        "en": "Guide 2 L of salt water into the last sixteen centimetres of the channel."
+      },
+      "objective": {
+        "kind": "volume-in-region",
+        "parameters": {
+          "materialId": "eau-salee",
+          "regionMetres": {
+            "min": [
+              0.24,
+              0,
+              -0.04
+            ],
+            "max": [
+              0.4,
+              0.2,
+              0.04
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        1.4,
+        1.7,
+        2
+      ]
+    },
+    {
+      "id": "the-au-centre",
+      "scene": "feuilles-the",
+      "title": {
+        "fr": "Le retour au centre",
+        "en": "Return to the centre"
+      },
+      "brief": {
+        "fr": "Tourne, arrête puis pousse vers le centre : 350 mL au-dessus de 10 cm.",
+        "en": "Spin, stop, then push towards the centre: 350 mL above 10 cm."
+      },
+      "objective": {
+        "kind": "volume-in-region",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              -0.05,
+              0.1,
+              -0.05
+            ],
+            "max": [
+              0.05,
+              0.2,
+              0.05
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.1,
+        0.22,
+        0.35
+      ]
+    },
+    {
+      "id": "maree-haute",
+      "scene": "marees",
+      "title": {
+        "fr": "La haute mer",
+        "en": "High tide"
+      },
+      "brief": {
+        "fr": "Déplace la lune pour faire monter l’eau de son côté jusqu’à 34 cm.",
+        "en": "Move the moon to raise water on its side to 34 cm."
+      },
+      "objective": {
+        "kind": "max-height",
+        "parameters": {
+          "materialId": null,
+          "regionMetres": {
+            "min": [
+              -0.12,
+              0.3,
+              -0.12
+            ],
+            "max": [
+              0.12,
+              0.5,
+              0.12
+            ]
+          }
+        }
+      },
+      "comparison": "at-least",
+      "stars": [
+        0.325,
+        0.3325,
+        0.34
+      ]
     }
   ]
 }

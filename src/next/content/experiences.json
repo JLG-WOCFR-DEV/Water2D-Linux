@@ -978,6 +978,170 @@
           }
         ]
       }
+    },
+    {
+      "id": "rupture-barrage",
+      "tranche": "T6",
+      "title": {
+        "fr": "Rupture de barrage",
+        "en": "Dam break"
+      },
+      "summary": {
+        "fr": "Une colonne cède : suis le front, puis pousse l’eau jusqu’à la rive.",
+        "en": "A column collapses: follow the front, then drive water to the far shore."
+      },
+      "scene": "rupture-barrage",
+      "tools": [
+        "stir",
+        "orbit",
+        "time"
+      ],
+      "requires": [
+        "waves",
+        "rewind",
+        "objectives"
+      ],
+      "science": {
+        "text": {
+          "fr": "Une colonne initialement immobile s’effondre sous son poids. Le front se compare en Z = x/a et T = t √(2g/a) à Martin et Moyce (1952). Ici la hauteur initiale vaut 2a ; les films minces et la rupture du diaphragme ne sont pas résolus. Sources consultées le 23 octobre 2026.",
+          "en": "A resting column collapses under gravity. Compare the front with Martin and Moyce (1952) using Z = x/a and T = t √(2g/a). The initial height here is 2a; thin films and diaphragm rupture are unresolved. Sources accessed 23 October 2026."
+        },
+        "sources": [
+          {
+            "title": "Part IV. An experimental study of the collapse of liquid columns on a rigid horizontal plane",
+            "publisher": "The Royal Society, Phil. Trans. R. Soc. A 244, 312–324",
+            "year": 1952,
+            "url": "https://doi.org/10.1098/rsta.1952.0006"
+          }
+        ]
+      }
+    },
+    {
+      "id": "courant-densite",
+      "tranche": "T6",
+      "title": {
+        "fr": "Courant de densité",
+        "en": "Density current"
+      },
+      "summary": {
+        "fr": "L’eau salée plonge sous l’eau douce : accompagne son courant de fond.",
+        "en": "Salt water sinks below fresh water: follow its bottom current."
+      },
+      "scene": "courant-densite",
+      "tools": [
+        "stir",
+        "gravity",
+        "matter",
+        "orbit",
+        "time"
+      ],
+      "requires": [
+        "salinity",
+        "dye",
+        "gravity-vector",
+        "rewind",
+        "objectives",
+        "wave-maker"
+      ],
+      "science": {
+        "text": {
+          "fr": "À même hauteur, l’eau salée est plus dense que l’eau douce. Au retrait de la séparation initiale, elle avance au fond tandis que l’eau douce revient en haut. Pour cet échange de pleine profondeur H, U ≈ 0,5 √(g′H), où g′ = g Δρ/ρ. Le modèle de Boussinesq P6 garde une inertie de référence constante. Sources consultées le 23 octobre 2026.",
+          "en": "Salt water is denser than fresh water at the same depth. Once the initial separation is released, it advances along the bottom while fresh water returns above. For full-depth exchange of depth H, U ≈ 0.5 √(g′H), with g′ = g Δρ/ρ. The P6 Boussinesq model keeps reference inertia constant. Sources accessed 23 October 2026."
+        },
+        "sources": [
+          {
+            "title": "Gravity currents and related phenomena",
+            "publisher": "Cambridge University Press, Journal of Fluid Mechanics 31, 209–248",
+            "year": 1968,
+            "url": "https://doi.org/10.1017/S0022112068000133"
+          },
+          {
+            "title": "Gravity currents produced by lock exchange",
+            "publisher": "Cambridge University Press, Journal of Fluid Mechanics 521, 1–34",
+            "year": 2004,
+            "url": "https://doi.org/10.1017/S002211200400165X"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feuilles-the",
+      "tranche": "T6",
+      "title": {
+        "fr": "Feuilles de thé",
+        "en": "Tea leaves"
+      },
+      "summary": {
+        "fr": "Arrête le bac tournant : l’encre du fond revient vers le centre.",
+        "en": "Stop the spinning tank: bottom ink returns toward the centre."
+      },
+      "scene": "feuilles-the",
+      "tools": [
+        "spin",
+        "matter",
+        "stir",
+        "orbit",
+        "time"
+      ],
+      "requires": [
+        "rotation",
+        "dye",
+        "rewind",
+        "objectives"
+      ],
+      "science": {
+        "text": {
+          "fr": "Einstein décrit le rassemblement des feuilles de thé au centre par un écoulement secondaire : le fond ralentit la rotation. À cette maille, l’expérience suit de l’encre au fond, sans prétendre résoudre des feuilles ou des galets. Le moteur P4 représente la couche de paroi par une fermeture numérique sur deux cellules ; ce n’est pas une couche d’Ekman moléculaire résolue. Compare avant et après l’arrêt. Sources consultées le 23 octobre 2026.",
+          "en": "Einstein explains tea leaves gathering at the centre through secondary circulation: the bottom slows the rotation. At this grid scale the experiment follows bottom ink, without claiming to resolve leaves or pebbles. The P4 engine uses a numerical wall closure over two cells, rather than a resolved molecular Ekman layer. Compare before and after stopping. Sources accessed 23 October 2026."
+        },
+        "sources": [
+          {
+            "title": "Die Ursache der Mäanderbildung der Flußläufe und des sogenannten Baerschen Gesetzes",
+            "publisher": "Springer, Die Naturwissenschaften 14, 223–224",
+            "year": 1926,
+            "url": "https://doi.org/10.1007/BF01510300"
+          }
+        ]
+      }
+    },
+    {
+      "id": "marees",
+      "tranche": "T6",
+      "title": {
+        "fr": "Marées",
+        "en": "Tides"
+      },
+      "summary": {
+        "fr": "Déplace la lune : deux renflements étirent une planète d’eau.",
+        "en": "Move the moon: two bulges stretch a water planet."
+      },
+      "scene": "marees",
+      "tools": [
+        "forces",
+        "gravity",
+        "orbit",
+        "time"
+      ],
+      "requires": [
+        "gravity-fields",
+        "gravity-vector",
+        "rewind",
+        "objectives"
+      ],
+      "science": {
+        "text": {
+          "fr": "La différence d’attraction entre les côtés proche et lointain produit deux renflements. Ici deux champs prescrits S6, adoucis et de portée finie, remplacent la gravité newtonienne. Une accélération uniforme compense celle de la lune au centre de la planète. Le banc compare l’ellipticité à l’ordre de grandeur déduit du gradient de ce champ, sans prétendre reproduire les marées terrestres. Sources consultées le 23 octobre 2026.",
+          "en": "The difference in attraction between the near and far sides produces two bulges. Here two prescribed S6 fields, softened and finite in range, replace Newtonian gravity. Uniform acceleration balances the moon’s acceleration at the planet’s centre. The benchmark compares ellipticity with the scale derived from this field’s gradient, without claiming to reproduce Earth’s tides. Sources accessed 23 October 2026."
+        },
+        "sources": [
+          {
+            "title": "Parker, Tidal analysis and prediction, §2.1.2, pp.24–26 (two bulges)",
+            "publisher": "NOAA, Special Publication NOS CO-OPS 3",
+            "year": 2007,
+            "url": "https://repository.library.noaa.gov/view/noaa/50576"
+          }
+        ]
+      }
     }
   ]
 }
