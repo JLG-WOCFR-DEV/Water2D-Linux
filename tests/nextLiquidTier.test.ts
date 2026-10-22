@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { TIERS, DEFAULT_TIER } from '../src/next/liquid/apic/layout';
-import { chooseTier, TIER_STORAGE_THRESHOLD_BYTES, type TierAdapterInfo, type TierLimits } from '../src/next/liquid/tier';
+import { chooseTier, readTierPreference, saveTierPreference, TIER_STORAGE_KEY, TIER_STORAGE_THRESHOLD_BYTES, type TierAdapterInfo, type TierLimits } from '../src/next/liquid/tier';
 
 const nativeFake: TierAdapterInfo = Object.freeze({ isFallbackAdapter: false });
 const fallbackFake: TierAdapterInfo = Object.freeze({ isFallbackAdapter: true });
@@ -15,6 +15,22 @@ it('publishes three particle budgets with the same integration, pressure and tra
     expect(Object.isFrozen(tier)).toBe(true);
   }
   expect(TIERS.default).toEqual(DEFAULT_TIER);
+});
+it('loads only an accepted preference, with the valid query always taking priority', () => {
+  const values = new Map<string, string>();
+  const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
+  expect(readTierPreference(storage)).toBeNull();
+  expect(saveTierPreference('low', storage)).toBe(true);
+  expect(values.get(TIER_STORAGE_KEY)).toBe('low');
+  expect(chooseTier(nativeFake, largeFake, null, readTierPreference(storage))).toBe('low');
+  expect(chooseTier(nativeFake, largeFake, 'high', readTierPreference(storage))).toBe('high');
+  expect(chooseTier(nativeFake, largeFake, 'invalid', readTierPreference(storage))).toBe('low');
+  values.set(TIER_STORAGE_KEY, 'invalid'); expect(readTierPreference(storage)).toBeNull();
+  expect(chooseTier(nativeFake, largeFake, null, readTierPreference(storage))).toBe('default');
+});
+it('continues without persistence when the browser denies storage', () => {
+  expect(readTierPreference({ getItem() { throw new Error('SecurityError'); } })).toBeNull();
+  expect(saveTierPreference('low', { setItem() { throw new Error('QuotaExceededError'); } })).toBe(false);
 });
 it('uses fallback status and the exact 128 MiB boundary, never vendor names or timings', () => {
   expect(chooseTier(nativeFake, smallFake)).toBe('low');

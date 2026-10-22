@@ -2,6 +2,12 @@ import { finiteVec, refusal, success, type Result, type Vec2, type Vec3 } from '
 import type { SimCommand } from '../contracts/simulation';
 import type { ToolPointerEvent } from '../contracts/tools';
 import type { GridField, GridView, ObjectiveReading, ObjectiveSpec } from './objectives/model';
+import type { LiquidPace } from './pace';
+import type { LiquidFaultCode } from './gpu';
+export type { LiquidPace } from './pace';
+export type { LiquidFaultCode } from './gpu';
+export type { LiquidTier } from './tier';
+export { saveTierPreference, TIER_STORAGE_KEY } from './tier';
 export { checkObjective, GRID_FIELDS, isGridField } from './objectives/model';
 export type { GridField, GridPayload, GridView, ObjectiveKind, ObjectiveReading, ObjectiveSpec } from './objectives/model';
 
@@ -66,6 +72,9 @@ export interface LiquidStatus {
   /** Density of the liquid at rest, used by the UI to predict float/sink. */
   readonly liquidDensityKgPerM3: number;
   readonly error?: string;
+  readonly errorCode?: LiquidFaultCode;
+  /** Available after loading; choosing the suggested tier is an explicit UI action that recreates the runtime. */
+  readonly pace?: LiquidPace;
 }
 
 export interface TimeControl {

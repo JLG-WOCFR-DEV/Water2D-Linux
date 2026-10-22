@@ -3,10 +3,26 @@ export type LiquidTier = 'low' | 'default' | 'high';
 export interface TierAdapterInfo { readonly isFallbackAdapter: boolean }
 export interface TierLimits { readonly maxStorageBufferBindingSize: number }
 export const TIER_STORAGE_THRESHOLD_BYTES = 128 * 1024 * 1024;
+export const TIER_STORAGE_KEY = 'water2d.tier';
+export function isLiquidTier(value: unknown): value is LiquidTier { return value === 'low' || value === 'default' || value === 'high'; }
 
-/** Invalid URL values use automatic selection; a valid explicit choice always wins. */
-export function chooseTier(adapterInfo: TierAdapterInfo, limits: TierLimits, override?: string | null): LiquidTier {
-  if (override === 'low' || override === 'default' || override === 'high') return override;
+/** Storage is optional (private browsing, blocked storage, server-side tests). Never write a suggestion automatically. */
+export function readTierPreference(storage?: Pick<Storage, 'getItem'>): LiquidTier | null {
+  try {
+    const value = (storage ?? localStorage).getItem(TIER_STORAGE_KEY);
+    return isLiquidTier(value) ? value : null;
+  } catch { return null; }
+}
+/** Call only on explicit acceptance, before recreating the runtime. False means persistence was unavailable. */
+export function saveTierPreference(tier: LiquidTier, storage?: Pick<Storage, 'setItem'>): boolean {
+  if (!isLiquidTier(tier)) return false;
+  try { (storage ?? localStorage).setItem(TIER_STORAGE_KEY, tier); return true; } catch { return false; }
+}
+
+/** A valid URL choice wins; otherwise use the accepted preference, then hardware selection. */
+export function chooseTier(adapterInfo: TierAdapterInfo, limits: TierLimits, override?: string | null, preference?: string | null): LiquidTier {
+  if (isLiquidTier(override)) return override;
+  if (isLiquidTier(preference)) return preference;
   return adapterInfo.isFallbackAdapter || !Number.isFinite(limits.maxStorageBufferBindingSize)
     || limits.maxStorageBufferBindingSize < TIER_STORAGE_THRESHOLD_BYTES ? 'low' : 'default';
 }
