@@ -753,7 +753,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
           h(Icon, { name: 'restart' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.restart))))),
 
     forces.overlays,
-    challenges.length > 0 && challengeOpen && h(ChallengeCard, { runtime, status, challenges, onClose: () => setChallengeOpen(false) }),
+    // One message at a time on the very first launch: the challenge card waits for the end of the tour.
+    challenges.length > 0 && challengeOpen && !tourActive && h(ChallengeCard, { runtime, status, challenges, onClose: () => setChallengeOpen(false) }),
     drag && h('div', { class: 'liquid-drag-ghost', 'aria-hidden': true, style: `transform: translate(${drag.x}px, ${drag.y}px)` },
       h('span', { class: `liquid-tray-swatch liquid-tray-${drag.object === 'nozzle' ? 'nozzle' : drag.object.id}` })),
     runtime && h(Dialog, { open: mobile && selectedId !== null, onClose: () => selectBody(null), title: selectedName ?? text(inspectorCopy.title), sheet: true,
