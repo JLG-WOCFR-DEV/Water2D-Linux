@@ -1,0 +1,947 @@
+{
+  "date": "2026-10-22",
+  "device": "Apple M4 / Metal",
+  "version": "V5 jet / V6 oil",
+  "scope": "render + presentation reads in runtime; APIC unchanged",
+  "imageProtocol": {
+    "ticks": 240,
+    "size": [
+      1280,
+      800
+    ],
+    "taa": false,
+    "ditherFixed": true,
+    "sharedPhysicalAndDiffuseState": true
+  },
+  "controls": [
+    {
+      "route": "calme",
+      "before": "deb49d046e194a03bb3914781dfd9da8a0d4d9b720361ab60fd349de5c0d24fc",
+      "after": "deb49d046e194a03bb3914781dfd9da8a0d4d9b720361ab60fd349de5c0d24fc",
+      "comparison": {
+        "maxChannelDifference": 0,
+        "differingChannels": 0,
+        "channels": 4096000
+      },
+      "errors": [],
+      "gpuErrors": []
+    },
+    {
+      "route": "vagues",
+      "before": "b9902e58387f32fd9696443e333507782382b2f9a60285e7e2def3a826a54325",
+      "after": "b9902e58387f32fd9696443e333507782382b2f9a60285e7e2def3a826a54325",
+      "comparison": {
+        "maxChannelDifference": 0,
+        "differingChannels": 0,
+        "channels": 4096000
+      },
+      "errors": [],
+      "gpuErrors": []
+    },
+    {
+      "route": "canard",
+      "before": "548db04b49cd23b2238f415e39426905b0c03dae7caa8866b1eaa584b36afe27",
+      "after": "548db04b49cd23b2238f415e39426905b0c03dae7caa8866b1eaa584b36afe27",
+      "comparison": {
+        "maxChannelDifference": 0,
+        "differingChannels": 0,
+        "channels": 4096000
+      },
+      "errors": [],
+      "gpuErrors": []
+    },
+    {
+      "route": "fontaine-colladon",
+      "before": "42bf60fd3dc8764bead790fac8d39e0762898223dd175f37040fb40951e54dd7",
+      "after": "42bf60fd3dc8764bead790fac8d39e0762898223dd175f37040fb40951e54dd7",
+      "comparison": {
+        "maxChannelDifference": 0,
+        "differingChannels": 0,
+        "channels": 4096000
+      },
+      "errors": [],
+      "gpuErrors": []
+    },
+    {
+      "route": "miel",
+      "before": "d58b987d301840162e8c944e065edc350c80a0cd5aa53df2141195c0b0b16036",
+      "after": "d58b987d301840162e8c944e065edc350c80a0cd5aa53df2141195c0b0b16036",
+      "comparison": {
+        "maxChannelDifference": 0,
+        "differingChannels": 0,
+        "channels": 4096000
+      },
+      "errors": [],
+      "gpuErrors": []
+    }
+  ],
+  "captures": {
+    "faraday-apres.png": "d60debe894e4e727fb716f293f70506ee351b58d7417b73d12aab3b1100370cd",
+    "faraday-avant.png": "d60debe894e4e727fb716f293f70506ee351b58d7417b73d12aab3b1100370cd",
+    "faraday-candidat-rejete.png": "eab8545f34f9ff310a637db65309bf5230119bb5d3a37854a10979476d536fce",
+    "faraday-sonde-hors-cuve.png": "0084dfb7f05ba877c1c5e89a69d00102d3aa3a26e21e8083f6cb23abdeedc167",
+    "gravite-atelier-apres.png": "14d888a73ff40b9325706bd23649932ee8535302ab19aa499eb95221a8d3a726",
+    "gravite-atelier-avant.png": "706993f53e51bd553be7e5fb9457105328be7afa6aadef73b7919ec807e679cd",
+    "gravite-planete-apres.png": "608a9f06fa45bf5e31aff7f86fc7a14a64957a01f5a3a92ff58eb6764f1f4aee",
+    "gravite-planete-avant.png": "bbdfd7394406b9889581ee5cace2517a72f9d5fee440a0dcbc4c72ef0ced5dd7",
+    "gravite-satellite-apres.png": "27d84535270145452c19f03c1170cf00c8ab2322686e57626761f8bab36132f3",
+    "gravite-satellite-avant.png": "6e6c264c55815547b9c255d65b977e79006c3fac3d53c7065fd97f31bcd90407",
+    "huile-tour-apres.png": "2c066485b09f6f4bc8077375e06aa2162740959c6d6e41740c9d491700e3887c",
+    "huile-tour-avant.png": "0c08d5e1a9013521f98a19686493e0fb8b16966844ed3e47ec65e42a32064d4c",
+    "huile-vinaigrette-apres.png": "b225bd9cd1d32fb5c323f924e7baceac0323d90d064ca14add94ed46640c9990",
+    "huile-vinaigrette-avant.png": "ee7770965fcb960121de11bea8d2347638b72da1816c284fc99a51d99878ccd3",
+    "jet-apres.png": "9b15d8dc0f4a625050256be0a1595ab181646b7db437c451f05ffdc1d4d06686",
+    "jet-avant.png": "92f8da506ad88c58139f51af9f31403d337901c59c16dd61537366ec4c9de55f"
+  },
+  "sources": {
+    "src/next/render/core/water.wgsl": "ff620ea5b45d3836e7d9aec50ada9135aabd8eb5ca6fe4506362970fdb51f2c5",
+    "src/next/render/core/WaterRenderer.ts": "2b516138a169a6e344c75dea912c5cd7a46e2300498e1250c15e454e7f75d1ae",
+    "src/next/render/core/jetPaths.ts": "5f6de576537175b5a2729efbcaec651e4cf777f10bbb27237513ea8582194cb1",
+    "src/next/liquid/runtime.ts": "f3643e70c0bd7491b478319ac450c6a7e9bec7d16416617d9f493f260786c5a6"
+  },
+  "verify": {
+    "version": "V6",
+    "job": "tmp_c8c20247",
+    "exitCode": 0,
+    "tests": 708,
+    "files": 84,
+    "lint": true,
+    "typecheck": true,
+    "build": true
+  },
+  "smoke": {
+    "schemaVersion": 1,
+    "startedAt": "2026-10-22T19:28:09.135Z",
+    "base": "http://127.0.0.1:4198",
+    "seconds": 8,
+    "commit": "6f189e6cb42f7a334c456904aec7c891840e386d",
+    "worktree": "/Volumes/Dev/Code/Water2D-wt/p16-render",
+    "trackedChanges": "M ROADMAP.md\n M docs/refonte-2026-10/journal/P16.md\n M docs/refonte-2026-10/journal/P16/huile-tour-apres.png\n M docs/refonte-2026-10/journal/P16/huile-vinaigrette-apres.png\n M docs/refonte-2026-10/journal/P16/jet-apres.png\n M docs/refonte-2026-10/journal/P16/jet-avant.png\n M src/next/render/core/jetPaths.ts\n M src/next/render/core/water.wgsl",
+    "routes": [
+      {
+        "route": "calme",
+        "ready": true,
+        "readyAtEnd": true,
+        "capture": "/Volumes/Dev/Code/Water2D-wt/p16-render/output/p16a/smoke-v6/calme.png",
+        "visibilityStart": "visible",
+        "visibilityEnd": "visible",
+        "hiddenDuringRun": false,
+        "deviceCount": 1,
+        "pageErrors": [],
+        "consoleErrors": [],
+        "gpuErrors": [],
+        "url": "http://127.0.0.1:4198/#/play/calme",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        }
+      },
+      {
+        "route": "planete-eau",
+        "ready": true,
+        "readyAtEnd": true,
+        "capture": "/Volumes/Dev/Code/Water2D-wt/p16-render/output/p16a/smoke-v6/planete-eau.png",
+        "visibilityStart": "visible",
+        "visibilityEnd": "visible",
+        "hiddenDuringRun": false,
+        "deviceCount": 1,
+        "pageErrors": [],
+        "consoleErrors": [],
+        "gpuErrors": [],
+        "url": "http://127.0.0.1:4198/#/play/planete-eau",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        }
+      },
+      {
+        "route": "satellite",
+        "ready": true,
+        "readyAtEnd": true,
+        "capture": "/Volumes/Dev/Code/Water2D-wt/p16-render/output/p16a/smoke-v6/satellite.png",
+        "visibilityStart": "visible",
+        "visibilityEnd": "visible",
+        "hiddenDuringRun": false,
+        "deviceCount": 1,
+        "pageErrors": [],
+        "consoleErrors": [],
+        "gpuErrors": [],
+        "url": "http://127.0.0.1:4198/#/play/satellite",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        }
+      },
+      {
+        "route": "fontaine-colladon",
+        "ready": true,
+        "readyAtEnd": true,
+        "capture": "/Volumes/Dev/Code/Water2D-wt/p16-render/output/p16a/smoke-v6/fontaine-colladon.png",
+        "visibilityStart": "visible",
+        "visibilityEnd": "visible",
+        "hiddenDuringRun": false,
+        "deviceCount": 1,
+        "pageErrors": [],
+        "consoleErrors": [],
+        "gpuErrors": [],
+        "url": "http://127.0.0.1:4198/#/play/fontaine-colladon",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        }
+      },
+      {
+        "route": "vinaigrette",
+        "ready": true,
+        "readyAtEnd": true,
+        "capture": "/Volumes/Dev/Code/Water2D-wt/p16-render/output/p16a/smoke-v6/vinaigrette.png",
+        "visibilityStart": "visible",
+        "visibilityEnd": "visible",
+        "hiddenDuringRun": false,
+        "deviceCount": 1,
+        "pageErrors": [],
+        "consoleErrors": [],
+        "gpuErrors": [],
+        "url": "http://127.0.0.1:4198/#/play/vinaigrette",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        }
+      },
+      {
+        "route": "tour-densite",
+        "ready": true,
+        "readyAtEnd": true,
+        "capture": "/Volumes/Dev/Code/Water2D-wt/p16-render/output/p16a/smoke-v6/tour-densite.png",
+        "visibilityStart": "visible",
+        "visibilityEnd": "visible",
+        "hiddenDuringRun": false,
+        "deviceCount": 1,
+        "pageErrors": [],
+        "consoleErrors": [],
+        "gpuErrors": [],
+        "url": "http://127.0.0.1:4198/#/play/tour-densite",
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        }
+      }
+    ],
+    "valid": true,
+    "browserVersion": "153.0.8010.12",
+    "finishedAt": "2026-10-22T19:29:12.087Z"
+  },
+  "oilV6IdenticalToV4": {
+    "base": "http://127.0.0.1:4198",
+    "sourceRoot": "",
+    "reference": null,
+    "pairCurrent": false,
+    "sameDrawControl": false,
+    "ticks": 240,
+    "taa": false,
+    "visualSeed": "frameIndex pinned to fixed four-quantum batches; capture dither phase pinned",
+    "captureDitherPhase": 61,
+    "authoredInputs": {
+      "vagues": {
+        "makeWave": 0.8
+      },
+      "resonance-bac": {
+        "amplitudeMetres": 0.002,
+        "frequencyHz": 1.74
+      }
+    },
+    "runs": [
+      {
+        "tier": "default",
+        "route": "vinaigrette",
+        "tick": 240,
+        "simSeconds": 2,
+        "physics": null,
+        "particles": 65524,
+        "gpuErrors": [],
+        "comparison": {
+          "maxChannelDifference": 0,
+          "differingChannels": 0,
+          "channels": 4096000
+        },
+        "referenceSha256": "b225bd9cd1d32fb5c323f924e7baceac0323d90d064ca14add94ed46640c9990",
+        "errors": [],
+        "file": "output/p16a/v6-oil-identical/vinaigrette-default-tick240.png",
+        "sha256": "b225bd9cd1d32fb5c323f924e7baceac0323d90d064ca14add94ed46640c9990"
+      },
+      {
+        "tier": "default",
+        "route": "tour-densite",
+        "tick": 240,
+        "simSeconds": 2,
+        "physics": null,
+        "particles": 65477,
+        "gpuErrors": [],
+        "comparison": {
+          "maxChannelDifference": 0,
+          "differingChannels": 0,
+          "channels": 4096000
+        },
+        "referenceSha256": "2c066485b09f6f4bc8077375e06aa2162740959c6d6e41740c9d491700e3887c",
+        "errors": [],
+        "file": "output/p16a/v6-oil-identical/tour-densite-default-tick240.png",
+        "sha256": "2c066485b09f6f4bc8077375e06aa2162740959c6d6e41740c9d491700e3887c"
+      }
+    ],
+    "browserVersion": "153.0.8010.12",
+    "valid": true
+  },
+  "rewindResultsIdentical": true,
+  "pace": {
+    "before": {
+      "base": "http://127.0.0.1:4198",
+      "route": "vagues",
+      "seconds": 10,
+      "browserVersion": "153.0.8010.12",
+      "results": [
+        {
+          "tier": "default",
+          "route": "vagues",
+          "wallSeconds": 10.008,
+          "simSeconds": 10,
+          "realTimeRatio": 0.9992006394884093,
+          "frames": 599,
+          "fps": 59.852118305355724,
+          "frameMsP50": 16.699999999999818,
+          "frameMsP95": 17.400000000001455,
+          "visibility": {
+            "start": "visible",
+            "hidden": false,
+            "end": "visible"
+          },
+          "capture": null,
+          "errors": []
+        }
+      ]
+    },
+    "afterFinalV6": {
+      "base": "http://127.0.0.1:4198",
+      "route": "vagues",
+      "seconds": 10,
+      "browserVersion": "153.0.8010.12",
+      "results": [
+        {
+          "tier": "default",
+          "route": "vagues",
+          "wallSeconds": 10.006,
+          "simSeconds": 10,
+          "realTimeRatio": 0.9994003597841296,
+          "frames": 599,
+          "fps": 59.864081551069354,
+          "frameMsP50": 16.69999999999891,
+          "frameMsP95": 18.399999999999636,
+          "visibility": {
+            "start": "visible",
+            "hidden": false,
+            "end": "visible"
+          },
+          "capture": null,
+          "errors": []
+        }
+      ]
+    },
+    "gpuBeforeFinal": [
+      0,
+      9,
+      0,
+      0,
+      0
+    ],
+    "limitation": "Product pace is capped at 60 Hz and does not waive the isolated oil rendering cost limit."
+  },
+  "costs": {
+    "cost-fields": {
+      "runs": [
+        {
+          "route": "vagues",
+          "tick": 240,
+          "particles": 66034,
+          "beforeMs": 7.924999999503295,
+          "afterMs": 7.833333333333333,
+          "percent": -1.156677175718701,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        },
+        {
+          "route": "planete-eau",
+          "tick": 240,
+          "particles": 65374,
+          "beforeMs": 7.974999999006589,
+          "afterMs": 8.033333333830038,
+          "percent": 0.7314524743663453,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        }
+      ],
+      "lastFiveGpuBeforePairs": {
+        "vagues": [],
+        "planete-eau": []
+      }
+    },
+    "cost-jets-v2": {
+      "runs": [
+        {
+          "route": "vagues",
+          "beforeGpuMs": 6.873738666666668,
+          "afterGpuMs": 7.117131250000001,
+          "gpuPercent": 3.5409053956856784,
+          "tick": 240,
+          "particles": 66034,
+          "beforeMs": 9.216666666169962,
+          "afterMs": 9.441666667660078,
+          "percent": 2.4412296727187144,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        },
+        {
+          "route": "atelier-centre-jet",
+          "beforeGpuMs": 5.982461166666666,
+          "afterGpuMs": 6.754782333333332,
+          "gpuPercent": 12.909756455585853,
+          "tick": 240,
+          "particles": 67247,
+          "beforeMs": 7.275000000993411,
+          "afterMs": 8.108333331843218,
+          "percent": 11.454753687092968,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        }
+      ],
+      "lastFiveGpuBeforePairs": {
+        "vagues": [
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            4
+          ],
+          [
+            0
+          ],
+          [
+            0
+          ]
+        ],
+        "atelier-centre-jet": [
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            4
+          ]
+        ]
+      }
+    },
+    "cost-jets-v3": {
+      "runs": [
+        {
+          "route": "vagues",
+          "beforeGpuMs": 6.928380333333334,
+          "afterGpuMs": 6.975744250000001,
+          "gpuPercent": 0.6836217757675955,
+          "tick": 240,
+          "particles": 66034,
+          "beforeMs": 8.416666666666666,
+          "afterMs": 8.583333333333334,
+          "percent": 1.9801980198020042,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        },
+        {
+          "route": "atelier-centre-jet",
+          "beforeGpuMs": 6.652100166666666,
+          "afterGpuMs": 7.386793666666667,
+          "gpuPercent": 11.044534531838712,
+          "tick": 240,
+          "particles": 67247,
+          "beforeMs": 8.066666667660078,
+          "afterMs": 9.058333332339922,
+          "percent": 12.293388403608096,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        }
+      ],
+      "lastFiveGpuBeforePairs": {
+        "vagues": [
+          [
+            0
+          ],
+          [
+            19
+          ],
+          [
+            8
+          ],
+          [
+            9
+          ],
+          [
+            13
+          ]
+        ],
+        "atelier-centre-jet": [
+          [
+            0
+          ],
+          [
+            12
+          ],
+          [
+            0
+          ],
+          [
+            7
+          ],
+          [
+            12
+          ]
+        ]
+      }
+    },
+    "cost-jets-v4": {
+      "runs": [
+        {
+          "route": "vagues",
+          "beforeGpuMs": 4.693786083333333,
+          "afterGpuMs": 4.852616916666666,
+          "gpuPercent": 3.3838532586158765,
+          "tick": 240,
+          "particles": 66034,
+          "beforeMs": 6.299999999503295,
+          "afterMs": 6.341666668653488,
+          "percent": 0.6613757008488541,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        },
+        {
+          "route": "atelier-centre-jet",
+          "beforeGpuMs": 4.407741916666666,
+          "afterGpuMs": 4.874071166666667,
+          "gpuPercent": 10.579776647918182,
+          "tick": 240,
+          "particles": 67247,
+          "beforeMs": 5.416666666666667,
+          "afterMs": 6.024999998509884,
+          "percent": 11.230769203259383,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        }
+      ],
+      "lastFiveGpuBeforePairs": {
+        "vagues": [
+          [
+            0
+          ],
+          [
+            18
+          ],
+          [
+            18
+          ],
+          [
+            11
+          ],
+          [
+            17
+          ]
+        ],
+        "atelier-centre-jet": [
+          [
+            0
+          ],
+          [
+            9
+          ],
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            0
+          ]
+        ]
+      }
+    },
+    "cost-jets-v5": {
+      "runs": [
+        {
+          "route": "vagues",
+          "beforeGpuMs": 6.598913416666669,
+          "afterGpuMs": 7.001045833333333,
+          "gpuPercent": 6.0939186692617,
+          "tick": 240,
+          "particles": 66034,
+          "beforeMs": 7.958333333333333,
+          "afterMs": 8.583333333333334,
+          "percent": 7.85340314136127,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        },
+        {
+          "route": "atelier-centre-jet",
+          "beforeGpuMs": 6.7549004166666675,
+          "afterGpuMs": 7.249278416666667,
+          "gpuPercent": 7.318805156330632,
+          "tick": 240,
+          "particles": 67247,
+          "beforeMs": 8.108333331843218,
+          "afterMs": 8.766666668156782,
+          "percent": 8.119218948833096,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        }
+      ],
+      "lastFiveGpuBeforePairs": {
+        "vagues": [
+          [
+            0
+          ],
+          [
+            9
+          ],
+          [
+            10
+          ],
+          [
+            7
+          ],
+          [
+            7
+          ]
+        ],
+        "atelier-centre-jet": [
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            0
+          ]
+        ]
+      }
+    },
+    "cost-oil-v2": {
+      "runs": [
+        {
+          "route": "vinaigrette",
+          "beforeGpuMs": 7.068690833333334,
+          "afterGpuMs": 9.329104083333334,
+          "gpuPercent": 31.97782026822742,
+          "tick": 240,
+          "particles": 65524,
+          "beforeMs": 9.52500000099341,
+          "afterMs": 11.69166666517655,
+          "percent": 22.747156576978146,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        },
+        {
+          "route": "tour-densite",
+          "beforeGpuMs": 3.72348525,
+          "afterGpuMs": 4.998819666666667,
+          "gpuPercent": 34.251093559902436,
+          "tick": 240,
+          "particles": 65477,
+          "beforeMs": 4.433333334823449,
+          "afterMs": 5.725000001490116,
+          "percent": 29.135338336071804,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        }
+      ],
+      "lastFiveGpuBeforePairs": {
+        "vinaigrette": [
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            5
+          ],
+          [
+            0
+          ]
+        ],
+        "tour-densite": [
+          [
+            0
+          ],
+          [
+            5
+          ],
+          [
+            5
+          ],
+          [
+            5
+          ],
+          [
+            5
+          ]
+        ]
+      }
+    },
+    "cost-oil-v3": {
+      "runs": [
+        {
+          "route": "vinaigrette",
+          "beforeGpuMs": 5.475249833333333,
+          "afterGpuMs": 7.117453916666666,
+          "gpuPercent": 29.993226488690826,
+          "tick": 240,
+          "particles": 65524,
+          "beforeMs": 6.783333333830039,
+          "afterMs": 8.59999999900659,
+          "percent": 26.781326757398418,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        },
+        {
+          "route": "tour-densite",
+          "beforeGpuMs": 5.637938416666667,
+          "afterGpuMs": 7.796416000000002,
+          "gpuPercent": 38.28487336705422,
+          "tick": 240,
+          "particles": 65477,
+          "beforeMs": 7.108333334326744,
+          "afterMs": 9.174999999503294,
+          "percent": 29.073856950354894,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        }
+      ],
+      "lastFiveGpuBeforePairs": {
+        "vinaigrette": [
+          [
+            12
+          ],
+          [
+            10
+          ],
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            0
+          ]
+        ],
+        "tour-densite": [
+          [
+            0
+          ],
+          [
+            7
+          ],
+          [
+            7
+          ],
+          [
+            7
+          ],
+          [
+            9
+          ]
+        ]
+      }
+    },
+    "cost-oil-v4": {
+      "runs": [
+        {
+          "route": "vinaigrette",
+          "beforeGpuMs": 3.71611,
+          "afterGpuMs": 4.8086905,
+          "gpuPercent": 29.40118833941945,
+          "tick": 240,
+          "particles": 65524,
+          "beforeMs": 4.591666666169961,
+          "afterMs": 5.791666666666667,
+          "percent": 26.13430128406207,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        },
+        {
+          "route": "tour-densite",
+          "beforeGpuMs": 3.8755725833333337,
+          "afterGpuMs": 4.991937666666667,
+          "gpuPercent": 28.80516515505849,
+          "tick": 240,
+          "particles": 65477,
+          "beforeMs": 4.958333333333333,
+          "afterMs": 6.008333332836628,
+          "percent": 21.17647057821772,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        }
+      ],
+      "lastFiveGpuBeforePairs": {
+        "vinaigrette": [
+          [
+            0
+          ],
+          [
+            10
+          ],
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            8
+          ]
+        ],
+        "tour-densite": [
+          [
+            0
+          ],
+          [
+            7
+          ],
+          [
+            9
+          ],
+          [
+            6
+          ],
+          [
+            6
+          ]
+        ]
+      }
+    },
+    "cost-oil-v6": {
+      "runs": [
+        {
+          "route": "vinaigrette",
+          "beforeGpuMs": 4.6241795833333335,
+          "afterGpuMs": 5.577046583333334,
+          "gpuPercent": 20.606185007052158,
+          "tick": 240,
+          "particles": 65524,
+          "beforeMs": 5.791666666666667,
+          "afterMs": 6.674999999503295,
+          "percent": 15.25179855257488,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        },
+        {
+          "route": "tour-densite",
+          "beforeGpuMs": 3.903888166666666,
+          "afterGpuMs": 4.8841615,
+          "gpuPercent": 25.110179684535904,
+          "tick": 240,
+          "particles": 65477,
+          "beforeMs": 4.941666667660077,
+          "afterMs": 5.883333332836628,
+          "percent": 19.055649207161895,
+          "physicsIdentical": true,
+          "gpuErrors": [],
+          "errors": []
+        }
+      ],
+      "lastFiveGpuBeforePairs": {
+        "vinaigrette": [
+          [
+            0
+          ],
+          [
+            5
+          ],
+          [
+            13
+          ],
+          [
+            5
+          ],
+          [
+            7
+          ]
+        ],
+        "tour-densite": [
+          [
+            0
+          ],
+          [
+            9
+          ],
+          [
+            9
+          ],
+          [
+            10
+          ],
+          [
+            9
+          ]
+        ]
+      }
+    }
+  },
+  "readyToMerge": false,
+  "limitation": "Oil V6 exceeds +10% budget (+20.61 / +25.11%); candidate not ready to merge. Faraday correction rejected; 77/82 dark pixels explained. Jet V5 meets budget (+6.09 / +7.32%)."
+}
