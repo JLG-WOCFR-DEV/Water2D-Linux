@@ -2,6 +2,7 @@ import shader from './water.wgsl?raw';
 import postShader from './post.wgsl?raw';
 import taaShader from './taa.wgsl?raw';
 import type { Aabb } from '../../contracts/common';
+import type { GravityField } from '../../scene-v2/types';
 import type { BodyBufferView, ParticleBufferView, SurfaceHeightView } from '../../liquid/apic/ApicSim3d';
 import { invert, multiply, transformPoint, type Mat4, type V3 } from './math';
 import { DEFAULT_SCENE } from './scene/environment';
@@ -32,7 +33,7 @@ const TABLE_HALF_SIZE: readonly [number, number] = [0.8, 0.45];
 const LOOK = { exposure: 1.0, contactShadow: 0.35, caustic: 0.35, iso: 0.5, sun: [0.15, 0.85, -0.5] as V3 } as const;
 /** P10: nozzles drawn and jets lit at once (the solver's four emitters, water.wgsl MAX_JETS). */
 export const MAX_JETS = 4;
-const FRAME_FLOATS = 64 + (26 + 5 * MAX_JETS) * 4 + 16 + 4 + 9 * 4;
+const FRAME_FLOATS = 64 + (36 + 5 * MAX_JETS) * 4 + 16 + 4 + 9 * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
@@ -67,6 +68,9 @@ export class WaterRenderer {
   stepSeconds = 0;
   /** Diffuse spray, foam and bubbles; the solver droplets are always drawn. */
   splashes = true;
+  /** P16: current fluid fields, in tank-frame SI units, including restored/moved centres. */
+  gravityFields: readonly GravityField[] = [];
+  fieldWorld: Aabb | null = null;
   private volume: { dims: [number, number, number]; min: V3; voxel: number; accumulator: GPUBuffer; texture: GPUTexture } | null = null;
   look: WaterLook = 'aquarium';
   sun: V3 = LOOK.sun;
@@ -184,6 +188,7 @@ export class WaterRenderer {
     // The camera carries the inverse tank motion: view·M, M = tank frame → room.
     const toRoom = tankToRoom(tank, this.tankMotion), view = multiply(camera.view, toRoom), eye = transformPoint(invert(toRoom), camera.eye);
     const proj = new Float32Array(camera.proj), jets = this.jets, nozzles = this.nozzles;
+    const fields = this.gravityFields.filter(f => f.enabled && f.affectFluid && f.maxAccelerationMPerSecond2 > 0).slice(0, 4);
     if (jitter) { proj[8] += jitter[0] * 2 / width; proj[9] += jitter[1] * 2 / height; } // sub-pixel offset of the projection centre
     data.set(view, 0); data.set(proj, 16); data.set(invert(view), 32); data.set(invert(proj), 48);
     const rows: number[][] = [
@@ -204,7 +209,7 @@ export class WaterRenderer {
       [this.selectedSlot, ...this.selectionAccent],
       [...this.shapes.field],
       [this.stepSeconds, this.frameIndex * 7919 % 1_000_003, DIFFUSE_CAPACITY, this.splashes ? 1 : 0],
-      [...gravity, 0],
+      [...gravity, fields.length],
       [...this.tankMotion.offsetMetres, this.tankMotion.angleRadians],
       this.sunLight ? [...this.sunLight, 1] : [0, 0, 0, 0],
       (this.dye ?? this.materials) ? [...(this.dye ?? this.materials)!.originMetres, (this.dye ?? this.materials)!.dxMetres] : [0, 0, 0, 1],
@@ -216,6 +221,10 @@ export class WaterRenderer {
         [...nozzles[i].wallNormal, 1]] : [[0, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]]).flat(),
       [NOZZLE_GEOMETRY.flangeRadiusMetres, NOZZLE_GEOMETRY.flangeMetres, 0, 0],
       this.waveMaker ? [this.waveMaker.positionMetres, this.waveMaker.thicknessMetres, 1, 0] : [0, 0, 0, 0],
+      [...(this.fieldWorld ?? tank).min, 0], [...(this.fieldWorld ?? tank).max, 0],
+      ...Array.from({ length: 4 }, (_, i) => fields[i] ? [[...fields[i].centerMetres, fields[i].rangeMetres],
+        [(fields[i].kind === 'attractor' ? -1 : 1) * fields[i].maxAccelerationMPerSecond2, fields[i].softeningMetres, fields[i].affectOutsideTank ? 1 : 0, 0]]
+        : [[0, 0, 0, 0], [0, 1, 0, 0]]).flat(),
     ];
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
     const tapAt = 64 + 4 * rows.length, drawTap = this.tap !== null && this.tapMesh.loaded;
