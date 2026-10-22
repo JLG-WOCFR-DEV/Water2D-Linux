@@ -27,7 +27,7 @@ try {
     page.on('pageerror', e => errors.push(e.message));
     if (!screen.clear) await page.addInitScript(() => { try { localStorage.setItem('water2d.tour', 'done'); localStorage.setItem('water2d.gestureHintSeen', '1'); } catch {} });
     await page.goto(base + screen.url);
-    if (screen.url !== '/#/play') await page.waitForFunction(() => !!document.querySelector('.liquid-workshop button:not(:disabled)'), null, { timeout: 90_000 });
+    if (screen.url !== '/#/play') await page.waitForFunction(() => !!document.querySelector('.time-bar button:not(:disabled)') && !document.querySelector('.loading-view'), null, { timeout: 90_000 });
     else await page.waitForTimeout(1500);
     await page.waitForTimeout(1200);
     if (screen.open) await page.evaluate(selector => document.querySelector(selector)?.setAttribute('open', ''), screen.open);

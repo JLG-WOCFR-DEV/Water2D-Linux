@@ -73,7 +73,7 @@ export function ChallengeCard({ runtime, status, challenges, onClose }: {
     h('div', { class: 'liquid-challenge-gauge', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(fill * 100),
       'aria-label': text(c.challengeProgress) },
       h('span', { class: 'liquid-challenge-fill', style: `transform: scaleX(${fill})` }),
-      !binary && challenge.stars.map((threshold, i) => h('span', { key: i, class: 'liquid-challenge-mark', 'data-on': stars > i,
+      !binary && start.current !== null && challenge.stars.map((threshold, i) => h('span', { key: i, class: 'liquid-challenge-mark', 'data-on': stars > i,
         style: `left: ${progressOf(challenge, threshold, start.current) * 100}%` }))),
     h('p', { class: 'liquid-challenge-reading' },
       h('span', { class: 'liquid-challenge-stars', 'aria-label': binary ? (stars ? text(c.challengeDone) : text(c.challengeNotYet)) : `${stars} / 3` },

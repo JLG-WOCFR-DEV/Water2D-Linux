@@ -1,4 +1,4 @@
-import { h } from 'preact';
+import { Fragment, h } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { PREVIEW_CAPABILITIES } from '../liquid/capabilities';
 import { loadExperiences, orderedSections } from '../play/model';
@@ -29,10 +29,12 @@ export function WorkshopBanner({ title, currentId }: { readonly title: { readonl
   const [open, setOpen] = useState(false);
   const playable = useMemo(() => orderedSections(loadExperiences(), PREVIEW_CAPABILITIES).playable, []);
   const go = (hash: string) => { setOpen(false); location.hash = hash; };
-  return h('div', { class: 'play-experience-banner' },
+  // P15: the banner is the page's header landmark (axe `region`): the title and the experiments button belong to it.
+  // The drawer's dialog sits beside the header, not inside it (axe `landmark-banner-is-top-level`).
+  return h(Fragment, null, h('header', { class: 'play-experience-banner' },
     h('button', { type: 'button', class: 'ui-button ui-quiet play-drawer-trigger', 'aria-haspopup': 'dialog', onClick: () => setOpen(true) },
       h(Icon, { name: 'experiences' }), text(liquidWorkshopCopy.experiences)),
-    h('strong', null, text(title)),
+    h('strong', null, text(title))),
     h(Dialog, { open, onClose: () => setOpen(false), title: text(liquidWorkshopCopy.experiences), sheet: true },
       h('ul', { class: 'play-drawer-list' },
         h('li', { key: 'atelier' }, h('button', { type: 'button', 'aria-current': currentId === null ? 'page' : undefined, onClick: () => go('#/atelier') },
