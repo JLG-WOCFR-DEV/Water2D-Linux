@@ -65,6 +65,9 @@ export class WaterRenderer {
   private readonly diffuseCursor: GPUBuffer;
   private readonly spriteIndices: GPUBuffer;
   private readonly jetPaths: GPUBuffer;
+  private readonly oilDraws: GPUBuffer;
+  private readonly oilDrawDefaults: GPUBuffer;
+  private oilColumns: GPUTexture | null = null;
   private sceneDepth: GPUTexture | null = null;
   private frameIndex = 0;
   /** Simulated seconds advanced since the previous frame (quanta x quantum); 0 freezes splashes, e.g. while paused. */
@@ -113,11 +116,14 @@ export class WaterRenderer {
   private targets: { width: number; height: number; hdr: GPUTexture; levels: GPUTexture[]; uniforms: GPUBuffer[] } | null = null;
 
   private constructor(private readonly device: GPUDevice, private readonly pipelines: { splat: GPUComputePipeline; resolve: GPUComputePipeline;
-    emit: GPUComputePipeline; update: GPUComputePipeline; composite: GPURenderPipeline; capture: GPURenderPipeline;
+    oil: GPUComputePipeline; emit: GPUComputePipeline; update: GPUComputePipeline; composite: GPURenderPipeline; compositeOil: GPURenderPipeline; capture: GPURenderPipeline;
     droplets: GPURenderPipeline; diffuse: GPURenderPipeline; prefilter: GPURenderPipeline; downsample: GPURenderPipeline; upsample: GPURenderPipeline;
     finish: GPURenderPipeline; finishCapture: GPURenderPipeline; tap: GPURenderPipeline; taa: GPURenderPipeline }, private readonly environment: Environment, private readonly tapMesh: TapMesh, private readonly table: { texture: GPUTexture; loaded: boolean },
     private readonly shapes: BodyShapes) {
     this.frame = device.createBuffer({ label: 'water frame', size: FRAME_FLOATS * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    this.oilDraws = device.createBuffer({ label: 'water oil draw selection', size: 32, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST });
+    this.oilDrawDefaults = device.createBuffer({ label: 'water plain draw defaults', size: 32, usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(this.oilDrawDefaults, 0, new Uint32Array([3, 1, 0, 0, 0, 1, 0, 0]));
     this.jetPaths = device.createBuffer({ label: 'water jet paths', size: JET_PATH_FLOATS * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
     this.emptyBodies = device.createBuffer({ label: 'water no bodies', size: 8 * 80, usage: GPUBufferUsage.STORAGE });
     this.emptyPoses = device.createBuffer({ label: 'water no poses', size: 8 * 80, usage: GPUBufferUsage.STORAGE });
@@ -140,8 +146,8 @@ export class WaterRenderer {
     const info = await module.getCompilationInfo();
     const errors = info.messages.filter(message => message.type === 'error');
     if (errors.length) throw new Error(errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
-    const fullscreen = (target: GPUTextureFormat) => device.createRenderPipelineAsync({ label: `water composite ${target}`, layout: 'auto',
-      vertex: { module, entryPoint: 'fullscreenVs' }, fragment: { module, entryPoint: 'compositeFs', targets: [{ format: target }, { format: 'r32float' }] },
+    const fullscreen = (target: GPUTextureFormat, entryPoint = 'compositeFs') => device.createRenderPipelineAsync({ label: `water composite ${target}`, layout: 'auto',
+      vertex: { module, entryPoint: 'fullscreenVs' }, fragment: { module, entryPoint, targets: [{ format: target }, { format: 'r32float' }] },
       primitive: { topology: 'triangle-list' } });
     const blend: GPUBlendState = { color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' } };
     const sprites = (entryPoint: 'dropletVs' | 'diffuseVs', target: GPUTextureFormat) => device.createRenderPipelineAsync({ label: `water ${entryPoint} ${target}`, layout: 'auto',
@@ -165,11 +171,11 @@ export class WaterRenderer {
     if (taaErrors.length) throw new Error(taaErrors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
     const taaPipeline = device.createRenderPipelineAsync({ label: 'water taa', layout: 'auto', vertex: { module: taaModule, entryPoint: 'fullscreenVs' },
       fragment: { module: taaModule, entryPoint: 'taaFs', targets: [{ format: HDR_FORMAT }] }, primitive: { topology: 'triangle-list' } });
-    const [splat, resolve, emit, update, composite, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, taa, environment, table, shapes, tapMesh] = await Promise.all([
-      compute('splat'), compute('resolve'), compute('emitDiffuse'), compute('updateDiffuse'), fullscreen(HDR_FORMAT), sprites('dropletVs', HDR_FORMAT), sprites('diffuseVs', HDR_FORMAT),
+    const [splat, resolve, oil, emit, update, composite, compositeOil, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, taa, environment, table, shapes, tapMesh] = await Promise.all([
+      compute('splat'), compute('resolve'), compute('buildOilColumns'), compute('emitDiffuse'), compute('updateDiffuse'), fullscreen(HDR_FORMAT), fullscreen(HDR_FORMAT, 'oilCompositeFs'), sprites('dropletVs', HDR_FORMAT), sprites('diffuseVs', HDR_FORMAT),
       post('prefilterFs', HDR_FORMAT), post('downsampleFs', HDR_FORMAT), post('upsampleFs', HDR_FORMAT, additive), post('finishFs', format), post('finishFs', 'rgba8unorm'), tapPipeline, taaPipeline,
       loadEnvironment(device), loadTable(device), loadBodyShapes(device), loadTapMesh(device)]);
-    return new WaterRenderer(device, { splat, resolve, emit, update, composite, capture: composite, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, taa },
+    return new WaterRenderer(device, { splat, resolve, oil, emit, update, composite, compositeOil, capture: composite, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, taa },
       environment, tapMesh, table, shapes);
   }
 
@@ -261,6 +267,13 @@ export class WaterRenderer {
     const group = (pipeline: GPURenderPipeline | GPUComputePipeline, entries: [number, GPUBindingResource][]) =>
       this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: entries.map(([binding, resource]) => ({ binding, resource })) });
     encoder.clearBuffer(volume.accumulator);
+    if (this.materials) encoder.copyBufferToBuffer(this.oilDrawDefaults, 0, this.oilDraws, 0, 32);
+    const columnSize: [number, number] = [this.materials?.dims[0] ?? 1, this.materials?.dims[2] ?? 1];
+    if (this.materials && (!this.oilColumns || this.oilColumns.width !== columnSize[0] || this.oilColumns.height !== columnSize[1])) {
+      this.oilColumns?.destroy();
+      this.oilColumns = this.device.createTexture({ label: 'water oil columns', size: columnSize, format: 'rgba16float',
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING });
+    }
     if (this.clearTemporal) { encoder.clearBuffer(this.diffuse); encoder.clearBuffer(this.diffuseCursor); this.clearTemporal = false; }
     const compute = encoder.beginComputePass({ label: 'water density volume' });
     compute.setPipeline(this.pipelines.splat);
@@ -269,6 +282,12 @@ export class WaterRenderer {
     compute.setPipeline(this.pipelines.resolve);
     compute.setBindGroup(0, group(this.pipelines.resolve, [[0, { buffer: this.frame }], [2, { buffer: volume.accumulator }], [3, volume.texture.createView()]]));
     compute.dispatchWorkgroups(...volume.dims.map(value => Math.ceil(value / 4)) as [number, number, number]);
+    if (this.materials) {
+      compute.setPipeline(this.pipelines.oil);
+      compute.setBindGroup(0, group(this.pipelines.oil, [[0, { buffer: this.frame }], [22, this.materials.view],
+        [23, this.oilColumns!.createView()], [26, { buffer: this.oilDraws }]]));
+      compute.dispatchWorkgroups(Math.ceil(columnSize[0] / 8), Math.ceil(columnSize[1] / 8));
+    }
     if (this.stepSeconds > 0) {
       compute.setPipeline(this.pipelines.emit);
       compute.setBindGroup(0, group(this.pipelines.emit, [[0, { buffer: this.frame }], [1, { buffer: particles.buffer }], [4, volume.texture.createView()],
@@ -301,14 +320,21 @@ export class WaterRenderer {
     const pass = encoder.beginRenderPass({ label: 'water composite',
       colorAttachments: [{ view: hdr, clearValue: [0, 0, 0, 1], loadOp: 'clear', storeOp: 'store' },
         { view: depth.createView(), clearValue: [1e6, 0, 0, 0], loadOp: 'clear', storeOp: 'store' }] });
-    const pipeline = this.pipelines.composite;
-    pass.setPipeline(pipeline);
-    pass.setBindGroup(0, group(pipeline, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [5, this.sampler],
-      [6, this.environment.texture.createView()], [7, this.table.texture.createView()], [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
-      [9, this.shapes.distance.createView()], [10, this.shapes.material.createView()], [11, this.clampSampler],
-      [16, { buffer: bodies?.poses ?? this.emptyPoses }], [17, this.dye?.view ?? this.noDye.createView()],
-      [20, tapTargets.colour.createView()], [21, tapTargets.depth.createView()], [22, this.materials?.view ?? this.noDye.createView()], [25, { buffer: this.jetPaths }]]));
-    pass.draw(3); pass.end();
+    // Keep the oil-free shader's call graph intact, including honey/salt scenes with no oil. The GPU selects
+    // exactly one draw after scanning the current material columns; there is no CPU readback or two-tracer branch.
+    const composite = (pipeline: GPURenderPipeline, oil: boolean) => {
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, group(pipeline, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [5, this.sampler],
+        [6, this.environment.texture.createView()], [7, this.table.texture.createView()], [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
+        [9, this.shapes.distance.createView()], [10, this.shapes.material.createView()], [11, this.clampSampler],
+        [16, { buffer: bodies?.poses ?? this.emptyPoses }], [17, this.dye?.view ?? this.noDye.createView()],
+        [20, tapTargets.colour.createView()], [21, tapTargets.depth.createView()], [22, this.materials?.view ?? this.noDye.createView()],
+        [25, { buffer: this.jetPaths }], ...(oil ? [[24, this.oilColumns!.createView()]] as [number, GPUBindingResource][] : [])]));
+      if (this.materials) pass.drawIndirect(this.oilDraws, oil ? 16 : 0); else pass.draw(3);
+    };
+    composite(this.pipelines.composite, false);
+    if (this.materials) composite(this.pipelines.compositeOil, true);
+    pass.end();
     const sprites = encoder.beginRenderPass({ label: 'water splashes', colorAttachments: [{ view: hdr, loadOp: 'load', storeOp: 'store' }] });
     sprites.setIndexBuffer(this.spriteIndices, 'uint16');
     const droplets = this.pipelines.droplets;
@@ -428,7 +454,7 @@ export class WaterRenderer {
     this.taaState?.history.forEach(texture => texture.destroy()); this.taaState?.uniform.destroy(); this.taaState = null;
     this.frame.destroy(); this.jetPaths.destroy(); this.emptyBodies.destroy(); this.emptyPoses.destroy(); this.noDye.destroy(); this.pops.destroy(); this.popCount.destroy(); this.popStaging.destroy(); this.environment.texture.destroy(); this.table.texture.destroy();
     this.shapes.distance.destroy(); this.shapes.material.destroy();
-    this.diffuse.destroy(); this.diffuseCursor.destroy(); this.spriteIndices.destroy(); this.sceneDepth?.destroy();
+    this.oilDraws.destroy(); this.oilDrawDefaults.destroy(); this.oilColumns?.destroy(); this.diffuse.destroy(); this.diffuseCursor.destroy(); this.spriteIndices.destroy(); this.sceneDepth?.destroy();
   }
 }
 

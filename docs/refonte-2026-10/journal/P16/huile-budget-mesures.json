@@ -1,0 +1,635 @@
+{
+  "baseline": "331077eb67a70ec2ca90a94265f94fbffff3ba29",
+  "sourceSha256": {
+    "WaterRenderer.ts": "beb544f0ef1ba93bcf4df3685cc07a7e9bfcf3c8e9354e91f79e194f5dfd8626",
+    "water.wgsl": "23c8208ea0790f1432b9a85a6bc0cce676f60aa758dc7c694816302bda243119"
+  },
+  "hardware": "Apple M4 / Metal",
+  "browser": "153.0.8010.12",
+  "ticks": 240,
+  "simSeconds": 2,
+  "viewport": [
+    1280,
+    800
+  ],
+  "tier": "default (65 k)",
+  "taa": false,
+  "assets": "HDR et table chargés pour les deux renderers (assertion du banc)",
+  "protocol": "Même device et état APIC, diffus partagé ; aucune étape APIC pendant les mesures. 16 images chaudes par branche, 32 paires AB/BA de lots de 12 images. Horodatages GPU : début volume → fin post-traitement. Médiane des moyennes de lots.",
+  "measurementJob": "tmp_466c9303",
+  "raw": "output/p16c/cost-v6/report.json",
+  "images": [
+    {
+      "file": "huile-budget-vinaigrette-avant.png",
+      "sha256": "ee7770965fcb960121de11bea8d2347638b72da1816c284fc99a51d99878ccd3",
+      "route": "vinaigrette",
+      "phase": "avant"
+    },
+    {
+      "file": "huile-budget-vinaigrette-apres.png",
+      "sha256": "476079a82106d1ac4a44f726ba49f3f1a77a41aff2d27fa9c7fc76a39d180efb",
+      "route": "vinaigrette",
+      "phase": "apres"
+    },
+    {
+      "file": "huile-budget-tour-avant.png",
+      "sha256": "0c08d5e1a9013521f98a19686493e0fb8b16966844ed3e47ec65e42a32064d4c",
+      "route": "tour-densite",
+      "phase": "avant"
+    },
+    {
+      "file": "huile-budget-tour-apres.png",
+      "sha256": "e81f8ceee5da72c61900cf633fac13054d8b49d999decb4d99bf3d9f212450c8",
+      "route": "tour-densite",
+      "phase": "apres"
+    },
+    {
+      "file": "huile-budget-vagues-avant.png",
+      "sha256": "b9902e58387f32fd9696443e333507782382b2f9a60285e7e2def3a826a54325",
+      "route": "vagues",
+      "phase": "avant"
+    },
+    {
+      "file": "huile-budget-vagues-apres.png",
+      "sha256": "b9902e58387f32fd9696443e333507782382b2f9a60285e7e2def3a826a54325",
+      "route": "vagues",
+      "phase": "apres"
+    }
+  ],
+  "runs": [
+    {
+      "route": "vinaigrette",
+      "tick": 240,
+      "particles": 65524,
+      "physicalBefore": {
+        "particles": "b8bae62b1c7ee9ad52655e32d0623492ef89e841437054a96fbdc9619a6423a0",
+        "pressure": "444a3cb481f9bc42553e7dbcfca32a71689f02fb50cf9f4b3aa9d371143b63db",
+        "bodies": "bfe492baf731a0dbf6e1e050f5bc3fe8c1b049383194dcdf82f023bfa409f462",
+        "codes": "259aebc666d5cf3ea104a7a8b245878fa1e23655749a0e074f0b8639a1910c8c",
+        "overflow": "615ebc0c8f05d8a775032d36247dfa24bfbe85e8ec12ae8d9a470bc635992dcc",
+        "controls": "a7fb55d80a2e815ae712c05ee61174b6d798bfd2bd8bcda676b6386524d1ff26"
+      },
+      "physicalAfter": {
+        "particles": "b8bae62b1c7ee9ad52655e32d0623492ef89e841437054a96fbdc9619a6423a0",
+        "pressure": "444a3cb481f9bc42553e7dbcfca32a71689f02fb50cf9f4b3aa9d371143b63db",
+        "bodies": "bfe492baf731a0dbf6e1e050f5bc3fe8c1b049383194dcdf82f023bfa409f462",
+        "codes": "259aebc666d5cf3ea104a7a8b245878fa1e23655749a0e074f0b8639a1910c8c",
+        "overflow": "615ebc0c8f05d8a775032d36247dfa24bfbe85e8ec12ae8d9a470bc635992dcc",
+        "controls": "a7fb55d80a2e815ae712c05ee61174b6d798bfd2bd8bcda676b6386524d1ff26"
+      },
+      "physicsIdentical": true,
+      "avantSha256": "ee7770965fcb960121de11bea8d2347638b72da1816c284fc99a51d99878ccd3",
+      "apresSha256": "476079a82106d1ac4a44f726ba49f3f1a77a41aff2d27fa9c7fc76a39d180efb",
+      "imageIdentical": false,
+      "errors": [],
+      "gpuErrors": [],
+      "timing": {
+        "beforeMs": 5.04817975,
+        "afterMs": 5.474124916666668,
+        "deltaPercent": 8.43759905076018,
+        "samples": {
+          "before": [
+            7.260215666666666,
+            4.9439660000000005,
+            5.04817975,
+            5.050891749999999,
+            5.057151999999999,
+            5.041353666666667,
+            5.144591416666667,
+            5.0076910833333335,
+            4.995406333333333,
+            4.970864916666666,
+            5.0099410833333335,
+            5.112290083333333,
+            4.993271,
+            5.032805249999999,
+            5.0239995,
+            5.086672416666667,
+            5.052954000000001,
+            5.115164833333334,
+            5.048041166666667,
+            5.024475583333333,
+            4.974403166666666,
+            5.240274333333335,
+            5.0839152499999996,
+            5.0720616666666665,
+            5.0427185,
+            5.006194416666667,
+            4.997281583333333,
+            5.0936375,
+            5.038714833333333,
+            5.148504916666666,
+            5.208403166666666,
+            5.219333416666666
+          ],
+          "after": [
+            6.272216666666666,
+            5.623744166666667,
+            5.447305666666666,
+            5.57646,
+            5.3595603333333335,
+            5.604977000000001,
+            5.474124916666668,
+            5.534338999999999,
+            5.4557985833333325,
+            5.39835875,
+            5.780588750000001,
+            5.522877583333334,
+            5.411538666666668,
+            5.374029,
+            5.583185749999999,
+            5.495318916666665,
+            5.624011416666666,
+            5.434570166666667,
+            5.430379000000001,
+            5.297905083333332,
+            5.49226675,
+            5.424479666666667,
+            5.470336500000001,
+            5.355918250000001,
+            5.446753666666666,
+            5.4603575,
+            5.505968,
+            5.300835999999999,
+            5.456698,
+            5.553227499999999,
+            5.641813166666665,
+            5.501364166666668
+          ]
+        },
+        "physicsIdentical": true,
+        "gpuErrors": []
+      },
+      "idleSamples": [
+        {
+          "time": "2026-10-22T20:09:01.566Z",
+          "label": "vinaigrette",
+          "utilization": [
+            11
+          ],
+          "free": true
+        },
+        {
+          "time": "2026-10-22T20:09:02.587Z",
+          "label": "vinaigrette",
+          "utilization": [
+            9
+          ],
+          "free": true
+        },
+        {
+          "time": "2026-10-22T20:09:03.605Z",
+          "label": "vinaigrette",
+          "utilization": [
+            24
+          ],
+          "free": true
+        },
+        {
+          "time": "2026-10-22T20:09:04.627Z",
+          "label": "vinaigrette",
+          "utilization": [
+            9
+          ],
+          "free": true
+        },
+        {
+          "time": "2026-10-22T20:09:05.645Z",
+          "label": "vinaigrette",
+          "utilization": [
+            9
+          ],
+          "free": true
+        }
+      ]
+    },
+    {
+      "route": "tour-densite",
+      "tick": 240,
+      "particles": 65477,
+      "physicalBefore": {
+        "particles": "0b93fe1ab9597e337830fbb9533df085ad0ceab30a9369f5abcb0fc4f0ed439e",
+        "pressure": "36301e40e557dd51bd3a613a57ac44e67d09dfbf172189d514362fdfc76253ff",
+        "bodies": "bfe492baf731a0dbf6e1e050f5bc3fe8c1b049383194dcdf82f023bfa409f462",
+        "codes": "ee92080ac03f15dea791a3ca4535d6523cb9b55e8be4555c6b7c5e41d04ba65e",
+        "overflow": "66315ab471ba1d22a18a0196b685faa0a12f3b8548bb06a7b4310b306fd1448a",
+        "controls": "42c09a8549d19303fa7aae6beafc93ffbb7cc74736d3bf8176bcbc44be074f02"
+      },
+      "physicalAfter": {
+        "particles": "0b93fe1ab9597e337830fbb9533df085ad0ceab30a9369f5abcb0fc4f0ed439e",
+        "pressure": "36301e40e557dd51bd3a613a57ac44e67d09dfbf172189d514362fdfc76253ff",
+        "bodies": "bfe492baf731a0dbf6e1e050f5bc3fe8c1b049383194dcdf82f023bfa409f462",
+        "codes": "ee92080ac03f15dea791a3ca4535d6523cb9b55e8be4555c6b7c5e41d04ba65e",
+        "overflow": "66315ab471ba1d22a18a0196b685faa0a12f3b8548bb06a7b4310b306fd1448a",
+        "controls": "42c09a8549d19303fa7aae6beafc93ffbb7cc74736d3bf8176bcbc44be074f02"
+      },
+      "physicsIdentical": true,
+      "avantSha256": "0c08d5e1a9013521f98a19686493e0fb8b16966844ed3e47ec65e42a32064d4c",
+      "apresSha256": "e81f8ceee5da72c61900cf633fac13054d8b49d999decb4d99bf3d9f212450c8",
+      "imageIdentical": false,
+      "errors": [],
+      "gpuErrors": [],
+      "timing": {
+        "beforeMs": 5.110078166666667,
+        "afterMs": 5.5878625,
+        "deltaPercent": 9.34984393095879,
+        "samples": {
+          "before": [
+            6.221130666666665,
+            5.086308083333334,
+            5.083676083333334,
+            5.163802833333334,
+            5.076995416666667,
+            5.083325583333334,
+            5.104234583333334,
+            5.190087666666666,
+            5.445625333333335,
+            5.0997553333333325,
+            5.11832825,
+            5.0935405000000005,
+            5.106897583333333,
+            5.129005333333333,
+            5.0959779166666666,
+            5.1980285833333335,
+            5.097224083333334,
+            5.141758416666666,
+            5.100394583333333,
+            5.082266,
+            5.117675166666667,
+            5.092040083333333,
+            5.1376125833333335,
+            5.19227825,
+            5.166233666666666,
+            5.196104916666666,
+            5.104713749999999,
+            5.25597175,
+            5.149949250000001,
+            5.054558,
+            5.110078166666667,
+            5.057342833333332
+          ],
+          "after": [
+            5.804296833333333,
+            5.436558916666667,
+            5.627337916666666,
+            5.584390166666666,
+            5.5617795,
+            5.5162665,
+            5.602556916666668,
+            5.885163749999999,
+            5.596678583333333,
+            5.784987916666666,
+            5.673194666666666,
+            5.616608666666667,
+            5.491888500000001,
+            5.534065083333334,
+            5.545012583333333,
+            5.631570333333333,
+            5.684770833333334,
+            5.683020833333334,
+            5.609438916666666,
+            5.5265164166666665,
+            5.502683416666667,
+            5.5015030000000005,
+            5.5414260833333335,
+            5.7674780000000005,
+            5.476256916666667,
+            5.552734583333334,
+            5.640907083333333,
+            5.983926333333334,
+            5.507454333333333,
+            5.551786666666666,
+            5.570897583333333,
+            5.5878625
+          ]
+        },
+        "physicsIdentical": true,
+        "gpuErrors": []
+      },
+      "idleSamples": [
+        {
+          "time": "2026-10-22T20:09:46.634Z",
+          "label": "tour-densite",
+          "utilization": [
+            13
+          ],
+          "free": true
+        },
+        {
+          "time": "2026-10-22T20:09:47.648Z",
+          "label": "tour-densite",
+          "utilization": [
+            13
+          ],
+          "free": true
+        },
+        {
+          "time": "2026-10-22T20:09:48.663Z",
+          "label": "tour-densite",
+          "utilization": [
+            14
+          ],
+          "free": true
+        },
+        {
+          "time": "2026-10-22T20:09:49.679Z",
+          "label": "tour-densite",
+          "utilization": [
+            8
+          ],
+          "free": true
+        },
+        {
+          "time": "2026-10-22T20:09:50.696Z",
+          "label": "tour-densite",
+          "utilization": [
+            10
+          ],
+          "free": true
+        }
+      ]
+    },
+    {
+      "route": "vagues",
+      "tick": 240,
+      "particles": 66034,
+      "physicalBefore": {
+        "particles": "662062178f49bd75b1232c0c4cd3d99cb2844d922e3afe52ab433658084c0bfc",
+        "pressure": "6ba7d9e2a5416f675966caeb0d2c6de29feb3a7510adfd01c3d28bd68b720c73",
+        "bodies": "bfe492baf731a0dbf6e1e050f5bc3fe8c1b049383194dcdf82f023bfa409f462",
+        "codes": "13806fd9afd0f0be6c9bae9c53ff4745bfd47976778c6f2deb5bf1e863b5801d",
+        "overflow": "83ccdac277157e860cf47c0434c042e408b614c1091956f6bc5320c68b3d884c",
+        "controls": "ecf0ea19bc773da32df83012efc7022d3cad0df3475fc2fb2de7a332797c88f6"
+      },
+      "physicalAfter": {
+        "particles": "662062178f49bd75b1232c0c4cd3d99cb2844d922e3afe52ab433658084c0bfc",
+        "pressure": "6ba7d9e2a5416f675966caeb0d2c6de29feb3a7510adfd01c3d28bd68b720c73",
+        "bodies": "bfe492baf731a0dbf6e1e050f5bc3fe8c1b049383194dcdf82f023bfa409f462",
+        "codes": "13806fd9afd0f0be6c9bae9c53ff4745bfd47976778c6f2deb5bf1e863b5801d",
+        "overflow": "83ccdac277157e860cf47c0434c042e408b614c1091956f6bc5320c68b3d884c",
+        "controls": "ecf0ea19bc773da32df83012efc7022d3cad0df3475fc2fb2de7a332797c88f6"
+      },
+      "physicsIdentical": true,
+      "avantSha256": "b9902e58387f32fd9696443e333507782382b2f9a60285e7e2def3a826a54325",
+      "apresSha256": "b9902e58387f32fd9696443e333507782382b2f9a60285e7e2def3a826a54325",
+      "imageIdentical": true,
+      "errors": [],
+      "gpuErrors": [],
+      "timing": {
+        "beforeMs": 5.022961583333333,
+        "afterMs": 5.011402916666666,
+        "deltaPercent": -0.23011656519572599,
+        "samples": {
+          "before": [
+            5.981974583333333,
+            5.023499833333333,
+            4.999399416666667,
+            5.072561333333333,
+            5.1288455,
+            4.943681416666667,
+            4.987385499999999,
+            5.092981416666667,
+            5.2240139999999995,
+            5.053287416666667,
+            4.980010916666666,
+            5.12621,
+            5.1993754999999995,
+            4.974788916666666,
+            4.960594583333333,
+            5.346953166666666,
+            5.0307112499999995,
+            5.03547225,
+            5.0146629166666665,
+            5.02104825,
+            4.989819416666667,
+            5.0874885,
+            5.012298333333333,
+            4.9385425,
+            5.02197525,
+            5.022961583333333,
+            4.986309333333333,
+            5.172747333333334,
+            5.0926409999999995,
+            5.0118331666666665,
+            4.985528249999999,
+            4.915525583333334
+          ],
+          "after": [
+            5.393195333333334,
+            4.959375583333332,
+            4.964833916666667,
+            5.185688166666667,
+            4.964396583333333,
+            5.057919333333333,
+            5.020944166666667,
+            4.99106925,
+            5.073717583333334,
+            4.994878583333333,
+            4.987954916666666,
+            5.039620916666666,
+            4.964473083333334,
+            5.025627833333334,
+            5.031572500000001,
+            5.009711583333332,
+            5.011402916666666,
+            4.918928416666666,
+            5.036023916666667,
+            5.000875416666666,
+            5.004986083333335,
+            5.139369583333333,
+            5.016506666666667,
+            5.051093,
+            4.9913925,
+            5.142928416666666,
+            4.967861749999999,
+            4.921234000000001,
+            5.1747613333333335,
+            5.061756083333333,
+            4.919747916666667,
+            5.002250083333333
+          ]
+        },
+        "physicsIdentical": true,
+        "gpuErrors": []
+      },
+      "idleSamples": [
+        {
+          "time": "2026-10-22T20:10:31.904Z",
+          "label": "vagues",
+          "utilization": [
+            9
+          ],
+          "free": true
+        },
+        {
+          "time": "2026-10-22T20:10:32.923Z",
+          "label": "vagues",
+          "utilization": [
+            9
+          ],
+          "free": true
+        },
+        {
+          "time": "2026-10-22T20:10:33.951Z",
+          "label": "vagues",
+          "utilization": [
+            8
+          ],
+          "free": true
+        },
+        {
+          "time": "2026-10-22T20:10:34.966Z",
+          "label": "vagues",
+          "utilization": [
+            7
+          ],
+          "free": true
+        },
+        {
+          "time": "2026-10-22T20:10:35.982Z",
+          "label": "vagues",
+          "utilization": [
+            8
+          ],
+          "free": true
+        }
+      ]
+    }
+  ],
+  "oilFreeControls": [
+    {
+      "route": "vagues",
+      "particles": 66034,
+      "avantSha256": "b9902e58387f32fd9696443e333507782382b2f9a60285e7e2def3a826a54325",
+      "apresSha256": "b9902e58387f32fd9696443e333507782382b2f9a60285e7e2def3a826a54325",
+      "imageIdentical": true,
+      "physicsIdentical": true
+    },
+    {
+      "route": "calme",
+      "particles": 66034,
+      "avantSha256": "deb49d046e194a03bb3914781dfd9da8a0d4d9b720361ab60fd349de5c0d24fc",
+      "apresSha256": "deb49d046e194a03bb3914781dfd9da8a0d4d9b720361ab60fd349de5c0d24fc",
+      "imageIdentical": true,
+      "physicsIdentical": true
+    },
+    {
+      "route": "canard",
+      "particles": 66034,
+      "avantSha256": "548db04b49cd23b2238f415e39426905b0c03dae7caa8866b1eaa584b36afe27",
+      "apresSha256": "548db04b49cd23b2238f415e39426905b0c03dae7caa8866b1eaa584b36afe27",
+      "imageIdentical": true,
+      "physicsIdentical": true
+    },
+    {
+      "route": "fontaine-colladon",
+      "particles": 70591,
+      "avantSha256": "58d982ca6601e637753e1358f77ccb8055d542c1621c88766cb007aedf9798c0",
+      "apresSha256": "58d982ca6601e637753e1358f77ccb8055d542c1621c88766cb007aedf9798c0",
+      "imageIdentical": true,
+      "physicsIdentical": true
+    },
+    {
+      "route": "fontaines-croisees",
+      "particles": 89172,
+      "avantSha256": "d660fccfe7f9f3b5f76eed2a179d35e6f2823761eb414cfc155f665c1d1f1f7d",
+      "apresSha256": "d660fccfe7f9f3b5f76eed2a179d35e6f2823761eb414cfc155f665c1d1f1f7d",
+      "imageIdentical": true,
+      "physicsIdentical": true
+    },
+    {
+      "route": "planete-eau",
+      "particles": 65374,
+      "avantSha256": "261f97a6939c85aa44bb1d75d7a32b313de13c21c947c4abeaf3354e0031a719",
+      "apresSha256": "261f97a6939c85aa44bb1d75d7a32b313de13c21c947c4abeaf3354e0031a719",
+      "imageIdentical": true,
+      "physicsIdentical": true
+    },
+    {
+      "route": "satellite",
+      "particles": 66527,
+      "avantSha256": "4d213466210902126e167b8269a8e84222e8369fa567dd05f6b3175f1012d09b",
+      "apresSha256": "4d213466210902126e167b8269a8e84222e8369fa567dd05f6b3175f1012d09b",
+      "imageIdentical": true,
+      "physicsIdentical": true
+    },
+    {
+      "route": "encre",
+      "particles": 66054,
+      "avantSha256": "7def4bc89ee25fb0d9291feb1a95d06a653dcf9671e6334c7b0e85e010ffdbf6",
+      "apresSha256": "7def4bc89ee25fb0d9291feb1a95d06a653dcf9671e6334c7b0e85e010ffdbf6",
+      "imageIdentical": true,
+      "physicsIdentical": true
+    },
+    {
+      "route": "doigts-rayleigh",
+      "particles": 66029,
+      "avantSha256": "61e5130b78fa8bcdb11c27bc6927575b9076b07dfb48bbc7e108cab31cdf6055",
+      "apresSha256": "61e5130b78fa8bcdb11c27bc6927575b9076b07dfb48bbc7e108cab31cdf6055",
+      "imageIdentical": true,
+      "physicsIdentical": true
+    },
+    {
+      "route": "miel",
+      "particles": 66926,
+      "avantSha256": "8651b343df31ed8d54bc0783cd816abdc89cf74b183e9d8823ead9225234452d",
+      "apresSha256": "8651b343df31ed8d54bc0783cd816abdc89cf74b183e9d8823ead9225234452d",
+      "imageIdentical": true,
+      "physicsIdentical": true
+    }
+  ],
+  "checks": {
+    "documentationLinks": { "added": 23, "addedAllValid": true, "newlyBrokenComparedWithHead": 0, "preExistingBroken": 1236, "globalCheckExitCode": 1 },
+    "verify": "713 tests / 85 fichiers, lint, typage et build verts (tmp_1f1dd7f2)",
+    "smoke": {
+      "valid": true,
+      "routes": [
+        "vagues",
+        "vinaigrette",
+        "tour-densite",
+        "miel",
+        "planete-eau",
+        "fontaine-colladon"
+      ]
+    },
+    "rewind": {
+      "passed": true,
+      "before": {
+        "particles": "e11502809ed38df8e33bccd9b8f1c29f8b5e137697adf046f85157c7eddd0e14",
+        "pressure": "1624148a3d7ab7a6265c396345a50fd3a66443a0ada132a96ff00c294f81934e",
+        "bodies": "b292759a04892c457264c4beed91d8bb5c9919729acbaebd43631cfb51904a70",
+        "codes": "bcd582d14439e93cb09db7ff0078bf1ad802d3b4eafec7436347bef200ab9595",
+        "overflow": "93bb374550a8d20e5a4521baddc526cd5f370891ef5f6b4ea136140d41a99916",
+        "controls": "b5c7e34c5d741a88e40df9ac14f65a9dbf704fcfcf126d88e25477fa7ab83e62",
+        "fullParticleBuffer": "15effdca219b304be69efffe3f803e12d810721562097a3e16745e8556d1c705"
+      },
+      "after": {
+        "particles": "e11502809ed38df8e33bccd9b8f1c29f8b5e137697adf046f85157c7eddd0e14",
+        "pressure": "1624148a3d7ab7a6265c396345a50fd3a66443a0ada132a96ff00c294f81934e",
+        "bodies": "b292759a04892c457264c4beed91d8bb5c9919729acbaebd43631cfb51904a70",
+        "codes": "bcd582d14439e93cb09db7ff0078bf1ad802d3b4eafec7436347bef200ab9595",
+        "overflow": "93bb374550a8d20e5a4521baddc526cd5f370891ef5f6b4ea136140d41a99916",
+        "controls": "b5c7e34c5d741a88e40df9ac14f65a9dbf704fcfcf126d88e25477fa7ab83e62",
+        "fullParticleBuffer": "15effdca219b304be69efffe3f803e12d810721562097a3e16745e8556d1c705"
+      },
+      "equal": true,
+      "activePourRestored": true,
+      "activeFieldsRestored": true,
+      "originalTick": 1363,
+      "targetTick": 163,
+      "branchTick": 1087,
+      "branchKeepsNewGravity": true,
+      "availableSeconds": 10,
+      "gpuBytes": 185649288,
+      "gpuMaxBytes": 185649288,
+      "snapshotIntervalSeconds": 0.5,
+      "journalBytes": 4251
+    }
+  },
+  "visualAcceptance": "À l’utilisateur ; non vérifiée",
+  "limits": [
+    "Interface majoritaire 0,5, nappe supérieure représentée par colonne ; surplombs et nappes multiples non représentés.",
+    "Réflexion de l’environnement sans second rayon réfléchi ; gouttes en sprites et estimation des caustiques conservent leurs modèles précédents.",
+    "Qualification M4/Metal, état des scènes au tick 240, 65 k ; autres appareils et coût après forte agitation non qualifiés."
+  ]
+}
