@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P16c — huile, comparaison dans le budget</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:1600px;margin:40px auto;padding:0 24px;color:#222;background:#faf9f6}
+h1{font-size:28px}h2{font-size:21px;margin-top:40px}p{max-width:90ch}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}figure{margin:0}img{width:100%;display:block}figcaption{margin-top:6px;color:#555}
+@media(max-width:700px){.pair{grid-template-columns:1fr}}
+</style>
+<h1>P16c — indice de l’huile et interface avec l’eau</h1>
+<p>Avant : <code>331077e</code>. Après : candidat Codex P16c. Même device, même état APIC au tick 240 (2 s),
+1280 × 800, palier 65 k, TAA désactivé et grain fixé. Les deux décors HDR et les textures sont chargés.
+L’acceptation visuelle appartient à l’utilisateur.</p>
+<p>Indice huile 1,47 ; eau 1,333. Interface issue de la fraction d’huile 0,5, résumée par colonne.
+Réfraction et réflexion de Fresnel à l’interface ; seules les colonnes contenant une couche majoritaire d’huile participent.
+Les émulsions à plusieurs nappes et les surplombs dépassent cette approximation.
+<a href="../P16.md#codex--huile-dans-le-budget">Journal, coûts, sources et limites</a> ·
+<a href="huile-budget-mesures.json">Mesures et empreintes</a>.</p>
+<section><h2>Vinaigrette</h2><div class="pair">
+<figure><a href="huile-budget-vinaigrette-avant.png"><img src="huile-budget-vinaigrette-avant.png" alt="Vinaigrette avant P16c"></a><figcaption>Avant</figcaption></figure>
+<figure><a href="huile-budget-vinaigrette-apres.png"><img src="huile-budget-vinaigrette-apres.png" alt="Vinaigrette avec l’indice propre de l’huile et son interface avec l’eau"></a><figcaption>Après</figcaption></figure>
+</div></section>
+<section><h2>Tour de densité</h2><div class="pair">
+<figure><a href="huile-budget-tour-avant.png"><img src="huile-budget-tour-avant.png" alt="Tour de densité avant P16c"></a><figcaption>Avant</figcaption></figure>
+<figure><a href="huile-budget-tour-apres.png"><img src="huile-budget-tour-apres.png" alt="Tour de densité avec réfraction et Fresnel entre huile et eau"></a><figcaption>Après</figcaption></figure>
+</div></section>
+<section><h2>Vagues — témoin sans huile</h2><p>Impulsion initiale 0,8 ; les deux PNG doivent avoir exactement la même empreinte SHA-256.</p><div class="pair">
+<figure><a href="huile-budget-vagues-avant.png"><img src="huile-budget-vagues-avant.png" alt="Vagues sans huile avant P16c"></a><figcaption>Avant</figcaption></figure>
+<figure><a href="huile-budget-vagues-apres.png"><img src="huile-budget-vagues-apres.png" alt="Vagues sans huile après P16c, pixels identiques"></a><figcaption>Après</figcaption></figure>
+</div></section>
+</html>
