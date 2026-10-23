@@ -1,0 +1,265 @@
+import { refusal, success, type Result, type Vec3 } from '../../contracts/common';
+import type { Collider } from '../../contracts/scene';
+import { fluidBoxes, type ApicLayout } from './layout';
+import type { SceneDoc4 } from '../../scene-v2/types';
+
+export interface FixedBox {
+  readonly center: Vec3;
+  readonly half: Vec3;
+  readonly axes: readonly Vec3[];
+}
+export const FIXED_BOX_BYTES = 16 + 4 * 80;
+const dot = (a: readonly number[], b: readonly number[]) => a.reduce((s, v, i) => s + v * b[i], 0);
+const sub = (a: readonly number[], b: readonly number[]) => a.map((v, i) => v - b[i]);
+
+/** Scene geometry is SI, right-handed Y-up, quaternion xyzw, scale along the box's local axes.
+ * Free-slip only: no friction closure has been qualified for this feature.
+ */
+export function fixedBoxes(colliders: readonly Collider[], layout: ApicLayout, checkThickness = true): Result<readonly FixedBox[]> {
+  if (colliders.length > 4) return refusal('unsupported', 'APIC supports at most four fixed box colliders');
+  const boxes: FixedBox[] = [];
+  for (const c of colliders) {
+    if (c.shape.kind !== 'box')
+      return refusal('unsupported', `Fixed collider ${c.id}: only box geometry is supported`);
+    if (c.friction !== 0)
+      return refusal('unsupported', `Fixed collider ${c.id}: only friction=0 (free slip) is supported`);
+    const { position, orientation: q, scale } = c.transform;
+    if (
+      ![...position, ...q, ...scale, ...c.shape.halfExtentMetres].every(Number.isFinite) ||
+      scale.some((v) => v <= 0) ||
+      c.shape.halfExtentMetres.some((v) => v <= 0) ||
+      Math.abs(Math.hypot(...q) - 1) > 1e-5
+    ) {
+      return refusal(
+        'invalid-input',
+        `Fixed collider ${c.id}: finite positive extents/scale and a unit xyzw quaternion required`,
+      );
+    }
+    const [x, y, z, w] = q,
+      half = c.shape.halfExtentMetres.map((v, i) => (v * scale[i]) / layout.dxMetres) as unknown as Vec3;
+    // Thinner obstacles cannot be represented by corner SDF cuts, even with swept particle contacts.
+    if (checkThickness && half.some((v) => v < 1))
+      return refusal(
+        'unsupported',
+        `Fixed collider ${c.id}: every full thickness must span at least two grid cells`,
+      );
+    boxes.push({
+      center: position.map((v, i) => (v - layout.originMetres[i]) / layout.dxMetres) as unknown as Vec3,
+      half,
+      axes: [
+        [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)],
+        [2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)],
+        [2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)],
+      ],
+    });
+  }
+  return success(boxes);
+}
+export function boxDistance(box: FixedBox, p: ArrayLike<number>): number {
+  const d = box.center.map((v, i) => p[i] - v),
+    q = box.axes.map((a, i) => Math.abs(dot(a, d)) - box.half[i]);
+  return Math.hypot(...q.map((v) => Math.max(v, 0))) + Math.min(Math.max(...q), 0);
+}
+export const fixedDistance = (boxes: readonly FixedBox[], p: ArrayLike<number>) =>
+  boxes.reduce((d, b) => Math.min(d, boxDistance(b, p)), Infinity);
+
+/** Exact convex clipping + inclusion/exclusion (at most 15 intersections) for the initial free fluid volume.
+ * This keeps the requested particle tier after removing submerged solid volume. It never runs without a collider.
+ */
+export function fixedFluidVolume(scene: SceneDoc4, boxes: readonly FixedBox[], layout: ApicLayout): number {
+  let total=0;
+  for (const bounds of fluidBoxes(scene)) {
+    const corners=Array.from({length:8},(_,i)=>[0,1,2].map(a=>((i&(1<<a)?bounds.max[a]:bounds.min[a])-layout.originMetres[a])/layout.dxMetres));
+    const initial=[[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]].map(f=>f.map(i=>corners[i]));
+    for(let mask=0;mask<(1<<boxes.length);mask++) {
+      let faces=initial, parity=1;
+      for(let b=0;b<boxes.length&&faces.length;b++) if(mask&(1<<b)) {
+        parity=-parity;
+        for(let a=0;a<3&&faces.length;a++) for(const sign of [-1,1]) {
+          const box=boxes[b], normal=box.axes[a].map(v=>sign*v), limit=dot(box.center,normal)+box.half[a];
+          const hits:number[][]=[], next:number[][][]=[];
+          for(const face of faces) {
+            const polygon:number[][]=[];
+            for(let k=0;k<face.length;k++) {
+              const p=face[k],q=face[(k+1)%face.length],d=limit-dot(p,normal),e=limit-dot(q,normal);
+              if(d>=0) polygon.push(p);
+              if((d<0)!==(e<0)) {const t=d/(d-e),v=p.map((x,i)=>x+t*(q[i]-x)); polygon.push(v);hits.push(v);}
+            }
+            if(polygon.length>=3) next.push(polygon);
+          }
+          const cap=hits.filter((p,i)=>hits.findIndex(q=>Math.hypot(...sub(p,q))<1e-9)===i);
+          if(cap.length>=3) {
+            const center=cap[0].map((_,i)=>cap.reduce((s,p)=>s+p[i],0)/cap.length), u=sub(cap[0],center),v=cross(normal,u);
+            cap.sort((p,q)=>Math.atan2(dot(sub(p,center),v),dot(sub(p,center),u))-Math.atan2(dot(sub(q,center),v),dot(sub(q,center),u)));next.push(cap);
+          }
+          faces=next;
+        }
+      }
+      if(!faces.length) continue;
+      const points=faces.flat(),center=points[0].map((_,a)=>points.reduce((s,p)=>s+p[a],0)/points.length);
+      let volume=0;
+      for(const f of faces) for(let k=1;k+1<f.length;k++) volume+=Math.abs(dot(sub(f[0],center),cross(sub(f[k],center),sub(f[k+1],center))))/6;
+      total+=parity*volume*layout.dxMetres**3;
+    }
+  }
+  return Math.max(0,total);
+}
+export function encodeFixedBoxes(boxes: readonly FixedBox[]): ArrayBuffer {
+  const out = new ArrayBuffer(FIXED_BOX_BYTES),
+    u = new Uint32Array(out),
+    f = new Float32Array(out);
+  u[0] = boxes.length;
+  boxes.forEach((b, i) => {
+    const k = 4 + i * 20;
+    f.set(b.center, k);
+    f.set(b.half, k + 4);
+    b.axes.forEach((a, j) => f.set(a, k + 8 + j * 4));
+  });
+  return out;
+}
+
+type Point = readonly number[];
+const cross = (a: Point, b: Point) => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+/** Clip a triangle/tetrahedron by the linear zero of the sampled SDF. Exact for a plane, bounded [0,1].
+ * Batty, Bertails & Bridson, A Fast Variational Framework for Accurate Solid-Fluid Coupling,
+ * ACM TOG 26(3), 2007, https://doi.org/10.1145/1276377.1276502 (consulted 2026-10-23).
+ * The tetrahedral SDF reconstruction is our numerical geometric approximation, not an exact OBB union volume.
+ */
+export function simplexOpenFraction(vertices: readonly Point[], distances: readonly number[]): number {
+  if (distances.every((v) => v <= 0)) return 0;
+  if (distances.every((v) => v >= 0)) return 1;
+  const hits: number[][] = [];
+  const clip = (face: number[]) => {
+    const out: Point[] = [];
+    for (let k = 0; k < face.length; k++) {
+      const i = face[k],
+        j = face[(k + 1) % face.length],
+        a = distances[i],
+        b = distances[j];
+      if (a >= 0) out.push(vertices[i]);
+      if (a < 0 !== b < 0) {
+        const t = a / (a - b),
+          p = vertices[i].map((v, l) => v + t * (vertices[j][l] - v));
+        out.push(p);
+        hits.push(p);
+      }
+    }
+    return out;
+  };
+  const area = (polygon: readonly Point[]) => {
+    let sum = 0;
+    for (let k = 1; k + 1 < polygon.length; k++)
+      sum += Math.hypot(...cross(sub(polygon[k], polygon[0]), sub(polygon[k + 1], polygon[0]))) / 2;
+    return sum;
+  };
+  if (vertices.length === 3) return area(clip([0, 1, 2])) / area(vertices);
+  const faces = [
+    [0, 2, 1],
+    [0, 1, 3],
+    [1, 2, 3],
+    [2, 0, 3],
+  ]
+    .map(clip)
+    .filter((f) => f.length >= 3);
+  const unique = hits.filter((p, i) => hits.findIndex((q) => Math.hypot(...sub(p, q)) < 1e-9) === i);
+  if (unique.length >= 3) {
+    const center = unique[0].map((_, a) => unique.reduce((s, p) => s + p[a], 0) / unique.length),
+      u = sub(unique[0], center);
+    const n = cross(sub(unique[1], unique[0]), sub(unique[2], unique[0])),
+      v = cross(n, u);
+    const ul = Math.hypot(...u),
+      vl = Math.hypot(...v);
+    unique.sort(
+      (a, b) =>
+        Math.atan2(dot(sub(a, center), v) / vl, dot(sub(a, center), u) / ul) -
+        Math.atan2(dot(sub(b, center), v) / vl, dot(sub(b, center), u) / ul),
+    );
+    faces.push(unique);
+  }
+  const all = faces.flat(),
+    center = all[0].map((_, a) => all.reduce((s, p) => s + p[a], 0) / all.length);
+  let volume = 0;
+  for (const face of faces)
+    for (let i = 1; i + 1 < face.length; i++)
+      volume +=
+        Math.abs(dot(sub(face[0], center), cross(sub(face[i], center), sub(face[i + 1], center)))) / 6;
+  const full =
+    Math.abs(
+      dot(sub(vertices[1], vertices[0]), cross(sub(vertices[2], vertices[0]), sub(vertices[3], vertices[0]))),
+    ) / 6;
+  return Math.max(0, Math.min(1, volume / full));
+}
+
+/** Immutable vec4 per face node: xyz open areas, w open volume of the cell at that node.
+ * Six tetrahedra around the 000–111 diagonal; two triangles per face share the same diagonal.
+ */
+export function fixedFractions(boxes: readonly FixedBox[], layout: ApicLayout): Float32Array {
+  const d = layout.dims.map((v) => v + 1),
+    index = (x: number, y: number, z: number) => x + d[0] * (y + d[1] * z),
+    total = d[0] * d[1] * d[2];
+  const sdf = new Float32Array(total),
+    out = new Float32Array(total * 4);
+  for (let z = 0; z < d[2]; z++)
+    for (let y = 0; y < d[1]; y++)
+      for (let x = 0; x < d[0]; x++) sdf[index(x, y, z)] = fixedDistance(boxes, [x, y, z]);
+  const cube = Array.from({ length: 8 }, (_, i) => [i & 1, (i >> 1) & 1, i >> 2]),
+    tets = [
+      [0, 1, 3, 7],
+      [0, 3, 2, 7],
+      [0, 2, 6, 7],
+      [0, 6, 4, 7],
+      [0, 4, 5, 7],
+      [0, 5, 1, 7],
+    ];
+  const faceCorners = [
+    [0, 2, 6, 4],
+    [0, 4, 5, 1],
+    [0, 1, 3, 2],
+  ];
+  for (let z = 0; z < d[2]; z++)
+    for (let y = 0; y < d[1]; y++)
+      for (let x = 0; x < d[0]; x++) {
+        const i = index(x, y, z),
+          values = cube.map((p) =>
+            x + p[0] < d[0] && y + p[1] < d[1] && z + p[2] < d[2]
+              ? sdf[index(x + p[0], y + p[1], z + p[2])]
+              : Infinity,
+          );
+        for (let a = 0; a < 3; a++) {
+          const ids = faceCorners[a];
+          if (ids.some((k) => !Number.isFinite(values[k]))) {
+            out[i * 4 + a] = 1;
+            continue;
+          }
+          out[i * 4 + a] =
+            [
+              [ids[0], ids[1], ids[2]],
+              [ids[0], ids[2], ids[3]],
+            ].reduce(
+              (s, t) =>
+                s +
+                simplexOpenFraction(
+                  t.map((k) => cube[k]),
+                  t.map((k) => values[k]),
+                ),
+              0,
+            ) / 2;
+        }
+        out[i * 4 + 3] = values.some((v) => !Number.isFinite(v))
+          ? 1
+          : tets.reduce(
+              (s, t) =>
+                s +
+                simplexOpenFraction(
+                  t.map((k) => cube[k]),
+                  t.map((k) => values[k]),
+                ),
+              0,
+            ) / 6;
+      }
+  return out;
+}

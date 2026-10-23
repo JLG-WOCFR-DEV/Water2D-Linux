@@ -84,13 +84,13 @@ export function fluidBoxes(scene: SceneDoc4): Aabb[] {
   return (scene.initialFluidRegions ?? []).map(region => intersect(region.bounds, scene.tank.bounds)).filter((box): box is Aabb => box !== null);
 }
 
-export function apicLayout(scene: SceneDoc4, tier: ApicTier): Result<ApicLayout> {
+export function apicLayout(scene: SceneDoc4, tier: ApicTier, freeFluidVolumeMetres3?: number): Result<ApicLayout> {
   if (scene.dimension !== 3) return refusal('unsupported', 'The APIC backend is 3D');
   if (!Number.isSafeInteger(tier.targetParticles) || tier.targetParticles < APIC_LIMITS.minParticles || tier.targetParticles > APIC_LIMITS.maxParticles) {
     return refusal('invalid-input', `Particle budget must be within ${APIC_LIMITS.minParticles}–${APIC_LIMITS.maxParticles}`);
   }
   const boxes = fluidBoxes(scene);
-  const fluidVolume = boxes.reduce((sum, box) => sum + volume(box), 0);
+  const fluidVolume = freeFluidVolumeMetres3 ?? boxes.reduce((sum, box) => sum + volume(box), 0);
   if (!(fluidVolume > 0)) return refusal('invalid-input', 'The scene has no initial fluid inside the tank');
   const dx = Math.cbrt(fluidVolume * PARTICLES_PER_CELL / tier.targetParticles);
   const tank = scene.tank.bounds;

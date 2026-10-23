@@ -303,6 +303,26 @@ fn phiTerms(c: vec3i, p: vec3f) -> vec4f {
 // truncated kernel pulls xbar inward and the wall columns lose about 0.1 cell of surface. Images within the support of
 // a fluid cell always fall in the particle's own 27-cell stencil, so the tiled transfer still sees all of them.
 fn phiTermsMirrored(c: vec3i, p: vec3f) -> vec4f {
+  if (USE_FIXED_OBSTACLES) {
+    let near=nearestFixed(p);
+    var sum=phiTerms(c,p);
+    if(near.x>=0.0 && near.y<PHI_SUPPORT) {
+      let b=F.items[u32(near.x)]; let n=fixedBoxNormal(b,p);
+      sum+=phiTerms(c,p-2.0*near.y*n);
+    }
+    // Mirror images at the tank walls as well, including the fixed image at their intersection.
+    var lo=P.lo.xyz; if(USE_WAVE_MAKER) { lo.x=W.x; }
+    for(var a=0;a<3;a++) { for(var side=0;side<2;side++) {
+      if(USE_OPEN_TOP && a==1 && side==1) { continue; }
+      let wall=select(lo[a],P.hi[a],side==1);
+      if(abs(p[a]-wall)>=PHI_SUPPORT) { continue; }
+      var image=p; image[a]=2.0*wall-p[a]; sum+=phiTerms(c,image);
+      if(near.x>=0.0 && near.y<PHI_SUPPORT) {
+        var other=p-2.0*near.y*fixedBoxNormal(F.items[u32(near.x)],p); other[a]=2.0*wall-other[a]; sum+=phiTerms(c,other);
+      }
+    } }
+    return sum;
+  }
   let support = vec3f(PHI_SUPPORT);
   var lo = P.lo.xyz;
   if (USE_WAVE_MAKER) { lo.x = W.x; }
@@ -612,6 +632,7 @@ fn faces(@builtin(global_invocation_id) id: vec3u) {
   if (insideCells(n)) {
     // Marker read by `cells`: a cell whose centre lies inside a body is solid (3).
     cellType[cellIndex(n)] = select(0u, 3u, nearestBody(vec3f(n) + 0.5).y < 0.0);
+    if(USE_FIXED_OBSTACLES && textureLoad(fixedCuts,n,0).w<=1e-6) { cellType[cellIndex(n)]=3u; }
     // Exact planar cuts retain the pressure unknown of every partially wet cell.
     if (USE_WAVE_MAKER && f32(n.x + 1) <= W.x) { cellType[cellIndex(n)] = 3u; }
   }
@@ -641,6 +662,10 @@ fn faces(@builtin(global_invocation_id) id: vec3u) {
       var fraction = clamp(f32(n.x + 1) - W.x, 0.0, 1.0);
       if (a == 0) { fraction = select(0.0, 1.0, f32(n.x) > W.x); }
       if (fraction < weight[a]) { weight[a] = fraction; solid[a] = select(0.0, W.y, a == 0); }
+    }
+    if(USE_FIXED_OBSTACLES) {
+      let fraction=textureLoad(fixedCuts,n,0)[a];
+      if(fraction<weight[a]) { weight[a]=fraction; solid[a]=0.0; }
     }
     if (weight[a] <= 0.0) { v[a] = solid[a]; bits |= 1u << u32(a); continue; }
     if (bandEnabled() && (u32(faceVelOld[id.x].w) & (1u << (u32(a) + 3u))) != 0u) {
@@ -784,6 +809,7 @@ fn densityRhs(@builtin(global_invocation_id) id: vec3u) {
   let centre = vec3f(c) + 0.5;
   var bulk = cellPhi(c) < -2.0 && all(centre - P.lo.xyz > vec3f(2.0)) && all(P.hi.xyz - centre > vec3f(2.0));
   if (USE_WAVE_MAKER && centre.x - W.x <= 2.0) { bulk = false; }
+  if (USE_FIXED_OBSTACLES && nearestFixed(centre).y<=2.0) { rhs[id.x]=0.0; return; }
   for (var i = -1; i <= 1; i++) { for (var j = -1; j <= 1; j++) { for (var k = -1; k <= 1; k++) {
     if (cellType[cellIndex(c + vec3i(i, j, k))] == 3u) { bulk = false; }
   }}}
@@ -829,6 +855,7 @@ fn applyShift(@builtin(global_invocation_id) id: vec3u) {
     }
   }
   p.pos = vec4f(clampInside(p.pos.xyz + delta), p.pos.w);
+  if(USE_FIXED_OBSTACLES) { p.pos=vec4f(fixedContact(p.pos.xyz-delta,p.pos.xyz,0.0).position,p.pos.w); }
   storeParticle(id.x, p);
 }
 
@@ -898,11 +925,24 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
       if (!insideFace(n)) { continue; }
       var sampleNode = n;
       if (USE_WAVE_MAKER) { sampleNode = clamp(n, ghostLo, ghostHi); }
-      let f = faceVel[faceIndex(sampleNode)];
+      var f = faceVel[faceIndex(sampleNode)];
+      var oldValue=faceVelOld[faceIndex(sampleNode)][a];
+      if(USE_FIXED_OBSTACLES) {
+        let point=vec3f(sampleNode)+0.5-shift; let near=nearestFixed(point);
+        if(near.x>=0.0 && near.y<0.0) {
+          let normal=fixedBoxNormal(F.items[u32(near.x)],point);
+          let reflected=fixedGridSample(point-2.0*near.y*normal);
+          var required=1u<<u32(a);
+          if(abs(normal[a])>1e-6) {for(var b=0;b<3;b++) {if(abs(normal[b])>1e-6) {required|=1u<<u32(b);}}}
+          f[a]=reflect(reflected.velocity,normal)[a];
+          f.w=select(0.0,f32(1u<<u32(a)),(reflected.valid&required)==required);
+          oldValue=reflect(reflected.oldVelocity,normal)[a];
+        }
+      }
       if ((u32(f.w) & (1u << u32(a))) == 0u) { continue; }
       let w = W.w[i].x * W.w[j].y * W.w[k].z;
       sum += w * f[a];
-      sumOld += w * faceVelOld[faceIndex(sampleNode)][a];
+      sumOld += w * oldValue;
       row += w * f[a] * (vec3f(n) + 0.5 - shift - p.pos.xyz);
       total += w;
     }}}
@@ -939,6 +979,19 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
   else { p.vel = vec4f(v, 0.0); }
   var bounded = clampInside(x);
   if (USE_WAVE_MAKER) { bounded.x = clamp(x.x, W.z + 0.001, P.hi.x - 0.001); }
+  if(USE_FIXED_OBSTACLES) {
+    let contact=fixedContact(p.pos.xyz,bounded,0.0); bounded=contact.position;
+    let inward=dot(v,contact.normal); if(inward<0.0) { v-=inward*contact.normal; }
+    p.vel=vec4f(v,p.vel.w);
+    if(dot(contact.normal,contact.normal)>0.5) {
+      // Orthogonal projection of the affine gradient onto free-slip symmetry: C <- (C + R C R)/2,
+      // R=I-2nn^T. Removes cross-wall shear/normal modes while retaining tangential velocity and gradients.
+      let n=contact.normal; let cn=vec3f(dot(rows[0],n),dot(rows[1],n),dot(rows[2],n));
+      let nc=n.x*rows[0]+n.y*rows[1]+n.z*rows[2]; let nn=dot(n,cn);
+      for(var a=0;a<3;a++) { rows[a]-=cn[a]*n+n[a]*nc-2.0*n[a]*nn*n; }
+      p.c0=vec4f(rows[0],p.c0.w); p.c1=vec4f(rows[1],p.c1.w); p.c2=vec4f(rows[2],p.c2.w);
+    }
+  }
   p.pos = vec4f(bounded, p.pos.w);
   storeParticle(id.x, p);
 }
@@ -1191,12 +1244,22 @@ fn integrateBodies() {
       }
     }
     b.posRadius = vec4f(x, r);
+    if(USE_FIXED_OBSTACLES) {
+      let reach=select(r,SHAPE_BOUND*r,shapeOf(i)!=0u);
+      let contact=fixedContact(bodies[i].posRadius.xyz,x,reach);
+      b.posRadius=vec4f(contact.position,r);
+      let inward=dot(v,contact.normal); if(inward<0.0) { v-=inward*contact.normal; }
+    }
     b.velocity = vec4f(v, 1.0);
     bodies[i] = b;
     pose.angular = vec4f(w, pose.angular.w);
     poses[i] = pose;
   }
-  if (USE_SHAPE_DYNAMICS) { solveShapeContacts(); return; }
+  if (USE_SHAPE_DYNAMICS) {
+    solveShapeContacts();
+    if(USE_FIXED_OBSTACLES) { solveFixedBodies(); }
+    return;
+  }
   // sphere-sphere contacts, momentum-conserving with masses taken from k (m ~ 1/k)
   for (var i = 0u; i < P.flags.z; i++) {
     for (var j = i + 1u; j < P.flags.z; j++) {
@@ -1225,4 +1288,5 @@ fn integrateBodies() {
       bodies[j] = bj;
     }
   }
+  if(USE_FIXED_OBSTACLES) { solveFixedBodies(); }
 }
