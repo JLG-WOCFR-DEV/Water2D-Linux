@@ -27,6 +27,7 @@ import { resonanceCheck, crossedFountainsCheck, satelliteCheck } from './forcesS
 import { solitaryWaveCheck, pulseRewindCheck } from './solitaryCheck';
 import { damBreakCheck, densityCurrentCheck, teaLeavesCheck, tidesCheck } from './flowScenesCheck';
 import { fixedObstacleCheck, fixedObstacleCost, fixedObstacleEquivalence } from './fixedObstacleCheck';
+import { plageCheck } from './plageCheck';
 
 /** V2-10 liquid suite on the product tank: `?counts=65536,131072&rest=10`. Results in window.__apicCheck. */
 const log = (line: string) => { const element = document.getElementById('log'); if (element) element.textContent += line + '\n'; };
@@ -834,6 +835,10 @@ async function main() {
   if (densities.some(density => !Number.isFinite(density) || density <= 0)) throw new Error('Invalid density');
   const protocol = { decisionDate: '2026-10-17', surfaceReference: 'phi-zero-linear', neutralDensityKgPerM3: rho };
   const forceModel = measurementTier(counts[0]).bodyForceModel, surfaceSamples = BODY_SURFACE_SAMPLES;
+  if (['plage', 'plage-breaking'].includes(params.get('scenario') ?? '')) {
+    const result = await plageCheck(device, measurementTier(counts[0]), params.get('scenario') === 'plage-breaking');
+    return { status: errors.length || !result.passed ? 'fail' : 'done', plage: result, errors };
+  }
   if (['fixed-obstacles','fixed-equivalence','fixed-cost'].includes(params.get('scenario')??'')) {
     const check=params.get('scenario')==='fixed-cost'?fixedObstacleCost:params.get('scenario')==='fixed-equivalence'?fixedObstacleEquivalence:fixedObstacleCheck;
     const result=await check(device,measurementTier(counts[0]));
