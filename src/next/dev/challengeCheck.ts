@@ -6,6 +6,7 @@ import type { ApicTier } from '../liquid/apic/layout';
 import { starsFor } from '../play/challenges';
 import { FULL_QUALITY_EXPERIENCES } from '../play/quality';
 import { balancedMoonGravity } from '../content/scenes/flowScenes';
+import { PLAGE_PULSES } from '../content/scenes/plageScene';
 import type { SceneDoc4 } from '../scene-v2/types';
 import { advance, take } from './timeCheck';
 
@@ -14,6 +15,7 @@ import { advance, take } from './timeCheck';
  * Body densities match the sourced pine/granite in content/solids.json; gesture dimensions are authored choices.
  */
 export const CHALLENGE_PROTOCOLS: Readonly<Record<string, { ticks: number; action: string }>> = {
+  plage: { ticks: 2400, action: 'pulse .045m/.8s at tick 241, return 361; .0525m/.5s at 841, return 961; .06m/.3s at 1441, return 1561; observe to 20s' },
   marees: { ticks: 2400, action: 'move moon at ticks 241,481,721,961,1201 to [0,.46,0], [0,.40,0], [.12,.40,0], [-.12,.40,0], [0,.40,0]; balance its uniform acceleration each time' },
   'feuilles-the': { ticks: 2400, action: 'spin 6rad/s; stop at tick 1201; 3 inward/upward kicks at ticks 1321,1441,1561, r=.14m, horizontal 1 and vertical 1.2m/s' },
   'courant-densite': { ticks: 2400, action: 'tilt gravity [3,-9.81,0] at tick 241, [6,-9.81,0] at tick 481' },
@@ -36,6 +38,7 @@ export const CHALLENGE_PROTOCOLS: Readonly<Record<string, { ticks: number; actio
   satellite: { ticks: 2400, action: 'move attractor y=.20 at tick 241, y=.27 at tick 481' },
 };
 export const MINIMAL_ACTIONS: Readonly<Record<string, string>> = {
+  plage: 'one pulse .03m/.8s at tick 241; hold and observe to 20s',
   marees: 'at tick 241 move moon once to [0,.52,0], with its matching uniform acceleration balance',
   'feuilles-the': 'stop the authored 4rad/s rotation at tick 1201',
   'courant-densite': 'tilt gravity once to [.5,-9.81,0] at tick 241',
@@ -98,6 +101,13 @@ export async function challengesCheck(device: GPUDevice, tier: ApicTier) {
       if (id === 'tour-densite') emitter = take(sim.pour({ materialId: 'huile-tournesol', positionMetres: [0, 0.3, 0], rateLitresPerSecond: 0.2 }));
       }
       for (let tick = 1; tick <= protocol.ticks; tick++) {
+        if (id === 'plage' && mode === 'minimal' && tick === 241) take(sim.pulseWaveMaker(PLAGE_PULSES.minimal));
+        if (id === 'plage' && mode === 'full') {
+          if (tick === 241) take(sim.pulseWaveMaker(PLAGE_PULSES.reference));
+          if (tick === 841) take(sim.pulseWaveMaker(PLAGE_PULSES.medium));
+          if (tick === 1441) take(sim.pulseWaveMaker(PLAGE_PULSES.strong));
+          if ([361, 961, 1561].includes(tick)) take(sim.setWaveMaker(null));
+        }
         if (id === 'marees' && mode === 'minimal' && tick === 241) {
           take(sim.moveField('lune', [0,.52,0])); take(sim.setGravity(balancedMoonGravity([0,.52,0])));
         }
