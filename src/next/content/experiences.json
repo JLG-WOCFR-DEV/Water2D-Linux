@@ -1140,6 +1140,28 @@
           }
         ]
       }
+    },
+    {
+      "id": "plage",
+      "tranche": "T6",
+      "title": { "fr": "Plage", "en": "Beach" },
+      "summary": {
+        "fr": "Une vague monte sur la pente. Dose le coup de batteur pour franchir la ligne.",
+        "en": "A wave climbs the beach. Adjust the piston stroke to cross the line."
+      },
+      "scene": "plage",
+      "tools": ["forces", "stir", "time", "orbit"],
+      "requires": ["wave-maker", "waves", "rewind", "objectives"],
+      "science": {
+        "text": {
+          "fr": "Le batteur pousse une vague vers une pente glissante de 1:4. Sans déferlement pendant la montée, Synolakis relie la remontée R à H/d : R/d = 2,831 √(cot β) (H/d)^(5/4). La profondeur d vaut 8 cm. Notre pente est plus raide que son banc à 1:19,85 : à cette maille, ses petites vagues seraient trop fines. La tolérance du banc est numérique (±40 %). Les grands coups illustrent un déferlement qualitatif ; H/h ≈ 0,78 est un indicateur, pas une prédiction précise ici. Sources consultées le 23 octobre 2026.",
+          "en": "A piston drives a wave onto a 1:4 slip beach. Without breaking during runup, Synolakis relates R to H/d: R/d = 2.831 √(cot β) (H/d)^(5/4). Still-water depth d is 8 cm. The slope is steeper than his 1:19.85 laboratory beach: its small waves would be too thin at this resolution. Our acceptance tolerance (±40%) is numerical. Strong strokes illustrate breaking qualitatively; H/h ≈ 0.78 is an indicator, not a precise prediction here. Sources accessed 23 October 2026."
+        },
+        "sources": [
+          { "title": "Synolakis, The runup of solitary waves, pp.523–545", "publisher": "Cambridge University Press, Journal of Fluid Mechanics 185", "year": 1987, "url": "https://doi.org/10.1017/S002211208700329X" },
+          { "title": "McCowan, On the solitary wave, pp.45–58", "publisher": "The London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science 32(194)", "year": 1891, "url": "https://doi.org/10.1080/14786449108621390" }
+        ]
+      }
     }
   ]
 }

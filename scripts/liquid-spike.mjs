@@ -41,6 +41,8 @@ try {
   const { chromium } = await import('playwright');
   browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu', '--enable-webgpu-developer-features'] });
   const page = await browser.newPage();
+  // A bench can request another idle gate after compiling/warming its resident pipelines, immediately before timing.
+  if (idleLog) await page.exposeFunction('__liquidWaitForIdleGpu', label => waitForIdleGpu(idleLog, String(label)));
   // A measurement must keep its loaded build even while another worktree edits watched dependencies.
   await page.route('**/@vite/client', route => route.fulfill({ contentType: 'application/javascript', body: `
     export function injectQuery(url, query) {

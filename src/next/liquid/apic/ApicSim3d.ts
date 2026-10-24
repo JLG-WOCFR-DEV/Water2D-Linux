@@ -3,6 +3,8 @@ import particleShader from './particleLayout.wgsl?raw';
 import { NarrowBand, NARROW_BAND_FLAG, type BandDispatch } from './NarrowBand';
 import { packParticles, unpackParticles, PARTICLE_STRIDE_BYTES, SNAPSHOT_PARTICLE_STRIDE_BYTES } from './particleLayout';
 import shapeContactsShader from './shapeContacts.wgsl?raw';
+import fixedObstaclesShader from './fixedObstacles.wgsl?raw';
+import { fixedBoxes, fixedDistance, fixedFractions, fixedFluidVolume, encodeFixedBoxes, FIXED_BOX_BYTES, type FixedBox } from './fixedObstacles';
 import multigridShader from './pressureMg.wgsl?raw';
 import { refusal, success, type Result, type Vec3 } from '../../contracts/common';
 import type { GravityField, SceneDoc4 } from '../../scene-v2/types';
@@ -87,6 +89,7 @@ const MG_SMOOTHING_SWEEPS = 2;
 const MG_COARSEST_SWEEPS = 8;
 const UNIT_MG_ENTRIES = ['mg.smoothLevel', 'mg.residual', 'mg.cgInit', 'mg.cgInitMax', 'mg.cgApply', 'mg.cgApplyPQ'];
 const WAVE_ENTRIES = ['p2g', 'p2gTiled', 'faces', 'densityRhs', 'applyShift', 'g2p', 'integrateBodies'];
+const FIXED_ENTRIES = ['p2g', 'p2gTiled', 'densityRhs', 'applyShift', 'g2p', 'integrateBodies'];
 
 export const MAX_BODIES = 8;
 export const BODY_STRIDE_BYTES = 80;
@@ -176,6 +179,9 @@ export class ApicSim3d {
   private readonly shapeTraction: GPUBuffer;
   private readonly faceWeight: GPUBuffer;
   private readonly faceSolid: GPUBuffer;
+  private readonly fixedUniform: GPUBuffer | null;
+  private readonly fixedTexture: GPUTexture | null;
+  private readonly fixedGeometry: readonly FixedBox[];
   private readonly shapes: BakedBodies | null;
   private readonly divergenceBuffer: GPUBuffer;
   private readonly sortBuffers: Record<'blockCount' | 'blockStart' | 'particleBin' | 'sortedIndex', GPUBuffer>;
@@ -210,8 +216,9 @@ export class ApicSim3d {
   /** Diagnostic GPU timing: one compute pass per dispatch with timestamps (same results, slower encoding). */
   private profiler: { querySet: GPUQuerySet; resolve: GPUBuffer; staging: GPUBuffer; capacity: number; labels: string[]; pending: string[] } | null = null;
 
-  private constructor(private readonly device: GPUDevice, private readonly scene: SceneDoc4, layout: ApicLayout, tier: ApicTier, seed: Float32Array, shapes: BakedBodies | null, fields: ArrayBuffer) {
+  private constructor(private readonly device: GPUDevice, private readonly scene: SceneDoc4, layout: ApicLayout, tier: ApicTier, seed: Float32Array, shapes: BakedBodies | null, fields: ArrayBuffer, boxes: readonly FixedBox[]) {
     this.layout = layout;
+    this.fixedGeometry = boxes;
     this.tier = tier;
     this.cells = layout.dims[0] * layout.dims[1] * layout.dims[2];
     this.faceNodes = (layout.dims[0] + 1) * (layout.dims[1] + 1) * (layout.dims[2] + 1);
@@ -221,6 +228,12 @@ export class ApicSim3d {
     this.liveFields = structuredClone(scene.gravityFields);
     this.liquidDensity = scene.fluidMaterials[0]?.densityKgPerM3 ?? 1000;
     const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
+    this.fixedUniform = boxes.length ? device.createBuffer({ label: 'fixed OBB descriptors', size: FIXED_BOX_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }) : null;
+    this.fixedTexture = boxes.length ? device.createTexture({ label: 'fixed open face areas and cell volumes', dimension: '3d', size: layout.dims.map(v=>v+1), format: 'rgba32float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST }) : null;
+    if (this.fixedUniform && this.fixedTexture) {
+      device.queue.writeBuffer(this.fixedUniform, 0, encodeFixedBoxes(boxes));
+      device.queue.writeTexture({ texture: this.fixedTexture }, fixedFractions(boxes,layout).buffer, { bytesPerRow: (layout.dims[0]+1)*16, rowsPerImage: layout.dims[1]+1 }, layout.dims.map(v=>v+1));
+    }
     this.materials = new MaterialSystem(device, layout, scene, seed, tier.targetParticles, this.dtSubstep, this.faceNodes * 16);
     const initial = new Float32Array(seed.length / 3 * SNAPSHOT_PARTICLE_STRIDE_BYTES / 4);
     for (let i = 0; i < seed.length / 3; i++) initial.set([seed[i * 3], seed[i * 3 + 1], seed[i * 3 + 2], 1], i * SNAPSHOT_PARTICLE_STRIDE_BYTES / 4);
@@ -331,19 +344,31 @@ export class ApicSim3d {
   /** Validates the scene, lays out the grid, seeds the fluid and compiles pipelines asynchronously. */
   /** `shapes`: baked duck, cube and pebble (render/core/bodies); without them every body couples as its sphere. */
   static async create(device: GPUDevice, scene: SceneDoc4, tier: ApicTier = DEFAULT_TIER, shapes: BakedBodies | null = null): Promise<Result<ApicSim3d>> {
-    const layout = apicLayout(scene, tier);
+    let layout = apicLayout(scene, tier);
     if (!layout.ok) return layout;
+    let boxes = fixedBoxes(scene.colliders, layout.value, false); if (!boxes.ok) return boxes;
+    if (boxes.value.length) {
+      layout = apicLayout(scene, tier, fixedFluidVolume(scene, boxes.value, layout.value)); if (!layout.ok) return layout;
+      boxes = fixedBoxes(scene.colliders,layout.value); if (!boxes.ok) return boxes;
+    }
+    if (scene.trajectories.some(t=>scene.colliders.some(c=>c.id===t.targetId))) return refusal('unsupported', 'Fixed colliders cannot have trajectories');
+    if (boxes.value.length && tier.narrowBand) return refusal('unsupported', 'Fixed colliders are not supported by the research narrow band');
     if (Math.max(matterConfig(scene).dyeDiffusivity, SALT_DIFFUSIVITY) * QUANTUM_SECONDS / layout.value.dxMetres ** 2 > 1 / 6) {
       return refusal('unsupported', 'Matter diffusion exceeds the explicit six-neighbour stability bound at this resolution');
     }
     const fields = encodeGravityFields(scene.gravityFields, scene, layout.value);
     if (!fields.ok) return fields;
-    const seed = seedParticles(scene, layout.value);
+    let seed = seedParticles(scene, layout.value);
+    if (boxes.value.length) {
+      const kept: number[] = [];
+      for (let i=0;i<seed.length;i+=3) if (fixedDistance(boxes.value,seed.subarray(i,i+3))>=0.001) kept.push(seed[i],seed[i+1],seed[i+2]);
+      seed = new Float32Array(kept);
+    }
     if (seed.length === 0) return refusal('invalid-input', 'The seed produced no particle');
     // Refine physical substeps only in scenes explicitly using capillarity; QUANTUM_SECONDS never changes.
     if (scene.surfaceTension) tier = { ...tier, substepsPerQuantum: Math.max(tier.substepsPerQuantum,
       capillarySubsteps(scene.fluidMaterials[0].densityKgPerM3, layout.value.dxMetres, scene.fluidMaterials[0].surfaceTensionNewtonsPerMetre)) };
-    const sim = new ApicSim3d(device, scene, layout.value, tier, seed, shapes, fields.value);
+    const sim = new ApicSim3d(device, scene, layout.value, tier, seed, shapes, fields.value, boxes.value);
     const shake = sim.motion.setShake(scene.tankMotion?.shake ?? null, 0), rotation = sim.motion.setRotation(scene.tankMotion?.rotationRadiansPerSecond ?? 0, 0);
     if (!shake.ok) { sim.dispose(); return shake; }
     if (!rotation.ok) { sim.dispose(); return rotation; }
@@ -437,35 +462,39 @@ export class ApicSim3d {
   }
 
   private async compile(): Promise<Result<void>> {
-    const module = this.device.createShaderModule({ label: 'apic3d', code: particleShader + '\n' + shader + '\n' + shapeContactsShader });
+    const module = this.device.createShaderModule({ label: 'apic3d', code: particleShader + '\n' + shader + '\n' + shapeContactsShader + '\n' + fixedObstaclesShader });
+    // A scene is immutable; one specialization per existing variant, no per-tick choice or extra dispatch.
+    const computePipeline = (descriptor: GPUComputePipelineDescriptor) => this.device.createComputePipelineAsync({ ...descriptor, compute: { ...descriptor.compute,
+      constants: { ...descriptor.compute.constants, USE_FIXED_OBSTACLES: Number(this.fixedUniform !== null) } } });
     const info = await module.getCompilationInfo();
     const errors = info.messages.filter(message => message.type === 'error');
     if (errors.length) return refusal('faulted', errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
+    if(this.fixedUniform) this.pipelines.set('fixedGhostP2g',await computePipeline({label:'fixed wall reflected momentum',layout:'auto',compute:{module,entryPoint:'fixedGhostP2g'}}));
     for (const entryPoint of ['reframeParticles', 'reframeBodies', 'applyImpulses', 'p2g', 'binParticles', 'scanBlocks', 'scatterIndices', 'p2gTiled', 'levelSet', 'redistanceInit', 'redistance', 'densityRhs', 'densityShift', 'applyShift', 'faces', 'cells', 'pressureSweep', 'project', 'diagnoseDivergence', 'accumulateBodyForces', 'extendPressure', 'bodySurfaceForces', 'integrateBodies', 'g2p', 'surfaceHeight']) {
-      this.pipelines.set(entryPoint, await this.device.createComputePipelineAsync({ label: `apic ${entryPoint}`, layout: 'auto', compute: { module, entryPoint,
+      this.pipelines.set(entryPoint, await computePipeline({ label: `apic ${entryPoint}`, layout: 'auto', compute: { module, entryPoint,
       } }));
-      if (GRAVITY_ENTRIES.includes(entryPoint)) this.pipelines.set(`${entryPoint}.fields`, await this.device.createComputePipelineAsync({
+      if (GRAVITY_ENTRIES.includes(entryPoint)) this.pipelines.set(`${entryPoint}.fields`, await computePipeline({
         label: `apic ${entryPoint} with fields`, layout: 'auto', compute: { module, entryPoint, constants: { USE_GRAVITY_FIELDS: 1 } },
       }));
       if (GRAVITY_ENTRIES.includes(entryPoint)) for (const fields of [false, true]) {
         const suffix = fields ? '.fields.motion' : '.motion';
-        this.pipelines.set(entryPoint + suffix, await this.device.createComputePipelineAsync({ label: `apic ${entryPoint}${suffix}`, layout: 'auto',
+        this.pipelines.set(entryPoint + suffix, await computePipeline({ label: `apic ${entryPoint}${suffix}`, layout: 'auto',
           compute: { module, entryPoint, constants: { USE_GRAVITY_FIELDS: fields ? 1 : 0, USE_TANK_MOTION: 1 } } }));
       }
       if (SHAPE_ENTRIES.includes(entryPoint)) for (const fields of GRAVITY_ENTRIES.includes(entryPoint) ? [false, true] : [false]) {
         for (const motion of GRAVITY_ENTRIES.includes(entryPoint) ? [false, true] : [false]) {
           const suffix = (fields ? '.fields' : '') + (motion ? '.motion' : '') + '.shapes';
-          this.pipelines.set(entryPoint + suffix, await this.device.createComputePipelineAsync({ label: `apic ${entryPoint}${suffix}`, layout: 'auto',
+          this.pipelines.set(entryPoint + suffix, await computePipeline({ label: `apic ${entryPoint}${suffix}`, layout: 'auto',
             compute: { module, entryPoint, constants: { USE_GRAVITY_FIELDS: Number(fields), USE_TANK_MOTION: Number(motion), USE_SHAPE_DYNAMICS: 1 } } }));
         }
       }
     }
-    for (const entryPoint of MATTER_ENTRIES) this.pipelines.set(`${entryPoint}.matter`, await this.device.createComputePipelineAsync({
+    for (const entryPoint of MATTER_ENTRIES) this.pipelines.set(`${entryPoint}.matter`, await computePipeline({
       label: `apic ${entryPoint} with matter`, layout: 'auto', compute: { module, entryPoint, constants: { USE_MATTER: 1 } },
     }));
     for (const fields of [false, true]) for (const motion of [false, true]) {
       const suffix = (fields ? '.fields' : '') + (motion ? '.motion' : '') + '.salinity';
-      this.pipelines.set('faces' + suffix, await this.device.createComputePipelineAsync({ label: `apic faces${suffix}`, layout: 'auto',
+      this.pipelines.set('faces' + suffix, await computePipeline({ label: `apic faces${suffix}`, layout: 'auto',
         compute: { module, entryPoint: 'faces', constants: { USE_SALINITY: 1, USE_GRAVITY_FIELDS: Number(fields), USE_TANK_MOTION: Number(motion) } } }));
     }
     for (const name of [...this.pipelines.keys()]) {
@@ -473,17 +502,17 @@ export class ApicSim3d {
       for (const variant of materialVariants(entryPoint)) if (variant.suffix) {
         const constants = { USE_GRAVITY_FIELDS: Number(name.includes('.fields')), USE_TANK_MOTION: Number(name.includes('.motion')),
           USE_SHAPE_DYNAMICS: Number(name.includes('.shapes')), USE_MATTER: Number(name.includes('.matter')), USE_SALINITY: Number(name.includes('.salinity')), ...variant.constants };
-        this.pipelines.set(name + variant.suffix, await this.device.createComputePipelineAsync({ label: `apic ${name}${variant.suffix}`, layout: 'auto', compute: { module, entryPoint, constants } }));
+        this.pipelines.set(name + variant.suffix, await computePipeline({ label: `apic ${name}${variant.suffix}`, layout: 'auto', compute: { module, entryPoint, constants } }));
       }
     }
     for (const name of [...this.pipelines.keys()]) {
       const entryPoint = name.split('.')[0]; if (!WAVE_ENTRIES.includes(entryPoint)) continue;
-      this.pipelines.set(name + '.wave', await this.device.createComputePipelineAsync({ label: `apic ${name} with piston`, layout: 'auto', compute: { module, entryPoint,
+      this.pipelines.set(name + '.wave', await computePipeline({ label: `apic ${name} with piston`, layout: 'auto', compute: { module, entryPoint,
         constants: { USE_WAVE_MAKER: 1, USE_GRAVITY_FIELDS: Number(name.includes('.fields')), USE_TANK_MOTION: Number(name.includes('.motion')),
           USE_SHAPE_DYNAMICS: Number(name.includes('.shapes')), USE_MATTER: Number(name.includes('.matter')), USE_SALINITY: Number(name.includes('.salinity')),
           USE_POPULATION: Number(name.includes('.population')), USE_OPEN_TOP: Number(name.includes('.open')), USE_MATERIAL_DENSITY: Number(name.includes('.materials')) } } }));
     }
-    this.pipelines.set('weightPressure', await this.device.createComputePipelineAsync({ label: 'variable density coefficients', layout: 'auto', compute: { module, entryPoint: 'weightPressure' } }));
+    this.pipelines.set('weightPressure', await computePipeline({ label: 'variable density coefficients', layout: 'auto', compute: { module, entryPoint: 'weightPressure' } }));
     try { await this.matter.compile(this.particles, this.materials.codes, this.particleMatter); await this.materials.compile(this.particles, this.buffers.faceVel, this.faceWeight, this.buffers.cellType, this.particleMatter); }
     catch (error) { return refusal('faulted', error instanceof Error ? error.message : String(error)); }
     const mgModule = this.device.createShaderModule({ label: 'apic pressure multigrid', code: multigridShader });
@@ -514,6 +543,8 @@ export class ApicSim3d {
         const resources = { ...slots, ...(GRAVITY_ENTRIES.includes(entry) ? { 33: this.motionBuffer } : {}),
           ...(entry === 'scatterIndices' ? { 1: this.particles } : {}),
           ...(WAVE_ENTRIES.includes(entry) ? { 40: this.waveMakerBuffer } : {}),
+          ...(FIXED_ENTRIES.includes(entry) ? { 41: this.fixedUniform ?? this.impulseBuffer } : {}),
+          ...(entry === 'faces' ? { 42: (this.fixedTexture ?? this.shapeField).createView() } : {}),
           ...(entry === 'project' || entry === 'weightPressure' ? { 38: this.materials.grid } : {}) };
         this.groups.set(key + suffix, this.device.createBindGroup({ label: `apic ${key}${suffix}`, layout: pipeline.getBindGroupLayout(0),
           entries: Object.entries(resources).map(([binding, resource]) => ({ binding: Number(binding),
@@ -529,6 +560,7 @@ export class ApicSim3d {
     bind('scanBlocks', 'scanBlocks', { 0: P, 19: S.blockCount, 20: S.blockStart });
     bind('scatterIndices', 'scatterIndices', { 0: P, 20: S.blockStart, 21: S.particleBin, 22: S.sortedIndex });
     bind('p2gTiled', 'p2gTiled', { 0: P, 1: this.particles, 2: b.faceAcc, 3: b.cellCount, 29: b.phiSum, 19: S.blockCount, 20: S.blockStart, 22: S.sortedIndex });
+    if(this.fixedUniform) bind('fixedGhostP2g','fixedGhostP2g',{0:P,1:this.particles,2:b.faceAcc,41:this.fixedUniform});
     bind('levelSet', 'levelSet', { 0: P, 3: b.cellCount, 29: b.phiSum, 30: b.phiNext, 39: b.densityRhs });
     bind('redistanceInit', 'redistanceInit', { 0: P, 8: b.phiNext, 30: b.phi });
     bind('redistance', 'redistanceAB', { 0: P, 8: b.phi, 30: b.phiNext });
@@ -823,6 +855,7 @@ export class ApicSim3d {
           run('scatterIndices', 'scatterIndices', particleGroups);
           run('p2gTiled', 'p2gTiled', this.blockDims[0] * this.blockDims[1], this.blockDims[2]);
         } else run('p2g', 'p2g', particleGroups);
+        if(this.fixedUniform) run('fixedGhostP2g','fixedGhostP2g',particleGroups);
         run('levelSet', 'levelSet', cellGroups);
         run('redistanceInit', 'redistanceInit', cellGroups);
         for (let i = 0; i < REDISTANCE_PASSES; i++) run('redistance', i % 2 === 0 ? 'redistanceAB' : 'redistanceBA', cellGroups);
@@ -944,7 +977,7 @@ export class ApicSim3d {
   private encodePcg(run: (entry: string, key: string, groups: number) => void, cellGroups: number, unknown: '' | '.density' = ''): void {
     const levels = this.mgLevels, partialGroups = Math.ceil(this.cells / 256), u = unknown;
     const pressureRun = run;
-    const unit = this.tier.unitFineWeights === true && this.bodySlots === 0 && !this.materials.physics && !this.waveMakerClock.active;
+    const unit = this.tier.unitFineWeights === true && this.bodySlots === 0 && !this.materials.physics && !this.waveMakerClock.active && !this.fixedUniform;
     run = (entry, key, groups) => {
       const suffix = unit && UNIT_MG_ENTRIES.includes(entry) ? '.unit' : '';
       pressureRun(entry + suffix, (u && !key.endsWith(u) ? key + u : key) + suffix, groups);
@@ -1035,6 +1068,10 @@ export class ApicSim3d {
       return refusal('invalid-input', 'Body needs a finite centre, positive radius and density');
     }
     if (spec.radiusMetres < 0.75 * this.layout.dxMetres) return refusal('unsupported', 'Body is smaller than the fluid grid can resolve');
+    if (this.fixedUniform) {
+      const reach=spec.radiusMetres*(this.shapes && (spec.visual??0)>0 ? 1.8 : 1)/this.layout.dxMetres;
+      if(fixedDistance(this.fixedGeometry,toCells(this.layout,spec.centerMetres))<reach+0.001) return refusal('invalid-input','Body overlaps a fixed collider (including its conservative shape envelope)');
+    }
     let slot = this.bodySpecs.findIndex((item, index) => !item && index < MAX_BODIES);
     if (slot < 0) slot = this.bodySpecs.length;
     if (slot >= MAX_BODIES) return refusal('budget', `At most ${MAX_BODIES} bodies`);
@@ -1063,6 +1100,10 @@ export class ApicSim3d {
       const level = this.layout.tank.min[1] + 0.18;
       center = [center[0], Math.min(this.layout.tank.max[1] - spec.radiusMetres, level + spec.radiusMetres * 1.2), center[2]];
       velocity = [0, 0, 0];
+      if(this.fixedUniform) {
+        const reach=spec.radiusMetres*(this.shapes && (spec.visual??0)>0 ? 1.8 : 1)/this.layout.dxMetres;
+        if(fixedDistance(this.fixedGeometry,toCells(this.layout,center))<reach+0.001) return refusal('invalid-input','Lift would overlap a fixed collider');
+      }
     }
     const density = change.densityKgPerM3 ?? spec.densityKgPerM3;
     if (!(density > 0) || !Number.isFinite(density)) return refusal('invalid-input', 'Density must be positive');
@@ -1482,6 +1523,7 @@ export class ApicSim3d {
     for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer, this.bodyForceLast, ...this.pressureExt, this.bodySurfaceForce, this.divergenceBuffer, ...Object.values(this.sortBuffers),
       this.particleMatter, this.poseBuffer, this.shapeSamples, this.shapeTraction, this.faceWeight, this.faceSolid, this.pcgStatus, this.gravityFieldBuffer, this.motionBuffer, this.motionUpload, this.waveMakerBuffer, this.waveMakerUpload]) buffer.destroy();
     this.shapeField.destroy();
+    this.fixedUniform?.destroy(); this.fixedTexture?.destroy();
     for (const buffer of Object.values(this.cgBuffers)) buffer.destroy();
     if (this.profiler) { this.profiler.querySet.destroy(); this.profiler.resolve.destroy(); this.profiler.staging.destroy(); }
     for (const level of this.mgBuffers) for (const buffer of level.params) buffer.destroy();
