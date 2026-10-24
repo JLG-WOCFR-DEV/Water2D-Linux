@@ -3,6 +3,7 @@ import { LIQUID_LIMITS, type FieldSpec, type JetDescriptor, type PourRequest, ty
 import { pistonHeightToStroke, waveNumber } from '../liquid/apic/waveMaker';
 import { NOZZLE_GEOMETRY } from '../render/core/tap/Nozzle';
 import type { SceneDoc4 } from '../scene-v2/types';
+import { PLAGE_PULSES } from '../content/scenes/plageScene';
 
 /**
  * P10 « Forces » menu of the free workshop: pure models from the controls (dial, steps, nozzle) to the runtime's
@@ -144,6 +145,22 @@ export type PulseStroke = typeof PULSE_STROKES[number]['id'];
 export const PULSE_DURATION_SECONDS = 0.5;
 export const pulseSpec = (stroke: PulseStroke): WaveMakerPulseSpec =>
   ({ strokeMetres: PULSE_STROKES.find(item => item.id === stroke)!.strokeMetres, durationSeconds: PULSE_DURATION_SECONDS });
+/** A stroke the menu offers: its id and what the piston does. */
+export interface PulseOption { readonly id: string; readonly spec: WaveMakerPulseSpec }
+const DEFAULT_PULSES: readonly PulseOption[] = PULSE_STROKES.map(item => ({ id: item.id, spec: pulseSpec(item.id) }));
+/** P18 Plage: the four strokes of Codex's measured course (journal P18), each with its own duration; elsewhere the P11c two. */
+export function pulseOptionsFor(sceneId: string): readonly PulseOption[] {
+  return sceneId === 'plage' ? Object.entries(PLAGE_PULSES).map(([id, spec]) => ({ id, spec: { ...spec } })) : DEFAULT_PULSES;
+}
+/** A stroke as read in the menu: millimetres, and its duration when the strokes do not all last the same. */
+export function pulseLabel(option: PulseOption, options: readonly PulseOption[], locale: 'fr' | 'en'): string {
+  const number = (n: number, digits: number) => n.toLocaleString(locale === 'fr' ? 'fr-FR' : 'en-GB', { maximumFractionDigits: digits });
+  const mm = `${number(option.spec.strokeMetres * 1000, 1)} mm`;
+  return options.every(item => item.spec.durationSeconds === option.spec.durationSeconds) ? mm : `${mm} · ${number(option.spec.durationSeconds, 1)} s`;
+}
+/** Experiences whose challenge only the piston may meet: no free gravity and no nozzle (a jet would pour onto the beach). */
+const PISTON_ONLY_SCENES: ReadonlySet<string> = new Set(['plage']);
+export const pistonOnly = (sceneId: string) => PISTON_ONLY_SCENES.has(sceneId);
 /** A stroke can start when no piston moves: none at all, or a stroke's piston back at the wall. */
 export const pulseCanStart = (piston: WaveMakerStatus | null | undefined) => !piston || piston.mode === 'pulse' && piston.phase === 'parked';
 /** The piston can be brought back while a stroke advances (it waits for the stroke's end) or holds. */

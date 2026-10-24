@@ -19,7 +19,7 @@ import { Dialog } from './overlays';
 import { Icon } from './primitives';
 import { TRAY_OBJECTS, type TrayObject } from './objectTray';
 import { pinchStep } from './workshopGestures';
-import { liftMakesSense, sloshFrequencyHz, waveFrequencyHz, type WorkshopPreset } from './forces';
+import { liftMakesSense, pistonOnly, sloshFrequencyHz, waveFrequencyHz, type WorkshopPreset } from './forces';
 import { ForcesMenu, useForces } from './ForcesMenu';
 import { ShareMenu } from './ShareMenu';
 import { ChallengeCard } from './ChallengeCard';
@@ -34,6 +34,7 @@ import type { Vec2, Vec3 } from '../contracts/common';
 import { notify, say, ui } from './state';
 import { applyView, EXPERIENCE_VIEWS } from '../play/views';
 import { MoonHandle } from './MoonHandle';
+import { RegionMark } from './RegionMark';
 import { tidesOf } from './tides';
 import './liquidWorkshop.css';
 
@@ -311,6 +312,11 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   const waterDepth = (scene.initialFluidRegions?.[0]?.bounds.max[1] ?? scene.tank.bounds.min[1] + 0.1) - scene.tank.bounds.min[1];
   // P13: the experience's challenges, measured by the engine; the card shows by default and closes to a bar button.
   const challenges = useMemo(() => challengesFor(authoredScene.id), [authoredScene.id]);
+  // P18 Plage: the line on the beach is the challenge's region, outlined while the card is open.
+  const markedRegion = useMemo(() => {
+    const objective = authoredScene.id === 'plage' ? challenges[0]?.objective : undefined;
+    return objective?.kind === 'volume-in-region' ? objective.parameters.regionMetres : null;
+  }, [authoredScene.id, challenges]);
   const [challengeOpen, setChallengeOpen] = useState(true);
   const forces = useForces({ runtime, status, tank: scene.tank.bounds, depthMetres: waterDepth, materialId: pourMaterial, preset, enabled: visible.includes('forces'), scene });
   const forcesRef = useRef(forces); forcesRef.current = forces;
@@ -760,7 +766,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
               onPointerDown: (event: PointerEvent) => { if (event.button === 0) press.current = { object, pointerId: event.pointerId, x: event.clientX, y: event.clientY, dragging: false }; },
               onClick: (event: MouseEvent) => { if (press.current?.dragging) return; addObject(object); (event.currentTarget as HTMLElement).closest('details')?.removeAttribute('open'); } },
             h('span', { class: `liquid-tray-swatch liquid-tray-${object.id}`, 'aria-hidden': true }), text(object.label))),
-            visible.includes('forces') && h('button', { type: 'button', role: 'menuitem', disabled: !ready, title: text(liquidWorkshopCopy.waterJetHint),
+            visible.includes('forces') && !pistonOnly(scene.id) && h('button', { type: 'button', role: 'menuitem', disabled: !ready, title: text(liquidWorkshopCopy.waterJetHint),
               onPointerDown: (event: PointerEvent) => { if (event.button === 0) pressNozzle(event); }, onClick: clickNozzle },
             h('span', { class: 'liquid-tray-swatch liquid-tray-nozzle', 'aria-hidden': true }), text(liquidWorkshopCopy.nozzle)))),
         visible.includes('waves') && h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.waves), title: text(liquidWorkshopCopy.waveHint), disabled: !ready, onClick: makeWave },
@@ -798,6 +804,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
 
     forces.overlays,
     tides && h(MoonHandle, { runtime, ready, tides, world: scene.world.bounds }),
+    markedRegion && challengeOpen && h(RegionMark, { runtime, ready, region: markedRegion }),
     // One message at a time on the very first launch: the challenge card waits for the end of the tour.
     challenges.length > 0 && challengeOpen && !tourActive && h(ChallengeCard, { runtime, status, challenges, onClose: () => setChallengeOpen(false) }),
     drag && h('div', { class: 'liquid-drag-ghost', 'aria-hidden': true, style: `transform: translate(${drag.x}px, ${drag.y}px)` },

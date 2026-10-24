@@ -181,6 +181,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.setProgress({ stage: 'scene', fraction: 0.5 });
       this.sim = created.value;
       this.renderer = renderer;
+      // P18: the scene's fixed boxes (the beach) are drawn from its colliders; they never move.
+      renderer.obstacles = this.options.scene.colliders.flatMap(collider => collider.shape.kind === 'box' ? [{
+        centreMetres: [...collider.transform.position] as unknown as V3,
+        halfExtentMetres: collider.shape.halfExtentMetres.map((h, a) => h * collider.transform.scale[a]) as unknown as V3,
+        orientation: [...collider.transform.orientation] as unknown as readonly [number, number, number, number] }] : []);
       this.cleanupAccent = this.watchSelectionAccent(renderer);
       renderer.look = this.options.look ?? 'pool';
       renderer.splashes = new URLSearchParams(location.search).get('splashes') !== '0'; // measurement and comparison switch
@@ -626,7 +631,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const epoch = this.timeEpoch, frame = this.objectiveFrame;
     this.objectiveFlight = true;
     void this.sim!.readObjective(checked.value).then(result => {
-      if (this.disposed || epoch !== this.timeEpoch || !result.ok || this.objectiveFrame - frame > 1) return;
+      // A reading carries its own tick: late (a heavy scene's read-back spans several frames) it is still true of that
+      // instant, so listeners get it; only a rewind (new epoch) voids it. The cache stays fresh by its request frame.
+      if (this.disposed || epoch !== this.timeEpoch || !result.ok) return;
       this.objectiveResult = { key, frame, reading: result.value };
       for (const listener of this.objectiveListeners.get(key)?.listeners ?? []) listener(result.value);
     }).finally(() => { this.objectiveFlight = false; });

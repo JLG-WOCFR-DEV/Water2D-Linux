@@ -88,3 +88,6 @@
 .liquid-moon-handle:disabled { opacity: 0.5; cursor: default; }
 .liquid-planet-mark { position: absolute; top: -5px; left: -5px; width: 10px; height: 10px; border: 2px solid var(--ui-surface); border-radius: 50%; background: var(--ui-accent); pointer-events: none; will-change: transform; }
 .liquid-moon-line { position: absolute; top: 0; left: 0; height: 0; border-top: 2px dashed color-mix(in oklch, var(--ui-surface) 75%, transparent); transform-origin: 0 50%; pointer-events: none; will-change: transform, width; }
+/* P18 Plage: the challenge's region on the beach, a dashed outline above the water. */
+.liquid-region-mark { position: absolute; top: 0; left: 0; overflow: visible; pointer-events: none; will-change: transform; }
+.liquid-region-mark polygon { fill: color-mix(in oklch, var(--ui-accent) 12%, transparent); stroke: color-mix(in oklch, var(--ui-surface) 85%, var(--ui-accent)); stroke-width: 2; stroke-dasharray: 6 4; }

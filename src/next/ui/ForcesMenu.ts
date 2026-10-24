@@ -7,15 +7,16 @@ import type { LiquidRuntime } from '../liquid/runtime';
 import type { I18n } from '../params/types';
 import { liquidWorkshopCopy } from './copy';
 import {
-  CENTRE_FIELD_ID, DIAL_STEP_DEG, GRAVITY_STRENGTHS, JET_RATES, MAX_NOZZLES, NO_FORCES, PULSE_STROKES, SCENE_RHYTHMS, pulseCanReturn, pulseCanStart, pulseSpec, WAVE_HEIGHTS, WAVE_RHYTHMS, addJet, initialForces, sceneForces, aimNozzle, attractorCentred,
+  CENTRE_FIELD_ID, DIAL_STEP_DEG, GRAVITY_STRENGTHS, JET_RATES, MAX_NOZZLES, NO_FORCES, SCENE_RHYTHMS, pistonOnly, pulseCanReturn, pulseCanStart, pulseLabel, pulseOptionsFor, WAVE_HEIGHTS, WAVE_RHYTHMS, addJet, initialForces, sceneForces, aimNozzle, attractorCentred,
   attractorUnder, dialAngle, dialDirection, gravityCommands, jetFlowing, jetPour, latestPerFrame, nextDefaultNozzle, nozzleTip, placeNozzle, presetForces,
   rayPlane, removeJet, reservePercent, snapAngle, tankCentre, timelineAt, timelineSet, turnNozzle, updateJet, waveMachinePiston, waveMachineShake, wallHit,
   type DialDirection, type ForcesState, type GravityForce, type GravityStrength, type JetRate, type JetSetting, type Nozzle, type TimelineEntry,
-  type PulseStroke, type WaveHeight, type WaveMachine, type WaveRhythm, type WorkshopPreset,
+  type WaveHeight, type WaveMachine, type WaveRhythm, type WorkshopPreset,
 } from './forces';
 import { Icon } from './primitives';
 import { SHARE_PARAM } from './share';
 import { notify, say } from './state';
+import type { WaveMakerPulseSpec } from '../liquid/api';
 import './forces.css';
 
 const text = (copy: I18n) => say(copy.fr, copy.en);
@@ -24,7 +25,6 @@ const STRENGTH_COPY: Record<GravityStrength, I18n> = { earth: c.earth, moon: c.m
 const RHYTHM_COPY: Record<WaveRhythm, I18n> = { slow: c.rhythmSlow, medium: c.rhythmMedium, fast: c.rhythmFast, resonance: c.rhythmResonance, offbeat: c.rhythmOffbeat };
 const HEIGHT_COPY: Record<WaveHeight, I18n> = { gentle: c.heightGentle, medium: c.heightMedium, strong: c.heightStrong };
 const FLOW_COPY: Record<JetRate, I18n> = { trickle: c.flowTrickle, medium: c.flowMedium, strong: c.flowStrong };
-const STROKE_COPY: Record<PulseStroke, I18n> = { small: c.strokeSmall, large: c.strokeLarge };
 const DIRECTION_COPY: Record<DialDirection, I18n> = { down: c.dirDown, downRight: c.dirDownRight, right: c.dirRight, upRight: c.dirUpRight,
   up: c.dirUp, upLeft: c.dirUpLeft, left: c.dirLeft, downLeft: c.dirDownLeft };
 /** Keyboard turn of the nozzle handle, degrees per arrow press. */
@@ -104,8 +104,9 @@ export function useForces({ runtime, status, tank, depthMetres, materialId, pres
   // ---------- one stroke (P11c): the solver's piston state is the truth, through rewinds and pauses ----------
   const piston = status?.waveMaker ?? null;
   const pulseAvailable = enabled && (status?.capabilities ?? []).includes('wave-maker');
-  const playPulse = (stroke: PulseStroke) => {
-    const result = runtime?.pulseWaveMaker(pulseSpec(stroke));
+  const pulseOptions = useMemo(() => pulseOptionsFor(scene.id), [scene]);
+  const playPulse = (spec: WaveMakerPulseSpec) => {
+    const result = runtime?.pulseWaveMaker(spec);
     if (result && !result.ok) notify(text(result.code === 'busy' ? c.pulseBusy : c.forcesHint));
   };
   const returnPiston = () => { runtime?.setWaveMaker(null); };
@@ -303,7 +304,7 @@ export function useForces({ runtime, status, tank, depthMetres, materialId, pres
 
   return { state, ready, applyGravity, liveGravity: live, applyWaves, addNozzle, applyShared, addDefaultNozzle, changeNozzle, removeNozzle, removeAllNozzles,
     dropNozzle, overlays, attractorMark, summary, reserve, attractorActive, dragAttractor, recentre, sceneWaves: authored.waveMaker !== null,
-    pulseAvailable, pulseReady: ready && !state.waves && pulseCanStart(piston), pulseReturnable: ready && pulseCanReturn(piston), playPulse, returnPiston,
+    pulseAvailable, pulseReady: ready && !state.waves && pulseCanStart(piston), pulseReturnable: ready && pulseCanReturn(piston), playPulse, returnPiston, pulseOptions, pistonOnly: pistonOnly(scene.id),
     flowing: (jet: JetSetting) => jetFlowing(jet, status?.jets) };
 }
 export type Forces = ReturnType<typeof useForces>;
@@ -346,16 +347,19 @@ function GravityDial({ angleDeg, disabled, onChange, onRelease }: { angleDeg: nu
 }
 
 function PulseSection({ forces }: { forces: ReturnType<typeof useForces> }) {
-  const [stroke, setStroke] = useState<PulseStroke>('small');
+  const options = forces.pulseOptions, [stroke, setStroke] = useState(options[0].id);
+  const chosen = options.find(item => item.id === stroke) ?? options[0];
+  const copy = Object.fromEntries(options.map(item => [item.id, { fr: pulseLabel(item, options, 'fr'), en: pulseLabel(item, options, 'en') }]));
+  const sameDuration = options.every(item => item.spec.durationSeconds === options[0].spec.durationSeconds);
   return h('section', { class: 'liquid-force liquid-pulse', 'data-on': forces.pulseReturnable },
     h('div', { class: 'liquid-force-head' },
       h('strong', { class: 'liquid-pulse-title' }, h(Icon, { name: 'waves' }), text(c.pulseTitle)),
-      h('p', { class: 'liquid-force-hint' }, text(c.pulseHint))),
+      h('p', { class: 'liquid-force-hint' }, text(sameDuration ? c.pulseHint : c.pulseVariableHint))),
     h('div', { class: 'liquid-force-settings' },
-      h(Segmented<PulseStroke>, { label: c.pulseStroke, options: PULSE_STROKES.map(item => item.id), current: stroke, copy: STROKE_COPY,
+      h(Segmented<string>, { label: c.pulseStroke, options: options.map(item => item.id), current: chosen.id, copy,
         disabled: !forces.ready, onChoose: setStroke }),
       h('div', { class: 'liquid-pulse-actions' },
-        h('button', { type: 'button', class: 'liquid-pulse-go', disabled: !forces.pulseReady, onClick: () => forces.playPulse(stroke) }, text(c.pulseGo)),
+        h('button', { type: 'button', class: 'liquid-pulse-go', disabled: !forces.pulseReady, onClick: () => forces.playPulse(chosen.spec) }, text(c.pulseGo)),
         h('button', { type: 'button', class: 'liquid-pulse-return', disabled: !forces.pulseReturnable, onClick: forces.returnPiston }, text(c.pulseReturn)))));
 }
 
@@ -401,7 +405,7 @@ export function ForcesMenu({ forces, onNozzlePress, onNozzleClick, spinInBar, sh
   return h('details', { ref: menu, class: 'liquid-menu liquid-forces-menu' },
     h('summary', { class: 'liquid-menu-trigger', 'aria-label': text(c.forces), title: text(c.forcesHint) }, h(Icon, { name: 'forces' }), h('span', { class: 'ui-tool-label' }, text(c.forces))),
     h('div', { class: 'liquid-menu-options liquid-forces-panel', role: 'group', 'aria-label': text(c.forces) },
-      h('section', { class: 'liquid-force', 'data-on': !!gravity },
+      !forces.pistonOnly && h('section', { class: 'liquid-force', 'data-on': !!gravity },
         h(ForceToggle, { label: c.freeGravity, hint: c.freeGravityHint, on: !!gravity, disabled: !ready, icon: 'gravity',
           onToggle: () => forces.applyGravity(gravity ? null : { strength: 'earth', angleDeg: 0 }) }),
         gravity && h('div', { class: 'liquid-force-settings liquid-gravity-settings' },
@@ -429,7 +433,7 @@ export function ForcesMenu({ forces, onNozzlePress, onNozzleClick, spinInBar, sh
             onChoose: height => forces.applyWaves({ ...state.waves!, height }) }))),
       // P11c: one stroke of the piston, separate from the continuous machine (never a sinusoidal train).
       forces.pulseAvailable && h(PulseSection, { forces }),
-      h('section', { class: 'liquid-force', 'data-on': state.jets.length > 0 },
+      !forces.pistonOnly && h('section', { class: 'liquid-force', 'data-on': state.jets.length > 0 },
         h(ForceToggle, { label: c.waterJet, hint: c.waterJetHint, on: state.jets.length > 0, disabled: !ready, icon: 'pour',
           onToggle: () => state.jets.length ? forces.removeAllNozzles() : onNozzleClick() }),
         h('div', { class: 'liquid-force-settings' },

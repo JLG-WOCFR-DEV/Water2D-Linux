@@ -245,8 +245,7 @@ export const liquidWorkshopCopy = {
   pulseTitle: { fr: 'Un coup de batteur', en: 'One piston stroke' }, // P11c : course unique puis maintien
   pulseHint: { fr: 'Le batteur pousse l’eau une seule fois en une demi-seconde, puis reste en place : une vague part seule.', en: 'The piston pushes the water once in half a second, then holds: a single wave sets off.' },
   pulseStroke: { fr: 'Course', en: 'Stroke' },
-  strokeSmall: { fr: '36 mm', en: '36 mm' },
-  strokeLarge: { fr: '60 mm', en: '60 mm' },
+  pulseVariableHint: { fr: 'Le batteur pousse l’eau une seule fois, plus ou moins loin et vite, puis reste en place : une vague part seule.', en: 'The piston pushes the water once, further or faster, then holds: a single wave sets off.' },
   pulseGo: { fr: 'Un coup', en: 'One stroke' },
   pulseReturn: { fr: 'Ramener le batteur', en: 'Bring the piston back' },
   pulseBusy: { fr: 'Ramenez d’abord le batteur contre la paroi.', en: 'Bring the piston back to the wall first.' },

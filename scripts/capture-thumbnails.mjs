@@ -17,10 +17,11 @@ const SHOTS = [
   ['atelier-boule', 6], ['atelier-vagues', 8], ['atelier-jet', 4], // P10 workshop vignettes (#/atelier/…)
   ['resonance-bac', 10], ['fontaines-croisees', 3], ['satellite', 6], ['vague-solitaire', 2], // P11 T5 « Forces »
   ['rupture-barrage', 0.7], ['courant-densite', 5], ['feuilles-the', 3], ['marees', 4], // P17 T6 « Écoulements »
+  ['plage', 2, 'whole'], // P18: the 1.6 m channel fills the width, the whole frame (already 16:10) is kept
 ];
 const out = path.resolve('src/next/content/thumbnails'), work = path.resolve('output/thumbnails');
 mkdirSync(out, { recursive: true }); mkdirSync(work, { recursive: true });
-for (const [route, seconds] of SHOTS) {
+for (const [route, seconds, frame] of SHOTS) {
   if (only && !only.includes(route)) continue;
   let captured = false;
   for (let attempt = 0; attempt < 120 && !captured; attempt++) {
@@ -35,7 +36,7 @@ for (const [route, seconds] of SHOTS) {
   if (!captured) { console.error(`${route}: smoke failed or not playable, skipped`); continue; }
   const png = path.join(work, route, `${route}.png`), crop = path.join(work, route, 'crop.png'), jpg = path.join(out, `${route}.jpg`);
   // Centred crop on the tank, then the resize: two calls, sips does not apply them in the order given.
-  execFileSync('sips', ['-c', '625', '1000', png, '--out', crop], { stdio: 'ignore' });
+  if (frame === 'whole') copyFileSync(png, crop); else execFileSync('sips', ['-c', '625', '1000', png, '--out', crop], { stdio: 'ignore' });
   execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '72', '-z', '200', '320', crop, '--out', jpg], { stdio: 'ignore' });
   console.log(`${route}: ${jpg} (${statSync(jpg).size} B)`);
   if (route === 'calme') copyFileSync(jpg, path.join(out, 'atelier.jpg')); // the free workshop opens on the calm tank

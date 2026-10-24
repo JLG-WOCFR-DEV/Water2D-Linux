@@ -47,6 +47,10 @@ struct Frame {
   fieldWorldLo: vec4f,
   fieldWorldHi: vec4f,
   fields: array<vec4f, 8>, // centre/range (m), signed acceleration/softening/outside-tank (SI)
+  obstacleCount: vec4f, // P18: fixed boxes drawn (MAX_OBSTACLES at most)
+  // P18 fixed obstacles (scene colliders, tank frame): per box i, [3i] centre (m), [3i + 1] half extents (m), [3i + 2]
+  // orientation quaternion xyzw, local → tank.
+  obstacles: array<vec4f, 12>,
   tapModel: mat4x4f,  // P7: model → tank frame of the tap mesh (identity when no tap is placed)
   tapFlags: vec4f,    // x = 1 when the tap is drawn; w = particle stride in vec4 units
   sh: array<vec4f, 9>,
@@ -368,6 +372,51 @@ fn shadePlate(p: vec3f, direction: vec3f) -> vec3f {
   let gloss = dielectricFresnel(max(dot(-direction, n), 0.0), 1.0, 1.49) * 0.5;
   return vec3f(0.78, 0.8, 0.82) * diffuseLight(n) * (1.0 - gloss) + environmentRadiance(reflect(direction, n)) * gloss;
 }
+// P18 fixed obstacles: oriented boxes of the scene (a sand beach), drawn only inside the tank. A ray that starts inside
+// one (it crossed the glass into the sand) sees its cut at the glass.
+const MAX_OBSTACLES = 4u;
+fn quatConj(q: vec4f) -> vec4f { return vec4f(-q.xyz, q.w); }
+fn obstacleLocal(i: u32, p: vec3f) -> vec3f { return quatRotate(quatConj(F.obstacles[3u * i + 2u]), p - F.obstacles[3u * i].xyz); }
+fn obstacleHit(origin: vec3f, direction: vec3f) -> f32 {
+  var best = 1e9;
+  for (var i = 0u; i < min(u32(F.obstacleCount.x), MAX_OBSTACLES); i++) {
+    let q = quatConj(F.obstacles[3u * i + 2u]);
+    let half = F.obstacles[3u * i + 1u].xyz;
+    let t = boxHit(obstacleLocal(i, origin), quatRotate(q, direction), -half, half);
+    if (t.y > max(t.x, 0.0)) { best = min(best, max(t.x, 1e-5)); }
+  }
+  return best;
+}
+fn insideObstacle(p: vec3f, margin: f32) -> i32 {
+  for (var i = 0u; i < min(u32(F.obstacleCount.x), MAX_OBSTACLES); i++) {
+    if (all(abs(obstacleLocal(i, p)) <= F.obstacles[3u * i + 1u].xyz + margin)) { return i32(i); }
+  }
+  return -1;
+}
+fn shadeObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
+  let half = F.obstacles[3u * i + 1u].xyz;
+  let q = obstacleLocal(i, p);
+  let slack = half - abs(q);
+  var n: vec3f;
+  if (min(slack.x, min(slack.y, slack.z)) > 0.6 * F.volumeMin.w) { n = faceNormal(p, F.tankMin.xyz, F.tankMax.xyz); } // the cut at the glass
+  else {
+    var local = vec3f(0.0, 0.0, sign(q.z));
+    if (slack.x <= min(slack.y, slack.z)) { local = vec3f(sign(q.x), 0.0, 0.0); } else if (slack.y <= slack.z) { local = vec3f(0.0, sign(q.y), 0.0); }
+    n = quatRotate(F.obstacles[3u * i + 2u], local);
+  }
+  if (dot(n, direction) > 0.0) { n = -n; }
+  // Sand: warm grains, darker once wet (below the water it was drawn through).
+  let grain = 0.85 + 0.3 * valueNoise(p * 900.0);
+  let albedo = vec3f(0.78, 0.66, 0.47) * grain * select(1.0, 0.62, inWater);
+  let light = diffuseLight(n) * select(1.0, caustic(p), inWater);
+  return albedo * light;
+}
+fn solidHit(origin: vec3f, direction: vec3f) -> f32 { return min(plateHit(origin, direction), obstacleHit(origin, direction)); }
+fn shadeSolid(p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
+  let i = insideObstacle(p, 1e-3);
+  if (i >= 0 && !(F.waveMaker.z > 0.5 && all(p >= plateLo() - 1e-4) && all(p <= plateHi() + 1e-4))) { return shadeObstacle(u32(i), p, direction, inWater); }
+  return shadePlate(p, direction);
+}
 // Soft visibility of the light from p through the bodies (penumbra from the closest approach along the ray).
 fn bodyShadow(p: vec3f, light: vec3f) -> f32 {
   var visibility = 1.0;
@@ -669,7 +718,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
     let box = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
     let body = bodyHit(origin, direction);
     let nozzle = nozzleHit(origin, direction);
-    let plate = plateHit(origin, direction);
+    let plate = solidHit(origin, direction);
     let limit = max(0.0, min(box.y, min(body.x, min(nozzle, plate))));
     let t = marchSurface(origin, direction, limit, inWater);
     let travelled = select(limit, t, t >= 0.0);
@@ -696,7 +745,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
       continue;
     }
     let p = origin + direction * limit;
-    if (plate <= min(body.x, nozzle) && plate <= box.y + 1e-4) { return colour + throughput * shadePlate(p, direction); }
+    if (plate <= min(body.x, nozzle) && plate <= box.y + 1e-4) { return colour + throughput * shadeSolid(p, direction, inWater); }
     if (nozzle < body.x && nozzle <= box.y + 1e-4) { return colour + throughput * shadeNozzle(p, direction); }
     if (body.y >= 0.0 && body.x <= box.y) { return colour + throughput * shadeBody(u32(body.y), p, direction); }
     if (p.y <= F.tankMin.y + 1e-4) {
@@ -722,7 +771,7 @@ fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> 
     let box = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
     let body = bodyHit(origin, direction);
     let nozzle = nozzleHit(origin, direction);
-    let plate = plateHit(origin, direction);
+    let plate = solidHit(origin, direction);
     let limit = max(0.0, min(box.y, min(body.x, min(nozzle, plate))));
     var oilDistance = -1.0;
     if (inWater) { oilDistance = oilCrossing(origin, direction, limit); }
@@ -766,7 +815,7 @@ fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> 
       continue;
     }
     let p = origin + direction * limit;
-    if (plate <= min(body.x, nozzle) && plate <= box.y + 1e-4) { return colour + throughput * shadePlate(p, direction); }
+    if (plate <= min(body.x, nozzle) && plate <= box.y + 1e-4) { return colour + throughput * shadeSolid(p, direction, inWater); }
     if (nozzle < body.x && nozzle <= box.y + 1e-4) { return colour + throughput * shadeNozzle(p, direction); }
     if (body.y >= 0.0 && body.x <= box.y) { return colour + throughput * shadeBody(u32(body.y), p, direction); }
     if (p.y <= F.tankMin.y + 1e-4) {
@@ -978,7 +1027,7 @@ fn fullscreenVs(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f {
 struct CompositeOut { @location(0) colour: vec4f, @location(1) depth: f32 }
 // Distance along the camera ray to the first thing a sprite cannot be seen through: a body, the tank floor, the table.
 fn opaqueDepth(eye: vec3f, direction: vec3f) -> f32 {
-  var depth = min(min(min(bodyHit(eye, direction).x, nozzleHit(eye, direction)), plateHit(eye, direction)), 1e6);
+  var depth = min(min(min(bodyHit(eye, direction).x, nozzleHit(eye, direction)), solidHit(eye, direction)), 1e6);
   if (direction.y < -1e-4) {
     let floor = (F.tankMin.y - eye.y) / direction.y;
     let p = eye + direction * floor;

@@ -35,7 +35,9 @@ const LOOK = { exposure: 1.0, contactShadow: 0.35, caustic: 0.35, iso: 0.5, sun:
 /** P10: nozzles drawn and jets lit at once (the solver's four emitters, water.wgsl MAX_JETS). */
 export const MAX_JETS = 4;
 const JET_PATH_FLOATS = (8 + 4 * JET_PATH_POINTS) * 4;
-const FRAME_FLOATS = 64 + (36 + 5 * MAX_JETS) * 4 + 16 + 4 + 9 * 4;
+/** P18: fixed boxes drawn at once (the solver's limit, water.wgsl MAX_OBSTACLES). */
+export const MAX_OBSTACLES = 4;
+const FRAME_FLOATS = 64 + (36 + 5 * MAX_JETS + 1 + 3 * MAX_OBSTACLES) * 4 + 16 + 4 + 9 * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
@@ -100,6 +102,8 @@ export class WaterRenderer {
   nozzles: readonly NozzleView[] = [];
   /** P10: the wave-maker piston (wet face offset from tank.min.x, plate thickness towards the wall), or none. */
   waveMaker: { positionMetres: number; thicknessMetres: number } | null = null;
+  /** P18: the scene's fixed boxes (tank frame): centre, half extents, orientation xyzw local → tank. */
+  obstacles: readonly { centreMetres: V3; halfExtentMetres: V3; orientation: readonly [number, number, number, number] }[] = [];
   /** P7: the tap on the back rim, or none. */
   tap: TapPlacement | null = null;
   private tapTargets: { width: number; height: number; colour: GPUTexture; depth: GPUTexture; zBuffer: GPUTexture } | null = null;
@@ -236,6 +240,10 @@ export class WaterRenderer {
       ...Array.from({ length: 4 }, (_, i) => fields[i] ? [[...fields[i].centerMetres, fields[i].rangeMetres],
         [(fields[i].kind === 'attractor' ? -1 : 1) * fields[i].maxAccelerationMPerSecond2, fields[i].softeningMetres, fields[i].affectOutsideTank ? 1 : 0, 0]]
         : [[0, 0, 0, 0], [0, 1, 0, 0]]).flat(),
+      [Math.min(this.obstacles.length, MAX_OBSTACLES), 0, 0, 0],
+      ...Array.from({ length: MAX_OBSTACLES }, (_, i) => this.obstacles[i]
+        ? [[...this.obstacles[i].centreMetres, 0], [...this.obstacles[i].halfExtentMetres, 0], [...this.obstacles[i].orientation]]
+        : [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 1]]).flat(),
     ];
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
     const tapAt = 64 + 4 * rows.length, drawTap = this.tap !== null && this.tapMesh.loaded;
