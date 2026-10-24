@@ -51,7 +51,24 @@ const POST = { threshold: 1.4, knee: 0.7, bloom: 0.05, exposure: 1.0, levels: 4 
 /** G7 TAA: history weight and the 8-point Halton(2, 3) jitter sequence in pixels (±0.5). */
 const TAA_BLEND = 0.85;
 const halton = (index: number, base: number) => { let f = 1, r = 0, i = index; while (i > 0) { f /= base; r += f * (i % base); i = Math.floor(i / base); } return r; };
-const TAA_JITTER: readonly [number, number][] = Array.from({ length: 8 }, (_, i) => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
+const jitterSequence = (length: number): readonly [number, number][] => Array.from({ length }, (_, i) => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
+const TAA_JITTER = jitterSequence(8);
+/** F1: below display size each scene pixel covers several display pixels, so the sequence is longer (UE4 TAAU: 8 / scale²). */
+const TAA_JITTER_UPSAMPLED = jitterSequence(16);
+/** F1: lowest scene-to-display ratio accepted; below it the reconstruction smears thin edges (glass, threads). */
+export const MIN_RENDER_SCALE = 0.25;
+
+/** F1: size of the traced scene for a display size and a render scale, clamped to [MIN_RENDER_SCALE, 1]. */
+export function sceneSize(width: number, height: number, scale: number): [number, number] {
+  const s = Number.isFinite(scale) ? Math.min(1, Math.max(MIN_RENDER_SCALE, scale)) : 1;
+  return [Math.max(1, Math.round(width * s)), Math.max(1, Math.round(height * s))];
+}
+
+/** F1: sub-pixel offset of frame `index`, in scene pixels; the longer sequence once the scene is smaller than the display. */
+export function taaJitter(index: number, upsampling: boolean): readonly [number, number] {
+  const sequence = upsampling ? TAA_JITTER_UPSAMPLED : TAA_JITTER;
+  return sequence[index % sequence.length];
+}
 const HDR_FORMAT: GPUTextureFormat = 'rgba16float';
 
 interface Environment { readonly texture: GPUTexture; readonly sh: Float32Array; readonly loaded: boolean }
@@ -90,6 +107,11 @@ export class WaterRenderer {
   toneMapping: 'agx' | 'aces' = 'agx';
   /** G7 temporal antialiasing; off for captures and comparisons. */
   taa = true;
+  /**
+   * F1: traced scene size as a fraction of the display, in [MIN_RENDER_SCALE, 1]; TAA rebuilds the display image from
+   * the jittered samples. Presentation only: the solver never sees it. Ignored (full size) without TAA and for captures.
+   */
+  renderScale = 1;
   private clearTemporal = false;
   private taaState: { history: [GPUTexture, GPUTexture]; index: number; valid: boolean; prevViewProj: Mat4; uniform: GPUBuffer; width: number; height: number } | null = null;
   /** P4: where the moving tank is in the room (offset, yaw about its vertical centre line); the scene is drawn in its frame. */
@@ -117,7 +139,7 @@ export class WaterRenderer {
   private readonly popCount: GPUBuffer;
   private readonly popStaging: GPUBuffer;
   private popPending = false;
-  private targets: { width: number; height: number; hdr: GPUTexture; levels: GPUTexture[]; uniforms: GPUBuffer[] } | null = null;
+  private targets: { width: number; height: number; sceneWidth: number; sceneHeight: number; hdr: GPUTexture; levels: GPUTexture[]; uniforms: GPUBuffer[] } | null = null;
 
   private constructor(private readonly device: GPUDevice, private readonly pipelines: { splat: GPUComputePipeline; resolve: GPUComputePipeline;
     oil: GPUComputePipeline; emit: GPUComputePipeline; update: GPUComputePipeline; composite: GPURenderPipeline; compositeOil: GPURenderPipeline; capture: GPURenderPipeline;
@@ -270,8 +292,11 @@ export class WaterRenderer {
     const volume = this.ensureVolume(tank, particles.dxMetres);
     this.frameIndex++;
     const useTaa = this.taa && targetFormat !== 'rgba8unorm', taa = useTaa ? this.ensureTaa(width, height) : null;
-    this.writeFrame(width, height, particles, camera, tank, glassMetres, bodies?.slots ?? 0, volume, gravity, taa ? TAA_JITTER[taa.index % TAA_JITTER.length] : null);
-    const depth = this.ensureDepth(width, height);
+    // F1: the scene is traced at the render scale and the TAA pass rebuilds the display size; full size without TAA.
+    const [sceneWidth, sceneHeight] = taa ? sceneSize(width, height, this.renderScale) : [width, height];
+    const upsampling = sceneWidth !== width || sceneHeight !== height, jitter = taa ? taaJitter(taa.index, upsampling) : null;
+    this.writeFrame(sceneWidth, sceneHeight, particles, camera, tank, glassMetres, bodies?.slots ?? 0, volume, gravity, jitter);
+    const depth = this.ensureDepth(sceneWidth, sceneHeight);
     const group = (pipeline: GPURenderPipeline | GPUComputePipeline, entries: [number, GPUBindingResource][]) =>
       this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: entries.map(([binding, resource]) => ({ binding, resource })) });
     encoder.clearBuffer(volume.accumulator);
@@ -313,8 +338,8 @@ export class WaterRenderer {
       encoder.clearBuffer(this.popCount);
       this.popPending = true;
     }
-    const targets = this.ensureTargets(width, height), hdr = targets.hdr.createView();
-    const tapTargets = this.ensureTapTargets(width, height), drawTap = this.tap !== null && this.tapMesh.loaded;
+    const targets = this.ensureTargets(width, height, sceneWidth, sceneHeight), hdr = targets.hdr.createView();
+    const tapTargets = this.ensureTapTargets(sceneWidth, sceneHeight), drawTap = this.tap !== null && this.tapMesh.loaded;
     if (drawTap) {
       const tapPass = encoder.beginRenderPass({ label: 'water tap',
         colorAttachments: [{ view: tapTargets.colour.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store' },
@@ -363,8 +388,9 @@ export class WaterRenderer {
       // Unjittered camera of this frame (tank frame) for reprojection; the previous one is kept from the last frame.
       const toRoom = tankToRoom(tank, this.tankMotion), view = multiply(camera.view, toRoom), viewProj = multiply(camera.proj, view);
       const eye = transformPoint(invert(toRoom), camera.eye), weight = taa.valid ? TAA_BLEND : 0;
-      const data = new Float32Array(40);
+      const data = new Float32Array(44);
       data.set(taa.prevViewProj, 0); data.set(invert(viewProj), 16); data.set([...eye, weight], 32); data.set([1 / width, 1 / height, width, height], 36);
+      data.set([sceneWidth, sceneHeight, ...jitter!], 40);
       this.device.queue.writeBuffer(taa.uniform, 0, data);
       const [previous, next] = taa.index % 2 === 0 ? [taa.history[0], taa.history[1]] : [taa.history[1], taa.history[0]];
       const pass = encoder.beginRenderPass({ label: 'water taa', colorAttachments: [{ view: next.createView(), clearValue: [0, 0, 0, 1], loadOp: 'clear', storeOp: 'store' }] });
@@ -374,7 +400,8 @@ export class WaterRenderer {
       taa.prevViewProj = viewProj; taa.valid = true; taa.index++;
       resolved = next;
     }
-    this.encodePost(encoder, targets, target, targetFormat === 'rgba8unorm', resolved);
+    // F1: below display size the bloom starts from the traced scene, a quarter of the pixels; it is blurred anyway.
+    this.encodePost(encoder, targets, target, targetFormat === 'rgba8unorm', resolved, upsampling ? targets.hdr : resolved);
   }
 
   private ensureTaa(width: number, height: number): NonNullable<WaterRenderer['taaState']> {
@@ -383,17 +410,17 @@ export class WaterRenderer {
     current?.history.forEach(texture => texture.destroy()); current?.uniform.destroy();
     const make = (label: string) => this.device.createTexture({ label, size: [width, height], format: HDR_FORMAT, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
     this.taaState = { history: [make('taa history A'), make('taa history B')], index: 0, valid: false, prevViewProj: new Float32Array(16), width, height,
-      uniform: this.device.createBuffer({ label: 'taa uniform', size: 160, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }) };
+      uniform: this.device.createBuffer({ label: 'taa uniform', size: 176, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }) };
     return this.taaState;
   }
 
-  /** Bloom chain (half, quarter, eighth, sixteenth resolution), then tone mapping into the display or capture target. */
-  private encodePost(encoder: GPUCommandEncoder, targets: NonNullable<WaterRenderer['targets']>, target: GPUTextureView, capture: boolean, source = targets.hdr): void {
+  /** Bloom chain (half, quarter, eighth, sixteenth resolution of `glow`), then tone mapping of `source` into the display or capture target. */
+  private encodePost(encoder: GPUCommandEncoder, targets: NonNullable<WaterRenderer['targets']>, target: GPUTextureView, capture: boolean, source = targets.hdr, glow = source): void {
     const { levels, uniforms } = targets, hdr = source;
     const sizeOf = (texture: GPUTexture) => [1 / texture.width, 1 / texture.height] as const;
     // Uniform per pass: texel of the pass's source, then the look.
     const look = [POST.bloom, POST.exposure, this.frameIndex % 64, this.toneMapping === 'aces' ? 1 : 0];
-    const sources = [hdr, ...levels.slice(0, -1), ...levels.slice(1).reverse(), hdr];
+    const sources = [glow, ...levels.slice(0, -1), ...levels.slice(1).reverse(), hdr];
     sources.forEach((source, index) => this.device.queue.writeBuffer(uniforms[index], 0, new Float32Array([...sizeOf(source), POST.threshold, POST.knee, ...look])));
     const run = (pipeline: GPURenderPipeline, uniform: GPUBuffer, source: GPUTexture, view: GPUTextureView, load: boolean, bloom?: GPUTexture) => {
       const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer: uniform } }, { binding: 1, resource: source.createView() }, { binding: 2, resource: this.clampSampler }];
@@ -404,21 +431,22 @@ export class WaterRenderer {
       pass.draw(3); pass.end();
     };
     let u = 0;
-    run(this.pipelines.prefilter, uniforms[u++], hdr, levels[0].createView(), false);
+    run(this.pipelines.prefilter, uniforms[u++], glow, levels[0].createView(), false);
     for (let i = 1; i < levels.length; i++) run(this.pipelines.downsample, uniforms[u++], levels[i - 1], levels[i].createView(), false);
     for (let i = levels.length - 1; i > 0; i--) run(this.pipelines.upsample, uniforms[u++], levels[i], levels[i - 1].createView(), true);
     run(capture ? this.pipelines.finishCapture : this.pipelines.finish, uniforms[u], hdr, target, false, levels[0]);
   }
 
-  private ensureTargets(width: number, height: number): NonNullable<WaterRenderer['targets']> {
+  /** Scene HDR and bloom levels at the traced size; the TAA output alone is at display size. */
+  private ensureTargets(width: number, height: number, sceneWidth: number, sceneHeight: number): NonNullable<WaterRenderer['targets']> {
     const current = this.targets;
-    if (current && current.width === width && current.height === height) return current;
+    if (current && current.width === width && current.height === height && current.sceneWidth === sceneWidth && current.sceneHeight === sceneHeight) return current;
     current?.hdr.destroy(); current?.levels.forEach(level => level.destroy()); current?.uniforms.forEach(buffer => buffer.destroy());
     const usage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
     const levels = Array.from({ length: POST.levels }, (_, i) => this.device.createTexture({ label: `water bloom ${i + 1}`,
-      size: [Math.max(1, Math.ceil(width / 2 ** (i + 1))), Math.max(1, Math.ceil(height / 2 ** (i + 1)))], format: HDR_FORMAT, usage }));
-    this.targets = { width, height, levels,
-      hdr: this.device.createTexture({ label: 'water scene hdr', size: [width, height], format: HDR_FORMAT, usage }),
+      size: [Math.max(1, Math.ceil(sceneWidth / 2 ** (i + 1))), Math.max(1, Math.ceil(sceneHeight / 2 ** (i + 1)))], format: HDR_FORMAT, usage }));
+    this.targets = { width, height, sceneWidth, sceneHeight, levels,
+      hdr: this.device.createTexture({ label: 'water scene hdr', size: [sceneWidth, sceneHeight], format: HDR_FORMAT, usage }),
       uniforms: Array.from({ length: 2 * POST.levels }, (_, i) => this.device.createBuffer({ label: `water post ${i}`, size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })) };
     return this.targets;
   }

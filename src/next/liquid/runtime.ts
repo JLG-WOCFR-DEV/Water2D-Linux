@@ -41,6 +41,16 @@ const slotOf = (id: string) => /^body-(\d+)$/.test(id) ? Number(id.slice(5)) : -
 /** Display may fall behind: at most this many quanta per frame, the rest of the debt is dropped (slow motion, same physics). */
 const MAX_QUANTA_PER_FRAME = 4;
 
+/**
+ * F1: the water is traced at one pixel per CSS pixel and the TAA pass rebuilds the device pixels (a Retina display
+ * traces a quarter of its pixels); `?renderScale=` in (0, 1] overrides it for comparisons, 1 being the pre-F1 image.
+ */
+export function renderScaleFor(devicePixelRatio: number, override: string | null): number {
+  const forced = override === null ? NaN : Number(override);
+  if (forced > 0 && forced <= 1) return forced;
+  return 1 / Math.min(Math.max(devicePixelRatio, 1), 2);
+}
+
 /** A body's centre and the top and bottom of its bounding sphere, in canvas CSS pixels. */
 export interface BodyScreenAnchor { readonly id: string; readonly centre: [number, number]; readonly top: [number, number]; readonly bottom: [number, number] }
 export interface LiquidRuntimeOptions {
@@ -76,6 +86,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private polling = false;
   private lastPoll = 0;
   private size = { width: 1, height: 1 };
+  private renderScale = 1;
   private selection: string | null = null;
   private renderGravity: Vec3;
   private lightSpec: LightSpec = DEFAULT_LIGHT;
@@ -217,6 +228,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   resize(cssWidth: number, cssHeight: number, devicePixelRatio: number): void {
     const dpr = Math.min(Math.max(devicePixelRatio, 1), 2);
+    this.renderScale = renderScaleFor(dpr, new URLSearchParams(globalThis.location?.search ?? '').get('renderScale'));
     this.size = { width: Math.max(1, Math.round(cssWidth * dpr)), height: Math.max(1, Math.round(cssHeight * dpr)) };
     this.options.canvas.width = this.size.width;
     this.options.canvas.height = this.size.height;
@@ -237,6 +249,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.materials = sim.materialsActive ? sim.materialView() : null; // P7: oil and honey
     renderer.jets = this.litJets(); // P8: light guided in the Colladon jet; P10: in every nozzle's jet
     renderer.waveMaker = sim.waveMaker(); // P10: the piston plate follows the solver's prescribed motion
+    renderer.renderScale = this.renderScale; // F1: presentation only, the quanta above are unchanged
     const frameView = context.getCurrentTexture().createView();
     renderer.render(encoder, frameView, width, height, sim.particleView(),
       { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 }, this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(),

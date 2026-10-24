@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Product pace: opens an experience per capacity tier, stirs the water with the mouse, and measures display frames and
 // simulated time against wall time. Uses the shared GPU lock. Usage:
-// node scripts/liquid-pace.mjs [--base http://127.0.0.1:4186] [--route vagues] [--tiers low,default,high] [--seconds 10] [--out output/liquid-pace.json] [--capture <dir>] [--query splashes=0] [--warm 3] [--still]
+// node scripts/liquid-pace.mjs [--base http://127.0.0.1:4186] [--route vagues] [--tiers low,default,high] [--seconds 10] [--out output/liquid-pace.json] [--capture <dir>] [--query splashes=0] [--warm 3] [--still] [--dpr 1]
 // Native trace: --metal output/p12/trace --gpu-idle output/p12/gpu.jsonl [--metal-template 'Game Performance'].
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
@@ -15,6 +15,9 @@ const args = process.argv.slice(2), option = (name, fallback) => args.includes(n
 const base = option('--base', 'http://127.0.0.1:4186'), route = option('--route', 'vagues'), seconds = Number(option('--seconds', '10'));
 const tiers = option('--tiers', 'low,default,high').split(','), out = option('--out', 'output/liquid-pace.json'), captureDir = option('--capture', null);
 const warm = Number(option('--warm', '3')), still = args.includes('--still');
+// Device pixel ratio of the page: 2 is a Retina display, where the canvas has four times the pixels of DPR 1.
+const dpr = Number(option('--dpr', '1'));
+if (!(dpr >= 1 && dpr <= 3)) throw new Error('--dpr must be between 1 and 3');
 // Native tracing is opt-in: retain the normal product workload and one encoder per image.
 const metalDir = option('--metal', null), metalTemplate = option('--metal-template', 'Metal System Trace');
 if (metalDir && !args.includes('--gpu-idle')) throw new Error('--metal requires --gpu-idle <JSONL>');
@@ -31,7 +34,7 @@ try {
   for (const tier of tiers) {
     if (!acquire(lockPath, mission, { ttlMinutes: 210 }).ok) throw new Error('GPU lock renewal refused');
     if (args.includes('--gpu-idle')) await waitForIdleGpu(option('--gpu-idle', null), `${out}:${tier}:${still ? 'still' : 'stir'}`);
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: dpr });
     if (metalDir) await context.addInitScript(installLiquidTrace);
     const page = await context.newPage(), errors = [];
     // Keep the loaded build stable while another worktree edits watched dependencies.
@@ -120,7 +123,7 @@ try {
       }
       const intervals = frames.slice(1).map((t, i) => t - frames[i]).sort((a, b) => a - b);
       const pick = q => intervals[Math.min(intervals.length - 1, Math.floor(q * intervals.length))];
-      results.push({ tier, route, wallSeconds: wall, simSeconds: simEnd - simStart, realTimeRatio: (simEnd - simStart) / wall,
+      results.push({ tier, route, dpr, wallSeconds: wall, simSeconds: simEnd - simStart, realTimeRatio: (simEnd - simStart) / wall,
         frames: intervals.length, fps: intervals.length / wall, frameMsP50: pick(0.5), frameMsP95: pick(0.95), visibility, capture, errors, ...(metal ? { metal } : {}) });
     } catch (error) {
       if (recorder) { recorder.kill('SIGINT'); await recording; recorder = null; recording = null; }
@@ -135,5 +138,5 @@ try {
   await browser?.close();
   release(lockPath, mission);
 }
-writeFileSync(out, JSON.stringify({ base, route, seconds, browserVersion: browser.version(), results }, null, 2) + '\n');
+writeFileSync(out, JSON.stringify({ base, route, seconds, dpr, browserVersion: browser.version(), results }, null, 2) + '\n');
 process.exitCode = results.every(row => !row.error && row.errors.length === 0 && (!row.metal || row.metal.exitCode === 0)) ? 0 : 1;
