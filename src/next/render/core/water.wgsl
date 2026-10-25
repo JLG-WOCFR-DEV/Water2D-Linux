@@ -51,6 +51,8 @@ struct Frame {
   // P18 fixed obstacles (scene colliders, tank frame): per box i, [3i] centre (m), [3i + 1] half extents (m), [3i + 2]
   // orientation quaternion xyzw, local → tank.
   obstacles: array<vec4f, 12>,
+  foamMap: vec4f,     // surface foam map: on (1/0), texel (m), texels along x and z; its origin is tankMin.xz
+  foamClock: vec4f,   // bubble lace: phase A restarts this step (1/0), phase B restarts (1/0), weight of phase A
   tapModel: mat4x4f,  // P7: model → tank frame of the tap mesh (identity when no tap is placed)
   tapFlags: vec4f,    // x = 1 when the tap is drawn; w = particle stride in vec4 units
   sh: array<vec4f, 9>,
@@ -91,6 +93,18 @@ struct Pose { orientation: vec4f, angular: vec4f, inverseInertia0: vec4f, invers
 @group(0) @binding(24) var oilColumns: texture_2d<f32>;
 // Two indirect draws, plain then oil. Column writers agree on the same integer counts (no reduction order).
 @group(0) @binding(26) var<storage, read_write> oilDraws: array<atomic<u32>>;
+// Surface foam map (top view of the tank): R foam layers, G surface height (m), B 1 over water. Ping-pong between frames.
+@group(0) @binding(27) var<storage, read_write> foamDeposit: array<atomic<u32>>; // fixed point layers per texel
+@group(0) @binding(28) var foam: texture_2d<f32>;
+@group(0) @binding(29) var foamOut: texture_storage_2d<rgba16float, write>;
+// Surface flow on a coarser grid over the same rectangle (the fluid velocity is smooth over a solver cell anyway).
+@group(0) @binding(30) var foamFlowOut: texture_storage_2d<rgba16float, write>; // surface velocity x, z (m/s), height, wet
+@group(0) @binding(31) var foamFlow: texture_2d<f32>;
+@group(0) @binding(32) var foamStep: texture_2d<f32>; // the plain semi-Lagrangian step, before the MacCormack correction
+// Bubble lace: per texel, where the surface there was when each of two phases last restarted, as an offset (m): xy phase
+// A, zw phase B. Ping-pong like the layers.
+@group(0) @binding(33) var foamOriginOut: texture_storage_2d<rgba16float, write>;
+@group(0) @binding(34) var foamOrigin: texture_2d<f32>;
 @group(0) @binding(20) var tapColour: texture_2d<f32>;
 @group(0) @binding(21) var tapDepth: texture_2d<f32>;
 fn quatRotate(q: vec4f, v: vec3f) -> vec3f { let t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
@@ -731,6 +745,12 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
     if (t >= 0.0) {
       let p = origin + direction * t;
       let outward = waterNormal(p);
+      // Foam floats on the surface: a white diffuse layer over it, dimmer seen from below the water.
+      let cover = foamCover(p, outward, direction);
+      if (cover > 0.0) {
+        colour += throughput * cover * foamRadiance(outward) * select(1.0, 0.45, inWater);
+        throughput *= 1.0 - cover;
+      }
       let facing = select(outward, -outward, inWater);
       let n1 = select(1.0, WATER_IOR, inWater);
       let n2 = select(WATER_IOR, 1.0, inWater);
@@ -1044,6 +1064,16 @@ fn opaqueDepth(eye: vec3f, direction: vec3f) -> f32 {
 fn compositeFs(@builtin(position) fragment: vec4f) -> CompositeOut {
   var depthOut = opaqueDepth(F.eye.xyz, cameraDirection(fragment.xy));
   if (F.tapFlags.x > 0.5) { depthOut = min(depthOut, textureLoad(tapDepth, vec2i(fragment.xy), 0).x); } // sprites hide behind the tap
+  if (F.foamMap.x > 1.5) { // ?foam=debug: the map seen from above in the top-left corner, foam white over the surface flow
+    let inset = fragment.xy / (0.4 * F.viewport.y * vec2f(F.foamMap.z / F.foamMap.w, 1.0));
+    if (all(inset < vec2f(1.0))) {
+      let m = textureSampleLevel(foam, clampSampler, inset, 0.0);
+      let cover = 1.0 - exp(-FOAM_OPACITY * max(m.r - FOAM_HAZE, 0.0));
+      let xz = F.tankMin.xz + inset * F.foamMap.y * F.foamMap.zw;
+      let laced = cover * mix(foamLace(vec3f(xz.x, 0.0, xz.y)), 1.0, cover * cover);
+      return CompositeOut(vec4f(mix(vec3f(0.02, 0.05, 0.1) * m.b, vec3f(1.0), laced), 1.0), 0.0);
+    }
+  }
   return CompositeOut(compositeColour(fragment), depthOut);
 }
 fn cameraDirection(pixel: vec2f) -> vec3f {
@@ -1234,6 +1264,147 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
   diffuse[id.x] = d;
 }
 
+// ---------- surface foam map ----------
+// Foam on the water becomes a density of floating layers per texel of a top-view map, carried by the surface flow and
+// conserved by it: it thins where the surface spreads and gathers where it converges (the downwelling lines between
+// cells), which draws the streaks of real foam. The foam particles deposit into it while they float; the layers decay.
+const FOAM_DEPOSIT = 2.0;   // layers per second a floating foam particle adds to its texel (visual choice)
+const FOAM_LIFETIME = 4.0;  // s, e-folding time of the layers (visual choice)
+const FOAM_OPACITY = 4.0;   // cover = 1 - exp(-opacity x layers / cosine) (visual choice)
+const FOAM_HAZE = 0.04;     // layers below which the map reads as clear water: keeps streak edges crisp (visual choice)
+const FOAM_FIXED = 65536.0; // fixed point of the deposit accumulator
+fn foamDims() -> vec2i { return vec2i(F.foamMap.zw); }
+fn foamUv(p: vec3f) -> vec2f { return (p.xz - F.tankMin.xz) / (F.foamMap.y * F.foamMap.zw); }
+
+@compute @workgroup_size(64)
+fn depositFoam(@builtin(global_invocation_id) id: vec3u) {
+  let dt = F.diffuse.x;
+  if (id.x >= u32(F.diffuse.z) || dt <= 0.0) { return; }
+  let d = diffuseRead[id.x];
+  if (d.pos.w <= 0.0 || d.vel.w != 1.0) { return; }
+  let n = foamDims();
+  let q = foamUv(d.pos.xyz) * F.foamMap.zw - 0.5; // texel centres at integers
+  let base = vec2i(floor(q));
+  let f = q - floor(q);
+  let amount = FOAM_DEPOSIT * dt * clamp(d.pos.w * 1.5, 0.0, 1.0) * FOAM_FIXED; // fades out with the sprite it replaces
+  for (var j = 0; j < 2; j++) { for (var i = 0; i < 2; i++) {
+    let c = base + vec2i(i, j);
+    if (any(c < vec2i(0)) || any(c >= n)) { continue; }
+    let w = select(1.0 - f.x, f.x, i == 1) * select(1.0 - f.y, f.y, j == 1);
+    atomicAdd(&foamDeposit[u32(c.y * n.x + c.x)], u32(round(w * amount)));
+  }}
+}
+
+// Surface flow per texel: horizontal fluid velocity just under the column's surface, its height, and whether it is water.
+@compute @workgroup_size(8, 8)
+fn foamSurface(@builtin(global_invocation_id) id: vec3u) {
+  let n = textureDimensions(foamFlowOut);
+  if (any(id.xy >= n)) { return; }
+  let xz = F.tankMin.xz + (vec2f(id.xy) + 0.5) / vec2f(n) * F.foamMap.y * F.foamMap.zw;
+  let h = columnHeight(xz.x, xz.y);
+  let water = h > F.tankMin.y + F.volumeMin.w;
+  let v = fluidVelocity(vec3f(xz.x, h - 0.75 * F.volumeMin.w, xz.y));
+  textureStore(foamFlowOut, vec2i(id.xy), vec4f(select(vec2f(0.0), v.xz, water), h, select(0.0, 1.0, water)));
+}
+
+// Where the surface flow carries the point at uv in `dt` seconds (midpoint rule; negative dt traces back).
+fn foamTrace(uv: vec2f, dt: f32) -> vec2f {
+  let size = F.foamMap.y * F.foamMap.zw;
+  let mid = uv + 0.5 * dt * textureSampleLevel(foamFlow, clampSampler, uv, 0.0).xy / size;
+  return uv + dt * textureSampleLevel(foamFlow, clampSampler, mid, 0.0).xy / size;
+}
+// MacCormack advection (Selle et al. 2008): a semi-Lagrangian step alone blurs a deposit over tens of texels within a
+// second and leaves a haze; the back-and-forth error estimate keeps streaks a few texels wide. First the plain step.
+@compute @workgroup_size(8, 8)
+fn advectFoam(@builtin(global_invocation_id) id: vec3u) {
+  let texel = vec2i(id.xy);
+  if (any(texel >= foamDims())) { return; }
+  let uv = (vec2f(texel) + 0.5) / F.foamMap.zw;
+  textureStore(foamOut, texel, vec4f(textureSampleLevel(foam, clampSampler, foamTrace(uv, -F.diffuse.x), 0.0).r, 0.0, 0.0, 0.0));
+}
+// Then the correction, clamped to the texels the step read (no new extrema), the surface divergence
+// d(layers)/dt = -layers div u, the deposit and the decay.
+@compute @workgroup_size(8, 8)
+fn correctFoam(@builtin(global_invocation_id) id: vec3u) {
+  let n = foamDims();
+  let texel = vec2i(id.xy);
+  if (any(texel >= n)) { return; }
+  let dt = F.diffuse.x;
+  let uv = (vec2f(texel) + 0.5) / F.foamMap.zw;
+  let here = textureSampleLevel(foamFlow, clampSampler, uv, 0.0);
+  let back = foamTrace(uv, -dt);
+  let stepped = textureLoad(foamStep, texel, 0).r;
+  let returned = textureSampleLevel(foamStep, clampSampler, foamTrace(uv, dt), 0.0).r;
+  let corner = vec2i(floor(back * F.foamMap.zw - 0.5));
+  var lo = 1e9; var hi = 0.0;
+  for (var j = 0; j < 2; j++) { for (var i = 0; i < 2; i++) {
+    let value = textureLoad(foam, clamp(corner + vec2i(i, j), vec2i(0), n - 1), 0).r;
+    lo = min(lo, value); hi = max(hi, value);
+  }}
+  var layers = clamp(stepped + 0.5 * (textureLoad(foam, texel, 0).r - returned), lo, hi);
+  let flowTexel = 1.0 / vec2f(textureDimensions(foamFlow));
+  let left = textureSampleLevel(foamFlow, clampSampler, uv - vec2f(flowTexel.x, 0.0), 0.0).x;
+  let right = textureSampleLevel(foamFlow, clampSampler, uv + vec2f(flowTexel.x, 0.0), 0.0).x;
+  let near = textureSampleLevel(foamFlow, clampSampler, uv - vec2f(0.0, flowTexel.y), 0.0).y;
+  let far = textureSampleLevel(foamFlow, clampSampler, uv + vec2f(0.0, flowTexel.y), 0.0).y;
+  let metres = 2.0 * flowTexel * F.foamMap.y * F.foamMap.zw;
+  let divergence = (right - left) / metres.x + (far - near) / metres.y;
+  layers *= clamp(exp(-divergence * dt), 0.8, 1.25);
+  layers += f32(atomicExchange(&foamDeposit[u32(texel.y * n.x + texel.x)], 0u)) / FOAM_FIXED;
+  layers = select(0.0, min(layers * exp(-dt / FOAM_LIFETIME), 8.0), here.w > 0.99);
+  textureStore(foamOut, texel, vec4f(layers, here.z, here.w, 0.0));
+}
+
+// Bubble lace (texture advection after Neyret 2003, "Advected textures"): two copies of the surface coordinates ride the
+// flow, each restarted every period while its weight is zero, so the pattern stretches with the foam without tearing.
+// Offsets stay small (centimetres), which half floats hold to a few micrometres.
+@compute @workgroup_size(8, 8)
+fn advectFoamOrigin(@builtin(global_invocation_id) id: vec3u) {
+  let texel = vec2i(id.xy);
+  if (any(texel >= foamDims())) { return; }
+  let uv = (vec2f(texel) + 0.5) / F.foamMap.zw;
+  let back = foamTrace(uv, -F.diffuse.x);
+  let carried = textureSampleLevel(foamOrigin, clampSampler, back, 0.0) + vec4f((back - uv) * F.foamMap.y * F.foamMap.zw, (back - uv) * F.foamMap.y * F.foamMap.zw);
+  textureStore(foamOriginOut, texel, vec4f(select(carried.xy, vec2f(0.0), F.foamClock.x > 0.5), select(carried.zw, vec2f(0.0), F.foamClock.y > 0.5)));
+}
+// Worley cells about a bubble cluster wide: 1 on the walls between cells, 0 in their middle.
+const FOAM_CELL_METRES = 0.007; // visual choice
+fn foamCells(xz: vec2f) -> f32 {
+  let q = xz / FOAM_CELL_METRES;
+  let cell = floor(q);
+  var first = 9.0; var second = 9.0;
+  for (var j = -1; j <= 1; j++) { for (var i = -1; i <= 1; i++) {
+    let c = cell + vec2f(f32(i), f32(j));
+    let seed = u32(i32(c.x) * 73856093) ^ u32(i32(c.y) * 19349663);
+    let d = distance(q, c + vec2f(hash1(seed), hash1(seed + 1u)));
+    if (d < first) { second = first; first = d; } else if (d < second) { second = d; }
+  }}
+  return 1.0 - smoothstep(0.08, 0.45, second - first);
+}
+fn foamLace(p: vec3f) -> f32 {
+  let offset = textureSampleLevel(foamOrigin, clampSampler, foamUv(p), 0.0);
+  return mix(foamCells(p.xz + offset.zw + vec2f(0.37, 0.71)), foamCells(p.xz + offset.xy), F.foamClock.z);
+}
+
+// Fraction of the free surface at p hidden by foam; 0 off the surface the map describes (a crest's underside, a drop).
+fn foamCover(p: vec3f, outward: vec3f, direction: vec3f) -> f32 {
+  if (F.foamMap.x < 0.5) { return 0.0; }
+  let m = textureSampleLevel(foam, clampSampler, foamUv(p), 0.0);
+  if (m.b < 0.5 || abs(p.y - m.g) > 1.5 * F.volumeMin.w || dot(outward, upAxis(p)) < 0.2) { return 0.0; }
+  // A thin layer seen at a grazing angle is crossed over a longer path (1 / cosine), so far foam stays visible.
+  let cosine = max(abs(dot(direction, outward)), 0.25);
+  let cover = 1.0 - exp(-FOAM_OPACITY * max(m.r - FOAM_HAZE, 0.0) / cosine);
+  // Thin foam is a net of bubble walls around clear holes; thick foam closes up into a sheet.
+  return cover * mix(foamLace(p), 1.0, cover * cover);
+}
+// Foam is a pile of bubbles scattering many times: it lights up from the whole hemisphere and its own depth, and reads
+// as white under the room's warm light the way paper does (the eye's white balance). Half desaturated, a third brighter
+// than the bare irradiance (visual choices).
+fn foamRadiance(outward: vec3f) -> vec3f {
+  let light = diffuseLight(outward);
+  return 1.35 * mix(light, vec3f(dot(light, vec3f(0.2126, 0.7152, 0.0722))), 0.6);
+}
+
 struct SpriteOut {
   @builtin(position) clip: vec4f,
   @location(0) uv: vec2f,
@@ -1269,8 +1440,8 @@ fn dropletVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> 
 @vertex
 fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpriteOut {
   let d = diffuseRead[i];
-  if (d.pos.w <= 0.0) { return hidden(); }
   let kind = d.vel.w;
+  if (d.pos.w <= 0.0 || (kind == 1.0 && F.foamMap.x > 0.5)) { return hidden(); } // the foam map draws floating foam
   let size = select(select(0.0018, 0.0042, kind == 1.0), 0.0016, kind == 2.0) * (0.7 + 0.6 * hash1(i * 31u));
   var out: SpriteOut;
   out.clip = billboard(d.pos.xyz, size, spriteCorner(v)); out.uv = spriteCorner(v);

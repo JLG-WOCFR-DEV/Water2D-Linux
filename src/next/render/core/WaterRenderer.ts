@@ -37,10 +37,17 @@ export const MAX_JETS = 4;
 const JET_PATH_FLOATS = (8 + 4 * JET_PATH_POINTS) * 4;
 /** P18: fixed boxes drawn at once (the solver's limit, water.wgsl MAX_OBSTACLES). */
 export const MAX_OBSTACLES = 4;
-const FRAME_FLOATS = 64 + (36 + 5 * MAX_JETS + 1 + 3 * MAX_OBSTACLES) * 4 + 16 + 4 + 9 * 4;
+const FRAME_FLOATS = 64 + (38 + 5 * MAX_JETS + 1 + 3 * MAX_OBSTACLES) * 4 + 16 + 4 + 9 * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
+/** Surface foam map: texel size (m) and the most texels along a side (visual choice: about the foam sprite's width). */
+const FOAM_TEXEL_METRES = 0.001;
+const FOAM_MAX_TEXELS = 1024;
+/** Foam texels per surface-flow texel along each side. */
+const FOAM_FLOW_STRIDE = 4;
+/** Simulated seconds between restarts of each bubble-lace phase (visual choice: long enough not to pulse, short enough not to smear). */
+const FOAM_LACE_PERIOD = 2;
 /** Bubble pops reported per frame at most (water.wgsl POP_CAPACITY). */
 const POP_CAPACITY = 64;
 /**
@@ -93,6 +100,11 @@ export class WaterRenderer {
   stepSeconds = 0;
   /** Diffuse spray, foam and bubbles; the solver droplets are always drawn. */
   splashes = true;
+  /** Floating foam drawn as a map carried by the surface flow (streaks) instead of sprites; prototype, off by default. */
+  foamMap: boolean | 'debug' = false;
+  /** Simulated seconds the foam map has advanced, for the bubble-lace phases. */
+  private foamSeconds = 0;
+  private foam: { dims: [number, number]; texel: number; key: string; layers: [GPUTexture, GPUTexture]; origins: [GPUTexture, GPUTexture]; step: GPUTexture; flow: GPUTexture; deposit: GPUBuffer; current: number } | null = null;
   /** F2 comparison switch: false draws no object (the solver still has them), to isolate what they cost. */
   drawBodies = true;
   /**
@@ -149,7 +161,7 @@ export class WaterRenderer {
   private targets: { width: number; height: number; sceneWidth: number; sceneHeight: number; hdr: GPUTexture; levels: GPUTexture[]; uniforms: GPUBuffer[] } | null = null;
 
   private constructor(private readonly device: GPUDevice, private readonly pipelines: { splat: GPUComputePipeline; resolve: GPUComputePipeline;
-    oil: GPUComputePipeline; emit: GPUComputePipeline; update: GPUComputePipeline; composite: GPURenderPipeline; compositeOil: GPURenderPipeline; capture: GPURenderPipeline;
+    oil: GPUComputePipeline; emit: GPUComputePipeline; update: GPUComputePipeline; foamDeposit: GPUComputePipeline; foamSurface: GPUComputePipeline; foamAdvect: GPUComputePipeline; foamCorrect: GPUComputePipeline; foamOrigin: GPUComputePipeline; composite: GPURenderPipeline; compositeOil: GPURenderPipeline; capture: GPURenderPipeline;
     droplets: GPURenderPipeline; diffuse: GPURenderPipeline; prefilter: GPURenderPipeline; downsample: GPURenderPipeline; upsample: GPURenderPipeline;
     finish: GPURenderPipeline; finishCapture: GPURenderPipeline; tap: GPURenderPipeline; taa: GPURenderPipeline }, private readonly environment: Environment, private readonly tapMesh: TapMesh, private readonly table: { texture: GPUTexture; loaded: boolean },
     private readonly shapes: BodyShapes) {
@@ -204,11 +216,12 @@ export class WaterRenderer {
     if (taaErrors.length) throw new Error(taaErrors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
     const taaPipeline = device.createRenderPipelineAsync({ label: 'water taa', layout: 'auto', vertex: { module: taaModule, entryPoint: 'fullscreenVs' },
       fragment: { module: taaModule, entryPoint: 'taaFs', targets: [{ format: HDR_FORMAT }] }, primitive: { topology: 'triangle-list' } });
-    const [splat, resolve, oil, emit, update, composite, compositeOil, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, taa, environment, table, shapes, tapMesh] = await Promise.all([
-      compute('splat'), compute('resolve'), compute('buildOilColumns'), compute('emitDiffuse'), compute('updateDiffuse'), fullscreen(HDR_FORMAT), fullscreen(HDR_FORMAT, 'oilCompositeFs'), sprites('dropletVs', HDR_FORMAT), sprites('diffuseVs', HDR_FORMAT),
+    const [splat, resolve, oil, emit, update, foamDeposit, foamSurface, foamAdvect, foamCorrect, foamOrigin, composite, compositeOil, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, taa, environment, table, shapes, tapMesh] = await Promise.all([
+      compute('splat'), compute('resolve'), compute('buildOilColumns'), compute('emitDiffuse'), compute('updateDiffuse'),
+      compute('depositFoam'), compute('foamSurface'), compute('advectFoam'), compute('correctFoam'), compute('advectFoamOrigin'), fullscreen(HDR_FORMAT), fullscreen(HDR_FORMAT, 'oilCompositeFs'), sprites('dropletVs', HDR_FORMAT), sprites('diffuseVs', HDR_FORMAT),
       post('prefilterFs', HDR_FORMAT), post('downsampleFs', HDR_FORMAT), post('upsampleFs', HDR_FORMAT, additive), post('finishFs', format), post('finishFs', 'rgba8unorm'), tapPipeline, taaPipeline,
       loadEnvironment(device), loadTable(device), loadBodyShapes(device), loadTapMesh(device)]);
-    return new WaterRenderer(device, { splat, resolve, oil, emit, update, composite, compositeOil, capture: composite, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, taa },
+    return new WaterRenderer(device, { splat, resolve, oil, emit, update, foamDeposit, foamSurface, foamAdvect, foamCorrect, foamOrigin, composite, compositeOil, capture: composite, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, taa },
       environment, tapMesh, table, shapes);
   }
 
@@ -224,6 +237,34 @@ export class WaterRenderer {
       texture: this.device.createTexture({ label: 'water density volume', dimension: '3d', size: dims, format: 'rgba16float',
         usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING }) };
     return this.volume;
+  }
+
+  /** Top-view foam layers over the tank interior (two, ping-pong), the surface flow and the deposit accumulator; zero at creation. */
+  private ensureFoam(tank: Aabb): NonNullable<WaterRenderer['foam']> {
+    const extent = [tank.max[0] - tank.min[0], tank.max[2] - tank.min[2]];
+    const texel = Math.max(FOAM_TEXEL_METRES, Math.max(...extent) / FOAM_MAX_TEXELS);
+    const dims = extent.map(value => Math.max(1, Math.ceil(value / texel))) as [number, number], key = `${dims}:${texel}:${tank.min}`;
+    if (this.foam?.key === key) return this.foam;
+    this.disposeFoam();
+    const usage = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING;
+    const texture = (label: string, size = dims) => this.device.createTexture({ label, size, format: 'rgba16float', usage });
+    this.foam = { dims, texel, key, layers: [texture('water foam layers A'), texture('water foam layers B')],
+      origins: [texture('water foam lace origins A'), texture('water foam lace origins B')], step: texture('water foam plain step'),
+      flow: texture('water foam surface flow', dims.map(value => Math.ceil(value / FOAM_FLOW_STRIDE)) as [number, number]), current: 0,
+      deposit: this.device.createBuffer({ label: 'water foam deposit', size: dims[0] * dims[1] * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }) };
+    return this.foam;
+  }
+
+  private disposeFoam(): void {
+    this.foam?.layers.forEach(texture => texture.destroy()); this.foam?.origins.forEach(texture => texture.destroy()); this.foam?.step.destroy(); this.foam?.flow.destroy(); this.foam?.deposit.destroy(); this.foam = null;
+  }
+
+  /** Bubble-lace phases at this frame's simulated time: which one restarts during this step, and phase A's weight. */
+  private foamClockRow(): number[] {
+    const before = this.foamSeconds / FOAM_LACE_PERIOD, after = (this.foamSeconds + this.stepSeconds) / FOAM_LACE_PERIOD;
+    const restarts = (shift: number) => this.stepSeconds > 0 && Math.floor(after + shift) !== Math.floor(before + shift) ? 1 : 0;
+    const phase = after - Math.floor(after);
+    return [restarts(0), restarts(0.5), 1 - Math.abs(2 * phase - 1), 0]; // A is invisible when it restarts, B half a period later
   }
 
   private writeFrame(width: number, height: number, particles: ParticleBufferView, camera: RenderCamera, tank: Aabb, glassMetres: number, bodySlots: number,
@@ -273,6 +314,8 @@ export class WaterRenderer {
       ...Array.from({ length: MAX_OBSTACLES }, (_, i) => this.obstacles[i]
         ? [[...this.obstacles[i].centreMetres, 0], [...this.obstacles[i].halfExtentMetres, 0], [...this.obstacles[i].orientation]]
         : [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 1]]).flat(),
+      this.foam ? [this.foamMap === 'debug' ? 2 : this.foamMap ? 1 : 0, this.foam.texel, ...this.foam.dims] : [0, 1, 1, 1],
+      this.foamClockRow(),
     ];
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
     const tapAt = 64 + 4 * rows.length, drawTap = this.tap !== null && this.tapMesh.loaded;
@@ -297,6 +340,8 @@ export class WaterRenderer {
     particles: ParticleBufferView, camera: RenderCamera, tank: Aabb, glassMetres: number = DEFAULT_SCENE.glass.thicknessMetres, bodies: BodyBufferView | null = null,
     _surface: SurfaceHeightView | null = null, gravity: V3 = [0, -9.81, 0], targetFormat: 'canvas' | 'rgba8unorm' = 'canvas'): void {
     const volume = this.ensureVolume(tank, particles.dxMetres);
+    if (this.clearTemporal) this.disposeFoam();
+    const foam = this.ensureFoam(tank);
     this.frameIndex++;
     const useTaa = this.taa && targetFormat !== 'rgba8unorm', taa = useTaa ? this.ensureTaa(width, height) : null;
     // F1: the scene is traced at the render scale and the TAA pass rebuilds the display size; full size without TAA.
@@ -337,6 +382,30 @@ export class WaterRenderer {
       compute.setBindGroup(0, group(this.pipelines.update, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [11, this.clampSampler], [12, { buffer: this.diffuse }],
         [18, { buffer: this.pops }], [19, { buffer: this.popCount }]]));
       compute.dispatchWorkgroups(Math.ceil(DIFFUSE_CAPACITY / 64));
+      if (this.foamMap) {
+        // Floating foam particles deposit into the map, then the layers ride the surface flow into the other texture.
+        const [previous, next] = [foam.layers[foam.current], foam.layers[1 - foam.current]], texels = foam.dims.map(value => Math.ceil(value / 8)) as [number, number];
+        compute.setPipeline(this.pipelines.foamDeposit);
+        compute.setBindGroup(0, group(this.pipelines.foamDeposit, [[0, { buffer: this.frame }], [15, { buffer: this.diffuse }], [27, { buffer: foam.deposit }]]));
+        compute.dispatchWorkgroups(Math.ceil(DIFFUSE_CAPACITY / 64));
+        compute.setPipeline(this.pipelines.foamSurface);
+        compute.setBindGroup(0, group(this.pipelines.foamSurface, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [11, this.clampSampler], [30, foam.flow.createView()]]));
+        compute.dispatchWorkgroups(Math.ceil(foam.flow.width / 8), Math.ceil(foam.flow.height / 8));
+        compute.setPipeline(this.pipelines.foamAdvect);
+        compute.setBindGroup(0, group(this.pipelines.foamAdvect, [[0, { buffer: this.frame }], [11, this.clampSampler],
+          [28, previous.createView()], [29, foam.step.createView()], [31, foam.flow.createView()]]));
+        compute.dispatchWorkgroups(...texels);
+        compute.setPipeline(this.pipelines.foamCorrect);
+        compute.setBindGroup(0, group(this.pipelines.foamCorrect, [[0, { buffer: this.frame }], [11, this.clampSampler], [27, { buffer: foam.deposit }],
+          [28, previous.createView()], [29, next.createView()], [31, foam.flow.createView()], [32, foam.step.createView()]]));
+        compute.dispatchWorkgroups(...texels);
+        compute.setPipeline(this.pipelines.foamOrigin);
+        compute.setBindGroup(0, group(this.pipelines.foamOrigin, [[0, { buffer: this.frame }], [11, this.clampSampler], [31, foam.flow.createView()],
+          [33, foam.origins[1 - foam.current].createView()], [34, foam.origins[foam.current].createView()]]));
+        compute.dispatchWorkgroups(...texels);
+        foam.current = 1 - foam.current;
+        this.foamSeconds += this.stepSeconds;
+      }
     }
     compute.end();
     if (this.stepSeconds > 0 && !this.popPending && this.popStaging.mapState === 'unmapped') {
@@ -370,7 +439,7 @@ export class WaterRenderer {
           [9, this.shapes.distance.createView()], [10, this.shapes.material.createView()], [11, this.clampSampler],
           [16, { buffer: bodies?.poses ?? this.emptyPoses }], [17, this.dye?.view ?? this.noDye.createView()],
           [20, tapTargets.colour.createView()], [21, tapTargets.depth.createView()], [22, this.materials?.view ?? this.noDye.createView()],
-          [25, { buffer: this.jetPaths }], ...(oil ? [[24, this.oilColumns!.createView()]] as [number, GPUBindingResource][] : [])]));
+          [25, { buffer: this.jetPaths }], ...(oil ? [[24, this.oilColumns!.createView()]] : [[28, foam.layers[foam.current].createView()], [34, foam.origins[foam.current].createView()]]) as [number, GPUBindingResource][]]));
         if (this.materials) pass.drawIndirect(this.oilDraws, oil ? 16 : 0); else pass.draw(3);
       };
       composite(this.pipelines.composite, false);
@@ -493,7 +562,7 @@ export class WaterRenderer {
   }
 
   dispose(): void {
-    this.volume?.accumulator.destroy(); this.volume?.texture.destroy(); this.volume = null;
+    this.volume?.accumulator.destroy(); this.volume?.texture.destroy(); this.volume = null; this.disposeFoam();
     this.targets?.hdr.destroy(); this.targets?.levels.forEach(level => level.destroy()); this.targets?.uniforms.forEach(buffer => buffer.destroy()); this.targets = null;
     this.tapTargets?.colour.destroy(); this.tapTargets?.depth.destroy(); this.tapTargets?.zBuffer.destroy(); this.tapTargets = null; this.tapMesh.vertices.destroy();
     this.taaState?.history.forEach(texture => texture.destroy()); this.taaState?.uniform.destroy(); this.taaState = null;

@@ -206,6 +206,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (new URLSearchParams(location.search).get('tone') === 'aces') renderer.toneMapping = 'aces'; // G7 comparison switch
       if (new URLSearchParams(location.search).get('taa') === '0') renderer.taa = false; // G7 comparison switch
       if (new URLSearchParams(location.search).get('drawBodies') === '0') renderer.drawBodies = false; // F2 comparison switch
+      const foam = new URLSearchParams(location.search).get('foam'); // surface foam map prototype; `debug` adds a top view
+      if (foam === 'map' || foam === 'debug') renderer.foamMap = foam === 'debug' ? 'debug' : true;
       // F2 measurement switch, development only: the composite pass repeated so that its cost can be read in the frame time.
       if (import.meta.env.DEV) renderer.compositeRepeat = Math.min(16, Math.max(1, Math.round(Number(new URLSearchParams(location.search).get('compositeRepeat')) || 1)));
       if (this.lightSpec !== DEFAULT_LIGHT) applyLight(renderer, this.lightSpec);
