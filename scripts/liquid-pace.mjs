@@ -93,13 +93,18 @@ try {
         const frames = []; window.__pace = frames;
         window.__paceVisibility = { start: document.visibilityState, hidden: document.visibilityState !== 'visible' };
         document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') window.__paceVisibility.hidden = true; });
-        const tick = time => { frames.push(time); if (frames.length < 100000) requestAnimationFrame(tick); };
+        // F1b: the render scale the runtime publishes on the canvas, one reading per display frame.
+        const canvas = document.querySelector('canvas.liquid-workshop-canvas'), scales = []; window.__paceScales = scales;
+        const tick = time => { frames.push(time); scales.push(Number(canvas?.dataset.renderScale ?? NaN)); if (frames.length < 100000) requestAnimationFrame(tick); };
         requestAnimationFrame(tick);
       });
       const simStart = clockSeconds(await page.locator('.time-bar-clock').textContent()), wallStart = Date.now();
       if (still) await page.waitForTimeout(seconds * 1000); else await stir(seconds);
       const simEnd = clockSeconds(await page.locator('.time-bar-clock').textContent()), wall = (Date.now() - wallStart) / 1000;
       const frames = await page.evaluate(() => window.__pace);
+      const scales = (await page.evaluate(() => window.__paceScales)).filter(Number.isFinite);
+      const renderScale = scales.length ? { min: Math.min(...scales), max: Math.max(...scales), mean: scales.reduce((a, b) => a + b, 0) / scales.length,
+        last: scales.at(-1), changes: scales.filter((scale, i) => i > 0 && scale !== scales[i - 1]).length } : null;
       const visibility = await page.evaluate(() => ({ ...window.__paceVisibility, end: document.visibilityState }));
       if (metal) {
         metal.cpu = await page.evaluate(() => { const state = window.__liquidTrace; if (state) state.watching = false; return state; });
@@ -124,7 +129,7 @@ try {
       const intervals = frames.slice(1).map((t, i) => t - frames[i]).sort((a, b) => a - b);
       const pick = q => intervals[Math.min(intervals.length - 1, Math.floor(q * intervals.length))];
       results.push({ tier, route, dpr, wallSeconds: wall, simSeconds: simEnd - simStart, realTimeRatio: (simEnd - simStart) / wall,
-        frames: intervals.length, fps: intervals.length / wall, frameMsP50: pick(0.5), frameMsP95: pick(0.95), visibility, capture, errors, ...(metal ? { metal } : {}) });
+        frames: intervals.length, fps: intervals.length / wall, frameMsP50: pick(0.5), frameMsP95: pick(0.95), renderScale, visibility, capture, errors, ...(metal ? { metal } : {}) });
     } catch (error) {
       if (recorder) { recorder.kill('SIGINT'); await recording; recorder = null; recording = null; }
       if (metal) writeFileSync(path.resolve(metalDir, `${route}-${tier}-record.json`), JSON.stringify(metal, null, 2) + '\n');

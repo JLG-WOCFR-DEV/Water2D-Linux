@@ -25,6 +25,7 @@ const BODY_KINDS: readonly BodyKind[] = ['ball', 'duck', 'cube', 'pebble'];
 import { gestureFor, type Gesture } from '../ui/workshopGestures';
 import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { PRODUCT_TANK } from './productTank';
+import { DynamicRenderScale } from './dynamicScale';
 import { pickSurfaceOrFloor, textureCopyLayout, unpackHeights, unpackRgba, type HeightSnapshot } from './capture';
 
 // The capability list lives in a module without dependencies, so that the home page does not load the engine (P15).
@@ -87,6 +88,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private lastPoll = 0;
   private size = { width: 1, height: 1 };
   private renderScale = 1;
+  /** F1b: null when `?renderScale=` or `?dynamicScale=0` fixes the scale. */
+  private dynamicScale: DynamicRenderScale | null = null;
   private selection: string | null = null;
   private renderGravity: Vec3;
   private lightSpec: LightSpec = DEFAULT_LIGHT;
@@ -228,10 +231,16 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   resize(cssWidth: number, cssHeight: number, devicePixelRatio: number): void {
     const dpr = Math.min(Math.max(devicePixelRatio, 1), 2);
-    this.renderScale = renderScaleFor(dpr, new URLSearchParams(globalThis.location?.search ?? '').get('renderScale'));
+    const query = new URLSearchParams(globalThis.location?.search ?? ''), override = query.get('renderScale');
+    this.renderScale = renderScaleFor(dpr, override);
+    const forced = Number(override ?? NaN) > 0 && Number(override) <= 1;
+    if (forced || query.get('dynamicScale') === '0') this.dynamicScale = null;
+    else if (this.dynamicScale) this.dynamicScale.reset(this.renderScale);
+    else this.dynamicScale = new DynamicRenderScale(this.renderScale);
     this.size = { width: Math.max(1, Math.round(cssWidth * dpr)), height: Math.max(1, Math.round(cssHeight * dpr)) };
     this.options.canvas.width = this.size.width;
     this.options.canvas.height = this.size.height;
+    this.options.canvas.dataset.renderScale = String(this.renderScale);
   }
 
   private renderFrame(quanta: number): void {
@@ -304,6 +313,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (this.disposed || this.current.phase !== 'ready' || !this.sim) return;
     const elapsed = Math.max(0, (now - this.last) / 1000);
     this.last = now;
+    if (this.dynamicScale) this.setRenderScale(this.dynamicScale.sample(elapsed * 1000));
     let quanta = this.pendingSteps;
     this.pendingSteps = 0;
     if (!this.timeControl.paused) {
@@ -318,6 +328,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!this.polling && now - this.lastPoll > BODY_POLL_MS) void this.pollBodies(now);
     void this.pollPops();
     this.frameHandle = requestAnimationFrame(next => this.loop(next));
+  }
+
+  /** Published on the canvas for the pace measurements (`data-render-scale`); presentation only. */
+  private setRenderScale(scale: number): void {
+    if (scale === this.renderScale) return;
+    this.renderScale = scale;
+    this.options.canvas.dataset.renderScale = String(scale);
   }
 
   private samplePace(nowMs: number) {
