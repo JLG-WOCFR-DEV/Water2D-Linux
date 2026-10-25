@@ -16,6 +16,8 @@ export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
   'marees': { yaw: 0, pitch: 0.1, distance: 1.0, target: [0, 0.36, 0] },
   // P18 From the side: piston, wave and beach in one frame, the line on the beach on the right.
   'plage': { yaw: 0.06, pitch: 0.14, distance: 1.35, target: [0.8, 0.1, 0] },
+  // Three-quarter view from above, like the diorama it comes from: the island and the waves wrapping round it.
+  'ile': { yaw: 0.785, pitch: 0.62, distance: 0.56, target: [0, 0.035, 0] },
 };
 export function applyView(camera: OrbitCamera, view: ExperienceView | undefined): void {
   if (!view) return;

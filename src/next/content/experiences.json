@@ -1162,6 +1162,28 @@
           { "title": "McCowan, On the solitary wave, pp.45–58", "publisher": "The London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science 32(194)", "year": 1891, "url": "https://doi.org/10.1080/14786449108621390" }
         ]
       }
+    },
+    {
+      "id": "ile",
+      "tranche": "T6",
+      "title": { "fr": "Île", "en": "Island" },
+      "summary": {
+        "fr": "Remuez l'eau autour de l'île : les vagues l'enveloppent et se brisent sur le haut-fond.",
+        "en": "Stir the water round the island: waves wrap around it and break on the shallows."
+      },
+      "scene": "ile",
+      "tools": ["stir", "waves", "time", "orbit"],
+      "requires": ["waves", "rewind"],
+      "science": {
+        "text": {
+          "fr": "En arrivant sur le haut-fond, une vague ralentit, se resserre et se dresse : c'est le levage. Plus loin, elle contourne l'île et se referme derrière elle, comme la lumière qui passe le bord d'un obstacle : c'est la diffraction. Ici l'île est faite de quatre blocs fixes et glissants ; la scène illustre ces effets, elle ne les mesure pas. Sources consultées le 25 octobre 2026.",
+          "en": "Reaching the shallows, a wave slows, shortens and steepens: this is shoaling. Further on it bends round the island and closes up behind it, like light passing the edge of an obstacle: this is diffraction. The island is four fixed, slip boxes; the scene illustrates these effects, it does not measure them. Sources accessed 25 October 2026."
+        },
+        "sources": [
+          { "title": "Wikipedia — Wave shoaling", "publisher": "Wikipedia", "year": 2026, "url": "https://en.wikipedia.org/wiki/Wave_shoaling" },
+          { "title": "Wikipedia — Diffraction", "publisher": "Wikipedia", "year": 2026, "url": "https://en.wikipedia.org/wiki/Diffraction" }
+        ]
+      }
     }
   ]
 }

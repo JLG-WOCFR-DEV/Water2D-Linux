@@ -18,6 +18,7 @@ const SHOTS = [
   ['resonance-bac', 10], ['fontaines-croisees', 3], ['satellite', 6], ['vague-solitaire', 2], // P11 T5 « Forces »
   ['rupture-barrage', 0.7], ['courant-densite', 5], ['feuilles-the', 3], ['marees', 4], // P17 T6 « Écoulements »
   ['plage', 2, 'whole'], // P18: the 1.6 m channel fills the width, the whole frame (already 16:10) is kept
+  ['ile', 6],
 ];
 const out = path.resolve('src/next/content/thumbnails'), work = path.resolve('output/thumbnails');
 mkdirSync(out, { recursive: true }); mkdirSync(work, { recursive: true });

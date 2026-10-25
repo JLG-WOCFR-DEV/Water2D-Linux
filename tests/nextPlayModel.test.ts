@@ -4,7 +4,7 @@ import { experienceRuntime, experienceScene, experienceState, loadExperiences, o
 
 it('validates the complete authored catalogue before exposing its 30 experiences', () => {
   const experiences = loadExperiences();
-  expect(experiences).toHaveLength(31);
+  expect(experiences).toHaveLength(32);
   expect(experiences.map(experience => experience.id)).toContain('encre');
 });
 
