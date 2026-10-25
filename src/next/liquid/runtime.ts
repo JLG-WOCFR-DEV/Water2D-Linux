@@ -205,6 +205,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       renderer.splashes = new URLSearchParams(location.search).get('splashes') !== '0'; // measurement and comparison switch
       if (new URLSearchParams(location.search).get('tone') === 'aces') renderer.toneMapping = 'aces'; // G7 comparison switch
       if (new URLSearchParams(location.search).get('taa') === '0') renderer.taa = false; // G7 comparison switch
+      if (new URLSearchParams(location.search).get('drawBodies') === '0') renderer.drawBodies = false; // F2 comparison switch
+      // F2 measurement switch, development only: the composite pass repeated so that its cost can be read in the frame time.
+      if (import.meta.env.DEV) renderer.compositeRepeat = Math.min(16, Math.max(1, Math.round(Number(new URLSearchParams(location.search).get('compositeRepeat')) || 1)));
       if (this.lightSpec !== DEFAULT_LIGHT) applyLight(renderer, this.lightSpec);
       if (this.tapFraction !== null) this.setTap(this.tapFraction);
       renderer.nozzles = this.nozzles;

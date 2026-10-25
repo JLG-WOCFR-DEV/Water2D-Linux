@@ -93,6 +93,13 @@ export class WaterRenderer {
   stepSeconds = 0;
   /** Diffuse spray, foam and bubbles; the solver droplets are always drawn. */
   splashes = true;
+  /** F2 comparison switch: false draws no object (the solver still has them), to isolate what they cost. */
+  drawBodies = true;
+  /**
+   * F2 measurement (development): the composite pass run this many times per frame, so that its cost stands out of the
+   * vsync-quantized frame time. Whole passes: a tile-based GPU shades only the last of overlapping opaque draws.
+   */
+  compositeRepeat = 1;
   /** P16: current fluid fields, in tank-frame SI units, including restored/moved centres. */
   gravityFields: readonly GravityField[] = [];
   fieldWorld: Aabb | null = null;
@@ -295,7 +302,7 @@ export class WaterRenderer {
     // F1: the scene is traced at the render scale and the TAA pass rebuilds the display size; full size without TAA.
     const [sceneWidth, sceneHeight] = taa ? sceneSize(width, height, this.renderScale) : [width, height];
     const upsampling = sceneWidth !== width || sceneHeight !== height, jitter = taa ? taaJitter(taa.index, upsampling) : null;
-    this.writeFrame(sceneWidth, sceneHeight, particles, camera, tank, glassMetres, bodies?.slots ?? 0, volume, gravity, jitter);
+    this.writeFrame(sceneWidth, sceneHeight, particles, camera, tank, glassMetres, this.drawBodies ? bodies?.slots ?? 0 : 0, volume, gravity, jitter);
     const depth = this.ensureDepth(sceneWidth, sceneHeight);
     const group = (pipeline: GPURenderPipeline | GPUComputePipeline, entries: [number, GPUBindingResource][]) =>
       this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: entries.map(([binding, resource]) => ({ binding, resource })) });
@@ -350,24 +357,26 @@ export class WaterRenderer {
       tapPass.setVertexBuffer(0, this.tapMesh.vertices);
       tapPass.draw(this.tapMesh.count); tapPass.end();
     }
-    const pass = encoder.beginRenderPass({ label: 'water composite',
-      colorAttachments: [{ view: hdr, clearValue: [0, 0, 0, 1], loadOp: 'clear', storeOp: 'store' },
-        { view: depth.createView(), clearValue: [1e6, 0, 0, 0], loadOp: 'clear', storeOp: 'store' }] });
-    // Keep the oil-free shader's call graph intact, including honey/salt scenes with no oil. The GPU selects
-    // exactly one draw after scanning the current material columns; there is no CPU readback or two-tracer branch.
-    const composite = (pipeline: GPURenderPipeline, oil: boolean) => {
-      pass.setPipeline(pipeline);
-      pass.setBindGroup(0, group(pipeline, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [5, this.sampler],
-        [6, this.environment.texture.createView()], [7, this.table.texture.createView()], [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
-        [9, this.shapes.distance.createView()], [10, this.shapes.material.createView()], [11, this.clampSampler],
-        [16, { buffer: bodies?.poses ?? this.emptyPoses }], [17, this.dye?.view ?? this.noDye.createView()],
-        [20, tapTargets.colour.createView()], [21, tapTargets.depth.createView()], [22, this.materials?.view ?? this.noDye.createView()],
-        [25, { buffer: this.jetPaths }], ...(oil ? [[24, this.oilColumns!.createView()]] as [number, GPUBindingResource][] : [])]));
-      if (this.materials) pass.drawIndirect(this.oilDraws, oil ? 16 : 0); else pass.draw(3);
-    };
-    composite(this.pipelines.composite, false);
-    if (this.materials) composite(this.pipelines.compositeOil, true);
-    pass.end();
+    for (let repeat = 0; repeat < this.compositeRepeat; repeat++) {
+      const pass = encoder.beginRenderPass({ label: 'water composite',
+        colorAttachments: [{ view: hdr, clearValue: [0, 0, 0, 1], loadOp: 'clear', storeOp: 'store' },
+          { view: depth.createView(), clearValue: [1e6, 0, 0, 0], loadOp: 'clear', storeOp: 'store' }] });
+      // Keep the oil-free shader's call graph intact, including honey/salt scenes with no oil. The GPU selects
+      // exactly one draw after scanning the current material columns; there is no CPU readback or two-tracer branch.
+      const composite = (pipeline: GPURenderPipeline, oil: boolean) => {
+        pass.setPipeline(pipeline);
+        pass.setBindGroup(0, group(pipeline, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [5, this.sampler],
+          [6, this.environment.texture.createView()], [7, this.table.texture.createView()], [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
+          [9, this.shapes.distance.createView()], [10, this.shapes.material.createView()], [11, this.clampSampler],
+          [16, { buffer: bodies?.poses ?? this.emptyPoses }], [17, this.dye?.view ?? this.noDye.createView()],
+          [20, tapTargets.colour.createView()], [21, tapTargets.depth.createView()], [22, this.materials?.view ?? this.noDye.createView()],
+          [25, { buffer: this.jetPaths }], ...(oil ? [[24, this.oilColumns!.createView()]] as [number, GPUBindingResource][] : [])]));
+        if (this.materials) pass.drawIndirect(this.oilDraws, oil ? 16 : 0); else pass.draw(3);
+      };
+      composite(this.pipelines.composite, false);
+      if (this.materials) composite(this.pipelines.compositeOil, true);
+      pass.end();
+    }
     const sprites = encoder.beginRenderPass({ label: 'water splashes', colorAttachments: [{ view: hdr, loadOp: 'load', storeOp: 'store' }] });
     sprites.setIndexBuffer(this.spriteIndices, 'uint16');
     const droplets = this.pipelines.droplets;
