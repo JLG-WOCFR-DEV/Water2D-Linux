@@ -51,6 +51,9 @@ struct Frame {
   // P18 fixed obstacles (scene colliders, tank frame): per box i, [3i] centre (m), [3i + 1] half extents (m), [3i + 2]
   // orientation quaternion xyzw, local → tank.
   obstacles: array<vec4f, 12>,
+  // Water balloon (tank frame, WaterRenderer.balloon): [0] centre (m), radius (m); [1] unit flight, entry opening (rad);
+  // [2] exit opening (rad), rubber drawn (1/0), arrow drawn (1/0); [3] arrow tip (m); [4] rubber colour (linear rgb).
+  balloon: array<vec4f, 5>,
   tapModel: mat4x4f,  // P7: model → tank frame of the tap mesh (identity when no tap is placed)
   tapFlags: vec4f,    // x = 1 when the tap is drawn; w = particle stride in vec4 units
   sh: array<vec4f, 9>,
@@ -411,8 +414,65 @@ fn shadeObstacle(i: u32, p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
   let light = diffuseLight(n) * select(1.0, caustic(p), inWater);
   return albedo * light;
 }
-fn solidHit(origin: vec3f, direction: vec3f) -> f32 { return min(plateHit(origin, direction), obstacleHit(origin, direction)); }
+// Water balloon: latex over the part of the sphere not yet torn open (drawn just outside the water), the string it hangs
+// from, and the arrow, a crossbow bolt (steel point, carbon shaft, orange vanes reduced to a band).
+const RUBBER_OFFSET = 0.001; const STRING_RADIUS = 0.0008;
+const BOLT_LENGTH = 0.35; const BOLT_RADIUS = 0.004; const POINT_LENGTH = 0.02; const VANE_LENGTH = 0.06;
+fn rubberRadius() -> f32 { return F.balloon[0].w + RUBBER_OFFSET; }
+// Angular margin (rad) to the torn edges; negative where the rubber is gone.
+fn rubberMargin(p: vec3f) -> f32 {
+  let entry = acos(clamp(dot(normalize(p - F.balloon[0].xyz), -F.balloon[1].xyz), -1.0, 1.0));
+  return min(entry - F.balloon[1].w, 3.14159265 - entry - F.balloon[2].x);
+}
+fn rubberHit(origin: vec3f, direction: vec3f) -> f32 {
+  if (F.balloon[2].y < 0.5) { return 1e9; }
+  let span = sphereSpan(origin, direction, F.balloon[0].xyz, rubberRadius());
+  if (span.x > span.y) { return 1e9; }
+  if (span.x > 1e-5 && rubberMargin(origin + direction * span.x) > 0.0) { return span.x; }
+  if (span.y > 1e-5 && rubberMargin(origin + direction * span.y) > 0.0) { return span.y; }
+  return 1e9;
+}
+fn stringBase() -> vec3f { return F.balloon[0].xyz + vec3f(0.0, rubberRadius(), 0.0); }
+fn boltBase() -> vec3f { return F.balloon[3].xyz - F.balloon[1].xyz * BOLT_LENGTH; }
+fn balloonHit(origin: vec3f, direction: vec3f) -> f32 {
+  if (F.balloon[0].w <= 0.0) { return 1e9; }
+  var best = min(rubberHit(origin, direction),
+    cylinderHit(origin, direction, stringBase(), vec3f(0.0, 1.0, 0.0), F.tankMax.y - stringBase().y, STRING_RADIUS));
+  if (F.balloon[2].z > 0.5) { best = min(best, cylinderHit(origin, direction, boltBase(), F.balloon[1].xyz, BOLT_LENGTH, BOLT_RADIUS)); }
+  return best;
+}
+fn shadeBalloon(p: vec3f, direction: vec3f) -> vec3f {
+  let bolt = cylinderSurface(p, boltBase(), F.balloon[1].xyz, BOLT_LENGTH, BOLT_RADIUS);
+  if (F.balloon[2].z > 0.5 && abs(bolt.x) < 1e-3) {
+    let along = dot(p - boltBase(), F.balloon[1].xyz);
+    var n = bolt.yzw; if (dot(n, direction) > 0.0) { n = -n; }
+    let steel = along > BOLT_LENGTH - POINT_LENGTH;
+    var albedo = vec3f(0.035, 0.035, 0.04);
+    if (along < VANE_LENGTH) { albedo = vec3f(0.85, 0.25, 0.03); }
+    if (steel) { albedo = vec3f(0.9, 0.9, 0.92); }
+    let gloss = select(0.08, 0.6, steel);
+    return mix(albedo * diffuseLight(n), environmentRadiance(reflect(direction, n)) * select(vec3f(1.0), albedo, steel), gloss);
+  }
+  let string = cylinderSurface(p, stringBase(), vec3f(0.0, 1.0, 0.0), F.tankMax.y - stringBase().y, STRING_RADIUS);
+  if (abs(string.x) < 1e-3) { var n = string.yzw; if (dot(n, direction) > 0.0) { n = -n; } return vec3f(0.85, 0.83, 0.78) * diffuseLight(n); }
+  // Latex: saturated, glossy; the inside seen through a hole is darker; the torn edge gathers into a thicker rim.
+  var n = normalize(p - F.balloon[0].xyz);
+  let inside = dot(n, direction) > 0.0;
+  if (inside) { n = -n; }
+  let rim = 1.0 - smoothstep(0.0, 0.12, rubberMargin(p));
+  let albedo = F.balloon[4].rgb * select(1.0, 0.45, inside) * (1.0 - 0.35 * rim);
+  let gloss = dielectricFresnel(max(dot(-direction, n), 0.0), 1.0, 1.52) * (1.0 - rim);
+  return albedo * diffuseLight(n) * (1.0 - gloss) + environmentRadiance(reflect(direction, n)) * gloss;
+}
+fn onBalloon(p: vec3f) -> bool {
+  if (F.balloon[0].w <= 0.0) { return false; }
+  let string = cylinderSurface(p, stringBase(), vec3f(0.0, 1.0, 0.0), F.tankMax.y - stringBase().y, STRING_RADIUS);
+  let bolt = cylinderSurface(p, boltBase(), F.balloon[1].xyz, BOLT_LENGTH, BOLT_RADIUS);
+  return abs(length(p - F.balloon[0].xyz) - rubberRadius()) < 1e-3 || abs(string.x) < 1e-3 || (F.balloon[2].z > 0.5 && abs(bolt.x) < 1e-3);
+}
+fn solidHit(origin: vec3f, direction: vec3f) -> f32 { return min(min(plateHit(origin, direction), obstacleHit(origin, direction)), balloonHit(origin, direction)); }
 fn shadeSolid(p: vec3f, direction: vec3f, inWater: bool) -> vec3f {
+  if (onBalloon(p)) { return shadeBalloon(p, direction); }
   let i = insideObstacle(p, 1e-3);
   if (i >= 0 && !(F.waveMaker.z > 0.5 && all(p >= plateLo() - 1e-4) && all(p <= plateHi() + 1e-4))) { return shadeObstacle(u32(i), p, direction, inWater); }
   return shadePlate(p, direction);

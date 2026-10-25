@@ -15,6 +15,7 @@ import {
 } from './api';
 import { ApicSim3d, QUANTUM_SECONDS, type BodyState } from './apic/ApicSim3d';
 import { TIERS, fluidBoxes, type ApicTier } from './apic/layout';
+import { balloonPose, BOLT_LENGTH_METRES } from './apic/balloon';
 import { chooseTier, isLiquidTier, raiseToMinimum, readTierPreference, type LiquidTier } from './tier';
 import { PaceGovernor } from './pace';
 import { LiquidGpuError, requestLiquidAdapter, requestLiquidDevice, type LiquidFaultCode } from './gpu';
@@ -111,6 +112,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   constructor(private readonly options: LiquidRuntimeOptions) {
     this.renderGravity = options.scene.gravityMPerSecond2;
+    // A balloon bursts in a few milliseconds: its scene opens in the slowest motion (same physics, fewer quanta per second).
+    if (options.scene.balloon) this.timeControl = { ...this.timeControl, rate: 0.1 };
+    // Development switch for frame-exact captures: `?paused=1` opens at tick 0, paused, to be advanced by single steps.
+    if (import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).get('paused') === '1') this.timeControl = { ...this.timeControl, paused: true };
     this.fields = options.scene.gravityFields ?? [];
     // The table top is the tank floor minus the glass; keep the eye 2 cm above it (renderer: TABLE at tank.min.y - glass).
     const tank = options.scene.tank;
@@ -261,6 +266,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.materials = sim.materialsActive ? sim.materialView() : null; // P7: oil and honey
     renderer.jets = this.litJets(); // P8: light guided in the Colladon jet; P10: in every nozzle's jet
     renderer.waveMaker = sim.waveMaker(); // P10: the piston plate follows the solver's prescribed motion
+    // Balloon: the rubber and the arrow move between quanta too (the time left in the debt), so the slow motion is fluid.
+    renderer.balloon = this.balloonView(sim.completedTicks * QUANTUM_SECONDS + this.debt);
     renderer.renderScale = this.renderScale; // F1: presentation only, the quanta above are unchanged
     const frameView = context.getCurrentTexture().createView();
     renderer.render(encoder, frameView, width, height, sim.particleView(),
@@ -395,6 +402,18 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!field) return null;
     const volume = fluidBoxes(this.options.scene).reduce((sum, box) => sum + (box.max[0] - box.min[0]) * (box.max[1] - box.min[1]) * (box.max[2] - box.min[2]), 0);
     return { centre: field.centerMetres, radius: Math.cbrt(3 * volume / (4 * Math.PI)) };
+  }
+  /** Presentation of scene.balloon at a simulated time: the same balloonPose as the solver's membrane. */
+  private balloonView(seconds: number): WaterRenderer['balloon'] {
+    const spec = this.options.scene.balloon;
+    if (!spec) return null;
+    const pose = balloonPose(spec, seconds);
+    // The bolt is drawn while its tip or its tail is inside the tank (the glass cuts it, as the traced interior ends there).
+    const within = (p: readonly number[]) => p.every((v, a) => v >= this.options.scene.tank.bounds.min[a] && v <= this.options.scene.tank.bounds.max[a]);
+    const tail = pose.arrowTipMetres.map((v, a) => v - spec.arrowDirection[a] * BOLT_LENGTH_METRES);
+    const inside = within(pose.arrowTipMetres) || within(tail);
+    return { centreMetres: spec.centerMetres, radiusMetres: spec.radiusMetres, colourLinear: spec.colorLinear, flight: spec.arrowDirection,
+      entryRadians: pose.entryRadians, exitRadians: pose.exitRadians, rubber: !pose.burst, arrowTipMetres: inside ? pose.arrowTipMetres : null };
   }
   /** The camera seen from the tank's frame: view·M and the eye mapped by M⁻¹, M = tank → room (as the renderer draws). */
   private tankCamera(): { viewProj: Mat4; eye: V3 } {
@@ -600,7 +619,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       renderer.stepSeconds = 0; // a capture never advances the splashes
       renderer.gravityFields = sim.gravityFields(); renderer.fieldWorld = this.options.scene.world.bounds;
       renderer.tankMotion = this.tankMotion(); renderer.dye = sim.dyeActive ? sim.dyeView() : null; renderer.materials = sim.materialsActive ? sim.materialView() : null;
-      renderer.jets = this.litJets(); renderer.waveMaker = sim.waveMaker();
+      renderer.jets = this.litJets(); renderer.waveMaker = sim.waveMaker(); renderer.balloon = this.balloonView(sim.completedTicks * QUANTUM_SECONDS);
       renderer.render(encoder, texture.createView(), width, height, sim.particleView(), { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 },
         this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(), sim.surfaceView(), this.renderGravity, 'rgba8unorm');
       encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: layout.bytesPerRow }, [width, height]);

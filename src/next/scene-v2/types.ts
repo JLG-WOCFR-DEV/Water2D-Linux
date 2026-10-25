@@ -54,6 +54,26 @@ export interface InitialFluidRegion {
   readonly colorLinear: Vec4;
   /** Sine displacement of the lower horizontal interface with its adjacent region. No change to the free surface. */
   readonly interfacePerturbation?: { readonly amplitudeMetres: number; readonly wavelengthMetres: number };
+  /** Ellipsoid inscribed in the bounds (a water balloon); absent fills the whole box. */
+  readonly shape?: 'ellipsoid';
+}
+
+/** Water balloon held by a rubber membrane and burst by an arrow. Every motion is a function of simulated time alone:
+ * the arrow flies at constant speed through the centre, and the torn rubber retracts from the entry and exit holes. */
+export interface BalloonSpec {
+  readonly centerMetres: Vec3;
+  readonly radiusMetres: number;
+  /** Linear RGB of the rubber, drawn over the intact membrane only. */
+  readonly colorLinear: Vec3;
+  /** Simulated time at which the arrow tip touches the membrane. */
+  readonly impactSeconds: number;
+  /** Unit direction of flight. */
+  readonly arrowDirection: Vec3;
+  readonly arrowSpeedMPerSecond: number;
+  /** Speed of the torn edge across the water, as arc length per second. */
+  readonly retractionSpeedMPerSecond: number;
+  /** Velocity given along the flight to the water the shaft passes through. */
+  readonly entrainmentMPerSecond: number;
 }
 
 /** Version 4 deliberately cannot be passed to the frozen simulation/tools v1 interfaces. */
@@ -67,6 +87,8 @@ export interface SceneDoc4 extends Omit<SceneDoc3, 'version' | 'contractVersion'
   readonly surfaceTension?: boolean;
   /** Initial sinusoidal left-wall piston at phase zero. Absent leaves the historical solver path unchanged. */
   readonly waveMaker?: WaveMakerSpec;
+  /** Absent leaves the solver without a membrane, bit for bit. */
+  readonly balloon?: BalloonSpec;
   /** Absent in existing v4 files; no initial fluid is implied. */
   readonly initialFluidRegions?: readonly InitialFluidRegion[];
   /** Initial tank-frame motion. Zero relative velocity means initial solid rotation in the inertial frame. */

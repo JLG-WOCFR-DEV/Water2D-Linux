@@ -4,6 +4,8 @@ import { NarrowBand, NARROW_BAND_FLAG, type BandDispatch } from './NarrowBand';
 import { packParticles, unpackParticles, PARTICLE_STRIDE_BYTES, SNAPSHOT_PARTICLE_STRIDE_BYTES } from './particleLayout';
 import shapeContactsShader from './shapeContacts.wgsl?raw';
 import fixedObstaclesShader from './fixedObstacles.wgsl?raw';
+import balloonShader from './balloon.wgsl?raw';
+import { arrowKickTick, membraneTable, MEMBRANE_BYTES } from './balloon';
 import { fixedBoxes, fixedDistance, fixedFractions, fixedFluidVolume, encodeFixedBoxes, FIXED_BOX_BYTES, type FixedBox } from './fixedObstacles';
 import multigridShader from './pressureMg.wgsl?raw';
 import { refusal, success, type Result, type Vec3 } from '../../contracts/common';
@@ -90,6 +92,7 @@ const MG_COARSEST_SWEEPS = 8;
 const UNIT_MG_ENTRIES = ['mg.smoothLevel', 'mg.residual', 'mg.cgInit', 'mg.cgInitMax', 'mg.cgApply', 'mg.cgApplyPQ'];
 const WAVE_ENTRIES = ['p2g', 'p2gTiled', 'faces', 'densityRhs', 'applyShift', 'g2p', 'integrateBodies'];
 const FIXED_ENTRIES = ['p2g', 'p2gTiled', 'densityRhs', 'applyShift', 'g2p', 'integrateBodies'];
+const MEMBRANE_ENTRIES = ['faces', 'g2p'];
 
 export const MAX_BODIES = 8;
 export const BODY_STRIDE_BYTES = 80;
@@ -164,6 +167,9 @@ export class ApicSim3d {
   private readonly waveMakerClock = new WaveMakerClock();
   private readonly waveMakerBuffer: GPUBuffer;
   private readonly waveMakerUpload: GPUBuffer;
+  /** Balloon membrane of the current substep (always bound, zero without a balloon) and its per-substep records. */
+  private readonly membraneBuffer: GPUBuffer;
+  private readonly membraneUpload: GPUBuffer | null;
   private pendingDeltaOmega = 0;
   private readonly bodyBuffer: GPUBuffer;
   private readonly bodyForceBuffer: GPUBuffer;
@@ -262,6 +268,10 @@ export class ApicSim3d {
     this.motionUpload = device.createBuffer({ label: 'apic tank motion substeps', size: MAX_MOTION_SUBSTEPS * TANK_MOTION_BYTES, usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
     this.waveMakerBuffer = device.createBuffer({ label: 'apic piston substep', size: WAVE_MAKER_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.waveMakerUpload = device.createBuffer({ label: 'apic piston substeps', size: MAX_MOTION_SUBSTEPS * WAVE_MAKER_BYTES, usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
+    this.membraneBuffer = device.createBuffer({ label: 'apic balloon membrane', size: MEMBRANE_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    const membrane = scene.balloon ? membraneTable(scene.balloon, layout, tier.substepsPerQuantum) : null;
+    this.membraneUpload = membrane ? device.createBuffer({ label: 'apic membrane per tick and substep', size: membrane.byteLength, usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST }) : null;
+    if (membrane) device.queue.writeBuffer(this.membraneUpload!, 0, membrane);
     this.bodyBuffer = device.createBuffer({ label: 'apic bodies', size: MAX_BODIES * BODY_STRIDE_BYTES, usage: storage });
     this.bodyForceBuffer = device.createBuffer({ label: 'apic body forces', size: MAX_BODIES * 16, usage: storage });
     this.surfaceTexture = device.createTexture({ label: 'apic surface height SI', size: [layout.dims[0], layout.dims[2]], format: 'r32float',
@@ -353,6 +363,7 @@ export class ApicSim3d {
     }
     if (scene.trajectories.some(t=>scene.colliders.some(c=>c.id===t.targetId))) return refusal('unsupported', 'Fixed colliders cannot have trajectories');
     if (boxes.value.length && tier.narrowBand) return refusal('unsupported', 'Fixed colliders are not supported by the research narrow band');
+    if (scene.balloon && tier.narrowBand) return refusal('unsupported', 'The balloon membrane is not supported by the research narrow band');
     if (Math.max(matterConfig(scene).dyeDiffusivity, SALT_DIFFUSIVITY) * QUANTUM_SECONDS / layout.value.dxMetres ** 2 > 1 / 6) {
       return refusal('unsupported', 'Matter diffusion exceeds the explicit six-neighbour stability bound at this resolution');
     }
@@ -462,14 +473,15 @@ export class ApicSim3d {
   }
 
   private async compile(): Promise<Result<void>> {
-    const module = this.device.createShaderModule({ label: 'apic3d', code: particleShader + '\n' + shader + '\n' + shapeContactsShader + '\n' + fixedObstaclesShader });
+    const module = this.device.createShaderModule({ label: 'apic3d', code: particleShader + '\n' + shader + '\n' + shapeContactsShader + '\n' + fixedObstaclesShader + '\n' + balloonShader });
     // A scene is immutable; one specialization per existing variant, no per-tick choice or extra dispatch.
     const computePipeline = (descriptor: GPUComputePipelineDescriptor) => this.device.createComputePipelineAsync({ ...descriptor, compute: { ...descriptor.compute,
-      constants: { ...descriptor.compute.constants, USE_FIXED_OBSTACLES: Number(this.fixedUniform !== null) } } });
+      constants: { ...descriptor.compute.constants, USE_FIXED_OBSTACLES: Number(this.fixedUniform !== null), USE_MEMBRANE: Number(this.membraneUpload !== null) } } });
     const info = await module.getCompilationInfo();
     const errors = info.messages.filter(message => message.type === 'error');
     if (errors.length) return refusal('faulted', errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
     if(this.fixedUniform) this.pipelines.set('fixedGhostP2g',await computePipeline({label:'fixed wall reflected momentum',layout:'auto',compute:{module,entryPoint:'fixedGhostP2g'}}));
+    if (this.membraneUpload) this.pipelines.set('arrowKick', await computePipeline({ label: 'balloon arrow kick', layout: 'auto', compute: { module, entryPoint: 'arrowKick' } }));
     for (const entryPoint of ['reframeParticles', 'reframeBodies', 'applyImpulses', 'p2g', 'binParticles', 'scanBlocks', 'scatterIndices', 'p2gTiled', 'levelSet', 'redistanceInit', 'redistance', 'densityRhs', 'densityShift', 'applyShift', 'faces', 'cells', 'pressureSweep', 'project', 'diagnoseDivergence', 'accumulateBodyForces', 'extendPressure', 'bodySurfaceForces', 'integrateBodies', 'g2p', 'surfaceHeight']) {
       this.pipelines.set(entryPoint, await computePipeline({ label: `apic ${entryPoint}`, layout: 'auto', compute: { module, entryPoint,
       } }));
@@ -544,6 +556,7 @@ export class ApicSim3d {
           ...(entry === 'scatterIndices' ? { 1: this.particles } : {}),
           ...(WAVE_ENTRIES.includes(entry) ? { 40: this.waveMakerBuffer } : {}),
           ...(FIXED_ENTRIES.includes(entry) ? { 41: this.fixedUniform ?? this.impulseBuffer } : {}),
+          ...(MEMBRANE_ENTRIES.includes(entry) ? { 43: this.membraneBuffer } : {}),
           ...(entry === 'faces' ? { 42: (this.fixedTexture ?? this.shapeField).createView() } : {}),
           ...(entry === 'project' || entry === 'weightPressure' ? { 38: this.materials.grid } : {}) };
         this.groups.set(key + suffix, this.device.createBindGroup({ label: `apic ${key}${suffix}`, layout: pipeline.getBindGroupLayout(0),
@@ -561,6 +574,7 @@ export class ApicSim3d {
     bind('scatterIndices', 'scatterIndices', { 0: P, 20: S.blockStart, 21: S.particleBin, 22: S.sortedIndex });
     bind('p2gTiled', 'p2gTiled', { 0: P, 1: this.particles, 2: b.faceAcc, 3: b.cellCount, 29: b.phiSum, 19: S.blockCount, 20: S.blockStart, 22: S.sortedIndex });
     if(this.fixedUniform) bind('fixedGhostP2g','fixedGhostP2g',{0:P,1:this.particles,2:b.faceAcc,41:this.fixedUniform});
+    if (this.membraneUpload) bind('arrowKick', 'arrowKick', { 0: P, 1: this.particles, 43: this.membraneBuffer });
     bind('levelSet', 'levelSet', { 0: P, 3: b.cellCount, 29: b.phiSum, 30: b.phiNext, 39: b.densityRhs });
     bind('redistanceInit', 'redistanceInit', { 0: P, 8: b.phiNext, 30: b.phi });
     bind('redistance', 'redistanceAB', { 0: P, 8: b.phi, 30: b.phiNext });
@@ -769,6 +783,7 @@ export class ApicSim3d {
   private encodeBatch(encoder: GPUCommandEncoder, quanta: number): void {
     if (this.disposed) throw new Error('ApicSim3d disposed');
     if (quanta === 0) return; // no completed time: keep queued impulses and the pending change of frame
+    const balloon = this.scene.balloon, membraneTicks = this.membraneUpload ? this.membraneUpload.size / MEMBRANE_BYTES / this.tier.substepsPerQuantum : 0;
     const emissions = this.materials.prepare(this.ticks, quanta);
     if (this.materials.population) this.matter.enablePopulation(this.materials.capacity);
     const paint = this.matter.uploadPaint();
@@ -811,6 +826,8 @@ export class ApicSim3d {
         if (s > 0 && this.matter.salinity) this.matter.gather(encoder);
         if (moving) encoder.copyBufferToBuffer(this.motionUpload, (q * steps + s) * TANK_MOTION_BYTES, this.motionBuffer, 0, TANK_MOTION_BYTES);
         if (waving) encoder.copyBufferToBuffer(this.waveMakerUpload, (q * steps + s) * WAVE_MAKER_BYTES, this.waveMakerBuffer, 0, WAVE_MAKER_BYTES);
+        // Static table: the tick alone selects the record (the last one, burst, holds afterwards); rewind needs nothing.
+        if (balloon) encoder.copyBufferToBuffer(this.membraneUpload!, (Math.min(this.ticks, membraneTicks - 1) * steps + s) * MEMBRANE_BYTES, this.membraneBuffer, 0, MEMBRANE_BYTES);
         encoder.clearBuffer(this.buffers.faceAcc);
         encoder.clearBuffer(this.buffers.cellCount);
         encoder.clearBuffer(this.buffers.phiSum);
@@ -845,6 +862,7 @@ export class ApicSim3d {
           if (this.bodySlots) run('reframeBodies', 'reframeBodies', 1);
         }
         if (q === 0 && s === 0 && impulses.length) run('applyImpulses', 'applyImpulses', particleGroups);
+        if (balloon && s === 0 && this.ticks === arrowKickTick(balloon)) run('arrowKick', 'arrowKick', particleGroups);
         if (this.band?.active) {
           if (bandStart && s === 0) this.band.initialize(dispatch);
           this.band.prepare(dispatch, q === 0 && s === 0 && impulses.length > 0, q === 0 && s === 0 && this.pendingDeltaOmega !== 0);
@@ -977,7 +995,7 @@ export class ApicSim3d {
   private encodePcg(run: (entry: string, key: string, groups: number) => void, cellGroups: number, unknown: '' | '.density' = ''): void {
     const levels = this.mgLevels, partialGroups = Math.ceil(this.cells / 256), u = unknown;
     const pressureRun = run;
-    const unit = this.tier.unitFineWeights === true && this.bodySlots === 0 && !this.materials.physics && !this.waveMakerClock.active && !this.fixedUniform;
+    const unit = this.tier.unitFineWeights === true && this.bodySlots === 0 && !this.materials.physics && !this.waveMakerClock.active && !this.fixedUniform && !this.membraneUpload;
     run = (entry, key, groups) => {
       const suffix = unit && UNIT_MG_ENTRIES.includes(entry) ? '.unit' : '';
       pressureRun(entry + suffix, (u && !key.endsWith(u) ? key + u : key) + suffix, groups);
@@ -1521,7 +1539,8 @@ export class ApicSim3d {
     this.disposed = true;
     this.history?.points.forEach(p => p.buffers.forEach(b => b.destroy())); this.history = null;
     for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer, this.bodyForceLast, ...this.pressureExt, this.bodySurfaceForce, this.divergenceBuffer, ...Object.values(this.sortBuffers),
-      this.particleMatter, this.poseBuffer, this.shapeSamples, this.shapeTraction, this.faceWeight, this.faceSolid, this.pcgStatus, this.gravityFieldBuffer, this.motionBuffer, this.motionUpload, this.waveMakerBuffer, this.waveMakerUpload]) buffer.destroy();
+      this.particleMatter, this.poseBuffer, this.shapeSamples, this.shapeTraction, this.faceWeight, this.faceSolid, this.pcgStatus, this.gravityFieldBuffer, this.motionBuffer, this.motionUpload, this.waveMakerBuffer, this.waveMakerUpload, this.membraneBuffer]) buffer.destroy();
+    this.membraneUpload?.destroy();
     this.shapeField.destroy();
     this.fixedUniform?.destroy(); this.fixedTexture?.destroy();
     for (const buffer of Object.values(this.cgBuffers)) buffer.destroy();

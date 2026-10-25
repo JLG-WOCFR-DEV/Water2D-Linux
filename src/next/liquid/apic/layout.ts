@@ -83,16 +83,28 @@ function intersect(a: Aabb, b: Aabb): Aabb | null {
 export function fluidBoxes(scene: SceneDoc4): Aabb[] {
   return (scene.initialFluidRegions ?? []).map(region => intersect(region.bounds, scene.tank.bounds)).filter((box): box is Aabb => box !== null);
 }
+/** Ellipsoids inscribed in their bounds, which the codec keeps inside the world; only those inside the tank count. */
+const ellipsoids = (scene: SceneDoc4): Aabb[] => (scene.initialFluidRegions ?? [])
+  .filter(region => region.shape === 'ellipsoid' && [0, 1, 2].every(a => region.bounds.min[a] >= scene.tank.bounds.min[a] && region.bounds.max[a] <= scene.tank.bounds.max[a]))
+  .map(region => region.bounds);
+const insideEllipsoid = (box: Aabb, p: readonly number[]) =>
+  [0, 1, 2].reduce((sum, a) => sum + ((2 * p[a] - box.min[a] - box.max[a]) / (box.max[a] - box.min[a])) ** 2, 0) < 1;
+/** Initial liquid volume (m³): boxes clipped to the tank, ellipsoids as π/6 of their box. */
+export function fluidVolume(scene: SceneDoc4): number {
+  const shaped = ellipsoids(scene);
+  return fluidBoxes(scene).reduce((sum, box) => sum + volume(box) * (shaped.some(e => e.min.every((v, a) => v === box.min[a] && e.max[a] === box.max[a])) ? Math.PI / 6 : 1), 0);
+}
 
 export function apicLayout(scene: SceneDoc4, tier: ApicTier, freeFluidVolumeMetres3?: number): Result<ApicLayout> {
   if (scene.dimension !== 3) return refusal('unsupported', 'The APIC backend is 3D');
   if (!Number.isSafeInteger(tier.targetParticles) || tier.targetParticles < APIC_LIMITS.minParticles || tier.targetParticles > APIC_LIMITS.maxParticles) {
     return refusal('invalid-input', `Particle budget must be within ${APIC_LIMITS.minParticles}–${APIC_LIMITS.maxParticles}`);
   }
-  const boxes = fluidBoxes(scene);
-  const fluidVolume = freeFluidVolumeMetres3 ?? boxes.reduce((sum, box) => sum + volume(box), 0);
-  if (!(fluidVolume > 0)) return refusal('invalid-input', 'The scene has no initial fluid inside the tank');
-  const dx = Math.cbrt(fluidVolume * PARTICLES_PER_CELL / tier.targetParticles);
+  if ((scene.initialFluidRegions ?? []).some(r => r.shape === 'ellipsoid') && ellipsoids(scene).length !== scene.initialFluidRegions!.filter(r => r.shape === 'ellipsoid').length)
+    return refusal('unsupported', 'An ellipsoid of initial fluid must lie inside the tank');
+  const liquid = freeFluidVolumeMetres3 ?? fluidVolume(scene);
+  if (!(liquid > 0)) return refusal('invalid-input', 'The scene has no initial fluid inside the tank');
+  const dx = Math.cbrt(liquid * PARTICLES_PER_CELL / tier.targetParticles);
   const tank = scene.tank.bounds;
   const cells = [0, 1, 2].map(i => (tank.max[i] - tank.min[i]) / dx);
   const dims = cells.map(c => Math.ceil(c) + 2 * GUARD_CELLS) as unknown as [number, number, number];
@@ -109,7 +121,9 @@ export function seedParticles(scene: SceneDoc4, layout: ApicLayout): Float32Arra
   let state = (0x9e3779b9 ^ (scene.seed >>> 0)) >>> 0 || 1;
   const random = () => { state ^= state << 13; state >>>= 0; state ^= state >>> 17; state ^= state << 5; state >>>= 0; return (state % 1_000_000) / 1_000_000; };
   const { dxMetres: dx, originMetres: origin } = layout;
+  const shaped = ellipsoids(scene);
   for (const box of fluidBoxes(scene)) {
+    const ellipsoid = shaped.find(e => e.min.every((v, a) => v === box.min[a] && e.max[a] === box.max[a]));
     const first = [0, 1, 2].map(i => Math.floor((box.min[i] - origin[i]) / dx));
     const last = [0, 1, 2].map(i => Math.ceil((box.max[i] - origin[i]) / dx));
     for (let k = first[2]; k < last[2]; k++) for (let j = first[1]; j < last[1]; j++) for (let i = first[0]; i < last[0]; i++) {
@@ -118,6 +132,7 @@ export function seedParticles(scene: SceneDoc4, layout: ApicLayout): Float32Arra
         const cell = [i + local[0], j + local[1], k + local[2]];
         const si = cell.map((c, a) => origin[a] + c * dx);
         if (si.some((value, a) => value < box.min[a] || value >= box.max[a])) continue;
+        if (ellipsoid && !insideEllipsoid(ellipsoid, si)) continue;
         out.push(cell[0], cell[1], cell[2]);
       }
     }

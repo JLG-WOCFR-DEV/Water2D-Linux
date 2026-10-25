@@ -1162,6 +1162,52 @@
           { "title": "McCowan, On the solitary wave, pp.45–58", "publisher": "The London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science 32(194)", "year": 1891, "url": "https://doi.org/10.1080/14786449108621390" }
         ]
       }
+    },
+    {
+      "id": "ballon",
+      "tranche": "T6",
+      "title": {
+        "fr": "Ballon d'eau",
+        "en": "Water balloon"
+      },
+      "summary": {
+        "fr": "Une flèche crève le ballon : au ralenti, l'eau garde sa forme avant de tomber.",
+        "en": "An arrow bursts the balloon: in slow motion, the water keeps its shape, then falls."
+      },
+      "scene": "ballon",
+      "tools": [
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "rewind"
+      ],
+      "science": {
+        "text": {
+          "fr": "Le caoutchouc se déchire depuis les trous de la flèche et se rétracte en quelques millisecondes. Pendant ce temps l'eau n'a presque pas bougé : en 5 ms elle tombe d'un dixième de millimètre. Libérée de sa membrane, elle garde donc un instant la forme du ballon, puis la gravité l'emporte. La tension de surface ne compte qu'aux gouttelettes : à l'échelle du ballon, le poids domine. Ici le caoutchouc est une paroi fine qui s'efface depuis les trous ; la flèche, plus fine que la grille, donne un élan à l'eau qu'elle traverse. Sources consultées le 25 octobre 2026.",
+          "en": "The rubber tears from the arrow's holes and retracts within a few milliseconds. Meanwhile the water has hardly moved: in 5 ms it falls a tenth of a millimetre. Freed from its membrane, it keeps the balloon's shape for an instant, then gravity wins. Surface tension only matters for droplets: at the balloon's scale, weight dominates. Here the rubber is a thin wall that vanishes from the holes; the arrow, thinner than the grid, gives the water it crosses a push. Sources accessed 25 October 2026."
+        },
+        "sources": [
+          {
+            "title": "Lund & Dalziel, Bursting water balloons, J. Fluid Mech. 756, pp.771–815",
+            "publisher": "Cambridge University Press",
+            "year": 2014,
+            "url": "https://doi.org/10.1017/jfm.2014.453"
+          },
+          {
+            "title": "Moulinet & Adda-Bedia, Popping balloons: a case study of dynamical fragmentation, Phys. Rev. Lett. 115, 184301",
+            "publisher": "American Physical Society",
+            "year": 2015,
+            "url": "https://doi.org/10.1103/PhysRevLett.115.184301"
+          },
+          {
+            "title": "Pontzer et al., Mechanics of archery among Hadza hunter-gatherers, J. Archaeol. Sci. Rep. 16, pp.57–64",
+            "publisher": "Elsevier",
+            "year": 2017,
+            "url": "https://doi.org/10.1016/j.jasrep.2017.09.025"
+          }
+        ]
+      }
     }
   ]
 }

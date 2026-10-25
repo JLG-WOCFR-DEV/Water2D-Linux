@@ -1,0 +1,182 @@
+{
+  "schema": "water2d.scene",
+  "version": 4,
+  "contractVersion": 2,
+  "units": "si",
+  "id": "ballon",
+  "title": "Ballon",
+  "dimension": 3,
+  "seed": 1,
+  "extrusionDepthMetres": null,
+  "tank": {
+    "bounds": {
+      "min": [
+        -0.18,
+        0,
+        -0.12
+      ],
+      "max": [
+        0.18,
+        0.3,
+        0.12
+      ]
+    },
+    "wallThicknessMetres": 0.004
+  },
+  "world": {
+    "bounds": {
+      "min": [
+        -0.18,
+        0,
+        -0.12
+      ],
+      "max": [
+        0.18,
+        0.3,
+        0.12
+      ]
+    },
+    "boundary": "closed",
+    "tankTopBoundary": "open",
+    "exteriorColliderIds": []
+  },
+  "gravityMPerSecond2": [
+    0,
+    -9.81,
+    0
+  ],
+  "gravityFields": [],
+  "colliders": [],
+  "bodies": [],
+  "emitters": [],
+  "drains": [],
+  "lights": [
+    {
+      "id": "sun",
+      "kind": "directional",
+      "transform": {
+        "position": [
+          0.4,
+          1.2,
+          0.6
+        ],
+        "orientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "colorLinear": [
+        1,
+        0.98,
+        0.94
+      ],
+      "illuminanceLux": 1000
+    }
+  ],
+  "cameras": [
+    {
+      "id": "camera",
+      "position": [
+        0,
+        0.22,
+        0.9
+      ],
+      "orientation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "verticalFovRadians": 0.7853981633974483,
+      "nearMetres": 0.01,
+      "farMetres": 20
+    }
+  ],
+  "activeCameraId": "camera",
+  "trajectories": [],
+  "pbrMaterials": [],
+  "fluidMaterials": [
+    {
+      "id": "eau",
+      "model": "liquid",
+      "densityKgPerM3": 998.2,
+      "viscosityPaSeconds": 0.001002,
+      "surfaceTensionNewtonsPerMetre": 0.07274,
+      "ior": 1.333,
+      "absorptionPerMetre": [
+        0.34,
+        0.057,
+        0.0092
+      ],
+      "dyeDiffusivityM2PerSecond": 0
+    }
+  ],
+  "dyeZones": [],
+  "parameters": {},
+  "thumbnail": null,
+  "waterState": null,
+  "provenance": {
+    "legacyMetresPerWorldUnit": null,
+    "sourceVersion": null
+  },
+  "balloon": {
+    "centerMetres": [
+      0,
+      0.2,
+      0
+    ],
+    "radiusMetres": 0.065,
+    "colorLinear": [
+      0.62,
+      0.035,
+      0.03
+    ],
+    "impactSeconds": 0.25,
+    "arrowDirection": [
+      1,
+      0,
+      0
+    ],
+    "arrowSpeedMPerSecond": 45,
+    "retractionSpeedMPerSecond": 30,
+    "entrainmentMPerSecond": 2.5
+  },
+  "initialFluidRegions": [
+    {
+      "id": "water-initial",
+      "bounds": {
+        "min": [
+          -0.064,
+          0.136,
+          -0.064
+        ],
+        "max": [
+          0.064,
+          0.264,
+          0.064
+        ]
+      },
+      "shape": "ellipsoid",
+      "fluidMaterialId": "eau",
+      "velocityMPerSecond": [
+        0,
+        0,
+        0
+      ],
+      "dyeConcentration": 0,
+      "colorLinear": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -37,7 +37,15 @@ export const MAX_JETS = 4;
 const JET_PATH_FLOATS = (8 + 4 * JET_PATH_POINTS) * 4;
 /** P18: fixed boxes drawn at once (the solver's limit, water.wgsl MAX_OBSTACLES). */
 export const MAX_OBSTACLES = 4;
-const FRAME_FLOATS = 64 + (36 + 5 * MAX_JETS + 1 + 3 * MAX_OBSTACLES) * 4 + 16 + 4 + 9 * 4;
+/** Frame rows of the balloon (water.wgsl Frame.balloon): centre and radius; flight and entry opening; exit opening,
+ * rubber drawn, arrow drawn; arrow tip; rubber colour. */
+const BALLOON_ROWS = 5;
+function balloonRows(balloon: WaterRenderer['balloon']): number[][] {
+  if (!balloon) return [[0, 0, 0, 0], [1, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+  return [[...balloon.centreMetres, balloon.radiusMetres], [...balloon.flight, balloon.entryRadians],
+    [balloon.exitRadians, balloon.rubber ? 1 : 0, balloon.arrowTipMetres ? 1 : 0, 0], [...(balloon.arrowTipMetres ?? [0, 0, 0]), 0], [...balloon.colourLinear, 0]];
+}
+const FRAME_FLOATS = 64 + (36 + 5 * MAX_JETS + 1 + 3 * MAX_OBSTACLES + BALLOON_ROWS) * 4 + 16 + 4 + 9 * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
@@ -133,6 +141,10 @@ export class WaterRenderer {
   waveMaker: { positionMetres: number; thicknessMetres: number } | null = null;
   /** P18: the scene's fixed boxes (tank frame): centre, half extents, orientation xyzw local → tank. */
   obstacles: readonly { centreMetres: V3; halfExtentMetres: V3; orientation: readonly [number, number, number, number] }[] = [];
+  /** Water balloon (tank frame): the rubber still standing (sphere minus the caps torn around the flight axis) and the
+   * arrow, or none. Presentation only; the solver's membrane follows the same balloonPose. */
+  balloon: { centreMetres: V3; radiusMetres: number; colourLinear: V3; flight: V3; entryRadians: number; exitRadians: number;
+    rubber: boolean; arrowTipMetres: V3 | null } | null = null;
   /** P7: the tap on the back rim, or none. */
   tap: TapPlacement | null = null;
   private tapTargets: { width: number; height: number; colour: GPUTexture; depth: GPUTexture; zBuffer: GPUTexture } | null = null;
@@ -273,6 +285,7 @@ export class WaterRenderer {
       ...Array.from({ length: MAX_OBSTACLES }, (_, i) => this.obstacles[i]
         ? [[...this.obstacles[i].centreMetres, 0], [...this.obstacles[i].halfExtentMetres, 0], [...this.obstacles[i].orientation]]
         : [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 1]]).flat(),
+      ...balloonRows(this.balloon),
     ];
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
     const tapAt = 64 + 4 * rows.length, drawTap = this.tap !== null && this.tapMesh.loaded;

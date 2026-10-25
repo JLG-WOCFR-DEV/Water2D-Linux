@@ -633,6 +633,7 @@ fn faces(@builtin(global_invocation_id) id: vec3u) {
     // Marker read by `cells`: a cell whose centre lies inside a body is solid (3).
     cellType[cellIndex(n)] = select(0u, 3u, nearestBody(vec3f(n) + 0.5).y < 0.0);
     if(USE_FIXED_OBSTACLES && textureLoad(fixedCuts,n,0).w<=1e-6) { cellType[cellIndex(n)]=3u; }
+    if (membraneActive() && membraneDistance(vec3f(n) + 0.5) < 0.0) { cellType[cellIndex(n)] = 3u; }
     // Exact planar cuts retain the pressure unknown of every partially wet cell.
     if (USE_WAVE_MAKER && f32(n.x + 1) <= W.x) { cellType[cellIndex(n)] = 3u; }
   }
@@ -666,6 +667,12 @@ fn faces(@builtin(global_invocation_id) id: vec3u) {
     if(USE_FIXED_OBSTACLES) {
       let fraction=textureLoad(fixedCuts,n,0)[a];
       if(fraction<weight[a]) { weight[a]=fraction; solid[a]=0.0; }
+    }
+    if (membraneActive()) {
+      // Same hybrid rule as the bodies: closed next to a rubber cell, cut between two open ones, slivers closed.
+      let solidSide = membraneDistance(vec3f(n) + 0.5) < 0.0 || membraneDistance(vec3f(n - axisCell(a)) + 0.5) < 0.0;
+      let fraction = select(membraneFraction(centre, a), 0.0, solidSide);
+      if (fraction < weight[a]) { weight[a] = select(fraction, 0.0, fraction < 0.1); solid[a] = 0.0; }
     }
     if (weight[a] <= 0.0) { v[a] = solid[a]; bits |= 1u << u32(a); continue; }
     if (bandEnabled() && (u32(faceVelOld[id.x].w) & (1u << (u32(a) + 3u))) != 0u) {
@@ -972,6 +979,14 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
       x += n * (0.001 - distance);
       let inward = dot(v - bodyPointVelocity(i, x), n);
       if (inward < 0.0) { v -= inward * n; }
+    }
+  }
+  if (membraneActive()) {
+    // Water inside the balloon stays inside where the rubber still stands; the outward normal velocity is removed.
+    let d = x - MB.centerRadius.xyz; let r = length(d); let limit = MB.centerRadius.w - 0.01;
+    if (length(p.pos.xyz - MB.centerRadius.xyz) <= MB.centerRadius.w && r > limit && membraneCovers(d)) {
+      let n = d / r; x = MB.centerRadius.xyz + n * limit;
+      let outward = dot(v, n); if (outward > 0.0) { v -= outward * n; }
     }
   }
   if (USE_WAVE_MAKER && x.x < W.z + 0.001) { v.x = max(v.x, W.y); }

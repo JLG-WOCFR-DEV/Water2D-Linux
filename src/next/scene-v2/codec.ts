@@ -189,6 +189,12 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
       const checked = checkWaveMaker(value as WaveMakerSpec);
       if (!checked.ok) fail(path, checked.detail);
     };
+    if (Object.hasOwn(envelope, 'balloon')) fields.balloon = (value, path) => {
+      // Admission bounds, not qualified ranges: a toy balloon, an arrow, a latex edge (see liquid/apic/balloon.ts).
+      shape(value, path, { centerMetres: vec3, radiusMetres: bounded(0.01, 0.25), colorLinear: color3, impactSeconds: bounded(0, 10),
+        arrowDirection: vec3, arrowSpeedMPerSecond: bounded(1, 150), retractionSpeedMPerSecond: bounded(1, 600), entrainmentMPerSecond: bounded(0, 3) });
+      if (Math.abs(Math.hypot(...(value as { arrowDirection: number[] }).arrowDirection) - 1) > 1e-6) fail(`${path}.arrowDirection`, 'expected unit vector');
+    };
     if (Object.hasOwn(envelope, 'surfaceTension')) fields.surfaceTension = boolean;
     if (Object.hasOwn(envelope, 'tankMotion')) fields.tankMotion = (value, path) => {
       shape(value, path, { shake: nullable((shake, p) => { shape(shake, p, { axis: literal('x', 'y'), amplitudeMetres: bounded(0, 0.02), frequencyHz: bounded(0.2, 20) }); }),
@@ -206,6 +212,7 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
         if (Object.hasOwn(record(value, path), 'interfacePerturbation')) fields.interfacePerturbation = (v, p) => {
           shape(v, p, { amplitudeMetres: bounded(0, 0.005), wavelengthMetres: bounded(0.01, 1) });
         };
+        if (Object.hasOwn(record(value, path), 'shape')) fields.shape = literal('ellipsoid');
         shape(value, path, fields);
       },
       SCENE_DOCUMENT_LIMITS.maxInitialFluidRegions);
@@ -260,6 +267,11 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
           fail(`scene.initialFluidRegions.${region.id}.bounds`, `overlaps ${other.id}`);
         }
       }
+    }
+    if (document.balloon) {
+      const { centerMetres: c, radiusMetres: r } = document.balloon;
+      if (dimension !== 3 || !contains(document.tank.bounds, { min: c.map(v => v - r) as unknown as Aabb['min'], max: c.map(v => v + r) as unknown as Aabb['max'] }))
+        fail('scene.balloon', 'the membrane must be a 3D sphere inside the tank');
     }
     for (const field of document.gravityFields) {
       if (!contains(document.world.bounds, { min: field.centerMetres, max: field.centerMetres })) fail(`scene.gravityFields.${field.id}`, 'center outside world');
@@ -353,7 +365,7 @@ export function projectSceneDoc4ToV3(value: SceneDoc4, registry: ParamRegistry):
   if (!checked.ok) return checked;
   const scene = checked.value;
   if (scene.cameras.some(camera => 'projection' in camera)
-    || scene.gravityFields.length || scene.initialFluidRegions !== undefined || scene.tankMotion !== undefined || scene.surfaceTension !== undefined || scene.waveMaker !== undefined || scene.world.exteriorColliderIds.length
+    || scene.gravityFields.length || scene.initialFluidRegions !== undefined || scene.tankMotion !== undefined || scene.surfaceTension !== undefined || scene.waveMaker !== undefined || scene.balloon !== undefined || scene.world.exteriorColliderIds.length
     || scene.world.boundary !== 'closed' || scene.world.tankTopBoundary !== 'open' || scene.world.overflow !== undefined
     || scene.world.bounds.min.some((component, axis) => component !== scene.tank.bounds.min[axis])
     || scene.world.bounds.max.some((component, axis) => component !== scene.tank.bounds.max[axis])) {
