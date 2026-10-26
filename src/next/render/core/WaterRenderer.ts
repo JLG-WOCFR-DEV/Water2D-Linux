@@ -11,6 +11,7 @@ import { decodeRgbe, irradianceSh, toRgbaHalf } from './environment/hdr';
 import { loadBakedBodies } from './bodies/visuals';
 import { NOZZLE_GEOMETRY, type NozzleView } from './tap/Nozzle';
 import { loadTapMesh, TAP_VERTEX_FLOATS, type TapMesh, type TapPlacement } from './tap/Tap';
+import { generateMipmaps, mipLevelCount, type MipFilter } from './mipmaps';
 
 /**
  * Water look presets. `clear` uses pure-water absorption (Pope & Fry 1997): almost colourless at tank scale,
@@ -28,7 +29,9 @@ export interface RenderCamera { readonly view: Mat4; readonly proj: Mat4; readon
 
 /** Atelier panorama and oak table top rendered by artifacts/blender/atelier_env.py. */
 const ENVIRONMENT_URL = new URL('./environment/assets/atelier.hdr', import.meta.url).href;
-const TABLE_URL = new URL('./environment/assets/table_albedo.jpg', import.meta.url).href;
+// Table top maps prepared by artifacts/blender/table_wood.py from a CC0 scan (environment/assets/SOURCE.json).
+const TABLE_ALBEDO_URL = new URL('./environment/assets/table_albedo.jpg', import.meta.url).href;
+const TABLE_SURFACE_URL = new URL('./environment/assets/table_surface.jpg', import.meta.url).href;
 const TABLE_HALF_SIZE: readonly [number, number] = [0.8, 0.45];
 /** Visual choices, uncalibrated: panorama exposure, contact shadow, caustic gain, iso-level of the normalized density. */
 const LOOK = { exposure: 1.0, contactShadow: 0.35, caustic: 0.35, iso: 0.5, sun: [0.15, 0.85, -0.5] as V3 } as const;
@@ -78,6 +81,7 @@ export class WaterRenderer {
   private readonly frame: GPUBuffer;
   private readonly sampler: GPUSampler;
   private readonly clampSampler: GPUSampler;
+  private readonly tableSampler: GPUSampler;
   private readonly emptyBodies: GPUBuffer;
   private readonly emptyPoses: GPUBuffer;
   private readonly diffuse: GPUBuffer;
@@ -151,7 +155,7 @@ export class WaterRenderer {
   private constructor(private readonly device: GPUDevice, private readonly pipelines: { splat: GPUComputePipeline; resolve: GPUComputePipeline;
     oil: GPUComputePipeline; emit: GPUComputePipeline; update: GPUComputePipeline; composite: GPURenderPipeline; compositeOil: GPURenderPipeline; capture: GPURenderPipeline;
     droplets: GPURenderPipeline; diffuse: GPURenderPipeline; prefilter: GPURenderPipeline; downsample: GPURenderPipeline; upsample: GPURenderPipeline;
-    finish: GPURenderPipeline; finishCapture: GPURenderPipeline; tap: GPURenderPipeline; taa: GPURenderPipeline }, private readonly environment: Environment, private readonly tapMesh: TapMesh, private readonly table: { texture: GPUTexture; loaded: boolean },
+    finish: GPURenderPipeline; finishCapture: GPURenderPipeline; tap: GPURenderPipeline; taa: GPURenderPipeline }, private readonly environment: Environment, private readonly tapMesh: TapMesh, private readonly table: Table,
     private readonly shapes: BodyShapes) {
     this.frame = device.createBuffer({ label: 'water frame', size: FRAME_FLOATS * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.oilDraws = device.createBuffer({ label: 'water oil draw selection', size: 32, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST });
@@ -166,8 +170,10 @@ export class WaterRenderer {
     // while letting the GPU reuse four vertex results per instance. Neither shader nor blending changes.
     this.spriteIndices = device.createBuffer({ label: 'water sprite quad indices', size: 12, usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST });
     device.queue.writeBuffer(this.spriteIndices, 0, new Uint16Array([0, 1, 2, 0, 2, 5]));
-    this.sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'repeat', addressModeV: 'clamp-to-edge', addressModeW: 'clamp-to-edge' });
+    this.sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', addressModeV: 'clamp-to-edge', addressModeW: 'clamp-to-edge' });
     this.clampSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+    // The table is sampled with the pixel's footprint on its plane: trilinear, and anisotropic at grazing angles.
+    this.tableSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat', maxAnisotropy: 16 });
     this.noDye = device.createTexture({ label: 'water no dye', dimension: '3d', size: [1, 1, 1], format: 'rgba16float', usage: GPUTextureUsage.TEXTURE_BINDING });
     this.pops = device.createBuffer({ label: 'water bubble pops', size: POP_CAPACITY * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
     this.popCount = device.createBuffer({ label: 'water bubble pop count', size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
@@ -366,7 +372,7 @@ export class WaterRenderer {
       const composite = (pipeline: GPURenderPipeline, oil: boolean) => {
         pass.setPipeline(pipeline);
         pass.setBindGroup(0, group(pipeline, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [5, this.sampler],
-          [6, this.environment.texture.createView()], [7, this.table.texture.createView()], [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
+          [6, this.environment.texture.createView()], [7, this.table.albedo.createView()], [35, this.table.surface.createView()], [36, this.tableSampler], [8, { buffer: bodies?.buffer ?? this.emptyBodies }],
           [9, this.shapes.distance.createView()], [10, this.shapes.material.createView()], [11, this.clampSampler],
           [16, { buffer: bodies?.poses ?? this.emptyPoses }], [17, this.dye?.view ?? this.noDye.createView()],
           [20, tapTargets.colour.createView()], [21, tapTargets.depth.createView()], [22, this.materials?.view ?? this.noDye.createView()],
@@ -498,7 +504,7 @@ export class WaterRenderer {
     this.targets?.hdr.destroy(); this.targets?.levels.forEach(level => level.destroy()); this.targets?.uniforms.forEach(buffer => buffer.destroy()); this.targets = null;
     this.tapTargets?.colour.destroy(); this.tapTargets?.depth.destroy(); this.tapTargets?.zBuffer.destroy(); this.tapTargets = null; this.tapMesh.vertices.destroy();
     this.taaState?.history.forEach(texture => texture.destroy()); this.taaState?.uniform.destroy(); this.taaState = null;
-    this.frame.destroy(); this.jetPaths.destroy(); this.emptyBodies.destroy(); this.emptyPoses.destroy(); this.noDye.destroy(); this.pops.destroy(); this.popCount.destroy(); this.popStaging.destroy(); this.environment.texture.destroy(); this.table.texture.destroy();
+    this.frame.destroy(); this.jetPaths.destroy(); this.emptyBodies.destroy(); this.emptyPoses.destroy(); this.noDye.destroy(); this.pops.destroy(); this.popCount.destroy(); this.popStaging.destroy(); this.environment.texture.destroy(); this.table.albedo.destroy(); this.table.surface.destroy();
     this.shapes.distance.destroy(); this.shapes.material.destroy();
     this.oilDraws.destroy(); this.oilDrawDefaults.destroy(); this.oilColumns?.destroy(); this.diffuse.destroy(); this.diffuseCursor.destroy(); this.spriteIndices.destroy(); this.sceneDepth?.destroy();
   }
@@ -510,9 +516,11 @@ async function loadEnvironment(device: GPUDevice): Promise<Environment> {
     const response = await fetch(ENVIRONMENT_URL);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const image = decodeRgbe(new Uint8Array(await response.arrayBuffer()));
+    // Mips for glossy reflections: the shader reads the level whose texel spans the reflection lobe.
     const texture = device.createTexture({ label: 'atelier environment', size: [image.width, image.height], format: 'rgba16float',
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+      mipLevelCount: mipLevelCount(image.width, image.height), usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
     device.queue.writeTexture({ texture }, toRgbaHalf(image), { bytesPerRow: image.width * 8 }, [image.width, image.height]);
+    generateMipmaps(device, texture);
     return { texture, sh: irradianceSh(image), loaded: true };
   } catch {
     const texture = device.createTexture({ label: 'no environment', size: [1, 1], format: 'rgba16float', usage: GPUTextureUsage.TEXTURE_BINDING });
@@ -520,19 +528,30 @@ async function loadEnvironment(device: GPUDevice): Promise<Environment> {
   }
 }
 
-async function loadTable(device: GPUDevice): Promise<{ texture: GPUTexture; loaded: boolean }> {
-  try {
-    const response = await fetch(TABLE_URL);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const bitmap = await createImageBitmap(await response.blob());
-    const texture = device.createTexture({ label: 'oak table top', size: [bitmap.width, bitmap.height], format: 'rgba8unorm-srgb',
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
-    device.queue.copyExternalImageToTexture({ source: bitmap }, { texture }, [bitmap.width, bitmap.height]);
-    bitmap.close();
-    return { texture, loaded: true };
-  } catch {
-    return { texture: device.createTexture({ label: 'no table top', size: [1, 1], format: 'rgba8unorm-srgb', usage: GPUTextureUsage.TEXTURE_BINDING }), loaded: false };
-  }
+interface Table { albedo: GPUTexture; surface: GPUTexture; loaded: boolean }
+
+async function loadTableMap(device: GPUDevice, url: string, label: string, format: GPUTextureFormat, filter: MipFilter): Promise<GPUTexture> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  // Linear maps must reach the texture byte for byte: no colour management on decode.
+  const bitmap = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const texture = device.createTexture({ label, size: [bitmap.width, bitmap.height], format, mipLevelCount: mipLevelCount(bitmap.width, bitmap.height),
+    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
+  device.queue.copyExternalImageToTexture({ source: bitmap }, { texture }, [bitmap.width, bitmap.height]);
+  bitmap.close();
+  generateMipmaps(device, texture, filter);
+  return texture;
+}
+
+/** Oak table top: sRGB albedo, and normal x, y with roughness; 1x1 placeholders (a flat brown top) on failure. */
+async function loadTable(device: GPUDevice): Promise<Table> {
+  const [albedo, surface] = await Promise.allSettled([
+    loadTableMap(device, TABLE_ALBEDO_URL, 'oak table albedo', 'rgba8unorm-srgb', 'colour'),
+    loadTableMap(device, TABLE_SURFACE_URL, 'oak table normal and roughness', 'rgba8unorm', 'surface')]);
+  if (albedo.status === 'fulfilled' && surface.status === 'fulfilled') return { albedo: albedo.value, surface: surface.value, loaded: true };
+  for (const map of [albedo, surface]) if (map.status === 'fulfilled') map.value.destroy();
+  const placeholder = (label: string, format: GPUTextureFormat) => device.createTexture({ label, size: [1, 1], format, usage: GPUTextureUsage.TEXTURE_BINDING });
+  return { albedo: placeholder('no table albedo', 'rgba8unorm-srgb'), surface: placeholder('no table surface', 'rgba8unorm'), loaded: false };
 }
 
 /** Baked body shapes as two stacked 3D textures, or 1x1x1 placeholders (every body drawn as its sphere) on failure. */

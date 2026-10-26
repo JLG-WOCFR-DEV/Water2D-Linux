@@ -1,0 +1,17 @@
+{
+  "atelier.hdr": { "source": "artifacts/blender/atelier_env.py", "license": "project" },
+  "table_albedo.jpg": {
+    "source": "https://polyhaven.com/a/wood_table_001",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://polyhaven.com/license",
+    "authors": { "Dimitrios Savva": "Photography", "Rico Cilliers": "Processing" },
+    "physicalSizeM": 1.5,
+    "derivedBy": "artifacts/blender/table_wood.py",
+    "downloads": {
+      "wood_table_001_diff_2k.jpg": "a36483628b915dabf82961ab2a62a85c",
+      "wood_table_001_nor_gl_2k.jpg": "50dbc9fe086df00f6bce819eae6091d1",
+      "wood_table_001_arm_2k.jpg": "b6bad8a52cc95a5b9cca64ab78c37da5"
+    }
+  },
+  "table_surface.jpg": { "sameAs": "table_albedo.jpg", "channels": "R, G normal x, y (OpenGL); B perceptual roughness" }
+}

@@ -66,6 +66,8 @@ struct JetPaths { bounds: array<vec4f, 8>, points: array<vec4f, 100> }
 @group(0) @binding(5) var linearSampler: sampler;
 @group(0) @binding(6) var environment: texture_2d<f32>;
 @group(0) @binding(7) var tableAlbedo: texture_2d<f32>;
+@group(0) @binding(35) var tableSurface: texture_2d<f32>; // normal x, y (OpenGL tangent space), perceptual roughness
+@group(0) @binding(36) var tableSampler: sampler;         // repeat, trilinear, anisotropic
 struct Body { posRadius: vec4f, velocity: vec4f, props: vec4f, grabTarget: vec4f, colour: vec4f }
 @group(0) @binding(8) var<storage, read> bodies: array<Body, 8>;
 @group(0) @binding(9) var bodyDistance: texture_3d<f32>; // shapes stacked along z, signed distance in radius units
@@ -207,6 +209,15 @@ fn environmentRadiance(tankDirection: vec3f) -> vec3f {
   if (F.eye.w < 0.5) { return proceduralSky(d); }
   let uv = vec2f(0.5 + atan2(d.x, -d.z) / (2.0 * PI), 0.5 - asin(clamp(d.y, -1.0, 1.0)) / PI);
   return textureSampleLevel(environment, linearSampler, uv, 0.0).rgb * F.glass.w + sunDisc(d);
+}
+// Glossy reflection: the panorama's box-filtered mip whose texel spans the GGX lobe (about alpha radians wide).
+// The sun is left to the caller's analytic highlight.
+fn glossyRadiance(tankDirection: vec3f, alpha: f32) -> vec3f {
+  let d = toWorldDir(tankDirection);
+  if (F.eye.w < 0.5) { return proceduralSky(d); }
+  let uv = vec2f(0.5 + atan2(d.x, -d.z) / (2.0 * PI), 0.5 - asin(clamp(d.y, -1.0, 1.0)) / PI);
+  let lod = clamp(log2(alpha * f32(textureDimensions(environment).x) / (2.0 * PI)), 0.0, f32(textureNumLevels(environment) - 1u));
+  return textureSampleLevel(environment, linearSampler, uv, lod).rgb * F.glass.w;
 }
 fn diffuseLight(tankNormal: vec3f) -> vec3f {
   let n = toWorldDir(tankNormal);
@@ -665,6 +676,38 @@ fn boxPlaneOcclusion(receiver: vec3f, lo: vec3f, hi: vec3f) -> f32 {
   }
   return clamp(-integral / 6.283185307179586, 0.0, 1.0);
 }
+const TABLE_TILE = 1.5; // m, the scanned wood's physical size (environment/assets/SOURCE.json)
+struct TableSample { albedo: vec3f, normal: vec3f, roughness: f32 }
+// Scanned oak at world point p of the top, filtered over the pixel's footprint there: a cone of one pixel's angle at the
+// distance travelled, stretched by 1/cos along the ray's ground direction (anisotropic filtering does the rest).
+// The grain runs along the table's long side (x): u = z, v = -x keeps the tangent frame right-handed about +y.
+fn sampleTable(p: vec3f, distance: f32, direction: vec3f) -> TableSample {
+  if (F.table.z < 0.5) { return TableSample(vec3f(0.45, 0.32, 0.2), vec3f(0.0, 1.0, 0.0), 0.5); }
+  let uv = vec2f(p.z, -p.x) / TABLE_TILE;
+  let width = distance * 2.0 * F.viewport.w / F.proj[1][1];
+  let ground = direction.xz / max(length(direction.xz), 1e-6);
+  let major = ground * width / max(abs(direction.y), 0.03);
+  let minor = vec2f(-ground.y, ground.x) * width;
+  let ddx = vec2f(major.y, -major.x) / TABLE_TILE;
+  let ddy = vec2f(minor.y, -minor.x) / TABLE_TILE;
+  let surface = textureSampleGrad(tableSurface, tableSampler, uv, ddx, ddy);
+  let xy = surface.xy * 2.0 - 1.0;
+  let normal = normalize(vec3f(xy.y, sqrt(max(1.0 - dot(xy, xy), 0.0)), xy.x));
+  return TableSample(textureSampleGrad(tableAlbedo, tableSampler, uv, ddx, ddy).rgb, normal, surface.z);
+}
+// GGX with the height-correlated Smith visibility (Heitz 2014, "Understanding the Masking-Shadowing Function in
+// Microfacet-Based BRDFs", JCGT 3(2)), times n.l: the sun's highlight on the varnish per unit of its irradiance.
+fn ggxSpecular(n: vec3f, v: vec3f, l: vec3f, alpha: f32) -> f32 {
+  let nl = dot(n, l);
+  if (nl <= 0.0) { return 0.0; }
+  let nv = max(dot(n, v), 1e-4);
+  let h = normalize(l + v);
+  let a2 = alpha * alpha;
+  let nh = max(dot(n, h), 0.0);
+  let d = a2 / (PI * pow(nh * nh * (a2 - 1.0) + 1.0, 2.0));
+  let visibility = 0.5 / (nl * sqrt(nv * nv * (1.0 - a2) + a2) + nv * sqrt(nl * nl * (1.0 - a2) + a2));
+  return d * visibility * dielectricFresnel(max(dot(v, h), 0.0), 1.0, 1.5) * nl;
+}
 // Table top (textured within its extent) or the environment.
 fn outside(tankOrigin: vec3f, tankDirection: vec3f) -> vec3f {
   let tableY = F.tankMin.y - F.tankMin.w;
@@ -674,13 +717,18 @@ fn outside(tankOrigin: vec3f, tankDirection: vec3f) -> vec3f {
     let t = (tableY - origin.y) / direction.y;
     let p = origin + direction * t;
     if (t > 0.0 && all(abs(p.xz) <= F.table.xy)) {
-      var albedo = vec3f(0.45, 0.32, 0.2);
-      if (F.table.z > 0.5) { albedo = textureSampleLevel(tableAlbedo, linearSampler, vec2f(0.5 + p.x / (2.0 * F.table.x), 0.5 + p.z / (2.0 * F.table.y)), 0.0).rgb; }
+      let top = sampleTable(p, length(tankOrigin - F.eye.xyz) + t, direction);
       let receiver = toTankPoint(p); // the tank and its objects cast their shadows in the tank's frame
-      let shadow = (1.0 - F.table.w * boxPlaneOcclusion(receiver, outerLo(), outerHi())) * mix(0.35, 1.0, bodyShadow(receiver, lightDirection()));
-      let up = vec3f(0.0, 1.0, 0.0);
-      let gloss = dielectricFresnel(-direction.y, 1.0, 1.5) * 0.6;
-      return albedo * diffuseLight(toTankDir(up)) * shadow * (1.0 - gloss) + environmentRadiance(toTankDir(reflect(direction, up))) * gloss;
+      let occlusion = 1.0 - F.table.w * boxPlaneOcclusion(receiver, outerLo(), outerHi());
+      let shadow = occlusion * mix(0.35, 1.0, bodyShadow(receiver, lightDirection()));
+      let v = -direction;
+      let alpha = max(top.roughness * top.roughness, 0.002);
+      let fresnel = dielectricFresnel(max(dot(top.normal, v), 0.0), 1.0, 1.5);
+      var colour = top.albedo * diffuseLight(toTankDir(top.normal)) * shadow * (1.0 - fresnel)
+        + glossyRadiance(toTankDir(reflect(direction, top.normal)), alpha) * fresnel * occlusion;
+      // diffuseLight's sun term is albedo x 0.9 x sunLight x n.l, an irradiance of 0.9 pi sunLight.
+      if (F.sunLight.w > 0.5) { colour += F.sunLight.rgb * (0.9 * PI) * ggxSpecular(top.normal, v, normalize(F.sun.xyz), alpha) * shadow; }
+      return colour;
     }
   }
   return environmentRadiance(tankDirection);
