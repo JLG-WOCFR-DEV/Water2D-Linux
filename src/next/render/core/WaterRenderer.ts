@@ -387,8 +387,9 @@ export class WaterRenderer {
     if (this.splashes) {
       const diffuse = this.pipelines.diffuse;
       sprites.setPipeline(diffuse);
-      sprites.setBindGroup(0, group(diffuse, [[0, { buffer: this.frame }], [5, this.sampler], [6, this.environment.texture.createView()],
-        [14, depth.createView()], [15, { buffer: this.diffuse }], [25, { buffer: this.jetPaths }]]));
+      // The volume gives foam discs the water's normal.
+      sprites.setBindGroup(0, group(diffuse, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [5, this.sampler], [6, this.environment.texture.createView()],
+        [11, this.clampSampler], [14, depth.createView()], [15, { buffer: this.diffuse }], [25, { buffer: this.jetPaths }]]));
       sprites.drawIndexed(6, DIFFUSE_CAPACITY);
     }
     sprites.end();
