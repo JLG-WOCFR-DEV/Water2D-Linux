@@ -43,8 +43,8 @@ describe('P17 tides: the moon under the finger', () => {
 });
 
 describe('P17 first views', () => {
-  it('frames the six T6 experiences and leaves the others to the runtime', () => {
-    expect(Object.keys(EXPERIENCE_VIEWS).sort()).toEqual(['courant-densite', 'feuilles-the', 'ile', 'marees', 'plage', 'rupture-barrage']);
+  it('frames the seven T6 experiences and leaves the others to the runtime', () => {
+    expect(Object.keys(EXPERIENCE_VIEWS).sort()).toEqual(['courant-densite', 'feuilles-the', 'ile', 'marees', 'orbe', 'plage', 'rupture-barrage']);
     const camera = new OrbitCamera(), before = { ...camera, target: camera.target };
     applyView(camera, undefined);
     expect(camera.yaw).toBe(before.yaw);

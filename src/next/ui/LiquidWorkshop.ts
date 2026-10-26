@@ -27,6 +27,7 @@ import { challengesFor } from '../play/challenges';
 import { saveTierPreference } from '../liquid/api';
 import { readTierPreference } from '../liquid/tier';
 import { minimumTierFor } from '../play/quality';
+import { studioFor } from '../play/stage';
 import { thumbnailFor } from '../play/thumbnails';
 import { advanceTour, readTourDone, tourStep, writeTourDone, TOUR_STEPS, type TourStep } from './tour';
 import { decodeShare, SHARE_PARAM, trayObjectOf, type SharedSettings } from './share';
@@ -334,7 +335,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   useEffect(() => {
     const element = canvas.current!;
     let mounted = true;
-    const instance = new LiquidRuntime({ canvas: element, scene, minimumTier: minimumTierFor(authoredScene.id) });
+    const instance = new LiquidRuntime({ canvas: element, scene, minimumTier: minimumTierFor(authoredScene.id), studio: studioFor(authoredScene.id) });
     applyView(instance.camera, EXPERIENCE_VIEWS[authoredScene.id]);
     runtimeRef.current = instance;
     setRuntime(instance); setStatus(instance.status());

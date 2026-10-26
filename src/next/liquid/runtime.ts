@@ -61,6 +61,8 @@ export interface LiquidRuntimeOptions {
   readonly look?: WaterLook;
   /** P15: the experience is not qualified below this tier; a lighter preference is raised to it (not a URL `?tier=`). */
   readonly minimumTier?: LiquidTier | null;
+  /** Orb: drawn without the tank against a studio backdrop, with a light at the attractor (play/stage.ts). */
+  readonly studio?: WaterRenderer['studio'];
 }
 
 /** Product runtime (V2-14): APIC core + surface renderer behind LiquidRuntimeHandle. */
@@ -201,8 +203,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         halfExtentMetres: collider.shape.halfExtentMetres.map((h, a) => h * collider.transform.scale[a]) as unknown as V3,
         orientation: [...collider.transform.orientation] as unknown as readonly [number, number, number, number] }] : []);
       this.cleanupAccent = this.watchSelectionAccent(renderer);
-      renderer.look = this.options.look ?? 'pool';
+      renderer.look = this.options.look ?? (this.options.studio ? 'clear' : 'pool'); // the orb: clear water, coloured by its dye
+      renderer.studio = this.options.studio ?? null;
       renderer.splashes = new URLSearchParams(location.search).get('splashes') !== '0'; // measurement and comparison switch
+      // The orb: no visual spray, which would pile up against the undrawn walls and show the box; solver drops remain.
+      if (this.options.studio) renderer.splashes = false;
       if (new URLSearchParams(location.search).get('tone') === 'aces') renderer.toneMapping = 'aces'; // G7 comparison switch
       if (new URLSearchParams(location.search).get('taa') === '0') renderer.taa = false; // G7 comparison switch
       if (new URLSearchParams(location.search).get('drawBodies') === '0') renderer.drawBodies = false; // F2 comparison switch

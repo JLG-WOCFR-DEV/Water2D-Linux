@@ -1184,6 +1184,27 @@
           { "title": "Wikipedia — Diffraction", "publisher": "Wikipedia", "year": 2026, "url": "https://en.wikipedia.org/wiki/Diffraction" }
         ]
       }
+    },
+    {
+      "id": "orbe",
+      "tranche": "T6",
+      "title": { "fr": "Orbe", "en": "Orb" },
+      "summary": {
+        "fr": "Une boule d'eau teintée, tenue par un centre qui l'attire et éclairée de l'intérieur.",
+        "en": "A tinted ball of water, held by a pull at its centre and lit from within."
+      },
+      "scene": "orbe",
+      "tools": ["stir", "orbit", "ball", "time"],
+      "requires": ["gravity-fields", "bodies"],
+      "science": {
+        "text": {
+          "fr": "Sans pesanteur, un attracteur placé au centre tire l'eau vers lui : elle se rassemble en boule. Quand on la remue, les vagues font le tour de la boule et reviennent, et la teinture dessine les tourbillons. La lumière du centre traverse l'eau teintée et en prend la couleur. Ici le champ est imposé par l'attracteur : ce n'est pas l'eau qui s'attire elle-même. Sources consultées le 26 octobre 2026.",
+          "en": "With no weight, an attractor at the centre pulls the water towards it: it gathers into a ball. Stir it and the waves run round the ball and come back, and the dye traces the eddies. The light at the centre crosses the tinted water and takes its colour. Here the field is set by the attractor: the water is not pulling on itself. Sources accessed 26 October 2026."
+        },
+        "sources": [
+          { "title": "Wikipedia — Surface gravity", "publisher": "Wikipedia", "year": 2026, "url": "https://en.wikipedia.org/wiki/Surface_gravity" }
+        ]
+      }
     }
   ]
 }

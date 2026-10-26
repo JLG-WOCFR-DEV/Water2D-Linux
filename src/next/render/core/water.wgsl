@@ -51,6 +51,10 @@ struct Frame {
   // P18 fixed obstacles (scene colliders, tank frame): per box i, [3i] centre (m), [3i + 1] half extents (m), [3i + 2]
   // orientation quaternion xyzw, local → tank.
   obstacles: array<vec4f, 12>,
+  // Orb: x = 1 on the studio stage (no tank, floor, table or room: a grey backdrop and a softbox), y = radius (m) of the
+  // light at the first field's centre, 0 for none; core = its linear colour x intensity.
+  stage: vec4f,
+  core: vec4f,
   tapModel: mat4x4f,  // P7: model → tank frame of the tap mesh (identity when no tap is placed)
   tapFlags: vec4f,    // x = 1 when the tap is drawn; w = particle stride in vec4 units
   sh: array<vec4f, 9>,
@@ -202,14 +206,23 @@ fn sunDisc(worldDirection: vec3f) -> vec3f {
   if (F.sunLight.w < 0.5) { return vec3f(0.0); }
   return F.sunLight.rgb * 40.0 * smoothstep(0.994, 0.9985, dot(worldDirection, normalize(F.sun.xyz)));
 }
+// Orb studio (visual choices, after the reference video): a mid-grey backdrop, a little lighter above, and one large
+// softbox high in front-left that only reflections see.
+fn studio() -> bool { return F.stage.x > 0.5; }
+fn studioRadiance(d: vec3f) -> vec3f {
+  let backdrop = mix(vec3f(0.16, 0.16, 0.17), vec3f(0.30, 0.30, 0.31), smoothstep(-0.6, 0.8, d.y));
+  return backdrop + vec3f(3.0) * smoothstep(0.82, 0.9, dot(d, normalize(vec3f(-0.35, 0.85, 0.4))));
+}
 fn environmentRadiance(tankDirection: vec3f) -> vec3f {
   let d = toWorldDir(tankDirection);
+  if (studio()) { return studioRadiance(d); }
   if (F.eye.w < 0.5) { return proceduralSky(d); }
   let uv = vec2f(0.5 + atan2(d.x, -d.z) / (2.0 * PI), 0.5 - asin(clamp(d.y, -1.0, 1.0)) / PI);
   return textureSampleLevel(environment, linearSampler, uv, 0.0).rgb * F.glass.w + sunDisc(d);
 }
 fn diffuseLight(tankNormal: vec3f) -> vec3f {
   let n = toWorldDir(tankNormal);
+  if (studio()) { return vec3f(0.22) + vec3f(0.6) * max(dot(n, normalize(vec3f(-0.35, 0.85, 0.4))), 0.0); }
   if (F.eye.w < 0.5) { return vec3f(0.6) + vec3f(0.5) * max(dot(n, normalize(F.sun.xyz)), 0.0); }
   return shIrradiance(n) * F.glass.w + F.sunLight.rgb * F.sunLight.w * 0.9 * max(dot(n, normalize(F.sun.xyz)), 0.0);
 }
@@ -728,6 +741,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
       if (jetCount() > 0u) { colour += throughput * jetLight(origin, direction, travelled); }
       throughput *= transmission;
     } else if (jetCount() > 0u) { colour += throughput * jetThreads(origin, direction, travelled); }
+    if (F.stage.y > 0.0) { colour += throughput * coreLight(origin, direction, travelled, inWater); }
     if (t >= 0.0) {
       let p = origin + direction * t;
       let outward = waterNormal(p);
@@ -748,6 +762,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
     if (plate <= min(body.x, nozzle) && plate <= box.y + 1e-4) { return colour + throughput * shadeSolid(p, direction, inWater); }
     if (nozzle < body.x && nozzle <= box.y + 1e-4) { return colour + throughput * shadeNozzle(p, direction); }
     if (body.y >= 0.0 && body.x <= box.y) { return colour + throughput * shadeBody(u32(body.y), p, direction); }
+    if (studio()) { return colour + throughput * environmentRadiance(direction); } // the walls are not drawn: the backdrop
     if (p.y <= F.tankMin.y + 1e-4) {
       let light = diffuseLight(vec3f(0.0, 1.0, 0.0)) * select(1.0, caustic(p), inWater) * mix(0.4, 1.0, bodyShadow(p, lightDirection()));
       return colour + throughput * tiles(p) * light;
@@ -759,6 +774,33 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
     return colour + throughput * (1.0 - pane.reflectance) * outside(pane.origin, pane.direction);
   }
   return colour + throughput * environmentRadiance(direction);
+}
+// Orb: the light at the first field's centre. In water, single scattering of a point source along the segment in closed
+// form (the integral of 1/r² along a line, attenuation left out), scattered mostly by the dye and tinted by it, so the
+// clouds glow in their own colour; the emitter itself is a small bright ball, in air or water. Visual choices, no
+// measured medium.
+const CORE_WATER_SCATTER = 0.4; // m⁻¹
+const CORE_DYE_SCATTER = 10.0;  // m⁻¹ per unit of pigment fraction
+const CORE_TINT_METRES = 0.08;  // pigment depth the scattered light has crossed
+fn coreLight(origin: vec3f, direction: vec3f, travelled: f32, inWater: bool) -> vec3f {
+  if (F.gravity.w < 0.5) { return vec3f(0.0); }
+  let radius = F.stage.y; let centre = F.fields[0].xyz;
+  let along = dot(centre - origin, direction);
+  let closest = clamp(along, 0.0, travelled);
+  let gap = distance(origin + direction * closest, centre);
+  var light = F.core.rgb * 40.0 * (1.0 - smoothstep(0.4 * radius, radius, gap)); // above the bloom threshold
+  if (inWater) {
+    let miss = max(length(centre - origin - direction * along), 0.5 * radius);
+    let seen = (atan((travelled - along) / miss) + atan(along / miss)) / miss; // ∫ ds / |p(s) - centre|², m⁻¹
+    var sigma = CORE_WATER_SCATTER; var tint = vec3f(1.0);
+    if (F.dyeDims.w > 0.5) {
+      let c = dyeAt(origin + direction * closest);
+      sigma += CORE_DYE_SCATTER * (c.r + c.g + c.b);
+      tint = exp(-(INK_CYAN * c.r + INK_MAGENTA * c.g + INK_YELLOW * c.b) * CORE_TINT_METRES);
+    }
+    light += F.core.rgb * tint * sigma * seen / (4.0 * PI);
+  }
+  return light;
 }
 fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec3f {
   var origin = start;
@@ -1028,6 +1070,7 @@ struct CompositeOut { @location(0) colour: vec4f, @location(1) depth: f32 }
 // Distance along the camera ray to the first thing a sprite cannot be seen through: a body, the tank floor, the table.
 fn opaqueDepth(eye: vec3f, direction: vec3f) -> f32 {
   var depth = min(min(min(bodyHit(eye, direction).x, nozzleHit(eye, direction)), solidHit(eye, direction)), 1e6);
+  if (studio()) { return depth; } // no floor and no table
   if (direction.y < -1e-4) {
     let floor = (F.tankMin.y - eye.y) / direction.y;
     let p = eye + direction * floor;
@@ -1059,6 +1102,12 @@ fn compositeColour(fragment: vec4f) -> vec4f {
   var colour: vec3f;
   // P6: the eye inside the tank (diving): the interior trace starts at the eye, in water or in the air above it.
   if (all(eye > F.tankMin.xyz) && all(eye < F.tankMax.xyz)) { return vec4f(traceInterior(eye, direction, wet(eye)), 1.0); }
+  if (studio()) {
+    // Orb: no glass. The ray enters the (undrawn) interior box in air, or misses it and sees the backdrop.
+    let inner = boxHit(eye, direction, F.tankMin.xyz, F.tankMax.xyz);
+    if (inner.x > 0.0 && inner.x < inner.y) { return vec4f(traceInterior(eye + direction * (inner.x + 1e-4), direction, false), 1.0); }
+    return vec4f(environmentRadiance(direction), 1.0);
+  }
   let outer = boxHit(eye, direction, outerLo(), outerHi());
   if (F.tapFlags.x > 0.5) {
     let tapAt = textureLoad(tapDepth, vec2i(fragment.xy), 0).x;

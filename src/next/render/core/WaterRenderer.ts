@@ -37,7 +37,7 @@ export const MAX_JETS = 4;
 const JET_PATH_FLOATS = (8 + 4 * JET_PATH_POINTS) * 4;
 /** P18: fixed boxes drawn at once (the solver's limit, water.wgsl MAX_OBSTACLES). */
 export const MAX_OBSTACLES = 4;
-const FRAME_FLOATS = 64 + (36 + 5 * MAX_JETS + 1 + 3 * MAX_OBSTACLES) * 4 + 16 + 4 + 9 * 4;
+const FRAME_FLOATS = 64 + (36 + 5 * MAX_JETS + 1 + 3 * MAX_OBSTACLES + 2) * 4 + 16 + 4 + 9 * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
@@ -133,6 +133,11 @@ export class WaterRenderer {
   waveMaker: { positionMetres: number; thicknessMetres: number } | null = null;
   /** P18: the scene's fixed boxes (tank frame): centre, half extents, orientation xyzw local → tank. */
   obstacles: readonly { centreMetres: V3; halfExtentMetres: V3; orientation: readonly [number, number, number, number] }[] = [];
+  /**
+   * Orb: drawn without tank, floor, table or room, against a grey studio backdrop, with a light at the first gravity
+   * field's centre (radius, linear colour x intensity). Null keeps the workshop.
+   */
+  studio: { coreRadiusMetres: number; coreLinear: V3 } | null = null;
   /** P7: the tap on the back rim, or none. */
   tap: TapPlacement | null = null;
   private tapTargets: { width: number; height: number; colour: GPUTexture; depth: GPUTexture; zBuffer: GPUTexture } | null = null;
@@ -273,6 +278,8 @@ export class WaterRenderer {
       ...Array.from({ length: MAX_OBSTACLES }, (_, i) => this.obstacles[i]
         ? [[...this.obstacles[i].centreMetres, 0], [...this.obstacles[i].halfExtentMetres, 0], [...this.obstacles[i].orientation]]
         : [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 1]]).flat(),
+      this.studio ? [1, this.studio.coreRadiusMetres, 0, 0] : [0, 0, 0, 0],
+      this.studio ? [...this.studio.coreLinear, 0] : [0, 0, 0, 0],
     ];
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
     const tapAt = 64 + 4 * rows.length, drawTap = this.tap !== null && this.tapMesh.loaded;
