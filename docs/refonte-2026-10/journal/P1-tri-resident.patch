@@ -1,0 +1,587 @@
+diff --git a/src/next/dev/apicCheck.ts b/src/next/dev/apicCheck.ts
+index 753f081..695664f 100644
+--- a/src/next/dev/apicCheck.ts
++++ b/src/next/dev/apicCheck.ts
+@@ -45,9 +45,11 @@ function measurementTier(count: number): ApicTier {
+   const multigridCoarsening = params.get('coarsening') ?? DEFAULT_TIER.multigridCoarsening ?? 'air';
+   if (multigridCoarsening !== 'air' && multigridCoarsening !== 'fraction') throw new Error('Invalid coarsening');
+   if ((pressureSolver !== 'sor' && pressureSolver !== 'multigrid' && pressureSolver !== 'mgpcg') || !Number.isSafeInteger(multigridCycles) || multigridCycles <= 0 || !(pcgTolerance > 0)) throw new Error('Invalid pressure solver');
+-  if (transfer !== 'scatter' && transfer !== 'tiled') throw new Error('Invalid p2g');
++  if (transfer !== 'scatter' && transfer !== 'tiled' && transfer !== 'resident') throw new Error('Invalid p2g');
++  const resortStrayDivisor = params.has('resort') ? Number(params.get('resort')) : DEFAULT_TIER.resortStrayDivisor;
++  if (resortStrayDivisor !== undefined && !(Number.isSafeInteger(resortStrayDivisor) && resortStrayDivisor > 0)) throw new Error('Invalid resort divisor');
+   if (!Number.isSafeInteger(pressureSweeps) || pressureSweeps <= 0 || (phiRadiusCells !== undefined && !(phiRadiusCells > 0)) || ![flipRatio, surfaceFlipRatio].every(value => Number.isFinite(value) && value >= 0 && value <= 1)) throw new Error('Invalid measurement tier');
+-  return { ...DEFAULT_TIER, targetParticles: count, bodyForceModel: model, pressureSweeps, phiRadiusCells, flipRatio, surfaceFlipRatio, transfer, pressureSolver, multigridCycles, pcgTolerance, multigridCoarsening,
++  return { ...DEFAULT_TIER, targetParticles: count, bodyForceModel: model, pressureSweeps, phiRadiusCells, flipRatio, surfaceFlipRatio, transfer, resortStrayDivisor, pressureSolver, multigridCycles, pcgTolerance, multigridCoarsening,
+     multigridTailCells: params.has('tail') ? Number(params.get('tail')) : DEFAULT_TIER.multigridTailCells,
+     multigridPostSweeps: Number(params.get('postSweeps') ?? DEFAULT_TIER.multigridPostSweeps ?? 0),
+     densityCorrection: params.has('density') ? params.get('density') !== '0' : DEFAULT_TIER.densityCorrection,
+@@ -436,10 +438,10 @@ async function solverCost(device: GPUDevice, count: number, variants: readonly s
+   // name = solver[t<cells>]-transfer
+   const parse = (name: string): ApicTier => {
+     const [head, ...options] = name.split(/[+ :]/);
+-    const match = /^(sor|mg(\d)(?:p(\d+))?|pcg(\d))(?:t(\d+))?-(scatter|tiled)$/.exec(head);
++    const match = /^(sor|mg(\d)(?:p(\d+))?|pcg(\d))(?:t(\d+))?-(scatter|tiled|resident)$/.exec(head);
+     if (!match) throw new Error(`Invalid variant ${name}`);
+     const base = measurementTier(count);
+-    const tier: ApicTier = { ...base, transfer: match[6] as 'scatter' | 'tiled', pressureSolver: match[1] === 'sor' ? 'sor' : match[4] ? 'mgpcg' : 'multigrid',
++    const tier: ApicTier = { ...base, transfer: match[6] as 'scatter' | 'tiled' | 'resident', pressureSolver: match[1] === 'sor' ? 'sor' : match[4] ? 'mgpcg' : 'multigrid',
+       multigridCycles: Number(match[2] ?? match[4] ?? 2), multigridPostSweeps: match[3] ? Number(match[3]) : 0,
+       multigridTailCells: match[5] !== undefined ? Number(match[5]) : base.multigridTailCells,
+       fusedCg: options.includes('fused') ? true : options.includes('separate') ? false : base.fusedCg };
+@@ -548,7 +550,7 @@ async function profileKernels(device: GPUDevice, count: number) {
+     for (const buffer of buffers) { bytes.set(new Uint8Array(buffer), offset); offset += buffer.byteLength; }
+     const warmStateSha256 = await digestBytes(bytes);
+     const enabled = sim.enableProfiling(); if (!enabled.ok) throw new Error(enabled.detail);
+-    const totals = new Map<string, { ms: number; dispatches: number }>(), quanta = 20;
++    const totals = new Map<string, { ms: number; dispatches: number }>(), quanta = 20, sortBefore = await sim.readResidentSort();
+     let wall = 0;
+     for (let q = 0; q < quanta; q++) {
+       const start = performance.now(), encoder = device.createCommandEncoder();
+@@ -562,7 +564,8 @@ async function profileKernels(device: GPUDevice, count: number) {
+     const kernels = [...totals].map(([label, value]) => ({ label, msPerQuantum: value.ms / quanta, dispatchesPerQuantum: value.dispatches / quanta }))
+       .sort((a, b) => b.msPerQuantum - a.msPerQuantum);
+     return { particles: sim.count, dims: sim.layout.dims, visual, still, commandsPerQuantum: commands, bandCandidates, narrowBand: await sim.narrowBandStatus(), warmStateSha256, quanta, gpuMsPerQuantum: kernels.reduce((sum, k) => sum + k.msPerQuantum, 0),
+-      wallMsPerQuantumProfiled: wall / quanta, dispatchesPerQuantum: kernels.reduce((sum, k) => sum + k.dispatchesPerQuantum, 0), kernels };
++      wallMsPerQuantumProfiled: wall / quanta, dispatchesPerQuantum: kernels.reduce((sum, k) => sum + k.dispatchesPerQuantum, 0),
++      residentSort: sortBefore && { sortsInProfiledQuanta: (await sim.readResidentSort())!.sorts - sortBefore.sorts, substeps: quanta * sim.tier.substepsPerQuantum }, kernels };
+   } finally { sim.dispose(); }
+ }
+ /** S2: baked shapes floating at several densities; immersed volume of the oriented shape against the density ratio. */
+@@ -622,7 +625,8 @@ async function shapes(device: GPUDevice, count: number) {
+   }
+   return rows;
+ }
+-async function determinism(device: GPUDevice, withBodies = false, tiers?: readonly [ApicTier, ApicTier]) {
++/** `canonical`: compare the particle records as a set (sorted by their bytes), for transfers that store them in another order. */
++async function determinism(device: GPUDevice, withBodies = false, tiers?: readonly [ApicTier, ApicTier], canonical = false) {
+   const run = async (tier: ApicTier) => {
+     const created = await ApicSim3d.create(device, productBaseScene(), tier);
+     if (!created.ok) throw new Error(created.detail);
+@@ -633,8 +637,8 @@ async function determinism(device: GPUDevice, withBodies = false, tiers?: readon
+         if (!added.ok) throw new Error(added.detail);
+       }
+       sim.impulse([0.1, 0.1, 0], 0.1, [0.8, 0.5, 0]); await advance(device, sim, 600);
+-      const state = await sim.snapshot();
+-      const buffers = withBodies ? [state.particles, state.pressure, state.bodies] : [state.particles];
++      const state = await sim.snapshot(), particles = canonical ? canonicalRecords(state.particles, PARTICLE_STRIDE_BYTES) : state.particles;
++      const buffers = withBodies ? [particles, state.pressure, state.bodies] : [particles];
+       const joined = new Uint8Array(buffers.reduce((sum, buffer) => sum + buffer.byteLength, 0));
+       let offset = 0; for (const buffer of buffers) { joined.set(new Uint8Array(buffer), offset); offset += buffer.byteLength; }
+       return joined;
+@@ -646,6 +650,14 @@ async function determinism(device: GPUDevice, withBodies = false, tiers?: readon
+   return { bytes: a.length, differingBytes: differing, identical: differing === 0, sha256: [await digestBytes(a), await digestBytes(b)] };
+ }
+ 
++function canonicalRecords(buffer: ArrayBuffer, stride: number): ArrayBuffer {
++  const words = new Uint32Array(buffer), n = stride / 4, order = Array.from({ length: words.length / n }, (_, i) => i);
++  order.sort((a, b) => { for (let k = 0; k < n; k++) { const d = words[a * n + k] - words[b * n + k]; if (d) return d; } return 0; });
++  const out = new Uint32Array(words.length);
++  order.forEach((from, i) => out.set(words.subarray(from * n, from * n + n), i * n));
++  return out.buffer;
++}
++
+ /** Authored upload versus live replacement, then clearing and replacing while both solvers are running. */
+ async function liveFields(device: GPUDevice, count: number) {
+   const scene = planetScene as unknown as SceneDoc4, sims: ApicSim3d[] = [], phases = [];
+@@ -936,6 +948,18 @@ async function main() {
+     for (const count of counts) costs.push(await solverCost(device, count, variants));
+     return { status: errors.length ? 'fail' : 'done', adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture }, costs, errors };
+   }
++  if (params.get('scenario') === 'resident-equivalence') {
++    // Resident transfer: the same grid, bodies and particle set as the index-sorted one after 600 quanta with an impulse
++    // and two bodies (records compared as a set); and the same bytes, order included, from one run to the next.
++    const results = [];
++    for (const count of counts) {
++      const base = measurementTier(count), resident: ApicTier = { ...base, transfer: 'resident' };
++      results.push({ count, againstTiled: await determinism(device, true, [{ ...base, transfer: 'tiled' }, resident], true),
++        runToRun: await determinism(device, true, [resident, resident]) });
++    }
++    return { status: errors.length || results.some(r => !r.againstTiled.identical || !r.runToRun.identical) ? 'fail' : 'done',
++      adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture }, equivalence: results, errors };
++  }
+   if (['p2g-equivalence', 'fusion-equivalence'].includes(params.get('scenario') ?? '')) {
+     // P1 acceptance: block-tiled and scatter P2G produce the same bytes after 600 quanta with an impulse and two bodies.
+     const results = [];
+diff --git a/src/next/liquid/apic/ApicSim3d.ts b/src/next/liquid/apic/ApicSim3d.ts
+index f1b397e..f38c239 100644
+--- a/src/next/liquid/apic/ApicSim3d.ts
++++ b/src/next/liquid/apic/ApicSim3d.ts
+@@ -88,8 +88,10 @@ type BufferView = GPUBuffer | GPUBufferBinding;
+ const MG_SMOOTHING_SWEEPS = 2;
+ const MG_COARSEST_SWEEPS = 8;
+ const UNIT_MG_ENTRIES = ['mg.smoothLevel', 'mg.residual', 'mg.cgInit', 'mg.cgInitMax', 'mg.cgApply', 'mg.cgApplyPQ'];
+-const WAVE_ENTRIES = ['p2g', 'p2gTiled', 'faces', 'densityRhs', 'applyShift', 'g2p', 'integrateBodies'];
+-const FIXED_ENTRIES = ['p2g', 'p2gTiled', 'densityRhs', 'applyShift', 'g2p', 'integrateBodies'];
++const WAVE_ENTRIES = ['p2g', 'p2gTiled', 'p2gBlocks', 'faces', 'densityRhs', 'applyShift', 'g2p', 'integrateBodies'];
++const FIXED_ENTRIES = ['p2g', 'p2gTiled', 'p2gBlocks', 'densityRhs', 'applyShift', 'g2p', 'integrateBodies'];
++/** Resident transfer, in substep order after the gate; every kernel but p2gBlocks returns at once unless a sort is due. */
++const RESIDENT_ENTRIES = ['resortGate', 'resortForce', 'residentBin', 'residentScan', 'residentScatter', 'residentOrder', 'residentGather', 'residentCopyBack', 'p2gBlocks'];
+ 
+ export const MAX_BODIES = 8;
+ export const BODY_STRIDE_BYTES = 80;
+@@ -138,7 +140,7 @@ type PhysicsCommand = BodyMutation | { kind: 'grab'; slot: number; target: Vec3
+ type ControlState = { bodySpecs: ((BodySpec & { held: boolean }) | null)[]; bodySlots: number; gravityCells: Vec3; fields: number[];
+   fieldDescriptors: readonly GravityField[];
+   impulses: { centerCells: Vec3; radiusCells: number; deltaCells: Vec3 }[]; waveMaker: WaveMakerState | null; band?: { active: boolean; disabled: boolean } };
+-type RewindState = { control: ControlState; motion: TankMotionState; deltaOmega: number; matter: ReturnType<MatterTransport['save']>; materials: ReturnType<MaterialSystem['saveControls']> };
++type RewindState = { control: ControlState; motion: TankMotionState; deltaOmega: number; matter: ReturnType<MatterTransport['save']>; materials: ReturnType<MaterialSystem['saveControls']>; sortStale: boolean };
+ type Checkpoint = { tick: number; sequence: number; buffers: GPUBuffer[]; state: RewindState };
+ 
+ export class ApicSim3d {
+@@ -185,6 +187,10 @@ export class ApicSim3d {
+   private readonly shapes: BakedBodies | null;
+   private readonly divergenceBuffer: GPUBuffer;
+   private readonly sortBuffers: Record<'blockCount' | 'blockStart' | 'particleBin' | 'sortedIndex', GPUBuffer>;
++  /** Resident transfer: sort state (strays, sort now, -, sorts done), this sort's counts, permutation scratch. */
++  private readonly resident: Record<'state' | 'binCount' | 'particles' | 'matter' | 'codes', GPUBuffer> | null;
++  /** The block ranges do not describe the records (first substep, another transfer ran since): sort unconditionally. */
++  private sortStale = true;
+   private readonly blockDims: readonly [number, number, number];
+   private readonly mgLevels: [number, number, number][];
+   private readonly mgBuffers: { type: BufferView; value: BufferView; rhs: BufferView; residual: BufferView; fill: BufferView; params: [GPUBuffer, GPUBuffer] }[] = [];
+@@ -296,6 +302,9 @@ export class ApicSim3d {
+     const blocks = this.blockDims[0] * this.blockDims[1] * this.blockDims[2];
+     this.sortBuffers = { blockCount: make('sort block count', blocks * 4), blockStart: make('sort block start', blocks * 4),
+       particleBin: make('sort particle bin', this.materials.capacity * 8), sortedIndex: make('sort index', this.materials.capacity * 4) };
++    this.resident = tier.transfer === 'resident' ? { state: make('resident sort state', 16), binCount: make('resident sort counts', blocks * 4),
++      particles: make('resident sort particle scratch', this.materials.capacity * PARTICLE_STRIDE_BYTES),
++      matter: make('resident sort CMY and salt scratch', this.materials.capacity * 16), codes: make('resident sort code scratch', this.materials.capacity * 4) } : null;
+     this.mgLevels = multigridLevels(layout.dims);
+     const pcg = tier.pressureSolver === 'mgpcg';
+     this.cgBuffers = { r: make('cg r', this.cells * 4), z: make('cg z', this.cells * 4), zPrev: make('cg z previous', this.cells * 4), p: make('cg p', this.cells * 4), q: make('cg q', this.cells * 4),
+@@ -470,8 +479,9 @@ export class ApicSim3d {
+     const errors = info.messages.filter(message => message.type === 'error');
+     if (errors.length) return refusal('faulted', errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
+     if(this.fixedUniform) this.pipelines.set('fixedGhostP2g',await computePipeline({label:'fixed wall reflected momentum',layout:'auto',compute:{module,entryPoint:'fixedGhostP2g'}}));
+-    for (const entryPoint of ['reframeParticles', 'reframeBodies', 'applyImpulses', 'p2g', 'binParticles', 'scanBlocks', 'scatterIndices', 'p2gTiled', 'levelSet', 'redistanceInit', 'redistance', 'densityRhs', 'densityShift', 'applyShift', 'faces', 'cells', 'pressureSweep', 'project', 'diagnoseDivergence', 'accumulateBodyForces', 'extendPressure', 'bodySurfaceForces', 'integrateBodies', 'g2p', 'surfaceHeight']) {
++    for (const entryPoint of ['reframeParticles', 'reframeBodies', 'applyImpulses', 'p2g', 'binParticles', 'scanBlocks', 'scatterIndices', 'p2gTiled', 'levelSet', 'redistanceInit', 'redistance', 'densityRhs', 'densityShift', 'applyShift', 'faces', 'cells', 'pressureSweep', 'project', 'diagnoseDivergence', 'accumulateBodyForces', 'extendPressure', 'bodySurfaceForces', 'integrateBodies', 'g2p', 'surfaceHeight', ...(this.resident ? RESIDENT_ENTRIES : [])]) {
+       this.pipelines.set(entryPoint, await computePipeline({ label: `apic ${entryPoint}`, layout: 'auto', compute: { module, entryPoint,
++        ...(entryPoint === 'resortGate' ? { constants: { RESORT_STRAY_DIVISOR: this.tier.resortStrayDivisor ?? 64 } } : {}),
+       } }));
+       if (GRAVITY_ENTRIES.includes(entryPoint)) this.pipelines.set(`${entryPoint}.fields`, await computePipeline({
+         label: `apic ${entryPoint} with fields`, layout: 'auto', compute: { module, entryPoint, constants: { USE_GRAVITY_FIELDS: 1 } },
+@@ -560,6 +570,18 @@ export class ApicSim3d {
+     bind('scanBlocks', 'scanBlocks', { 0: P, 19: S.blockCount, 20: S.blockStart });
+     bind('scatterIndices', 'scatterIndices', { 0: P, 20: S.blockStart, 21: S.particleBin, 22: S.sortedIndex });
+     bind('p2gTiled', 'p2gTiled', { 0: P, 1: this.particles, 2: b.faceAcc, 3: b.cellCount, 29: b.phiSum, 19: S.blockCount, 20: S.blockStart, 22: S.sortedIndex });
++    if (this.resident) {
++      const R = this.resident, scratch = { 45: R.particles, 46: R.matter, 47: R.codes }, records = { 1: this.particles, 48: this.particleMatter, 49: this.materials.codes };
++      bind('resortGate', 'resortGate', { 0: P, 43: R.state });
++      bind('resortForce', 'resortForce', { 43: R.state });
++      bind('residentBin', 'residentBin', { 0: P, 1: this.particles, 21: S.particleBin, 43: R.state, 44: R.binCount });
++      bind('residentScan', 'residentScan', { 0: P, 19: S.blockCount, 20: S.blockStart, 43: R.state, 44: R.binCount });
++      bind('residentScatter', 'residentScatter', { 0: P, 20: S.blockStart, 21: S.particleBin, 22: S.sortedIndex, 43: R.state });
++      bind('residentOrder', 'residentOrder', { 0: P, 19: S.blockCount, 20: S.blockStart, 21: S.particleBin, 22: S.sortedIndex, 43: R.state });
++      bind('residentGather', 'residentGather', { 0: P, 21: S.particleBin, 43: R.state, ...records, ...scratch });
++      bind('residentCopyBack', 'residentCopyBack', { 0: P, 43: R.state, ...records, ...scratch });
++      bind('p2gBlocks', 'p2gBlocks', { 0: P, 1: this.particles, 2: b.faceAcc, 3: b.cellCount, 29: b.phiSum, 19: S.blockCount, 20: S.blockStart, 43: R.state });
++    }
+     if(this.fixedUniform) bind('fixedGhostP2g','fixedGhostP2g',{0:P,1:this.particles,2:b.faceAcc,41:this.fixedUniform});
+     bind('levelSet', 'levelSet', { 0: P, 3: b.cellCount, 29: b.phiSum, 30: b.phiNext, 39: b.densityRhs });
+     bind('redistanceInit', 'redistanceInit', { 0: P, 8: b.phiNext, 30: b.phi });
+@@ -790,7 +812,11 @@ export class ApicSim3d {
+       this.device.queue.writeBuffer(this.motionUpload, 0, data);
+     }
+     const particleGroups = Math.ceil(this.count / 64), cellGroups = Math.ceil(this.cells / 64), faceGroups = Math.ceil(this.faceNodes / 64);
+-    const impulses = this.pendingImpulses.splice(0, MAX_IMPULSES), tiled = (this.tier.transfer ?? 'scatter') === 'tiled';
++    const impulses = this.pendingImpulses.splice(0, MAX_IMPULSES);
++    // The resident order needs every slot to be a particle for the whole batch: a pour, retired slots or the narrow band
++    // fall back to the per-substep index sort, and the next resident substep sorts afresh.
++    const resident = this.resident !== null && !this.materials.population && !this.band && !emissions.some(Boolean);
++    const tiled = !resident && (this.tier.transfer ?? 'scatter') !== 'scatter';
+     const density = this.tier.densityCorrection === true && this.tier.pressureSolver === 'mgpcg';
+     const shaped = this.shapes !== null && this.bodySpecs.some(body => body && (body.visual ?? 0) >= 1 && (body.visual ?? 0) <= this.shapes!.count);
+     if (impulses.length) {
+@@ -817,6 +843,7 @@ export class ApicSim3d {
+         const correct = density && s === this.tier.substepsPerQuantum - 1; // once per quantum, on its last substep
+         if (correct) encoder.clearBuffer(this.buffers.densityPressure); // cold start: nothing to carry in snapshots
+         if (tiled) encoder.clearBuffer(this.sortBuffers.blockCount);
++        if (resident) encoder.clearBuffer(this.resident!.binCount);
+         const shared: { pass: GPUComputePassEncoder | null } = { pass: null };
+         const dispatch: BandDispatch = (label, pipeline, group, groups, groupsY = 1) => {
+           const profiler = this.profiler;
+@@ -849,12 +876,22 @@ export class ApicSim3d {
+           if (bandStart && s === 0) this.band.initialize(dispatch);
+           this.band.prepare(dispatch, q === 0 && s === 0 && impulses.length > 0, q === 0 && s === 0 && this.pendingDeltaOmega !== 0);
+         }
+-        if (tiled) {
++        if (resident) {
++          run(this.sortStale ? 'resortForce' : 'resortGate', this.sortStale ? 'resortForce' : 'resortGate', 1); this.sortStale = false;
++          run('residentBin', 'residentBin', particleGroups);
++          run('residentScan', 'residentScan', 1);
++          run('residentScatter', 'residentScatter', particleGroups);
++          run('residentOrder', 'residentOrder', this.blockDims[0] * this.blockDims[1], this.blockDims[2]);
++          run('residentGather', 'residentGather', particleGroups);
++          run('residentCopyBack', 'residentCopyBack', particleGroups);
++          run('p2gBlocks', 'p2gBlocks', this.blockDims[0] * this.blockDims[1], this.blockDims[2]);
++        } else if (tiled) {
+           run('binParticles', 'binParticles', particleGroups);
+           run('scanBlocks', 'scanBlocks', 1);
+           run('scatterIndices', 'scatterIndices', particleGroups);
+           run('p2gTiled', 'p2gTiled', this.blockDims[0] * this.blockDims[1], this.blockDims[2]);
+         } else run('p2g', 'p2g', particleGroups);
++        if (!resident) this.sortStale = true;
+         if(this.fixedUniform) run('fixedGhostP2g','fixedGhostP2g',particleGroups);
+         run('levelSet', 'levelSet', cellGroups);
+         run('redistanceInit', 'redistanceInit', cellGroups);
+@@ -1248,6 +1285,19 @@ export class ApicSim3d {
+     } finally { staging.destroy(); }
+   }
+ 
++  /** Diagnostic: resident sorts since creation, and the strays counted by the last substep; null for another transfer. */
++  async readResidentSort(): Promise<{ sorts: number; strays: number } | null> {
++    if (!this.resident) return null;
++    const staging = this.device.createBuffer({ size: 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
++    try {
++      const encoder = this.device.createCommandEncoder();
++      encoder.copyBufferToBuffer(this.resident.state, 0, staging, 0, 16);
++      this.device.queue.submit([encoder.finish()]);
++      await staging.mapAsync(GPUMapMode.READ);
++      const state = new Uint32Array(staging.getMappedRange().slice(0)); staging.unmap();
++      return { sorts: state[3], strays: state[0] };
++    } finally { staging.destroy(); }
++  }
+   /** Diagnostic copy of the level set used by ghostTheta, independent of the pressure field. */
+   async readCellPhi(): Promise<Float32Array> {
+     const source = this.buffers.phi;
+@@ -1354,7 +1404,9 @@ export class ApicSim3d {
+     this.band?.restore(control.band);
+     this.pendingImpulses = structuredClone(control.impulses); this.writeParams(0);
+   }
+-  private rewindSources(): GPUBuffer[] { return [this.particles, this.particleMatter, this.buffers.pressure, this.bodyBuffer, this.poseBuffer, this.materials.codes, this.materials.overflow, ...(this.band?.physicalBuffers() ?? [])]; }
++  private rewindSources(): GPUBuffer[] { return [this.particles, this.particleMatter, this.buffers.pressure, this.bodyBuffer, this.poseBuffer, this.materials.codes, this.materials.overflow, ...(this.band?.physicalBuffers() ?? []), ...this.residentSortBuffers()]; }
++  /** What the next resident substep reads besides the records: the block ranges and the strays of the last substep. */
++  private residentSortBuffers(): GPUBuffer[] { return this.resident ? [this.sortBuffers.blockCount, this.sortBuffers.blockStart, this.resident.state] : []; }
+   /** Admit a bounded ring, no readback or compression. The fixed journal budget is additional CPU memory. */
+   enableRewind(budget?: number): Result<void> {
+     if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
+@@ -1383,7 +1435,7 @@ export class ApicSim3d {
+     sources.forEach((b, i) => encoder.copyBufferToBuffer(b, 0, buffers[i], 0, b.size));
+     if (timing) encoder.beginComputePass({ label: 'rewind copy end', timestampWrites: { querySet: profiler.querySet, endOfPassWriteIndex: 2 * index + 1 } }).end();
+     h.points.push({ tick: this.ticks, sequence: h.journal.sequence, buffers, state: { control: this.controls(), motion: this.motion.save(), deltaOmega: this.pendingDeltaOmega,
+-      matter: this.matter.save(), materials: this.materials.saveControls() } });
++      matter: this.matter.save(), materials: this.materials.saveControls(), sortStale: this.sortStale } });
+     h.journal.prune(h.points[0].sequence);
+   }
+   private record(command: PhysicsCommand): Result<void> {
+@@ -1451,7 +1503,7 @@ export class ApicSim3d {
+     this.mutationEpoch++;
+     this.restoreControls(point.state.control); this.ticks = point.tick;
+     this.motion.restore(point.state.motion); this.pendingDeltaOmega = point.state.deltaOmega;
+-    this.materials.restoreControls(point.state.materials); this.matter.restore(point.state.matter);
++    this.materials.restoreControls(point.state.materials); this.matter.restore(point.state.matter); this.sortStale = point.state.sortStale;
+     const encoder = this.device.createCommandEncoder({ label: 'restore lossless rewind checkpoint' });
+     this.rewindSources().forEach((b, i) => encoder.copyBufferToBuffer(point.buffers[i], 0, b, 0, b.size));
+     this.matter.gather(encoder); this.materials.gather(encoder); this.device.queue.submit([encoder.finish()]);
+@@ -1477,11 +1529,12 @@ export class ApicSim3d {
+     const joined = new Uint8Array(bodies.byteLength + poses.byteLength); joined.set(new Uint8Array(bodies)); joined.set(new Uint8Array(poses), bodies.byteLength);
+     return { ticks, particles: unpackParticles(await read(this.band?.display ?? this.particles, this.count * PARTICLE_STRIDE_BYTES), await read(this.particleMatter, this.count * 16)),
+       band: this.band?.active ? { pool: await read(this.particles, this.count * PARTICLE_STRIDE_BYTES), buffers: await Promise.all(this.band.physicalBuffers().map(b => read(b))) } : undefined,
+-      pressure: await read(this.buffers.pressure), bodies: joined.buffer, tankMotion: this.motion.save(), deltaOmega: this.pendingDeltaOmega, matter: this.matter.save(), materials: await this.materials.snapshot(), control: this.controls() };
++      pressure: await read(this.buffers.pressure), bodies: joined.buffer, tankMotion: this.motion.save(), deltaOmega: this.pendingDeltaOmega, matter: this.matter.save(), materials: await this.materials.snapshot(), control: this.controls(),
++      ...(this.resident ? { sort: { stale: this.sortStale, buffers: await Promise.all(this.residentSortBuffers().map(b => read(b))) } } : {}) };
+   }
+ 
+   restore(state: { readonly ticks: number; readonly particles: ArrayBuffer; readonly pressure: ArrayBuffer; readonly bodies?: ArrayBuffer; readonly tankMotion?: TankMotionState; readonly deltaOmega?: number; readonly matter?: ReturnType<MatterTransport['save']>; readonly materials?: Awaited<ReturnType<MaterialSystem['snapshot']>>; readonly control?: ControlState;
+-    readonly band?: { pool: ArrayBuffer; buffers: ArrayBuffer[] } }): Result<void> {
++    readonly band?: { pool: ArrayBuffer; buffers: ArrayBuffer[] }; readonly sort?: { stale: boolean; buffers: ArrayBuffer[] } }): Result<void> {
+     const count = state.materials?.clock.highWater ?? this.count;
+     if (count > this.materials.capacity || state.particles.byteLength !== count * SNAPSHOT_PARTICLE_STRIDE_BYTES || state.pressure.byteLength !== this.buffers.pressure.size
+       || state.materials && (state.materials.codes.byteLength !== this.materials.codes.size || state.materials.overflow.byteLength !== 32)) return refusal('invalid-input', 'Snapshot does not match this layout');
+@@ -1492,6 +1545,11 @@ export class ApicSim3d {
+     if (state.control?.band?.active) this.band!.physicalBuffers().forEach((b, i) => this.device.queue.writeBuffer(b, 0, state.band!.buffers[i]));
+     this.device.queue.writeBuffer(this.particleMatter, 0, packed.scalars);
+     this.device.queue.writeBuffer(this.buffers.pressure, 0, state.pressure);
++    // Records in another order than the saved ranges describe (or none saved): the next resident substep sorts afresh.
++    const sort = this.residentSortBuffers(), saved = state.sort;
++    if (saved && saved.buffers.length === sort.length && saved.buffers.every((b, i) => b.byteLength === sort[i].size)) {
++      sort.forEach((b, i) => this.device.queue.writeBuffer(b, 0, saved.buffers[i])); this.sortStale = saved.stale;
++    } else this.sortStale = true;
+     if (state.bodies) {
+       this.device.queue.writeBuffer(this.bodyBuffer, 0, state.bodies, 0, Math.min(state.bodies.byteLength, this.bodyBuffer.size));
+       if (state.bodies.byteLength >= this.bodyBuffer.size + this.poseBuffer.size) this.device.queue.writeBuffer(this.poseBuffer, 0, state.bodies, this.bodyBuffer.size, this.poseBuffer.size);
+@@ -1521,7 +1579,7 @@ export class ApicSim3d {
+     this.disposed = true;
+     this.history?.points.forEach(p => p.buffers.forEach(b => b.destroy())); this.history = null;
+     for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer, this.bodyForceLast, ...this.pressureExt, this.bodySurfaceForce, this.divergenceBuffer, ...Object.values(this.sortBuffers),
+-      this.particleMatter, this.poseBuffer, this.shapeSamples, this.shapeTraction, this.faceWeight, this.faceSolid, this.pcgStatus, this.gravityFieldBuffer, this.motionBuffer, this.motionUpload, this.waveMakerBuffer, this.waveMakerUpload]) buffer.destroy();
++      ...Object.values(this.resident ?? {}), this.particleMatter, this.poseBuffer, this.shapeSamples, this.shapeTraction, this.faceWeight, this.faceSolid, this.pcgStatus, this.gravityFieldBuffer, this.motionBuffer, this.motionUpload, this.waveMakerBuffer, this.waveMakerUpload]) buffer.destroy();
+     this.shapeField.destroy();
+     this.fixedUniform?.destroy(); this.fixedTexture?.destroy();
+     for (const buffer of Object.values(this.cgBuffers)) buffer.destroy();
+diff --git a/src/next/liquid/apic/apic3d.wgsl b/src/next/liquid/apic/apic3d.wgsl
+index f258f67..f02df02 100644
+--- a/src/next/liquid/apic/apic3d.wgsl
++++ b/src/next/liquid/apic/apic3d.wgsl
+@@ -377,7 +377,9 @@ fn applyImpulses(@builtin(global_invocation_id) id: vec3u) {
+ @compute @workgroup_size(WG)
+ fn p2g(@builtin(global_invocation_id) id: vec3u) {
+   if (id.x >= P.dims.w || inactive(id.x)) { return; }
+-  let p = loadParticle(id.x);
++  scatterParticle(loadParticle(id.x));
++}
++fn scatterParticle(p: Particle) {
+   for (var a = 0; a < 3; a++) {
+     let shift = 0.5 * axisUnit(a);
+     let W = weights(p.pos.xyz + shift);
+@@ -478,46 +480,53 @@ fn p2gTiled(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index
+   let count = workgroupUniformLoad(&blockParticles);
+   if (count == 0u) { return; }
+   let origin = vec3i(blockCoord * BLOCK);
++  clearTile(lane);
++  workgroupBarrier();
++  let start = blockStart[b];
++  for (var k = lane; k < count; k += P2G_WG) { tileParticle(loadParticle(sortedIndex[start + k]), origin); }
++  workgroupBarrier();
++  flushTile(lane, origin);
++}
++fn clearTile(lane: u32) {
+   for (var i = lane; i < TILE_NODES * 6u; i += P2G_WG) { atomicStore(&tileAcc[i], 0); }
+   for (var i = lane; i < PHI_CELLS * 4u; i += P2G_WG) { atomicStore(&tilePhi[i], 0); }
+   for (var i = lane; i < BLOCK * BLOCK * BLOCK; i += P2G_WG) { atomicStore(&tileCount[i], 0u); }
+-  workgroupBarrier();
+-  let start = blockStart[b];
+-  for (var k = lane; k < count; k += P2G_WG) {
+-    let p = loadParticle(sortedIndex[start + k]);
+-    for (var a = 0; a < 3; a++) {
+-      let shift = 0.5 * axisUnit(a);
+-      let W = weights(p.pos.xyz + shift);
+-      let row = select(select(p.c2.xyz, p.c1.xyz, a == 1), p.c0.xyz, a == 0);
+-      for (var i = 0; i < 3; i++) { for (var j = 0; j < 3; j++) { for (var k2 = 0; k2 < 3; k2++) {
+-        let n = W.base + vec3i(i, j, k2);
+-        if (!insideFace(n)) { continue; }
+-        let t = n - origin + 1;
+-        if (any(t < vec3i(0)) || any(t >= vec3i(i32(TILE)))) { continue; }
+-        let w = W.w[i].x * W.w[j].y * W.w[k2].z;
+-        let offset = vec3f(n) + 0.5 - shift - p.pos.xyz;
+-        let slot = (u32(t.x) + TILE * (u32(t.y) + TILE * u32(t.z))) * 6u + u32(a) * 2u;
+-        atomicAdd(&tileAcc[slot], enc(w * (p.vel[a] + dot(row, offset))));
+-        atomicAdd(&tileAcc[slot + 1u], enc(w));
+-      }}}
+-    }
+-    let cell = vec3i(floor(p.pos.xyz));
+-    let local = cell - origin;
+-    if (insideCells(cell) && all(local >= vec3i(0)) && all(local < vec3i(i32(BLOCK)))) {
+-      atomicAdd(&tileCount[u32(local.x) + BLOCK * (u32(local.y) + BLOCK * u32(local.z))], 1u);
+-    }
+-    for (var i = -1; i <= 1; i++) { for (var j = -1; j <= 1; j++) { for (var k2 = -1; k2 <= 1; k2++) {
+-      let c = cell + vec3i(i, j, k2);
+-      if (!insideCells(c)) { continue; }
+-      let t = c - origin + 1;
+-      if (any(t < vec3i(0)) || any(t >= vec3i(i32(PHI_TILE)))) { continue; }
+-      let terms = phiTermsMirrored(c, p.pos.xyz);
+-      if (terms.x == 0.0) { continue; }
+-      let slot = (u32(t.x) + PHI_TILE * (u32(t.y) + PHI_TILE * u32(t.z))) * 4u;
+-      for (var j = 0u; j < 4u; j++) { atomicAdd(&tilePhi[slot + j], enc(terms[j])); }
++}
++// A particle whose cell lies in the block: its whole stencil is inside the tile.
++fn tileParticle(p: Particle, origin: vec3i) {
++  for (var a = 0; a < 3; a++) {
++    let shift = 0.5 * axisUnit(a);
++    let W = weights(p.pos.xyz + shift);
++    let row = select(select(p.c2.xyz, p.c1.xyz, a == 1), p.c0.xyz, a == 0);
++    for (var i = 0; i < 3; i++) { for (var j = 0; j < 3; j++) { for (var k2 = 0; k2 < 3; k2++) {
++      let n = W.base + vec3i(i, j, k2);
++      if (!insideFace(n)) { continue; }
++      let t = n - origin + 1;
++      if (any(t < vec3i(0)) || any(t >= vec3i(i32(TILE)))) { continue; }
++      let w = W.w[i].x * W.w[j].y * W.w[k2].z;
++      let offset = vec3f(n) + 0.5 - shift - p.pos.xyz;
++      let slot = (u32(t.x) + TILE * (u32(t.y) + TILE * u32(t.z))) * 6u + u32(a) * 2u;
++      atomicAdd(&tileAcc[slot], enc(w * (p.vel[a] + dot(row, offset))));
++      atomicAdd(&tileAcc[slot + 1u], enc(w));
+     }}}
+   }
+-  workgroupBarrier();
++  let cell = vec3i(floor(p.pos.xyz));
++  let local = cell - origin;
++  if (insideCells(cell) && all(local >= vec3i(0)) && all(local < vec3i(i32(BLOCK)))) {
++    atomicAdd(&tileCount[u32(local.x) + BLOCK * (u32(local.y) + BLOCK * u32(local.z))], 1u);
++  }
++  for (var i = -1; i <= 1; i++) { for (var j = -1; j <= 1; j++) { for (var k2 = -1; k2 <= 1; k2++) {
++    let c = cell + vec3i(i, j, k2);
++    if (!insideCells(c)) { continue; }
++    let t = c - origin + 1;
++    if (any(t < vec3i(0)) || any(t >= vec3i(i32(PHI_TILE)))) { continue; }
++    let terms = phiTermsMirrored(c, p.pos.xyz);
++    if (terms.x == 0.0) { continue; }
++    let slot = (u32(t.x) + PHI_TILE * (u32(t.y) + PHI_TILE * u32(t.z))) * 4u;
++    for (var j = 0u; j < 4u; j++) { atomicAdd(&tilePhi[slot + j], enc(terms[j])); }
++  }}}
++}
++fn flushTile(lane: u32, origin: vec3i) {
+   for (var i = lane; i < TILE_NODES; i += P2G_WG) {
+     let n = origin - 1 + vec3i(i32(i % TILE), i32((i / TILE) % TILE), i32(i / (TILE * TILE)));
+     if (!insideFace(n)) { continue; }
+@@ -541,6 +550,148 @@ fn p2gTiled(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index
+   }
+ }
+ 
++// ---------- Resident sort: the particle records themselves are kept in block order ----------
++// After water-ball (jeantimex, "Globes", docs/architecture.md, 2026, https://github.com/jeantimex/water-ball, read
++// 26 October 2026): the records, their CMY/salt and their material code are permuted into block order, so p2gBlocks and
++// every per-particle kernel read memory in grid order. They are re-sorted only once enough particles have left the
++// block they were sorted into; until then such a stray adds into the global sums itself, the same integers by another
++// path. Inside a block the order is by previous index, so the permutation is a function of the state alone.
++// Only for a fixed population (no reserve, no retired slot, no narrow band): every slot below P.dims.w is a particle.
++@group(0) @binding(43) var<storage, read_write> sortState: array<atomic<u32>, 4>; // strays, sort now, -, sorts done
++@group(0) @binding(44) var<storage, read_write> binCount: array<atomic<u32>>;
++@group(0) @binding(45) var<storage, read_write> scratchParticles: array<PackedParticle>;
++@group(0) @binding(46) var<storage, read_write> scratchMatter: array<vec4f>;
++@group(0) @binding(47) var<storage, read_write> scratchCodes: array<u32>;
++@group(0) @binding(48) var<storage, read_write> residentMatter: array<vec4f>;
++@group(0) @binding(49) var<storage, read_write> residentCodes: array<u32>;
++// Re-sort once more than 1/RESORT_STRAY_DIVISOR of the particles were strays in the last substep.
++override RESORT_STRAY_DIVISOR: u32 = 64u;
++var<workgroup> resortNow: u32;
++var<workgroup> orderKeys: array<u32, 256>;
++var<workgroup> blockStrays: atomic<u32>;
++
++fn resorting() -> bool { return atomicLoad(&sortState[1]) != 0u; }
++@compute @workgroup_size(1)
++fn resortGate() {
++  let sort = atomicLoad(&sortState[0]) * RESORT_STRAY_DIVISOR > P.dims.w;
++  atomicStore(&sortState[1], select(0u, 1u, sort));
++  atomicStore(&sortState[0], 0u);
++  if (sort) { atomicAdd(&sortState[3], 1u); }
++}
++// First substep, or the block ranges are not those of the records (another transfer ran since).
++@compute @workgroup_size(1)
++fn resortForce() {
++  atomicStore(&sortState[1], 1u);
++  atomicStore(&sortState[0], 0u);
++  atomicAdd(&sortState[3], 1u);
++}
++@compute @workgroup_size(WG)
++fn residentBin(@builtin(global_invocation_id) id: vec3u) {
++  if (id.x >= P.dims.w || !resorting()) { return; }
++  let b = blockOf(vec3i(floor(particles[id.x].pos.xyz)));
++  particleBin[id.x] = vec2u(b, atomicAdd(&binCount[b], 1u));
++}
++// scanBlocks over this sort's counts; the counts are kept as blockCount, the ranges p2gBlocks reads until the next sort.
++@compute @workgroup_size(256)
++fn residentScan(@builtin(local_invocation_index) lane: u32) {
++  if (lane == 0u) { resortNow = atomicLoad(&sortState[1]); }
++  if (workgroupUniformLoad(&resortNow) == 0u) { return; }
++  let d = blockDims();
++  let n = d.x * d.y * d.z;
++  let chunk = (n + 255u) / 256u;
++  let first = min(lane * chunk, n);
++  let last = min(first + chunk, n);
++  var sum = 0u;
++  for (var i = first; i < last; i++) { sum += atomicLoad(&binCount[i]); }
++  scanTerms[lane] = sum;
++  workgroupBarrier();
++  for (var offset = 1u; offset < 256u; offset *= 2u) {
++    var value = 0u;
++    if (lane >= offset) { value = scanTerms[lane - offset]; }
++    workgroupBarrier();
++    scanTerms[lane] += value;
++    workgroupBarrier();
++  }
++  var running = 0u;
++  if (lane > 0u) { running = scanTerms[lane - 1u]; }
++  for (var i = first; i < last; i++) {
++    let count = atomicLoad(&binCount[i]);
++    blockStart[i] = running; atomicStore(&blockCount[i], count); running += count;
++  }
++}
++@compute @workgroup_size(WG)
++fn residentScatter(@builtin(global_invocation_id) id: vec3u) {
++  if (id.x >= P.dims.w || !resorting()) { return; }
++  let bin = particleBin[id.x];
++  sortedIndex[blockStart[bin.x] + bin.y] = id.x;
++}
++// The atomic ranks leave a block's indices in any order: rank each by how many of the block's indices are smaller
++// (they are distinct) and write it there, into particleBin's x, free once scattered. One workgroup per block.
++@compute @workgroup_size(256)
++fn residentOrder(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) lane: u32) {
++  if (lane == 0u) { resortNow = atomicLoad(&sortState[1]); }
++  if (workgroupUniformLoad(&resortNow) == 0u) { return; }
++  let d = blockDims();
++  let b = group.x + d.x * d.y * group.y;
++  if (lane == 0u) { blockParticles = atomicLoad(&blockCount[b]); }
++  let count = workgroupUniformLoad(&blockParticles);
++  let start = blockStart[b];
++  for (var base = 0u; base < count; base += 256u) {
++    let mine = base + lane;
++    var key = 0xffffffffu;
++    if (mine < count) { key = sortedIndex[start + mine]; }
++    var rank = 0u;
++    for (var tile = 0u; tile < count; tile += 256u) {
++      workgroupBarrier();
++      orderKeys[lane] = 0xffffffffu;
++      if (tile + lane < count) { orderKeys[lane] = sortedIndex[start + tile + lane]; }
++      workgroupBarrier();
++      for (var j = 0u; j < min(256u, count - tile); j++) { rank += select(0u, 1u, orderKeys[j] < key); }
++    }
++    if (mine < count) { particleBin[start + rank].x = key; }
++  }
++}
++@compute @workgroup_size(WG)
++fn residentGather(@builtin(global_invocation_id) id: vec3u) {
++  if (id.x >= P.dims.w || !resorting()) { return; }
++  let source = particleBin[id.x].x;
++  scratchParticles[id.x] = particles[source];
++  scratchMatter[id.x] = residentMatter[source];
++  scratchCodes[id.x] = residentCodes[source];
++}
++@compute @workgroup_size(WG)
++fn residentCopyBack(@builtin(global_invocation_id) id: vec3u) {
++  if (id.x >= P.dims.w || !resorting()) { return; }
++  particles[id.x] = scratchParticles[id.x];
++  residentMatter[id.x] = scratchMatter[id.x];
++  residentCodes[id.x] = scratchCodes[id.x];
++}
++// p2gTiled over the records' own block ranges; a particle that has left its block since the sort scatters directly.
++@compute @workgroup_size(P2G_WG)
++fn p2gBlocks(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) lane: u32) {
++  let d = blockDims();
++  let blockCoord = vec3u(group.x % d.x, group.x / d.x, group.y);
++  let b = blockCoord.x + d.x * (blockCoord.y + d.y * blockCoord.z);
++  if (lane == 0u) { blockParticles = atomicLoad(&blockCount[b]); atomicStore(&blockStrays, 0u); }
++  let count = workgroupUniformLoad(&blockParticles);
++  if (count == 0u) { return; }
++  let origin = vec3i(blockCoord * BLOCK);
++  clearTile(lane);
++  workgroupBarrier();
++  let start = blockStart[b];
++  for (var k = lane; k < count; k += P2G_WG) {
++    let p = loadParticle(start + k);
++    if (blockOf(vec3i(floor(p.pos.xyz))) == b) { tileParticle(p, origin); }
++    else { scatterParticle(p); atomicAdd(&blockStrays, 1u); }
++  }
++  workgroupBarrier();
++  flushTile(lane, origin);
++  if (lane == 0u) {
++    let strays = atomicLoad(&blockStrays);
++    if (strays != 0u) { atomicAdd(&sortState[0], strays); }
++  }
++}
++
+ // Open fraction of a MAC face against body i, from the signed distance at its four corners (Ng et al. 2009).
+ fn cellOf(i: u32) -> vec3i { return vec3i(i32(i % P.dims.x), i32((i / P.dims.x) % P.dims.y), i32(i / (P.dims.x * P.dims.y))); }
+ @compute @workgroup_size(WG)
+diff --git a/src/next/liquid/apic/layout.ts b/src/next/liquid/apic/layout.ts
+index 58fa54a..038ecf5 100644
+--- a/src/next/liquid/apic/layout.ts
++++ b/src/next/liquid/apic/layout.ts
+@@ -19,8 +19,15 @@ export interface ApicTier {
+   readonly surfaceFlipRatio?: number;
+   /** Pressure integration geometry; the old faces model remains an explicit diagnostic control. */
+   readonly bodyForceModel?: 'faces' | 'surface';
+-  /** P2G kernel: per-particle scatter of global atomics, or block-sorted particles accumulated in workgroup memory (P1). Bit-identical. */
+-  readonly transfer?: 'scatter' | 'tiled';
++  /**
++   * P2G kernel: per-particle scatter of global atomics, or block-sorted particles accumulated in workgroup memory (P1),
++   * re-sorted by index every substep (`tiled`) or kept in block order in memory and re-sorted only when enough have
++   * left their block (`resident`; a fixed population only, otherwise `tiled`). The grid sums are bit-identical; the
++   * resident order of the records differs.
++   */
++  readonly transfer?: 'scatter' | 'tiled' | 'resident';
++  /** Resident transfer: re-sort once more than 1/divisor of the particles left their block in a substep (default 64). */
++  readonly resortStrayDivisor?: number;
+   /**
+    * Pressure solver: `pressureSweeps` red-black SOR sweeps; `multigridCycles` geometric multigrid V-cycles; or a conjugate
+    * gradient preconditioned by one V-cycle (P2), at most `multigridCycles` iterations, stopped on the GPU once the max
