@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revue visuelle — 26 octobre 2026</title>
+<style>
+  :root { color-scheme: light dark; --bg: light-dark(#f4f6f8, #1d2329); --card: light-dark(#fff, #262e36); --text: light-dark(#243038, #eef2f5); --muted: light-dark(#5a6a75, #b6c2cb); --line: light-dark(#cfd7dd, #4a5661); --accent: light-dark(#1f6f8b, #8fd0e6); }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 64px; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; }
+  h1 { font-size: 26px; letter-spacing: -0.02em; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 40px 0 12px; }
+  p { margin: 0 0 10px; } .muted { color: var(--muted); }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin: 12px 0 8px; }
+  figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; background: #000; }
+  figcaption { padding: 10px 12px; font-size: 13px; color: var(--muted); }
+  figcaption b { color: var(--text); }
+  .ask { background: var(--card); border: 1px solid var(--accent); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .ask h3 { margin: 0 0 6px; font-size: 15px; }
+  ol { padding-left: 20px; } li { margin: 4px 0; }
+  code { font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Revue visuelle — rides, caustiques, mise en scène (R1–R3)</h1>
+  <p class="muted">26 octobre 2026, <code>refonte/v2</code>, non commité. Avant : <code>68f5d65</code> ; après : R1 rides fines,
+  R2 caustiques par aire différentielle, R3 soleil direct par défaut, carrelage « piscine » et scène Piscine. Captures de la
+  simulation réelle sur Apple M4, 65 k particules, 1280 × 800 ; les simulations ne sont pas identiques d'un essai à
+  l'autre. Détails et mesures dans le <a href="../journal/R1.md">journal R1</a>. Le verdict appartient à l'utilisateur.</p>
+
+  <h2>1 · Piscine (nouvelle scène, hommage à WebGL Water)</h2>
+  <div class="pair">
+    <figure><img src="2026-10-26/piscine-drops-on-0.3s.jpg" alt="Piscine, trois gouttes 0,3 s après"><figcaption><b>Trois gouttes, 0,3 s</b> — les anneaux déforment le carrelage vu à travers l'eau.</figcaption></figure>
+    <figure><img src="2026-10-26/piscine-drops-on-0.9s.jpg" alt="Piscine, trois gouttes 0,9 s après"><figcaption><b>0,9 s</b> — les anneaux se sont croisés, réfléchis sur les parois et sur la balle.</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><img src="2026-10-26/piscine-stroke-on-0.3s.jpg" alt="Piscine, un geste dans l'eau, avec rides"><figcaption><b>Un geste, avec rides</b> — sillage fin et filets de lumière sur le fond.</figcaption></figure>
+    <figure><img src="2026-10-26/piscine-stroke-off-0.3s.jpg" alt="Piscine, un geste dans l'eau, sans rides"><figcaption><b>Le même geste, sans rides</b> (<code>?ripples=0</code>) — seules les vagues du solveur.</figcaption></figure>
+  </div>
+
+  <h2>2 · Avant / après sur les expériences existantes (8 s après l'ouverture)</h2>
+  <div class="pair">
+    <figure><img src="2026-10-26/canard-avant.jpg" alt="Canard avant"><figcaption><b>Canard, avant</b> — panorama seul, taches de lumière floues.</figcaption></figure>
+    <figure><img src="2026-10-26/canard-apres.jpg" alt="Canard après"><figcaption><b>Canard, après</b> — soleil direct, filets de caustiques nets, anneaux autour du canard.</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><img src="2026-10-26/fontaine-colladon-avant.jpg" alt="Fontaine de Colladon avant"><figcaption><b>Fontaine de Colladon, avant</b></figcaption></figure>
+    <figure><img src="2026-10-26/fontaine-colladon-apres.jpg" alt="Fontaine de Colladon après"><figcaption><b>Après</b> — le jet entretient des rides ; réseau de caustiques sous l'impact.</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><img src="2026-10-26/lacher-balle-avant.jpg" alt="Lâcher de balle avant"><figcaption><b>Lâcher de balle, avant</b></figcaption></figure>
+    <figure><img src="2026-10-26/lacher-balle-apres.jpg" alt="Lâcher de balle après"><figcaption><b>Après</b></figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><img src="2026-10-26/vagues-avant.jpg" alt="Vagues avant"><figcaption><b>Faire des vagues, avant</b></figcaption></figure>
+    <figure><img src="2026-10-26/vagues-apres.jpg" alt="Vagues après"><figcaption><b>Après</b> — une grande vague lisse ne focalise presque pas : le fond est plus uniforme qu'avant.</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><img src="2026-10-26/calme-avant.jpg" alt="Le bac au repos avant"><figcaption><b>Le bac au repos, avant</b></figcaption></figure>
+    <figure><img src="2026-10-26/calme-apres.jpg" alt="Le bac au repos après"><figcaption><b>Après</b></figcaption></figure>
+  </div>
+
+  <h2>3 · Rides dans le bac de l'atelier</h2>
+  <div class="pair">
+    <figure><img src="2026-10-26/calme-drops-on-0.25s.jpg" alt="Gouttes dans le bac au repos"><figcaption><b>Trois gouttes, 0,25 s</b> — anneaux en reflet sur la surface et en lumière sur le fond.</figcaption></figure>
+    <figure><img src="2026-10-26/lacher-balle-none-on-0.9s.jpg" alt="Balle tombée, 0,9 s"><figcaption><b>Balle tombée, 0,9 s</b> — l'onde de l'impact sur le fond.</figcaption></figure>
+  </div>
+
+  <div class="ask">
+    <h3>Questions à l'utilisateur</h3>
+    <ol>
+      <li>Garder le <b>soleil direct par défaut</b> (plus de contraste, caustiques lisibles), ou revenir au panorama seul ?</li>
+      <li>Le <b>gain de pente ×5</b> des rides en surface : plus discret, ou plus marqué ?</li>
+      <li>La scène <b>Piscine</b> : la garder au catalogue (T2), ou seulement comme banc visuel ?</li>
+    </ol>
+  </div>
+</main>
+</body>
+</html>

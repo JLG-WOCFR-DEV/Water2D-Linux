@@ -6,6 +6,8 @@ import { OrbitCamera, invert, multiply, projectToCss, transformPoint, type Mat4,
 import { apparentCss } from './apparentPosition';
 import { MAX_JETS, WaterRenderer, tankToRoom, type WaterLook } from '../render/core/WaterRenderer';
 import { tapPlacement } from '../render/core/tap/Tap';
+import { pointerDrops } from '../render/core/ripples';
+import { POOL_FLOOR_SCENES } from '../render/core/scene/environment';
 import {
   DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, checkFields, checkLight, isPlaybackRate, type AddBodyRequest, type BodyInfo,
   type FieldSpec, type ShakeSpec, type WaveMakerSpec, type WaveMakerPulseSpec, type LightSpec, type PourRequest, type DyeRequest, type LiquidEvent,
@@ -206,9 +208,14 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (new URLSearchParams(location.search).get('tone') === 'aces') renderer.toneMapping = 'aces'; // G7 comparison switch
       if (new URLSearchParams(location.search).get('taa') === '0') renderer.taa = false; // G7 comparison switch
       if (new URLSearchParams(location.search).get('drawBodies') === '0') renderer.drawBodies = false; // F2 comparison switch
+      if (new URLSearchParams(location.search).get('ripples') === '0') renderer.ripples = false; // R1 comparison switch
+      if (new URLSearchParams(location.search).get('caustics') === '0') renderer.caustics = false; // R2 comparison switch
+      if (import.meta.env.DEV) (globalThis as Record<string, unknown>).__water2dDev = { renderer, runtime: this }; // development: scripts/ripple-check.mjs
       // F2 measurement switch, development only: the composite pass repeated so that its cost can be read in the frame time.
       if (import.meta.env.DEV) renderer.compositeRepeat = Math.min(16, Math.max(1, Math.round(Number(new URLSearchParams(location.search).get('compositeRepeat')) || 1)));
-      if (this.lightSpec !== DEFAULT_LIGHT) applyLight(renderer, this.lightSpec);
+      // R3: the direct sun is part of the default look (intensity 0 leaves the panorama's light alone).
+      applyLight(renderer, this.lightSpec);
+      renderer.floorStyle = POOL_FLOOR_SCENES.has(this.options.scene.id) ? 'pool' : 'atelier';
       if (this.tapFraction !== null) this.setTap(this.tapFraction);
       renderer.nozzles = this.nozzles;
       this.setProgress({ stage: 'first-frame', fraction: 0.75 });
@@ -425,6 +432,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const css = event.canvasCssPixels;
     if (event.phase === 'start') {
       this.drag = { tool, x: css[0], y: css[1], point: this.surfacePoint(css) };
+      if (tool === 'stir' && this.drag.point) this.renderer?.addRippleDrops(pointerDrops(null, [this.drag.point[0], this.drag.point[2]], 0)); // R1: the finger dips in
       if (tool === 'grab') {
         const { origin, direction } = this.ray(css);
         let best: { slot: number; depth: number } | undefined;
@@ -460,6 +468,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       // the gesture sets a velocity, never a simulation step: displacement over one display frame (~1/60 s)
       const velocity = point.map((v, i) => Math.max(-1.5, Math.min(1.5, (v - drag.point![i]) * 60)));
       this.sim.impulse([point[0], point[1] - 0.02, point[2]], 0.06, [velocity[0], -0.15, velocity[2]]);
+      this.renderer?.addRippleDrops(pointerDrops([drag.point[0], drag.point[2]], [point[0], point[2]], Math.hypot(velocity[0], velocity[2]))); // R1: its wake
     }
     drag.point = point;
   }
@@ -546,7 +555,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!this.sim) return refusal('busy', 'Simulation not ready');
     const result = this.sim.pulseWaveMaker(spec); if (result.ok) this.publish({}); return result;
   }
-  /** P6: a movable sun over the atelier panorama; intensity 0 leaves the panorama's own light (the default look). */
+  /** P6: a movable sun over the atelier panorama, on by default since R3; intensity 0 leaves the panorama's own light. */
   setLight(light: LightSpec): Result<void> {
     const state = this.ready();
     if (!state.ok) return state;

@@ -15,3 +15,16 @@ export const DEFAULT_SCENE = {
   frame: { widthMetres: 0.006, colorLinear: [0.56, 0.57, 0.6], specular: 0.25 }, // M5 6 mm profile; brushed aluminium since phase 2 (matte anthracite read as black lines).
   floor: { tileSizeMetres: 0.05, groutFraction: 0.025, groutContrast: 0.12 }, // 5 cm tiles, subdued grout.
 } as const satisfies SceneEnvironment;
+
+/**
+ * R3 floor styles (visual choices): the atelier's pale tiles, and the pool's small dark tiles with light grout (after
+ * WebGL Water, Evan Wallace 2011), on which caustics show best.
+ */
+export const FLOOR_STYLES = {
+  atelier: { tileSizeMetres: DEFAULT_SCENE.floor.tileSizeMetres, groutFraction: DEFAULT_SCENE.floor.groutFraction, groutContrast: DEFAULT_SCENE.floor.groutContrast,
+    tileLinear: [0.82, 0.84, 0.85], groutLinear: null },
+  pool: { tileSizeMetres: 0.025, groutFraction: 0.05, groutContrast: 0, tileLinear: [0.06, 0.25, 0.36], groutLinear: 0.62 },
+} as const satisfies Record<string, { tileSizeMetres: number; groutFraction: number; groutContrast: number; tileLinear: Vec3; groutLinear: number | null }>;
+export type FloorStyle = keyof typeof FLOOR_STYLES;
+/** Scenes laid on the pool floor; every other scene keeps the atelier's. */
+export const POOL_FLOOR_SCENES: ReadonlySet<string> = new Set(['piscine']);

@@ -431,6 +431,49 @@
       }
     },
     {
+      "id": "piscine",
+      "tranche": "T2",
+      "title": {
+        "fr": "Piscine",
+        "en": "Pool"
+      },
+      "summary": {
+        "fr": "Touchez l'eau : des rides filent et la lumière danse sur le carrelage.",
+        "en": "Touch the water: ripples run and light dances on the tiles."
+      },
+      "scene": "piscine",
+      "tools": [
+        "stir",
+        "grab",
+        "light",
+        "orbit",
+        "time"
+      ],
+      "requires": [
+        "caustics"
+      ],
+      "science": {
+        "text": {
+          "fr": "Une goutte fait naître des rides qui s'éloignent à environ 23 cm/s : c'est la plus petite vitesse des ondes à la surface de l'eau, atteinte pour une longueur d'onde de 1,7 cm, là où la pesanteur et la tension de surface pèsent autant. Chaque ride est une petite lentille : même haute d'un dixième de millimètre, elle concentre la lumière du soleil en filets brillants sur le fond. Scène en hommage à WebGL Water d'Evan Wallace (2011). Sources consultées le 26 octobre 2026.",
+          "en": "A drop sends out ripples that travel at about 23 cm/s: the slowest speed of waves on water, reached at a wavelength of 1.7 cm, where gravity and surface tension weigh equally. Each ripple is a small lens: even a tenth of a millimetre high, it gathers sunlight into bright threads on the bottom. A tribute to Evan Wallace's WebGL Water (2011). Sources accessed 26 October 2026."
+        },
+        "sources": [
+          {
+            "title": "Wikipedia — Capillary wave",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Capillary_wave"
+          },
+          {
+            "title": "WebGL Water",
+            "publisher": "Evan Wallace",
+            "year": 2011,
+            "url": "https://madebyevan.com/webgl-water/"
+          }
+        ]
+      }
+    },
+    {
       "id": "encre",
       "tranche": "T3",
       "title": {

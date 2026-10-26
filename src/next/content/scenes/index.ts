@@ -13,6 +13,7 @@ import planeteEauJson from './planete-eau.json';
 import faradayJson from './ondes-faraday.json';
 import bucketJson from './seau-newton.json';
 import soleilJson from './soleil-caustiques.json';
+import piscineJson from './piscine.json';
 import snellJson from './fenetre-snell.json';
 import inkJson from './encre.json';
 import rayleighJson from './doigts-rayleigh.json';
@@ -66,7 +67,7 @@ export const T1_SCENES: Readonly<Record<GateSceneId, SceneDoc4>> = Object.freeze
   canard: validatedScene('canard', canardJson),
 });
 
-export const T2_SCENE_IDS = ['gravite-lunaire', 'gravite-inversee', 'planete-eau', 'ondes-faraday', 'soleil-caustiques', 'fenetre-snell'] as const;
+export const T2_SCENE_IDS = ['gravite-lunaire', 'gravite-inversee', 'planete-eau', 'ondes-faraday', 'soleil-caustiques', 'fenetre-snell', 'piscine'] as const;
 export type T2SceneId = typeof T2_SCENE_IDS[number];
 export const T2_SCENES: Readonly<Record<T2SceneId, SceneDoc4>> = Object.freeze({
   'gravite-lunaire': validatedScene('gravite-lunaire', graviteLunaireJson, 'T2'),
@@ -76,6 +77,8 @@ export const T2_SCENES: Readonly<Record<T2SceneId, SceneDoc4>> = Object.freeze({
   // P6: the calm tank, lit by a movable sun, or seen from under the water (the light and the dive are interface state).
   'soleil-caustiques': validatedScene('soleil-caustiques', soleilJson, 'T2'),
   'fenetre-snell': validatedScene('fenetre-snell', snellJson, 'T2'),
+  // R3: the calm tank on the pool floor with a floating polyethylene ball, after WebGL Water (Evan Wallace, 2011).
+  piscine: validatedScene('piscine', piscineJson, 'T2'),
 });
 export const T4_SCENES = Object.freeze({ 'seau-newton': validatedScene('seau-newton', bucketJson, 'T4'), eureka: validatedScene('eureka', eurekaScene, 'T4'),
   'goutte-apesanteur': validatedScene('goutte-apesanteur', dropScene, 'T4'), 'fontaine-colladon': validatedScene('fontaine-colladon', fountainScene, 'T4') });

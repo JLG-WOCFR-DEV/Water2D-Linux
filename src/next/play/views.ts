@@ -18,6 +18,8 @@ export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
   'plage': { yaw: 0.06, pitch: 0.14, distance: 1.35, target: [0.8, 0.1, 0] },
   // Three-quarter view from above, like the diorama it comes from: the island and the waves wrapping round it.
   'ile': { yaw: 0.785, pitch: 0.62, distance: 0.56, target: [0, 0.035, 0] },
+  // R3 From above at three quarters, as in WebGL Water: the tiles, the ball and the light on the bottom.
+  'piscine': { yaw: 0.6, pitch: 0.75, distance: 0.95, target: [0, 0.08, 0] },
 };
 export function applyView(camera: OrbitCamera, view: ExperienceView | undefined): void {
   if (!view) return;
