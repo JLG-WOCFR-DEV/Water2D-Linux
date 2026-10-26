@@ -212,14 +212,20 @@ export class WaterRenderer {
       environment, tapMesh, table, shapes);
   }
 
-  /** Density volume over the tank interior plus a margin, one voxel per solver cell. */
+  /**
+   * Density volume over the tank interior plus a margin, about one voxel per solver cell. On each axis the interior spans
+   * a whole number of voxels, so the glass and the floor fall on voxel faces where the field folds back (water.wgsl
+   * voxelSize, interiorVoxel); a wall through the middle of a voxel left it half empty and the surface sagged against it.
+   */
   private ensureVolume(tank: Aabb, dx: number) {
-    const min = tank.min.map(value => value - MARGIN_VOXELS * dx) as unknown as V3;
-    const dims = tank.min.map((value, axis) => Math.ceil((tank.max[axis] - value) / dx) + 2 * MARGIN_VOXELS) as [number, number, number];
+    const cells = tank.min.map((value, axis) => Math.max(1, Math.round((tank.max[axis] - value) / dx)));
+    const size = tank.min.map((value, axis) => (tank.max[axis] - value) / cells[axis]);
+    const min = tank.min.map((value, axis) => value - MARGIN_VOXELS * size[axis]) as unknown as V3;
+    const dims = cells.map(count => count + 2 * MARGIN_VOXELS) as [number, number, number], voxel = Math.max(...size);
     const current = this.volume;
-    if (current && current.voxel === dx && current.dims.every((value, axis) => value === dims[axis]) && current.min.every((value, axis) => value === min[axis])) return current;
+    if (current && current.voxel === voxel && current.dims.every((value, axis) => value === dims[axis]) && current.min.every((value, axis) => value === min[axis])) return current;
     current?.accumulator.destroy(); current?.texture.destroy();
-    this.volume = { dims, min, voxel: dx,
+    this.volume = { dims, min, voxel,
       accumulator: this.device.createBuffer({ label: 'water density and momentum accumulator', size: dims[0] * dims[1] * dims[2] * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }),
       texture: this.device.createTexture({ label: 'water density volume', dimension: '3d', size: dims, format: 'rgba16float',
         usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING }) };

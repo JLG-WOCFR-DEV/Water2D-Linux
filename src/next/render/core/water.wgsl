@@ -15,7 +15,7 @@ struct Frame {
   eye: vec4f,         // xyz, environment loaded (1/0)
   viewport: vec4f,    // width, height, 1/width, 1/height
   particle: vec4f,    // solver grid origin xyz (m), dx (m)
-  volumeMin: vec4f,   // SI corner of voxel 0, voxel size (m)
+  volumeMin: vec4f,   // SI corner of voxel 0, longest voxel side (m) for steps and offsets; per axis: voxelSize()
   volumeDims: vec4f,  // nx, ny, nz, iso level
   tankMin: vec4f,     // interior min (m), glass thickness (m)
   tankMax: vec4f,     // interior max (m), body slots
@@ -125,6 +125,8 @@ fn interiorVoxel(c: vec3i) -> vec3i {
 }
 
 fn dims() -> vec3u { return vec3u(F.volumeDims.xyz); }
+// Voxel sides (m): the interior spans a whole number of voxels on each axis (WaterRenderer.ensureVolume).
+fn voxelSize() -> vec3f { return (F.tankMax.xyz - F.tankMin.xyz) / (F.volumeDims.xyz - 2.0 * f32(MARGIN)); }
 fn voxelIndex(c: vec3i) -> u32 { let d = dims(); return u32(c.x) + d.x * (u32(c.y) + d.y * u32(c.z)); }
 
 // ---------- density volume ----------
@@ -132,7 +134,7 @@ fn voxelIndex(c: vec3i) -> u32 { let d = dims(); return u32(c.x) + d.x * (u32(c.
 fn splat(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= u32(F.absorb.w)) { return; }
   let world = F.particle.xyz + particles[id.x * u32(F.tapFlags.w)].xyz * F.particle.w;
-  let q = (world - F.volumeMin.xyz) / F.volumeMin.w;
+  let q = (world - F.volumeMin.xyz) / voxelSize();
   let cell = floor(q);
   let f = q - cell - 0.5;
   let w = array<vec3f, 3>(0.5 * (0.5 - f) * (0.5 - f), 0.75 - f * f, 0.5 * (0.5 + f) * (0.5 + f));
@@ -157,7 +159,8 @@ fn splat(@builtin(global_invocation_id) id: vec3u) {
 fn resolve(@builtin(global_invocation_id) id: vec3u) {
   let d = dims();
   if (any(id >= d)) { return; }
-  let rest = 8.0 * pow(F.volumeMin.w / F.particle.w, 3.0) * SPLAT_SCALE;
+  let voxel = voxelSize();
+  let rest = 8.0 * voxel.x * voxel.y * voxel.z / pow(F.particle.w, 3.0) * SPLAT_SCALE;
   let taps = array<f32, 5>(1.0, 4.0, 6.0, 4.0, 1.0);
   var sum = 0.0;
   var momentum = vec3f(0.0);
@@ -464,7 +467,7 @@ fn shapeSurface(b: Body, visual: u32, q: vec3f) -> Surface {
 
 // ---------- water field ----------
 fn density(p: vec3f) -> f32 {
-  let uvw = (p - F.volumeMin.xyz) / (F.volumeMin.w * F.volumeDims.xyz);
+  let uvw = (p - F.volumeMin.xyz) / (voxelSize() * F.volumeDims.xyz);
   return textureSampleLevel(volume, clampSampler, uvw, 0.0).r;
 }
 fn wet(p: vec3f) -> bool { return density(p) > F.volumeDims.w; }
@@ -1130,7 +1133,7 @@ fn hash1(seed: u32) -> f32 {
   return f32((x >> 22u) ^ x) / 4294967295.0;
 }
 fn fluidVelocity(p: vec3f) -> vec3f {
-  let uvw = (p - F.volumeMin.xyz) / (F.volumeMin.w * F.volumeDims.xyz);
+  let uvw = (p - F.volumeMin.xyz) / (voxelSize() * F.volumeDims.xyz);
   return textureSampleLevel(volume, clampSampler, uvw, 0.0).gba;
 }
 // Same softened-quadratic-v1 profile, authored order and scope as apic3d.wgsl gravityAt, in metres here.
