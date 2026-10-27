@@ -42,7 +42,7 @@ export const MAX_JETS = 4;
 const JET_PATH_FLOATS = (8 + 4 * JET_PATH_POINTS) * 4;
 /** P18: fixed boxes drawn at once (the solver's limit, water.wgsl MAX_OBSTACLES). */
 export const MAX_OBSTACLES = 4;
-const FRAME_FLOATS = 64 + (37 + 5 * MAX_JETS + 1 + 3 * MAX_OBSTACLES) * 4 + 16 + 4 + 9 * 4;
+const FRAME_FLOATS = 64 + (39 + 5 * MAX_JETS + 1 + 3 * MAX_OBSTACLES) * 4 + 16 + 4 + 9 * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
@@ -98,7 +98,7 @@ export class WaterRenderer {
   private readonly rippleDrops: GPUBuffer;
   private readonly rippleBodies: GPUBuffer;
   private readonly rippleUniform: GPUBuffer;
-  private ripple: { grid: RippleGrid; key: string; fields: [GPUTexture, GPUTexture]; current: 0 | 1; kick: GPUBuffer } | null = null;
+  private ripple: { grid: RippleGrid; key: string; fields: [GPUTexture, GPUTexture]; current: 0 | 1; kick: GPUBuffer; slopes: GPUTexture } | null = null;
   private rippleSurface: { buffer: GPUBuffer; dims: readonly [number, number]; strideFloats: number } | null = null;
   private pendingDrops: RippleDrop[] = [];
   private rippleReset = false;
@@ -106,8 +106,12 @@ export class WaterRenderer {
   private causticMap: GPUTexture | null = null;
   /** R1 comparison switch: false draws the volume's normal alone (`?ripples=0`). */
   ripples = true;
+  /** Comparison switch: false draws foam, spray and drops over the water in front of them, as before (`?occlusion=0`). */
+  spriteOcclusion = true;
   /** R2 comparison switch: false lights the floor as under flat water (`?caustics=0`). */
   caustics = true;
+  /** Per object slot, the pattern of its material (bodies/visuals.ts BODY_PATTERN); slots beyond are plain. */
+  bodyPatterns: readonly number[] = [];
   /** R3: tiles of the tank floor. */
   floorStyle: FloorStyle = 'atelier';
   private oilColumns: GPUTexture | null = null;
@@ -177,7 +181,7 @@ export class WaterRenderer {
     droplets: GPURenderPipeline; diffuse: GPURenderPipeline; prefilter: GPURenderPipeline; downsample: GPURenderPipeline; upsample: GPURenderPipeline;
     finish: GPURenderPipeline; finishCapture: GPURenderPipeline; tap: GPURenderPipeline; taa: GPURenderPipeline;
     rippleDrops: GPUComputePipeline; rippleLevels: GPUComputePipeline; rippleSources: GPUComputePipeline; rippleStep: GPUComputePipeline; rippleStore: GPUComputePipeline;
-    caustics: GPURenderPipeline }, private readonly environment: Environment, private readonly tapMesh: TapMesh, private readonly table: Table,
+    rippleGradients: GPUComputePipeline; caustics: GPURenderPipeline }, private readonly environment: Environment, private readonly tapMesh: TapMesh, private readonly table: Table,
     private readonly shapes: BodyShapes) {
     this.frame = device.createBuffer({ label: 'water frame', size: FRAME_FLOATS * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.oilDraws = device.createBuffer({ label: 'water oil draw selection', size: 32, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST });
@@ -211,7 +215,7 @@ export class WaterRenderer {
     const errors = info.messages.filter(message => message.type === 'error');
     if (errors.length) throw new Error(errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
     const fullscreen = (target: GPUTextureFormat, entryPoint = 'compositeFs') => device.createRenderPipelineAsync({ label: `water composite ${target}`, layout: 'auto',
-      vertex: { module, entryPoint: 'fullscreenVs' }, fragment: { module, entryPoint, targets: [{ format: target }, { format: 'r32float' }] },
+      vertex: { module, entryPoint: 'fullscreenVs' }, fragment: { module, entryPoint, targets: [{ format: target }, { format: 'rg32float' }] },
       primitive: { topology: 'triangle-list' } });
     const blend: GPUBlendState = { color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' } };
     const sprites = (entryPoint: 'dropletVs' | 'diffuseVs', target: GPUTextureFormat) => device.createRenderPipelineAsync({ label: `water ${entryPoint} ${target}`, layout: 'auto',
@@ -238,13 +242,13 @@ export class WaterRenderer {
     const taaPipeline = device.createRenderPipelineAsync({ label: 'water taa', layout: 'auto', vertex: { module: taaModule, entryPoint: 'fullscreenVs' },
       fragment: { module: taaModule, entryPoint: 'taaFs', targets: [{ format: HDR_FORMAT }] }, primitive: { topology: 'triangle-list' } });
     const [splat, resolve, oil, emit, update, composite, compositeOil, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, taa,
-      rippleDrops, rippleLevels, rippleSources, rippleStep, rippleStore, caustics, environment, table, shapes, tapMesh] = await Promise.all([
+      rippleDrops, rippleLevels, rippleSources, rippleStep, rippleStore, rippleGradients, caustics, environment, table, shapes, tapMesh] = await Promise.all([
       compute('splat'), compute('resolve'), compute('buildOilColumns'), compute('emitDiffuse'), compute('updateDiffuse'), fullscreen(HDR_FORMAT), fullscreen(HDR_FORMAT, 'oilCompositeFs'), sprites('dropletVs', HDR_FORMAT), sprites('diffuseVs', HDR_FORMAT),
       post('prefilterFs', HDR_FORMAT), post('downsampleFs', HDR_FORMAT), post('upsampleFs', HDR_FORMAT, additive), post('finishFs', format), post('finishFs', 'rgba8unorm'), tapPipeline, taaPipeline,
-      compute('splatRippleDrops'), compute('rippleBodyLevels'), compute('rippleSources'), compute('rippleStep'), compute('rippleBodyStore'), causticPipeline,
+      compute('splatRippleDrops'), compute('rippleBodyLevels'), compute('rippleSources'), compute('rippleStep'), compute('rippleBodyStore'), compute('rippleGradients'), causticPipeline,
       loadEnvironment(device), loadTable(device), loadBodyShapes(device), loadTapMesh(device)]);
     return new WaterRenderer(device, { splat, resolve, oil, emit, update, composite, compositeOil, capture: composite, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, taa,
-      rippleDrops, rippleLevels, rippleSources, rippleStep, rippleStore, caustics },
+      rippleDrops, rippleLevels, rippleSources, rippleStep, rippleStore, rippleGradients, caustics },
       environment, tapMesh, table, shapes);
   }
 
@@ -258,7 +262,7 @@ export class WaterRenderer {
     this.volume = { dims, min, voxel: dx,
       accumulator: this.device.createBuffer({ label: 'water density and momentum accumulator', size: dims[0] * dims[1] * dims[2] * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }),
       texture: this.device.createTexture({ label: 'water density volume', dimension: '3d', size: dims, format: 'rgba16float',
-        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING }) };
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC }) }; // COPY_SRC: scripts/surface-check.mjs
     return this.volume;
   }
 
@@ -296,9 +300,9 @@ export class WaterRenderer {
       (this.dye ?? this.materials) ? [...(this.dye ?? this.materials)!.originMetres, (this.dye ?? this.materials)!.dxMetres] : [0, 0, 0, 1],
       this.dye ? [...this.dye.dims, 1] : [1, 1, 1, 0],
       this.materials ? [...this.materials.dims, 1] : [1, 1, 1, 0],
-      [Math.min(jets.length, MAX_JETS), Math.min(nozzles.length, MAX_JETS), 0, 0],
+      [Math.min(jets.length, MAX_JETS), Math.min(nozzles.length, MAX_JETS), this.spriteOcclusion ? 0 : 1, 0],
       ...Array.from({ length: MAX_JETS }, (_, i) => jets[i] ? [[...jets[i].nozzleMetres, jets[i].radiusMetres], [...jets[i].velocityMPerSecond, jets[i].intensity]] : [[0, 0, 0, 0], [0, 0, 0, 0]]).flat(),
-      ...Array.from({ length: MAX_JETS }, (_, i) => nozzles[i] ? [[...nozzles[i].baseMetres, NOZZLE_GEOMETRY.radiusMetres], [...nozzles[i].direction, NOZZLE_GEOMETRY.lengthMetres],
+      ...Array.from({ length: MAX_JETS }, (_, i) => nozzles[i] ? [[...nozzles[i].baseMetres, NOZZLE_GEOMETRY.radiusMetres], [...nozzles[i].direction, nozzles[i].lengthMetres ?? NOZZLE_GEOMETRY.lengthMetres],
         [...nozzles[i].wallNormal, 1]] : [[0, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]]).flat(),
       [NOZZLE_GEOMETRY.flangeRadiusMetres, NOZZLE_GEOMETRY.flangeMetres, 0, 0],
       this.waveMaker ? [this.waveMaker.positionMetres, this.waveMaker.thicknessMetres, 1, 0] : [0, 0, 0, 0],
@@ -310,6 +314,7 @@ export class WaterRenderer {
       ...Array.from({ length: MAX_OBSTACLES }, (_, i) => this.obstacles[i]
         ? [[...this.obstacles[i].centreMetres, 0], [...this.obstacles[i].halfExtentMetres, 0], [...this.obstacles[i].orientation]]
         : [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 1]]).flat(),
+      Array.from({ length: 4 }, (_, i) => this.bodyPatterns[i] ?? 0), Array.from({ length: 4 }, (_, i) => this.bodyPatterns[i + 4] ?? 0),
     ];
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
     const tapAt = 64 + 4 * rows.length, drawTap = this.tap !== null && this.tapMesh.loaded;
@@ -339,10 +344,10 @@ export class WaterRenderer {
   private ensureRipple(tank: Aabb): NonNullable<WaterRenderer['ripple']> {
     const grid = rippleGrid(tank), key = JSON.stringify(grid), current = this.ripple;
     if (current && current.key === key && !this.rippleReset) return current;
-    current?.fields.forEach(texture => texture.destroy()); current?.kick.destroy();
+    current?.fields.forEach(texture => texture.destroy()); current?.kick.destroy(); current?.slopes.destroy();
     const field = (label: string) => this.device.createTexture({ label, size: [...grid.dims], format: 'rgba16float',
       usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC }); // COPY_SRC: read back by tests
-    this.ripple = { grid, key, fields: [field('ripples A'), field('ripples B')], current: 0,
+    this.ripple = { grid, key, fields: [field('ripples A'), field('ripples B')], current: 0, slopes: field('ripple and level slopes'),
       kick: this.device.createBuffer({ label: 'ripple kicks', size: grid.dims[0] * grid.dims[1] * 4, usage: GPUBufferUsage.STORAGE }) };
     this.device.queue.writeBuffer(this.rippleBodies, 0, new Float32Array(64));
     this.rippleReset = false;
@@ -452,6 +457,7 @@ export class WaterRenderer {
         run(this.pipelines.rippleStep, [[27, stepIn], [28, stepOut], [33, { buffer: this.rippleUniform }]], ...groups);
       }
       run(this.pipelines.rippleStore, [[0, { buffer: this.frame }], [8, objects], [32, { buffer: this.rippleBodies }], [33, { buffer: this.rippleUniform }]], 1);
+      run(this.pipelines.rippleGradients, [[11, this.clampSampler], [27, rippleIn(ripple.current)], [33, { buffer: this.rippleUniform }], [37, ripple.slopes.createView()]], ...groups);
     }
     compute.end();
     // R2: the floor's caustics from this frame's surface and ripples (a flat surface leaves r = 1 under the water).
@@ -460,7 +466,7 @@ export class WaterRenderer {
     if (this.caustics && LOOK.caustic > 0) {
       causticPass.setPipeline(this.pipelines.caustics);
       causticPass.setBindGroup(0, group(this.pipelines.caustics, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [11, this.clampSampler],
-        [27, rippleIn(ripple.current)], [33, { buffer: this.rippleUniform }]]));
+        [27, rippleIn(ripple.current)], [33, { buffer: this.rippleUniform }], [38, ripple.slopes.createView()]]));
       const [columns, rows] = ripple.grid.dims.map(n => Math.ceil(n / CAUSTIC_STRIDE));
       causticPass.draw(6 * (columns - 1) * (rows - 1));
     }
@@ -486,7 +492,7 @@ export class WaterRenderer {
     for (let repeat = 0; repeat < this.compositeRepeat; repeat++) {
       const pass = encoder.beginRenderPass({ label: 'water composite',
         colorAttachments: [{ view: hdr, clearValue: [0, 0, 0, 1], loadOp: 'clear', storeOp: 'store' },
-          { view: depth.createView(), clearValue: [1e6, 0, 0, 0], loadOp: 'clear', storeOp: 'store' }] });
+          { view: depth.createView(), clearValue: [1e6, 1e6, 0, 0], loadOp: 'clear', storeOp: 'store' }] });
       // Keep the oil-free shader's call graph intact, including honey/salt scenes with no oil. The GPU selects
       // exactly one draw after scanning the current material columns; there is no CPU readback or two-tracer branch.
       const composite = (pipeline: GPURenderPipeline, oil: boolean) => {
@@ -496,7 +502,7 @@ export class WaterRenderer {
           [9, this.shapes.distance.createView()], [10, this.shapes.material.createView()], [11, this.clampSampler],
           [16, { buffer: bodies?.poses ?? this.emptyPoses }], [17, this.dye?.view ?? this.noDye.createView()],
           [20, tapTargets.colour.createView()], [21, tapTargets.depth.createView()], [22, this.materials?.view ?? this.noDye.createView()],
-          [25, { buffer: this.jetPaths }], [27, rippleIn(ripple.current)], [33, { buffer: this.rippleUniform }], [34, causticMap.createView()],
+          [25, { buffer: this.jetPaths }], [27, rippleIn(ripple.current)], [33, { buffer: this.rippleUniform }], [34, causticMap.createView()], [38, ripple.slopes.createView()],
           ...(oil ? [[24, this.oilColumns!.createView()]] as [number, GPUBindingResource][] : [])]));
         if (this.materials) pass.drawIndirect(this.oilDraws, oil ? 16 : 0); else pass.draw(3);
       };
@@ -615,7 +621,8 @@ export class WaterRenderer {
   private ensureDepth(width: number, height: number): GPUTexture {
     if (this.sceneDepth && this.sceneDepth.width === width && this.sceneDepth.height === height) return this.sceneDepth;
     this.sceneDepth?.destroy();
-    this.sceneDepth = this.device.createTexture({ label: 'water scene depth', size: [width, height], format: 'r32float',
+    // x: first opaque distance, y: first water distance (water.wgsl CompositeOut).
+    this.sceneDepth = this.device.createTexture({ label: 'water scene depth', size: [width, height], format: 'rg32float',
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
     return this.sceneDepth;
   }
@@ -627,7 +634,7 @@ export class WaterRenderer {
     this.taaState?.history.forEach(texture => texture.destroy()); this.taaState?.uniform.destroy(); this.taaState = null;
     this.frame.destroy(); this.jetPaths.destroy(); this.emptyBodies.destroy(); this.emptyPoses.destroy(); this.noDye.destroy(); this.pops.destroy(); this.popCount.destroy(); this.popStaging.destroy(); this.environment.texture.destroy(); this.table.albedo.destroy(); this.table.surface.destroy();
     this.shapes.distance.destroy(); this.shapes.material.destroy();
-    this.ripple?.fields.forEach(texture => texture.destroy()); this.ripple?.kick.destroy(); this.ripple = null; this.rippleSurface?.buffer.destroy(); this.rippleSurface = null;
+    this.ripple?.fields.forEach(texture => texture.destroy()); this.ripple?.kick.destroy(); this.ripple?.slopes.destroy(); this.ripple = null; this.rippleSurface?.buffer.destroy(); this.rippleSurface = null;
     this.rippleDrops.destroy(); this.rippleBodies.destroy(); this.rippleUniform.destroy(); this.causticMap?.destroy(); this.causticMap = null;
     this.oilDraws.destroy(); this.oilDrawDefaults.destroy(); this.oilColumns?.destroy(); this.diffuse.destroy(); this.diffuseCursor.destroy(); this.spriteIndices.destroy(); this.sceneDepth?.destroy();
   }

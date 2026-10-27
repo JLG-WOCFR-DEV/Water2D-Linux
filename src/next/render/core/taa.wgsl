@@ -17,7 +17,10 @@ struct Taa {
 @group(0) @binding(1) var current: texture_2d<f32>;
 @group(0) @binding(2) var linearClamp: sampler;
 @group(0) @binding(3) var history: texture_2d<f32>;
-@group(0) @binding(4) var sceneDepth: texture_2d<f32>; // distance from the eye to the first opaque hit, 1e6 for none
+// Distance from the eye to the first opaque hit (x) and to the first water (y), 1e6 for none (water.wgsl CompositeOut).
+@group(0) @binding(4) var sceneDepth: texture_2d<f32>;
+// The point a pixel shows: the water when it comes first, so that its surface and the foam on it reproject with it.
+fn shownDepth(pixel: vec2i) -> f32 { let d = textureLoad(sceneDepth, pixel, 0).xy; return min(d.x, d.y); }
 
 struct VsOut { @builtin(position) position: vec4f, @location(0) uv: vec2f }
 @vertex
@@ -37,7 +40,7 @@ fn currentAtPixel(pixel: vec2i) -> Current {
     let c = textureLoad(current, clamp(pixel + vec2i(dx, dy), vec2i(0), vec2i(T.texel.zw) - 1), 0).rgb;
     lo = min(lo, c); hi = max(hi, c);
   } }
-  return Current(colour, lo, hi, textureLoad(sceneDepth, pixel, 0).x, 1.0);
+  return Current(colour, lo, hi, shownDepth(pixel), 1.0);
 }
 
 // Smaller scene: scene pixel i was traced at i + 0.5 + (jx, -jy) in unjittered scene pixels (y down), see writeFrame.
@@ -61,7 +64,7 @@ fn currentUpsampled(uv: vec2f) -> Current {
   // (Salvi, "An excursion in temporal supersampling", GDC 2016) inside the range, γ = 1.
   let mean = m1 / 9.0;
   let sigma = sqrt(max(m2 / 9.0 - mean * mean, vec3f(0.0)));
-  return Current(sum / max(total, 1e-6), max(lo, mean - sigma), min(hi, mean + sigma), textureLoad(sceneDepth, nearest, 0).x, confidence);
+  return Current(sum / max(total, 1e-6), max(lo, mean - sigma), min(hi, mean + sigma), shownDepth(nearest), confidence);
 }
 
 @fragment

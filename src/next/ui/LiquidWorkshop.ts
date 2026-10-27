@@ -2,7 +2,7 @@ import { h } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ExperienceTool } from '../content/schema';
 import type { ToolPointerEvent } from '../contracts/tools';
-import { DEFAULT_LIGHT, LIQUID_LIMITS, type LiquidCapability, type LiquidStatus, type LiquidTool, type PlaybackRate, type ShakeSpec } from '../liquid/api';
+import { DEFAULT_LIGHT, LIQUID_LIMITS, type LightSpec, type LiquidCapability, type LiquidStatus, type LiquidTool, type PlaybackRate, type ShakeSpec } from '../liquid/api';
 import { LiquidRuntime } from '../liquid/runtime';
 import type { I18n } from '../params/types';
 import type { SceneDoc4 } from '../scene-v2/types';
@@ -22,6 +22,7 @@ import { pinchStep } from './workshopGestures';
 import { liftMakesSense, pistonOnly, sloshFrequencyHz, waveFrequencyHz, type WorkshopPreset } from './forces';
 import { ForcesMenu, useForces } from './ForcesMenu';
 import { ShareMenu } from './ShareMenu';
+import { LIGHT_PRESETS, LightMenu, lightLabel, presetOf } from './LightMenu';
 import { ChallengeCard } from './ChallengeCard';
 import { challengesFor } from '../play/challenges';
 import { saveTierPreference } from '../liquid/api';
@@ -127,18 +128,9 @@ export function layeredScene(scene: SceneDoc4, heavyOnTop: boolean): SceneDoc4 {
   const { interfacePerturbation: _dropped, ...upperBase } = upper;
   return { ...scene, initialFluidRegions: [place({ ...lower, interfacePerturbation: undefined } as typeof light, bottom, false), place(upperBase as typeof light, bottom + thick(lower), heavyOnTop)] };
 }
-/**
- * P6 light presets (azimuth clockwise from the far wall, elevation, colour temperature): the studio window alone, or a
- * sun of the morning, noon and evening. Temperatures: CIE daylight 5 600 K at noon, warmer low sun (sourced in journal/P6).
- */
-export const LIGHT_PRESETS = [
-  { id: 'room', sun: { ...DEFAULT_LIGHT.sun, intensity: 0 } },
-  { id: 'morning', sun: { azimuthDeg: 110, elevationDeg: 22, colorTemperatureK: 4300, intensity: 1 } },
-  { id: 'noon', sun: { azimuthDeg: 35, elevationDeg: 55, colorTemperatureK: 5600, intensity: 1 } },
-  { id: 'evening', sun: { azimuthDeg: 250, elevationDeg: 14, colorTemperatureK: 3200, intensity: 1 } },
-] as const;
-export type LightPresetId = typeof LIGHT_PRESETS[number]['id'];
 type PointerTool = LiquidTool;
+const sameSun = (a: LightSpec['sun'], b: LightSpec['sun']) => a.azimuthDeg === b.azimuthDeg && a.elevationDeg === b.elevationDeg
+  && a.colorTemperatureK === b.colorTemperatureK && a.intensity === b.intensity;
 const HINT_STORAGE_KEY = 'water2d.gestureHintSeen';
 /** U3 drag and drop: a tray object released over the tank falls from the rim above the picked point, kept off the walls. */
 export function dropPointAt(tank: { readonly min: readonly number[]; readonly max: readonly number[] }, size: number, picked: readonly number[]): [number, number, number] {
@@ -181,7 +173,8 @@ export function visibleTools(capabilities: readonly LiquidCapability[], tools: r
   if (tools.includes('forces') && capabilities.includes('gravity-vector')) visible.push('forces'); // P10: gravity, waves and jet
   if (tools.includes('shake') && capabilities.includes('shake')) visible.push('shake');
   if (tools.includes('spin') && capabilities.includes('rotation')) visible.push('spin');
-  if (tools.includes('light') && capabilities.includes('caustics')) visible.push('light');
+  // The light is set live in every experience (it changes no simulated state); the 'light' tool marks the ones about it.
+  if (capabilities.includes('caustics')) visible.push('light');
   if (tools.includes('dive') && capabilities.includes('underwater')) visible.push('dive');
   if (tools.includes('matter') && capabilities.includes('dye')) visible.push('matter');
   if (tools.includes('layers') && capabilities.includes('salinity')) visible.push('layers');
@@ -293,7 +286,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   const [gravity, setGravity] = useState<GravityPresetId>(() => presetFor(scene.gravityMPerSecond2));
   const [shake, setShake] = useState<ShakePresetId>(() => shakePresetOf(scene.tankMotion?.shake));
   const [spin, setSpin] = useState<SpinPresetId>(() => spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond));
-  const [light, setLight] = useState<LightPresetId>('room');
+  const [sun, setSun] = useState<LightSpec['sun']>(() => ({ ...DEFAULT_LIGHT.sun }));
   const [underwater, setUnderwater] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingSelection | null>(null);
@@ -338,7 +331,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     applyView(instance.camera, EXPERIENCE_VIEWS[authoredScene.id]);
     runtimeRef.current = instance;
     setRuntime(instance); setStatus(instance.status());
-    setGravity(presetFor(scene.gravityMPerSecond2)); setShake(shakePresetOf(scene.tankMotion?.shake)); setSpin(spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond)); setLight('room'); setUnderwater(false);
+    setGravity(presetFor(scene.gravityMPerSecond2)); setShake(shakePresetOf(scene.tankMotion?.shake)); setSpin(spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond)); setSun({ ...DEFAULT_LIGHT.sun }); setUnderwater(false);
     setSelectedId(null); setPending(null); setSelectionAnnouncement('');
     const detach = instance.subscribe(next => { if (mounted) setStatus(next); });
     const resize = () => {
@@ -431,9 +424,9 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     const tank = scene.tank.bounds, depth = (scene.initialFluidRegions?.[0]?.bounds.max[1] ?? tank.min[1] + 0.1) - tank.min[1];
     if (runtimeRef.current?.setShake(shakeSpecFor(id, tank.max[0] - tank.min[0], depth)).ok) { setShake(id); if (id === 'vertical') seedFaraday(); }
   };
-  const chooseLight = (id: LightPresetId) => {
-    const preset = LIGHT_PRESETS.find(candidate => candidate.id === id)!;
-    if (runtimeRef.current?.setLight({ sun: preset.sun, spot: null }).ok) setLight(id);
+  const applySun = (next: LightSpec['sun']) => {
+    if (!runtimeRef.current?.setLight({ sun: next, spot: null }).ok) return false;
+    setSun(next); return true;
   };
   const togglePour = () => {
     const instance = runtimeRef.current;
@@ -484,7 +477,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   const shareSettings = (): SharedSettings => {
     const instance = runtimeRef.current, f = forces.state;
     return {
-      light: visible.includes('light') && light !== 'room' ? light : null,
+      light: visible.includes('light') && sameSun(sun, DEFAULT_LIGHT.sun) ? null : presetOf(sun),
+      sun: visible.includes('light') && !sameSun(sun, DEFAULT_LIGHT.sun) && !presetOf(sun) ? sun : null,
       forces: visible.includes('forces') ? { gravity: f.gravity, waves: f.waves, jets: f.jets.map(jet => ({ nozzle: jet.nozzle, rate: jet.rate })), attractor: f.attractor } : null,
       objects: (instance?.bodyPlacements() ?? []).map(body => ({ id: trayObjectOf(body.kind, body.densityKgPerM3), position: body.centerMetres })),
     };
@@ -501,7 +495,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     const shared = decodeShare(code);
     if (!shared) { notify(text(liquidWorkshopCopy.linkInvalid)); return; }
     const preset = LIGHT_PRESETS.find(item => item.id === shared.light);
-    if (preset && visible.includes('light')) chooseLight(preset.id);
+    if (visible.includes('light') && (preset || shared.sun)) applySun(shared.sun ?? { ...preset!.sun });
     if (shared.forces && visible.includes('forces')) forces.applyShared(shared.forces);
     for (const object of shared.objects) { const tray = TRAY_OBJECTS.find(item => item.id === object.id); if (tray) addObject(tray, [...object.position] as [number, number, number], false); }
     notify(text(liquidWorkshopCopy.linkApplied));
@@ -686,9 +680,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   const overflowedMl = status?.overflowedLitres && (status.capabilities ?? []).includes('overflow') && scene.world.tankTopBoundary === 'open' && tools.includes('ball')
     ? Math.round(Object.values(status.overflowedLitres).reduce((sum, litres) => sum + litres, 0) * 1000) : null;
   const inkCopy = { cyan: liquidWorkshopCopy.inkCyan, magenta: liquidWorkshopCopy.inkMagenta, yellow: liquidWorkshopCopy.inkYellow } as const;
-  const lightCopy = { room: liquidWorkshopCopy.lightRoom, morning: liquidWorkshopCopy.lightMorning, noon: liquidWorkshopCopy.lightNoon, evening: liquidWorkshopCopy.lightEvening } as const;
   const summary = [visible.includes('forces') || tides ? '' : `${text(liquidWorkshopCopy.summaryGravity)} : ${text(gravityCopy)}.`,
-    visible.includes('light') ? `${text(liquidWorkshopCopy.summaryLight)} : ${text(lightCopy[light])}.` : '',
+    visible.includes('light') ? `${text(liquidWorkshopCopy.summaryLight)} : ${lightLabel(sun)}.` : '',
     visible.includes('dive') && underwater ? `${text(liquidWorkshopCopy.summaryUnderwater)}.` : '',
     visible.includes('matter') ? `${text(liquidWorkshopCopy.summaryInk)} : ${text(inkCopy[pigment])}.` : '',
     visible.includes('pour') ? `${text(nozzle ? liquidWorkshopCopy.summaryJet : liquidWorkshopCopy.summaryPour)} : ${text(pourCopy[pourMaterial])}${pourId ? ' (' + text(nozzle ? liquidWorkshopCopy.jetStart : liquidWorkshopCopy.pourStart).toLowerCase() + ')' : ''}${pourEmpty ? ', ' + text(liquidWorkshopCopy.pourEmpty) : ''}.` : '',
@@ -781,7 +774,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
           spinInBar: visible.includes('spin'), shakeInBar: visible.includes('shake') }),
         visible.includes('shake') && radioMenu('liquid-shake-menu', liquidWorkshopCopy.shake, 'shake', ['off', 'vertical', 'horizontal'] as const, shake, shakeCopy, chooseShake),
         visible.includes('spin') && radioMenu('liquid-spin-menu', liquidWorkshopCopy.spin, 'spin', SPIN_PRESETS.filter(preset => preset.id !== 'faster' || FASTER_SPIN_SCENES.has(scene.id)).map(preset => preset.id), spin, spinCopy, chooseSpin),
-        visible.includes('light') && radioMenu('liquid-light-menu', liquidWorkshopCopy.light, 'light', LIGHT_PRESETS.map(preset => preset.id), light, lightCopy, chooseLight),
+        visible.includes('light') && h(LightMenu, { sun, disabled: !ready, apply: applySun }),
         overflowedMl !== null && h('span', { class: 'liquid-readout', role: 'status', 'aria-live': 'polite' }, `${text(liquidWorkshopCopy.overflowed)} ${overflowedMl} mL`),
         visible.includes('pour') && h('button', { type: 'button', 'aria-pressed': pourId !== null, title: text(nozzle ? liquidWorkshopCopy.jetHint : liquidWorkshopCopy.pourHint), disabled: !ready || (pourId === null && pourEmpty), onClick: togglePour },
           h(Icon, { name: 'pour' }), h('span', { class: 'ui-tool-label' }, text(pourId ? (nozzle ? liquidWorkshopCopy.jetStop : liquidWorkshopCopy.pourStop) : (nozzle ? liquidWorkshopCopy.jetStart : liquidWorkshopCopy.pourStart)))),

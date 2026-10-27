@@ -175,7 +175,11 @@ export type JetRate = typeof JET_RATES[number]['id'];
 export const JET_SPEED_M_PER_S = 1.5;
 /** Drawn nozzle: a chrome tube on a flange; it leaves the wall at least this steeply (cosine to the wall normal). */
 export const NOZZLE = { ...NOZZLE_GEOMETRY, marginMetres: 0.045, minInward: 0.3 } as const;
-export interface Nozzle { readonly baseMetres: Vec3; readonly wallNormal: Vec3; readonly direction: Vec3 }
+export interface Nozzle {
+  readonly baseMetres: Vec3; readonly wallNormal: Vec3; readonly direction: Vec3;
+  /** Tube length to the tip, where the jet leaves; NOZZLE.lengthMetres when omitted (a scene's jet may sit nearer the wall). */
+  readonly lengthMetres?: number;
+}
 
 /** Far inner wall a ray sees through the tank (tank frame); a floor hit moves to the nearest side wall, the open top misses. */
 export function wallHit(tank: Aabb, origin: Vec3, direction: Vec3): { point: Vec3; normal: Vec3 } | null {
@@ -238,7 +242,7 @@ export function turnNozzle(nozzle: Nozzle, yawDeg: number, pitchDeg: number): No
   const turned: Vec3 = [Math.cos(heading) * Math.cos(elevation), Math.sin(elevation), Math.sin(heading) * Math.cos(elevation)];
   return aimNozzle(nozzle, nozzle.baseMetres.map((b, a) => b + turned[a]) as unknown as Vec3);
 }
-export const nozzleTip = (nozzle: Nozzle): Vec3 => nozzle.baseMetres.map((b, a) => b + nozzle.direction[a] * NOZZLE.lengthMetres) as unknown as Vec3;
+export const nozzleTip = (nozzle: Nozzle): Vec3 => nozzle.baseMetres.map((b, a) => b + nozzle.direction[a] * (nozzle.lengthMetres ?? NOZZLE.lengthMetres)) as unknown as Vec3;
 /** The pour of a nozzle: from its tip, along its direction, at the step's rate. */
 export function jetPour(nozzle: Nozzle, rate: JetRate, materialId: string): PourRequest {
   return { materialId, positionMetres: nozzleTip(nozzle), rateLitresPerSecond: JET_RATES.find(item => item.id === rate)!.litresPerSecond,
@@ -326,7 +330,10 @@ export function sceneForces(scene: SceneDoc4): SceneForces {
     waveMaker: scene.waveMaker ?? null,
   };
 }
-/** A solver jet as a nozzle on its nearest side wall (the scene places it a little inside the glass). */
+/**
+ * A solver jet as a nozzle on its nearest side wall (the scene places it a little inside the glass), its tube ending
+ * where the jet leaves: drawn at full length, the water would come out from under the tube, behind its tip.
+ */
 export function nozzleOfJet(tank: Aabb, jet: JetDescriptor): Nozzle {
   const p = jet.positionMetres, walls: { axis: 0 | 2; side: 'min' | 'max'; distance: number }[] = [
     { axis: 0, side: 'min', distance: p[0] - tank.min[0] }, { axis: 0, side: 'max', distance: tank.max[0] - p[0] },
@@ -335,7 +342,9 @@ export function nozzleOfJet(tank: Aabb, jet: JetDescriptor): Nozzle {
   const base = [...p] as number[], normal = [0, 0, 0];
   base[wall.axis] = wall.side === 'min' ? tank.min[wall.axis] : tank.max[wall.axis];
   normal[wall.axis] = wall.side === 'min' ? 1 : -1;
-  return { baseMetres: base as unknown as Vec3, wallNormal: normal as unknown as Vec3, direction: normalise(jet.direction) };
+  const direction = normalise(jet.direction), reach = Math.abs(p[wall.axis] - base[wall.axis]) / Math.max(dot(direction, normal as unknown as Vec3), NOZZLE.minInward);
+  return { baseMetres: base as unknown as Vec3, wallNormal: normal as unknown as Vec3, direction,
+    lengthMetres: Math.min(NOZZLE.lengthMetres, Math.max(NOZZLE.flangeMetres + 0.004, reach)) };
 }
 /** The flow step nearest a solver jet's flow, Q = π r² |v|. */
 export function rateOfJet(jet: JetDescriptor): JetRate {

@@ -21,7 +21,7 @@ import { chooseTier, isLiquidTier, raiseToMinimum, readTierPreference, type Liqu
 import { PaceGovernor } from './pace';
 import { LiquidGpuError, requestLiquidAdapter, requestLiquidDevice, type LiquidFaultCode } from './gpu';
 import { DEVELOPMENT_THROTTLES, GpuFrameThrottle } from './developmentThrottle';
-import { loadBakedBodies, visualForMaterial } from '../render/core/bodies/visuals';
+import { loadBakedBodies, patternForMaterial, visualForMaterial } from '../render/core/bodies/visuals';
 /** Drawn shape id (render/core/bodies/visuals.ts) to the interface's object kind. */
 const BODY_KINDS: readonly BodyKind[] = ['ball', 'duck', 'cube', 'pebble'];
 import { gestureFor, type Gesture } from '../ui/workshopGestures';
@@ -86,6 +86,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private pendingSteps = 0;
   private drag: { tool: LiquidTool; x: number; y: number; point: V3 | null; grabbed?: { slot: number; depth: number } } | null = null;
   private bodyStates: BodyState[] = [];
+  /** Pattern of each object slot's material, for the renderer (wood grain, granite). */
+  private slotPatterns: number[] = [];
   private polling = false;
   private lastPoll = 0;
   private size = { width: 1, height: 1 };
@@ -197,6 +199,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.setProgress({ stage: 'scene', fraction: 0.5 });
       this.sim = created.value;
       this.renderer = renderer;
+      // The scene's balls take slots 0, 1… in order (ApicSim3d.create); each is painted with its material's pattern.
+      this.slotPatterns = this.options.scene.bodies.filter(body => body.shape.kind === 'sphere').map(body => patternForMaterial(body.pbrMaterialId));
       // P18: the scene's fixed boxes (the beach) are drawn from its colliders; they never move.
       renderer.obstacles = this.options.scene.colliders.flatMap(collider => collider.shape.kind === 'box' ? [{
         centreMetres: [...collider.transform.position] as unknown as V3,
@@ -210,6 +214,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (new URLSearchParams(location.search).get('drawBodies') === '0') renderer.drawBodies = false; // F2 comparison switch
       if (new URLSearchParams(location.search).get('ripples') === '0') renderer.ripples = false; // R1 comparison switch
       if (new URLSearchParams(location.search).get('caustics') === '0') renderer.caustics = false; // R2 comparison switch
+      if (new URLSearchParams(location.search).get('occlusion') === '0') renderer.spriteOcclusion = false; // comparison switch
       if (import.meta.env.DEV) (globalThis as Record<string, unknown>).__water2dDev = { renderer, runtime: this }; // development: scripts/ripple-check.mjs
       // F2 measurement switch, development only: the composite pass repeated so that its cost can be read in the frame time.
       if (import.meta.env.DEV) renderer.compositeRepeat = Math.min(16, Math.max(1, Math.round(Number(new URLSearchParams(location.search).get('compositeRepeat')) || 1)));
@@ -269,6 +274,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.jets = this.litJets(); // P8: light guided in the Colladon jet; P10: in every nozzle's jet
     renderer.waveMaker = sim.waveMaker(); // P10: the piston plate follows the solver's prescribed motion
     renderer.renderScale = this.renderScale; // F1: presentation only, the quanta above are unchanged
+    renderer.bodyPatterns = this.slotPatterns;
     const frameView = context.getCurrentTexture().createView();
     renderer.render(encoder, frameView, width, height, sim.particleView(),
       { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 }, this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(),
@@ -777,6 +783,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const added = this.sim.addBody({ centerMetres: center, radiusMetres: request.sizeMetres, densityKgPerM3: request.densityKgPerM3,
       colourLinear: request.colourLinear ?? [0.62, 0.42, 0.2], visual: visualForMaterial(request.materialId) });
     if (!added.ok) return added;
+    this.slotPatterns[added.value] = patternForMaterial(request.materialId);
     void this.pollBodies(performance.now());
     return success(bodyId(added.value));
   }

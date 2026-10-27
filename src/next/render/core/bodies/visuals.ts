@@ -14,6 +14,18 @@ const BY_MATERIAL: Readonly<Record<string, BodyVisual>> = {
   granite: BODY_VISUAL.pebble,
 };
 
+/**
+ * Pattern painted on an object of a catalogue material (water.wgsl shapeSurface): woods by their grain, cork by its
+ * cells, granite by its three minerals; anything else, and no material, is plain.
+ */
+export const BODY_PATTERN = { plain: 0, pine: 1, oak: 2, balsa: 3, cork: 4, granite: 5 } as const;
+const PATTERN_BY_MATERIAL: Readonly<Record<string, number>> = {
+  pin: BODY_PATTERN.pine, chene: BODY_PATTERN.oak, balsa: BODY_PATTERN.balsa, liege: BODY_PATTERN.cork, granite: BODY_PATTERN.granite,
+};
+export function patternForMaterial(materialId: string | null | undefined): number {
+  return materialId && Object.hasOwn(PATTERN_BY_MATERIAL, materialId) ? PATTERN_BY_MATERIAL[materialId] : BODY_PATTERN.plain;
+}
+
 /** Shape for a scene or catalogue material id; anything else, and no material, stays a sphere. */
 export function visualForMaterial(materialId: string | null | undefined): BodyVisual {
   return materialId && Object.hasOwn(BY_MATERIAL, materialId) ? BY_MATERIAL[materialId] : BODY_VISUAL.sphere;

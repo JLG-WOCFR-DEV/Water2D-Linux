@@ -11,4 +11,6 @@ export interface NozzleView {
   readonly direction: readonly [number, number, number];
   /** Inward unit normal of its wall. */
   readonly wallNormal: readonly [number, number, number];
+  /** Tube length from the wall to its tip, where the jet leaves (NOZZLE_GEOMETRY.lengthMetres when omitted). */
+  readonly lengthMetres?: number;
 }

@@ -68,6 +68,8 @@ describe('liquid workshop pure model', () => {
     expect(visibleTools(['bodies', 'waves', 'gravity-vector'], ['stir', 'grab', 'ball', 'waves', 'gravity']))
       .toEqual(['stir', 'grab', 'orbit', 'ball', 'waves', 'gravity', 'pause', 'rate']);
     expect(visibleTools(['waves', 'gravity-vector'], ['stir', 'grab', 'ball', 'waves'])).toEqual(['stir', 'orbit', 'waves', 'pause', 'rate']);
+    // The light is in every experience where the runtime draws a sun, whether or not the experience is about it.
+    expect(visibleTools(['waves', 'caustics'], ['stir', 'waves'])).toEqual(['stir', 'orbit', 'waves', 'light', 'pause', 'rate']);
     expect(visibleTools(['waves'], ['gravity'])).toEqual(['orbit', 'pause', 'rate']);
     expect(visibleTools(['gravity-vector'], ['gravity', 'grab'])).toEqual(['orbit', 'gravity', 'pause', 'rate']);
   });

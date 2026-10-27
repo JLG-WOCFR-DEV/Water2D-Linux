@@ -47,7 +47,12 @@ describe('P11 forces a scene sets itself', () => {
   it('maps a jet to its nearest wall and flow step, and ignores a tap pouring straight down', () => {
     const tank = { min: [-0.1, 0, -0.1], max: [0.1, 0.2, 0.1] } as const;
     const jet: JetDescriptor = { id: 'a', active: true, positionMetres: [0.095, 0.1, 0], direction: [-1, 0, 0], velocityMPerSecond: [-1, 0, 0], radiusMetres: Math.sqrt(0.0001 / Math.PI) };
-    expect(nozzleOfJet(tank, jet)).toEqual({ baseMetres: [0.1, 0.1, 0], wallNormal: [-1, 0, 0], direction: [-1, 0, 0] });
+    // The jet leaves 5 mm from the glass: the tube is cut short there (its shortest, flange and 4 mm), not drawn 35 mm long.
+    const nozzle = nozzleOfJet(tank, jet);
+    expect(nozzle).toMatchObject({ baseMetres: [0.1, 0.1, 0], wallNormal: [-1, 0, 0], direction: [-1, 0, 0] });
+    expect(nozzle.lengthMetres).toBeCloseTo(0.008, 12);
+    expect(nozzleOfJet(tank, { ...jet, positionMetres: [0.08, 0.1, 0] }).lengthMetres).toBeCloseTo(0.02, 12);
+    expect(nozzleOfJet(tank, { ...jet, positionMetres: [0.0, 0.1, 0] }).lengthMetres).toBe(0.035);
     expect(rateOfJet(jet)).toBe('strong');
     const tap: JetDescriptor = { ...jet, id: 'tap', direction: [0, -1, 0], velocityMPerSecond: [0, -0.44, 0] };
     expect(initialForces({ ...productBaseScene() }, [tap], tank).jets).toEqual([]);

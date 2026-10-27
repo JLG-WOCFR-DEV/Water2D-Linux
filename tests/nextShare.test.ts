@@ -23,6 +23,13 @@ describe('P14 share links', () => {
     expect(back.forces?.attractor).toEqual([0.05, 0.2, 0]);
     expect(back.objects).toEqual([{ id: 'duck', position: [0.1, 0.25, 0] }, { id: 'stone', position: [-0.12, 0.3, 0.05] }]);
   });
+  it('carries a sun set by hand, and drops one outside the light limits', () => {
+    const sun = { azimuthDeg: 200, elevationDeg: 30, colorTemperatureK: 3800, intensity: 1.35 };
+    expect(decodeShare(encodeShare({ light: null, sun, forces: null, objects: [] }))).toEqual({ light: null, sun, forces: null, objects: [] });
+    const code = (s: unknown) => btoa(JSON.stringify({ v: 1, s })).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+    expect(decodeShare(code([-90, 30, 3800, 1]))!.sun).toEqual({ azimuthDeg: 270, elevationDeg: 30, colorTemperatureK: 3800, intensity: 1 });
+    for (const bad of [[0, 2, 5600, 1], [0, 30, 900, 1], [0, 30, 5600, 9], [0, 30, 5600], 'noon']) expect(decodeShare(code(bad))!.sun).toBeUndefined();
+  });
   it('leaves out what is at its default', () => {
     const empty = decodeShare(encodeShare({ light: null, forces: { gravity: null, waves: null, jets: [], attractor: null }, objects: [] }))!;
     expect(empty).toEqual({ light: null, forces: null, objects: [] });

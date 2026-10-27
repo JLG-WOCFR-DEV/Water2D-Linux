@@ -1,5 +1,5 @@
 import type { Vec3 } from '../contracts/common';
-import type { BodyKind } from '../liquid/api';
+import { checkLight, type BodyKind, type LightSpec } from '../liquid/api';
 import {
   GRAVITY_STRENGTHS, JET_RATES, MAX_NOZZLES, SCENE_RHYTHMS, WAVE_HEIGHTS, WAVE_RHYTHMS,
   type GravityForce, type JetRate, type Nozzle, type WaveMachine,
@@ -30,6 +30,8 @@ export interface SharedObject { readonly id: TrayObject['id']; readonly position
 export interface SharedSettings {
   /** A light preset id of the workshop (checked against its list by the caller). */
   readonly light: string | null;
+  /** A sun set by hand with the light sliders, when it matches no preset. */
+  readonly sun?: LightSpec['sun'] | null;
   readonly forces: SharedForces | null;
   readonly objects: readonly SharedObject[];
 }
@@ -54,6 +56,7 @@ function fromBase64Url(code: string): string | null {
 export function encodeShare(settings: SharedSettings): string {
   const f = settings.forces, compact: Record<string, unknown> = { v: SHARE_VERSION };
   if (settings.light) compact.l = settings.light;
+  if (settings.sun) compact.s = [Math.round(settings.sun.azimuthDeg), Math.round(settings.sun.elevationDeg), Math.round(settings.sun.colorTemperatureK), Math.round(settings.sun.intensity * 100) / 100];
   if (f && (f.gravity || f.waves || f.jets.length || f.attractor)) {
     compact.f = {
       ...(f.gravity ? { g: [f.gravity.strength, Math.round(f.gravity.angleDeg)] } : {}),
@@ -77,8 +80,11 @@ export function decodeShare(code: string): SharedSettings | null {
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { return null; }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || (raw as { v?: unknown }).v !== SHARE_VERSION) return null;
-  const r = raw as { l?: unknown; f?: unknown; o?: unknown };
+  const r = raw as { l?: unknown; s?: unknown; f?: unknown; o?: unknown };
   const light = typeof r.l === 'string' && /^[a-z]{1,24}$/.test(r.l) ? r.l : null;
+  const s = Array.isArray(r.s) && r.s.length === 4 && r.s.every(v => typeof v === 'number' && Number.isFinite(v)) ? r.s as number[] : null;
+  const candidate = s ? { azimuthDeg: ((s[0] % 360) + 360) % 360, elevationDeg: s[1], colorTemperatureK: s[2], intensity: s[3] } : null;
+  const sun = candidate && checkLight({ sun: candidate, spot: null }).ok ? candidate : null;
   let forces: SharedForces | null = null;
   if (r.f && typeof r.f === 'object' && !Array.isArray(r.f)) {
     const f = r.f as { g?: unknown; w?: unknown; j?: unknown; a?: unknown };
@@ -99,7 +105,7 @@ export function decodeShare(code: string): SharedSettings | null {
     const id = Array.isArray(item) ? member(TRAY_OBJECTS.map(object => object.id), item[0]) : null;
     if (id && isVec3(item[1])) objects.push({ id, position: item[1] });
   }
-  return { light, forces, objects };
+  return { light, ...(sun ? { sun } : {}), forces, objects };
 }
 
 /** The tray object a solver body came from: same drawn kind, nearest density (the granite stone and the pine ball are both balls). */

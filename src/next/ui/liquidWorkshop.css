@@ -3,6 +3,8 @@
 .liquid-workshop-canvas[data-gesture=grab], .liquid-workshop-canvas[data-gesture=orbit] { cursor: grabbing; }
 /* Phase 3: one short bar — Add, Waves, Gravity | time | Restart — labelled on desktop, icons only on phones. */
 .liquid-workshop-dock { display: grid; justify-items: center; width: max-content; max-width: calc(100vw - 24px); }
+/* An open menu of the bar comes over the hint and the cards (the bar's transform makes it its own stacking context). */
+.liquid-workshop-dock:has(.liquid-menu[open]) { z-index: 4; }
 .liquid-workshop-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; padding: 4px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-panel); background: var(--ui-surface); box-shadow: var(--ui-shadow); }
 .liquid-workshop-toolbar > button, .liquid-menu-trigger { display: inline-flex; gap: 6px; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 4px 10px; color: var(--ui-text); border: 0; border-radius: var(--ui-radius-control); background: transparent; cursor: pointer; }
 .liquid-workshop-toolbar button { flex-direction: row; min-height: 44px; color: var(--ui-text); }
@@ -15,6 +17,15 @@
 .liquid-menu[open] > .liquid-menu-trigger { color: var(--ui-accent); background: var(--ui-wash); }
 .liquid-menu-options { position: absolute; z-index: 3; bottom: calc(100% + 10px); left: 0; display: grid; min-width: 200px; padding: 6px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-panel); background: var(--ui-surface); box-shadow: var(--ui-shadow); }
 .liquid-menu-options button { display: grid; grid-template-columns: 24px 1fr; gap: 8px; min-height: 44px; align-items: center; padding: 8px 10px; text-align: left; color: var(--ui-text); border: 0; border-radius: var(--ui-radius-control); background: transparent; }
+/* Light: presets in two rows, then live sliders (value read on the right of each label). */
+.liquid-light-panel { width: 300px; gap: 6px; padding: 10px; }
+.liquid-light-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.liquid-light-presets button { display: block; min-height: 40px; padding: 6px 8px; text-align: center; font-size: 13px; border: 1px solid var(--ui-line); }
+.liquid-light-presets button[aria-checked=true] { color: var(--ui-on-accent); background: var(--ui-accent); border-color: var(--ui-accent); }
+.liquid-light-slider { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; padding: 2px 4px; font-size: 13px; }
+.liquid-light-slider output { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.liquid-light-slider input[type=range] { grid-column: 1 / -1; width: 100%; min-height: 36px; margin: 0; accent-color: var(--ui-accent); }
+@media (max-width: 520px) { .liquid-menu-options.liquid-light-panel { position: fixed; top: auto; bottom: 164px; left: 8px; right: 8px; width: auto; } }
 .liquid-tray-swatch { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
 .liquid-tray-ball { background: #d9b97f; }
 .liquid-tray-duck { background: #f4c542; border-radius: 50% 50% 45% 45%; }

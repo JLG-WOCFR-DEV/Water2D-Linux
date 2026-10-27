@@ -69,6 +69,18 @@ async function run(browser, ripples) {
   }
   // Only the canvas in the captures (as liquid-smoke), so that hints and cards do not cover the water.
   await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas.liquid-workshop-canvas { visibility: visible !important; }' });
+  if (args.toggle) {
+    // `--toggle=spriteOcclusion` (any boolean renderer switch): the same frozen frame with the switch on and off.
+    await page.waitForTimeout(after[0] * 1000);
+    await page.evaluate(() => globalThis.__water2dDev.runtime.setTime({ paused: true }));
+    for (const value of [true, false]) {
+      await page.evaluate(([key, v]) => { globalThis.__water2dDev.renderer[key] = v; }, [args.toggle, value]);
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: path.join(out, `${args.toggle}-${value}.png`), clip: box });
+    }
+    await context.close();
+    return result;
+  }
   let waited = 0;
   for (const seconds of after) {
     await page.waitForTimeout((seconds - waited) * 1000); waited = seconds;

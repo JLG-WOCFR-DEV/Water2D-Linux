@@ -36,7 +36,7 @@ struct Frame {
   dyeOrigin: vec4f,   // P6: solver dye volume (CMY + salt fractions): SI origin xyz, cell size (m)
   dyeDims: vec4f,     // cells per axis, w = 1 when the volume carries pigment or salt (0: water alone)
   materialDims: vec4f, // P7: solver material volume (R oil, G honey, B salt fractions), cells per axis; w = 1 when present
-  jetCounts: vec4f,   // P10: lit jets, drawn nozzles (MAX_JETS each at most)
+  jetCounts: vec4f,   // P10: lit jets, drawn nozzles (MAX_JETS each at most); z = 1: sprites ignore the water in front (comparison)
   // P8 Colladon, P10 nozzles: per lit jet i, [2i] nozzle position (tank frame, m) and jet radius (m), [2i + 1] initial
   // velocity (m/s) and the light intensity carried by the jet.
   jets: array<vec4f, 8>,
@@ -52,6 +52,7 @@ struct Frame {
   // P18 fixed obstacles (scene colliders, tank frame): per box i, [3i] centre (m), [3i + 1] half extents (m), [3i + 2]
   // orientation quaternion xyzw, local → tank.
   obstacles: array<vec4f, 12>,
+  bodyPatterns: array<vec4f, 2>, // per object slot: visuals.ts BODY_PATTERN of its material (0 plain)
   tapModel: mat4x4f,  // P7: model → tank frame of the tap mesh (identity when no tap is placed)
   tapFlags: vec4f,    // x = 1 when the tap is drawn; w = particle stride in vec4 units
   sh: array<vec4f, 9>,
@@ -120,12 +121,14 @@ const MOMENTUM_SCALE = 4096.0; // fixed point of weight x velocity (m/s)
 const PI = 3.141592653589793;
 const MARGIN = 2; // voxels around the tank interior, as MARGIN_VOXELS in WaterRenderer.ts
 
-// Walls and floor are mirrors for the field: mass splatted beyond them, and blur taps reaching past them, fold back
-// to the last interior voxel, so water keeps full density up to the glass and meets it flat. The open top stays free.
-fn interiorVoxel(c: vec3i) -> vec3i {
-  let d = vec3i(dims());
-  return vec3i(clamp(c.x, MARGIN, d.x - 1 - MARGIN), max(c.y, MARGIN), clamp(c.z, MARGIN, d.z - 1 - MARGIN));
-}
+// Walls and floor are mirrors for the field, so water keeps full density up to the glass and meets it flat. The volume
+// starts MARGIN voxels before the tank, so the floor and the two low walls fall on voxel faces: mass and blur taps
+// beyond them fold back onto the first interior voxel. The two high walls fall wherever the tank's length ends in a
+// voxel (seldom a whole number of them): there each particle within GHOST_VOXELS also splats its image beyond the
+// glass (folding instead left the voxel across the glass half empty, the surface dipping 6 mm along that pane, or
+// doubled the one before it). The open top stays free.
+const GHOST_VOXELS = 3.5; // splat reach (1.5) and blur reach (2) of a voxel next to the glass
+fn foldedVoxel(c: vec3i) -> vec3i { return clamp(c, vec3i(MARGIN), vec3i(dims()) - 1); }
 
 fn dims() -> vec3u { return vec3u(F.volumeDims.xyz); }
 fn voxelIndex(c: vec3i) -> u32 { let d = dims(); return u32(c.x) + d.x * (u32(c.y) + d.y * u32(c.z)); }
@@ -135,15 +138,26 @@ fn voxelIndex(c: vec3i) -> u32 { let d = dims(); return u32(c.x) + d.x * (u32(c.
 fn splat(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= u32(F.absorb.w)) { return; }
   let world = F.particle.xyz + particles[id.x * u32(F.tapFlags.w)].xyz * F.particle.w;
+  let velocity = particles[id.x * u32(F.tapFlags.w) + 1u].xyz * F.particle.w;
+  // Images across the high x and z walls (both in that corner), velocity mirrored.
+  let near = F.tankMax.xz - world.xz < vec2f(GHOST_VOXELS * F.volumeMin.w);
+  let image = 2.0 * F.tankMax.xz - world.xz;
+  for (var m = 0u; m < 4u; m++) {
+    let flip = vec2<bool>((m & 1u) != 0u, (m & 2u) != 0u);
+    if (any(flip & !near)) { continue; }
+    let xz = select(world.xz, image, flip); let vxz = select(velocity.xz, -velocity.xz, flip);
+    splatAt(vec3f(xz.x, world.y, xz.y), vec3f(vxz.x, velocity.y, vxz.y));
+  }
+}
+fn splatAt(world: vec3f, velocity: vec3f) {
   let q = (world - F.volumeMin.xyz) / F.volumeMin.w;
   let cell = floor(q);
   let f = q - cell - 0.5;
   let w = array<vec3f, 3>(0.5 * (0.5 - f) * (0.5 - f), 0.75 - f * f, 0.5 * (0.5 + f) * (0.5 + f));
   let base = vec3i(cell) - 1;
   let d = vec3i(dims());
-  let velocity = particles[id.x * u32(F.tapFlags.w) + 1u].xyz * F.particle.w;
   for (var k = 0; k < 3; k++) { for (var j = 0; j < 3; j++) { for (var i = 0; i < 3; i++) {
-    let c = interiorVoxel(base + vec3i(i, j, k));
+    let c = max(base + vec3i(i, j, k), vec3i(MARGIN));
     if (any(c < vec3i(0)) || any(c >= d)) { continue; }
     let weight = w[i].x * w[j].y * w[k].z;
     let slot = voxelIndex(c) * 4u;
@@ -165,7 +179,7 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
   var sum = 0.0;
   var momentum = vec3f(0.0);
   for (var k = -2; k <= 2; k++) { for (var j = -2; j <= 2; j++) { for (var i = -2; i <= 2; i++) {
-    let c = clamp(interiorVoxel(vec3i(id) + vec3i(i, j, k)), vec3i(0), vec3i(d) - 1);
+    let c = foldedVoxel(vec3i(id) + vec3i(i, j, k));
     let tap = taps[i + 2] * taps[j + 2] * taps[k + 2];
     let slot = voxelIndex(c) * 4u;
     sum += tap * f32(atomicLoad(&densityAcc[slot]));
@@ -459,19 +473,67 @@ fn valueNoise(p: vec3f) -> f32 {
 }
 struct Surface { albedo: vec3f, gloss: f32 }
 // Material of a shape point: 0 duck body (scene colour), 1 beak, 2 eye, 3 oak (scene colour, rings), 4 stone (scene colour, grain).
-fn shapeSurface(b: Body, visual: u32, q: vec3f) -> Surface {
-  if (visual == 0u) { return Surface(b.colour.rgb, 0.04); }
+// A sphere carries the pattern of its material (F.bodyPatterns); q is in body radii, body frame.
+fn shapeSurface(index: u32, b: Body, visual: u32, q: vec3f) -> Surface {
+  let scale = bodyRadius(b) / 0.025; // patterns are authored for a 2.5 cm ball: q x scale is in 2.5 cm units
+  if (visual == 0u) {
+    let pattern = u32(F.bodyPatterns[index / 4u][index % 4u]);
+    if (pattern >= 1u && pattern <= 3u) { return woodSurface(b.colour.rgb, q * scale, pattern); }
+    if (pattern == 4u) { return corkSurface(b.colour.rgb, q * scale); }
+    if (pattern == 5u) { return graniteSurface(b.colour.rgb, q * scale); }
+    return Surface(b.colour.rgb, 0.04);
+  }
   let n = F.bodyField.x;
   let cell = clamp(vec3i(floor((q + F.bodyField.z) / (2.0 * F.bodyField.z) * n)), vec3i(0), vec3i(i32(n) - 1));
   let id = textureLoad(bodyMaterial, cell + vec3i(0, 0, i32(visual - 1u) * i32(n)), 0).r;
   if (id == 1u) { return Surface(vec3f(0.9, 0.28, 0.03), 0.06); }
   if (id == 2u) { return Surface(vec3f(0.01), 0.3); }
-  if (id == 3u) {
-    let rings = 0.5 + 0.5 * sin(18.0 * length(q.xy + 0.15 * valueNoise(q * 3.0)) + 4.0 * valueNoise(q * 5.0));
-    return Surface(b.colour.rgb * mix(0.72, 1.08, rings), 0.03);
-  }
-  if (id == 4u) { return Surface(b.colour.rgb * mix(0.65, 1.25, valueNoise(q * 9.0) * 0.6 + valueNoise(q * 31.0) * 0.4), 0.025); }
+  if (id == 3u) { return woodSurface(b.colour.rgb, q * scale, 2u); }
+  if (id == 4u) { return graniteSurface(b.colour.rgb, q * scale); }
   return Surface(b.colour.rgb, 0.05);
+}
+// Fractal value noise, four octaves (0..1).
+fn fbm(p: vec3f) -> f32 {
+  var sum = 0.0; var amplitude = 0.5; var q = p;
+  for (var i = 0; i < 4; i++) { sum += amplitude * valueNoise(q); q = q * 2.03 + vec3f(1.7, 9.2, 4.1); amplitude *= 0.5; }
+  return sum / 0.9375;
+}
+// Wood cut from a trunk whose axis runs along the body's z, off to one side: growth rings (pale earlywood, darker
+// latewood) wobbling with the grain, fibres stretched along it, scattered pores; oak adds the flecks of its rays.
+// Ring spacing and contrast by species (visual choices): pine wide and contrasted, oak finer with rays, balsa faint.
+fn woodSurface(base: vec3f, q: vec3f, species: u32) -> Surface {
+  let spacing = select(select(0.16, 0.11, species == 2u), 0.2, species == 3u);
+  let contrast = select(select(0.42, 0.3, species == 2u), 0.1, species == 3u);
+  let warped = q + 0.3 * (vec3f(fbm(q * vec3f(1.3, 1.3, 0.35)), fbm(q * vec3f(1.3, 1.3, 0.35) + 7.1), 0.0) - 0.5);
+  let radius = length(warped.xy - vec2f(1.6, -2.2));
+  let ring = fract(radius / spacing + 0.35 * fbm(q * vec3f(4.0, 4.0, 0.8)));
+  let latewood = smoothstep(0.62, 0.9, ring) * (1.0 - smoothstep(0.9, 1.0, ring));
+  let fibres = valueNoise(q * vec3f(70.0, 70.0, 3.0)) * 0.6 + valueNoise(q * vec3f(160.0, 160.0, 6.0)) * 0.4;
+  let pores = smoothstep(0.82, 0.9, valueNoise(q * vec3f(110.0, 110.0, 9.0))) * select(0.35, 0.6, species == 2u);
+  var tone = mix(1.1, 1.0 - contrast, latewood) * (0.9 + 0.2 * fibres) * (1.0 - pores * 0.5);
+  if (species == 2u) { // medullary rays: thin pale flecks across the rings
+    let ray = smoothstep(0.93, 0.98, valueNoise(vec3f(atan2(warped.y + 2.2, warped.x - 1.6) * 60.0, radius * 6.0, q.z * 2.0)));
+    tone *= 1.0 + 0.25 * ray;
+  }
+  // Latewood is a little redder than earlywood.
+  let colour = base * tone * mix(vec3f(1.0), vec3f(1.04, 0.94, 0.86), latewood * contrast * 2.0);
+  return Surface(colour, mix(0.03, 0.045, latewood));
+}
+// Cork: a mottle of cells, dark lenticel pits.
+fn corkSurface(base: vec3f, q: vec3f) -> Surface {
+  let mottle = fbm(q * 6.0);
+  let pits = smoothstep(0.78, 0.86, valueNoise(q * 22.0));
+  return Surface(base * mix(0.78, 1.12, mottle) * (1.0 - 0.45 * pits) * (0.92 + 0.16 * valueNoise(q * 90.0)), 0.02);
+}
+// Granite: grains of three minerals, quartz (grey, glassy), feldspar (the stone's tint, pinkish) and biotite (black),
+// a few millimetres across, over a fine grain.
+fn graniteSurface(base: vec3f, q: vec3f) -> Surface {
+  let grain = valueNoise(q * 30.0) * 0.7 + valueNoise(q * 75.0) * 0.3;
+  let mineral = valueNoise(q * 18.0 + 3.3);
+  var colour = base * vec3f(1.45, 1.3, 1.25);                                          // feldspar, pinkish grey
+  colour = mix(colour, vec3f(0.55, 0.56, 0.58), smoothstep(0.58, 0.64, mineral));      // quartz, glassy grey
+  colour = mix(colour, vec3f(0.03, 0.03, 0.035), smoothstep(0.74, 0.78, grain));       // biotite, black flecks
+  return Surface(colour * (0.9 + 0.2 * valueNoise(q * 140.0)), mix(0.025, 0.05, smoothstep(0.58, 0.64, mineral)));
 }
 
 // ---------- water field ----------
@@ -646,7 +708,7 @@ fn causticVs(@builtin(vertex_index) index: u32) -> CausticVertex {
   // which would draw a bright line along every pane: the surface is taken level there.
   let wall = min(min(xz.x - F.tankMin.x, F.tankMax.x - xz.x), min(xz.y - F.tankMin.z, F.tankMax.z - xz.y));
   var n = normalize(mix(vec3f(0.0, 1.0, 0.0), waterNormal(p), smoothstep(0.5 * F.volumeMin.w, 1.5 * F.volumeMin.w, wall)));
-  if (R.grid.w > 0.5) { let slope = rippleSlope(p, n); n = normalize(n + vec3f(-slope.x, 0.0, -slope.y)); }
+  if (R.grid.w > 0.5) { n = levelNormal(p, n); let slope = rippleSlope(p, n); n = normalize(n + vec3f(-slope.x, 0.0, -slope.y)); }
   let straight = refract(incoming, vec3f(0.0, 1.0, 0.0), 1.0 / WATER_IOR);
   let depth = level - F.tankMin.y;
   let flatHit = xz + straight.xz * (depth / -straight.y);
@@ -716,7 +778,7 @@ fn shadeBody(index: u32, point: vec3f, direction: vec3f) -> vec3f {
   let q = bodyLocal(index, point);
   let orientation = poses[index].orientation;
   let n = quatRotate(select(orientation, vec4f(0.0, 0.0, 0.0, 1.0), dot(orientation, orientation) < 0.5), shapeNormal(visual, q));
-  let surface = shapeSurface(b, visual, q);
+  let surface = shapeSurface(index, b, visual, q);
   let facing = clamp(dot(-direction, n), 0.0, 1.0);
   let fresnel = surface.gloss + (1.0 - surface.gloss) * pow(1.0 - facing, 5.0);
   var colour = surface.albedo * diffuseLight(n) * (1.0 - fresnel) + environmentRadiance(reflect(direction, n)) * fresnel;
@@ -836,6 +898,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
   var colour = vec3f(0.0);
   var throughput = vec3f(1.0);
   let nudge = 0.6 * F.volumeMin.w;
+  if (startInWater) { meetWater(start); }
   for (var event = 0; event < 6; event++) {
     let box = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
     let body = bodyHit(origin, direction);
@@ -853,6 +916,7 @@ fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec
     if (t >= 0.0) {
       let p = origin + direction * t;
       let outward = rippledNormal(p, waterNormal(p));
+      if (!inWater) { meetWater(p); }
       let facing = select(outward, -outward, inWater);
       let n1 = select(1.0, WATER_IOR, inWater);
       let n2 = select(WATER_IOR, 1.0, inWater);
@@ -886,6 +950,7 @@ fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> 
   var colour = vec3f(0.0);
   var throughput = vec3f(1.0);
   let nudge = 0.6 * F.volumeMin.w;
+  if (startInWater) { meetWater(start); }
   for (var event = 0; event < 6; event++) {
     let box = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
     let body = bodyHit(origin, direction);
@@ -919,6 +984,7 @@ fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> 
         direction = normalize(bent); origin = p + direction * (0.1 * nudge); continue;
       }
       let outward = rippledNormal(p, waterNormal(p));
+      if (!inWater) { meetWater(p); }
       let facing = select(outward, -outward, inWater);
       let ior = phaseIor(p - outward * nudge);
       let n1 = select(1.0, ior, inWater);
@@ -1140,7 +1206,12 @@ fn fullscreenVs(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f {
   return vec4f(points[v], 0.0, 1.0);
 }
 
-struct CompositeOut { @location(0) colour: vec4f, @location(1) depth: f32 }
+// Depth target: x = distance to the first opaque thing (a body, the floor, the table, the tap), y = distance to the
+// first water the camera ray meets (a surface from the air, or the glass when the ray enters water through a pane);
+// 1e6 for none. Spray, drops and foam hide behind the water in front of them, as the composite has drawn it.
+struct CompositeOut { @location(0) colour: vec4f, @location(1) depth: vec2f }
+var<private> firstWater: f32 = 1e6;
+fn meetWater(p: vec3f) { firstWater = min(firstWater, distance(F.eye.xyz, p)); }
 // Distance along the camera ray to the first thing a sprite cannot be seen through: a body, the tank floor, the table.
 fn opaqueDepth(eye: vec3f, direction: vec3f) -> f32 {
   var depth = min(min(min(bodyHit(eye, direction).x, nozzleHit(eye, direction)), solidHit(eye, direction)), 1e6);
@@ -1160,7 +1231,8 @@ fn opaqueDepth(eye: vec3f, direction: vec3f) -> f32 {
 fn compositeFs(@builtin(position) fragment: vec4f) -> CompositeOut {
   var depthOut = opaqueDepth(F.eye.xyz, cameraDirection(fragment.xy));
   if (F.tapFlags.x > 0.5) { depthOut = min(depthOut, textureLoad(tapDepth, vec2i(fragment.xy), 0).x); } // sprites hide behind the tap
-  return CompositeOut(compositeColour(fragment), depthOut);
+  let colour = compositeColour(fragment);
+  return CompositeOut(colour, vec2f(depthOut, select(firstWater, 1e6, eyeInTank())));
 }
 fn cameraDirection(pixel: vec2f) -> vec3f {
   let ndc = vec2f(pixel.x * F.viewport.z * 2.0 - 1.0, 1.0 - pixel.y * F.viewport.w * 2.0);
@@ -1203,7 +1275,11 @@ fn compositeColour(fragment: vec4f) -> vec4f {
 fn oilCompositeFs(@builtin(position) fragment: vec4f) -> CompositeOut {
   var depthOut = opaqueDepth(F.eye.xyz, cameraDirection(fragment.xy));
   if (F.tapFlags.x > 0.5) { depthOut = min(depthOut, textureLoad(tapDepth, vec2i(fragment.xy), 0).x); }
-  return CompositeOut(oilCompositeColour(fragment), depthOut);
+  let colour = oilCompositeColour(fragment);
+  return CompositeOut(colour, vec2f(depthOut, select(firstWater, 1e6, eyeInTank())));
+}
+// Diving (P6): everything is seen through water, nothing is hidden by it.
+fn eyeInTank() -> bool { return all(F.eye.xyz > F.tankMin.xyz) && all(F.eye.xyz < F.tankMax.xyz);
 }
 fn oilCompositeColour(fragment: vec4f) -> vec4f {
   let ndc = vec2f(fragment.x * F.viewport.z * 2.0 - 1.0, 1.0 - fragment.y * F.viewport.w * 2.0);
@@ -1264,6 +1340,9 @@ struct RippleDrops { count: atomic<u32>, pad0: u32, pad1: u32, pad2: u32, items:
 // [i]: object i as the ripples follow it, centre (m) and radius (m; 0 unknown); [8 + i].x: water level around it now.
 @group(0) @binding(32) var<storage, read_write> rippleBodies: array<vec4f, 16>;
 @group(0) @binding(33) var<uniform> R: Ripple;
+// Slopes per ripple texel, once per frame (rippleGradients): ripples (xy, m/m) and the solver's water level (zw, m/m).
+@group(0) @binding(37) var rippleSlopesOut: texture_storage_2d<rgba16float, write>;
+@group(0) @binding(38) var rippleSlopes: texture_2d<f32>;
 const RIPPLE_FIXED = 4096.0;
 const RIPPLE_MAX_MM = 4.0;
 const RIPPLE_IMPACT_MAX_MM = 1.2;
@@ -1408,9 +1487,30 @@ fn rippleStep(@builtin(global_invocation_id) id: vec3u) {
 // the solver's water level. Returned unchanged where the ripples are flat, so still water renders exactly as before.
 fn rippledNormal(p: vec3f, outward: vec3f) -> vec3f {
   if (R.grid.w < 0.5) { return outward; }
-  let slope = rippleSlope(p, outward);
-  if (all(slope == vec2f(0.0))) { return outward; }
-  return normalize(outward + vec3f(-R.look.x * slope.x, 0.0, -R.look.x * slope.y));
+  let level = levelNormal(p, outward);
+  let slope = rippleSlope(p, level);
+  if (all(slope == vec2f(0.0))) { return level; }
+  return normalize(level + vec3f(-R.look.x * slope.x, 0.0, -R.look.x * slope.y));
+}
+// On top surfaces, the normal of the solver's water level instead of the density's: the level set is flat to a hundredth
+// of a millimetre at rest, while the particles' density ripples by about a millimetre and makes still water look uneven
+// in grazing reflections. The level's slope is taken over a cell on each side (continuous across cells); the density's
+// normal is kept away from top surfaces (overhangs, drops, the sides of a crest).
+fn levelNormal(p: vec3f, outward: vec3f) -> vec3f {
+  let weight = smoothstep(0.55, 0.85, outward.y);
+  if (R.grid.w < 0.5 || weight <= 0.0) { return outward; }
+  let uv = (p.xz - R.domain.xy) / (R.grid.xy * R.domain.z);
+  let here = textureSampleLevel(rippleIn, clampSampler, uv, 0.0);
+  if (here.b < 0.5) { return outward; }
+  let close = 1.0 - smoothstep(0.5 * R.surface.z, 1.5 * R.surface.z, abs(p.y - here.a / here.b));
+  if (close <= 0.0) { return outward; }
+  let gradient = textureSampleLevel(rippleSlopes, clampSampler, uv, 0.0).zw;
+  return normalize(mix(outward, normalize(vec3f(-gradient.x, 1.0, -gradient.y)), weight * close));
+}
+// The solver's water level stored with the ripples (a), over the share of free water (b) in the bilinear tap.
+fn levelAt(uv: vec2f) -> f32 {
+  let s = textureSampleLevel(rippleIn, clampSampler, uv, 0.0);
+  return s.a / max(s.b, 1e-3);
 }
 // The ripples' slope (dh/dx, dh/dz) at a point of the volume's surface, weighted to zero away from top surfaces:
 // facing down or steep, or more than a cell and a half from the solver's water level (a bubble, a drop in the air).
@@ -1420,9 +1520,21 @@ fn rippleSlope(p: vec3f, outward: vec3f) -> vec2f {
   let uv = (p.xz - R.domain.xy) / (R.grid.xy * R.domain.z);
   let here = textureSampleLevel(rippleIn, clampSampler, uv, 0.0);
   if (here.b < 0.5 || abs(p.y - here.a / here.b) > 1.5 * R.surface.z) { return vec2f(0.0); }
-  let du = vec2f(1.0 / R.grid.x, 0.0); let dv = vec2f(0.0, 1.0 / R.grid.y);
-  return weight * vec2f(textureSampleLevel(rippleIn, clampSampler, uv + du, 0.0).r - textureSampleLevel(rippleIn, clampSampler, uv - du, 0.0).r,
-    textureSampleLevel(rippleIn, clampSampler, uv + dv, 0.0).r - textureSampleLevel(rippleIn, clampSampler, uv - dv, 0.0).r) * 0.001 * 0.5 * R.domain.w;
+  return weight * textureSampleLevel(rippleSlopes, clampSampler, uv, 0.0).xy;
+}
+// Once per frame after the wave steps: each texel's ripple slope (centred differences) and the slope of the solver's
+// level over a cell on each side, so that the composite reads two texels per surface hit instead of nine.
+@compute @workgroup_size(8, 8)
+fn rippleGradients(@builtin(global_invocation_id) id: vec3u) {
+  let t = vec2i(id.xy);
+  if (any(t >= vec2i(R.grid.xy))) { return; }
+  let last = vec2i(R.grid.xy) - 1;
+  let h = vec4f(textureLoad(rippleIn, min(t + vec2i(1, 0), last), 0).r, textureLoad(rippleIn, max(t - vec2i(1, 0), vec2i(0)), 0).r,
+    textureLoad(rippleIn, min(t + vec2i(0, 1), last), 0).r, textureLoad(rippleIn, max(t - vec2i(0, 1), vec2i(0)), 0).r);
+  let ripple = vec2f(h.x - h.y, h.z - h.w) * 0.001 * 0.5 * R.domain.w;
+  let uv = (vec2f(t) + 0.5) / R.grid.xy; let e = R.surface.z / (R.grid.xy * R.domain.z);
+  let level = vec2f(levelAt(uv + vec2f(e.x, 0.0)) - levelAt(uv - vec2f(e.x, 0.0)), levelAt(uv + vec2f(0.0, e.y)) - levelAt(uv - vec2f(0.0, e.y))) / (2.0 * R.surface.z);
+  textureStore(rippleSlopesOut, t, vec4f(ripple, level));
 }
 
 // ---------- splashes: diffuse particles (visual only, simulated time) ----------
@@ -1681,8 +1793,13 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   let r2 = dot(lateral, lateral);
   if (r2 > 1.0) { discard; }
   // in.world is the sprite's centre for billboards, the fragment's own point on a foam disc.
-  if (distance(in.world, F.eye.xyz) > textureLoad(sceneDepth, vec2i(in.clip.xy), 0).x) { discard; }
+  let depths = textureLoad(sceneDepth, vec2i(in.clip.xy), 0).xy;
+  let seen = distance(in.world, F.eye.xyz);
   let kind = in.style.x;
+  if (seen > depths.x) { discard; }
+  // Bubbles live in the water and are seen through it; foam, spray and drops hide behind water nearer than them (foam,
+  // which lies on the surface, within a voxel of it).
+  if (kind != 2.0 && F.jetCounts.z < 0.5 && seen > depths.y + select(0.25, 1.0, kind == 1.0) * F.volumeMin.w) { discard; }
   let toEye = normalize(F.eye.xyz - in.world);
   if (kind == 1.0) { // foam: soft white patch on the surface, lit along the water's normal
     // Seen from under the water it is lit through: daylight diffused by its bubbles, a neutral white as bright as the
