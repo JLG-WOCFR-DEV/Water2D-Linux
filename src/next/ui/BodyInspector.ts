@@ -55,7 +55,8 @@ export function selectionView(selectedId: string | null, bodies: readonly Pick<B
 
 /** « Canard 1 », « Cube 2 »… : the kind and the position in the tank's list. */
 export function bodyName(body: Pick<BodyInfo, 'kind'>, index: number, locale: Locale): string {
-  const names = { ball: inspectorCopy.ballNumber, duck: inspectorCopy.duckNumber, cube: inspectorCopy.cubeNumber, pebble: inspectorCopy.pebbleNumber } as const;
+  const names = { ball: inspectorCopy.ballNumber, duck: inspectorCopy.duckNumber, cube: inspectorCopy.cubeNumber, pebble: inspectorCopy.pebbleNumber,
+    cylinder: inspectorCopy.cylinderNumber } as const;
   return localized(names[body.kind ?? 'ball'], locale).replace('{number}', String(index + 1));
 }
 

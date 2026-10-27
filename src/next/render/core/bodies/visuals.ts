@@ -3,7 +3,7 @@
  * waterline seen on screen matches the simulated buoyancy; the coupling itself stays a sphere without rotation.
  * Ids match `props.w` of the solver's Body record and the shape order of `bodies.sdf`, plus one.
  */
-export const BODY_VISUAL = { sphere: 0, duck: 1, cube: 2, pebble: 3 } as const;
+export const BODY_VISUAL = { sphere: 0, duck: 1, cube: 2, pebble: 3, cylinder: 4 } as const;
 export type BodyVisual = typeof BODY_VISUAL[keyof typeof BODY_VISUAL];
 
 // Only materials that name a product object: the oak cube and the granite pebble of the tray, the duck. Pine, balsa,
@@ -14,7 +14,7 @@ const BY_MATERIAL: Readonly<Record<string, BodyVisual>> = {
   granite: BODY_VISUAL.pebble,
 };
 
-/** Shape for a scene or catalogue material id; anything else, and no material, stays a sphere. */
+/** Shape for a scene or catalogue material id; anything else, and no material, stays a sphere (the cylinder only by `drawnAs`). */
 export function visualForMaterial(materialId: string | null | undefined): BodyVisual {
   return materialId && Object.hasOwn(BY_MATERIAL, materialId) ? BY_MATERIAL[materialId] : BODY_VISUAL.sphere;
 }

@@ -16,10 +16,10 @@ describe('baked body shapes', () => {
     expect(visualForMaterial('granite')).toBe(BODY_VISUAL.pebble);
     for (const id of ['acier', 'verre', undefined, null, '__proto__', 'toString']) expect(visualForMaterial(id)).toBe(BODY_VISUAL.sphere);
   });
-  it('ships three closed shapes with about the volume of the unit sphere proxy', () => {
+  it('ships four closed shapes (duck, cube, pebble, M4 cylinder) with about the volume of the unit sphere proxy', () => {
     const file = readFileSync(new URL('../src/next/render/core/bodies/assets/bodies.sdf', import.meta.url));
     const baked = parseBakedBodies(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
-    expect(baked.count).toBe(3);
+    expect(baked.count).toBe(4);
     const cells = baked.n ** 3, voxel = (2 * baked.extent / baked.n) ** 3;
     for (let shape = 0; shape < baked.count; shape++) {
       let inside = 0;
@@ -30,6 +30,13 @@ describe('baked body shapes', () => {
       expect(corner).toBeGreaterThan(0);
     }
     expect(new Set(baked.materials.slice(0, cells))).toEqual(new Set([0, 1, 2])); // duck body, beak, eyes
+    expect(new Set(baked.materials.slice(3 * cells, 4 * cells))).toEqual(new Set([0])); // the cylinder takes its object's look
+    // The exact cylinder's quadrature integrates any linear pressure exactly: sum n A = 0, sum x_a n_b A = V delta_ab.
+    const cylinder = Array.from({ length: baked.samplesPerShape }, (_, k) => baked.samples.slice((3 * baked.samplesPerShape + k) * 8, (3 * baked.samplesPerShape + k + 1) * 8));
+    for (let b = 0; b < 3; b++) {
+      expect(cylinder.reduce((sum, s) => sum + s[4 + b] * s[3], 0)).toBeCloseTo(0, 5);
+      for (let a = 0; a < 3; a++) expect(cylinder.reduce((sum, s) => sum + s[a] * s[4 + b] * s[3], 0)).toBeCloseTo(a === b ? 4 / 3 * Math.PI : 0, 4);
+    }
     // Outer-surface samples: positive areas, unit normals pointing away from the centroid on average; inertia SPD.
     for (let shape = 0; shape < baked.count; shape++) {
       let area = 0, outward = 0;

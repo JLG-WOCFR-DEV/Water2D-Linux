@@ -3,7 +3,7 @@ import { cycleSelection, dropPoint, GRAVITY_PRESETS, nextRate, pendingSelectionA
 import { fountainScene, dropScene } from '../src/next/content/scenes/timeScenes';
 import { productBaseScene } from '../src/next/liquid/productTank';
 import { gestureFor, pinchStep } from '../src/next/ui/workshopGestures';
-import { srgbToLinear, TRAY_OBJECTS } from '../src/next/ui/objectTray';
+import { srgbToLinear, TRAY_OBJECTS, trayKind } from '../src/next/ui/objectTray';
 
 describe('liquid workshop pure model', () => {
   it('has authored help for every tool, including the differently named wave and speed hints', () => {
@@ -92,9 +92,9 @@ describe('liquid workshop pure model', () => {
   });
 
   it('offers a ball, a duck, an oak cube, a pebble and a granite ball with sourced densities and sphere-proxy sizes', () => {
-    expect(TRAY_OBJECTS.map(object => object.id)).toEqual(['ball', 'duck', 'cube', 'pebble', 'stone']);
-    expect(TRAY_OBJECTS.map(object => object.materialId)).toEqual(['pin', 'canard', 'chene', 'granite', 'granite']);
-    expect(TRAY_OBJECTS.map(object => object.drawnAs ?? null)).toEqual([null, null, null, null, 'ball']);
+    expect(TRAY_OBJECTS.map(object => object.id)).toEqual(['ball', 'duck', 'cube', 'pebble', 'stone', 'steel-cylinder', 'aluminium-cube']);
+    expect(TRAY_OBJECTS.map(object => object.materialId)).toEqual(['pin', 'canard', 'chene', 'granite', 'granite', 'acier', 'aluminium']);
+    expect(TRAY_OBJECTS.map(trayKind)).toEqual(['ball', 'duck', 'cube', 'pebble', 'ball', 'cylinder', 'cube']);
     expect(TRAY_OBJECTS[4].densityKgPerM3).toBe(2700); expect(TRAY_OBJECTS[4].sizeMetres).toBe(0.03); // Eurêka's sphere
     const byId = Object.fromEntries(TRAY_OBJECTS.map(object => [object.id, object]));
     expect(byId.ball.densityKgPerM3).toBe(510); expect(byId.cube.densityKgPerM3).toBe(720); expect(byId.pebble.densityKgPerM3).toBe(2700);

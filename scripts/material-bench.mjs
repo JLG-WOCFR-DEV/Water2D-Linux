@@ -12,7 +12,10 @@ const args = Object.fromEntries(process.argv.slice(2).map(arg => arg.replace(/^-
 const base = args.base ?? 'http://127.0.0.1:4186', route = args.route ?? 'calme', out = path.resolve(args.out ?? 'output/m5/bench');
 const settle = Number(args.settle ?? 5), query = args.query ?? '';
 const solids = JSON.parse(readFileSync(new URL('../src/next/content/solids.json', import.meta.url), 'utf8')).solids;
-const BATCHES = [['balsa', 'liege', 'pin', 'chene', 'glace', 'caoutchouc'], ['polyethylene', 'pvc', 'verre', 'granite', 'aluminium', 'acier']];
+// Each ball: [material, drawn shape, density (kg/m³, default the catalogue's)]; the third lot is the tray's objects.
+const BATCHES = [['balsa', 'liege', 'pin', 'chene', 'glace', 'caoutchouc'], ['polyethylene', 'pvc', 'verre', 'granite', 'aluminium', 'acier']]
+  .map(ids => ids.map(id => [id, 'ball']))
+  .concat([[['canard', 'duck', 350], ['chene', 'cube'], ['granite', 'pebble'], ['acier', 'cylinder'], ['aluminium', 'cube'], ['verre', 'ball']]]);
 const LIGHTS = { midi: { azimuthDeg: 35, elevationDeg: 55, colorTemperatureK: 5600, intensity: 1 }, soir: { azimuthDeg: 250, elevationDeg: 14, colorTemperatureK: 3200, intensity: 1 } };
 const linear = hex => [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 
@@ -28,13 +31,16 @@ async function batch(browser, ids, index) {
   await page.bringToFront();
   await page.goto(`${base}/?${query}#/play/${route}`, { waitUntil: 'domcontentloaded', timeout: 90_000 });
   await page.waitForFunction(ready, undefined, { timeout: 90_000 });
-  const balls = ids.map(id => { const solid = solids.find(item => item.id === id); return { id, density: solid.densityKgPerM3.value, colour: linear(solid.colorSrgb) }; });
+  const balls = ids.map(([id, drawnAs, density]) => {
+    const solid = solids.find(item => item.id === id) ?? solids.find(item => item.id === 'caoutchouc');
+    return { id, drawnAs, density: density ?? solid.densityKgPerM3.value, colour: id === 'canard' ? [0.888, 0.584, 0.072] : linear(solid.colorSrgb) };
+  });
   const added = await page.evaluate(balls => {
     const { runtime } = globalThis.__water2dDev, scene = runtime.options.scene, tank = scene.tank.bounds;
     const level = scene.initialFluidRegions?.[0]?.bounds.max[1] ?? tank.min[1] + 0.15, z = (tank.min[2] + tank.max[2]) / 2;
     return balls.map((ball, i) => {
       const x = tank.min[0] + 0.07 + i * (tank.max[0] - tank.min[0] - 0.14) / (balls.length - 1);
-      const result = runtime.addBody({ shape: 'sphere', sizeMetres: 0.025, densityKgPerM3: ball.density, materialId: ball.id, drawnAs: 'ball',
+      const result = runtime.addBody({ shape: 'sphere', sizeMetres: 0.025, densityKgPerM3: ball.density, materialId: ball.id, drawnAs: ball.drawnAs,
         colourLinear: ball.colour, positionMetres: [x, level + 0.01, z + (i % 2 ? 0.04 : -0.04)] });
       return result.ok ? result.value : result.detail;
     });
@@ -79,7 +85,7 @@ try {
   const report = { route, base, batches: [] };
   for (const [index, ids] of BATCHES.entries()) report.batches.push(await batch(browser, ids, index));
   writeFileSync(path.join(out, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
-  console.log(JSON.stringify(report.batches.map(b => ({ ids: b.ids.join(','), added: b.added.filter(a => !String(a).startsWith('body')).length ? b.added : 'ok', errors: b.errors })), null, 1));
+  console.log(JSON.stringify(report.batches.map(b => ({ ids: b.ids.map(i => i.join(':')).join(','), added: b.added.filter(a => !String(a).startsWith('body')).length ? b.added : 'ok', errors: b.errors })), null, 1));
 } finally {
   await browser?.close();
   release(defaultLockPath(), MISSION);

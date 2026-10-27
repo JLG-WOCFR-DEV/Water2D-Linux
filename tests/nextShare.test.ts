@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLIP_SECONDS, decodeShare, encodeShare, fileStem, pickClipType, shareUrl, trayObjectOf, type SharedSettings } from '../src/next/ui/share';
-import { TRAY_OBJECTS } from '../src/next/ui/objectTray';
+import { TRAY_OBJECTS, trayKind } from '../src/next/ui/objectTray';
 
 const settings: SharedSettings = {
   light: 'evening',
@@ -51,7 +51,7 @@ describe('P14 share links', () => {
     expect(read.objects).toEqual([{ id: 'ball', position: [0, 0.1, 0] }]);
   });
   it('maps solver bodies back to tray objects and keeps the route in the hash', () => {
-    for (const object of TRAY_OBJECTS) expect(trayObjectOf(object.id === 'stone' ? 'ball' : object.id, object.densityKgPerM3)).toBe(object.id);
+    for (const object of TRAY_OBJECTS) expect(trayObjectOf(trayKind(object), object.densityKgPerM3)).toBe(object.id);
     expect(shareUrl('http://127.0.0.1:4186/?tier=default#/play/satellite', 'abc')).toBe('http://127.0.0.1:4186/?tier=default&r=abc#/play/satellite');
   });
   it('names files safely and picks a recordable video format', () => {

@@ -58,7 +58,7 @@ const POSE_BYTES = 80;
  * Centre of mass relative to each shape's centroid (radius units, product axes): a bath duck is ballasted low so that
  * it floats upright, as the toy is; the cube and the pebble are uniform. Shape 0 is the sphere.
  */
-export const SHAPE_MASS_OFFSET: readonly (readonly [number, number, number])[] = [[0, 0, 0], [0, -0.3, 0], [0, 0, 0], [0, 0, 0]];
+export const SHAPE_MASS_OFFSET: readonly (readonly [number, number, number])[] = [[0, 0, 0], [0, -0.3, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]; // sphere, duck, cube, pebble, cylinder (M4)
 /** Surface samples per shape in the solver (bodies.sdf ships the same count); shape 0 is the analytic sphere. */
 const SHAPE_SAMPLES = 256;
 const MAX_IMPULSES = 16;

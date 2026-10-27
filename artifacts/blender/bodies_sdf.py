@@ -16,6 +16,7 @@ Output `bodies.sdf`, little endian:
   count * 9 float32 inertia per unit mass about the centroid, row major (unit radius, uniform density)
 The solver integrates pressure and torque over the samples and rotates the body with the inertia (S2).
 Shapes: 0 duck, 1 oak cube, 2 pebble. Sources are saved next to the output as bodies.blend.
+Shape 3, the metal cylinder (M4), is exact and appended by scripts/bake-cylinder-shape.mjs: run it after a re-bake.
 """
 import math
 import os

@@ -51,7 +51,9 @@ export interface BodyInfo {
   /** Catalogue or scene material it is painted with (M1); omitted when it has none. */
   readonly materialId?: string;
 }
-export type BodyKind = 'ball' | 'duck' | 'cube' | 'pebble';
+/** Drawn shapes, in the order of bodies/visuals.ts BODY_VISUAL. */
+export const BODY_KINDS = ['ball', 'duck', 'cube', 'pebble', 'cylinder'] as const;
+export type BodyKind = typeof BODY_KINDS[number];
 
 export interface LiquidStatus {
   readonly phase: LiquidPhase;
@@ -363,7 +365,7 @@ export function checkBodyRequest(request: AddBodyRequest): Result<AddBodyRequest
   const density = checkDensity(request.densityKgPerM3);
   if (!density.ok) return density;
   if (request.positionMetres && !request.positionMetres.every(Number.isFinite)) return refusal('invalid-input', 'Body position must be finite');
-  if (request.drawnAs !== undefined && !['ball', 'duck', 'cube', 'pebble'].includes(request.drawnAs)) return refusal('invalid-input', 'Unknown drawn shape');
+  if (request.drawnAs !== undefined && !(BODY_KINDS as readonly string[]).includes(request.drawnAs)) return refusal('invalid-input', 'Unknown drawn shape');
   return success(request);
 }
 

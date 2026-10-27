@@ -9,7 +9,7 @@ import { tapPlacement } from '../render/core/tap/Tap';
 import { pointerDrops } from '../render/core/ripples';
 import { POOL_FLOOR_SCENES } from '../render/core/scene/environment';
 import {
-  DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, checkFields, checkLight, isPlaybackRate, type AddBodyRequest, type BodyInfo, type BodyPatch,
+  BODY_KINDS, DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, checkFields, checkLight, isPlaybackRate, type AddBodyRequest, type BodyInfo, type BodyPatch,
   type FieldSpec, type ShakeSpec, type WaveMakerSpec, type WaveMakerPulseSpec, type LightSpec, type PourRequest, type DyeRequest, type LiquidEvent,
   checkObjective, type ObjectiveSpec, type ObjectiveReading, type GridField, type GridView, type PassTiming,
   type LiquidRuntimeHandle, type LiquidStatus, type LiquidTool, type LoadProgress, type PlaybackRate, type TimeControl,
@@ -24,7 +24,6 @@ import { DEVELOPMENT_THROTTLES, GpuFrameThrottle } from './developmentThrottle';
 import { loadBakedBodies, visualForMaterial } from '../render/core/bodies/visuals';
 import { bodyLook, packBodyLooks, solidById, srgbToLinear } from './solidLooks';
 /** Drawn shape id (render/core/bodies/visuals.ts) to the interface's object kind. */
-const BODY_KINDS: readonly BodyKind[] = ['ball', 'duck', 'cube', 'pebble'];
 import { gestureFor, type Gesture } from '../ui/workshopGestures';
 import { heightSurfaceSupported } from '../render/core/surfaceMetrics';
 import { PRODUCT_TANK } from './productTank';

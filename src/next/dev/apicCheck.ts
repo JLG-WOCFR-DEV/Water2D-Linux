@@ -576,7 +576,8 @@ async function shapes(device: GPUDevice, count: number) {
   };
   const cells = baked.n ** 3, step = 2 * baked.extent / baked.n;
   const half = (h: number) => { const sign = h >> 15 ? -1 : 1, e = (h >> 10) & 31, m = h & 1023; return sign * (e ? 2 ** (e - 15) * (1 + m / 1024) : 2 ** -14 * m / 1024); };
-  for (const [visual, name, radius] of [[1, 'duck', 0.04], [2, 'cube', 0.03], [3, 'pebble', 0.03]] as const) {
+  for (const [visual, name, radius] of [[1, 'duck', 0.04], [2, 'cube', 0.03], [3, 'pebble', 0.03], [4, 'cylinder', 0.03]] as const) {
+    if (visual > baked.count) continue;
     if (params.has('shapeNames') && !params.get('shapeNames')!.split(',').includes(name)) continue;
     for (const density of (params.get('densities') ?? '300,600,900,2700').split(',').map(Number)) {
       const created = await ApicSim3d.create(device, productBaseScene(), measurementTier(count), baked);

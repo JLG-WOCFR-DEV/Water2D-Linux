@@ -1,5 +1,6 @@
 import type { Vec3 } from '../contracts/common';
-import type { BodyKind } from '../liquid/api';
+import { BODY_KINDS, type BodyKind } from '../liquid/api';
+import { visualForMaterial } from '../render/core/bodies/visuals';
 import type { I18n } from '../params/types';
 import solidsDocument from '../content/solids.json';
 import canardScene from '../content/scenes/canard.json';
@@ -11,7 +12,7 @@ import { srgbToLinear } from '../liquid/solidLooks';
  * unless `drawnAs` names it; the look follows the material (M1).
  */
 export interface TrayObject {
-  readonly id: 'ball' | 'duck' | 'cube' | 'pebble' | 'stone';
+  readonly id: 'ball' | 'duck' | 'cube' | 'pebble' | 'stone' | 'steel-cylinder' | 'aluminium-cube';
   readonly label: I18n;
   /** Catalogue or scene material; null keeps a plain sphere. */
   readonly materialId: string | null;
@@ -33,6 +34,9 @@ export { srgbToLinear };
 const duckBody = canardScene.bodies[0], duckMaterial = canardScene.pbrMaterials[0];
 const duckRadius = duckBody.shape.radiusMetres;
 
+/** The shape a tray object is drawn as: `drawnAs`, else the one its material names (bodies/visuals.ts). */
+export const trayKind = (object: TrayObject): BodyKind => object.drawnAs ?? BODY_KINDS[visualForMaterial(object.materialId)];
+
 export const TRAY_OBJECTS: readonly TrayObject[] = Object.freeze([
   { id: 'ball', label: { fr: 'Balle', en: 'Ball' }, materialId: 'pin', densityKgPerM3: solid('pin').densityKgPerM3.value,
     sizeMetres: 0.025, colourLinear: srgbToLinear(solid('pin').colorSrgb) },
@@ -46,4 +50,9 @@ export const TRAY_OBJECTS: readonly TrayObject[] = Object.freeze([
   // P7 Eurêka: a granite sphere of known volume (drawn as a ball, so the solver keeps the sphere).
   { id: 'stone', label: { fr: 'Bille de granit', en: 'Granite ball' }, materialId: 'granite', drawnAs: 'ball', densityKgPerM3: solid('granite').densityKgPerM3.value,
     sizeMetres: 0.03, colourLinear: srgbToLinear(solid('granite').colorSrgb) },
+  // M4: objects of metal, recognisable as such: a steel can that sinks, an aluminium cube (the oak cube's shape).
+  { id: 'steel-cylinder', label: { fr: 'Cylindre d’acier', en: 'Steel cylinder' }, materialId: 'acier', drawnAs: 'cylinder',
+    densityKgPerM3: solid('acier').densityKgPerM3.value, sizeMetres: 0.025, colourLinear: srgbToLinear(solid('acier').colorSrgb) },
+  { id: 'aluminium-cube', label: { fr: 'Cube d’aluminium', en: 'Aluminium cube' }, materialId: 'aluminium', drawnAs: 'cube',
+    densityKgPerM3: solid('aluminium').densityKgPerM3.value, sizeMetres: 0.025, colourLinear: srgbToLinear(solid('aluminium').colorSrgb) },
 ]);

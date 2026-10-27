@@ -298,6 +298,7 @@ export const inspectorCopy = {
   duckNumber: { fr: 'Canard {number}', en: 'Duck {number}' },
   cubeNumber: { fr: 'Cube {number}', en: 'Cube {number}' },
   pebbleNumber: { fr: 'Galet {number}', en: 'Pebble {number}' },
+  cylinderNumber: { fr: 'Cylindre {number}', en: 'Cylinder {number}' },
   hollowRubber: { fr: 'Caoutchouc creux', en: 'Hollow rubber' },
   selected: { fr: 'Objet {number} sélectionné', en: 'Object {number} selected' },
   adding: { fr: 'Ajout de l’objet…', en: 'Adding the object…' },

@@ -491,11 +491,12 @@ fn valueNoise(p: vec3f) -> f32 {
   return mix(mix(mix(hash3(i), hash3(i + vec3f(1, 0, 0)), u.x), mix(hash3(i + vec3f(0, 1, 0)), hash3(i + vec3f(1, 1, 0)), u.x), u.y),
     mix(mix(hash3(i + vec3f(0, 0, 1)), hash3(i + vec3f(1, 0, 1)), u.x), mix(hash3(i + vec3f(0, 1, 1)), hash3(i + vec3f(1, 1, 1)), u.x), u.y), u.z);
 }
-// M1 look of an object's material.
+// M1 look of an object's material. An object of no material keeps the pattern its baked shape names (oak, stone).
+const BAKED_PATTERN = 255u;
 struct Look { roughness: f32, metallic: f32, transmission: f32, pattern: u32, ior: f32, porosity: f32 }
 fn bodyLookOf(i: u32) -> Look {
   let a = F.bodyLooks[2u * i]; let b = F.bodyLooks[2u * i + 1u];
-  if (b.x < 1.0) { return Look(0.5, 0.0, 0.0, 0u, 1.5, 0.0); }
+  if (b.x < 1.0) { return Look(0.5, 0.0, 0.0, BAKED_PATTERN, 1.5, 0.0); }
   return Look(a.x, a.y, a.z, u32(round(a.w)), b.x, b.y);
 }
 // What a pattern paints at a point: albedo (or F0 for a metal), roughness, and a bump (gradient of the relief, in body
@@ -506,22 +507,35 @@ struct Surface { albedo: vec3f, roughness: f32, bump: vec3f }
 fn shapeSurface(b: Body, look: Look, visual: u32, q: vec3f) -> Surface {
   let scale = bodyRadius(b) / 0.025; // patterns are authored for a 2.5 cm ball: q x scale is in 2.5 cm units
   var pattern = look.pattern;
+  var beak = 0.0; var eye = 0.0;
   if (visual != 0u) {
-    let n = F.bodyField.x;
-    let cell = clamp(vec3i(floor((q + F.bodyField.z) / (2.0 * F.bodyField.z) * n)), vec3i(0), vec3i(i32(n) - 1));
-    let id = textureLoad(bodyMaterial, cell + vec3i(0, 0, i32(visual - 1u) * i32(n)), 0).r;
-    if (id == 1u) { return Surface(vec3f(0.9, 0.28, 0.03), 0.35, vec3f(0.0)); }
-    if (id == 2u) { return Surface(vec3f(0.01), 0.15, vec3f(0.0)); }
-    // The oak cube's and the pebble's baked material keeps their pattern whatever the catalogue look says of it.
-    if (id == 3u && pattern == 0u) { pattern = 2u; }
-    if (id == 4u && pattern == 0u) { pattern = 5u; }
+    // M4: the parts' boundaries (beak, eyes) follow the trilinear half-level of each part's indicator over the eight
+    // nearest cells, a smooth curve, instead of the cells' staircase.
+    let n = i32(F.bodyField.x);
+    let g = (q + F.bodyField.z) / (2.0 * F.bodyField.z) * F.bodyField.x - 0.5;
+    let corner = vec3i(floor(g)); let f = g - floor(g);
+    var nearest = 0u; var nearestWeight = -1.0;
+    for (var c = 0u; c < 8u; c++) {
+      let o = vec3i(i32(c & 1u), i32((c >> 1u) & 1u), i32(c >> 2u));
+      let w = select(1.0 - f.x, f.x, o.x == 1) * select(1.0 - f.y, f.y, o.y == 1) * select(1.0 - f.z, f.z, o.z == 1);
+      let cell = clamp(corner + o, vec3i(0), vec3i(n - 1));
+      let id = textureLoad(bodyMaterial, cell + vec3i(0, 0, i32(visual - 1u) * n), 0).r;
+      beak += select(0.0, w, id == 1u); eye += select(0.0, w, id == 2u);
+      if (w > nearestWeight) { nearestWeight = w; nearest = id; }
+    }
+    // The oak cube's and the pebble's baked parts paint them only when the object has no material (an aluminium cube
+    // has the oak cube's shape).
+    if (pattern == BAKED_PATTERN) { pattern = select(select(0u, 5u, nearest == 4u), 2u, nearest == 3u); }
   }
   let p = q * scale;
-  if (pattern >= 1u && pattern <= 3u) { return woodSurface(b.colour.rgb, p, pattern, look.roughness); }
-  if (pattern == 4u) { return corkSurface(b.colour.rgb, p, look.roughness); }
-  if (pattern == 5u) { return graniteSurface(b.colour.rgb, p, look.roughness); }
-  if (pattern == 6u) { return iceSurface(b.colour.rgb, p, look.roughness); }
-  return Surface(b.colour.rgb, look.roughness, vec3f(0.0));
+  var surface = Surface(b.colour.rgb, look.roughness, vec3f(0.0));
+  if (pattern >= 1u && pattern <= 3u) { surface = woodSurface(b.colour.rgb, p, pattern, look.roughness); }
+  else if (pattern == 4u) { surface = corkSurface(b.colour.rgb, p, look.roughness); }
+  else if (pattern == 5u) { surface = graniteSurface(b.colour.rgb, p, look.roughness); }
+  else if (pattern == 6u) { surface = iceSurface(b.colour.rgb, p, look.roughness); }
+  let toBeak = smoothstep(0.4, 0.6, beak); let toEye = smoothstep(0.4, 0.6, eye);
+  surface = Surface(mix(surface.albedo, vec3f(0.9, 0.28, 0.03), toBeak), mix(surface.roughness, 0.35, toBeak), surface.bump * (1.0 - toBeak));
+  return Surface(mix(surface.albedo, vec3f(0.01), toEye), mix(surface.roughness, 0.15, toEye), surface.bump * (1.0 - toEye));
 }
 // Fractal value noise, four octaves (0..1).
 fn fbm(p: vec3f) -> f32 {

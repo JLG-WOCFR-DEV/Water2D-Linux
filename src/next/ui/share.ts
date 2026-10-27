@@ -4,7 +4,7 @@ import {
   GRAVITY_STRENGTHS, JET_RATES, MAX_NOZZLES, SCENE_RHYTHMS, WAVE_HEIGHTS, WAVE_RHYTHMS,
   type GravityForce, type JetRate, type Nozzle, type WaveMachine,
 } from './forces';
-import { TRAY_OBJECTS, type TrayObject } from './objectTray';
+import { TRAY_OBJECTS, trayKind, type TrayObject } from './objectTray';
 import { solidById } from '../liquid/solidLooks';
 
 /**
@@ -113,7 +113,7 @@ export function decodeShare(code: string): SharedSettings | null {
 
 /** The tray object a solver body came from: same drawn kind, nearest density (the granite stone and the pine ball are both balls). */
 export function trayObjectOf(kind: BodyKind, densityKgPerM3: number): TrayObject['id'] {
-  const sameKind = TRAY_OBJECTS.filter(object => (object.id === 'stone' ? 'ball' : object.id) === kind);
+  const sameKind = TRAY_OBJECTS.filter(object => trayKind(object) === kind);
   const candidates = sameKind.length ? sameKind : TRAY_OBJECTS;
   return candidates.reduce((best, object) => Math.abs(object.densityKgPerM3 - densityKgPerM3) < Math.abs(best.densityKgPerM3 - densityKgPerM3) ? object : best).id;
 }

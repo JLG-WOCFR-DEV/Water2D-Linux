@@ -32,6 +32,8 @@
 .liquid-tray-cube { background: #a5764a; border-radius: 3px; }
 .liquid-tray-pebble { background: #7a7672; border-radius: 50% / 40%; }
 .liquid-tray-stone { background: #6f6b67; }
+.liquid-tray-steel-cylinder { background: linear-gradient(90deg, #8d8a86, #e4e0da 45%, #8d8a86); border-radius: 2px; }
+.liquid-tray-aluminium-cube { background: linear-gradient(135deg, #f5f6f6, #b9bcbe); border-radius: 3px; }
 .liquid-readout { padding-inline: 10px; font-size: 13px; color: var(--ui-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .liquid-tray-limit { margin: 4px 8px 8px; font-size: 12px; color: var(--ui-muted); }
 .liquid-tray button { touch-action: none; }
