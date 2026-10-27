@@ -93,7 +93,8 @@ describe('liquid workshop pure model', () => {
 
   it('offers a ball, a duck, an oak cube, a pebble and a granite ball with sourced densities and sphere-proxy sizes', () => {
     expect(TRAY_OBJECTS.map(object => object.id)).toEqual(['ball', 'duck', 'cube', 'pebble', 'stone']);
-    expect(TRAY_OBJECTS.map(object => object.materialId)).toEqual([null, 'canard', 'chene', 'granite', null]);
+    expect(TRAY_OBJECTS.map(object => object.materialId)).toEqual(['pin', 'canard', 'chene', 'granite', 'granite']);
+    expect(TRAY_OBJECTS.map(object => object.drawnAs ?? null)).toEqual([null, null, null, null, 'ball']);
     expect(TRAY_OBJECTS[4].densityKgPerM3).toBe(2700); expect(TRAY_OBJECTS[4].sizeMetres).toBe(0.03); // Eurêka's sphere
     const byId = Object.fromEntries(TRAY_OBJECTS.map(object => [object.id, object]));
     expect(byId.ball.densityKgPerM3).toBe(510); expect(byId.cube.densityKgPerM3).toBe(720); expect(byId.pebble.densityKgPerM3).toBe(2700);

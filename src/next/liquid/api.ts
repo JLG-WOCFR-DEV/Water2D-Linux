@@ -48,6 +48,8 @@ export interface BodyInfo {
   readonly held: boolean;
   /** What the object looks like (phase 3); omitted means a ball. */
   readonly kind?: BodyKind;
+  /** Catalogue or scene material it is painted with (M1); omitted when it has none. */
+  readonly materialId?: string;
 }
 export type BodyKind = 'ball' | 'duck' | 'cube' | 'pebble';
 
@@ -96,10 +98,14 @@ export interface AddBodyRequest {
   readonly densityKgPerM3: number;
   /** Omitted: the runtime drops the body above the tank centre. */
   readonly positionMetres?: Vec3;
-  /** Catalogue or scene material, which picks the drawn shape (duck, cube, pebble); omitted keeps a sphere. */
+  /** Catalogue or scene material: its look (M1) and, unless `drawnAs` says otherwise, its shape (duck, cube, pebble). */
   readonly materialId?: string;
+  /** Overrides the shape the material would pick (a granite ball rather than a pebble). */
+  readonly drawnAs?: BodyKind;
   readonly colourLinear?: Vec3;
 }
+/** A body's density, or its catalogue material (solids.json: density, colour and look together). */
+export interface BodyPatch { readonly densityKgPerM3?: number; readonly materialId?: string }
 
 export interface FieldSpec {
   readonly id: string;
@@ -186,7 +192,7 @@ export interface LiquidRuntimeHandle {
   pointer(event: ToolPointerEvent, tool: LiquidTool): void;
   command(command: SimCommand): Result<void>;
   addBody(request: AddBodyRequest): Result<string>;
-  setBody(id: string, patch: { readonly densityKgPerM3?: number }): Result<void>;
+  setBody(id: string, patch: BodyPatch): Result<void>;
   removeBody(id: string): Result<void>;
   /** Brings a body back to the free surface above its current horizontal position, at rest. */
   liftBody(id: string): Result<void>;
@@ -357,6 +363,7 @@ export function checkBodyRequest(request: AddBodyRequest): Result<AddBodyRequest
   const density = checkDensity(request.densityKgPerM3);
   if (!density.ok) return density;
   if (request.positionMetres && !request.positionMetres.every(Number.isFinite)) return refusal('invalid-input', 'Body position must be finite');
+  if (request.drawnAs !== undefined && !['ball', 'duck', 'cube', 'pebble'].includes(request.drawnAs)) return refusal('invalid-input', 'Unknown drawn shape');
   return success(request);
 }
 

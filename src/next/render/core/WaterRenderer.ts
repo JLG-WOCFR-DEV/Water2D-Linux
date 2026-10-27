@@ -42,7 +42,9 @@ export const MAX_JETS = 4;
 const JET_PATH_FLOATS = (8 + 4 * JET_PATH_POINTS) * 4;
 /** P18: fixed boxes drawn at once (the solver's limit, water.wgsl MAX_OBSTACLES). */
 export const MAX_OBSTACLES = 4;
-const FRAME_FLOATS = 64 + (39 + 5 * MAX_JETS + 1 + 3 * MAX_OBSTACLES) * 4 + 16 + 4 + 9 * 4;
+/** M1: object slots whose look the frame carries (two vec4 each, liquid/solidLooks.ts packBodyLooks). */
+const LOOK_SLOTS = 8;
+const FRAME_FLOATS = 64 + (37 + 2 * LOOK_SLOTS + 5 * MAX_JETS + 1 + 3 * MAX_OBSTACLES) * 4 + 16 + 4 + 9 * 4;
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
@@ -110,8 +112,8 @@ export class WaterRenderer {
   spriteOcclusion = true;
   /** R2 comparison switch: false lights the floor as under flat water (`?caustics=0`). */
   caustics = true;
-  /** Per object slot, the pattern of its material (bodies/visuals.ts BODY_PATTERN); slots beyond are plain. */
-  bodyPatterns: readonly number[] = [];
+  /** M1: per object slot, the look of its material (liquid/solidLooks.ts packBodyLooks); zeros read as a plain plastic. */
+  bodyLooks: Float32Array = new Float32Array(LOOK_SLOTS * 8);
   /** R3: tiles of the tank floor. */
   floorStyle: FloorStyle = 'atelier';
   private oilColumns: GPUTexture | null = null;
@@ -314,7 +316,7 @@ export class WaterRenderer {
       ...Array.from({ length: MAX_OBSTACLES }, (_, i) => this.obstacles[i]
         ? [[...this.obstacles[i].centreMetres, 0], [...this.obstacles[i].halfExtentMetres, 0], [...this.obstacles[i].orientation]]
         : [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 1]]).flat(),
-      Array.from({ length: 4 }, (_, i) => this.bodyPatterns[i] ?? 0), Array.from({ length: 4 }, (_, i) => this.bodyPatterns[i + 4] ?? 0),
+      ...Array.from({ length: 2 * LOOK_SLOTS }, (_, i) => Array.from(this.bodyLooks.subarray(4 * i, 4 * i + 4))).map(row => row.length === 4 ? row : [0, 0, 0, 0]),
     ];
     rows.forEach((row, i) => data.set(row, 64 + 4 * i));
     const tapAt = 64 + 4 * rows.length, drawTap = this.tap !== null && this.tapMesh.loaded;

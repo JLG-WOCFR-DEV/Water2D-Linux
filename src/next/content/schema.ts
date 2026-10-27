@@ -48,11 +48,29 @@ export interface LiquidDef {
   readonly colorSrgb: string;
 }
 
+/** Painted pattern of a solid (render/core/bodies/looks.ts). */
+export const SOLID_PATTERNS = ['plain', 'pine', 'oak', 'balsa', 'cork', 'granite', 'ice'] as const;
+export type SolidPattern = typeof SOLID_PATTERNS[number];
+/**
+ * How a solid looks (M1). `colorSrgb` is its albedo, or its reflectance at normal incidence (F0) for a metal, or the
+ * tint of 3 cm of it for a transparent one. Roughness and porosity (how much water darkens it) are visual choices;
+ * `source` covers F0 and IOR when they are measured values, null when IOR is the common dielectric 1.5.
+ */
+export interface SolidAppearance {
+  readonly roughness: number;
+  readonly metallic: number;
+  readonly ior: number;
+  readonly transmission: number;
+  readonly pattern: SolidPattern;
+  readonly porosity: number;
+  readonly source: SourceRef | null;
+}
 export interface SolidDef {
   readonly id: string;
   readonly name: I18n;
   readonly densityKgPerM3: Sourced<number>;
   readonly colorSrgb: string;
+  readonly appearance: SolidAppearance;
 }
 
 /** Frozen by the API6 publication of M23. */
@@ -189,12 +207,25 @@ function parseLiquid(value: unknown, path: string): LiquidDef {
 }
 
 function parseSolid(value: unknown, path: string): SolidDef {
-  const record = object(value, path, ['id', 'name', 'densityKgPerM3', 'colorSrgb']);
+  const record = object(value, path, ['id', 'name', 'densityKgPerM3', 'colorSrgb', 'appearance']);
   return {
     id: id(record.id, `${path}.id`),
     name: i18n(record.name, `${path}.name`, TEXT_LIMITS.title),
     densityKgPerM3: sourced(record.densityKgPerM3, `${path}.densityKgPerM3`, 50, 20000),
     colorSrgb: color(record.colorSrgb, `${path}.colorSrgb`),
+    appearance: parseAppearance(record.appearance, `${path}.appearance`),
+  };
+}
+function parseAppearance(value: unknown, path: string): SolidAppearance {
+  const record = object(value, path, ['roughness', 'metallic', 'ior', 'transmission', 'pattern', 'porosity', 'source']);
+  return {
+    roughness: finite(record.roughness, `${path}.roughness`, 0, 1),
+    metallic: finite(record.metallic, `${path}.metallic`, 0, 1),
+    ior: finite(record.ior, `${path}.ior`, 1, 3),
+    transmission: finite(record.transmission, `${path}.transmission`, 0, 1),
+    pattern: member(SOLID_PATTERNS, record.pattern, `${path}.pattern`),
+    porosity: finite(record.porosity, `${path}.porosity`, 0, 1),
+    source: record.source === null ? null : parseSource(record.source, `${path}.source`),
   };
 }
 

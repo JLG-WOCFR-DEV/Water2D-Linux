@@ -12,7 +12,7 @@ export interface SceneEnvironment {
  */
 export const DEFAULT_SCENE = {
   glass: { ior: 1.5, thicknessMetres: 0.008, bevelMetres: 0.001 }, // M5: 8 mm product pane, 1 mm bevel.
-  frame: { widthMetres: 0.006, colorLinear: [0.56, 0.57, 0.6], specular: 0.25 }, // M5 6 mm profile; brushed aluminium since phase 2 (matte anthracite read as black lines).
+  frame: { widthMetres: 0.006, colorLinear: [0.56, 0.57, 0.6], specular: 0.25 }, // 6 mm band along the edges, drawn as glass seen edge-on since M3 (colour and specular unused).
   floor: { tileSizeMetres: 0.05, groutFraction: 0.025, groutContrast: 0.12 }, // 5 cm tiles, subdued grout.
 } as const satisfies SceneEnvironment;
 

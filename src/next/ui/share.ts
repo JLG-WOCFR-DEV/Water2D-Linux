@@ -5,6 +5,7 @@ import {
   type GravityForce, type JetRate, type Nozzle, type WaveMachine,
 } from './forces';
 import { TRAY_OBJECTS, type TrayObject } from './objectTray';
+import { solidById } from '../liquid/solidLooks';
 
 /**
  * P14 « Partager »: a link reopens an experience with the settings one played with (light, forces, objects), replayed
@@ -26,7 +27,8 @@ export interface SharedForces {
   readonly jets: readonly SharedJet[];
   readonly attractor: Vec3 | null;
 }
-export interface SharedObject { readonly id: TrayObject['id']; readonly position: Vec3 }
+/** `materialId`: a catalogue material other than the tray object's own, chosen in the inspector (M1). */
+export interface SharedObject { readonly id: TrayObject['id']; readonly position: Vec3; readonly materialId?: string }
 export interface SharedSettings {
   /** A light preset id of the workshop (checked against its list by the caller). */
   readonly light: string | null;
@@ -65,7 +67,7 @@ export function encodeShare(settings: SharedSettings): string {
       ...(f.attractor ? { a: vec(f.attractor) } : {}),
     };
   }
-  if (settings.objects.length) compact.o = settings.objects.slice(0, MAX_SHARED_OBJECTS).map(object => [object.id, vec(object.position)]);
+  if (settings.objects.length) compact.o = settings.objects.slice(0, MAX_SHARED_OBJECTS).map(object => [object.id, vec(object.position), ...(object.materialId ? [object.materialId] : [])]);
   return toBase64Url(JSON.stringify(compact));
 }
 
@@ -103,7 +105,8 @@ export function decodeShare(code: string): SharedSettings | null {
   const objects: SharedObject[] = [];
   if (Array.isArray(r.o)) for (const item of r.o.slice(0, MAX_SHARED_OBJECTS)) {
     const id = Array.isArray(item) ? member(TRAY_OBJECTS.map(object => object.id), item[0]) : null;
-    if (id && isVec3(item[1])) objects.push({ id, position: item[1] });
+    const materialId = Array.isArray(item) && typeof item[2] === 'string' && solidById(item[2]) ? item[2] : null;
+    if (id && isVec3(item[1])) objects.push({ id, position: item[1], ...(materialId ? { materialId } : {}) });
   }
   return { light, ...(sun ? { sun } : {}), forces, objects };
 }

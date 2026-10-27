@@ -50,8 +50,11 @@ describe('content schemas (V2-01)', () => {
     expect(detail(validateLiquids({ schema: 'water2d.liquids', version: 1, liquids: [{ ...water, densityKgPerM3: 998.2 }] }))).toContain('densityKgPerM3: expected an object');
     expect(detail(validateLiquids({ schema: 'water2d.liquids', version: 1, liquids: [{ ...water, refractiveIndex: { value: 1.333 } }] }))).toContain('source: missing key');
     expect(detail(validateLiquids({ schema: 'water2d.liquids', version: 1, liquids: [{ ...water, colorSrgb: '#FFF' }] }))).toContain('#rrggbb');
-    const cork = { id: 'liege', name: { fr: 'Liège', en: 'Cork' }, densityKgPerM3: value(240), colorSrgb: '#b08a5a' };
+    const cork = { id: 'liege', name: { fr: 'Liège', en: 'Cork' }, densityKgPerM3: value(240), colorSrgb: '#b08a5a',
+      appearance: { roughness: 0.85, metallic: 0, ior: 1.5, transmission: 0, pattern: 'cork', porosity: 0.6, source: null } };
     expect(validateSolids({ schema: 'water2d.solids', version: 1, solids: [cork] }).ok).toBe(true);
+    expect(validateSolids({ schema: 'water2d.solids', version: 1, solids: [{ ...cork, appearance: { ...cork.appearance, pattern: 'marble' } }] }).ok).toBe(false);
+    expect(validateSolids({ schema: 'water2d.solids', version: 1, solids: [{ ...cork, appearance: { ...cork.appearance, roughness: 2 } }] }).ok).toBe(false);
     expect(validateSolids({ schema: 'water2d.solids', version: 1, solids: [{ ...cork, densityKgPerM3: value(5) }] }).ok).toBe(false);
   });
 

@@ -9,7 +9,7 @@ import { tapPlacement } from '../render/core/tap/Tap';
 import { pointerDrops } from '../render/core/ripples';
 import { POOL_FLOOR_SCENES } from '../render/core/scene/environment';
 import {
-  DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, checkFields, checkLight, isPlaybackRate, type AddBodyRequest, type BodyInfo,
+  DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, checkBodyRequest, checkDensity, checkFields, checkLight, isPlaybackRate, type AddBodyRequest, type BodyInfo, type BodyPatch,
   type FieldSpec, type ShakeSpec, type WaveMakerSpec, type WaveMakerPulseSpec, type LightSpec, type PourRequest, type DyeRequest, type LiquidEvent,
   checkObjective, type ObjectiveSpec, type ObjectiveReading, type GridField, type GridView, type PassTiming,
   type LiquidRuntimeHandle, type LiquidStatus, type LiquidTool, type LoadProgress, type PlaybackRate, type TimeControl,
@@ -21,7 +21,8 @@ import { chooseTier, isLiquidTier, raiseToMinimum, readTierPreference, type Liqu
 import { PaceGovernor } from './pace';
 import { LiquidGpuError, requestLiquidAdapter, requestLiquidDevice, type LiquidFaultCode } from './gpu';
 import { DEVELOPMENT_THROTTLES, GpuFrameThrottle } from './developmentThrottle';
-import { loadBakedBodies, patternForMaterial, visualForMaterial } from '../render/core/bodies/visuals';
+import { loadBakedBodies, visualForMaterial } from '../render/core/bodies/visuals';
+import { bodyLook, packBodyLooks, solidById, srgbToLinear } from './solidLooks';
 /** Drawn shape id (render/core/bodies/visuals.ts) to the interface's object kind. */
 const BODY_KINDS: readonly BodyKind[] = ['ball', 'duck', 'cube', 'pebble'];
 import { gestureFor, type Gesture } from '../ui/workshopGestures';
@@ -86,8 +87,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private pendingSteps = 0;
   private drag: { tool: LiquidTool; x: number; y: number; point: V3 | null; grabbed?: { slot: number; depth: number } } | null = null;
   private bodyStates: BodyState[] = [];
-  /** Pattern of each object slot's material, for the renderer (wood grain, granite). */
-  private slotPatterns: number[] = [];
+  /** Materials of the object slots the renderer's looks were last packed for (M1). */
+  private lookKey = '';
   private polling = false;
   private lastPoll = 0;
   private size = { width: 1, height: 1 };
@@ -199,8 +200,6 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.setProgress({ stage: 'scene', fraction: 0.5 });
       this.sim = created.value;
       this.renderer = renderer;
-      // The scene's balls take slots 0, 1… in order (ApicSim3d.create); each is painted with its material's pattern.
-      this.slotPatterns = this.options.scene.bodies.filter(body => body.shape.kind === 'sphere').map(body => patternForMaterial(body.pbrMaterialId));
       // P18: the scene's fixed boxes (the beach) are drawn from its colliders; they never move.
       renderer.obstacles = this.options.scene.colliders.flatMap(collider => collider.shape.kind === 'box' ? [{
         centreMetres: [...collider.transform.position] as unknown as V3,
@@ -274,7 +273,12 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     renderer.jets = this.litJets(); // P8: light guided in the Colladon jet; P10: in every nozzle's jet
     renderer.waveMaker = sim.waveMaker(); // P10: the piston plate follows the solver's prescribed motion
     renderer.renderScale = this.renderScale; // F1: presentation only, the quanta above are unchanged
-    renderer.bodyPatterns = this.slotPatterns;
+    // M1: each object is drawn with its material's look; the solver keeps the material, so time travel restores it.
+    const materials = sim.bodyMaterials(), key = materials.join();
+    if (key !== this.lookKey) {
+      this.lookKey = key;
+      renderer.bodyLooks = packBodyLooks(materials.map(id => id ? bodyLook(id, this.options.scene.pbrMaterials) : null), materials.length);
+    }
     const frameView = context.getCurrentTexture().createView();
     renderer.render(encoder, frameView, width, height, sim.particleView(),
       { view: m.view, proj: m.proj, eye: this.camera.eye, near: 0.01, far: 20 }, this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, sim.bodyView(),
@@ -370,7 +374,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.publish({ particles: this.sim.activeCount, overflowedLitres });
       if (this.disposed) return;
       const bodies: BodyInfo[] = this.bodyStates.map(body => ({ id: bodyId(body.slot), shape: 'sphere', sizeMetres: body.radiusMetres,
-        massKg: body.massKg, densityKgPerM3: body.densityKgPerM3, held: body.held , kind: BODY_KINDS[body.visual] ?? 'ball'}));
+        massKg: body.massKg, densityKgPerM3: body.densityKgPerM3, held: body.held , kind: BODY_KINDS[body.visual] ?? 'ball',
+        ...(body.materialId ? { materialId: body.materialId } : {}) }));
       if (this.selection && !bodies.some(body => body.id === this.selection)) { this.selection = null; if (this.renderer) this.renderer.selectedSlot = -1; }
       if (JSON.stringify(bodies) !== JSON.stringify(this.current.bodies)) this.publish({ bodies });
     } catch { /* device lost: reported by the device listener */ }
@@ -497,8 +502,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   setNozzles(nozzles: WaterRenderer['nozzles']): void { this.nozzles = nozzles.slice(0, MAX_JETS); if (this.renderer) this.renderer.nozzles = this.nozzles; }
   private nozzles: WaterRenderer['nozzles'] = [];
   /** P14: where each object is (tank frame), with its drawn kind and density, from the latest read-back (the share link). */
-  bodyPlacements(): readonly { readonly id: string; readonly centerMetres: Vec3; readonly kind: BodyKind; readonly densityKgPerM3: number }[] {
-    return this.bodyStates.map(body => ({ id: bodyId(body.slot), centerMetres: [...body.centerMetres] as unknown as Vec3, kind: BODY_KINDS[body.visual] ?? 'ball', densityKgPerM3: body.densityKgPerM3 }));
+  bodyPlacements(): readonly { readonly id: string; readonly centerMetres: Vec3; readonly kind: BodyKind; readonly densityKgPerM3: number; readonly materialId?: string }[] {
+    return this.bodyStates.map(body => ({ id: bodyId(body.slot), centerMetres: [...body.centerMetres] as unknown as Vec3, kind: BODY_KINDS[body.visual] ?? 'ball', densityKgPerM3: body.densityKgPerM3,
+      ...(body.materialId ? { materialId: body.materialId } : {}) }));
   }
   /** P10: centre of a gravity field in force (tank frame), or null; the interface marks the attractor it moves. */
   fieldCentre(id: string): Vec3 | null {
@@ -781,9 +787,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const tank = this.options.scene.tank.bounds;
     const center = request.positionMetres ?? [(tank.min[0] + tank.max[0]) / 2, tank.max[1] - request.sizeMetres * 1.5, (tank.min[2] + tank.max[2]) / 2];
     const added = this.sim.addBody({ centerMetres: center, radiusMetres: request.sizeMetres, densityKgPerM3: request.densityKgPerM3,
-      colourLinear: request.colourLinear ?? [0.62, 0.42, 0.2], visual: visualForMaterial(request.materialId) });
+      colourLinear: request.colourLinear ?? [0.62, 0.42, 0.2],
+      visual: request.drawnAs ? Math.max(0, BODY_KINDS.indexOf(request.drawnAs)) : visualForMaterial(request.materialId),
+      ...(request.materialId ? { materialId: request.materialId } : {}) });
     if (!added.ok) return added;
-    this.slotPatterns[added.value] = patternForMaterial(request.materialId);
     void this.pollBodies(performance.now());
     return success(bodyId(added.value));
   }
@@ -794,13 +801,18 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const slot = slotOf(id);
     return this.bodyStates.some(body => body.slot === slot) ? success(slot) : refusal('invalid-input', 'Unknown body');
   }
-  setBody(id: string, patch: { readonly densityKgPerM3?: number }): Result<void> {
+  setBody(id: string, patch: BodyPatch): Result<void> {
     const slot = this.known(id);
     if (!slot.ok) return slot;
-    if (patch.densityKgPerM3 === undefined) return success(undefined);
-    const density = checkDensity(patch.densityKgPerM3);
+    // A catalogue material brings its density, colour and look; an explicit density wins over the material's.
+    const solid = patch.materialId === undefined ? null : solidById(patch.materialId);
+    if (patch.materialId !== undefined && !solid) return refusal('invalid-input', 'Unknown material');
+    const requested = patch.densityKgPerM3 ?? solid?.densityKgPerM3.value;
+    if (requested === undefined) return success(undefined);
+    const density = checkDensity(requested);
     if (!density.ok) return density;
-    void this.sim!.updateBody(slot.value, { densityKgPerM3: density.value }).then(() => this.pollBodies(performance.now()));
+    const material = solid ? { id: solid.id, colourLinear: srgbToLinear(solid.colorSrgb) } : undefined;
+    void this.sim!.updateBody(slot.value, { densityKgPerM3: density.value, material }).then(() => this.pollBodies(performance.now()));
     return success(undefined);
   }
   removeBody(id: string): Result<void> {

@@ -69,12 +69,16 @@ export function bodyListLabel(body: BodyInfo, index: number, liquidDensity: numb
   return `${name} · ${matter} · ${prediction}`;
 }
 
+// The body's own material while its density still is that material's (granite and aluminium share 2 700 kg/m³),
+// else the first catalogue material of its density.
 function recognizedMaterial(body: BodyInfo, definitions: readonly SolidDef[]): string | null {
-  const match = definitions.find(definition => {
+  const matches = (definition: SolidDef) => {
     const reference = definition.densityKgPerM3.value;
     return Math.abs(body.densityKgPerM3 - reference) / reference <= 0.005;
-  });
-  return match?.id ?? null;
+  };
+  const own = definitions.find(definition => definition.id === body.materialId);
+  if (own && matches(own)) return own.id;
+  return definitions.find(matches)?.id ?? null;
 }
 
 export function bodyInspectorView(
@@ -136,6 +140,13 @@ export function BodyInspector(props: BodyInspectorProps): VNode {
     if (!result.ok) showRefusal(result, true);
     else setRefusal(null);
   };
+  // M1: a catalogue material changes the object's density and its look together.
+  const setMaterial = (materialId: string) => {
+    if (!view.body) return;
+    const result = props.runtime.setBody(view.body.id, { materialId });
+    if (!result.ok) showRefusal(result);
+    else setRefusal(null);
+  };
   const submitDensity = (event: Event) => {
     event.preventDefault();
     const request = densityRequest(densityDraft, locale);
@@ -189,10 +200,7 @@ export function BodyInspector(props: BodyInspectorProps): VNode {
       value: view.materialId ?? 'custom',
       options: materialOptions,
       disabled: !ready,
-      onChange: materialId => {
-        const material = solids.find(candidate => candidate.id === materialId);
-        if (material) setDensity(material.densityKgPerM3.value);
-      },
+      onChange: materialId => { if (solids.some(candidate => candidate.id === materialId)) setMaterial(materialId); },
     }),
     view.body && h('div', { class: `body-inspector-actions${props.canLift === false ? ' body-inspector-actions-single' : ''}` },
       props.canLift !== false && h(Button, { onClick: lift, disabled: !ready }, localized(inspectorCopy.liftShort, locale)),

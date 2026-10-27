@@ -464,13 +464,14 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   };
   const addObject = (object: TrayObject, at?: [number, number, number], select = true) => {
     const instance = runtimeRef.current;
-    if (!instance) return;
+    if (!instance) return null;
     const tank = scene.tank.bounds, count = instance.status().bodies.length;
     const result = instance.addBody({ shape: 'sphere', sizeMetres: object.sizeMetres, densityKgPerM3: object.densityKgPerM3,
-      materialId: object.materialId ?? undefined, colourLinear: object.colourLinear,
+      materialId: object.materialId ?? undefined, ...(object.drawnAs ? { drawnAs: object.drawnAs } : {}), colourLinear: object.colourLinear,
       positionMetres: at ?? dropPoint(tank, object.sizeMetres, count) });
-    if (result.ok) { if (select) selectBody(result.value); }
-    else notify(text(result.code === 'budget' ? inspectorCopy.limitReached : inspectorCopy.refusedHint));
+    if (result.ok) { if (select) selectBody(result.value); return result.value; }
+    notify(text(result.code === 'budget' ? inspectorCopy.limitReached : inspectorCopy.refusedHint));
+    return null;
   };
   const restart = () => { setSelectedId(null); setPending(null); setRetry(value => value + 1); };
   // P14: what a share link reopens — the light, the forces and the objects where they are now.
@@ -480,7 +481,10 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
       light: visible.includes('light') && sameSun(sun, DEFAULT_LIGHT.sun) ? null : presetOf(sun),
       sun: visible.includes('light') && !sameSun(sun, DEFAULT_LIGHT.sun) && !presetOf(sun) ? sun : null,
       forces: visible.includes('forces') ? { gravity: f.gravity, waves: f.waves, jets: f.jets.map(jet => ({ nozzle: jet.nozzle, rate: jet.rate })), attractor: f.attractor } : null,
-      objects: (instance?.bodyPlacements() ?? []).map(body => ({ id: trayObjectOf(body.kind, body.densityKgPerM3), position: body.centerMetres })),
+      objects: (instance?.bodyPlacements() ?? []).map(body => {
+        const id = trayObjectOf(body.kind, body.densityKgPerM3), own = TRAY_OBJECTS.find(object => object.id === id)?.materialId;
+        return { id, position: body.centerMetres, ...(body.materialId && body.materialId !== own ? { materialId: body.materialId } : {}) };
+      }),
     };
   };
   // A share link is replayed once, when the water is ready, through the same commands as by hand; then it leaves the
@@ -497,7 +501,11 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     const preset = LIGHT_PRESETS.find(item => item.id === shared.light);
     if (visible.includes('light') && (preset || shared.sun)) applySun(shared.sun ?? { ...preset!.sun });
     if (shared.forces && visible.includes('forces')) forces.applyShared(shared.forces);
-    for (const object of shared.objects) { const tray = TRAY_OBJECTS.find(item => item.id === object.id); if (tray) addObject(tray, [...object.position] as [number, number, number], false); }
+    for (const object of shared.objects) {
+      const tray = TRAY_OBJECTS.find(item => item.id === object.id);
+      const added = tray ? addObject(tray, [...object.position] as [number, number, number], false) : null;
+      if (added && object.materialId) runtime.setBody(added, { materialId: object.materialId });
+    }
     notify(text(liquidWorkshopCopy.linkApplied));
   }, [runtime, ready]);
   // U3: drag an object out of the tray and drop it where the pointer points in the tank; a plain click still works.

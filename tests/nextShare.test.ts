@@ -30,6 +30,12 @@ describe('P14 share links', () => {
     expect(decodeShare(code([-90, 30, 3800, 1]))!.sun).toEqual({ azimuthDeg: 270, elevationDeg: 30, colorTemperatureK: 3800, intensity: 1 });
     for (const bad of [[0, 2, 5600, 1], [0, 30, 900, 1], [0, 30, 5600, 9], [0, 30, 5600], 'noon']) expect(decodeShare(code(bad))!.sun).toBeUndefined();
   });
+  it('carries a catalogue material chosen in the inspector, and drops an unknown one', () => {
+    const objects = [{ id: 'ball' as const, position: [0, 0.2, 0] as [number, number, number], materialId: 'acier' }];
+    expect(decodeShare(encodeShare({ light: null, forces: null, objects }))!.objects).toEqual(objects);
+    const code = (o: unknown) => btoa(JSON.stringify({ v: 1, o })).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+    expect(decodeShare(code([['ball', [0, 0.2, 0], 'marbre']]))!.objects).toEqual([{ id: 'ball', position: [0, 0.2, 0] }]);
+  });
   it('leaves out what is at its default', () => {
     const empty = decodeShare(encodeShare({ light: null, forces: { gravity: null, waves: null, jets: [], attractor: null }, objects: [] }))!;
     expect(empty).toEqual({ light: null, forces: null, objects: [] });

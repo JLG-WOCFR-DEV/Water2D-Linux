@@ -2,6 +2,7 @@ import { finiteVec, refusal, success, type Result, type Vec3 } from '../contract
 import type { SimCommand } from '../contracts/simulation';
 import type { ToolPointerEvent } from '../contracts/tools';
 import liquidCatalog from '../content/liquids.json';
+import { solidById } from './solidLooks';
 import { TankMotionClock } from './apic/tankMotion';
 import { WaveMakerClock } from './apic/waveMaker';
 import { jetDescriptor } from './apic/materials';
@@ -283,7 +284,8 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (!checked.ok) return checked;
       const id = `body-${nextBody++}`;
       const massKg = request.densityKgPerM3 * bodyVolumeM3(request.shape, request.sizeMetres);
-      bodies.set(id, { id, shape: request.shape, sizeMetres: request.sizeMetres, massKg, densityKgPerM3: request.densityKgPerM3, held: false });
+      bodies.set(id, { id, shape: request.shape, sizeMetres: request.sizeMetres, massKg, densityKgPerM3: request.densityKgPerM3, held: false,
+        ...(request.materialId ? { materialId: request.materialId } : {}) });
       positions.set(id, [...(request.positionMetres ?? [0, 0.18, 0])]);
       publish({});
       return success(id);
@@ -293,10 +295,14 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (!state.ok) return state;
       const body = bodies.get(id);
       if (!body) return refusal('invalid-input', 'Unknown body');
-      if (patch.densityKgPerM3 === undefined) return success(undefined);
-      const density = checkDensity(patch.densityKgPerM3);
+      // As the APIC runtime: a catalogue material brings its density; an explicit density wins.
+      const solid = patch.materialId === undefined ? null : solidById(patch.materialId);
+      if (patch.materialId !== undefined && !solid) return refusal('invalid-input', 'Unknown material');
+      const requested = patch.densityKgPerM3 ?? solid?.densityKgPerM3.value;
+      if (requested === undefined) return success(undefined);
+      const density = checkDensity(requested);
       if (!density.ok) return density;
-      bodies.set(id, { ...body, densityKgPerM3: density.value, massKg: density.value * bodyVolumeM3(body.shape, body.sizeMetres) });
+      bodies.set(id, { ...body, densityKgPerM3: density.value, massKg: density.value * bodyVolumeM3(body.shape, body.sizeMetres), ...(solid ? { materialId: solid.id } : {}) });
       publish({});
       return success(undefined);
     },

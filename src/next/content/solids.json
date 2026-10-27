@@ -17,7 +17,16 @@
           "url": "https://en.wikipedia.org/wiki/Balsa"
         }
       },
-      "colorSrgb": "#e6d3a8"
+      "colorSrgb": "#e6d3a8",
+      "appearance": {
+        "roughness": 0.7,
+        "metallic": 0,
+        "ior": 1.5,
+        "transmission": 0,
+        "pattern": "balsa",
+        "porosity": 0.9,
+        "source": null
+      }
     },
     {
       "id": "liege",
@@ -34,7 +43,16 @@
           "url": "https://www.engineeringtoolbox.com/density-solids-d_1265.html"
         }
       },
-      "colorSrgb": "#b38b5d"
+      "colorSrgb": "#b38b5d",
+      "appearance": {
+        "roughness": 0.85,
+        "metallic": 0,
+        "ior": 1.5,
+        "transmission": 0,
+        "pattern": "cork",
+        "porosity": 0.6,
+        "source": null
+      }
     },
     {
       "id": "pin",
@@ -51,7 +69,16 @@
           "url": "https://www.engineeringtoolbox.com/wood-density-d_40.html"
         }
       },
-      "colorSrgb": "#d9b97f"
+      "colorSrgb": "#d9b97f",
+      "appearance": {
+        "roughness": 0.6,
+        "metallic": 0,
+        "ior": 1.5,
+        "transmission": 0,
+        "pattern": "pine",
+        "porosity": 0.8,
+        "source": null
+      }
     },
     {
       "id": "chene",
@@ -68,7 +95,16 @@
           "url": "https://www.engineeringtoolbox.com/density-solids-d_1265.html"
         }
       },
-      "colorSrgb": "#a5764a"
+      "colorSrgb": "#a5764a",
+      "appearance": {
+        "roughness": 0.5,
+        "metallic": 0,
+        "ior": 1.5,
+        "transmission": 0,
+        "pattern": "oak",
+        "porosity": 0.6,
+        "source": null
+      }
     },
     {
       "id": "glace",
@@ -85,7 +121,21 @@
           "url": "https://en.wikipedia.org/wiki/Ice"
         }
       },
-      "colorSrgb": "#e7f3fb"
+      "colorSrgb": "#e7f3fb",
+      "appearance": {
+        "roughness": 0.08,
+        "metallic": 0,
+        "ior": 1.3098,
+        "transmission": 1,
+        "pattern": "ice",
+        "porosity": 0,
+        "source": {
+          "title": "Physically Based — material database",
+          "publisher": "Physically Based",
+          "year": 2026,
+          "url": "https://physicallybased.info"
+        }
+      }
     },
     {
       "id": "caoutchouc",
@@ -102,7 +152,16 @@
           "url": "https://en.wikipedia.org/wiki/Natural_rubber"
         }
       },
-      "colorSrgb": "#c9a15b"
+      "colorSrgb": "#c9a15b",
+      "appearance": {
+        "roughness": 0.55,
+        "metallic": 0,
+        "ior": 1.5,
+        "transmission": 0,
+        "pattern": "plain",
+        "porosity": 0,
+        "source": null
+      }
     },
     {
       "id": "polyethylene",
@@ -119,7 +178,16 @@
           "url": "https://en.wikipedia.org/wiki/Polyethylene"
         }
       },
-      "colorSrgb": "#f3f1ea"
+      "colorSrgb": "#f3f1ea",
+      "appearance": {
+        "roughness": 0.4,
+        "metallic": 0,
+        "ior": 1.5,
+        "transmission": 0,
+        "pattern": "plain",
+        "porosity": 0,
+        "source": null
+      }
     },
     {
       "id": "pvc",
@@ -136,7 +204,21 @@
           "url": "https://en.wikipedia.org/wiki/Polyvinyl_chloride"
         }
       },
-      "colorSrgb": "#b7bcc0"
+      "colorSrgb": "#b7bcc0",
+      "appearance": {
+        "roughness": 0.35,
+        "metallic": 0,
+        "ior": 1.542,
+        "transmission": 0,
+        "pattern": "plain",
+        "porosity": 0,
+        "source": {
+          "title": "Physically Based — material database",
+          "publisher": "Physically Based",
+          "year": 2026,
+          "url": "https://physicallybased.info"
+        }
+      }
     },
     {
       "id": "verre",
@@ -153,7 +235,21 @@
           "url": "https://en.wikipedia.org/wiki/Glass"
         }
       },
-      "colorSrgb": "#e4eeec"
+      "colorSrgb": "#e4eeec",
+      "appearance": {
+        "roughness": 0.02,
+        "metallic": 0,
+        "ior": 1.52,
+        "transmission": 1,
+        "pattern": "plain",
+        "porosity": 0,
+        "source": {
+          "title": "Physically Based — material database",
+          "publisher": "Physically Based",
+          "year": 2026,
+          "url": "https://physicallybased.info"
+        }
+      }
     },
     {
       "id": "granite",
@@ -170,7 +266,16 @@
           "url": "https://en.wikipedia.org/wiki/Granite"
         }
       },
-      "colorSrgb": "#7a7672"
+      "colorSrgb": "#7a7672",
+      "appearance": {
+        "roughness": 0.6,
+        "metallic": 0,
+        "ior": 1.5,
+        "transmission": 0,
+        "pattern": "granite",
+        "porosity": 0.35,
+        "source": null
+      }
     },
     {
       "id": "aluminium",
@@ -187,7 +292,21 @@
           "url": "https://en.wikipedia.org/wiki/Aluminium"
         }
       },
-      "colorSrgb": "#d0d4d8"
+      "colorSrgb": "#f5f6f6",
+      "appearance": {
+        "roughness": 0.3,
+        "metallic": 1,
+        "ior": 1.5,
+        "transmission": 0,
+        "pattern": "plain",
+        "porosity": 0,
+        "source": {
+          "title": "Physically Based — material database",
+          "publisher": "Physically Based",
+          "year": 2026,
+          "url": "https://physicallybased.info"
+        }
+      }
     },
     {
       "id": "acier",
@@ -204,7 +323,21 @@
           "url": "https://en.wikipedia.org/wiki/Steel"
         }
       },
-      "colorSrgb": "#5e666c"
+      "colorSrgb": "#d6d1cb",
+      "appearance": {
+        "roughness": 0.25,
+        "metallic": 1,
+        "ior": 1.5,
+        "transmission": 0,
+        "pattern": "plain",
+        "porosity": 0,
+        "source": {
+          "title": "Physically Based — material database",
+          "publisher": "Physically Based",
+          "year": 2026,
+          "url": "https://physicallybased.info"
+        }
+      }
     }
   ]
 }

@@ -104,6 +104,8 @@ export interface BodySpec {
   readonly velocityMPerSecond?: Vec3;
   /** Visual id; also selects the physical shape when the corresponding baked SDF is loaded (otherwise a sphere). */
   readonly visual?: number;
+  /** Catalogue or scene material: how the object is drawn (M1). Kept with the spec, so time travel restores it. */
+  readonly materialId?: string;
 }
 export interface BodyState {
   readonly slot: number;
@@ -115,6 +117,7 @@ export interface BodyState {
   readonly held: boolean;
   /** Drawn shape id (props.w), echoed for the interface. */
   readonly visual: number;
+  readonly materialId?: string;
 }
 export interface BodyBufferView { readonly buffer: GPUBuffer; readonly slots: number; /** S2 orientations (Pose, 80 bytes each). */ readonly poses: GPUBuffer }
 
@@ -378,7 +381,7 @@ export class ApicSim3d {
       const material = scene.pbrMaterials.find(item => item.id === body.pbrMaterialId);
       const added = sim.addBody({ centerMetres: body.transform.position, radiusMetres: r, densityKgPerM3: density,
         colourLinear: material ? [material.baseColorLinear[0], material.baseColorLinear[1], material.baseColorLinear[2]] : [0.6, 0.45, 0.3],
-        velocityMPerSecond: body.velocityMPerSecond, visual: visualForMaterial(body.pbrMaterialId) });
+        velocityMPerSecond: body.velocityMPerSecond, visual: visualForMaterial(body.pbrMaterialId), ...(body.pbrMaterialId ? { materialId: body.pbrMaterialId } : {}) });
       if (!added.ok) { sim.dispose(); return added; }
     }
     const compiled = await sim.compile();
@@ -1082,7 +1085,7 @@ export class ApicSim3d {
   }
 
   /** Density, removal, grab and lift act on the latest GPU state read by `readBodies`. */
-  async updateBody(slot: number, change: { densityKgPerM3?: number; remove?: boolean; grabMetres?: Vec3 | null; lift?: boolean }): Promise<Result<void>> {
+  async updateBody(slot: number, change: { densityKgPerM3?: number; material?: { readonly id: string; readonly colourLinear: Vec3 }; remove?: boolean; grabMetres?: Vec3 | null; lift?: boolean }): Promise<Result<void>> {
     const spec = this.bodySpecs[slot];
     if (!spec) return refusal('invalid-input', 'Unknown body');
     const epoch = this.mutationEpoch;
@@ -1108,7 +1111,8 @@ export class ApicSim3d {
     const density = change.densityKgPerM3 ?? spec.densityKgPerM3;
     if (!(density > 0) || !Number.isFinite(density)) return refusal('invalid-input', 'Density must be positive');
     const held = change.grabMetres === undefined ? spec.held : change.grabMetres !== null;
-    const next = { ...spec, centerMetres: center, velocityMPerSecond: velocity, densityKgPerM3: density, held };
+    const look = change.material ? { materialId: change.material.id, colourLinear: change.material.colourLinear } : {};
+    const next = { ...spec, ...look, centerMetres: center, velocityMPerSecond: velocity, densityKgPerM3: density, held };
     const command: BodyMutation = { kind: 'body', slot, spec: next, record: Array.from(this.bodyRecord(next, held, change.grabMetres ?? null)) };
     const logged = this.record(command); if (!logged.ok) return logged;
     this.applyBody(command);
@@ -1151,9 +1155,15 @@ export class ApicSim3d {
       const radius = data[o + 3] * dx;
       out.push({ slot, centerMetres: [data[o], data[o + 1], data[o + 2]].map((c, i) => this.layout.originMetres[i] + c * dx) as unknown as Vec3,
         velocityMPerSecond: [data[o + 4] * dx, data[o + 5] * dx, data[o + 6] * dx], radiusMetres: radius,
-        densityKgPerM3: data[o + 19], massKg: data[o + 19] * 4 / 3 * Math.PI * radius ** 3, held: data[o + 10] > 0.5, visual: Math.round(data[o + 11]) });
+        densityKgPerM3: data[o + 19], massKg: data[o + 19] * 4 / 3 * Math.PI * radius ** 3, held: data[o + 10] > 0.5, visual: Math.round(data[o + 11]),
+        ...(spec.materialId ? { materialId: spec.materialId } : {}) });
     }
     return out;
+  }
+
+  /** Material of each slot as of the current (possibly rewound) state; null for an empty slot or no material. */
+  bodyMaterials(): (string | null)[] {
+    return Array.from({ length: MAX_BODIES }, (_, slot) => this.bodySpecs[slot]?.materialId ?? null);
   }
 
   /** Orientation (quaternion xyzw) and angular velocity (rad/s) of each active slot, read back from the GPU. */
