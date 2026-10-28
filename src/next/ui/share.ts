@@ -1,20 +1,24 @@
 import type { Vec3 } from '../contracts/common';
-import { checkLight, type BodyKind, type LightSpec } from '../liquid/api';
+import { BODY_KINDS, checkDensity, checkLight, LIQUID_LIMITS, type AddBodyRequest, type BodyKind, type LightSpec } from '../liquid/api';
 import {
   GRAVITY_STRENGTHS, JET_RATES, MAX_NOZZLES, SCENE_RHYTHMS, WAVE_HEIGHTS, WAVE_RHYTHMS,
   type GravityForce, type JetRate, type Nozzle, type WaveMachine,
 } from './forces';
-import { TRAY_OBJECTS, trayKind, type TrayObject } from './objectTray';
-import { solidById } from '../liquid/solidLooks';
+import { TRAY_OBJECTS, trayKind } from './objectTray';
+import { solidById, srgbToLinear } from '../liquid/solidLooks';
 
 /**
  * P14 « Partager »: a link reopens an experience with the settings one played with (light, forces, objects), replayed
  * through the same commands as by hand once the water is ready. The settings ride in the query (`?r=`), so the hash
  * route is untouched; they are compact JSON in base64url, rounded to the millimetre, and strictly validated on read: a
  * malformed or hostile link drops what it cannot read, never more.
+ *
+ * Version 2 (28 October): the objects are the tank's complete list, each as it is (drawn shape, size, density,
+ * material), so the experience reopens without its own objects and adds these. Version 1 named a tray object and an
+ * optional material; it still reads, with the tray's size and the material's density.
  */
 export const SHARE_PARAM = 'r';
-export const SHARE_VERSION = 1;
+export const SHARE_VERSION = 2;
 /** A clip lasts this long at most (seconds of wall time); one stops it sooner. */
 export const CLIP_SECONDS = 10;
 /** At most the solver's eight bodies. */
@@ -27,14 +31,21 @@ export interface SharedForces {
   readonly jets: readonly SharedJet[];
   readonly attractor: Vec3 | null;
 }
-/** `materialId`: a catalogue material other than the tray object's own, chosen in the inspector (M1). */
-export interface SharedObject { readonly id: TrayObject['id']; readonly position: Vec3; readonly materialId?: string }
+/** An object as it is in the tank: `sizeMetres` is the solver sphere's radius, `materialId` its look (M1). */
+export interface SharedObject {
+  readonly kind: BodyKind;
+  readonly position: Vec3;
+  readonly sizeMetres: number;
+  readonly densityKgPerM3: number;
+  readonly materialId?: string;
+}
 export interface SharedSettings {
   /** A light preset id of the workshop (checked against its list by the caller). */
   readonly light: string | null;
   /** A sun set by hand with the light sliders, when it matches no preset. */
   readonly sun?: LightSpec['sun'] | null;
   readonly forces: SharedForces | null;
+  /** The tank's complete list: an empty list reopens the experience without objects. */
   readonly objects: readonly SharedObject[];
 }
 
@@ -67,13 +78,32 @@ export function encodeShare(settings: SharedSettings): string {
       ...(f.attractor ? { a: vec(f.attractor) } : {}),
     };
   }
-  if (settings.objects.length) compact.o = settings.objects.slice(0, MAX_SHARED_OBJECTS).map(object => [object.id, vec(object.position), ...(object.materialId ? [object.materialId] : [])]);
+  if (settings.objects.length) compact.o = settings.objects.slice(0, MAX_SHARED_OBJECTS).map(object => [object.kind, vec(object.position),
+    Math.round(object.sizeMetres * 1e5) / 1e5, Math.round(object.densityKgPerM3 * 1000) / 1000, ...(object.materialId ? [object.materialId] : [])]);
   return toBase64Url(JSON.stringify(compact));
 }
 
 const isVec3 = (value: unknown): value is Vec3 => Array.isArray(value) && value.length === 3 && value.every(v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 100);
 const unit = (v: Vec3): Vec3 | null => { const l = Math.hypot(...v); return l > 1e-6 ? v.map(x => x / l) as unknown as Vec3 : null; };
 const member = <T extends string>(list: readonly T[], value: unknown): T | null => typeof value === 'string' && (list as readonly string[]).includes(value) ? value as T : null;
+/** A catalogue material, or a scene's own that a tray object wears (the duck's rubber). */
+const knownMaterial = (value: unknown): string | null => typeof value === 'string' && (solidById(value) || TRAY_OBJECTS.some(object => object.materialId === value)) ? value : null;
+const bodySize = (value: unknown): number | null => typeof value === 'number' && value >= LIQUID_LIMITS.bodySizeMetres.min && value <= LIQUID_LIMITS.bodySizeMetres.max ? value : null;
+const bodyDensity = (value: unknown): number | null => { if (typeof value !== 'number') return null; const checked = checkDensity(value); return checked.ok ? checked.value : null; };
+
+function objectV2(item: unknown): SharedObject | null {
+  if (!Array.isArray(item)) return null;
+  const kind = member(BODY_KINDS, item[0]), sizeMetres = bodySize(item[2]), densityKgPerM3 = bodyDensity(item[3]), materialId = knownMaterial(item[4]);
+  return kind && isVec3(item[1]) && sizeMetres !== null && densityKgPerM3 !== null ? { kind, position: item[1], sizeMetres, densityKgPerM3, ...(materialId ? { materialId } : {}) } : null;
+}
+/** Version 1: a tray object, with the density of the material chosen in the inspector (what `setBody` gave it). */
+function objectV1(item: unknown): SharedObject | null {
+  if (!Array.isArray(item) || !isVec3(item[1])) return null;
+  const tray = TRAY_OBJECTS.find(object => object.id === item[0]), solid = solidById(typeof item[2] === 'string' ? item[2] : null);
+  if (!tray) return null;
+  const materialId = solid?.id ?? tray.materialId;
+  return { kind: trayKind(tray), position: item[1], sizeMetres: tray.sizeMetres, densityKgPerM3: solid?.densityKgPerM3.value ?? tray.densityKgPerM3, ...(materialId ? { materialId } : {}) };
+}
 
 /** Reads a link code; null when it is not a link of this version at all. Each part that is malformed is dropped alone. */
 export function decodeShare(code: string): SharedSettings | null {
@@ -81,7 +111,8 @@ export function decodeShare(code: string): SharedSettings | null {
   if (text === null) return null;
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { return null; }
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || (raw as { v?: unknown }).v !== SHARE_VERSION) return null;
+  const version = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as { v?: unknown }).v : null;
+  if (version !== 1 && version !== SHARE_VERSION) return null;
   const r = raw as { l?: unknown; s?: unknown; f?: unknown; o?: unknown };
   const light = typeof r.l === 'string' && /^[a-z]{1,24}$/.test(r.l) ? r.l : null;
   const s = Array.isArray(r.s) && r.s.length === 4 && r.s.every(v => typeof v === 'number' && Number.isFinite(v)) ? r.s as number[] : null;
@@ -104,18 +135,24 @@ export function decodeShare(code: string): SharedSettings | null {
   }
   const objects: SharedObject[] = [];
   if (Array.isArray(r.o)) for (const item of r.o.slice(0, MAX_SHARED_OBJECTS)) {
-    const id = Array.isArray(item) ? member(TRAY_OBJECTS.map(object => object.id), item[0]) : null;
-    const materialId = Array.isArray(item) && typeof item[2] === 'string' && solidById(item[2]) ? item[2] : null;
-    if (id && isVec3(item[1])) objects.push({ id, position: item[1], ...(materialId ? { materialId } : {}) });
+    const object = version === 1 ? objectV1(item) : objectV2(item);
+    if (object) objects.push(object);
   }
   return { light, ...(sun ? { sun } : {}), forces, objects };
 }
 
-/** The tray object a solver body came from: same drawn kind, nearest density (the granite stone and the pine ball are both balls). */
-export function trayObjectOf(kind: BodyKind, densityKgPerM3: number): TrayObject['id'] {
-  const sameKind = TRAY_OBJECTS.filter(object => trayKind(object) === kind);
-  const candidates = sameKind.length ? sameKind : TRAY_OBJECTS;
-  return candidates.reduce((best, object) => Math.abs(object.densityKgPerM3 - densityKgPerM3) < Math.abs(best.densityKgPerM3 - densityKgPerM3) ? object : best).id;
+/** The colour a material gives an object: the catalogue's, or the tray object's that wears it (the duck). */
+function colourOf(materialId: string | undefined): Vec3 | undefined {
+  const solid = solidById(materialId);
+  return solid ? srgbToLinear(solid.colorSrgb) : TRAY_OBJECTS.find(object => object.materialId === materialId)?.colourLinear;
+}
+/** The commands that recreate the shared objects, each whole in one `addBody` (drawn shape, size, density, material). */
+export function sharedBodyRequests(objects: readonly SharedObject[]): AddBodyRequest[] {
+  return objects.map(object => {
+    const colourLinear = colourOf(object.materialId);
+    return { shape: 'sphere', sizeMetres: object.sizeMetres, densityKgPerM3: object.densityKgPerM3, positionMetres: object.position, drawnAs: object.kind,
+      ...(object.materialId ? { materialId: object.materialId } : {}), ...(colourLinear ? { colourLinear } : {}) };
+  });
 }
 
 /** The link of the page as it is, with the settings code in the query and the route in the hash. */

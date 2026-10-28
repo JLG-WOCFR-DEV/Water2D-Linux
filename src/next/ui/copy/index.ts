@@ -246,6 +246,7 @@ export const liquidWorkshopCopy = {
   linkSelect: { fr: 'Le lien est prêt dans le menu Partager.', en: 'The link is ready in the Share menu.' },
   linkLabel: { fr: 'Lien de l’expérience', en: 'Experience link' },
   linkApplied: { fr: 'Expérience rouverte avec les réglages du lien.', en: 'Experience reopened with the link’s settings.' },
+  linkPartial: { fr: 'Lien rouvert, mais des objets n’ont pas pu être ajoutés.', en: 'Link reopened, but some objects could not be added.' },
   linkInvalid: { fr: 'Lien illisible : l’expérience s’ouvre telle quelle.', en: 'Unreadable link: the experience opens as is.' },
   shareFailed: { fr: 'Le partage n’a pas abouti, réessayez.', en: 'Sharing failed, try again.' },
   pulseTitle: { fr: 'Un coup de batteur', en: 'One piston stroke' }, // P11c : course unique puis maintien

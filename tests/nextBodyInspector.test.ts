@@ -38,6 +38,15 @@ it('labels the object list with exact material matches, localized custom density
   expect(bodyListLabel({ ...body('granite', 2700), kind: 'pebble' }, 5, 1000, 'en', solids)).toBe('Pebble 6 · Granite · Sinks');
 });
 
+it('names aluminium as aluminium although granite shares its density (B5)', () => {
+  const aluminium: BodyInfo = { ...body('alu', 2700), kind: 'cube', materialId: 'aluminium' };
+  expect(bodyListLabel(aluminium, 0, 1000, 'fr', solids)).toBe('Cube 1 · Aluminium · Coule');
+  expect(bodyListLabel(aluminium, 0, 1000, 'en', solids)).toBe('Cube 1 · Aluminium · Sinks');
+  expect(bodyListLabel({ ...aluminium, materialId: 'granite' }, 0, 1000, 'fr', solids)).toBe('Cube 1 · Granit · Coule');
+  expect(bodyListLabel({ ...aluminium, densityKgPerM3: 2710 }, 0, 1000, 'fr', solids)).toBe('Cube 1 · Personnalisée (2\u202f710 kg/m³) · Coule');
+  expect(bodyInspectorView(statusWith([aluminium]), 'alu', 'fr', solids).materialId).toBe('aluminium');
+});
+
 it('recognizes materials within 0.5% and keeps a custom density distinct', () => {
   expect(bodyInspectorView(statusWith([body('pin', 510)]), 'pin', 'fr', solids).materialId).toBe('pin');
   expect(bodyInspectorView(statusWith([body('near-pin', 512.5)]), 'near-pin', 'fr', solids).materialId).toBe('pin');

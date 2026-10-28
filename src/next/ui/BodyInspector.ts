@@ -61,7 +61,8 @@ export function bodyName(body: Pick<BodyInfo, 'kind'>, index: number, locale: Lo
 }
 
 export function bodyListLabel(body: BodyInfo, index: number, liquidDensity: number, locale: Locale, definitions: readonly SolidDef[]): string {
-  const material = definitions.find(definition => definition.densityKgPerM3.value === body.densityKgPerM3);
+  // Exact density here: a density changed by hand reads as custom (B5: aluminium stays aluminium, not granite).
+  const recognized = recognizedMaterial(body, definitions, 0), material = definitions.find(definition => definition.id === recognized);
   const density = new Intl.NumberFormat(localeTag(locale), { maximumFractionDigits: 3 }).format(body.densityKgPerM3);
   const name = bodyName(body, index, locale);
   const custom = body.kind === 'duck' ? localized(inspectorCopy.hollowRubber, locale) : localized(inspectorCopy.custom, locale);
@@ -71,11 +72,11 @@ export function bodyListLabel(body: BodyInfo, index: number, liquidDensity: numb
 }
 
 // The body's own material while its density still is that material's (granite and aluminium share 2 700 kg/m³),
-// else the first catalogue material of its density.
-function recognizedMaterial(body: BodyInfo, definitions: readonly SolidDef[]): string | null {
+// else the first catalogue material of its density, within `tolerance` (relative).
+function recognizedMaterial(body: BodyInfo, definitions: readonly SolidDef[], tolerance = 0.005): string | null {
   const matches = (definition: SolidDef) => {
     const reference = definition.densityKgPerM3.value;
-    return Math.abs(body.densityKgPerM3 - reference) / reference <= 0.005;
+    return Math.abs(body.densityKgPerM3 - reference) / reference <= tolerance;
   };
   const own = definitions.find(definition => definition.id === body.materialId);
   if (own && matches(own)) return own.id;

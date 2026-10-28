@@ -30,7 +30,7 @@ import { readTierPreference } from '../liquid/tier';
 import { minimumTierFor } from '../play/quality';
 import { thumbnailFor } from '../play/thumbnails';
 import { advanceTour, readTourDone, tourStep, writeTourDone, TOUR_STEPS, type TourStep } from './tour';
-import { decodeShare, SHARE_PARAM, trayObjectOf, type SharedSettings } from './share';
+import { decodeShare, SHARE_PARAM, sharedBodyRequests, type SharedSettings } from './share';
 import type { Vec2, Vec3 } from '../contracts/common';
 import { notify, say, ui } from './state';
 import { applyView, EXPERIENCE_VIEWS } from '../play/views';
@@ -247,6 +247,11 @@ export interface LiquidWorkshopProps {
 const text = (copy: I18n) => say(copy.fr, copy.en);
 const sameGravity = (left: readonly number[], right: readonly number[]) => left.every((value, index) => value === right[index]);
 const presetFor = (gravity: readonly number[]): GravityPresetId => ALL_GRAVITY_PRESETS.find(preset => sameGravity(preset.gravity, gravity))?.id ?? 'earth';
+/** The share link of the page, when it reads (P14). */
+const sharedOnPage = (): SharedSettings | null => {
+  const code = new URLSearchParams(location.search).get(SHARE_PARAM);
+  return code ? decodeShare(code) : null;
+};
 const focusInField = (target: EventTarget | null) => target instanceof Element && !!target.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"])');
 
 export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = null, tour = false }: LiquidWorkshopProps) {
@@ -327,7 +332,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   useEffect(() => {
     const element = canvas.current!;
     let mounted = true;
-    const instance = new LiquidRuntime({ canvas: element, scene, minimumTier: minimumTierFor(authoredScene.id) });
+    // A readable share link lists every object of the tank: the experience then starts without its own (B1).
+    const instance = new LiquidRuntime({ canvas: element, scene: sharedOnPage() ? { ...scene, bodies: [] } : scene, minimumTier: minimumTierFor(authoredScene.id) });
     applyView(instance.camera, EXPERIENCE_VIEWS[authoredScene.id]);
     runtimeRef.current = instance;
     setRuntime(instance); setStatus(instance.status());
@@ -481,14 +487,12 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
       light: visible.includes('light') && sameSun(sun, DEFAULT_LIGHT.sun) ? null : presetOf(sun),
       sun: visible.includes('light') && !sameSun(sun, DEFAULT_LIGHT.sun) && !presetOf(sun) ? sun : null,
       forces: visible.includes('forces') ? { gravity: f.gravity, waves: f.waves, jets: f.jets.map(jet => ({ nozzle: jet.nozzle, rate: jet.rate })), attractor: f.attractor } : null,
-      objects: (instance?.bodyPlacements() ?? []).map(body => {
-        const id = trayObjectOf(body.kind, body.densityKgPerM3), own = TRAY_OBJECTS.find(object => object.id === id)?.materialId;
-        return { id, position: body.centerMetres, ...(body.materialId && body.materialId !== own ? { materialId: body.materialId } : {}) };
-      }),
+      objects: (instance?.bodyPlacements() ?? []).map(body => ({ kind: body.kind, position: body.centerMetres, sizeMetres: body.sizeMetres,
+        densityKgPerM3: body.densityKgPerM3, ...(body.materialId ? { materialId: body.materialId } : {}) })),
     };
   };
   // A share link is replayed once, when the water is ready, through the same commands as by hand; then it leaves the
-  // address bar, so « Recommencer » starts the experience itself again.
+  // address bar, so « Recommencer » starts the experience itself again. Each object is added whole, in one command.
   const sharedDone = useRef<LiquidRuntime | null>(null);
   useEffect(() => {
     if (!runtime || !ready || sharedDone.current === runtime) return;
@@ -501,12 +505,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     const preset = LIGHT_PRESETS.find(item => item.id === shared.light);
     if (visible.includes('light') && (preset || shared.sun)) applySun(shared.sun ?? { ...preset!.sun });
     if (shared.forces && visible.includes('forces')) forces.applyShared(shared.forces);
-    for (const object of shared.objects) {
-      const tray = TRAY_OBJECTS.find(item => item.id === object.id);
-      const added = tray ? addObject(tray, [...object.position] as [number, number, number], false) : null;
-      if (added && object.materialId) runtime.setBody(added, { materialId: object.materialId });
-    }
-    notify(text(liquidWorkshopCopy.linkApplied));
+    const refused = sharedBodyRequests(shared.objects).filter(request => !runtime.addBody(request).ok).length;
+    notify(text(refused ? liquidWorkshopCopy.linkPartial : liquidWorkshopCopy.linkApplied));
   }, [runtime, ready]);
   // U3: drag an object out of the tray and drop it where the pointer points in the tank; a plain click still works.
   // P10: the nozzle is dragged the same way, out of the tray or the Forces menu, onto a wall.
