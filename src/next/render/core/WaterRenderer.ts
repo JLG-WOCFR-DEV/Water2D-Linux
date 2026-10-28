@@ -493,7 +493,8 @@ export class WaterRenderer {
       run(this.pipelines.rippleDrops, [[29, { buffer: ripple.kick }], [30, { buffer: this.rippleDrops }], [33, { buffer: this.rippleUniform }]], RIPPLE.dropCapacity);
       const swap = () => { const from = ripple.current; ripple.current = from === 0 ? 1 : 0; return [rippleIn(from), ripple.fields[ripple.current].createView()] as const; };
       const [sourceIn, sourceOut] = swap();
-      run(this.pipelines.rippleSources, [[0, { buffer: this.frame }], [8, objects], [27, sourceIn], [28, sourceOut], [29, { buffer: ripple.kick }],
+      run(this.pipelines.rippleSources, [[0, { buffer: this.frame }], [8, objects], [9, this.shapes.distance.createView()], [11, this.clampSampler],
+        [16, { buffer: bodies?.poses ?? this.emptyPoses }], [27, sourceIn], [28, sourceOut], [29, { buffer: ripple.kick }],
         [31, { buffer: levels.buffer }], [32, { buffer: this.rippleBodies }], [33, { buffer: this.rippleUniform }]], ...groups);
       for (let step = 0; step < substeps.count; step++) {
         const [stepIn, stepOut] = swap();

@@ -1621,8 +1621,9 @@ fn rippleSources(@builtin(global_invocation_id) id: vec3u) {
     // Only an object really moving pushes water aside (a floating one drifts and bobs at a few mm/s).
     let followed = followedCentre(i);
     if (before.w == r && length(followed - before.xyz) > R.look.z) { pushed -= 1000.0 * (submergedColumn(xz, followed, r, at) - submergedColumn(xz, before.xyz, r, at)); }
-    let waterline = r * r - (at - c.y) * (at - c.y);
-    if (waterline > 0.0 && dot(xz - c.xz, xz - c.xz) < waterline) { free = false; }
+    // Under the object where it cuts the water level: its own shape (a cube's tilted square), not its ball.
+    let visual = bodyVisual(b);
+    if (abs(at - c.y) < select(SHAPE_BOUND, 1.0, visual == 0u) * r && shapeDistance(visual, bodyLocal(i, vec3f(xz.x, at, xz.y))) < 0.0) { free = false; }
   }
   h += clamp(R.wave.w * pushed, -RIPPLE_BODY_MAX_MM, RIPPLE_BODY_MAX_MM);
   textureStore(rippleOut, t, select(vec4f(0.0), vec4f(calm * clamp(h, -RIPPLE_MAX_MM, RIPPLE_MAX_MM), calm * here.g, 1.0, level), free));
@@ -1676,10 +1677,21 @@ fn levelNormal(p: vec3f, outward: vec3f) -> vec3f {
   let gradient = textureSampleLevel(rippleSlopes, clampSampler, uv, 0.0).zw;
   return normalize(mix(outward, normalize(vec3f(-gradient.x, 1.0, -gradient.y)), weight * close));
 }
-// The solver's water level stored with the ripples (a), over the share of free water (b) in the bilinear tap.
-fn levelAt(uv: vec2f) -> f32 {
+// The solver's water level stored with the ripples (a), over the share of free water (b) in the bilinear tap; and that share.
+fn levelAt(uv: vec2f) -> vec2f {
   let s = textureSampleLevel(rippleIn, clampSampler, uv, 0.0);
-  return s.a / max(s.b, 1e-3);
+  return vec2f(s.a / max(s.b, 1e-3), s.b);
+}
+// The level's slope along one axis over `metres` on each side of uv; one-sided where a side holds no free water, none
+// where neither does. A side under an object (or dry) reads as level 0, which tilted the normal steeply all around an
+// object: a ring that mirrored it.
+fn levelSlope(uv: vec2f, offset: vec2f, metres: f32) -> f32 {
+  let here = levelAt(uv); let ahead = levelAt(uv + offset); let behind = levelAt(uv - offset);
+  let free = vec3<bool>(behind.y > 0.1, here.y > 0.1, ahead.y > 0.1);
+  if (free.x && free.z) { return (ahead.x - behind.x) / (2.0 * metres); }
+  if (free.y && free.z) { return (ahead.x - here.x) / metres; }
+  if (free.x && free.y) { return (here.x - behind.x) / metres; }
+  return 0.0;
 }
 // The ripples' slope (dh/dx, dh/dz) at a point of the volume's surface, weighted to zero away from top surfaces:
 // facing down or steep, or more than a cell and a half from the solver's water level (a bubble, a drop in the air).
@@ -1702,7 +1714,7 @@ fn rippleGradients(@builtin(global_invocation_id) id: vec3u) {
     textureLoad(rippleIn, min(t + vec2i(0, 1), last), 0).r, textureLoad(rippleIn, max(t - vec2i(0, 1), vec2i(0)), 0).r);
   let ripple = vec2f(h.x - h.y, h.z - h.w) * 0.001 * 0.5 * R.domain.w;
   let uv = (vec2f(t) + 0.5) / R.grid.xy; let e = R.surface.z / (R.grid.xy * R.domain.z);
-  let level = vec2f(levelAt(uv + vec2f(e.x, 0.0)) - levelAt(uv - vec2f(e.x, 0.0)), levelAt(uv + vec2f(0.0, e.y)) - levelAt(uv - vec2f(0.0, e.y))) / (2.0 * R.surface.z);
+  let level = vec2f(levelSlope(uv, vec2f(e.x, 0.0), R.surface.z), levelSlope(uv, vec2f(0.0, e.y), R.surface.z));
   textureStore(rippleSlopesOut, t, vec4f(ripple, level));
 }
 
