@@ -15,12 +15,14 @@ const sameDrawControl = args.includes('--same-draw-control');
 const tiers = option('--tiers', 'default,high').split(',');
 const routes = option('--routes', 'calme,vagues,canard,fontaine-colladon,fontaines-croisees,resonance-bac').split(',');
 const ticks = Number(option('--ticks', '240'));
+// Renderer switches for comparisons and development views, e.g. --renderer screenJets=false,jetDebug=1 (values in JSON).
+const rendererSettings = Object.fromEntries(option('--renderer', '').split(',').filter(Boolean).map(pair => { const [key, value] = pair.split('='); return [key, JSON.parse(value)]; }));
 if (!Number.isSafeInteger(ticks) || ticks <= 0 || ticks % 4 !== 0) throw new Error('--ticks must be a positive multiple of four');
 const mission = `liquid-image-check:${process.pid}`, lockPath = defaultLockPath();
 if (!acquire(lockPath, mission, { ttlMinutes: 30 }).ok) process.exit(3);
 mkdirSync(out, { recursive: true });
 let browser;
-const report = { base, sourceRoot, reference, pairCurrent, sameDrawControl, ticks, taa: false,
+const report = { base, sourceRoot, reference, pairCurrent, sameDrawControl, ticks, taa: false, rendererSettings,
   visualSeed: 'frameIndex pinned to fixed four-quantum batches; capture dither phase pinned',
   captureDitherPhase: (ticks / 4 + 1) % 64,
   authoredInputs: { vagues: { makeWave: 0.8 }, 'resonance-bac': { amplitudeMetres: 0.002, frequencyHz: 1.74 } }, runs: [] };
@@ -59,7 +61,7 @@ try {
     await page.goto(`${base}/liquid-image-check?tier=${tier}&taa=0`);
     const filename = `${route}-${tier}-tick${ticks}.png`;
     try {
-      const result = await page.evaluate(async ({ sourceRoot, route, ticks, referenceUrl, pairCurrent, sameDrawControl }) => {
+      const result = await page.evaluate(async ({ sourceRoot, route, ticks, referenceUrl, pairCurrent, sameDrawControl, rendererSettings }) => {
         const { LiquidRuntime } = await import(`${sourceRoot}/src/next/liquid/runtime.ts`);
         const { sceneById } = await import(`${sourceRoot}/src/next/content/scenes/index.ts`);
         const scene = sceneById(route);
@@ -68,6 +70,7 @@ try {
         const take = r => { if (!r.ok) throw new Error(r.detail); return r.value; };
         try {
           runtime.resize(1280, 800, 1); await runtime.start(); take(runtime.setTime({ paused: true }));
+          Object.assign(runtime.renderer, rendererSettings);
           if (runtime.status().tick !== 0) throw new Error('Initial tick must be zero');
           if (route === 'vagues') take(runtime.makeWave(0.8));
           if (route === 'resonance-bac') take(runtime.setWaveMaker({ amplitudeMetres: 0.002, frequencyHz: 1.74 }));
@@ -130,7 +133,7 @@ try {
             tick: runtime.status().tick, simSeconds: runtime.status().simSeconds, physics,
             particles: runtime.status().particles, gpuErrors: window.__imageGpuErrors, comparison };
         } finally { runtime.dispose(); }
-      }, { sourceRoot, route, ticks, pairCurrent, sameDrawControl, referenceUrl: reference ? new URL(`${reference}/${filename}`, base).href : null });
+      }, { sourceRoot, route, ticks, pairCurrent, sameDrawControl, rendererSettings, referenceUrl: reference ? new URL(`${reference}/${filename}`, base).href : null });
       const png = Buffer.from(result.png, 'base64'); delete result.png;
       if (result.referencePng) {
         const before = Buffer.from(result.referencePng, 'base64');

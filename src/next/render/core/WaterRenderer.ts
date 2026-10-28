@@ -77,6 +77,8 @@ export function taaJitter(index: number, upsampling: boolean): readonly [number,
   return sequence[index % sequence.length];
 }
 const HDR_FORMAT: GPUTextureFormat = 'rgba16float';
+/** R4: screen tile of the jet passes, in scene pixels (water.wgsl JET_TILE). */
+const JET_TILE = 16;
 /** R2: ripple texels per caustic grid vertex (water.wgsl CAUSTIC_STRIDE). */
 const CAUSTIC_STRIDE = 2;
 
@@ -93,6 +95,16 @@ export class WaterRenderer {
   private readonly diffuse: GPUBuffer;
   private readonly diffuseCursor: GPUBuffer;
   private readonly spriteIndices: GPUBuffer;
+  /**
+   * R4: indexed indirect draw of the detached particles (6, instances, 0, 0, 0), then at byte 32 that of the full-screen
+   * passes (3, 1 when any particle is detached, 0, 0); reset each frame from its defaults. Tiles touched by a particle.
+   */
+  private readonly jetDraw: GPUBuffer;
+  private readonly jetDrawDefaults: GPUBuffer;
+  private jetTiles: GPUBuffer | null = null;
+  private jetParticles: GPUBuffer | null = null;
+  private jetTargets: { width: number; height: number; raw: GPUTexture; rawThickness: GPUTexture; temp: GPUTexture; tempThickness: GPUTexture;
+    depth: GPUTexture; thickness: GPUTexture; z: GPUTexture; behind: GPUTexture } | null = null;
   private readonly jetPaths: GPUBuffer;
   private readonly oilDraws: GPUBuffer;
   private readonly oilDrawDefaults: GPUBuffer;
@@ -112,6 +124,10 @@ export class WaterRenderer {
   spriteOcclusion = true;
   /** R2 comparison switch: false lights the floor as under flat water (`?caustics=0`). */
   caustics = true;
+  /** R4 comparison switch: false draws the detached particles as the D1 streaks (`?jets=0`). */
+  screenJets = true;
+  /** R4 development view of the jet surface: 0 shaded, 1 normal, 2 thickness. */
+  jetDebug: 0 | 1 | 2 = 0;
   /** M1: per object slot, the look of its material (liquid/solidLooks.ts packBodyLooks); zeros read as a plain plastic. */
   bodyLooks: Float32Array = new Float32Array(LOOK_SLOTS * 8);
   /** R3: tiles of the tank floor. */
@@ -180,7 +196,8 @@ export class WaterRenderer {
 
   private constructor(private readonly device: GPUDevice, private readonly pipelines: { splat: GPUComputePipeline; resolve: GPUComputePipeline;
     oil: GPUComputePipeline; emit: GPUComputePipeline; update: GPUComputePipeline; composite: GPURenderPipeline; compositeOil: GPURenderPipeline; capture: GPURenderPipeline;
-    droplets: GPURenderPipeline; diffuse: GPURenderPipeline; prefilter: GPURenderPipeline; downsample: GPURenderPipeline; upsample: GPURenderPipeline;
+    droplets: GPURenderPipeline; diffuse: GPURenderPipeline; selectJets: GPUComputePipeline; jetDepth: GPURenderPipeline; jetThickness: GPURenderPipeline;
+    jetFilterX: GPURenderPipeline; jetFilterY: GPURenderPipeline; jetShade: GPURenderPipeline; prefilter: GPURenderPipeline; downsample: GPURenderPipeline; upsample: GPURenderPipeline;
     finish: GPURenderPipeline; finishCapture: GPURenderPipeline; tap: GPURenderPipeline; taa: GPURenderPipeline;
     rippleDrops: GPUComputePipeline; rippleLevels: GPUComputePipeline; rippleSources: GPUComputePipeline; rippleStep: GPUComputePipeline; rippleStore: GPUComputePipeline;
     rippleGradients: GPUComputePipeline; caustics: GPURenderPipeline }, private readonly environment: Environment, private readonly tapMesh: TapMesh, private readonly table: Table,
@@ -198,6 +215,9 @@ export class WaterRenderer {
     // while letting the GPU reuse four vertex results per instance. Neither shader nor blending changes.
     this.spriteIndices = device.createBuffer({ label: 'water sprite quad indices', size: 12, usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST });
     device.queue.writeBuffer(this.spriteIndices, 0, new Uint16Array([0, 1, 2, 0, 2, 5]));
+    this.jetDraw = device.createBuffer({ label: 'water jet draw', size: 48, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST });
+    this.jetDrawDefaults = device.createBuffer({ label: 'water jet draw defaults', size: 48, usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(this.jetDrawDefaults, 0, new Uint32Array([6, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0]));
     this.sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', addressModeV: 'clamp-to-edge', addressModeW: 'clamp-to-edge' });
     this.clampSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
     // The table is sampled with the pixel's footprint on its plane: trilinear, and anisotropic at grazing angles.
@@ -238,18 +258,31 @@ export class WaterRenderer {
       primitive: { topology: 'triangle-list', cullMode: 'none' }, depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' } });
     const causticPipeline = device.createRenderPipelineAsync({ label: 'water caustics', layout: 'auto', vertex: { module, entryPoint: 'causticVs' },
       fragment: { module, entryPoint: 'causticFs', targets: [{ format: 'rg16float', blend: additive }] }, primitive: { topology: 'triangle-list' } });
+    // R4: the detached particles' nearest view depth (depth-tested) and summed thickness, in one pass; then the filter and the shading.
+    const jetRaster = (entryPoint: 'jetDepthFs' | 'jetThicknessFs') => device.createRenderPipelineAsync({ label: `water ${entryPoint}`, layout: 'auto',
+      vertex: { module, entryPoint: 'jetVs' }, fragment: { module, entryPoint, targets: [
+        { format: 'r32float', writeMask: entryPoint === 'jetDepthFs' ? GPUColorWrite.ALL : 0 },
+        { format: 'r16float', blend: additive, writeMask: entryPoint === 'jetThicknessFs' ? GPUColorWrite.ALL : 0 }] },
+      primitive: { topology: 'triangle-list' },
+      depthStencil: { format: 'depth32float', depthWriteEnabled: entryPoint === 'jetDepthFs', depthCompare: entryPoint === 'jetDepthFs' ? 'less' : 'always' } });
+    const jetPass = (entryPoint: string, targets: GPUColorTargetState[]) => device.createRenderPipelineAsync({ label: `water ${entryPoint}`, layout: 'auto',
+      vertex: { module, entryPoint: 'fullscreenVs' }, fragment: { module, entryPoint, targets }, primitive: { topology: 'triangle-list' } });
+    const jetFilterTargets: GPUColorTargetState[] = [{ format: 'r32float' }, { format: 'r16float' }];
     const taaModule = device.createShaderModule({ label: 'water taa', code: taaShader });
     const taaErrors = (await taaModule.getCompilationInfo()).messages.filter(message => message.type === 'error');
     if (taaErrors.length) throw new Error(taaErrors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
     const taaPipeline = device.createRenderPipelineAsync({ label: 'water taa', layout: 'auto', vertex: { module: taaModule, entryPoint: 'fullscreenVs' },
       fragment: { module: taaModule, entryPoint: 'taaFs', targets: [{ format: HDR_FORMAT }] }, primitive: { topology: 'triangle-list' } });
+    const [selectJets, jetDepth, jetThickness, jetFilterX, jetFilterY, jetShade] = await Promise.all([compute('selectJetParticles'), jetRaster('jetDepthFs'), jetRaster('jetThicknessFs'),
+      jetPass('jetFilterXFs', jetFilterTargets), jetPass('jetFilterYFs', jetFilterTargets), jetPass('jetShadeFs', [{ format: HDR_FORMAT, blend }])]);
     const [splat, resolve, oil, emit, update, composite, compositeOil, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, taa,
       rippleDrops, rippleLevels, rippleSources, rippleStep, rippleStore, rippleGradients, caustics, environment, table, shapes, tapMesh] = await Promise.all([
       compute('splat'), compute('resolve'), compute('buildOilColumns'), compute('emitDiffuse'), compute('updateDiffuse'), fullscreen(HDR_FORMAT), fullscreen(HDR_FORMAT, 'oilCompositeFs'), sprites('dropletVs', HDR_FORMAT), sprites('diffuseVs', HDR_FORMAT),
       post('prefilterFs', HDR_FORMAT), post('downsampleFs', HDR_FORMAT), post('upsampleFs', HDR_FORMAT, additive), post('finishFs', format), post('finishFs', 'rgba8unorm'), tapPipeline, taaPipeline,
       compute('splatRippleDrops'), compute('rippleBodyLevels'), compute('rippleSources'), compute('rippleStep'), compute('rippleBodyStore'), compute('rippleGradients'), causticPipeline,
       loadEnvironment(device), loadTable(device), loadBodyShapes(device), loadTapMesh(device)]);
-    return new WaterRenderer(device, { splat, resolve, oil, emit, update, composite, compositeOil, capture: composite, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, taa,
+    return new WaterRenderer(device, { splat, resolve, oil, emit, update, composite, compositeOil, capture: composite, droplets, diffuse,
+      selectJets, jetDepth, jetThickness, jetFilterX, jetFilterY, jetShade, prefilter, downsample, upsample, finish, finishCapture, tap, taa,
       rippleDrops, rippleLevels, rippleSources, rippleStep, rippleStore, rippleGradients, caustics },
       environment, tapMesh, table, shapes);
   }
@@ -302,7 +335,7 @@ export class WaterRenderer {
       (this.dye ?? this.materials) ? [...(this.dye ?? this.materials)!.originMetres, (this.dye ?? this.materials)!.dxMetres] : [0, 0, 0, 1],
       this.dye ? [...this.dye.dims, 1] : [1, 1, 1, 0],
       this.materials ? [...this.materials.dims, 1] : [1, 1, 1, 0],
-      [Math.min(jets.length, MAX_JETS), Math.min(nozzles.length, MAX_JETS), this.spriteOcclusion ? 0 : 1, 0],
+      [Math.min(jets.length, MAX_JETS), Math.min(nozzles.length, MAX_JETS), this.spriteOcclusion ? 0 : 1, this.jetDebug],
       ...Array.from({ length: MAX_JETS }, (_, i) => jets[i] ? [[...jets[i].nozzleMetres, jets[i].radiusMetres], [...jets[i].velocityMPerSecond, jets[i].intensity]] : [[0, 0, 0, 0], [0, 0, 0, 0]]).flat(),
       ...Array.from({ length: MAX_JETS }, (_, i) => nozzles[i] ? [[...nozzles[i].baseMetres, NOZZLE_GEOMETRY.radiusMetres], [...nozzles[i].direction, nozzles[i].lengthMetres ?? NOZZLE_GEOMETRY.lengthMetres],
         [...nozzles[i].wallNormal, 1]] : [[0, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]]).flat(),
@@ -420,6 +453,8 @@ export class WaterRenderer {
       this.device.queue.writeBuffer(this.rippleDrops, 0, header);
     }
     const rippleIn = (index: 0 | 1) => ripple.fields[index].createView();
+    const jetParticles = this.ensureJetParticles(particles.count);
+    if (this.screenJets) encoder.copyBufferToBuffer(this.jetDrawDefaults, 0, this.jetDraw, 0, 48);
     const compute = encoder.beginComputePass({ label: 'water density volume' });
     compute.setPipeline(this.pipelines.splat);
     compute.setBindGroup(0, group(this.pipelines.splat, [[0, { buffer: this.frame }], [1, { buffer: particles.buffer }], [2, { buffer: volume.accumulator }]]));
@@ -427,6 +462,12 @@ export class WaterRenderer {
     compute.setPipeline(this.pipelines.resolve);
     compute.setBindGroup(0, group(this.pipelines.resolve, [[0, { buffer: this.frame }], [2, { buffer: volume.accumulator }], [3, volume.texture.createView()]]));
     compute.dispatchWorkgroups(...volume.dims.map(value => Math.ceil(value / 4)) as [number, number, number]);
+    if (this.screenJets) {
+      compute.setPipeline(this.pipelines.selectJets);
+      compute.setBindGroup(0, group(this.pipelines.selectJets, [[0, { buffer: this.frame }], [1, { buffer: particles.buffer }], [4, volume.texture.createView()],
+        [11, this.clampSampler], [39, { buffer: jetParticles }], [40, { buffer: this.jetDraw }]]));
+      compute.dispatchWorkgroups(Math.ceil(particles.count / 64));
+    }
     if (this.materials) {
       compute.setPipeline(this.pipelines.oil);
       compute.setBindGroup(0, group(this.pipelines.oil, [[0, { buffer: this.frame }], [22, this.materials.view],
@@ -512,19 +553,25 @@ export class WaterRenderer {
       if (this.materials) composite(this.pipelines.compositeOil, true);
       pass.end();
     }
+    const jetTargets = this.ensureJetTargets(sceneWidth, sceneHeight);
+    const jetTiles = this.screenJets ? this.encodeJets(encoder, group, jetTargets, jetParticles, depth, targets.hdr) : null;
+    if (!jetTiles) encoder.beginRenderPass({ label: 'water no jets', colorAttachments: [{ view: jetTargets.depth.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store' }] }).end();
     const sprites = encoder.beginRenderPass({ label: 'water splashes', colorAttachments: [{ view: hdr, loadOp: 'load', storeOp: 'store' }] });
     sprites.setIndexBuffer(this.spriteIndices, 'uint16');
-    const droplets = this.pipelines.droplets;
-    sprites.setPipeline(droplets);
-    sprites.setBindGroup(0, group(droplets, [[0, { buffer: this.frame }], [1, { buffer: particles.buffer }], [4, volume.texture.createView()], [5, this.sampler],
-      [6, this.environment.texture.createView()], [11, this.clampSampler], [14, depth.createView()], [25, { buffer: this.jetPaths }]]));
-    sprites.drawIndexed(6, particles.count);
+    if (jetTiles) this.drawJetShade(sprites, group, jetTargets, jetTiles, depth);
+    else {
+      const droplets = this.pipelines.droplets;
+      sprites.setPipeline(droplets);
+      sprites.setBindGroup(0, group(droplets, [[0, { buffer: this.frame }], [1, { buffer: particles.buffer }], [4, volume.texture.createView()], [5, this.sampler],
+        [6, this.environment.texture.createView()], [11, this.clampSampler], [14, depth.createView()], [25, { buffer: this.jetPaths }], [45, jetTargets.depth.createView()]]));
+      sprites.drawIndexed(6, particles.count);
+    }
     if (this.splashes) {
       const diffuse = this.pipelines.diffuse;
       sprites.setPipeline(diffuse);
       // The volume gives foam discs the water's normal.
       sprites.setBindGroup(0, group(diffuse, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [5, this.sampler], [6, this.environment.texture.createView()],
-        [11, this.clampSampler], [14, depth.createView()], [15, { buffer: this.diffuse }], [25, { buffer: this.jetPaths }]]));
+        [11, this.clampSampler], [14, depth.createView()], [15, { buffer: this.diffuse }], [25, { buffer: this.jetPaths }], [45, jetTargets.depth.createView()]]));
       sprites.drawIndexed(6, DIFFUSE_CAPACITY);
     }
     sprites.end();
@@ -547,6 +594,75 @@ export class WaterRenderer {
     }
     // F1: below display size the bloom starts from the traced scene, a quarter of the pixels; it is blurred anyway.
     this.encodePost(encoder, targets, target, targetFormat === 'rgba8unorm', resolved, upsampling ? targets.hdr : resolved);
+  }
+
+  /**
+   * R4: the detached particles as one surface. Their capsules' nearest view depth and summed thickness, the depth smoothed
+   * by the narrow-range filter (two axes), and a copy of the composite for the surface to refract (drawJetShade).
+   */
+  private encodeJets(encoder: GPUCommandEncoder, group: (pipeline: GPURenderPipeline | GPUComputePipeline, entries: [number, GPUBindingResource][]) => GPUBindGroup,
+    jets: NonNullable<WaterRenderer['jetTargets']>, particles: GPUBuffer, depth: GPUTexture, hdr: GPUTexture): GPUBuffer {
+    const tiles = this.ensureJetTiles(Math.ceil(hdr.width / JET_TILE) * Math.ceil(hdr.height / JET_TILE));
+    encoder.clearBuffer(tiles);
+    const raster = encoder.beginRenderPass({ label: 'water jet depth',
+      colorAttachments: [{ view: jets.raw.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store' },
+        { view: jets.rawThickness.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store' }],
+      depthStencilAttachment: { view: jets.z.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard' } });
+    raster.setIndexBuffer(this.spriteIndices, 'uint16');
+    for (const pipeline of [this.pipelines.jetDepth, this.pipelines.jetThickness]) {
+      raster.setPipeline(pipeline);
+      raster.setBindGroup(0, group(pipeline, [[0, { buffer: this.frame }], [14, depth.createView()], [41, { buffer: particles }],
+        ...(pipeline === this.pipelines.jetDepth ? [[47, { buffer: tiles }]] as [number, GPUBindingResource][] : [])]));
+      raster.drawIndexedIndirect(this.jetDraw, 0);
+    }
+    raster.end();
+    const fullscreen = (label: string, pipeline: GPURenderPipeline, targets: GPUTexture[], entries: [number, GPUBindingResource][]) => {
+      const pass = encoder.beginRenderPass({ label, colorAttachments: targets.map(target => ({ view: target.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store' }) as GPURenderPassColorAttachment) });
+      // Drawn only when some particle is detached (the selection sets the instance count).
+      pass.setPipeline(pipeline); pass.setBindGroup(0, group(pipeline, [[0, { buffer: this.frame }], [47, { buffer: tiles }], ...entries])); pass.drawIndirect(this.jetDraw, 32); pass.end();
+    };
+    fullscreen('water jet filter x', this.pipelines.jetFilterX, [jets.temp, jets.tempThickness], [[42, jets.raw.createView()], [46, jets.rawThickness.createView()]]);
+    fullscreen('water jet filter y', this.pipelines.jetFilterY, [jets.depth, jets.thickness], [[42, jets.temp.createView()], [46, jets.tempThickness.createView()]]);
+    encoder.copyTextureToTexture({ texture: hdr }, { texture: jets.behind }, [hdr.width, hdr.height]);
+    return tiles;
+  }
+
+  /** R4: the jet surface shaded over the composite, first in the splashes pass (which loads the scene anyway). */
+  private drawJetShade(pass: GPURenderPassEncoder, group: (pipeline: GPURenderPipeline | GPUComputePipeline, entries: [number, GPUBindingResource][]) => GPUBindGroup,
+    jets: NonNullable<WaterRenderer['jetTargets']>, tiles: GPUBuffer, depth: GPUTexture): void {
+    pass.setPipeline(this.pipelines.jetShade);
+    pass.setBindGroup(0, group(this.pipelines.jetShade, [[0, { buffer: this.frame }], [5, this.sampler], [6, this.environment.texture.createView()], [11, this.clampSampler],
+      [14, depth.createView()], [25, { buffer: this.jetPaths }], [43, jets.thickness.createView()], [44, jets.behind.createView()], [45, jets.depth.createView()], [47, { buffer: tiles }]]));
+    pass.drawIndirect(this.jetDraw, 32);
+  }
+
+  private ensureJetTiles(count: number): GPUBuffer {
+    if (this.jetTiles && this.jetTiles.size >= count * 4) return this.jetTiles;
+    this.jetTiles?.destroy();
+    this.jetTiles = this.device.createBuffer({ label: 'water jet tiles', size: count * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+    return this.jetTiles;
+  }
+
+  /** R4: room for every particle to be detached at once. */
+  private ensureJetParticles(count: number): GPUBuffer {
+    const size = Math.max(1, count) * 32;
+    if (this.jetParticles && this.jetParticles.size >= size) return this.jetParticles;
+    this.jetParticles?.destroy();
+    this.jetParticles = this.device.createBuffer({ label: 'water detached particles', size, usage: GPUBufferUsage.STORAGE });
+    return this.jetParticles;
+  }
+
+  private ensureJetTargets(width: number, height: number): NonNullable<WaterRenderer['jetTargets']> {
+    const current = this.jetTargets;
+    if (current && current.width === width && current.height === height) return current;
+    if (current) for (const texture of jetTextures(current)) texture.destroy();
+    const make = (label: string, format: GPUTextureFormat, usage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING) =>
+      this.device.createTexture({ label, size: [width, height], format, usage });
+    this.jetTargets = { width, height, raw: make('jet depth', 'r32float'), rawThickness: make('jet thickness', 'r16float'),
+      temp: make('jet depth filtered x', 'r32float'), tempThickness: make('jet thickness filtered x', 'r16float'),
+      depth: make('jet depth filtered', 'r32float'), thickness: make('jet thickness filtered', 'r16float'), z: make('jet z', 'depth32float', GPUTextureUsage.RENDER_ATTACHMENT),
+      behind: make('jet background', HDR_FORMAT, GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING) };
+    return this.jetTargets;
   }
 
   private ensureTaa(width: number, height: number): NonNullable<WaterRenderer['taaState']> {
@@ -591,7 +707,7 @@ export class WaterRenderer {
     const levels = Array.from({ length: POST.levels }, (_, i) => this.device.createTexture({ label: `water bloom ${i + 1}`,
       size: [Math.max(1, Math.ceil(sceneWidth / 2 ** (i + 1))), Math.max(1, Math.ceil(sceneHeight / 2 ** (i + 1)))], format: HDR_FORMAT, usage }));
     this.targets = { width, height, sceneWidth, sceneHeight, levels,
-      hdr: this.device.createTexture({ label: 'water scene hdr', size: [sceneWidth, sceneHeight], format: HDR_FORMAT, usage }),
+      hdr: this.device.createTexture({ label: 'water scene hdr', size: [sceneWidth, sceneHeight], format: HDR_FORMAT, usage: usage | GPUTextureUsage.COPY_SRC }), // COPY_SRC: R4 jets
       uniforms: Array.from({ length: 2 * POST.levels }, (_, i) => this.device.createBuffer({ label: `water post ${i}`, size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })) };
     return this.targets;
   }
@@ -639,6 +755,9 @@ export class WaterRenderer {
     this.ripple?.fields.forEach(texture => texture.destroy()); this.ripple?.kick.destroy(); this.ripple?.slopes.destroy(); this.ripple = null; this.rippleSurface?.buffer.destroy(); this.rippleSurface = null;
     this.rippleDrops.destroy(); this.rippleBodies.destroy(); this.rippleUniform.destroy(); this.causticMap?.destroy(); this.causticMap = null;
     this.oilDraws.destroy(); this.oilDrawDefaults.destroy(); this.oilColumns?.destroy(); this.diffuse.destroy(); this.diffuseCursor.destroy(); this.spriteIndices.destroy(); this.sceneDepth?.destroy();
+    this.jetDraw.destroy(); this.jetDrawDefaults.destroy(); this.jetParticles?.destroy(); this.jetParticles = null; this.jetTiles?.destroy(); this.jetTiles = null;
+    if (this.jetTargets) for (const texture of jetTextures(this.jetTargets)) texture.destroy();
+    this.jetTargets = null;
   }
 }
 
@@ -702,6 +821,9 @@ async function loadBodyShapes(device: GPUDevice): Promise<BodyShapes> {
     return { distance: placeholder('r16float'), material: placeholder('r8uint'), field: [1, 1, 1, 0] };
   }
 }
+
+const jetTextures = (targets: NonNullable<WaterRenderer['jetTargets']>) =>
+  [targets.raw, targets.rawThickness, targets.temp, targets.tempThickness, targets.depth, targets.thickness, targets.z, targets.behind];
 
 /** Tank frame → room: yaw about the tank's vertical centre line, then the offset (P4). Identity for a still tank. */
 export function tankToRoom(tank: Aabb, motion: { readonly offsetMetres: V3; readonly angleRadians: number }): Mat4 {
