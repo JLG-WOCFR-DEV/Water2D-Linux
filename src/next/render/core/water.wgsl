@@ -1864,8 +1864,10 @@ fn updateDiffuse(@builtin(global_invocation_id) id: vec3u) {
     v = mix(v, fluidVelocity(p) + up * rise + wobble, 1.0 - exp(-8.0 * dt));
   }
   p += v * dt;
-  let lo = F.tankMin.xyz + 0.002;
-  let hi = vec3f(F.tankMax.x, F.tankMax.y + 0.3, F.tankMax.z) - 0.002;
+  // A bubble keeps its whole radius inside the glass; the others, two millimetres.
+  let margin = select(0.002, max(0.002, bubbleRadius(id.x)), kind == 2.0);
+  let lo = F.tankMin.xyz + margin;
+  let hi = vec3f(F.tankMax.x, F.tankMax.y + 0.3, F.tankMax.z) - margin;
   if (any(p < lo) || any(p > hi)) { v = v * select(vec3f(1.0), vec3f(-0.2), (p < lo) | (p > hi)); p = clamp(p, lo, hi); }
   let decay = select(select(1.0, 0.45, kind == 1.0), 0.6, kind == 2.0);
   d.pos = vec4f(p, d.pos.w - decay * dt);
@@ -1986,6 +1988,7 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> 
     let upward = select(vec2f(0.0, 1.0), normalize(vertical), length(vertical) > 1e-3);
     let offset = (vec2f(upward.y, -upward.x) * out.uv.x + upward * out.uv.y * mix(1.0, 0.7, smoothstep(0.001, 0.003, radius))) * drawn;
     out.clip = F.proj * vec4f(view + vec3f(offset, 0.0), 1.0); out.style.w = radius / drawn;
+    out.normal = vec3f(upward, 0.0); // the sprite's axes on screen, for its shading
     return out;
   }
   out.clip = billboard(d.pos.xyz, size, out.uv);
@@ -1996,6 +1999,9 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   // Offset from the sprite's axis in radii, view axes: a disc for every kind but the droplet, whose straight part is
   // removed first, leaving a round end cap or the cross-section of a rod.
   var lateral = in.uv;
+  // A bubble's sprite stands along the up of gravity as seen on screen (sideways under a turned gravity): its offset in
+  // view axes, so that its silver band and its glint sit where the light really is.
+  if (in.style.x == 2.0) { lateral = vec2f(in.normal.y, -in.normal.x) * in.uv.x + in.normal.xy * in.uv.y; }
   if (in.style.x == 3.0) {
     let q = vec2f(sign(in.uv.x) * max(abs(in.uv.x) - in.normal.z, 0.0), in.uv.y);
     lateral = in.normal.xy * q.x + vec2f(-in.normal.y, in.normal.x) * q.y;
@@ -2014,13 +2020,7 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   // which lies on the surface, within a voxel of it).
   if (kind != 2.0 && F.jetCounts.z < 0.5 && seen > depths.y + select(0.25, 1.0, kind == 1.0) * F.volumeMin.w) { discard; }
   let toEye = normalize(F.eye.xyz - in.world);
-  if (kind == 1.0) { // foam: soft white patch on the surface, lit along the water's normal
-    // Seen from under the water it is lit through: daylight diffused by its bubbles, a neutral white as bright as the
-    // light falling on it, and thinner than from above.
-    if (dot(in.normal, toEye) < 0.0) {
-      let through = dot(diffuseLight(in.normal), vec3f(0.2126, 0.7152, 0.0722));
-      return vec4f(vec3f(1.1 * through), in.style.y * 0.3 * (1.0 - r2));
-    }
+  if (kind == 1.0) { // foam: a patch of bubbles on the surface, lit along the water's normal
     // A patch of bubbles: the films where they meet scatter the light, the bubbles between let the water show. Thick and
     // fresh it is nearly solid white; draining as it ages, its walls thin to filaments and the holes open. Overlapping
     // patches fill each other's holes, so that foam piled up reads white and a thin sheet as lace.
@@ -2028,7 +2028,16 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
     let walls = mix(0.18, 0.7, smoothstep(0.5, 6.0, in.foam.y));
     // A ragged outline, a few bubbles deep, so that a patch never shows as a disc.
     let ragged = r2 + 0.7 * (valueNoise(vec3f(cells * 0.4, in.foam.x)) - 0.5);
-    let alpha = in.style.y * 0.9 * foamLace(cells, walls) * (1.0 - smoothstep(0.15, 0.75, ragged));
+    let cover = in.style.y * foamLace(cells, walls) * (1.0 - smoothstep(0.15, 0.75, ragged));
+    // Seen from under the water it is lit through: daylight diffused by its bubbles, a neutral white as bright as the
+    // light falling on it, and thinner than from above; edge-on it is a thin layer, not a long smear.
+    // From below the light comes through the whole patch, which reads as a soft glow rather than a net.
+    if (dot(in.normal, toEye) < 0.0) {
+      let through = dot(diffuseLight(in.normal), vec3f(0.2126, 0.7152, 0.0722));
+      let glow = in.style.y * (1.0 - smoothstep(0.0, 0.75, ragged));
+      return vec4f(vec3f(1.1 * through), 0.25 * glow * smoothstep(0.05, 0.3, -dot(in.normal, toEye)));
+    }
+    let alpha = 0.9 * cover;
     // Diffuse white, under the sky and in the sun (it scatters what falls on it, as the floor does).
     var light = diffuseLight(in.normal);
     if (F.sunLight.w > 0.5) { light += F.sunLight.rgb * 0.9 * max(dot(in.normal, lightDirection()), 0.0); }
@@ -2059,7 +2068,10 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
     let lit = diffuseLight(up) * (1.0 + 0.5 * max(dot(normal, up), 0.0));
     let bead = clamp(0.18 + 0.75 * silver + highlight, 0.0, 0.95);
     alpha = in.style.y * clamp(mix(0.9 * in.style.w * (1.0 - r2), bead, smoothstep(0.6, 1.0, in.style.w)), 0.0, 0.95);
-    colour = 1.2 * lit + vec3f(highlight);
+    // Its light crosses the water between it and the eye, as the composite's does: from the surface it is seen through
+    // (depths.y), or all the way from an eye under the water (the depth target holds no surface then).
+    let crossed = select(max(seen - depths.y, 0.0), seen, eyeInTank() && wet(F.eye.xyz));
+    colour = (1.2 * lit + vec3f(highlight)) * exp(-F.absorb.rgb * crossed);
   }
   return vec4f(colour, alpha);
 }
