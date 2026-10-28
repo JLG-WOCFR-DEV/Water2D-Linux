@@ -16,7 +16,7 @@ export type { GridField, GridPayload, GridView, ObjectiveKind, ObjectiveReading,
  * file and on `fake.ts` only; the GPU runtime implements the same handle in V2-14.
  * Incompatible changes increment LIQUID_API_VERSION and update the fake in the same commit.
  */
-export const LIQUID_API_VERSION = 9 as const; // v9: piston, four emitters with stable ids, movable field centres (P10)
+export const LIQUID_API_VERSION = 10 as const; // v10: the rim opened or closed during the run (setOverflow); v9: piston, four emitters, movable fields (P10)
 
 export const LOAD_STAGES = ['adapter', 'pipelines', 'scene', 'first-frame', 'ready'] as const;
 export type LoadStage = typeof LOAD_STAGES[number];
@@ -67,6 +67,8 @@ export interface LiquidStatus {
   /** Active taps and directed nozzles, in start order; at most four, sharing one particle reservoir. */
   readonly jets?: readonly JetDescriptor[];
   readonly waveMaker?: WaveMakerStatus | null;
+  /** Water going over the rim leaves the tank (`overflowedLitres` counts it); the scene's choice until `setOverflow`. */
+  readonly overflowOpen?: boolean;
   readonly rewind?: { readonly gpuBytes: number; readonly gpuMaxBytes: number; readonly gpuBudgetBytes: number; readonly journalBytes: number; readonly journalBudgetBytes: number; readonly snapshotIntervalSeconds: number };
   readonly bodies: readonly BodyInfo[];
   /** Completed simulated time; independent of display frame rate. */
@@ -223,6 +225,8 @@ export interface LiquidRuntimeHandle {
   setWaveMaker(waveMaker: WaveMakerSpec | null): Result<void>;
   /** Starts at the wall; busy until the previous pulse has returned. setWaveMaker(null) requests its smooth return. */
   pulseWaveMaker(pulse: WaveMakerPulseSpec): Result<void>;
+  /** Opens the rim of an open-topped tank (water over it leaves and is counted) or closes it. Requires `overflow`. */
+  setOverflow(open: boolean): Result<void>;
   /** Replaces lighting; requires `caustics`. */
   setLight(light: LightSpec): Result<void>;
   /** Returns current lighting, even while a lighting implementation is unavailable. */

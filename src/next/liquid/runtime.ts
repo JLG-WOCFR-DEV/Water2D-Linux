@@ -140,7 +140,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.current = { ...this.current, ...patch };
     if (this.sim) {
       const info = this.sim.rewindInfo();
-      this.current = { ...this.current, jet: this.sim.jet(), jets: this.sim.jets(), waveMaker: this.sim.waveMaker(), rewind: { gpuBytes: info.gpuBytes, gpuMaxBytes: info.gpuMaxBytes, gpuBudgetBytes: LIQUID_LIMITS.rewindGpuBudgetBytes,
+      this.current = { ...this.current, jet: this.sim.jet(), jets: this.sim.jets(), waveMaker: this.sim.waveMaker(), overflowOpen: this.sim.overflowOpen, rewind: { gpuBytes: info.gpuBytes, gpuMaxBytes: info.gpuMaxBytes, gpuBudgetBytes: LIQUID_LIMITS.rewindGpuBudgetBytes,
         journalBytes: info.journalBytes, journalBudgetBytes: LIQUID_LIMITS.rewindJournalBudgetBytes, snapshotIntervalSeconds: info.snapshotIntervalSeconds } };
     }
     for (const listener of [...this.listeners]) listener(this.current);
@@ -567,6 +567,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const state = this.ready(); if (!state.ok) return state;
     if (!this.sim) return refusal('busy', 'Simulation not ready');
     const result = this.sim.pulseWaveMaker(spec); if (result.ok) this.publish({}); return result;
+  }
+  setOverflow(open: boolean): Result<void> {
+    const state = this.ready(); if (!state.ok) return state;
+    if (!this.sim) return refusal('busy', 'Simulation not ready');
+    const result = this.sim.setOverflow(open); if (result.ok) this.publish({}); return result;
   }
   /** P6: a movable sun over the atelier panorama, on by default since R3; intensity 0 leaves the panorama's own light. */
   setLight(light: LightSpec): Result<void> {

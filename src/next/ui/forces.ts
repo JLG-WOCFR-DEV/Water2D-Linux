@@ -106,8 +106,14 @@ export const SCENE_RHYTHMS = ['resonance', 'offbeat'] as const;
 export const OFFBEAT_HZ = 0.2;
 export type WaveRhythm = typeof WAVE_RHYTHMS[number]['id'] | typeof SCENE_RHYTHMS[number];
 const rhythmMode = (rhythm: WaveRhythm) => WAVE_RHYTHMS.find(item => item.id === rhythm)?.mode ?? 1;
-/** Shaking amplitudes, metres: 4 mm is the P4 side-to-side preset; 2 and 8 mm halve and double it (choices, ≤ 2 cm). */
-export const WAVE_HEIGHTS = [{ id: 'gentle', amplitudeMetres: 0.002 }, { id: 'medium', amplitudeMetres: 0.004 }, { id: 'strong', amplitudeMetres: 0.008 }] as const;
+/**
+ * Shaking amplitudes, metres (choices, within the 2 cm of the shake): each step doubles the one before, from 4 mm, the
+ * P4 side-to-side preset. « Tempête » is the most the machine gives: the shake's limit, and the piston's whole stroke.
+ * The steps were twice as small: at the medium and fast rhythms the strongest one raised the 18 cm of the free workshop
+ * by 3 to 6 cm in 10 s (scripts/wave-bench.mjs).
+ */
+export const WAVE_HEIGHTS = [{ id: 'gentle', amplitudeMetres: 0.004 }, { id: 'medium', amplitudeMetres: 0.008 }, { id: 'strong', amplitudeMetres: 0.016 },
+  { id: 'storm', amplitudeMetres: 0.02 }] as const;
 export type WaveHeight = typeof WAVE_HEIGHTS[number]['id'];
 export interface WaveMachine { readonly rhythm: WaveRhythm; readonly height: WaveHeight }
 export function waveMachineShake(machine: WaveMachine, lengthMetres: number, depthMetres: number): ShakeSpec {
@@ -130,6 +136,7 @@ export function waveMachinePiston(machine: WaveMachine, lengthMetres: number, de
       : authored?.frequencyHz ?? Math.min(limits.frequencyHz.max, waveFrequencyHz(2 * lengthMetres, depthMetres)) };
   }
   const frequencyHz = Math.min(limits.frequencyHz.max, Math.max(limits.frequencyHz.min, waveFrequencyHz(2 * lengthMetres / rhythmMode(machine.rhythm), depthMetres)));
+  if (machine.height === 'storm') return { amplitudeMetres: limits.amplitudeMetres.max, frequencyHz };
   const height = 2 * WAVE_HEIGHTS.find(item => item.id === machine.height)!.amplitudeMetres;
   const ratio = pistonHeightToStroke(waveNumber(frequencyHz, depthMetres) * depthMetres);
   return { amplitudeMetres: Math.min(limits.amplitudeMetres.max, Math.max(limits.amplitudeMetres.min, height / ratio / 2)), frequencyHz };

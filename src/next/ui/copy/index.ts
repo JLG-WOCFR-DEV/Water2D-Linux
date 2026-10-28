@@ -214,6 +214,9 @@ export const liquidWorkshopCopy = {
   heightGentle: { fr: 'Douce', en: 'Gentle' },
   heightMedium: { fr: 'Moyenne', en: 'Medium' },
   heightStrong: { fr: 'Forte', en: 'Strong' },
+  heightStorm: { fr: 'Tempête', en: 'Storm' },
+  overflow: { fr: 'Laisser déborder', en: 'Let it overflow' },
+  overflowHint: { fr: 'L’eau qui passe par-dessus le bord quitte le bac ; le compteur dit combien.', en: 'Water going over the rim leaves the tank; the counter says how much.' },
   waterJet: { fr: 'Jet d’eau', en: 'Water jet' },
   paceHint: { fr: 'La simulation peine sur cet appareil : passer en qualité légère la rendra plus fluide, un peu moins précise.', en: 'The simulation struggles on this device: light quality makes it smoother, a little less precise.' }, // P15
   paceAccept: { fr: 'Qualité légère', en: 'Light quality' },

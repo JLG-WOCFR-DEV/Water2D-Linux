@@ -75,9 +75,9 @@ describe('P10 wave machine', () => {
   it('shakes side to side on the odd sloshing modes of the tank, at three heights', () => {
     const depth = PRODUCT_TANK.defaultWaterDepthMetres, length = tank.max[0] - tank.min[0];
     const slow = waveMachineShake({ rhythm: 'slow', height: 'medium' }, length, depth);
-    expect(slow).toEqual({ axis: 'x', amplitudeMetres: 0.004, frequencyHz: sloshFrequencyHz(length, depth) });
+    expect(slow).toEqual({ axis: 'x', amplitudeMetres: 0.008, frequencyHz: sloshFrequencyHz(length, depth) });
     expect(waveMachineShake({ rhythm: 'medium', height: 'gentle' }, length, depth).frequencyHz).toBeCloseTo(waveFrequencyHz(2 * length / 3, depth), 12);
-    expect(waveMachineShake({ rhythm: 'fast', height: 'strong' }, length, depth)).toMatchObject({ amplitudeMetres: 0.008 });
+    expect(waveMachineShake({ rhythm: 'fast', height: 'strong' }, length, depth)).toMatchObject({ amplitudeMetres: 0.016 });
     const frequencies = WAVE_RHYTHMS.map(rhythm => waveMachineShake({ rhythm: rhythm.id, height: 'medium' }, length, depth).frequencyHz);
     expect(frequencies[0]).toBeCloseTo(0.979, 3);
     expect(frequencies[1]).toBeGreaterThan(frequencies[0]);

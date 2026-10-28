@@ -35,12 +35,17 @@ export class MaterialSystem {
   private readonly events: LiquidEvent[] = [];
   private preparedEmissions: { offset: number; count: number; directed: boolean }[][] = [];
   lastJet: { id: string; request: PourRequest } | null = null;
-  readonly openTop: boolean;
+  /** Water over the rim leaves the tank (counted, then parked). Scenes start with it as authored; `setOpenTop` changes it. */
+  openTop: boolean;
+  /** The tank has an open top, so its rim can be opened; and how the scene had it. */
+  readonly canOpenTop: boolean;
+  private readonly authoredOpenTop: boolean;
   constructor(private readonly device: GPUDevice, readonly layout: ApicLayout, scene: SceneDoc4, seed: Float32Array, tierCount: number, dt: number, faceBytes: number) {
     this.capacity = particleCapacity(seed.length / 3, tierCount);
     this.clock = new PourClock(this.capacity, layout.dxMetres, seed.length / 3);
     this.activePopulation = seed.length / 3;
-    this.openTop = scene.world.tankTopBoundary === 'open' && scene.world.overflow === true;
+    this.canOpenTop = scene.world.tankTopBoundary === 'open';
+    this.openTop = this.authoredOpenTop = this.canOpenTop && scene.world.overflow === true;
     const codes = seedMaterialCodes(scene, layout, seed, this.capacity);
     this.physics = codes.some(c => c >= 3); this.population = this.physics || this.openTop;
     this.honey = codes.some(c => c === 3);
@@ -132,6 +137,8 @@ export class MaterialSystem {
   }
   gather(encoder: GPUCommandEncoder) { encoder.clearBuffer(this.sums); this.run(encoder, 'scatterMaterials', this.capacity); this.run(encoder, 'resolveMaterials', this.grid.size / 16); }
   removeOverflow(encoder: GPUCommandEncoder) { if (this.openTop) this.run(encoder, 'removeOverflow', this.capacity); }
+  /** Opens or closes the rim during the simulation. Leaving water is then counted per particle, as for a pour. */
+  setOpenTop(open: boolean) { this.openTop = open && this.canOpenTop; this.population ||= this.openTop; }
   viscosity(encoder: GPUCommandEncoder, velocity: GPUBuffer) {
     encoder.copyBufferToBuffer(velocity, 0, this.visc[2], 0, velocity.size);
     this.run(encoder, 'viscosity', velocity.size / 16, 'viscInit');
@@ -167,10 +174,15 @@ export class MaterialSystem {
     this.device.queue.submit([encoder.finish()]); await staging.mapAsync(GPUMapMode.READ);
     const result = staging.getMappedRange().slice(0); staging.unmap(); staging.destroy(); return result;
   }
-  saveControls() { return { clock: this.clock.save(), population: this.population, physics: this.physics, honey: this.honey, lastJet: structuredClone(this.lastJet) }; }
+  // The rim is saved only once changed from the scene's, so that the controls of a run that never opens it keep their shape.
+  saveControls() {
+    return { clock: this.clock.save(), population: this.population, physics: this.physics, honey: this.honey, lastJet: structuredClone(this.lastJet),
+      ...(this.openTop !== this.authoredOpenTop ? { openTop: this.openTop } : {}) };
+  }
   async snapshot() { return { ...this.saveControls(), codes: await this.read(this.codes), overflow: await this.read(this.overflow) }; }
   restoreControls(state: ReturnType<MaterialSystem['saveControls']>) {
     this.clock.restore(state.clock); this.population = state.population; this.physics = state.physics; this.honey = state.honey; this.events.length = 0;
+    this.openTop = state.openTop ?? this.authoredOpenTop;
     this.lastJet = structuredClone(state.lastJet ?? null);
     this.device.queue.writeBuffer(this.params, 36, new Float32Array([this.honey ? this.honeyRelaxation : 1]));
   }

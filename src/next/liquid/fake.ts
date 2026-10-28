@@ -102,12 +102,13 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
   };
   const has = (capability: LiquidCapability) => status.capabilities.includes(capability);
   let lastJet: LiquidStatus['jet'] = null;
+  let overflowOpen = false;
   const rewindWindow = () => has('rewind') ? Math.min(LIQUID_LIMITS.rewindMaxSeconds, (tick - oldestTick) * SIM_QUANTUM_SECONDS) : 0;
   const publish = (patch: Partial<LiquidStatus>) => {
     if (disposed) return;
     if (lastJet) lastJet = { ...lastJet, active: emitters.has(lastJet.id) };
     status = { ...status, ...patch, bodies: [...bodies.values()], simSeconds: tick * SIM_QUANTUM_SECONDS, tick,
-      jet: lastJet, jets: [...emitters].map(([id, e]) => jetDescriptor(id, e.request)), waveMaker: waveMakerClock.at(tick),
+      jet: lastJet, jets: [...emitters].map(([id, e]) => jetDescriptor(id, e.request)), waveMaker: waveMakerClock.at(tick), overflowOpen,
       pour: { activeEmitterId: emitters.keys().next().value ?? null, remainingParticles: capacity - highWater, capacity },
       ...(status.phase === 'ready' || patch.phase === 'ready' ? { particles: highWater } : {}) };
     time = { ...time, rewindAvailableSeconds: rewindWindow() };
@@ -393,6 +394,11 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (!has('wave-maker')) return refusal('unsupported', 'Piston requires wave-maker');
       const result = waveMakerClock.pulse(value, tick); if (!result.ok) return result;
       publish({}); return success(undefined);
+    },
+    setOverflow(open) {
+      const state = ready(); if (!state.ok) return state;
+      if (!has('overflow')) return refusal('unsupported', 'An open rim requires overflow');
+      overflowOpen = open; publish({}); return success(undefined);
     },
     setShake(value) {
       const state = ready();

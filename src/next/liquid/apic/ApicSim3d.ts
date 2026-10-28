@@ -135,7 +135,7 @@ type PhysicsCommand = BodyMutation | { kind: 'grab'; slot: number; target: Vec3 
   | { kind: 'impulse'; center: Vec3; radius: number; delta: Vec3 } | { kind: 'gravity'; value: Vec3 }
   | { kind: 'fields'; value: readonly GravityField[] } | { kind: 'shake'; value: ShakeSpec | null }
   | { kind: 'moveField'; id: string; centerMetres: Vec3 } | { kind: 'waveMaker'; value: WaveMakerSpec | null }
-  | { kind: 'waveMakerPulse'; value: WaveMakerPulseSpec }
+  | { kind: 'waveMakerPulse'; value: WaveMakerPulseSpec } | { kind: 'overflow'; value: boolean }
   | { kind: 'rotation'; value: number } | { kind: 'dye'; value: DyeRequest }
   | { kind: 'pour'; value: PourRequest } | { kind: 'stopPour'; id: string };
 type ControlState = { bodySpecs: ((BodySpec & { held: boolean }) | null)[]; bodySlots: number; gravityCells: Vec3; fields: number[];
@@ -685,6 +685,15 @@ export class ApicSim3d {
     this.leaveBand(); return this.waveMakerClock.pulse(spec, this.ticks);
   }
   waveMaker() { return this.waveMakerClock.at(this.ticks); }
+  /** Opens the tank's rim (water going over it leaves and is counted) or closes it again; journaled for the rewind. */
+  setOverflow(open: boolean): Result<void> {
+    if (this.disposed) return refusal('disposed', 'APIC solver is disposed');
+    if (open && !this.materials.canOpenTop) return refusal('unsupported', 'The tank has no open top');
+    const logged = this.record({ kind: 'overflow', value: open }); if (!logged.ok) return logged;
+    if (open) this.leaveBand();
+    this.materials.setOpenTop(open); return success(undefined);
+  }
+  get overflowOpen(): boolean { return this.materials.openTop; }
 
   /** Any direction, including zero (weightlessness). SI m/s². */
   setGravity(gravityMPerSecond2: Vec3): Result<void> {
@@ -1418,6 +1427,7 @@ export class ApicSim3d {
       case 'moveField': result = this.moveField(command.id, command.centerMetres); break;
       case 'waveMaker': result = this.setWaveMaker(command.value); break;
       case 'waveMakerPulse': result = this.pulseWaveMaker(command.value); break;
+      case 'overflow': result = this.setOverflow(command.value); break;
       case 'shake': result = this.setShake(command.value); break;
       case 'rotation': result = this.setRotation(command.value); break;
       case 'dye': result = this.paintDye(command.value); break;

@@ -13,7 +13,7 @@ import {
   type DialDirection, type ForcesState, type GravityForce, type GravityStrength, type JetRate, type JetSetting, type Nozzle, type TimelineEntry,
   type WaveHeight, type WaveMachine, type WaveRhythm, type WorkshopPreset,
 } from './forces';
-import { Icon } from './primitives';
+import { Icon, Switch } from './primitives';
 import { SHARE_PARAM } from './share';
 import { notify, say } from './state';
 import type { WaveMakerPulseSpec } from '../liquid/api';
@@ -23,7 +23,7 @@ const text = (copy: I18n) => say(copy.fr, copy.en);
 const c = liquidWorkshopCopy;
 const STRENGTH_COPY: Record<GravityStrength, I18n> = { earth: c.earth, moon: c.moon, zero: c.strengthZero, centre: c.strengthCentre };
 const RHYTHM_COPY: Record<WaveRhythm, I18n> = { slow: c.rhythmSlow, medium: c.rhythmMedium, fast: c.rhythmFast, resonance: c.rhythmResonance, offbeat: c.rhythmOffbeat };
-const HEIGHT_COPY: Record<WaveHeight, I18n> = { gentle: c.heightGentle, medium: c.heightMedium, strong: c.heightStrong };
+const HEIGHT_COPY: Record<WaveHeight, I18n> = { gentle: c.heightGentle, medium: c.heightMedium, strong: c.heightStrong, storm: c.heightStorm };
 const FLOW_COPY: Record<JetRate, I18n> = { trickle: c.flowTrickle, medium: c.flowMedium, strong: c.flowStrong };
 const DIRECTION_COPY: Record<DialDirection, I18n> = { down: c.dirDown, downRight: c.dirDownRight, right: c.dirRight, upRight: c.dirUpRight,
   up: c.dirUp, upLeft: c.dirUpLeft, left: c.dirLeft, downLeft: c.dirDownLeft };
@@ -110,6 +110,9 @@ export function useForces({ runtime, status, tank, depthMetres, materialId, pres
     if (result && !result.ok) notify(text(result.code === 'busy' ? c.pulseBusy : c.forcesHint));
   };
   const returnPiston = () => { runtime?.setWaveMaker(null); };
+  // The open rim is the solver's state (journaled, so a rewind brings it back as it was), not the menu's.
+  const overflowAvailable = enabled && (status?.capabilities ?? []).includes('overflow') && scene.world.tankTopBoundary === 'open';
+  const setOverflow = (open: boolean) => { if (runtime && !runtime.setOverflow(open).ok) notify(text(c.forcesHint)); };
 
   // ---------- nozzles: up to four emitters, one shared reservoir (API 9) ----------
   /** Starts a nozzle's jet; the solver's emitter id, or null with a message when it refuses (reservoir empty, limit). */
@@ -304,6 +307,7 @@ export function useForces({ runtime, status, tank, depthMetres, materialId, pres
 
   return { state, ready, applyGravity, liveGravity: live, applyWaves, addNozzle, applyShared, addDefaultNozzle, changeNozzle, removeNozzle, removeAllNozzles,
     dropNozzle, overlays, attractorMark, summary, reserve, attractorActive, dragAttractor, recentre, sceneWaves: authored.waveMaker !== null,
+    overflowAvailable, overflowOpen: status?.overflowOpen ?? false, setOverflow,
     pulseAvailable, pulseReady: ready && !state.waves && pulseCanStart(piston), pulseReturnable: ready && pulseCanReturn(piston), playPulse, returnPiston, pulseOptions, pistonOnly: pistonOnly(scene.id),
     flowing: (jet: JetSetting) => jetFlowing(jet, status?.jets) };
 }
@@ -430,7 +434,10 @@ export function ForcesMenu({ forces, onNozzlePress, onNozzleClick, spinInBar, sh
           h(Segmented<WaveRhythm>, { label: c.rhythm, options: forces.sceneWaves ? [...SCENE_RHYTHMS] : WAVE_RHYTHMS.map(item => item.id), current: state.waves.rhythm, copy: RHYTHM_COPY, disabled: !ready,
             onChoose: rhythm => forces.applyWaves({ ...state.waves!, rhythm }) }),
           !forces.sceneWaves && h(Segmented<WaveHeight>, { label: c.waveHeight, options: WAVE_HEIGHTS.map(item => item.id), current: state.waves.height, copy: HEIGHT_COPY, disabled: !ready,
-            onChoose: height => forces.applyWaves({ ...state.waves!, height }) }))),
+            onChoose: height => forces.applyWaves({ ...state.waves!, height }) })),
+        // Optional: the rim stays closed unless asked, the water then climbing the glass and falling back.
+        forces.overflowAvailable && h(Switch, { label: text(c.overflow), help: text(c.overflowHint), checked: forces.overflowOpen, disabled: !ready,
+          onChange: forces.setOverflow })),
       // P11c: one stroke of the piston, separate from the continuous machine (never a sinusoidal train).
       forces.pulseAvailable && h(PulseSection, { forces }),
       !forces.pistonOnly && h('section', { class: 'liquid-force', 'data-on': state.jets.length > 0 },

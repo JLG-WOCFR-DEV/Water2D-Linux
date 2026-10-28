@@ -1880,6 +1880,7 @@ struct SpriteOut {
   @location(1) @interpolate(flat) style: vec4f, // kind (0 spray, 1 foam, 2 bubble, 3 droplet), opacity, view depth, radius (droplet: how much it overlaps others, 0 to 1)
   @location(2) world: vec3f,
   @location(3) @interpolate(flat) normal: vec3f, // foam: the water's outward normal, the plane of its disc; droplet: screen axis of its streak (xy), half-length in radii (z)
+  @location(4) @interpolate(flat) foam: vec2f, // foam: its own offset in the bubble pattern, its remaining life (s)
 }
 fn billboard(centre: vec3f, radius: f32, corner: vec2f) -> vec4f {
   let view = (F.view * vec4f(centre, 1.0)).xyz;
@@ -1888,6 +1889,20 @@ fn billboard(centre: vec3f, radius: f32, corner: vec2f) -> vec4f {
 fn spriteCorner(v: u32) -> vec2f {
   var corners = array<vec2f, 6>(vec2f(-1, -1), vec2f(1, -1), vec2f(1, 1), vec2f(-1, -1), vec2f(1, 1), vec2f(-1, 1));
   return corners[v];
+}
+// Foam bubbles: about 1.6 mm across a cell (sea and pool foam holds bubbles of a millimetre or a few; visual choice).
+const FOAM_BUBBLE = 0.0016;
+// Edges of a cell pattern (the second-nearest minus the nearest of jittered points, Worley 1996): 1 on a wall, 0 inside a
+// bubble; `walls` is the wall thickness in cells.
+fn foamLace(q: vec2f, walls: f32) -> f32 {
+  let cell = floor(q); let f = fract(q);
+  var d1 = 8.0; var d2 = 8.0;
+  for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) {
+    let o = vec2f(f32(x), f32(y));
+    let d = length(o + vec2f(hash3(vec3f(cell + o, 1.0)), hash3(vec3f(cell + o, 7.0))) - f);
+    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+  }}
+  return 1.0 - smoothstep(0.0, walls, d2 - d1);
 }
 fn hidden() -> SpriteOut { var out: SpriteOut; out.clip = vec4f(2.0, 2.0, 2.0, 1.0); return out; }
 
@@ -1951,6 +1966,7 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> 
   var out: SpriteOut;
   out.uv = spriteCorner(v);
   out.style = vec4f(kind, clamp(d.pos.w * 1.5, 0.0, 1.0), distance(d.pos.xyz, F.eye.xyz), size); out.world = d.pos.xyz;
+  out.foam = vec2f(97.0 * hash1(i * 13u), d.pos.w);
   if (kind == 1.0) {
     // Foam lies on the water: a disc in the surface's tangent plane, seen edge-on at grazing angles, not a ball facing
     // the camera. Its fragments then sit at their own depth, interpolated from the corners.
@@ -2005,8 +2021,18 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
       let through = dot(diffuseLight(in.normal), vec3f(0.2126, 0.7152, 0.0722));
       return vec4f(vec3f(1.1 * through), in.style.y * 0.3 * (1.0 - r2));
     }
-    let alpha = in.style.y * 0.6 * (1.0 - r2);
-    return vec4f(vec3f(1.25) * diffuseLight(in.normal), alpha);
+    // A patch of bubbles: the films where they meet scatter the light, the bubbles between let the water show. Thick and
+    // fresh it is nearly solid white; draining as it ages, its walls thin to filaments and the holes open. Overlapping
+    // patches fill each other's holes, so that foam piled up reads white and a thin sheet as lace.
+    let cells = in.uv * (in.style.w / FOAM_BUBBLE) + in.foam.x;
+    let walls = mix(0.18, 0.7, smoothstep(0.5, 6.0, in.foam.y));
+    // A ragged outline, a few bubbles deep, so that a patch never shows as a disc.
+    let ragged = r2 + 0.7 * (valueNoise(vec3f(cells * 0.4, in.foam.x)) - 0.5);
+    let alpha = in.style.y * 0.9 * foamLace(cells, walls) * (1.0 - smoothstep(0.15, 0.75, ragged));
+    // Diffuse white, under the sky and in the sun (it scatters what falls on it, as the floor does).
+    var light = diffuseLight(in.normal);
+    if (F.sunLight.w > 0.5) { light += F.sunLight.rgb * 0.9 * max(dot(in.normal, lightDirection()), 0.0); }
+    return vec4f(0.85 * light, alpha);
   }
   // spray, droplet and bubble: a small sphere, reflection and refraction of the room; a bubble is an empty rim.
   let viewNormal = vec3f(lateral, sqrt(1.0 - r2));
@@ -2024,10 +2050,16 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   // where drops overlap: a lone streak of spray keeps its whole length.
   if (kind == 3.0) { alpha *= mix(1.0, 1.0 - smoothstep(0.5 * in.normal.z, in.normal.z + 1.0, abs(in.uv.x)), saturate(in.normal.z) * in.style.w); }
   if (kind == 2.0) {
-    // A resolved bubble is its silvered rim and a highlight; an unresolved one, a speck as bright as its share of the pixel.
-    let rim = smoothstep(0.45, 0.95, r2) * 0.8 + highlight;
-    alpha = in.style.y * clamp(mix(0.9 * in.style.w * (1.0 - r2), rim, smoothstep(0.6, 1.0, in.style.w)), 0.0, 0.95);
-    colour = vec3f(1.0) * diffuseLight(upAxis(in.world)) * 1.3 + vec3f(highlight);
+    // A resolved bubble is a bead of air: light meeting its wall farther than 1 / 1.33 of its radius from its centre
+    // (r² > 0.57) passes the critical angle and is totally reflected, a silver band lit by the bright water above; inside
+    // it the light goes through, a little brightened; the light above glints near its top. An unresolved one is a speck
+    // as bright as its share of the pixel.
+    let up = upAxis(in.world);
+    let silver = smoothstep(0.5, 0.6, r2) * (1.0 - 0.5 * smoothstep(0.9, 1.0, r2));
+    let lit = diffuseLight(up) * (1.0 + 0.5 * max(dot(normal, up), 0.0));
+    let bead = clamp(0.18 + 0.75 * silver + highlight, 0.0, 0.95);
+    alpha = in.style.y * clamp(mix(0.9 * in.style.w * (1.0 - r2), bead, smoothstep(0.6, 1.0, in.style.w)), 0.0, 0.95);
+    colour = 1.2 * lit + vec3f(highlight);
   }
   return vec4f(colour, alpha);
 }

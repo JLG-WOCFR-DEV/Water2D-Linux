@@ -20,7 +20,7 @@ const cpu = (view: GridView) => { const payload = unwrap(view.read()); if (paylo
 
 describe('API6 objective guards', () => {
   it('publishes the prescribed four kinds with explicit 3D regions and material filters', () => {
-    expect(LIQUID_API_VERSION).toBe(9);
+    expect(LIQUID_API_VERSION).toBe(10);
     for (const objective of [volume,
       { kind: 'body-in-region', parameters: { bodyId: 'body-1', regionMetres: cube } },
       { kind: 'max-height', parameters: { materialId: null, regionMetres: cube } },
@@ -139,7 +139,7 @@ describe('API6 real runtime, CPU-only double', () => {
   it('keeps objectives and rotation busy until GPU readiness, and grid views unavailable', () => {
     const getContext = vi.fn(), listener = vi.fn();
     const runtime = new LiquidRuntime({ canvas: { getContext } as unknown as HTMLCanvasElement, scene: { fluidMaterials: [] } as unknown as SceneDoc4 });
-    expect(runtime.apiVersion).toBe(9);
+    expect(runtime.apiVersion).toBe(10);
     expect(runtime.evaluate(volume)).toMatchObject({ code: 'busy' });
     const off = runtime.subscribeObjective(volume, listener); off(); off();
     expect(runtime.acquireGrid('pressure')).toMatchObject({ code: 'unsupported' });
