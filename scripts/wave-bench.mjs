@@ -34,7 +34,7 @@ try {
     const { sceneById } = await import('/src/next/content/scenes/index.ts');
     const doc = structuredClone(sceneById(scene));
     const runtime = new LiquidRuntime({ canvas: document.querySelector('canvas'), scene: doc });
-    const take = r => { if (!r.ok) throw new Error(`${r.code}: ${r.detail}`); return r.value; };
+    const take = r => { if (!r.ok) throw new Error(`${r.code}: ${r.detail} ${runtime.status().error ?? ''}`); return r.value; };
     const encode = async image => {
       const bytes = new Uint8Array(await image.arrayBuffer()); let binary = '';
       for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode(...bytes.subarray(i, i + 32768));

@@ -43,7 +43,7 @@ struct Frame {
   // P10 nozzles: per nozzle i, [3i] where it meets the wall (tank frame, m) and tube radius (m), [3i + 1] unit direction
   // of the tube (and of the jet) and tube length (m), [3i + 2] inward normal of its wall.
   nozzles: array<vec4f, 12>,
-  nozzleFlange: vec4f, // flange radius, flange thickness (m)
+  nozzleFlange: vec4f, // flange radius, flange thickness (m); z = 1: foam drawn as one layer (R5), 0: patch by patch
   waveMaker: vec4f,   // P10 piston: wet face offset from tank.min.x (m), plate thickness towards the wall (m), z = 1 when present
   fieldWorldLo: vec4f,
   fieldWorldHi: vec4f,
@@ -1973,8 +1973,13 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> 
     // Foam lies on the water: a disc in the surface's tangent plane, seen edge-on at grazing angles, not a ball facing
     // the camera. Its fragments then sit at their own depth, interpolated from the corners.
     let n = waterNormal(d.pos.xyz);
-    let tangent = normalize(cross(n, select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), abs(n.x) > 0.9)));
-    let world = d.pos.xyz + (tangent * out.uv.x + cross(n, tangent) * out.uv.y) * size;
+    // R5: drawn along the flow that carries it and drawn out by it, up to three times its width, so that foam on a
+    // current or behind a crest lies in streaks; still foam stays round.
+    let along = d.vel.xyz - n * dot(d.vel.xyz, n);
+    let drift = length(along);
+    let tangent = select(normalize(cross(n, select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), abs(n.x) > 0.9))), along / max(drift, 1e-6), drift > 0.01);
+    let stretch = select(1.0, 1.0 + min(drift / 0.15, 2.0), F.nozzleFlange.z > 0.5);
+    let world = d.pos.xyz + (tangent * out.uv.x * stretch + cross(n, tangent) * out.uv.y) * size;
     out.clip = F.proj * (F.view * vec4f(world, 1.0)); out.world = world; out.normal = n;
     return out;
   }
@@ -1994,6 +1999,69 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> 
   out.clip = billboard(d.pos.xyz, size, out.uv);
   return out;
 }
+// A foam patch at a fragment: its light (rgb, premultiplied) and how much of the pixel it covers (a).
+// A patch of bubbles: the films where they meet scatter the light, the bubbles between let the water show. Thick and fresh
+// it is nearly solid white; draining as it ages, its walls thin to filaments and the holes open. Overlapping patches fill
+// each other's holes, so that foam piled up reads white and a thin sheet as lace.
+fn foamPatch(in: SpriteOut, r2: f32, toEye: vec3f) -> vec4f {
+  let cells = in.uv * (in.style.w / FOAM_BUBBLE) + in.foam.x;
+  let walls = mix(0.18, 0.7, smoothstep(0.5, 6.0, in.foam.y));
+  // A ragged outline, a few bubbles deep and in two sizes, so that a patch, even alone, never shows as a disc.
+  let ragged = r2 + 0.9 * (valueNoise(vec3f(cells * 0.35, in.foam.x)) - 0.5) + 0.45 * (valueNoise(vec3f(cells * 0.9, in.foam.x + 3.0)) - 0.5);
+  // Seen from under the water it is lit through: daylight diffused by its bubbles, a neutral white as bright as the light
+  // falling on it, thinner than from above, a soft glow rather than a net; edge-on it is a thin layer, not a long smear.
+  if (dot(in.normal, toEye) < 0.0) {
+    let through = dot(diffuseLight(in.normal), vec3f(0.2126, 0.7152, 0.0722));
+    let glow = 0.25 * in.style.y * (1.0 - smoothstep(0.0, 0.75, ragged)) * smoothstep(0.05, 0.3, -dot(in.normal, toEye));
+    return vec4f(vec3f(1.1 * through) * glow, glow);
+  }
+  let cover = 0.9 * in.style.y * foamLace(cells, walls) * (1.0 - smoothstep(0.15, 0.75, ragged));
+  // Diffuse white, under the sky and in the sun (it scatters what falls on it, as the floor does).
+  var light = diffuseLight(in.normal);
+  if (F.sunLight.w > 0.5) { light += F.sunLight.rgb * 0.9 * max(dot(in.normal, lightDirection()), 0.0); }
+  return vec4f(0.85 * light * cover, cover);
+}
+// Whether a sprite's fragment is hidden: behind an opaque thing, behind a jet's surface (R4) or, but for bubbles, behind
+// water nearer than it (foam, which lies on the surface, within a voxel of it).
+fn spriteHidden(in: SpriteOut) -> bool {
+  let depths = textureLoad(sceneDepth, vec2i(in.clip.xy), 0).xy;
+  let seen = distance(in.world, F.eye.xyz);
+  let kind = in.style.x;
+  if (seen > depths.x) { return true; }
+  let jet = textureLoad(jetDepth, vec2i(in.clip.xy), 0).x;
+  if (jet > 0.0 && -(F.view * vec4f(in.world, 1.0)).z > jet + 0.3 * F.particle.w) { return true; }
+  return kind != 2.0 && F.jetCounts.z < 0.5 && seen > depths.y + select(0.25, 1.0, kind == 1.0) * F.volumeMin.w;
+}
+
+// ---------- R5: foam as one layer (after Akinci et al. 2013, "Screen space foam rendering") ----------
+// The foam patches are not blended one over another, which showed each patch's outline: their light and coverage are
+// summed into one buffer, and the composite turns the summed coverage into opacity, 1 - exp(-k c). Overlapping patches
+// then merge with no seam, thin foam stays lace and piled-up foam goes solid white.
+@group(0) @binding(48) var foamLayer: texture_2d<f32>; // summed foam light (rgb) and coverage (a)
+@group(0) @binding(49) var foamNearest: texture_2d<f32>; // distance from the eye to the nearest foam (m), FOAM_NONE where none
+const FOAM_NONE = 60000.0; // m, beyond any scene (and within half floats)
+const FOAM_OPACITY = 1.6; // per unit of summed coverage (visual choice: one fresh patch alone covers about three quarters)
+struct FoamOut { @location(0) layer: vec4f, @location(1) nearest: f32 }
+@fragment
+fn foamSplatFs(in: SpriteOut) -> FoamOut {
+  if (in.style.x != 1.0) { discard; }
+  let r2 = dot(in.uv, in.uv);
+  if (r2 > 1.0 || spriteHidden(in)) { discard; }
+  let layer = foamPatch(in, r2, normalize(F.eye.xyz - in.world));
+  return FoamOut(layer, select(FOAM_NONE, distance(F.eye.xyz, in.world), layer.a > 0.05)); // the nearest wins (min blend)
+}
+// Opacity of the foam layer at a pixel for a thing `seen` metres from the eye: the foam hides it only from behind.
+fn foamCover(pixel: vec2i, seen: f32) -> f32 {
+  if (seen <= textureLoad(foamNearest, pixel, 0).x) { return 0.0; }
+  return 1.0 - exp(-FOAM_OPACITY * textureLoad(foamLayer, pixel, 0).a);
+}
+@fragment
+fn foamShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
+  let summed = textureLoad(foamLayer, vec2i(fragment.xy), 0);
+  if (summed.a < 1e-3) { discard; }
+  return vec4f(summed.rgb / summed.a, 1.0 - exp(-FOAM_OPACITY * summed.a));
+}
+
 @fragment
 fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   // Offset from the sprite's axis in radii, view axes: a disc for every kind but the droplet, whose straight part is
@@ -2008,40 +2076,17 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   }
   let r2 = dot(lateral, lateral);
   if (r2 > 1.0) { discard; }
-  // in.world is the sprite's centre for billboards, the fragment's own point on a foam disc.
+  // in.world is the sprite's centre for billboards, the fragment's own point on a foam disc. Bubbles live in the water
+  // and are seen through it; the rest hides behind water nearer than it (spriteHidden).
+  if (spriteHidden(in)) { discard; }
   let depths = textureLoad(sceneDepth, vec2i(in.clip.xy), 0).xy;
   let seen = distance(in.world, F.eye.xyz);
   let kind = in.style.x;
-  if (seen > depths.x) { discard; }
-  // R4: spray and foam behind a jet's surface are hidden by it (0: no jet at this pixel).
-  let jet = textureLoad(jetDepth, vec2i(in.clip.xy), 0).x;
-  if (jet > 0.0 && -(F.view * vec4f(in.world, 1.0)).z > jet + 0.3 * F.particle.w) { discard; }
-  // Bubbles live in the water and are seen through it; foam, spray and drops hide behind water nearer than them (foam,
-  // which lies on the surface, within a voxel of it).
-  if (kind != 2.0 && F.jetCounts.z < 0.5 && seen > depths.y + select(0.25, 1.0, kind == 1.0) * F.volumeMin.w) { discard; }
   let toEye = normalize(F.eye.xyz - in.world);
   if (kind == 1.0) { // foam: a patch of bubbles on the surface, lit along the water's normal
-    // A patch of bubbles: the films where they meet scatter the light, the bubbles between let the water show. Thick and
-    // fresh it is nearly solid white; draining as it ages, its walls thin to filaments and the holes open. Overlapping
-    // patches fill each other's holes, so that foam piled up reads white and a thin sheet as lace.
-    let cells = in.uv * (in.style.w / FOAM_BUBBLE) + in.foam.x;
-    let walls = mix(0.18, 0.7, smoothstep(0.5, 6.0, in.foam.y));
-    // A ragged outline, a few bubbles deep, so that a patch never shows as a disc.
-    let ragged = r2 + 0.7 * (valueNoise(vec3f(cells * 0.4, in.foam.x)) - 0.5);
-    let cover = in.style.y * foamLace(cells, walls) * (1.0 - smoothstep(0.15, 0.75, ragged));
-    // Seen from under the water it is lit through: daylight diffused by its bubbles, a neutral white as bright as the
-    // light falling on it, and thinner than from above; edge-on it is a thin layer, not a long smear.
-    // From below the light comes through the whole patch, which reads as a soft glow rather than a net.
-    if (dot(in.normal, toEye) < 0.0) {
-      let through = dot(diffuseLight(in.normal), vec3f(0.2126, 0.7152, 0.0722));
-      let glow = in.style.y * (1.0 - smoothstep(0.0, 0.75, ragged));
-      return vec4f(vec3f(1.1 * through), 0.25 * glow * smoothstep(0.05, 0.3, -dot(in.normal, toEye)));
-    }
-    let alpha = 0.9 * cover;
-    // Diffuse white, under the sky and in the sun (it scatters what falls on it, as the floor does).
-    var light = diffuseLight(in.normal);
-    if (F.sunLight.w > 0.5) { light += F.sunLight.rgb * 0.9 * max(dot(in.normal, lightDirection()), 0.0); }
-    return vec4f(0.85 * light, alpha);
+    if (F.nozzleFlange.z > 0.5) { discard; } // R5: drawn as one layer (foamSplatFs, foamShadeFs)
+    let lone = foamPatch(in, r2, toEye);
+    return vec4f(lone.rgb / max(lone.a, 1e-6), lone.a);
   }
   // spray, droplet and bubble: a small sphere, reflection and refraction of the room; a bubble is an empty rim.
   let viewNormal = vec3f(lateral, sqrt(1.0 - r2));
@@ -2072,6 +2117,8 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
     // (depths.y), or all the way from an eye under the water (the depth target holds no surface then).
     let crossed = select(max(seen - depths.y, 0.0), seen, eyeInTank() && wet(F.eye.xyz));
     colour = (1.2 * lit + vec3f(highlight)) * exp(-F.absorb.rgb * crossed);
+    // A bubble under the foam layer is hidden by it; one in front of it (through the glass, or from under the water) is not.
+    alpha *= 1.0 - foamCover(vec2i(in.clip.xy), seen);
   }
   return vec4f(colour, alpha);
 }

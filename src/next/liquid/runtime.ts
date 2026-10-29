@@ -214,6 +214,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (new URLSearchParams(location.search).get('caustics') === '0') renderer.caustics = false; // R2 comparison switch
       if (new URLSearchParams(location.search).get('occlusion') === '0') renderer.spriteOcclusion = false; // comparison switch
       if (new URLSearchParams(location.search).get('jets') === '0') renderer.screenJets = false; // R4 comparison switch
+      if (new URLSearchParams(location.search).get('foam') === '0') renderer.foamLayer = false; // R5 comparison switch
       if (import.meta.env.DEV) (globalThis as Record<string, unknown>).__water2dDev = { renderer, runtime: this }; // development: scripts/ripple-check.mjs
       // F2 measurement switch, development only: the composite pass repeated so that its cost can be read in the frame time.
       if (import.meta.env.DEV) renderer.compositeRepeat = Math.min(16, Math.max(1, Math.round(Number(new URLSearchParams(location.search).get('compositeRepeat')) || 1)));
