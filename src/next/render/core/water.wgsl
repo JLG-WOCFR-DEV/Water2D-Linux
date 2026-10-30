@@ -43,7 +43,8 @@ struct Frame {
   // P10 nozzles: per nozzle i, [3i] where it meets the wall (tank frame, m) and tube radius (m), [3i + 1] unit direction
   // of the tube (and of the jet) and tube length (m), [3i + 2] inward normal of its wall.
   nozzles: array<vec4f, 12>,
-  nozzleFlange: vec4f, // flange radius, flange thickness (m); z = 1: foam drawn as one layer (R5), 0: patch by patch
+  nozzleFlange: vec4f, // flange radius, flange thickness (m); z = 1: foam drawn as one layer (R5), 0: patch by patch;
+                       // w = 1: fine bubbles drawn as one cloud (R5), 0: each as a speck
   waveMaker: vec4f,   // P10 piston: wet face offset from tank.min.x (m), plate thickness towards the wall (m), z = 1 when present
   fieldWorldLo: vec4f,
   fieldWorldHi: vec4f,
@@ -1910,7 +1911,8 @@ struct SpriteOut {
   @location(1) @interpolate(flat) style: vec4f, // kind (0 spray, 1 foam, 2 bubble, 3 droplet), opacity, view depth, radius (droplet: how much it overlaps others, 0 to 1)
   @location(2) world: vec3f,
   @location(3) @interpolate(flat) normal: vec3f, // foam: the water's outward normal, the plane of its disc; droplet: screen axis of its streak (xy), half-length in radii (z)
-  @location(4) @interpolate(flat) foam: vec2f, // foam: its own offset in the bubble pattern, its remaining life (s)
+  @location(4) @interpolate(flat) foam: vec2f, // foam: its own offset in the bubble pattern, its remaining life (s); bubble: radius (m)
+  @location(5) @interpolate(flat) stretch: f32, // foam: how much longer than wide the patch is drawn (R5)
 }
 fn billboard(centre: vec3f, radius: f32, corner: vec2f) -> vec4f {
   let view = (F.view * vec4f(centre, 1.0)).xyz;
@@ -2008,6 +2010,7 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> 
     let tangent = select(normalize(cross(n, select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), abs(n.x) > 0.9))), along / max(drift, 1e-6), drift > 0.01);
     let stretch = select(1.0, 1.0 + min(drift / 0.15, 2.0), F.nozzleFlange.z > 0.5);
     let world = d.pos.xyz + (tangent * out.uv.x * stretch + cross(n, tangent) * out.uv.y) * size;
+    out.stretch = stretch;
     out.clip = F.proj * (F.view * vec4f(world, 1.0)); out.world = world; out.normal = n;
     return out;
   }
@@ -2022,6 +2025,7 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> 
     let offset = (vec2f(upward.y, -upward.x) * out.uv.x + upward * out.uv.y * mix(1.0, 0.7, smoothstep(0.001, 0.003, radius))) * drawn;
     out.clip = F.proj * vec4f(view + vec3f(offset, 0.0), 1.0); out.style.w = radius / drawn;
     out.normal = vec3f(upward, 0.0); // the sprite's axes on screen, for its shading
+    out.foam = vec2f(radius, 0.0);
     return out;
   }
   out.clip = billboard(d.pos.xyz, size, out.uv);
@@ -2032,7 +2036,8 @@ fn diffuseVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> 
 // it is nearly solid white; draining as it ages, its walls thin to filaments and the holes open. Overlapping patches fill
 // each other's holes, so that foam piled up reads white and a thin sheet as lace.
 fn foamPatch(in: SpriteOut, r2: f32, toEye: vec3f) -> vec4f {
-  let cells = in.uv * (in.style.w / FOAM_BUBBLE) + in.foam.x;
+  // The bubbles stay round in a patch drawn out by the flow: the pattern is laid along its true length.
+  let cells = vec2f(in.uv.x * max(in.stretch, 1.0), in.uv.y) * (in.style.w / FOAM_BUBBLE) + in.foam.x;
   let walls = mix(0.18, 0.7, smoothstep(0.5, 6.0, in.foam.y));
   // A ragged outline, a few bubbles deep and in two sizes, so that a patch, even alone, never shows as a disc.
   let ragged = r2 + 0.9 * (valueNoise(vec3f(cells * 0.35, in.foam.x)) - 0.5) + 0.45 * (valueNoise(vec3f(cells * 0.9, in.foam.x + 3.0)) - 0.5);
@@ -2103,6 +2108,45 @@ fn foamShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
   return vec4f(summed.rgb / summed.a, 1.0 - exp(-FOAM_OPACITY * summed.a));
 }
 
+// ---------- R5: the cloud of fine bubbles ----------
+// Under a plunging jet or a breaking wave the water drags down mostly fine bubbles (three quarters of the entrained ones
+// are under a millimetre across here, bubbleRadius): too many and too small to be seen one by one, together they scatter
+// the light and the water goes milky white. Each fine bubble stands for a puff of them; the puffs' light and density are
+// summed in one layer, as the foam's, and laid over the scene as 1 - exp(-k d). The larger bubbles stay beads.
+@group(0) @binding(50) var bubbleCloud: texture_2d<f32>; // summed light of the puffs (rgb) and their density (a)
+const FINE_BUBBLE = 0.0005;   // m of radius under which a bubble belongs to the cloud
+const CLOUD_PUFF = 0.8;       // radius of the puff of fine bubbles one stands for, in solver cells (visual choice: wide
+                              // enough that the puffs of a plume touch, a cloud and not dots)
+const CLOUD_OPACITY = 1.2;    // per unit of summed density (visual choice)
+fn fineInCloud(radius: f32) -> bool { return F.nozzleFlange.w > 0.5 && radius < FINE_BUBBLE; }
+@vertex
+fn bubbleCloudVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpriteOut {
+  let d = diffuseRead[i];
+  if (d.pos.w <= 0.0 || d.vel.w != 2.0 || !fineInCloud(bubbleRadius(i))) { return hidden(); }
+  var out: SpriteOut;
+  out.uv = spriteCorner(v);
+  out.clip = billboard(d.pos.xyz, CLOUD_PUFF * F.particle.w, out.uv);
+  out.style = vec4f(2.0, clamp(d.pos.w, 0.0, 1.0), distance(d.pos.xyz, F.eye.xyz), CLOUD_PUFF * F.particle.w); out.world = d.pos.xyz;
+  return out;
+}
+@fragment
+fn bubbleCloudFs(in: SpriteOut) -> @location(0) vec4f {
+  let r2 = dot(in.uv, in.uv);
+  if (r2 > 1.0 || spriteHidden(in)) { discard; }
+  let depths = textureLoad(sceneDepth, vec2i(in.clip.xy), 0).xy;
+  let seen = distance(in.world, F.eye.xyz);
+  // Lit from above through the water, its light crossing the water in front as a bead's does.
+  let crossed = select(max(seen - depths.y, 0.0), seen, eyeInTank() && wet(F.eye.xyz));
+  let density = 0.2 * in.style.y * exp(-3.0 * r2) * (1.0 - r2);
+  return vec4f(diffuseLight(upAxis(in.world)) * exp(-F.absorb.rgb * crossed) * density, density);
+}
+@fragment
+fn cloudShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
+  let summed = textureLoad(bubbleCloud, vec2i(fragment.xy), 0);
+  if (summed.a < 1e-3) { discard; }
+  return vec4f(summed.rgb / summed.a, 1.0 - exp(-CLOUD_OPACITY * summed.a));
+}
+
 @fragment
 fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   // Offset from the sprite's axis in radii, view axes: a disc for every kind but the droplet, whose straight part is
@@ -2145,6 +2189,7 @@ fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
   // where drops overlap: a lone streak of spray keeps its whole length.
   if (kind == 3.0) { alpha *= mix(1.0, 1.0 - smoothstep(0.5 * in.normal.z, in.normal.z + 1.0, abs(in.uv.x)), saturate(in.normal.z) * in.style.w); }
   if (kind == 2.0) {
+    if (fineInCloud(in.foam.x)) { discard; } // R5: drawn in the cloud (bubbleCloudFs)
     // A resolved bubble is a bead of air: light meeting its wall farther than 1 / 1.33 of its radius from its centre
     // (r² > 0.57) passes the critical angle and is totally reflected, a silver band lit by the bright water above; inside
     // it the light goes through, a little brightened; the light above glints near its top. An unresolved one is a speck

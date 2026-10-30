@@ -106,7 +106,7 @@ export class WaterRenderer {
   private jetTiles: GPUBuffer | null = null;
   private jetParticles: GPUBuffer | null = null;
   private jetTargets: { width: number; height: number; raw: GPUTexture; rawThickness: GPUTexture; temp: GPUTexture; tempThickness: GPUTexture;
-    depth: GPUTexture; thickness: GPUTexture; z: GPUTexture; behind: GPUTexture; foam: GPUTexture; foamNearest: GPUTexture } | null = null;
+    depth: GPUTexture; thickness: GPUTexture; z: GPUTexture; behind: GPUTexture; foam: GPUTexture; foamNearest: GPUTexture; cloud: GPUTexture } | null = null;
   private readonly jetPaths: GPUBuffer;
   private readonly oilDraws: GPUBuffer;
   private readonly oilDrawDefaults: GPUBuffer;
@@ -130,6 +130,8 @@ export class WaterRenderer {
   screenJets = true;
   /** R5 comparison switch: false draws the foam patch by patch, each blended over the last (`?foam=0`). */
   foamLayer = true;
+  /** R5 comparison switch: false draws each fine bubble as a speck instead of one milky cloud (`?cloud=0`). */
+  bubbleCloud = true;
   /** R4 development view of the jet surface: 0 shaded, 1 normal, 2 thickness. */
   jetDebug: 0 | 1 | 2 = 0;
   /** M1: per object slot, the look of its material (liquid/solidLooks.ts packBodyLooks); zeros read as a plain plastic. */
@@ -200,7 +202,8 @@ export class WaterRenderer {
 
   private constructor(private readonly device: GPUDevice, private readonly pipelines: { splat: GPUComputePipeline; resolve: GPUComputePipeline;
     oil: GPUComputePipeline; emit: GPUComputePipeline; update: GPUComputePipeline; composite: GPURenderPipeline; compositeOil: GPURenderPipeline; capture: GPURenderPipeline;
-    droplets: GPURenderPipeline; diffuse: GPURenderPipeline; foamSplat: GPURenderPipeline; foamShade: GPURenderPipeline; selectJets: GPUComputePipeline; jetDepth: GPURenderPipeline; jetThickness: GPURenderPipeline;
+    droplets: GPURenderPipeline; diffuse: GPURenderPipeline; foamSplat: GPURenderPipeline; foamShade: GPURenderPipeline;
+    cloudSplat: GPURenderPipeline; cloudShade: GPURenderPipeline; selectJets: GPUComputePipeline; jetDepth: GPURenderPipeline; jetThickness: GPURenderPipeline;
     jetFilterX: GPURenderPipeline; jetFilterY: GPURenderPipeline; jetShade: GPURenderPipeline; prefilter: GPURenderPipeline; downsample: GPURenderPipeline; upsample: GPURenderPipeline;
     finish: GPURenderPipeline; finishCapture: GPURenderPipeline; tap: GPURenderPipeline; taa: GPURenderPipeline;
     rippleDrops: GPUComputePipeline; rippleLevels: GPUComputePipeline; rippleSources: GPUComputePipeline; rippleStep: GPUComputePipeline; rippleStore: GPUComputePipeline;
@@ -284,7 +287,12 @@ export class WaterRenderer {
       primitive: { topology: 'triangle-list' } });
     const foamShadePipeline = device.createRenderPipelineAsync({ label: 'water foam shade', layout: 'auto', vertex: { module, entryPoint: 'fullscreenVs' },
       fragment: { module, entryPoint: 'foamShadeFs', targets: [{ format: HDR_FORMAT, blend }] }, primitive: { topology: 'triangle-list' } });
-    const [foamSplat, foamShade] = await Promise.all([foamSplatPipeline, foamShadePipeline]);
+    // R5: the fine bubbles' puffs summed into one cloud (additive), then laid over the scene.
+    const cloudSplatPipeline = device.createRenderPipelineAsync({ label: 'water bubble cloud', layout: 'auto', vertex: { module, entryPoint: 'bubbleCloudVs' },
+      fragment: { module, entryPoint: 'bubbleCloudFs', targets: [{ format: 'rgba16float', blend: additive }] }, primitive: { topology: 'triangle-list' } });
+    const cloudShadePipeline = device.createRenderPipelineAsync({ label: 'water bubble cloud shade', layout: 'auto', vertex: { module, entryPoint: 'fullscreenVs' },
+      fragment: { module, entryPoint: 'cloudShadeFs', targets: [{ format: HDR_FORMAT, blend }] }, primitive: { topology: 'triangle-list' } });
+    const [foamSplat, foamShade, cloudSplat, cloudShade] = await Promise.all([foamSplatPipeline, foamShadePipeline, cloudSplatPipeline, cloudShadePipeline]);
     const [selectJets, jetDepth, jetThickness, jetFilterX, jetFilterY, jetShade] = await Promise.all([compute('selectJetParticles'), jetRaster('jetDepthFs'), jetRaster('jetThicknessFs'),
       jetPass('jetFilterXFs', jetFilterTargets), jetPass('jetFilterYFs', jetFilterTargets), jetPass('jetShadeFs', [{ format: HDR_FORMAT, blend }])]);
     const [splat, resolve, oil, emit, update, composite, compositeOil, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, taa,
@@ -293,7 +301,7 @@ export class WaterRenderer {
       post('prefilterFs', HDR_FORMAT), post('downsampleFs', HDR_FORMAT), post('upsampleFs', HDR_FORMAT, additive), post('finishFs', format), post('finishFs', 'rgba8unorm'), tapPipeline, taaPipeline,
       compute('splatRippleDrops'), compute('rippleBodyLevels'), compute('rippleSources'), compute('rippleStep'), compute('rippleBodyStore'), compute('rippleGradients'), causticPipeline,
       loadEnvironment(device), loadTable(device), loadBodyShapes(device), loadTapMesh(device)]);
-    return new WaterRenderer(device, { splat, resolve, oil, emit, update, composite, compositeOil, capture: composite, droplets, diffuse, foamSplat, foamShade,
+    return new WaterRenderer(device, { splat, resolve, oil, emit, update, composite, compositeOil, capture: composite, droplets, diffuse, foamSplat, foamShade, cloudSplat, cloudShade,
       selectJets, jetDepth, jetThickness, jetFilterX, jetFilterY, jetShade, prefilter, downsample, upsample, finish, finishCapture, tap, taa,
       rippleDrops, rippleLevels, rippleSources, rippleStep, rippleStore, rippleGradients, caustics },
       environment, tapMesh, table, shapes);
@@ -351,7 +359,7 @@ export class WaterRenderer {
       ...Array.from({ length: MAX_JETS }, (_, i) => jets[i] ? [[...jets[i].nozzleMetres, jets[i].radiusMetres], [...jets[i].velocityMPerSecond, jets[i].intensity]] : [[0, 0, 0, 0], [0, 0, 0, 0]]).flat(),
       ...Array.from({ length: MAX_JETS }, (_, i) => nozzles[i] ? [[...nozzles[i].baseMetres, NOZZLE_GEOMETRY.radiusMetres], [...nozzles[i].direction, nozzles[i].lengthMetres ?? NOZZLE_GEOMETRY.lengthMetres],
         [...nozzles[i].wallNormal, 1]] : [[0, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]]).flat(),
-      [NOZZLE_GEOMETRY.flangeRadiusMetres, NOZZLE_GEOMETRY.flangeMetres, this.foamLayer ? 1 : 0, 0],
+      [NOZZLE_GEOMETRY.flangeRadiusMetres, NOZZLE_GEOMETRY.flangeMetres, this.foamLayer ? 1 : 0, this.bubbleCloud ? 1 : 0],
       this.waveMaker ? [this.waveMaker.positionMetres, this.waveMaker.thicknessMetres, 1, 0] : [0, 0, 0, 0],
       [...(this.fieldWorld ?? tank).min, 0], [...(this.fieldWorld ?? tank).max, 0],
       ...Array.from({ length: 4 }, (_, i) => fields[i] ? [[...fields[i].centerMetres, fields[i].rangeMetres],
@@ -581,10 +589,21 @@ export class WaterRenderer {
     }
     foamPass.end();
     const foamView = jetTargets.foam.createView(), foamNearest = jetTargets.foamNearest.createView();
+    // R5: the fine bubbles' cloud, summed in one layer.
+    const clouded = this.splashes && this.bubbleCloud;
+    const cloudPass = encoder.beginRenderPass({ label: 'water bubble cloud', colorAttachments: [{ view: jetTargets.cloud.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store' }] });
+    if (clouded) {
+      cloudPass.setIndexBuffer(this.spriteIndices, 'uint16'); cloudPass.setPipeline(this.pipelines.cloudSplat);
+      cloudPass.setBindGroup(0, group(this.pipelines.cloudSplat, [[0, { buffer: this.frame }], [4, volume.texture.createView()], [11, this.clampSampler],
+        [14, depth.createView()], [15, { buffer: this.diffuse }], [45, jetTargets.depth.createView()]]));
+      cloudPass.drawIndexed(6, DIFFUSE_CAPACITY);
+    }
+    cloudPass.end();
     const sprites = encoder.beginRenderPass({ label: 'water splashes', colorAttachments: [{ view: hdr, loadOp: 'load', storeOp: 'store' }] });
     sprites.setIndexBuffer(this.spriteIndices, 'uint16');
     if (jetTiles) this.drawJetShade(sprites, group, jetTargets, jetTiles, depth);
-    // Over the jets, which hide the foam behind them; under the spray and bubbles, which read it.
+    // The cloud under the water, then the foam on it: over the jets, which hide them, under the spray and the beads.
+    if (clouded) { sprites.setPipeline(this.pipelines.cloudShade); sprites.setBindGroup(0, group(this.pipelines.cloudShade, [[50, jetTargets.cloud.createView()]])); sprites.draw(3); }
     if (layered) { sprites.setPipeline(this.pipelines.foamShade); sprites.setBindGroup(0, group(this.pipelines.foamShade, [[48, foamView]])); sprites.draw(3); }
     if (!jetTiles) {
       const droplets = this.pipelines.droplets;
@@ -691,7 +710,7 @@ export class WaterRenderer {
       temp: make('jet depth filtered x', 'r32float'), tempThickness: make('jet thickness filtered x', 'r16float'),
       depth: make('jet depth filtered', 'r32float'), thickness: make('jet thickness filtered', 'r16float'), z: make('jet z', 'depth32float', GPUTextureUsage.RENDER_ATTACHMENT),
       behind: make('jet background', HDR_FORMAT, GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING), foam: make('foam layer', 'rgba16float'),
-      foamNearest: make('foam nearest distance', 'r16float') };
+      foamNearest: make('foam nearest distance', 'r16float'), cloud: make('bubble cloud', 'rgba16float') };
     return this.jetTargets;
   }
 
@@ -853,7 +872,7 @@ async function loadBodyShapes(device: GPUDevice): Promise<BodyShapes> {
 }
 
 const jetTextures = (targets: NonNullable<WaterRenderer['jetTargets']>) =>
-  [targets.raw, targets.rawThickness, targets.temp, targets.tempThickness, targets.depth, targets.thickness, targets.z, targets.behind, targets.foam, targets.foamNearest];
+  [targets.raw, targets.rawThickness, targets.temp, targets.tempThickness, targets.depth, targets.thickness, targets.z, targets.behind, targets.foam, targets.foamNearest, targets.cloud];
 
 /** Tank frame → room: yaw about the tank's vertical centre line, then the offset (P4). Identity for a still tank. */
 export function tankToRoom(tank: Aabb, motion: { readonly offsetMetres: V3; readonly angleRadians: number }): Mat4 {
