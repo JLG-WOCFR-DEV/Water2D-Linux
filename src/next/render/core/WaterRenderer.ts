@@ -213,7 +213,7 @@ export class WaterRenderer {
     this.jetPaths = device.createBuffer({ label: 'water jet paths', size: JET_PATH_FLOATS * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
     this.emptyBodies = device.createBuffer({ label: 'water no bodies', size: 8 * 80, usage: GPUBufferUsage.STORAGE });
     this.emptyPoses = device.createBuffer({ label: 'water no poses', size: 8 * 80, usage: GPUBufferUsage.STORAGE });
-    this.diffuse = device.createBuffer({ label: 'water diffuse particles', size: DIFFUSE_CAPACITY * 32, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+    this.diffuse = device.createBuffer({ label: 'water diffuse particles', size: DIFFUSE_CAPACITY * 32, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC }); // COPY_SRC: scripts/wave-bench.mjs
     this.diffuseCursor = device.createBuffer({ label: 'water diffuse cursor', size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
     // spriteCorner(3) = spriteCorner(0), spriteCorner(4) = spriteCorner(2). Keep both triangles and their order,
     // while letting the GPU reuse four vertex results per instance. Neither shader nor blending changes.

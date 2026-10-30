@@ -15,6 +15,8 @@ const scene = option('--scene', 'calme'), ticks = Number(option('--ticks', '960'
 const wave = option('--wave', null)?.split(',').map(Number) ?? null;
 const pulse = option('--pulse', null)?.split(',').map(Number) ?? null;
 const gravity = option('--gravity', null)?.split(',').map(Number) ?? null;
+// Renderer switches, e.g. --renderer spriteOcclusion=false,foamLayer=false (values in JSON).
+const rendererSettings = Object.fromEntries(option('--renderer', '').split(',').filter(Boolean).map(pair => { const [key, value] = pair.split('='); return [key, JSON.parse(value)]; }));
 const label = option('--label', `${scene}${wave ? `-a${wave[0]}-f${wave[1]}` : ''}${overflow ? '-open' : ''}`);
 const captures = all('--capture').map(text => { const [tick, view] = text.split(':'); return { tick: Number(tick), view: view.split(',').map(Number) }; });
 if (!Number.isSafeInteger(ticks) || ticks <= 0 || ticks % 4 !== 0) throw new Error('--ticks must be a positive multiple of four');
@@ -29,7 +31,7 @@ try {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.route('**/wave-bench?*', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><canvas></canvas>' }));
   await page.goto(`${base}/wave-bench?x=1`);
-  const result = await page.evaluate(async ({ scene, ticks, overflow, wave, pulse, gravity, captures }) => {
+  const result = await page.evaluate(async ({ scene, ticks, overflow, wave, pulse, gravity, captures, rendererSettings }) => {
     const { LiquidRuntime } = await import('/src/next/liquid/runtime.ts');
     const { sceneById } = await import('/src/next/content/scenes/index.ts');
     const doc = structuredClone(sceneById(scene));
@@ -42,6 +44,7 @@ try {
     };
     try {
       runtime.resize(1280, 800, 1); await runtime.start(); take(runtime.setTime({ paused: true }));
+      Object.assign(runtime.renderer, rendererSettings);
       const tank = doc.tank.bounds, region = { min: [...tank.min], max: [tank.max[0], tank.max[1] + 0.2, tank.max[2]] };
       if (gravity) take(runtime.setGravity(gravity));
       if (overflow) take(runtime.setOverflow(true)); // opened during the run, as the workshop's switch does
@@ -66,12 +69,25 @@ try {
         }
       }
       await new Promise(resolve => setTimeout(resolve, 300)); stop();
+      // The renderer's visual particles at the end: how many of each kind are alive, and their remaining life.
+      const renderer = runtime.renderer, device = renderer.device, source = renderer.diffuse;
+      const staging = device.createBuffer({ size: source.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+      const copy = device.createCommandEncoder(); copy.copyBufferToBuffer(source, 0, staging, 0, source.size); device.queue.submit([copy.finish()]);
+      await staging.mapAsync(GPUMapMode.READ);
+      const items = new Float32Array(staging.getMappedRange().slice(0)); staging.unmap(); staging.destroy();
+      const diffuse = { spray: 0, foam: 0, bubble: 0, foamLife: 0 };
+      for (let i = 0; i < items.length; i += 8) {
+        if (items[i + 3] <= 0) continue;
+        const kind = ['spray', 'foam', 'bubble'][Math.round(items[i + 7])]; if (!kind) continue;
+        diffuse[kind]++; if (kind === 'foam') diffuse.foamLife += items[i + 3];
+      }
+      diffuse.foamLife = diffuse.foam ? Math.round(diffuse.foamLife / diffuse.foam * 10) / 10 : 0;
       const status = runtime.status();
-      return { highest, heights, shots, simSeconds: status.simSeconds, overflowedLitres: status.overflowedLitres, particles: status.particles };
+      return { highest, heights, shots, diffuse, simSeconds: status.simSeconds, overflowedLitres: status.overflowedLitres, particles: status.particles };
     } finally { runtime.dispose(); }
-  }, { scene, ticks, overflow, wave, pulse, gravity, captures });
+  }, { scene, ticks, overflow, wave, pulse, gravity, captures, rendererSettings });
   for (const shot of result.shots) writeFileSync(path.join(out, `${label}-t${shot.tick}.png`), Buffer.from(shot.png, 'base64'));
   const report = { scene, ticks, overflow, wave, pulse, ...result, shots: result.shots.map(s => `${label}-t${s.tick}.png`), errors };
   writeFileSync(path.join(out, `${label}.json`), JSON.stringify(report, null, 2));
-  console.log(`${label}: highest ${(result.highest * 100).toFixed(1)} cm over ${result.simSeconds.toFixed(2)} s, overflowed ${JSON.stringify(result.overflowedLitres)}, errors ${errors.length}`);
+  console.log(`${label}: highest ${(result.highest * 100).toFixed(1)} cm over ${result.simSeconds.toFixed(2)} s, overflowed ${JSON.stringify(result.overflowedLitres)}, particles ${JSON.stringify(result.diffuse)}, errors ${errors.length}`);
 } finally { await browser?.close(); release(lockPath, mission); }
