@@ -1,0 +1,842 @@
+[
+ {
+  "route": "fontaines-croisees",
+  "t": 0.52,
+  "particles": 69264,
+  "remaining": 26892,
+  "capacity": 99188,
+  "jets": 4,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 1,
+  "particles": 74384,
+  "remaining": 21392,
+  "capacity": 99188,
+  "jets": 4,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 1.5,
+  "particles": 80072,
+  "remaining": 15704,
+  "capacity": 99188,
+  "jets": 4,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 2,
+  "particles": 86900,
+  "remaining": 10016,
+  "capacity": 99188,
+  "jets": 4,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 2.5,
+  "particles": 92968,
+  "remaining": 4324,
+  "capacity": 99188,
+  "jets": 4,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 3,
+  "particles": 97140,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 3.5,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 4,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 4.5,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 5,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 5.53,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 6,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 6.5,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 7,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 7.5,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 8,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 8.5,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 9,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 9.5,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 10,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 10.5,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 11,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 11.5,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 12,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 12.5,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 13,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 13.5,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaines-croisees",
+  "t": 14,
+  "particles": 99188,
+  "remaining": 0,
+  "capacity": 99188,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 0.5,
+  "particles": 65756,
+  "remaining": 31346,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 1,
+  "particles": 67178,
+  "remaining": 29924,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 1.5,
+  "particles": 68695,
+  "remaining": 28502,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 2,
+  "particles": 69738,
+  "remaining": 27080,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 2.53,
+  "particles": 71634,
+  "remaining": 25563,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 3,
+  "particles": 72677,
+  "remaining": 24235,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 3.5,
+  "particles": 74100,
+  "remaining": 22813,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 4,
+  "particles": 75522,
+  "remaining": 21391,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 4.5,
+  "particles": 76944,
+  "remaining": 19968,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 5,
+  "particles": 78366,
+  "remaining": 18546,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 5.5,
+  "particles": 79788,
+  "remaining": 17124,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 6,
+  "particles": 81211,
+  "remaining": 15702,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 6.5,
+  "particles": 82728,
+  "remaining": 14280,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 7,
+  "particles": 84150,
+  "remaining": 12857,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 7.5,
+  "particles": 85667,
+  "remaining": 11435,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 8,
+  "particles": 87184,
+  "remaining": 10013,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 8.5,
+  "particles": 88606,
+  "remaining": 8591,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 9,
+  "particles": 90028,
+  "remaining": 7168,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 9.5,
+  "particles": 90977,
+  "remaining": 5746,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 10,
+  "particles": 92494,
+  "remaining": 4324,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 10.5,
+  "particles": 93916,
+  "remaining": 2902,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 11,
+  "particles": 95338,
+  "remaining": 1480,
+  "capacity": 97671,
+  "jets": 1,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 11.53,
+  "particles": 97234,
+  "remaining": 0,
+  "capacity": 97671,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 12,
+  "particles": 97671,
+  "remaining": 0,
+  "capacity": 97671,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 12.5,
+  "particles": 97671,
+  "remaining": 0,
+  "capacity": 97671,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 13,
+  "particles": 97671,
+  "remaining": 0,
+  "capacity": 97671,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 13.5,
+  "particles": 97671,
+  "remaining": 0,
+  "capacity": 97671,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ },
+ {
+  "route": "fontaine-colladon",
+  "t": 14,
+  "particles": 97671,
+  "remaining": 0,
+  "capacity": 97671,
+  "jets": 0,
+  "jet": 1,
+  "overflowed": {
+   "eau": 0,
+   "eau-salee": 0,
+   "miel": 0,
+   "huile-tournesol": 0
+  }
+ }
+]

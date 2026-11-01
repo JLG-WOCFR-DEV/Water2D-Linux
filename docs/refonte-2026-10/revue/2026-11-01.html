@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revue O1 — 1er novembre 2026</title>
+<style>
+  :root { color-scheme: light dark; --bg: light-dark(#f4f6f8, #1d2329); --card: light-dark(#fff, #262e36); --text: light-dark(#243038, #eef2f5); --muted: light-dark(#5a6a75, #b6c2cb); --line: light-dark(#cfd7dd, #4a5661); --accent: light-dark(#1f6f8b, #8fd0e6); --warn: light-dark(#9a4a12, #f2b27a); }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 96px; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; }
+  h1 { font-size: 26px; letter-spacing: -0.02em; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 44px 0 10px; }
+  p { margin: 0 0 10px; } .muted { color: var(--muted); }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 12px 0 8px; }
+  figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; background: #000; cursor: zoom-in; }
+  figcaption { padding: 10px 12px; font-size: 13px; color: var(--muted); }
+  figcaption b { color: var(--text); }
+  .verdict { background: var(--card); border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; margin: 12px 0 0; display: grid; gap: 8px; }
+  .verdict legend { font-weight: 600; padding: 0; }
+  .verdict fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+  .verdict label { display: inline-flex; gap: 6px; align-items: center; min-height: 32px; cursor: pointer; }
+  .verdict textarea { width: 100%; min-height: 40px; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .note { border-left: 3px solid var(--warn); padding: 4px 0 4px 12px; margin: 10px 0; }
+  .bar { position: sticky; bottom: 0; margin-top: 40px; padding: 12px 0; background: var(--bg); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-top: 1px solid var(--line); }
+  button { font: inherit; min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--bg); cursor: pointer; }
+  #out { width: 100%; min-height: 140px; font: 13px/1.4 ui-monospace, monospace; display: none; }
+  code { font-size: 13px; }
+  img.zoomed { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; z-index: 10; background: rgba(0, 0, 0, 0.9); cursor: zoom-out; aspect-ratio: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Revue O1 — l'image livrée depuis le 26 octobre</h1>
+  <p class="muted">1er novembre 2026, <code>refonte/v2</code> à <code>0d2a692</code>. Chaque effet est montré sur sa scène, figé au même
+  instant simulé, avec et sans son interrupteur de rendu : même image, même physique, seul l'effet change. Apple M4, Chromium 153,
+  65 k particules, 1280 × 800, banc <code>scripts/review-bench.mjs</code>. Cliquer une image l'agrandit. Le verdict appartient
+  à l'utilisateur : choisir une réponse par section, ajouter une note si besoin, puis « Copier mes verdicts » en bas et coller le texte
+  dans la conversation. Les choix restent mémorisés dans ce navigateur.</p>
+
+  <section data-id="R1" data-title="Rides fines (R1)">
+    <h2>1 · Rides fines (R1)</h2>
+    <p>Une couche d'ondes de 1,2 mm dessinée par-dessus la surface du solveur, nourrie par le doigt, les objets et les impacts.</p>
+    <div class="pair">
+      <figure><img src="2026-11-01/ripples-calme--ripples-on.jpg" alt="Calme, trois gouttes, avec rides"><figcaption><b>Calme, trois gouttes, 0,4 s après, avec rides</b> — anneaux nets sur la surface et sur le fond.</figcaption></figure>
+      <figure><img src="2026-11-01/ripples-calme--ripples-off.jpg" alt="Calme, trois gouttes, sans rides"><figcaption><b>Même instant, sans rides</b> (<code>?ripples=0</code>).</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-11-01/ripples-canard--ripples-on.jpg" alt="Canard à 4 s, avec rides"><figcaption><b>Canard à 4 s, avec rides</b></figcaption></figure>
+      <figure><img src="2026-11-01/ripples-canard--ripples-off.jpg" alt="Canard à 4 s, sans rides"><figcaption><b>Sans rides</b> — un anneau clair entoure l'ombre du canard : c'est le halo de la surface du solveur (§7), que les rides masquent.</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="R2" data-title="Caustiques (R2)">
+    <h2>2 · Caustiques (R2)</h2>
+    <p>Filets de lumière au fond par aire différentielle, au lieu de l'ancienne estimation.</p>
+    <div class="pair">
+      <figure><img src="2026-11-01/caustics-piscine--caustics-on.jpg" alt="Piscine agitée, avec caustiques"><figcaption><b>Piscine à 3 s, après un coup et deux gouttes, avec caustiques</b></figcaption></figure>
+      <figure><img src="2026-11-01/caustics-piscine--caustics-off.jpg" alt="Piscine agitée, sans caustiques"><figcaption><b>Sans caustiques</b> (<code>?caustics=0</code>) — à cette agitation la différence est faible ; elle se voit surtout en mouvement.</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="M" data-title="Matières des objets (M1–M5)">
+    <h2>3 · Matières des objets (M1–M5)</h2>
+    <p>Les douze matières du catalogue en billes, puis les objets du plateau, au soleil de midi et du soir (banc <code>material-bench.mjs</code>).</p>
+    <div class="pair">
+      <figure><img src="2026-11-01/lot1-midi.jpg" alt="Balsa, liège, pin, chêne, glace, caoutchouc à midi"><figcaption><b>Balsa, liège, pin, chêne, glace, caoutchouc</b> — midi</figcaption></figure>
+      <figure><img src="2026-11-01/lot2-midi.jpg" alt="Polyéthylène, PVC, verre, granit, aluminium, acier à midi"><figcaption><b>Polyéthylène, PVC, verre, granit, aluminium, acier</b> — midi</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-11-01/lot2-soir.jpg" alt="Même lot au soir"><figcaption><b>Même lot, soir</b></figcaption></figure>
+      <figure><img src="2026-11-01/lot3-midi.jpg" alt="Objets du plateau à midi"><figcaption><b>Objets du plateau</b> : canard, cube de chêne, galet, cylindre d'acier, cube d'aluminium, bille de verre — midi</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-11-01/lot3-soir.jpg" alt="Objets du plateau au soir"><figcaption><b>Objets du plateau, soir</b></figcaption></figure>
+    </div>
+    <p class="note">Changé pendant O1 : le verre et la glace ne sont plus proposés dans l'inspecteur pour le cube, le canard, le galet et le cylindre,
+    où ils restaient opaques. Un objet qui les porte déjà les garde dans la liste.</p>
+  </section>
+
+  <section data-id="R4" data-title="Jets et lames (R4)">
+    <h2>4 · Jets et lames (R4)</h2>
+    <p>L'eau détachée du volume dessinée comme une surface lisse et transparente, au lieu de traînées de particules.</p>
+    <div class="pair">
+      <figure><img src="2026-11-01/jets-colladon--screenJets-on.jpg" alt="Colladon à 4 s, jet en surface"><figcaption><b>Colladon à 4 s, jet en surface</b> — continu, transparent.</figcaption></figure>
+      <figure><img src="2026-11-01/jets-colladon--screenJets-off.jpg" alt="Colladon à 4 s, ancien jet"><figcaption><b>Ancien rendu</b> (<code>?jets=0</code>) — traînées.</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="R5a" data-title="Écume en nappe (R5)">
+    <h2>5 · Écume en nappe (R5)</h2>
+    <div class="pair">
+      <figure><img src="2026-11-01/foam-colladon--foamLayer-on.jpg" alt="Colladon vu de dessus, écume en nappe"><figcaption><b>Colladon de dessus, écume en nappe</b> — taches sommées, étirées par le courant.</figcaption></figure>
+      <figure><img src="2026-11-01/foam-colladon--foamLayer-off.jpg" alt="Colladon vu de dessus, écume tache par tache"><figcaption><b>Ancien rendu</b> (<code>?foam=0</code>) — tache par tache.</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-11-01/foam-storm--foamLayer-on_bubbleCloud-on.jpg" alt="Tempête à 8 s, rendu actuel"><figcaption><b>Atelier, batteur « Tempête », 8 s</b> — écume des crêtes, eau blanche, nuage de bulles.</figcaption></figure>
+      <figure><img src="2026-11-01/foam-storm--foamLayer-off_bubbleCloud-on.jpg" alt="Tempête, écume tache par tache"><figcaption><b>Même instant, écume tache par tache</b></figcaption></figure>
+    </div>
+    <p class="note">À juger aussi : pendant la tempête, la vitre gauche devient un grand panneau gris opaque (lame d'eau sur la vitre, ou défaut).</p>
+  </section>
+
+  <section data-id="R5b" data-title="Nuage de bulles fines (R5)">
+    <h2>6 · Nuage de bulles fines (R5)</h2>
+    <div class="pair">
+      <figure><img src="2026-11-01/foam-storm--foamLayer-on_bubbleCloud-on.jpg" alt="Tempête avec nuage de bulles"><figcaption><b>Avec nuage</b> — voile laiteux sous les crêtes.</figcaption></figure>
+      <figure><img src="2026-11-01/foam-storm--foamLayer-on_bubbleCloud-off.jpg" alt="Tempête sans nuage de bulles"><figcaption><b>Sans nuage</b> (<code>?cloud=0</code>) — bulles en perles seulement. Coût mesuré le 30 octobre : environ 2,5 i/s.</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="F" data-title="Faces latérales de l'eau">
+    <h2>7 · Faces latérales de l'eau et ligne de flottaison</h2>
+    <p>Vue par défaut, les faces de l'eau contre les vitres virent au brun-rouge (reflet de la table et du mur) ; vue basse, elles sont bleu-vert.</p>
+    <div class="pair">
+      <figure><img src="2026-11-01/side-canard--actuel.jpg" alt="Canard, vue par défaut"><figcaption><b>Canard, vue par défaut</b></figcaption></figure>
+      <figure><img src="2026-11-01/side-canard-low--actuel.jpg" alt="Canard, vue basse"><figcaption><b>Vue basse</b> — ligne d'eau nette contre la vitre, canard posé.</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-11-01/waterline-bois-pierre--actuel.jpg" alt="Bois et pierre, ligne de flottaison de près"><figcaption><b>Bois et pierre, de près</b> — ligne de flottaison de la balle de bois ; la surface reste à une maille de solveur (1,74 cm), que O5 affinerait.</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="FARADAY" data-title="Ondes de Faraday : vue d'ouverture" data-choices="Adopter la vue basse|Garder la vue actuelle|Autre">
+    <h2>8 · Ondes de Faraday : l'eau paraît absente</h2>
+    <p>Pas un défaut de rendu : la scène contient 6 cm d'eau claire au fond d'un bac de 40 cm, vue d'en haut au-dessus d'un fond blanc.
+    Une vue basse la rend évidente. Les ondes elles-mêmes demandent de régler les vibrations (défi de la scène).</p>
+    <div class="pair">
+      <figure><img src="2026-11-01/faraday-2s--actuel.jpg" alt="Ondes de Faraday à 2 s, vue actuelle"><figcaption><b>Vue actuelle, 2 s</b></figcaption></figure>
+      <figure><img src="2026-11-01/faraday-6s-low--actuel.jpg" alt="Ondes de Faraday à 6 s, vue basse"><figcaption><b>Vue basse proposée, 6 s</b></figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="B6" data-title="B6 : les fontaines s'arrêtent" data-choices="Corriger maintenant|Plus tard|Autre">
+    <h2>9 · Nouveau bug B6 : les fontaines s'arrêtent seules</h2>
+    <p>Les buses puisent dans une réserve de particules de taille fixe ; l'eau versée ne quitte pas le bac, la réserve n'est jamais rendue.
+    Mesuré dans le produit (<a href="2026-11-01/fontaines-reserve.json">relevé</a>) : <b>Fontaines croisées</b>, quatre jets, réserve vide à
+    <b>2,9 s</b> simulées ; <b>Colladon</b>, un jet, vide à <b>11,5 s</b>. Ensuite plus aucun jet jusqu'à « Recommencer ».</p>
+    <div class="pair">
+      <figure><img src="2026-11-01/jets-croisees--screenJets-on.jpg" alt="Fontaines croisées à 4 s, sans jet"><figcaption><b>Fontaines croisées à 4 s</b> — les quatre buses sont sèches.</figcaption></figure>
+    </div>
+    <p class="note">Correction proposée : une bonde au fond qui rend au réservoir l'eau versée au même débit (le niveau reste constant, comme une fontaine
+    qui recircule). Elle touche le solveur et les scènes : suite liquide avant/après et défi de la scène à requalifier.</p>
+  </section>
+
+  <div class="bar">
+    <button type="button" id="copy">Copier mes verdicts</button>
+    <span class="muted" id="status" role="status"></span>
+    <textarea id="out" readonly aria-label="Verdicts à copier"></textarea>
+  </div>
+</main>
+<script>
+  const KEY = 'water2d-revue-2026-11-01', DEFAULT = 'Garder|Garder, à retoucher|Retirer';
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { saved = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* storage unavailable */ } };
+  for (const section of document.querySelectorAll('section[data-id]')) {
+    const id = section.dataset.id, choices = (section.dataset.choices || DEFAULT).split('|'), state = saved[id] || {};
+    const box = document.createElement('div'); box.className = 'verdict';
+    const set = document.createElement('fieldset'), legend = document.createElement('legend');
+    legend.textContent = 'Verdict'; set.append(legend);
+    for (const choice of choices) {
+      const label = document.createElement('label'), input = document.createElement('input');
+      input.type = 'radio'; input.name = `v-${id}`; input.value = choice; input.checked = state.choice === choice;
+      input.addEventListener('change', () => { saved[id] = { ...saved[id], choice }; save(); });
+      label.append(input, choice); set.append(label);
+    }
+    const note = document.createElement('textarea'); note.placeholder = 'Note (facultatif)'; note.value = state.note || '';
+    note.setAttribute('aria-label', `Note : ${section.dataset.title}`);
+    note.addEventListener('input', () => { saved[id] = { ...saved[id], note: note.value }; save(); });
+    box.append(set, note); section.append(box);
+  }
+  for (const img of document.querySelectorAll('figure img')) img.addEventListener('click', () => img.classList.toggle('zoomed'));
+  document.getElementById('copy').addEventListener('click', async () => {
+    const lines = ['Verdicts de la revue O1 (1er novembre) :'];
+    for (const section of document.querySelectorAll('section[data-id]')) {
+      const state = saved[section.dataset.id] || {};
+      lines.push(`- ${section.dataset.title} : ${state.choice || 'pas de verdict'}${state.note ? ` — ${state.note.trim()}` : ''}`);
+    }
+    const text = lines.join('\n'), out = document.getElementById('out'), status = document.getElementById('status');
+    out.value = text;
+    try { await navigator.clipboard.writeText(text); status.textContent = 'Copié : collez-le dans la conversation.'; out.style.display = 'none'; }
+    catch { out.style.display = 'block'; out.select(); status.textContent = 'Copie automatique impossible ici : sélectionnez le texte ci-dessous.'; }
+  });
+</script>
+</body>
+</html>

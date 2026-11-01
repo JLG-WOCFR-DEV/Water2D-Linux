@@ -7,14 +7,16 @@
 
 ## Current execution
 
-- **17 octobre 2026 — bascule et ménage (phase 0 du [bilan du 17 octobre](docs/refonte-2026-10/bilan-2026-10-17.md)).**
-  Décision de l'utilisateur : « bascule vers next par défaut avec tag legacy-final, suppression du code mort et allègement
-  du cadre ». `/` ouvre l'atelier `next` ; le moteur historique, la recherche MPM/RF-20, l'aperçu PBF et leurs tests sont
-  retirés et restent consultables au tag `legacy-final`. « Planète d'eau » repasse en « bientôt » jusqu'aux champs de
-  gravité dans APIC (S6).
-- **Règles** : [cadre des agents v4](docs/refonte-2026-10/agents/CADRE.md), une page. Le cadre v3, la roadmap Codex et
-  l'ancien état d'exécution sont archivés ([état archivé](docs/archive/agents-current-execution-2026-10-17.md)).
-- **File de travail** : [plan du bilan](docs/refonte-2026-10/bilan-2026-10-17.md#8-plan-proposé) — phase 1 moteur
-  (P2G sans atomiques, pression multigrille, 256 k particules, solides en cellules coupées), phase 2 image (surface monde,
-  lumière, assets Blender), phase 3 interface (ouverture sur l'eau, gestes sans mode).
-- Apple M4/Metal seul GPU qualifié. L'encre 3D reste gelée au tag `ink-3d-freeze`.
+- **État actuel** : [bilan du 31 octobre 2026](docs/refonte-2026-10/bilan-2026-10-31.md) — 33 expériences jouables, 23
+  défis, moteur APIC complet ; l'image (R1–R5, M1–M5) attend le verdict de l'utilisateur ; ni mise en ligne, ni Safari,
+  ni téléphone réel. Historique des phases : [feuille de route](ROADMAP.md).
+- **File de travail** : [roadmap O1–O6](docs/refonte-2026-10/bilan-2026-10-31.md#7-roadmap-proposée). O1 (faire juger et
+  ranger) lancée le 1er novembre sur décision de l'utilisateur ; O2 à O6 attendent sa validation. Aucune nouvelle couche
+  visuelle avant le verdict d'O1.
+- **Règles** : [cadre des agents v4](docs/refonte-2026-10/agents/CADRE.md), une page. Aucun déploiement sans changement
+  explicite de consigne (O3 le demandera). Une session qui écrit du code travaille dans son propre worktree : deux
+  sessions dans le même dossier ont déjà mélangé un commit. Les mesures de cadence ne valent que GPU libre
+  (`liquid-pace --gpu-idle`) : le verrou GPU ne couvre pas les autres projets de la machine.
+- Apple M4/Metal seul GPU qualifié. Le moteur historique est au tag `legacy-final` ; l'encre 3D reste gelée au tag
+  `ink-3d-freeze`. Décisions et état du 17 octobre : [bilan du 17 octobre](docs/refonte-2026-10/bilan-2026-10-17.md),
+  [état archivé](docs/archive/agents-current-execution-2026-10-17.md).

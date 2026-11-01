@@ -1,0 +1,289 @@
+{
+ "browser": "153.0.8010.12",
+ "commit": "0d2a692",
+ "shots": [
+  {
+   "id": "ripples-calme",
+   "route": "calme",
+   "at": 1.6,
+   "frozenAt": 1.625,
+   "view": null,
+   "captures": [
+    {
+     "variant": {
+      "ripples": true
+     },
+     "file": "ripples-calme--ripples-on.png"
+    },
+    {
+     "variant": {
+      "ripples": false
+     },
+     "file": "ripples-calme--ripples-off.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "id": "ripples-canard",
+   "route": "canard",
+   "at": 4,
+   "frozenAt": 4.008333333333333,
+   "view": null,
+   "captures": [
+    {
+     "variant": {
+      "ripples": true
+     },
+     "file": "ripples-canard--ripples-on.png"
+    },
+    {
+     "variant": {
+      "ripples": false
+     },
+     "file": "ripples-canard--ripples-off.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "id": "caustics-piscine",
+   "route": "piscine",
+   "at": 3,
+   "frozenAt": 3.025,
+   "view": null,
+   "captures": [
+    {
+     "variant": {
+      "caustics": true
+     },
+     "file": "caustics-piscine--caustics-on.png"
+    },
+    {
+     "variant": {
+      "caustics": false
+     },
+     "file": "caustics-piscine--caustics-off.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "id": "jets-colladon",
+   "route": "fontaine-colladon",
+   "at": 4,
+   "frozenAt": 4.025,
+   "view": null,
+   "captures": [
+    {
+     "variant": {
+      "screenJets": true
+     },
+     "file": "jets-colladon--screenJets-on.png"
+    },
+    {
+     "variant": {
+      "screenJets": false
+     },
+     "file": "jets-colladon--screenJets-off.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "id": "jets-croisees",
+   "route": "fontaines-croisees",
+   "at": 4,
+   "frozenAt": 4,
+   "view": null,
+   "captures": [
+    {
+     "variant": {
+      "screenJets": true
+     },
+     "file": "jets-croisees--screenJets-on.png"
+    },
+    {
+     "variant": {
+      "screenJets": false
+     },
+     "file": "jets-croisees--screenJets-off.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "id": "foam-storm",
+   "route": "calme",
+   "at": 8,
+   "frozenAt": 8.025,
+   "view": null,
+   "captures": [
+    {
+     "variant": {
+      "foamLayer": true,
+      "bubbleCloud": true
+     },
+     "file": "foam-storm--foamLayer-on_bubbleCloud-on.png"
+    },
+    {
+     "variant": {
+      "foamLayer": false,
+      "bubbleCloud": true
+     },
+     "file": "foam-storm--foamLayer-off_bubbleCloud-on.png"
+    },
+    {
+     "variant": {
+      "foamLayer": true,
+      "bubbleCloud": false
+     },
+     "file": "foam-storm--foamLayer-on_bubbleCloud-off.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "id": "foam-colladon",
+   "route": "fontaine-colladon",
+   "at": 4,
+   "frozenAt": 4,
+   "view": {
+    "yaw": 0.5,
+    "pitch": 0.95,
+    "distance": 0.42,
+    "target": [
+     0,
+     0.02,
+     0
+    ]
+   },
+   "captures": [
+    {
+     "variant": {
+      "foamLayer": true
+     },
+     "file": "foam-colladon--foamLayer-on.png"
+    },
+    {
+     "variant": {
+      "foamLayer": false
+     },
+     "file": "foam-colladon--foamLayer-off.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "id": "side-canard",
+   "route": "canard",
+   "at": 4,
+   "frozenAt": 4.008333333333333,
+   "view": null,
+   "captures": [
+    {
+     "variant": {},
+     "file": "side-canard--actuel.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "id": "side-canard-low",
+   "route": "canard",
+   "at": 4,
+   "frozenAt": 4.008333333333333,
+   "view": {
+    "yaw": 0.25,
+    "pitch": 0.05,
+    "distance": 0.8,
+    "target": [
+     0,
+     0.14,
+     0
+    ]
+   },
+   "captures": [
+    {
+     "variant": {},
+     "file": "side-canard-low--actuel.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "id": "waterline-bois-pierre",
+   "route": "bois-pierre",
+   "at": 5,
+   "frozenAt": 5.025,
+   "view": {
+    "yaw": 0.6,
+    "pitch": 0.35,
+    "distance": 0.42,
+    "target": [
+     0,
+     0.17,
+     0
+    ]
+   },
+   "captures": [
+    {
+     "variant": {},
+     "file": "waterline-bois-pierre--actuel.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "id": "faraday-2s",
+   "route": "ondes-faraday",
+   "at": 2,
+   "frozenAt": 2.0166666666666666,
+   "view": null,
+   "captures": [
+    {
+     "variant": {},
+     "file": "faraday-2s--actuel.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "id": "faraday-6s",
+   "route": "ondes-faraday",
+   "at": 6,
+   "frozenAt": 6.025,
+   "view": null,
+   "captures": [
+    {
+     "variant": {},
+     "file": "faraday-6s--actuel.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "id": "faraday-6s-low",
+   "route": "ondes-faraday",
+   "at": 6,
+   "frozenAt": 6.008333333333333,
+   "view": {
+    "yaw": 0.3,
+    "pitch": 0.18,
+    "distance": 0.75,
+    "target": [
+     0,
+     0.05,
+     0
+    ]
+   },
+   "captures": [
+    {
+     "variant": {},
+     "file": "faraday-6s-low--actuel.png"
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

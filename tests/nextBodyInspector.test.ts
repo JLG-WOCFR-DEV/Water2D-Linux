@@ -3,7 +3,7 @@ import solidsDocument from '../src/next/content/solids.json';
 import type { SolidDef } from '../src/next/content/schema';
 import { createLiquidRuntimeFake } from '../src/next/liquid/fake';
 import type { BodyInfo, LiquidStatus } from '../src/next/liquid/api';
-import { attachBodyInspectorSource, bodyInspectorView, bodyListLabel, densityRequest } from '../src/next/ui/BodyInspector';
+import { attachBodyInspectorSource, bodyInspectorView, bodyListLabel, densityRequest, materialChoices } from '../src/next/ui/BodyInspector';
 
 const solids = solidsDocument.solids as readonly SolidDef[];
 const manualSchedule = () => {
@@ -45,6 +45,16 @@ it('names aluminium as aluminium although granite shares its density (B5)', () =
   expect(bodyListLabel({ ...aluminium, materialId: 'granite' }, 0, 1000, 'fr', solids)).toBe('Cube 1 · Granit · Coule');
   expect(bodyListLabel({ ...aluminium, densityKgPerM3: 2710 }, 0, 1000, 'fr', solids)).toBe('Cube 1 · Personnalisée (2\u202f710 kg/m³) · Coule');
   expect(bodyInspectorView(statusWith([aluminium]), 'alu', 'fr', solids).materialId).toBe('aluminium');
+});
+
+it('offers glass and ice on balls only, and keeps one already worn in the list (M1)', () => {
+  const ids = (kind: BodyInfo['kind'], materialId: string | null = null) => materialChoices({ kind }, materialId, solids).map(solid => solid.id);
+  expect(ids('ball')).toEqual(solids.map(solid => solid.id));
+  for (const kind of ['cube', 'duck', 'pebble', 'cylinder'] as const) {
+    expect(ids(kind)).not.toContain('verre'); expect(ids(kind)).not.toContain('glace'); expect(ids(kind)).toHaveLength(solids.length - 2);
+  }
+  expect(ids('cube', 'verre')).toContain('verre');
+  expect(ids(undefined)).toContain('glace');
 });
 
 it('recognizes materials within 0.5% and keeps a custom density distinct', () => {

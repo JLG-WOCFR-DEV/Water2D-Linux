@@ -83,6 +83,12 @@ function recognizedMaterial(body: BodyInfo, definitions: readonly SolidDef[], to
   return definitions.find(matches)?.id ?? null;
 }
 
+/** M1: glass and ice (transmissive looks) are drawn on balls only, so other shapes are not offered them; a body that
+ * already wears one keeps it in the list. */
+export function materialChoices(body: Pick<BodyInfo, 'kind'> | null, materialId: string | null, definitions: readonly SolidDef[]): readonly SolidDef[] {
+  return definitions.filter(definition => (body?.kind ?? 'ball') === 'ball' || definition.appearance.transmission === 0 || definition.id === materialId);
+}
+
 export function bodyInspectorView(
   status: LiquidStatus,
   selectedId: string | null,
@@ -177,7 +183,7 @@ export function BodyInspector(props: BodyInspectorProps): VNode {
   const predictionCopy = view.prediction ? inspectorCopy[view.prediction] : null;
   const predictionIcon = view.prediction === 'floats' ? '↑' : view.prediction === 'sinks' ? '↓' : '↔';
   const customLabel = view.body?.kind === 'duck' ? localized(inspectorCopy.hollowRubber, locale) : localized(extraCopy.custom, locale);
-  const materialOptions = solids.map(material => ({
+  const materialOptions = materialChoices(view.body, view.materialId, solids).map(material => ({
     value: material.id,
     label: `${material.name[locale]} · ${number.format(material.densityKgPerM3.value)} kg/m³`,
   }));

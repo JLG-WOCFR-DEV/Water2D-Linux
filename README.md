@@ -3,7 +3,7 @@
 Atelier d'eau dans le navigateur : un bac en verre, de l'eau que l'on agite, des objets qui flottent ou coulent.
 Simulation 3D APIC sur grille MAC avec projection de pression, rendu de surface et interface Preact, en WebGPU.
 
-- État et plan : [bilan du 17 octobre 2026](docs/refonte-2026-10/bilan-2026-10-17.md), [feuille de route](ROADMAP.md).
+- État et plan : [bilan du 31 octobre 2026](docs/refonte-2026-10/bilan-2026-10-31.md) (roadmap O1–O6), [feuille de route](ROADMAP.md) (historique des phases).
 - Règles de travail : [AGENTS.md](AGENTS.md) et le [cadre des agents](docs/refonte-2026-10/agents/CADRE.md).
 - Ancien moteur 2D/3D (PBF, encre, bassin historique) : tag `legacy-final`.
 
