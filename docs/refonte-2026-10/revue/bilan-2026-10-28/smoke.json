@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-10-28T09:10:53.555Z",
+  "base": "http://127.0.0.1:4186",
+  "seconds": 3,
+  "commit": "e2dad8d395a6f04ff8a154b192a90ad7f3e5f012",
+  "worktree": "/Volumes/Dev/Code/Water2D-Linux",
+  "trackedChanges": "M .impeccable/config.json",
+  "routes": [
+    {
+      "route": "calme",
+      "ready": true,
+      "readyAtEnd": true,
+      "capture": "/Volumes/Dev/Code/Water2D-Linux/output/bilan-claude-2026-10-28/smoke/calme.png",
+      "visibilityStart": "visible",
+      "visibilityEnd": "visible",
+      "hiddenDuringRun": false,
+      "deviceCount": 1,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "gpuErrors": [],
+      "url": "http://127.0.0.1:4186/#/play/calme",
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      }
+    },
+    {
+      "route": "piscine",
+      "ready": true,
+      "readyAtEnd": true,
+      "capture": "/Volumes/Dev/Code/Water2D-Linux/output/bilan-claude-2026-10-28/smoke/piscine.png",
+      "visibilityStart": "visible",
+      "visibilityEnd": "visible",
+      "hiddenDuringRun": false,
+      "deviceCount": 1,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "gpuErrors": [],
+      "url": "http://127.0.0.1:4186/#/play/piscine",
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      }
+    },
+    {
+      "route": "canard",
+      "ready": true,
+      "readyAtEnd": true,
+      "capture": "/Volumes/Dev/Code/Water2D-Linux/output/bilan-claude-2026-10-28/smoke/canard.png",
+      "visibilityStart": "visible",
+      "visibilityEnd": "visible",
+      "hiddenDuringRun": false,
+      "deviceCount": 1,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "gpuErrors": [],
+      "url": "http://127.0.0.1:4186/#/play/canard",
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      }
+    },
+    {
+      "route": "bois-pierre",
+      "ready": true,
+      "readyAtEnd": true,
+      "capture": "/Volumes/Dev/Code/Water2D-Linux/output/bilan-claude-2026-10-28/smoke/bois-pierre.png",
+      "visibilityStart": "visible",
+      "visibilityEnd": "visible",
+      "hiddenDuringRun": false,
+      "deviceCount": 1,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "gpuErrors": [],
+      "url": "http://127.0.0.1:4186/#/play/bois-pierre",
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      }
+    },
+    {
+      "route": "fontaine-colladon",
+      "ready": true,
+      "readyAtEnd": true,
+      "capture": "/Volumes/Dev/Code/Water2D-Linux/output/bilan-claude-2026-10-28/smoke/fontaine-colladon.png",
+      "visibilityStart": "visible",
+      "visibilityEnd": "visible",
+      "hiddenDuringRun": false,
+      "deviceCount": 1,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "gpuErrors": [],
+      "url": "http://127.0.0.1:4186/#/play/fontaine-colladon",
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      }
+    },
+    {
+      "route": "fontaines-croisees",
+      "ready": true,
+      "readyAtEnd": true,
+      "capture": "/Volumes/Dev/Code/Water2D-Linux/output/bilan-claude-2026-10-28/smoke/fontaines-croisees.png",
+      "visibilityStart": "visible",
+      "visibilityEnd": "visible",
+      "hiddenDuringRun": false,
+      "deviceCount": 1,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "gpuErrors": [],
+      "url": "http://127.0.0.1:4186/#/play/fontaines-croisees",
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      }
+    },
+    {
+      "route": "vinaigrette",
+      "ready": true,
+      "readyAtEnd": true,
+      "capture": "/Volumes/Dev/Code/Water2D-Linux/output/bilan-claude-2026-10-28/smoke/vinaigrette.png",
+      "visibilityStart": "visible",
+      "visibilityEnd": "visible",
+      "hiddenDuringRun": false,
+      "deviceCount": 1,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "gpuErrors": [],
+      "url": "http://127.0.0.1:4186/#/play/vinaigrette",
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      }
+    },
+    {
+      "route": "planete-eau",
+      "ready": true,
+      "readyAtEnd": true,
+      "capture": "/Volumes/Dev/Code/Water2D-Linux/output/bilan-claude-2026-10-28/smoke/planete-eau.png",
+      "visibilityStart": "visible",
+      "visibilityEnd": "visible",
+      "hiddenDuringRun": false,
+      "deviceCount": 1,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "gpuErrors": [],
+      "url": "http://127.0.0.1:4186/#/play/planete-eau",
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      }
+    }
+  ],
+  "valid": true,
+  "browserVersion": "153.0.8010.12",
+  "finishedAt": "2026-10-28T09:13:01.637Z"
+}

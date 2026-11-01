@@ -1,0 +1,28 @@
+{
+  "errors": [],
+  "before": [
+    {
+      "id": "body-0",
+      "shape": "sphere",
+      "sizeMetres": 0.02499999989448319,
+      "massKg": 0.16362461530265068,
+      "densityKgPerM3": 2500,
+      "held": false,
+      "kind": "ball",
+      "materialId": "verre"
+    }
+  ],
+  "link": "http://127.0.0.1:4186/?r=eyJ2IjoxLCJvIjpbWyJzdG9uZSIsWy0wLjE4LDAuMzU2LC0wLjA2XSwidmVycmUiXV19#/atelier",
+  "after": [
+    {
+      "id": "body-0",
+      "shape": "sphere",
+      "sizeMetres": 0.02999999904339907,
+      "massKg": 0.30536277671789436,
+      "densityKgPerM3": 2700,
+      "held": false,
+      "kind": "ball",
+      "materialId": "granite"
+    }
+  ]
+}

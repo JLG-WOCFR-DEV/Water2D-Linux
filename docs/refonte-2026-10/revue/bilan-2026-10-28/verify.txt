@@ -1,0 +1,75 @@
+[portly] starting: npm run verify  (cwd: /Volumes/Dev/Code/Water2D-Linux)
+⠙
+> water2d@1.0.0 verify
+> eslint . && tsc --noEmit && vitest run --maxWorkers=1 && vite build
+
+⠙
+ RUN  v5.0.0 /Volumes/Dev/Code/Water2D-Linux
+
+
+ Test Files  94 passed (94)
+      Tests  753 passed (753)
+   Start at  10:13:40
+   Duration  124.59s (tests 43%, import 31%, transform 21%, worker 4%)
+
+     Import  334 modules were evaluated 551 times · 21.85s total, 31% of tracked time
+             ~8.60s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+vite v8.3.0 building client environment for production...
+✓ 2047 modules transformed.
+computing gzip size...
+dist/index.html                                  0.38 kB │ gzip:   0.29 kB
+dist/assets/eureka-D55A27pE.jpg                  6.11 kB
+dist/assets/rupture-barrage-Y_9HWM-K.jpg         6.82 kB
+dist/assets/vague-solitaire-Cd4uT9uz.jpg         7.14 kB
+dist/assets/resonance-bac-CbwnLd6w.jpg           7.15 kB
+dist/assets/goutte-apesanteur-DvxO0-7q.jpg       7.40 kB
+dist/assets/plage-Vo8ZAG7i.jpg                   7.54 kB
+dist/assets/marees-CkqlxlRH.jpg                  7.54 kB
+dist/assets/ondes-faraday-CU5trezH.jpg           7.97 kB
+dist/assets/feuilles-the-DGfOQncx.jpg            8.17 kB
+dist/assets/tour-densite-BArlyk5Y.jpg            8.28 kB
+dist/assets/vinaigrette-Bd_m_bNy.jpg             8.28 kB
+dist/assets/courant-densite-C4hGwp5M.jpg         8.29 kB
+dist/assets/miel-CbchYAKd.jpg                    8.57 kB
+dist/assets/satellite-D3UTm9jc.jpg               8.69 kB
+dist/assets/ecume-bulles-a_B9Gaoq.jpg            8.77 kB
+dist/assets/fenetre-snell-DbdLD9kM.jpg           8.77 kB
+dist/assets/soleil-caustiques-vDmNxQCg.jpg       8.79 kB
+dist/assets/encre-LqgCiYG1.jpg                   8.82 kB
+dist/assets/doigts-rayleigh-C_SO2OsQ.jpg         8.88 kB
+dist/assets/fontaine-colladon-DpX4TIWs.jpg       8.98 kB
+dist/assets/atelier-vagues-BSpJV7Re.jpg          9.24 kB
+dist/assets/atelier-jet-G8GKxTgi.jpg             9.51 kB
+dist/assets/planete-eau-i5Y_pMwh.jpg             9.69 kB
+dist/assets/seau-newton-DCfdQ9V1.jpg             9.90 kB
+dist/assets/calme-C_jnH3bh.jpg                  10.24 kB
+dist/assets/vagues-DCADCqnK.jpg                 10.26 kB
+dist/assets/gravite-inversee-BVQxXlqP.jpg       10.40 kB
+dist/assets/canard-qvndtxYH.jpg                 10.51 kB
+dist/assets/fontaines-croisees-B3bVyZQ6.jpg     10.53 kB
+dist/assets/lacher-balle-BYz1n19H.jpg           10.57 kB
+dist/assets/atelier-boule-DqT3LOBz.jpg          10.59 kB
+dist/assets/gravite-lunaire-YRJ23084.jpg        10.77 kB
+dist/assets/bois-pierre-DelsGUNF.jpg            11.03 kB
+dist/assets/grand-splash-CBYxTZM-.jpg           11.31 kB
+dist/assets/piscine-BgaLGPLn.jpg                16.95 kB
+dist/assets/robinet_chrome-CbkDo_s4.glb        449.22 kB
+dist/assets/table_surface-BLyHcZeB.jpg         845.22 kB
+dist/assets/table_albedo-BgV6masi.jpg        1,061.78 kB
+dist/assets/bodies-BBKiaz1w.sdf              1,360.03 kB
+dist/assets/atelier-BBP7zeD9.hdr             3,099.12 kB
+dist/assets/App-CXD-4Ytv.css                    17.28 kB │ gzip:   4.30 kB
+dist/assets/LiquidWorkshop-C_fEr8BG.css         22.45 kB │ gzip:   4.52 kB
+dist/assets/index-BK5HGZsj.js                    2.42 kB │ gzip:   1.22 kB
+dist/assets/App-BGs4L4YH.js                    244.24 kB │ gzip:  67.22 kB
+dist/assets/LiquidWorkshop-CK1J-BPs.js         580.87 kB │ gzip: 172.47 kB
+
+✓ built in 1.05s
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+⠙[portly] process exited (0)

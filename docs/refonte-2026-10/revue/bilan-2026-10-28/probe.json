@@ -1,0 +1,119 @@
+{
+  "checks": [
+    {
+      "id": "share-duplicates-authored-bodies",
+      "before": [
+        {
+          "id": "body-0",
+          "shape": "sphere",
+          "sizeMetres": 0.040000001491134626,
+          "massKg": 0.09382891108057974,
+          "densityKgPerM3": 350,
+          "held": false,
+          "kind": "duck",
+          "materialId": "canard"
+        }
+      ],
+      "after": [
+        {
+          "id": "body-0",
+          "shape": "sphere",
+          "sizeMetres": 0.040000001491134626,
+          "massKg": 0.09382891108057974,
+          "densityKgPerM3": 350,
+          "held": false,
+          "kind": "duck",
+          "materialId": "canard"
+        },
+        {
+          "id": "body-1",
+          "shape": "sphere",
+          "sizeMetres": 0.040000001491134626,
+          "massKg": 0.09382891108057974,
+          "densityKgPerM3": 350,
+          "held": false,
+          "kind": "duck",
+          "materialId": "canard"
+        }
+      ],
+      "link": "http://127.0.0.1:4186/?r=eyJ2IjoxLCJvIjpbWyJkdWNrIixbLTAuMDEsMC4xOCwwLjAwMV1dXX0#/play/canard"
+    },
+    {
+      "id": "share-custom-density",
+      "before": [
+        {
+          "id": "body-0",
+          "shape": "sphere",
+          "sizeMetres": 0.02499999989448319,
+          "massKg": 0.08076511011338838,
+          "densityKgPerM3": 1234,
+          "held": false,
+          "kind": "ball",
+          "materialId": "pin"
+        }
+      ],
+      "after": [
+        {
+          "id": "body-0",
+          "shape": "sphere",
+          "sizeMetres": 0.02499999989448319,
+          "massKg": 0.03337942152174074,
+          "densityKgPerM3": 510,
+          "held": false,
+          "kind": "ball",
+          "materialId": "pin"
+        }
+      ],
+      "link": "http://127.0.0.1:4186/?r=eyJ2IjoxLCJvIjpbWyJiYWxsIixbLTAuMTgsMC4zMjcsLTAuMDZdXV19#/atelier"
+    },
+    {
+      "id": "aluminium-accessible-label",
+      "bodies": [
+        {
+          "id": "body-0",
+          "shape": "sphere",
+          "sizeMetres": 0.02499999989448319,
+          "massKg": 0.17671458452686276,
+          "densityKgPerM3": 2700,
+          "held": false,
+          "kind": "cube",
+          "materialId": "aluminium"
+        }
+      ],
+      "labels": [
+        "Cube 1 · Granit · Coule"
+      ],
+      "inspector": "aluminium"
+    },
+    {
+      "id": "share-size-after-material-change",
+      "before": [
+        {
+          "id": "body-0",
+          "shape": "sphere",
+          "sizeMetres": 0.02499999989448319,
+          "massKg": 0.0471238892071634,
+          "densityKgPerM3": 720,
+          "held": false,
+          "kind": "cube",
+          "materialId": "chene"
+        }
+      ],
+      "after": [
+        {
+          "id": "body-0",
+          "shape": "sphere",
+          "sizeMetres": 0.02999999904339907,
+          "massKg": 0.08143007379143849,
+          "densityKgPerM3": 720,
+          "held": false,
+          "kind": "cube",
+          "materialId": "chene"
+        }
+      ],
+      "link": "http://127.0.0.1:4186/?r=eyJ2IjoxLCJvIjpbWyJjdWJlIixbLTAuMTgsMC4zMzksLTAuMDZdXV19#/atelier"
+    }
+  ],
+  "errors": [],
+  "browser": "153.0.8010.12"
+}
