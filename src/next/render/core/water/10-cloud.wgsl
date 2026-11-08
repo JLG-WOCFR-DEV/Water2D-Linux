@@ -1,0 +1,101 @@
+// ---------- R5: the cloud of fine bubbles ----------
+// Under a plunging jet or a breaking wave the water drags down mostly fine bubbles (three quarters of the entrained ones
+// are under a millimetre across here, bubbleRadius): too many and too small to be seen one by one, together they scatter
+// the light and the water goes milky white. Each fine bubble stands for a puff of them; the puffs' light and density are
+// summed in one layer, as the foam's, and laid over the scene as 1 - exp(-k d). The larger bubbles stay beads.
+@group(0) @binding(50) var bubbleCloud: texture_2d<f32>; // summed light of the puffs (rgb) and their density (a)
+const FINE_BUBBLE = 0.0005;   // m of radius under which a bubble belongs to the cloud
+const CLOUD_PUFF = 0.8;       // radius of the puff of fine bubbles one stands for, in solver cells (visual choice: wide
+                              // enough that the puffs of a plume touch, a cloud and not dots)
+const CLOUD_OPACITY = 1.2;    // per unit of summed density (visual choice)
+fn fineInCloud(radius: f32) -> bool { return F.nozzleFlange.w > 0.5 && radius < FINE_BUBBLE; }
+@vertex
+fn bubbleCloudVs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SpriteOut {
+  let d = diffuseRead[i];
+  if (d.pos.w <= 0.0 || d.vel.w != 2.0 || !fineInCloud(bubbleRadius(i))) { return hidden(); }
+  var out: SpriteOut;
+  out.uv = spriteCorner(v);
+  out.clip = billboard(d.pos.xyz, CLOUD_PUFF * F.particle.w, out.uv);
+  out.style = vec4f(2.0, clamp(d.pos.w, 0.0, 1.0), distance(d.pos.xyz, F.eye.xyz), CLOUD_PUFF * F.particle.w); out.world = d.pos.xyz;
+  return out;
+}
+@fragment
+fn bubbleCloudFs(in: SpriteOut) -> @location(0) vec4f {
+  let r2 = dot(in.uv, in.uv);
+  if (r2 > 1.0 || spriteHidden(in)) { discard; }
+  let depths = textureLoad(sceneDepth, vec2i(in.clip.xy), 0).xy;
+  let seen = distance(in.world, F.eye.xyz);
+  // Lit from above through the water, its light crossing the water in front as a bead's does.
+  let crossed = select(max(seen - depths.y, 0.0), seen, eyeInTank() && wet(F.eye.xyz));
+  let density = 0.2 * in.style.y * exp(-3.0 * r2) * (1.0 - r2);
+  return vec4f(diffuseLight(upAxis(in.world)) * exp(-F.absorb.rgb * crossed) * density, density);
+}
+@fragment
+fn cloudShadeFs(@builtin(position) fragment: vec4f) -> @location(0) vec4f {
+  let summed = textureLoad(bubbleCloud, vec2i(fragment.xy), 0);
+  if (summed.a < 1e-3) { discard; }
+  return vec4f(summed.rgb / summed.a, 1.0 - exp(-CLOUD_OPACITY * summed.a));
+}
+
+@fragment
+fn spriteFs(in: SpriteOut) -> @location(0) vec4f {
+  // Offset from the sprite's axis in radii, view axes: a disc for every kind but the droplet, whose straight part is
+  // removed first, leaving a round end cap or the cross-section of a rod.
+  var lateral = in.uv;
+  // A bubble's sprite stands along the up of gravity as seen on screen (sideways under a turned gravity): its offset in
+  // view axes, so that its silver band and its glint sit where the light really is.
+  if (in.style.x == 2.0) { lateral = vec2f(in.normal.y, -in.normal.x) * in.uv.x + in.normal.xy * in.uv.y; }
+  if (in.style.x == 3.0) {
+    let q = vec2f(sign(in.uv.x) * max(abs(in.uv.x) - in.normal.z, 0.0), in.uv.y);
+    lateral = in.normal.xy * q.x + vec2f(-in.normal.y, in.normal.x) * q.y;
+  }
+  let r2 = dot(lateral, lateral);
+  if (r2 > 1.0) { discard; }
+  // in.world is the sprite's centre for billboards, the fragment's own point on a foam disc. Bubbles live in the water
+  // and are seen through it; the rest hides behind water nearer than it (spriteHidden).
+  if (spriteHidden(in)) { discard; }
+  let depths = textureLoad(sceneDepth, vec2i(in.clip.xy), 0).xy;
+  let seen = distance(in.world, F.eye.xyz);
+  let kind = in.style.x;
+  let toEye = normalize(F.eye.xyz - in.world);
+  if (kind == 1.0) { // foam: a patch of bubbles on the surface, lit along the water's normal
+    if (F.nozzleFlange.z > 0.5) { discard; } // R5: drawn as one layer (foamSplatFs, foamShadeFs)
+    let lone = foamPatch(in, r2, toEye);
+    return vec4f(lone.rgb / max(lone.a, 1e-6), lone.a);
+  }
+  // spray, droplet and bubble: a small sphere, reflection and refraction of the room; a bubble is an empty rim.
+  let viewNormal = vec3f(lateral, sqrt(1.0 - r2));
+  let normal = normalize((F.invView * vec4f(viewNormal, 0.0)).xyz);
+  let incident = -toEye;
+  let fresnel = dielectricFresnel(dot(toEye, normal), 1.0, WATER_IOR);
+  // A drop transmits what lies behind it, which this pass cannot read: it is drawn as its reflection (rim and
+  // highlight) over the composite, transparent in the middle.
+  let reflection = environmentRadiance(reflect(incident, normal));
+  let highlight = pow(max(dot(reflect(incident, normal), lightDirection()), 0.0), 60.0) * 3.0;
+  var colour = reflection + vec3f(highlight);
+  if (kind == 3.0 && jetCount() > 0u) { colour += vec3f(1.0, 0.95, 0.8) * jetGlow(in.world) * 2.0; }
+  var alpha = in.style.y * clamp(1.6 * fresnel + 0.12 + highlight, 0.0, 0.95);
+  // A streak's ends fade, as in an exposure: overlapping streaks blend into one rod with no row of round tips. Only
+  // where drops overlap: a lone streak of spray keeps its whole length.
+  if (kind == 3.0) { alpha *= mix(1.0, 1.0 - smoothstep(0.5 * in.normal.z, in.normal.z + 1.0, abs(in.uv.x)), saturate(in.normal.z) * in.style.w); }
+  if (kind == 2.0) {
+    if (fineInCloud(in.foam.x)) { discard; } // R5: drawn in the cloud (bubbleCloudFs)
+    // A resolved bubble is a bead of air: light meeting its wall farther than 1 / 1.33 of its radius from its centre
+    // (r² > 0.57) passes the critical angle and is totally reflected, a silver band lit by the bright water above; inside
+    // it the light goes through, a little brightened; the light above glints near its top. An unresolved one is a speck
+    // as bright as its share of the pixel.
+    let up = upAxis(in.world);
+    let silver = smoothstep(0.5, 0.6, r2) * (1.0 - 0.5 * smoothstep(0.9, 1.0, r2));
+    let lit = diffuseLight(up) * (1.0 + 0.5 * max(dot(normal, up), 0.0));
+    let bead = clamp(0.18 + 0.75 * silver + highlight, 0.0, 0.95);
+    alpha = in.style.y * clamp(mix(0.9 * in.style.w * (1.0 - r2), bead, smoothstep(0.6, 1.0, in.style.w)), 0.0, 0.95);
+    // Its light crosses the water between it and the eye, as the composite's does: from the surface it is seen through
+    // (depths.y), or all the way from an eye under the water (the depth target holds no surface then).
+    let crossed = select(max(seen - depths.y, 0.0), seen, eyeInTank() && wet(F.eye.xyz));
+    colour = (1.2 * lit + vec3f(highlight)) * exp(-F.absorb.rgb * crossed);
+    // A bubble under the foam layer is hidden by it; one in front of it (through the glass, or from under the water) is not.
+    alpha *= 1.0 - foamCover(vec2i(in.clip.xy), seen);
+  }
+  return vec4f(colour, alpha);
+}
+

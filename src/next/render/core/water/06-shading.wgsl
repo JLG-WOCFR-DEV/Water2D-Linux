@@ -1,0 +1,751 @@
+// ---------- shading ----------
+fn tiles(p: vec3f) -> vec3f {
+  let cell = fract(p.xz / F.floorTiles.x);
+  let border = F.floorTiles.y;
+  let tile = step(border, cell.x) * step(border, cell.y) * step(cell.x, 1.0 - border) * step(cell.y, 1.0 - border);
+  let grout = select(vec3f(F.floorColour.w), F.floorColour.rgb * (1.0 - F.floorTiles.z), F.floorColour.w < 0.0);
+  return mix(grout, F.floorColour.rgb, tile);
+}
+// R2 caustics on the tank floor, by differential area (Evan Wallace, WebGL Water): a grid over the water surface, its
+// vertices refracted along the sun (Snell, 1 / 1.333) and rasterised where they meet the floor, each fragment carrying
+// the area its triangle had under a flat surface over the area it covers now. The surface is the rendered one (the
+// density iso-level and its normal) tilted by the R1 ripples at their true slopes: millimetre ripples focus within
+// centimetres, so the floor 18 cm down sees sharp filaments. r = light relative to a flat surface, g = coverage.
+@group(0) @binding(34) var causticMap: texture_2d<f32>;
+struct CausticVertex { @builtin(position) clip: vec4f, @location(0) flat: vec2f, @location(1) bent: vec2f, @location(2) valid: f32 }
+fn floorClip(xz: vec2f) -> vec4f {
+  let uv = (xz - F.tankMin.xz) / (F.tankMax.xz - F.tankMin.xz);
+  return vec4f(2.0 * uv.x - 1.0, 1.0 - 2.0 * uv.y, 0.0, 1.0);
+}
+@vertex
+fn causticVs(@builtin(vertex_index) index: u32) -> CausticVertex {
+  // Two triangles per grid quad; the grid has CAUSTIC_STRIDE ripple texels per vertex.
+  let columns = u32(ceil(R.grid.x / CAUSTIC_STRIDE));
+  let quad = index / 6u; let corner = array<vec2u, 6>(vec2u(0, 0), vec2u(1, 0), vec2u(0, 1), vec2u(0, 1), vec2u(1, 0), vec2u(1, 1))[index % 6u];
+  let cell = vec2u(quad % (columns - 1u), quad / (columns - 1u)) + corner;
+  let xz = clamp(F.tankMin.xz + vec2f(cell) * CAUSTIC_STRIDE * R.domain.z, F.tankMin.xz, F.tankMax.xz);
+  // A vertex with no refracted ray stays in place and voids its triangles (a far vertex would smear them across the floor).
+  let away = CausticVertex(floorClip(xz), xz, xz, 0.0);
+  let incoming = -lightDirection();
+  if (incoming.y > -1e-3) { return away; }
+  let level = columnHeight(xz.x, xz.y);
+  if (level <= F.tankMin.y + F.volumeMin.w) { return away; }
+  let p = vec3f(xz.x, level, xz.y);
+  // Within a cell and a half of the glass the volume's surface bends towards the wall (thinner particle density there),
+  // which would draw a bright line along every pane: the surface is taken level there.
+  let wall = min(min(xz.x - F.tankMin.x, F.tankMax.x - xz.x), min(xz.y - F.tankMin.z, F.tankMax.z - xz.y));
+  var n = normalize(mix(vec3f(0.0, 1.0, 0.0), waterNormal(p), smoothstep(0.5 * F.volumeMin.w, 1.5 * F.volumeMin.w, wall)));
+  if (R.grid.w > 0.5) { n = levelNormal(p, n); let slope = rippleSlope(p, n); n = normalize(n + vec3f(-slope.x, 0.0, -slope.y)); }
+  let straight = refract(incoming, vec3f(0.0, 1.0, 0.0), 1.0 / WATER_IOR);
+  let depth = level - F.tankMin.y;
+  let flatHit = xz + straight.xz * (depth / -straight.y);
+  let bent = refract(incoming, n, 1.0 / WATER_IOR);
+  let hit = xz + bent.xz * (depth / max(-bent.y, 1e-3));
+  // Steep or breaking water spreads its triangles over the whole floor (and costs its whole fill); its light is left
+  // out, the vertex kept where a flat surface would send it.
+  if (n.y <= 0.5 || bent.y > -1e-3 || distance(hit, flatHit) > CAUSTIC_REACH_METRES) { return CausticVertex(floorClip(flatHit), flatHit, flatHit, 0.0); }
+  return CausticVertex(floorClip(hit), flatHit, hit, 1.0);
+}
+const CAUSTIC_STRIDE = 2.0;
+const CAUSTIC_REACH_METRES = 0.015;
+@fragment
+fn causticFs(v: CausticVertex) -> @location(0) vec4f {
+  let before = abs(dpdx(v.flat).x * dpdy(v.flat).y - dpdx(v.flat).y * dpdy(v.flat).x);
+  let after = abs(dpdx(v.bent).x * dpdy(v.bent).y - dpdx(v.bent).y * dpdy(v.bent).x);
+  if (v.valid < 0.999) { discard; }
+  return vec4f(min(before / max(after, 1e-14), CAUSTIC_MAX), 1.0, 0.0, 0.0);
+}
+const CAUSTIC_MAX = 12.0;
+// Light on floor point p relative to a flat surface, mixed by the caustic strength (the panorama's light, without a
+// sun). Floor not reached through the top surface (along the far wall, where the sun comes in through the glass) is
+// lit as under flat water.
+fn caustic(p: vec3f) -> f32 { return mix(1.0, causticLight(p), F.floorTiles.w); }
+// The sun's light alone on floor point p relative to a flat surface (full strength: the focusing is physical). Four
+// bilinear taps 0.6 texel off centre (a tent about two texels wide): focused triangles smaller than a texel otherwise
+// leave a speckle.
+fn causticLight(p: vec3f) -> f32 {
+  if (F.floorTiles.w <= 0.0) { return 1.0; }
+  let uv = (p.xz - F.tankMin.xz) / (F.tankMax.xz - F.tankMin.xz);
+  let o = 0.6 / vec2f(textureDimensions(causticMap));
+  let c = 0.25 * (textureSampleLevel(causticMap, clampSampler, uv + vec2f(o.x, o.y), 0.0) + textureSampleLevel(causticMap, clampSampler, uv + vec2f(-o.x, o.y), 0.0)
+    + textureSampleLevel(causticMap, clampSampler, uv + vec2f(o.x, -o.y), 0.0) + textureSampleLevel(causticMap, clampSampler, uv - o, 0.0));
+  return c.r + max(1.0 - c.g, 0.0);
+}
+// R3: light on the tank floor. With a sun, the panorama's irradiance is the ambient term (occluded at the foot of the
+// objects) and the sun the direct one, which alone the water focuses into caustics and the objects shadow. Without one
+// (the panorama alone), its light is modulated as a whole.
+fn floorLight(p: vec3f, inWater: bool) -> vec3f {
+  let up = vec3f(0.0, 1.0, 0.0);
+  let occlusion = bodyOcclusion(p, up);
+  if (F.sunLight.w < 0.5) { return diffuseLight(up) * occlusion * select(1.0, caustic(p), inWater) * mix(0.4, 1.0, bodyShadow(p, lightDirection())); }
+  let incoming = -lightDirection();
+  // Under water the sun arrives refracted by the flat surface (the caustic map holds the departures from it).
+  let arriving = select(incoming, refract(incoming, up, 1.0 / WATER_IOR), inWater && incoming.y < -1e-3);
+  let direct = F.sunLight.rgb * 0.9 * max(-arriving.y, 0.0) * bodyShadow(p, lightDirection()) * select(1.0, causticLight(p), inWater);
+  return shIrradiance(toWorldDir(up)) * F.glass.w * occlusion + direct;
+}
+// Ambient occlusion of the objects, as spheres (closed-form cosine-weighted solid angle, as in WebGL Water's sphere).
+fn bodyOcclusion(p: vec3f, n: vec3f) -> f32 { return bodyOcclusionExcept(p, n, 0xffffffffu); }
+fn bodyOcclusionExcept(p: vec3f, n: vec3f, skip: u32) -> f32 {
+  var occlusion = 0.0;
+  for (var i = 0u; i < u32(F.tankMax.w); i++) {
+    let b = bodies[i];
+    if (b.velocity.w < 0.5 || i == skip) { continue; }
+    let toCentre = bodyCentre(b) - p; let d2 = max(dot(toCentre, toCentre), 1e-8); let r = bodyRadius(b);
+    occlusion += r * r / d2 * max(dot(n, toCentre) * inverseSqrt(d2), 0.0);
+  }
+  return clamp(1.0 - occlusion, 0.2, 1.0);
+}
+// M3: the tank's edges are glass seen along a pane, through centimetres of it: what lies behind (the room from inside,
+// the tank's interior from outside), tinted green by the iron of soda-lime glass, and the reflection of the room.
+// Absorption per metre of float glass: a visual choice of its colour, not a measurement.
+const GLASS_EDGE_ABSORB = vec3f(9.0, 2.2, 6.0);
+fn shadeEdge(behind: vec3f, normal: vec3f, direction: vec3f) -> vec3f {
+  let fresnel = dielectricFresnel(dot(-direction, normal), 1.0, F.glass.x);
+  return mix(behind * exp(-GLASS_EDGE_ABSORB * 0.06), environmentRadiance(reflect(direction, normal)), max(fresnel, 0.08));
+}
+// M2 split-sum environment term without its table: Karis's fit, "Physically Based Shading on Mobile" (2014).
+fn envBrdf(f0: vec3f, roughness: f32, nv: f32) -> vec3f {
+  let r = roughness * vec4f(-1.0, -0.0275, -0.572, 0.022) + vec4f(1.0, 0.0425, 1.04, -0.04);
+  let a004 = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y;
+  let ab = vec2f(-1.04, 1.04) * a004 + r.zw;
+  return f0 * ab.x + ab.y;
+}
+// GGX lobe with the height-correlated Smith visibility, times n.l, without its Fresnel factor.
+fn ggxLobe(n: vec3f, v: vec3f, l: vec3f, alpha: f32) -> f32 {
+  let nl = dot(n, l);
+  if (nl <= 0.0) { return 0.0; }
+  let nv = max(dot(n, v), 1e-4);
+  let a2 = alpha * alpha;
+  let nh = max(dot(n, normalize(l + v)), 0.0);
+  let d = a2 / (PI * pow(nh * nh * (a2 - 1.0) + 1.0, 2.0));
+  return d * 0.5 / (nl * sqrt(nv * nv * (1.0 - a2) + a2) + nv * sqrt(nl * nl * (1.0 - a2) + a2)) * nl;
+}
+// Ambient light on a tank-frame normal: the panorama's irradiance (no sun).
+fn ambientLight(tankNormal: vec3f) -> vec3f {
+  if (F.eye.w < 0.5) { return vec3f(0.6); }
+  return shIrradiance(toWorldDir(tankNormal)) * F.glass.w;
+}
+// World normal of body `index` at point (a world point on its surface), with its pattern's bump.
+fn bodyNormal(index: u32, visual: u32, q: vec3f, bump: vec3f) -> vec3f {
+  let orientation = poses[index].orientation;
+  let local = shapeNormal(visual, q);
+  return quatRotate(select(orientation, vec4f(0.0, 0.0, 0.0, 1.0), dot(orientation, orientation) < 0.5), normalize(local - (bump - dot(bump, local) * local)));
+}
+// M2: an object lit as metal or dielectric by its material's look (GGX, Smith, Schlick): the panorama's reflection blurred
+// by the roughness, the sun's highlight and its shadow from the other objects, the panorama's irradiance occluded by
+// them and by the floor. Under water the reflectance is that of the material against water (a plastic nearly loses its
+// sheen there). Porous materials darken where wet; out of the water a wet film makes them glossy.
+fn shadeBody(index: u32, point: vec3f, direction: vec3f, inWater: bool) -> vec3f {
+  let b = bodies[index];
+  let look = bodyLookOf(index);
+  let visual = bodyVisual(b);
+  let q = bodyLocal(index, point);
+  let surface = shapeSurface(b, look, visual, q);
+  let n = bodyNormal(index, visual, q, surface.bump);
+  let v = -direction;
+  let nv = clamp(dot(n, v), 1e-4, 1.0);
+  let wetness = look.porosity * select(0.0, 1.0, inWater || wet(point + n * 0.5 * F.volumeMin.w));
+  let albedo = surface.albedo * (1.0 - 0.45 * wetness);
+  let roughness = mix(surface.roughness, 0.12, select(wetness, 0.0, inWater));
+  let alpha = max(roughness * roughness, 0.002);
+  let outsideIor = select(1.0, WATER_IOR, inWater);
+  let f0 = mix(vec3f(pow((look.ior - outsideIor) / (look.ior + outsideIor), 2.0)), albedo, look.metallic);
+  let specular = envBrdf(f0, roughness, nv);
+  // Light: under water the sun arrives refracted by a flat surface.
+  let l = lightDirection();
+  let arriving = select(-l, refract(-l, vec3f(0.0, 1.0, 0.0), 1.0 / WATER_IOR), inWater && l.y > 1e-3);
+  let toSun = -arriving;
+  let occlusion = bodyOcclusionExcept(point, n, index) * (1.0 - 0.6 * max(-n.y, 0.0) * exp(-3.0 * (point.y - F.tankMin.y) / bodyRadius(b)));
+  var colour = albedo * (1.0 - look.metallic) * (1.0 - specular) * ambientLight(n) * occlusion
+    + glossyRadiance(reflect(direction, n), alpha) * specular * occlusion;
+  if (F.sunLight.w > 0.5 || F.eye.w < 0.5) {
+    let sun = select(vec3f(0.5), F.sunLight.rgb, F.eye.w > 0.5) * 0.9 * bodyShadowExcept(point + n * 1e-3, toSun, index);
+    let h = normalize(toSun + v);
+    let fresnel = f0 + (1.0 - f0) * pow(1.0 - clamp(dot(v, h), 0.0, 1.0), 5.0);
+    colour += sun * (albedo * (1.0 - look.metallic) * (1.0 - fresnel) * max(dot(n, toSun), 0.0) + PI * fresnel * ggxLobe(n, v, toSun, alpha));
+  }
+  // G7 selection: a rim of the interface accent on the object itself, so it follows its shape, rotation and refraction.
+  if (f32(index) == F.selection.x) {
+    let accent = pow(F.selection.yzw, vec3f(2.2));
+    colour += accent / max(max(accent.r, accent.g), max(accent.b, 1e-3)) * 1.6 * pow(1.0 - nv, 4.0);
+  }
+  return colour;
+}
+// M3: a ray through a transparent ball (glass, ice): reflected at entry, refracted in, absorbed along the chord (the
+// object's colour is the tint of 3 cm of it), refracted out (or reflected inside once more on total internal
+// reflection). The ray carries on outside, in the medium it came from.
+struct BallRay { origin: vec3f, direction: vec3f, reflected: vec3f, transmittance: vec3f }
+fn throughBall(index: u32, p: vec3f, direction: vec3f, inWater: bool) -> BallRay {
+  let b = bodies[index];
+  let look = bodyLookOf(index);
+  let c = bodyCentre(b); let r = bodyRadius(b);
+  let q = bodyLocal(index, p);
+  let surface = shapeSurface(b, look, 0u, q);
+  let n = bodyNormal(index, 0u, q, surface.bump);
+  let outsideIor = select(1.0, WATER_IOR, inWater);
+  let alpha = max(surface.roughness * surface.roughness, 0.002);
+  let entry = liquidFresnel(dot(-direction, n), outsideIor, look.ior);
+  var reflected = glossyRadiance(reflect(direction, n), alpha) * entry;
+  if (F.sunLight.w > 0.5) {
+    let toSun = lightDirection();
+    reflected += F.sunLight.rgb * 0.9 * PI * entry * ggxLobe(n, -direction, toSun, alpha) * bodyShadowExcept(p, toSun, index);
+  }
+  let absorption = -log(clamp(surface.albedo, vec3f(0.02), vec3f(1.0))) / 0.03;
+  var d = normalize(refract(direction, n, outsideIor / look.ior));
+  var at = p;
+  var transmittance = vec3f(1.0 - entry);
+  for (var bounce = 0; bounce < 2; bounce++) {
+    let chord = max(sphereSpan(at, d, c, r).y, 0.0);
+    transmittance *= exp(-absorption * chord);
+    at = at + d * chord;
+    let inward = normalize(c - at);
+    let leaving = refract(d, inward, look.ior / outsideIor);
+    if (dot(leaving, leaving) > 1e-8) {
+      transmittance *= 1.0 - liquidFresnel(dot(d, -inward), look.ior, outsideIor);
+      return BallRay(at + leaving * 1e-4 * r, normalize(leaving), reflected, transmittance);
+    }
+    d = reflect(d, inward);
+  }
+  return BallRay(at + d * 1e-4 * r, d, reflected, transmittance);
+}
+fn lightDirection() -> vec3f { return toTankDir(normalize(F.sun.xyz)); } // tank frame
+// Closed-form cosine-weighted solid angle of the tank box seen from a table point: soft contact shadow.
+fn boxPlaneOcclusion(receiver: vec3f, lo: vec3f, hi: vec3f) -> f32 {
+  var corners: array<vec3f, 8>;
+  var directions: array<vec3f, 8>;
+  for (var i = 0u; i < 8u; i++) {
+    corners[i] = vec3f(select(lo.x, hi.x, (i & 1u) != 0u), select(lo.y, hi.y, (i & 2u) != 0u), select(lo.z, hi.z, (i & 4u) != 0u));
+    directions[i] = normalize(corners[i] - receiver);
+  }
+  let faces = array<vec4u, 6>(vec4u(0,4,6,2), vec4u(1,3,7,5), vec4u(0,1,5,4), vec4u(2,6,7,3), vec4u(0,2,3,1), vec4u(4,5,7,6));
+  let normals = array<vec3f, 6>(vec3f(-1,0,0),vec3f(1,0,0),vec3f(0,-1,0),vec3f(0,1,0),vec3f(0,0,-1),vec3f(0,0,1));
+  var integral = 0.0;
+  for (var face = 0u; face < 6u; face++) {
+    if (dot(receiver - corners[faces[face][0]], normals[face]) <= 0.0) { continue; }
+    for (var edge = 0u; edge < 4u; edge++) {
+      let a = directions[faces[face][edge]];
+      let b = directions[faces[face][(edge + 1u) % 4u]];
+      let area = cross(a, b); let sine = length(area);
+      if (sine > 1e-7) { integral += atan2(sine, dot(a, b)) * area.y / sine; }
+    }
+  }
+  return clamp(-integral / 6.283185307179586, 0.0, 1.0);
+}
+const TABLE_TILE = 1.5; // m, the scanned wood's physical size (environment/assets/SOURCE.json)
+struct TableSample { albedo: vec3f, normal: vec3f, roughness: f32 }
+// Scanned oak at world point p of the top, filtered over the pixel's footprint there: a cone of one pixel's angle at the
+// distance travelled, stretched by 1/cos along the ray's ground direction (anisotropic filtering does the rest).
+// The grain runs along the table's long side (x): u = z, v = -x keeps the tangent frame right-handed about +y.
+fn sampleTable(p: vec3f, distance: f32, direction: vec3f) -> TableSample {
+  if (F.table.z < 0.5) { return TableSample(vec3f(0.45, 0.32, 0.2), vec3f(0.0, 1.0, 0.0), 0.5); }
+  let uv = vec2f(p.z, -p.x) / TABLE_TILE;
+  let width = distance * 2.0 * F.viewport.w / F.proj[1][1];
+  let ground = direction.xz / max(length(direction.xz), 1e-6);
+  let major = ground * width / max(abs(direction.y), 0.03);
+  let minor = vec2f(-ground.y, ground.x) * width;
+  let ddx = vec2f(major.y, -major.x) / TABLE_TILE;
+  let ddy = vec2f(minor.y, -minor.x) / TABLE_TILE;
+  let surface = textureSampleGrad(tableSurface, tableSampler, uv, ddx, ddy);
+  let xy = surface.xy * 2.0 - 1.0;
+  let normal = normalize(vec3f(xy.y, sqrt(max(1.0 - dot(xy, xy), 0.0)), xy.x));
+  return TableSample(textureSampleGrad(tableAlbedo, tableSampler, uv, ddx, ddy).rgb, normal, surface.z);
+}
+// GGX with the height-correlated Smith visibility (Heitz 2014, "Understanding the Masking-Shadowing Function in
+// Microfacet-Based BRDFs", JCGT 3(2)), times n.l: the sun's highlight on the varnish per unit of its irradiance.
+fn ggxSpecular(n: vec3f, v: vec3f, l: vec3f, alpha: f32) -> f32 {
+  let nl = dot(n, l);
+  if (nl <= 0.0) { return 0.0; }
+  let nv = max(dot(n, v), 1e-4);
+  let h = normalize(l + v);
+  let a2 = alpha * alpha;
+  let nh = max(dot(n, h), 0.0);
+  let d = a2 / (PI * pow(nh * nh * (a2 - 1.0) + 1.0, 2.0));
+  let visibility = 0.5 / (nl * sqrt(nv * nv * (1.0 - a2) + a2) + nv * sqrt(nl * nl * (1.0 - a2) + a2));
+  return d * visibility * dielectricFresnel(max(dot(v, h), 0.0), 1.0, 1.5) * nl;
+}
+// Table top (textured within its extent) or the environment.
+fn outside(tankOrigin: vec3f, tankDirection: vec3f) -> vec3f {
+  let tableY = F.tankMin.y - F.tankMin.w;
+  let origin = toWorldPoint(tankOrigin);
+  let direction = toWorldDir(tankDirection);
+  if (direction.y < -1e-4) {
+    let t = (tableY - origin.y) / direction.y;
+    let p = origin + direction * t;
+    if (t > 0.0 && all(abs(p.xz) <= F.table.xy)) {
+      let top = sampleTable(p, length(tankOrigin - F.eye.xyz) + t, direction);
+      let receiver = toTankPoint(p); // the tank and its objects cast their shadows in the tank's frame
+      let occlusion = 1.0 - F.table.w * boxPlaneOcclusion(receiver, outerLo(), outerHi());
+      let shadow = occlusion * mix(0.35, 1.0, bodyShadow(receiver, lightDirection()));
+      let v = -direction;
+      let alpha = max(top.roughness * top.roughness, 0.002);
+      let fresnel = dielectricFresnel(max(dot(top.normal, v), 0.0), 1.0, 1.5);
+      var colour = top.albedo * diffuseLight(toTankDir(top.normal)) * shadow * (1.0 - fresnel)
+        + glossyRadiance(toTankDir(reflect(direction, top.normal)), alpha) * fresnel * occlusion;
+      // diffuseLight's sun term is albedo x 0.9 x sunLight x n.l, an irradiance of 0.9 pi sunLight.
+      if (F.sunLight.w > 0.5) { colour += F.sunLight.rgb * (0.9 * PI) * ggxSpecular(top.normal, v, normalize(F.sun.xyz), alpha) * shadow; }
+      return colour;
+    }
+  }
+  return environmentRadiance(tankDirection);
+}
+
+struct PaneRay { origin: vec3f, direction: vec3f, reflection: vec3f, reflectance: f32 }
+// A parallel pane of the prescribed thickness: refract in, cross, refract out. Bevelled normal near the edges.
+fn throughPane(point: vec3f, direction: vec3f, lo: vec3f, hi: vec3f, incidentIor: f32, outgoingIor: f32, inset: f32) -> PaneRay {
+  var flat = faceNormal(point, lo, hi);
+  let core = clamp(point, lo + (1.0 - abs(flat)) * inset + F.glass.y, hi - (1.0 - abs(flat)) * inset - F.glass.y);
+  var normal = normalize(point - core + flat * 1e-6);
+  if (dot(normal, direction) > 0.0) { normal = -normal; flat = -flat; }
+  let glassDirection = refract(direction, normal, incidentIor / F.glass.x);
+  let reflection = reflect(direction, normal);
+  let distance = F.tankMin.w / max(abs(dot(glassDirection, flat)), 1e-4);
+  var outgoing = refract(glassDirection, flat, F.glass.x / outgoingIor);
+  var reflectance = 1.0;
+  if (dot(outgoing, outgoing) > 1e-8) {
+    let entry = dielectricFresnel(dot(-direction, normal), incidentIor, F.glass.x);
+    let exit = dielectricFresnel(dot(-glassDirection, flat), F.glass.x, outgoingIor);
+    reflectance = entry + (1.0 - entry) * exit;
+  } else { outgoing = reflection; }
+  return PaneRay(point + glassDirection * distance + outgoing * 1e-4, outgoing, reflection, reflectance);
+}
+
+// A ray inside the tank interior: alternate water/air spans through the field, then floor, body, pane or open top.
+fn traceInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec3f {
+  var origin = start;
+  var direction = startDirection;
+  var inWater = startInWater;
+  var colour = vec3f(0.0);
+  var throughput = vec3f(1.0);
+  let nudge = 0.6 * F.volumeMin.w;
+  if (startInWater) { meetWater(start); }
+  for (var event = 0; event < 6; event++) {
+    let box = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
+    let body = bodyHit(origin, direction);
+    let nozzle = nozzleHit(origin, direction);
+    let plate = solidHit(origin, direction);
+    let limit = max(0.0, min(box.y, min(body.x, min(nozzle, plate))));
+    let t = marchSurface(origin, direction, limit, inWater);
+    let travelled = select(limit, t, t >= 0.0);
+    if (inWater) {
+      let transmission = select(exp(-F.absorb.rgb * travelled), exp(-opticalDepth(origin, direction, travelled)), F.dyeDims.w > 0.5 || F.materialDims.w > 0.5);
+      colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g);
+      if (jetCount() > 0u) { colour += throughput * jetLight(origin, direction, travelled); }
+      throughput *= transmission;
+    } else if (jetCount() > 0u) { colour += throughput * jetThreads(origin, direction, travelled); }
+    if (t >= 0.0) {
+      let p = origin + direction * t;
+      let outward = rippledNormal(p, waterNormal(p));
+      if (!inWater) { meetWater(p); }
+      let facing = select(outward, -outward, inWater);
+      let n1 = select(1.0, WATER_IOR, inWater);
+      let n2 = select(WATER_IOR, 1.0, inWater);
+      let refracted = refract(direction, facing, n1 / n2);
+      if (dot(refracted, refracted) < 1e-8) { direction = reflect(direction, facing); origin = p + direction * nudge; continue; }
+      let fresnel = dielectricFresnel(dot(-direction, facing), n1, n2);
+      if (!inWater) { colour += throughput * fresnel * environmentRadiance(reflect(direction, facing)); }
+      throughput *= 1.0 - fresnel;
+      direction = normalize(refracted);
+      inWater = !inWater;
+      origin = p + direction * nudge;
+      continue;
+    }
+    let p = origin + direction * limit;
+    if (plate <= min(body.x, nozzle) && plate <= box.y + 1e-4) { return colour + throughput * shadeSolid(p, direction, inWater); }
+    if (nozzle < body.x && nozzle <= box.y + 1e-4) { return colour + throughput * shadeNozzle(p, direction); }
+    if (body.y >= 0.0 && body.x <= box.y) {
+      if (bodyLookOf(u32(body.y)).transmission > 0.5 && bodyVisual(bodies[u32(body.y)]) == 0u) {
+        let ball = throughBall(u32(body.y), p, direction, inWater);
+        colour += throughput * ball.reflected; throughput *= ball.transmittance;
+        origin = ball.origin; direction = ball.direction;
+        continue;
+      }
+      return colour + throughput * shadeBody(u32(body.y), p, direction, inWater);
+    }
+    if (p.y <= F.tankMin.y + 1e-4) { return colour + throughput * tiles(p) * floorLight(p, inWater); }
+    if (p.y >= F.tankMax.y - 1e-4) { return colour + throughput * outside(p, direction); }
+    let pane = throughPane(p, direction, F.tankMin.xyz, F.tankMax.xyz, n1Of(inWater), 1.0, 0.0);
+    if (frameAtPoint(pane.origin)) { return colour + throughput * shadeEdge(outside(pane.origin, direction), -faceNormal(pane.origin, outerLo(), outerHi()), direction); }
+    colour += throughput * pane.reflectance * environmentRadiance(pane.reflection);
+    return colour + throughput * (1.0 - pane.reflectance) * outside(pane.origin, pane.direction);
+  }
+  return colour + throughput * environmentRadiance(direction);
+}
+fn traceOilInterior(start: vec3f, startDirection: vec3f, startInWater: bool) -> vec3f {
+  var origin = start;
+  var direction = startDirection;
+  var inWater = startInWater;
+  var colour = vec3f(0.0);
+  var throughput = vec3f(1.0);
+  let nudge = 0.6 * F.volumeMin.w;
+  if (startInWater) { meetWater(start); }
+  for (var event = 0; event < 6; event++) {
+    let box = boxHit(origin, direction, F.tankMin.xyz, F.tankMax.xyz);
+    let body = bodyHit(origin, direction);
+    let nozzle = nozzleHit(origin, direction);
+    let plate = solidHit(origin, direction);
+    let limit = max(0.0, min(box.y, min(body.x, min(nozzle, plate))));
+    var oilDistance = -1.0;
+    if (inWater) { oilDistance = oilCrossing(origin, direction, limit); }
+    // Truncate the existing density march at the material boundary. Each liquid cell is still visited only once.
+    var t = marchOilSurface(origin, direction, select(limit, oilDistance, oilDistance >= 0.0), inWater);
+    let phaseBoundary = oilDistance >= 0.0 && t < 0.0;
+    if (phaseBoundary) { t = oilDistance; }
+    let travelled = select(limit, t, t >= 0.0);
+    if (inWater) {
+      let transmission = select(exp(-F.absorb.rgb * travelled), exp(-opticalDepth(origin, direction, travelled)), F.dyeDims.w > 0.5 || F.materialDims.w > 0.5);
+      colour += throughput * F.scatter.rgb * F.scatter.w * (1.0 - transmission.g);
+      if (jetCount() > 0u) { colour += throughput * jetLight(origin, direction, travelled); }
+      throughput *= transmission;
+    } else if (jetCount() > 0u) { colour += throughput * jetThreads(origin, direction, travelled); }
+    if (t >= 0.0) {
+      let p = origin + direction * t;
+      if (phaseBoundary) {
+        var normal = oilNormal(p); if (dot(direction, normal) > 0.0) { normal = -normal; }
+        let inOil = oilAt(origin); let n1 = select(WATER_IOR, OIL_IOR, inOil); let n2 = select(OIL_IOR, WATER_IOR, inOil);
+        let bent = refract(direction, normal, n1 / n2);
+        if (dot(bent, bent) < 1e-8) {
+          direction = reflect(direction, normal); origin = p + direction * (0.1 * nudge); continue;
+        }
+        let r = liquidFresnel(dot(-direction, normal), n1, n2);
+        colour += throughput * r * environmentRadiance(reflect(direction, normal)); throughput *= 1.0 - r;
+        direction = normalize(bent); origin = p + direction * (0.1 * nudge); continue;
+      }
+      let outward = rippledNormal(p, waterNormal(p));
+      if (!inWater) { meetWater(p); }
+      let facing = select(outward, -outward, inWater);
+      let ior = phaseIor(p - outward * nudge);
+      let n1 = select(1.0, ior, inWater);
+      let n2 = select(ior, 1.0, inWater);
+      let refracted = refract(direction, facing, n1 / n2);
+      if (dot(refracted, refracted) < 1e-8) { direction = reflect(direction, facing); origin = p + direction * nudge; continue; }
+      let fresnel = dielectricFresnel(dot(-direction, facing), n1, n2);
+      if (!inWater) { colour += throughput * fresnel * environmentRadiance(reflect(direction, facing)); }
+      throughput *= 1.0 - fresnel;
+      direction = normalize(refracted);
+      inWater = !inWater;
+      origin = p + direction * nudge;
+      continue;
+    }
+    let p = origin + direction * limit;
+    if (plate <= min(body.x, nozzle) && plate <= box.y + 1e-4) { return colour + throughput * shadeSolid(p, direction, inWater); }
+    if (nozzle < body.x && nozzle <= box.y + 1e-4) { return colour + throughput * shadeNozzle(p, direction); }
+    if (body.y >= 0.0 && body.x <= box.y) {
+      if (bodyLookOf(u32(body.y)).transmission > 0.5 && bodyVisual(bodies[u32(body.y)]) == 0u) {
+        let ball = throughBall(u32(body.y), p, direction, inWater);
+        colour += throughput * ball.reflected; throughput *= ball.transmittance;
+        origin = ball.origin; direction = ball.direction;
+        continue;
+      }
+      return colour + throughput * shadeBody(u32(body.y), p, direction, inWater);
+    }
+    if (p.y <= F.tankMin.y + 1e-4) { return colour + throughput * tiles(p) * floorLight(p, inWater); }
+    if (p.y >= F.tankMax.y - 1e-4) { return colour + throughput * outside(p, direction); }
+    let pane = throughPane(p, direction, F.tankMin.xyz, F.tankMax.xyz, select(1.0, phaseIor(p - direction * nudge), inWater), 1.0, 0.0);
+    if (frameAtPoint(pane.origin)) { return colour + throughput * shadeEdge(outside(pane.origin, direction), -faceNormal(pane.origin, outerLo(), outerHi()), direction); }
+    colour += throughput * pane.reflectance * environmentRadiance(pane.reflection);
+    return colour + throughput * (1.0 - pane.reflectance) * outside(pane.origin, pane.direction);
+  }
+  return colour + throughput * environmentRadiance(direction);
+}
+fn n1Of(inWater: bool) -> f32 { return select(1.0, WATER_IOR, inWater); }
+// In-scattered glow of the guided light along a water segment (eight samples; the jet is thin, the segment short).
+fn jetLight(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
+  var glow = 0.0;
+  for (var j = 0u; j < jetCount(); j++) {
+    if (!jetNear(j, origin, direction, travelled)) { continue; }
+    for (var i = 0u; i < 8u; i++) { glow += jetGlowOf(j, origin + direction * (f32(i) + 0.5) / 8.0 * travelled); }
+  }
+  return vec3f(1.0, 0.95, 0.8) * glow * travelled / 8.0 * 60.0;
+}
+// P10: several jets at once. Their arcs are searched on flight times up to JET_FLIGHT_SECONDS; a segment far from the
+// box of an arc (enlarged by three jet radii) skips that jet, so four jets cost little more than one where they are not.
+const JET_FLIGHT_SECONDS = 1.2;
+fn jetBoxLo(j: u32) -> vec3f {
+  if (F.gravity.w > 0.0) { return J.bounds[2u * j].xyz; }
+  let n = F.jets[2u * j].xyz; let v = F.jets[2u * j + 1u].xyz; let g = F.gravity.xyz; let T = JET_FLIGHT_SECONDS;
+  let end = n + v * T + 0.5 * g * T * T;
+  // Per axis, the arc's extreme lies at an end or at its vertex t = -v / g, when that falls inside the flight.
+  let tv = clamp(select(vec3f(0.0), -v / select(g, vec3f(1.0), abs(g) <= vec3f(1e-6)), abs(g) > vec3f(1e-6)), vec3f(0.0), vec3f(T));
+  let vertex = n + v * tv + 0.5 * g * tv * tv;
+  return max(min(min(n, end), vertex), F.tankMin.xyz) - vec3f(3.0 * F.jets[2u * j].w);
+}
+fn jetBoxHi(j: u32) -> vec3f {
+  if (F.gravity.w > 0.0) { return J.bounds[2u * j + 1u].xyz; }
+  let n = F.jets[2u * j].xyz; let v = F.jets[2u * j + 1u].xyz; let g = F.gravity.xyz; let T = JET_FLIGHT_SECONDS;
+  let end = n + v * T + 0.5 * g * T * T;
+  let tv = clamp(select(vec3f(0.0), -v / select(g, vec3f(1.0), abs(g) <= vec3f(1e-6)), abs(g) > vec3f(1e-6)), vec3f(0.0), vec3f(T));
+  let vertex = n + v * tv + 0.5 * g * tv * tv;
+  return min(max(max(n, end), vertex), F.tankMax.xyz) + vec3f(3.0 * F.jets[2u * j].w);
+}
+fn jetNear(j: u32, origin: vec3f, direction: vec3f, travelled: f32) -> bool {
+  let span = boxHit(origin, direction, jetBoxLo(j), jetBoxHi(j));
+  return span.y >= max(span.x, 0.0) && span.x <= travelled;
+}
+fn jetThreads(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
+  var colour = vec3f(0.0);
+  for (var j = 0u; j < jetCount(); j++) {
+    if (jetNear(j, origin, direction, travelled)) { colour += jetThread(j, origin, direction, travelled); }
+  }
+  return colour;
+}
+
+// The jet in the air is thinner than the density volume resolves (about two cells): the lit thread is drawn from the
+// parabola itself. Nearest approach between the ray's air span and the parabola (sampled on the flight time, then
+// refined), so a thin bright arc never falls between ray samples. The glow leaks along the arc as in jetGlow.
+fn jetThread(j: u32, origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
+  if (F.gravity.w > 0.0) { return curvedJetThread(j, origin, direction, travelled); }
+  let v = F.jets[2u * j + 1u].xyz; let g = F.gravity.xyz; let n = F.jets[2u * j].xyz; let r = F.jets[2u * j].w;
+  var best = 1e9; var bestT = 0.0;
+  for (var i = 0u; i <= 24u; i++) {
+    let t = f32(i) * 0.05;
+    let q = n + v * t + 0.5 * g * t * t;
+    if (q.y < F.tankMin.y) { break; }
+    let d = distance(q, origin + direction * clamp(dot(q - origin, direction), 0.0, travelled));
+    if (d < best) { best = d; bestT = t; }
+  }
+  var lo = max(bestT - 0.05, 0.0); var hi = bestT + 0.05;
+  for (var k = 0u; k < 8u; k++) {
+    let m1 = mix(lo, hi, 0.382); let m2 = mix(lo, hi, 0.618);
+    let q1 = n + v * m1 + 0.5 * g * m1 * m1; let q2 = n + v * m2 + 0.5 * g * m2 * m2;
+    let d1 = distance(q1, origin + direction * clamp(dot(q1 - origin, direction), 0.0, travelled));
+    let d2 = distance(q2, origin + direction * clamp(dot(q2 - origin, direction), 0.0, travelled));
+    if (d1 < d2) { hi = m2; } else { lo = m1; }
+  }
+  let t = 0.5 * (lo + hi);
+  let q = n + v * t + 0.5 * g * t * t;
+  let d = distance(q, origin + direction * clamp(dot(q - origin, direction), 0.0, travelled));
+  let water = min(1.0, density(q) / F.volumeDims.w); // only where the jet's water has arrived
+  let core = 1.0 - smoothstep(0.4 * r, 1.0 * r, d);   // the water thread, lit from inside
+  let halo = 1.0 - smoothstep(r, 3.0 * r, d);          // light leaking at the thread's breaks
+  return vec3f(1.0, 0.9, 0.7) * (core * 0.9 + halo * 0.05) * water * exp(-t * 1.5) * F.jets[2u * j + 1u].w;
+}
+
+// P16: piecewise-linear path, integrated once per force/nozzle change on the CPU. Segment distances keep the thin
+// thread continuous between samples. With no fluid field the original analytical parabola remains untouched.
+fn curvedJetThread(j: u32, origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
+  var bestSquared = 1e18; var bestTime = 0.0; var bestPoint = F.jets[2u * j].xyz;
+  for (var i = 0u; i < 24u; i++) {
+    let a = J.points[j * 25u + i]; let b = J.points[j * 25u + i + 1u]; let edge = b.xyz - a.xyz;
+    let e2 = dot(edge, edge); if (e2 < 1e-12) { continue; }
+    // Conservative sphere around the segment's three-radius halo: skip distant segments before the divisions.
+    let centre = 0.5 * (a.xyz + b.xyz);
+    let separation = centre - (origin + direction * clamp(dot(centre - origin, direction), 0.0, travelled));
+    let radius = F.jets[2u * j].w;
+    if (dot(separation, separation) > 0.5 * e2 + 18.0 * radius * radius) { continue; }
+    let along = dot(edge, direction); let offset = a.xyz - origin;
+    var t = clamp((along * dot(direction, offset) - dot(edge, offset)) / max(e2 - along * along, 1e-12), 0.0, 1.0);
+    var rayT = clamp(dot(a.xyz + t * edge - origin, direction), 0.0, travelled);
+    t = clamp(dot(origin + rayT * direction - a.xyz, edge) / e2, 0.0, 1.0);
+    let q = a.xyz + t * edge;
+    rayT = clamp(dot(q - origin, direction), 0.0, travelled);
+    let delta = q - (origin + rayT * direction); let d2 = dot(delta, delta);
+    if (d2 < bestSquared) { bestSquared = d2; bestTime = mix(a.w, b.w, t); bestPoint = q; }
+  }
+  let best = sqrt(bestSquared);
+  let r = F.jets[2u * j].w;
+  let core = 1.0 - smoothstep(0.4 * r, r, best);
+  let halo = 1.0 - smoothstep(r, 3.0 * r, best);
+  return vec3f(1.0, 0.9, 0.7) * (core * 0.9 + halo * 0.05) * min(1.0, density(bestPoint) / F.volumeDims.w)
+    * exp(-bestTime * 1.5) * F.jets[2u * j + 1u].w;
+}
+fn curvedJetGlow(j: u32, p: vec3f) -> f32 {
+  if (any(p < J.bounds[2u * j].xyz) || any(p > J.bounds[2u * j + 1u].xyz)) { return 0.0; }
+  var bestSquared = 1e18; var bestTime = 0.0;
+  for (var i = 0u; i < 24u; i++) {
+    let a = J.points[j * 25u + i]; let b = J.points[j * 25u + i + 1u]; let edge = b.xyz - a.xyz;
+    let t = clamp(dot(p - a.xyz, edge) / max(dot(edge, edge), 1e-12), 0.0, 1.0);
+    let delta = p - (a.xyz + t * edge); let d2 = dot(delta, delta);
+    if (d2 < bestSquared) { bestSquared = d2; bestTime = mix(a.w, b.w, t); }
+  }
+  let best = sqrt(bestSquared);
+  let r = F.jets[2u * j].w;
+  return (1.0 - smoothstep(0.6 * r, 1.4 * r, best)) * exp(-bestTime * 1.5) * F.jets[2u * j + 1u].w;
+}
+
+// P6 ink: subtractive pigments. Absorption per metre at full concentration (visual choice, no measured ink): each
+// pigment removes mostly its complementary channel. Salt is tinted by its own pigment in the scene, not here.
+const INK_CYAN = vec3f(28.0, 4.0, 1.0);
+const INK_MAGENTA = vec3f(3.5, 28.0, 5.0);
+const INK_YELLOW = vec3f(0.8, 3.0, 28.0);
+fn dyeAt(p: vec3f) -> vec4f {
+  let uvw = (p - F.dyeOrigin.xyz) / (F.dyeOrigin.w * F.dyeDims.xyz);
+  return textureSampleLevel(dye, clampSampler, uvw, 0.0);
+}
+// P7 liquids as absorption per metre at full fraction (visual choices from their look, not spectrophotometry):
+// sunflower oil is a clear yellow, honey a deep amber; salt water is colourless (its scene dye shows it).
+const OIL_ABSORB = vec3f(0.6, 1.6, 7.0);
+const HONEY_ABSORB = vec3f(2.0, 9.0, 24.0);
+fn materialsAt(p: vec3f) -> vec4f {
+  let uvw = (p - F.dyeOrigin.xyz) / (F.dyeOrigin.w * F.materialDims.xyz);
+  return textureSampleLevel(materials, clampSampler, uvw, 0.0);
+}
+// P8 Colladon: light guided in the jet by total internal reflection. The jet is the parabola from the nozzle under
+// gravity; a water point within the jet radius of it scatters the light that entered at the nozzle, attenuated along the
+// arc (the glow fades as the beam leaks at the jet's breaks). The nearest parabola point is found by a short search on the
+// flight time t: p(t) = nozzle + v t + g t² / 2.
+fn jetGlow(p: vec3f) -> f32 {
+  var glow = 0.0;
+  for (var j = 0u; j < jetCount(); j++) {
+    if (all(p >= jetBoxLo(j)) && all(p <= jetBoxHi(j))) { glow += jetGlowOf(j, p); }
+  }
+  return glow;
+}
+fn jetGlowOf(j: u32, p: vec3f) -> f32 {
+  if (F.gravity.w > 0.0) { return curvedJetGlow(j, p); }
+  let v = F.jets[2u * j + 1u].xyz; let g = F.gravity.xyz; let n = F.jets[2u * j].xyz; let r = F.jets[2u * j].w;
+  if (r <= 0.0) { return 0.0; }
+  var best = 1e9; var bestT = 0.0;
+  for (var i = 0u; i <= 24u; i++) {
+    let t = f32(i) * 0.05;
+    let q = n + v * t + 0.5 * g * t * t;
+    let d = distance(p, q);
+    if (d < best) { best = d; bestT = t; }
+  }
+  // Refine between the neighbouring samples.
+  var lo = max(bestT - 0.05, 0.0); var hi = bestT + 0.05;
+  for (var k = 0u; k < 8u; k++) {
+    let m1 = mix(lo, hi, 0.382); let m2 = mix(lo, hi, 0.618);
+    let d1 = distance(p, n + v * m1 + 0.5 * g * m1 * m1); let d2 = distance(p, n + v * m2 + 0.5 * g * m2 * m2);
+    if (d1 < d2) { hi = m2; } else { lo = m1; }
+  }
+  let t = 0.5 * (lo + hi);
+  let d = distance(p, n + v * t + 0.5 * g * t * t);
+  let inside = 1.0 - smoothstep(0.6 * r, 1.4 * r, d);
+  return inside * exp(-t * 1.5) * F.jets[2u * j + 1u].w;
+}
+// Optical depth of a water segment: water absorption plus the pigments and liquids met along it (midpoint samples,
+// one per cell).
+fn opticalDepth(origin: vec3f, direction: vec3f, travelled: f32) -> vec3f {
+  let step = F.dyeOrigin.w;
+  let count = clamp(u32(ceil(travelled / step)), 1u, 64u);
+  let ds = travelled / f32(count);
+  var depth = F.absorb.rgb * travelled;
+  for (var i = 0u; i < count; i++) {
+    let p = origin + direction * (f32(i) + 0.5) * ds;
+    if (F.dyeDims.w > 0.5) {
+      let c = dyeAt(p);
+      depth += (INK_CYAN * c.r + INK_MAGENTA * c.g + INK_YELLOW * c.b) * ds;
+    }
+    if (F.materialDims.w > 0.5) {
+      let m = materialsAt(p);
+      depth += (OIL_ABSORB * m.r + HONEY_ABSORB * m.g) * ds;
+    }
+  }
+  return depth;
+}
+
+
+@vertex
+fn fullscreenVs(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f {
+  var points = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));
+  return vec4f(points[v], 0.0, 1.0);
+}
+
+// Depth target: x = distance to the first opaque thing (a body, the floor, the table, the tap), y = distance to the
+// first water the camera ray meets (a surface from the air, or the glass when the ray enters water through a pane);
+// 1e6 for none. Spray, drops and foam hide behind the water in front of them, as the composite has drawn it.
+struct CompositeOut { @location(0) colour: vec4f, @location(1) depth: vec2f }
+var<private> firstWater: f32 = 1e6;
+fn meetWater(p: vec3f) { firstWater = min(firstWater, distance(F.eye.xyz, p)); }
+// Distance along the camera ray to the first thing a sprite cannot be seen through: a body, the tank floor, the table.
+fn opaqueDepth(eye: vec3f, direction: vec3f) -> f32 {
+  var depth = min(min(min(bodyHit(eye, direction).x, nozzleHit(eye, direction)), solidHit(eye, direction)), 1e6);
+  if (direction.y < -1e-4) {
+    let floor = (F.tankMin.y - eye.y) / direction.y;
+    let p = eye + direction * floor;
+    if (floor > 0.0 && all(p.xz >= F.tankMin.xz) && all(p.xz <= F.tankMax.xz)) { depth = min(depth, floor); }
+  }
+  let worldEye = toWorldPoint(eye); let worldDirection = toWorldDir(direction);
+  if (worldDirection.y < -1e-4) {
+    let table = (F.tankMin.y - F.tankMin.w - worldEye.y) / worldDirection.y;
+    if (table > 0.0) { depth = min(depth, table); }
+  }
+  return depth;
+}
+@fragment
+fn compositeFs(@builtin(position) fragment: vec4f) -> CompositeOut {
+  var depthOut = opaqueDepth(F.eye.xyz, cameraDirection(fragment.xy));
+  if (F.tapFlags.x > 0.5) { depthOut = min(depthOut, textureLoad(tapDepth, vec2i(fragment.xy), 0).x); } // sprites hide behind the tap
+  let colour = compositeColour(fragment);
+  return CompositeOut(colour, vec2f(depthOut, select(firstWater, 1e6, eyeInTank())));
+}
+fn cameraDirection(pixel: vec2f) -> vec3f {
+  let ndc = vec2f(pixel.x * F.viewport.z * 2.0 - 1.0, 1.0 - pixel.y * F.viewport.w * 2.0);
+  let farWorld = F.invView * (F.invProj * vec4f(ndc, 1.0, 1.0));
+  return normalize(farWorld.xyz / farWorld.w - F.eye.xyz);
+}
+// Where the camera ray enters the tank's interior, and what it gathered before: the interior is traced once per pixel
+// (a second call site of the tracer would double the composite's code). An edge seen from outside lets the interior
+// through when the ray goes on into it.
+struct Entry { colour: vec3f, weight: f32, origin: vec3f, direction: vec3f, inWater: bool, traced: bool, edge: bool, normal: vec3f }
+fn cameraEntry(fragment: vec4f, oil: bool) -> Entry {
+  let ndc = vec2f(fragment.x * F.viewport.z * 2.0 - 1.0, 1.0 - fragment.y * F.viewport.w * 2.0);
+  let farWorld = F.invView * (F.invProj * vec4f(ndc, 1.0, 1.0));
+  let direction = normalize(farWorld.xyz / farWorld.w - F.eye.xyz);
+  let eye = F.eye.xyz;
+  var entry = Entry(vec3f(0.0), 1.0, eye, direction, false, false, false, vec3f(0.0));
+  // P6: the eye inside the tank (diving): the interior trace starts at the eye, in water or in the air above it.
+  if (all(eye > F.tankMin.xyz) && all(eye < F.tankMax.xyz)) { entry.inWater = wet(eye); entry.traced = true; return entry; }
+  let outer = boxHit(eye, direction, outerLo(), outerHi());
+  if (F.tapFlags.x > 0.5) {
+    let tapAt = textureLoad(tapDepth, vec2i(fragment.xy), 0).x;
+    let first = select(opaqueDepth(eye, direction), outer.x, outer.x > 0.0 && outer.x < outer.y);
+    if (tapAt < first) { entry.colour = textureLoad(tapColour, vec2i(fragment.xy), 0).rgb; return entry; }
+  }
+  if (!(outer.x > 0.0 && outer.x < outer.y)) { entry.colour = outside(eye, direction); return entry; }
+  let point = eye + direction * outer.x;
+  let flat = faceNormal(point, outerLo(), outerHi());
+  if (frameAtPoint(point)) {
+    let inner = boxHit(point, direction, F.tankMin.xyz, F.tankMax.xyz);
+    if (inner.y <= max(inner.x, 0.0)) { entry.colour = shadeEdge(outside(point, direction), flat, direction); return entry; }
+    entry.origin = point + direction * (max(inner.x, 0.0) + 1e-4); entry.inWater = wet(entry.origin);
+    entry.traced = true; entry.edge = true; entry.normal = flat;
+    return entry;
+  }
+  if (abs(flat.y) < 0.5) {
+    // Front pane: the medium at the ray's actual exit from the glass decides air-glass-air or air-glass-water.
+    let dry = throughPane(point, direction, outerLo(), outerHi(), 1.0, 1.0, F.glass.z);
+    let water = wet(dry.origin + dry.direction * 0.25 * F.volumeMin.w);
+    var ior = n1Of(water);
+    if (oil && water) { ior = phaseIor(dry.origin + dry.direction * 0.25 * F.volumeMin.w); }
+    let pane = throughPane(point, direction, outerLo(), outerHi(), 1.0, ior, F.glass.z);
+    entry.colour = pane.reflectance * environmentRadiance(pane.reflection);
+    entry.weight = 1.0 - pane.reflectance;
+    entry.origin = pane.origin; entry.direction = pane.direction; entry.inWater = water; entry.traced = pane.reflectance < 1.0;
+    return entry;
+  }
+  if (flat.y > 0.5) {
+    entry.origin = eye + direction * max(boxHit(eye, direction, F.tankMin.xyz, F.tankMax.xyz).x, outer.x) + direction * 1e-4;
+    entry.traced = true;
+    return entry;
+  }
+  entry.colour = outside(eye, direction);
+  return entry;
+}
+fn compositeColour(fragment: vec4f) -> vec4f {
+  let entry = cameraEntry(fragment, false);
+  if (!entry.traced) { return vec4f(entry.colour, 1.0); }
+  let inside = traceInterior(entry.origin, entry.direction, entry.inWater);
+  if (entry.edge) { return vec4f(shadeEdge(inside, entry.normal, entry.direction), 1.0); }
+  return vec4f(entry.colour + entry.weight * inside, 1.0); // linear HDR; post.wgsl tone maps
+}
+
+@fragment
+fn oilCompositeFs(@builtin(position) fragment: vec4f) -> CompositeOut {
+  var depthOut = opaqueDepth(F.eye.xyz, cameraDirection(fragment.xy));
+  if (F.tapFlags.x > 0.5) { depthOut = min(depthOut, textureLoad(tapDepth, vec2i(fragment.xy), 0).x); }
+  let colour = oilCompositeColour(fragment);
+  return CompositeOut(colour, vec2f(depthOut, select(firstWater, 1e6, eyeInTank())));
+}
+// Diving (P6): everything is seen through water, nothing is hidden by it.
+fn eyeInTank() -> bool { return all(F.eye.xyz > F.tankMin.xyz) && all(F.eye.xyz < F.tankMax.xyz);
+}
+fn oilCompositeColour(fragment: vec4f) -> vec4f {
+  let entry = cameraEntry(fragment, true);
+  if (!entry.traced) { return vec4f(entry.colour, 1.0); }
+  let inside = traceOilInterior(entry.origin, entry.direction, entry.inWater);
+  if (entry.edge) { return vec4f(shadeEdge(inside, entry.normal, entry.direction), 1.0); }
+  return vec4f(entry.colour + entry.weight * inside, 1.0); // linear HDR; post.wgsl tone maps
+}
+

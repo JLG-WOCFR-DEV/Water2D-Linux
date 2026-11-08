@@ -34,7 +34,7 @@ import { pickSurfaceOrFloor, textureCopyLayout, unpackHeights, unpackRgba, type 
 import { APIC_RUNTIME_CAPABILITIES } from './apicCapabilities';
 export { APIC_RUNTIME_CAPABILITIES };
 const BODY_POLL_MS = 120;
-/** Water refractive index of the renderer (water.wgsl WATER_IOR), for anchoring on submerged objects. */
+/** Water refractive index of the renderer (water/*.wgsl WATER_IOR), for anchoring on submerged objects. */
 const WATER_IOR = 1.333;
 /** The P7 tap's exit velocity, straight down after a one-centimetre fall (`jetDescriptor`, materials.ts): sqrt(2 g h). */
 const TAP_FALL_M_PER_S = Math.sqrt(2 * 9.81 * 0.01);

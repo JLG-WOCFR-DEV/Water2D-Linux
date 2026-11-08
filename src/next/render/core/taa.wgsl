@@ -17,7 +17,7 @@ struct Taa {
 @group(0) @binding(1) var current: texture_2d<f32>;
 @group(0) @binding(2) var linearClamp: sampler;
 @group(0) @binding(3) var history: texture_2d<f32>;
-// Distance from the eye to the first opaque hit (x) and to the first water (y), 1e6 for none (water.wgsl CompositeOut).
+// Distance from the eye to the first opaque hit (x) and to the first water (y), 1e6 for none (water/*.wgsl CompositeOut).
 @group(0) @binding(4) var sceneDepth: texture_2d<f32>;
 // The point a pixel shows: the water when it comes first, so that its surface and the foam on it reproject with it.
 fn shownDepth(pixel: vec2i) -> f32 { let d = textureLoad(sceneDepth, pixel, 0).xy; return min(d.x, d.y); }

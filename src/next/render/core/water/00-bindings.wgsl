@@ -1,0 +1,138 @@
+// Phase 2 water renderer: world-space surface. Each frame the particles are splatted into a density volume (the same
+// quadratic B-spline as the solver's P2G), blurred, and the full-screen composite traces camera rays through the glass
+// tank: the free surface is the 0.5 iso-level of the normalized density, refracted and reflected with Fresnel, absorbed
+// per metre of water, lit by an equirectangular HDR environment (irradiance as nine SH coefficients).
+// Splashes (phase 2): solver particles outside the iso-surface are drawn as one screen-space surface (R4; as droplets
+// with `?jets=0`), and visual-only diffuse particles (spray, foam, bubbles, after Ihmsen et al. 2012, simplified) are
+// emitted, advected in simulated time and drawn as sprites over the composite, occluded by a per-pixel scene depth.
+// World units: metres, Y up. Particle stride comes from F.tapFlags.w (vec4 units); position is first, velocity second.
+
+struct Frame {
+  view: mat4x4f,
+  proj: mat4x4f,
+  invView: mat4x4f,
+  invProj: mat4x4f,
+  eye: vec4f,         // xyz, environment loaded (1/0)
+  viewport: vec4f,    // width, height, 1/width, 1/height
+  particle: vec4f,    // solver grid origin xyz (m), dx (m)
+  volumeMin: vec4f,   // SI corner of voxel 0, voxel size (m)
+  volumeDims: vec4f,  // nx, ny, nz, iso level
+  tankMin: vec4f,     // interior min (m), glass thickness (m)
+  tankMax: vec4f,     // interior max (m), body slots
+  absorb: vec4f,      // absorption per metre (rgb), particles
+  scatter: vec4f,     // in-scattered colour (rgb), strength
+  glass: vec4f,       // IOR, bevel (m), frame width (m), environment exposure
+  frameColour: vec4f, // linear rgb, specular (unused since M3: the edges are glass)
+  table: vec4f,       // half size x, z (m) of the textured top, table texture loaded (1/0), contact shadow strength
+  floorTiles: vec4f,  // tile size (m), grout fraction, grout contrast, caustic strength
+  floorColour: vec4f, // R3: tile linear rgb, grout brightness (< 0: the tile darkened by the grout contrast)
+  sun: vec4f,         // direction towards the dominant light, caustic sharpness
+  selection: vec4f,   // selected body slot (-1 none), display-referred sRGB accent (rim on the selected object)
+  bodyField: vec4f,   // baked shapes: cells per axis, shape count, extent (radius units), loaded (1/0)
+  diffuse: vec4f,     // simulated seconds since the last frame, random seed, capacity, enabled (1/0)
+  gravity: vec4f,     // m/s^2, active fluid field count
+  tankMotion: vec4f,  // P4: tank offset in the room (m), yaw about its vertical centre line (rad); identity when still
+  sunLight: vec4f,    // P6: movable sun, linear colour x intensity; w = 1 when a scene light drives it (0: panorama only)
+  dyeOrigin: vec4f,   // P6: solver dye volume (CMY + salt fractions): SI origin xyz, cell size (m)
+  dyeDims: vec4f,     // cells per axis, w = 1 when the volume carries pigment or salt (0: water alone)
+  materialDims: vec4f, // P7: solver material volume (R oil, G honey, B salt fractions), cells per axis; w = 1 when present
+  jetCounts: vec4f,   // P10: lit jets, drawn nozzles (MAX_JETS each at most); z = 1: sprites ignore the water in front (comparison); w: R4 debug view
+  // P8 Colladon, P10 nozzles: per lit jet i, [2i] nozzle position (tank frame, m) and jet radius (m), [2i + 1] initial
+  // velocity (m/s) and the light intensity carried by the jet.
+  jets: array<vec4f, 8>,
+  // P10 nozzles: per nozzle i, [3i] where it meets the wall (tank frame, m) and tube radius (m), [3i + 1] unit direction
+  // of the tube (and of the jet) and tube length (m), [3i + 2] inward normal of its wall.
+  nozzles: array<vec4f, 12>,
+  nozzleFlange: vec4f, // flange radius, flange thickness (m); z = 1: foam drawn as one layer (R5), 0: patch by patch;
+                       // w = 1: fine bubbles drawn as one cloud (R5), 0: each as a speck
+  waveMaker: vec4f,   // P10 piston: wet face offset from tank.min.x (m), plate thickness towards the wall (m), z = 1 when present
+  fieldWorldLo: vec4f,
+  fieldWorldHi: vec4f,
+  fields: array<vec4f, 8>, // centre/range (m), signed acceleration/softening/outside-tank (SI)
+  obstacleCount: vec4f, // P18: fixed boxes drawn (MAX_OBSTACLES at most)
+  // P18 fixed obstacles (scene colliders, tank frame): per box i, [3i] centre (m), [3i + 1] half extents (m), [3i + 2]
+  // orientation quaternion xyzw, local → tank.
+  obstacles: array<vec4f, 12>,
+  // M1: per object slot i, the look of its material (liquid/solidLooks.ts): [2i] roughness, metallic, transmission,
+  // pattern (SOLID_PATTERNS index); [2i + 1] IOR, porosity. Zeros read as a plain plastic.
+  bodyLooks: array<vec4f, 16>,
+  tapModel: mat4x4f,  // P7: model → tank frame of the tap mesh (identity when no tap is placed)
+  tapFlags: vec4f,    // x = 1 when the tap is drawn; w = particle stride in vec4 units
+  sh: array<vec4f, 9>,
+}
+struct JetPaths { bounds: array<vec4f, 8>, points: array<vec4f, 100> }
+@group(0) @binding(25) var<storage, read> J: JetPaths;
+
+@group(0) @binding(0) var<uniform> F: Frame;
+@group(0) @binding(1) var<storage, read> particles: array<vec4f>;
+@group(0) @binding(2) var<storage, read_write> densityAcc: array<atomic<i32>>; // per voxel: weight, momentum x, y, z
+@group(0) @binding(3) var volumeOut: texture_storage_3d<rgba16float, write>;
+@group(0) @binding(4) var volume: texture_3d<f32>;
+@group(0) @binding(5) var linearSampler: sampler;
+@group(0) @binding(6) var environment: texture_2d<f32>;
+@group(0) @binding(7) var tableAlbedo: texture_2d<f32>;
+@group(0) @binding(35) var tableSurface: texture_2d<f32>; // normal x, y (OpenGL tangent space), perceptual roughness
+@group(0) @binding(36) var tableSampler: sampler;         // repeat, trilinear, anisotropic
+struct Body { posRadius: vec4f, velocity: vec4f, props: vec4f, grabTarget: vec4f, colour: vec4f }
+@group(0) @binding(8) var<storage, read> bodies: array<Body, 8>;
+@group(0) @binding(9) var bodyDistance: texture_3d<f32>; // shapes stacked along z, signed distance in radius units
+@group(0) @binding(10) var bodyMaterial: texture_3d<u32>;
+@group(0) @binding(11) var clampSampler: sampler;
+struct Diffuse { pos: vec4f, vel: vec4f } // xyz m, remaining life s; xyz m/s, kind (0 spray, 1 foam, 2 bubble)
+@group(0) @binding(12) var<storage, read_write> diffuse: array<Diffuse>;
+@group(0) @binding(13) var<storage, read_write> diffuseCursor: atomic<u32>;
+@group(0) @binding(14) var sceneDepth: texture_2d<f32>;
+@group(0) @binding(15) var<storage, read> diffuseRead: array<Diffuse>;
+// P7 audio events: bubbles that reach the surface this frame (position xyz m, radius m), at most POP_CAPACITY per frame.
+@group(0) @binding(18) var<storage, read_write> pops: array<vec4f>;
+@group(0) @binding(19) var<storage, read_write> popCount: atomic<u32>;
+const POP_CAPACITY = 64u;
+// S2 orientations from the solver (apic3d.wgsl Pose): quaternion body frame to world, angular velocity and shape id.
+struct Pose { orientation: vec4f, angular: vec4f, inverseInertia0: vec4f, inverseInertia1: vec4f, inverseInertia2: vec4f }
+@group(0) @binding(16) var<storage, read> poses: array<Pose, 8>;
+@group(0) @binding(17) var dye: texture_3d<f32>; // P6: R, G, B, A = cyan, magenta, yellow, salt fractions at cell centres
+// P7: the tap, rasterised before the composite (linear colour, distance from the eye); the composite shows it wherever
+// it is nearer than the first thing a ray would meet.
+@group(0) @binding(22) var materials: texture_3d<f32>; // P7: same grid as the dye volume
+@group(0) @binding(23) var oilColumnsOut: texture_storage_2d<rgba16float, write>;
+@group(0) @binding(24) var oilColumns: texture_2d<f32>;
+// Two indirect draws, plain then oil. Column writers agree on the same integer counts (no reduction order).
+@group(0) @binding(26) var<storage, read_write> oilDraws: array<atomic<u32>>;
+@group(0) @binding(20) var tapColour: texture_2d<f32>;
+@group(0) @binding(21) var tapDepth: texture_2d<f32>;
+fn quatRotate(q: vec4f, v: vec3f) -> vec3f { let t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
+// Body-frame point (radius units) of world point p for body i.
+fn bodyLocal(i: u32, p: vec3f) -> vec3f {
+  let b = bodies[i];
+  let q = poses[i].orientation;
+  let pose = poses[i];
+  let offset = vec3f(pose.inverseInertia0.w, pose.inverseInertia1.w, pose.inverseInertia2.w); // ballast: centre of mass minus centroid
+  return quatRotate(vec4f(-q.xyz, select(q.w, 1.0, dot(q, q) < 0.5)), p - bodyCentre(b)) / bodyRadius(b) + offset;
+}
+
+const WATER_IOR = 1.333;
+// Water: Harvey et al., "Revised Formulation for the Refractive Index of Water and Steam as a Function of
+// Wavelength, Temperature, and Density", NIST / J. Phys. Chem. Ref. Data, 1998,
+// https://www.nist.gov/publications/revised-formulation-refractive-index-water-and-steam-function-wavelength-temperature
+// Oil: Ali et al., "Enhancing the quality and oxidative stability of sunflower oil during thermal treatment with an
+// ultrasound-extracted pomegranate flower (Punica granatum L.) extract", Frontiers in Nutrition, 2026,
+// https://doi.org/10.3389/fnut.2026.1797519 . Fresh sunflower oil 1.4720 at 25 C, rounded here.
+// Both consulted 2026-10-22; visible-light, non-dispersive presentation approximation.
+const OIL_IOR = 1.47;
+const SPLAT_SCALE = 1024.0;
+const MOMENTUM_SCALE = 4096.0; // fixed point of weight x velocity (m/s)
+const PI = 3.141592653589793;
+const MARGIN = 2; // voxels around the tank interior, as MARGIN_VOXELS in WaterRenderer.ts
+
+// Walls and floor are mirrors for the field, so water keeps full density up to the glass and meets it flat. The volume
+// starts MARGIN voxels before the tank, so the floor and the two low walls fall on voxel faces: mass and blur taps
+// beyond them fold back onto the first interior voxel. The two high walls fall wherever the tank's length ends in a
+// voxel (seldom a whole number of them): there each particle within GHOST_VOXELS also splats its image beyond the
+// glass (folding instead left the voxel across the glass half empty, the surface dipping 6 mm along that pane, or
+// doubled the one before it). The open top stays free.
+const GHOST_VOXELS = 3.5; // splat reach (1.5) and blur reach (2) of a voxel next to the glass
+fn foldedVoxel(c: vec3i) -> vec3i { return clamp(c, vec3i(MARGIN), vec3i(dims()) - 1); }
+
+fn dims() -> vec3u { return vec3u(F.volumeDims.xyz); }
+fn voxelIndex(c: vec3i) -> u32 { let d = dims(); return u32(c.x) + d.x * (u32(c.y) + d.y * u32(c.z)); }
+

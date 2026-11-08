@@ -2,7 +2,7 @@ import type { Aabb } from '../../contracts/common';
 
 /**
  * R1 fine ripples (presentation only): a height field over the tank interior, finer than the solver grid, under the
- * damped wave equation. See the ripple section of water.wgsl.
+ * damped wave equation. See water/07-ripples.wgsl.
  */
 export const RIPPLE = {
   /** Target texel (m): ripples of 5 mm wavelength and up are resolved. */
@@ -57,7 +57,7 @@ export function rippleSubsteps(stepSeconds: number, texelMetres: number): { coun
   return { count, dtSeconds: Math.min(stepSeconds / count, limit) };
 }
 
-/** A dent of `depthMm` at the centre with a raised rim, back to zero at `radiusMetres` (water.wgsl splatRippleDrops). */
+/** A dent of `depthMm` at the centre with a raised rim, back to zero at `radiusMetres` (water/*.wgsl splatRippleDrops). */
 export interface RippleDrop { readonly xMetres: number; readonly zMetres: number; readonly radiusMetres: number; readonly depthMm: number }
 
 /**

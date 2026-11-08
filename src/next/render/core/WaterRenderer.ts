@@ -1,4 +1,4 @@
-import shader from './water.wgsl?raw';
+import { WATER_SHADER, waterShaderLocation } from './water';
 import { integrateJetPaths, JET_PATH_POINTS } from './jetPaths';
 import postShader from './post.wgsl?raw';
 import taaShader from './taa.wgsl?raw';
@@ -37,10 +37,10 @@ const TABLE_SURFACE_URL = new URL('./environment/assets/table_surface.jpg', impo
 const TABLE_HALF_SIZE: readonly [number, number] = [0.8, 0.45];
 /** Visual choices, uncalibrated: panorama exposure, contact shadow, caustic gain, iso-level of the normalized density. */
 const LOOK = { exposure: 1.0, contactShadow: 0.35, caustic: 0.7, iso: 0.5, sun: [0.15, 0.85, -0.5] as V3 } as const;
-/** P10: nozzles drawn and jets lit at once (the solver's four emitters, water.wgsl MAX_JETS). */
+/** P10: nozzles drawn and jets lit at once (the solver's four emitters, water/*.wgsl MAX_JETS). */
 export const MAX_JETS = 4;
 const JET_PATH_FLOATS = (8 + 4 * JET_PATH_POINTS) * 4;
-/** P18: fixed boxes drawn at once (the solver's limit, water.wgsl MAX_OBSTACLES). */
+/** P18: fixed boxes drawn at once (the solver's limit, water/*.wgsl MAX_OBSTACLES). */
 export const MAX_OBSTACLES = 4;
 /** M1: object slots whose look the frame carries (two vec4 each, liquid/solidLooks.ts packBodyLooks). */
 const LOOK_SLOTS = 8;
@@ -48,7 +48,7 @@ const FRAME_FLOATS = 64 + (37 + 2 * LOOK_SLOTS + 5 * MAX_JETS + 1 + 3 * MAX_OBST
 /** Diffuse particles (spray, foam, bubbles): ring buffer of 32-byte records, overwritten oldest first. */
 const DIFFUSE_CAPACITY = 32768;
 const MARGIN_VOXELS = 2;
-/** Bubble pops reported per frame at most (water.wgsl POP_CAPACITY). */
+/** Bubble pops reported per frame at most (water/*.wgsl POP_CAPACITY). */
 const POP_CAPACITY = 64;
 /**
  * G7 finishing, visual choices: the scene is rendered in linear HDR, then a light bloom picks up only the highlights
@@ -77,11 +77,11 @@ export function taaJitter(index: number, upsampling: boolean): readonly [number,
   return sequence[index % sequence.length];
 }
 const HDR_FORMAT: GPUTextureFormat = 'rgba16float';
-/** R5: distance written where no foam lies (water.wgsl FOAM_NONE). */
+/** R5: distance written where no foam lies (water/*.wgsl FOAM_NONE). */
 const FOAM_NONE = 60000;
-/** R4: screen tile of the jet passes, in scene pixels (water.wgsl JET_TILE). */
+/** R4: screen tile of the jet passes, in scene pixels (water/*.wgsl JET_TILE). */
 const JET_TILE = 16;
-/** R2: ripple texels per caustic grid vertex (water.wgsl CAUSTIC_STRIDE). */
+/** R2: ripple texels per caustic grid vertex (water/*.wgsl CAUSTIC_STRIDE). */
 const CAUSTIC_STRIDE = 2;
 
 interface Environment { readonly texture: GPUTexture; readonly sh: Float32Array; readonly loaded: boolean }
@@ -239,10 +239,11 @@ export class WaterRenderer {
   }
 
   static async create(device: GPUDevice, format: GPUTextureFormat): Promise<WaterRenderer> {
-    const module = device.createShaderModule({ label: 'water', code: shader });
+    const module = device.createShaderModule({ label: 'water', code: WATER_SHADER });
     const info = await module.getCompilationInfo();
     const errors = info.messages.filter(message => message.type === 'error');
-    if (errors.length) throw new Error(errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
+    const where = (m: GPUCompilationMessage) => { const at = waterShaderLocation(m.lineNum); return at ? `${at.file}:${at.line}` : String(m.lineNum); };
+    if (errors.length) throw new Error(errors.map(m => `${where(m)}:${m.linePos} ${m.message}`).join('\n'));
     const fullscreen = (target: GPUTextureFormat, entryPoint = 'compositeFs') => device.createRenderPipelineAsync({ label: `water composite ${target}`, layout: 'auto',
       vertex: { module, entryPoint: 'fullscreenVs' }, fragment: { module, entryPoint, targets: [{ format: target }, { format: 'rg32float' }] },
       primitive: { topology: 'triangle-list' } });
@@ -788,7 +789,7 @@ export class WaterRenderer {
   private ensureDepth(width: number, height: number): GPUTexture {
     if (this.sceneDepth && this.sceneDepth.width === width && this.sceneDepth.height === height) return this.sceneDepth;
     this.sceneDepth?.destroy();
-    // x: first opaque distance, y: first water distance (water.wgsl CompositeOut).
+    // x: first opaque distance, y: first water distance (water/*.wgsl CompositeOut).
     this.sceneDepth = this.device.createTexture({ label: 'water scene depth', size: [width, height], format: 'rg32float',
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
     return this.sceneDepth;
@@ -878,7 +879,7 @@ const jetTextures = (targets: NonNullable<WaterRenderer['jetTargets']>) =>
 export function tankToRoom(tank: Aabb, motion: { readonly offsetMetres: V3; readonly angleRadians: number }): Mat4 {
   const cx = (tank.min[0] + tank.max[0]) / 2, cz = (tank.min[2] + tank.max[2]) / 2, c = Math.cos(motion.angleRadians), s = Math.sin(motion.angleRadians);
   const [ox, oy, oz] = motion.offsetMetres, m = new Float32Array(16);
-  // Column-major: x' = c x + s z, z' = -s x + c z around (cx, cz), as rotateYaw in water.wgsl.
+  // Column-major: x' = c x + s z, z' = -s x + c z around (cx, cz), as rotateYaw in water/*.wgsl.
   m.set([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, cx - c * cx - s * cz + ox, oy, cz + s * cx - c * cz + oz, 1]);
   return m;
 }

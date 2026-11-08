@@ -14,7 +14,7 @@ export function srgbToLinear(hex: string): Vec3 {
   return [1, 2, 3].map(i => linear(parseInt(match[i], 16) / 255)) as unknown as Vec3;
 }
 
-/** What the renderer needs of an object's material (M1): water.wgsl reads it as two vec4 per object slot. */
+/** What the renderer needs of an object's material (M1): water/*.wgsl reads it as two vec4 per object slot. */
 export type BodyLook = Omit<SolidAppearance, 'source'>;
 /** A plastic: what an object of no known material looks like. */
 export const PLAIN_LOOK: BodyLook = { roughness: 0.5, metallic: 0, ior: 1.5, transmission: 0, pattern: 'plain', porosity: 0 };

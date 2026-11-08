@@ -1,0 +1,135 @@
+// ---------- water field ----------
+fn density(p: vec3f) -> f32 {
+  let uvw = (p - F.volumeMin.xyz) / (F.volumeMin.w * F.volumeDims.xyz);
+  return textureSampleLevel(volume, clampSampler, uvw, 0.0).r;
+}
+fn wet(p: vec3f) -> bool { return density(p) > F.volumeDims.w; }
+// Outward normal of the water (pointing to decreasing density).
+fn waterNormal(p: vec3f) -> vec3f {
+  let h = F.volumeMin.w;
+  let g = vec3f(density(p + vec3f(h, 0, 0)) - density(p - vec3f(h, 0, 0)), density(p + vec3f(0, h, 0)) - density(p - vec3f(0, h, 0)),
+    density(p + vec3f(0, 0, h)) - density(p - vec3f(0, 0, h)));
+  let length2 = dot(g, g);
+  return select(vec3f(0.0, 1.0, 0.0), -g / sqrt(length2), length2 > 1e-12);
+}
+// First crossing of the iso-level along [0, limit], leaving water if `inWater`, entering it otherwise; -1 if none.
+fn marchSurface(origin: vec3f, direction: vec3f, limit: f32, inWater: bool) -> f32 {
+  let stepMetres = 0.5 * F.volumeMin.w;
+  var previous = 0.0;
+  for (var i = 1u; i < 1024u; i++) {
+    let t = min(f32(i) * stepMetres, limit);
+    if (wet(origin + direction * t) != inWater) {
+      var lo = previous; var hi = t;
+      for (var k = 0; k < 6; k++) {
+        let mid = 0.5 * (lo + hi);
+        if (wet(origin + direction * mid) != inWater) { hi = mid; } else { lo = mid; }
+      }
+      return hi;
+    }
+    if (t >= limit) { break; }
+    previous = t;
+  }
+  return -1.0;
+}
+// The oil tracer samples the already two-voxel-blurred density once per voxel, with the same six
+// bisections. The half-voxel marcher above remains the exact path for every oil-free frame.
+fn marchOilSurface(origin: vec3f, direction: vec3f, limit: f32, inWater: bool) -> f32 {
+  let stepMetres = F.volumeMin.w;
+  var previous = 0.0;
+  for (var i = 1u; i < 1024u; i++) {
+    let t = min(f32(i) * stepMetres, limit);
+    if (wet(origin + direction * t) != inWater) {
+      var lo = previous; var hi = t;
+      for (var k = 0; k < 6; k++) {
+        let mid = 0.5 * (lo + hi);
+        if (wet(origin + direction * mid) != inWater) { hi = mid; } else { lo = mid; }
+      }
+      return hi;
+    }
+    if (t >= limit) { break; }
+    previous = t;
+  }
+  return -1.0;
+}
+// P16c: one invocation per material column, once per frame. The topmost majority-oil sheet's lower
+// iso-fraction crossing is linearly interpolated between cell centres. No extra density-volume traversal.
+// A height field cannot represent overhangs or multiple oil sheets: only the upper sheet is used for optics.
+@compute @workgroup_size(8, 8)
+fn buildOilColumns(@builtin(global_invocation_id) id: vec3u) {
+  let d = vec3u(F.materialDims.xyz);
+  if (id.x >= d.x || id.y >= d.z) { return; }
+  var previous = 0.0; var height = 0.0; var found = false;
+  for (var y = 0u; y < d.y; y++) {
+    let oil = textureLoad(materials, vec3i(i32(id.x), i32(y), i32(id.y)), 0).r;
+    if (oil > 0.5 && previous <= 0.5) {
+      height = F.dyeOrigin.y + (f32(y) - 0.5 + (0.5 - previous) / max(oil - previous, 1e-6)) * F.dyeOrigin.w;
+      found = true;
+    }
+    previous = oil;
+  }
+  textureStore(oilColumnsOut, vec2i(id.xy), vec4f(height, select(0.0, 1.0, found), 0.0, 0.0));
+  if (found) { atomicStore(&oilDraws[0], 0u); atomicStore(&oilDraws[4], 3u); }
+}
+fn oilColumn(p: vec3f) -> vec2f {
+  return textureSampleLevel(oilColumns, clampSampler, (p.xz - F.dyeOrigin.xz) / (F.dyeOrigin.w * F.materialDims.xz), 0.0).rg;
+}
+fn oilAt(p: vec3f) -> bool { return materialsAt(p).r > 0.5; }
+fn phaseIor(p: vec3f) -> f32 { return select(WATER_IOR, OIL_IOR, oilAt(p)); }
+// Three safeguarded secants of the column surface. Reject dry columns and crossings at the free surface.
+fn oilCrossing(origin: vec3f, direction: vec3f, limit: f32) -> f32 {
+  let end = origin + direction * limit;
+  let a = oilColumn(origin); let b = oilColumn(end);
+  var lo = 0.0; var hi = limit; var flo = origin.y - a.x; var fhi = end.y - b.x;
+  if (a.y < 0.99 || b.y < 0.99 || flo * fhi >= 0.0) { return -1.0; }
+  for (var k = 0; k < 3; k++) {
+    let t = mix(lo, hi, clamp(flo / (flo - fhi), 0.05, 0.95));
+    let p = origin + direction * t; let column = oilColumn(p); let f = p.y - column.x;
+    if (column.y < 0.99) { return -1.0; }
+    if (f * flo > 0.0) { lo = t; flo = f; } else { hi = t; fhi = f; }
+  }
+  let t = mix(lo, hi, clamp(flo / (flo - fhi), 0.0, 1.0));
+  let p = origin + direction * t;
+  if (t < 0.1 * F.volumeMin.w || !wet(p)) { return -1.0; }
+  return t;
+}
+// Match the normal to the column surface actually intersected: its height and four 2D neighbours replace
+// six trilinear material-volume samples. Missing neighbouring columns extend the local height at the edge.
+fn oilNormal(p: vec3f) -> vec3f {
+  let h = 0.5 * F.dyeOrigin.w; let centre = oilColumn(p).x;
+  let xp = oilColumn(p + vec3f(h, 0, 0)); let xm = oilColumn(p - vec3f(h, 0, 0));
+  let zp = oilColumn(p + vec3f(0, 0, h)); let zm = oilColumn(p - vec3f(0, 0, h));
+  let dx = (select(centre, xp.x, xp.y >= 0.99) - select(centre, xm.x, xm.y >= 0.99)) / (2.0 * h);
+  let dz = (select(centre, zp.x, zp.y >= 0.99) - select(centre, zm.x, zm.y >= 0.99)) / (2.0 * h);
+  return normalize(vec3f(dx, -1.0, dz));
+}
+// Exact unpolarised Fresnel for liquid/liquid, including total internal reflection. The existing air/glass
+// Schlick approximation remains untouched.
+fn liquidFresnel(cosine: f32, n1: f32, n2: f32) -> f32 {
+  let c = clamp(cosine, 0.0, 1.0); let sin2 = (n1 / n2) * (n1 / n2) * (1.0 - c * c);
+  if (sin2 >= 1.0) { return 1.0; }
+  let ct = sqrt(1.0 - sin2);
+  let rs = (n1 * c - n2 * ct) / max(n1 * c + n2 * ct, 1e-8);
+  let rp = (n2 * c - n1 * ct) / max(n2 * c + n1 * ct, 1e-8);
+  return 0.5 * (rs * rs + rp * rp);
+}
+// Water height above a floor point (column march refined by bisection), for the caustic estimate.
+fn columnHeight(x: f32, z: f32) -> f32 {
+  let stepMetres = 0.5 * F.volumeMin.w;
+  let inside = clamp(vec2f(x, z), F.tankMin.xz + 0.5 * F.volumeMin.w, F.tankMax.xz - 0.5 * F.volumeMin.w);
+  var lo = F.tankMin.y + 0.25 * F.volumeMin.w;
+  for (var i = 0u; i < 256u; i++) {
+    let hi = lo + stepMetres;
+    if (hi >= F.tankMax.y) { return F.tankMax.y; }
+    if (!wet(vec3f(inside.x, hi, inside.y))) {
+      var a = lo; var b = hi;
+      for (var k = 0; k < 8; k++) {
+        let mid = 0.5 * (a + b);
+        if (wet(vec3f(inside.x, mid, inside.y))) { a = mid; } else { b = mid; }
+      }
+      return 0.5 * (a + b);
+    }
+    lo = hi;
+  }
+  return lo;
+}
+
