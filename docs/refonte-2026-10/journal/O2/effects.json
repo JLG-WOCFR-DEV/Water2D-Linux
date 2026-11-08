@@ -1,0 +1,163 @@
+{
+  "mode": "effects",
+  "startedAt": "2026-11-08T13:08:17.963Z",
+  "commit": "e5d0642",
+  "trackedChanges": "M .impeccable/config.json",
+  "seconds": 10,
+  "rows": [
+    {
+      "route": "vagues",
+      "dpr": 2,
+      "baseMs": 16.799999999999272,
+      "base": {
+        "fps": 50.75552111584657,
+        "frameMsP50": 16.799999999999272,
+        "frameMsP95": 33.600000000000364,
+        "realTimeRatio": 0.9686168151879117,
+        "renderScale": 0.5
+      },
+      "effects": {
+        "ripples": {
+          "offMs": 16.700000000000728,
+          "costMs": 0.1
+        },
+        "caustics": {
+          "offMs": 16.700000000000728,
+          "costMs": 0.1
+        },
+        "jets": {
+          "offMs": 16.799999999999272,
+          "costMs": 0
+        },
+        "foam": {
+          "offMs": 16.700000000000728,
+          "costMs": 0.1
+        },
+        "cloud": {
+          "offMs": 16.700000000000728,
+          "costMs": 0.1
+        },
+        "splashes": {
+          "offMs": 16.699999999999818,
+          "costMs": 0.1
+        }
+      }
+    },
+    {
+      "route": "fontaine-colladon",
+      "dpr": 2,
+      "baseMs": 31.600000000000364,
+      "base": {
+        "fps": 38.82455969640946,
+        "frameMsP50": 31.600000000000364,
+        "frameMsP95": 34.79999999999927,
+        "realTimeRatio": 0.9146638123966138,
+        "renderScale": 0.5
+      },
+      "effects": {
+        "ripples": {
+          "offMs": 17.5,
+          "costMs": 14.1
+        },
+        "caustics": {
+          "offMs": 17.600000000000364,
+          "costMs": 14
+        },
+        "jets": {
+          "offMs": 16.899999999999636,
+          "costMs": 14.7
+        },
+        "foam": {
+          "offMs": 17.399999999999636,
+          "costMs": 14.2
+        },
+        "cloud": {
+          "offMs": 17.300000000000182,
+          "costMs": 14.3
+        },
+        "splashes": {
+          "offMs": 16.899999999999636,
+          "costMs": 14.7
+        }
+      }
+    },
+    {
+      "route": "piscine",
+      "dpr": 2,
+      "baseMs": 17,
+      "base": {
+        "fps": 44.398299218827255,
+        "frameMsP50": 17,
+        "frameMsP95": 34.400000000001455,
+        "realTimeRatio": 0.9492732126965292,
+        "renderScale": 0.5
+      },
+      "effects": {
+        "ripples": {
+          "offMs": 17.100000000000364,
+          "costMs": -0.1
+        },
+        "caustics": {
+          "offMs": 17,
+          "costMs": 0
+        },
+        "jets": {
+          "offMs": 17,
+          "costMs": 0
+        },
+        "foam": {
+          "offMs": 17.100000000000364,
+          "costMs": -0.1
+        },
+        "cloud": {
+          "offMs": 16.80000000000109,
+          "costMs": 0.2
+        },
+        "splashes": {
+          "offMs": 16.700000000000728,
+          "costMs": 0.3
+        }
+      }
+    },
+    {
+      "route": "canard",
+      "dpr": 2,
+      "baseMs": 16.80000000000109,
+      "base": {
+        "fps": 41.76061170473483,
+        "frameMsP50": 16.80000000000109,
+        "frameMsP95": 34.29999999999927,
+        "realTimeRatio": 0.9018723654543671,
+        "renderScale": 0.5
+      },
+      "effects": {
+        "ripples": {
+          "offMs": 16.80000000000109,
+          "costMs": 0
+        },
+        "caustics": {
+          "offMs": 16.900000000001455,
+          "costMs": -0.1
+        },
+        "jets": {
+          "offMs": 17,
+          "costMs": -0.2
+        },
+        "foam": {
+          "offMs": 16.899999999999636,
+          "costMs": -0.1
+        },
+        "cloud": {
+          "offMs": 17,
+          "costMs": -0.2
+        },
+        "splashes": {
+          "offMs": 16.700000000000728,
+          "costMs": 0.1
+        }
+      }
+    }
+  ],
+  "failures": [],
+  "finishedAt": "2026-11-08T13:53:12.247Z"
+}
