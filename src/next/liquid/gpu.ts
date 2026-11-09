@@ -12,7 +12,12 @@ export async function requestLiquidAdapter(gpu: GPU | undefined): Promise<GPUAda
   if (!adapter) throw new LiquidGpuError('adapter-unavailable', 'WebGPU adapter unavailable');
   return adapter;
 }
+/** O2: a ninth storage buffer per stage lets g2p read particles in block order; above the WebGPU default of eight,
+ * requested only when the adapter offers it (the solver falls back to particle order otherwise). */
+export function liquidDeviceLimits(adapter: GPUAdapter): Record<string, number> {
+  return adapter.limits.maxStorageBuffersPerShaderStage >= 9 ? { maxStorageBuffersPerShaderStage: 9 } : {};
+}
 export async function requestLiquidDevice(adapter: GPUAdapter, descriptor?: GPUDeviceDescriptor): Promise<GPUDevice> {
-  try { return await adapter.requestDevice(descriptor); }
+  try { return await adapter.requestDevice({ ...descriptor, requiredLimits: { ...liquidDeviceLimits(adapter), ...descriptor?.requiredLimits } }); }
   catch (error) { throw new LiquidGpuError('device-request-failed', error instanceof Error ? error.message : String(error)); }
 }

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Product pace: opens an experience per capacity tier, stirs the water with the mouse, and measures display frames and
 // simulated time against wall time. Uses the shared GPU lock. Usage:
+// --gpu-profile: development solver dispatch timings (?gpuProfile=1), summed by label over the measured seconds.
 // node scripts/liquid-pace.mjs [--base http://127.0.0.1:4186] [--route vagues] [--tiers low,default,high] [--seconds 10] [--out output/liquid-pace.json] [--capture <dir>] [--query splashes=0] [--warm 3] [--still] [--dpr 1]
 // Native trace: --metal output/p12/trace --gpu-idle output/p12/gpu.jsonl [--metal-template 'Game Performance'].
 import { chromium } from 'playwright';
@@ -21,7 +22,8 @@ if (!(dpr >= 1 && dpr <= 3)) throw new Error('--dpr must be between 1 and 3');
 // Native tracing is opt-in: retain the normal product workload and one encoder per image.
 const metalDir = option('--metal', null), metalTemplate = option('--metal-template', 'Metal System Trace');
 if (metalDir && !args.includes('--gpu-idle')) throw new Error('--metal requires --gpu-idle <JSONL>');
-const extra = (option('--query', '') ? `&${option('--query', '')}` : '') + (metalDir ? '&trace=1' : '');
+const gpuProfile = args.includes('--gpu-profile'); // O2: development solver timings in the product (?gpuProfile=1)
+const extra = (option('--query', '') ? `&${option('--query', '')}` : '') + (metalDir ? '&trace=1' : '') + (gpuProfile ? '&gpuProfile=1' : '');
 const clockSeconds = text => Number(String(text).replace(/[^\d,.-]/g, '').replace(',', '.'));
 
 const lockPath = defaultLockPath(), mission = `liquid-pace:${process.pid}`, lock = acquire(lockPath, mission, { ttlMinutes: 210 });
@@ -99,7 +101,9 @@ try {
         requestAnimationFrame(tick);
       });
       const simStart = clockSeconds(await page.locator('.time-bar-clock').textContent()), wallStart = Date.now();
+      if (gpuProfile) await page.evaluate(() => globalThis.__water2dDev?.runtime.takeGpuProfile());
       if (still) await page.waitForTimeout(seconds * 1000); else await stir(seconds);
+      const kernels = gpuProfile ? await page.evaluate(() => globalThis.__water2dDev?.runtime.takeGpuProfile() ?? null) : undefined;
       const simEnd = clockSeconds(await page.locator('.time-bar-clock').textContent()), wall = (Date.now() - wallStart) / 1000;
       const frames = await page.evaluate(() => window.__pace);
       const scales = (await page.evaluate(() => window.__paceScales)).filter(Number.isFinite);
@@ -129,7 +133,7 @@ try {
       const intervals = frames.slice(1).map((t, i) => t - frames[i]).sort((a, b) => a - b);
       const pick = q => intervals[Math.min(intervals.length - 1, Math.floor(q * intervals.length))];
       results.push({ tier, route, dpr, wallSeconds: wall, simSeconds: simEnd - simStart, realTimeRatio: (simEnd - simStart) / wall,
-        frames: intervals.length, fps: intervals.length / wall, frameMsP50: pick(0.5), frameMsP95: pick(0.95), renderScale, visibility, capture, errors, ...(metal ? { metal } : {}) });
+        frames: intervals.length, fps: intervals.length / wall, frameMsP50: pick(0.5), frameMsP95: pick(0.95), renderScale, visibility, capture, errors, ...(metal ? { metal } : {}), ...(kernels !== undefined ? { kernels } : {}) });
     } catch (error) {
       if (recorder) { recorder.kill('SIGINT'); await recording; recorder = null; recording = null; }
       if (metal) writeFileSync(path.resolve(metalDir, `${route}-${tier}-record.json`), JSON.stringify(metal, null, 2) + '\n');

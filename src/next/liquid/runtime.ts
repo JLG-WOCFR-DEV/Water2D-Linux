@@ -102,6 +102,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private surfaceReadback: GPUBuffer | null = null;
   private surfaceSnapshot: HeightSnapshot | null = null;
   private surfacePolling = false;
+  /** O2, development only (`?gpuProfile=1`): solver dispatch timings, summed by label, and the last read rows. */
+  private gpuProfile: { reading: boolean; rows: PassTiming[]; totals: Map<string, { ms: number; count: number }> } | null = null;
   private capturing = false;
   private timeEpoch = 0;
   private objectiveFrame = 0;
@@ -171,7 +173,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       }
       // P9 research switch, deliberately absent from production tier selection and product UI.
       const solverTier = import.meta.env.DEV && new URLSearchParams(location.search).get('band') === '1' ? { ...tier, narrowBand: true } : tier;
-      const device = await requestLiquidDevice(adapter, import.meta.env.DEV && throttleMs > 0 ? { requiredFeatures: ['timestamp-query'] } : undefined);
+      const profiling = import.meta.env.DEV && new URLSearchParams(location.search).get('gpuProfile') === '1' && adapter.features.has('timestamp-query');
+      const device = await requestLiquidDevice(adapter, import.meta.env.DEV && (throttleMs > 0 || profiling) ? { requiredFeatures: ['timestamp-query'] } : undefined);
       if (this.disposed) { device.destroy(); return; }
       this.device = device;
       void device.lost.then(info => { if (!this.disposed) this.fault(`GPU device lost: ${info.message}`, 'device-lost'); });
@@ -198,6 +201,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       if (!created.ok) { renderer.dispose(); this.fault(created.detail); return; }
       this.setProgress({ stage: 'scene', fraction: 0.5 });
       this.sim = created.value;
+      if (profiling && this.sim.enableProfiling().ok) this.gpuProfile = { reading: false, rows: [], totals: new Map() };
       this.renderer = renderer;
       // P18: the scene's fixed boxes (the beach) are drawn from its colliders; they never move.
       renderer.obstacles = this.options.scene.colliders.flatMap(collider => collider.shape.kind === 'box' ? [{
@@ -296,6 +300,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.surfacePolling = true;
     }
     device.queue.submit([encoder.finish()]);
+    if (import.meta.env.DEV && this.gpuProfile) this.readGpuProfile();
     this.objectiveFrame++;
     this.pollObjectives();
     const events = sim.drainEvents();
@@ -717,7 +722,29 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.evaluate(group.objective);
   }
   acquireGrid(_view: GridField): Result<GridView> { return refusal('unsupported', 'GPU grid views arrive with the implementation of M23'); }
-  passTimings(): readonly PassTiming[] { return []; } // M23: timestamp-query is not enabled yet; no wall-time substitute.
+  /** Development `?gpuProfile=1` only: the solver dispatches of the last profiled frame(s); empty otherwise (M23). */
+  passTimings(): readonly PassTiming[] { return this.gpuProfile ? [...this.gpuProfile.rows] : []; }
+  /** Development `?gpuProfile=1` only: solver GPU time summed by dispatch label since the last call. Timed substeps are
+   * the count of `g2p` (once per substep); dispatches encoded while the profiler's query set is full are not timed. */
+  takeGpuProfile(): { substepsPerQuantum: number; kernels: { label: string; ms: number; count: number }[] } | null {
+    const profile = this.gpuProfile; if (!profile || !this.sim) return null;
+    const result = { substepsPerQuantum: this.sim.tier.substepsPerQuantum, kernels: [...profile.totals].map(([label, value]) => ({ label, ...value })) };
+    profile.totals = new Map();
+    return result;
+  }
+  private readGpuProfile(): void {
+    const profile = this.gpuProfile!, sim = this.sim;
+    if (profile.reading || !sim) return;
+    profile.reading = true;
+    void sim.readProfile().then(rows => {
+      if (!rows.length) return;
+      profile.rows = rows.map(row => ({ name: row.label, ms: row.ms }));
+      for (const row of rows) {
+        const label = row.label.startsWith('mg.') ? row.label.replace(/\.\d+(\.\d)?(\.unit)?$/, '') : row.label;
+        const entry = profile.totals.get(label) ?? { ms: 0, count: 0 }; entry.ms += row.ms; entry.count++; profile.totals.set(label, entry);
+      }
+    }).finally(() => { profile.reading = false; });
+  }
   setRotation(radiansPerSecond: number): Result<void> {
     const state = this.ready();
     if (!state.ok) return state;

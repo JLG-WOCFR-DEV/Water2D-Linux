@@ -6,6 +6,7 @@ import { DEFAULT_TIER, TIERS, type ApicTier } from '../liquid/apic/layout';
 import { chooseTier } from '../liquid/tier';
 import { productBaseScene } from '../liquid/productTank';
 import { sceneById } from '../content/scenes';
+import { liquidDeviceLimits } from '../liquid/gpu';
 import { loadBakedBodies } from '../render/core/bodies/visuals';
 import { remotePhiSurface, submergedSphereVolume, voxelVolumeDiagnostic } from '../liquid/apic/bodyGeometry';
 import { interpolate, MARTIN_MOYCE, percentile, sloshPeriod, zeroCrossingPeriod } from '../liquid/spike/scenes';
@@ -831,7 +832,9 @@ async function main() {
   const counts = (params.get('counts') ?? String(TIERS[selectedTier].targetParticles)).split(',').map(Number), restSeconds = Number(params.get('rest') ?? 10);
   log(JSON.stringify({ selectedTier, counts, adapterFallback: adapter.info.isFallbackAdapter, maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize }));
   const profile = ['profile', 'material-cost', 'rewind-cost'].includes(params.get('scenario') ?? '') && adapter.features.has('timestamp-query');
-  const device = await adapter.requestDevice(profile ? { requiredFeatures: ['timestamp-query'] } : undefined);
+  // O2: `sorted=0` keeps the WebGPU default of eight storage buffers, hence g2p in particle order (equivalence checks).
+  const limits = params.get('sorted') === '0' ? {} : liquidDeviceLimits(adapter);
+  const device = await adapter.requestDevice({ ...(profile ? { requiredFeatures: ['timestamp-query'] as GPUFeatureName[] } : {}), requiredLimits: limits });
   const errors: string[] = []; device.addEventListener('uncapturederror', event => errors.push((event as GPUUncapturedErrorEvent).error.message));
   const radii = (params.get('radii') ?? '0.03').split(',').map(Number);
   if (radii.some(radius => !Number.isFinite(radius) || radius <= 0)) throw new Error('Invalid radius');

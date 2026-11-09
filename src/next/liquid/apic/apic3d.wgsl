@@ -897,7 +897,19 @@ fn surfaceFlipWeight(c: vec3i) -> f32 {
 @compute @workgroup_size(WG)
 fn g2p(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.dims.w || inactive(id.x)) { return; }
-  var p = loadParticle(id.x);
+  g2pParticle(id.x);
+}
+// O2: the same update in block order (sortedIndex of this substep's binning), so that a workgroup gathers the faces of
+// neighbouring particles instead of particles scattered by the flow. Each particle reads the grid and writes only its own
+// slot: the result does not depend on the order. Only when every particle is active and binned (no reserve, no band),
+// and when the device allows a ninth storage buffer.
+@compute @workgroup_size(WG)
+fn g2pSorted(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.dims.w) { return; }
+  g2pParticle(sortedIndex[id.x]);
+}
+fn g2pParticle(index: u32) {
+  var p = loadParticle(index);
   let flip = mix(P.solver.z, P.solver.w, surfaceFlipWeight(vec3i(floor(p.pos.xyz))));
   var v = vec3f(0.0);
   var rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
@@ -993,7 +1005,7 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
     }
   }
   p.pos = vec4f(bounded, p.pos.w);
-  storeParticle(id.x, p);
+  storeParticle(index, p);
 }
 
 // Pressure force on each body: sum over fluid-body faces of p n, n pointing from the fluid into the body.
