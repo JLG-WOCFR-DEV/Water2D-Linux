@@ -928,7 +928,7 @@ fn g2p(@builtin(global_invocation_id) id: vec3u) {
       var f = faceVel[faceIndex(sampleNode)];
       var oldValue=faceVelOld[faceIndex(sampleNode)][a];
       if(USE_FIXED_OBSTACLES) {
-        let point=vec3f(sampleNode)+0.5-shift; let near=nearestFixed(point);
+        let point=vec3f(sampleNode)+0.5-shift; let near=fixedNodeNear(sampleNode,a);
         if(near.x>=0.0 && near.y<0.0) {
           let normal=fixedBoxNormal(F.items[u32(near.x)],point);
           let reflected=fixedGridSample(point-2.0*near.y*normal);

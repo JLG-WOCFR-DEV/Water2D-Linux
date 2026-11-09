@@ -22,11 +22,29 @@ fn nearestFixed(x: vec3f) -> vec2f {
   for(var i=0u;i<F.counts.x;i++) { let d=fixedBoxDistance(F.items[i],x); if(d<best.y) { best=vec2f(f32(i),d); } }
   return best;
 }
+// O2: nearestFixed at every MAC face position, computed once by fixedNearInit with the same function (the boxes and
+// the grid never move). Per face node: signed distances for axes x, y, z, then the three box indices packed 2 bits each.
+@group(0) @binding(43) var fixedNear: texture_3d<f32>;
+@group(0) @binding(44) var fixedNearOut: texture_storage_3d<rgba32float, write>;
+fn fixedNodeNear(n: vec3i, a: i32) -> vec2f {
+  let t=textureLoad(fixedNear,n,0); return vec2f(f32((u32(t.w)>>(2u*u32(a)))&3u),t[a]);
+}
+@compute @workgroup_size(4,4,4)
+fn fixedNearInit(@builtin(global_invocation_id) id: vec3u) {
+  let n=vec3i(id); if(!insideFace(n)) { return; }
+  var out=vec4f(0.0); var packed=0u;
+  for(var a=0;a<3;a++) { let near=nearestFixed(vec3f(n)+0.5-0.5*axisUnit(a)); out[a]=near.y; packed|=u32(near.x)<<(2u*u32(a)); }
+  out.w=f32(packed); textureStore(fixedNearOut,n,out);
+}
 struct FixedContact { position: vec3f, normal: vec3f }
 // Continuous slab contact, followed by endpoint projection. Expanding each local extent-extent by reach is a
 // conservative sphere proxy for bodies (and exact point-vs-box for particles). Fixed order, no float atomics.
 fn fixedContact(start: vec3f, end: vec3f, reach: f32) -> FixedContact {
   var result=FixedContact(end,vec3f(0.0));
+  // O2: each box is expanded by reach+0.001 per local axis, so its corners lie sqrt(3)(reach+0.001) from the true box.
+  // A segment farther than its own length plus that from every box enters no expanded box and ends beyond reach:
+  // the sweeps below would return it unchanged.
+  if(nearestFixed(start).y>length(end-start)+1.75*(reach+0.001)+0.005) { return result; }
   for(var sweep=0;sweep<4;sweep++) { for(var i=0u;i<F.counts.x;i++) {
     let b=F.items[i]; let extent=b.extent.xyz+reach+0.001;
     let localStart=fixedLocal(b,start); var to=fixedLocal(b,result.position); let delta=to-localStart;
@@ -112,7 +130,7 @@ fn fixedGridSample(point: vec3f) -> FixedGridSample {
         lo[a]=0;hi[a]=i32(P.dims[a]); node=clamp(node,lo,hi);
       }
       if(!insideFace(node)) { continue; }
-      if(nearestFixed(vec3f(node)+0.5-0.5*axisUnit(a)).y<0.0) { continue; }
+      if(fixedNodeNear(node,a).y<0.0) { continue; }
       let v=faceVel[faceIndex(node)]; if((u32(v.w)&(1u<<u32(a)))==0u) { continue; }
       let weight=select(1.0-f,f,offset==vec3i(1)); let w=weight.x*weight.y*weight.z;
       value+=w*v[a];old+=w*faceVelOld[faceIndex(node)][a];total+=w;

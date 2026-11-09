@@ -5,6 +5,7 @@ import { ApicSim3d, BODY_SURFACE_SAMPLES, QUANTUM_SECONDS, SHAPE_MASS_OFFSET } f
 import { DEFAULT_TIER, TIERS, type ApicTier } from '../liquid/apic/layout';
 import { chooseTier } from '../liquid/tier';
 import { productBaseScene } from '../liquid/productTank';
+import { sceneById } from '../content/scenes';
 import { loadBakedBodies } from '../render/core/bodies/visuals';
 import { remotePhiSurface, submergedSphereVolume, voxelVolumeDiagnostic } from '../liquid/apic/bodyGeometry';
 import { interpolate, MARTIN_MOYCE, percentile, sloshPeriod, zeroCrossingPeriod } from '../liquid/spike/scenes';
@@ -499,8 +500,11 @@ async function hotspots(device: GPUDevice, count: number) {
 /** GPU time per kernel (timestamps, one pass per dispatch), averaged over profiled quanta after a stir. */
 async function profileKernels(device: GPUDevice, count: number) {
   const params = new URLSearchParams(location.search), visual = Number(params.get('visual') ?? 0), still = params.has('still');
-  const baked = visual ? await loadBakedBodies() : null;
-  const created = await ApicSim3d.create(device, productBaseScene(), measurementTier(count), baked);
+  // O2: `scene=<id>` profiles an experience's authored scene instead of the product base tank.
+  const sceneId = params.get('scene'), scene = sceneId ? sceneById(sceneId) : productBaseScene();
+  if (!scene) throw new Error(`Unknown scene ${sceneId}`);
+  const baked = visual || sceneId ? await loadBakedBodies() : null;
+  const created = await ApicSim3d.create(device, scene, measurementTier(count), baked);
   if (!created.ok) throw new Error(created.detail);
   const sim = created.value;
   try {
@@ -561,7 +565,7 @@ async function profileKernels(device: GPUDevice, count: number) {
     }
     const kernels = [...totals].map(([label, value]) => ({ label, msPerQuantum: value.ms / quanta, dispatchesPerQuantum: value.dispatches / quanta }))
       .sort((a, b) => b.msPerQuantum - a.msPerQuantum);
-    return { particles: sim.count, dims: sim.layout.dims, visual, still, commandsPerQuantum: commands, bandCandidates, narrowBand: await sim.narrowBandStatus(), warmStateSha256, quanta, gpuMsPerQuantum: kernels.reduce((sum, k) => sum + k.msPerQuantum, 0),
+    return { scene: sceneId ?? 'product-base', particles: sim.count, dims: sim.layout.dims, substepsPerQuantum: sim.tier.substepsPerQuantum, visual, still, commandsPerQuantum: commands, bandCandidates, narrowBand: await sim.narrowBandStatus(), warmStateSha256, quanta, gpuMsPerQuantum: kernels.reduce((sum, k) => sum + k.msPerQuantum, 0),
       wallMsPerQuantumProfiled: wall / quanta, dispatchesPerQuantum: kernels.reduce((sum, k) => sum + k.dispatchesPerQuantum, 0), kernels };
   } finally { sim.dispose(); }
 }

@@ -184,6 +184,9 @@ export class ApicSim3d {
   private readonly faceSolid: GPUBuffer;
   private readonly fixedUniform: GPUBuffer | null;
   private readonly fixedTexture: GPUTexture | null;
+  /** O2: nearest fixed box at every MAC face position, filled once on the GPU (fixedNearInit). */
+  private readonly fixedNear: GPUTexture | null;
+  private fixedNearReady = false;
   private readonly fixedGeometry: readonly FixedBox[];
   private readonly shapes: BakedBodies | null;
   private readonly divergenceBuffer: GPUBuffer;
@@ -233,6 +236,7 @@ export class ApicSim3d {
     const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
     this.fixedUniform = boxes.length ? device.createBuffer({ label: 'fixed OBB descriptors', size: FIXED_BOX_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }) : null;
     this.fixedTexture = boxes.length ? device.createTexture({ label: 'fixed open face areas and cell volumes', dimension: '3d', size: layout.dims.map(v=>v+1), format: 'rgba32float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST }) : null;
+    this.fixedNear = boxes.length ? device.createTexture({ label: 'fixed nearest box per face node', dimension: '3d', size: layout.dims.map(v=>v+1), format: 'rgba32float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING }) : null;
     if (this.fixedUniform && this.fixedTexture) {
       device.queue.writeBuffer(this.fixedUniform, 0, encodeFixedBoxes(boxes));
       device.queue.writeTexture({ texture: this.fixedTexture }, fixedFractions(boxes,layout).buffer, { bytesPerRow: (layout.dims[0]+1)*16, rowsPerImage: layout.dims[1]+1 }, layout.dims.map(v=>v+1));
@@ -472,6 +476,7 @@ export class ApicSim3d {
     const info = await module.getCompilationInfo();
     const errors = info.messages.filter(message => message.type === 'error');
     if (errors.length) return refusal('faulted', errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
+    if(this.fixedUniform) this.pipelines.set('fixedNearInit',await computePipeline({label:'fixed nearest box per face node',layout:'auto',compute:{module,entryPoint:'fixedNearInit'}}));
     if(this.fixedUniform) this.pipelines.set('fixedGhostP2g',await computePipeline({label:'fixed wall reflected momentum',layout:'auto',compute:{module,entryPoint:'fixedGhostP2g'}}));
     for (const entryPoint of ['reframeParticles', 'reframeBodies', 'applyImpulses', 'p2g', 'binParticles', 'scanBlocks', 'scatterIndices', 'p2gTiled', 'levelSet', 'redistanceInit', 'redistance', 'densityRhs', 'densityShift', 'applyShift', 'faces', 'cells', 'pressureSweep', 'project', 'diagnoseDivergence', 'accumulateBodyForces', 'extendPressure', 'bodySurfaceForces', 'integrateBodies', 'g2p', 'surfaceHeight']) {
       this.pipelines.set(entryPoint, await computePipeline({ label: `apic ${entryPoint}`, layout: 'auto', compute: { module, entryPoint,
@@ -548,6 +553,7 @@ export class ApicSim3d {
           ...(WAVE_ENTRIES.includes(entry) ? { 40: this.waveMakerBuffer } : {}),
           ...(FIXED_ENTRIES.includes(entry) ? { 41: this.fixedUniform ?? this.impulseBuffer } : {}),
           ...(entry === 'faces' ? { 42: (this.fixedTexture ?? this.shapeField).createView() } : {}),
+          ...(entry === 'g2p' ? { 43: (this.fixedNear ?? this.shapeField).createView() } : {}),
           ...(entry === 'project' || entry === 'weightPressure' ? { 38: this.materials.grid } : {}) };
         this.groups.set(key + suffix, this.device.createBindGroup({ label: `apic ${key}${suffix}`, layout: pipeline.getBindGroupLayout(0),
           entries: Object.entries(resources).map(([binding, resource]) => ({ binding: Number(binding),
@@ -563,6 +569,7 @@ export class ApicSim3d {
     bind('scanBlocks', 'scanBlocks', { 0: P, 19: S.blockCount, 20: S.blockStart });
     bind('scatterIndices', 'scatterIndices', { 0: P, 20: S.blockStart, 21: S.particleBin, 22: S.sortedIndex });
     bind('p2gTiled', 'p2gTiled', { 0: P, 1: this.particles, 2: b.faceAcc, 3: b.cellCount, 29: b.phiSum, 19: S.blockCount, 20: S.blockStart, 22: S.sortedIndex });
+    if(this.fixedUniform && this.fixedNear) bind('fixedNearInit','fixedNearInit',{0:P,41:this.fixedUniform,44:this.fixedNear.createView()});
     if(this.fixedUniform) bind('fixedGhostP2g','fixedGhostP2g',{0:P,1:this.particles,2:b.faceAcc,41:this.fixedUniform});
     bind('levelSet', 'levelSet', { 0: P, 3: b.cellCount, 29: b.phiSum, 30: b.phiNext, 39: b.densityRhs });
     bind('redistanceInit', 'redistanceInit', { 0: P, 8: b.phiNext, 30: b.phi });
@@ -811,6 +818,12 @@ export class ApicSim3d {
       this.device.queue.writeBuffer(this.impulseBuffer, 0, data);
     }
     this.writeParams(impulses.length);
+    if (this.fixedNear && !this.fixedNearReady) {
+      const pass = encoder.beginComputePass({ label: 'fixed nearest box per face node' }), d = this.layout.dims;
+      pass.setPipeline(this.pipelines.get('fixedNearInit')!); pass.setBindGroup(0, this.groups.get('fixedNearInit')!);
+      pass.dispatchWorkgroups(Math.ceil((d[0] + 1) / 4), Math.ceil((d[1] + 1) / 4), Math.ceil((d[2] + 1) / 4)); pass.end();
+      this.fixedNearReady = true;
+    }
     for (let q = 0; q < quanta; q++) {
       const bandStart = !!this.band && !this.band.active && !this.band.disabled && this.ticks >= 1;
       if (bandStart) this.band!.setMode(encoder, true);
@@ -1543,7 +1556,7 @@ export class ApicSim3d {
     for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer, this.bodyForceLast, ...this.pressureExt, this.bodySurfaceForce, this.divergenceBuffer, ...Object.values(this.sortBuffers),
       this.particleMatter, this.poseBuffer, this.shapeSamples, this.shapeTraction, this.faceWeight, this.faceSolid, this.pcgStatus, this.gravityFieldBuffer, this.motionBuffer, this.motionUpload, this.waveMakerBuffer, this.waveMakerUpload]) buffer.destroy();
     this.shapeField.destroy();
-    this.fixedUniform?.destroy(); this.fixedTexture?.destroy();
+    this.fixedUniform?.destroy(); this.fixedTexture?.destroy(); this.fixedNear?.destroy();
     for (const buffer of Object.values(this.cgBuffers)) buffer.destroy();
     if (this.profiler) { this.profiler.querySet.destroy(); this.profiler.resolve.destroy(); this.profiler.staging.destroy(); }
     for (const level of this.mgBuffers) for (const buffer of level.params) buffer.destroy();
