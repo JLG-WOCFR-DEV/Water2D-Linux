@@ -474,80 +474,86 @@ export class ApicSim3d {
   private async compile(): Promise<Result<void>> {
     const module = this.device.createShaderModule({ label: 'apic3d', code: particleShader + '\n' + shader + '\n' + shapeContactsShader + '\n' + fixedObstaclesShader });
     // A scene is immutable; one specialization per existing variant, no per-tick choice or extra dispatch.
-    const g2pConstants = new Map<GPUComputePipeline, Record<string, number>>();
-    const computePipeline = async (descriptor: GPUComputePipelineDescriptor) => {
+    // Every pipeline is requested before any is awaited, so that the browser compiles them side by side (A4: awaited one
+    // by one, they were most of the loading wait). Same descriptors, same names, same order in `this.pipelines`.
+    const pending = new Map<string, Promise<GPUComputePipeline>>();
+    const g2pConstants = new Map<string, Record<string, number>>();
+    const request = (name: string, descriptor: GPUComputePipelineDescriptor) => { pending.set(name, this.device.createComputePipelineAsync(descriptor)); };
+    const computePipeline = (name: string, descriptor: GPUComputePipelineDescriptor) => {
       const constants = { ...descriptor.compute.constants, USE_FIXED_OBSTACLES: Number(this.fixedUniform !== null) };
-      const pipeline = await this.device.createComputePipelineAsync({ ...descriptor, compute: { ...descriptor.compute, constants } });
-      if (descriptor.compute.entryPoint === 'g2p') g2pConstants.set(pipeline, constants);
-      return pipeline;
+      if (descriptor.compute.entryPoint === 'g2p') g2pConstants.set(name, constants);
+      request(name, { ...descriptor, compute: { ...descriptor.compute, constants } });
     };
+    // A refusal leaves no request behind unobserved.
+    const refuse = async (detail: string): Promise<Result<void>> => { await Promise.allSettled(pending.values()); return refusal('faulted', detail); };
     const info = await module.getCompilationInfo();
     const errors = info.messages.filter(message => message.type === 'error');
     if (errors.length) return refusal('faulted', errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
-    if(this.fixedUniform) this.pipelines.set('fixedNearInit',await computePipeline({label:'fixed nearest box per face node',layout:'auto',compute:{module,entryPoint:'fixedNearInit'}}));
-    if(this.fixedUniform) this.pipelines.set('fixedGhostP2g',await computePipeline({label:'fixed wall reflected momentum',layout:'auto',compute:{module,entryPoint:'fixedGhostP2g'}}));
+    if (this.fixedUniform) computePipeline('fixedNearInit', { label: 'fixed nearest box per face node', layout: 'auto', compute: { module, entryPoint: 'fixedNearInit' } });
+    if (this.fixedUniform) computePipeline('fixedGhostP2g', { label: 'fixed wall reflected momentum', layout: 'auto', compute: { module, entryPoint: 'fixedGhostP2g' } });
     for (const entryPoint of ['reframeParticles', 'reframeBodies', 'applyImpulses', 'p2g', 'binParticles', 'scanBlocks', 'scatterIndices', 'p2gTiled', 'levelSet', 'redistanceInit', 'redistance', 'densityRhs', 'densityShift', 'applyShift', 'faces', 'cells', 'pressureSweep', 'project', 'diagnoseDivergence', 'accumulateBodyForces', 'extendPressure', 'bodySurfaceForces', 'integrateBodies', 'g2p', 'surfaceHeight']) {
-      this.pipelines.set(entryPoint, await computePipeline({ label: `apic ${entryPoint}`, layout: 'auto', compute: { module, entryPoint,
-      } }));
-      if (GRAVITY_ENTRIES.includes(entryPoint)) this.pipelines.set(`${entryPoint}.fields`, await computePipeline({
+      computePipeline(entryPoint, { label: `apic ${entryPoint}`, layout: 'auto', compute: { module, entryPoint } });
+      if (GRAVITY_ENTRIES.includes(entryPoint)) computePipeline(`${entryPoint}.fields`, {
         label: `apic ${entryPoint} with fields`, layout: 'auto', compute: { module, entryPoint, constants: { USE_GRAVITY_FIELDS: 1 } },
-      }));
+      });
       if (GRAVITY_ENTRIES.includes(entryPoint)) for (const fields of [false, true]) {
         const suffix = fields ? '.fields.motion' : '.motion';
-        this.pipelines.set(entryPoint + suffix, await computePipeline({ label: `apic ${entryPoint}${suffix}`, layout: 'auto',
-          compute: { module, entryPoint, constants: { USE_GRAVITY_FIELDS: fields ? 1 : 0, USE_TANK_MOTION: 1 } } }));
+        computePipeline(entryPoint + suffix, { label: `apic ${entryPoint}${suffix}`, layout: 'auto',
+          compute: { module, entryPoint, constants: { USE_GRAVITY_FIELDS: fields ? 1 : 0, USE_TANK_MOTION: 1 } } });
       }
       if (SHAPE_ENTRIES.includes(entryPoint)) for (const fields of GRAVITY_ENTRIES.includes(entryPoint) ? [false, true] : [false]) {
         for (const motion of GRAVITY_ENTRIES.includes(entryPoint) ? [false, true] : [false]) {
           const suffix = (fields ? '.fields' : '') + (motion ? '.motion' : '') + '.shapes';
-          this.pipelines.set(entryPoint + suffix, await computePipeline({ label: `apic ${entryPoint}${suffix}`, layout: 'auto',
-            compute: { module, entryPoint, constants: { USE_GRAVITY_FIELDS: Number(fields), USE_TANK_MOTION: Number(motion), USE_SHAPE_DYNAMICS: 1 } } }));
+          computePipeline(entryPoint + suffix, { label: `apic ${entryPoint}${suffix}`, layout: 'auto',
+            compute: { module, entryPoint, constants: { USE_GRAVITY_FIELDS: Number(fields), USE_TANK_MOTION: Number(motion), USE_SHAPE_DYNAMICS: 1 } } });
         }
       }
     }
-    for (const entryPoint of MATTER_ENTRIES) this.pipelines.set(`${entryPoint}.matter`, await computePipeline({
+    for (const entryPoint of MATTER_ENTRIES) computePipeline(`${entryPoint}.matter`, {
       label: `apic ${entryPoint} with matter`, layout: 'auto', compute: { module, entryPoint, constants: { USE_MATTER: 1 } },
-    }));
+    });
     for (const fields of [false, true]) for (const motion of [false, true]) {
       const suffix = (fields ? '.fields' : '') + (motion ? '.motion' : '') + '.salinity';
-      this.pipelines.set('faces' + suffix, await computePipeline({ label: `apic faces${suffix}`, layout: 'auto',
-        compute: { module, entryPoint: 'faces', constants: { USE_SALINITY: 1, USE_GRAVITY_FIELDS: Number(fields), USE_TANK_MOTION: Number(motion) } } }));
+      computePipeline('faces' + suffix, { label: `apic faces${suffix}`, layout: 'auto',
+        compute: { module, entryPoint: 'faces', constants: { USE_SALINITY: 1, USE_GRAVITY_FIELDS: Number(fields), USE_TANK_MOTION: Number(motion) } } });
     }
-    for (const name of [...this.pipelines.keys()]) {
+    for (const name of [...pending.keys()]) {
       const entryPoint = name.split('.')[0];
       for (const variant of materialVariants(entryPoint)) if (variant.suffix) {
         const constants = { USE_GRAVITY_FIELDS: Number(name.includes('.fields')), USE_TANK_MOTION: Number(name.includes('.motion')),
           USE_SHAPE_DYNAMICS: Number(name.includes('.shapes')), USE_MATTER: Number(name.includes('.matter')), USE_SALINITY: Number(name.includes('.salinity')), ...variant.constants };
-        this.pipelines.set(name + variant.suffix, await computePipeline({ label: `apic ${name}${variant.suffix}`, layout: 'auto', compute: { module, entryPoint, constants } }));
+        computePipeline(name + variant.suffix, { label: `apic ${name}${variant.suffix}`, layout: 'auto', compute: { module, entryPoint, constants } });
       }
     }
-    for (const name of [...this.pipelines.keys()]) {
+    for (const name of [...pending.keys()]) {
       const entryPoint = name.split('.')[0]; if (!WAVE_ENTRIES.includes(entryPoint)) continue;
-      this.pipelines.set(name + '.wave', await computePipeline({ label: `apic ${name} with piston`, layout: 'auto', compute: { module, entryPoint,
+      computePipeline(name + '.wave', { label: `apic ${name} with piston`, layout: 'auto', compute: { module, entryPoint,
         constants: { USE_WAVE_MAKER: 1, USE_GRAVITY_FIELDS: Number(name.includes('.fields')), USE_TANK_MOTION: Number(name.includes('.motion')),
           USE_SHAPE_DYNAMICS: Number(name.includes('.shapes')), USE_MATTER: Number(name.includes('.matter')), USE_SALINITY: Number(name.includes('.salinity')),
-          USE_POPULATION: Number(name.includes('.population')), USE_OPEN_TOP: Number(name.includes('.open')), USE_MATERIAL_DENSITY: Number(name.includes('.materials')) } } }));
+          USE_POPULATION: Number(name.includes('.population')), USE_OPEN_TOP: Number(name.includes('.open')), USE_MATERIAL_DENSITY: Number(name.includes('.materials')) } } });
     }
     // O2: every g2p variant gets a block-ordered twin when the device allows its ninth storage buffer (sortedIndex).
-    if (this.sortedG2p) for (const [name, pipeline] of [...this.pipelines]) {
-      const constants = name.split('.')[0] === 'g2p' ? g2pConstants.get(pipeline) : undefined;
-      if (constants) this.pipelines.set('g2pSorted' + name.slice(3), await this.device.createComputePipelineAsync({ label: `apic ${name} in block order`,
-        layout: 'auto', compute: { module, entryPoint: 'g2pSorted', constants } }));
+    if (this.sortedG2p) for (const name of [...pending.keys()]) {
+      const constants = name.split('.')[0] === 'g2p' ? g2pConstants.get(name) : undefined;
+      if (constants) request('g2pSorted' + name.slice(3), { label: `apic ${name} in block order`,
+        layout: 'auto', compute: { module, entryPoint: 'g2pSorted', constants } });
     }
-    this.pipelines.set('weightPressure', await computePipeline({ label: 'variable density coefficients', layout: 'auto', compute: { module, entryPoint: 'weightPressure' } }));
+    computePipeline('weightPressure', { label: 'variable density coefficients', layout: 'auto', compute: { module, entryPoint: 'weightPressure' } });
     try { await this.matter.compile(this.particles, this.materials.codes, this.particleMatter); await this.materials.compile(this.particles, this.buffers.faceVel, this.faceWeight, this.buffers.cellType, this.particleMatter); }
-    catch (error) { return refusal('faulted', error instanceof Error ? error.message : String(error)); }
+    catch (error) { return refuse(error instanceof Error ? error.message : String(error)); }
     const mgModule = this.device.createShaderModule({ label: 'apic pressure multigrid', code: multigridShader });
     const mgErrors = (await mgModule.getCompilationInfo()).messages.filter(message => message.type === 'error');
-    if (mgErrors.length) return refusal('faulted', mgErrors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
+    if (mgErrors.length) return refuse(mgErrors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
     for (const entryPoint of ['smoothLevel', 'residual', 'coarsenType', 'fineFillFromPhi', 'tailCycle', 'restrictResidual', 'prolongCorrect', 'cgInit', 'cgInitMax', 'partialMax', 'partialRZ', 'partialPQ',
       'reduceInit', 'reduceRZ', 'reducePQ', 'reduceResidual', 'cgUpdateP', 'cgApply', 'cgApplyPQ', 'cgUpdateXR', 'cgUpdateXRMax']) {
       const kernel = entryPoint === 'smoothLevel' && this.tier.targetParticles >= 262_144 ? 'smoothLevelCompact' : entryPoint;
-      this.pipelines.set(`mg.${entryPoint}`, await this.device.createComputePipelineAsync({ label: `apic mg ${entryPoint}`, layout: 'auto', compute: { module: mgModule, entryPoint: kernel } }));
-      if (UNIT_MG_ENTRIES.includes(`mg.${entryPoint}`)) this.pipelines.set(`mg.${entryPoint}.unit`, await this.device.createComputePipelineAsync({
+      request(`mg.${entryPoint}`, { label: `apic mg ${entryPoint}`, layout: 'auto', compute: { module: mgModule, entryPoint: kernel } });
+      if (UNIT_MG_ENTRIES.includes(`mg.${entryPoint}`)) request(`mg.${entryPoint}.unit`, {
         label: `apic mg ${entryPoint} unit fractions`, layout: 'auto', compute: { module: mgModule, entryPoint: kernel, constants: { UNIT_FINE_WEIGHTS: 1 } },
-      }));
+      });
     }
+    const names = [...pending.keys()], compiled = await Promise.all(names.map(name => pending.get(name)!));
+    names.forEach((name, i) => this.pipelines.set(name, compiled[i]));
     const b = this.buffers, P = this.params[0];
     const bind = (entry: string, key: string, slots: Record<number, BufferView | GPUTextureView | GPUSampler>, pipelineBase = entry): void => {
       // Independent scalar state keeps the pressure diagnostic without a copy/pass boundary before density CG.
