@@ -6,7 +6,7 @@
 //             difference of median frame length is the switch's cost. A frame that fits the display interval hides
 //             costs below the vsync slack (8 November: every switch under 0.3 ms, see journal/O2.md).
 // --compare <table.json> fails (exit 1) when a scene loses more than --tolerance (default 0.05) of its frame rate.
-//   node scripts/pace-table.mjs --mode scenes [--routes a,b] [--dpr 1,2] [--seconds 10] [--out output/o2/scenes.json]
+//   node scripts/pace-table.mjs --mode scenes [--routes a,b] [--dpr 1,2] [--seconds 10] [--query frame=0] [--out output/o2/scenes.json]
 //   node scripts/pace-table.mjs --mode effects [--routes vagues,fontaine-colladon] [--out output/o2/effects.json]
 //   node scripts/pace-table.mjs --compare docs/refonte-2026-10/journal/O2/scenes.json --table output/o2/scenes.json
 import { execFileSync } from 'node:child_process';
@@ -54,7 +54,7 @@ const save = () => writeFileSync(out, `${JSON.stringify(table, null, 2)}\n`);
 if (mode === 'scenes') {
   const routes = option('--routes', null)?.split(',') ?? allRoutes, dprs = option('--dpr', '1,2').split(',').map(Number);
   for (const route of routes) for (const dpr of dprs) {
-    try { table.rows.push({ route, dpr, ...pace(route, dpr, null, path.join(work, `${route}-dpr${dpr}.json`)) }); }
+    try { table.rows.push({ route, dpr, ...pace(route, dpr, option('--query', null), path.join(work, `${route}-dpr${dpr}.json`)) }); }
     catch (error) { table.failures.push(error.message); }
     console.log(JSON.stringify(table.rows.at(-1))); save();
   }

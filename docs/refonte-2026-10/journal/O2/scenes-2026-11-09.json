@@ -1,0 +1,606 @@
+{
+  "mode": "scenes",
+  "startedAt": "2026-11-09T15:43:40.125Z",
+  "commit": "3becba0",
+  "trackedChanges": "M .impeccable/config.json",
+  "seconds": 10,
+  "rows": [
+    {
+      "route": "calme",
+      "dpr": 1,
+      "fps": 59.867182079492515,
+      "frameMsP50": 16.69999999999891,
+      "frameMsP95": 17.399999999999636,
+      "realTimeRatio": 1.001090296362375,
+      "renderScale": 1
+    },
+    {
+      "route": "calme",
+      "dpr": 2,
+      "fps": 58.93890359909778,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 17.5,
+      "realTimeRatio": 0.9904873982543886,
+      "renderScale": 0.46146179401992893
+    },
+    {
+      "route": "lacher-balle",
+      "dpr": 1,
+      "fps": 59.352162749358094,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 17.600000000000364,
+      "realTimeRatio": 0.997432352360261,
+      "renderScale": 0.997923588039869
+    },
+    {
+      "route": "lacher-balle",
+      "dpr": 2,
+      "fps": 56.251222852670715,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 33.29999999999927,
+      "realTimeRatio": 0.9880649579338683,
+      "renderScale": 0.43489583333333703
+    },
+    {
+      "route": "bois-pierre",
+      "dpr": 1,
+      "fps": 58.166634297921924,
+      "frameMsP50": 16.700000000000728,
+      "frameMsP95": 17.5,
+      "realTimeRatio": 1.0001942124684406,
+      "renderScale": 0.8710000000000077
+    },
+    {
+      "route": "bois-pierre",
+      "dpr": 2,
+      "fps": 51.82926829268293,
+      "frameMsP50": 16.700000000000728,
+      "frameMsP95": 33.5,
+      "realTimeRatio": 0.9736428009441384,
+      "renderScale": 0.45681818181818246
+    },
+    {
+      "route": "vagues",
+      "dpr": 1,
+      "fps": 59.870064967516235,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.30000000000109,
+      "realTimeRatio": 1.0094952523738132,
+      "renderScale": 1
+    },
+    {
+      "route": "vagues",
+      "dpr": 2,
+      "fps": 58.51945771969179,
+      "frameMsP50": 16.69999999999891,
+      "frameMsP95": 17.600000000000364,
+      "realTimeRatio": 1.0045840241880426,
+      "renderScale": 0.4359400998336114
+    },
+    {
+      "route": "grand-splash",
+      "dpr": 1,
+      "fps": 55.70801317233809,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 33.30000000000291,
+      "realTimeRatio": 0.9787778997438711,
+      "renderScale": 0.9449180327868754
+    },
+    {
+      "route": "grand-splash",
+      "dpr": 2,
+      "fps": 52.357563850687626,
+      "frameMsP50": 16.700000000000728,
+      "frameMsP95": 33.400000000001455,
+      "realTimeRatio": 0.9724950884086445,
+      "renderScale": 0.42134831460674405
+    },
+    {
+      "route": "canard",
+      "dpr": 1,
+      "fps": 57.314195831694846,
+      "frameMsP50": 16.700000000000728,
+      "frameMsP95": 17.700000000000728,
+      "realTimeRatio": 0.9929217459693277,
+      "renderScale": 0.9005119453924955
+    },
+    {
+      "route": "canard",
+      "dpr": 2,
+      "fps": 56.88800792864222,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 31.600000000000364,
+      "realTimeRatio": 0.9910802775024777,
+      "renderScale": 0.42173913043478706
+    },
+    {
+      "route": "planete-eau",
+      "dpr": 1,
+      "fps": 36.84003152088259,
+      "frameMsP50": 32.29999999999927,
+      "frameMsP95": 35.20000000000073,
+      "realTimeRatio": 0.9160756501182035,
+      "renderScale": 0.7655999999999976
+    },
+    {
+      "route": "planete-eau",
+      "dpr": 2,
+      "fps": 32.19076005961252,
+      "frameMsP50": 33.30000000000018,
+      "frameMsP95": 50.100000000000364,
+      "realTimeRatio": 0.864381520119225,
+      "renderScale": 0.4458461538461536
+    },
+    {
+      "route": "gravite-lunaire",
+      "dpr": 1,
+      "fps": 57.36558065160904,
+      "frameMsP50": 16.700000000000728,
+      "frameMsP95": 18.69999999999891,
+      "realTimeRatio": 0.9994003597841296,
+      "renderScale": 0.8106086956521739
+    },
+    {
+      "route": "gravite-lunaire",
+      "dpr": 2,
+      "fps": 52.92586522703172,
+      "frameMsP50": 16.700000000000728,
+      "frameMsP95": 33.400000000001455,
+      "realTimeRatio": 0.9833220861852889,
+      "renderScale": 0.4000909090909128
+    },
+    {
+      "route": "gravite-inversee",
+      "dpr": 1,
+      "fps": 59.858099330468676,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.399999999999636,
+      "realTimeRatio": 0.9993004896572399,
+      "renderScale": 1
+    },
+    {
+      "route": "gravite-inversee",
+      "dpr": 2,
+      "fps": 58.484670962702594,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.399999999999636,
+      "realTimeRatio": 0.995899238429994,
+      "renderScale": 0.4459999999999993
+    },
+    {
+      "route": "ondes-faraday",
+      "dpr": 1,
+      "fps": 45.65154579601272,
+      "frameMsP50": 17,
+      "frameMsP95": 34.100000000000364,
+      "realTimeRatio": 0.9534816527015315,
+      "renderScale": 0.6995789473684236
+    },
+    {
+      "route": "ondes-faraday",
+      "dpr": 2,
+      "fps": 38.72282608695652,
+      "frameMsP50": 31.899999999999636,
+      "frameMsP95": 34.79999999999927,
+      "realTimeRatio": 0.921972049689441,
+      "renderScale": 0.4557499999999998
+    },
+    {
+      "route": "soleil-caustiques",
+      "dpr": 1,
+      "fps": 59.846138475372165,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.399999999999636,
+      "realTimeRatio": 0.9991008092716555,
+      "renderScale": 1
+    },
+    {
+      "route": "soleil-caustiques",
+      "dpr": 2,
+      "fps": 59.07297830374753,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.399999999999636,
+      "realTimeRatio": 0.9960552268244577,
+      "renderScale": 0.48808333333333065
+    },
+    {
+      "route": "fenetre-snell",
+      "dpr": 1,
+      "fps": 59.858099330468676,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.299999999999272,
+      "realTimeRatio": 0.9993004896572399,
+      "renderScale": 1
+    },
+    {
+      "route": "fenetre-snell",
+      "dpr": 2,
+      "fps": 59.56050512081137,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.299999999999272,
+      "realTimeRatio": 1.0042756289151835,
+      "renderScale": 0.48808333333333065
+    },
+    {
+      "route": "piscine",
+      "dpr": 1,
+      "fps": 58.88714117184428,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.5,
+      "realTimeRatio": 1.0027526543452614,
+      "renderScale": 0.9489999999999992
+    },
+    {
+      "route": "piscine",
+      "dpr": 2,
+      "fps": 57.120111453876014,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.700000000000728,
+      "realTimeRatio": 0.9951238929246692,
+      "renderScale": 0.42208695652174355
+    },
+    {
+      "route": "encre",
+      "dpr": 1,
+      "fps": 59.858099330468676,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.30000000000109,
+      "realTimeRatio": 0.9993004896572399,
+      "renderScale": 1
+    },
+    {
+      "route": "encre",
+      "dpr": 2,
+      "fps": 59.07880461583983,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.399999999999636,
+      "realTimeRatio": 0.9862905611993293,
+      "renderScale": 0.4611666666666604
+    },
+    {
+      "route": "tour-densite",
+      "dpr": 1,
+      "fps": 59.858099330468676,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.200000000000728,
+      "realTimeRatio": 1.0092934945538126,
+      "renderScale": 1
+    },
+    {
+      "route": "tour-densite",
+      "dpr": 2,
+      "fps": 57.142857142857146,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.699999999999818,
+      "realTimeRatio": 0.9955201592832255,
+      "renderScale": 0.45078260869565256
+    },
+    {
+      "route": "vinaigrette",
+      "dpr": 1,
+      "fps": 56.518314296967304,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 32.5,
+      "realTimeRatio": 0.9944860181173691,
+      "renderScale": 0.8808695652173959
+    },
+    {
+      "route": "vinaigrette",
+      "dpr": 2,
+      "fps": 47.54645069080515,
+      "frameMsP50": 16.700000000000728,
+      "frameMsP95": 34.099999999998545,
+      "realTimeRatio": 0.9528346831824679,
+      "renderScale": 0.4520000000000011
+    },
+    {
+      "route": "miel",
+      "dpr": 1,
+      "fps": 29.41176470588235,
+      "frameMsP50": 33.399999999999636,
+      "frameMsP95": 65.20000000000073,
+      "realTimeRatio": 0.7672634271099744,
+      "renderScale": 0.7933333333333309
+    },
+    {
+      "route": "miel",
+      "dpr": 2,
+      "fps": 27.13946117274168,
+      "frameMsP50": 33.5,
+      "frameMsP95": 51.899999999999636,
+      "realTimeRatio": 0.7527733755942947,
+      "renderScale": 0.4374545454545451
+    },
+    {
+      "route": "ecume-bulles",
+      "dpr": 1,
+      "fps": 59.852118305355724,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.399999999999636,
+      "realTimeRatio": 0.9992006394884093,
+      "renderScale": 1
+    },
+    {
+      "route": "ecume-bulles",
+      "dpr": 2,
+      "fps": 59.40692254289398,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.399999999999636,
+      "realTimeRatio": 1.0016860061489636,
+      "renderScale": 0.49308333333333176
+    },
+    {
+      "route": "doigts-rayleigh",
+      "dpr": 1,
+      "fps": 59.858099330468676,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.30000000000109,
+      "realTimeRatio": 0.9993004896572399,
+      "renderScale": 1
+    },
+    {
+      "route": "doigts-rayleigh",
+      "dpr": 2,
+      "fps": 59.852118305355724,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.200000000000728,
+      "realTimeRatio": 0.9992006394884093,
+      "renderScale": 0.5
+    },
+    {
+      "route": "eureka",
+      "dpr": 1,
+      "fps": 59.846138475372165,
+      "frameMsP50": 16.69999999999891,
+      "frameMsP95": 18.399999999999636,
+      "realTimeRatio": 0.9991008092716555,
+      "renderScale": 1
+    },
+    {
+      "route": "eureka",
+      "dpr": 2,
+      "fps": 59.870064967516235,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.399999999999636,
+      "realTimeRatio": 0.9995002498750624,
+      "renderScale": 0.5
+    },
+    {
+      "route": "seau-newton",
+      "dpr": 1,
+      "fps": 59.858099330468676,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.299999999999272,
+      "realTimeRatio": 0.9993004896572399,
+      "renderScale": 1
+    },
+    {
+      "route": "seau-newton",
+      "dpr": 2,
+      "fps": 58.553274682306935,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.5,
+      "realTimeRatio": 0.9970674486803518,
+      "renderScale": 0.45058333333333206
+    },
+    {
+      "route": "fontaine-colladon",
+      "dpr": 1,
+      "fps": 56.71936758893281,
+      "frameMsP50": 16.700000000000728,
+      "frameMsP95": 31.899999999999636,
+      "realTimeRatio": 0.9881422924901186,
+      "renderScale": 0.7609565217391271
+    },
+    {
+      "route": "fontaine-colladon",
+      "dpr": 2,
+      "fps": 42.0176394807254,
+      "frameMsP50": 17.899999999999636,
+      "frameMsP95": 34.5,
+      "realTimeRatio": 0.9414329600634229,
+      "renderScale": 0.45858823529411746
+    },
+    {
+      "route": "goutte-apesanteur",
+      "dpr": 1,
+      "fps": 23.1047601373295,
+      "frameMsP50": 49.100000000000364,
+      "frameMsP95": 51.39999999999782,
+      "realTimeRatio": 0.7423216108378955,
+      "renderScale": 0.8316000000000002
+    },
+    {
+      "route": "goutte-apesanteur",
+      "dpr": 2,
+      "fps": 22.96624239070282,
+      "frameMsP50": 49.5,
+      "frameMsP95": 51.5,
+      "realTimeRatio": 0.7286478509500092,
+      "renderScale": 0.4136000000000008
+    },
+    {
+      "route": "resonance-bac",
+      "dpr": 1,
+      "fps": 58.92189651780444,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.5,
+      "realTimeRatio": 0.9935077710013772,
+      "renderScale": 0.9524999999999922
+    },
+    {
+      "route": "resonance-bac",
+      "dpr": 2,
+      "fps": 55.84200797742971,
+      "frameMsP50": 16.700000000000728,
+      "frameMsP95": 32.69999999999891,
+      "realTimeRatio": 0.982585854655122,
+      "renderScale": 0.40278260869565596
+    },
+    {
+      "route": "fontaines-croisees",
+      "dpr": 1,
+      "fps": 24.75149105367793,
+      "frameMsP50": 34.899999999999636,
+      "frameMsP95": 50.900000000001455,
+      "realTimeRatio": 0.7654075546719682,
+      "renderScale": 0.7887999999999973
+    },
+    {
+      "route": "fontaines-croisees",
+      "dpr": 2,
+      "fps": 23.521632344606083,
+      "frameMsP50": 48.5,
+      "frameMsP95": 51.399999999999636,
+      "realTimeRatio": 0.7462686567164178,
+      "renderScale": 0.42160000000000014
+    },
+    {
+      "route": "satellite",
+      "dpr": 1,
+      "fps": 24.60960664162878,
+      "frameMsP50": 34.80000000000109,
+      "frameMsP95": 51.5,
+      "realTimeRatio": 0.7709033405811425,
+      "renderScale": 0.8095999999999984
+    },
+    {
+      "route": "satellite",
+      "dpr": 2,
+      "fps": 25.290751338379177,
+      "frameMsP50": 34.599999999999454,
+      "frameMsP95": 51.19999999999982,
+      "realTimeRatio": 0.7661067011260846,
+      "renderScale": 0.4283636363636365
+    },
+    {
+      "route": "vague-solitaire",
+      "dpr": 1,
+      "fps": 33.88294980974814,
+      "frameMsP50": 32.899999999999636,
+      "frameMsP95": 50.100000000000364,
+      "realTimeRatio": 0.8606631636165972,
+      "renderScale": 0.873600000000002
+    },
+    {
+      "route": "vague-solitaire",
+      "dpr": 2,
+      "fps": 36.144578313253014,
+      "frameMsP50": 18.19999999999891,
+      "frameMsP95": 50.5,
+      "realTimeRatio": 0.8515264063773892,
+      "renderScale": 0.4400000000000034
+    },
+    {
+      "route": "rupture-barrage",
+      "dpr": 1,
+      "fps": 59.858099330468676,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.399999999999636,
+      "realTimeRatio": 0.9993004896572399,
+      "renderScale": 0.9969166666666667
+    },
+    {
+      "route": "rupture-barrage",
+      "dpr": 2,
+      "fps": 59.29518907147099,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.30000000000109,
+      "realTimeRatio": 0.9998020194020986,
+      "renderScale": 0.45216666666666633
+    },
+    {
+      "route": "courant-densite",
+      "dpr": 1,
+      "fps": 58.03701191744986,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.400000000001455,
+      "realTimeRatio": 0.9882763298130026,
+      "renderScale": 0.9586666666666572
+    },
+    {
+      "route": "courant-densite",
+      "dpr": 2,
+      "fps": 55.83657587548638,
+      "frameMsP50": 16.700000000000728,
+      "frameMsP95": 33,
+      "realTimeRatio": 0.9824902723735409,
+      "renderScale": 0.40556521739130824
+    },
+    {
+      "route": "feuilles-the",
+      "dpr": 1,
+      "fps": 57.97522260936895,
+      "frameMsP50": 16.699999999999818,
+      "frameMsP95": 18.599999999998545,
+      "realTimeRatio": 0.9872241579558653,
+      "renderScale": 0.8303333333333366
+    },
+    {
+      "route": "feuilles-the",
+      "dpr": 2,
+      "fps": 53.20798604380694,
+      "frameMsP50": 16.700000000000728,
+      "frameMsP95": 33.399999999999636,
+      "realTimeRatio": 0.9691800736576857,
+      "renderScale": 0.40281818181818557
+    },
+    {
+      "route": "marees",
+      "dpr": 1,
+      "fps": 18.046612859345245,
+      "frameMsP50": 50.70000000000073,
+      "frameMsP95": 67.5,
+      "realTimeRatio": 0.5985308787521538,
+      "renderScale": 0.8294999999999993
+    },
+    {
+      "route": "marees",
+      "dpr": 2,
+      "fps": 17.963531323343563,
+      "frameMsP50": 50.79999999999927,
+      "frameMsP95": 67.70000000000073,
+      "realTimeRatio": 0.5957754107239575,
+      "renderScale": 0.4030000000000004
+    },
+    {
+      "route": "plage",
+      "dpr": 1,
+      "fps": 22.24604663629054,
+      "frameMsP50": 49.600000000000364,
+      "frameMsP95": 51.69999999999982,
+      "realTimeRatio": 0.7147324220494953,
+      "renderScale": 0.8135999999999988
+    },
+    {
+      "route": "plage",
+      "dpr": 2,
+      "fps": 20.679468242245196,
+      "frameMsP50": 50,
+      "frameMsP95": 66.79999999999927,
+      "realTimeRatio": 0.6646971935007386,
+      "renderScale": 0.41022222222222254
+    },
+    {
+      "route": "ile",
+      "dpr": 1,
+      "fps": 25.412724911890187,
+      "frameMsP50": 34.20000000000073,
+      "frameMsP95": 64.79999999999927,
+      "realTimeRatio": 0.76052680393248,
+      "renderScale": 0.8032727272727251
+    },
+    {
+      "route": "ile",
+      "dpr": 2,
+      "fps": 25.448128540912048,
+      "frameMsP50": 34.599999999998545,
+      "frameMsP95": 52,
+      "realTimeRatio": 0.7522986904430206,
+      "renderScale": 0.4374545454545451
+    }
+  ],
+  "failures": [],
+  "finishedAt": "2026-11-09T18:05:01.308Z",
+  "note": "9 novembre : vagues DPR 1 (navigateur perdu) et gravite-lunaire DPR 1 (45,2 i/s isolé ; deux remesures 57,4 et 57,0) repris de recheck-1"
+}

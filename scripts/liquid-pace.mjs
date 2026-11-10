@@ -2,7 +2,7 @@
 // Product pace: opens an experience per capacity tier, stirs the water with the mouse, and measures display frames and
 // simulated time against wall time. Uses the shared GPU lock. Usage:
 // --gpu-profile: development solver dispatch timings (?gpuProfile=1), summed by label over the measured seconds.
-// node scripts/liquid-pace.mjs [--base http://127.0.0.1:4186] [--route vagues] [--tiers low,default,high] [--seconds 10] [--out output/liquid-pace.json] [--capture <dir>] [--query splashes=0] [--warm 3] [--still] [--dpr 1]
+// node scripts/liquid-pace.mjs [--base http://127.0.0.1:4186] [--route vagues] [--tiers low,default,high] [--seconds 10] [--out output/liquid-pace.json] [--capture <dir>] [--query splashes=0] [--warm 3] [--still] [--dpr 1] [--gesture tank|screen]
 // Native trace: --metal output/p12/trace --gpu-idle output/p12/gpu.jsonl [--metal-template 'Game Performance'].
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
@@ -15,7 +15,7 @@ import { installLiquidTrace } from './liquid-trace-browser.mjs';
 const args = process.argv.slice(2), option = (name, fallback) => args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
 const base = option('--base', 'http://127.0.0.1:4186'), route = option('--route', 'vagues'), seconds = Number(option('--seconds', '10'));
 const tiers = option('--tiers', 'low,default,high').split(','), out = option('--out', 'output/liquid-pace.json'), captureDir = option('--capture', null);
-const warm = Number(option('--warm', '3')), still = args.includes('--still');
+const warm = Number(option('--warm', '3')), still = args.includes('--still'), gesture = option('--gesture', 'tank');
 // Device pixel ratio of the page: 2 is a Retina display, where the canvas has four times the pixels of DPR 1.
 const dpr = Number(option('--dpr', '1'));
 if (!(dpr >= 1 && dpr <= 3)) throw new Error('--dpr must be between 1 and 3');
@@ -57,12 +57,24 @@ try {
       await page.waitForFunction(() => !!document.querySelector('canvas.liquid-workshop-canvas') && !document.querySelector('.loading-view')
         && !!document.querySelector('.time-bar-clock'), undefined, { timeout: 120_000 });
       const box = await page.locator('canvas.liquid-workshop-canvas').boundingBox();
-      const cx = box.x + box.width / 2, cy = box.y + box.height * 0.55, reach = box.width * 0.18;
+      // A1: the gesture is defined in the tank (a stroke across 36 % of its length at the resting water level, through its
+      // centre), projected to the screen once the view is set, so that a change of camera framing does not change the
+      // water it stirs. `--gesture screen` keeps the O2 stroke (screen centre, 55 % down, ±18 % of the canvas width).
+      const tankStroke = gesture === 'screen' ? null : await page.evaluate(() => {
+        const runtime = globalThis.__water2dDev?.runtime, scene = runtime?.options.scene;
+        if (!scene?.tank) return null;
+        const { min, max } = scene.tank.bounds, level = scene.initialFluidRegions?.[0]?.bounds.max[1] ?? (min[1] + max[1]) / 2;
+        const cx = (min[0] + max[0]) / 2, cz = (min[2] + max[2]) / 2, half = 0.18 * (max[0] - min[0]);
+        const a = runtime.screenPoint([cx - half, level, cz]), b = runtime.screenPoint([cx + half, level, cz]);
+        return a && b ? [a, b] : null;
+      });
+      const [from, to] = tankStroke ? tankStroke.map(([x, y]) => [box.x + x, box.y + y])
+        : [[box.x + box.width * 0.32, box.y + box.height * 0.55], [box.x + box.width * 0.68, box.y + box.height * 0.55]];
       const stir = async duration => {
         const end = Date.now() + duration * 1000;
         while (Date.now() < end) {
-          await page.mouse.move(cx - reach, cy); await page.mouse.down();
-          await page.mouse.move(cx + reach, cy, { steps: 12 }); await page.mouse.move(cx - reach, cy, { steps: 12 }); await page.mouse.up();
+          await page.mouse.move(from[0], from[1]); await page.mouse.down();
+          await page.mouse.move(to[0], to[1], { steps: 12 }); await page.mouse.move(from[0], from[1], { steps: 12 }); await page.mouse.up();
         }
       };
       if (still) await page.waitForTimeout(warm * 1000); else await stir(warm);
