@@ -140,6 +140,8 @@ export const liquidWorkshopCopy = {
   jetHint: { fr: 'Lancez le jet : la lumière suit sa courbe.', en: 'Start the jet: the light follows its curve.' },
   summaryJet: { fr: 'Buse', en: 'Nozzle' },
   pourEmpty: { fr: 'réserve vide', en: 'reservoir empty' },
+  reserveEmpty: { fr: 'Réservoir vide', en: 'Reservoir empty' }, // B6 : la réserve des buses et du robinet est épuisée
+  reserveEmptyHint: { fr: 'L’eau versée ne retourne pas dans le réservoir.', en: 'Poured water does not flow back into the reservoir.' },
   overflowed: { fr: 'Débordé', en: 'Overflowed' }, // volume sorti du bac, en mL
   soundOn: { fr: 'Son', en: 'Sound' },
   soundOff: { fr: 'Muet', en: 'Muted' },

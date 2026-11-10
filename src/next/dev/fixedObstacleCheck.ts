@@ -172,10 +172,24 @@ export async function fixedObstacleCheck(device: GPUDevice, tier: ApicTier) {
   }
 }
 
+/** Where the P18 campaign kept its reference: `node scripts/reference-source.mjs 367012d output/p18`. */
+export const P18_REFERENCE_MODULE = '/output/p18/reference-source/src/next/liquid/apic/ApicSim3d.ts';
+/**
+ * The solver of an archived revision, served by Vite next to this one: `?referenceModule=` names it, P18's copy by
+ * default. `output/` is not kept, so a missing archive is said plainly, with the command that recreates it.
+ */
+export async function referenceSolver(url = new URLSearchParams(location.search).get('referenceModule') ?? P18_REFERENCE_MODULE) {
+  if (!url.startsWith('/output/') || !url.endsWith('/src/next/liquid/apic/ApicSim3d.ts')) throw new Error(`referenceModule must be /output/<dir>/reference-source/src/next/liquid/apic/ApicSim3d.ts, not ${url}`);
+  try { return (await import(/* @vite-ignore */ url)) as { ApicSim3d: typeof ApicSim3d }; }
+  catch (cause) {
+    const dir = url.slice(1, url.indexOf('/reference-source/'));
+    throw new Error(`Reference solver missing at ${url}: run node scripts/reference-source.mjs <revision> ${dir}`, { cause });
+  }
+}
+
 /** Paired old/new kernels on the same device. Reference source is a git archive, never the other worktree. */
 export async function fixedObstacleEquivalence(device: GPUDevice, tier: ApicTier) {
-  const path = '/output/p18/reference-source/src/next/liquid/apic/ApicSim3d.ts';
-  const previous = (await import(/* @vite-ignore */ path)) as { ApicSim3d: typeof ApicSim3d };
+  const previous = await referenceSolver();
   const scene = productBaseScene(),
     old = take(await previous.ApicSim3d.create(device, scene, tier)),
     current = take(await ApicSim3d.create(device, scene, tier));
@@ -198,8 +212,7 @@ export async function fixedObstacleEquivalence(device: GPUDevice, tier: ApicTier
 }
 
 export async function fixedObstacleCost(device: GPUDevice, tier: ApicTier) {
-  const path = '/output/p18/reference-source/src/next/liquid/apic/ApicSim3d.ts';
-  const previous = (await import(/* @vite-ignore */ path)) as { ApicSim3d: typeof ApicSim3d };
+  const previous = await referenceSolver();
   const scene = productBaseScene(),
     sims = [
       take(await previous.ApicSim3d.create(device, scene, tier)),
