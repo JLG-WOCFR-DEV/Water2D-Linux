@@ -1,7 +1,7 @@
 # Water2D — feuille de route
 
 **Suite au 1er novembre 2026** : roadmap O1–O6 du [bilan du 31 octobre](docs/refonte-2026-10/bilan-2026-10-31.md#7-roadmap-proposée),
-O1 (faire juger et ranger) en cours. Ce fichier garde l'historique des phases jusqu'à R5.
+O1 (faire juger et ranger) attend le verdict ; [O2](docs/refonte-2026-10/journal/O2.md) (budget de cadence) clos le 10 novembre. Ce fichier garde l'historique des phases jusqu'à R5.
 
 18 octobre 2026. Le détail, les mesures et les décisions demandées sont dans le
 [bilan du 18 octobre](docs/refonte-2026-10/bilan-2026-10-18.md) ; les phases 0 à 4 viennent du

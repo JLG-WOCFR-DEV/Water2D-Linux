@@ -11,8 +11,9 @@
   défis, moteur APIC complet ; l'image (R1–R5, M1–M5) attend le verdict de l'utilisateur ; ni mise en ligne, ni Safari,
   ni téléphone réel. Historique des phases : [feuille de route](ROADMAP.md).
 - **File de travail** : [roadmap O1–O6](docs/refonte-2026-10/bilan-2026-10-31.md#7-roadmap-proposée). O1 (faire juger et
-  ranger) lancée le 1er novembre sur décision de l'utilisateur ; O2 à O6 attendent sa validation. Aucune nouvelle couche
-  visuelle avant le verdict d'O1.
+  ranger) attend le verdict de l'utilisateur ; [O2](docs/refonte-2026-10/journal/O2.md) (budget de cadence) clos le
+  10 novembre, dix scènes lentes en exceptions décidées, garde `node scripts/pace-table.mjs --compare` ; O3 à O6
+  attendent sa validation. Aucune nouvelle couche visuelle avant le verdict d'O1.
 - **Règles** : [cadre des agents v4](docs/refonte-2026-10/agents/CADRE.md), une page. Aucun déploiement sans changement
   explicite de consigne (O3 le demandera). Une session qui écrit du code travaille dans son propre worktree : deux
   sessions dans le même dossier ont déjà mélangé un commit. Les mesures de cadence ne valent que GPU libre
