@@ -34,6 +34,8 @@ import { decodeShare, SHARE_PARAM, sharedBodyRequests, type SharedSettings } fro
 import type { Vec2, Vec3 } from '../contracts/common';
 import { notify, say, ui } from './state';
 import { applyView, EXPERIENCE_VIEWS } from '../play/views';
+import { freeArea } from '../render/core/scene/framing';
+import { openingFor } from '../play/openings';
 import { MoonHandle } from './MoonHandle';
 import { RegionMark } from './RegionMark';
 import { tidesOf } from './tides';
@@ -45,6 +47,9 @@ export const GRAVITY_PRESETS = [
   { id: 'weightless', gravity: [0, 0, 0] as const, copy: 'weightless' },
   { id: 'inverted', gravity: [0, 9.81, 0] as const, copy: 'inverted' },
 ] as const;
+/** A1: panels that may run across the canvas; the free area between them is where the tank is framed. */
+const FRAMING_OVERLAYS = '.play-experience-banner, .liquid-challenge, .liquid-workshop-dock';
+
 /**
  * P17 Courant de densité: the floor tilted towards the far end, as Codex's measured course does it (gₓ = 3 then
  * 6 m/s², gᵧ unchanged); offered only where the experience was measured with them.
@@ -242,6 +247,8 @@ export interface LiquidWorkshopProps {
   readonly preset?: WorkshopPreset | null;
   /** P15: the free workshop opened as the home page shows the first-launch tour (once per browser). */
   readonly tour?: boolean;
+  /** A1: which opening plays (`openings.ts`): the experience's id, or `atelier` for the free workshop. */
+  readonly openingKey?: string;
 }
 
 const text = (copy: I18n) => say(copy.fr, copy.en);
@@ -254,7 +261,7 @@ const sharedOnPage = (): SharedSettings | null => {
 };
 const focusInField = (target: EventTarget | null) => target instanceof Element && !!target.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"])');
 
-export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = null, tour = false }: LiquidWorkshopProps) {
+export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = null, tour = false, openingKey }: LiquidWorkshopProps) {
   // P6 layers: the authored order is "heavy on top" when the scene stacks two liquids that way; the toggle restarts.
   const authoredHeavyOnTop = useMemo(() => layeredScene(authoredScene, true) === authoredScene || JSON.stringify(layeredScene(authoredScene, true).initialFluidRegions) === JSON.stringify(authoredScene.initialFluidRegions), [authoredScene]);
   const [heavyOnTop, setHeavyOnTop] = useState(authoredHeavyOnTop);
@@ -335,6 +342,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     // A readable share link lists every object of the tank: the experience then starts without its own (B1).
     const instance = new LiquidRuntime({ canvas: element, scene: sharedOnPage() ? { ...scene, bodies: [] } : scene, minimumTier: minimumTierFor(authoredScene.id) });
     applyView(instance.camera, EXPERIENCE_VIEWS[authoredScene.id]);
+    instance.setOpening(openingFor(openingKey ?? authoredScene.id, { shared: sharedOnPage() !== null,
+      disabled: new URLSearchParams(location.search).get('opening') === '0', reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches }));
     runtimeRef.current = instance;
     setRuntime(instance); setStatus(instance.status());
     setGravity(presetFor(scene.gravityMPerSecond2)); setShake(shakePresetOf(scene.tankMotion?.shake)); setSpin(spinPresetOf(scene.tankMotion?.rotationRadiansPerSecond)); setSun({ ...DEFAULT_LIGHT.sun }); setUnderwater(false);
@@ -352,6 +361,30 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
       if (runtimeRef.current === instance) runtimeRef.current = null;
     };
   }, [scene, retry]);
+
+  // A1: the panels that run across the canvas (banner, challenge card, dock) leave a free area; the first view frames
+  // the tank in it, and follows it when the screen changes or a panel opens or closes, until the user turns or zooms.
+  useEffect(() => {
+    const element = canvas.current;
+    if (!runtime || !element) return;
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const box = element.getBoundingClientRect();
+        const overlays = [...document.querySelectorAll<HTMLElement>(FRAMING_OVERLAYS)].map(o => o.getBoundingClientRect())
+          .filter(r => r.width > 0 && r.height > 0)
+          .map(r => ({ left: r.left - box.left, top: r.top - box.top, right: r.right - box.left, bottom: r.bottom - box.top }));
+        runtime.setFreeArea(freeArea(box.width, box.height, overlays));
+      });
+    };
+    // Only the canvas is watched: a panel whose text grows by a line (the challenge's best value) must not move the
+    // view; opening or closing a panel re-measures through the dependencies below.
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    measure();
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+  }, [runtime, ready, challengeOpen, tourActive, mobile]);
 
   useEffect(() => {
     const query = matchMedia('(max-width: 760px)');

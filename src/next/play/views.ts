@@ -3,6 +3,8 @@ import type { OrbitCamera, V3 } from '../render/core/math';
 /**
  * P17: the first view of an experience whose phenomenon reads from one side only (the runtime frames every other tank on
  * its bounds). Presentation choices, checked on the captures of 2026-10-23; the orbit stays free afterwards.
+ * A1: the runtime then fits the distance and centres the target to the screen (`framing.ts`); the authored distance
+ * only stays in force with `?frame=0`.
  */
 export interface ExperienceView { readonly yaw: number; readonly pitch: number; readonly distance: number; readonly target?: V3 }
 export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
@@ -18,6 +20,8 @@ export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
   'plage': { yaw: 0.06, pitch: 0.14, distance: 1.35, target: [0.8, 0.1, 0] },
   // Three-quarter view from above, like the diorama it comes from: the island and the waves wrapping round it.
   'ile': { yaw: 0.785, pitch: 0.62, distance: 0.56, target: [0, 0.035, 0] },
+  // A1 Low and from the side (O1 review): 6 cm of clear water over a white floor cannot be seen from above.
+  'ondes-faraday': { yaw: 0.3, pitch: 0.18, distance: 0.75, target: [0, 0.05, 0] },
   // R3 From above at three quarters, as in WebGL Water: the tiles, the ball and the light on the bottom.
   'piscine': { yaw: 0.6, pitch: 0.75, distance: 0.95, target: [0, 0.08, 0] },
 };

@@ -46,7 +46,8 @@ async function shoot(browser, shot) {
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.bringToFront();
-  await page.goto(`${base}/#/play/${shot.route}`, { waitUntil: 'domcontentloaded', timeout: 180_000 });
+  // A1: no opening and the authored distance, so that the frozen frames stay those of the 1 November review.
+  await page.goto(`${base}/?opening=0&frame=0#/play/${shot.route}`, { waitUntil: 'domcontentloaded', timeout: 180_000 });
   await page.waitForFunction(ready, undefined, { timeout: 180_000 });
   const simSeconds = () => page.evaluate(() => globalThis.__water2dDev.runtime.status().simSeconds);
   const until = async seconds => { while (await simSeconds() < seconds) await page.waitForTimeout(50); };

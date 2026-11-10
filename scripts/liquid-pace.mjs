@@ -52,7 +52,8 @@ try {
     let metal = null;
     try {
       await page.bringToFront();
-      await page.goto(`${base}/?tier=${tier}${extra}#/play/${route}`, { waitUntil: 'domcontentloaded', timeout: 90_000 });
+      // A1: the opening is left out, so that the table stays comparable with the O2 reference (the stir is the load).
+      await page.goto(`${base}/?tier=${tier}&opening=0${extra}#/play/${route}`, { waitUntil: 'domcontentloaded', timeout: 90_000 });
       await page.waitForFunction(() => !!document.querySelector('canvas.liquid-workshop-canvas') && !document.querySelector('.loading-view')
         && !!document.querySelector('.time-bar-clock'), undefined, { timeout: 120_000 });
       const box = await page.locator('canvas.liquid-workshop-canvas').boundingBox();

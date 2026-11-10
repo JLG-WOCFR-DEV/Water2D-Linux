@@ -9,6 +9,7 @@ import { balancedMoonGravity } from '../content/scenes/flowScenes';
 import { PLAGE_PULSES } from '../content/scenes/plageScene';
 import type { SceneDoc4 } from '../scene-v2/types';
 import { advance, take } from './timeCheck';
+import { OPENINGS } from '../play/openings';
 
 /** Authored gestures for reproducible attainability, not an automated player or a runtime requirement.
  * All durations are simulation ticks. Observe at 20 Hz; no wall-clock input to the physics.
@@ -55,7 +56,7 @@ export const MINIMAL_ACTIONS: Readonly<Record<string, string>> = {
 };
 export async function challengesCheck(device: GPUDevice, tier: ApicTier) {
   const params = new URLSearchParams(location.search), mode = params.get('challengeMode') ?? 'full';
-  if (!['rest', 'natural', 'minimal', 'full'].includes(mode)) throw new Error('Unknown challenge mode');
+  if (!['rest', 'natural', 'minimal', 'full', 'opening'].includes(mode)) throw new Error('Unknown challenge mode');
   const challenges = take(validateChallenges(catalog)), selected = params.get('scene');
   const scenes = [...new Set(challenges.map(c => c.scene))].filter(id => (!selected || selected === id)
     && (!params.has('lightEligible') || !FULL_QUALITY_EXPERIENCES.has(id))), results = [];
@@ -63,7 +64,10 @@ export async function challengesCheck(device: GPUDevice, tier: ApicTier) {
   for (const id of scenes) {
     const scene = sceneById(id); if (!scene) throw new Error(`Missing scene ${id}`);
     const sim = take(await ApicSim3d.create(device, mode === 'rest' ? restingScene(scene) : scene, tier));
-    const protocol = mode === 'full' ? CHALLENGE_PROTOCOLS[id] : { ticks: 2400, action: mode === 'minimal' ? MINIMAL_ACTIONS[id] : 'no command' };
+    // A1 `opening`: the unmodified scene and the experience's opening alone (the free workshop shows the challenges of
+    // « Le bac au repos », so its opening is checked on them); it must give no star.
+    const opening = mode === 'opening' ? OPENINGS[id === 'calme' ? 'atelier' : id] ?? [] : [];
+    const protocol = mode === 'full' ? CHALLENGE_PROTOCOLS[id] : { ticks: 2400, action: mode === 'minimal' ? MINIMAL_ACTIONS[id] : mode === 'opening' ? `A1 opening: ${opening.length} impulse(s) up to tick ${Math.max(0, ...opening.map(a => a.tick))}` : 'no command' };
     const goals = challenges.filter(c => c.scene === id), samples = new Map(goals.map(c => [c.id, [] as { tick: number; value: number | null }[]]));
     let emitter: string | null = null, slot = -1;
     try {
@@ -101,6 +105,7 @@ export async function challengesCheck(device: GPUDevice, tier: ApicTier) {
       if (id === 'tour-densite') emitter = take(sim.pour({ materialId: 'huile-tournesol', positionMetres: [0, 0.3, 0], rateLitresPerSecond: 0.2 }));
       }
       for (let tick = 1; tick <= protocol.ticks; tick++) {
+        for (const action of opening) if (action.tick === sim.completedTicks) take(sim.impulse(action.centerMetres, action.radiusMetres, action.deltaVelocityMPerSecond));
         if (id === 'plage' && mode === 'minimal' && tick === 241) take(sim.pulseWaveMaker(PLAGE_PULSES.minimal));
         if (id === 'plage' && mode === 'full') {
           if (tick === 241) take(sim.pulseWaveMaker(PLAGE_PULSES.reference));
@@ -160,7 +165,8 @@ export async function challengesCheck(device: GPUDevice, tier: ApicTier) {
         // Batch 6 ticks except during the prescribed one-tick Eurêka grab path.
         const movingGrab = mode === 'full' && (id === 'eureka' && tick > 600 && tick <= 1800
           || ['lacher-balle', 'bois-pierre', 'grand-splash'].includes(id) && tick >= 241 && tick <= 720);
-        const step = movingGrab ? 1 : Math.min(6, protocol.ticks - tick + 1);
+        const nextOpening = opening.map(a => a.tick).filter(t => t > sim.completedTicks).reduce((a, b) => Math.min(a, b), Infinity);
+        const step = movingGrab ? 1 : Math.min(6, protocol.ticks - tick + 1, nextOpening - sim.completedTicks);
         await advance(device, sim, step); tick += step - 1;
         if (tick % 6 === 0) await observe();
       }

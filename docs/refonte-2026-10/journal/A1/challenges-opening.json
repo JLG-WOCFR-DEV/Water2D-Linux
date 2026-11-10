@@ -1,0 +1,104 @@
+{
+  "counts": 65536,
+  "base": "http://127.0.0.1:4290",
+  "runs": [
+    {
+      "scene": "calme",
+      "mode": "opening",
+      "query": "scenario=challenges&counts=65536&scene=calme&challengeMode=opening",
+      "output": "output/a1-challenges-3/calme-opening.json",
+      "exitCode": 0,
+      "status": "done",
+      "results": [
+        {
+          "id": "calme-crete",
+          "best": {
+            "tick": 78,
+            "value": 0.20074237166594955
+          },
+          "stars": 0,
+          "passed": true
+        },
+        {
+          "id": "calme-eau-en-air",
+          "best": {
+            "tick": 0,
+            "value": 0
+          },
+          "stars": 0,
+          "passed": true
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "scene": "vagues",
+      "mode": "opening",
+      "query": "scenario=challenges&counts=65536&scene=vagues&challengeMode=opening",
+      "output": "output/a1-challenges-3/vagues-opening.json",
+      "exitCode": 0,
+      "status": "done",
+      "results": [
+        {
+          "id": "vagues-crete",
+          "best": {
+            "tick": 186,
+            "value": 0.19543493567656967
+          },
+          "stars": 0,
+          "passed": true
+        },
+        {
+          "id": "vagues-centre",
+          "best": {
+            "tick": 138,
+            "value": 0.19345403491210433
+          },
+          "stars": 0,
+          "passed": true
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "scene": "vague-solitaire",
+      "mode": "opening",
+      "query": "scenario=challenges&counts=65536&scene=vague-solitaire&challengeMode=opening",
+      "output": "output/a1-challenges-3/vague-solitaire-opening.json",
+      "exitCode": 0,
+      "status": "done",
+      "results": [
+        {
+          "id": "vague-solitaire-crete",
+          "best": {
+            "tick": 264,
+            "value": 0.06773163205825906
+          },
+          "stars": 0,
+          "passed": true
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "scene": "plage",
+      "mode": "opening",
+      "query": "scenario=challenges&counts=65536&scene=plage&challengeMode=opening",
+      "output": "output/a1-challenges-3/plage-opening.json",
+      "exitCode": 0,
+      "status": "done",
+      "results": [
+        {
+          "id": "plage-ligne",
+          "best": {
+            "tick": 0,
+            "value": 0
+          },
+          "stars": 0,
+          "passed": true
+        }
+      ],
+      "stderr": ""
+    }
+  ]
+}

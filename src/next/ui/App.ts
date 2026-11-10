@@ -31,7 +31,7 @@ function PlayExperienceRoute({ id }: { readonly id: string }) {
     return h(PlayHome, { focusId: id });
   }
   return h('div', null, h(WorkshopBanner, { title: definition.title, currentId: definition.id }), runtime === 'apic' && scene && LiquidWorkshop
-      ? h(LiquidWorkshop, { scene, title: definition.title, tools: definition.tools })
+      ? h(LiquidWorkshop, { scene, title: definition.title, tools: definition.tools, openingKey: definition.id })
       : h('main', { id: 'main', tabIndex: -1, class: 'ui-workshop' }, h('div', { class: 'ui-water-state', role: 'status' },
         h('h1', null, say('Préparation du bassin', 'Preparing the tank')))));
 }
@@ -50,7 +50,7 @@ function FreeWorkshopRoute({ preset }: { readonly preset: WorkshopPreset | null 
     return () => { mounted = false; };
   }, []);
   return h('div', null, h(WorkshopBanner, { title, currentId: preset ? `atelier-${preset}` : null }), LiquidWorkshop
-    ? h(LiquidWorkshop, { key: preset ?? 'free', scene, title, tools: FREE_TOOLS, preset, tour: preset === null })
+    ? h(LiquidWorkshop, { key: preset ?? 'free', scene, title, tools: FREE_TOOLS, preset, tour: preset === null, openingKey: preset ? `atelier-${preset}` : 'atelier' })
     : h('main', { id: 'main', tabIndex: -1, class: 'ui-workshop' }, h('div', { class: 'ui-water-state', role: 'status' },
       h('h1', null, say('Préparation du bassin', 'Preparing the tank')))));
 }

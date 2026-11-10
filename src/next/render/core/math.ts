@@ -92,8 +92,10 @@ export class OrbitCamera {
     this.yaw += deltaYaw;
     this.pitch = Math.min(this.diving ? 0.6 : 1.45, Math.max(this.diving ? Math.max(-1.3, this.minPitch(this.diving.floorY)) : this.minPitch(), this.pitch + deltaPitch));
   }
+  /** Closest orbit distance (metres); A1 brings it in for a small tank framed closer than 35 cm. */
+  nearest = 0.35;
   zoom(factor: number): void {
-    this.distance = this.diving ? Math.min(0.25, Math.max(0.04, this.distance * factor)) : Math.min(3, Math.max(0.35, this.distance * factor));
+    this.distance = this.diving ? Math.min(0.25, Math.max(0.04, this.distance * factor)) : Math.min(3, Math.max(this.nearest, this.distance * factor));
     this.pitch = Math.max(this.minPitch(this.diving ? this.diving.floorY : this.floorY), this.pitch);
   }
   private minPitch(floorY = this.floorY): number {

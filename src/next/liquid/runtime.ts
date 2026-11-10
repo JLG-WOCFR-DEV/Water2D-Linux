@@ -6,6 +6,9 @@ import { OrbitCamera, invert, multiply, projectToCss, transformPoint, type Mat4,
 import { apparentCss } from './apparentPosition';
 import { MAX_JETS, WaterRenderer, tankToRoom, type WaterLook } from '../render/core/WaterRenderer';
 import { tapPlacement } from '../render/core/tap/Tap';
+import { frameBounds } from '../render/core/scene/geometry';
+import { fitOrbit, type CssRect } from '../render/core/scene/framing';
+import { planBatch, type OpeningAction } from '../play/openings';
 import { pointerDrops } from '../render/core/ripples';
 import { POOL_FLOOR_SCENES } from '../render/core/scene/environment';
 import {
@@ -91,6 +94,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private polling = false;
   private lastPoll = 0;
   private size = { width: 1, height: 1 };
+  /** A1: canvas size in CSS pixels and the part of it no panel covers; the view is fitted to it until the user moves it. */
+  private cssSize = { width: 1, height: 1 };
+  private freeCss: CssRect | null = null;
+  private cameraMoved = false;
   private renderScale = 1;
   /** F1b: null when `?renderScale=` or `?dynamicScale=0` fixes the scale. */
   private dynamicScale: DynamicRenderScale | null = null;
@@ -261,13 +268,60 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.options.canvas.width = this.size.width;
     this.options.canvas.height = this.size.height;
     this.options.canvas.dataset.renderScale = String(this.renderScale);
+    this.cssSize = { width: Math.max(1, cssWidth), height: Math.max(1, cssHeight) };
+    this.fitView();
+  }
+  /** A1: the part of the canvas (CSS pixels) that no panel covers; the first view frames the tank in it. */
+  setFreeArea(free: CssRect | null): void {
+    this.freeCss = free;
+    this.fitView();
+  }
+  /** A1: frames the tank (and the tap above its rim) in the free area, at the experience's angle, until the user turns,
+   * zooms or dives. Presentation only. `?frame=0` keeps the authored distance (comparison with earlier captures). */
+  private fitView(): void {
+    if (this.cameraMoved || this.camera.underwater || new URLSearchParams(globalThis.location?.search ?? '').get('frame') === '0') return;
+    const tank = this.options.scene.tank;
+    if (!tank) return;
+    const glass = frameBounds(tank.bounds, tank.wallThicknessMetres);
+    const tapTop = this.tapFraction === null ? -Infinity : tapPlacement(tank.bounds, tank.wallThicknessMetres, this.tapFraction).outletMetres[1] + 0.04;
+    const box = { min: glass.min, max: [glass.max[0], Math.max(glass.max[1], tapTop), glass.max[2]] as Vec3 };
+    const { width, height } = this.cssSize;
+    const fit = fitOrbit(this.camera, box, width, height, this.freeCss ?? { left: 0, top: 0, right: width, bottom: height });
+    this.camera.distance = fit.distance; this.camera.target = fit.target;
+    this.camera.nearest = Math.min(0.35, fit.distance);
+  }
+  /** A1: whether the first view still follows the screen (false once the user turned, zoomed or dived). */
+  get viewFitted(): boolean { return !this.cameraMoved; }
+
+  /** A1: the experience's first seconds, as solver commands at fixed ticks; dropped at the visitor's first action. */
+  private opening: OpeningAction[] = [];
+  setOpening(actions: readonly OpeningAction[]): void { this.opening = [...actions].sort((a, b) => a.tick - b.tick); }
+  /** Whether the opening still has actions to play. */
+  get openingPending(): boolean { return this.opening.length > 0; }
+  /** The visitor acts: what remains of the opening is dropped (it never competes with a gesture or a rewind). */
+  private takeOver(): void { this.opening = []; }
+  /**
+   * Encodes `quanta` quanta, cutting the batch at each opening action so that it reaches the solver at its exact tick,
+   * whatever the frame rate (a command applies at the start of the next encoded quantum; the queued uploads of one
+   * part are submitted before the next part is encoded).
+   */
+  private encodeWithOpening(encoder: GPUCommandEncoder, quanta: number): void {
+    const sim = this.sim!, device = this.device!;
+    if (!this.opening.length) { sim.encodeQuanta(encoder, quanta); return; }
+    const { parts, rest } = planBatch(sim.completedTicks, quanta, this.opening);
+    this.opening = [...rest];
+    for (const [index, part] of parts.entries()) {
+      if (index === parts.length - 1) { sim.encodeQuanta(encoder, part.quanta); break; } // the last part has no action after it
+      if (part.quanta > 0) { const head = device.createCommandEncoder({ label: 'liquid opening part' }); sim.encodeQuanta(head, part.quanta); device.queue.submit([head.finish()]); }
+      for (const action of part.actions) sim.impulse(action.centerMetres, action.radiusMetres, action.deltaVelocityMPerSecond);
+    }
   }
 
   private renderFrame(quanta: number): void {
     const { device, context, sim, renderer } = this;
     if (!device || !context || !sim || !renderer) return;
     const encoder = device.createCommandEncoder({ label: 'liquid frame' });
-    if (quanta) sim.encodeQuanta(encoder, quanta);
+    if (quanta) this.encodeWithOpening(encoder, quanta);
     this.renderGravity = sim.gravity(); this.fields = sim.gravityFields();
     const { width, height } = this.size;
     const m = this.camera.matrices(width / height, 0.01, 20);
@@ -449,6 +503,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!this.ready().ok || !this.sim) return;
     const css = event.canvasCssPixels;
     if (event.phase === 'start') {
+      this.takeOver();
       this.drag = { tool, x: css[0], y: css[1], point: this.surfacePoint(css) };
       if (tool === 'stir' && this.drag.point) this.renderer?.addRippleDrops(pointerDrops(null, [this.drag.point[0], this.drag.point[2]], 0)); // R1: the finger dips in
       if (tool === 'grab') {
@@ -473,7 +528,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     if (!drag) return;
     const dx = css[0] - drag.x, dy = css[1] - drag.y;
     drag.x = css[0]; drag.y = css[1];
-    if (drag.tool === 'orbit') { this.camera.orbit(-dx * 0.006, dy * 0.006); return; }
+    if (drag.tool === 'orbit') { this.cameraMoved = true; this.camera.orbit(-dx * 0.006, dy * 0.006); return; }
     if (drag.grabbed) {
       const { origin, direction } = this.ray(css), tank = this.options.scene.tank.bounds;
       const target = origin.map((o, i) => o + direction[i] * drag.grabbed!.depth).map((v, i) => Math.min(tank.max[i] - 0.03, Math.max(tank.min[i] + 0.03, v))) as unknown as Vec3;
@@ -491,7 +546,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     drag.point = point;
   }
 
-  zoom(factor: number): void { this.camera.zoom(factor); }
+  zoom(factor: number): void { this.cameraMoved = true; this.camera.zoom(factor); }
   /** P10: the camera ray under a canvas CSS pixel, in the tank's frame (presentation: nozzle placement and aiming). */
   rayAt(css: Vec2): { origin: Vec3; direction: Vec3 } { const ray = this.ray(css); return { origin: [...ray.origin] as unknown as Vec3, direction: [...ray.direction] as unknown as Vec3 }; }
   /** P10: canvas CSS pixel of a tank-frame point, or null behind the camera. */
@@ -539,6 +594,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     return success(undefined);
   }
   setFields(fields: readonly FieldSpec[]): Result<void> {
+    this.takeOver();
     const ready = this.ready();
     if (!ready.ok) return ready;
     if (!this.sim) return refusal('unsupported', 'Fields require a running APIC solver');
@@ -554,11 +610,13 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     return result;
   }
   setShake(shake: ShakeSpec | null): Result<void> {
+    this.takeOver();
     const state = this.ready();
     if (!state.ok) return state;
     return this.sim ? this.sim.setShake(shake) : refusal('busy', 'Simulation not ready');
   }
   moveField(id: string, centerMetres: Vec3): Result<void> {
+    this.takeOver();
     const state = this.ready(); if (!state.ok) return state;
     if (!this.sim) return refusal('busy', 'Simulation not ready');
     const result = this.sim.moveField(id, centerMetres);
@@ -566,16 +624,19 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     return result;
   }
   setWaveMaker(spec: WaveMakerSpec | null): Result<void> {
+    this.takeOver();
     const state = this.ready(); if (!state.ok) return state;
     if (!this.sim) return refusal('busy', 'Simulation not ready');
     const result = this.sim.setWaveMaker(spec); if (result.ok) this.publish({}); return result;
   }
   pulseWaveMaker(spec: WaveMakerPulseSpec): Result<void> {
+    this.takeOver();
     const state = this.ready(); if (!state.ok) return state;
     if (!this.sim) return refusal('busy', 'Simulation not ready');
     const result = this.sim.pulseWaveMaker(spec); if (result.ok) this.publish({}); return result;
   }
   setOverflow(open: boolean): Result<void> {
+    this.takeOver();
     const state = this.ready(); if (!state.ok) return state;
     if (!this.sim) return refusal('busy', 'Simulation not ready');
     const result = this.sim.setOverflow(open); if (result.ok) this.publish({}); return result;
@@ -594,6 +655,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   light(): LightSpec { return this.lightSpec; }
   /** P6 underwater: the camera dives into the water (a point below the resting level, in the tank's frame) or surfaces. */
   setUnderwater(on: boolean): void {
+    if (on) this.cameraMoved = true;
     const tank = this.options.scene.tank.bounds, level = this.options.scene.initialFluidRegions?.[0]?.bounds.max[1] ?? tank.min[1] + 0.15;
     this.camera.dive(on ? [(tank.min[0] + tank.max[0]) / 2, tank.min[1] + 0.45 * (level - tank.min[1]), (tank.min[2] + tank.max[2]) / 2] : null, tank.min[1] + 0.012);
   }
@@ -612,6 +674,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     // The spout stands above the rim: the default framing looks a little higher so the tap is in view.
     const tank = this.options.scene.tank.bounds, raised = (tank.min[1] + tank.max[1]) / 2 + 0.02;
     if (fraction !== null && this.camera.target[1] < raised) this.camera.target = [this.camera.target[0], raised, this.camera.target[2]];
+    this.fitView(); // A1: the fitted view takes the tap in
   }
   private tapFraction: number | null = null;
   /** Where the tap pours, in metres (tank frame), or null without a tap. */
@@ -655,14 +718,17 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     }
   }
   pour(request: PourRequest): Result<string> {
+    this.takeOver();
     const ready = this.ready(); if (!ready.ok) return ready;
     const result = this.sim!.pour(request); if (result.ok) this.publish({ pour: this.sim!.pourState() }); return result;
   }
   stopPour(id: string): Result<void> {
+    this.takeOver();
     const ready = this.ready(); if (!ready.ok) return ready;
     const result = this.sim!.stopPour(id); if (result.ok) this.publish({ pour: this.sim!.pourState() }); return result;
   }
   paintDye(request: DyeRequest): Result<void> {
+    this.takeOver();
     const state = this.ready();
     if (!state.ok) return state;
     return this.sim ? this.sim.paintDye(request) : refusal('busy', 'Simulation not ready');
@@ -746,6 +812,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     }).finally(() => { profile.reading = false; });
   }
   setRotation(radiansPerSecond: number): Result<void> {
+    this.takeOver();
     const state = this.ready();
     if (!state.ok) return state;
     return this.sim ? this.sim.setRotation(radiansPerSecond) : refusal('busy', 'Simulation not ready');
@@ -800,6 +867,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
 
   command(command: SimCommand): Result<void> {
+    this.takeOver();
     const state = this.ready();
     if (!state.ok || !this.sim) return state;
     if (command.kind === 'impulse') return this.sim.impulse(command.centerMetres, command.radiusMetres, command.deltaVelocityMPerSecond);
@@ -812,6 +880,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     return refusal('unsupported', `${command.kind} is not supported by the APIC runtime yet`);
   }
   addBody(request: AddBodyRequest): Result<string> {
+    this.takeOver();
     const state = this.ready();
     if (!state.ok) return state;
     if (!this.sim) return refusal('busy', 'Simulation not ready');
@@ -837,6 +906,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     return this.bodyStates.some(body => body.slot === slot) ? success(slot) : refusal('invalid-input', 'Unknown body');
   }
   setBody(id: string, patch: BodyPatch): Result<void> {
+    this.takeOver();
     const slot = this.known(id);
     if (!slot.ok) return slot;
     // A catalogue material brings its density, colour and look; an explicit density wins over the material's.
@@ -851,12 +921,14 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     return success(undefined);
   }
   removeBody(id: string): Result<void> {
+    this.takeOver();
     const slot = this.known(id);
     if (!slot.ok) return slot;
     void this.sim!.updateBody(slot.value, { remove: true }).then(() => this.pollBodies(performance.now()));
     return success(undefined);
   }
   liftBody(id: string): Result<void> {
+    this.takeOver();
     const slot = this.known(id);
     if (!slot.ok) return slot;
     void this.sim!.updateBody(slot.value, { lift: true });
@@ -864,6 +936,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   }
 
   makeWave(strength: number): Result<void> {
+    this.takeOver();
     const state = this.ready();
     if (!state.ok || !this.sim) return state;
     if (!Number.isFinite(strength) || strength < 0 || strength > 1) return refusal('invalid-input', 'Wave strength must be within 0–1');
@@ -876,6 +949,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     return success(undefined);
   }
   setGravity(gravity: Vec3): Result<void> {
+    this.takeOver();
     const state = this.ready();
     if (!state.ok || !this.sim) return state;
     const result = this.sim.setGravity(gravity);
@@ -894,6 +968,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     return success(undefined);
   }
   step(): Result<void> {
+    this.takeOver();
     const state = this.ready();
     if (!state.ok) return state;
     if (!this.timeControl.paused) return refusal('busy', 'Pause before stepping');
@@ -901,6 +976,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     return success(undefined);
   }
   rewind(seconds: number): Result<void> {
+    this.takeOver();
     const ready = this.ready(); if (!ready.ok) return ready;
     const result = this.sim!.rewind(seconds); if (!result.ok) return result;
     this.timeEpoch++; this.objectiveResult = null; this.bodyStates = []; this.drag = null;
