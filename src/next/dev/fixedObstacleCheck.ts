@@ -172,19 +172,18 @@ export async function fixedObstacleCheck(device: GPUDevice, tier: ApicTier) {
   }
 }
 
-/** Where the P18 campaign kept its reference: `node scripts/reference-source.mjs 367012d output/p18`. */
-export const P18_REFERENCE_MODULE = '/output/p18/reference-source/src/next/liquid/apic/ApicSim3d.ts';
 /**
- * The solver of an archived revision, served by Vite next to this one: `?referenceModule=` names it, P18's copy by
- * default. `output/` is not kept, so a missing archive is said plainly, with the command that recreates it.
+ * The solver of an archived revision, served by Vite next to this one and named by `?referenceModule=`. `output/` is
+ * not versioned, so there is no default copy to fall back on: without the parameter the check says how to make one,
+ * before any request (a missing module would only surface as an anonymous 404 in the page console).
+ * `node scripts/reference-source.mjs <revision> output/<dir>` prints the URL to pass (P18 used 367012d, P10 14ff6ce).
  */
-export async function referenceSolver(url = new URLSearchParams(location.search).get('referenceModule') ?? P18_REFERENCE_MODULE) {
-  if (!url.startsWith('/output/') || !url.endsWith('/src/next/liquid/apic/ApicSim3d.ts')) throw new Error(`referenceModule must be /output/<dir>/reference-source/src/next/liquid/apic/ApicSim3d.ts, not ${url}`);
+export async function referenceSolver(url = new URLSearchParams(location.search).get('referenceModule')) {
+  const how = 'run node scripts/reference-source.mjs <revision> output/<dir> and pass the referenceModule it prints';
+  if (!url) throw new Error(`referenceModule required: ${how}`);
+  if (url.includes('..') || !/^\/output\/[\w.-]+(\/[\w.-]+)*\/reference-source\/src\/next\/liquid\/apic\/ApicSim3d\.ts$/.test(url)) throw new Error(`referenceModule must be /output/<dir>/reference-source/src/next/liquid/apic/ApicSim3d.ts, not ${url}`);
   try { return (await import(/* @vite-ignore */ url)) as { ApicSim3d: typeof ApicSim3d }; }
-  catch (cause) {
-    const dir = url.slice(1, url.indexOf('/reference-source/'));
-    throw new Error(`Reference solver missing at ${url}: run node scripts/reference-source.mjs <revision> ${dir}`, { cause });
-  }
+  catch (cause) { throw new Error(`Reference solver missing at ${url}: ${how}`, { cause }); }
 }
 
 /** Paired old/new kernels on the same device. Reference source is a git archive, never the other worktree. */
