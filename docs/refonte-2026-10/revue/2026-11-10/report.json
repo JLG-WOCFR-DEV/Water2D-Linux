@@ -1,0 +1,112 @@
+{
+  "base": "http://127.0.0.1:4186",
+  "startedAt": "2026-11-10T12:24:58.413Z",
+  "scenes": [
+    {
+      "id": "atelier",
+      "format": "desktop",
+      "at": 1.4,
+      "avant": "atelier--desktop--avant.jpg",
+      "apres": "atelier--desktop--apres.jpg"
+    },
+    {
+      "id": "vagues",
+      "format": "desktop",
+      "at": 1.4,
+      "avant": "vagues--desktop--avant.jpg",
+      "apres": "vagues--desktop--apres.jpg"
+    },
+    {
+      "id": "encre",
+      "format": "desktop",
+      "at": 3,
+      "avant": "encre--desktop--avant.jpg",
+      "apres": "encre--desktop--apres.jpg"
+    },
+    {
+      "id": "ondes-faraday",
+      "format": "desktop",
+      "at": 3,
+      "avant": "ondes-faraday--desktop--avant.jpg",
+      "apres": "ondes-faraday--desktop--apres.jpg"
+    },
+    {
+      "id": "eureka",
+      "format": "desktop",
+      "at": 3,
+      "avant": "eureka--desktop--avant.jpg",
+      "apres": "eureka--desktop--apres.jpg"
+    },
+    {
+      "id": "vague-solitaire",
+      "format": "desktop",
+      "at": 3,
+      "avant": "vague-solitaire--desktop--avant.jpg",
+      "apres": "vague-solitaire--desktop--apres.jpg"
+    },
+    {
+      "id": "fontaines-croisees",
+      "format": "desktop",
+      "at": 2,
+      "avant": "fontaines-croisees--desktop--avant.jpg",
+      "apres": "fontaines-croisees--desktop--apres.jpg"
+    },
+    {
+      "id": "atelier",
+      "format": "phone",
+      "at": 1.4,
+      "avant": "atelier--phone--avant.jpg",
+      "apres": "atelier--phone--apres.jpg"
+    },
+    {
+      "id": "vagues",
+      "format": "phone",
+      "at": 1.4,
+      "avant": "vagues--phone--avant.jpg",
+      "apres": "vagues--phone--apres.jpg"
+    },
+    {
+      "id": "encre",
+      "format": "phone",
+      "at": 3,
+      "avant": "encre--phone--avant.jpg",
+      "apres": "encre--phone--apres.jpg"
+    },
+    {
+      "id": "ondes-faraday",
+      "format": "phone",
+      "at": 3,
+      "avant": "ondes-faraday--phone--avant.jpg",
+      "apres": "ondes-faraday--phone--apres.jpg"
+    },
+    {
+      "id": "eureka",
+      "format": "phone",
+      "at": 3,
+      "avant": "eureka--phone--avant.jpg",
+      "apres": "eureka--phone--apres.jpg"
+    },
+    {
+      "id": "vague-solitaire",
+      "format": "phone",
+      "at": 3,
+      "avant": "vague-solitaire--phone--avant.jpg",
+      "apres": "vague-solitaire--phone--apres.jpg"
+    },
+    {
+      "id": "fontaines-croisees",
+      "format": "phone",
+      "at": 2,
+      "avant": "fontaines-croisees--phone--avant.jpg",
+      "apres": "fontaines-croisees--phone--apres.jpg"
+    }
+  ],
+  "stills": [
+    "catalogue--desktop.jpg",
+    "tiroir--desktop.jpg",
+    "catalogue--phone.jpg",
+    "tiroir--phone.jpg",
+    "defi-deplie--phone.jpg"
+  ],
+  "finishedAt": "2026-11-10T12:28:53.819Z"
+}

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revue A1–A3 — 10 novembre 2026</title>
+<style>
+  :root { color-scheme: light dark; --bg: light-dark(#f4f6f8, #1d2329); --card: light-dark(#fff, #262e36); --text: light-dark(#243038, #eef2f5); --muted: light-dark(#5a6a75, #b6c2cb); --line: light-dark(#cfd7dd, #4a5661); --accent: light-dark(#1f6f8b, #8fd0e6); --warn: light-dark(#9a4a12, #f2b27a); }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 96px; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; }
+  h1 { font-size: 26px; letter-spacing: -0.02em; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 44px 0 10px; }
+  p { margin: 0 0 10px; } .muted { color: var(--muted); }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 12px 0 8px; }
+  figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; background: #000; cursor: zoom-in; }
+  figcaption { padding: 10px 12px; font-size: 13px; color: var(--muted); }
+  figcaption b { color: var(--text); }
+  .verdict { background: var(--card); border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; margin: 12px 0 0; display: grid; gap: 8px; }
+  .verdict legend { font-weight: 600; padding: 0; }
+  .verdict fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+  .verdict label { display: inline-flex; gap: 6px; align-items: center; min-height: 32px; cursor: pointer; }
+  .verdict textarea { width: 100%; min-height: 40px; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .note { border-left: 3px solid var(--warn); padding: 4px 0 4px 12px; margin: 10px 0; }
+  .bar { position: sticky; bottom: 0; margin-top: 40px; padding: 12px 0; background: var(--bg); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-top: 1px solid var(--line); }
+  button { font: inherit; min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--bg); cursor: pointer; }
+  #out { width: 100%; min-height: 140px; font: 13px/1.4 ui-monospace, monospace; display: none; }
+  code { font-size: 13px; }
+  img.zoomed { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; z-index: 10; background: rgba(0, 0, 0, 0.9); cursor: zoom-out; aspect-ratio: auto; }
+  .pair.phone { grid-template-columns: repeat(auto-fit, minmax(200px, 260px)); }
+  .pair.phone figure img { aspect-ratio: 390 / 844; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  th, td { padding: 8px 10px; text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
+  th { border-top: 0; color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Revue A1–A3 et A6 — la première impression</h1>
+  <p class="muted">10 novembre 2026, <code>refonte/v2</code> à <code>6539d5d</code>. Étapes A1 (la scène se montre seule), A2 (catalogue
+  et tiroir), A3 (téléphone) et A6 (textes) du <a href="../plan-2026-11-10.md">plan du 10 novembre</a>. Apple M4, Chromium,
+  65 k particules ; ordinateur 1280 × 800, téléphone <b>émulé</b> 390 × 844 (aucun appareil réel). « Avant » est la même
+  version avec <code>?opening=0&amp;frame=0</code> : sans ouverture et à l'ancienne distance de caméra (l'interface d'A3 y est
+  déjà). Images figées au même instant simulé, banc <code>scripts/review-a13.mjs</code>. Cliquer une image l'agrandit. Choisir
+  une réponse par section, puis « Copier mes verdicts » en bas et coller le texte dans la conversation.</p>
+
+  <section data-id="A1-ouverture" data-title="Ouvertures (A1)">
+    <h2>1 · Les ouvertures (A1)</h2>
+    <p>Dans ses deux premières secondes, l'expérience joue elle-même un geste léger (une vague, des gouttes, deux courants) pour
+    montrer son phénomène ; le premier geste du visiteur l'interrompt. Aucune ne donne d'étoile à un défi (campagne
+    <code>opening</code>). Six expériences restent immobiles exprès (bac au repos, lâchers de balles, Eurêka, Tour de densité).</p>
+    <div class="pair">
+      <figure><img src="2026-11-10/atelier--desktop--avant.jpg" alt="Atelier libre à 1,4 s, avant"><figcaption><b>Atelier libre à 1,4 s, avant</b></figcaption></figure>
+      <figure><img src="2026-11-10/atelier--desktop--apres.jpg" alt="Atelier libre à 1,4 s, après"><figcaption><b>Après</b> — une vague traverse le bac.</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-11-10/encre--desktop--avant.jpg" alt="Encre à 3 s, avant"><figcaption><b>Encre à 3 s, avant</b></figcaption></figure>
+      <figure><img src="2026-11-10/encre--desktop--apres.jpg" alt="Encre à 3 s, après"><figcaption><b>Après</b> — deux courants opposés sous les encres.</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="../journal/A1/sheet-desktop.jpg" alt="Planche des 34 vues à 3 s, ordinateur"><figcaption><b>Planche : les 34 vues à 3 s, ordinateur</b> (remplissage du cadre et mouvement de l'image sous chaque vignette).</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="A1-cadrage" data-title="Cadrage (A1)">
+    <h2>2 · Le cadrage (A1)</h2>
+    <p>La caméra fait tenir la boîte du bac dans la place que laissent le bandeau, la carte Défi et la barre (88 % du côté
+    limitant), à l'angle choisi pour l'expérience, jusqu'au premier geste de vue. Faraday est vue de côté et de bas.</p>
+    <div class="pair">
+      <figure><img src="2026-11-10/eureka--desktop--avant.jpg" alt="Eurêka, avant"><figcaption><b>Eurêka, avant</b> — la cuvette de 7,5 cm au loin.</figcaption></figure>
+      <figure><img src="2026-11-10/eureka--desktop--apres.jpg" alt="Eurêka, après"><figcaption><b>Après</b></figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-11-10/ondes-faraday--desktop--avant.jpg" alt="Faraday, avant"><figcaption><b>Ondes de Faraday, avant</b> — 6 cm d'eau claire vus d'en haut.</figcaption></figure>
+      <figure><img src="2026-11-10/ondes-faraday--desktop--apres.jpg" alt="Faraday, après"><figcaption><b>Après</b> — vue basse.</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="2026-11-10/vague-solitaire--desktop--avant.jpg" alt="Vague solitaire, avant"><figcaption><b>Vague solitaire, avant</b></figcaption></figure>
+      <figure><img src="2026-11-10/vague-solitaire--desktop--apres.jpg" alt="Vague solitaire, après"><figcaption><b>Après</b> — le canal sur toute la largeur, une petite bosse partie du batteur.</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="A2" data-title="Catalogue et tiroir (A2)" data-choices="Garder|Garder, renommer des groupes|Revenir à la liste">
+    <h2>3 · Catalogue et tiroir (A2)</h2>
+    <p>Six groupes, dont les noms sont à relire : <b>Premiers gestes</b>, <b>Gravité et lumière</b>, <b>Mélanges</b>,
+    <b>Grandes expériences</b>, <b>Machines et forces</b>, <b>Écoulements</b>. Le tiroir passe en trois colonnes sur grand écran
+    (2,95 écrans de défilement au lieu de 5,5) ; sur téléphone le catalogue est une liste (5 à 6 expériences par écran au lieu
+    d'une et demie). Vignettes refaites pendant les ouvertures. L'onglet du navigateur porte le nom de l'expérience.</p>
+    <div class="pair">
+      <figure><img src="2026-11-10/tiroir--desktop.jpg" alt="Tiroir sur ordinateur"><figcaption><b>Tiroir, ordinateur</b></figcaption></figure>
+      <figure><img src="2026-11-10/catalogue--desktop.jpg" alt="Catalogue sur ordinateur"><figcaption><b>Catalogue, ordinateur</b></figcaption></figure>
+    </div>
+    <div class="pair phone">
+      <figure><img src="2026-11-10/catalogue--phone.jpg" alt="Catalogue sur téléphone"><figcaption><b>Catalogue, téléphone</b></figcaption></figure>
+      <figure><img src="2026-11-10/tiroir--phone.jpg" alt="Tiroir sur téléphone"><figcaption><b>Tiroir, téléphone</b></figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="A3" data-title="Téléphone (A3)">
+    <h2>4 · Téléphone (A3)</h2>
+    <p>Carte Défi pliée sur une ligne (un toucher la déplie), une seule bulle à la fois et au-dessus de la barre (l'offre de
+    qualité attend la fin des premiers pas), noms courts sous les icônes de la barre, cibles de 44 px pour les buses, canaux
+    longs vus en diagonale en portrait. Émulation seulement.</p>
+    <div class="pair phone">
+      <figure><img src="2026-11-10/vague-solitaire--phone--avant.jpg" alt="Vague solitaire sur téléphone, avant"><figcaption><b>Vague solitaire, avant</b> (vue de côté, ancienne distance)</figcaption></figure>
+      <figure><img src="2026-11-10/vague-solitaire--phone--apres.jpg" alt="Vague solitaire sur téléphone, après"><figcaption><b>Après</b> — en diagonale, cadré entre la carte et la barre.</figcaption></figure>
+      <figure><img src="2026-11-10/defi-deplie--phone.jpg" alt="Carte Défi dépliée"><figcaption><b>Carte Défi dépliée</b> d'un toucher</figcaption></figure>
+    </div>
+    <div class="pair phone">
+      <figure><img src="2026-11-10/fontaines-croisees--phone--avant.jpg" alt="Fontaines croisées sur téléphone, avant"><figcaption><b>Fontaines croisées, avant</b></figcaption></figure>
+      <figure><img src="2026-11-10/fontaines-croisees--phone--apres.jpg" alt="Fontaines croisées sur téléphone, après"><figcaption><b>Après</b></figcaption></figure>
+      <figure><img src="../journal/A1/sheet-phone.jpg" alt="Planche des 34 vues à 3 s, téléphone"><figcaption><b>Planche des 34 vues, téléphone</b> (avant A3 : carte dépliée)</figcaption></figure>
+    </div>
+  </section>
+
+  <section data-id="A6" data-title="Une seule voix (A6)" data-choices="Vouvoiement, garder|Préférer le tutoiement|Retoucher des consignes">
+    <h2>5 · Textes (A6)</h2>
+    <p>Les défis tutoyaient, les résumés vouvoyaient. Tout est au <b>vouvoiement</b> (le défaut du plan) ; chaque consigne dit
+    le geste puis la cible.</p>
+    <table>
+      <tr><th>Défi</th><th>Avant</th><th>Après</th></tr>
+      <tr><td>Ondes de Faraday</td><td>Règle les vibrations : soulève 60 mL au-dessus de 25 cm.</td><td>Secouez plus fort, pas à pas : faites sauter 60 mL d'eau au-dessus de 25 cm.</td></tr>
+      <tr><td>Seau de Newton</td><td>Accélère le bac : soulève 60 mL au-dessus de 28 cm près du bord droit.</td><td>Faites tourner le bac plus vite : faites grimper 60 mL au-dessus de 28 cm.</td></tr>
+      <tr><td>Courant de densité</td><td>Conduis 2 L d'eau salée dans les seize derniers centimètres du canal.</td><td>Penchez la gravité : conduisez 2 L d'eau salée dans les 16 derniers cm du canal.</td></tr>
+      <tr><td>Vague solitaire</td><td>Donne un grand coup de batteur : vise 11,8 cm au milieu du canal.</td><td>Donnez un grand coup de batteur : visez une crête de 11,8 cm au milieu du canal.</td></tr>
+    </table>
+  </section>
+
+  <section data-id="B7" data-title="Bois et pierre : une étoile sans geste (B7)" data-choices="Poser les balles au repos au départ|Relever le seuil de la première étoile|Ne compter qu'après le premier geste">
+    <h2>6 · Décision : une étoile sans geste sur Bois et pierre (B7)</h2>
+    <p class="note">Trouvé pendant A1, présent avant A1 : les deux balles tombent dans l'eau au départ, la gerbe atteint 26 cm et
+    donne la première étoile du défi « Deux plongeons » sans aucun geste. La règle « zéro étoile sans geste » (P16b) n'est plus
+    tenue pour ce défi. Trois corrections possibles.</p>
+  </section>
+
+  <div class="bar">
+    <button type="button" id="copy">Copier mes verdicts</button>
+    <span class="muted" id="status" role="status"></span>
+    <textarea id="out" readonly aria-label="Verdicts à copier"></textarea>
+  </div>
+</main>
+<script>
+  const KEY = 'water2d-revue-2026-11-10', DEFAULT = 'Garder|Garder, à retoucher|Retirer';
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { saved = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* storage unavailable */ } };
+  for (const section of document.querySelectorAll('section[data-id]')) {
+    const id = section.dataset.id, choices = (section.dataset.choices || DEFAULT).split('|'), state = saved[id] || {};
+    const box = document.createElement('div'); box.className = 'verdict';
+    const set = document.createElement('fieldset'), legend = document.createElement('legend');
+    legend.textContent = 'Verdict'; set.append(legend);
+    for (const choice of choices) {
+      const label = document.createElement('label'), input = document.createElement('input');
+      input.type = 'radio'; input.name = `v-${id}`; input.value = choice; input.checked = state.choice === choice;
+      input.addEventListener('change', () => { saved[id] = { ...saved[id], choice }; save(); });
+      label.append(input, choice); set.append(label);
+    }
+    const note = document.createElement('textarea'); note.placeholder = 'Note (facultatif)'; note.value = state.note || '';
+    note.setAttribute('aria-label', `Note : ${section.dataset.title}`);
+    note.addEventListener('input', () => { saved[id] = { ...saved[id], note: note.value }; save(); });
+    box.append(set, note); section.append(box);
+  }
+  for (const img of document.querySelectorAll('figure img')) img.addEventListener('click', () => img.classList.toggle('zoomed'));
+  document.getElementById('copy').addEventListener('click', async () => {
+    const lines = ['Verdicts de la revue A1–A3 et A6 (10 novembre) :'];
+    for (const section of document.querySelectorAll('section[data-id]')) {
+      const state = saved[section.dataset.id] || {};
+      lines.push(`- ${section.dataset.title} : ${state.choice || 'pas de verdict'}${state.note ? ` — ${state.note.trim()}` : ''}`);
+    }
+    const text = lines.join('\n'), out = document.getElementById('out'), status = document.getElementById('status');
+    out.value = text;
+    try { await navigator.clipboard.writeText(text); status.textContent = 'Copié : collez-le dans la conversation.'; out.style.display = 'none'; }
+    catch { out.style.display = 'block'; out.select(); status.textContent = 'Copie automatique impossible ici : sélectionnez le texte ci-dessous.'; }
+  });
+</script>
+</body>
+</html>

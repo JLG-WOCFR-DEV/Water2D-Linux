@@ -10,8 +10,10 @@
 - **État actuel** : [bilan du 31 octobre 2026](docs/refonte-2026-10/bilan-2026-10-31.md) — 33 expériences jouables, 23
   défis, moteur APIC complet ; l'image (R1–R5, M1–M5) attend le verdict de l'utilisateur ; ni mise en ligne, ni Safari,
   ni téléphone réel. Historique des phases : [feuille de route](ROADMAP.md).
-- **À faire maintenant** : [plan du 10 novembre](docs/refonte-2026-10/plan-2026-11-10.md), étapes A1 à A6 (première
-  impression, catalogue, téléphone, chargement, B6, textes), exécutées par Opus sans attendre les décisions en suspens.
+- **À faire maintenant** : [plan du 10 novembre](docs/refonte-2026-10/plan-2026-11-10.md). A1, A2, A3, A5 et A6 faits et
+  fusionnés le 10 novembre (journaux A1–A6) ; A4 (chargement et paquet) en cours dans sa session. Verdict de
+  l'utilisateur attendu sur la [revue A1–A3](docs/refonte-2026-10/revue/2026-11-10.html), qui pose aussi la décision B7
+  (une étoile sans geste sur Bois et pierre).
 - **File de travail** : [roadmap O1–O6](docs/refonte-2026-10/bilan-2026-10-31.md#7-roadmap-proposée). O1 (faire juger et
   ranger) attend le verdict de l'utilisateur ; [O2](docs/refonte-2026-10/journal/O2.md) (budget de cadence) clos le
   10 novembre, dix scènes lentes en exceptions décidées, garde `node scripts/pace-table.mjs --compare` ; O3 à O6
