@@ -53,3 +53,17 @@ it('keeps authored order for playable cards and orders upcoming cards by tranche
     .filter(experience => experienceState(experience, PREVIEW_CAPABILITIES) === 'playable').map(experience => experience.id));
   expect(sections.soon.map(experience => experience.tranche)).toEqual([...sections.soon.map(experience => experience.tranche)].sort());
 });
+
+it('A2: groups the catalogue in the six tranches, in order, and names the browser tab after the place', async () => {
+  const { byTranche, pageTitle } = await import('../src/next/play/model');
+  const { playCopy } = await import('../src/next/ui/copy');
+  const groups = byTranche(loadExperiences());
+  expect(groups.map(group => group.tranche)).toEqual(['T1', 'T2', 'T3', 'T4', 'T5', 'T6']);
+  expect(groups.flatMap(group => group.definitions)).toHaveLength(33);
+  expect(groups[0].definitions[0].id).toBe('calme');
+  for (const group of groups) for (const locale of ['fr', 'en'] as const) expect(playCopy[`tranche${group.tranche}`][locale].length).toBeGreaterThan(0);
+  expect(pageTitle('#/play/vague-solitaire', 'fr', 'Atelier libre')).toBe('Vague solitaire · Water2D');
+  expect(pageTitle('#/play/vague-solitaire', 'en', 'Free workshop')).toBe('Solitary wave · Water2D');
+  expect(pageTitle('#/play', 'fr', 'Atelier libre')).toBe('Expériences · Water2D');
+  expect(pageTitle('', 'fr', 'Atelier libre')).toBe('Atelier libre · Water2D');
+});

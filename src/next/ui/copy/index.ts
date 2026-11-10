@@ -45,6 +45,13 @@ export const playCopy = {
   homeSubtitle: { fr: 'Choisissez une expérience et jouez avec l\'eau.', en: 'Choose an experience and play with the water.' }, // une phrase : choisir une expérience et jouer avec l'eau
   sectionAvailable: { fr: 'Expériences disponibles', en: 'Available experiences' }, // expériences jouables maintenant
   sectionSoon: { fr: 'Expériences à venir', en: 'Upcoming experiences' }, // expériences à venir
+  // A2: the six tranches as groups of the catalogue and the drawer; short names, to be read over by the user.
+  trancheT1: { fr: 'Premiers gestes', en: 'First moves' }, // bac, balles, vagues, canard
+  trancheT2: { fr: 'Gravité et lumière', en: 'Gravity and light' }, // planète, Lune, gravité inversée, Faraday, caustiques, Snell, piscine
+  trancheT3: { fr: 'Mélanges', en: 'Mixtures' }, // encre, couches, huile, miel, écume, sel
+  trancheT4: { fr: 'Grandes expériences', en: 'Classic experiments' }, // Archimède, Newton, Colladon, goutte en apesanteur
+  trancheT5: { fr: 'Machines et forces', en: 'Machines and forces' }, // batteur, buses, attracteur
+  trancheT6: { fr: 'Écoulements', en: 'Flows' }, // barrage, courants, marées, plage, île
   playAction: { fr: 'Jouer', en: 'Play' }, // bouton d'une carte
   soonBadge: { fr: 'Bientôt', en: 'Soon' }, // badge d'une carte pas encore jouable
   soonExplanation: { fr: 'Cette expérience n\'est pas encore prête. Elle arrivera dans une prochaine version.', en: 'This experience is not ready yet. It will arrive in a future version.' }, // pourquoi ce n'est pas encore jouable (fonction pas encore prête)

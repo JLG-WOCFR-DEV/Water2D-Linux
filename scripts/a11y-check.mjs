@@ -13,6 +13,7 @@ const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe
 const screens = [
   { name: 'atelier-tour', url: '/#/atelier', clear: true },
   { name: 'accueil', url: '/#/play' },
+  { name: 'accueil-telephone', url: '/#/play', phone: true }, // A2: the compact list, title links over the rows
   { name: 'calme-defi', url: '/#/play/calme', hint: true },
   { name: 'forces-ouvert', url: '/#/atelier', hint: true, open: '.liquid-forces-menu' },
   { name: 'partager-ouvert', url: '/#/play/vagues', hint: true, open: '.liquid-share-menu' },

@@ -4,7 +4,7 @@ import { Styleguide } from './Styleguide';
 import { Toast } from './overlays';
 import { initializeUi, say, ui } from './state';
 import { PlayHome } from '../play/PlayHome';
-import { experienceRuntime, experienceScene, experienceState, loadExperiences, routeOf } from '../play/model';
+import { experienceRuntime, experienceScene, experienceState, loadExperiences, pageTitle, routeOf } from '../play/model';
 import { liquidWorkshopCopy } from './copy';
 import { WorkshopBanner } from './ExperiencesDrawer';
 import { productBaseScene } from '../liquid/productTank';
@@ -67,8 +67,11 @@ function App() {
   useEffect(() => { const change = () => setRoute(location.hash); window.addEventListener('hashchange', change); return () => window.removeEventListener('hashchange', change); }, []);
   const playRoute = routeOf(route);
   useEffect(() => { if (playRoute.kind === 'experience') setReturnFocusId(playRoute.id); }, [route]);
-  useEffect(() => { document.title = route === '#/styleguide' ? say('Water2D · Composants', 'Water2D · Components')
-    : say('Water2D · Expériences', 'Water2D · Experiences'); }, [route, locale]);
+  // A2: the tab says where one is (« Vague solitaire · Water2D »), not the same word on every page.
+  useEffect(() => {
+    const preset = freeRoute(route) ? presetRoute(route) : null, lang = locale === 'en' ? 'en' : 'fr';
+    document.title = pageTitle(route, lang, (preset ? PRESET_TITLES[preset] : liquidWorkshopCopy.workshopTitle)[lang]);
+  }, [route, locale]);
   return h('div', null, h('a', { href: '#main', class: 'ui-skip', onClick: (event: Event) => {
     event.preventDefault(); document.getElementById('main')?.focus();
   } }, say('Aller au contenu', 'Skip to content')),

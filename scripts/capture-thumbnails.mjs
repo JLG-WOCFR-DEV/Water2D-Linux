@@ -1,45 +1,63 @@
 #!/usr/bin/env node
-// U3: experience thumbnails from real captures of the simulation. Runs scripts/liquid-smoke.mjs once per experience (it
-// takes the GPU lock itself) at a moment that shows the experience, then shrinks each PNG to a 320×200 JPEG with macOS
-// `sips` into src/next/content/thumbnails/. Usage: node scripts/capture-thumbnails.mjs [--base http://127.0.0.1:4186] [--only vagues,canard]
+// U3, A2: experience thumbnails from real captures of the simulation, at a simulated instant that shows the
+// experience (A1 openings and framing included), the whole 1280×800 canvas (16:10) shrunk to a 320×200 JPEG with macOS
+// `sips` into src/next/content/thumbnails/. Development server only (`globalThis.__water2dDev`), under the GPU lock;
+// waits on simulated time, so a busy GPU only makes it slower.
+//   node scripts/capture-thumbnails.mjs [--base http://127.0.0.1:4186] [--only vagues,canard]
+import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, statSync } from 'node:fs';
+import { mkdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
 
 const args = process.argv.slice(2), option = (name, fallback) => args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
 const base = option('--base', 'http://127.0.0.1:4186'), only = option('--only', null)?.split(',');
-// Seconds after loading: splashes are caught in flight, calm scenes once settled.
+// Simulated seconds: splashes caught in flight, openings while they move, calm scenes once settled.
 const SHOTS = [
-  ['calme', 6], ['lacher-balle', 1.6], ['bois-pierre', 6], ['vagues', 4], ['grand-splash', 2.2], ['canard', 6],
+  ['atelier', 1.4], ['calme', 3], ['lacher-balle', 1.6], ['bois-pierre', 1.5], ['vagues', 1.4], ['grand-splash', 2.2], ['canard', 1.6],
   ['gravite-lunaire', 3], ['gravite-inversee', 3], ['planete-eau', 6], ['seau-newton', 6], ['ondes-faraday', 14],
-  ['soleil-caustiques', 6], ['fenetre-snell', 6], ['encre', 8], ['doigts-rayleigh', 6], ['ecume-bulles', 4], ['miel', 10], ['vinaigrette', 5], ['tour-densite', 6], ['eureka', 6],
+  ['soleil-caustiques', 2.3], ['fenetre-snell', 2], ['encre', 3], ['doigts-rayleigh', 8], ['ecume-bulles', 1.2], ['miel', 10], ['vinaigrette', 1.2], ['tour-densite', 3], ['eureka', 3],
   ['goutte-apesanteur', 3], ['fontaine-colladon', 4],
   ['atelier-boule', 6], ['atelier-vagues', 8], ['atelier-jet', 4], // P10 workshop vignettes (#/atelier/…)
-  ['resonance-bac', 10], ['fontaines-croisees', 3], ['satellite', 6], ['vague-solitaire', 2], // P11 T5 « Forces »
+  ['resonance-bac', 10], ['fontaines-croisees', 3], ['satellite', 6], ['vague-solitaire', 1.8], // P11 T5 « Forces »
   ['rupture-barrage', 0.7], ['courant-densite', 5], ['feuilles-the', 3], ['marees', 4], // P17 T6 « Écoulements »
-  ['plage', 2, 'whole'], // P18: the 1.6 m channel fills the width, the whole frame (already 16:10) is kept
-  ['ile', 6],
-  ['piscine', 3], // R3
+  ['plage', 2], ['ile', 1.4], ['piscine', 3],
 ];
+const urlOf = route => route === 'atelier' ? `${base}/#/atelier` : route.startsWith('atelier-') ? `${base}/#/atelier/${route.slice('atelier-'.length)}` : `${base}/#/play/${route}`;
+const ready = () => !!document.querySelector('canvas.liquid-workshop-canvas') && !document.querySelector('.loading-view')
+  && !!document.querySelector('.liquid-workshop .time-bar-rate:not(:disabled)');
 const out = path.resolve('src/next/content/thumbnails'), work = path.resolve('output/thumbnails');
 mkdirSync(out, { recursive: true }); mkdirSync(work, { recursive: true });
-for (const [route, seconds, frame] of SHOTS) {
-  if (only && !only.includes(route)) continue;
-  let captured = false;
-  for (let attempt = 0; attempt < 120 && !captured; attempt++) {
+
+const mission = `capture-thumbnails:${process.pid}`;
+let lock = acquire(defaultLockPath(), mission, { ttlMinutes: 120 });
+while (!lock.ok) { await new Promise(resolve => setTimeout(resolve, 20_000)); lock = acquire(defaultLockPath(), mission, { ttlMinutes: 120 }); }
+const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu'] });
+try {
+  for (const [route, seconds] of SHOTS) {
+    if (only && !only.includes(route)) continue;
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    await context.addInitScript(() => { try { localStorage.setItem('water2d.tour', 'done'); localStorage.setItem('water2d.gestureHintSeen', '1'); } catch { /* no storage */ } });
+    const page = await context.newPage();
+    // No hot reload while a worktree edits watched files (as liquid-pace.mjs does).
+    await page.route('**/@vite/client', r => r.fulfill({ contentType: 'application/javascript', body: `export function createHotContext() { return { data: {}, accept(){}, dispose(){}, prune(){}, invalidate(){}, on(){}, off(){}, send(){} }; }
+      export function updateStyle(id, css) { const s = document.createElement('style'); s.textContent = css; document.head.append(s); } export function removeStyle() {} export function injectQuery(url, query) { return url + (url.includes('?') ? '&' : '?') + query; }` }));
     try {
-      execFileSync('node', ['scripts/liquid-smoke.mjs', '--base', base, '--routes', route, '--seconds', String(seconds), '--out', path.join(work, route)], { stdio: 'inherit' });
-      captured = true;
-    } catch (error) {
-      if (error.status !== 3) break; // 3: the GPU lock is held by another campaign; wait for it
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20_000);
-    }
+      await page.bringToFront();
+      await page.goto(urlOf(route), { waitUntil: 'domcontentloaded', timeout: 180_000 });
+      await page.waitForFunction(ready, undefined, { timeout: 300_000 });
+      await page.waitForFunction(at => globalThis.__water2dDev.runtime.status().simSeconds >= at, seconds, { timeout: 600_000, polling: 40 });
+      await page.evaluate(() => globalThis.__water2dDev.runtime.setTime({ paused: true }));
+      await page.waitForTimeout(800); // the paused frame keeps rendering: TAA settles on it
+      await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas.liquid-workshop-canvas { visibility: visible !important; }' });
+      const png = path.join(work, `${route}.png`), jpg = path.join(out, `${route}.jpg`);
+      await page.screenshot({ path: png, clip: await page.locator('canvas.liquid-workshop-canvas').boundingBox() });
+      execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '72', '-z', '200', '320', png, '--out', jpg], { stdio: 'ignore' });
+      console.log(`${route}: ${jpg} (${statSync(jpg).size} B)`);
+    } catch (error) { console.error(`${route}: ${error.message}`); process.exitCode = 1; }
+    await context.close();
   }
-  if (!captured) { console.error(`${route}: smoke failed or not playable, skipped`); continue; }
-  const png = path.join(work, route, `${route}.png`), crop = path.join(work, route, 'crop.png'), jpg = path.join(out, `${route}.jpg`);
-  // Centred crop on the tank, then the resize: two calls, sips does not apply them in the order given.
-  if (frame === 'whole') copyFileSync(png, crop); else execFileSync('sips', ['-c', '625', '1000', png, '--out', crop], { stdio: 'ignore' });
-  execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '72', '-z', '200', '320', crop, '--out', jpg], { stdio: 'ignore' });
-  console.log(`${route}: ${jpg} (${statSync(jpg).size} B)`);
-  if (route === 'calme') copyFileSync(jpg, path.join(out, 'atelier.jpg')); // the free workshop opens on the calm tank
+} finally {
+  await browser.close();
+  release(defaultLockPath(), mission);
 }

@@ -6,9 +6,10 @@ export interface CssRect { readonly left: number; readonly top: number; readonly
 
 /** A1: share of the free area left around the framed box on each side (the box fills 88 % of its limiting side). */
 export const FRAME_PADDING = 0.06;
-/** Distances the fit stays inside: the orbit's farthest (`OrbitCamera.zoom`), and close enough for the 7.5 cm Eurêka
- * cuvette (the runtime then lets the orbit come as close, `OrbitCamera.nearest`). */
-const DISTANCE_LIMITS = [0.1, 3] as const;
+/** Distances the fit stays inside, those of the orbit (`OrbitCamera.zoom`). A2: not closer than 35 cm — framed closer, the
+ * 7.5 cm Eurêka cuvette showed rendering defects (inner panes, water hardly visible) that the old distance hid; it
+ * stays an exception to the fill (43 %), to look at with the O1 verdict. */
+const DISTANCE_LIMITS = [0.35, 3] as const;
 
 const corners = (box: Aabb): V3[] => Array.from({ length: 8 }, (_, i) =>
   [i & 1 ? box.max[0] : box.min[0], i & 2 ? box.max[1] : box.min[1], i & 4 ? box.max[2] : box.min[2]] as V3);

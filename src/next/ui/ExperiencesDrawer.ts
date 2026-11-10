@@ -1,7 +1,7 @@
 import { Fragment, h } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { PREVIEW_CAPABILITIES } from '../liquid/capabilities';
-import { loadExperiences, orderedSections } from '../play/model';
+import { byTranche, loadExperiences, orderedSections } from '../play/model';
 import { thumbnailFor } from '../play/thumbnails';
 import { loadChallenges } from '../play/challenges';
 import { readTierPreference, saveTierPreference, TIER_STORAGE_KEY, type LiquidTier } from '../liquid/tier';
@@ -13,7 +13,7 @@ function chooseQuality(tier: LiquidTier | null): void {
 }
 /** P13: experiences with a challenge get a small tag in the list. */
 const hasChallenge = (id: string) => loadChallenges().some(challenge => challenge.scene === id);
-import { liquidWorkshopCopy } from './copy';
+import { liquidWorkshopCopy, playCopy } from './copy';
 import { Dialog } from './overlays';
 import { Icon } from './primitives';
 import { chooseTheme, say, ui } from './state';
@@ -34,7 +34,7 @@ const WORKSHOP_VIGNETTES = [
 /** Top banner of every workshop (phase 3): the experiments are a drawer over the water, not a page in front of it. */
 export function WorkshopBanner({ title, currentId }: { readonly title: { readonly fr: string; readonly en: string }; readonly currentId: string | null }) {
   const [open, setOpen] = useState(false);
-  const playable = useMemo(() => orderedSections(loadExperiences(), PREVIEW_CAPABILITIES).playable, []);
+  const groups = useMemo(() => byTranche(orderedSections(loadExperiences(), PREVIEW_CAPABILITIES).playable), []);
   const go = (hash: string) => { setOpen(false); location.hash = hash; };
   // P15: the banner is the page's header landmark (axe `region`): the title and the experiments button belong to it.
   // The drawer's dialog sits beside the header, not inside it (axe `landmark-banner-is-top-level`).
@@ -45,11 +45,14 @@ export function WorkshopBanner({ title, currentId }: { readonly title: { readonl
     h(Dialog, { open, onClose: () => setOpen(false), title: text(liquidWorkshopCopy.experiences), sheet: true },
       h('ul', { class: 'play-drawer-list' },
         h('li', { key: 'atelier' }, h('button', { type: 'button', 'aria-current': currentId === null ? 'page' : undefined, onClick: () => go('#/atelier') },
-          thumbnail('atelier'), h('strong', null, text(liquidWorkshopCopy.workshopTitle)), h('span', null, text(liquidWorkshopCopy.workshopSummary)))),
-        playable.map(experience => h('li', { key: experience.id }, h('button', { type: 'button',
+          thumbnail('atelier'), h('strong', null, text(liquidWorkshopCopy.workshopTitle)), h('span', null, text(liquidWorkshopCopy.workshopSummary))))),
+      // A2: the experiments in their six groups, a heading each, instead of 33 rows in a row.
+      groups.map(group => h(Fragment, { key: group.tranche },
+        h('h3', { class: 'play-drawer-heading', id: `drawer-${group.tranche}` }, text(playCopy[`tranche${group.tranche}`])),
+        h('ul', { class: 'play-drawer-list', 'aria-labelledby': `drawer-${group.tranche}` }, group.definitions.map(experience => h('li', { key: experience.id }, h('button', { type: 'button',
           'aria-current': currentId === experience.id ? 'page' : undefined, onClick: () => go(`#/play/${experience.id}`) },
         thumbnail(experience.id), h('strong', null, text(experience.title), hasChallenge(experience.id) && h('span', { class: 'play-drawer-tag' }, h(Icon, { name: 'challenge' }), text(liquidWorkshopCopy.challenge))),
-        h('span', null, text(experience.summary)))))),
+        h('span', null, text(experience.summary)))))))),
       h('a', { class: 'play-drawer-all', href: '#/play', onClick: () => setOpen(false) }, text(liquidWorkshopCopy.allExperiences)),
       // P10: three settings of the free workshop, one per force, under the experiments.
       h('h3', { class: 'play-drawer-heading' }, text(liquidWorkshopCopy.workshops)),

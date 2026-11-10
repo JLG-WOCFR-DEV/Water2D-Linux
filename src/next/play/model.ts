@@ -54,3 +54,21 @@ export function orderedSections(definitions: readonly ExperienceDef[], available
     .map(({ definition }) => definition);
   return { playable, soon };
 }
+
+/** A2: experiences grouped by tranche, in the tranches' order and the authored order inside each; empty groups left out. */
+export function byTranche(definitions: readonly ExperienceDef[]): readonly { readonly tranche: Tranche; readonly definitions: readonly ExperienceDef[] }[] {
+  return TRANCHES.map(tranche => ({ tranche, definitions: definitions.filter(definition => definition.tranche === tranche) }))
+    .filter(group => group.definitions.length > 0);
+}
+
+/** A2: the browser tab's title for a route (the experience's name first, so tabs and history tell them apart). */
+export function pageTitle(hash: string, locale: 'fr' | 'en', workshop: string): string {
+  const route = routeOf(hash);
+  if (route.kind === 'experience') {
+    const definition = loadExperiences().find(item => item.id === route.id);
+    if (definition) return `${definition.title[locale]} · Water2D`;
+  }
+  if (hash === '#/styleguide') return locale === 'en' ? 'Components · Water2D' : 'Composants · Water2D';
+  if (route.kind === 'home') return locale === 'en' ? 'Experiments · Water2D' : 'Expériences · Water2D';
+  return `${workshop} · Water2D`;
+}

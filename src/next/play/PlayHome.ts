@@ -5,7 +5,7 @@ import { navigationIndex } from '../ui/navigation';
 import { say } from '../ui/state';
 import { PREVIEW_CAPABILITIES } from '../liquid/capabilities';
 import type { ExperienceDef, ExperienceTool } from '../content/schema';
-import { experienceState, loadExperiences, orderedSections } from './model';
+import { byTranche, experienceState, loadExperiences, orderedSections } from './model';
 import { thumbnailFor } from './thumbnails';
 import './play.css';
 
@@ -27,7 +27,9 @@ function ExperienceCard({ definition, focusOnMount }: { definition: ExperienceDe
       if (event.key === 'Enter' && state === 'playable' && event.target === event.currentTarget) { event.preventDefault(); goToExperience(); }
     } },
   thumbnail && h('img', { class: 'play-card-thumbnail', src: thumbnail, alt: '', width: 320, height: 200, loading: 'lazy', decoding: 'async' }),
-  h('div', { class: 'play-card-heading' }, h('h3', null, text(definition.title)),
+  // A2: the title is the link (on a phone it covers the whole row, the « Jouer » button is hidden there).
+  h('div', { class: 'play-card-heading' }, h('h3', null, state === 'playable'
+    ? h('a', { class: 'play-card-link', href: `#/play/${definition.id}` }, text(definition.title)) : text(definition.title)),
     state === 'soon' && h('span', { class: 'play-badge' }, text(playCopy.soonBadge))),
   h('p', { class: 'play-summary' }, text(definition.summary)),
   h('p', { class: 'play-tools' }, h('strong', null, text(playCopy.toolsLabel)), ' ', definition.tools.map((tool, index) =>
@@ -57,8 +59,10 @@ export function PlayHome({ focusId = null }: { readonly focusId?: string | null 
   const [sections] = useState(() => orderedSections(loadExperiences(), PREVIEW_CAPABILITIES));
   return h('main', { id: 'main', tabIndex: -1, class: 'play-home' },
     h('header', { class: 'play-header' }, h('h1', null, text(playCopy.homeTitle)), h('p', null, text(playCopy.homeSubtitle))),
-    h('section', { class: 'play-section', 'aria-labelledby': 'play-available' }, h('h2', { id: 'play-available' }, text(playCopy.sectionAvailable)),
-      h(ExperienceGrid, { definitions: sections.playable, focusId })),
-    h('section', { class: 'play-section', 'aria-labelledby': 'play-soon' }, h('h2', { id: 'play-soon' }, text(playCopy.sectionSoon)),
+    // A2: one section per tranche, so that 33 experiences read as six short families.
+    byTranche(sections.playable).map(group => h('section', { key: group.tranche, class: 'play-section', 'aria-labelledby': `play-${group.tranche}` },
+      h('h2', { id: `play-${group.tranche}` }, text(playCopy[`tranche${group.tranche}`])),
+      h(ExperienceGrid, { definitions: group.definitions, focusId }))),
+    sections.soon.length > 0 && h('section', { class: 'play-section', 'aria-labelledby': 'play-soon' }, h('h2', { id: 'play-soon' }, text(playCopy.sectionSoon)),
       h(ExperienceGrid, { definitions: sections.soon, focusId })));
 }
