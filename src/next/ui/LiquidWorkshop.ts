@@ -8,8 +8,10 @@ import type { I18n } from '../params/types';
 import type { SceneDoc4 } from '../scene-v2/types';
 import type { SolidDef } from '../content/schema';
 import solidsDocument from '../content/solids.json';
-import { BodyInspector, bodyListLabel, bodyName } from './BodyInspector';
-export { selectionView } from './BodyInspector';
+import type { BodyInspectorProps } from './BodyInspector';
+import { bodyListLabel, bodyName } from './bodyLabels';
+export { selectionView } from './bodyLabels';
+import { deferred } from './deferred';
 import { calloutPlacement, easeToward } from './callout';
 import { BubbleSound } from './bubbleSound';
 import { Loading } from './Loading';
@@ -41,6 +43,9 @@ import { MoonHandle } from './MoonHandle';
 import { RegionMark } from './RegionMark';
 import { tidesOf } from './tides';
 import './liquidWorkshop.css';
+
+/** A4: the object inspector is not in the first image; fetched once the water is on screen. */
+const BodyInspector = deferred<BodyInspectorProps>(() => import('./BodyInspector').then(module => module.BodyInspector));
 
 export const GRAVITY_PRESETS = [
   { id: 'earth', gravity: [0, -9.81, 0] as const, copy: 'earth' },
@@ -800,7 +805,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
         event.preventDefault(); event.stopPropagation(); selectBody(null);
       } },
       h('span', { class: 'liquid-callout-tail', 'aria-hidden': true }),
-      h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending, onClose: () => selectBody(null), headingId: 'liquid-callout-title', canLift })),
+      h(BodyInspector, { active: ready || selectedId !== null, runtime, selectedId, onSelect: selectBody, pending: selectionPending, onClose: () => selectBody(null), headingId: 'liquid-callout-title', canLift })),
 
     bubble === 'pace' && h('div', { class: 'liquid-gesture-hint liquid-pace-offer', role: 'status' },
       h('p', null, text(liquidWorkshopCopy.paceHint)),
@@ -881,7 +886,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
       h('span', { class: `liquid-tray-swatch liquid-tray-${drag.object === 'nozzle' ? 'nozzle' : drag.object.id}` })),
     runtime && h(Dialog, { open: mobile && selectedId !== null, onClose: () => selectBody(null), title: selectedName ?? text(inspectorCopy.title), sheet: true,
       returnFocus: () => canvas.current },
-      mobile && selectedId && h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending, untitled: true, canLift })),
+      mobile && selectedId && h(BodyInspector, { active: ready || selectedId !== null, runtime, selectedId, onSelect: selectBody, pending: selectionPending, untitled: true, canLift })),
     runtime && status?.phase !== 'ready' && h(Loading, { source: runtime, gpuAvailable: !!navigator.gpu, posterUrl: thumbnailFor(authoredScene.id),
       onRetry: () => setRetry(value => value + 1), backHref: '#/play' }));
 }

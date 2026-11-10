@@ -5,15 +5,16 @@ import type { GravityField, SceneDoc4 } from '../scene-v2/types';
 import { OrbitCamera, invert, multiply, projectToCss, transformPoint, type Mat4, type V3 } from '../render/core/math';
 import { apparentCss } from './apparentPosition';
 import { MAX_JETS, WaterRenderer, tankToRoom, type WaterLook } from '../render/core/WaterRenderer';
-import { tapPlacement } from '../render/core/tap/Tap';
+import { fetchTapVertices, tapPlacement } from '../render/core/tap/Tap';
+import { browserStorage, compileFraction, readPipelineCount, trackCompilation, writePipelineCount, type CompileTracker } from '../runtime/compileProgress';
 import { frameBounds } from '../render/core/scene/geometry';
 import { fitOrbit, type CssRect } from '../render/core/scene/framing';
+import { planBatch, type OpeningAction } from '../play/openings';
 
 /** A3: an orbit angle (radians). */
 export interface ViewAngles { readonly yaw: number; readonly pitch: number }
 /** A3: long channels in portrait, seen along a three-quarter diagonal from a little above. */
 const PORTRAIT_CHANNEL: ViewAngles = { yaw: 0.85, pitch: 0.42 };
-import { planBatch, type OpeningAction } from '../play/openings';
 import { pointerDrops } from '../render/core/ripples';
 import { POOL_FLOOR_SCENES } from '../render/core/scene/environment';
 import {
@@ -51,6 +52,12 @@ const bodyId = (slot: number) => `body-${slot}`;
 const slotOf = (id: string) => /^body-(\d+)$/.test(id) ? Number(id.slice(5)) : -1;
 /** Display may fall behind: at most this many quanta per frame, the rest of the debt is dropped (slow motion, same physics). */
 const MAX_QUANTA_PER_FRAME = 4;
+/**
+ * A4: share of the loading bar per stage. Compiling the pipelines is most of the wait (journal/A4.md): it spans
+ * PIPELINE_RANGE and advances with each pipeline compiled; finding the GPU, building the scene and the first frame are short.
+ */
+const PIPELINE_RANGE = [0.1, 0.9] as const;
+const SCENE_FRACTION = 0.92, FIRST_FRAME_FRACTION = 0.96;
 
 /**
  * F1: the water is traced at one pixel per CSS pixel and the TAA pass rebuilds the device pixels (a Retina display
@@ -173,6 +180,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
 
   /** Loads in the five announced stages; resolves when the first frame is on screen or the runtime faulted. */
   async start(): Promise<void> {
+    let compilation: CompileTracker | null = null;
     try {
       this.setProgress({ stage: 'adapter', fraction: 0 });
       const adapter = await requestLiquidAdapter(navigator.gpu);
@@ -202,22 +210,25 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
         if (this.disposed || this.status().phase === 'fault') { throttle.dispose(); return; }
         DEVELOPMENT_THROTTLES.set(this, throttle);
       }
-      this.setProgress({ stage: 'pipelines', fraction: 0.25 });
+      this.setProgress({ stage: 'pipelines', fraction: PIPELINE_RANGE[0] });
+      const expected = readPipelineCount(browserStorage(), this.options.scene.id, tierName);
+      compilation = trackCompilation(device, resolved => this.setProgress({ stage: 'pipelines',
+        fraction: PIPELINE_RANGE[0] + (PIPELINE_RANGE[1] - PIPELINE_RANGE[0]) * compileFraction(resolved, expected) }));
       const format = navigator.gpu.getPreferredCanvasFormat();
       const context = this.options.canvas.getContext('webgpu');
-      if (!context) { this.fault('Canvas WebGPU context unavailable', 'context-unavailable'); return; }
+      if (!context) { compilation.stop(); this.fault('Canvas WebGPU context unavailable', 'context-unavailable'); return; }
       context.configure({ device, format, alphaMode: 'opaque', ...(import.meta.env.DEV && throttleMs > 0
         ? { usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING } : {}) });
       this.context = context;
-      const shapes = await loadBakedBodies(); // duck, cube and pebble couple with their shapes (S2); null keeps spheres
-      if (this.disposed || this.status().phase === 'fault') return;
+      // A4: the renderer compiles and fetches its maps while the baked shapes arrive; the solver needs them first.
       const [created, renderer] = await Promise.all([
-        ApicSim3d.create(device, this.options.scene, solverTier, shapes),
+        loadBakedBodies().then(shapes => ApicSim3d.create(device, this.options.scene, solverTier, shapes)), // duck, cube and pebble couple with their shapes (S2); null keeps spheres
         WaterRenderer.create(device, format),
-      ]);
+      ]).finally(() => compilation?.stop());
+      if (created.ok) writePipelineCount(browserStorage(), this.options.scene.id, tierName, compilation.resolved);
       if (this.disposed || this.current.phase === 'fault') { renderer.dispose(); if (created.ok) created.value.dispose(); return; }
       if (!created.ok) { renderer.dispose(); this.fault(created.detail); return; }
-      this.setProgress({ stage: 'scene', fraction: 0.5 });
+      this.setProgress({ stage: 'scene', fraction: SCENE_FRACTION });
       this.sim = created.value;
       if (profiling && this.sim.enableProfiling().ok) this.gpuProfile = { reading: false, rows: [], totals: new Map() };
       this.renderer = renderer;
@@ -246,7 +257,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       renderer.floorStyle = POOL_FLOOR_SCENES.has(this.options.scene.id) ? 'pool' : 'atelier';
       if (this.tapFraction !== null) this.setTap(this.tapFraction);
       renderer.nozzles = this.nozzles;
-      this.setProgress({ stage: 'first-frame', fraction: 0.75 });
+      // A4: a scene that opens with its tap draws it in the first frame, as before the model was fetched on demand.
+      if (this.tapFraction !== null) await renderer.loadTap();
+      if (this.disposed || this.status().phase === 'fault') return;
+      this.setProgress({ stage: 'first-frame', fraction: FIRST_FRAME_FRACTION });
       this.renderFrame(0);
       await device.queue.onSubmittedWorkDone();
       if (this.disposed || this.status().phase === 'fault') return;
@@ -263,6 +277,7 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.samplePace(this.last);
       this.frameHandle = requestAnimationFrame(now => this.loop(now));
     } catch (error) {
+      compilation?.stop();
       this.fault(error instanceof Error ? error.message : String(error), error instanceof LiquidGpuError ? error.code : 'initialization-failed');
     }
   }
@@ -690,6 +705,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   /** P7: places the tap on the back rim at a fraction of the width, or removes it; presentation only until `pour`. */
   setTap(fraction: number | null): void {
     this.tapFraction = fraction;
+    // A4: the model is fetched by the scenes that place a tap, from the first call (often before the renderer exists).
+    if (fraction !== null) { if (this.renderer) void this.renderer.loadTap(); else void fetchTapVertices(); }
     if (this.renderer) this.renderer.tap = fraction === null ? null : tapPlacement(this.options.scene.tank.bounds, this.options.scene.tank.wallThicknessMetres, fraction);
     // The spout stands above the rim: the default framing looks a little higher so the tap is in view.
     const tank = this.options.scene.tank.bounds, raised = (tank.min[1] + tank.max[1]) / 2 + 0.02;

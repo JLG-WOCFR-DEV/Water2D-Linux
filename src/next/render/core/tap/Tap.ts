@@ -1,4 +1,5 @@
 import { parseGlb, type MeshTriangle } from '../assets/glb';
+import { fetchBinary } from '../assets/fetchBinary';
 import type { Aabb } from '../../../contracts/common';
 import type { Mat4, V3 } from '../math';
 
@@ -44,16 +45,26 @@ export function tapVertices(triangles: readonly MeshTriangle[]): Float32Array {
 
 export interface TapMesh { readonly vertices: GPUBuffer; readonly count: number; readonly loaded: boolean }
 
-/** Loads the tap once; a fetch failure leaves an empty mesh (the tap is simply absent). */
+/** A mesh drawing nothing: the tap before its model is fetched, or after a failed fetch (the tap is simply absent). */
+export function emptyTapMesh(device: GPUDevice): TapMesh {
+  return { vertices: device.createBuffer({ label: 'no tap', size: 16, usage: GPUBufferUsage.VERTEX }), count: 0, loaded: false };
+}
+
+/**
+ * A4: the model's vertices, fetched once per page and only by scenes that place a tap (`LiquidRuntime.setTap`);
+ * null when the fetch or the parse fails.
+ */
+let pendingVertices: Promise<Float32Array | null> | null = null;
+export function fetchTapVertices(): Promise<Float32Array | null> {
+  pendingVertices ??= fetchBinary(TAP_URL).then(buffer => tapVertices(parseGlb(buffer))).catch(() => null);
+  return pendingVertices;
+}
+
+/** Uploads the tap once fetched; a failure leaves an empty mesh. */
 export async function loadTapMesh(device: GPUDevice): Promise<TapMesh> {
-  try {
-    const response = await fetch(TAP_URL);
-    if (!response.ok) throw new Error(`tap ${response.status}`);
-    const data = tapVertices(parseGlb(await response.arrayBuffer()));
-    const vertices = device.createBuffer({ label: 'tap vertices', size: data.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
-    device.queue.writeBuffer(vertices, 0, data);
-    return { vertices, count: data.length / TAP_VERTEX_FLOATS, loaded: true };
-  } catch {
-    return { vertices: device.createBuffer({ label: 'no tap', size: 16, usage: GPUBufferUsage.VERTEX }), count: 0, loaded: false };
-  }
+  const data = await fetchTapVertices();
+  if (!data) return emptyTapMesh(device);
+  const vertices = device.createBuffer({ label: 'tap vertices', size: data.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+  device.queue.writeBuffer(vertices, 0, data);
+  return { vertices, count: data.length / TAP_VERTEX_FLOATS, loaded: true };
 }

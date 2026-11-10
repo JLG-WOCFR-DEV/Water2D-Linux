@@ -1,3 +1,5 @@
+import { fetchBinary } from '../assets/fetchBinary';
+
 /**
  * Visual shapes drawn for the solver's sphere proxies (phase 2). Each baked shape has the volume of its sphere, so the
  * waterline seen on screen matches the simulated buoyancy; the coupling itself stays a sphere without rotation.
@@ -46,8 +48,7 @@ export function parseBakedBodies(buffer: ArrayBuffer): BakedBodies {
 const BODIES_URL = new URL('./assets/bodies.sdf', import.meta.url).href;
 let pending: Promise<BakedBodies | null> | null = null;
 export function loadBakedBodies(): Promise<BakedBodies | null> {
-  pending ??= fetch(BODIES_URL).then(response => response.ok ? response.arrayBuffer() : Promise.reject(new Error(`HTTP ${response.status}`)))
-    .then(parseBakedBodies).catch(() => null);
+  pending ??= fetchBinary(BODIES_URL).then(parseBakedBodies).catch(() => null);
   return pending;
 }
 

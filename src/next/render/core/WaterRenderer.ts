@@ -9,8 +9,9 @@ import { invert, multiply, transformPoint, type Mat4, type V3 } from './math';
 import { DEFAULT_SCENE, FLOOR_STYLES, type FloorStyle } from './scene/environment';
 import { decodeRgbe, irradianceSh, toRgbaHalf } from './environment/hdr';
 import { loadBakedBodies } from './bodies/visuals';
+import { fetchBinary } from './assets/fetchBinary';
 import { NOZZLE_GEOMETRY, type NozzleView } from './tap/Nozzle';
-import { loadTapMesh, TAP_VERTEX_FLOATS, type TapMesh, type TapPlacement } from './tap/Tap';
+import { emptyTapMesh, loadTapMesh, TAP_VERTEX_FLOATS, type TapMesh, type TapPlacement } from './tap/Tap';
 import { generateMipmaps, mipLevelCount, type MipFilter } from './mipmaps';
 import { RIPPLE, rippleGrid, rippleSubsteps, type RippleDrop, type RippleGrid } from './ripples';
 import { heightSurfaceSupported } from './surfaceMetrics';
@@ -187,6 +188,10 @@ export class WaterRenderer {
   obstacles: readonly { centreMetres: V3; halfExtentMetres: V3; orientation: readonly [number, number, number, number] }[] = [];
   /** P7: the tap on the back rim, or none. */
   tap: TapPlacement | null = null;
+  /** A4: empty until `loadTap`, called by the scenes that place a tap; the others never fetch its model. */
+  private tapMesh: TapMesh;
+  private tapLoad: Promise<void> | null = null;
+  private disposed = false;
   private tapTargets: { width: number; height: number; colour: GPUTexture; depth: GPUTexture; zBuffer: GPUTexture } | null = null;
   /** P6: the solver's pigment and salt volume (ApicSim3d.dyeView) while it carries matter; null keeps plain water. */
   dye: { view: GPUTextureView; dims: readonly [number, number, number]; originMetres: V3; dxMetres: number } | null = null;
@@ -207,8 +212,9 @@ export class WaterRenderer {
     jetFilterX: GPURenderPipeline; jetFilterY: GPURenderPipeline; jetShade: GPURenderPipeline; prefilter: GPURenderPipeline; downsample: GPURenderPipeline; upsample: GPURenderPipeline;
     finish: GPURenderPipeline; finishCapture: GPURenderPipeline; tap: GPURenderPipeline; taa: GPURenderPipeline;
     rippleDrops: GPUComputePipeline; rippleLevels: GPUComputePipeline; rippleSources: GPUComputePipeline; rippleStep: GPUComputePipeline; rippleStore: GPUComputePipeline;
-    rippleGradients: GPUComputePipeline; caustics: GPURenderPipeline }, private readonly environment: Environment, private readonly tapMesh: TapMesh, private readonly table: Table,
+    rippleGradients: GPUComputePipeline; caustics: GPURenderPipeline }, private readonly environment: Environment, private readonly table: Table,
     private readonly shapes: BodyShapes) {
+    this.tapMesh = emptyTapMesh(device);
     this.frame = device.createBuffer({ label: 'water frame', size: FRAME_FLOATS * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.oilDraws = device.createBuffer({ label: 'water oil draw selection', size: 32, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST });
     this.oilDrawDefaults = device.createBuffer({ label: 'water plain draw defaults', size: 32, usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
@@ -297,15 +303,15 @@ export class WaterRenderer {
     const [selectJets, jetDepth, jetThickness, jetFilterX, jetFilterY, jetShade] = await Promise.all([compute('selectJetParticles'), jetRaster('jetDepthFs'), jetRaster('jetThicknessFs'),
       jetPass('jetFilterXFs', jetFilterTargets), jetPass('jetFilterYFs', jetFilterTargets), jetPass('jetShadeFs', [{ format: HDR_FORMAT, blend }])]);
     const [splat, resolve, oil, emit, update, composite, compositeOil, droplets, diffuse, prefilter, downsample, upsample, finish, finishCapture, tap, taa,
-      rippleDrops, rippleLevels, rippleSources, rippleStep, rippleStore, rippleGradients, caustics, environment, table, shapes, tapMesh] = await Promise.all([
+      rippleDrops, rippleLevels, rippleSources, rippleStep, rippleStore, rippleGradients, caustics, environment, table, shapes] = await Promise.all([
       compute('splat'), compute('resolve'), compute('buildOilColumns'), compute('emitDiffuse'), compute('updateDiffuse'), fullscreen(HDR_FORMAT), fullscreen(HDR_FORMAT, 'oilCompositeFs'), sprites('dropletVs', HDR_FORMAT), sprites('diffuseVs', HDR_FORMAT),
       post('prefilterFs', HDR_FORMAT), post('downsampleFs', HDR_FORMAT), post('upsampleFs', HDR_FORMAT, additive), post('finishFs', format), post('finishFs', 'rgba8unorm'), tapPipeline, taaPipeline,
       compute('splatRippleDrops'), compute('rippleBodyLevels'), compute('rippleSources'), compute('rippleStep'), compute('rippleBodyStore'), compute('rippleGradients'), causticPipeline,
-      loadEnvironment(device), loadTable(device), loadBodyShapes(device), loadTapMesh(device)]);
+      loadEnvironment(device), loadTable(device), loadBodyShapes(device)]);
     return new WaterRenderer(device, { splat, resolve, oil, emit, update, composite, compositeOil, capture: composite, droplets, diffuse, foamSplat, foamShade, cloudSplat, cloudShade,
       selectJets, jetDepth, jetThickness, jetFilterX, jetFilterY, jetShade, prefilter, downsample, upsample, finish, finishCapture, tap, taa,
       rippleDrops, rippleLevels, rippleSources, rippleStep, rippleStore, rippleGradients, caustics },
-      environment, tapMesh, table, shapes);
+      environment, table, shapes);
   }
 
   /** Density volume over the tank interior plus a margin, one voxel per solver cell. */
@@ -795,7 +801,17 @@ export class WaterRenderer {
     return this.sceneDepth;
   }
 
+  /** A4: fetches and uploads the tap model once; drawn from the frame after. Resolves even if the fetch fails (no tap). */
+  loadTap(): Promise<void> {
+    this.tapLoad ??= loadTapMesh(this.device).then(mesh => {
+      if (this.disposed) { mesh.vertices.destroy(); return; }
+      this.tapMesh.vertices.destroy(); this.tapMesh = mesh;
+    });
+    return this.tapLoad;
+  }
+
   dispose(): void {
+    this.disposed = true;
     this.volume?.accumulator.destroy(); this.volume?.texture.destroy(); this.volume = null;
     this.targets?.hdr.destroy(); this.targets?.levels.forEach(level => level.destroy()); this.targets?.uniforms.forEach(buffer => buffer.destroy()); this.targets = null;
     this.tapTargets?.colour.destroy(); this.tapTargets?.depth.destroy(); this.tapTargets?.zBuffer.destroy(); this.tapTargets = null; this.tapMesh.vertices.destroy();
@@ -814,9 +830,7 @@ export class WaterRenderer {
 /** The panorama, or a 1x1 placeholder and the shader's procedural sky when it cannot be fetched or decoded. */
 async function loadEnvironment(device: GPUDevice): Promise<Environment> {
   try {
-    const response = await fetch(ENVIRONMENT_URL);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const image = decodeRgbe(new Uint8Array(await response.arrayBuffer()));
+    const image = decodeRgbe(new Uint8Array(await fetchBinary(ENVIRONMENT_URL)));
     // Mips for glossy reflections: the shader reads the level whose texel spans the reflection lobe.
     const texture = device.createTexture({ label: 'atelier environment', size: [image.width, image.height], format: 'rgba16float',
       mipLevelCount: mipLevelCount(image.width, image.height), usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
