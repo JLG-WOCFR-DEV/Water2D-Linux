@@ -8,6 +8,11 @@ import { MAX_JETS, WaterRenderer, tankToRoom, type WaterLook } from '../render/c
 import { tapPlacement } from '../render/core/tap/Tap';
 import { frameBounds } from '../render/core/scene/geometry';
 import { fitOrbit, type CssRect } from '../render/core/scene/framing';
+
+/** A3: an orbit angle (radians). */
+export interface ViewAngles { readonly yaw: number; readonly pitch: number }
+/** A3: long channels in portrait, seen along a three-quarter diagonal from a little above. */
+const PORTRAIT_CHANNEL: ViewAngles = { yaw: 0.85, pitch: 0.42 };
 import { planBatch, type OpeningAction } from '../play/openings';
 import { pointerDrops } from '../render/core/ripples';
 import { POOL_FLOOR_SCENES } from '../render/core/scene/environment';
@@ -98,6 +103,8 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
   private cssSize = { width: 1, height: 1 };
   private freeCss: CssRect | null = null;
   private cameraMoved = false;
+  /** A3: the experience's angle on a wide screen and, if it has one, in portrait; the fit picks by the screen's shape. */
+  private angles: { landscape: ViewAngles; portrait: ViewAngles | null } | null = null;
   private renderScale = 1;
   /** F1b: null when `?renderScale=` or `?dynamicScale=0` fixes the scale. */
   private dynamicScale: DynamicRenderScale | null = null;
@@ -134,7 +141,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       this.camera.distance = Math.max(0.35, 1.75 * Math.max(...tank.bounds.max.map((v, a) => v - tank.bounds.min[a])));
       // A long narrow channel (Résonance, Vague solitaire) is seen from its side, low and closer, so its waves read.
       const [length, height, width] = tank.bounds.max.map((v, a) => v - tank.bounds.min[a]);
-      if (length > 3 * Math.max(width, height)) { this.camera.yaw = 0.18; this.camera.pitch = 0.22; this.camera.distance = Math.max(0.35, 1.3 * length); }
+      if (length > 3 * Math.max(width, height)) {
+        this.camera.yaw = 0.18; this.camera.pitch = 0.22; this.camera.distance = Math.max(0.35, 1.3 * length);
+        // A3: in portrait the channel is seen along a diagonal, so that it fills the height instead of a thin strip.
+        this.angles = { landscape: { yaw: 0.18, pitch: 0.22 }, portrait: PORTRAIT_CHANNEL };
+      }
     }
     this.current = { phase: 'loading', backend: 'mpm', particles: 0, bodies: [], simSeconds: 0, tick: 0,
       capabilities: [...APIC_RUNTIME_CAPABILITIES], liquidDensityKgPerM3: options.scene.fluidMaterials[0]?.densityKgPerM3 ?? 1000 };
@@ -272,6 +283,11 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     this.fitView();
   }
   /** A1: the part of the canvas (CSS pixels) that no panel covers; the first view frames the tank in it. */
+  /** A3: records the current angle as the wide-screen one and the angle to use in portrait (kept when omitted). */
+  setViewAngles(portrait?: ViewAngles | null): void {
+    this.angles = { landscape: { yaw: this.camera.yaw, pitch: this.camera.pitch }, portrait: portrait ?? this.angles?.portrait ?? null };
+    this.fitView();
+  }
   setFreeArea(free: CssRect | null): void {
     this.freeCss = free;
     this.fitView();
@@ -286,6 +302,10 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
     const tapTop = this.tapFraction === null ? -Infinity : tapPlacement(tank.bounds, tank.wallThicknessMetres, this.tapFraction).outletMetres[1] + 0.04;
     const box = { min: glass.min, max: [glass.max[0], Math.max(glass.max[1], tapTop), glass.max[2]] as Vec3 };
     const { width, height } = this.cssSize;
+    if (this.angles) {
+      const chosen = (width / height < 0.8 && this.angles.portrait) || this.angles.landscape;
+      this.camera.yaw = chosen.yaw; this.camera.pitch = chosen.pitch;
+    }
     const fit = fitOrbit(this.camera, box, width, height, this.freeCss ?? { left: 0, top: 0, right: width, bottom: height });
     this.camera.distance = fit.distance; this.camera.target = fit.target;
     this.camera.nearest = Math.min(0.35, fit.distance);

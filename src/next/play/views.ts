@@ -6,18 +6,20 @@ import type { OrbitCamera, V3 } from '../render/core/math';
  * A1: the runtime then fits the distance and centres the target to the screen (`framing.ts`); the authored distance
  * only stays in force with `?frame=0`.
  */
-export interface ExperienceView { readonly yaw: number; readonly pitch: number; readonly distance: number; readonly target?: V3 }
+export interface ExperienceView { readonly yaw: number; readonly pitch: number; readonly distance: number; readonly target?: V3;
+  /** A3: the angle in portrait, where a long tank seen from the side is a thin strip. */
+  readonly portrait?: { readonly yaw: number; readonly pitch: number } }
 export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
   // The whole channel, the column on the left and the far shore on the right.
-  'rupture-barrage': { yaw: 0.12, pitch: 0.24, distance: 0.95 },
+  'rupture-barrage': { yaw: 0.12, pitch: 0.24, distance: 0.95, portrait: { yaw: 0.85, pitch: 0.42 } },
   // Low and from the side: the salt front along the floor, the fresh return above it, all 80 cm.
-  'courant-densite': { yaw: 0.04, pitch: 0.1, distance: 0.86 },
+  'courant-densite': { yaw: 0.04, pitch: 0.1, distance: 0.86, portrait: { yaw: 0.85, pitch: 0.42 } },
   // From above: the ink on the floor and where it gathers.
   'feuilles-the': { yaw: 0.35, pitch: 1.2, distance: 0.74, target: [0, 0.05, 0] },
   // From the side, the planet and the moon above it in one frame.
   'marees': { yaw: 0, pitch: 0.1, distance: 1.0, target: [0, 0.36, 0] },
   // P18 From the side: piston, wave and beach in one frame, the line on the beach on the right.
-  'plage': { yaw: 0.06, pitch: 0.14, distance: 1.35, target: [0.8, 0.1, 0] },
+  'plage': { yaw: 0.06, pitch: 0.14, distance: 1.35, target: [0.8, 0.1, 0], portrait: { yaw: 0.85, pitch: 0.42 } },
   // Three-quarter view from above, like the diorama it comes from: the island and the waves wrapping round it.
   'ile': { yaw: 0.785, pitch: 0.62, distance: 0.56, target: [0, 0.035, 0] },
   // A1 Low and from the side (O1 review): 6 cm of clear water over a white floor cannot be seen from above.

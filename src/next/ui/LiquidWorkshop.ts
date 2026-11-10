@@ -35,6 +35,7 @@ import type { Vec2, Vec3 } from '../contracts/common';
 import { notify, say, ui } from './state';
 import { applyView, EXPERIENCE_VIEWS } from '../play/views';
 import { freeArea } from '../render/core/scene/framing';
+import { bubbleFor } from './bubbles';
 import { openingFor } from '../play/openings';
 import { MoonHandle } from './MoonHandle';
 import { RegionMark } from './RegionMark';
@@ -328,6 +329,9 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     return objective?.kind === 'volume-in-region' ? objective.parameters.regionMetres : null;
   }, [authoredScene.id, challenges]);
   const [challengeOpen, setChallengeOpen] = useState(true);
+  // A3: on a narrow screen the card starts folded to one line; the visitor unfolds it.
+  const [challengeFolded, setChallengeFolded] = useState(true);
+  const [narrow, setNarrow] = useState(false);
   const forces = useForces({ runtime, status, tank: scene.tank.bounds, depthMetres: waterDepth, materialId: pourMaterial, preset, enabled: visible.includes('forces'), scene });
   const forcesRef = useRef(forces); forcesRef.current = forces;
 
@@ -347,6 +351,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     // A readable share link lists every object of the tank: the experience then starts without its own (B1).
     const instance = new LiquidRuntime({ canvas: element, scene: sharedOnPage() ? { ...scene, bodies: [] } : scene, minimumTier: minimumTierFor(authoredScene.id) });
     applyView(instance.camera, EXPERIENCE_VIEWS[authoredScene.id]);
+    instance.setViewAngles(EXPERIENCE_VIEWS[authoredScene.id]?.portrait);
     instance.setOpening(openingFor(openingKey ?? authoredScene.id, { shared: sharedOnPage() !== null,
       disabled: new URLSearchParams(location.search).get('opening') === '0', reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches }));
     runtimeRef.current = instance;
@@ -366,6 +371,19 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
       if (runtimeRef.current === instance) runtimeRef.current = null;
     };
   }, [scene, retry]);
+
+  // A3: the message bubble sits just above the dock, however many rows the dock wraps onto (two or three on a phone).
+  useEffect(() => {
+    const main = canvas.current?.closest<HTMLElement>('main'), dock = main?.querySelector<HTMLElement>('.liquid-workshop-dock');
+    if (!main || !dock) return;
+    const place = () => {
+      const clear = main.getBoundingClientRect().bottom - dock.getBoundingClientRect().top + 12;
+      main.style.setProperty('--liquid-dock-clear', `${Math.max(0, Math.round(clear))}px`);
+    };
+    const observer = new ResizeObserver(place);
+    observer.observe(dock); observer.observe(main); place();
+    return () => observer.disconnect();
+  }, [runtime]);
 
   // A1: the panels that run across the canvas (banner, challenge card, dock) leave a free area; the first view frames
   // the tank in it, and follows it when the screen changes or a panel opens or closes, until the user turns or zooms.
@@ -389,8 +407,14 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     observer.observe(element);
     measure();
     return () => { cancelAnimationFrame(frame); observer.disconnect(); };
-  }, [runtime, ready, challengeOpen, tourActive, mobile]);
+  }, [runtime, ready, challengeOpen, challengeFolded, narrow, tourActive, mobile]);
 
+  useEffect(() => {
+    const query = matchMedia('(max-width: 480px)');
+    const update = () => setNarrow(query.matches);
+    update(); query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
   useEffect(() => {
     const query = matchMedia('(max-width: 760px)');
     const update = () => setMobile(query.matches);
@@ -604,6 +628,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   }, [tourActive, ready, tourFacts.stirred, tourFacts.objects, tourFacts.forceOn]);
   const endTour = () => { writeTourDone(); writeHintSeen(); setHintSeen(true); setTourActive(false); };
   const step = tourActive ? tourStep(tourFacts, tourDone) : null;
+  // A3: one bubble at a time above the bar, the most urgent first (`bubbles.ts`).
+  const bubble = bubbleFor({ ready, tour: tourActive && !!step, reserveDry, paceOffer: !!suggestedTier, hintPending: !hintSeen });
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
@@ -776,15 +802,15 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
       h('span', { class: 'liquid-callout-tail', 'aria-hidden': true }),
       h(BodyInspector, { runtime, selectedId, onSelect: selectBody, pending: selectionPending, onClose: () => selectBody(null), headingId: 'liquid-callout-title', canLift })),
 
-    suggestedTier && h('div', { class: 'liquid-gesture-hint liquid-pace-offer', role: 'status' },
+    bubble === 'pace' && h('div', { class: 'liquid-gesture-hint liquid-pace-offer', role: 'status' },
       h('p', null, text(liquidWorkshopCopy.paceHint)),
       h('div', { class: 'liquid-tour-actions' },
         h('button', { type: 'button', class: 'ui-button ui-primary', onClick: acceptTier }, text(liquidWorkshopCopy.paceAccept)),
         h('button', { type: 'button', class: 'ui-button ui-quiet', onClick: () => setPaceDismissed(true) }, text(liquidWorkshopCopy.paceDismiss)))),
-    reserveDry && !suggestedTier && !tourActive && h('div', { class: 'liquid-gesture-hint liquid-reserve-empty', role: 'status' },
+    bubble === 'reserve' && h('div', { class: 'liquid-gesture-hint liquid-reserve-empty', role: 'status' },
       h('p', null, h('strong', null, text(liquidWorkshopCopy.reserveEmpty)), ' · ', text(liquidWorkshopCopy.reserveEmptyHint)),
       h('button', { type: 'button', class: 'ui-button ui-primary', onClick: restart }, text(liquidWorkshopCopy.restart))),
-    ready && tourActive && step && h('section', { class: 'liquid-gesture-hint liquid-tour', 'aria-labelledby': 'liquid-tour-title' },
+    bubble === 'tour' && step && h('section', { class: 'liquid-gesture-hint liquid-tour', 'aria-labelledby': 'liquid-tour-title' },
       h('p', { class: 'liquid-tour-count', 'aria-hidden': true }, TOUR_STEPS.map(id => h('span', { key: id, class: 'liquid-tour-dot', 'data-done': tourDone.includes(id), 'data-current': id === step }))),
       h('h2', { id: 'liquid-tour-title', class: 'ui-sr-only' }, text(liquidWorkshopCopy.tourTitle)),
       h('p', { role: 'status', 'aria-live': 'polite' }, step === 'end' ? text(liquidWorkshopCopy.tourEndHint)
@@ -794,7 +820,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
         step === 'end'
           ? h('button', { type: 'button', class: 'ui-button ui-primary', onClick: endTour }, text(liquidWorkshopCopy.tourGo))
           : h('button', { type: 'button', class: 'ui-button ui-quiet', onClick: endTour }, text(liquidWorkshopCopy.tourSkip)))),
-    ready && !tourActive && !hintSeen && !reserveDry && h('div', { class: 'liquid-gesture-hint', role: 'note' },
+    bubble === 'hint' && h('div', { class: 'liquid-gesture-hint', role: 'note' },
       h('p', null, text(liquidWorkshopCopy.gestureHint)), mobile && h('p', null, text(liquidWorkshopCopy.pinchHint)),
       h('button', { type: 'button', class: 'ui-button ui-secondary', onClick: dismissHint }, text(liquidWorkshopCopy.gotIt))),
     h('div', { class: 'ui-workshop-dock liquid-workshop-dock' },
@@ -842,14 +868,15 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
         challenges.length > 0 && !challengeOpen && h('button', { type: 'button', title: text(liquidWorkshopCopy.challengeHint), onClick: () => setChallengeOpen(true) },
           h(Icon, { name: 'challenge' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.challenge))),
         h(ShareMenu, { runtime, canvas, experienceId: scene.id, ready, mobile, settings: shareSettings }),
-        h('button', { type: 'button', 'aria-label': text(liquidWorkshopCopy.restart), disabled: !runtime, onClick: restart },
+        h('button', { type: 'button', class: 'liquid-restart', 'aria-label': text(liquidWorkshopCopy.restart), disabled: !runtime, onClick: restart },
           h(Icon, { name: 'restart' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.restart))))),
 
     forces.overlays,
     tides && h(MoonHandle, { runtime, ready, tides, world: scene.world.bounds }),
     markedRegion && challengeOpen && h(RegionMark, { runtime, ready, region: markedRegion }),
     // One message at a time on the very first launch: the challenge card waits for the end of the tour.
-    challenges.length > 0 && challengeOpen && !tourActive && h(ChallengeCard, { runtime, status, challenges, onClose: () => setChallengeOpen(false) }),
+    challenges.length > 0 && challengeOpen && !tourActive && h(ChallengeCard, { runtime, status, challenges, onClose: () => setChallengeOpen(false),
+      folded: narrow && challengeFolded, onFold: narrow ? setChallengeFolded : undefined }),
     drag && h('div', { class: 'liquid-drag-ghost', 'aria-hidden': true, style: `transform: translate(${drag.x}px, ${drag.y}px)` },
       h('span', { class: `liquid-tray-swatch liquid-tray-${drag.object === 'nozzle' ? 'nozzle' : drag.object.id}` })),
     runtime && h(Dialog, { open: mobile && selectedId !== null, onClose: () => selectBody(null), title: selectedName ?? text(inspectorCopy.title), sheet: true,

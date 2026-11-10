@@ -91,3 +91,9 @@
 /* P18 Plage: the challenge's region on the beach, a dashed outline above the water. */
 .liquid-region-mark { position: absolute; top: 0; left: 0; overflow: visible; pointer-events: none; will-change: transform; }
 .liquid-region-mark polygon { fill: color-mix(in oklch, var(--ui-accent) 12%, transparent); stroke: color-mix(in oklch, var(--ui-surface) 85%, var(--ui-accent)); stroke-width: 2; stroke-dasharray: 6 4; }
+/* A3: on a touch screen the nozzle's handle and its cross keep their drawn size but answer a 44 px finger
+   (PRODUCT.md), through an invisible ring around them. */
+@media (pointer: coarse) {
+  .liquid-nozzle-handle::after, .liquid-nozzle-remove::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; }
+  .liquid-nozzle-remove::after { inset: -10px; }
+}

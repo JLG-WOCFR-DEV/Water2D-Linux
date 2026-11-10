@@ -237,6 +237,7 @@ export const liquidWorkshopCopy = {
   qualityKept: { fr: 'Qualité normale gardée ici pour rester juste.', en: 'Normal quality kept here to stay accurate.' },
   challenge: { fr: 'Défi', en: 'Challenge' }, // P13 : défis mesurés par le moteur
   challengeClose: { fr: 'Fermer le défi', en: 'Close the challenge' },
+  challengeFold: { fr: 'Replier le défi', en: 'Fold the challenge' }, // A3 : sur téléphone, la carte revient à une ligne
   challengeChoice: { fr: 'Choisir le défi', en: 'Choose the challenge' },
   challengeProgress: { fr: 'Progression du défi', en: 'Challenge progress' },
   challengeDone: { fr: 'Réussi', en: 'Done' },

@@ -17,8 +17,10 @@ const DISPLAY_MS = 100;
  * (`subscribeObjective`, no GPU work without it), keeps the attempt's samples by simulated tick (a rewind forgets the
  * future, the replay measures it again), fills a gauge towards the third star and says each new star once.
  */
-export function ChallengeCard({ runtime, status, challenges, onClose }: {
+export function ChallengeCard({ runtime, status, challenges, onClose, folded = false, onFold }: {
   runtime: LiquidRuntime | null; status: LiquidStatus | null; challenges: readonly ChallengeDef[]; onClose(): void;
+  /** A3: on a narrow screen the card is one line (title, stars, gauge) until it is tapped open. */
+  folded?: boolean; onFold?(folded: boolean): void;
 }) {
   const [index, setIndex] = useState(0);
   const challenge = challenges[Math.min(index, challenges.length - 1)];
@@ -62,22 +64,31 @@ export function ChallengeCard({ runtime, status, challenges, onClose }: {
   const stars = starsFor(challenge, view.best), binary = challenge.objective.kind === 'body-in-region';
   const fill = progressOf(challenge, view.best, start.current);
   const text = (copy: { fr: string; en: string }) => say(copy.fr, copy.en);
+  const starText = binary ? (stars ? '★' : '☆') : '★★★'.slice(0, stars) + '☆☆☆'.slice(stars);
+  const starLabel = binary ? (stars ? text(c.challengeDone) : text(c.challengeNotYet)) : `${stars} / 3`;
+  const gauge = h('div', { class: 'liquid-challenge-gauge', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(fill * 100),
+    'aria-label': text(c.challengeProgress) },
+    h('span', { class: 'liquid-challenge-fill', style: `transform: scaleX(${fill})` }),
+    !binary && start.current !== null && challenge.stars.map((threshold, i) => h('span', { key: i, class: 'liquid-challenge-mark', 'data-on': stars > i,
+      style: `left: ${progressOf(challenge, threshold, start.current) * 100}%` })));
+  if (folded) return h('section', { class: 'liquid-challenge liquid-challenge-folded', 'aria-labelledby': 'liquid-challenge-title', 'data-stars': stars },
+    h('button', { type: 'button', class: 'liquid-challenge-unfold', 'aria-expanded': false, onClick: () => onFold?.(false) },
+      h(Icon, { name: 'challenge' }),
+      h('h2', { id: 'liquid-challenge-title' }, text(challenge.title)),
+      h('span', { class: 'liquid-challenge-stars', 'aria-label': starLabel }, starText)),
+    gauge);
   return h('section', { class: 'liquid-challenge', 'aria-labelledby': 'liquid-challenge-title', 'data-stars': stars },
     h('header', { class: 'liquid-challenge-head' },
       h('span', { class: 'liquid-challenge-kicker' }, h(Icon, { name: 'challenge' }), text(c.challenge)),
+      onFold && h('button', { type: 'button', class: 'liquid-challenge-close liquid-challenge-fold', 'aria-expanded': true, 'aria-label': text(c.challengeFold), onClick: () => onFold(true) }, h(Icon, { name: 'chevron' })),
       h('button', { type: 'button', class: 'liquid-challenge-close', 'aria-label': text(c.challengeClose), onClick: onClose }, h(Icon, { name: 'close' }))),
     h('h2', { id: 'liquid-challenge-title' }, text(challenge.title)),
     h('p', { class: 'liquid-challenge-brief' }, text(challenge.brief)),
     challenges.length > 1 && h('div', { class: 'liquid-challenge-choice', role: 'radiogroup', 'aria-label': text(c.challengeChoice) },
       challenges.map((item, i) => h('button', { key: item.id, type: 'button', role: 'radio', 'aria-checked': i === index, onClick: () => setIndex(i) }, text(item.title)))),
-    h('div', { class: 'liquid-challenge-gauge', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(fill * 100),
-      'aria-label': text(c.challengeProgress) },
-      h('span', { class: 'liquid-challenge-fill', style: `transform: scaleX(${fill})` }),
-      !binary && start.current !== null && challenge.stars.map((threshold, i) => h('span', { key: i, class: 'liquid-challenge-mark', 'data-on': stars > i,
-        style: `left: ${progressOf(challenge, threshold, start.current) * 100}%` }))),
+    gauge,
     h('p', { class: 'liquid-challenge-reading' },
-      h('span', { class: 'liquid-challenge-stars', 'aria-label': binary ? (stars ? text(c.challengeDone) : text(c.challengeNotYet)) : `${stars} / 3` },
-        binary ? (stars ? '★' : '☆') : '★★★'.slice(0, stars) + '☆☆☆'.slice(stars)),
+      h('span', { class: 'liquid-challenge-stars', 'aria-label': starLabel }, starText),
       h('span', null, `${text(c.challengeBest)} ${formatValue(challenge.objective.kind, view.best, locale)}`),
       !ready && h('span', { class: 'liquid-challenge-wait' }, text(c.challengeWait))));
 }
