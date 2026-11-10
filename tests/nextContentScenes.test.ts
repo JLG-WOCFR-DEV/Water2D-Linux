@@ -70,8 +70,9 @@ describe('T1 content scenes', () => {
       calme: [],
       'lacher-balle': [{ material: 'pin', radius: 0.025, position: [0, 0.32, 0], velocity: [0, 0, 0], density: 510 }],
       'bois-pierre': [
-        { material: 'pin', radius: 0.025, position: [-0.1, 0.32, 0], velocity: [0, 0, 0], density: 510 },
-        { material: 'granite', radius: 0.025, position: [0.1, 0.32, 0], velocity: [0, 0, 0], density: 2700 },
+        // B7: at rest from the start, the pine floating at the surface and the granite on the floor.
+        { material: 'pin', radius: 0.025, position: [-0.1, 0.18, 0], velocity: [0, 0, 0], density: 510 },
+        { material: 'granite', radius: 0.025, position: [0.1, 0.03, 0], velocity: [0, 0, 0], density: 2700 },
       ],
       vagues: [],
       'grand-splash': [{ material: 'granite', radius: 0.04, position: [0, 0.36, 0], velocity: [0, -1, 0], density: 2700 }],

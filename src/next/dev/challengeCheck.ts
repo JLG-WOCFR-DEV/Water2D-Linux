@@ -10,6 +10,7 @@ import { PLAGE_PULSES } from '../content/scenes/plageScene';
 import type { SceneDoc4 } from '../scene-v2/types';
 import { advance, take } from './timeCheck';
 import { OPENINGS } from '../play/openings';
+import { loadBakedBodies } from '../render/core/bodies/visuals';
 
 /** Authored gestures for reproducible attainability, not an automated player or a runtime requirement.
  * All durations are simulation ticks. Observe at 20 Hz; no wall-clock input to the physics.
@@ -63,7 +64,9 @@ export async function challengesCheck(device: GPUDevice, tier: ApicTier) {
   if (!scenes.length) throw new Error('Unknown challenge scene');
   for (const id of scenes) {
     const scene = sceneById(id); if (!scene) throw new Error(`Missing scene ${id}`);
-    const sim = take(await ApicSim3d.create(device, mode === 'rest' ? restingScene(scene) : scene, tier));
+    // B7: the baked shapes, as the workshop gives them (`LiquidRuntime.start`): granite is a pebble, the duck a duck.
+    // Without them every body was a sphere here, and Bois et pierre or Grand splash were measured on another object.
+    const sim = take(await ApicSim3d.create(device, mode === 'rest' ? restingScene(scene) : scene, tier, await loadBakedBodies()));
     // A1 `opening`: the unmodified scene and the experience's opening alone (the free workshop shows the challenges of
     // « Le bac au repos », so its opening is checked on them); it must give no star.
     const opening = mode === 'opening' ? OPENINGS[id === 'calme' ? 'atelier' : id] ?? [] : [];
