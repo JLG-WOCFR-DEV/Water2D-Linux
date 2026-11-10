@@ -19,7 +19,7 @@ import { Dialog } from './overlays';
 import { Icon } from './primitives';
 import { TRAY_OBJECTS, type TrayObject } from './objectTray';
 import { pinchStep } from './workshopGestures';
-import { liftMakesSense, pistonOnly, sloshFrequencyHz, waveFrequencyHz, type WorkshopPreset } from './forces';
+import { liftMakesSense, pistonOnly, reserveFullest, reserveRanDry, sloshFrequencyHz, waveFrequencyHz, type WorkshopPreset } from './forces';
 import { ForcesMenu, useForces } from './ForcesMenu';
 import { ShareMenu } from './ShareMenu';
 import { LIGHT_PRESETS, LightMenu, lightLabel, presetOf } from './LightMenu';
@@ -303,6 +303,11 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   const callout = useRef<HTMLElement>(null);
   const visible = visibleTools(status?.capabilities ?? [], tools);
   const ready = status?.phase === 'ready';
+  // B6: the tap and nozzles share a reservoir that is never refilled; once a pour drains it, say so and offer a restart.
+  const reserveFull = useRef<{ runtime: LiquidRuntime | null; particles: number }>({ runtime: null, particles: 0 });
+  if (reserveFull.current.runtime !== runtime) reserveFull.current = { runtime, particles: 0 };
+  reserveFull.current.particles = reserveFullest(reserveFull.current.particles, status?.pour);
+  const reserveDry = ready && reserveRanDry(status?.pour, reserveFull.current.particles);
   const limitReached = (status?.bodies.length ?? 0) >= LIQUID_LIMITS.maxBodies;
   const canAdd = visible.includes('ball') || visible.includes('grab');
   const visibleRef = useRef(visible); visibleRef.current = visible;
@@ -743,6 +748,9 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
       h('div', { class: 'liquid-tour-actions' },
         h('button', { type: 'button', class: 'ui-button ui-primary', onClick: acceptTier }, text(liquidWorkshopCopy.paceAccept)),
         h('button', { type: 'button', class: 'ui-button ui-quiet', onClick: () => setPaceDismissed(true) }, text(liquidWorkshopCopy.paceDismiss)))),
+    reserveDry && !suggestedTier && !tourActive && h('div', { class: 'liquid-gesture-hint liquid-reserve-empty', role: 'status' },
+      h('p', null, h('strong', null, text(liquidWorkshopCopy.reserveEmpty)), ' · ', text(liquidWorkshopCopy.reserveEmptyHint)),
+      h('button', { type: 'button', class: 'ui-button ui-primary', onClick: restart }, text(liquidWorkshopCopy.restart))),
     ready && tourActive && step && h('section', { class: 'liquid-gesture-hint liquid-tour', 'aria-labelledby': 'liquid-tour-title' },
       h('p', { class: 'liquid-tour-count', 'aria-hidden': true }, TOUR_STEPS.map(id => h('span', { key: id, class: 'liquid-tour-dot', 'data-done': tourDone.includes(id), 'data-current': id === step }))),
       h('h2', { id: 'liquid-tour-title', class: 'ui-sr-only' }, text(liquidWorkshopCopy.tourTitle)),
@@ -753,7 +761,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
         step === 'end'
           ? h('button', { type: 'button', class: 'ui-button ui-primary', onClick: endTour }, text(liquidWorkshopCopy.tourGo))
           : h('button', { type: 'button', class: 'ui-button ui-quiet', onClick: endTour }, text(liquidWorkshopCopy.tourSkip)))),
-    ready && !tourActive && !hintSeen && h('div', { class: 'liquid-gesture-hint', role: 'note' },
+    ready && !tourActive && !hintSeen && !reserveDry && h('div', { class: 'liquid-gesture-hint', role: 'note' },
       h('p', null, text(liquidWorkshopCopy.gestureHint)), mobile && h('p', null, text(liquidWorkshopCopy.pinchHint)),
       h('button', { type: 'button', class: 'ui-button ui-secondary', onClick: dismissHint }, text(liquidWorkshopCopy.gotIt))),
     h('div', { class: 'ui-workshop-dock liquid-workshop-dock' },

@@ -8,6 +8,7 @@ import { pistonHeightToStroke, waveNumber } from '../liquid/apic/waveMaker';
 import { advance, fingerprints, fullParticleHash, take } from './timeCheck';
 import { fountainScene } from '../content/scenes/timeScenes';
 import { WaveBeach } from './WaveBeach';
+import { referenceSolver } from './fixedObstacleCheck';
 
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 const hash = async (device: GPUDevice, sim: ApicSim3d) => ({ ...await fingerprints(await sim.snapshot()), fullParticleBuffer: await fullParticleHash(device, sim) });
@@ -216,10 +217,10 @@ export async function forcesRewindCheck(device: GPUDevice, tier: ApicTier) {
   } finally { sim.dispose(); }
 }
 
-/** Optional archived reference module served by Vite, e.g. git archive 14ff6ce src under output/p10e/reference-source. */
+/** Archived reference module served by Vite: `node scripts/reference-source.mjs 14ff6ce output/p10e` by default. */
 export async function forcesEquivalenceCheck(device: GPUDevice, tier: ApicTier) {
   const referenceUrl = new URLSearchParams(location.search).get('referenceModule') ?? '/output/p10e/reference-source/src/next/liquid/apic/ApicSim3d.ts';
-  const reference = await import(/* @vite-ignore */ referenceUrl) as typeof import('../liquid/apic/ApicSim3d');
+  const reference = await referenceSolver(referenceUrl);
   const results = [];
   // P11a: compare the general (non-unit) pressure path with an API 9 reference, including population and piston BCs.
   const forces = new URLSearchParams(location.search).get('forces') === '1';

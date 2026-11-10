@@ -3,7 +3,7 @@ import { checkFields, checkPour, checkShake, type PourRequest } from '../src/nex
 import { PRODUCT_TANK, productBaseScene } from '../src/next/liquid/productTank';
 import {
   ATTRACTOR_MARGIN_METRES, BALL_PRESET_DEPTH_METRES, CENTRE_FIELD_ID, JET_RATES, MAX_NOZZLES, addJet, attractorCentred, attractorUnder, insideTank,
-  jetFlowing, nextDefaultNozzle, removeJet, reservePercent, tankCentre, updateJet, type JetSetting, JET_SPEED_M_PER_S, NOZZLE, WAVE_HEIGHTS, WAVE_RHYTHMS, aimNozzle, centreField, defaultNozzle,
+  jetFlowing, nextDefaultNozzle, removeJet, reserveFullest, reservePercent, reserveRanDry, tankCentre, updateJet, type JetSetting, JET_SPEED_M_PER_S, NOZZLE, WAVE_HEIGHTS, WAVE_RHYTHMS, aimNozzle, centreField, defaultNozzle,
   dialAngle, dialAngleOf, dialDirection, gravityCommands, gravityFromDial, jetPour, latestPerFrame, liftMakesSense, nozzleTip,
   placeNozzle, presetForces, rayPlane, sloshFrequencyHz, snapAngle, timelineAt, timelineSet, turnNozzle, waveFrequencyHz,
   waveMachineShake, wallHit, withWaterDepth, type Nozzle,
@@ -235,6 +235,23 @@ describe('P10 several nozzles', () => {
     // The scene's own water fills two thirds of the capacity: the gauge counts what the nozzles can still pour.
     expect(reservePercent({ remainingParticles: 300, capacity: 900 }, 300)).toBe(100);
     expect(reservePercent({ remainingParticles: 150, capacity: 900 }, 300)).toBe(50);
+  });
+  it('says the reservoir ran dry once a pour drained it, and not before (B6)', () => {
+    // Fontaines croisées, 2026-11-01 relevé (revue/2026-11-01/fontaines-reserve.json): four jets drain it by 3 s.
+    const readings = [26892, 21392, 15704, 10016, 4324, 0, 0];
+    let fullest = 0;
+    const dry = readings.map(remainingParticles => {
+      fullest = reserveFullest(fullest, { remainingParticles });
+      return reserveRanDry({ remainingParticles }, fullest);
+    });
+    expect(fullest).toBe(26892);
+    expect(dry).toEqual([false, false, false, false, false, true, true]);
+    // A rewind gives water back: the notice goes away without a restart.
+    expect(reserveRanDry({ remainingParticles: 4324 }, fullest)).toBe(false);
+    // A scene whose solver has no room for pouring never ran dry; nor does a runtime that has not reported yet.
+    expect(reserveRanDry({ remainingParticles: 0 }, reserveFullest(0, { remainingParticles: 0 }))).toBe(false);
+    expect(reserveRanDry(undefined, 26892)).toBe(false);
+    expect(reserveFullest(12, null)).toBe(12);
   });
   it('puts the button’s nozzles on four different walls, each admitted by the solver', () => {
     const placed: Nozzle[] = [];

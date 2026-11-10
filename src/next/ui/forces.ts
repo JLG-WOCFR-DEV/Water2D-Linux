@@ -301,6 +301,16 @@ export function reservePercent(pour: { readonly remainingParticles: number; read
   if (!pour || !(full > 0)) return null;
   return Math.max(0, Math.min(100, Math.floor(100 * pour.remainingParticles / full)));
 }
+/** The fullest the shared reservoir has been for one runtime: it only shrinks as the tap or nozzles pour (B6). */
+export const reserveFullest = (fullest: number, pour: { readonly remainingParticles: number } | null | undefined): number =>
+  Math.max(fullest, pour?.remainingParticles ?? 0);
+/**
+ * B6: a pour drained the reservoir. The solver never gives poured water back (no drain), so the jets stop for good
+ * until « Recommencer »; a rewind refills it. `status().pour` is CPU command state: no GPU read is added. A scene with
+ * no room left from the start (`fullest` 0) never ran dry: it has no reservoir to speak of.
+ */
+export const reserveRanDry = (pour: { readonly remainingParticles: number } | null | undefined, fullest: number): boolean =>
+  !!pour && fullest > 0 && pour.remainingParticles <= 0;
 
 // ---------- attractor under the finger ----------
 
