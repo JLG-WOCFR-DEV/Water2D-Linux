@@ -19,6 +19,8 @@ const screens = [
   { name: 'tiroir', url: '/#/play/eureka', hint: true, drawer: true },
   { name: 'sombre', url: '/?theme=dark#/play/fontaines-croisees', hint: true, open: '.liquid-forces-menu' },
   { name: 'telephone', url: '/#/play/satellite', hint: true, phone: true },
+  // A5 (B6): the four nozzles drain the shared reservoir near 2.9 s simulated; the notice and its button.
+  { name: 'reserve-vide', url: '/#/play/fontaines-croisees', hint: true, waitFor: '.liquid-reserve-empty' },
 ];
 try {
   for (const screen of screens) {
@@ -30,6 +32,7 @@ try {
     if (screen.url !== '/#/play') await page.waitForFunction(() => !!document.querySelector('.time-bar button:not(:disabled)') && !document.querySelector('.loading-view'), null, { timeout: 90_000 });
     else await page.waitForTimeout(1500);
     await page.waitForTimeout(1200);
+    if (screen.waitFor) await page.waitForSelector(screen.waitFor, { timeout: 120_000 });
     if (screen.open) await page.evaluate(selector => document.querySelector(selector)?.setAttribute('open', ''), screen.open);
     if (screen.drawer) await page.getByRole('button', { name: 'Expériences' }).click();
     await page.waitForTimeout(600);

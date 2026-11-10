@@ -217,9 +217,9 @@ export async function forcesRewindCheck(device: GPUDevice, tier: ApicTier) {
   } finally { sim.dispose(); }
 }
 
-/** Archived reference module served by Vite: `node scripts/reference-source.mjs 14ff6ce output/p10e` by default. */
+/** Archived reference module served by Vite (`?referenceModule=`; P10 used `reference-source.mjs 14ff6ce output/p10e`). */
 export async function forcesEquivalenceCheck(device: GPUDevice, tier: ApicTier) {
-  const referenceUrl = new URLSearchParams(location.search).get('referenceModule') ?? '/output/p10e/reference-source/src/next/liquid/apic/ApicSim3d.ts';
+  const referenceUrl = new URLSearchParams(location.search).get('referenceModule');
   const reference = await referenceSolver(referenceUrl);
   const results = [];
   // P11a: compare the general (non-unit) pressure path with an API 9 reference, including population and piston BCs.
