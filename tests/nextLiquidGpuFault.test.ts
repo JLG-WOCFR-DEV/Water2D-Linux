@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { LiquidRuntime } from '../src/next/liquid/runtime';
 import { productBaseScene } from '../src/next/liquid/productTank';
 import * as bodyVisuals from '../src/next/render/core/bodies/visuals';
+import { WaterRenderer } from '../src/next/render/core/WaterRenderer';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 function fixture(gpu?: unknown) {
@@ -30,6 +31,8 @@ it.each(['loading', 'ready'] as const)('publishes device loss while %s and stops
   const runtime = fixture({ requestAdapter: async () => ({ info: { isFallbackAdapter: false }, limits: { maxStorageBufferBindingSize: 128 * 1024 ** 2 }, requestDevice: async () => device }), getPreferredCanvasFormat: () => 'bgra8unorm' });
   // Hold the real load after device admission; no shader or GPU substitute is needed to exercise its lost listener.
   vi.spyOn(bodyVisuals, 'loadBakedBodies').mockReturnValue(new Promise(() => {}));
+  // A4: the renderer starts compiling while the baked shapes arrive; it is held as well.
+  vi.spyOn(WaterRenderer, 'create').mockReturnValue(new Promise(() => {}));
   const unconfigure = vi.fn();
   (runtime as unknown as { options: { canvas: unknown } }).options.canvas = { getContext: () => ({ configure: vi.fn(), unconfigure }) };
   void runtime.start();
@@ -50,6 +53,7 @@ it('ignores expected device destruction after disposal', async () => {
   let lose!: (info: { message: string }) => void;
   const device = { lost: new Promise(resolve => { lose = resolve; }), addEventListener: vi.fn(), destroy: () => lose({ message: 'destroyed' }) };
   vi.spyOn(bodyVisuals, 'loadBakedBodies').mockReturnValue(new Promise(() => {}));
+  vi.spyOn(WaterRenderer, 'create').mockReturnValue(new Promise(() => {}));
   const runtime = fixture({ requestAdapter: async () => ({ info: { isFallbackAdapter: false }, limits: { maxStorageBufferBindingSize: 128 * 1024 ** 2 }, requestDevice: async () => device }), getPreferredCanvasFormat: () => 'bgra8unorm' });
   (runtime as unknown as { options: { canvas: unknown } }).options.canvas = { getContext: () => ({ configure: vi.fn(), unconfigure: vi.fn() }) };
   void runtime.start(); await vi.waitFor(() => expect(bodyVisuals.loadBakedBodies).toHaveBeenCalled());
