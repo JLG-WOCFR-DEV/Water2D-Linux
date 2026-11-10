@@ -1030,7 +1030,7 @@
         "en": "Dam break"
       },
       "summary": {
-        "fr": "Une colonne cède : suis le front, puis pousse l’eau jusqu’à la rive.",
+        "fr": "Une colonne cède : suivez le front, puis poussez l’eau jusqu’à la rive.",
         "en": "A column collapses: follow the front, then drive water to the far shore."
       },
       "scene": "rupture-barrage",
@@ -1067,7 +1067,7 @@
         "en": "Density current"
       },
       "summary": {
-        "fr": "L’eau salée plonge sous l’eau douce : accompagne son courant de fond.",
+        "fr": "L’eau salée plonge sous l’eau douce : accompagnez son courant de fond.",
         "en": "Salt water sinks below fresh water: follow its bottom current."
       },
       "scene": "courant-densite",
@@ -1115,7 +1115,7 @@
         "en": "Tea leaves"
       },
       "summary": {
-        "fr": "Arrête le bac tournant : l’encre du fond revient vers le centre.",
+        "fr": "Arrêtez le bac tournant : l’encre du fond revient vers le centre.",
         "en": "Stop the spinning tank: bottom ink returns toward the centre."
       },
       "scene": "feuilles-the",
@@ -1155,7 +1155,7 @@
         "en": "Tides"
       },
       "summary": {
-        "fr": "Déplace la lune : deux renflements étirent une planète d’eau.",
+        "fr": "Déplacez la lune : deux renflements étirent une planète d’eau.",
         "en": "Move the moon: two bulges stretch a water planet."
       },
       "scene": "marees",
@@ -1189,7 +1189,7 @@
       "tranche": "T6",
       "title": { "fr": "Plage", "en": "Beach" },
       "summary": {
-        "fr": "Une vague monte sur la pente. Dose le coup de batteur pour franchir la ligne.",
+        "fr": "Une vague monte sur la pente. Dosez le coup de batteur pour franchir la ligne.",
         "en": "A wave climbs the beach. Adjust the piston stroke to cross the line."
       },
       "scene": "plage",

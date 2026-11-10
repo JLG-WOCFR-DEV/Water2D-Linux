@@ -271,7 +271,7 @@ export const liquidWorkshopCopy = {
   flowStrong: { fr: 'Fort', en: 'Strong' },
   nozzleNumber: { fr: 'Buse {n}', en: 'Nozzle {n}' }, // P10 : jusqu'à quatre buses, numérotées sur leur poignée
   removeNozzle: { fr: 'Retirer la buse {n}', en: 'Remove nozzle {n}' },
-  removeNozzleHint: { fr: 'Arrête son jet et la retire de la paroi.', en: 'Stops its jet and takes it off the wall.' },
+  removeNozzleHint: { fr: 'Retirer la buse de la paroi : son jet s’arrête.', en: 'Takes the nozzle off the wall: its jet stops.' },
   nozzleStopped: { fr: 'à l’arrêt', en: 'stopped' }, // la réserve commune est vide : la buse ne coule plus
   nozzlesFull: { fr: 'Quatre buses au plus : retirez-en une d’abord.', en: 'Four nozzles at most: remove one first.' },
   reserve: { fr: 'Réserve d’eau', en: 'Water reserve' }, // réserve de particules partagée par les buses
