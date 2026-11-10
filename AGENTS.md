@@ -10,6 +10,8 @@
 - **État actuel** : [bilan du 31 octobre 2026](docs/refonte-2026-10/bilan-2026-10-31.md) — 33 expériences jouables, 23
   défis, moteur APIC complet ; l'image (R1–R5, M1–M5) attend le verdict de l'utilisateur ; ni mise en ligne, ni Safari,
   ni téléphone réel. Historique des phases : [feuille de route](ROADMAP.md).
+- **À faire maintenant** : [plan du 10 novembre](docs/refonte-2026-10/plan-2026-11-10.md), étapes A1 à A6 (première
+  impression, catalogue, téléphone, chargement, B6, textes), exécutées par Opus sans attendre les décisions en suspens.
 - **File de travail** : [roadmap O1–O6](docs/refonte-2026-10/bilan-2026-10-31.md#7-roadmap-proposée). O1 (faire juger et
   ranger) attend le verdict de l'utilisateur ; [O2](docs/refonte-2026-10/journal/O2.md) (budget de cadence) clos le
   10 novembre, dix scènes lentes en exceptions décidées, garde `node scripts/pace-table.mjs --compare` ; O3 à O6
