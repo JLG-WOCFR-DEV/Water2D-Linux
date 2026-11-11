@@ -1,7 +1,10 @@
 // P18 immutable OBB geometry; compiled away when USE_FIXED_OBSTACLES=false.
 override USE_FIXED_OBSTACLES: bool = false;
+// Fontaine: in a recirculating scene the density correction also removes excess density next to the fixed boxes (never a
+// deficit: the kernel sum is short there). Its basins are only a few cells wide, all of them within two cells of a box.
+override CORRECT_DENSITY_AT_FIXED: bool = false;
 struct FixedBox { center: vec4f, extent: vec4f, a0: vec4f, a1: vec4f, a2: vec4f }
-struct FixedBoxes { counts: vec4u, items: array<FixedBox,4> }
+struct FixedBoxes { counts: vec4u, items: array<FixedBox,8> }
 @group(0) @binding(41) var<uniform> F: FixedBoxes;
 @group(0) @binding(42) var fixedCuts: texture_3d<f32>;
 fn fixedLocal(b: FixedBox, x: vec3f) -> vec3f { let d=x-b.center.xyz; return vec3f(dot(d,b.a0.xyz),dot(d,b.a1.xyz),dot(d,b.a2.xyz)); }
@@ -23,17 +26,18 @@ fn nearestFixed(x: vec3f) -> vec2f {
   return best;
 }
 // O2: nearestFixed at every MAC face position, computed once by fixedNearInit with the same function (the boxes and
-// the grid never move). Per face node: signed distances for axes x, y, z, then the three box indices packed 2 bits each.
+// the grid never move). Per face node: signed distances for axes x, y, z, then the three box indices packed 3 bits each
+// (eight boxes at most).
 @group(0) @binding(43) var fixedNear: texture_3d<f32>;
 @group(0) @binding(44) var fixedNearOut: texture_storage_3d<rgba32float, write>;
 fn fixedNodeNear(n: vec3i, a: i32) -> vec2f {
-  let t=textureLoad(fixedNear,n,0); return vec2f(f32((u32(t.w)>>(2u*u32(a)))&3u),t[a]);
+  let t=textureLoad(fixedNear,n,0); return vec2f(f32((u32(t.w)>>(3u*u32(a)))&7u),t[a]);
 }
 @compute @workgroup_size(4,4,4)
 fn fixedNearInit(@builtin(global_invocation_id) id: vec3u) {
   let n=vec3i(id); if(!insideFace(n)) { return; }
   var out=vec4f(0.0); var packed=0u;
-  for(var a=0;a<3;a++) { let near=nearestFixed(vec3f(n)+0.5-0.5*axisUnit(a)); out[a]=near.y; packed|=u32(near.x)<<(2u*u32(a)); }
+  for(var a=0;a<3;a++) { let near=nearestFixed(vec3f(n)+0.5-0.5*axisUnit(a)); out[a]=near.y; packed|=u32(near.x)<<(3u*u32(a)); }
   out.w=f32(packed); textureStore(fixedNearOut,n,out);
 }
 struct FixedContact { position: vec3f, normal: vec3f }

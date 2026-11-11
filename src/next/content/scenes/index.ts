@@ -25,6 +25,7 @@ import type { Tranche } from '../schema';
 import { damBreakScene, densityCurrentScene, teaLeavesScene, tidesScene } from './flowScenes';
 import { plageScene } from './plageScene';
 import { ileScene } from './ileScene';
+import { fontaineScene } from './fontaineScene';
 // P6 liquid properties: NBS, Absolute viscosity of water at 20°C, 1952 (density 998.2 kg/m³),
 // https://nvlpubs.nist.gov/nistpubs/jres/048/jresv48n1p1_A1b.pdf ; MIT Lienhard Research Group,
 // Thermophysical properties of seawater, tables 2/8/21, 2023 (35 g/kg at 20°C: 1024.9 kg/m³),
@@ -95,6 +96,7 @@ export const T6_SCENES = Object.freeze({
   marees: validatedScene('marees', tidesScene, 'T6'),
   plage: validatedScene('plage', plageScene, 'T6'),
   ile: validatedScene('ile', ileScene, 'T6'),
+  'fontaine-vasques': validatedScene('fontaine-vasques', fontaineScene, 'T6'),
 });
 export const T3_SCENES = Object.freeze({ encre: validatedScene('encre', inkJson, 'T3'), 'doigts-rayleigh': validatedScene('doigts-rayleigh', rayleighJson, 'T3'),
   'ecume-bulles': validatedScene('ecume-bulles', foamJson, 'T3'), // P7: the waves tank; foam and bubbles come from stirring

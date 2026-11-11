@@ -809,7 +809,10 @@ fn densityRhs(@builtin(global_invocation_id) id: vec3u) {
   let centre = vec3f(c) + 0.5;
   var bulk = cellPhi(c) < -2.0 && all(centre - P.lo.xyz > vec3f(2.0)) && all(P.hi.xyz - centre > vec3f(2.0));
   if (USE_WAVE_MAKER && centre.x - W.x <= 2.0) { bulk = false; }
-  if (USE_FIXED_OBSTACLES && nearestFixed(centre).y<=2.0) { rhs[id.x]=0.0; return; }
+  if (USE_FIXED_OBSTACLES && nearestFixed(centre).y<=2.0) {
+    if (!CORRECT_DENSITY_AT_FIXED) { rhs[id.x]=0.0; return; }
+    bulk = false; // excess only: the kernel sum misses the particles the box excludes
+  }
   for (var i = -1; i <= 1; i++) { for (var j = -1; j <= 1; j++) { for (var k = -1; k <= 1; k++) {
     if (cellType[cellIndex(c + vec3i(i, j, k))] == 3u) { bulk = false; }
   }}}

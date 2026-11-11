@@ -47,12 +47,16 @@ export function jetDescriptor(id: string, request: PourRequest, active = true): 
   return { id, positionMetres: [...request.positionMetres], direction: velocity.map(v => v / speed) as unknown as Vec3,
     velocityMPerSecond: [...velocity] as Vec3, radiusMetres: Math.sqrt(request.rateLitresPerSecond / (1000 * Math.PI * speed)), active };
 }
-/** Four tick-quantised emitters, allocated in start order in one monotone shared reservoir. */
+/** Most particles one emitter may ask of the drains in a tick (0.5 L/s at the finest grid stays far below). */
+export const PUMP_TICK_LIMIT = 256;
+/** Four tick-quantised emitters, allocated in start order in one monotone shared reservoir.
+ * Fontaine: in a `recirculating` scene (one with drains) they are fed by the drains instead (`pump.wgsl`): `first` is
+ * then a rank among the particles found in the drains at that tick, and the reservoir is never touched. */
 export class PourClock {
   emitters: PourEmitter[] = [];
   get emitter(): PourEmitter | null { return this.emitters[0] ?? null; }
   serial = 0;
-  constructor(readonly capacity: number, readonly dx: number, public highWater: number) {}
+  constructor(readonly capacity: number, readonly dx: number, public highWater: number, readonly recirculating = false) {}
   start(request: PourRequest, tick: number, tank: ApicLayout['tank']): Result<string> {
     const valid = checkPour(request); if (!valid.ok) return valid;
     if (!materialCode(request.materialId)) return refusal('unsupported', 'Unknown APIC material');
@@ -65,7 +69,7 @@ export class PourClock {
       }
     }
     if (this.emitters.length >= LIQUID_LIMITS.pour.maxEmitters) return refusal('busy', 'At most four active emitters');
-    if (this.highWater >= this.capacity) return refusal('budget', 'Particle reservoir exhausted');
+    if (!this.recirculating && this.highWater >= this.capacity) return refusal('budget', 'Particle reservoir exhausted');
     const id = `pour-${++this.serial}`;
     this.emitters.push(structuredClone({ ...request, positionMetres: [...request.positionMetres], id, startTick: tick, startIndex: this.highWater, emitted: 0 }));
     return success(id);
@@ -80,6 +84,16 @@ export class PourClock {
   }
   nextAll(tick: number): { first: number; count: number; emitter: PourEmitter }[] {
     const result = [];
+    if (this.recirculating) {
+      let rank = 0;
+      for (const emitter of this.emitters) {
+        const desired = emittedParticles(emitter.rateLitresPerSecond, tick + 1 - emitter.startTick, this.dx);
+        const count = Math.min(PUMP_TICK_LIMIT, Math.max(0, desired - emitter.emitted));
+        emitter.emitted = desired; // a starved or capped tick is not made up later
+        result.push({ first: rank, count, emitter }); rank += count;
+      }
+      return result;
+    }
     for (const emitter of this.emitters) {
       const desired = emittedParticles(emitter.rateLitresPerSecond, tick + 1 - emitter.startTick, this.dx);
       const first = this.highWater, count = Math.min(this.capacity - first, Math.max(0, desired - emitter.emitted));

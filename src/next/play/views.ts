@@ -24,6 +24,8 @@ export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
   'ile': { yaw: 0.785, pitch: 0.62, distance: 0.56, target: [0, 0.035, 0] },
   // A1 Low and from the side (O1 review): 6 cm of clear water over a white floor cannot be seen from above.
   'ondes-faraday': { yaw: 0.3, pitch: 0.18, distance: 0.75, target: [0, 0.05, 0] },
+  // Fontaine: nearly facing the back wall, a little from the right and above: spout, both basins and the pool.
+  'fontaine-vasques': { yaw: 0.42, pitch: 0.3, distance: 0.9 },
   // R3 From above at three quarters, as in WebGL Water: the tiles, the ball and the light on the bottom.
   'piscine': { yaw: 0.6, pitch: 0.75, distance: 0.95, target: [0, 0.08, 0] },
 };

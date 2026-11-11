@@ -62,7 +62,8 @@ export interface LiquidStatus {
   /** Counted exits at an open rim, litres by stable material id; refreshed asynchronously with the particle count. */
   readonly overflowedLitres?: Readonly<Record<string, number>>;
   /** CPU command state, also published in pause; lets the interface stop an authored tap and show exhaustion. */
-  readonly pour?: { readonly activeEmitterId: string | null; readonly remainingParticles: number; readonly capacity: number };
+  /** `recirculating`: the scene's drains feed its taps and nozzles (Fontaine); the reservoir is then never used. */
+  readonly pour?: { readonly activeEmitterId: string | null; readonly remainingParticles: number; readonly capacity: number; readonly recirculating?: boolean };
   readonly jet?: JetDescriptor | null;
   /** Active taps and directed nozzles, in start order; at most four, sharing one particle reservoir. */
   readonly jets?: readonly JetDescriptor[];

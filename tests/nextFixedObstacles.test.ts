@@ -56,7 +56,8 @@ it('refuses unsupported shapes, friction, thin boxes and invalid transforms befo
     { ...box, shape: { kind: 'box', halfExtentMetres: [0.2, 0.01, 0.2] } },
   ] as Collider[])
     expect(fixedBoxes([c], layout).ok).toBe(false);
-  expect(fixedBoxes(Array(5).fill(box), layout).ok).toBe(false);
+  expect(fixedBoxes(Array(8).fill(box), layout).ok).toBe(true); // Fontaine: eight boxes, four before
+  expect(fixedBoxes(Array(9).fill(box), layout).ok).toBe(false);
 });
 it('clips simplex areas and volumes against independent analytic plane cuts', () => {
   const triangle = [

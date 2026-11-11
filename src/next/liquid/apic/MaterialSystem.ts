@@ -1,5 +1,6 @@
 import shader from './materials.wgsl?raw';
 import particleShader from './particleLayout.wgsl?raw';
+import pumpShader from './pump.wgsl?raw';
 import type { SceneDoc4 } from '../../scene-v2/types';
 import { LIQUID_LIMITS, type LiquidEvent, type PourRequest } from '../api';
 import { toCells, type ApicLayout } from './layout';
@@ -8,6 +9,10 @@ import type { DyeVolumeView } from './MatterTransport';
 
 const EMISSION_BYTES = 48;
 const MAX_BATCH = 8192;
+/** Fontaine: one pump command per tick, a 16-byte header and four 48-byte items (`pump.wgsl`). */
+const PUMP_BYTES = 16 + LIQUID_LIMITS.pour.maxEmitters * EMISSION_BYTES;
+/** Drain boxes a scene may have (`pump.wgsl`). */
+export const MAX_DRAINS = 4;
 export class MaterialSystem {
   timings: ((label: string) => GPUComputePassTimestampWrites | undefined) | undefined;
   readonly capacity: number;
@@ -34,6 +39,9 @@ export class MaterialSystem {
   private activePopulation: number;
   private readonly events: LiquidEvent[] = [];
   private preparedEmissions: { offset: number; count: number; directed: boolean }[][] = [];
+  /** Fontaine: the scene's enabled drains feed its emitters (`pump.wgsl`); null without a drain. */
+  private readonly pump: { uniform: GPUBuffer; uploads: GPUBuffer; drains: GPUBuffer; chunks: GPUBuffer; stats: GPUBuffer; chunkCapacity: number } | null = null;
+  get recirculating(): boolean { return this.pump !== null; }
   lastJet: { id: string; request: PourRequest } | null = null;
   /** Water over the rim leaves the tank (counted, then parked). Scenes start with it as authored; `setOpenTop` changes it. */
   openTop: boolean;
@@ -42,7 +50,8 @@ export class MaterialSystem {
   private readonly authoredOpenTop: boolean;
   constructor(private readonly device: GPUDevice, readonly layout: ApicLayout, scene: SceneDoc4, seed: Float32Array, tierCount: number, dt: number, faceBytes: number) {
     this.capacity = particleCapacity(seed.length / 3, tierCount);
-    this.clock = new PourClock(this.capacity, layout.dxMetres, seed.length / 3);
+    const drains = scene.drains.filter(drain => drain.enabled).slice(0, MAX_DRAINS);
+    this.clock = new PourClock(this.capacity, layout.dxMetres, seed.length / 3, drains.length > 0);
     this.activePopulation = seed.length / 3;
     this.canOpenTop = scene.world.tankTopBoundary === 'open';
     this.openTop = this.authoredOpenTop = this.canOpenTop && scene.world.overflow === true;
@@ -68,6 +77,16 @@ export class MaterialSystem {
       usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC });
     this.textureView = this.texture.createView();
     this.visc = [0, 1, 2].map(i => make(`viscous velocity ${i}`, faceBytes)) as [GPUBuffer, GPUBuffer, GPUBuffer];
+    if (drains.length) {
+      const chunkCapacity = Math.ceil(this.capacity / 64), boxes = new ArrayBuffer(16 + MAX_DRAINS * 32);
+      new Uint32Array(boxes).set([drains.length]);
+      drains.forEach((drain, i) => new Float32Array(boxes).set([...toCells(layout, drain.bounds.min), 0, ...toCells(layout, drain.bounds.max), 0], 4 + i * 8));
+      this.pump = { chunkCapacity, uniform: make('pump command', PUMP_BYTES, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST),
+        uploads: make('pump commands by tick', MAX_BATCH * PUMP_BYTES, GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST),
+        drains: make('drain boxes', boxes.byteLength, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST),
+        chunks: make('drained particles per chunk and before it', chunkCapacity * 8), stats: make('pump counts', 16) };
+      device.queue.writeBuffer(this.pump.drains, 0, boxes);
+    }
   }
   async compile(particles: GPUBuffer, faceVelocity: GPUBuffer, faceWeight: GPUBuffer, cellType: GPUBuffer, scalars: GPUBuffer): Promise<void> {
     const module = this.device.createShaderModule({ label: 'APIC materials', code: particleShader + '\n' + shader });
@@ -83,6 +102,18 @@ export class MaterialSystem {
         const directed = await this.device.createComputePipelineAsync({ label: 'directed jet', layout: 'auto', compute: { module, entryPoint: entry, constants: { DIRECTED_JET: 1 } } });
         this.pipelines.set('emit.jet', directed);
         this.groups.set('emit.jet', this.device.createBindGroup({ layout: directed.getBindGroupLayout(0), entries: [...bindings, ...(['emit', 'scatterMaterials'].includes(entry) ? [13] : [])].map(binding => ({ binding, resource: resources[binding] })) }));
+      }
+    }
+    if (this.pump) {
+      const pumpModule = this.device.createShaderModule({ label: 'APIC recirculation pump', code: particleShader + '\n' + pumpShader });
+      const pumpErrors = (await pumpModule.getCompilationInfo()).messages.filter(m => m.type === 'error');
+      if (pumpErrors.length) throw new Error(pumpErrors.map(m => `${m.lineNum}: ${m.message}`).join('\n'));
+      const bound: Record<number, GPUBindingResource> = { 0: { buffer: this.pump.uniform }, 1: { buffer: particles }, 2: { buffer: this.codes },
+        3: { buffer: this.pump.chunks }, 4: { buffer: this.pump.drains }, 5: { buffer: this.pump.stats } };
+      for (const [entry, bindings] of [['drainCount', [0, 1, 2, 3, 4]], ['drainScan', [0, 3, 5]], ['pump', [0, 1, 2, 3, 4]]] as const) {
+        const pumpPipeline = await this.device.createComputePipelineAsync({ label: `pump ${entry}`, layout: 'auto', compute: { module: pumpModule, entryPoint: entry } });
+        this.pipelines.set(entry, pumpPipeline);
+        this.groups.set(entry, this.device.createBindGroup({ layout: pumpPipeline.getBindGroupLayout(0), entries: bindings.map(binding => ({ binding, resource: bound[binding] })) }));
       }
     }
     const pipeline = await this.device.createComputePipelineAsync({ label: 'implicit viscosity', layout: 'auto', compute: { module, entryPoint: 'viscosity' } });
@@ -101,7 +132,7 @@ export class MaterialSystem {
     const result = this.clock.start(request, tick, this.layout.tank);
     if (result.ok) {
       if (request.velocityMPerSecond) this.lastJet = { id: result.value, request: structuredClone(request) };
-      this.population = true; this.physics ||= materialCode(request.materialId) >= 3 || request.materialId === 'eau-salee'; this.honey ||= request.materialId === 'miel';
+      this.population ||= !this.pump; this.physics ||= materialCode(request.materialId) >= 3 || request.materialId === 'eau-salee'; this.honey ||= request.materialId === 'miel';
       this.device.queue.writeBuffer(this.params, 36, new Float32Array([this.honey ? this.honeyRelaxation : 1]));
     }
     return result;
@@ -111,6 +142,7 @@ export class MaterialSystem {
     if (!this.clock.emitter) return Array<number>(quanta).fill(0);
     if (quanta > MAX_BATCH) throw new Error('Emission batch exceeds 8192 ticks');
     const slots = this.clock.emitters.length;
+    if (this.pump) return this.preparePump(tick, quanta);
     const data = new ArrayBuffer(quanta * slots * EMISSION_BYTES), u = new Uint32Array(data), f = new Float32Array(data);
     const counts: number[] = [];
     for (let q = 0; q < quanta; q++) {
@@ -129,8 +161,32 @@ export class MaterialSystem {
     }
     this.device.queue.writeBuffer(this.uploads, 0, data); return counts;
   }
+  /** Fontaine: per tick, which ranks of drained particles go to which nozzle; the choice itself is made on the GPU. */
+  private preparePump(tick: number, quanta: number): number[] {
+    const pump = this.pump!, data = new ArrayBuffer(quanta * PUMP_BYTES), u = new Uint32Array(data), f = new Float32Array(data), counts: number[] = [];
+    const particles = this.clock.highWater, chunks = Math.ceil(particles / 64);
+    for (let q = 0; q < quanta; q++) {
+      const emissions = this.clock.nextAll(tick + q), base = q * PUMP_BYTES / 4, total = emissions.reduce((sum, e) => sum + e.count, 0);
+      counts.push(total);
+      u.set([particles, emissions.length, tick + q, chunks], base);
+      emissions.forEach(({ first, count, emitter }, j) => {
+        const offset = base + 4 + j * 12, p = toCells(this.layout, emitter.positionMetres);
+        const velocity = emitter.velocityMPerSecond ?? [0, -Math.sqrt(2 * 9.81 * 0.01), 0], speed = Math.hypot(...velocity), radius = Math.sqrt(emitter.rateLitresPerSecond / 1000 / (Math.PI * speed));
+        u.set([first, count, emitter.velocityMPerSecond ? 1 : 0, 0], offset);
+        f.set([...p, radius / this.layout.dxMetres, ...velocity.map(v => v / this.layout.dxMetres), 0], offset + 4);
+        if (count) this.events.push({ kind: 'pour', tick: tick + q + 1, positionMetres: [...emitter.positionMetres], rateLitresPerSecond: count * particleLitres(this.layout.dxMetres) * 120 });
+      });
+    }
+    this.device.queue.writeBuffer(pump.uploads, 0, data); return counts;
+  }
   emit(encoder: GPUCommandEncoder, q: number, count: number) {
     if (!count) return;
+    if (this.pump) {
+      const chunks = Math.ceil(this.clock.highWater / 64);
+      encoder.copyBufferToBuffer(this.pump.uploads, q * PUMP_BYTES, this.pump.uniform, 0, PUMP_BYTES);
+      this.run(encoder, 'drainCount', chunks); this.run(encoder, 'drainScan', 1); this.run(encoder, 'pump', chunks); // one invocation per chunk of 64 particles
+      return;
+    }
     for (const e of this.preparedEmissions[q]) {
       encoder.copyBufferToBuffer(this.uploads, e.offset, this.emission, 0, EMISSION_BYTES); this.run(encoder, e.directed ? 'emit.jet' : 'emit', e.count);
     }
@@ -149,6 +205,11 @@ export class MaterialSystem {
   view(): DyeVolumeView { return { texture: this.texture, view: this.textureView, dims: this.layout.dims, originMetres: this.layout.originMetres, dxMetres: this.layout.dxMetres }; }
   overflowedLitres(): Readonly<Record<string, number>> { return Object.fromEntries(MATERIAL_IDS.map((id, i) => [id, this.overflowCounts[i] * particleLitres(this.layout.dxMetres)])); }
   get activeCount() { return this.activePopulation; }
+  /** Fontaine, diagnostics: particles the pump moved and was asked for since the start, and found in the drains at the last tick. */
+  async readPump(): Promise<{ pumped: number; available: number; asked: number } | null> {
+    if (!this.pump) return null;
+    const data = new Uint32Array(await this.read(this.pump.stats)); return { pumped: data[0], available: data[1], asked: data[2] };
+  }
   drainEvents() { return this.events.splice(0); }
   async readOverflow() {
     const data = new Uint32Array(await this.read(this.overflow)); this.overflowCounts = data.slice(0, 4); this.activePopulation = data[4]; return this.overflowedLitres();
@@ -191,5 +252,9 @@ export class MaterialSystem {
     const counters = new Uint32Array(state.overflow); this.overflowCounts = counters.slice(0, 4); this.activePopulation = counters[4];
     this.device.queue.writeBuffer(this.codes, 0, state.codes); this.device.queue.writeBuffer(this.overflow, 0, state.overflow);
   }
-  dispose() { for (const buffer of [this.codes, this.grid, this.params, this.sums, this.overflow, this.emission, this.uploads, ...this.visc]) buffer.destroy(); this.texture.destroy(); }
+  dispose() {
+    for (const buffer of [this.codes, this.grid, this.params, this.sums, this.overflow, this.emission, this.uploads, ...this.visc,
+      ...(this.pump ? [this.pump.uniform, this.pump.uploads, this.pump.drains, this.pump.chunks, this.pump.stats] : [])]) buffer.destroy();
+    this.texture.destroy();
+  }
 }

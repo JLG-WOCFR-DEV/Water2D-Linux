@@ -296,9 +296,9 @@ export const jetFlowing = (jet: JetSetting, active: readonly { readonly id: stri
  * the percentage is taken of `fullParticles`, the most the reservoir held for the nozzles (the solver never recycles: it
  * only shrinks, and a rewind gives back at most that); without it, of the capacity. Null before the solver reports it.
  */
-export function reservePercent(pour: { readonly remainingParticles: number; readonly capacity: number } | null | undefined, fullParticles?: number): number | null {
+export function reservePercent(pour: { readonly remainingParticles: number; readonly capacity: number; readonly recirculating?: boolean } | null | undefined, fullParticles?: number): number | null {
   const full = fullParticles ?? pour?.capacity ?? 0;
-  if (!pour || !(full > 0)) return null;
+  if (!pour || pour.recirculating || !(full > 0)) return null; // a recirculating scene has no reservoir to show
   return Math.max(0, Math.min(100, Math.floor(100 * pour.remainingParticles / full)));
 }
 /** The fullest the shared reservoir has been for one runtime: it only shrinks as the tap or nozzles pour (B6). */

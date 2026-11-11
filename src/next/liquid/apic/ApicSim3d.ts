@@ -13,7 +13,7 @@ import { encodeWaveMaker, WaveMakerClock, WAVE_MAKER_BYTES, type WaveMakerState 
 import { encodeTankMotion, TankMotionClock, TANK_MOTION_BYTES, type TankMotionState } from './tankMotion';
 import { checkDye, type DyeRequest, type JetDescriptor, type PourRequest, type ShakeSpec, type TankMotion, type WaveMakerSpec, type WaveMakerPulseSpec } from '../api';
 import { jetDescriptor } from './materials';
-import { MaterialSystem } from './MaterialSystem';
+import { MAX_DRAINS, MaterialSystem } from './MaterialSystem';
 import { GpuObjectives } from '../objectives/GpuObjectives';
 import { checkObjective, type ObjectiveSpec, type ObjectiveReading } from '../objectives/model';
 import { materialCode } from './materials';
@@ -183,6 +183,8 @@ export class ApicSim3d {
   private readonly faceWeight: GPUBuffer;
   private readonly faceSolid: GPUBuffer;
   private readonly fixedUniform: GPUBuffer | null;
+  /** Bound in place of the box descriptors when the scene has none (the shader then never reads it); sized like them. */
+  private readonly fixedPlaceholder: GPUBuffer | null;
   private readonly fixedTexture: GPUTexture | null;
   /** O2: nearest fixed box at every MAC face position, filled once on the GPU (fixedNearInit). */
   private readonly fixedNear: GPUTexture | null;
@@ -237,6 +239,7 @@ export class ApicSim3d {
     this.liquidDensity = scene.fluidMaterials[0]?.densityKgPerM3 ?? 1000;
     const storage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
     this.fixedUniform = boxes.length ? device.createBuffer({ label: 'fixed OBB descriptors', size: FIXED_BOX_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }) : null;
+    this.fixedPlaceholder = boxes.length ? null : device.createBuffer({ label: 'no fixed boxes', size: FIXED_BOX_BYTES, usage: GPUBufferUsage.UNIFORM });
     this.fixedTexture = boxes.length ? device.createTexture({ label: 'fixed open face areas and cell volumes', dimension: '3d', size: layout.dims.map(v=>v+1), format: 'rgba32float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST }) : null;
     this.sortedG2p = device.limits.maxStorageBuffersPerShaderStage >= 9 && (tier.transfer ?? 'scatter') === 'tiled';
     this.fixedNear = boxes.length ? device.createTexture({ label: 'fixed nearest box per face node', dimension: '3d', size: layout.dims.map(v=>v+1), format: 'rgba32float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING }) : null;
@@ -368,6 +371,7 @@ export class ApicSim3d {
     }
     const fields = encodeGravityFields(scene.gravityFields, scene, layout.value);
     if (!fields.ok) return fields;
+    if (scene.drains.filter(drain => drain.enabled).length > MAX_DRAINS) return refusal('unsupported', `APIC supports at most ${MAX_DRAINS} drains`);
     let seed = seedParticles(scene, layout.value);
     if (boxes.value.length) {
       const kept: number[] = [];
@@ -375,6 +379,11 @@ export class ApicSim3d {
       seed = new Float32Array(kept);
     }
     if (seed.length === 0) return refusal('invalid-input', 'The seed produced no particle');
+    // Fontaine: a recirculating scene runs pure APIC. With a FLIP share, the particles of a jet keep their own speed when
+    // they enter a basin and pile up under it: on the fountain the pool then loses 0.2 L in 36 s, and empties in 25 s
+    // without the density correction next to the boxes as well (journal/fontaine.md). Scenes without a drain keep the
+    // tier's ratios.
+    if (scene.drains.some(drain => drain.enabled)) tier = { ...tier, flipRatio: 0, surfaceFlipRatio: 0 };
     // Refine physical substeps only in scenes explicitly using capillarity; QUANTUM_SECONDS never changes.
     if (scene.surfaceTension) tier = { ...tier, substepsPerQuantum: Math.max(tier.substepsPerQuantum,
       capillarySubsteps(scene.fluidMaterials[0].densityKgPerM3, layout.value.dxMetres, scene.fluidMaterials[0].surfaceTensionNewtonsPerMetre)) };
@@ -480,7 +489,8 @@ export class ApicSim3d {
     const g2pConstants = new Map<string, Record<string, number>>();
     const request = (name: string, descriptor: GPUComputePipelineDescriptor) => { pending.set(name, this.device.createComputePipelineAsync(descriptor)); };
     const computePipeline = (name: string, descriptor: GPUComputePipelineDescriptor) => {
-      const constants = { ...descriptor.compute.constants, USE_FIXED_OBSTACLES: Number(this.fixedUniform !== null) };
+      const constants = { ...descriptor.compute.constants, USE_FIXED_OBSTACLES: Number(this.fixedUniform !== null),
+        CORRECT_DENSITY_AT_FIXED: Number(this.fixedUniform !== null && this.materials.recirculating) };
       if (descriptor.compute.entryPoint === 'g2p') g2pConstants.set(name, constants);
       request(name, { ...descriptor, compute: { ...descriptor.compute, constants } });
     };
@@ -571,7 +581,7 @@ export class ApicSim3d {
         const resources = { ...slots, ...(GRAVITY_ENTRIES.includes(entry) ? { 33: this.motionBuffer } : {}),
           ...(entry === 'scatterIndices' ? { 1: this.particles } : {}),
           ...(WAVE_ENTRIES.includes(entry) ? { 40: this.waveMakerBuffer } : {}),
-          ...(FIXED_ENTRIES.includes(entry) ? { 41: this.fixedUniform ?? this.impulseBuffer } : {}),
+          ...(FIXED_ENTRIES.includes(entry) ? { 41: this.fixedUniform ?? this.fixedPlaceholder! } : {}),
           ...(entry === 'faces' ? { 42: (this.fixedTexture ?? this.shapeField).createView() } : {}),
           ...(entry === 'g2p' ? { 43: (this.fixedNear ?? this.shapeField).createView() } : {}),
           ...(entry === 'project' || entry === 'weightPressure' ? { 38: this.materials.grid } : {}) };
@@ -775,7 +785,7 @@ export class ApicSim3d {
     if (result.ok) {
       const logged = this.record({ kind: 'pour', value: request }); if (!logged.ok) { this.materials.restoreControls(previous); return logged; }
       this.leaveBand();
-      this.matter.enablePopulation(this.materials.capacity);
+      if (!this.materials.recirculating) this.matter.enablePopulation(this.materials.capacity); // a pump creates no particle
       if (request.materialId === 'eau-salee') { this.matter.salinity = true; this.matter.active = true; }
     }
     return result;
@@ -785,7 +795,12 @@ export class ApicSim3d {
     if (!this.materials.clock.emitters.some(emitter => emitter.id === id)) return refusal('invalid-input', 'Unknown tap');
     const logged = this.record({ kind: 'stopPour', id }); return logged.ok ? this.materials.clock.stop(id) : logged;
   }
-  pourState() { return { activeEmitterId: this.materials.clock.emitter?.id ?? null, remainingParticles: this.materials.capacity - this.count, capacity: this.materials.capacity }; }
+  /** Fontaine, diagnostics: particles the recirculation pump moved and was asked for since creation (replays count again). */
+  readPump() { return this.materials.readPump(); }
+  /** Fontaine: the scene's drains feed its emitters; no reservoir is used. */
+  get recirculating(): boolean { return this.materials.recirculating; }
+  pourState() { return { activeEmitterId: this.materials.clock.emitter?.id ?? null, remainingParticles: this.materials.capacity - this.count, capacity: this.materials.capacity,
+    ...(this.materials.recirculating ? { recirculating: true } : {}) }; }
   jets(): readonly JetDescriptor[] { return this.materials.clock.emitters.map(e => jetDescriptor(e.id, e)); }
   jet(): JetDescriptor | null {
     const last = this.materials.lastJet, emitter = last?.request;
@@ -1579,7 +1594,7 @@ export class ApicSim3d {
     for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer, this.bodyForceLast, ...this.pressureExt, this.bodySurfaceForce, this.divergenceBuffer, ...Object.values(this.sortBuffers),
       this.particleMatter, this.poseBuffer, this.shapeSamples, this.shapeTraction, this.faceWeight, this.faceSolid, this.pcgStatus, this.gravityFieldBuffer, this.motionBuffer, this.motionUpload, this.waveMakerBuffer, this.waveMakerUpload]) buffer.destroy();
     this.shapeField.destroy();
-    this.fixedUniform?.destroy(); this.fixedTexture?.destroy(); this.fixedNear?.destroy();
+    this.fixedUniform?.destroy(); this.fixedPlaceholder?.destroy(); this.fixedTexture?.destroy(); this.fixedNear?.destroy();
     for (const buffer of Object.values(this.cgBuffers)) buffer.destroy();
     if (this.profiler) { this.profiler.querySet.destroy(); this.profiler.resolve.destroy(); this.profiler.staging.destroy(); }
     for (const level of this.mgBuffers) for (const buffer of level.params) buffer.destroy();

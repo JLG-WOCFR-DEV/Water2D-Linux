@@ -12,6 +12,8 @@ import type { LiquidTier } from '../liquid/tier';
  *   vague solitaire, résonance.
  * - P17 density current speed: -23.50% at 32 k, outside the published +/-20% about Fr=.5 (65 k: -17.76%).
  * - P17 bottom ink: radius reduction only 6.69% at 32 k, below the published 10% (65 k: 15.87%).
+ * - Fontaine à vasques: its basin walls are 1.6 cm thick, two cells at 65 k (dx 7.2 mm) but not at 32 k (9.1 mm), where
+ *   the solver refuses a fixed box thinner than two cells.
  */
 export const FULL_QUALITY_EXPERIENCES: ReadonlySet<string> = new Set([
   'lacher-balle', 'bois-pierre', 'canard',
@@ -19,6 +21,7 @@ export const FULL_QUALITY_EXPERIENCES: ReadonlySet<string> = new Set([
   'vagues', 'gravite-lunaire', 'tour-densite', 'eureka', 'vague-solitaire',
   'courant-densite',
   'feuilles-the',
+  'fontaine-vasques',
 ]);
 /** The lowest tier an experience may run at; null for any. */
 export const minimumTierFor = (experienceId: string): LiquidTier | null => FULL_QUALITY_EXPERIENCES.has(experienceId) ? 'default' : null;

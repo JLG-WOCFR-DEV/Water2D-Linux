@@ -146,7 +146,7 @@ fn shadePlate(p: vec3f, direction: vec3f) -> vec3f {
 }
 // P18 fixed obstacles: oriented boxes of the scene (a sand beach), drawn only inside the tank. A ray that starts inside
 // one (it crossed the glass into the sand) sees its cut at the glass.
-const MAX_OBSTACLES = 4u;
+const MAX_OBSTACLES = 8u;
 fn quatConj(q: vec4f) -> vec4f { return vec4f(-q.xyz, q.w); }
 fn obstacleLocal(i: u32, p: vec3f) -> vec3f { return quatRotate(quatConj(F.obstacles[3u * i + 2u]), p - F.obstacles[3u * i].xyz); }
 fn obstacleHit(origin: vec3f, direction: vec3f) -> f32 {

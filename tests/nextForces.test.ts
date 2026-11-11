@@ -229,6 +229,7 @@ describe('P10 several nozzles', () => {
   it('shows the shared reservoir in whole percent', () => {
     expect(reservePercent({ remainingParticles: 822, capacity: 1000 })).toBe(82);
     expect(reservePercent({ remainingParticles: 0, capacity: 1000 })).toBe(0);
+    expect(reservePercent({ remainingParticles: 500, capacity: 1000, recirculating: true })).toBeNull(); // Fontaine: no reservoir to show
     expect(reservePercent({ remainingParticles: -3, capacity: 1000 })).toBe(0);
     expect(reservePercent({ remainingParticles: 5, capacity: 0 })).toBeNull();
     expect(reservePercent(null)).toBeNull();

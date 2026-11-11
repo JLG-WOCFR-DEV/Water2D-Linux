@@ -1227,6 +1227,49 @@
           { "title": "Wikipedia — Diffraction", "publisher": "Wikipedia", "year": 2026, "url": "https://en.wikipedia.org/wiki/Diffraction" }
         ]
       }
+    },
+    {
+      "id": "fontaine-vasques",
+      "tranche": "T6",
+      "title": {
+        "fr": "Fontaine à vasques",
+        "en": "Tiered fountain"
+      },
+      "summary": {
+        "fr": "L’eau tombe de vasque en vasque, puis une pompe la remonte au bec.",
+        "en": "Water falls from basin to basin, then a pump lifts it back to the spout."
+      },
+      "scene": "fontaine-vasques",
+      "tools": [
+        "forces",
+        "stir",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "waves",
+        "rewind"
+      ],
+      "science": {
+        "text": {
+          "fr": "Le bec verse 0,1 litre par seconde dans la vasque du haut. Quand elle est pleine, l’eau passe par-dessus sa lèvre, tombe dans la vasque du dessous, puis dans le bassin. Une bonde au fond du bassin reprend la même quantité d’eau et la renvoie au bec : rien n’est ajouté, rien n’est perdu. Sur chaque lèvre, la lame d’eau fait 5 à 6 mm d’épaisseur.",
+          "en": "The spout pours 0.1 litres per second into the upper basin. Once it is full, water runs over its lip, falls into the basin below, then into the pool. A drain on the pool floor takes the same amount of water back to the spout: nothing is added, nothing is lost. On each lip the sheet of water is 5 to 6 mm thick."
+        },
+        "sources": [
+          {
+            "title": "University Physics Volume 1, §14.5 Fluid Dynamics",
+            "publisher": "OpenStax / Rice University",
+            "year": 2016,
+            "url": "https://openstax.org/books/university-physics-volume-1/pages/14-5-fluid-dynamics"
+          },
+          {
+            "title": "The Hydraulics of Open Channel Flow: An Introduction, 2nd edition",
+            "publisher": "Elsevier",
+            "year": 2004,
+            "url": "https://doi.org/10.1016/B978-0-7506-5978-9.X5000-4"
+          }
+        ]
+      }
     }
   ]
 }

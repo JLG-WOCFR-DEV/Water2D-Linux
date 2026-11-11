@@ -22,6 +22,7 @@ const SHOTS = [
   ['resonance-bac', 10], ['fontaines-croisees', 3], ['satellite', 6], ['vague-solitaire', 1.8], // P11 T5 « Forces »
   ['rupture-barrage', 0.7], ['courant-densite', 5], ['feuilles-the', 3], ['marees', 4], // P17 T6 « Écoulements »
   ['plage', 2], ['ile', 1.4], ['piscine', 3],
+  ['fontaine-vasques', 8], // Fontaine: both basins spilling, the pool stirred
 ];
 const urlOf = route => route === 'atelier' ? `${base}/#/atelier` : route.startsWith('atelier-') ? `${base}/#/atelier/${route.slice('atelier-'.length)}` : `${base}/#/play/${route}`;
 const ready = () => !!document.querySelector('canvas.liquid-workshop-canvas') && !document.querySelector('.loading-view')

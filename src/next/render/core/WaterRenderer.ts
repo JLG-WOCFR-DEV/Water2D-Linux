@@ -42,7 +42,7 @@ const LOOK = { exposure: 1.0, contactShadow: 0.35, caustic: 0.7, iso: 0.5, sun: 
 export const MAX_JETS = 4;
 const JET_PATH_FLOATS = (8 + 4 * JET_PATH_POINTS) * 4;
 /** P18: fixed boxes drawn at once (the solver's limit, water/*.wgsl MAX_OBSTACLES). */
-export const MAX_OBSTACLES = 4;
+export const MAX_OBSTACLES = 8;
 /** M1: object slots whose look the frame carries (two vec4 each, liquid/solidLooks.ts packBodyLooks). */
 const LOOK_SLOTS = 8;
 const FRAME_FLOATS = 64 + (37 + 2 * LOOK_SLOTS + 5 * MAX_JETS + 1 + 3 * MAX_OBSTACLES) * 4 + 16 + 4 + 9 * 4;

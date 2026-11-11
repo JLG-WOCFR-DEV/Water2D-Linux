@@ -52,7 +52,7 @@ struct Frame {
   obstacleCount: vec4f, // P18: fixed boxes drawn (MAX_OBSTACLES at most)
   // P18 fixed obstacles (scene colliders, tank frame): per box i, [3i] centre (m), [3i + 1] half extents (m), [3i + 2]
   // orientation quaternion xyzw, local → tank.
-  obstacles: array<vec4f, 12>,
+  obstacles: array<vec4f, 24>,
   // M1: per object slot i, the look of its material (liquid/solidLooks.ts): [2i] roughness, metallic, transmission,
   // pattern (SOLID_PATTERNS index); [2i + 1] IOR, porosity. Zeros read as a plain plastic.
   bodyLooks: array<vec4f, 16>,

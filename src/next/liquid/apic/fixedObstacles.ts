@@ -8,7 +8,9 @@ export interface FixedBox {
   readonly half: Vec3;
   readonly axes: readonly Vec3[];
 }
-export const FIXED_BOX_BYTES = 16 + 4 * 80;
+/** Fontaine: eight boxes (two wall basins of four); four until 11 November 2026. Same limit in fixedObstacles.wgsl. */
+export const MAX_FIXED_BOXES = 8;
+export const FIXED_BOX_BYTES = 16 + MAX_FIXED_BOXES * 80;
 const dot = (a: readonly number[], b: readonly number[]) => a.reduce((s, v, i) => s + v * b[i], 0);
 const sub = (a: readonly number[], b: readonly number[]) => a.map((v, i) => v - b[i]);
 
@@ -16,7 +18,7 @@ const sub = (a: readonly number[], b: readonly number[]) => a.map((v, i) => v - 
  * Free-slip only: no friction closure has been qualified for this feature.
  */
 export function fixedBoxes(colliders: readonly Collider[], layout: ApicLayout, checkThickness = true): Result<readonly FixedBox[]> {
-  if (colliders.length > 4) return refusal('unsupported', 'APIC supports at most four fixed box colliders');
+  if (colliders.length > MAX_FIXED_BOXES) return refusal('unsupported', `APIC supports at most ${MAX_FIXED_BOXES} fixed box colliders`);
   const boxes: FixedBox[] = [];
   for (const c of colliders) {
     if (c.shape.kind !== 'box')
@@ -63,7 +65,7 @@ export function boxDistance(box: FixedBox, p: ArrayLike<number>): number {
 export const fixedDistance = (boxes: readonly FixedBox[], p: ArrayLike<number>) =>
   boxes.reduce((d, b) => Math.min(d, boxDistance(b, p)), Infinity);
 
-/** Exact convex clipping + inclusion/exclusion (at most 15 intersections) for the initial free fluid volume.
+/** Exact convex clipping + inclusion/exclusion (at most 2^boxes − 1 intersections, most of them empty and left at their first clip) for the initial free fluid volume.
  * This keeps the requested particle tier after removing submerged solid volume. It never runs without a collider.
  */
 export function fixedFluidVolume(scene: SceneDoc4, boxes: readonly FixedBox[], layout: ApicLayout): number {
