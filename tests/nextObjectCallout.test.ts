@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { calloutPlacement, easeToward } from '../src/next/ui/callout';
+import { calloutPlacement, easeToward, menuShift } from '../src/next/ui/callout';
+import { toastDuration } from '../src/next/ui/overlays';
 import { apparentCss, cssRay, refractIntoBox } from '../src/next/liquid/apparentPosition';
 import { OrbitCamera, invert, projectToCss, type V3 } from '../src/next/render/core/math';
 
@@ -30,6 +31,47 @@ describe('U5 callout placement', () => {
     const small = { width: 800, height: 380 };
     const placement = calloutPlacement({ centre: [400, 190], top: [400, 150], bottom: [400, 230] }, size, small, reserve);
     expect(placement.y).toBeGreaterThanOrEqual(reserve.top);
+  });
+  it('goes beside the object, never on it, when there is room neither above nor below', () => {
+    const small = { width: 800, height: 380 }, anchor = { centre: [400, 190], top: [400, 150], bottom: [400, 230] } as const;
+    const placement = calloutPlacement(anchor, size, small, reserve);
+    expect(placement.side).toBe('beside');
+    expect(placement.x).toBeGreaterThanOrEqual(400 + 40); // right of the object's edge
+    expect(placement.x + size.width).toBeLessThanOrEqual(small.width - 12);
+    // The right side taken by a panel: the left one.
+    const left = calloutPlacement(anchor, size, small, reserve, { left: 500, top: 60, right: 790, bottom: 300 });
+    expect(left.side).toBe('beside');
+    expect(left.x + size.width).toBeLessThanOrEqual(400 - 40);
+    // A window too narrow for either side keeps the old fallback, inside the canvas.
+    const narrow = calloutPlacement({ centre: [200, 190], top: [200, 150], bottom: [200, 230] }, size, { width: 400, height: 380 }, reserve);
+    expect(narrow.side).not.toBe('beside');
+    expect(narrow.x).toBeGreaterThanOrEqual(12);
+  });
+  it('goes beside a panel in its way (the challenge card), on the nearer side that stays in the canvas', () => {
+    const anchor = { centre: [400, 420], top: [400, 400], bottom: [400, 440] } as const;
+    const card = { left: 484, top: 72, right: 784, bottom: 280 };
+    const free = calloutPlacement(anchor, size, canvas, reserve), placement = calloutPlacement(anchor, size, canvas, reserve, card);
+    expect(free.x + size.width).toBeGreaterThan(card.left); // the case is a real collision
+    expect(placement.x + size.width).toBeLessThanOrEqual(card.left - 8);
+    expect(placement.x).toBeGreaterThanOrEqual(12);
+    expect(placement.y).toBe(free.y);
+    expect(placement.tailX).toBeLessThanOrEqual(size.width - 18);
+    // No room on either side: the callout keeps its place rather than leave the canvas.
+    const wide = { left: 100, top: 72, right: 700, bottom: 280 };
+    expect(calloutPlacement(anchor, size, canvas, reserve, wide).x).toBe(free.x);
+    // A panel that is not in the way changes nothing.
+    expect(calloutPlacement(anchor, size, canvas, reserve, { left: 484, top: 72, right: 784, bottom: 150 })).toEqual(free);
+  });
+  it('slides a panel of the bar back inside the screen', () => {
+    expect(menuShift(100, 420, 800)).toBe(0);
+    expect(menuShift(400, 720, 560)).toBe(560 - 8 - 720);
+    expect(400 + menuShift(400, 720, 560)).toBeGreaterThanOrEqual(8);
+    expect(menuShift(40, 360, 300)).toBe(8 - 40); // wider than the screen: the left edge wins
+  });
+  it('keeps a message long enough to read it, never for ever', () => {
+    expect(toastDuration('Objet retiré')).toBe(4000);
+    expect(toastDuration('x'.repeat(80))).toBe(6000);
+    expect(toastDuration('x'.repeat(1000))).toBe(9000);
   });
   it('eases toward the target independently of the frame rate', () => {
     const once = easeToward(0, 100, 32), twice = easeToward(easeToward(0, 100, 16), 100, 16);

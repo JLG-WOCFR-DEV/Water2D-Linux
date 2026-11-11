@@ -1,13 +1,17 @@
 /* U5: compact object settings, shown in the callout next to the object (desktop) or in the bottom sheet (phones). */
-.body-inspector { display: grid; gap: var(--ui-space-3); }
+/* One column that never grows past its panel: without the explicit track, the widest line (the densities, a long
+   material name) set the column's width and every control below followed it out of the callout. */
+.body-inspector { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-3); }
+.body-inspector-header h2 { min-width: 0; overflow-wrap: anywhere; }
 .body-inspector-header { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-2); min-height: 32px; }
 .body-inspector-header .ui-icon-button { min-width: 32px; min-height: 32px; margin: -6px -8px -6px 0; }
 
-.body-prediction { display: grid; grid-template-columns: 24px auto 1fr; align-items: center; gap: var(--ui-space-2); padding: 6px 10px; border-radius: var(--ui-radius-control); background: var(--ui-wash); }
-.body-prediction-icon { display: inline-grid; place-items: center; width: 24px; height: 24px; font-size: 16px; font-weight: 600; color: var(--ui-accent); }
+/* The verdict, and under it the two densities: two short lines hold in the callout's 236 px whatever the material. */
+.body-prediction { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; column-gap: var(--ui-space-2); margin: 0; padding: 6px 10px; border-radius: var(--ui-radius-control); background: var(--ui-wash); }
+.body-prediction-icon { grid-row: 1 / span 2; display: inline-grid; place-items: center; width: 24px; height: 24px; font-size: 16px; font-weight: 600; color: var(--ui-accent); }
 .body-prediction-sinks { background: color-mix(in oklch, var(--ui-text) 7%, var(--ui-surface)); }
 .body-prediction-sinks .body-prediction-icon { color: var(--ui-text); }
-.body-prediction-detail { justify-self: end; font-size: 12px; color: var(--ui-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.body-prediction-detail { grid-column: 2; font-size: 12px; line-height: 16px; color: var(--ui-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 .body-inspector .ui-select-field { display: grid; gap: var(--ui-space-1); }
 .body-inspector .ui-select-field > label { color: var(--ui-muted); font-size: 12px; }

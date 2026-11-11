@@ -12,7 +12,7 @@ import type { BodyInspectorProps } from './BodyInspector';
 import { bodyListLabel, bodyName } from './bodyLabels';
 export { selectionView } from './bodyLabels';
 import { deferred } from './deferred';
-import { calloutPlacement, easeToward } from './callout';
+import { calloutPlacement, easeToward, menuShift } from './callout';
 import { BubbleSound } from './bubbleSound';
 import { Loading } from './Loading';
 import { TimeBar } from './TimeBar';
@@ -162,6 +162,10 @@ const RATES: readonly PlaybackRate[] = [1, 0.5, 0.25, 0.1];
 const SOLIDS = solidsDocument.solids as readonly SolidDef[];
 /** Canvas bands the callout stays out of: the header bar above, the dock below (CSS pixels). */
 const CALLOUT_RESERVE = { top: 72, bottom: 88 } as const;
+/** Height kept free above the dock for a message: the toast (38 px) and its 12 px gap. */
+const TOAST_SLOT = 50;
+/** Said or refused once, not at every experience: the light-quality offer once declined, the note on a kept quality. */
+const session = { paceDeclined: false, qualityNoted: false };
 const OBJECT_TARGET_MIN = 36;
 const TOOL_HINTS = { stir: 'stirHint', grab: 'grabHint', orbit: 'orbitHint', ball: 'ballHint', waves: 'waveHint',
   gravity: 'gravityHint', forces: 'forcesHint', shake: 'shakeHint', spin: 'spinHint', light: 'lightHint', dive: 'diveHint', matter: 'inkHint', layers: 'layersHint', sound: 'soundHint', pour: 'pourHint', pause: 'pauseHint', rate: 'speedHint' } as const satisfies Record<LiquidWorkshopTool, keyof typeof liquidWorkshopCopy>;
@@ -286,6 +290,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   const runtimeRef = useRef<LiquidRuntime | null>(null);
   const activePointers = useRef(new Map<number, PointerTool>());
   const pressOrigin = useRef(new Map<number, Vec2>());
+  /** The object under each pressing pointer: a release without a drag opens its settings. */
+  const grabbed = useRef(new Map<number, string | null>());
   const touches = useRef(new Map<number, Vec2>());
   const pinch = useRef<[Vec2, Vec2] | null>(null);
   /** P10: the pointer moving the « Au centre » attractor, if any (one at a time). */
@@ -430,7 +436,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   // U5: object targets and the callout follow the objects on screen; eased because positions arrive every body read-back.
   useEffect(() => {
     if (!runtime) return;
-    let frame = 0, last = performance.now();
+    let frame = 0, last = performance.now(), calloutRoom = -1;
     const shown = new Map<string, { cx: number; cy: number; top: number; bottom: number }>();
     const tick = (now: number) => {
       const elapsed = now - last; last = now;
@@ -456,12 +462,24 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
         }
         const box = callout.current, at = selectedRef.current ? shown.get(selectedRef.current) : undefined;
         if (box && at) {
+          // The dock wraps onto two or three rows on a narrow screen: its measured top, not a fixed band. The challenge
+          // card is a panel of its own: the callout goes beside it, not over it.
+          // A bubble above the dock (first-launch tour, an offer) is part of that band too, and so is the line where a
+          // message appears for a few seconds: it must not land on the callout's buttons.
+          const floor = Math.min(...[...main.querySelectorAll('.liquid-workshop-dock, .liquid-gesture-hint')].map(panel => panel.getBoundingClientRect().top));
+          const card = main.querySelector('.liquid-challenge:not([data-covered])')?.getBoundingClientRect();
+          const reserve = { top: CALLOUT_RESERVE.top, bottom: Math.max(CALLOUT_RESERVE.bottom, Number.isFinite(floor) ? rect.bottom - floor + TOAST_SLOT + 8 : 0) };
+          // Unfolded on a short screen, the settings scroll inside the free band instead of running over the dock.
+          const room = Math.round(rect.height - reserve.top - reserve.bottom);
+          if (room !== calloutRoom) { calloutRoom = room; box.style.setProperty('--callout-room', `${room}px`); }
           const placement = calloutPlacement({ centre: [at.cx, at.cy], top: [at.cx, at.top], bottom: [at.cx, at.bottom] },
-            { width: box.offsetWidth, height: box.offsetHeight }, { width: rect.width, height: rect.height }, CALLOUT_RESERVE);
+            { width: box.offsetWidth, height: box.offsetHeight }, { width: rect.width, height: rect.height }, reserve,
+            card && { left: card.left - rect.left, top: card.top - rect.top, right: card.right - rect.left, bottom: card.bottom - rect.top });
           box.style.transform = `translate(${offsetX + placement.x}px, ${offsetY + placement.y}px)`;
           box.style.setProperty('--tail-x', `${placement.tailX}px`);
           box.dataset.side = placement.side; box.dataset.placed = 'true';
         } else if (box) box.dataset.placed = 'false';
+        if (!box) calloutRoom = -1; // a new callout element starts without the variable
       }
       frame = requestAnimationFrame(tick);
     };
@@ -542,7 +560,9 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     const result = instance.addBody({ shape: 'sphere', sizeMetres: object.sizeMetres, densityKgPerM3: object.densityKgPerM3,
       materialId: object.materialId ?? undefined, ...(object.drawnAs ? { drawnAs: object.drawnAs } : {}), colourLinear: object.colourLinear,
       positionMetres: at ?? dropPoint(tank, object.sizeMetres, count) });
-    if (result.ok) { if (select) selectBody(result.value); return result.value; }
+    // On a phone the settings are a sheet over the lower half of the screen: it no longer opens by itself on the object
+    // that has just been dropped (a tap on the object opens it); beside the object, on a wide screen, it still does.
+    if (result.ok) { if (select && !matchMedia('(max-width: 760px)').matches) selectBody(result.value); return result.value; }
     notify(text(result.code === 'budget' ? inspectorCopy.limitReached : inspectorCopy.refusedHint));
     return null;
   };
@@ -613,15 +633,14 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   };
   const dismissHint = () => { writeHintSeen(); setHintSeen(true); };
   // P15: the pace governor suggests a lighter tier when the water cannot keep up; accepting it recreates the simulation.
-  const [paceDismissed, setPaceDismissed] = useState(false);
+  const [paceDismissed, setPaceDismissed] = useState(() => session.paceDeclined);
   // An experience held at the normal quality (P15) never offers the light one: it would be raised back anyway.
   const minimumTier = minimumTierFor(authoredScene.id);
   const suggestedTier = ready && !paceDismissed && !minimumTier && status?.pace?.suggestedTier && status.pace.suggestedTier !== status.pace.tier ? status.pace.suggestedTier : null;
-  // Said once per opening: « Légère » is chosen, but this experience keeps the normal quality to stay accurate.
-  const qualityNoted = useRef(false);
+  // Said once per visit: « Légère » is chosen, but this experience keeps the normal quality to stay accurate.
   useEffect(() => {
-    if (!ready || qualityNoted.current || !minimumTier || readTierPreference() !== 'low' || status?.pace?.tier !== minimumTier) return;
-    qualityNoted.current = true; notify(text(liquidWorkshopCopy.qualityKept));
+    if (!ready || session.qualityNoted || !minimumTier || readTierPreference() !== 'low' || status?.pace?.tier !== minimumTier) return;
+    session.qualityNoted = true; notify(text(liquidWorkshopCopy.qualityKept));
   }, [ready, status?.pace?.tier]);
   const acceptTier = () => { if (suggestedTier) { saveTierPreference(suggestedTier); setPaceDismissed(true); restart(); } };
   const tourFacts = { stirred: stirredOnce.current || gesture === 'stir', objects: status?.bodies.length ?? 0,
@@ -635,6 +654,46 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   const step = tourActive ? tourStep(tourFacts, tourDone) : null;
   // A3: one bubble at a time above the bar, the most urgent first (`bubbles.ts`).
   const bubble = bubbleFor({ ready, tour: tourActive && !!step, reserveDry, paceOffer: !!suggestedTier, hintPending: !hintSeen });
+
+  // A message (toast) sits above whatever stands over the bar: the bubble when there is one, else the bar itself. It
+  // used to land on the tools.
+  useEffect(() => {
+    const main = canvas.current?.closest<HTMLElement>('main'), dock = main?.querySelector<HTMLElement>('.liquid-workshop-dock');
+    if (!main || !dock) return;
+    const hint = main.querySelector<HTMLElement>('.liquid-gesture-hint');
+    const place = () => {
+      const top = Math.min(dock.getBoundingClientRect().top, hint?.getBoundingClientRect().top ?? Infinity);
+      document.documentElement.style.setProperty('--ui-toast-bottom', `${Math.max(0, Math.round(window.innerHeight - top + 12))}px`);
+    };
+    const observer = new ResizeObserver(place);
+    observer.observe(dock); observer.observe(main); if (hint) observer.observe(hint);
+    place();
+    return () => { observer.disconnect(); document.documentElement.style.removeProperty('--ui-toast-bottom'); };
+  }, [runtime, bubble, step]);
+
+  // A panel of the bar opens over its button: near an edge it slides back inside the screen, and one that would cover
+  // the challenge card hides the card while it is open (two panels never sit on each other).
+  useEffect(() => {
+    const main = canvas.current?.closest<HTMLElement>('main'), dock = main?.querySelector<HTMLElement>('.liquid-workshop-dock');
+    if (!main || !dock) return;
+    const sizes = new ResizeObserver(() => fit());
+    const fit = () => {
+      const card = main.querySelector<HTMLElement>('.liquid-challenge'), cardBox = card?.getBoundingClientRect();
+      let covered = false;
+      sizes.disconnect();
+      for (const panel of dock.querySelectorAll<HTMLElement>('.liquid-menu[open] > .liquid-menu-options')) {
+        panel.style.removeProperty('--menu-shift');
+        const box = panel.getBoundingClientRect(), shift = menuShift(box.left, box.right, window.innerWidth);
+        if (shift) panel.style.setProperty('--menu-shift', `${shift}px`);
+        if (cardBox && box.left + shift < cardBox.right && box.right + shift > cardBox.left && box.top < cardBox.bottom && box.bottom > cardBox.top) covered = true;
+        sizes.observe(panel);
+      }
+      card?.toggleAttribute('data-covered', covered);
+    };
+    dock.addEventListener('toggle', fit, true); window.addEventListener('resize', fit);
+    fit();
+    return () => { sizes.disconnect(); dock.removeEventListener('toggle', fit, true); window.removeEventListener('resize', fit); };
+  }, [runtime, ready, challengeOpen, challengeFolded, tourActive]);
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
@@ -729,7 +788,9 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
         setGesture('stir');
         return;
       }
-      if (pointerTool === 'grab') selectBody(instance.bodyAt(translated.canvasCssPixels));
+      // A tap on an object opens its settings (on release, below); carrying it does not: the panel used to pop up
+      // over the tank at every move.
+      if (pointerTool === 'grab') grabbed.current.set(event.pointerId, instance.bodyAt(translated.canvasCssPixels));
       activePointers.current.set(event.pointerId, pointerTool);
       canvas.current?.setPointerCapture(event.pointerId);
       setGesture(pointerTool);
@@ -744,7 +805,11 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
         if (picked) instance.paintDye({ positionMetres: [picked[0], Math.max(scene.tank.bounds.min[1] + INK_DROP.radiusMetres, picked[1] - INK_DROP.depthMetres), picked[2]], radiusMetres: INK_DROP.radiusMetres, pigment, amount: INK_DROP.amount });
       }
     }
-    if (phase === 'end' || phase === 'cancel') { activePointers.current.delete(event.pointerId); pressOrigin.current.delete(event.pointerId); if (!activePointers.current.size) setGesture(null); }
+    if (phase === 'end' && pointerTool === 'grab') {
+      const origin = pressOrigin.current.get(event.pointerId), id = grabbed.current.get(event.pointerId);
+      if (id && origin && Math.hypot(event.clientX - origin[0], event.clientY - origin[1]) < DRAG_THRESHOLD_PX) selectBody(id);
+    }
+    if (phase === 'end' || phase === 'cancel') { activePointers.current.delete(event.pointerId); pressOrigin.current.delete(event.pointerId); grabbed.current.delete(event.pointerId); if (!activePointers.current.size) setGesture(null); }
   };
   const canLift = (gravity === 'earth' || gravity === 'moon') && !scene.gravityFields.some(field => field.enabled && field.affectBodies)
     && (!visible.includes('forces') || liftMakesSense(forces.state.gravity));
@@ -799,7 +864,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
         onFocus: () => { if (selectedRef.current !== body.id) selectBody(body.id); },
         onClick: () => { selectBody(body.id); queueMicrotask(() => callout.current?.querySelector<HTMLElement>('select, button:not(.ui-icon-button)')?.focus()); } }))),
     // Right after the objects in the tab order: Tab from the last object, or Enter on one, lands in its settings.
-    runtime && selectedId && !mobile && h('aside', { ref: callout, class: 'liquid-callout', 'data-placed': 'false', 'aria-labelledby': 'liquid-callout-title',
+    runtime && selectedId && !mobile && h('aside', { ref: callout, class: 'liquid-callout', 'data-placed': 'false', 'data-moving': gesture === 'grab', 'aria-labelledby': 'liquid-callout-title',
       onKeyDown: (event: KeyboardEvent) => {
         if (event.key !== 'Escape') return;
         event.preventDefault(); event.stopPropagation(); selectBody(null);
@@ -811,7 +876,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
       h('p', null, text(liquidWorkshopCopy.paceHint)),
       h('div', { class: 'liquid-tour-actions' },
         h('button', { type: 'button', class: 'ui-button ui-primary', onClick: acceptTier }, text(liquidWorkshopCopy.paceAccept)),
-        h('button', { type: 'button', class: 'ui-button ui-quiet', onClick: () => setPaceDismissed(true) }, text(liquidWorkshopCopy.paceDismiss)))),
+        h('button', { type: 'button', class: 'ui-button ui-quiet', onClick: () => { session.paceDeclined = true; setPaceDismissed(true); } }, text(liquidWorkshopCopy.paceDismiss)))),
     bubble === 'reserve' && h('div', { class: 'liquid-gesture-hint liquid-reserve-empty', role: 'status' },
       h('p', null, h('strong', null, text(liquidWorkshopCopy.reserveEmpty)), ' · ', text(liquidWorkshopCopy.reserveEmptyHint)),
       h('button', { type: 'button', class: 'ui-button ui-primary', onClick: restart }, text(liquidWorkshopCopy.restart))),

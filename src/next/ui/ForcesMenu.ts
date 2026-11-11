@@ -83,7 +83,7 @@ export function useForces({ runtime, status, tank, depthMetres, materialId, pres
     const centred = (before?.strength === 'centre') !== (force?.strength === 'centre');
     if (centred) {
       const fields = runtime.setFields(commands.fields);
-      if (!fields.ok) { notify(text(c.forcesHint)); return; }
+      if (!fields.ok) { notify(text(c.forcesRefused)); return; }
     }
     // Turning « Au centre » on or off puts the attractor back at the tank's centre (setFields).
     if (runtime.setGravity(commands.gravity).ok) commit({ ...stateRef.current, gravity: force, attractor: centred ? null : stateRef.current.attractor });
@@ -109,19 +109,19 @@ export function useForces({ runtime, status, tank, depthMetres, materialId, pres
   const pulseOptions = useMemo(() => pulseOptionsFor(scene.id), [scene]);
   const playPulse = (spec: WaveMakerPulseSpec) => {
     const result = runtime?.pulseWaveMaker(spec);
-    if (result && !result.ok) notify(text(result.code === 'busy' ? c.pulseBusy : c.forcesHint));
+    if (result && !result.ok) notify(text(result.code === 'busy' ? c.pulseBusy : c.forcesRefused));
   };
   const returnPiston = () => { runtime?.setWaveMaker(null); };
   // The open rim is the solver's state (journaled, so a rewind brings it back as it was), not the menu's.
   const overflowAvailable = enabled && (status?.capabilities ?? []).includes('overflow') && scene.world.tankTopBoundary === 'open';
-  const setOverflow = (open: boolean) => { if (runtime && !runtime.setOverflow(open).ok) notify(text(c.forcesHint)); };
+  const setOverflow = (open: boolean) => { if (runtime && !runtime.setOverflow(open).ok) notify(text(c.forcesRefused)); };
 
   // ---------- nozzles: up to four emitters, one shared reservoir (API 9) ----------
   /** Starts a nozzle's jet; the solver's emitter id, or null with a message when it refuses (reservoir empty, limit). */
   const pourFrom = (nozzle: Nozzle, rate: JetRate): string | null => {
     const poured = runtime!.pour(jetPour(nozzle, rate, materialId));
     if (poured.ok) return poured.value;
-    notify(text(poured.code === 'budget' ? c.pourEmpty : c.forcesHint));
+    notify(text(poured.code === 'budget' ? c.pourEmpty : c.forcesRefused));
     return null;
   };
   // An emitter the reservoir already stopped is unknown to the solver: the refusal changes nothing.

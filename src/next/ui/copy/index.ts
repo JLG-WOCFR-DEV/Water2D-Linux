@@ -269,6 +269,7 @@ export const liquidWorkshopCopy = {
   pulseGo: { fr: 'Un coup', en: 'One stroke' },
   pulseReturn: { fr: 'Ramener le batteur', en: 'Bring the piston back' },
   pulseBusy: { fr: 'Ramenez d’abord le batteur contre la paroi.', en: 'Bring the piston back to the wall first.' },
+  forcesRefused: { fr: 'Réglage refusé : rien n’a changé.', en: 'Setting refused: nothing changed.' },
   waterJetHint: { fr: 'Glissez une buse sur une paroi (quatre au plus), puis tirez sa poignée pour viser.', en: 'Drag a nozzle onto a wall (four at most), then pull its handle to aim.' },
   nozzle: { fr: 'Buse', en: 'Nozzle' },
   aimNozzle: { fr: 'Viser avec la buse {n}', en: 'Aim nozzle {n}' },

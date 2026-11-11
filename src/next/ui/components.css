@@ -44,9 +44,11 @@
 .ui-popover { position: fixed; margin: 0; inset: auto; min-width: 180px; max-width: calc(100vw - 16px); padding: 8px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-panel); color: var(--ui-text); background: var(--ui-surface); box-shadow: var(--ui-shadow); }
 .ui-popover:popover-open { display: grid; gap: 4px; animation: ui-appear 150ms var(--ui-spring); }
 .ui-popover .ui-button { justify-content: flex-start; }
-.ui-toast { position: fixed; z-index: 10; bottom: max(24px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); max-width: calc(100vw - 24px); }
-.ui-toast-visible { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; width: max-content; background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: 10px; box-shadow: var(--ui-shadow); }
+.ui-toast { position: fixed; z-index: 10; bottom: var(--ui-toast-bottom, max(24px, env(safe-area-inset-bottom))); left: 50%; transform: translateX(-50%); max-width: calc(100vw - 24px); }
+.ui-toast-visible { display: flex; align-items: center; gap: 4px; padding: 2px 2px 2px 14px; font-size: 14px; width: max-content; background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: 10px; box-shadow: var(--ui-shadow); }
 .ui-toast [role=status] { overflow-wrap: anywhere; }
+/* The message leaves by itself: its close button is a small secondary control, as on the cards. */
+.ui-toast .ui-icon-button { flex-basis: 32px; min-width: 32px; min-height: 32px; padding: 6px; }
 .ui-stack { display: grid; gap: 16px; }
 .ui-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .ui-properties { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 12px; }

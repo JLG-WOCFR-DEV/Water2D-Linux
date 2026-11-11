@@ -74,9 +74,20 @@ export function Inspector({ title, children, onClose }: { title: string; childre
     h('header', { class: 'ui-panel-heading' }, h('h2', null, title), h(Button, { icon: 'close', variant: 'quiet', label: say('Fermer l’inspecteur', 'Close inspector'), onClick: onClose })),
     h('div', { class: 'ui-panel-content' }, children));
 }
+/** How long a message stays: time to read it (4 s for a short one, 50 ms more per character past 40, 9 s at most). */
+export function toastDuration(text: string): number { return Math.min(9000, 4000 + Math.max(0, text.length - 40) * 50); }
+
+/** One message at a time; it leaves by itself, and waits while the pointer or the focus is on it. */
 export function Toast() {
-  const message = ui.message.value;
-  return h('div', { class: `ui-toast${message ? ' ui-toast-visible' : ''}` },
+  const message = ui.message.value, [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (!message || held) return;
+    const timer = window.setTimeout(() => { if (ui.message.value?.id === message.id) ui.message.value = null; }, toastDuration(message.text));
+    return () => window.clearTimeout(timer);
+  }, [message?.id, held]);
+  useEffect(() => { if (!message) setHeld(false); }, [message === null]);
+  return h('div', { class: `ui-toast${message ? ' ui-toast-visible' : ''}`,
+    onPointerEnter: () => setHeld(true), onPointerLeave: () => setHeld(false), onFocusIn: () => setHeld(true), onFocusOut: () => setHeld(false) },
     h('div', { role: 'status', 'aria-live': 'polite', 'aria-atomic': true }, message && h('span', { key: message.id }, message.text)),
     message && h(Button, { icon: 'close', variant: 'quiet', label: say('Masquer le message', 'Dismiss message'), onClick: () => { ui.message.value = null; } }));
 }
