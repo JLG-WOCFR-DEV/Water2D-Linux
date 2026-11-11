@@ -64,3 +64,43 @@ describe('Fontaine à vasques', () => {
     }
   });
 });
+
+describe('B6: the two older fountains recirculate', () => {
+  it('gives Colladon and the crossed fountains drains under their resting water, inside the tank, within the solver limit', async () => {
+    const { MAX_DRAINS } = await import('../src/next/liquid/apic/MaterialSystem');
+    for (const id of ['fontaine-colladon', 'fontaines-croisees']) {
+      const scene = sceneById(id)!, level = scene.initialFluidRegions![0].bounds.max[1], bounds = scene.tank.bounds;
+      const drains = scene.drains.filter(drain => drain.enabled);
+      expect(drains.length, id).toBeGreaterThan(0); expect(drains.length, id).toBeLessThanOrEqual(MAX_DRAINS);
+      for (const drain of drains) {
+        expect(drain.bounds.max[1], `${id} ${drain.id}`).toBeLessThanOrEqual(level);
+        for (let a = 0; a < 3; a++) {
+          expect(drain.bounds.min[a]).toBeGreaterThanOrEqual(bounds.min[a]); expect(drain.bounds.max[a]).toBeLessThanOrEqual(bounds.max[a]);
+          expect(drain.bounds.max[a]).toBeGreaterThan(drain.bounds.min[a]);
+        }
+      }
+      expect(scene.emitters.filter(emitter => emitter.enabled).length, id).toBe(id === 'fontaines-croisees' ? 4 : 1);
+    }
+  });
+  it('lays their tanks on the 65 k grid, keeps the drains off the walls and the nozzles more than a cell from theirs', () => {
+    for (const id of ['fontaine-colladon', 'fontaines-croisees']) {
+      const scene = sceneById(id)!, layout = apicLayout(scene, TIERS.default), bounds = scene.tank.bounds;
+      if (!layout.ok) throw new Error(layout.detail);
+      const dx = layout.value.dxMetres;
+      for (const a of [0, 2]) {
+        // The far wall lies 0.02 cell short of a grid plane: no thin last cell to trap particles under a steady current.
+        const cells = (bounds.max[a] - bounds.min[a]) / dx;
+        expect(Math.ceil(cells) - cells, `${id} axis ${a}`).toBeCloseTo(0.02, 3);
+        for (const drain of scene.drains) {
+          expect(drain.bounds.min[a] - bounds.min[a], `${id} ${drain.id}`).toBeGreaterThan(2 * dx);
+          expect(bounds.max[a] - drain.bounds.max[a], `${id} ${drain.id}`).toBeGreaterThan(2 * dx);
+        }
+        // Under one cell, the wall face (zero velocity) weighs on what the leaving particles read back: the jet slows.
+        for (const emitter of scene.emitters) {
+          const centre = (emitter.bounds.min[a] + emitter.bounds.max[a]) / 2;
+          expect(Math.min(centre - bounds.min[a], bounds.max[a] - centre), `${id} ${emitter.id}`).toBeGreaterThan(1.1 * dx);
+        }
+      }
+    }
+  });
+});

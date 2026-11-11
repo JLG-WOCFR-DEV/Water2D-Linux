@@ -44,34 +44,34 @@ export async function resonanceCheck(device: GPUDevice, tier: ApicTier) {
 export async function crossedFountainsCheck(device: GPUDevice, tier: ApicTier) {
   const scene = crossedFountainsScene, sim = take(await ApicSim3d.create(device, scene, tier));
   try {
-    const initialCount = sim.count, descriptors = sim.jets(), samples = [], centre: Vec3 = [0, 0.08, 0];
+    // B6: the scene recirculates (four floor drains feed the nozzles): no particle is new, so each jet is recognised in
+    // flight, half-way along its parabola, and the mass by what the pump was asked for and moved.
+    const initialCount = sim.count, descriptors = sim.jets(), samples = [], centre: Vec3 = [0, 0.08, 0], dx = sim.layout.dxMetres, o = sim.layout.originMetres;
     const fifth = sim.pour({ materialId: 'eau', positionMetres: [0, 0.14, 0], velocityMPerSecond: [0, -1, 0], rateLitresPerSecond: 0.05 });
+    const flight = 0.11 / 1.2, half = flight / 2, g = scene.gravityMPerSecond2;
+    const midway = descriptors.map(jet => jet.positionMetres.map((v, a) => v + jet.velocityMPerSecond[a] * half + 0.5 * g[a] * half * half));
     const reached = [false, false, false, false], counts = [0, 0, 0, 0];
-    // Ownership from the prescribed integer quantisation and stable document allocation order.
-    const owners: number[] = []; let previous = 0;
-    for (let tick = 1; tick <= 240; tick++) {
-      const desired = emittedParticles(0.05, tick, sim.layout.dxMetres);
-      for (let jet = 0; jet < 4; jet++) for (let i = previous; i < desired; i++) owners.push(jet);
-      previous = desired;
-    }
     let peakNearCentre = 0;
     for (let tick = 2; tick <= 240; tick += 2) {
       await advance(device, sim, 2);
-      const state = await sim.snapshot(), p = new Float32Array(state.particles); let near = 0;
-      for (let i = initialCount; i < sim.count; i++) {
-        const point = [0, 1, 2].map(a => sim.layout.originMetres[a] + p[i * 20 + a] * sim.layout.dxMetres);
-        if (Math.hypot(...point.map((v, a) => v - centre[a])) < 0.02) { near++; reached[owners[i - initialCount]] = true; counts[owners[i - initialCount]]++; }
+      const p = new Float32Array((await sim.snapshot()).particles); let near = 0;
+      for (let i = 0; i < initialCount; i++) {
+        const point = [0, 1, 2].map(a => o[a] + p[i * 20 + a] * dx);
+        if (Math.hypot(...point.map((v, a) => v - centre[a])) < 0.02) near++;
+        midway.forEach((m, jet) => { if (Math.hypot(...point.map((v, a) => v - m[a])) < 0.012) { reached[jet] = true; counts[jet]++; } });
       }
       peakNearCentre = Math.max(peakNearCentre, near);
-      if (tick % 30 === 0) samples.push({ seconds: tick * QUANTUM_SECONDS, nearCentre: near, emittedParticles: sim.count - initialCount });
+      if (tick % 30 === 0) samples.push({ seconds: tick * QUANTUM_SECONDS, nearCentre: near, population: sim.count });
     }
-    const seconds = 2, volumeLitres = (sim.count - initialCount) * particleLitres(sim.layout.dxMetres);
+    const seconds = 2, pump = (await sim.readPump())!, volumeLitres = pump.pumped * particleLitres(dx);
     const expectedMassKg = scene.emitters.reduce((s, e) => s + e.massKgPerSecond, 0) * seconds;
     const massKg = volumeLitres / 1000 * scene.fluidMaterials[0].densityKgPerM3, relativeError = massKg / expectedMassKg - 1, state = await sim.snapshot();
-    return { passed: descriptors.length === 4 && !fifth.ok && Math.abs(relativeError) <= 0.01 && reached.every(Boolean) && !nonFinite(state),
-      seconds, massKg, expectedMassKg, relativeError, initialCount, emittedCount: sim.count - initialCount,
-      peakNearCentre, centreMetres: centre, radiusMetres: 0.02, reachedByEmitter: reached, nearCentreObservationsByEmitter: counts,
-      descriptors, fifthRefused: !fifth.ok, dxMetres: sim.layout.dxMetres, nonFinite: nonFinite(state), samples };
+    const expectedParticles = 4 * emittedParticles(0.05, 240, dx);
+    return { passed: descriptors.length === 4 && !fifth.ok && Math.abs(relativeError) <= 0.01 && pump.pumped === pump.asked && pump.asked === expectedParticles
+        && sim.count === initialCount && sim.recirculating && reached.every(Boolean) && peakNearCentre > 0 && !nonFinite(state),
+      seconds, massKg, expectedMassKg, relativeError, initialCount, populationConstant: sim.count === initialCount, pumpedParticles: pump.pumped, askedParticles: pump.asked, expectedParticles,
+      peakNearCentre, centreMetres: centre, radiusMetres: 0.02, midwayMetres: midway, reachedMidwayByEmitter: reached, midwayObservationsByEmitter: counts,
+      descriptors, fifthRefused: !fifth.ok, dxMetres: dx, nonFinite: nonFinite(state), samples };
   } finally { sim.dispose(); }
 }
 
