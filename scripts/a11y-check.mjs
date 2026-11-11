@@ -21,8 +21,9 @@ const screens = [
   { name: 'tiroir', url: '/#/play/eureka', hint: true, drawer: true },
   { name: 'sombre', url: '/?theme=dark#/play/fontaines-croisees', hint: true, open: '.liquid-forces-menu' },
   { name: 'telephone', url: '/#/play/satellite', hint: true, phone: true },
-  // A5 (B6): the four nozzles drain the shared reservoir near 2.9 s simulated; the notice and its button.
-  { name: 'reserve-vide', url: '/#/play/fontaines-croisees', hint: true, waitFor: '.liquid-reserve-empty' },
+  // A5 (B6): the nozzles of the free workshop drain their shared reservoir (the fountains recirculate since B6 and
+  // never run dry): four of them empty it in about two simulated minutes; the notice and its button.
+  { name: 'reserve-vide', url: '/#/atelier/jet', hint: true, nozzles: 3, waitFor: '.liquid-reserve-empty', waitMs: 420_000 },
 ];
 try {
   for (const screen of screens) {
@@ -34,7 +35,11 @@ try {
     if (screen.url !== '/#/play') await page.waitForFunction(() => !!document.querySelector('.time-bar button:not(:disabled)') && !document.querySelector('.loading-view'), null, { timeout: 90_000 });
     else await page.waitForTimeout(1500);
     await page.waitForTimeout(1200);
-    if (screen.waitFor) await page.waitForSelector(screen.waitFor, { timeout: 120_000 });
+    for (let i = 0; i < (screen.nozzles ?? 0); i++) {
+      await page.locator('.liquid-add-menu > summary').click();
+      await page.getByRole('menuitem', { name: 'Buse' }).click(); await page.waitForTimeout(400);
+    }
+    if (screen.waitFor) await page.waitForSelector(screen.waitFor, { timeout: screen.waitMs ?? 120_000 });
     if (screen.open) await page.evaluate(selector => document.querySelector(selector)?.setAttribute('open', ''), screen.open);
     if (screen.drawer) await page.getByRole('button', { name: 'Expériences' }).click();
     await page.waitForTimeout(600);
