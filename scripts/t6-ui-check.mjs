@@ -14,7 +14,7 @@ try {
   const ready = () => page.waitForFunction(() => !document.querySelector('.loading-view') && /[1-9]/.test(document.querySelector('.time-bar-clock')?.textContent ?? ''), null, { timeout: 120_000 });
   const facts = () => page.evaluate(() => ({ summary: document.querySelector('#liquid-summary')?.textContent, clock: document.querySelector('.time-bar-clock')?.textContent,
     toast: document.querySelector('.ui-toast')?.textContent, challenge: document.querySelector('.liquid-challenge-reading')?.textContent }));
-  const open = async id => { await page.goto(`${base}/#/play/${id}`); await ready(); await page.getByRole('button', { name: 'Compris' }).click({ timeout: 1500 }).catch(() => {}); };
+  const open = async id => { await page.goto(`${base}/?mode=defi#/play/${id}`); await ready(); await page.getByRole('button', { name: 'Compris' }).click({ timeout: 1500 }).catch(() => {}); };
 
   await open('rupture-barrage'); await page.waitForTimeout(2500);
   await page.screenshot({ path: `${out}/rupture-barrage.png` }); report.steps.push({ step: 'barrage', ...(await facts()) });

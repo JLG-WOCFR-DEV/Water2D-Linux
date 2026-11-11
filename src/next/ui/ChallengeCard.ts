@@ -15,10 +15,11 @@ const DISPLAY_MS = 100;
 /**
  * P13 « Défi »: the challenge of the open experience, near the water. It listens to the engine's reading
  * (`subscribeObjective`, no GPU work without it), keeps the attempt's samples by simulated tick (a rewind forgets the
- * future, the replay measures it again), fills a gauge towards the third star and says each new star once.
+ * future, the replay measures it again), fills a gauge towards the third star and says each new star once. It is
+ * mounted in the banner's « Défi » mode only; the « Libre » tab takes it away.
  */
-export function ChallengeCard({ runtime, status, challenges, onClose, folded = false, onFold }: {
-  runtime: LiquidRuntime | null; status: LiquidStatus | null; challenges: readonly ChallengeDef[]; onClose(): void;
+export function ChallengeCard({ runtime, status, challenges, folded = false, onFold }: {
+  runtime: LiquidRuntime | null; status: LiquidStatus | null; challenges: readonly ChallengeDef[];
   /** A3: on a narrow screen the card is one line (title, stars, gauge) until it is tapped open. */
   folded?: boolean; onFold?(folded: boolean): void;
 }) {
@@ -80,8 +81,7 @@ export function ChallengeCard({ runtime, status, challenges, onClose, folded = f
   return h('section', { class: 'liquid-challenge', 'aria-labelledby': 'liquid-challenge-title', 'data-stars': stars },
     h('header', { class: 'liquid-challenge-head' },
       h('span', { class: 'liquid-challenge-kicker' }, h(Icon, { name: 'challenge' }), text(c.challenge)),
-      onFold && h('button', { type: 'button', class: 'liquid-challenge-close liquid-challenge-fold', 'aria-expanded': true, 'aria-label': text(c.challengeFold), onClick: () => onFold(true) }, h(Icon, { name: 'chevron' })),
-      h('button', { type: 'button', class: 'liquid-challenge-close', 'aria-label': text(c.challengeClose), onClick: onClose }, h(Icon, { name: 'close' }))),
+      onFold && h('button', { type: 'button', class: 'liquid-challenge-close liquid-challenge-fold', 'aria-expanded': true, 'aria-label': text(c.challengeFold), onClick: () => onFold(true) }, h(Icon, { name: 'chevron' }))),
     h('h2', { id: 'liquid-challenge-title' }, text(challenge.title)),
     h('p', { class: 'liquid-challenge-brief' }, text(challenge.brief)),
     challenges.length > 1 && h('div', { class: 'liquid-challenge-choice', role: 'radiogroup', 'aria-label': text(c.challengeChoice) },

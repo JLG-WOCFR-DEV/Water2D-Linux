@@ -71,7 +71,7 @@ try {
     report.stills.push(await still(browser, 'catalogue', format, '#/play'));
     report.stills.push(await still(browser, 'tiroir', format, '#/play/vagues', tab => tab.locator('.play-drawer-trigger').click().then(() => tab.waitForTimeout(800))));
   }
-  report.stills.push(await still(browser, 'defi-deplie', 'phone', '#/play/vague-solitaire', async tab => {
+  report.stills.push(await still(browser, 'defi-deplie', 'phone', '?mode=defi#/play/vague-solitaire', async tab => {
     await tab.waitForFunction(ready, undefined, { timeout: 300_000 }); await tab.locator('.liquid-challenge-unfold').click(); await tab.waitForTimeout(500);
   }));
 } finally {

@@ -16,7 +16,7 @@ try {
     reading: document.querySelector('.liquid-challenge-reading')?.textContent, gauge: document.querySelector('.liquid-challenge-gauge')?.getAttribute('aria-valuenow'),
     clock: document.querySelector('.time-bar-clock')?.textContent, toast: document.querySelector('.ui-toast')?.textContent }));
   // Calme: the card shows; stirring hard lifts the water.
-  await page.goto(`${base}/#/play/calme`); await ready(); await page.waitForTimeout(2000);
+  await page.goto(`${base}/?mode=defi#/play/calme`); await ready(); await page.waitForTimeout(2000);
   await page.getByRole('button', { name: 'Compris' }).click().catch(() => {});
   report.steps.push({ step: 'calme-open', ...(await card()) });
   const box = await page.locator('canvas.liquid-workshop-canvas').boundingBox();
@@ -28,14 +28,14 @@ try {
   // Rewind to the start: the attempt forgets the future.
   await page.getByRole('button', { name: 'Pause' }).click(); await page.locator('.time-bar-rewind input').focus(); await page.keyboard.press('Home'); await page.waitForTimeout(1500);
   report.steps.push({ step: 'calme-rewound', ...(await card()) });
-  // Close and reopen from the bar.
-  await page.locator('.liquid-challenge-close').click(); const closed = await page.locator('.liquid-challenge').count();
-  await page.getByRole('button', { name: 'Défi' }).click(); report.steps.push({ step: 'close-reopen', closed, reopened: await page.locator('.liquid-challenge').count() });
+  // The banner's tabs: « Libre » takes the card away, « Défi » brings it back.
+  await page.getByRole('tab', { name: 'Libre' }).click(); const closed = await page.locator('.liquid-challenge').count();
+  await page.getByRole('tab', { name: 'Défi' }).click(); report.steps.push({ step: 'close-reopen', closed, reopened: await page.locator('.liquid-challenge').count() });
   // Drawer tag.
   await page.getByRole('button', { name: 'Expériences' }).click(); await page.waitForTimeout(500);
   report.steps.push({ step: 'drawer', tags: await page.locator('.play-drawer-tag').count() }); await page.keyboard.press('Escape');
   // Vagues: two challenges, choice.
-  await page.goto(`${base}/#/play/vagues`); await ready(); await page.waitForTimeout(1500);
+  await page.goto(`${base}/?mode=defi#/play/vagues`); await ready(); await page.waitForTimeout(1500);
   report.steps.push({ step: 'vagues', choices: await page.locator('.liquid-challenge-choice button').count(), ...(await card()) });
   await page.screenshot({ path: `${out}/vagues-defi.png` });
 } catch (error) { report.errors.push(String(error)); }

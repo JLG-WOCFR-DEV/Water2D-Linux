@@ -16,7 +16,7 @@ const hasChallenge = (id: string) => loadChallenges().some(challenge => challeng
 import { liquidWorkshopCopy, playCopy } from './copy';
 import { Dialog } from './overlays';
 import { Icon } from './primitives';
-import { chooseTheme, say, ui } from './state';
+import { chooseMode, chooseTheme, say, ui, type PlayMode } from './state';
 
 const text = (copy: { readonly fr: string; readonly en: string }) => say(copy.fr, copy.en);
 /** Decorative: the title next to it names the experience. */
@@ -32,16 +32,38 @@ const WORKSHOP_VIGNETTES = [
 ] as const;
 
 /** Top banner of every workshop (phase 3): the experiments are a drawer over the water, not a page in front of it. */
-export function WorkshopBanner({ title, currentId }: { readonly title: { readonly fr: string; readonly en: string }; readonly currentId: string | null }) {
+const MODES: readonly PlayMode[] = ['free', 'challenge'];
+/** The two modes of an experience that has a challenge, as tabs in the banner: « Libre » plays without any objective
+ * (no card, no measure, no praise), « Défi » brings the challenge card. Arrow keys move between the tabs. */
+function ModeTabs() {
+  const current = ui.mode.value;
+  const keydown = (event: KeyboardEvent) => {
+    const step = event.key === 'ArrowRight' || event.key === 'End' ? 1 : event.key === 'ArrowLeft' || event.key === 'Home' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? MODES[0] : event.key === 'End' ? MODES[MODES.length - 1] : MODES[(MODES.indexOf(current) + step + MODES.length) % MODES.length];
+    chooseMode(next);
+    (event.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-mode=${next}]`)?.focus();
+  };
+  return h('div', { class: 'play-mode-tabs', role: 'tablist', 'aria-label': text(liquidWorkshopCopy.modeLabel), onKeyDown: keydown },
+    MODES.map(mode => h('button', { key: mode, type: 'button', role: 'tab', 'data-mode': mode, 'aria-selected': mode === current, tabIndex: mode === current ? 0 : -1,
+      onClick: () => chooseMode(mode) },
+    mode === 'challenge' && h(Icon, { name: 'challenge' }), text(mode === 'free' ? liquidWorkshopCopy.modeFree : liquidWorkshopCopy.challenge))));
+}
+
+export function WorkshopBanner({ title, currentId, sceneId = null }: { readonly title: { readonly fr: string; readonly en: string }; readonly currentId: string | null;
+  /** The scene shown: its challenges, when it has some, give the banner its « Libre | Défi » tabs. */
+  readonly sceneId?: string | null }) {
   const [open, setOpen] = useState(false);
   const groups = useMemo(() => byTranche(orderedSections(loadExperiences(), PREVIEW_CAPABILITIES).playable), []);
   const go = (hash: string) => { setOpen(false); location.hash = hash; };
   // P15: the banner is the page's header landmark (axe `region`): the title and the experiments button belong to it.
   // The drawer's dialog sits beside the header, not inside it (axe `landmark-banner-is-top-level`).
   return h(Fragment, null, h('header', { class: 'play-experience-banner' },
-    h('button', { type: 'button', class: 'ui-button ui-quiet play-drawer-trigger', 'aria-haspopup': 'dialog', onClick: () => setOpen(true) },
-      h(Icon, { name: 'experiences' }), text(liquidWorkshopCopy.experiences)),
-    h('strong', null, text(title))),
+    h('button', { type: 'button', class: 'ui-button ui-quiet play-drawer-trigger', 'aria-haspopup': 'dialog', 'aria-label': text(liquidWorkshopCopy.experiences), onClick: () => setOpen(true) },
+      h(Icon, { name: 'experiences' }), h('span', { class: 'play-drawer-label' }, text(liquidWorkshopCopy.experiences))),
+    h('strong', null, text(title)),
+    sceneId !== null && hasChallenge(sceneId) && h(ModeTabs, null)),
     h(Dialog, { open, onClose: () => setOpen(false), title: text(liquidWorkshopCopy.experiences), sheet: true },
       h('ul', { class: 'play-drawer-list' },
         h('li', { key: 'atelier' }, h('button', { type: 'button', 'aria-current': currentId === null ? 'page' : undefined, onClick: () => go('#/atelier') },

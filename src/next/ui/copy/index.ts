@@ -236,7 +236,8 @@ export const liquidWorkshopCopy = {
   qualityNormal: { fr: 'Normale', en: 'Normal' },
   qualityKept: { fr: 'Qualité normale gardée ici pour rester juste.', en: 'Normal quality kept here to stay accurate.' },
   challenge: { fr: 'Défi', en: 'Challenge' }, // P13 : défis mesurés par le moteur
-  challengeClose: { fr: 'Fermer le défi', en: 'Close the challenge' },
+  modeFree: { fr: 'Libre', en: 'Free' }, // onglets du bandeau : jeu libre ou défi de l'expérience
+  modeLabel: { fr: 'Mode de jeu', en: 'Play mode' },
   challengeFold: { fr: 'Replier le défi', en: 'Fold the challenge' }, // A3 : sur téléphone, la carte revient à une ligne
   challengeChoice: { fr: 'Choisir le défi', en: 'Choose the challenge' },
   challengeProgress: { fr: 'Progression du défi', en: 'Challenge progress' },
@@ -244,7 +245,6 @@ export const liquidWorkshopCopy = {
   challengeNotYet: { fr: 'Pas encore', en: 'Not yet' },
   challengeBest: { fr: 'Meilleur :', en: 'Best:' },
   challengeWait: { fr: 'L’eau se prépare…', en: 'The water is getting ready…' },
-  challengeHint: { fr: 'Rouvrez le défi de l’expérience : il se mesure dans l’eau.', en: 'Reopen the experience’s challenge: it is measured in the water.' },
   share: { fr: 'Partager', en: 'Share' }, // P14 : photo, clip, lien
   shareHint: { fr: 'Gardez une photo ou un clip, ou envoyez un lien qui rouvre l’expérience telle qu’elle est.', en: 'Keep a photo or a clip, or send a link that reopens the experience as it is.' },
   photo: { fr: 'Photo', en: 'Photo' },

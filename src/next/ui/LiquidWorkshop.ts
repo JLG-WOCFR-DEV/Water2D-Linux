@@ -332,14 +332,15 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   const visibleRef = useRef(visible); visibleRef.current = visible;
   const selectionPending = pendingSelectionActive(pending, selectedId, performance.now());
   const waterDepth = (scene.initialFluidRegions?.[0]?.bounds.max[1] ?? scene.tank.bounds.min[1] + 0.1) - scene.tank.bounds.min[1];
-  // P13: the experience's challenges, measured by the engine; the card shows by default and closes to a bar button.
+  // P13: the experience's challenges, measured by the engine; the card shows in the banner's « Défi » mode only
+  // (`ui.mode`): free play measures nothing and praises nothing.
   const challenges = useMemo(() => challengesFor(authoredScene.id), [authoredScene.id]);
   // P18 Plage: the line on the beach is the challenge's region, outlined while the card is open.
   const markedRegion = useMemo(() => {
     const objective = authoredScene.id === 'plage' ? challenges[0]?.objective : undefined;
     return objective?.kind === 'volume-in-region' ? objective.parameters.regionMetres : null;
   }, [authoredScene.id, challenges]);
-  const [challengeOpen, setChallengeOpen] = useState(true);
+  const challengeOpen = ui.mode.value === 'challenge';
   // A3: on a narrow screen the card starts folded to one line; the visitor unfolds it.
   const [challengeFolded, setChallengeFolded] = useState(true);
   const [narrow, setNarrow] = useState(false);
@@ -935,8 +936,6 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
           title: text(liquidWorkshopCopy.diveHint), disabled: !ready, onClick: toggleDive },
           h(Icon, { name: 'dive' }), h('span', { class: 'ui-tool-label' }, text(underwater ? liquidWorkshopCopy.surface : liquidWorkshopCopy.dive))),
         runtime && h(TimeBar, { runtime, capabilities: status?.capabilities ?? [] }),
-        challenges.length > 0 && !challengeOpen && h('button', { type: 'button', title: text(liquidWorkshopCopy.challengeHint), onClick: () => setChallengeOpen(true) },
-          h(Icon, { name: 'challenge' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.challenge))),
         h(ShareMenu, { runtime, canvas, experienceId: scene.id, ready, mobile, settings: shareSettings }),
         h('button', { type: 'button', class: 'liquid-restart', 'aria-label': text(liquidWorkshopCopy.restart), disabled: !runtime, onClick: restart },
           h(Icon, { name: 'restart' }), h('span', { class: 'ui-tool-label' }, text(liquidWorkshopCopy.restart))))),
@@ -945,7 +944,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     tides && h(MoonHandle, { runtime, ready, tides, world: scene.world.bounds }),
     markedRegion && challengeOpen && h(RegionMark, { runtime, ready, region: markedRegion }),
     // One message at a time on the very first launch: the challenge card waits for the end of the tour.
-    challenges.length > 0 && challengeOpen && !tourActive && h(ChallengeCard, { runtime, status, challenges, onClose: () => setChallengeOpen(false),
+    challenges.length > 0 && challengeOpen && !tourActive && h(ChallengeCard, { runtime, status, challenges,
       folded: narrow && challengeFolded, onFold: narrow ? setChallengeFolded : undefined }),
     drag && h('div', { class: 'liquid-drag-ghost', 'aria-hidden': true, style: `transform: translate(${drag.x}px, ${drag.y}px)` },
       h('span', { class: `liquid-tray-swatch liquid-tray-${drag.object === 'nozzle' ? 'nozzle' : drag.object.id}` })),

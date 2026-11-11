@@ -14,7 +14,7 @@ try {
   const facts = () => page.evaluate(() => ({ clock: document.querySelector('.time-bar-clock')?.textContent, challenge: document.querySelector('.liquid-challenge-reading')?.textContent,
     stars: document.querySelector('.liquid-challenge')?.getAttribute('data-stars'), toast: document.querySelector('.ui-toast')?.textContent,
     region: document.querySelector('.liquid-region-mark polygon')?.getAttribute('points') }));
-  await page.goto(`${base}/#/play/plage`);
+  await page.goto(`${base}/?mode=defi#/play/plage`);
   await page.waitForFunction(() => !document.querySelector('.loading-view') && /[1-9]/.test(document.querySelector('.time-bar-clock')?.textContent ?? ''), null, { timeout: 120_000 });
   await page.getByRole('button', { name: 'Compris' }).click({ timeout: 1500 }).catch(() => {});
   await page.waitForTimeout(2000);
