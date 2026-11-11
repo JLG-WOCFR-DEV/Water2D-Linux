@@ -3,6 +3,12 @@ override USE_FIXED_OBSTACLES: bool = false;
 // Fontaine: in a recirculating scene the density correction also removes excess density next to the fixed boxes (never a
 // deficit: the kernel sum is short there). Its basins are only a few cells wide, all of them within two cells of a box.
 override CORRECT_DENSITY_AT_FIXED: bool = false;
+// Fontaine: the ghost value of a face node inside a box takes its normal part from a sample that knows where the wall
+// is (fixedGridSample `wall`). Without it, a node just under the box face reads the full opposite of its outside
+// neighbour, the interpolated normal velocity vanishes half a cell off the wall instead of on it, and in the layer in
+// between a particle moves against the grid flow: under an upwelling it is pressed on the floor and cannot leave.
+// On for a recirculating scene only: Île and Plage keep the original transfer bit for bit.
+override FIXED_GHOST_AT_WALL: bool = false;
 struct FixedBox { center: vec4f, extent: vec4f, a0: vec4f, a1: vec4f, a2: vec4f }
 struct FixedBoxes { counts: vec4u, items: array<FixedBox,8> }
 @group(0) @binding(41) var<uniform> F: FixedBoxes;
@@ -118,14 +124,21 @@ fn fixedGhostP2g(@builtin(global_invocation_id) id: vec3u) {
   }
 }
 
-struct FixedGridSample { velocity: vec3f, oldVelocity: vec3f, valid: u32 }
+struct FixedGridSample { velocity: vec3f, oldVelocity: vec3f, valid: u32, wall: vec3f }
 // Trilinear sampling of the projected and transferred fields at a reflected MAC position. Using the same
 // current validity mask for both preserves the FLIP increment, including newly pressure-supported faces.
+// `wall` (FIXED_GHOST_AT_WALL): per component, the factor that turns the sample into what its normal part is worth
+// once the nodes inside the boxes are counted. They are skipped above, which is right for the tangential part (free
+// slip: constant across the wall) but not for the normal one: those nodes are the ghost's own layer and carry the
+// opposite normal velocity. With s the share of the fluid nodes among fluid and box nodes, g = -(s u + (1 - s) g)
+// gives g = -u s / (2 - s): -u when the mirror point sees fluid only, towards 0 as the node nears the box face
+// (for a face at depth d under an axis-aligned wall s = 2d, hence -u d / (1 - d): the linear field that vanishes
+// on the wall).
 fn fixedGridSample(point: vec3f) -> FixedGridSample {
-  var result=FixedGridSample(vec3f(0.0),vec3f(0.0),0u);
+  var result=FixedGridSample(vec3f(0.0),vec3f(0.0),0u,vec3f(1.0));
   for(var a=0;a<3;a++) {
     let p=point-0.5+0.5*axisUnit(a); let base=vec3i(floor(p)); let f=fract(p);
-    var value=0.0; var old=0.0; var total=0.0;
+    var value=0.0; var old=0.0; var total=0.0; var boxed=0.0;
     for(var k=0u;k<8u;k++) {
       let offset=vec3i(i32(k&1u),i32((k>>1u)&1u),i32(k>>2u)); var node=base+offset;
       if(USE_WAVE_MAKER) {
@@ -134,12 +147,20 @@ fn fixedGridSample(point: vec3f) -> FixedGridSample {
         lo[a]=0;hi[a]=i32(P.dims[a]); node=clamp(node,lo,hi);
       }
       if(!insideFace(node)) { continue; }
-      if(fixedNodeNear(node,a).y<0.0) { continue; }
-      let v=faceVel[faceIndex(node)]; if((u32(v.w)&(1u<<u32(a)))==0u) { continue; }
       let weight=select(1.0-f,f,offset==vec3i(1)); let w=weight.x*weight.y*weight.z;
+      if(fixedNodeNear(node,a).y<0.0) { boxed+=w; continue; }
+      let v=faceVel[faceIndex(node)]; if((u32(v.w)&(1u<<u32(a)))==0u) { continue; }
       value+=w*v[a];old+=w*faceVelOld[faceIndex(node)][a];total+=w;
     }
-    if(total>1e-6) {result.velocity[a]=value/total;result.oldVelocity[a]=old/total;result.valid|=1u<<u32(a);}
+    if(total>1e-6) {
+      result.velocity[a]=value/total;result.oldVelocity[a]=old/total;result.valid|=1u<<u32(a);
+      if(FIXED_GHOST_AT_WALL) { let share=total/(total+boxed); result.wall[a]=share/(2.0-share); }
+    }
   }
   return result;
+}
+// Free-slip ghost of a sample taken at the mirror point: the tangential part is kept, the normal part reversed.
+fn fixedGhost(velocity: vec3f, wall: vec3f, normal: vec3f) -> vec3f {
+  if(FIXED_GHOST_AT_WALL) { return velocity-(dot(velocity,normal)+dot(velocity*wall,normal))*normal; }
+  return reflect(velocity,normal);
 }

@@ -490,7 +490,8 @@ export class ApicSim3d {
     const request = (name: string, descriptor: GPUComputePipelineDescriptor) => { pending.set(name, this.device.createComputePipelineAsync(descriptor)); };
     const computePipeline = (name: string, descriptor: GPUComputePipelineDescriptor) => {
       const constants = { ...descriptor.compute.constants, USE_FIXED_OBSTACLES: Number(this.fixedUniform !== null),
-        CORRECT_DENSITY_AT_FIXED: Number(this.fixedUniform !== null && this.materials.recirculating) };
+        CORRECT_DENSITY_AT_FIXED: Number(this.fixedUniform !== null && this.materials.recirculating),
+        FIXED_GHOST_AT_WALL: Number(this.fixedUniform !== null && this.materials.recirculating) };
       if (descriptor.compute.entryPoint === 'g2p') g2pConstants.set(name, constants);
       request(name, { ...descriptor, compute: { ...descriptor.compute, constants } });
     };

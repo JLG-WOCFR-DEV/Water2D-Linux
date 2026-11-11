@@ -70,6 +70,9 @@ dx = 7,2 mm), 40 s simulées : **réussi**.
 
 Au repos initial : bassin 2,619 L, vasques 0,355 et 0,119 L ; en marche, environ 0,06 L est en vol.
 
+Depuis le 12 novembre le contrôle porte aussi sur le tassement (aucune maille de 100 particules, aucune position
+confondue à 20 et 40 s) et ses volumes ont changé : voir « Trouvé en route : des amas confondus » plus bas.
+
 ## Scènes existantes : identité
 
 `refonte/v2` à `a49daa5` contre cette branche, mêmes machine et navigateur :
@@ -189,24 +192,87 @@ ouverte dans l'atelier, sans geste :
 
 Au repos, une maille pleine porte 8 particules. Aucune particule garée ni non finie dans les trois scènes.
 
-### Trouvé en route : des amas confondus dans la fontaine à vasques (non corrigé)
+### Trouvé en route : des amas confondus dans la fontaine à vasques (corrigé le 12 novembre)
 
-Les 235 particules de la maille la plus chargée de la fontaine à vasques sont **au même point, au bit près** : un amas
-né dans les trois premières secondes dans un coin avant de la vasque basse, au ras du fond, qui voyage ensuite comme
-une seule particule (à 32 s il est collé sous le fond de la vasque basse, contre la paroi du fond). À 32 s, cinq amas
-de 30 à 235 particules regroupent environ 600 particules sur 66 301 (0,9 %, soit 0,03 L). Ils ne grossissent pas
-entre 30 et 180 s et le contrôle `scenario=pump` passe.
+**Constat (B6, 11 novembre).** Les 235 particules de la maille la plus chargée de la fontaine à vasques étaient **au
+même point, au bit près** : un amas né dans les quatre premières secondes dans un coin avant de la vasque basse, au ras
+du fond, qui voyageait ensuite comme une seule particule. Antérieur à B6 (présent sur `refonte/v2` à `fca5d80`).
+Colladon et Fontaines croisées, sans boîte fixe, n'en avaient pas. L'hypothèse d'alors (la correction de densité
+amène les particules au même point) était fausse.
 
-- **Antérieur à B6** : la même sonde sur `refonte/v2` à `fca5d80` montre un amas de 241 particules confondues à 4 s.
-  Le « au plus 28 particules par maille » écrit plus haut ne vaut donc pas pour toute la durée.
-- **Cause probable, non démontrée** : près d'une boîte, deux particules assez proches reçoivent le même déplacement de
-  la grille (vitesse et correction de densité) ; un point attracteur dans un coin les amène à la même position en
-  simple précision, et rien ne peut plus les séparer. La correction de l'excès voit la maille trop dense mais déplace
-  l'amas d'un bloc.
-- Colladon et Fontaines croisées (sans boîte) n'en ont pas : à 30 s, les mailles les plus chargées portent 27 à 35
-  particules toutes distinctes (quatre doublons dans une maille du fond de Fontaines croisées).
-- Hors du périmètre de B6 : proposé comme suite (séparer les particules confondues de façon déterministe, ou trouver
-  le point attracteur).
+**Cause démontrée (12 novembre, branche `claude/dreamy-leakey-55b4fc`) : la vitesse fantôme que les particules lisent
+dans une boîte ne sait pas où est la paroi.**
+
+- Pour un nœud de face situé dans une boîte, `g2p` remplace la vitesse de grille par le reflet de la vitesse prise au
+  point miroir (`fixedGridSample`, [`fixedObstacles.wgsl`](../../../src/next/liquid/apic/fixedObstacles.wgsl)).
+  L'échantillon saute les nœuds situés dans la boîte et renormalise. Sous une paroi alignée, le point miroir tombe entre
+  le nœud lui-même (sauté) et son voisin du dehors tant que le nœud est à moins d'une demi-maille sous la paroi : la
+  composante normale du fantôme vaut alors **toujours −u du voisin**, quelle que soit cette profondeur. C'est juste
+  pour une paroi à mi-maille. Dans la fontaine, chaque face
+  de boîte est à 0,028 maille au-delà d'un plan de grille (le calage du 11 novembre) : le fantôme devrait être presque
+  nul (−0,029 u).
+- La vitesse normale interpolée s'annule alors à une demi-maille de la paroi au lieu de s'annuler sur elle, et entre
+  les deux elle a le signe contraire de celle de la grille. Au contact du fond (paroi + 0,002 maille), les poids du
+  noyau quadratique sur les trois faces horizontales sont 0,111 / 0,749 / 0,140 : la particule lit −0,72 fois la vitesse
+  verticale de la face du dessus, au lieu de +0,01. Sous une eau qui monte — un coin où deux courants de fond se
+  rejoignent — elle est plaquée au fond et ne peut plus le quitter. Le contact lui donne exactement la même hauteur
+  qu'à ses voisines, et dans le plan du fond le champ converge : elles se rejoignent.
+- **Mesure** (solveur seul, tick par tick, sans rendu) : huit particules du premier gros amas, suivies du tick 160 au
+  tick 184. Toutes sont à y = 13,029778 mailles (fond + 0,002) dès le tick 168. Leur gradient de vitesse vaut
+  ∂u/∂x = −100 à −185 s⁻¹, ∂w/∂z = −145 à −230 s⁻¹, ∂v/∂y = +80 à +125 s⁻¹, pour un sous-pas de 1/120 s. Leur écart
+  passe de 3·10⁻² maille (tick 170) à 2·10⁻⁶ (tick 180, un seul flottant d'écart) puis à zéro (tick 183) : environ
+  ×0,4 par tick. En APIC pur, deux particules de même position lisent la même vitesse et ne se séparent plus.
+- **Ablations**, 600 ticks chacune : correction de l'excès de densité près des boîtes coupée, fantôme inchangé → un
+  amas de 422 particules confondues au même endroit (427 dans la maille). Fantôme corrigé, correction de densité
+  gardée → aucune position confondue, 25 particules au plus par maille. La correction de densité n'y est pour rien :
+  elle déplaçait seulement l'amas d'un bloc.
+
+**Correction** (`FIXED_GHOST_AT_WALL`, constante de spécialisation, à 1 pour une scène à bonde qui a des boîtes fixes :
+aujourd'hui la seule fontaine à vasques). Les nœuds de boîte sautés par l'échantillon sont la couche du fantôme
+lui-même et portent la vitesse normale opposée ; avec s la part des nœuds fluides parmi les nœuds fluides et de boîte,
+g = −(s·u + (1 − s)·g) donne **g = −u·s / (2 − s)**. C'est −u quand le point miroir ne voit que du fluide, et le champ
+linéaire nul sur la paroi sous une paroi alignée (s = 2d à la profondeur d, soit −u·d / (1 − d)). La part tangentielle
+(glissement libre) est inchangée. Seul `g2p` change, pour les nœuds situés dans une boîte.
+
+**Avant / après** (M4 / Metal, 65 k, 66 301 particules ; au repos une maille pleine porte 8 particules) :
+
+| Sonde | Avant | Après |
+| --- | --- | --- |
+| Solveur seul, 3 s | 169 dans la maille la plus chargée ; 56 particules confondues | 18 ; 0 |
+| Solveur seul, 10 s | 235 ; 571 confondues en 18 amas | 22 ; 0 |
+| Solveur seul, 30 s | 236 ; 687 confondues en 28 amas | 22 ; 0 |
+| Solveur seul, 180 s | 235 ; 800 confondues en 55 amas | 24 ; 0 |
+| Solveur seul, 36 relevés de 5 à 180 s | 237 au plus ; jusqu'à 800 confondues | 31 au plus ; 0 à chaque relevé |
+| Atelier (`cell-dump`), 4, 11, 32 et 181 s | 235 à 241 au même point (B6) | 22, 21, 24, 23 dans la maille la plus chargée, toutes distinctes |
+
+Les amas grossissaient donc encore après 30 s (687 → 800 particules), le plus gros restant à 235.
+
+`scenario=pump` après correction : **réussi**. Deux exécutions identiques, rembobinage exact, pompe jamais à sec
+(42 866 demandées à 20 s, 42 866 déplacées), 24 et 26 particules au plus par maille à 20 et 40 s, aucune position
+confondue (nouveau critère du contrôle). Régime établi, 20 s → 40 s : bassin 2,446 → 2,444 L (−0,10 %) ; vasque basse
+0,458 → 0,462 L (+1,0 %) ; vasque haute 0,136 → 0,138 L (+1,0 %) ; remplissage des cavités 0,77 et 0,87. Les vasques
+tiennent 5 à 16 % d'eau de moins qu'avant (0,487 et 0,163 L), le bassin 2,6 % de plus ; cela va dans le sens d'une eau
+qui n'est plus retenue contre les parois des boîtes (interprétation, non démontrée).
+
+**Identité des autres scènes**, code d'avant puis d'après sur le même serveur :
+
+- `npm run liquid:suite` : mêmes empreintes (`a833ec79…` sans objet, `d0318b53…` avec objets), aucune valeur différente
+  hors temps par quantum.
+- État après 600 ticks (SHA-256 des particules, de la pression et des objets), solveur seul : Île (`351d4a79…`),
+  Plage (`cef72386…`), Fontaine de Colladon (`f4afb396…`) et Fontaines croisées (`56fc2905…`) **identiques** ; seule la
+  fontaine à vasques change (`bb213a65…` → `1baa73f1…`).
+
+**Ce qui n'est pas fait.**
+
+- Île et Plage ont le même défaut de fantôme (leurs boîtes tombent à une profondeur quelconque dans la maille) et
+  gardent l'ancien transfert, pour ne pas changer leurs empreintes. Leur appliquer la correction est une décision à
+  prendre : elle changera leur écoulement près des boîtes ; non sondé.
+- Aucune garde ne sépare deux particules confondues. Les quatre doublons relevés au fond de Fontaines croisées (contre
+  le bac, sans boîte) viennent d'ailleurs et n'ont pas été étudiés.
+- La vignette de la fontaine à vasques n'a pas été recapturée. Capture à 12 s regardée (bec, deux vasques qui
+  débordent, nappe sur le bassin) ; `liquid-smoke` Fontaine à vasques, Île, Plage : 3 / 3 OK. Acceptation visuelle : à
+  l'utilisateur. Cadence non mesurée (charge moyenne de la machine 45).
+- `npm run verify` via Portly : vert (102 fichiers, 797 tests, build).
 
 ### Limites
 

@@ -11,6 +11,16 @@ async function census(sim: ApicSim3d) {
   const f = new Float32Array((await sim.snapshot()).particles), n = f.length / 20, o = sim.layout.originMetres, dx = sim.layout.dxMetres;
   const tank = fontaineScene.tank.bounds, boxes = fontaineScene.colliders.flatMap(c => c.shape.kind === 'box' ? [{ c: c.transform.position, h: c.shape.halfExtentMetres }] : []);
   const where = { outside: 0, nonFinite: 0, insideBox: 0, pool: 0, lower: 0, upper: 0, elsewhere: 0 };
+  // Packing: particles per cell, and particles that share their position bit for bit with another one. Such a group
+  // reads the same grid velocity for ever (pure APIC) and travels as one particle: it must not form.
+  const cells = new Map<string, number>(), points = new Map<string, number>();
+  for (let i = 0; i < n; i++) {
+    const x = f[i * 20], y = f[i * 20 + 1], z = f[i * 20 + 2], cell = `${Math.floor(x)},${Math.floor(y)},${Math.floor(z)}`, point = `${x},${y},${z}`;
+    cells.set(cell, (cells.get(cell) ?? 0) + 1); points.set(point, (points.get(point) ?? 0) + 1);
+  }
+  let perCellMax = 0, coincident = 0;
+  for (const count of cells.values()) perCellMax = Math.max(perCellMax, count);
+  for (const count of points.values()) if (count > 1) coincident += count;
   for (let i = 0; i < n; i++) {
     const p = [0, 1, 2].map(a => o[a] + f[i * 20 + a] * dx);
     if (!p.every(Number.isFinite)) where.nonFinite++;
@@ -22,7 +32,7 @@ async function census(sim: ApicSim3d) {
     else where.elsewhere++;
   }
   const litres = dx ** 3 / 8 * 1000;
-  return { particles: n, counts: where, litres: Object.fromEntries(Object.entries(where).map(([key, value]) => [key, value * litres])) as Record<keyof typeof where, number> };
+  return { particles: n, counts: where, perCellMax, coincident, litres: Object.fromEntries(Object.entries(where).map(([key, value]) => [key, value * litres])) as Record<keyof typeof where, number> };
 }
 
 /**
@@ -31,6 +41,8 @@ async function census(sim: ApicSim3d) {
  * - the pump never starves (as many particles moved as asked);
  * - steady state: the pool and both basins hold, between 20 s and 40 s, within 15 % of their volume at 20 s, and each
  *   basin stays under twice the volume of its cavity (the water does not pile up as it did with a FLIP share);
+ * - packing: at 20 s and 40 s no cell holds 100 particles (8 at rest) and no two particles share a position (before
+ *   FIXED_GHOST_AT_WALL, about 540 particles sat in clusters of up to 235 identical positions on the basin floors);
  * - determinism: two runs give the same state after 600 ticks; a rewind of 5 s replays to the same state.
  */
 export async function pumpCheck(device: GPUDevice, tier: ApicTier) {
@@ -54,8 +66,10 @@ export async function pumpCheck(device: GPUDevice, tier: ApicTier) {
     const clean = [at20, at40].every(c => c.counts.outside === 0 && c.counts.nonFinite === 0 && c.counts.insideBox === 0 && c.particles === initial.particles);
     // The rewind replays five seconds: the diagnostic counters (not part of the state) count them twice.
     const starved = pump20!.pumped !== pump20!.asked;
+    const packing = { perCellMaxAt20: at20.perCellMax, perCellMaxAt40: at40.perCellMax, coincidentAt20: at20.coincident, coincidentAt40: at40.coincident };
+    const spread = [at20, at40].every(c => c.perCellMax < 100 && c.coincident === 0);
     const steady = (['pool', 'lower', 'upper'] as const).every(key => Math.abs(drift(key)) < 0.15) && fill.upper < 2 && fill.lower < 2;
-    return { passed: deterministic && rewindExact && clean && !starved && steady, deterministic, rewindExact, clean, starved, steady,
+    return { passed: deterministic && rewindExact && clean && !starved && steady && spread, deterministic, rewindExact, clean, starved, steady, spread, packing,
       dxMetres: sim.layout.dxMetres, particles: initial.particles, flipRatio: sim.tier.flipRatio, initialLitres: initial.litres,
       at20: at20.litres, at40: at40.litres, drift: { pool: drift('pool'), lower: drift('lower'), upper: drift('upper') }, fillOfCavity: fill,
       pumpAt20: pump20, pumpAt40IncludingReplay: pump40, rewoundTo, tick };

@@ -949,9 +949,9 @@ fn g2pParticle(index: u32) {
           let reflected=fixedGridSample(point-2.0*near.y*normal);
           var required=1u<<u32(a);
           if(abs(normal[a])>1e-6) {for(var b=0;b<3;b++) {if(abs(normal[b])>1e-6) {required|=1u<<u32(b);}}}
-          f[a]=reflect(reflected.velocity,normal)[a];
+          f[a]=fixedGhost(reflected.velocity,reflected.wall,normal)[a];
           f.w=select(0.0,f32(1u<<u32(a)),(reflected.valid&required)==required);
-          oldValue=reflect(reflected.oldVelocity,normal)[a];
+          oldValue=fixedGhost(reflected.oldVelocity,reflected.wall,normal)[a];
         }
       }
       if ((u32(f.w) & (1u << u32(a))) == 0u) { continue; }
