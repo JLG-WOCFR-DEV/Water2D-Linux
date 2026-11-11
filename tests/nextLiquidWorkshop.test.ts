@@ -139,7 +139,7 @@ describe('P8 directed nozzle', () => {
   it('reads the Fontaine nozzle from its emitter (centre, 0.05 L/s, horizontal jet) and finds none elsewhere', () => {
     const nozzle = sceneNozzle(fountainScene)!;
     expect(nozzle.materialId).toBe('eau');
-    expect(nozzle.positionMetres[0]).toBeCloseTo(-0.114, 6); expect(nozzle.positionMetres[1]).toBeCloseTo(0.12, 6);
+    expect(nozzle.positionMetres[0]).toBeCloseTo(-0.112612, 6); expect(nozzle.positionMetres[1]).toBeCloseTo(0.12, 6);
     expect(nozzle.rateLitresPerSecond).toBeCloseTo(0.05, 3);
     expect(nozzle.velocityMPerSecond[0]).toBeGreaterThan(0.6); expect(nozzle.velocityMPerSecond[1]).toBe(0);
     expect(sceneNozzle(dropScene)).toBeNull(); expect(sceneNozzle(productBaseScene())).toBeNull();

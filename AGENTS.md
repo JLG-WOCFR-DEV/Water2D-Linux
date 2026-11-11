@@ -15,8 +15,10 @@
   [revue A1–A3](docs/refonte-2026-10/revue/2026-11-10.html). La campagne des défis charge maintenant les formes cuites,
   comme l'atelier (B7).
 - **Fontaine à vasques** (11 novembre, [journal](docs/refonte-2026-10/journal/fontaine.md)) : 34ᵉ expérience ; une scène
-  avec bonde (`drains`) recircule son eau par une pompe déterministe, en APIC pur ; huit boîtes fixes au plus. Une boîte
-  fixe doit tomber sur les plans de la grille : une maille coupée presque pleine piège les particules.
+  avec bonde (`drains`) recircule son eau par une pompe déterministe, en APIC pur ; huit boîtes fixes au plus. Fontaine
+  de Colladon et Fontaines croisées y sont passées (B6, même journal). Une boîte fixe doit tomber sur les plans de la
+  grille : une maille coupée presque pleine piège les particules. Il en va de même du bac d'une scène à bonde côté
+  maximum (taille = mailles − 0,02) ; une bonde se tient à l'écart des parois, une buse à plus d'une maille de la sienne.
 - **File de travail** : [roadmap O1–O6](docs/refonte-2026-10/bilan-2026-10-31.md#7-roadmap-proposée). O1 (faire juger et
   ranger) attend le verdict de l'utilisateur ; [O2](docs/refonte-2026-10/journal/O2.md) (budget de cadence) clos le
   10 novembre, dix scènes lentes en exceptions décidées (Colladon à la place de Faraday le 11 novembre, geste de
