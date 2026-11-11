@@ -120,34 +120,41 @@ export async function dropCheck(device: GPUDevice, tier: ApicTier) {
 export async function fountainCheck(device: GPUDevice, tier: ApicTier) {
   const sim = await make(device, fountainScene, tier);
   try {
-    const initialCount = sim.count, jet = sim.jet()!, crossings: number[] = [];
-    let previous: Float32Array | null = null, cohort = 0;
-    const crossed = new Set<number>();
+    // B6: the scene recirculates (a drain feeds the nozzle), so no particle is new. The first tick's cohort is found
+    // where the pump puts it, on the nozzle's disk and one tick of travel from it; the jet in flight by where it is.
+    const count = sim.count, jet = sim.jet()!, crossings: number[] = [], dx = sim.layout.dxMetres, o = sim.layout.originMetres;
+    const level = fountainScene.initialFluidRegions![0].bounds.max[1], speed = jet.velocityMPerSecond[0];
+    const at = (p: Float32Array, i: number, a: number) => o[a] + p[i * 20 + a] * dx;
+    let previous: Float32Array | null = null;
+    const cohort: number[] = [], crossed = new Set<number>();
     for (let tick = 0; tick < 30; tick++) {
       await advance(device, sim, 1); const p = new Float32Array((await sim.snapshot()).particles);
-      if (tick === 0) cohort = sim.count - initialCount;
-      if (previous) for (let i = initialCount; i < initialCount + cohort; i++) {
-        const o = i * 20, oldY = sim.layout.originMetres[1] + previous[o + 1] * sim.layout.dxMetres, y = sim.layout.originMetres[1] + p[o + 1] * sim.layout.dxMetres;
-        if (!crossed.has(i) && oldY > 0.04 && y <= 0.04) {
-          const f = (oldY - 0.04) / (oldY - y), x = sim.layout.originMetres[0] + (previous[o] + f * (p[o] - previous[o])) * sim.layout.dxMetres;
-          crossings.push(x - jet.positionMetres[0]); crossed.add(i);
+      if (tick === 0) for (let i = 0; i < count; i++) {
+        if (Math.hypot(at(p, i, 0) - jet.positionMetres[0], at(p, i, 1) - jet.positionMetres[1], at(p, i, 2) - jet.positionMetres[2]) < jet.radiusMetres + 2 * speed * QUANTUM_SECONDS + dx) cohort.push(i);
+      }
+      if (previous) for (const i of cohort) {
+        const oldY = at(previous, i, 1), y = at(p, i, 1);
+        if (!crossed.has(i) && oldY > level && y <= level) {
+          const f = (oldY - level) / (oldY - y);
+          crossings.push(at(previous, i, 0) + f * (at(p, i, 0) - at(previous, i, 0)) - jet.positionMetres[0]); crossed.add(i);
         }
       }
       previous = p;
     }
     await advance(device, sim, 90);
     const state = await sim.snapshot(), p = new Float32Array(state.particles), points = [];
-    const g = 9.81, speed = jet.velocityMPerSecond[0], height = 0.08, flight = Math.sqrt(2 * height / g);
-    for (let i = initialCount; i < sim.count; i++) {
-      const x = sim.layout.originMetres[0] + p[i * 20] * sim.layout.dxMetres, y = sim.layout.originMetres[1] + p[i * 20 + 1] * sim.layout.dxMetres;
-      if (x > jet.positionMetres[0] + 2 * sim.layout.dxMetres && y > 0.04 + 2 * sim.layout.dxMetres) points.push({ x, y, errorM: y - (jet.positionMetres[1] - g * ((x - jet.positionMetres[0]) / speed) ** 2 / 2) });
+    const g = 9.81, height = jet.positionMetres[1] - level, flight = Math.sqrt(2 * height / g), range = speed * flight;
+    // In flight: clear of the nozzle wall and of the pool surface by two cells, short of the landing zone and its splashes.
+    for (let i = 0; i < count; i++) {
+      const x = at(p, i, 0), y = at(p, i, 1);
+      if (x > jet.positionMetres[0] + 2 * dx && x < jet.positionMetres[0] + 0.8 * range && y > level + 2 * dx) points.push({ x, y, errorM: y - (jet.positionMetres[1] - g * ((x - jet.positionMetres[0]) / speed) ** 2 / 2) });
     }
     slice(sim, state, 'Fontaine : jet horizontal, t = 1 s, coupe centrale');
-    const rmsErrorM = Math.sqrt(points.reduce((s, p) => s + p.errorM ** 2, 0) / points.length);
-    return { passed: points.length > 20 && rmsErrorM < 2 * sim.layout.dxMetres, jet, dxMetres: sim.layout.dxMetres,
-      idealRangeM: speed * flight, dropM: height, flightSeconds: flight, rmsParabolaErrorM: rmsErrorM, sampledParticles: points.length,
-      observedAirborneRangeM: Math.max(...points.map(p => p.x)) - jet.positionMetres[0], emittedParticles: sim.count - initialCount,
-      landingRangeM: crossings.length ? crossings.reduce((a, b) => a + b) / crossings.length : null, landingCohort: cohort, landingCrossings: crossings.length };
+    const rmsErrorM = Math.sqrt(points.reduce((s, p) => s + p.errorM ** 2, 0) / points.length), pump = await sim.readPump();
+    return { passed: points.length > 20 && rmsErrorM < 2 * dx && sim.count === count && sim.recirculating && pump!.pumped === pump!.asked, jet, dxMetres: dx,
+      idealRangeM: range, dropM: height, flightSeconds: flight, rmsParabolaErrorM: rmsErrorM, sampledParticles: points.length,
+      observedAirborneRangeM: Math.max(...points.map(p => p.x)) - jet.positionMetres[0], pumpedParticles: pump!.pumped, askedParticles: pump!.asked, populationConstant: sim.count === count,
+      landingRangeM: crossings.length ? crossings.reduce((a, b) => a + b) / crossings.length : null, landingCohort: cohort.length, landingCrossings: crossings.length };
   } finally { sim.dispose(); }
 }
 export async function rewindCostCheck(device: GPUDevice) {

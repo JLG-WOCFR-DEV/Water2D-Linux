@@ -44,7 +44,7 @@ fn pump(@builtin(global_invocation_id) id: vec3u) {
     for (var j = 0u; j < U.header.y; j++) {
       let item = U.items[j];
       if (rank < item.range.x || rank >= item.range.x + item.range.y) { continue; }
-      // On the nozzle's disk, spread along one tick of travel so that a tick's particles fill a volume, not a plane.
+      // On the nozzle's disk, as the reservoir emitter places them (materials.wgsl `emit`): the jet in flight is the same.
       let seed = i * 2654435761u + U.header.z * 40503u;
       let angle = 6.28318530718 * pumpHash(seed); let radius = item.position.w * sqrt(pumpHash(seed + 1u));
       var offset = vec3f(radius * cos(angle), 0.0, radius * sin(angle));
@@ -54,9 +54,8 @@ fn pump(@builtin(global_invocation_id) id: vec3u) {
         let u = normalize(cross(direction, reference)); let v = cross(direction, u);
         offset = radius * (cos(angle) * u + sin(angle) * v);
       }
-      let along = item.velocity.xyz * (pumpHash(seed + 2u) / 120.0);
       let old = particles[i].pos;
-      storeParticle(i, Particle(vec4f(item.position.xyz + offset + along, old.w), vec4f(item.velocity.xyz, 0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0)));
+      storeParticle(i, Particle(vec4f(item.position.xyz + offset, old.w), vec4f(item.velocity.xyz, 0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0)));
       break;
     }
     rank++;

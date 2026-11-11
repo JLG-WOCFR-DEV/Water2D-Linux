@@ -225,7 +225,8 @@ export async function forcesEquivalenceCheck(device: GPUDevice, tier: ApicTier) 
   // P11a: compare the general (non-unit) pressure path with an API 9 reference, including population and piston BCs.
   const forces = new URLSearchParams(location.search).get('forces') === '1';
   const cases = forces ? [['piston-bodies-jets-field', productBaseScene()]] as const
-    : [['null-piston', productBaseScene()], ['single-fountain', fountainScene]] as const;
+    // B6: the fountain without its drain, as the archived solvers knew it (reservoir emitter); the pump has its own check.
+    : [['null-piston', productBaseScene()], ['single-fountain', { ...fountainScene, drains: [] }]] as const;
   for (const [name, scene] of cases) {
     const sims = [take(await reference.ApicSim3d.create(device, scene, tier)), take(await ApicSim3d.create(device, scene, tier))];
     try {

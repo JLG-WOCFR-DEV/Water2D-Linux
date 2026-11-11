@@ -928,8 +928,8 @@
       ],
       "science": {
         "text": {
-          "fr": "Quatre buses versent chacune 0,05 litre par seconde. Elles visent légèrement vers le haut pour compenser la chute pendant le trajet vers le centre. La masse totale ajoutée vaut la somme des débits massiques multipliée par le temps. La réserve de particules est commune aux quatre buses.",
-          "en": "Four nozzles each pour 0.05 litres per second. They aim slightly upward to compensate for the fall on the way to the centre. Total added mass is the sum of mass flow rates multiplied by elapsed time. All four nozzles share one particle reservoir."
+          "fr": "Quatre buses versent chacune 0,05 litre par seconde. Elles visent légèrement vers le haut pour compenser la chute pendant le trajet vers le centre. Quatre bondes, une dans chaque coin du fond, reprennent la même eau et la renvoient aux buses : le niveau ne monte pas et les jets ne s’arrêtent pas.",
+          "en": "Four nozzles each pour 0.05 litres per second. They aim slightly upward to compensate for the fall on the way to the centre. Four drains, one in each corner of the floor, take the same water back to the nozzles: the level does not rise and the jets do not stop."
         },
         "sources": [
           {

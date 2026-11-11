@@ -23,6 +23,8 @@ export const resonanceScene = resonance as unknown as SceneDoc4;
 // free-flight centres meet at [0,0.08,0] after 0.0916667 s; Q=pi*r_nozzle²*|v| sets each nozzle radius.
 // Continuity and projectile motion: OpenStax / Rice University, University Physics Vol.1, 2016, §§4.3,14.5,
 // https://openstax.org/books/university-physics-volume-1/pages/14-5-fluid-dynamics (consulted 2026-10-20).
+// B6 (11 November 2026): four drains, one in each corner of the floor (3 x 1.5 x 3 cm), feed the nozzles (`pump.wgsl`);
+// the level stays at 2 cm and the jets no longer stop when a reservoir runs out (they did after 2.9 s).
 export const crossedFountainsScene = fountains as unknown as SceneDoc4;
 // v=sqrt(a*r), a=A*(1-r/R)^2 outside the 3 cm soft core: r=12 cm, R=30 cm, A=1 m/s²,
 // a=0.36 m/s², v=0.20784609690826528 m/s, period=3.6275987284684357 s.

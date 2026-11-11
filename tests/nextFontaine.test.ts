@@ -64,3 +64,22 @@ describe('Fontaine à vasques', () => {
     }
   });
 });
+
+describe('B6: the two older fountains recirculate', () => {
+  it('gives Colladon and the crossed fountains drains under their resting water, inside the tank, within the solver limit', async () => {
+    const { MAX_DRAINS } = await import('../src/next/liquid/apic/MaterialSystem');
+    for (const id of ['fontaine-colladon', 'fontaines-croisees']) {
+      const scene = sceneById(id)!, level = scene.initialFluidRegions![0].bounds.max[1], bounds = scene.tank.bounds;
+      const drains = scene.drains.filter(drain => drain.enabled);
+      expect(drains.length, id).toBeGreaterThan(0); expect(drains.length, id).toBeLessThanOrEqual(MAX_DRAINS);
+      for (const drain of drains) {
+        expect(drain.bounds.max[1], `${id} ${drain.id}`).toBeLessThanOrEqual(level);
+        for (let a = 0; a < 3; a++) {
+          expect(drain.bounds.min[a]).toBeGreaterThanOrEqual(bounds.min[a]); expect(drain.bounds.max[a]).toBeLessThanOrEqual(bounds.max[a]);
+          expect(drain.bounds.max[a]).toBeGreaterThan(drain.bounds.min[a]);
+        }
+      }
+      expect(scene.emitters.filter(emitter => emitter.enabled).length, id).toBe(id === 'fontaines-croisees' ? 4 : 1);
+    }
+  });
+});

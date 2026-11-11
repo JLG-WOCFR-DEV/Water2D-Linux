@@ -7,5 +7,7 @@ import fountain from './fontaine-colladon.json';
 // https://web.mit.edu/seawater/2017_MIT_Seawater_Property_Tables_r2b_2023c.pdf (consulted 2026-10-19).
 /** A 6 cm cube in a 12 cm tank: dx ≈ 3 mm at 65k, rather than an unresolved 2 cm bead on a 17 mm grid. */
 export const dropScene = drop as unknown as SceneDoc4;
-/** Q=0.05 L/s, diameter=1 cm, centre 8 cm above the initial 4 cm water layer; open overflow. */
+/** Q=0.05 L/s, diameter=1 cm, centre 8 cm above the initial 4 cm water layer; open overflow.
+ * B6 (11 November 2026): a drain across the far end of the floor feeds the nozzle (`pump.wgsl`); the level stays at 4 cm
+ * and the jet no longer stops when a reservoir runs out (it did after 11.5 s). */
 export const fountainScene = fountain as unknown as SceneDoc4;
