@@ -99,7 +99,8 @@ refusés et la suite échouait. Elles ont maintenant un tampon de substitution d
 - **B6** : Fontaine de Colladon et Fontaines croisées n'avaient pas de bonde à cette date ; fait ensuite, voir
   « B6 : Colladon et Fontaines croisées » plus bas.
 - **Cadence** : mesurée le 12 novembre, GPU libre : 24,3 i/s à DPR 1, 23,2 à DPR 2, 76 % du temps réel
-  ([O2](O2.md), section « 12 novembre »). C'est une scène lente de plus ; exception ou allègement : à décider.
+  ([O2](O2.md), section « 12 novembre »). C'est une scène lente de plus : exception décidée par
+  l'utilisateur le 12 novembre.
 - Les compteurs de la pompe (`readPump`) sont des diagnostics hors état : un rejeu les compte deux fois.
 
 ## Vérifications

@@ -25,9 +25,10 @@
   qu'en mode Défi (`ui.mode`, `?mode=defi`) ; Libre par défaut, à confirmer par l'utilisateur.
 - **File de travail** : [roadmap O1–O6](docs/refonte-2026-10/bilan-2026-10-31.md#7-roadmap-proposée). O1 (faire juger et
   ranger) attend le verdict de l'utilisateur ; [O2](docs/refonte-2026-10/journal/O2.md) (budget de cadence) clos le
-  10 novembre, dix scènes lentes en exceptions décidées (Colladon à la place de Faraday le 11 novembre, geste de
+  10 novembre, onze scènes lentes en exceptions décidées (Colladon à la place de Faraday le 11 novembre, Fontaine à vasques le
+  12, geste de
   mesure dans le bac), garde `node scripts/pace-table.mjs --compare` ; depuis la pompe (12 novembre) Colladon est à
-  51,7 i/s et Fontaines croisées à 46,2, Fontaine à vasques à 24,3 sans décision (exception ou allègement) ; O3 à O6
+  51,7 i/s et Fontaines croisées à 46,2, Fontaine à vasques à 24,3 (exception décidée) ; O3 à O6
   attendent sa validation. Aucune nouvelle couche visuelle avant le verdict d'O1.
 - **Règles** : [cadre des agents v4](docs/refonte-2026-10/agents/CADRE.md), une page. Aucun déploiement sans changement
   explicite de consigne (O3 le demandera). Une session qui écrit du code travaille dans son propre worktree : deux
