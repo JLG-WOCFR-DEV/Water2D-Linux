@@ -264,15 +264,41 @@ qui n'est plus retenue contre les parois des boîtes (interprétation, non démo
 
 **Ce qui n'est pas fait.**
 
-- Île et Plage ont le même défaut de fantôme (leurs boîtes tombent à une profondeur quelconque dans la maille) et
-  gardent l'ancien transfert, pour ne pas changer leurs empreintes. Leur appliquer la correction est une décision à
-  prendre : elle changera leur écoulement près des boîtes ; non sondé.
+- **Île et Plage gardent l'ancien transfert** : la correction y a été essayée et écartée, voir plus bas.
 - Aucune garde ne sépare deux particules confondues. Les quatre doublons relevés au fond de Fontaines croisées (contre
   le bac, sans boîte) viennent d'ailleurs et n'ont pas été étudiés.
 - La vignette de la fontaine à vasques n'a pas été recapturée. Capture à 12 s regardée (bec, deux vasques qui
   débordent, nappe sur le bassin) ; `liquid-smoke` Fontaine à vasques, Île, Plage : 3 / 3 OK. Acceptation visuelle : à
   l'utilisateur. Cadence non mesurée (charge moyenne de la machine 45).
 - `npm run verify` via Portly : vert (102 fichiers, 797 tests, build).
+
+**Essai écarté : la même correction pour Île et Plage** (12 novembre, à la demande de l'utilisateur ; interrupteur
+retiré, donc correction pour toute boîte fixe ; non commité). Même serveur, code d'avant puis d'après, 65 k :
+
+| Mesure | Avant (code commité) | Correction étendue |
+| --- | --- | --- |
+| Banc `plage`, écart à Synolakis, courses 45 / 52,5 / 60 mm (tolérance ±40 %) | −19,9 / −10,4 / −18,5 % | −19,7 / −7,4 / −15,8 % |
+| `plage-breaking`, R/d | 0,807 | 0,894 |
+| `fixed-obstacles`, pente immergée (26 cm), vitesse au repos (seuil 5 mm/s) | 1,22 mm/s | 1,29 mm/s |
+| `fixed-obstacles` à 15 cm, film au rivage (limite connue de P18, hors seuil) | 71,0 mm/s | 245,3 mm/s |
+| Défi « Au-delà de la ligne » (10 / 30 / 50 mL), geste complet | 88,2 mL, 3 étoiles | **46,2 mL, 2 étoiles : campagne en échec** |
+| Même défi, geste minimal ; sans geste | 13,4 mL ; 0 mL | 7,2 mL ; 1,7 mL au tick 2 178 |
+| Plage au repos, 60 s : maille la plus chargée ; particules confondues | 1 532 ; 1 021 (amas de 938) | 1 536 ; 1 207 (amas de 245) |
+| Plage au repos, 40 s : particules confondues | 914 | 115 |
+| Île au repos, 60 s : maille la plus chargée ; particules confondues | 61 ; 11 | 88 ; 37 |
+
+`scenario=pump`, `liquid:suite` et la fontaine à vasques sont identiques dans les deux cas.
+
+- Les bancs de plage restent dans leur tolérance, mais le défi de Plage perd sa troisième étoile, de l'eau passe la
+  ligne sans geste, et le film du rivage est plus agité. Les amas d'Île et de Plage ne disparaissent pas.
+- Ces amas-là sont ailleurs que ceux de la fontaine : au rivage, dans le film de moins d'une maille (Plage : vers
+  x = 1,15 m sur la pente inclinée, contre la paroi latérale ; Île : sur le dessus du haut-fond, y = 4,5 cm). Sur ce
+  dessus, le nœud de face est à 0,49 maille sous la paroi : l'ancien fantôme et le nouveau y sont presque égaux.
+  Interprétation : une autre cause, celle du film mouillé/sec que P18 donne déjà comme limite ; non étudiée.
+- **Constat nouveau sur le produit tel qu'il est** : Plage laissée au repos une minute porte une maille de 1 532
+  particules et 1 021 particules confondues ; Île, 11. Non corrigé.
+- La formule g = −u·s / (2 − s) est établie pour une paroi alignée sur la grille ; sous une paroi inclinée (pente de
+  Plage, boîtes tournées d'Île) elle n'est qu'une approximation, non qualifiée.
 
 ### Limites
 
