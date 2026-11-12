@@ -98,7 +98,8 @@ refusés et la suite échouait. Elles ont maintenant un tampon de substitution d
 - **Débit** : essayé aussi à 0,15 L/s (même tenue) ; 0,1 L/s retenu parce que c'est le pas « Fort » du menu.
 - **B6** : Fontaine de Colladon et Fontaines croisées n'avaient pas de bonde à cette date ; fait ensuite, voir
   « B6 : Colladon et Fontaines croisées » plus bas.
-- **Cadence** : non mesurée (GPU occupé). Lu sous charge : 41 s simulées en 89 s. Ce sera une scène lente de plus.
+- **Cadence** : mesurée le 12 novembre, GPU libre : 24,3 i/s à DPR 1, 23,2 à DPR 2, 76 % du temps réel
+  ([O2](O2.md), section « 12 novembre »). C'est une scène lente de plus ; exception ou allègement : à décider.
 - Les compteurs de la pompe (`readPump`) sont des diagnostics hors état : un rejeu les compte deux fois.
 
 ## Vérifications
@@ -210,9 +211,8 @@ entre 30 et 180 s et le contrôle `scenario=pump` passe.
 
 ### Limites
 
-- **Cadence** : non mesurée pour les trois fontaines. Le GPU est resté occupé par d'autres projets (54 à 86 %
-  d'utilisation relevés à 23 h, charge moyenne de la machine 61). À faire GPU libre : `liquid-pace --gpu-idle` sur
-  `fontaine-vasques`, `fontaine-colladon` et `fontaines-croisees`, puis la table d'O2.
+- **Cadence** : mesurée le 12 novembre, GPU libre (détail dans [O2](O2.md), section « 12 novembre »). Colladon
+  51,7 i/s et Fontaines croisées 46,2 i/s à DPR 1, contre 37,7 et 25,4 avant la pompe ; Fontaine à vasques 24,3 i/s.
 - **Géométrie liée au palier** : comme la fontaine à vasques, les deux bacs ne sont calés que sur la grille de 65 k.
   Aux autres paliers la dernière maille côté maximum est de nouveau quelconque : non sondé.
 - **Qualité légère (32 k)** : non sondée sur ces deux scènes après conversion.

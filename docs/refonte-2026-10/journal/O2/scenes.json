@@ -386,20 +386,20 @@
     {
       "route": "fontaine-colladon",
       "dpr": 1,
-      "fps": 37.74120317820659,
-      "frameMsP50": 32.100000000000364,
-      "frameMsP95": 35.20000000000073,
-      "realTimeRatio": 0.9175179720015134,
-      "renderScale": 0.7355000000000019
+      "fps": 51.667630614999034,
+      "frameMsP50": 16.700000000000728,
+      "frameMsP95": 33.5,
+      "realTimeRatio": 0.9735878156930787,
+      "renderScale": 0.6960966542750954
     },
     {
       "route": "fontaine-colladon",
       "dpr": 2,
-      "fps": 32.021286356546476,
-      "frameMsP50": 33.29999999999927,
-      "frameMsP95": 50,
-      "realTimeRatio": 0.8716395999632994,
-      "renderScale": 0.44142857142857167
+      "fps": 41.95463837243259,
+      "frameMsP50": 17.800000000000182,
+      "frameMsP95": 34.599999999998545,
+      "realTimeRatio": 0.9442227197508031,
+      "renderScale": 0.45949074074074053
     },
     {
       "route": "goutte-apesanteur",
@@ -440,20 +440,20 @@
     {
       "route": "fontaines-croisees",
       "dpr": 1,
-      "fps": 25.412724911890187,
-      "frameMsP50": 34.29999999999927,
-      "frameMsP95": 51.29999999999927,
-      "realTimeRatio": 0.7790762381747356,
-      "renderScale": 0.8025454545454523
+      "fps": 46.18082618862042,
+      "frameMsP50": 16.80000000000109,
+      "frameMsP95": 33.80000000000018,
+      "realTimeRatio": 0.9547934528448949,
+      "renderScale": 0.6978947368421077
     },
     {
       "route": "fontaines-croisees",
       "dpr": 2,
-      "fps": 23.846006512162422,
-      "frameMsP50": 48.29999999999927,
-      "frameMsP95": 51.29999999999927,
-      "realTimeRatio": 0.7469833365255698,
-      "renderScale": 0.42160000000000014
+      "fps": 36.829699469652326,
+      "frameMsP50": 32.400000000000546,
+      "frameMsP95": 35,
+      "realTimeRatio": 0.9231978000392849,
+      "renderScale": 0.4545212765957444
     },
     {
       "route": "satellite",
@@ -598,8 +598,38 @@
       "frameMsP95": 51.599999999998545,
       "realTimeRatio": 0.7534246575342465,
       "renderScale": 0.4311999999999996
+    },
+    {
+      "route": "fontaine-vasques",
+      "dpr": 1,
+      "fps": 24.290313140181446,
+      "frameMsP50": 35.099999999998545,
+      "frameMsP95": 51.5,
+      "realTimeRatio": 0.7609013754755632,
+      "renderScale": 0.8087999999999984
+    },
+    {
+      "route": "fontaine-vasques",
+      "dpr": 2,
+      "fps": 23.236282194848826,
+      "frameMsP50": 48.5,
+      "frameMsP95": 51.70000000000073,
+      "realTimeRatio": 0.7372153788727137,
+      "renderScale": 0.42160000000000014
     }
   ],
   "failures": [],
-  "finishedAt": "2026-11-10T22:58:03.551Z"
+  "finishedAt": "2026-11-10T22:58:03.551Z",
+  "amendments": [
+    {
+      "date": "2026-11-12",
+      "commit": "971fdcb",
+      "routes": [
+        "fontaine-colladon",
+        "fontaines-croisees",
+        "fontaine-vasques"
+      ],
+      "reason": "B6: the two fountains recirculate through the pump (different scenes); fontaine-vasques is new. One pass each behind the idle-GPU gate."
+    }
+  ]
 }
