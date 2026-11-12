@@ -295,6 +295,7 @@ retiré, donc correction pour toute boîte fixe ; non commité). Même serveur, 
   x = 1,15 m sur la pente inclinée, contre la paroi latérale ; Île : sur le dessus du haut-fond, y = 4,5 cm). Sur ce
   dessus, le nœud de face est à 0,49 maille sous la paroi : l'ancien fantôme et le nouveau y sont presque égaux.
   Interprétation : une autre cause, celle du film mouillé/sec que P18 donne déjà comme limite ; non étudiée.
+  Étudiée depuis : [P18, section du 12 novembre](P18.md) (cause démontrée, aucune correction engagée).
 - **Constat nouveau sur le produit tel qu'il est** : Plage laissée au repos une minute porte une maille de 1 532
   particules et 1 021 particules confondues ; Île, 11. Non corrigé.
 - La formule g = −u·s / (2 − s) est établie pour une paroi alignée sur la grille ; sous une paroi inclinée (pente de
