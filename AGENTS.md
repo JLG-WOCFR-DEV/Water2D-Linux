@@ -22,8 +22,9 @@
 - **Bocal rond** (18 novembre, [journal](docs/refonte-2026-10/journal/bocal.md)) : 35ᵉ expérience, une boule de verre à
   moitié pleine qu'on penche en la tirant. `world.tankShape: 'sphere'` : paroi sphérique dans le solveur (obstacle fixe
   de plus) et coque de verre au rendu, accordée par l'utilisateur malgré la règle d'O1. Embruns, mousse, rides et
-  caustiques sont coupés dans le bocal ; qualifié à 65 k seulement. Cadence : 31,8 i/s au repos, 15,3 penché, sous le
-  budget et sans décision (exception ou travail sur le chemin des obstacles fixes).
+  caustiques sont coupés dans le bocal ; qualifié à 65 k seulement. Depuis le 18 novembre au soir l'eau ne s'entasse
+  plus contre le verre (correction de densité jusqu'à la paroi) : 59,9 i/s au repos, 46,1 penché. Elle se balance
+  longtemps après un geste (glissement libre), à juger par l'utilisateur.
 - **Interface** (11 novembre, [journal](docs/refonte-2026-10/journal/interface-2026-11-11.md)) : plus rien ne déborde ni
   ne se recouvre de 360 à 1280 px ; porter un objet n'ouvre plus ses réglages (un clic les ouvre) ; les messages partent
   seuls. Le bandeau porte deux onglets, « Libre | Défi » : la carte de défi, sa mesure et ses félicitations n'existent
@@ -33,7 +34,7 @@
   10 novembre, onze scènes lentes en exceptions décidées (Colladon à la place de Faraday le 11 novembre, Fontaine à vasques le
   12, geste de
   mesure dans le bac), garde `node scripts/pace-table.mjs --compare` ; depuis la pompe (12 novembre) Colladon est à
-  51,7 i/s et Fontaines croisées à 46,2, Fontaine à vasques à 24,3 (exception décidée) ; O3 à O6
+  51,7 i/s et Fontaines croisées à 46,2, Fontaine à vasques à 31,2 depuis le 18 novembre (exception décidée) ; O3 à O6
   attendent sa validation. Aucune nouvelle couche visuelle avant le verdict d'O1.
 - **Règles** : [cadre des agents v4](docs/refonte-2026-10/agents/CADRE.md), une page. Aucun déploiement sans changement
   explicite de consigne (O3 le demandera). Une session qui écrit du code travaille dans son propre worktree : deux

@@ -98,7 +98,8 @@ refusés et la suite échouait. Elles ont maintenant un tampon de substitution d
 - **Débit** : essayé aussi à 0,15 L/s (même tenue) ; 0,1 L/s retenu parce que c'est le pas « Fort » du menu.
 - **B6** : Fontaine de Colladon et Fontaines croisées n'avaient pas de bonde à cette date ; fait ensuite, voir
   « B6 : Colladon et Fontaines croisées » plus bas.
-- **Cadence** : mesurée le 12 novembre, GPU libre : 24,3 i/s à DPR 1, 23,2 à DPR 2, 76 % du temps réel
+- **Cadence** : 31,2 i/s à DPR 1 et 27,2 à DPR 2 depuis le 18 novembre (vitesses fantômes des parois calculées sur
+  la grille, [bocal.md](bocal.md#entassement-contre-le-verre-18-novembre)). Auparavant, mesurée le 12 novembre, GPU libre : 24,3 i/s à DPR 1, 23,2 à DPR 2, 76 % du temps réel
   ([O2](O2.md), section « 12 novembre »). C'est une scène lente de plus : exception décidée par
   l'utilisateur le 12 novembre.
 - Les compteurs de la pompe (`readPump`) sont des diagnostics hors état : un rejeu les compte deux fois.

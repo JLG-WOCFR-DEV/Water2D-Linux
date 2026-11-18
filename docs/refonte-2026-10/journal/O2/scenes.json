@@ -602,38 +602,38 @@
     {
       "route": "fontaine-vasques",
       "dpr": 1,
-      "fps": 24.290313140181446,
-      "frameMsP50": 35.099999999998545,
-      "frameMsP95": 51.5,
-      "realTimeRatio": 0.7609013754755632,
-      "renderScale": 0.8087999999999984
+      "fps": 31.18383060635226,
+      "frameMsP50": 33.30000000000018,
+      "frameMsP95": 50.100000000000364,
+      "realTimeRatio": 0.8469682386910491,
+      "renderScale": 0.776923076923075
     },
     {
       "route": "fontaine-vasques",
       "dpr": 2,
-      "fps": 23.236282194848826,
-      "frameMsP50": 48.5,
-      "frameMsP95": 51.70000000000073,
-      "realTimeRatio": 0.7372153788727137,
-      "renderScale": 0.42160000000000014
+      "fps": 27.23387337242819,
+      "frameMsP50": 33.400000000001455,
+      "frameMsP95": 50.70000000000073,
+      "realTimeRatio": 0.8249676970480072,
+      "renderScale": 0.42872727272727285
     },
     {
       "route": "bocal-rond",
       "dpr": 1,
-      "fps": 15.331747290510178,
-      "frameMsP50": 66.69999999999891,
-      "frameMsP95": 83.70000000000073,
-      "realTimeRatio": 0.5198695920345405,
-      "renderScale": 0.8599999999999992
+      "fps": 46.09412906356138,
+      "frameMsP50": 17.100000000000364,
+      "frameMsP95": 34.399999999999636,
+      "realTimeRatio": 0.9412906356137799,
+      "renderScale": 0.6970649895178221
     },
     {
       "route": "bocal-rond",
       "dpr": 2,
-      "fps": 15.396867533846562,
-      "frameMsP50": 66.69999999999891,
-      "frameMsP95": 83.09999999999854,
-      "realTimeRatio": 0.5220776922396249,
-      "renderScale": 0.40285714285714247
+      "fps": 38.20009573958832,
+      "frameMsP50": 31.899999999999636,
+      "frameMsP95": 35,
+      "realTimeRatio": 0.9095260890378171,
+      "renderScale": 0.45624999999999977
     }
   ],
   "failures": [],
@@ -656,6 +656,15 @@
         "bocal-rond"
       ],
       "reason": "New experience (round bowl). One pass each behind the idle-GPU gate; the guard's gesture leans the bowl."
+    },
+    {
+      "date": "2026-11-18",
+      "commit": "0416aaa",
+      "routes": [
+        "bocal-rond",
+        "fontaine-vasques"
+      ],
+      "reason": "Wall ghosts computed once per substep on the grid; in the bowl the water no longer piles up along the glass. One pass each behind the idle-GPU gate."
     }
   ]
 }
