@@ -7,6 +7,7 @@ import { loadExperiences } from '../src/next/play/model';
 import { TILT_MAX_DEG, tiltFromDrag, tiltRelaxed } from '../src/next/ui/forces';
 import { sloshPeriod } from '../src/next/dev/bowlCheck';
 import fixedShader from '../src/next/liquid/apic/fixedObstacles.wgsl?raw';
+import apicShader from '../src/next/liquid/apic/apic3d.wgsl?raw';
 import type { SceneDoc4 } from '../src/next/scene-v2/types';
 
 const R = 0.09;
@@ -61,6 +62,17 @@ describe('Bocal rond: the spherical wall', () => {
     expect(f[4 + 4]).toBeCloseTo(wall.half[0], 5);
     expect(fixedShader).toContain('if(b.extent.w>0.5) { return b.extent.x-length(x-b.center.xyz); }');
     expect(fixedShader).toContain('a convex cavity cannot be tunnelled out of');
+  });
+
+  it('corrects the density right up to the glass, and reads the wall ghosts from the grid', () => {
+    // Without the first the water piles up along the glass (bench scenario=bowl, criterion `uncrowded`).
+    expect(apicShader).toContain('if (FIXED_CAVITY) {');
+    expect(apicShader).toContain('bulk = cellPhi(c) < -2.0;');
+    // One ghost per face node and substep, the same function as the per-particle path it replaces.
+    expect(fixedShader).toContain('fn fixedGhostFaces(');
+    expect(apicShader).toContain('let ghost=textureLoad(fixedGhost,sampleNode,0);');
+    expect(apicShader.match(/fixedGhostAt\(/g)?.length).toBe(1);
+    expect(fixedShader.match(/fixedGhostAt\(/g)?.length).toBe(2);
   });
 
   it('refuses what it cannot represent', () => {

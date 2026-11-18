@@ -809,13 +809,20 @@ fn densityRhs(@builtin(global_invocation_id) id: vec3u) {
   let centre = vec3f(c) + 0.5;
   var bulk = cellPhi(c) < -2.0 && all(centre - P.lo.xyz > vec3f(2.0)) && all(P.hi.xyz - centre > vec3f(2.0));
   if (USE_WAVE_MAKER && centre.x - W.x <= 2.0) { bulk = false; }
-  if (USE_FIXED_OBSTACLES && nearestFixed(centre).y<=2.0) {
-    if (!CORRECT_DENSITY_AT_FIXED) { rhs[id.x]=0.0; return; }
-    bulk = false; // excess only: the kernel sum misses the particles the box excludes
+  if (FIXED_CAVITY) {
+    // Bocal rond: the glass is the only wall and the water is always against it. Left uncorrected there, it piled up
+    // in the cells along the glass (43 939 particles in one cell after four leans); with the excess alone removed,
+    // it swelled. The ghost transfer mirrors the weights across the glass, so the sum is whole there: both signs.
+    bulk = cellPhi(c) < -2.0;
+  } else {
+    if (USE_FIXED_OBSTACLES && nearestFixed(centre).y<=2.0) {
+      if (!CORRECT_DENSITY_AT_FIXED) { rhs[id.x]=0.0; return; }
+      bulk = false; // excess only: the kernel sum misses the particles the box excludes
+    }
+    for (var i = -1; i <= 1; i++) { for (var j = -1; j <= 1; j++) { for (var k = -1; k <= 1; k++) {
+      if (cellType[cellIndex(c + vec3i(i, j, k))] == 3u) { bulk = false; }
+    }}}
   }
-  for (var i = -1; i <= 1; i++) { for (var j = -1; j <= 1; j++) { for (var k = -1; k <= 1; k++) {
-    if (cellType[cellIndex(c + vec3i(i, j, k))] == 3u) { bulk = false; }
-  }}}
   let error = sum / (6.0 * P.sim.z) - 1.0;
   let excess = max(abs(error) - DENSITY_TOLERANCE, 0.0) * sign(error);
   rhs[id.x] = -clamp(excess, select(0.0, -DENSITY_MAX_ERROR, bulk), DENSITY_MAX_ERROR);
@@ -943,15 +950,18 @@ fn g2pParticle(index: u32) {
       var f = faceVel[faceIndex(sampleNode)];
       var oldValue=faceVelOld[faceIndex(sampleNode)][a];
       if(USE_FIXED_OBSTACLES) {
-        let point=vec3f(sampleNode)+0.5-shift; let near=fixedNodeNear(sampleNode,a);
-        if(near.x>=0.0 && near.y<0.0) {
-          let normal=fixedBoxNormal(F.items[u32(near.x)],point);
-          let reflected=fixedGridSample(point-2.0*near.y*normal);
-          var required=1u<<u32(a);
-          if(abs(normal[a])>1e-6) {for(var b=0;b<3;b++) {if(abs(normal[b])>1e-6) {required|=1u<<u32(b);}}}
-          f[a]=reflect(reflected.velocity,normal)[a];
-          f.w=select(0.0,f32(1u<<u32(a)),(reflected.valid&required)==required);
-          oldValue=reflect(reflected.oldVelocity,normal)[a];
+        if(FIXED_GHOST_GRID) { // computed once per substep by fixedGhostFaces
+          let ghost=textureLoad(fixedGhost,sampleNode,0); let ghostBits=u32(ghost.w);
+          if((ghostBits&(8u<<u32(a)))!=0u) {
+            f[a]=ghost[a]; f.w=select(0.0,f32(1u<<u32(a)),(ghostBits&(1u<<u32(a)))!=0u);
+            oldValue=textureLoad(fixedGhostOld,sampleNode,0)[a];
+          }
+        } else {
+          let near=fixedNodeNear(sampleNode,a);
+          if(near.x>=0.0 && near.y<0.0) {
+            let ghost=fixedGhostAt(sampleNode,a,near);
+            f[a]=ghost.velocity; f.w=select(0.0,f32(1u<<u32(a)),ghost.valid); oldValue=ghost.oldVelocity;
+          }
         }
       }
       if ((u32(f.w) & (1u << u32(a))) == 0u) { continue; }

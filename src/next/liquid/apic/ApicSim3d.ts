@@ -1,6 +1,6 @@
 import shader from './apic3d.wgsl?raw';
 import particleShader from './particleLayout.wgsl?raw';
-import { NarrowBand, NARROW_BAND_FLAG, type BandDispatch } from './NarrowBand';
+import { NarrowBand, NARROW_BAND_FLAG } from './NarrowBand';
 import { packParticles, unpackParticles, PARTICLE_STRIDE_BYTES, SNAPSHOT_PARTICLE_STRIDE_BYTES } from './particleLayout';
 import shapeContactsShader from './shapeContacts.wgsl?raw';
 import fixedObstaclesShader from './fixedObstacles.wgsl?raw';
@@ -189,6 +189,8 @@ export class ApicSim3d {
   /** O2: nearest fixed box at every MAC face position, filled once on the GPU (fixedNearInit). */
   private readonly fixedNear: GPUTexture | null;
   private fixedNearReady = false;
+  /** O2: free-slip ghost velocities at the face nodes inside the obstacles, refilled every substep (fixedGhostFaces). */
+  private readonly fixedGhost: readonly GPUTexture[] | null;
   /** O2: g2p can read particles in block order (needs a ninth storage buffer in its stage). */
   private readonly sortedG2p: boolean;
   private readonly fixedGeometry: readonly FixedBox[];
@@ -243,6 +245,8 @@ export class ApicSim3d {
     this.fixedTexture = boxes.length ? device.createTexture({ label: 'fixed open face areas and cell volumes', dimension: '3d', size: layout.dims.map(v=>v+1), format: 'rgba32float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST }) : null;
     this.sortedG2p = device.limits.maxStorageBuffersPerShaderStage >= 9 && (tier.transfer ?? 'scatter') === 'tiled';
     this.fixedNear = boxes.length ? device.createTexture({ label: 'fixed nearest box per face node', dimension: '3d', size: layout.dims.map(v=>v+1), format: 'rgba32float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING }) : null;
+    this.fixedGhost = boxes.length ? ['projected', 'transferred'].map(field => device.createTexture({ label: `fixed ghost velocity (${field})`, dimension: '3d',
+      size: layout.dims.map(v=>v+1), format: 'rgba32float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING })) : null;
     if (this.fixedUniform && this.fixedTexture) {
       device.queue.writeBuffer(this.fixedUniform, 0, encodeFixedBoxes(boxes));
       device.queue.writeTexture({ texture: this.fixedTexture }, fixedFractions(boxes,layout).buffer, { bytesPerRow: (layout.dims[0]+1)*16, rowsPerImage: layout.dims[1]+1 }, layout.dims.map(v=>v+1));
@@ -490,9 +494,12 @@ export class ApicSim3d {
     const request = (name: string, descriptor: GPUComputePipelineDescriptor) => { pending.set(name, this.device.createComputePipelineAsync(descriptor)); };
     const computePipeline = (name: string, descriptor: GPUComputePipelineDescriptor) => {
       const constants = { ...descriptor.compute.constants, USE_FIXED_OBSTACLES: Number(this.fixedUniform !== null),
-        CORRECT_DENSITY_AT_FIXED: Number(this.fixedUniform !== null && this.materials.recirculating) };
-      if (descriptor.compute.entryPoint === 'g2p') g2pConstants.set(name, constants);
-      request(name, { ...descriptor, compute: { ...descriptor.compute, constants } });
+        CORRECT_DENSITY_AT_FIXED: Number(this.fixedUniform !== null && this.materials.recirculating),
+        FIXED_CAVITY: Number(this.fixedGeometry.some(box => box.cavity === true)) };
+      // The grid ghosts serve every g2p but the piston's, whose ghost sampling clamps to the moving paddle.
+      const ghosts: Record<string, number> = descriptor.compute.entryPoint === 'g2p' ? { FIXED_GHOST_GRID: Number(this.fixedUniform !== null && !name.includes('.wave')) } : {};
+      if (descriptor.compute.entryPoint === 'g2p') g2pConstants.set(name, { ...constants, ...ghosts });
+      request(name, { ...descriptor, compute: { ...descriptor.compute, constants: { ...constants, ...ghosts } } });
     };
     // A refusal leaves no request behind unobserved.
     const refuse = async (detail: string): Promise<Result<void>> => { await Promise.allSettled(pending.values()); return refusal('faulted', detail); };
@@ -500,6 +507,7 @@ export class ApicSim3d {
     const errors = info.messages.filter(message => message.type === 'error');
     if (errors.length) return refusal('faulted', errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
     if (this.fixedUniform) computePipeline('fixedNearInit', { label: 'fixed nearest box per face node', layout: 'auto', compute: { module, entryPoint: 'fixedNearInit' } });
+    if (this.fixedUniform) computePipeline('fixedGhostFaces', { label: 'fixed wall ghost velocities', layout: 'auto', compute: { module, entryPoint: 'fixedGhostFaces' } });
     if (this.fixedUniform) computePipeline('fixedGhostP2g', { label: 'fixed wall reflected momentum', layout: 'auto', compute: { module, entryPoint: 'fixedGhostP2g' } });
     for (const entryPoint of ['reframeParticles', 'reframeBodies', 'applyImpulses', 'p2g', 'binParticles', 'scanBlocks', 'scatterIndices', 'p2gTiled', 'levelSet', 'redistanceInit', 'redistance', 'densityRhs', 'densityShift', 'applyShift', 'faces', 'cells', 'pressureSweep', 'project', 'diagnoseDivergence', 'accumulateBodyForces', 'extendPressure', 'bodySurfaceForces', 'integrateBodies', 'g2p', 'surfaceHeight']) {
       computePipeline(entryPoint, { label: `apic ${entryPoint}`, layout: 'auto', compute: { module, entryPoint } });
@@ -583,7 +591,8 @@ export class ApicSim3d {
           ...(WAVE_ENTRIES.includes(entry) ? { 40: this.waveMakerBuffer } : {}),
           ...(FIXED_ENTRIES.includes(entry) ? { 41: this.fixedUniform ?? this.fixedPlaceholder! } : {}),
           ...(entry === 'faces' ? { 42: (this.fixedTexture ?? this.shapeField).createView() } : {}),
-          ...(entry === 'g2p' ? { 43: (this.fixedNear ?? this.shapeField).createView() } : {}),
+          ...(entry === 'g2p' ? { 43: (this.fixedNear ?? this.shapeField).createView(), 45: (this.fixedGhost?.[0] ?? this.shapeField).createView(),
+            46: (this.fixedGhost?.[1] ?? this.shapeField).createView() } : {}),
           ...(entry === 'project' || entry === 'weightPressure' ? { 38: this.materials.grid } : {}) };
         this.groups.set(key + suffix, this.device.createBindGroup({ label: `apic ${key}${suffix}`, layout: pipeline!.getBindGroupLayout(0),
           entries: Object.entries(resources).map(([binding, resource]) => ({ binding: Number(binding),
@@ -600,6 +609,8 @@ export class ApicSim3d {
     bind('scatterIndices', 'scatterIndices', { 0: P, 20: S.blockStart, 21: S.particleBin, 22: S.sortedIndex });
     bind('p2gTiled', 'p2gTiled', { 0: P, 1: this.particles, 2: b.faceAcc, 3: b.cellCount, 29: b.phiSum, 19: S.blockCount, 20: S.blockStart, 22: S.sortedIndex });
     if(this.fixedUniform && this.fixedNear) bind('fixedNearInit','fixedNearInit',{0:P,41:this.fixedUniform,44:this.fixedNear.createView()});
+    if(this.fixedUniform && this.fixedNear && this.fixedGhost) bind('fixedGhostFaces','fixedGhostFaces',{0:P,4:b.faceVel,12:b.faceVelOld,40:this.waveMakerBuffer,41:this.fixedUniform,
+      43:this.fixedNear.createView(),47:this.fixedGhost[0].createView(),48:this.fixedGhost[1].createView()});
     if(this.fixedUniform) bind('fixedGhostP2g','fixedGhostP2g',{0:P,1:this.particles,2:b.faceAcc,41:this.fixedUniform});
     bind('levelSet', 'levelSet', { 0: P, 3: b.cellCount, 29: b.phiSum, 30: b.phiNext, 39: b.densityRhs });
     bind('redistanceInit', 'redistanceInit', { 0: P, 8: b.phiNext, 30: b.phi });
@@ -879,7 +890,7 @@ export class ApicSim3d {
         if (correct) encoder.clearBuffer(this.buffers.densityPressure); // cold start: nothing to carry in snapshots
         if (tiled) encoder.clearBuffer(this.sortBuffers.blockCount);
         const shared: { pass: GPUComputePassEncoder | null } = { pass: null };
-        const dispatch: BandDispatch = (label, pipeline, group, groups, groupsY = 1) => {
+        const dispatch = (label: string, pipeline: GPUComputePipeline, group: GPUBindGroup, groups: number, groupsY = 1, groupsZ = 1): void => {
           const profiler = this.profiler;
           let pass: GPUComputePassEncoder;
           if (profiler && profiler.labels.length * 2 + 2 <= profiler.capacity) {
@@ -887,7 +898,7 @@ export class ApicSim3d {
             const index = profiler.labels.length; profiler.labels.push(label);
             pass = encoder.beginComputePass({ label, timestampWrites: { querySet: profiler.querySet, beginningOfPassWriteIndex: 2 * index, endOfPassWriteIndex: 2 * index + 1 } });
           } else pass = shared.pass ??= encoder.beginComputePass({ label: 'apic substep' });
-          pass.setPipeline(pipeline); pass.setBindGroup(0, group); pass.dispatchWorkgroups(groups, groupsY);
+          pass.setPipeline(pipeline); pass.setBindGroup(0, group); pass.dispatchWorkgroups(groups, groupsY, groupsZ);
           if (pass !== shared.pass) pass.end();
         };
         const run = (entry: string, key: string, groups: number, groupsY = 1, pipelineBase = entry) => {
@@ -963,6 +974,10 @@ export class ApicSim3d {
         }
         // O2: block order needs every particle binned this substep (tiled transfer, no reserve slot, no narrow band).
         const sorted = this.sortedG2p && tiled && !this.materials.population && !this.band?.active;
+        if (this.fixedGhost && !waving) {
+          const d = this.layout.dims;
+          dispatch('fixedGhostFaces', this.pipelines.get('fixedGhostFaces')!, this.groups.get('fixedGhostFaces')!, Math.ceil((d[0] + 1) / 4), Math.ceil((d[1] + 1) / 4), Math.ceil((d[2] + 1) / 4));
+        }
         if (sorted) run('g2p', 'g2pSorted', particleGroups, 1, 'g2pSorted'); else run('g2p', 'g2p', particleGroups);
         // Keep the moving cut geometry and particle contact at the same substep on an open rim.
         // Advancing the body before G2P adds a second outward position correction to the wall flux.
@@ -1594,7 +1609,7 @@ export class ApicSim3d {
     for (const buffer of [this.particles, ...Object.values(this.buffers), ...this.params, this.impulseBuffer, this.bodyBuffer, this.bodyForceBuffer, this.bodyForceLast, ...this.pressureExt, this.bodySurfaceForce, this.divergenceBuffer, ...Object.values(this.sortBuffers),
       this.particleMatter, this.poseBuffer, this.shapeSamples, this.shapeTraction, this.faceWeight, this.faceSolid, this.pcgStatus, this.gravityFieldBuffer, this.motionBuffer, this.motionUpload, this.waveMakerBuffer, this.waveMakerUpload]) buffer.destroy();
     this.shapeField.destroy();
-    this.fixedUniform?.destroy(); this.fixedPlaceholder?.destroy(); this.fixedTexture?.destroy(); this.fixedNear?.destroy();
+    this.fixedUniform?.destroy(); this.fixedPlaceholder?.destroy(); this.fixedTexture?.destroy(); this.fixedNear?.destroy(); this.fixedGhost?.forEach(texture => texture.destroy());
     for (const buffer of Object.values(this.cgBuffers)) buffer.destroy();
     if (this.profiler) { this.profiler.querySet.destroy(); this.profiler.resolve.destroy(); this.profiler.staging.destroy(); }
     for (const level of this.mgBuffers) for (const buffer of level.params) buffer.destroy();

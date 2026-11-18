@@ -3,6 +3,9 @@ override USE_FIXED_OBSTACLES: bool = false;
 // Fontaine: in a recirculating scene the density correction also removes excess density next to the fixed boxes (never a
 // deficit: the kernel sum is short there). Its basins are only a few cells wide, all of them within two cells of a box.
 override CORRECT_DENSITY_AT_FIXED: bool = false;
+// Bocal rond: the fixed obstacle is the spherical wall around the water; the density correction then works right up
+// to it, in both signs (densityRhs).
+override FIXED_CAVITY: bool = false;
 struct FixedBox { center: vec4f, extent: vec4f, a0: vec4f, a1: vec4f, a2: vec4f }
 struct FixedBoxes { counts: vec4u, items: array<FixedBox,8> }
 @group(0) @binding(41) var<uniform> F: FixedBoxes;
@@ -151,4 +154,41 @@ fn fixedGridSample(point: vec3f) -> FixedGridSample {
     if(total>1e-6) {result.velocity[a]=value/total;result.oldVelocity[a]=old/total;result.valid|=1u<<u32(a);}
   }
   return result;
+}
+
+// O2 (18 November): the free-slip ghost value g2p reads at a face node inside a fixed obstacle depends on the node and
+// on the grid only, not on the particle. It is computed here once per substep, after the projection, with the same
+// arithmetic g2p used for each of the 81 nodes of each particle. Per face node: the ghost velocity per axis, then bits
+// 0-2 (the ghost is valid on that axis) and bits 3-5 (that axis' face lies inside an obstacle); the second texture
+// holds the ghost of the transferred field (FLIP reference). Not used with the piston (FIXED_GHOST_GRID).
+override FIXED_GHOST_GRID: bool = false;
+// A particle is outside every obstacle and its stencil reaches 1.5 cells along each axis, 2.6 cells in all: the nodes
+// deeper than this are read by no particle.
+const FIXED_GHOST_REACH = 3.0;
+@group(0) @binding(45) var fixedGhost: texture_3d<f32>;
+@group(0) @binding(46) var fixedGhostOld: texture_3d<f32>;
+@group(0) @binding(47) var fixedGhostOut: texture_storage_3d<rgba32float, write>;
+@group(0) @binding(48) var fixedGhostOldOut: texture_storage_3d<rgba32float, write>;
+struct FixedGhost { velocity: f32, oldVelocity: f32, valid: bool }
+fn fixedGhostAt(node: vec3i, a: i32, near: vec2f) -> FixedGhost {
+  let point=vec3f(node)+0.5-0.5*axisUnit(a);
+  let normal=fixedBoxNormal(F.items[u32(near.x)],point);
+  let reflected=fixedGridSample(point-2.0*near.y*normal);
+  var required=1u<<u32(a);
+  if(abs(normal[a])>1e-6) {for(var b=0;b<3;b++) {if(abs(normal[b])>1e-6) {required|=1u<<u32(b);}}}
+  return FixedGhost(reflect(reflected.velocity,normal)[a],reflect(reflected.oldVelocity,normal)[a],(reflected.valid&required)==required);
+}
+@compute @workgroup_size(4,4,4)
+fn fixedGhostFaces(@builtin(global_invocation_id) id: vec3u) {
+  let n=vec3i(id); if(!insideFace(n)) { return; }
+  var value=vec3f(0.0); var old=vec3f(0.0); var bits=0u;
+  for(var a=0;a<3;a++) {
+    let near=fixedNodeNear(n,a);
+    if(near.x<0.0 || near.y>=0.0) { continue; }
+    bits|=8u<<u32(a);
+    if(near.y<-FIXED_GHOST_REACH) { continue; }
+    let ghost=fixedGhostAt(n,a,near);
+    value[a]=ghost.velocity; old[a]=ghost.oldVelocity; if(ghost.valid) { bits|=1u<<u32(a); }
+  }
+  textureStore(fixedGhostOut,n,vec4f(value,f32(bits))); textureStore(fixedGhostOldOut,n,vec4f(old,0.0));
 }
