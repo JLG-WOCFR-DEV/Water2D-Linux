@@ -59,6 +59,7 @@ export const OPENINGS: Readonly<Record<string, readonly OpeningAction[]>> = {
  */
 export const STILL_ON_PURPOSE: Readonly<Record<string, string>> = {
   calme: 'Le bac au repos : le titre promet une eau immobile.',
+  'bocal-rond': 'Bocal rond : pencher le bocal est le geste du visiteur.',
   'lacher-balle': 'Lâcher une balle : le lâcher est le geste du visiteur.',
   'bois-pierre': 'Bois et pierre : « Devinez avant d’essayer », une ouverture répondrait à sa place.',
   'grand-splash': 'Grand splash : l’impact est le geste du visiteur.',

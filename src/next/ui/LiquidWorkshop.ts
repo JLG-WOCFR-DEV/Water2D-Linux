@@ -21,7 +21,7 @@ import { Dialog } from './overlays';
 import { Icon } from './primitives';
 import { TRAY_OBJECTS, type TrayObject } from './objectTray';
 import { pinchStep } from './workshopGestures';
-import { liftMakesSense, pistonOnly, reserveFullest, reserveRanDry, sloshFrequencyHz, waveFrequencyHz, type WorkshopPreset } from './forces';
+import { liftMakesSense, pistonOnly, reserveFullest, reserveRanDry, sloshFrequencyHz, tiltFromDrag, tiltRelaxed, waveFrequencyHz, type WorkshopPreset } from './forces';
 import { ForcesMenu, useForces } from './ForcesMenu';
 import { ShareMenu } from './ShareMenu';
 import { LIGHT_PRESETS, LightMenu, lightLabel, presetOf } from './LightMenu';
@@ -290,6 +290,8 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
   const runtimeRef = useRef<LiquidRuntime | null>(null);
   const activePointers = useRef(new Map<number, PointerTool>());
   const pressOrigin = useRef(new Map<number, Vec2>());
+  /** Bocal rond: the pointer leaning the bowl, where its drag started and the angle it holds; the frame of the return. */
+  const tilting = useRef<{ pointerId: number; x: number; angle: number } | null>(null), tiltReturn = useRef(0);
   /** The object under each pressing pointer: a release without a drag opens its settings. */
   const grabbed = useRef(new Map<number, string | null>());
   const touches = useRef(new Map<number, Vec2>());
@@ -742,6 +744,18 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     runtimeRef.current?.pointer(toPointerEvent({ clientX: mid[0], clientY: mid[1], pointerId: -1, pointerType: 'touch', pressure: 0.5,
       tiltX: 0, tiltY: 0, buttons: 1, timeStamp: performance.now() }, rect, phase), 'orbit');
   };
+  const releaseTilt = (from: number) => {
+    const start = performance.now();
+    const step = (now: number) => {
+      const angle = tiltRelaxed(from, now - start);
+      if (Math.abs(angle) < 0.5) { forcesRef.current.liveGravity.cancel(); forcesRef.current.applyGravity(null); return; }
+      forcesRef.current.liveGravity.push({ strength: 'earth', angleDeg: angle });
+      tiltReturn.current = requestAnimationFrame(step);
+    };
+    cancelAnimationFrame(tiltReturn.current);
+    tiltReturn.current = requestAnimationFrame(step);
+  };
+  useEffect(() => () => cancelAnimationFrame(tiltReturn.current), []);
   const pointer = (event: PointerEvent, phase: ToolPointerEvent['phase']) => {
     if (!ready) return;
     event.preventDefault();
@@ -756,6 +770,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
         for (const [id, tool] of activePointers.current) instance.pointer({ ...translated, pointerId: id, phase: 'cancel' }, tool);
         activePointers.current.clear();
         if (attracting.current !== null) { forcesRef.current.dragAttractor(translated.canvasCssPixels, 'cancel'); attracting.current = null; }
+        if (tilting.current) { releaseTilt(tilting.current.angle); tilting.current = null; }
         pinch.current = [fingers[0], fingers[1]]; pinchPointer(pinch.current, 'start'); setGesture('orbit');
         canvas.current?.setPointerCapture(event.pointerId);
         return;
@@ -772,6 +787,15 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
       }
       if (phase === 'end' || phase === 'cancel') touches.current.delete(event.pointerId);
     }
+    // Bocal rond: a drag on the bowl leans it (gravity leans in its frame); let go, it comes back upright.
+    if (tilting.current?.pointerId === event.pointerId) {
+      if (phase === 'move') {
+        tilting.current.angle = tiltFromDrag(event.clientX - tilting.current.x);
+        forcesRef.current.liveGravity.push({ strength: 'earth', angleDeg: tilting.current.angle });
+      }
+      if (phase === 'end' || phase === 'cancel') { releaseTilt(tilting.current.angle); tilting.current = null; pressOrigin.current.delete(event.pointerId); setGesture(null); }
+      return;
+    }
     // P10 « Au centre »: a drag in the tank moves the attractor's centre instead of stirring the water.
     if (attracting.current === event.pointerId) {
       forcesRef.current.dragAttractor(translated.canvasCssPixels, phase);
@@ -782,6 +806,13 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     if (phase === 'start') {
       pressOrigin.current.set(event.pointerId, [event.clientX, event.clientY]);
       pointerTool = instance.gestureAt(translated.canvasCssPixels, event.button, event.shiftKey);
+      if (pointerTool === 'stir' && scene.world.tankShape === 'sphere' && visibleRef.current.includes('forces')) {
+        cancelAnimationFrame(tiltReturn.current);
+        tilting.current = { pointerId: event.pointerId, x: event.clientX, angle: 0 };
+        canvas.current?.setPointerCapture(event.pointerId);
+        setGesture('grab');
+        return;
+      }
       if (pointerTool === 'stir' && forcesRef.current.attractorActive && attracting.current === null) {
         attracting.current = event.pointerId;
         forcesRef.current.dragAttractor(translated.canvasCssPixels, 'start');

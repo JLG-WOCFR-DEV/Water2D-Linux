@@ -422,6 +422,14 @@ export function latestPerFrame<T>(apply: (value: T) => void, request: (callback:
   };
 }
 
+// ---------- tilting the round bowl ----------
+// A sphere looks the same however it is turned: leaning the bowl by an angle is leaning gravity by that angle in the
+// bowl's frame (the dial's angle, towards the screen's right). The drag sets the angle; released, it decays to upright.
+// These three numbers are the feel of the gesture, not physics.
+export const TILT_MAX_DEG = 45, TILT_DEG_PER_PIXEL = 0.25, TILT_RETURN_MS = 350;
+export const tiltFromDrag = (dxPixels: number): number => Math.max(-TILT_MAX_DEG, Math.min(TILT_MAX_DEG, dxPixels * TILT_DEG_PER_PIXEL));
+export const tiltRelaxed = (angleDeg: number, elapsedMs: number): number => angleDeg * Math.exp(-Math.max(0, elapsedMs) / TILT_RETURN_MS);
+
 // ---------- workshop presets (P10 vignettes) ----------
 
 export const WORKSHOP_PRESETS = ['boule', 'vagues', 'jet'] as const;

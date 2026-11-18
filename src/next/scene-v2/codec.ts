@@ -196,8 +196,10 @@ function checkDocument(value: unknown, registry: ParamRegistry, version: 3 | 4):
     };
     fields.world = (value, path) => {
       const world = shape(value, path, { bounds, boundary: literal('closed'), tankTopBoundary: literal('open', 'closed'), exteriorColliderIds: list(id),
-        ...(Object.hasOwn(record(value, path), 'overflow') ? { overflow: boolean } : {}) });
+        ...(Object.hasOwn(record(value, path), 'overflow') ? { overflow: boolean } : {}),
+        ...(Object.hasOwn(record(value, path), 'tankShape') ? { tankShape: literal('sphere') } : {}) });
       if (world.overflow === true && world.tankTopBoundary !== 'open') fail(path, 'overflow requires an open tank top');
+      if (world.tankShape === 'sphere' && world.tankTopBoundary !== 'closed') fail(path, 'a spherical tank is closed');
     };
     fields.gravityFields = list(fieldCheck(dimension));
     if (Object.hasOwn(envelope, 'initialFluidRegions')) fields.initialFluidRegions =

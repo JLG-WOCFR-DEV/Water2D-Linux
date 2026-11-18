@@ -1,4 +1,5 @@
 import { pumpCheck } from './pumpCheck';
+import { bowlCheck } from './bowlCheck';
 import { objectivesRuntimeCheck } from './objectivesRuntimeCheck';
 import { challengesCheck } from './challengeCheck';
 import { objectivesCheck } from './objectivesCheck';
@@ -884,6 +885,10 @@ async function main() {
     const scenario = params.get('scenario')!, checks = { wavemaker: waveMakerCheck, jets: jetsCheck, 'moving-field': movingFieldCheck, 'forces-rewind': forcesRewindCheck, 'forces-equivalence': forcesEquivalenceCheck, 'wall-slip': wallSlipCheck };
     const result = await checks[scenario as keyof typeof checks](device, measurementTier(counts[0]));
     return { status: errors.length || !result.passed ? 'fail' : 'done', [scenario]: result, errors };
+  }
+  if (params.get('scenario') === 'bowl') {
+    const result = await bowlCheck(device, measurementTier(counts[0]));
+    return { status: errors.length || !result.passed ? 'fail' : 'done', bowl: result, errors };
   }
   if (params.get('scenario') === 'pump') {
     const result = await pumpCheck(device, measurementTier(counts[0]));

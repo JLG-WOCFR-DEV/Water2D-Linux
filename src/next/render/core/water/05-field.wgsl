@@ -1,5 +1,13 @@
 // ---------- water field ----------
-fn density(p: vec3f) -> f32 {
+const BOWL_FIELD_INSET = 2.0; // voxels
+fn density(point: vec3f) -> f32 {
+  var p = point;
+  if (bowl()) {
+    // The splat and the blur find no particle beyond the curved glass, and the field dips within two voxels of it (the
+    // box tank mirrors the field at its panes instead, 01-density): near the glass the sphere reads it from just inside.
+    let d = p - bowlCentre(); let r = length(d); let inner = bowlRadius() - BOWL_FIELD_INSET * F.volumeMin.w;
+    if (r > inner) { p = bowlCentre() + d * (inner / r); }
+  }
   let uvw = (p - F.volumeMin.xyz) / (F.volumeMin.w * F.volumeDims.xyz);
   return textureSampleLevel(volume, clampSampler, uvw, 0.0).r;
 }

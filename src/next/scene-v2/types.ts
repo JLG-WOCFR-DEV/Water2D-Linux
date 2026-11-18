@@ -15,6 +15,8 @@ export interface SceneWorld {
   readonly tankTopBoundary: 'open' | 'closed';
   /** Enable counted particle exits at the open rim; omitted retains the pre-P7 closed solver boundary. */
   readonly overflow?: boolean;
+  /** Bocal rond: the water lives in the sphere inscribed in the (cubic) tank bounds, closed; omitted: the box itself. */
+  readonly tankShape?: 'sphere';
   /** SI colliders describing exterior floor, rim or platform; geometry lives in colliders. */
   readonly exteriorColliderIds: readonly string[];
 }

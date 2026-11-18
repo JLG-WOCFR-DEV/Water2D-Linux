@@ -4,7 +4,7 @@ import { NarrowBand, NARROW_BAND_FLAG, type BandDispatch } from './NarrowBand';
 import { packParticles, unpackParticles, PARTICLE_STRIDE_BYTES, SNAPSHOT_PARTICLE_STRIDE_BYTES } from './particleLayout';
 import shapeContactsShader from './shapeContacts.wgsl?raw';
 import fixedObstaclesShader from './fixedObstacles.wgsl?raw';
-import { fixedBoxes, fixedDistance, fixedFractions, fixedFluidVolume, encodeFixedBoxes, FIXED_BOX_BYTES, type FixedBox } from './fixedObstacles';
+import { fixedGeometry, fixedDistance, fixedFractions, fixedFluidVolume, encodeFixedBoxes, FIXED_BOX_BYTES, type FixedBox } from './fixedObstacles';
 import multigridShader from './pressureMg.wgsl?raw';
 import { refusal, success, type Result, type Vec3 } from '../../contracts/common';
 import type { GravityField, SceneDoc4 } from '../../scene-v2/types';
@@ -359,10 +359,10 @@ export class ApicSim3d {
   static async create(device: GPUDevice, scene: SceneDoc4, tier: ApicTier = DEFAULT_TIER, shapes: BakedBodies | null = null): Promise<Result<ApicSim3d>> {
     let layout = apicLayout(scene, tier);
     if (!layout.ok) return layout;
-    let boxes = fixedBoxes(scene.colliders, layout.value, false); if (!boxes.ok) return boxes;
+    let boxes = fixedGeometry(scene, layout.value, false); if (!boxes.ok) return boxes;
     if (boxes.value.length) {
       layout = apicLayout(scene, tier, fixedFluidVolume(scene, boxes.value, layout.value)); if (!layout.ok) return layout;
-      boxes = fixedBoxes(scene.colliders,layout.value); if (!boxes.ok) return boxes;
+      boxes = fixedGeometry(scene, layout.value); if (!boxes.ok) return boxes;
     }
     if (scene.trajectories.some(t=>scene.colliders.some(c=>c.id===t.targetId))) return refusal('unsupported', 'Fixed colliders cannot have trajectories');
     if (boxes.value.length && tier.narrowBand) return refusal('unsupported', 'Fixed colliders are not supported by the research narrow band');

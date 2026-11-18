@@ -1270,6 +1270,42 @@
           }
         ]
       }
+    },
+    {
+      "id": "bocal-rond",
+      "tranche": "T6",
+      "title": {
+        "fr": "Bocal rond",
+        "en": "Round bowl"
+      },
+      "summary": {
+        "fr": "Un bocal de verre à moitié plein : tirez-le de côté, l’eau ballotte puis se calme.",
+        "en": "A glass bowl, half full: drag it sideways, the water sloshes, then settles."
+      },
+      "scene": "bocal-rond",
+      "tools": [
+        "forces",
+        "time",
+        "orbit"
+      ],
+      "requires": [
+        "waves",
+        "rewind"
+      ],
+      "science": {
+        "text": {
+          "fr": "Dans un bocal rond, l’eau qui ballotte ne tape pas contre un mur droit : elle monte le long du verre courbe et redescend, comme une bille dans un bol. Le va-et-vient a son propre rythme, qui ne dépend que de la taille du bocal, de son remplissage et de la pesanteur : un grand bocal ballotte lentement, un petit vite. Tirez le bocal de côté, lâchez-le, et comptez les allers-retours.",
+          "en": "In a round bowl, sloshing water does not hit a straight wall: it climbs the curved glass and comes back down, like a marble in a dish. The to-and-fro has its own rhythm, set only by the size of the bowl, how full it is, and gravity: a large bowl sloshes slowly, a small one fast. Drag the bowl sideways, let go, and count the swings."
+        },
+        "sources": [
+          {
+            "title": "McIver, Sloshing frequencies for cylindrical and spherical containers filled to an arbitrary depth, pp.243–257",
+            "publisher": "Cambridge University Press, Journal of Fluid Mechanics 201",
+            "year": 1989,
+            "url": "https://doi.org/10.1017/S0022112089000923"
+          }
+        ]
+      }
     }
   ]
 }

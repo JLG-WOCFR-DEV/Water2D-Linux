@@ -14,6 +14,7 @@ import type { LiquidTier } from '../liquid/tier';
  * - P17 bottom ink: radius reduction only 6.69% at 32 k, below the published 10% (65 k: 15.87%).
  * - Fontaine à vasques: its basin walls are 1.6 cm thick, two cells at 65 k (dx 7.2 mm) but not at 32 k (9.1 mm), where
  *   the solver refuses a fixed box thinner than two cells.
+ * - Bocal rond: its spherical wall is qualified at 65 k only (16 cells of radius; journal/bocal.md).
  */
 export const FULL_QUALITY_EXPERIENCES: ReadonlySet<string> = new Set([
   'lacher-balle', 'bois-pierre', 'canard',
@@ -22,6 +23,7 @@ export const FULL_QUALITY_EXPERIENCES: ReadonlySet<string> = new Set([
   'courant-densite',
   'feuilles-the',
   'fontaine-vasques',
+  'bocal-rond',
 ]);
 /** The lowest tier an experience may run at; null for any. */
 export const minimumTierFor = (experienceId: string): LiquidTier | null => FULL_QUALITY_EXPERIENCES.has(experienceId) ? 'default' : null;

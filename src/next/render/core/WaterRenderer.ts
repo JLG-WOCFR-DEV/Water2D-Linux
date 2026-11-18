@@ -139,6 +139,8 @@ export class WaterRenderer {
   bodyLooks: Float32Array = new Float32Array(LOOK_SLOTS * 8);
   /** R3: tiles of the tank floor. */
   floorStyle: FloorStyle = 'atelier';
+  /** Bocal rond: the tank is drawn as the glass sphere inscribed in its (cubic) bounds, not as a box of panes. */
+  bowl = false;
   private oilColumns: GPUTexture | null = null;
   private sceneDepth: GPUTexture | null = null;
   private frameIndex = 0;
@@ -348,7 +350,7 @@ export class WaterRenderer {
       [...look.absorb, particles.count],
       [...look.scatter],
       [DEFAULT_SCENE.glass.ior, DEFAULT_SCENE.glass.bevelMetres, DEFAULT_SCENE.frame.widthMetres, LOOK.exposure],
-      [...DEFAULT_SCENE.frame.colorLinear, DEFAULT_SCENE.frame.specular],
+      [...DEFAULT_SCENE.frame.colorLinear, this.bowl ? 1 : 0],
       [...TABLE_HALF_SIZE, this.table.loaded ? 1 : 0, LOOK.contactShadow],
       [floor.tileSizeMetres, floor.groutFraction, floor.groutContrast, this.caustics ? LOOK.caustic : 0],
       [...floor.tileLinear, floor.groutLinear ?? -1],

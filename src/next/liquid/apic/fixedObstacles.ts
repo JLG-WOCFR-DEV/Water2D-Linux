@@ -7,6 +7,8 @@ export interface FixedBox {
   readonly center: Vec3;
   readonly half: Vec3;
   readonly axes: readonly Vec3[];
+  /** Bocal rond: not a box but the outside of a sphere (centre `center`, radius `half[0]`, cells): the water is inside. */
+  readonly cavity?: true;
 }
 /** Fontaine: eight boxes (two wall basins of four); four until 11 November 2026. Same limit in fixedObstacles.wgsl. */
 export const MAX_FIXED_BOXES = 8;
@@ -57,7 +59,35 @@ export function fixedBoxes(colliders: readonly Collider[], layout: ApicLayout, c
   }
   return success(boxes);
 }
+/**
+ * Bocal rond: the fixed boxes of the scene, and after them the spherical wall of a `tankShape: 'sphere'` world, the
+ * sphere inscribed in the tank bounds. Same cut cells, ghosts and contacts as a box, with a radial distance and normal.
+ * The initial water must be a level fill (each region spans the sphere sideways and from below): its volume is then a
+ * spherical cap, exact, and the particle tier is kept.
+ */
+export function fixedGeometry(scene: SceneDoc4, layout: ApicLayout, checkThickness = true): Result<readonly FixedBox[]> {
+  const boxes = fixedBoxes(scene.colliders, layout, checkThickness);
+  if (!boxes.ok || scene.world.tankShape !== 'sphere') return boxes;
+  if (boxes.value.length) return refusal('unsupported', 'A spherical tank takes no fixed box collider');
+  const { min, max } = scene.tank.bounds, size = max.map((v, a) => v - min[a]);
+  if (size.some(v => Math.abs(v - size[0]) > 1e-9)) return refusal('invalid-input', 'A spherical tank needs cubic bounds');
+  const radius = size[0] / 2, centre = min.map(v => v + radius);
+  for (const box of fluidBoxes(scene)) {
+    if ([0, 1, 2].some(a => box.min[a] > centre[a] - radius + 1e-9) || [0, 2].some(a => box.max[a] < centre[a] + radius - 1e-9)) {
+      return refusal('unsupported', 'In a spherical tank the initial water is a level fill across the whole sphere');
+    }
+  }
+  if (scene.drains.some(drain => drain.enabled) || scene.emitters.length) return refusal('unsupported', 'A spherical tank has no emitter or drain');
+  return success([{ center: centre.map((v, a) => (v - layout.originMetres[a]) / layout.dxMetres) as unknown as Vec3,
+    half: [radius / layout.dxMetres, radius / layout.dxMetres, radius / layout.dxMetres], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], cavity: true }]);
+}
+/** Volume (m³) of a level fill of a sphere up to `height` above its lowest point: the spherical cap, pi h² (3R - h) / 3. */
+export const sphericalCapVolume = (radius: number, height: number): number => {
+  const h = Math.min(Math.max(height, 0), 2 * radius);
+  return Math.PI * h * h * (3 * radius - h) / 3;
+};
 export function boxDistance(box: FixedBox, p: ArrayLike<number>): number {
+  if (box.cavity) return box.half[0] - Math.hypot(p[0] - box.center[0], p[1] - box.center[1], p[2] - box.center[2]);
   const d = box.center.map((v, i) => p[i] - v),
     q = box.axes.map((a, i) => Math.abs(dot(a, d)) - box.half[i]);
   return Math.hypot(...q.map((v) => Math.max(v, 0))) + Math.min(Math.max(...q), 0);
@@ -69,6 +99,11 @@ export const fixedDistance = (boxes: readonly FixedBox[], p: ArrayLike<number>) 
  * This keeps the requested particle tier after removing submerged solid volume. It never runs without a collider.
  */
 export function fixedFluidVolume(scene: SceneDoc4, boxes: readonly FixedBox[], layout: ApicLayout): number {
+  const cavity = boxes.find(box => box.cavity);
+  if (cavity) { // fixedGeometry checked that every region is a level fill of the sphere, and that it stands alone
+    const radius = cavity.half[0] * layout.dxMetres, bottom = layout.originMetres[1] + cavity.center[1] * layout.dxMetres - radius;
+    return fluidBoxes(scene).reduce((sum, box) => sum + sphericalCapVolume(radius, box.max[1] - bottom), 0);
+  }
   let total=0;
   for (const bounds of fluidBoxes(scene)) {
     const corners=Array.from({length:8},(_,i)=>[0,1,2].map(a=>((i&(1<<a)?bounds.max[a]:bounds.min[a])-layout.originMetres[a])/layout.dxMetres));
@@ -115,6 +150,7 @@ export function encodeFixedBoxes(boxes: readonly FixedBox[]): ArrayBuffer {
     const k = 4 + i * 20;
     f.set(b.center, k);
     f.set(b.half, k + 4);
+    f[k + 7] = b.cavity ? 1 : 0;
     b.axes.forEach((a, j) => f.set(a, k + 8 + j * 4));
   });
   return out;

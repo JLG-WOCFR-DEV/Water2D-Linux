@@ -7,6 +7,19 @@ fn boxHit(origin: vec3f, direction: vec3f, lo: vec3f, hi: vec3f) -> vec2f {
   let tMax = max(t0, t1);
   return vec2f(max(max(tMin.x, tMin.y), tMin.z), min(min(tMax.x, tMax.y), tMax.z));
 }
+// Bocal rond: the tank is the glass sphere inscribed in the (cubic) tank bounds, its shell tankMin.w thick outwards.
+fn bowl() -> bool { return F.frameColour.w > 0.5; }
+fn bowlCentre() -> vec3f { return 0.5 * (F.tankMin.xyz + F.tankMax.xyz); }
+fn bowlRadius() -> f32 { return 0.5 * (F.tankMax.x - F.tankMin.x); }
+// Near and far distances of the ray to a sphere; near > far when it misses.
+fn sphereHit(origin: vec3f, direction: vec3f, centre: vec3f, radius: f32) -> vec2f {
+  let oc = origin - centre;
+  let b = dot(oc, direction);
+  let h = b * b - (dot(oc, oc) - radius * radius);
+  if (h < 0.0) { return vec2f(1.0, -1.0); }
+  let s = sqrt(h);
+  return vec2f(-b - s, -b + s);
+}
 fn outerLo() -> vec3f { return F.tankMin.xyz - F.tankMin.w; }
 fn outerHi() -> vec3f { return F.tankMax.xyz + vec3f(F.tankMin.w, 0.0, F.tankMin.w); }
 fn faceNormal(point: vec3f, lo: vec3f, hi: vec3f) -> vec3f {

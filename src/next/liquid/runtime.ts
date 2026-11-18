@@ -255,6 +255,9 @@ export class LiquidRuntime implements LiquidRuntimeHandle {
       // R3: the direct sun is part of the default look (intensity 0 leaves the panorama's light alone).
       applyLight(renderer, this.lightSpec);
       renderer.floorStyle = POOL_FLOOR_SCENES.has(this.options.scene.id) ? 'pool' : 'atelier';
+      renderer.bowl = this.options.scene.world.tankShape === 'sphere';
+      // Spray, foam, bubbles and ripples know the box tank only: in the round bowl they would be drawn through the glass.
+      if (renderer.bowl) { renderer.splashes = false; renderer.foamLayer = false; renderer.bubbleCloud = false; renderer.ripples = false; renderer.caustics = false; }
       if (this.tapFraction !== null) this.setTap(this.tapFraction);
       renderer.nozzles = this.nozzles;
       // A4: a scene that opens with its tap draws it in the first frame, as before the model was fetched on demand.

@@ -22,7 +22,7 @@ struct Frame {
   absorb: vec4f,      // absorption per metre (rgb), particles
   scatter: vec4f,     // in-scattered colour (rgb), strength
   glass: vec4f,       // IOR, bevel (m), frame width (m), environment exposure
-  frameColour: vec4f, // linear rgb, specular (unused since M3: the edges are glass)
+  frameColour: vec4f, // linear rgb (unused since M3: the edges are glass); w = 1: the tank is a glass sphere (Bocal rond)
   table: vec4f,       // half size x, z (m) of the textured top, table texture loaded (1/0), contact shadow strength
   floorTiles: vec4f,  // tile size (m), grout fraction, grout contrast, caustic strength
   floorColour: vec4f, // R3: tile linear rgb, grout brightness (< 0: the tile darkened by the grout contrast)

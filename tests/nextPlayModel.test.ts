@@ -4,7 +4,7 @@ import { experienceRuntime, experienceScene, experienceState, loadExperiences, o
 
 it('validates the complete authored catalogue before exposing its 30 experiences', () => {
   const experiences = loadExperiences();
-  expect(experiences).toHaveLength(34);
+  expect(experiences).toHaveLength(35);
   expect(experiences.map(experience => experience.id)).toContain('encre');
 });
 
@@ -59,7 +59,7 @@ it('A2: groups the catalogue in the six tranches, in order, and names the browse
   const { playCopy } = await import('../src/next/ui/copy');
   const groups = byTranche(loadExperiences());
   expect(groups.map(group => group.tranche)).toEqual(['T1', 'T2', 'T3', 'T4', 'T5', 'T6']);
-  expect(groups.flatMap(group => group.definitions)).toHaveLength(34);
+  expect(groups.flatMap(group => group.definitions)).toHaveLength(35);
   expect(groups[0].definitions[0].id).toBe('calme');
   for (const group of groups) for (const locale of ['fr', 'en'] as const) expect(playCopy[`tranche${group.tranche}`][locale].length).toBeGreaterThan(0);
   expect(pageTitle('#/play/vague-solitaire', 'fr', 'Atelier libre')).toBe('Vague solitaire · Water2D');
