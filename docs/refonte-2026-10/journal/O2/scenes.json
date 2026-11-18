@@ -616,6 +616,24 @@
       "frameMsP95": 51.70000000000073,
       "realTimeRatio": 0.7372153788727137,
       "renderScale": 0.42160000000000014
+    },
+    {
+      "route": "bocal-rond",
+      "dpr": 1,
+      "fps": 15.331747290510178,
+      "frameMsP50": 66.69999999999891,
+      "frameMsP95": 83.70000000000073,
+      "realTimeRatio": 0.5198695920345405,
+      "renderScale": 0.8599999999999992
+    },
+    {
+      "route": "bocal-rond",
+      "dpr": 2,
+      "fps": 15.396867533846562,
+      "frameMsP50": 66.69999999999891,
+      "frameMsP95": 83.09999999999854,
+      "realTimeRatio": 0.5220776922396249,
+      "renderScale": 0.40285714285714247
     }
   ],
   "failures": [],
@@ -630,6 +648,14 @@
         "fontaine-vasques"
       ],
       "reason": "B6: the two fountains recirculate through the pump (different scenes); fontaine-vasques is new. One pass each behind the idle-GPU gate."
+    },
+    {
+      "date": "2026-11-18",
+      "commit": "e8b15f3",
+      "routes": [
+        "bocal-rond"
+      ],
+      "reason": "New experience (round bowl). One pass each behind the idle-GPU gate; the guard's gesture leans the bowl."
     }
   ]
 }

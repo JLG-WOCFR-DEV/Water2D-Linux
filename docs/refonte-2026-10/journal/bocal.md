@@ -62,5 +62,12 @@ de Globes n'est repris.
   de la première visite parle encore de « glisser dans l'eau ».
 - **Qualité** : qualifié à 65 k seulement ; l'expérience est tenue à la qualité normale (`play/quality.ts`).
 - **Objets** : aucun objet n'est proposé dans le bocal ; leur contact avec la paroi courbe est écrit mais non essayé.
-- **Cadence** : à mesurer GPU libre une fois fusionné (la table d'O2 lit le serveur principal).
+- **Cadence** (18 novembre, GPU libre, `e8b15f3`) : **31,8 i/s au repos** (89 % du temps réel), **15,3 i/s quand on
+  le penche** (52 % du temps réel ; 15,4 à DPR 2 : c'est le calcul, pas l'image). C'est la scène la plus lente de l'app
+  sous le geste. Temps du solveur par pas, au repos puis penché : 4,5 puis 8,5 ms, dont `g2p` 1,8 puis 3,6,
+  `p2gTiled` 0,5 puis 1,0, `fixedGhostP2g` 0,4 puis 1,0, `levelSet` 0,3 puis 0,7. Le chemin des obstacles fixes
+  (images fantômes par particule, vitesses réfléchies relues à chaque nœud du gabarit) pèse d'autant plus que l'eau
+  est contre le verre, et penchée elle l'est presque toute. Essayé sans effet : envoyer le geste droit au moteur au
+  lieu de passer par le menu Forces (15,7 i/s). Piste non faite : calculer les vitesses fantômes une fois par pas sur
+  la grille plutôt que par particule ; elle servirait aussi la fontaine à vasques.
 - **Non fait** : Safari, Firefox, téléphone réel. **Acceptation visuelle** : à l'utilisateur.

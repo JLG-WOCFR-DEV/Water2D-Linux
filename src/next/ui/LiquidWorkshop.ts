@@ -21,7 +21,7 @@ import { Dialog } from './overlays';
 import { Icon } from './primitives';
 import { TRAY_OBJECTS, type TrayObject } from './objectTray';
 import { pinchStep } from './workshopGestures';
-import { liftMakesSense, pistonOnly, reserveFullest, reserveRanDry, sloshFrequencyHz, tiltFromDrag, tiltRelaxed, waveFrequencyHz, type WorkshopPreset } from './forces';
+import { liftMakesSense, pistonOnly, reserveFullest, reserveRanDry, sloshFrequencyHz, gravityFromDial, tiltFromDrag, tiltRelaxed, waveFrequencyHz, type WorkshopPreset } from './forces';
 import { ForcesMenu, useForces } from './ForcesMenu';
 import { ShareMenu } from './ShareMenu';
 import { LIGHT_PRESETS, LightMenu, lightLabel, presetOf } from './LightMenu';
@@ -744,12 +744,16 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     runtimeRef.current?.pointer(toPointerEvent({ clientX: mid[0], clientY: mid[1], pointerId: -1, pointerType: 'touch', pressure: 0.5,
       tiltX: 0, tiltY: 0, buttons: 1, timeStamp: performance.now() }, rect, phase), 'orbit');
   };
+  // The lean goes straight to the engine, one command per pointer event or frame: the Forces menu keeps showing an
+  // upright gravity, which is where the gesture always ends, and the workshop is not redrawn at every frame. (It does
+  // not make the held bowl faster: its 15 i/s are the solver's wall path, journal/bocal.md.)
+  const lean = (angleDeg: number) => { const instance = runtimeRef.current; if (instance) instance.setGravity(gravityFromDial(angleDeg, 9.81, instance.screenRight())); };
   const releaseTilt = (from: number) => {
     const start = performance.now();
     const step = (now: number) => {
       const angle = tiltRelaxed(from, now - start);
-      if (Math.abs(angle) < 0.5) { forcesRef.current.liveGravity.cancel(); forcesRef.current.applyGravity(null); return; }
-      forcesRef.current.liveGravity.push({ strength: 'earth', angleDeg: angle });
+      if (Math.abs(angle) < 0.5) { lean(0); return; }
+      lean(angle);
       tiltReturn.current = requestAnimationFrame(step);
     };
     cancelAnimationFrame(tiltReturn.current);
@@ -791,7 +795,7 @@ export function LiquidWorkshop({ scene: authoredScene, title, tools, preset = nu
     if (tilting.current?.pointerId === event.pointerId) {
       if (phase === 'move') {
         tilting.current.angle = tiltFromDrag(event.clientX - tilting.current.x);
-        forcesRef.current.liveGravity.push({ strength: 'earth', angleDeg: tilting.current.angle });
+        lean(tilting.current.angle);
       }
       if (phase === 'end' || phase === 'cancel') { releaseTilt(tilting.current.angle); tilting.current = null; pressOrigin.current.delete(event.pointerId); setGesture(null); }
       return;
