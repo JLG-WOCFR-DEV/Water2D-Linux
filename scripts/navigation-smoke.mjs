@@ -7,7 +7,12 @@ import { assertNavigationHealth, assertProductionResources } from './navigationS
 
 const args = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
 const base = (args[0] || 'http://127.0.0.1:8000').replace(/\/$/, '');
-const executablePath = args[1] || '/usr/bin/chromium';
+const executablePath = args[1] || (process.platform === 'darwin' ? undefined : '/usr/bin/chromium');
+// Linux/NVIDIA: headed Chromium only reaches the hardware adapter through
+// XWayland + Vulkan; without these flags it falls back to SwiftShader. macOS
+// keeps the default Metal backend, where these flags would be wrong.
+const browserArgs = ['--enable-unsafe-webgpu', '--no-sandbox', '--ignore-gpu-blocklist'];
+if (process.platform === 'linux') browserArgs.push('--ozone-platform=x11', '--enable-features=Vulkan', '--use-angle=vulkan');
 const outputPrefix = args[2] || '/tmp/water-navigation-smoke';
 const production = process.argv.includes('--production');
 const picking = production || process.argv.includes('--picking');
@@ -100,7 +105,8 @@ const report = { ok: false, startedAt: new Date().toISOString(), base, chromium:
 let browser, currentPage;
 
 try {
-  browser = await chromium.launch({ executablePath, headless: false, args: ['--enable-unsafe-webgpu', '--no-sandbox'] });
+  browser = await chromium.launch({ executablePath, headless: false, args: browserArgs });
+  report.browserArgs = browserArgs;
   report.browserVersion = browser.version();
 
   for (const scene of scenes) {
