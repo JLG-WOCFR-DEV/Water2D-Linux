@@ -1,0 +1,490 @@
+{
+  "metric": "Integral of occupied depth over the 81 x 57 surface nodes, subtracting submerged intervals of the duck. Trapezoidal area weights. Drift relative to reset.",
+  "volume_units": "basin units cubed",
+  "seed_volume": 6.496890221179385,
+  "seed_centroid_y": -0.22999998331069946,
+  "volume_relative_tolerance": 0.005,
+  "centroid_absolute_tolerance": 0.005,
+  "native_baseline": [
+    {
+      "run": "calm",
+      "step": 1,
+      "volume": 6.4750456,
+      "centroidY": -0.23061,
+      "drift": 0.0033623
+    },
+    {
+      "run": "calm",
+      "step": 8,
+      "volume": 6.1518343,
+      "centroidY": -0.24951,
+      "drift": 0.0531109
+    },
+    {
+      "run": "calm",
+      "step": 24,
+      "volume": 5.3625556,
+      "centroidY": -0.29542,
+      "drift": 0.1745965
+    },
+    {
+      "run": "calm",
+      "step": 60,
+      "volume": 5.4144501,
+      "centroidY": -0.29283,
+      "drift": 0.166609
+    },
+    {
+      "run": "calm",
+      "step": 120,
+      "volume": 5.3559057,
+      "centroidY": -0.29566,
+      "drift": 0.1756201
+    },
+    {
+      "run": "calm",
+      "step": 180,
+      "volume": 5.3428583,
+      "centroidY": -0.29575,
+      "drift": 0.1776284
+    },
+    {
+      "run": "calm",
+      "step": 240,
+      "volume": 5.3410646,
+      "centroidY": -0.29577,
+      "drift": 0.1779044
+    },
+    {
+      "run": "calm",
+      "step": 300,
+      "volume": 5.339888,
+      "centroidY": -0.29578,
+      "drift": 0.1780855
+    },
+    {
+      "run": "calm",
+      "step": 360,
+      "volume": 5.3393722,
+      "centroidY": -0.29576,
+      "drift": 0.1781649
+    },
+    {
+      "run": "calm",
+      "step": 420,
+      "volume": 5.3389667,
+      "centroidY": -0.29574,
+      "drift": 0.1782274
+    },
+    {
+      "run": "calm",
+      "step": 480,
+      "volume": 5.3385817,
+      "centroidY": -0.29572,
+      "drift": 0.1782866
+    },
+    {
+      "run": "calm",
+      "step": 540,
+      "volume": 5.3380161,
+      "centroidY": -0.29572,
+      "drift": 0.1783737
+    },
+    {
+      "run": "calm",
+      "step": 600,
+      "volume": 5.3377243,
+      "centroidY": -0.29571,
+      "drift": 0.1784186
+    },
+    {
+      "run": "stirred",
+      "step": 1,
+      "volume": 6.478895,
+      "centroidY": -0.23033,
+      "drift": 0.0027698
+    },
+    {
+      "run": "stirred",
+      "step": 8,
+      "volume": 6.1868876,
+      "centroidY": -0.24738,
+      "drift": 0.0477155
+    },
+    {
+      "run": "stirred",
+      "step": 24,
+      "volume": 5.3980101,
+      "centroidY": -0.29386,
+      "drift": 0.1691394
+    },
+    {
+      "run": "stirred",
+      "step": 60,
+      "volume": 5.3889221,
+      "centroidY": -0.29367,
+      "drift": 0.1705382
+    },
+    {
+      "run": "stirred",
+      "step": 120,
+      "volume": 5.3774299,
+      "centroidY": -0.29572,
+      "drift": 0.1723071
+    },
+    {
+      "run": "stirred",
+      "step": 180,
+      "volume": 5.3421839,
+      "centroidY": -0.29572,
+      "drift": 0.1777322
+    },
+    {
+      "run": "stirred",
+      "step": 240,
+      "volume": 5.3400158,
+      "centroidY": -0.29574,
+      "drift": 0.1780659
+    },
+    {
+      "run": "stirred",
+      "step": 300,
+      "volume": 5.3391631,
+      "centroidY": -0.29574,
+      "drift": 0.1781971
+    },
+    {
+      "run": "stirred",
+      "step": 360,
+      "volume": 5.338629,
+      "centroidY": -0.29574,
+      "drift": 0.1782793
+    },
+    {
+      "run": "stirred",
+      "step": 420,
+      "volume": 5.3381748,
+      "centroidY": -0.29575,
+      "drift": 0.1783492
+    },
+    {
+      "run": "stirred",
+      "step": 480,
+      "volume": 5.3380521,
+      "centroidY": -0.29573,
+      "drift": 0.1783681
+    },
+    {
+      "run": "stirred",
+      "step": 540,
+      "volume": 5.3378872,
+      "centroidY": -0.29571,
+      "drift": 0.1783935
+    },
+    {
+      "run": "stirred",
+      "step": 600,
+      "volume": 5.3375977,
+      "centroidY": -0.29569,
+      "drift": 0.1784381
+    }
+  ],
+  "native": [
+    {
+      "run": "calm",
+      "step": 1,
+      "volume": 6.5121592,
+      "centroidY": -0.23048,
+      "drift": 0.0023502
+    },
+    {
+      "run": "calm",
+      "step": 8,
+      "volume": 6.4916851,
+      "centroidY": -0.23201,
+      "drift": 0.0008012
+    },
+    {
+      "run": "calm",
+      "step": 24,
+      "volume": 6.4944721,
+      "centroidY": -0.23222,
+      "drift": 0.0003722
+    },
+    {
+      "run": "calm",
+      "step": 60,
+      "volume": 6.4930811,
+      "centroidY": -0.23176,
+      "drift": 0.0005863
+    },
+    {
+      "run": "calm",
+      "step": 120,
+      "volume": 6.4933145,
+      "centroidY": -0.23178,
+      "drift": 0.0005504
+    },
+    {
+      "run": "calm",
+      "step": 180,
+      "volume": 6.4931422,
+      "centroidY": -0.23182,
+      "drift": 0.0005769
+    },
+    {
+      "run": "calm",
+      "step": 240,
+      "volume": 6.4929934,
+      "centroidY": -0.2317,
+      "drift": 0.0005998
+    },
+    {
+      "run": "calm",
+      "step": 300,
+      "volume": 6.4929338,
+      "centroidY": -0.23146,
+      "drift": 0.000609
+    },
+    {
+      "run": "calm",
+      "step": 360,
+      "volume": 6.4928286,
+      "centroidY": -0.23125,
+      "drift": 0.0006252
+    },
+    {
+      "run": "calm",
+      "step": 420,
+      "volume": 6.4927333,
+      "centroidY": -0.23116,
+      "drift": 0.0006398
+    },
+    {
+      "run": "calm",
+      "step": 480,
+      "volume": 6.492837,
+      "centroidY": -0.2312,
+      "drift": 0.0006239
+    },
+    {
+      "run": "calm",
+      "step": 540,
+      "volume": 6.4928491,
+      "centroidY": -0.23121,
+      "drift": 0.000622
+    },
+    {
+      "run": "calm",
+      "step": 600,
+      "volume": 6.4926381,
+      "centroidY": -0.23119,
+      "drift": 0.0006545
+    },
+    {
+      "run": "stirred",
+      "step": 1,
+      "volume": 6.5160308,
+      "centroidY": -0.23021,
+      "drift": 0.0029461
+    },
+    {
+      "run": "stirred",
+      "step": 8,
+      "volume": 6.4924891,
+      "centroidY": -0.2321,
+      "drift": 0.0006774
+    },
+    {
+      "run": "stirred",
+      "step": 24,
+      "volume": 6.4954158,
+      "centroidY": -0.23123,
+      "drift": 0.0002269
+    },
+    {
+      "run": "stirred",
+      "step": 60,
+      "volume": 6.4932863,
+      "centroidY": -0.23038,
+      "drift": 0.0005547
+    },
+    {
+      "run": "stirred",
+      "step": 120,
+      "volume": 6.4928962,
+      "centroidY": -0.23172,
+      "drift": 0.0006148
+    },
+    {
+      "run": "stirred",
+      "step": 180,
+      "volume": 6.4933401,
+      "centroidY": -0.23169,
+      "drift": 0.0005464
+    },
+    {
+      "run": "stirred",
+      "step": 240,
+      "volume": 6.4929625,
+      "centroidY": -0.23147,
+      "drift": 0.0006046
+    },
+    {
+      "run": "stirred",
+      "step": 300,
+      "volume": 6.4929284,
+      "centroidY": -0.23129,
+      "drift": 0.0006098
+    },
+    {
+      "run": "stirred",
+      "step": 360,
+      "volume": 6.4927114,
+      "centroidY": -0.2314,
+      "drift": 0.0006432
+    },
+    {
+      "run": "stirred",
+      "step": 420,
+      "volume": 6.4926856,
+      "centroidY": -0.23128,
+      "drift": 0.0006472
+    },
+    {
+      "run": "stirred",
+      "step": 480,
+      "volume": 6.4928759,
+      "centroidY": -0.23107,
+      "drift": 0.0006179
+    },
+    {
+      "run": "stirred",
+      "step": 540,
+      "volume": 6.492738,
+      "centroidY": -0.23119,
+      "drift": 0.0006391
+    },
+    {
+      "run": "stirred",
+      "step": 600,
+      "volume": 6.4927274,
+      "centroidY": -0.23108,
+      "drift": 0.0006407
+    }
+  ],
+  "web": [
+    {
+      "run": "calm",
+      "step": 8,
+      "volume": 6.491685127388375,
+      "centroidY": -0.23200909177151818,
+      "drift": 0.0008011669604700566
+    },
+    {
+      "run": "calm",
+      "step": 24,
+      "volume": 6.494469508925639,
+      "centroidY": -0.23221602463135213,
+      "drift": 0.000372595529758879
+    },
+    {
+      "run": "calm",
+      "step": 60,
+      "volume": 6.4930559002722354,
+      "centroidY": -0.2317512497536584,
+      "drift": 0.000590177881511611
+    },
+    {
+      "run": "calm",
+      "step": 120,
+      "volume": 6.493345012580057,
+      "centroidY": -0.23177520396076723,
+      "drift": 0.0005456777748484853
+    },
+    {
+      "run": "calm",
+      "step": 240,
+      "volume": 6.493213723515714,
+      "centroidY": -0.2316930956076491,
+      "drift": 0.0005658857604959877
+    },
+    {
+      "run": "calm",
+      "step": 360,
+      "volume": 6.4927388293000465,
+      "centroidY": -0.23125856659049698,
+      "drift": 0.000638981380015502
+    },
+    {
+      "run": "calm",
+      "step": 480,
+      "volume": 6.492751027985896,
+      "centroidY": -0.23120153255103848,
+      "drift": 0.000637103760810831
+    },
+    {
+      "run": "calm",
+      "step": 600,
+      "volume": 6.492812777366776,
+      "centroidY": -0.2312714009117917,
+      "drift": 0.0006275993088687981
+    },
+    {
+      "run": "stirred",
+      "step": 8,
+      "volume": 6.492489776993622,
+      "centroidY": -0.23210196337770234,
+      "drift": 0.000677315459543637
+    },
+    {
+      "run": "stirred",
+      "step": 24,
+      "volume": 6.495421798979635,
+      "centroidY": -0.2312319258965845,
+      "drift": 0.00022601924147691577
+    },
+    {
+      "run": "stirred",
+      "step": 60,
+      "volume": 6.493298597911858,
+      "centroidY": -0.23038305300020015,
+      "drift": 0.0005528219109841581
+    },
+    {
+      "run": "stirred",
+      "step": 120,
+      "volume": 6.49297451995949,
+      "centroidY": -0.23173813399499218,
+      "drift": 0.0006027039224288933
+    },
+    {
+      "run": "stirred",
+      "step": 240,
+      "volume": 6.493030527000288,
+      "centroidY": -0.2314663892796759,
+      "drift": 0.0005940833302853221
+    },
+    {
+      "run": "stirred",
+      "step": 360,
+      "volume": 6.492553660129153,
+      "centroidY": -0.23134991813296935,
+      "drift": 0.0006674825805267348
+    },
+    {
+      "run": "stirred",
+      "step": 480,
+      "volume": 6.492694666162214,
+      "centroidY": -0.23103252267674454,
+      "drift": 0.0006457789610626596
+    },
+    {
+      "run": "stirred",
+      "step": 600,
+      "volume": 6.493009517988246,
+      "centroidY": -0.23101462716461163,
+      "drift": 0.0005973170330765276
+    }
+  ]
+}

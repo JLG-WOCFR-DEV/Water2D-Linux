@@ -285,7 +285,7 @@ export function migrateSurfaceSettings(mode: string, settings: Settings): Settin
   };
 }
 
-const TRANSIENT_CONTROL_IDS = new Set(['o_tapOn', 'o_audioVol']);
+const TRANSIENT_CONTROL_IDS = new Set(['o_tapOn', 'o_audioVol', 'panelSearch']);
 
 /** Les actions momentanées ne doivent pas devenir l'état du prochain démarrage. */
 export function isPersistedControlId(id: string): boolean {

@@ -1,7 +1,7 @@
 import { tapAnchorOnRim } from './tapPlacement3d';
 import {
   SIMPARAMS3_SIZE,
-  kGridCount, kGridScan, kGridScanSubgroup, kGridScanAdd, kGridScanFinalize, kGridScatter,
+  kGridCount, kGridCountSubgroup, kGridScan, kGridScanSubgroup, kGridScanAdd, kGridScanFinalize, kGridScatter,
   kGridOrder, kGridReorderA, kGridReorderB,
   kPredict, kLambda, kDensityAudit, kDeltaCalc, kDeltaApply,
   kIpbfConstraint, kIpbfNewton, kIpbfApply,
@@ -519,7 +519,7 @@ export class Sim3D {
   _capacityResizePromise?: Promise<CapacityResizeResult3D>;
   _regridPromise?: Promise<void>;
 
-  kGridCount!: GPPipe; kGridScan!: GPPipe; kGridScanSubgroup?: GPPipe; kGridScanAdd!: GPPipe;
+  kGridCount!: GPPipe; kGridCountSubgroup?: GPPipe; kGridScan!: GPPipe; kGridScanSubgroup?: GPPipe; kGridScanAdd!: GPPipe;
   kGridScanFinalize!: GPPipe; kGridScatter!: GPPipe; kGridOrder!: GPPipe;
   kGridReorderA!: GPPipe; kGridReorderB!: GPPipe;
   kPredict!: GPPipe; kLambda!: GPPipe; kDensityAudit!: GPPipe; kDeltaCalc!: GPPipe; kDeltaApply!: GPPipe;
@@ -772,6 +772,7 @@ export class Sim3D {
       let field=aliases[name]??'k'+name[0].toUpperCase()+name.slice(1);
       if(/^(grid|alive)ScanAdd[0-9]+$/.test(name))field='kGridScanAdd';
       else if(/^(grid|alive)Scan[0-9]+$/.test(name))field=this.subgroupScanActive&&this.kGridScanSubgroup?'kGridScanSubgroup':'kGridScan';
+      else if(name==='gridCountPredicted'||name==='gridCountFinal')field=this.subgroupScanActive&&this.kGridCountSubgroup?'kGridCountSubgroup':'kGridCount';
       const pipeline=fields[field] as GPPipe|undefined;if(!pipeline)throw new Error('Missing candidate pipeline '+name);this._bg(name,pipeline);
     }
   }
@@ -856,6 +857,7 @@ export class Sim3D {
     this.kGridCount   = await mkPipe('gridCount', kGridCount,   ['u','r','r','w']);
     this.kGridScan    = await mkPipe('gridScan', kGridScan,    ['u','r','w','w']);
     if (this.subgroupScanActive){
+      this.kGridCountSubgroup = await mkPipe('gridCountSubgroup', kGridCountSubgroup, ['u','r','r','w']);
       this.kGridScanSubgroup = await mkPipe('gridScanSubgroup', kGridScanSubgroup, ['u','r','w','w']);
     }
     this.kGridScanAdd = await mkPipe('gridScanAdd', kGridScanAdd, ['u','w','r']);
@@ -1833,8 +1835,9 @@ export class Sim3D {
     // rendre les canaux physiques contigus avant toutes les boucles voisins.
     enc.clearBuffer(this._gcount);
     beginBatch('gridPredictBatch');
+    const gridCountPipe = this.kGridCountSubgroup ?? this.kGridCount;
     pass('predict', this.kPredict, nSim);
-    pass('gridCountPredicted', this.kGridCount, nSim);
+    pass('gridCountPredicted', gridCountPipe, nSim);
     gridScan();
     pass('gridScatterPredicted', this.kGridScatter, nSim);
     gridOrder();
@@ -1927,7 +1930,7 @@ export class Sim3D {
       beginBatch('renderPrepBatch');
     }
     if (prepareRender && this.aniso && this.kAniso){
-      pass('gridCountFinal', this.kGridCount, nSim);
+      pass('gridCountFinal', gridCountPipe, nSim);
       gridScan();
       pass('gridScatterFinal', this.kGridScatter, nSim);
       gridOrder();
@@ -2112,7 +2115,7 @@ export class Sim3D {
     this.device.queue.writeBuffer(this.statsBuf, 44, new Uint32Array(5));
     const encoder = this.device.createCommandEncoder();
     encoder.clearBuffer(this._gcount);
-    this._pass(encoder, 'gridCountFinal', this.kGridCount, n);
+    this._pass(encoder, 'gridCountFinal', this.kGridCountSubgroup ?? this.kGridCount, n);
     this._encodeGridScan(encoder);
     this._pass(encoder, 'gridScatterFinal', this.kGridScatter, n);
     this._encodeGridOrder(encoder);

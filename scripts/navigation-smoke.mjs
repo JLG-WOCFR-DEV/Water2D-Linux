@@ -41,7 +41,7 @@ async function checkPicking(page, id, health) {
   const start = await health();
   await page.waitForFunction(frame => window.__gpuHealth().frameCount >= frame + 3, start.frameCount);
   await page.locator('#o_pause').click();
-  await page.waitForFunction(() => window.__gpuHealth().paused && !window.__gpuHealth().queuePending);
+  await health({ idle: true });
   await page.evaluate(() => window.__simRef().syncTelemetry());
   const pose = await health({ idle: true });
   await page.locator('[data-tool="select"]').click();
@@ -125,7 +125,24 @@ try {
       const h = window.__gpuHealth?.();
       return h?.fatalGpuError || h?.rendererError || h?.simulationError || (h?.ready && h.frameCount >= 6);
     }, null, { timeout: 60_000 });
-    const health = async options => assertNavigationHealth(await page.evaluate(() => window.__gpuHealth?.()), options);
+    const health = async options => {
+      if (!options?.idle) return assertNavigationHealth(await page.evaluate(() => window.__gpuHealth?.()), options);
+
+      // Camera frames continue in pause. Validate the snapshot that observed
+      // the idle queue, before a new frame can acquire it.
+      const sample = await page.waitForFunction(() => {
+        const h = window.__gpuHealth?.();
+        if (!h) return false;
+        if (h.fatalGpuError || h.rendererError || h.simulationError) return h;
+        // A transient not-ready state (rebind, pause transition) is waited out.
+        return h.ready && h.paused && h.queuePending === false && h;
+      }, null, { polling: 10, timeout: 10_000 });
+      try {
+        return assertNavigationHealth(await sample.jsonValue(), options);
+      } finally {
+        await sample.dispose();
+      }
+    };
     const before = await health();
     const renderer = await page.locator('#o_renderer3d').inputValue();
     const requestedRenderer = new URL(scene.path, base).searchParams.get('renderer');
@@ -204,7 +221,6 @@ try {
 
     const shot = `${outputPrefix}-${scene.id}.png`;
     await page.screenshot({ path: shot, fullPage: true });
-    await page.waitForFunction(() => !window.__gpuHealth().queuePending);
     const pickingResult = picking ? await checkPicking(page, scene.id, health) : null;
     await health({ idle: true });
     await page.waitForLoadState('networkidle');

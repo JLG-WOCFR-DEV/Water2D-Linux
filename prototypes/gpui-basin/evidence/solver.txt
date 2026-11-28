@@ -1,0 +1,73 @@
+   Compiling water-basin v0.1.0 (/home/legoussejerome/dev/clones/Water2D/prototypes/gpui-basin)
+    Finished `test` profile [unoptimized] target(s) in 2.98s
+     Running unittests src/lib.rs (/home/legoussejerome/.cache/water-gpui/target/debug/deps/water_basin-11cbd99295a6b0ee)
+
+running 5 tests
+test scene::tests::paused_water_can_step_reset_and_change_camera ... ok
+test physics::tests::duck_proxy_matches_typescript_source ... ok
+test physics::tests::closed_basin_seed ... ok
+test scene::tests::selection_and_commands ... ok
+GPU NVIDIA GeForce GTX 1070 Vulkan, 6600 particles; five f64 all-pairs probes: max |lambda| error 0.0001297, density ratio error 0.00000060, position error 0.000000146 world units
+volume stirred=false step=1 seed=6.4968902 measured=6.5121592 drift=0.0023502 centroid=-0.23048
+stirred=false step=1 density_mae=0.0793 rho_max=1.0008 kinetic=0.01392 mean_y=-0.23048 y95=-0.02825
+volume stirred=false step=8 seed=6.4968902 measured=6.4916851 drift=0.0008012 centroid=-0.23201
+stirred=false step=8 density_mae=0.0795 rho_max=1.0007 kinetic=0.00501 mean_y=-0.23201 y95=-0.02666
+volume stirred=false step=24 seed=6.4968902 measured=6.4944721 drift=0.0003722 centroid=-0.23222
+stirred=false step=24 density_mae=0.0684 rho_max=1.0003 kinetic=0.00404 mean_y=-0.23222 y95=-0.02287
+volume stirred=false step=60 seed=6.4968902 measured=6.4930811 drift=0.0005863 centroid=-0.23176
+stirred=false step=60 density_mae=0.0757 rho_max=1.0012 kinetic=0.00321 mean_y=-0.23176 y95=-0.01530
+volume stirred=false step=120 seed=6.4968902 measured=6.4933145 drift=0.0005504 centroid=-0.23178
+stirred=false step=120 density_mae=0.0654 rho_max=1.0009 kinetic=0.00331 mean_y=-0.23178 y95=-0.02622
+volume stirred=false step=180 seed=6.4968902 measured=6.4931422 drift=0.0005769 centroid=-0.23182
+stirred=false step=180 density_mae=0.0516 rho_max=1.0007 kinetic=0.00316 mean_y=-0.23182 y95=-0.03068
+volume stirred=false step=240 seed=6.4968902 measured=6.4929934 drift=0.0005998 centroid=-0.23170
+stirred=false step=240 density_mae=0.0403 rho_max=1.0007 kinetic=0.00266 mean_y=-0.23170 y95=-0.03086
+volume stirred=false step=300 seed=6.4968902 measured=6.4929338 drift=0.0006090 centroid=-0.23146
+stirred=false step=300 density_mae=0.0373 rho_max=1.0008 kinetic=0.00234 mean_y=-0.23146 y95=-0.03560
+volume stirred=false step=360 seed=6.4968902 measured=6.4928286 drift=0.0006252 centroid=-0.23125
+stirred=false step=360 density_mae=0.0361 rho_max=1.0011 kinetic=0.00237 mean_y=-0.23125 y95=-0.04026
+volume stirred=false step=420 seed=6.4968902 measured=6.4927333 drift=0.0006398 centroid=-0.23116
+stirred=false step=420 density_mae=0.0371 rho_max=1.0009 kinetic=0.00249 mean_y=-0.23116 y95=-0.03878
+volume stirred=false step=480 seed=6.4968902 measured=6.4928370 drift=0.0006239 centroid=-0.23120
+stirred=false step=480 density_mae=0.0381 rho_max=1.0008 kinetic=0.00260 mean_y=-0.23120 y95=-0.03675
+volume stirred=false step=540 seed=6.4968902 measured=6.4928491 drift=0.0006220 centroid=-0.23121
+stirred=false step=540 density_mae=0.0377 rho_max=1.0010 kinetic=0.00257 mean_y=-0.23121 y95=-0.03504
+volume stirred=false step=600 seed=6.4968902 measured=6.4926381 drift=0.0006545 centroid=-0.23119
+stirred=false step=600 density_mae=0.0369 rho_max=1.0008 kinetic=0.00259 mean_y=-0.23119 y95=-0.03600
+600 substeps stirred=false: density mean-error max=0.07949, max ratio=1.0012, y95=(-0.040259916, -0.015299993), kinetic peak=0.013919, final=0.002589
+One local impulse changes 362 velocities with analytic falloff and zero position change
+volume stirred=true step=1 seed=6.4968902 measured=6.5160308 drift=0.0029461 centroid=-0.23021
+stirred=true step=1 density_mae=0.0794 rho_max=1.0034 kinetic=0.02868 mean_y=-0.23021 y95=-0.02820
+volume stirred=true step=8 seed=6.4968902 measured=6.4924891 drift=0.0006774 centroid=-0.23210
+stirred=true step=8 density_mae=0.0762 rho_max=1.0008 kinetic=0.01847 mean_y=-0.23210 y95=-0.02979
+volume stirred=true step=24 seed=6.4968902 measured=6.4954158 drift=0.0002269 centroid=-0.23123
+stirred=true step=24 density_mae=0.0725 rho_max=1.0012 kinetic=0.01035 mean_y=-0.23123 y95=-0.02935
+volume stirred=true step=60 seed=6.4968902 measured=6.4932863 drift=0.0005547 centroid=-0.23038
+stirred=true step=60 density_mae=0.0700 rho_max=1.0010 kinetic=0.00600 mean_y=-0.23038 y95=-0.03463
+volume stirred=true step=120 seed=6.4968902 measured=6.4928962 drift=0.0006148 centroid=-0.23172
+stirred=true step=120 density_mae=0.0554 rho_max=1.0011 kinetic=0.00457 mean_y=-0.23172 y95=-0.02391
+volume stirred=true step=180 seed=6.4968902 measured=6.4933401 drift=0.0005464 centroid=-0.23169
+stirred=true step=180 density_mae=0.0462 rho_max=1.0009 kinetic=0.00332 mean_y=-0.23169 y95=-0.03158
+volume stirred=true step=240 seed=6.4968902 measured=6.4929625 drift=0.0006046 centroid=-0.23147
+stirred=true step=240 density_mae=0.0399 rho_max=1.0007 kinetic=0.00257 mean_y=-0.23147 y95=-0.03856
+volume stirred=true step=300 seed=6.4968902 measured=6.4929284 drift=0.0006098 centroid=-0.23129
+stirred=true step=300 density_mae=0.0396 rho_max=1.0008 kinetic=0.00247 mean_y=-0.23129 y95=-0.03780
+volume stirred=true step=360 seed=6.4968902 measured=6.4927114 drift=0.0006432 centroid=-0.23140
+stirred=true step=360 density_mae=0.0387 rho_max=1.0009 kinetic=0.00250 mean_y=-0.23140 y95=-0.03616
+volume stirred=true step=420 seed=6.4968902 measured=6.4926856 drift=0.0006472 centroid=-0.23128
+stirred=true step=420 density_mae=0.0390 rho_max=1.0007 kinetic=0.00236 mean_y=-0.23128 y95=-0.03735
+volume stirred=true step=480 seed=6.4968902 measured=6.4928759 drift=0.0006179 centroid=-0.23107
+stirred=true step=480 density_mae=0.0387 rho_max=1.0007 kinetic=0.00227 mean_y=-0.23107 y95=-0.03542
+volume stirred=true step=540 seed=6.4968902 measured=6.4927380 drift=0.0006391 centroid=-0.23119
+stirred=true step=540 density_mae=0.0376 rho_max=1.0011 kinetic=0.00242 mean_y=-0.23119 y95=-0.03652
+volume stirred=true step=600 seed=6.4968902 measured=6.4927274 drift=0.0006407 centroid=-0.23108
+stirred=true step=600 density_mae=0.0375 rho_max=1.0007 kinetic=0.00249 mean_y=-0.23108 y95=-0.03751
+600 substeps stirred=true: density mean-error max=0.07944, max ratio=1.0034, y95=(-0.038558412, -0.023907477), kinetic peak=0.028676, final=0.002491
+step=1, paired impulse displacement: local RMS=0.0065322, distant RMS=0.0000000, max=0.0114488
+step=8, paired impulse displacement: local RMS=0.0454741, distant RMS=0.0024292, max=0.0870509
+step=24, paired impulse displacement: local RMS=0.1198475, distant RMS=0.0069501, max=0.2400115
+24 fixed steps: max impulse response 0.297918, response outside radius+0.1 0.018629, repeat identical for 6600 particles
+test physics::tests::gpu_solver_probe ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.59s
+

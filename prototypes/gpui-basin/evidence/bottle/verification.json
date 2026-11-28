@@ -1,0 +1,17 @@
+{
+  "gpu": "NVIDIA GeForce GTX 1070",
+  "particles": 588,
+  "native_vulkan": {
+    "steps": 480,
+    "escaped": 588,
+    "hit_tray": 429,
+    "rose_after_impact": 156
+  },
+  "chromium_webgpu": {
+    "escaped": 272,
+    "hit_tray": 106,
+    "rose_after_impact": 7,
+    "sampling": "interactive tilt, sampled until an impact followed by a rise; independent timing"
+  },
+  "wasm_sha256": "aa060b51e230e6655c99fff833dc68c10cdae88e285936e05fa5ff179a3971cb"
+}

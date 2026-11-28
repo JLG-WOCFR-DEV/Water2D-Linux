@@ -51,6 +51,7 @@ struct VSOut {
   @location(1) kind : f32,
   @location(2) life : f32,
   @location(3) dist : f32,
+  @location(4) @interpolate(flat) seed : f32,
 };
 fn corner(i: u32) -> vec2f {
   if (i == 1u || i == 4u) { return vec2f( 1.0, -1.0); }
@@ -81,7 +82,30 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VSOut
   o.kind = typ;
   o.life = rec.w;
   o.dist = length(wp - R.camPos.xyz);
+  // Integer PCG hash: sin-based hashes lose f32 precision at large indices.
+  var hs = ii * 747796405u + 2891336453u;
+  hs = ((hs >> ((hs >> 28u) + 4u)) ^ hs) * 277803737u;
+  hs = (hs >> 22u) ^ hs;
+  o.seed = f32(hs >> 8u) * (6.2831853 / 16777216.0);
   return o;
+}
+fn wwHash22(p : vec2f) -> vec2f {
+  let q = vec2f(dot(p, vec2f(127.1, 311.7)), dot(p, vec2f(269.5, 183.3)));
+  return fract(sin(q) * 43758.5453);
+}
+/** Multi-scale Worley cellular structure for foam webs and bubble clusters. */
+fn wwCellular(p : vec2f) -> f32 {
+  let ip = floor(p);
+  let fp = fract(p);
+  var minD = 1.414;
+  for (var j = -1; j <= 1; j++) {
+    for (var i = -1; i <= 1; i++) {
+      let g = vec2f(f32(i), f32(j));
+      let o = 0.15 + 0.70 * wwHash22(ip + g);
+      minD = min(minD, length(g + o - fp));
+    }
+  }
+  return clamp(minD, 0.0, 1.0);
 }
 struct FOut { @location(0) col : vec4f };
 @fragment
@@ -94,14 +118,37 @@ fn fs(in: VSOut) -> FOut {
   let uv = vec2f(in.pos.x / fw, in.pos.y / fh);
   let wd = textureSampleLevel(texSm, samp, uv, 0.0).r;
   if (wd > 0.4 && in.dist > wd + 6.0) { discard; }
-  // Coverage is an optical density, not an alpha value: young particles can
-  // exceed one. Convert to transmittance so premultiplied compositing stays
-  // bounded and overlapping foam does not subtract the scene behind it.
-  let coverage = exp(-r2 * 3.1) * clamp(in.life, 0.0, 1.2) * 1.22;
-  let g = 1.0 - exp(-coverage);
+  let cs = cos(in.seed);
+  let sn = sin(in.seed);
+  let rotUv = vec2f(in.uv.x * cs - in.uv.y * sn, in.uv.x * sn + in.uv.y * cs);
+  let radial = exp(-r2 * 2.8);
+  let lifeClamp = clamp(in.life, 0.0, 1.2);
+  var density = radial * lifeClamp * 1.15;
   var rgb = vec3f(0.93, 0.97, 1.0);
-  if (in.kind < 1.5) { rgb = vec3f(1.0); }
-  else if (in.kind > 2.5) { rgb = vec3f(0.55, 0.78, 1.0); }
+  if (in.kind < 1.5) {
+    // Spray droplet: crisp specular rim + bright core
+    let nz = sqrt(max(1.0 - r2, 0.0));
+    let rim = pow(1.0 - nz, 2.2) * 0.45 + nz * 0.65;
+    rgb = vec3f(0.96, 0.99, 1.0) * (0.78 + 0.28 * rim);
+    density = smoothstep(1.0, 0.12, r2) * lifeClamp * 1.10;
+  } else if (in.kind > 2.5) {
+    // Underwater bubble: hollow refractive ring with specular highlight
+    let ring = smoothstep(0.18, 0.78, r2) * (1.0 - smoothstep(0.78, 1.0, r2));
+    let specDot = exp(-dot(in.uv - vec2f(-0.32, 0.34), in.uv - vec2f(-0.32, 0.34)) * 18.0);
+    rgb = mix(vec3f(0.50, 0.76, 0.96), vec3f(0.95, 0.99, 1.0), clamp(ring * 0.6 + specDot, 0.0, 1.0));
+    density = (0.35 * radial + 0.85 * ring + 0.95 * specDot) * lifeClamp;
+  } else {
+    // Surface foam: lacy Worley cellular web modulated by particle age
+    let cellCoarse = wwCellular(rotUv * 2.6 + vec2f(in.seed, in.seed * 0.61));
+    let cellFine = wwCellular(rotUv * 5.2 - vec2f(in.seed * 0.37, in.seed));
+    let web = smoothstep(0.18, 0.74, cellCoarse * 0.68 + cellFine * 0.32);
+    let shade = 0.82 + 0.18 * (1.0 - r2) + 0.12 * web;
+    rgb = vec3f(0.92, 0.96, 0.99) * shade;
+    density = radial * mix(0.42, 1.32, web) * lifeClamp * 1.18;
+  }
+  // Convert optical density to bounded transmittance for premultiplied compositing.
+  let g = 1.0 - exp(-max(density, 0.0));
+  if (g < 0.01) { discard; }
   return FOut(vec4f(rgb * g, g));
 }`;
 
@@ -562,7 +609,7 @@ struct Dir {
 };
 `;
 
-// ---- narrow-range 1D (Truong & Yuksel i3D 2018) : H puis V ----
+// ---- narrow-range 1D dynamique asymétrique (Truong & Yuksel, PACMCGIT / i3D 2018) : H puis V ----
 export const blurDProgram = (taps: number) => /* wgsl */`
 ${FILTER_DIR_WGSL}
 @group(0) @binding(0) var samp : sampler;
@@ -599,21 +646,38 @@ fn fs(in: VSOut) -> FOut {
     D.focal * max(D.ptR, 1.0) / max(c.r, 1.0) * D.depthRadiusScale,
     2.0, D.depthMaxRadiusPx);
   let tapScale = radiusPx / f32(${taps});
+  let sigma = max(radiusPx / 3.0, 1.0);
+  let invTwoSigma2 = 0.5 / (sigma * sigma);
+  // Bande étroite asymétrique adaptative [lower, upper] (Truong & Yuksel 2018) :
+  // l'arrière-plan (> upper) est rejeté ; l'avant-plan (< lower) est clampé à lower.
+  let threshold = lim * 0.55;
+  let hardMin = c.r - threshold * 1.5;
+  let hardMax = c.r + threshold * 1.5;
+  var lower = c.r - threshold;
+  var upper = c.r + threshold;
   var sd = c.r;
   var sw = 1.0;
-  for (var k : i32 = -${taps}; k <= ${taps}; k++) {
-    if (k == 0) { continue; }
+  for (var k : i32 = 1; k <= ${taps}; k++) {
     let fk = f32(k);
-    let suv = uv + D.off * fk * tapScale;
-    let s = textureLoad(tex, clamp(vec2i(suv * vec2f(dim)), vec2i(0), dim - 1), 0);
-    if (s.r < 0.4 || s.b > 0.5) { continue; }
-    let dd = abs(s.r - c.r);
-    // Porte étroite : un voisin hors range (silhouette, discontinuité) est ignoré.
-    let gate = 1.0 - smoothstep(lim * 0.32, lim * 0.85, dd);
-    if (gate <= 0.001) { continue; }
-    let w = exp(-fk * fk * 0.014) * gate * (1.0 - clamp(s.g, 0.0, 1.0));
-    sd += s.r * w;
-    sw += w;
+    let distPx = fk * tapScale;
+    let spatialW = exp(-distPx * distPx * invTwoSigma2);
+    for (var dir : i32 = -1; dir <= 1; dir += 2) {
+      let suv = uv + D.off * (f32(dir) * distPx);
+      let s = textureLoad(tex, clamp(vec2i(suv * vec2f(dim)), vec2i(0), dim - 1), 0);
+      if (s.r < 0.4 || s.b > 0.5 || s.r > upper) { continue; }
+      let w = spatialW * (1.0 - clamp(s.g, 0.0, 1.0));
+      if (w <= 1e-5) { continue; }
+      if (s.r < lower) {
+        let fgW = w * 0.35;
+        sd += lower * fgW;
+        sw += fgW;
+      } else {
+        sd += s.r * w;
+        sw += w;
+        upper = min(hardMax, max(upper, s.r + threshold));
+        lower = max(hardMin, min(lower, s.r - threshold * 0.5));
+      }
+    }
   }
   let filtered = sd / max(sw, 1e-4);
   return FOut(vec4f(mix(filtered, c.r, isolation), isolation, owner, 1.0));
@@ -621,7 +685,9 @@ fn fs(in: VSOut) -> FOut {
 
 export const narrowRangeProgram = blurDProgram;
 
-/** Curvature flow (van der Laan 2009) : aplatit les calottes convexes, pas les vallées. */
+/** Projective Mean Curvature Flow (van der Laan, Green & Sainz, i3D 2009) :
+ * calcule la courbure moyenne 3D H avec métrique perspective D = zx²+zy²+(Cz)²
+ * et n'aplatit que les calottes convexes, en préservant vallées et silhouettes. */
 export const curvatureFlowProgram = /* wgsl */`
 ${FILTER_DIR_WGSL}
 @group(0) @binding(0) var samp : sampler;
@@ -641,6 +707,9 @@ fn vs(@builtin(vertex_index) vi: u32) -> VSOut {
   return o;
 }
 struct FOut { @location(0) col : vec4f };
+fn cfSampleValid(s : vec4f, z : f32, lim : f32) -> bool {
+  return s.r > 0.4 && s.b < 0.5 && abs(s.r - z) < lim;
+}
 @fragment
 fn fs(in: VSOut) -> FOut {
   let uv = vec2f(in.uv.x, 1.0 - in.uv.y);
@@ -651,23 +720,42 @@ fn fs(in: VSOut) -> FOut {
   let owner = clamp(round(c.b), 0.0, 2.0);
   if (owner > 0.5) { return FOut(vec4f(c.r, isolation, owner, 1.0)); }
   let lim = max(D.range, 0.5);
-  let rPx = D.focal * max(D.ptR, 1.0) / max(c.r, 1.0);
+  let z = c.r;
+  let rPx = D.focal * max(D.ptR, 1.0) / max(z, 1.0);
   let cfPx = clamp(rPx * 0.28, 2.2, 4.0);
   let ox = vec2f(D.off.x, 0.0) * cfPx;
   let oy = vec2f(0.0, D.off.y) * cfPx;
-  var sum = 0.0;
-  var n = 0.0;
   let sR = textureLoad(tex, clamp(vec2i((uv + ox) * vec2f(dim)), vec2i(0), dim - 1), 0);
   let sL = textureLoad(tex, clamp(vec2i((uv - ox) * vec2f(dim)), vec2i(0), dim - 1), 0);
   let sU = textureLoad(tex, clamp(vec2i((uv + oy) * vec2f(dim)), vec2i(0), dim - 1), 0);
   let sD = textureLoad(tex, clamp(vec2i((uv - oy) * vec2f(dim)), vec2i(0), dim - 1), 0);
-  if (sR.r > 0.4 && sR.b < 0.5 && abs(sR.r - c.r) < lim) { sum += sR.r; n += 1.0; }
-  if (sL.r > 0.4 && sL.b < 0.5 && abs(sL.r - c.r) < lim) { sum += sL.r; n += 1.0; }
-  if (sU.r > 0.4 && sU.b < 0.5 && abs(sU.r - c.r) < lim) { sum += sU.r; n += 1.0; }
-  if (sD.r > 0.4 && sD.b < 0.5 && abs(sD.r - c.r) < lim) { sum += sD.r; n += 1.0; }
-  if (n < 3.5) { return FOut(vec4f(c.r, isolation, 0.0, 1.0)); }
-  let lap = sum - n * c.r;
-  let k = clamp(max(lap, 0.0) * 0.40, 0.0, max(D.ptR, 1.0) * 0.42);
+  if (!cfSampleValid(sR, z, lim) || !cfSampleValid(sL, z, lim)
+      || !cfSampleValid(sU, z, lim) || !cfSampleValid(sD, z, lim)) {
+    return FOut(vec4f(z, isolation, 0.0, 1.0));
+  }
+  let sRU = textureLoad(tex, clamp(vec2i((uv + ox + oy) * vec2f(dim)), vec2i(0), dim - 1), 0);
+  let sLU = textureLoad(tex, clamp(vec2i((uv - ox + oy) * vec2f(dim)), vec2i(0), dim - 1), 0);
+  let sRD = textureLoad(tex, clamp(vec2i((uv + ox - oy) * vec2f(dim)), vec2i(0), dim - 1), 0);
+  let sLD = textureLoad(tex, clamp(vec2i((uv - ox - oy) * vec2f(dim)), vec2i(0), dim - 1), 0);
+  let zx = 0.5 * (sR.r - sL.r);
+  let zy = 0.5 * (sU.r - sD.r);
+  let zxx = sR.r + sL.r - 2.0 * z;
+  let zyy = sU.r + sD.r - 2.0 * z;
+  var zxy = 0.0;
+  if (cfSampleValid(sRU, z, lim) && cfSampleValid(sLU, z, lim)
+      && cfSampleValid(sRD, z, lim) && cfSampleValid(sLD, z, lim)) {
+    zxy = 0.25 * (sRU.r - sLU.r - sRD.r + sLD.r);
+  }
+  let invFocal = cfPx / max(D.focal, 1.0);
+  let cz = invFocal * z;
+  let cz2 = cz * cz;
+  let metricD = zx * zx + zy * zy + cz2;
+  let dDx = 2.0 * (zx * zxx + zy * zxy) + 2.0 * invFocal * invFocal * z * zx;
+  let dDy = 2.0 * (zx * zxy + zy * zyy) + 2.0 * invFocal * invFocal * z * zy;
+  let Ex = 0.5 * zx * dDx - zxx * metricD;
+  let Ey = 0.5 * zy * dDy - zyy * metricD;
+  let meanCurvature = -(Ex + Ey) / (2.0 * pow(max(metricD, 1e-6), 1.5));
+  let k = clamp(max(meanCurvature * cz2, 0.0) * 0.45, 0.0, max(D.ptR, 1.0) * 0.42);
   return FOut(vec4f(mix(c.r + k, c.r, isolation), isolation, 0.0, 1.0));
 }`;
 

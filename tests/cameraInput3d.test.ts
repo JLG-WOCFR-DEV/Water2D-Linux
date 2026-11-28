@@ -85,6 +85,7 @@ describe('intégration main3d', () => {
 describe('chrome navigation 3D', () => {
   it('expose meta viewport, caméra et pad tactile dans le document', () => {
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const tokensCss = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
     expect(html).toMatch(/<meta name="viewport" content="width=device-width/);
     expect(html).toContain('id="camOrbit"');
     expect(html).toContain('id="camSwim"');
@@ -132,15 +133,15 @@ describe('chrome navigation 3D', () => {
     expect(html).toContain('Eau + objets');
     expect((html.match(/id="o_tapOn"/g) || []).length).toBe(1);
     expect((html.match(/id="o_pcount"/g) || []).length).toBe(1);
-    expect(html).toContain('--ui-panel:#14242e');
-    expect(html).toContain('--ui-surface:#1c3340');
-    expect(html).toContain('--ui-text:#e8f4f8');
+    expect(tokensCss).toContain('--ui-panel:#14242e');
+    expect(tokensCss).toContain('--ui-surface:#1c3340');
+    expect(tokensCss).toContain('--ui-text:#e8f4f8');
     expect(html).toContain('id="helpBtn"');
     expect(html).toContain('id="chooseExperience"');
     expect(html).toContain('id="actionStatus"');
     expect(html).toContain('id="loadTech"');
     expect(html).not.toMatch(/id="retryLoad"[^>]*>Reprendre/);
-    expect(html).toContain('--ui-hit:44px');
+    expect(tokensCss).toContain('--ui-hit:44px');
     expect(html).toContain('Reconstruction et stabilité');
     expect(html).toContain('Surface, couleur et absorption');
     expect(html).not.toContain('<summary>Rendu eau</summary>');

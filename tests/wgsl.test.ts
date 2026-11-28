@@ -461,8 +461,8 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(sphereProgram).toContain('fn clipTankBack');
     expect(ellipsoidProgram).toContain('let tFar = (-B + sqrt(disc))');
     expect(thickProgram).toContain('max(t1 - t0, 0.0)');
-    expect(blurDProgram(12)).toContain('smoothstep(lim * 0.32, lim * 0.85, dd)');
-    expect(blurDProgram(12)).toContain('exp(-fk * fk * 0.014)');
+    expect(blurDProgram(12)).toContain('var lower = c.r - threshold');
+    expect(blurDProgram(12)).toContain('exp(-distPx * distPx * invTwoSigma2)');
     expect(blurDProgram(16)).toContain('k <= 16');
     expect(sphereProgram).toContain('o.dist  = vec4f(tHit, in.isolation, owner, 1.0)');
     expect(ellipsoidProgram).toContain('o.dist = vec4f(tHit, in.isolation, owner, 1.0)');
@@ -508,8 +508,8 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(sphereProgram).toContain('lodScale(weight)');
     expect(thickProgram).toContain('th * lodThicknessScale(in.weight)');
     expect(shadeProgram).toContain('fn tilePBR');
-    expect(curvatureFlowProgram).toContain('sum - n * c.r');
-    expect(curvatureFlowProgram).toContain('max(lap, 0.0)');
+    expect(curvatureFlowProgram).toContain('let metricD = zx * zx + zy * zy + cz2');
+    expect(curvatureFlowProgram).toContain('max(meanCurvature * cz2, 0.0)');
     expect(curvatureFlowProgram).toContain('D.ptR');
     expect(giProgram).toContain('fn tankWallSd');
     expect(giProgram).toContain('fn inTankAir');
@@ -527,7 +527,21 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(kAniso).toContain('storeG');
     expect(kAniso).toContain('P.tension');
     expect(kAniso).toContain('smoothPos[i] = vec4f(xi + dbar * AN_LAMBDA, pv[i].w)');
-    expect(curvatureFlowProgram).toContain('* 0.40');
+    expect(curvatureFlowProgram).toContain('* 0.45');
+    expect(shade3Program).toContain('fn solveFermatEntry');
+    expect(shade3Program).toContain('fn jacobianFocus2d');
+    expect(shade3Program).toContain('fn tankCausticsChroma');
+    expect(shade3Program).toContain('fn agxTonemap');
+    // Dispersion constants come from src/ssfrOptics3d.ts, not shader literals.
+    expect(shade3Program).toContain('const WATER_DISP_R : f32 = -0.0040;');
+    expect(shade3Program).toContain('const WATER_DISP_B : f32 = 0.0055;');
+    expect(shade3Program).not.toMatch(/iorG - 0\.0040|iorG \+ 0\.0055/);
+    // TIR keeps R = 1 whatever the artistic Fresnel weight.
+    expect(shade3Program).toContain('1.0, waterToAir && kSnell <= 0.0)');
+    // Refracted lamp caustics keep the spatial pool and per-channel flat areas.
+    expect(shade3Program).toContain('add += col.yzw * focusRgb * (att * spot * pool * vis * 1.15)');
+    expect(shade3Program).toContain('let flatR = abs(fexR.x * fezR.y - fexR.y * fezR.x)');
+    expect(shade3Program).toContain('fn glassSlabTransmittance');
     expect(ellipsoidProgram).toContain('fn kernelG');
     expect(ellipsoidProgram).toContain('gdata');
     expect(shade3Program).toContain('fn sampleBilateralR');
@@ -559,8 +573,8 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(shade3Program).toContain('rayAabbInterval(ro, rd, ENV.bmin.xyz, ENV.bmax.xyz)');
     // The transmission window is closed for every k <= 0 (physical TIR).
     // Direction/medium behavior is exercised by the 30 September GPU probe.
-    expect(shade3Program).toContain('smoothstep(0.0, 0.08, k)');
-    expect(shade3Program).toContain('let tirRing = exp(-k * k * 90.0)');
+    expect(shade3Program).toContain('if (optical.k <= 0.0) { return vec3f(0.0); }');
+    expect(shade3Program).toContain('return 0.5 * (rs * rs + rp * rp)');
     expect(shade3Program).toContain('fn sheetCaustics');
     expect(shade3Program).toContain('lit *= tankCaustics(p)');
     expect(shade3Program).toContain('lit *= lampCaustics(p)');

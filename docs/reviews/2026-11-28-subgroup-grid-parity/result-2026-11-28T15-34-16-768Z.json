@@ -1,0 +1,191 @@
+{
+ "schema": "water2d.subgroup-grid-parity.v1",
+ "startedAt": "2026-11-28T15:34:16.768Z",
+ "command": "node scripts/subgroup-grid-parity.mjs ",
+ "git": "89c8dc752cd3579e295a390cea0f3286cf7b9dc7",
+ "sourceSha256Before": {
+  "src/morton3d.ts": "ca1c8426e9d13427daf400fc2df160e35519463782f211691824a73906433258",
+  "src/shaders/3d/kernels.ts": "7b530030b3bff14020cac8bc4499439c7a95b2da4179ac9dcf19db87ca5a5ca8",
+  "src/shaders/3d/head.ts": "5800bd5ce873e5ee9deaf29f52cd925c270d131180bf49679316923079a8c71c",
+  "src/sim3d.ts": "1861616d1d9886ce300d590722acb39dec5aa649f057181f36ed4377c1fe9d9d",
+  "src/renderSafety.ts": "a371930b8435b73be666fbf79a7fe08a6e1163eb2ae224105be5970641f31765",
+  "scripts/subgroup-grid-parity.mjs": "0b8642b9d6b105acf8e0ecafc833537f06a72e95faf3121bec1aa3377018782f"
+ },
+ "attempts": [
+  {
+   "name": "system-headless-vulkan",
+   "executablePath": "/usr/bin/chromium",
+   "headless": true,
+   "args": [
+    "--enable-unsafe-webgpu",
+    "--no-sandbox",
+    "--ignore-gpu-blocklist",
+    "--enable-features=Vulkan,WebGPU",
+    "--use-angle=vulkan"
+   ],
+   "browserVersion": "158.0.8127.88",
+   "probe": {
+    "ok": true,
+    "hasSubgroups": true,
+    "isFallbackAdapter": true,
+    "info": {
+     "vendor": "google",
+     "architecture": "swiftshader",
+     "device": "",
+     "description": "",
+     "subgroupMinSize": 4,
+     "subgroupMaxSize": 4
+    },
+    "features": [
+     "bgra8unorm-storage",
+     "chromium-experimental-sampling-resource-table",
+     "chromium-experimental-timestamp-query-inside-passes",
+     "clip-distances",
+     "core-features-and-limits",
+     "depth-clip-control",
+     "depth32float-stencil8",
+     "float32-blendable",
+     "float32-filterable",
+     "indirect-first-instance",
+     "rg11b10ufloat-renderable",
+     "subgroup-size-control",
+     "subgroups",
+     "texture-component-swizzle",
+     "texture-compression-astc",
+     "texture-compression-astc-sliced-3d",
+     "texture-compression-bc",
+     "texture-compression-bc-sliced-3d",
+     "texture-compression-etc2",
+     "texture-compression-unaligned",
+     "timestamp-query"
+    ],
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+   },
+   "software": true
+  },
+  {
+   "name": "system-headless",
+   "executablePath": "/usr/bin/chromium",
+   "headless": true,
+   "args": [
+    "--enable-unsafe-webgpu",
+    "--no-sandbox",
+    "--ignore-gpu-blocklist"
+   ],
+   "browserVersion": "158.0.8127.88",
+   "probe": {
+    "ok": true,
+    "hasSubgroups": true,
+    "isFallbackAdapter": true,
+    "info": {
+     "vendor": "google",
+     "architecture": "swiftshader",
+     "device": "",
+     "description": "",
+     "subgroupMinSize": 4,
+     "subgroupMaxSize": 4
+    },
+    "features": [
+     "bgra8unorm-storage",
+     "chromium-experimental-sampling-resource-table",
+     "chromium-experimental-timestamp-query-inside-passes",
+     "clip-distances",
+     "core-features-and-limits",
+     "depth-clip-control",
+     "depth32float-stencil8",
+     "float32-blendable",
+     "float32-filterable",
+     "indirect-first-instance",
+     "rg11b10ufloat-renderable",
+     "subgroup-size-control",
+     "subgroups",
+     "texture-component-swizzle",
+     "texture-compression-astc",
+     "texture-compression-astc-sliced-3d",
+     "texture-compression-bc",
+     "texture-compression-bc-sliced-3d",
+     "texture-compression-etc2",
+     "texture-compression-unaligned",
+     "timestamp-query"
+    ],
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+   },
+   "software": true
+  },
+  {
+   "name": "system-headed",
+   "executablePath": "/usr/bin/chromium",
+   "headless": false,
+   "args": [
+    "--enable-unsafe-webgpu",
+    "--no-sandbox",
+    "--ignore-gpu-blocklist"
+   ],
+   "browserVersion": "158.0.8127.88",
+   "probe": {
+    "ok": true,
+    "hasSubgroups": true,
+    "isFallbackAdapter": true,
+    "info": {
+     "vendor": "google",
+     "architecture": "swiftshader",
+     "device": "",
+     "description": "",
+     "subgroupMinSize": 4,
+     "subgroupMaxSize": 4
+    },
+    "features": [
+     "bgra8unorm-storage",
+     "chromium-experimental-sampling-resource-table",
+     "chromium-experimental-timestamp-query-inside-passes",
+     "clip-distances",
+     "core-features-and-limits",
+     "depth-clip-control",
+     "depth32float-stencil8",
+     "float32-blendable",
+     "float32-filterable",
+     "indirect-first-instance",
+     "rg11b10ufloat-renderable",
+     "subgroup-size-control",
+     "subgroups",
+     "texture-component-swizzle",
+     "texture-compression-astc",
+     "texture-compression-astc-sliced-3d",
+     "texture-compression-bc",
+     "texture-compression-bc-sliced-3d",
+     "texture-compression-etc2",
+     "texture-compression-unaligned",
+     "timestamp-query"
+    ],
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+   },
+   "software": true
+  },
+  {
+   "name": "bundled-headless-vulkan",
+   "executablePath": "(playwright)",
+   "headless": true,
+   "args": [
+    "--enable-unsafe-webgpu",
+    "--no-sandbox",
+    "--ignore-gpu-blocklist",
+    "--enable-features=Vulkan,WebGPU",
+    "--use-angle=vulkan"
+   ],
+   "error": "browserType.launch: Executable doesn't exist at /home/legoussejerome/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell\n╔════════════════════════════════════════════════════════════╗\n║ Looks like Playwright was just installed or updated.       ║\n║ Please run the following command to download new browsers: ║\n║                                                            ║\n║     npx playwright install                                 ║\n║             "
+  }
+ ],
+ "verdict": "not-testable",
+ "reason": "Aucun lancement Chromium ne fournit un adaptateur WebGPU matériel exposant la fonctionnalité `subgroups`.",
+ "sourceSha256After": {
+  "src/morton3d.ts": "ca1c8426e9d13427daf400fc2df160e35519463782f211691824a73906433258",
+  "src/shaders/3d/kernels.ts": "7b530030b3bff14020cac8bc4499439c7a95b2da4179ac9dcf19db87ca5a5ca8",
+  "src/shaders/3d/head.ts": "5800bd5ce873e5ee9deaf29f52cd925c270d131180bf49679316923079a8c71c",
+  "src/sim3d.ts": "1861616d1d9886ce300d590722acb39dec5aa649f057181f36ed4377c1fe9d9d",
+  "src/renderSafety.ts": "a371930b8435b73be666fbf79a7fe08a6e1163eb2ae224105be5970641f31765",
+  "scripts/subgroup-grid-parity.mjs": "0b8642b9d6b105acf8e0ecafc833537f06a72e95faf3121bec1aa3377018782f"
+ },
+ "sourcesStableDuringRun": true,
+ "finishedAt": "2026-11-28T15:34:19.152Z",
+ "exitCode": 2
+}

@@ -1,6 +1,8 @@
 /** Ciel / IBL partagés SSFR + heightfield. Le bake vit dans `ibl.ts`. */
+import { AGX_TONEMAP_WGSL } from './ssfrOptics3d';
 
 export const ENV_SKY_WGSL = /* wgsl */`
+${AGX_TONEMAP_WGSL}
 fn envLatlong(d : vec3f) -> vec2f {
   let n = normalize(d);
   let u = 0.5 + atan2(n.z, n.x) / 6.28318530718;
@@ -26,8 +28,10 @@ fn envIrr(d : vec3f) -> vec3f {
 fn envAces(x : vec3f) -> vec3f {
   return clamp((x * (2.51 * x + vec3f(0.03))) / (x * (2.43 * x + vec3f(0.59)) + vec3f(0.14)), vec3f(0.0), vec3f(1.0));
 }
+// Same AgX display transform as the SSFR/hybrid filmicOut, so switching the
+// 3D renderer does not change the colour response of a scene.
 fn envFilmic(hdr : vec3f) -> vec3f {
-  return pow(envAces(max(hdr, vec3f(0.0))), vec3f(1.0 / 2.2));
+  return agxTonemap(hdr);
 }
 fn envEdgeAo(uv : vec2f) -> f32 {
   let edge = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));

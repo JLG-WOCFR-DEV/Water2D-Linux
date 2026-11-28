@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-26",
+  "hardware": "NVIDIA GeForce GTX 1070",
+  "runtimes": [
+    "Linux XWayland, Vulkan",
+    "Chromium Linux, WebGPU hardware"
+  ],
+  "particles": 6600,
+  "steps": 1440,
+  "seconds": 12,
+  "sample_rate_hz": 20,
+  "samples_per_probe": 241,
+  "probes_x": [
+    -1.76,
+    1.76
+  ],
+  "probe_z": 0,
+  "height_units": "tank units above local datum y=0, as sampled on the rendered surface",
+  "drive": {
+    "frequency_hz": 0.3542,
+    "maximum_angle_deg": 2,
+    "cycles": 3,
+    "release_s": 8.46979107848673
+  },
+  "web_vs_linux": {
+    "max_abs": 0.0,
+    "rms": 0.0,
+    "compared_values": 482
+  },
+  "web_final_volume": 6.603368724553862,
+  "nominal_volume": 6.6,
+  "web_final_gauge_nodes": [
+    -0.005762338638305664,
+    0.0038270950317382812
+  ],
+  "wasm_sha256": "aa060b51e230e6655c99fff833dc68c10cdae88e285936e05fa5ff179a3971cb",
+  "csv_sha256": "2b00ed3a8f03c8a04d5e629d6c1b5df68e15084bee68b6cb82c30c5c26d89942",
+  "native_sha256": "0d0e07b2e8ce1379614e73f93787d00ecd64f4ab56082460d1926c07c2afd83b",
+  "drive_table_sha256": "77fa83271d4a8a6df8d8fa86631be6408bd486d090a64e39196c2ecb8bf77565",
+  "laboratory_reference": "https://doi.org/10.5281/zenodo.15223412",
+  "native_capture_sha256": "3b4652e4b329971c4e0c6e49c14def20d4a9b3c5eb356e10d9cbbc618d1c1338",
+  "web_capture_sha256": "2973b68442e21175b1c0e9f82ce62000316f51c8e08c41dcae2f940b3be8df53",
+  "final_field": {
+    "extrema": [
+      -0.02744138240814209,
+      0.30618882179260254
+    ],
+    "nodesAboveRim": 11,
+    "peakNode": 4456
+  }
+}

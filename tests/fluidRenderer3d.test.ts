@@ -144,6 +144,9 @@ describe('fluid renderer 3D contract', () => {
     expect(heightfieldSurfaceProgram).toContain('oldArea / max(newArea, 1e-8)');
     expect(heightfieldSurfaceProgram).toContain('vsWall');
     expect(heightfieldSurfaceProgram).toContain('envFilmic');
+    // Same AgX display transform as SSFR/hybrid filmicOut.
+    expect(heightfieldSurfaceProgram).toContain('fn agxTonemap');
+    expect(heightfieldSurfaceProgram).toMatch(/fn envFilmic\(hdr : vec3f\) -> vec3f \{\s*return agxTonemap\(hdr\);/);
     expect(heightfieldSurfaceProgram).toContain('sampleCaustic');
   });
 

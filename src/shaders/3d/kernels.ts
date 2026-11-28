@@ -2,6 +2,7 @@ import { HEAD, NBR_BODY, WW_P, CORNERS_PER_PARTICLE, MAX_BODIES_3 } from './head
 import { MAX_ROCKS } from '../../renderSafety';
 import { WATER_LEVEL_GRID_3D, WATER_LEVEL_SCALE_3D } from '../../waterLevel3d';
 import { DUCK_PROXY_GEOMETRY_WGSL, DUCK_PROXY_VOLUME_WGSL } from '../../duckProxy3d';
+import { kGridCountSubgroupBody } from '../../morton3d';
 
 // ---- grille ----
 export const kGridCount = HEAD + `
@@ -14,6 +15,9 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   if (i >= P.N || alive[i] == 0u) { return; }
   atomicAdd(&gcount[cellId(pos[i].xyz)], 1u);
 }`;
+
+/** Subgroup-coalesced cell counter (requires optional WebGPU `subgroups` feature). */
+export const kGridCountSubgroup = 'enable subgroups;\n' + HEAD + kGridCountSubgroupBody;
 
 /**
  * Exclusive scan of one 512-value block per workgroup. The same pipeline is

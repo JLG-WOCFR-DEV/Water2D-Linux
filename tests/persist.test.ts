@@ -114,6 +114,8 @@ describe('réglages persistés', () => {
   it('laisse le robinet fermé au prochain démarrage', () => {
     expect(isPersistedControlId('o_tapOn')).toBe(false);
     expect(isPersistedControlId('o_audioVol')).toBe(false);
+    // A search query must not come back filtered on the next load.
+    expect(isPersistedControlId('panelSearch')).toBe(false);
     expect(isPersistedControlId('o_lightI')).toBe(true);
     expect(isPersistedControlId('o_skyI')).toBe(true);
     expect(isPersistedControlId('o_skyDay')).toBe(true);
