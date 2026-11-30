@@ -47,10 +47,27 @@ Les bulles flottent 0,53 s en médiane avant d’éclater (2,7 s au maximum), po
 - **Réservoir** : sous le robinet ouvert, les bulles occupent jusqu’à environ 3 000 places sur les 4 000. Embruns et écume restent présents mais partagent le reste.
 - **Bulles fines** : un rayon médian de 0,7 mm reste petit à l’écran. Une bulle de moins de 1,3 unité est dessinée à 1,3 unité, atténuée selon sa surface réelle.
 - **Non modélisé** : coalescence, fragmentation, effet des bulles sur l’eau, collision avec les objets mobiles.
-- **Rendu** : SSFR seulement. Les rendus billboard et heightfield n’affichent toujours pas le whitewater. Les bulles n’ont pas de vraie réfraction.
+- **Rendu** : les bulles n’ont pas de vraie réfraction propre. Dans le rendu heightfield, seule la surface d’eau réfracte celles qui sont sous l’eau.
 - **Caméra sous l’eau** : les bulles situées entre la caméra et la surface ne sont pas dessinées. Cette règle d’occultation était déjà là avant ce lot.
 - **Autres scènes** : avec 12 000 particules dans le bac plein, le robinet ne coule pas, donc aucun panache n’apparaît. Les scènes boule d’eau, gravité nulle, inversée ou inclinée n’ont pas été vérifiées visuellement.
 
+## Rendus billboard et heightfield
+
+![Rendu heightfield, robinet ouvert puis fermé : sans whitewater, avec](heightfield-sans-avec.png)
+
+Les rendus billboard et heightfield n’avaient pas de textures de distance de l’eau. Ils utilisent maintenant une variante du même shader, `whitewaterBillboardProgram('depth')`, dessinée par `src/whitewaterOverlay3d.ts`. L’occultation vient du test de profondeur matériel, sans écriture de profondeur. Le mode SSFR produit exactement le même shader qu’avant.
+
+- **Heightfield** : les bulles sous l’eau sont dessinées dans la capture de la scène opaque. La surface d’eau les réfracte et les teinte donc comme le fond. Embruns, écume et bulles flottantes sont dessinés après la surface, avec test de profondeur contre elle. Rien n’est dessiné dans les vues d’isolation.
+- **Billboard** (vue Particules) : tout le whitewater est dessiné dans la même passe que les sphères. Les bulles sous l’eau restent en grande partie cachées par les sphères opaques placées devant elles.
+
+![Rendu billboard, robinet ouvert puis fermé : sans whitewater, avec](billboard-sans-avec.png)
+
+Limites :
+- Dans la vue Particules, l’écume portée par le jet apparaît en traits horizontaux, parce que ses quads sont posés à plat. Le SSFR montre la même écume dans le jet.
+- Le rendu heightfield classe les bulles sous l’eau d’après la simulation de particules. Une bulle peut donc dépasser localement d’une vague du champ de hauteurs.
+
+Vérifié sur la GTX 1070 avec les trois rendus, whitewater activé et désactivé : autotests réussis, aucune erreur GPU ou console. L’autotest heightfield sans objet a besoin du paramètre `heightfieldimpact`. Sans lui, il échoue avec « heightfield wave was not observed », au dernier commit comme dans cette version.
+
 ## Vérifications
 
-`npm run typecheck`, `npm run lint`, `npm test` (1 293 réussis, un ignoré) et `npm run build` réussis. Le nouveau fichier `tests/bubblePhysics3d.test.ts` compare la vitesse limite aux valeurs publiées. Il vérifie aussi l’aplatissement, l’amplitude de la trajectoire, la hauteur des gouttelettes, la loi des tailles et le codage du rayon.
+`npm run typecheck`, `npm run lint`, `npm test` (1 295 réussis, un ignoré) et `npm run build` réussis. Le nouveau fichier `tests/bubblePhysics3d.test.ts` compare la vitesse limite aux valeurs publiées. Il vérifie aussi l’aplatissement, l’amplitude de la trajectoire, la hauteur des gouttelettes, la loi des tailles et le codage du rayon.

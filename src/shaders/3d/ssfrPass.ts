@@ -34,7 +34,15 @@ const F = (v: number) => {
   return s.includes('.') || s.includes('e') ? s : s + '.0';
 };
 
-export const wwBillboardProgram = /* wgsl */`
+/**
+ * Whitewater billboards. 'ssfr' occludes with the SSFR front/back water
+ * distance textures. 'depth' relies on the target's hardware depth test and
+ * draws one layer: 0 all, 1 underwater bubbles only, 2 everything else.
+ */
+export type WhitewaterOcclusion3D = 'ssfr' | 'depth';
+export function whitewaterBillboardProgram(occlusion: WhitewaterOcclusion3D): string {
+  const ssfr = occlusion === 'ssfr';
+  return /* wgsl */`
 ${BUBBLE_WGSL}
 struct R3P {
   vp     : mat4x4f,
@@ -45,10 +53,11 @@ struct R3P {
 };
 @group(0) @binding(0) var<uniform> R : R3P;
 @group(0) @binding(1) var<storage, read> ww : array<vec4f>;
-@group(0) @binding(2) var samp : sampler;
+${ssfr ? `@group(0) @binding(2) var samp : sampler;
 @group(0) @binding(3) var texSm : texture_2d<f32>;
 @group(0) @binding(4) var texBack : texture_2d<f32>;
-struct VSOut {
+` : `override WW_LAYER : u32 = 0u;
+`}struct VSOut {
   @builtin(position) pos : vec4f,
   @location(0) uv : vec2f,
   @location(1) kind : f32,
@@ -81,7 +90,11 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VSOut
   }
   let q = corner(vi);
   let typ = ww[ii * 2u + 1u].w;
-  let surfaceBubble = bubbleIsSurface(typ);
+${ssfr ? '' : `  if ((WW_LAYER == 1u && typ <= 2.5) || (WW_LAYER == 2u && typ > 2.5)) {
+    o.pos = vec4f(2.0, 2.0, 2.0, 1.0);
+    return o;
+  }
+`}  let surfaceBubble = bubbleIsSurface(typ);
   let foam = typ > 1.5 && typ < 2.5 && !surfaceBubble;
   let bubble = typ > 2.5 || surfaceBubble;
   let hSize = wwHashUnit(ii * 3u + 17u);
@@ -140,7 +153,7 @@ struct FOut { @location(0) col : vec4f };
 fn fs(in: VSOut) -> FOut {
   let r2 = dot(in.uv, in.uv);
   if (r2 > 1.0) { discard; }
-  // La fraction encode le jitter TAA ; l'occlusion WW utilise la taille réelle.
+${ssfr ? `  // La fraction encode le jitter TAA ; l'occlusion WW utilise la taille réelle.
   let fw = max(round(R.up.w), 1.0);
   let fh = max(round(R.fwd.w), 1.0);
   let uv = vec2f(in.pos.x / fw, in.pos.y / fh);
@@ -155,7 +168,10 @@ fn fs(in: VSOut) -> FOut {
     let back = textureSampleLevel(texBack, samp, uv, 0.0).r;
     if (wd <= 0.4 || in.dist < wd || in.dist > back) { discard; }
   }
-  let cs = cos(in.seed);
+` : `  // Hardware depth already hid what lies behind opaque geometry or the
+  // rendered water surface. No water distance is known here.
+  let wd = 0.0;
+`}  let cs = cos(in.seed);
   let sn = sin(in.seed);
   let rotUv = vec2f(in.uv.x * cs - in.uv.y * sn, in.uv.x * sn + in.uv.y * cs);
   let radial = exp(-r2 * 2.8);
@@ -203,6 +219,8 @@ fn fs(in: VSOut) -> FOut {
   if (g < 0.01) { discard; }
   return FOut(vec4f(rgb * g, g));
 }`;
+}
+export const wwBillboardProgram = whitewaterBillboardProgram('ssfr');
 
 const SPH_HEAD = /* wgsl */`
 struct R3P {

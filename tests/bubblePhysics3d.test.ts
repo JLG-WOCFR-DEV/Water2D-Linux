@@ -89,3 +89,29 @@ describe('bubble WGSL wiring', () => {
     expect(wwBillboardProgram).toContain('bubbleAspect(bubbleRad, 1.0)');
   });
 });
+
+describe('whitewater in the billboard and heightfield renderers', () => {
+  it('builds a depth-tested variant without SSFR water textures', async () => {
+    const { whitewaterBillboardProgram } = await import('../src/shaders/3d/ssfrPass');
+    const depth = whitewaterBillboardProgram('depth');
+    expect(whitewaterBillboardProgram('ssfr')).toBe(wwBillboardProgram);
+    expect(wwBillboardProgram).toContain('var texSm : texture_2d<f32>');
+    expect(depth).not.toContain('texSm');
+    expect(depth).not.toContain('texBack');
+    expect(depth).toContain('override WW_LAYER : u32 = 0u;');
+    expect(depth).toContain('(WW_LAYER == 1u && typ <= 2.5) || (WW_LAYER == 2u && typ > 2.5)');
+    expect(depth).toContain('bubbleRadius(typ)');
+  });
+
+  it('draws bubbles in both renderers', async () => {
+    const { readFileSync } = await import('node:fs');
+    const billboard = readFileSync('src/billboardRender3d.ts', 'utf8');
+    const heightfield = readFileSync('src/heightfieldRender3d.ts', 'utf8');
+    expect(billboard).toContain("layer: 'all', depthFormat: 'depth24plus'");
+    expect(billboard).toContain('this.whitewaterOverlay()?.draw(pass)');
+    // Underwater bubbles go into the refracted scene capture, the rest after the water.
+    expect(heightfield).toContain("this.whitewaterOverlay('underwater')?.draw(scenePass)");
+    expect(heightfield).toContain("this.whitewaterOverlay('aboveWater')?.draw(pass)");
+    expect(heightfield).not.toContain('attachWhitewater(_buffer: GPUBuffer): void {}');
+  });
+});

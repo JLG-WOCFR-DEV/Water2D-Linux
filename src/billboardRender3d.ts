@@ -5,6 +5,7 @@ import { camBasis, ssfrParticleLod, writeR3P, type SsfrParticleLod } from './ren
 import { SSFR_DEFAULTS, type SsfrTerms } from './ssfr';
 import type { FluidRenderer3D } from './fluidRenderer3d';
 import { perspectiveViewProjection3D } from './camera3d';
+import { WhitewaterOverlay3D } from './whitewaterOverlay3d';
 
 export const billboardFluidProgram = /* wgsl */`
 struct R3P {
@@ -111,6 +112,8 @@ export class BillboardRenderer3D implements FluidRenderer3D {
   private layout!: GPUBindGroupLayout;
   private pipeline!: GPURenderPipeline;
   private bindGroup?: GPUBindGroup;
+  private whitewaterBuffer?: GPUBuffer;
+  private whitewater?: WhitewaterOverlay3D;
   private depthTexture?: GPUTexture;
   private offscreenTexture?: GPUTexture;
   private offscreen = false;
@@ -243,7 +246,10 @@ export class BillboardRenderer3D implements FluidRenderer3D {
 
   attachParticles(buffer: GPUBuffer): void { this.particleBuffer = buffer; this.rebuildBindGroup(); }
   attachBodies(_buffer: GPUBuffer): void {}
-  attachWhitewater(_buffer: GPUBuffer): void {}
+  attachWhitewater(buffer: GPUBuffer): void {
+    this.whitewaterBuffer = buffer;
+    this.whitewater?.attach(buffer);
+  }
   attachSolids(_buffer: GPUBuffer): void {}
   attachRocks(_buffer: GPUBuffer): void {}
   attachAniso(_buffer: GPUBuffer): void {}
@@ -330,6 +336,8 @@ export class BillboardRenderer3D implements FluidRenderer3D {
     pass.setPipeline(this.pipeline);
     pass.setBindGroup(0, this.bindGroup);
     pass.draw(6, lod.renderedCount);
+    // Spray, foam and bubbles among the particles, hidden by spheres in front.
+    this.whitewaterOverlay()?.draw(pass);
     pass.end();
     this._renderPassCount = 1;
     this.profiler.resolve(encoder);
@@ -351,6 +359,17 @@ export class BillboardRenderer3D implements FluidRenderer3D {
     this.depthTexture?.destroy();
     this.offscreenTexture?.destroy();
     this.bindGroup = undefined;
+  }
+
+  private whitewaterOverlay(): WhitewaterOverlay3D | undefined {
+    if (!this.whitewaterBuffer || !this.cameraBuffer) return undefined;
+    if (!this.whitewater) {
+      this.whitewater = new WhitewaterOverlay3D(this.device, {
+        format: this.format, camera: this.cameraBuffer, layer: 'all', depthFormat: 'depth24plus',
+      });
+      this.whitewater.attach(this.whitewaterBuffer);
+    }
+    return this.whitewater;
   }
 
   private makeOffscreenTexture(): GPUTexture {

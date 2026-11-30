@@ -18,6 +18,7 @@ import {
   IBL_SPEC_W,
 } from './ibl';
 import { camBasis, ssfrParticleLod, writeR3P, type SsfrParticleLod } from './render3d';
+import { WhitewaterOverlay3D, type WhitewaterLayer3D } from './whitewaterOverlay3d';
 import { fitRenderSize, MAX_LIGHTS } from './renderSafety';
 import { LOCAL_LIGHTS_3D_WGSL } from './localLights3d';
 import { CAUSTIC_SUN_FADE_WGSL } from './lightingAmbiance3d';
@@ -826,6 +827,8 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
   private bodyPipeline!: GPURenderPipeline;
   private causticPipeline!: GPURenderPipeline;
   private bindGroup?: GPUBindGroup;
+  private whitewaterBuffer?: GPUBuffer;
+  private readonly whitewater = new Map<WhitewaterLayer3D, WhitewaterOverlay3D>();
   private causticBindGroup?: GPUBindGroup;
   private sceneCaptureBindGroup?: GPUBindGroup;
   private dummyCauTex!: GPUTexture;
@@ -1193,7 +1196,10 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
     const packed = packMeshWaterlineBuffer(bodies, waterLevel, duckUnitTriangles());
     this.device.queue.writeBuffer(this.waterlineBuffer, 0, packed.buffer, packed.byteOffset, packed.byteLength);
   }
-  attachWhitewater(_buffer: GPUBuffer): void {}
+  attachWhitewater(buffer: GPUBuffer): void {
+    this.whitewaterBuffer = buffer;
+    for (const overlay of this.whitewater.values()) overlay.attach(buffer);
+  }
   attachSolids(_buffer: GPUBuffer): void {}
   attachRocks(_buffer: GPUBuffer): void {}
   attachAniso(_buffer: GPUBuffer): void {}
@@ -1297,6 +1303,10 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
     }));
     scenePass.setBindGroup(0, this.sceneCaptureBindGroup);
     drawOpaqueScene(scenePass);
+    // Underwater bubbles join the captured scene, so the water surface refracts
+    // and tints them like the floor behind them.
+    const showWhitewater = this.ssfr.view === 0;
+    if (showWhitewater) this.whitewaterOverlay('underwater')?.draw(scenePass);
     scenePass.end();
     const colorTexture = this.offscreen ? this.offscreenTexture! : this.ctx.getCurrentTexture();
     this.frameColorTex = colorTexture;
@@ -1315,6 +1325,11 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
     drawOpaqueScene(pass);
     pass.setPipeline(this.waterPipeline);
     pass.draw(waterVerts);
+    // Spray, surface foam and floating bubbles, depth-tested against the water.
+    if (showWhitewater && this.whitewaterOverlay('aboveWater')?.draw(pass)) {
+      pass.setBindGroup(0, this.bindGroup);
+      pass.setBindGroup(1, this.sceneAsset.bindGroup);
+    }
     pass.setPipeline(this.wallPipeline);
     pass.draw(24);
     pass.end();
@@ -1349,6 +1364,19 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
     this.sceneAsset?.release();
     this.bindGroup = undefined;
     this.sceneCaptureBindGroup = undefined;
+  }
+
+  private whitewaterOverlay(layer: WhitewaterLayer3D): WhitewaterOverlay3D | undefined {
+    if (!this.whitewaterBuffer || !this.cameraBuffer) return undefined;
+    let overlay = this.whitewater.get(layer);
+    if (!overlay) {
+      overlay = new WhitewaterOverlay3D(this.device, {
+        format: this.format, camera: this.cameraBuffer, layer, depthFormat: 'depth24plus',
+      });
+      overlay.attach(this.whitewaterBuffer);
+      this.whitewater.set(layer, overlay);
+    }
+    return overlay;
   }
 
   private makeOffscreenTexture(): GPUTexture {
