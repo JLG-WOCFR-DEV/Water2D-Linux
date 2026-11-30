@@ -1103,6 +1103,7 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
   attachHeightfield(source: HeightfieldRenderSource3D): void {
     this.source = source;
     this.rebuildBindGroup();
+    this.attachWhitewaterOverlays();
   }
 
   private rebuildBindGroup(): void {
@@ -1198,7 +1199,13 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
   }
   attachWhitewater(buffer: GPUBuffer): void {
     this.whitewaterBuffer = buffer;
-    for (const overlay of this.whitewater.values()) overlay.attach(buffer);
+    this.attachWhitewaterOverlays();
+  }
+  /** Whitewater follows the displayed waves, so it binds the current wave state. */
+  private attachWhitewaterOverlays(): void {
+    if (!this.whitewaterBuffer) return;
+    const surface = this.source ? { params: this.paramsBuffer, state: this.source.stateBuffer } : undefined;
+    for (const overlay of this.whitewater.values()) overlay.attach(this.whitewaterBuffer, surface);
   }
   attachSolids(_buffer: GPUBuffer): void {}
   attachRocks(_buffer: GPUBuffer): void {}
@@ -1371,10 +1378,10 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
     let overlay = this.whitewater.get(layer);
     if (!overlay) {
       overlay = new WhitewaterOverlay3D(this.device, {
-        format: this.format, camera: this.cameraBuffer, layer, depthFormat: 'depth24plus',
+        format: this.format, camera: this.cameraBuffer, layer, depthFormat: 'depth24plus', surface: true,
       });
-      overlay.attach(this.whitewaterBuffer);
       this.whitewater.set(layer, overlay);
+      this.attachWhitewaterOverlays();
     }
     return overlay;
   }

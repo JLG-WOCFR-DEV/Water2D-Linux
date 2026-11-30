@@ -12,6 +12,16 @@ export interface WhitewaterOverlayOptions3D {
   camera: GPUBuffer;
   layer: WhitewaterLayer3D;
   depthFormat?: GPUTextureFormat;
+  /**
+   * Follow a heightfield renderer's displayed wave surface. `attach` then needs
+   * its params uniform (grid, domain) and wave state buffer.
+   */
+  surface?: boolean;
+}
+
+export interface WhitewaterSurfaceBinding3D {
+  params: GPUBuffer;
+  state: GPUBuffer;
 }
 
 /**
@@ -25,20 +35,26 @@ export class WhitewaterOverlay3D {
   private readonly camera: GPUBuffer;
   private readonly bindLayout: GPUBindGroupLayout;
   private readonly pipeline: GPURenderPipeline;
+  private readonly surface: boolean;
   private bindGroup?: GPUBindGroup;
 
   constructor(device: GPUDevice, options: WhitewaterOverlayOptions3D) {
     this.device = device;
     this.camera = options.camera;
     this.layer = options.layer;
+    this.surface = options.surface === true;
     this.bindLayout = device.createBindGroupLayout({
       label: `whitewater.${options.layer}`,
       entries: [
         { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
         { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
+        ...(this.surface ? [
+          { binding: 2, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' as const } },
+          { binding: 3, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' as const } },
+        ] : []),
       ],
     });
-    const module = device.createShaderModule({ label: 'whitewater.depth', code: whitewaterBillboardProgram('depth') });
+    const module = device.createShaderModule({ label: 'whitewater.depth', code: whitewaterBillboardProgram(this.surface ? 'heightfield' : 'depth') });
     this.pipeline = device.createRenderPipeline({
       label: `whitewater.${options.layer}`,
       layout: device.createPipelineLayout({ bindGroupLayouts: [this.bindLayout] }),
@@ -60,12 +76,18 @@ export class WhitewaterOverlay3D {
     });
   }
 
-  attach(whitewater: GPUBuffer): void {
+  /** Without the surface binding, a surface-following overlay stays detached. */
+  attach(whitewater: GPUBuffer, surface?: WhitewaterSurfaceBinding3D): void {
+    if (this.surface && !surface) { this.bindGroup = undefined; return; }
     this.bindGroup = this.device.createBindGroup({
       layout: this.bindLayout,
       entries: [
         { binding: 0, resource: { buffer: this.camera } },
         { binding: 1, resource: { buffer: whitewater } },
+        ...(this.surface && surface ? [
+          { binding: 2, resource: { buffer: surface.params } },
+          { binding: 3, resource: { buffer: surface.state } },
+        ] : []),
       ],
     });
   }

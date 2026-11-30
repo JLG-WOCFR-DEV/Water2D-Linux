@@ -103,6 +103,20 @@ describe('whitewater in the billboard and heightfield renderers', () => {
     expect(depth).toContain('bubbleRadius(typ)');
   });
 
+  it('keeps heightfield bubbles under the displayed waves', () => {
+    const surface = whitewaterBillboardProgramSync('heightfield');
+    const depth = whitewaterBillboardProgramSync('depth');
+    expect(depth).not.toContain('wwDisplayedSurfaceY');
+    expect(surface).toContain('override WW_LAYER : u32 = 0u;');
+    expect(surface).toContain('@group(0) @binding(3) var<storage, read> hsWave : array<vec2f>;');
+    expect(surface).toContain('wp.y = min(wp.y, surfY - halfHeight);');
+    expect(surface).toContain('surfaceBubble || (foam && abs(motion.y) < 150.0 && wp.y < surfY + 12.0)');
+    // Same grid mapping as the surface mesh: x over grid.zw, z over domain.xy, base grid.y.
+    expect(surface).toContain('(xz.x - HS.grid.z) / max(HS.grid.w - HS.grid.z, 1e-3)');
+    expect(surface).toContain('(xz.y - HS.domain.x) / max(HS.domain.y - HS.domain.x, 1e-3)');
+    expect(surface).toContain('return HS.grid.y + mix(h0, h1, f.y);');
+  });
+
   it('turns falling jet foam toward the camera instead of drawing it flat', () => {
     for (const code of [wwBillboardProgram, whitewaterBillboardProgramSync('depth')]) {
       expect(code).toContain('mix(flat, facing, smoothstep(150.0, 350.0, abs(motion.y)))');
@@ -119,5 +133,7 @@ describe('whitewater in the billboard and heightfield renderers', () => {
     expect(heightfield).toContain("this.whitewaterOverlay('underwater')?.draw(scenePass)");
     expect(heightfield).toContain("this.whitewaterOverlay('aboveWater')?.draw(pass)");
     expect(heightfield).not.toContain('attachWhitewater(_buffer: GPUBuffer): void {}');
+    expect(heightfield).toContain("depthFormat: 'depth24plus', surface: true");
+    expect(heightfield).toContain('{ params: this.paramsBuffer, state: this.source.stateBuffer }');
   });
 });

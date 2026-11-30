@@ -38,10 +38,13 @@ const F = (v: number) => {
  * Whitewater billboards. 'ssfr' occludes with the SSFR front/back water
  * distance textures. 'depth' relies on the target's hardware depth test and
  * draws one layer: 0 all, 1 underwater bubbles only, 2 everything else.
+ * 'heightfield' is 'depth' plus the displayed wave surface, so bubbles stay
+ * under it and floating foam and bubbles ride it.
  */
-export type WhitewaterOcclusion3D = 'ssfr' | 'depth';
+export type WhitewaterOcclusion3D = 'ssfr' | 'depth' | 'heightfield';
 export function whitewaterBillboardProgram(occlusion: WhitewaterOcclusion3D): string {
   const ssfr = occlusion === 'ssfr';
+  const surface = occlusion === 'heightfield';
   return /* wgsl */`
 ${BUBBLE_WGSL}
 struct R3P {
@@ -57,7 +60,27 @@ ${ssfr ? `@group(0) @binding(2) var samp : sampler;
 @group(0) @binding(3) var texSm : texture_2d<f32>;
 @group(0) @binding(4) var texBack : texture_2d<f32>;
 ` : `override WW_LAYER : u32 = 0u;
-`}struct VSOut {
+`}${surface ? `/** Heightfield renderer params: grid = (n, base level, minX, maxX), domain = (minZ, maxZ, ...). */
+struct WwSurface { grid : vec4f, domain : vec4f };
+@group(0) @binding(2) var<uniform> HS : WwSurface;
+@group(0) @binding(3) var<storage, read> hsWave : array<vec2f>;
+fn wwWave(x : u32, z : u32, n : u32) -> f32 { return hsWave[min(z, n - 1u) * n + min(x, n - 1u)].x; }
+/** Displayed water height at a world xz, bilinear like the surface mesh nodes. */
+fn wwDisplayedSurfaceY(xz : vec2f) -> f32 {
+  let n = u32(HS.grid.x);
+  if (n < 2u) { return HS.grid.y; }
+  let span = f32(n - 1u);
+  let g = clamp(vec2f(
+    (xz.x - HS.grid.z) / max(HS.grid.w - HS.grid.z, 1e-3),
+    (xz.y - HS.domain.x) / max(HS.domain.y - HS.domain.x, 1e-3)
+  ), vec2f(0.0), vec2f(1.0)) * span;
+  let i = vec2u(min(floor(g), vec2f(span - 1.0)));
+  let f = g - vec2f(i);
+  let h0 = mix(wwWave(i.x, i.y, n), wwWave(i.x + 1u, i.y, n), f.x);
+  let h1 = mix(wwWave(i.x, i.y + 1u, n), wwWave(i.x + 1u, i.y + 1u, n), f.x);
+  return HS.grid.y + mix(h0, h1, f.y);
+}
+` : ''}struct VSOut {
   @builtin(position) pos : vec4f,
   @location(0) uv : vec2f,
   @location(1) kind : f32,
@@ -106,7 +129,18 @@ ${ssfr ? '' : `  if ((WW_LAYER == 1u && typ <= 2.5) || (WW_LAYER == 2u && typ > 
   o.cover = select(1.0, min(1.0, (bubbleRad * bubbleRad) / (drawnBubble * drawnBubble)), bubble);
   let rad = select(select(8.5 + 4.5 * hSize, drawnBubble, bubble), 1.8 + 2.2 * hSize, typ < 1.5);
   var wp = rec.xyz;
-  if (foam) {
+${surface ? `  // The simulation classifies bubbles against its particle surface, which the
+  // displayed waves do not follow exactly. Keep underwater bubbles under the
+  // displayed surface, and put floating foam and bubbles on it. Foam falling
+  // with a jet, or well above the surface, keeps its own height.
+  let surfY = wwDisplayedSurfaceY(wp.xz);
+  if (typ > 2.5) {
+    let halfHeight = rad * pow(bubbleAspect(bubbleRad, 1.0), 2.0 / 3.0);
+    wp.y = min(wp.y, surfY - halfHeight);
+  } else if (surfaceBubble || (foam && abs(motion.y) < 150.0 && wp.y < surfY + 12.0)) {
+    wp.y = surfY + 0.6;
+  }
+` : ''}  if (foam) {
     // Foam lies flat on the water skin. Foam carried by a falling jet faces
     // the camera instead, so a side view does not see it edge-on as streaks.
     let flat = vec3f(q.x, 0.04, q.y) * rad;

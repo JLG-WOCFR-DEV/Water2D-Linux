@@ -66,11 +66,16 @@ L’écume est posée à plat sur la peau de l’eau. Celle qu’emporte un jet 
 
 ![Robinet ouvert : SSFR, heightfield, puis vue Particules après fermeture](rendus-jet-ecume.png)
 
+La simulation classe les bulles d’après la surface des particules, que les vagues du heightfield ne suivent pas exactement. Le rendu heightfield lit donc aussi son champ de hauteurs (`whitewaterBillboardProgram('heightfield')`), avec la même interpolation que le maillage de la surface. Il garde chaque bulle sous l’eau entièrement sous la vague affichée, et pose les bulles flottantes et l’écume lente sur elle. L’écume qui tombe avec un jet, ou qui est à plus de 12 unités au-dessus de la surface, garde sa hauteur. Les embruns ne changent pas.
+
+Mesuré sur GPU pendant le même essai, relevé tous les cinq ticks, avant correction : 8,2 % des bulles sous l’eau dépassaient de la surface affichée, en général de 10 à 16 unités. Les bulles flottantes étaient à 11,2 unités de la vague en médiane, 14,4 au 90ᵉ centile. Ces écarts sont corrigés au dessin, la simulation ne change pas.
+
+![Rendu heightfield, robinet ouvert puis fermé : avant la correction en haut, après en bas](heightfield-vagues.png)
+
 Limites :
-- Le rendu heightfield classe les bulles sous l’eau d’après la simulation de particules. Une bulle peut donc dépasser localement d’une vague du champ de hauteurs.
 
 Vérifié sur la GTX 1070 avec les trois rendus, whitewater activé et désactivé : autotests réussis, aucune erreur GPU ou console. L’autotest heightfield sans objet a besoin du paramètre `heightfieldimpact`. Sans lui, il échoue avec « heightfield wave was not observed », au dernier commit comme dans cette version.
 
 ## Vérifications
 
-`npm run typecheck`, `npm run lint`, `npm test` (1 296 réussis, un ignoré) et `npm run build` réussis. Le nouveau fichier `tests/bubblePhysics3d.test.ts` compare la vitesse limite aux valeurs publiées. Il vérifie aussi l’aplatissement, l’amplitude de la trajectoire, la hauteur des gouttelettes, la loi des tailles et le codage du rayon.
+`npm run typecheck`, `npm run lint`, `npm test` (1 297 réussis, un ignoré) et `npm run build` réussis. Le nouveau fichier `tests/bubblePhysics3d.test.ts` compare la vitesse limite aux valeurs publiées. Il vérifie aussi l’aplatissement, l’amplitude de la trajectoire, la hauteur des gouttelettes, la loi des tailles et le codage du rayon.
