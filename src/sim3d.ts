@@ -964,7 +964,7 @@ export class Sim3D {
       bodyPush:   [this.paramsBuf, this.pvBuf, this.velBuf, this.aliveBuf, this.bStateBuf],
       bodyPack:   [this.paramsBuf, this.bStateBuf, this.bOutBuf],
       wwEmit:     [this.paramsBuf, this.pvBuf, this.velBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.curlVBuf, this.wwBuf, this.statsBuf, this.wwPrmBuf],
-      wwStep:     [this.paramsBuf, this.pvBuf, this.velBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.wwBuf, this.statsBuf, this.wwPrmBuf]
+      wwStep:     [this.paramsBuf, this.pvBuf, this.velOldBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.wwBuf, this.statsBuf, this.wwPrmBuf]
     };
     if (this.ipbf){
       e.ipbfConstraint = [this.paramsBuf, this.qqBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.lamBuf, this.statsBuf];

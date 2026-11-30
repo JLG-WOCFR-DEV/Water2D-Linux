@@ -322,7 +322,8 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(shade3Program).toContain('fn interiorHitCol');
     expect(shade3Program).toContain('fn wallCausticCol');
     expect(shade3Program).toContain('fn tapSplashFoam');
-    expect(kWwStep3).toContain('vel.y += 380.0');
+    expect(kWwStep3).toContain('bubbleRiseSpeedReal(2.0 * size, gRatio)');
+    expect(kWwStep3).toContain('bubbleJetHeight(popRadius)');
     expect(wwBillboardProgram).toContain('ww[ii * 2u]');
     expect(shadeProgram).toContain('wtex');
     expect(shadeProgram).toContain('var<storage, read> lights');

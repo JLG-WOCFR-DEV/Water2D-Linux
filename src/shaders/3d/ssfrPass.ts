@@ -1,3 +1,4 @@
+import { BUBBLE_WGSL } from '../../bubblePhysics3d';
 import { HRAD3 } from './head';
 import { MAX_BODIES } from '../../renderSafety';
 import { ISOLATED_DROP_WGSL } from '../../aniso';
@@ -34,6 +35,7 @@ const F = (v: number) => {
 };
 
 export const wwBillboardProgram = /* wgsl */`
+${BUBBLE_WGSL}
 struct R3P {
   vp     : mat4x4f,
   camPos : vec4f,
@@ -53,6 +55,7 @@ struct VSOut {
   @location(2) life : f32,
   @location(3) dist : f32,
   @location(4) @interpolate(flat) seed : f32,
+  @location(5) @interpolate(flat) cover : f32,
 };
 fn corner(i: u32) -> vec2f {
   if (i == 1u || i == 4u) { return vec2f( 1.0, -1.0); }
@@ -78,17 +81,32 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VSOut
   }
   let q = corner(vi);
   let typ = ww[ii * 2u + 1u].w;
-  let foam = typ > 1.5 && typ < 2.5;
+  let surfaceBubble = bubbleIsSurface(typ);
+  let foam = typ > 1.5 && typ < 2.5 && !surfaceBubble;
+  let bubble = typ > 2.5 || surfaceBubble;
   let hSize = wwHashUnit(ii * 3u + 17u);
-  let bubbleRad = 2.0 + 4.2 * hSize * hSize;
-  let rad = select(select(8.5 + 4.5 * hSize, bubbleRad, typ > 2.5), 1.8 + 2.2 * hSize, typ < 1.5);
+  // Bubbles use the radius the simulation rises them with. Sub-pixel bubbles
+  // keep a minimum footprint and fade by their projected area instead.
+  let bubbleRad = bubbleRadius(typ);
+  let drawnBubble = max(bubbleRad, 1.3);
+  o.cover = select(1.0, min(1.0, (bubbleRad * bubbleRad) / (drawnBubble * drawnBubble)), bubble);
+  let rad = select(select(8.5 + 4.5 * hSize, drawnBubble, bubble), 1.8 + 2.2 * hSize, typ < 1.5);
   var wp = rec.xyz;
   if (foam) {
     wp += vec3f(q.x, 0.04, q.y) * rad;
+  } else if (bubble) {
+    // Wellek aspect ratio at constant volume, flattened along world up. Large
+    // bubbles rock as they rise.
+    var aspect = bubbleAspect(bubbleRad, 1.0);
+    aspect *= 1.0 + 0.10 * smoothstep(3.0, 5.0, bubbleRad) * sin(rec.y * 0.35 + hSize * 6.2831853);
+    let fwd = R.fwd.xyz;
+    var upAxis = vec3f(0.0, 1.0, 0.0) - fwd.y * fwd;
+    upAxis = select(R.up.xyz, normalize(upAxis), length(upAxis) > 0.2);
+    let rightAxis = normalize(cross(fwd, upAxis));
+    if (surfaceBubble) { wp += vec3f(0.0, 0.35 * bubbleRad, 0.0); }
+    wp += rightAxis * q.x * rad * pow(aspect, -1.0 / 3.0) + upAxis * q.y * rad * pow(aspect, 2.0 / 3.0);
   } else {
-    // Subtle oblate flattening on larger rising air bubbles.
-    let oblate = select(1.0, 0.88 + 0.12 * sin(hSize * 12.0 + rec.y * 0.09), typ > 2.5);
-    wp += R.right.xyz * q.x * rad + R.up.xyz * q.y * rad * oblate;
+    wp += R.right.xyz * q.x * rad + R.up.xyz * q.y * rad;
   }
   o.pos = R.vp * vec4f(wp, 1.0);
   o.uv = q;
@@ -144,7 +162,16 @@ fn fs(in: VSOut) -> FOut {
   let lifeClamp = clamp(in.life, 0.0, 1.2);
   var density = radial * lifeClamp * 1.15;
   var rgb = vec3f(0.93, 0.97, 1.0);
-  if (in.kind < 1.5) {
+  if (bubbleIsSurface(in.kind)) {
+    // Floating bubble: a clear dome whose thin wall shows only at the rim,
+    // with a sky highlight near the top.
+    let r = sqrt(r2);
+    let edgeSoft = 1.0 - smoothstep(0.86, 1.0, r);
+    let rim = pow(clamp(r, 0.0, 1.0), 3.5) * edgeSoft;
+    let specDot = exp(-dot(in.uv - vec2f(-0.30, 0.42), in.uv - vec2f(-0.30, 0.42)) * 26.0) * edgeSoft;
+    rgb = mix(vec3f(0.80, 0.90, 0.97), vec3f(1.0), clamp(specDot + rim * 0.5, 0.0, 1.0));
+    density = (0.06 * edgeSoft + 0.95 * rim + 1.4 * specDot) * in.cover;
+  } else if (in.kind < 1.5) {
     // Spray droplet: crisp specular rim + bright core
     let nz = sqrt(max(1.0 - r2, 0.0));
     let rim = pow(1.0 - nz, 2.2) * 0.45 + nz * 0.65;
@@ -161,7 +188,7 @@ fn fs(in: VSOut) -> FOut {
     let waterAtt = exp(-vec3f(0.0042, 0.0016, 0.0009) * subDepth);
     let baseBubble = mix(vec3f(0.55, 0.84, 0.96), vec3f(0.98, 1.0, 1.0), clamp(rim * 0.72 + specDot + bounce, 0.0, 1.0));
     rgb = baseBubble * waterAtt;
-    density = (0.14 * edgeSoft + 0.95 * rim + 1.35 * specDot + 0.45 * bounce) * lifeClamp * exp(-subDepth * 0.0018);
+    density = (0.14 * edgeSoft + 0.95 * rim + 1.35 * specDot + 0.45 * bounce) * lifeClamp * exp(-subDepth * 0.0018) * in.cover;
   } else {
     // Surface foam: lacy Worley cellular web modulated by particle age
     let cellCoarse = wwCellular(rotUv * 2.6 + vec2f(in.seed, in.seed * 0.61));

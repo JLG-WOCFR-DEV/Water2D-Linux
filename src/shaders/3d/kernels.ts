@@ -1,4 +1,5 @@
 import { HEAD, NBR_BODY, WW_P, CORNERS_PER_PARTICLE, MAX_BODIES_3 } from './head';
+import { BUBBLE_WGSL } from '../../bubblePhysics3d';
 import { MAX_ROCKS } from '../../renderSafety';
 import { WATER_LEVEL_GRID_3D, WATER_LEVEL_SCALE_3D } from '../../waterLevel3d';
 import { DUCK_PROXY_GEOMETRY_WGSL, DUCK_PROXY_VOLUME_WGSL } from '../../duckProxy3d';
@@ -2065,7 +2066,21 @@ fn main() {
 }`;
 
 
-export const kWwEmit3 = HEAD + WW_P + `
+/** 0: above the basin waterline, 1: shallow entry that drags air down, 2: deep. */
+const WW_SURFACE = `
+fn wwBasinSurface() -> bool {
+  return P.surfaceValid > 0.5 &&
+      (P.mode & (MODE_GRAV_ZERO | MODE_GRAV_INVERT | MODE_GRAV_TILT | MODE_GRAV_SPHERE)) == 0u;
+}
+fn wwSurfaceEntry(centerY : f32, radius : f32) -> f32 {
+  if (!wwBasinSurface()) { return 0.0; }
+  let depth = P.surfaceY - centerY;
+  if (depth < 0.3 * radius) { return 0.0; }
+  return select(1.0, 2.0, depth > 2.5 * radius);
+}
+`;
+
+export const kWwEmit3 = HEAD + WW_P + BUBBLE_WGSL + WW_SURFACE + `
 @group(0) @binding(1) var<storage, read>       pv      : array<vec4f>;
 @group(0) @binding(2) var<storage, read>       velBuf  : array<vec4f>;
 @group(0) @binding(3) var<storage, read>       alive   : array<u32>;
@@ -2117,16 +2132,25 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let slot = atomicAdd(&counters[9], 1u) % min(WP.cap, CAPWW);
   if (ww[slot * 2u].w > 0.02) { return; }
   var typ = 2.0;
-  if (tapPlunge > 0.25 || n > 14u || I_ta > 0.45 || (I_ta > 0.30 && vi.y < -35.0)) { typ = 3.0; }
+  // Air is entrained where water plunges into the pool, not inside a falling
+  // stream or a sheet above the basin waterline.
+  let aboveBasin = wwBasinSurface() && xi.y > P.surfaceY + S;
+  if (!aboveBasin && (tapPlunge > 0.25 || n > 14u || I_ta > 0.45 || (I_ta > 0.30 && vi.y < -35.0))) { typ = 3.0; }
   else if (n < 5u || I_k > 0.55) { typ = 1.0; }
   let jitter = vec3f(h - 0.5, hash21(vec2f(WP.seed, f32(i))) - 0.5, hash11(f32(i) + WP.seed) - 0.5) * 7.5;
-  let life0 = select(0.55 + I * 0.85, 1.25 + I * 1.15, typ > 2.5);
+  if (typ > 2.5) {
+    // A plunging jet breaks air into smaller bubbles than a trapped pocket.
+    let sizeU = hash21(vec2f(f32(i) * 0.113 + WP.seed, 3.7));
+    typ = bubbleEncode(BUBBLE_TYPE_UNDERWATER, bubbleSampleRadius(sizeU, BUBBLE_R_MIN, select(BUBBLE_R_MAX, 3.0, tapPlunge > 0.25)));
+  }
+  let life0 = select(0.55 + I * 0.85, 1.2, typ > 2.5);
   ww[slot * 2u] = vec4f(xi + jitter, life0);
   ww[slot * 2u + 1u] = vec4f(vi * 0.78 + jitter * 6.0, typ);
 }
 `;
 
-export const kWwBody3 = HEAD + WW_P + `
+
+export const kWwBody3 = HEAD + WW_P + BUBBLE_WGSL + WW_SURFACE + `
 @group(0) @binding(1) var<storage, read>       bState : array<vec4f>;
 @group(0) @binding(2) var<storage, read_write> ww     : array<vec4f>;
 @group(0) @binding(3) var<storage, read_write> counters: array<atomic<u32>>;
@@ -2151,12 +2175,21 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let n = select(vec3f(0.0, 1.0, 0.0), v / spd, spd > 1.0);
   let jitter = vec3f(h - 0.5, hash11(f32(b) + 4.2) - 0.5, hash11(WP.seed + f32(b)) - 0.5) * 8.0;
   let r = max(abs(bd.w), 8.0);
+  let entry = wwSurfaceEntry(bd.y, r);
+  if (entry > 1.5) { return; }
+  if (entry > 0.5) {
+    // Air dragged down behind an entering body is released from its wake.
+    let size = bubbleSampleRadius(hash11(f32(b) * 3.1 + WP.seed), 1.5, BUBBLE_R_MAX);
+    ww[slot * 2u] = vec4f(bd.xyz - n * (r * 0.85) + jitter, 1.2);
+    ww[slot * 2u + 1u] = vec4f(v * 0.35 + jitter * 3.0, bubbleEncode(BUBBLE_TYPE_UNDERWATER, size));
+    return;
+  }
   ww[slot * 2u] = vec4f(bd.xyz + n * (r * 0.92) + jitter, 0.48 + I * 0.7);
   ww[slot * 2u + 1u] = vec4f(v * 0.78 + jitter * 9.0, 1.0);
 }
 `;
 
-export const kWwRock3 = HEAD + WW_P + `
+export const kWwRock3 = HEAD + WW_P + BUBBLE_WGSL + WW_SURFACE + `
 @group(0) @binding(1) var<storage, read>       obst : array<vec4f>;
 @group(0) @binding(2) var<storage, read>       rVel : array<vec4f>;
 @group(0) @binding(3) var<storage, read_write> ww   : array<vec4f>;
@@ -2179,14 +2212,35 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let slot = atomicAdd(&counters[9], 1u) % min(WP.cap, CAPWW);
   if (ww[slot * 2u].w > 0.02) { return; }
   let jitter = vec3f(h - 0.5, hash11(f32(k) + 5.1) - 0.5, hash11(WP.seed + f32(k)) - 0.5) * 7.0;
+  let entry = wwSurfaceEntry(o.y, o.w);
+  if (entry > 1.5) { return; }
+  if (entry > 0.5) {
+    let n = v / spd;
+    let size = bubbleSampleRadius(hash11(f32(k) * 2.3 + WP.seed), 1.5, BUBBLE_R_MAX);
+    ww[slot * 2u] = vec4f(o.xyz - n * (o.w * 0.85) + jitter, 1.2);
+    ww[slot * 2u + 1u] = vec4f(v * 0.35 + jitter * 3.0, bubbleEncode(BUBBLE_TYPE_UNDERWATER, size));
+    return;
+  }
   ww[slot * 2u] = vec4f(o.xyz + jitter, 0.40 + I * 0.6);
   ww[slot * 2u + 1u] = vec4f(v * 0.7 + jitter * 8.0, 1.0);
 }
 `;
 
-export const kWwStep3 = HEAD + WW_P + `
+export const kWwStep3 = HEAD + WW_P + BUBBLE_WGSL + WW_SURFACE + `
+fn wwGravity(xi : vec3f) -> vec3f {
+  var gravity = vec3f(0.0, -1.0, 0.0);
+  if ((P.mode & MODE_GRAV_SPHERE) != 0u) {
+    let offset = 0.5 * vec3f(P.minX+P.maxX, P.minY+P.maxY, P.minZ+P.maxZ) - xi;
+    gravity = 0.85 * offset / max(length(offset), 6.0);
+  } else if ((P.mode & MODE_GRAV_ZERO) != 0u) { gravity = vec3f(0.0); }
+  else if ((P.mode & MODE_GRAV_INVERT) != 0u) { gravity.y = 1.0; }
+  else if ((P.mode & MODE_GRAV_TILT) != 0u) { gravity = vec3f(0.55, -0.84, 0.0); }
+  return gravity;
+}
 @group(0) @binding(1) var<storage, read>       pv      : array<vec4f>;
-@group(0) @binding(2) var<storage, read>       velBuf  : array<vec4f>;
+// Velocity of the step's real displacement (saved before cohesion/XSPH are
+// added for the next step). At rest it is zero, unlike velBuf near the surface.
+@group(0) @binding(2) var<storage, read>       flowVel : array<vec4f>;
 @group(0) @binding(3) var<storage, read>       alive   : array<u32>;
 @group(0) @binding(4) var<storage, read>       gstart  : array<u32>;
 @group(0) @binding(5) var<storage, read>       sidx    : array<u32>;
@@ -2219,50 +2273,109 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
           let dxyz = xi - pv[j].xyz;
           if (dot(dxyz, dxyz) >= HR2) { continue; }
           n++;
-          vF += velBuf[j].xyz;
+          vF += flowVel[j].xyz;
         }
       }
     }
   }
   if (n > 0u) { vF /= f32(n); }
+  let gravity = wwGravity(xi);
+  let gRatio = length(gravity);
+  // Buoyancy points against gravity; without gravity there is no rise.
+  let up = select(vec3f(0.0, 1.0, 0.0), -gravity / max(gRatio, 1e-4), gRatio > 1e-3);
+  let e1 = normalize(cross(up, select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), abs(up.x) > 0.9)));
+  let e2 = cross(up, e1);
+  let bubbleHash = hash11(f32(i) * 0.731 + 1.9);
+  var life = rec.w;
+  var popRadius = 0.0;
   // Ihmsen 2012 : le type naît à l'émission. On ne change que les
   // transitions nettes, pour que l'écume reste collée à la crête.
   if (typ < 1.5) {
     if (n > 8u) { typ = 2.0; }
   } else if (typ < 2.5) {
-    if (n < 2u) { typ = 1.0; }
-    else if (n > 22u) { typ = 3.0; }
+    let surfaceBubble = bubbleIsSurface(typ);
+    if (n > 22u) {
+      // Pulled back under: plain foam becomes a bubble, a floating bubble keeps its size.
+      let size = select(bubbleSampleRadius(bubbleHash, BUBBLE_R_MIN, BUBBLE_R_MAX), bubbleRadius(typ), surfaceBubble);
+      typ = bubbleEncode(BUBBLE_TYPE_UNDERWATER, size);
+      life = max(life, 1.0);
+    } else if (surfaceBubble && (n < 2u || life <= WP.dt + 0.02)) {
+      popRadius = bubbleRadius(typ);
+    } else if (n < 2u) {
+      typ = 1.0;
+    }
+  } else if (n == 0u || (wwBasinSurface() && xi.y > P.surfaceY + 2.0 * S)) {
+    popRadius = bubbleRadius(typ);
   } else if (n < 8u) {
-    typ = 2.0;
+    // At the free surface the bubble floats as a dome until its film drains.
+    // Tap-water films last from a fraction of a second to about two seconds,
+    // longer for small bubbles.
+    let size = bubbleRadius(typ);
+    typ = bubbleEncode(BUBBLE_TYPE_SURFACE, size);
+    life = (0.15 + 1.6 * bubbleHash * bubbleHash) * (1.0 + 1.5 * exp(-size));
   }
-  if (typ < 1.5) {
-    var gravity = vec3f(0.0, -1.0, 0.0);
-    if ((P.mode & MODE_GRAV_SPHERE) != 0u) {
-      let offset = 0.5 * vec3f(P.minX+P.maxX, P.minY+P.maxY, P.minZ+P.maxZ) - xi;
-      gravity = 0.85 * offset / max(length(offset), 6.0);
-    } else if ((P.mode & MODE_GRAV_ZERO) != 0u) { gravity = vec3f(0.0); }
-    else if ((P.mode & MODE_GRAV_INVERT) != 0u) { gravity.y = 1.0; }
-    else if ((P.mode & MODE_GRAV_TILT) != 0u) { gravity = vec3f(0.55, -0.84, 0.0); }
+  if (popRadius > 0.0) {
+    // The cap bursts and the cavity collapse throws a jet drop upward. Small
+    // bubbles throw faster, higher drops; the record itself becomes the top drop.
+    let gSim = P.grav * max(gRatio, 0.05);
+    let vJet = sqrt(2.0 * gSim * bubbleJetHeight(popRadius));
+    vel = vF * 0.5 + up * vJet * (0.75 + 0.5 * bubbleHash);
+    typ = 1.0;
+    life = 0.5;
+    let extra = select(1u, 2u, popRadius < 2.5);
+    for (var k = 0u; k < extra; k++) {
+      if (atomicAdd(&counters[8], 1u) >= MAX_WW_SPAWN) { break; }
+      let slot = atomicAdd(&counters[9], 1u) % min(WP.cap, CAPWW);
+      if (slot == i || ww[slot * 2u].w > 0.02) { continue; }
+      let a = 6.2831853 * fract(bubbleHash * 7.13 + f32(k) * 0.37);
+      let side = cos(a) * e1 + sin(a) * e2;
+      let dropVel = vF * 0.5 + up * vJet * (0.45 - 0.12 * f32(k)) + side * (0.25 * vJet + 5.0 * popRadius);
+      ww[slot * 2u] = vec4f(xi + side * popRadius * 0.6, 0.35);
+      ww[slot * 2u + 1u] = vec4f(dropVel, 1.0);
+    }
+  } else if (typ < 1.5) {
     vel += gravity * P.grav * WP.dt;
     vel *= 0.992;
+  } else if (bubbleIsSurface(typ)) {
+    // A floating bubble drifts with the surface flow. Buoyancy holds it at the
+    // skin: too few liquid neighbours pushes it down, too many lifts it.
+    vel = vF + up * clamp(f32(n) - 5.0, -3.0, 3.0) * 10.0;
   } else if (typ < 2.5) {
     vel = mix(vel, vF, 0.82);
     vel *= 0.992;
   } else {
-    vel = mix(vel, vF, vec3f(0.54));
-    let sz = hash11(f32(i) * 0.731 + 1.9);
-    let phase = xi.y * 0.08 + f32(i) * 2.37;
-    // Buoyant helical rising wobble for realistic underwater air bubbles.
-    vel.y += 380.0 * (0.62 + 0.75 * sz) * WP.dt;
-    vel.x += sin(phase) * (65.0 + 45.0 * sz) * WP.dt;
-    vel.z += cos(phase * 1.13) * (65.0 + 45.0 * sz) * WP.dt;
-    vel *= 0.975;
+    // The bubble moves with the water plus a slip velocity that relaxes toward
+    // its terminal rise. Bubbles above about 2 mm zigzag, then spiral, with a
+    // wavelength of about ten diameters (Strouhal number 0.1).
+    let size = bubbleRadius(typ);
+    let timeScale = bubbleTimeScale(P.grav);
+    let riseReal = bubbleRiseSpeedReal(2.0 * size, gRatio);
+    let riseSim = riseReal * 1000.0 * timeScale;
+    let phase = 6.2831853 * (0.1 / (2.0 * size) * dot(xi, up) + bubbleHash);
+    let theta = 6.2831853 * fract(bubbleHash * 3.7);
+    let a1 = cos(theta) * e1 + sin(theta) * e2;
+    let a2 = cos(theta) * e2 - sin(theta) * e1;
+    let spiral = smoothstep(3.0, 5.0, 2.0 * size);
+    let lateral = bubbleWobbleAmplitude(size) * riseSim * (sin(phase) * a1 + spiral * cos(phase) * a2);
+    let riseTarget = up * riseSim + lateral;
+    // Added-mass relaxation time v/(2g), in simulated seconds.
+    let tau = clamp(riseReal / (19.62 * max(gRatio, 0.05)) / timeScale, 0.005, 0.5);
+    let slip = vel - vF;
+    vel = vF + riseTarget + (slip - riseTarget) * exp(-WP.dt / tau);
   }
   let sp = length(vel);
   if (sp > 1800.0) { vel *= 1800.0 / sp; }
-  rec = vec4f(xi + vel * WP.dt, rec.w);
-  var decay = select(select(0.16, 0.12, typ < 2.5), 1.8, typ < 1.5);
-  rec.w -= WP.dt * decay;
+  var next = xi + vel * WP.dt;
+  if (typ > 2.5) {
+    // Underwater bubbles stay inside the tank walls and floor.
+    let size = bubbleRadius(typ);
+    next = clamp(next, vec3f(P.minX, P.minY, P.minZ) + size, vec3f(P.maxX, P.maxY, P.maxZ) - size);
+  }
+  // Underwater bubbles dissolve, the smallest within a few seconds; floating
+  // ones are timed by their film.
+  var decay = 0.03 + 0.25 * exp(-2.0 * (bubbleRadius(typ) - BUBBLE_R_MIN));
+  if (typ < 1.5) { decay = 1.8; } else if (bubbleIsSurface(typ)) { decay = 1.0; } else if (typ < 2.5) { decay = 0.12; }
+  rec = vec4f(next, life - WP.dt * decay);
   if (rec.y < P.minY - 40.0 || rec.y > P.maxY + 80.0) { rec.w = 0.0; }
   ww[i * 2u] = rec;
   ww[i * 2u + 1u] = vec4f(vel, typ);

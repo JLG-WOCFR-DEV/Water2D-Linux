@@ -1,0 +1,56 @@
+# Bulles d’air 3D plus réalistes
+
+![Avant / après sous le robinet : en haut l’ancienne version, en bas la nouvelle ; à gauche robinet ouvert, à droite 80 ticks après fermeture](avant-apres-panache.png)
+
+Ce lot porte sur les bulles du réservoir de whitewater 3D, rendues par SSFR. Le modèle commun est dans `src/bubblePhysics3d.ts`. Les noyaux d’émission et de mise à jour (`kWwEmit3`, `kWwBody3`, `kWwRock3`, `kWwStep3`) et le rendu `wwBillboardProgram` réutilisent le même WGSL.
+
+## Échelle
+
+Une unité de l’aquarium est lue comme 1 mm pour la taille des bulles. La gravité du solveur vaut 1 400 unités/s², contre 9 810 mm/s² dans la réalité. L’eau simulée bouge donc √(9810/1400) ≈ 2,65 fois plus lentement qu’un vrai aquarium. Les vitesses des bulles suivent le même facteur, pour rester cohérentes avec le mouvement de l’eau.
+
+## Modèle
+
+- **Taille** : chaque bulle porte son rayon, de 0,5 à 6 mm, codé dans son type. La simulation et le rendu utilisent le même. Les rayons suivent une loi N(r) ∝ r^-2,5, avec un rayon médian d’environ 0,7 mm. Les bulles nées d’un jet qui plonge restent sous 3 mm.
+- **Vitesse limite** : courbe de l’eau du robinet contaminée de Clift, Grace et Weber, avec la loi de Mendelson au-delà de 3 mm. Elle donne environ 0,10 m/s à 1 mm de diamètre, 0,21 m/s à 3 mm et 0,25 m/s à 10 mm. La bulle suit le courant, et sa vitesse relative s’ajuste à la vitesse limite avec un temps v/(2g).
+- **Trajectoire** : droite sous environ 1,6 mm de diamètre. Au-delà, elle oscille en zigzag puis en spirale à partir de 3 à 5 mm. Sa longueur d’onde vaut environ dix diamètres (Strouhal 0,1).
+- **Forme** : aplatissement de Wellek, à volume constant, selon la verticale du monde. Les bulles de plus de 3 mm de rayon oscillent.
+- **Surface** : arrivée à la surface, la bulle flotte comme un dôme transparent, de 0,15 à 3 s selon sa taille et le hasard. Puis elle éclate : elle devient une gouttelette de jet lancée à une hauteur d’environ 45 mm / r, limitée à 60 mm, avec une ou deux gouttelettes latérales.
+- **Dissolution** : les plus petites bulles disparaissent en quelques secondes, les grosses en environ 40 s.
+- **Sources** : jet du robinet qui plonge, air piégé par les vagues, et désormais objets et rochers qui entrent dans l’eau. Ces deux derniers lâchent des bulles dans leur sillage tant qu’ils sont à moins de 2,5 rayons de profondeur. Plus profond, ils n’en lâchent plus. Les bulles ne naissent plus dans un jet qui tombe ni dans une nappe au-dessus de la ligne d’eau. Une bulle qui s’y retrouve éclate.
+- **Bac** : les bulles restent à l’intérieur des parois et du fond.
+
+## Correction de la vitesse du courant
+
+Au repos, le tampon `velBuf` affiche −31,6 u/s pour les 20 % de particules les plus hautes, alors que leur déplacement réel est de −0,01 u/s. Il contient déjà l’accélération de cohésion et de XSPH du pas suivant, que la pression annule ensuite. Les bulles et l’écume sont désormais portées par `velOld`, la vitesse du déplacement réel du pas. Avec l’ancien tampon, les bulles montaient trois à six fois plus lentement que prévu près de la surface. L’écume y était aussi tirée vers le bas.
+
+## Mesures GPU
+
+GTX 1070, Chromium sans fenêtre, aquarium de 6 000 particules stabilisé 90 ticks : splash, robinet ouvert de 2 à 5,5 s, puis fermé jusqu’à 7 s. Relevé toutes les deux images.
+
+| Rayon (mm) | Glissement vertical mesuré (u/s) | Modèle (u/s) |
+|---|---:|---:|
+| 0,5–1 | 53,7 | 47,5 |
+| 1–2 | 77,9 | 76,0 |
+| 2–3 | 86,0 | 84,7 |
+| 3–4 | 84,7 | 87,4 |
+| 4–5 | 90,0 | 92,6 |
+| 5–6 | 87,4 | 96,8 |
+
+Le glissement est mesuré par rapport à la vitesse du fluide du snapshot, qui contient le biais décrit plus haut. Il n’est donc qu’indicatif. Après la fermeture du robinet, les bulles montent en moyenne à 55 u/s par rapport au monde. Pendant le splash et sous le jet ouvert, l’eau qui plonge les entraîne d’abord vers le bas : −14 et −3 u/s en moyenne.
+
+Les bulles flottent 0,53 s en médiane avant d’éclater (2,7 s au maximum), pour 787 éclatements mesurés. Aucune valeur non finie, aucune bulle sous l’eau hors du bac, aucune erreur GPU ou console.
+
+![Jet du robinet : ancienne version ouverte puis fermée, nouvelle version ouverte puis fermée](avant-apres-jet.png)
+
+## Limites
+
+- **Réservoir** : sous le robinet ouvert, les bulles occupent jusqu’à environ 3 000 places sur les 4 000. Embruns et écume restent présents mais partagent le reste.
+- **Bulles fines** : un rayon médian de 0,7 mm reste petit à l’écran. Une bulle de moins de 1,3 unité est dessinée à 1,3 unité, atténuée selon sa surface réelle.
+- **Non modélisé** : coalescence, fragmentation, effet des bulles sur l’eau, collision avec les objets mobiles.
+- **Rendu** : SSFR seulement. Les rendus billboard et heightfield n’affichent toujours pas le whitewater. Les bulles n’ont pas de vraie réfraction.
+- **Caméra sous l’eau** : les bulles situées entre la caméra et la surface ne sont pas dessinées. Cette règle d’occultation était déjà là avant ce lot.
+- **Autres scènes** : avec 12 000 particules dans le bac plein, le robinet ne coule pas, donc aucun panache n’apparaît. Les scènes boule d’eau, gravité nulle, inversée ou inclinée n’ont pas été vérifiées visuellement.
+
+## Vérifications
+
+`npm run typecheck`, `npm run lint`, `npm test` (1 293 réussis, un ignoré) et `npm run build` réussis. Le nouveau fichier `tests/bubblePhysics3d.test.ts` compare la vitesse limite aux valeurs publiées. Il vérifie aussi l’aplatissement, l’amplitude de la trajectoire, la hauteur des gouttelettes, la loi des tailles et le codage du rayon.
