@@ -89,7 +89,8 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VSOut
     return o;
   }
   let q = corner(vi);
-  let typ = ww[ii * 2u + 1u].w;
+  let motion = ww[ii * 2u + 1u];
+  let typ = motion.w;
 ${ssfr ? '' : `  if ((WW_LAYER == 1u && typ <= 2.5) || (WW_LAYER == 2u && typ > 2.5)) {
     o.pos = vec4f(2.0, 2.0, 2.0, 1.0);
     return o;
@@ -106,7 +107,11 @@ ${ssfr ? '' : `  if ((WW_LAYER == 1u && typ <= 2.5) || (WW_LAYER == 2u && typ > 
   let rad = select(select(8.5 + 4.5 * hSize, drawnBubble, bubble), 1.8 + 2.2 * hSize, typ < 1.5);
   var wp = rec.xyz;
   if (foam) {
-    wp += vec3f(q.x, 0.04, q.y) * rad;
+    // Foam lies flat on the water skin. Foam carried by a falling jet faces
+    // the camera instead, so a side view does not see it edge-on as streaks.
+    let flat = vec3f(q.x, 0.04, q.y) * rad;
+    let facing = (R.right.xyz * q.x + R.up.xyz * q.y) * rad;
+    wp += mix(flat, facing, smoothstep(150.0, 350.0, abs(motion.y)));
   } else if (bubble) {
     // Wellek aspect ratio at constant volume, flattened along world up. Large
     // bubbles rock as they rise.

@@ -5,7 +5,7 @@ import {
   bubbleWobbleAmplitude, decodeBubbleRadius, encodeBubble, sampleBubbleRadius,
 } from '../src/bubblePhysics3d';
 import { kWwBody3, kWwEmit3, kWwRock3, kWwStep3 } from '../src/wgsl3d';
-import { wwBillboardProgram } from '../src/shaders/3d/ssfrPass';
+import { whitewaterBillboardProgram as whitewaterBillboardProgramSync, wwBillboardProgram } from '../src/shaders/3d/ssfrPass';
 
 describe('bubble rise speed', () => {
   // Clift, Grace & Weber (1978), terminal velocity of air bubbles in
@@ -101,6 +101,12 @@ describe('whitewater in the billboard and heightfield renderers', () => {
     expect(depth).toContain('override WW_LAYER : u32 = 0u;');
     expect(depth).toContain('(WW_LAYER == 1u && typ <= 2.5) || (WW_LAYER == 2u && typ > 2.5)');
     expect(depth).toContain('bubbleRadius(typ)');
+  });
+
+  it('turns falling jet foam toward the camera instead of drawing it flat', () => {
+    for (const code of [wwBillboardProgram, whitewaterBillboardProgramSync('depth')]) {
+      expect(code).toContain('mix(flat, facing, smoothstep(150.0, 350.0, abs(motion.y)))');
+    }
   });
 
   it('draws bubbles in both renderers', async () => {
