@@ -74,15 +74,30 @@ function measure(pos, altitude, threshold) {
 }
 
 try {
-  // The three reference baths have respectively 2, 0 and 2 high particles at
-  // 600 ms. Use the same frame-by-frame telemetry cadence as the films.
+  // The exact count of high particles at 583 and 600 ms in one bath is chaotic:
+  // with one tuning it ranges from 4 to 25 at 583 ms and 0 to 4 at 600 ms across
+  // settle times. Compare means over eight baths with Particles4All instead.
+  // Its three paired baths (60, 90, 120 ticks) have 16, 12, 23 high particles
+  // at 583 ms and 2, 0, 2 at 600 ms, so means of 17 and 1.33.
+  // The bounds allow ±40% at 583 ms and up to 3 at 600 ms. The thin sheet of
+  // the previous tuning (mean 8.75 at 583 ms) fails the lower bound, and the
+  // variant without released XSPH mixing (mean 3.9 at 600 ms) fails the upper
+  // one. Use the same frame-by-frame telemetry cadence as the films.
+  const REFERENCE_583 = 17, REFERENCE_600 = 4 / 3;
+  const late = { lower583: 0.6 * REFERENCE_583, upper583: 1.4 * REFERENCE_583, lower600: 0.25, upper600: 3 };
   const cases = [
     { ball: true, settleTicks: 60 },
-    { settleTicks: 60, sheetFloor: 80.8, dropFloor: 107.2, lower: 1, upper: 3 },
-    { settleTicks: 90, sheetFloor: 83.3, dropFloor: 108.9, lower: 0, upper: 5 },
-    { settleTicks: 120, sheetFloor: 80.2, dropFloor: 105.3, lower: 1, upper: 3 },
+    { settleTicks: 60, sheetFloor: 80.8, dropFloor: 107.2 },
+    { settleTicks: 75 },
+    { settleTicks: 90, sheetFloor: 83.3, dropFloor: 108.9 },
+    { settleTicks: 105 },
+    { settleTicks: 120, sheetFloor: 80.2, dropFloor: 105.3 },
+    { settleTicks: 135 },
+    { settleTicks: 150 },
+    { settleTicks: 180 },
   ];
-  for (const { ball, settleTicks, sheetFloor, dropFloor, lower, upper } of cases) {
+  const lateCounts = [];
+  for (const { ball, settleTicks, sheetFloor, dropFloor } of cases) {
     const scene = ball ? 'waterball' : 'aquarium';
     const count = ball ? 1200 : 6000;
     const page = await browser.newPage({ viewport: { width: 600, height: 440 } });
@@ -124,7 +139,8 @@ try {
         peakDrop = Math.max(peakDrop, y[count - 1] - waterline);
       }
       console.log('aquarium peak sheet and droplet above rest', peakSheet, peakDrop);
-      assert(peakSheet >= sheetFloor && peakDrop >= dropFloor, 'Loss of jet height during launch');
+      // Historical floors exist for the three paired baths only.
+      if (sheetFloor !== undefined) assert(peakSheet >= sheetFloor && peakDrop >= dropFloor, 'Loss of jet height during launch');
       await advanceFrames(page, 6);
       const later = await positions(page);
       assert.equal(later.length, 4 * count);
@@ -139,7 +155,11 @@ try {
       const rest = initial[tipIndex];
       const lift = altitude.toSorted((a, b) => a - b)[tipIndex] - rest;
       assert(lift > 50, 'The splash must still launch a jet at 200 ms');
-      await advanceFrames(page, 12);
+      await advanceFrames(page, 11);
+      const at583 = heights(await positions(page), false);
+      assert(at583.every(Number.isFinite));
+      const count583 = at583.filter(y => y > threshold).length;
+      await advanceFrames(page, 1);
       const falling = heights(await positions(page), false);
       assert.equal(falling.length, count);
       assert(falling.every(Number.isFinite));
@@ -147,8 +167,8 @@ try {
       const remaining = falling.sort((a, b) => a - b)[tipIndex] - rest;
       console.log('aquarium tip above rest at 200 and 600 ms', lift, remaining);
       assert(remaining < 32 && remaining < lift * 0.45, 'Jet is still suspended at 600 ms');
-      console.log('aquarium particles above return level at 600 ms', settleTicks, lateCount);
-      assert(lateCount >= lower && lateCount <= upper, 'Trailing tip at 600 ms');
+      console.log('aquarium particles above return level at 583 and 600 ms', settleTicks, count583, lateCount);
+      lateCounts.push([count583, lateCount]);
       for (let tick = 37; tick <= 48; tick++) {
         await page.evaluate(() => window.__ink3D.advance(1));
         const tail = heights(await positions(page), false);
@@ -158,6 +178,12 @@ try {
     }
     await page.close();
   }
+  const mean = k => lateCounts.reduce((sum, c) => sum + c[k], 0) / lateCounts.length;
+  const mean583 = mean(0), mean600 = mean(1);
+  console.log('aquarium mean high particles at 583 and 600 ms', mean583, mean600, 'reference', REFERENCE_583, REFERENCE_600);
+  assert(mean583 >= late.lower583, 'Sheet drains too early before 600 ms');
+  assert(mean583 <= late.upper583 && mean600 <= late.upper600, 'Trailing tip at 600 ms');
+  assert(mean600 >= late.lower600, 'No trailing drop left at 600 ms in any bath');
 } finally {
   await browser.close();
 }

@@ -51,7 +51,7 @@ Au ralenti, les 23 particules hautes de Particles4All à 583 ms ne forment pas u
 ## Écarts restants
 
 - **Crête trop haute** : 90,7 en moyenne, contre environ 85,6. Le réglage précédent était trop bas d’environ 5,7.
-- **Retour à 600 ms** : `scripts/sheet-breakup-smoke.mjs` échoue. Les bains à 1 s et 2 s n’ont plus de particule haute à 600 ms, alors que le test exige 1 à 3, Particles4All en ayant 2. Les bornes du test n’ont pas été modifiées. Les autres vérifications passent dans une copie du test hors dépôt, qui affiche ce critère au lieu de l’imposer : crête et pointe au-dessus des planchers historiques, nappe attachée à 200 et 400 ms, aucune particule au-dessus du seuil de 617 à 800 ms.
+- **Retour à 600 ms** : les bains à 1 s et 2 s n’ont plus de particule haute à 600 ms, contre 2 pour Particles4All. `scripts/sheet-breakup-smoke.mjs` imposait 1 à 3 particules par bain, sur un seul tirage d’une grandeur chaotique. Il compare désormais des moyennes sur 8 bains (60 à 180 ticks) à celles de Particles4All : de 10,2 à 23,8 particules hautes à 583 ms (17 ± 40 %), et de 0,25 à 3 à 600 ms. Le réglage retenu donne 14,25 et 0,75. L’ancienne nappe dégarnie (8,75 à 583 ms) et les variantes à traîne longue échouent. Les planchers de crête et de pointe des trois bains historiques, ainsi que l’absence de particule au-dessus du seuil de 617 à 800 ms, restent vérifiés bain par bain.
 - **Surface soulevée** : le dôme large de Particles4All, à 550 ms et encore visible à 583 ms, reste plus fourni que le nôtre.
 
 ## Vérifications
