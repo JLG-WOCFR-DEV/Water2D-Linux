@@ -1,9 +1,10 @@
 /** Fail closed: a live page is not sufficient evidence of a healthy GPU frame. */
 export function assertNavigationHealth(health, { minFrames = 1, idle = false } = {}) {
-  if (!health || health.ready !== true) throw new Error('GPU non prêt');
+  if (!health) throw new Error('GPU non prêt');
   for (const key of ['fatalGpuError', 'rendererError', 'simulationError']) {
     if (health[key]) throw new Error(`${key}: ${health[key]}`);
   }
+  if (health.ready !== true) throw new Error('GPU non prêt');
   if (!Number.isSafeInteger(health.frameCount) || health.frameCount < minFrames) {
     throw new Error('aucune preuve de frame rendue');
   }

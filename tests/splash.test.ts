@@ -21,3 +21,12 @@ describe('impulsion Splash', () => {
     expect(splashVelocity([0, 0], { center: [0, 0], radius: 100, strength: NaN })).toEqual([0, 0]);
   });
 });
+
+it('projette une couronne de liquide dans le sens de l’impact', () => {
+  const impulse = {center: [0, 0, 0], radius: 80, strength: 800, axis: [0, 0, 1]};
+  const core = splashVelocity([0, 0, 0], impulse);
+  const rim = splashVelocity([32, 0, 0], impulse);
+  expect(rim[0]).toBeGreaterThan(0);
+  expect(rim[2]).toBeGreaterThan(core[2]);
+  expect(splashVelocity([80, 0, 0], impulse)).toEqual([0, 0, 0]);
+});

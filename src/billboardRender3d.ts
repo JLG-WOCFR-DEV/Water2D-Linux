@@ -34,7 +34,8 @@ struct VertexOut {
   );
   let stride = max(1u, u32(params.values.y));
   let useSelection = params.values.w > 0.5;
-  let sourceIndex = select(instanceIndex * stride, selectedIndices[instanceIndex], useSelection);
+  var sourceIndex = instanceIndex * stride;
+  if (useSelection) { sourceIndex = selectedIndices[instanceIndex] & 0x3fffffffu; }
   let center = particles[sourceIndex].xyz;
   let uv = corners[vertexIndex];
   let radius = params.values.x;

@@ -486,10 +486,8 @@ struct CausticVert {
   // Une seconde Beer écran, avec d'autres σ, cyanisait la nappe et
   // contredisait le même objet vu à travers la paroi.
   let refraction = refractedScene;
-  let spec = solar;
-  var color = mix(refraction, envFilmic(reflection), fresnel)
-    + spec * fresnel
-    + envFilmic(localSpecular) * fresnel;
+  let reflectedDisplay = envFilmic(reflection + solar + localSpecular);
+  var color = mix(refraction, reflectedDisplay, fresnel);
   // La nappe calme reçoit surtout une variation de rugosité : une teinte trop
   // forte transforme les bras du sillage en deux traits blancs artificiels.
   color = mix(color, vec3f(0.68, 0.78, 0.80), bodyWake * 0.12);

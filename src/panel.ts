@@ -1,3 +1,4 @@
+import { wireVisualPresets } from './presetsVisual';
 import { paintLampCapability } from './lampCapability';
 import { setPlaybackAction, setActionIcon, wireActionIcons } from './actionIcons';
 import { SSFR_VIEW_OPTIONS } from './ssfr';
@@ -113,7 +114,7 @@ const HIDE_IDS_3D = [
   'o_liquidSurface', 'o_refr', 'o_foamT', 'o_foamG', 'o_foamD', 'o_scatt',
   'o_iso', 'o_ptR', 'o_smth',
 ];
-const SHOW_ONLY_3D = ['o_cf', 'o_box3', 'o_sunAz3', 'o_sunEl3', 'o_keyI3', 'o_fillI3', 'o_cutaway', 'o_tapZ', 'o_ambiance3'];
+const SHOW_ONLY_3D = ['o_cf', 'o_box3', 'o_sunAz3', 'o_sunEl3', 'o_keyI3', 'o_fillI3', 'o_cutaway', 'o_tapZ', 'o_ambiance3', 'o_container3', 'o_gravMode3'];
 const SHOW_SHAPE = ['o_shapeK', 'o_solidPts'];
 
 export const VIEW_OPTIONS_2D: { value: string; label: string }[] = [
@@ -157,7 +158,10 @@ export function applyUiDepth(depth: UiDepth): void {
   const expert = document.getElementById('uiExpert');
   simple?.setAttribute('aria-pressed', depth === 'simple' ? 'true' : 'false');
   expert?.setAttribute('aria-pressed', depth === 'expert' ? 'true' : 'false');
-  if (leavingExpert) setPanelSheetOpen(false, { exclusive: false });
+  if (leavingExpert) {
+    clearPanelSearch();
+    setPanelSheetOpen(false, { exclusive: false });
+  }
   syncChromeOffset();
 }
 
@@ -373,6 +377,7 @@ function summaryTitle(det: Element): string {
 /** Affiche/masque les sections du panneau selon le mode, sans recharger la page. */
 export function setPanelMode(mode: PanelMode): void {
   if (typeof document === 'undefined') return;
+  clearPanelSearch();
   const is3 = isVolumePanel(mode);
   if (!is3) paintLampCapability('2d');
   document.body.classList.toggle('mode3d', is3);
@@ -558,7 +563,61 @@ function wireNumericCompanions(root: ParentNode): void {
   }
 }
 
+function clearPanelSearch(): void {
+  const field = document.getElementById('panelSearch') as HTMLInputElement | null;
+  if (!field?.value) return;
+  field.value = '';
+  field.dispatchEvent(new Event('input'));
+}
+
+function wirePanelSearch(): void {
+  const body = document.getElementById('pbody');
+  const field = document.querySelector<HTMLInputElement>('#panelSearch');
+  const status = document.getElementById('panelSearchStatus');
+  if (!field || !body || !status) return;
+  const previous = new Map<HTMLDetailsElement, boolean>();
+  const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  field.addEventListener('input', () => {
+    const query = normalize(field.value);
+    body.classList.toggle('searching', !!query);
+    if (!query) {
+      for (const el of body.querySelectorAll('.search-excluded')) el.classList.remove('search-excluded');
+      for (const [section, open] of previous) section.open = open;
+      previous.clear();
+      status.textContent = '';
+      return;
+    }
+    let found = false;
+    for (const section of body.querySelectorAll('details')) {
+      if (!previous.has(section)) previous.set(section, section.open);
+      const titleMatches = normalize(summaryTitle(section) + ' ' + (section.dataset.resetGroup ?? '')).includes(query);
+      let sectionMatches = titleMatches;
+      for (const label of section.querySelectorAll('label')) {
+        const matches = titleMatches || normalize(label.textContent ?? '').includes(query);
+        label.classList.toggle('search-excluded', !matches);
+        if (matches && !label.hidden && label.style.display !== 'none') sectionMatches = true;
+      }
+      section.classList.toggle('search-excluded', !sectionMatches);
+      section.open = sectionMatches;
+      if (sectionMatches && !section.hidden && section.style.display !== 'none') found = true;
+    }
+    for (const group of body.querySelectorAll('.quality-controls')) {
+      // Sections already applied both their title and their individual labels.
+      if (group.closest('details')) continue;
+      const titleMatches = normalize(group.getAttribute('aria-label') ?? '').includes(query);
+      for (const label of group.querySelectorAll('label')) {
+        const matches = titleMatches || normalize(label.textContent ?? '').includes(query);
+        label.classList.toggle('search-excluded', !matches);
+        if (matches && !label.hidden && label.style.display !== 'none') found = true;
+      }
+    }
+    status.textContent = found ? '' : 'Aucun réglage trouvé.';
+  });
+}
+
 export function wirePanelChrome(): void {
+  wireVisualPresets(document);
+  wirePanelSearch();
   createIcons({
     icons: {
       Bird, Circle, Eraser, GlassWater, Layers, Lightbulb, Mountain, MousePointer2, Plus,

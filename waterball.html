@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Water Ball · Water2D</title>
+  <style>
+    :root {
+      --bg: #050b14;
+      --surface: rgba(11, 23, 34, 0.80);
+      --border: rgba(138, 194, 214, 0.22);
+      --fg: #e7f6fb;
+      --muted: #98bcc9;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.20);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--fg);
+      font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .topbar {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    .brand {
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      font-size: 14px;
+    }
+    a.back {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    a.back:hover { text-decoration: underline; }
+    .seg {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+    }
+    button, select {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 6px 12px;
+      background: transparent;
+      color: var(--fg);
+      font: 600 13px/1.2 inherit;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+    button:hover, select:hover {
+      background: rgba(148, 206, 226, 0.12);
+    }
+    button:active { transform: scale(0.97); }
+    button[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #ffffff;
+    }
+    .dock {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: calc(100vw - 24px);
+      padding: 8px 12px;
+      border-radius: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+    .dock button {
+      border-color: var(--border);
+      background: rgba(20, 44, 62, 0.55);
+    }
+    .dock button.primary {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.85), rgba(6, 182, 212, 0.85));
+      border-color: rgba(125, 211, 252, 0.65);
+      color: #031521;
+    }
+    .dock label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 0 4px;
+    }
+    .dock select {
+      border-color: var(--border);
+      background: rgba(14, 34, 48, 0.85);
+      padding: 5px 10px;
+    }
+    .status {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(5, 14, 24, 0.68);
+      border: 1px solid rgba(138, 194, 214, 0.18);
+      color: var(--muted);
+      font-size: 12px;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: calc(100vw - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #yaw { display: none; }
+  summary{cursor:pointer;color:#bdeffc;padding:8px}.dock{width:max-content}.dock section{position:absolute;bottom:calc(100% + 10px);right:0;background:#102534;border:1px solid #466473;padding:16px;border-radius:14px;width:min(320px,88vw);max-height:60vh;overflow:auto}.dock section label{display:grid;grid-template-columns:1fr 90px 32px;margin:6px 0;font-size:14px}.dock section select{grid-column:2/4}.dock section input{width:100%}output{text-align:right}.dock{max-width:94vw}@media(max-width:550px){.status{bottom:auto;top:52px;font-size:11px}.dock{gap:3px}}
+fieldset{margin:12px 0;border:1px solid var(--border);border-radius:8px}.dock section #orbAxes{display:none}.dock section fieldset:has(#pilot option[value="manual"]:checked) #orbAxes{display:block}</style>
+</head>
+<body>
+  <canvas aria-label="Boule d'eau WebGPU interactive"></canvas>
+
+  <header class="topbar">
+    <div class="pill">
+      <a class="back" href="./">← Water2D</a>
+      <span style="opacity:.35">|</span>
+      <span class="brand">Water Ball</span><a id="volumeScene" class="back" href="./?mode=3d&amp;scene=waterball&amp;gravity=sphere&amp;container=invisible&amp;renderer=ssfr&amp;pcount=1200">Giclures 3D</a>
+    </div>
+  </header>
+  <p id="status" class="status" role="status">Chargement de la sphère…</p>
+  <footer class="dock">
+    <select id="preset" aria-label="Expérience"><option value="">Expériences…</option><option value="ripple">Ondes fines</option><option value="standing">Interférences</option><option value="cancellation">Crête contre creux</option><option value="tilted">Gravité inclinée</option></select>
+    <button id="jet">Faire gicler</button><button id="wave" class="primary">Vague</button><button id="pair">Vagues opposées</button><button id="tsunami">Tsunami</button><label><input type="checkbox" id="lightOrb"> Boule de lumière</label>
+    <button id="pause">Pause</button><button id="reset">Effacer les ondes</button>
+    <details><summary>Réglages</summary><section>
+    <label>Rayon simulé (×)<input type="range" id="worldRadius" min="1" max="3" step="0.1" value="1.4"><output for="worldRadius">1.4</output></label>
+<label>Île rocheuse<input id="island" type="checkbox"></label>
+<label>Émetteurs<select id="source"><option value="off">Manuels</option><option value="sync">En phase</option><option value="opposed">En opposition</option></select></label>
+<label>Amplitude<input id="strength" type="range" min="0.5" max="6" step="0.1" value="3"><output for="strength">3</output></label>
+<label>Largeur<input id="radius" type="range" min="0.06" max="0.4" step="0.01" value="0.15"><output for="radius">0.15</output></label>
+<label>Écart angulaire (°)<input id="spacing" type="range" min="15" max="150" step="1" value="78"><output for="spacing">78</output></label>
+<label>Fréquence (Hz)<input id="frequency" type="range" min="0.25" max="3" step="0.05" value="1"><output for="frequency">1</output></label>
+<label>Propagation (c²)<input id="speed" type="range" min="180" max="840" step="10" value="580"><output for="speed">580</output></label>
+<label>Amortissement<input id="damping" type="range" min="0.1" max="3" step="0.1" value="0.6"><output for="damping">0.6</output></label>
+<label>Intensité de gravité<input id="gravity" type="range" min="0" max="4" step="0.1" value="0"><output for="gravity">0</output></label>
+<label>Direction de gravité (°)<input id="tilt" type="range" min="-180" max="180" step="1" value="0"><output for="tilt">0</output></label>
+<label>Vitesse du temps<input id="rate" type="range" min="0.25" max="1" step="0.05" value="1"><output for="rate">1</output></label>
+<label>Bulles<input id="bubbles" type="range" min="0" max="40" step="1" value="16"><output for="bubbles">16</output></label>
+<label>Absorption<input id="tint" type="range" min="0" max="3" step="0.05" value="1"><output for="tint">1</output></label>
+<label>Indice de réfraction<input id="ior" type="range" min="1.1" max="1.6" step="0.001" value="1.333"><output for="ior">1.333</output></label>
+<label>Dispersion<input id="dispersion" type="range" min="0" max="0.035" step="0.001" value="0.008"><output for="dispersion">0.008</output></label>
+<label>Rides de surface<input id="micro" type="range" min="0" max="1.4" step="0.05" value="0.30"><output for="micro">0.30</output></label>
+<label>Azimut lumière (°)<input id="azimuth" type="range" min="-180" max="180" step="1" value="0"><output for="azimuth">0</output></label>
+<fieldset><legend>Boule de lumière</legend>
+<label>Trajectoire<select id="pilot"><option value="auto">Automatique</option><option value="manual">Manuelle</option></select></label>
+<div id="orbAxes"><p>Alt + glisser pour déplacer la lumière dans la vue.</p><label>Gauche / droite<input type="range" id="orbX" min="-2" max="2" step="0.02" value="0"><output for="orbX">0</output></label>
+<label>Hauteur<input type="range" id="orbY" min="-2" max="2" step="0.02" value="0"><output for="orbY">0</output></label>
+<label>Profondeur<input type="range" id="orbZ" min="-2" max="2" step="0.02" value="0"><output for="orbZ">0</output></label>
+</div><label>Couleur<input id="orbColor" type="color" value="#ffb75f"></label><label>Puissance<input type="range" id="orbPower" min="0.1" max="3" step="0.1" value="1"><output for="orbPower">1</output></label>
+</fieldset><label>Lumière<select id="lightingMode"><option value="studio">Studio</option><option value="day">Jour</option><option value="sunset">Coucher</option></select></label>
+<button id="spinToggle" aria-pressed="false">Rotation automatique</button>
+<a class="back" href="./?mode=3d&amp;scene=waterball&amp;gravity=sphere&amp;container=invisible&amp;renderer=ssfr&amp;pcount=1200">Ouvrir la sphère de particules</a></section></details></footer><script type="module">
+  const params = new URLSearchParams(location.search);
+  if (params.has('studio')) {
+    await import('./src/planet.ts');
+  } else {
+    const url = new URL(document.getElementById('volumeScene').href);
+    for (const [key, value] of params) url.searchParams.set(key, value);
+    location.replace(url.href);
+  }
+</script></body></html>

@@ -16,9 +16,10 @@ describe('libellé d’action A17-2a', () => {
 
   it('marque Ajouter une copie dans le HTML, pas les autres actions compactes', () => {
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const workspaceCss = readFileSync(new URL('../src/styles/workspace.css', import.meta.url), 'utf8');
     expect(html).toMatch(/id="librarySave"[^>]*data-action-label="visible"/);
     expect(html).toMatch(/id="libraryOpen"[^>]*data-action-icon="folder"/);
     expect(html).not.toMatch(/id="libraryOpen"[^>]*data-action-label="visible"/);
-    expect(html).toContain('#libraryActions .icon-action-labeled');
+    expect(workspaceCss).toContain('#libraryActions .icon-action-labeled');
   });
 });

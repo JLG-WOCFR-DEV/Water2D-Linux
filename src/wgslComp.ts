@@ -1054,7 +1054,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let xi = pv[i].xy;
   let vi = pv[i].zw;
   let spd = length(vi);
-  if (spd < 70.0) { return; }
+  if (spd < 75.0) { return; }
   let cb = cellId(xi.x, xi.y);
   let cy0 = i32(cb) / i32(P.gw);
   let cx0 = i32(cb) % i32(P.gw);
@@ -1075,23 +1075,25 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
       }
     }
   }
-  let I_k = clamp(spd * spd / 900000.0, 0.0, 1.0);
-  let I_ta = clamp(1.0 - f32(n) / 12.0, 0.0, 1.0) * clamp(vRel / (180.0 + spd), 0.0, 1.0);
-  let I_wc = clamp(abs(curl[i]) / 90.0, 0.0, 1.0) * step(5.0, f32(n)) * step(f32(n), 20.0);
-  let I = 0.38 * I_ta + 0.42 * I_wc + 0.28 * I_k;
-  if (I < 0.16) { return; }
+  let I_k = clamp(spd * spd / 750000.0, 0.0, 1.0);
+  let I_ta = clamp(1.0 - f32(n) / 15.0, 0.0, 1.0) * clamp(vRel / (140.0 + spd), 0.0, 1.0);
+  let I_wc = clamp(abs(curl[i]) / 75.0, 0.0, 1.0) * step(5.0, f32(n)) * step(f32(n), 22.0);
+  let plunge = clamp(vi.y / 220.0, 0.0, 1.0) * step(10.0, f32(n));
+  let I = 0.42 * I_ta + 0.36 * I_wc + 0.24 * I_k + 0.42 * plunge;
+  if (I < 0.18) { return; }
   let h = hash21(vec2f(f32(i) * 0.017 + WP.seed, WP.seed * 0.31));
-  if (h > I * WP.dt * WP.scale * 26.0) { return; }
+  if (h > I * WP.dt * WP.scale * 20.0) { return; }
   let spawned = atomicAdd(&counters[8], 1u);
   if (spawned >= MAX_WW_SPAWN) { return; }
   let slot = atomicAdd(&counters[9], 1u) % min(WP.cap, CAPWW);
   if (ww[slot * 2u].w > 0.02) { return; }
   var typ = 2.0;
-  if (n < 6u) { typ = 1.0; }
-  else if (n > 16u) { typ = 3.0; }
+  if (n < 5u) { typ = 1.0; }
+  else if (n > 10u || plunge > 0.22) { typ = 3.0; }
   let jitter = vec2f(h - 0.5, hash21(vec2f(WP.seed, f32(i))) - 0.5) * 6.0;
-  ww[slot * 2u]     = vec4f(xi + jitter, typ, 0.5 + I * 0.85);
-  ww[slot * 2u + 1u] = vec4f(vi * 0.82 + jitter * 8.0, 0.0, 0.0);
+  let life0 = select(0.45 + I * 0.65, 1.05 + I * 0.95, typ > 2.5);
+  ww[slot * 2u]     = vec4f(xi + jitter, typ, life0);
+  ww[slot * 2u + 1u] = vec4f(vi * 0.78 + jitter * 8.0, 0.0, 0.0);
 }
 `;
 
@@ -1397,14 +1399,17 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
     vel.y *= 0.22;
     vel *= 0.992;
   } else {
-    vel = mix(vel, vF, vec2f(0.62));
-    vel.y -= 420.0 * WP.dt;
-    vel *= 0.98;
+    vel = mix(vel, vF, vec2f(0.55));
+    let sz = fract(sin(f32(i) * 12.9898) * 43758.5453);
+    // Size-dependent buoyancy + sinusoidal lateral wobble for rising air bubbles.
+    vel.y -= (240.0 + 260.0 * sz) * WP.dt;
+    vel.x += sin(rec.y * 0.085 + f32(i) * 2.13) * (85.0 + 55.0 * sz) * WP.dt;
+    vel *= 0.975;
   }
   var sp = length(vel);
   if (sp > 1600.0) { vel *= 1600.0 / sp; }
   rec = vec4f(rec.xy + vel * WP.dt, typ, rec.w);
-  var decay = select(select(0.40, 0.18, typ < 2.5), 1.8, typ < 1.5);
+  var decay = select(select(0.28, 0.55, typ < 2.5), 1.9, typ < 1.5);
   rec.w -= WP.dt * decay;
   if (rec.x < -40.0 || rec.x > P.simW + 40.0 || rec.y < -80.0 || rec.y > P.simH + 80.0) {
     rec.w = 0.0;

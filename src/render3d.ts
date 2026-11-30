@@ -25,7 +25,8 @@ import { LIGHT3_BYTES } from './light3d';
 import { createUniformViews } from './gpuParams';
 import { SSFR_DEFAULTS, SSFR_SIZE, SSFR_VIEW, writeSsfr, type SsfrTerms } from './ssfr';
 import { normalizeReconstruction3D, RECONSTRUCTION_DEFAULTS } from './reconstruction3d';
-import { ENV3_SLOT, writeEnv3Heightfield } from './envUniform3d';
+import { ENV3_EXTRA_SLOT, ENV3_SLOT, writeEnv3Heightfield } from './envUniform3d';
+import { CAUSTIC_MAP_SIZE_3D, CAUSTIC_VERTEX_COUNT_3D, causticMap3Program } from './causticMap3d';
 import {
   bakeIblIrr,
   bakeIblSpec,
@@ -313,8 +314,8 @@ export class Render3D {
   depthMaxRadiusPx: number = RECONSTRUCTION_DEFAULTS.depthMaxRadiusPx;
   thicknessBlurIterations: number = RECONSTRUCTION_DEFAULTS.thicknessBlurIterations;
   ssfr: SsfrTerms = { ...SSFR_DEFAULTS };
-  yaw = 0.7; pitch = -0.45; dist = 900;
-  target: [number, number, number] = [0, 110, 0];
+  yaw = 0.52; pitch = -0.38; dist = 820;
+  target: [number, number, number] = [0, 150, 0];
   flyEye: [number, number, number] | null = null;
 
   r3pBuf!: GPUBuffer; sphBuf!: GPUBuffer; dirBufH!: GPUBuffer; dirBufV!: GPUBuffer; dirBufCf!: GPUBuffer;
@@ -325,7 +326,12 @@ export class Render3D {
   pipeSph!: GPURenderPipeline; pipeBack!: GPURenderPipeline; pipeThick!: GPURenderPipeline;
   pipeBlur!: GPURenderPipeline; pipeGauss!: GPURenderPipeline; pipeCf!: GPURenderPipeline;
   pipeShade!: GPURenderPipeline; pipeWw!: GPURenderPipeline; pipeTemporal!: GPURenderPipeline;
+  pipeCaustic?: GPURenderPipeline;
   L_cam!: GPUBindGroupLayout; L_blur!: GPUBindGroupLayout; L_shade!: GPUBindGroupLayout; L_ww!: GPUBindGroupLayout; L_temporal!: GPUBindGroupLayout;
+  L_caustic?: GPUBindGroupLayout;
+  bgCaustic?: GPUBindGroup;
+  causticTex?: GPUTexture;
+  causticView?: GPUTextureView;
   bgWw?: GPUBindGroup;
   wwBuf?: GPUBuffer;
   dummyWw!: GPUBuffer;
@@ -419,10 +425,10 @@ export class Render3D {
       this.lastErr = (event.error && event.error.message) || String(event.error || event);
     };
     // caméra orbitale ; flyEye non-null = vol libre dans le bac
-    this.yaw = 0.62;
-    this.pitch = -0.36;
+    this.yaw = 0.52;
+    this.pitch = -0.38;
     this.dist = 820;
-    this.target = [0, 118, 0];
+    this.target = [0, 150, 0];
     this.flyEye = null;
     device.addEventListener?.('uncapturederror', this._deviceErrorHandler);
   }
@@ -456,7 +462,8 @@ export class Render3D {
       bloomBright: d.createShaderModule({ label: 'ssfr.bloomBright', code: bloomBright3Program }),
       bloomBlur: d.createShaderModule({ label: 'ssfr.bloomBlur', code: bloomBlur3Program }),
       bloomComp: d.createShaderModule({ label: 'ssfr.bloomComp', code: bloomComp3Program }),
-      temporal: d.createShaderModule({ label: 'ssfr.temporal', code: temporalResolve3Program })
+      temporal: d.createShaderModule({ label: 'ssfr.temporal', code: temporalResolve3Program }),
+      caustic: d.createShaderModule({ label: 'ssfr.causticMap', code: causticMap3Program })
     };
     for (const [name, mod] of Object.entries(mods)){
       const info = await Promise.race<GPUCompilationInfo | null>([
@@ -488,6 +495,7 @@ export class Render3D {
     sph: GPUShaderModule; thick: GPUShaderModule; blur: GPUShaderModule; gauss: GPUShaderModule;
     cf: GPUShaderModule; shade: GPUShaderModule; ww: GPUShaderModule; bloomBright: GPUShaderModule;
     bloomBlur: GPUShaderModule; bloomComp: GPUShaderModule; temporal: GPUShaderModule;
+    caustic?: GPUShaderModule;
   }, signal?: AbortSignal): Promise<void> {
     if (this.pipeSph && this.pipeTemporal) return;
     signal?.throwIfAborted();
@@ -600,9 +608,34 @@ export class Render3D {
         { binding: 15, visibility: GPUShaderStage.FRAGMENT, texture: {} },
         { binding: 16, visibility: GPUShaderStage.FRAGMENT, texture: {} },
         { binding: 17, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
-        { binding: 18, visibility: GPUShaderStage.FRAGMENT, texture: {} }
+        { binding: 18, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 19, visibility: GPUShaderStage.FRAGMENT, texture: {} }
       ]
     });
+    const L_caustic = d.createBindGroupLayout({
+      entries: [
+        { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+        { binding: 1, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+        { binding: 2, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } }
+      ]
+    });
+    const pipeCaustic = mods.caustic ? d.createRenderPipeline({
+      label: 'ssfr.causticMap',
+      layout: d.createPipelineLayout({ bindGroupLayouts: [L_caustic] }),
+      vertex: { module: mods.caustic, entryPoint: 'vs' },
+      fragment: {
+        module: mods.caustic,
+        entryPoint: 'fs',
+        targets: [{
+          format: FIELD_FORMAT,
+          blend: {
+            color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
+            alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
+          },
+        }]
+      },
+      primitive: { topology: 'triangle-list', cullMode: 'none' }
+    }) : undefined;
     const pipeShade = d.createRenderPipeline({
       label: 'ssfr.shade',
       layout: d.createPipelineLayout({ bindGroupLayouts: [L_shade, this.sceneAsset.layout] }),
@@ -616,7 +649,8 @@ export class Render3D {
         { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
         { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
         { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
-        { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: {} }
+        { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: {} }
       ]
     });
     const pipeWw = d.createRenderPipeline({
@@ -697,9 +731,9 @@ export class Render3D {
       primitive: { topology: 'triangle-strip' }
     });
     return {
-      L_cam, L_blur, L_shade, L_ww, L_bright, L_temporal,
+      L_cam, L_blur, L_shade, L_ww, L_bright, L_temporal, L_caustic,
       pipeSph, pipeBack, pipeThick, pipeBlur, pipeGauss, pipeCf, pipeShade, pipeWw,
-      pipeBright3, pipeBloomBlur, pipeBloomComp, pipeTemporal,
+      pipeBright3, pipeBloomBlur, pipeBloomComp, pipeTemporal, pipeCaustic,
     };
     }, () => {}, signal);
     Object.assign(this, pipelines);
@@ -782,17 +816,26 @@ export class Render3D {
       return texture;
     };
     const iblUsage = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST;
+    const causticUsage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
     const fixed = await checkedRenderTargetAllocation3D(this.device, () => ({
       spec: make({
         size: [IBL_SPEC_W, IBL_SPEC_H], format: 'rgba16float',
         mipLevelCount: IBL_SPEC_MIP_COUNT, usage: iblUsage,
       }),
       irr: make({ size: [IBL_IRR_W, IBL_IRR_H], format: 'rgba16float', usage: iblUsage }),
+      caustic: make({
+        label: 'ssfr.causticMapTex',
+        size: [CAUSTIC_MAP_SIZE_3D, CAUSTIC_MAP_SIZE_3D],
+        format: FIELD_FORMAT,
+        usage: causticUsage,
+      }),
     }), () => { for (const texture of created) texture.destroy(); }, signal);
     try { signal?.throwIfAborted(); }
     catch (error) { for (const texture of created) texture.destroy(); throw error; }
     this.iblSpecTex = fixed.spec;
     this.iblIrrTex = fixed.irr;
+    this.causticTex = fixed.caustic;
+    this.causticView = fixed.caustic.createView();
     this.setIbl(129, 59, 1, 0.42);
   }
 
@@ -974,14 +1017,15 @@ export class Render3D {
 
   _rebuildWwBg(){
     this.assertProxyMutable();
-    if (!this.L_ww || !this.fieldA) return;
+    if (!this.L_ww || !this.fieldA || !this.fieldBack) return;
     this.bgWw = this.device.createBindGroup({
       layout: this.L_ww,
       entries: [
         { binding: 0, resource: { buffer: this.r3pBuf } },
         { binding: 1, resource: { buffer: this.wwBuf ?? this.dummyWw } },
         { binding: 2, resource: this.sampler },
-        { binding: 3, resource: this.fieldA.createView() }
+        { binding: 3, resource: this.fieldA.createView() },
+        { binding: 4, resource: this.fieldBack.createView() }
       ]
     });
   }
@@ -1087,9 +1131,20 @@ export class Render3D {
         { binding: 15, resource: this.iblSpecTex.createView() },
         { binding: 16, resource: this.iblIrrTex.createView() },
         { binding: 17, resource: { buffer: this.heightfieldSource?.stateBuffer ?? this.dummyHfBuf } },
-        { binding: 18, resource: view(this.fieldBack) }
+        { binding: 18, resource: view(this.fieldBack) },
+        { binding: 19, resource: this.causticView ?? this.iblIrrTex.createView() }
       ]
     });
+    if (this.L_caustic && this.envBuf && this.ssfrBuf) {
+      this.bgCaustic = this.device.createBindGroup({
+        layout: this.L_caustic,
+        entries: [
+          { binding: 0, resource: { buffer: this.envBuf } },
+          { binding: 1, resource: { buffer: this.ssfrBuf } },
+          { binding: 2, resource: { buffer: this.heightfieldSource?.stateBuffer ?? this.dummyHfBuf } },
+        ]
+      });
+    }
   }
 
   attachHeightfield(source: HeightfieldRenderSource3D): void {
@@ -1282,14 +1337,30 @@ export class Render3D {
     this._maxPass = maxPass;
     const d = this.device;
     this.sceneAsset.update(env);
+    const exoticGravity = !!env && env.length > ENV3_EXTRA_SLOT.gravityMode && env[ENV3_EXTRA_SLOT.gravityMode] > 0.5;
+    const causticMapActive = !proxy
+      && !exoticGravity
+      && !!this.pipeCaustic
+      && !!this.bgCaustic
+      && !!this.causticView
+      && !!this.heightfieldSource
+      && this.ssfr.wCaustics > 0.001
+      && this.ssfr.view === SSFR_VIEW.final;
     if (env){
       if (env.length >= 28 && this.heightfieldSource){
-        writeEnv3Heightfield(
-          env,
-          this.heightfieldSource.resolution,
-          this.heightfieldSource.waterLevel,
-          this.kind === 'hybrid'
-        );
+        if (exoticGravity) {
+          writeEnv3Heightfield(env, 0, 0, false);
+        } else {
+          writeEnv3Heightfield(
+            env,
+            this.heightfieldSource.resolution,
+            this.heightfieldSource.waterLevel,
+            this.kind === 'hybrid'
+          );
+        }
+      }
+      if (env.length > ENV3_EXTRA_SLOT.causticMapOn) {
+        env[ENV3_EXTRA_SLOT.causticMapOn] = causticMapActive ? 1 : 0;
       }
       d.queue.writeBuffer(this.envBuf, 0, env);
       this.proxyEnvDefault=false;
@@ -1542,6 +1613,22 @@ export class Render3D {
       }
     }
 
+    // SSFR-4.5 carte caustique forward-projected (differential area additive, style threejs-water)
+    if (causticMapActive && this.pipeCaustic && this.bgCaustic && this.causticView) {
+      const pc = beginPass('causticMap', {
+        colorAttachments: [{
+          view: this.causticView,
+          clearValue: { r: 0, g: 0, b: 0, a: 0 },
+          loadOp: 'clear',
+          storeOp: 'store',
+        }]
+      });
+      pc.setPipeline(this.pipeCaustic);
+      pc.setBindGroup(0, this.bgCaustic);
+      pc.draw(CAUSTIC_VERTEX_COUNT_3D, 3);
+      pc.end();
+    }
+
     // SSFR-5 shade (termes isolables via S.view / S.w*)
     if (++pi <= maxPass){
       const outputTex = this.offscreen ? this.offTex! : this.ctx.getCurrentTexture();
@@ -1754,11 +1841,12 @@ export class Render3D {
       this.fieldA, this.fieldB, this.fieldRaw, this.fieldBack, this.fieldThick, this.depthTex,
       this.sceneTex, ...(this.historyColor ?? []), ...(this.historyDepth ?? []),
       this.offTex, this.bloomA, this.bloomB,
-      this.iblSpecTex, this.iblIrrTex,
+      this.iblSpecTex, this.iblIrrTex, this.causticTex,
     ]) texture?.destroy();
     this.bgSph = undefined;
     this.sceneAsset?.release();
     this.bgShade = undefined;
+    this.bgCaustic = undefined;
     this.bgWw = undefined;
   }
 

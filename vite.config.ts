@@ -5,7 +5,7 @@ import catalog from './src/sceneAssets.json' with { type: 'json' };
 
 export default defineConfig({
   server: { port: 8000 },
-  build: { target: 'es2022', copyPublicDir: false },
+  build: { rolldownOptions: { input: ['index.html', 'planete.html', 'waterball.html'] }, target: 'es2022', copyPublicDir: false },
   plugins: [{
     name: 'water2d-scene-assets',
     apply: 'build',

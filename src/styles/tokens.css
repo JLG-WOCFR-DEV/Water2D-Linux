@@ -1,0 +1,26 @@
+:root{
+  --ui-panel:#14242e;
+  --ui-surface:#1c3340;
+  --ui-text:#e8f4f8;
+  --ui-muted:#b8cbd3;
+  --ui-accent:#67d7f3;
+  --ui-error:#ffb4ab;
+  --ui-line:color-mix(in srgb, var(--ui-accent) 28%, transparent);
+  --ui-fill:color-mix(in srgb, var(--ui-accent) 22%, transparent);
+  --ui-fill-strong:color-mix(in srgb, var(--ui-accent) 36%, transparent);
+  --ui-shadow:0 16px 40px rgba(0,0,0,.32);
+  --ui-radius-panel:12px;
+  --ui-radius-control:8px;
+  --ui-space:8px;
+  --ui-glass:rgb(20 36 46 / 94%);
+  --ui-frost:blur(14px);
+  --ui-font:system-ui,sans-serif;
+  --ui-fs:14px;
+  --ui-fs-meta:12px;
+  --ui-fs-title:16px;
+  --ui-lh:1.4;
+  --ui-panel-w:312px;
+  --ui-insp-w:256px;
+  --ui-hit:44px;
+  --ui-hud-gap:8px;
+}

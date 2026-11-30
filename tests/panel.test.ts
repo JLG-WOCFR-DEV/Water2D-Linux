@@ -9,6 +9,9 @@ import {
 } from '../src/panel';
 import { SSFR_VIEW_OPTIONS } from '../src/ssfr';
 
+const tokens = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
+const workspace = readFileSync(new URL('../src/styles/workspace.css', import.meta.url), 'utf8');
+
 describe('reset du panneau', () => {
   it('ignore les ids exclus et rétablit defaultValue', () => {
     const preset = { id: 'o_preset', value: 'ultra', dispatchEvent() { /* skip */ } };
@@ -227,6 +230,8 @@ describe('hiérarchie Simple G2', () => {
 describe('barre compacte G16', () => {
   it('place les actions principales dans la barre et Scène en secondaire', () => {
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    expect(html).toContain('<link rel="stylesheet" href="src/styles/tokens.css">');
+    expect(html).toContain('<link rel="stylesheet" href="src/styles/workspace.css">');
     const primary = html.slice(html.indexOf('id="modebarPrimary"'), html.indexOf('id="modebarSecondary"'));
     const secondary = html.slice(html.indexOf('id="modebarSecondary"'), html.indexOf('id="sceneFile"'));
     expect(primary).toContain('data-tool="interact"');
@@ -244,13 +249,13 @@ describe('barre compacte G16', () => {
     expect(secondary).toContain('id="o_library"');
     expect(secondary).toContain('id="o_resetWater"');
     expect(secondary).toContain('id="mode2d"');
-    expect(html).toContain('--ui-hit:44px');
-    expect(html).toContain('#sceneFileStatus:empty');
-    expect(html).toContain('#modebar:not(.more-open) #modebarSecondary{display:none}');
-    expect(html).toContain('#insp:not([hidden]):not(.closed) ~ #hud');
-    expect(html).toContain('#insp:not([hidden]):not(.closed) ~ #swimPad');
-    expect(html).toContain('body.sheet-insp #swimPad');
-    expect(html).toContain('left:calc(12px + var(--ui-hit) + var(--ui-hud-gap))');
+    expect(tokens).toContain('--ui-hit:44px');
+    expect(workspace).toContain('#sceneFileStatus:empty');
+    expect(workspace).toContain('#modebar:not(.more-open) #modebarSecondary{display:none}');
+    expect(workspace).toContain('#insp:not([hidden]):not(.closed) ~ #hud');
+    expect(workspace).toContain('#insp:not([hidden]):not(.closed) ~ #swimPad');
+    expect(workspace).toContain('body.sheet-insp #swimPad');
+    expect(workspace).toContain('left:calc(12px + var(--ui-hit) + var(--ui-hud-gap))');
   });
 
   it('ne jette pas sans document', () => {
@@ -266,7 +271,7 @@ describe('dialogues et menu G17', () => {
     expect(html).toMatch(/<dialog id="helpDialog"/);
     expect(html).toMatch(/<dialog id="libraryDialog"/);
     expect(html).toContain('id="helpTitle" tabindex="-1"');
-    expect(html).toContain('#addMenu');
+    expect(workspace).toContain('#addMenu');
     expect(html).toContain('role="menu"');
   });
 
@@ -286,9 +291,9 @@ describe('dialogues et menu G17', () => {
 
   it('le menu Ajouter garde des libellés visibles, sans grille 44 px', () => {
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-    expect(html).toContain('#addMenu:not([hidden]){display:flex;flex-direction:column}');
-    expect(html).toContain('#addMenu button.tool{width:100%');
-    expect(html).not.toContain('#addMenu{min-width:168px;grid-template-columns:repeat(3,44px)');
+    expect(workspace).toContain('#addMenu:not([hidden]){display:flex;flex-direction:column}');
+    expect(workspace).toContain('#addMenu button.tool{width:100%');
+    expect(workspace).not.toContain('#addMenu{min-width:168px;grid-template-columns:repeat(3,44px)');
     expect(html).toContain('id="fluidWater"');
     expect(html).toContain('id="fluidParticles"');
     expect(html).toContain('id="fluidSplash"');
@@ -319,8 +324,8 @@ describe('parcours U1', () => {
     expect(html).toContain('id="insp_empty"');
     expect(html).toContain('id="uiSimple"');
     expect(html).toMatch(/id="uiExpert"[^>]*>Laboratoire/);
-    expect(html).toContain('--ui-hit:44px');
-    expect(html).toContain('.piston-options');
+    expect(tokens).toContain('--ui-hit:44px');
+    expect(workspace).toContain('.piston-options');
   });
 });
 

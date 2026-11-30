@@ -1,7 +1,8 @@
+import { seedWaterBall } from './waterBallVolume';
 import { tapAnchorOnRim } from './tapPlacement3d';
 import {
   SIMPARAMS3_SIZE,
-  kGridCount, kGridScan, kGridScanSubgroup, kGridScanAdd, kGridScanFinalize, kGridScatter,
+  kGridCount, kGridCountSubgroup, kGridScan, kGridScanSubgroup, kGridScanAdd, kGridScanFinalize, kGridScatter,
   kGridOrder, kGridReorderA, kGridReorderB,
   kPredict, kLambda, kDensityAudit, kDeltaCalc, kDeltaApply,
   kIpbfConstraint, kIpbfNewton, kIpbfApply,
@@ -20,7 +21,7 @@ import {
   MAX_SOLID, SHAPE_STIFF, SOLID_PER_BODY, normalizeQuaternion, qRotate, restOffsets
 } from './shapeMatch';
 import {
-  MAX_CONSTRAINT_ITERATIONS, createUniformViews, packSim3DModeFlags, writeSim3DU32, type UniformViews
+  MAX_CONSTRAINT_ITERATIONS, createUniformViews, packSim3DModeFlags, writeSim3DU32, type GravityMode3D, type UniformViews
 } from './gpuParams';
 import { CAP_WW_MAX, GRID_CELL_MAX, MAX_ROCKS, fitParticleCapacity3D } from './renderSafety';
 import { mappedFloat32, type PhysicalState } from './benchmark';
@@ -439,6 +440,7 @@ export class Sim3D {
   CAP: number;
   N = 0;
   aliveN = 0;
+  waterBallSeed = false;
   maxN = 3200;
   tap: { on: boolean; rate: number; acc: number; x: number; z: number };
   pour: { x: number; y: number; z: number } | null;
@@ -487,6 +489,7 @@ export class Sim3D {
   ipbf = false;
   ipbfInteriorTension = false;
   ipbfDamping = false;
+  gravityMode: GravityMode3D = 'earth';
   diagnosticForceOverrides: { gravity: number; vorticity: number; cohesion: number } | null = null;
 
   gw = 1; gh = 1; gz = 1; _nc = 0;
@@ -519,7 +522,7 @@ export class Sim3D {
   _capacityResizePromise?: Promise<CapacityResizeResult3D>;
   _regridPromise?: Promise<void>;
 
-  kGridCount!: GPPipe; kGridScan!: GPPipe; kGridScanSubgroup?: GPPipe; kGridScanAdd!: GPPipe;
+  kGridCount!: GPPipe; kGridCountSubgroup?: GPPipe; kGridScan!: GPPipe; kGridScanSubgroup?: GPPipe; kGridScanAdd!: GPPipe;
   kGridScanFinalize!: GPPipe; kGridScatter!: GPPipe; kGridOrder!: GPPipe;
   kGridReorderA!: GPPipe; kGridReorderB!: GPPipe;
   kPredict!: GPPipe; kLambda!: GPPipe; kDensityAudit!: GPPipe; kDeltaCalc!: GPPipe; kDeltaApply!: GPPipe;
@@ -772,6 +775,7 @@ export class Sim3D {
       let field=aliases[name]??'k'+name[0].toUpperCase()+name.slice(1);
       if(/^(grid|alive)ScanAdd[0-9]+$/.test(name))field='kGridScanAdd';
       else if(/^(grid|alive)Scan[0-9]+$/.test(name))field=this.subgroupScanActive&&this.kGridScanSubgroup?'kGridScanSubgroup':'kGridScan';
+      else if(name==='gridCountPredicted'||name==='gridCountFinal')field=this.subgroupScanActive&&this.kGridCountSubgroup?'kGridCountSubgroup':'kGridCount';
       const pipeline=fields[field] as GPPipe|undefined;if(!pipeline)throw new Error('Missing candidate pipeline '+name);this._bg(name,pipeline);
     }
   }
@@ -856,6 +860,7 @@ export class Sim3D {
     this.kGridCount   = await mkPipe('gridCount', kGridCount,   ['u','r','r','w']);
     this.kGridScan    = await mkPipe('gridScan', kGridScan,    ['u','r','w','w']);
     if (this.subgroupScanActive){
+      this.kGridCountSubgroup = await mkPipe('gridCountSubgroup', kGridCountSubgroup, ['u','r','r','w']);
       this.kGridScanSubgroup = await mkPipe('gridScanSubgroup', kGridScanSubgroup, ['u','r','w','w']);
     }
     this.kGridScanAdd = await mkPipe('gridScanAdd', kGridScanAdd, ['u','w','r']);
@@ -1331,7 +1336,8 @@ export class Sim3D {
     const data = this._spawnData, alive = this._spawnAlive;
     data.fill(0); alive.fill(0);
     let i = 0;
-    for (let ly = 0; ly < layers; ly++){
+    if (this.waterBallSeed) i = seedWaterBall(data, target, this.boxMin, this.boxMax, s);
+    else for (let ly = 0; ly < layers; ly++){
       const layerCount = Math.min(perLayer, target - i);
       for (let k = 0; k < layerCount; k++){
         // La couche supérieure partielle est répartie sur toute la section,
@@ -1736,7 +1742,10 @@ export class Sim3D {
     prm[5] = 1e-6; prm[6] = 1e-6;
     const gravity = this.diagnosticForceOverrides?.gravity ?? TUNE3.grav;
     const vorticity = this.diagnosticForceOverrides?.vorticity ?? TUNE3.vortEps;
-    const cohesion = this.diagnosticForceOverrides?.cohesion ?? TUNE3.cohK;
+    const baseCohesion = this.diagnosticForceOverrides?.cohesion ?? TUNE3.cohK;
+    const cohesion = (this.gravityMode === 'sphere' || this.gravityMode === 'zero')
+      ? Math.max(baseCohesion, 85)
+      : baseCohesion;
     this.vorticityPassActive = this.N <= 80_000 && vorticity > 0;
     prm[10] = gravity;
     prm[11] = this.vorticityPassActive ? vorticity : 0;
@@ -1752,6 +1761,7 @@ export class Sim3D {
     prm[28] = Math.min(2, Math.max(0.5, this.densityTargetScale));
     prm[29] = this.measuredWaterLevel ?? 0;
     prm[30] = this.measuredWaterLevel === null ? 0 : 1;
+    prm[31] = this.waterBallSeed ? 0 : 1;
     writeSim3DU32(
       prmViews.u32,
       Math.min(this.N, this.CAP),
@@ -1759,6 +1769,7 @@ export class Sim3D {
       packSim3DModeFlags({
         ipbfInteriorTension: this.ipbfInteriorTension,
         tapAperture: !!(tp.on || this.pour),
+        gravityMode: this.gravityMode,
       }),
       this.gw,
       this.gh,
@@ -1833,8 +1844,9 @@ export class Sim3D {
     // rendre les canaux physiques contigus avant toutes les boucles voisins.
     enc.clearBuffer(this._gcount);
     beginBatch('gridPredictBatch');
+    const gridCountPipe = this.kGridCountSubgroup ?? this.kGridCount;
     pass('predict', this.kPredict, nSim);
-    pass('gridCountPredicted', this.kGridCount, nSim);
+    pass('gridCountPredicted', gridCountPipe, nSim);
     gridScan();
     pass('gridScatterPredicted', this.kGridScatter, nSim);
     gridOrder();
@@ -1927,7 +1939,7 @@ export class Sim3D {
       beginBatch('renderPrepBatch');
     }
     if (prepareRender && this.aniso && this.kAniso){
-      pass('gridCountFinal', this.kGridCount, nSim);
+      pass('gridCountFinal', gridCountPipe, nSim);
       gridScan();
       pass('gridScatterFinal', this.kGridScatter, nSim);
       gridOrder();
@@ -2112,7 +2124,7 @@ export class Sim3D {
     this.device.queue.writeBuffer(this.statsBuf, 44, new Uint32Array(5));
     const encoder = this.device.createCommandEncoder();
     encoder.clearBuffer(this._gcount);
-    this._pass(encoder, 'gridCountFinal', this.kGridCount, n);
+    this._pass(encoder, 'gridCountFinal', this.kGridCountSubgroup ?? this.kGridCount, n);
     this._encodeGridScan(encoder);
     this._pass(encoder, 'gridScatterFinal', this.kGridScatter, n);
     this._encodeGridOrder(encoder);

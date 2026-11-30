@@ -5,6 +5,7 @@ import {
   attachView3Persist,
   clampScene,
   loadScene,
+  loadSettings,
   loadView2D,
   loadView3D,
   migrateSurfaceSettings,
@@ -114,6 +115,11 @@ describe('réglages persistés', () => {
   it('laisse le robinet fermé au prochain démarrage', () => {
     expect(isPersistedControlId('o_tapOn')).toBe(false);
     expect(isPersistedControlId('o_audioVol')).toBe(false);
+    expect(isPersistedControlId('panelSearch')).toBe(false);
+    withStorage(() => {
+      localStorage.setItem(settingsStorageKey('3d'), JSON.stringify({ panelSearch: 'gravité', o_skyI: '2' }));
+      expect(loadSettings('3d')).toEqual({ o_skyI: '2' });
+    });
     expect(isPersistedControlId('o_lightI')).toBe(true);
     expect(isPersistedControlId('o_skyI')).toBe(true);
     expect(isPersistedControlId('o_skyDay')).toBe(true);

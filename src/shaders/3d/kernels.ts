@@ -2,6 +2,7 @@ import { HEAD, NBR_BODY, WW_P, CORNERS_PER_PARTICLE, MAX_BODIES_3 } from './head
 import { MAX_ROCKS } from '../../renderSafety';
 import { WATER_LEVEL_GRID_3D, WATER_LEVEL_SCALE_3D } from '../../waterLevel3d';
 import { DUCK_PROXY_GEOMETRY_WGSL, DUCK_PROXY_VOLUME_WGSL } from '../../duckProxy3d';
+import { kGridCountSubgroupBody } from '../../morton3d';
 
 // ---- grille ----
 export const kGridCount = HEAD + `
@@ -14,6 +15,9 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   if (i >= P.N || alive[i] == 0u) { return; }
   atomicAdd(&gcount[cellId(pos[i].xyz)], 1u);
 }`;
+
+/** Subgroup-coalesced cell counter (requires optional WebGPU `subgroups` feature). */
+export const kGridCountSubgroup = 'enable subgroups;\n' + HEAD + kGridCountSubgroupBody;
 
 /**
  * Exclusive scan of one 512-value block per workgroup. The same pipeline is
@@ -335,7 +339,27 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let i = gid.x;
   if (i >= P.N || alive[i] == 0u) { return; }
   var vel = velBuf[i].xyz;
-  vel.y -= P.grav * P.dt;
+  let boxCenter = 0.5 * vec3f(P.minX + P.maxX, P.minY + P.maxY, P.minZ + P.maxZ);
+  if ((P.mode & MODE_GRAV_SPHERE) != 0u) {
+    let toC = boxCenter - pv[i].xyz;
+    let distC = length(toC);
+    if (distC > 6.0) {
+      vel += (toC / distC) * (P.grav * 0.85) * P.dt;
+    }
+    vel *= 0.996;
+  } else if ((P.mode & MODE_GRAV_ZERO) != 0u) {
+    // Microgravity: gentle centering spring so the floating water orb stays in view.
+    let toC = boxCenter - pv[i].xyz;
+    vel += toC * 0.45 * P.dt;
+    vel *= 0.996;
+  } else if ((P.mode & MODE_GRAV_INVERT) != 0u) {
+    vel.y += P.grav * P.dt;
+  } else if ((P.mode & MODE_GRAV_TILT) != 0u) {
+    vel.x += P.grav * 0.55 * P.dt;
+    vel.y -= P.grav * 0.84 * P.dt;
+  } else {
+    vel.y -= P.grav * P.dt;
+  }
   let impulse = Mouse.force;
   if (impulse > 0.01) {
     let ro = vec3f(Mouse.roX, Mouse.roY, Mouse.roZ);
@@ -907,6 +931,18 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   var wi = vec3f(0.0);
   if (P.vortEps > 0.0) { wi = curlV[i].xyz; }
   var grad = vec3f(0.0);
+  // A rising basin sheet stretches away from its reservoir. Dampen extension
+  // while pairs still overlap, then release them at the kernel boundary.
+  let basin = P.basinSheet > 0.5;
+  // The measured waterline is meaningful for a basin under downward gravity.
+  let releaseReturningSheet = basin && P.surfaceValid > 0.5 && P.grav > 0.0 &&
+      (P.mode & (MODE_GRAV_ZERO | MODE_GRAV_INVERT | MODE_GRAV_TILT | MODE_GRAV_SPHERE)) == 0u;
+  let gravitySpeed = sqrt(max(P.grav * S, 1e-6));
+  // Additional XSPH mixing in under-resolved jets. A coherent moving sheet has
+  // small relative speeds; an isolated droplet has no neighbors to exchange with.
+  let shearMix = min(0.80, 96.0 * P.dt) / XSPH;
+  let extensionDamping = min(select(0.10, 0.22, basin), select(14.0, 40.0, basin) * P.dt);
+  let restoringRate = P.dt * select(140.0, 480.0, basin);
   var coh = vec3f(0.0);
   for (var dz = max(czi - 1, 0); dz <= min(czi + 1, i32(P.gz) - 1); dz++) {
     for (var dy = max(cyi - 1, 0); dy <= min(cyi + 1, gy - 1); dy++) {
@@ -919,7 +955,28 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
           let r2 = dot(dxyz, dxyz);
           if (r2 >= HR2) { continue; }
           let w = poly6(r2);
-          ax += (velOld[j].xyz - vi) * w;
+          let relativeVelocity = velOld[j].xyz - vi;
+          var mixing = 1.0;
+          if (basin) {
+            // Ease half of the extra mixing between exposed falling neighbors so
+            // the returning sheet is not held up by re-entering water. Midpoint
+            // and mean velocity keep the weight identical for both endpoints.
+            let mixExposed = smoothstep(0.25 * S, S, 0.5 * (xi.y + pv[j].y) - P.surfaceY);
+            let mixFalling = smoothstep(0.5 * gravitySpeed, 1.25 * gravitySpeed, -0.5 * (vi.y + velOld[j].y));
+            let mixRelease = select(0.0, 0.5 * mixExposed * mixFalling, releaseReturningSheet);
+            mixing += shearMix * smoothstep(40.0, 180.0, length(relativeVelocity)) * (1.0 - mixRelease);
+          }
+          var mixedVelocity = relativeVelocity;
+          if (basin) {
+            // Pressure projection already resists compression. Keep the base
+            // XSPH term, but ease the extra mixing along a closing pair so the
+            // returning tip can merge. The tangential and stretching terms
+            // retain their full damping; swapping i and j reverses the impulse.
+            let approach = max(0.0, dot(relativeVelocity, dxyz)) / max(r2, 1e-8);
+            let closingVelocity = approach * dxyz;
+            mixedVelocity = relativeVelocity * mixing - closingVelocity * ((mixing - 1.0) * 0.25);
+          }
+          ax += mixedVelocity * w;
           if (r2 >= 1e-12) {
             let r = sqrt(r2);
             let gl = K_SPKY * (HRAD - r) * (HRAD - r) / r;
@@ -932,8 +989,35 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
               grad -= gl * dwj * dxyz;
             }
             if (P.cohK > 0.0) {
-              let cc = P.cohK * cohesionC(r, HRAD) * P.dt * smoothstep(35.0, 140.0, length(vi));
-              coh -= cc * dxyz / r;
+              let direction = dxyz / r;
+              let separation = dot(vi - velOld[j].xyz, direction);
+              // Resist local extension before a stretched pair leaves the kernel.
+              // Tangential slip and rigid translation produce no damping. Both
+              // endpoints use the same weight and equal, opposite impulses.
+              let stretch = smoothstep(0.90 * S, 1.22 * S, r);
+              let support = 1.0 - smoothstep(1.42 * S, HRAD, r);
+              let response = 0.65 * P.cohK / (P.cohK + 3.0);
+              // Release the extra sheet spring as an exposed ligament falls back.
+              // The midpoint and mean velocity give both endpoints the same weight.
+              // Near and below the waterline nothing is released during re-entry.
+              let elevation = 0.5 * (xi.y + pv[j].y) - P.surfaceY;
+              let exposed = smoothstep(0.25 * S, S, elevation);
+              // An upright pair carries the stretched tip. Keep its restoring
+              // force longer than a nearly horizontal pair in the spreading sheet.
+              let descentSpeed = -0.5 * (vi.y + velOld[j].y) * (1.0 - 0.90 * abs(direction.y));
+              let falling = smoothstep(0.5 * gravitySpeed, 1.25 * gravitySpeed, descentSpeed);
+              let release = select(0.0, exposed * falling, releaseReturningSheet);
+              let strainWeight = stretch * support * response * (1.0 - release);
+              let damping = extensionDamping * max(0.0, separation);
+              // Strengthen the recoil of stretched basin ligaments. Both ends
+              // use the same distance, and support still fades to zero at HRAD.
+              let rimStretch = smoothstep(1.12 * S, 1.55 * S, r);
+              let recoil = 1.0 + select(0.0, 0.70 * rimStretch, basin);
+              let tension = restoringRate * max(r - S, 0.0) * recoil;
+              // Released falling pairs also drop their base cohesion; pairs at
+              // and below the waterline keep it through re-entry.
+              let cc = P.cohK * cohesionC(r, HRAD) * P.dt * (1.0 - release);
+              coh -= (cc + strainWeight * (damping + tension)) * direction;
             }
             // Akinci 2012 : tension de surface (sans porte vitesse) — Flex.
             if (P.tension > 0.0) {
@@ -1187,12 +1271,19 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
     alive[i] = 1u;
   } else if (i < finalTotal) {
     let k = f32(i - total);
+    let count = max(f32(finalTotal - total), 1.0);
     let h1 = hash21(vec2f(k * 12.9898 + P.emitSeed, 7.233));
     let h2 = hash21(vec2f(k * 78.233 + P.emitSeed, 3.001));
+    // Circular laminar nozzle disk + vertical stream stratification for a continuous silky jet.
+    var offXZ = vec2f((h1 - 0.5) * 6.0, (h2 - 0.5) * 6.0);
+    let offLen = length(offXZ);
+    if (offLen > 3.2) { offXZ *= 3.2 / offLen; }
+    let streamFrac = (k + hash11(k * 3.71 + P.emitSeed)) / count;
+    let streamDrop = streamFrac * (260.0 * max(P.dt, 0.004));
     pv[i] = vec4f(
-      P.tapX + (h1 - 0.5) * 6.0,
-      P.tapY,
-      P.tapZ + (h2 - 0.5) * 6.0, 0.32);
+      P.tapX + offXZ.x,
+      P.tapY - streamDrop,
+      P.tapZ + offXZ.y, 0.32);
     alive[i] = 1u;
   } else {
     alive[i] = 0u;
@@ -1215,7 +1306,12 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
     velBuf[i] = tmp[i];
   } else if (i < finalTotal) {
     let k = f32(i - total);
-    velBuf[i] = vec4f((hash11(k + 31.7) - 0.5) * 60.0, -260.0, (hash11(k + 77.3) - 0.5) * 60.0, 0.0);
+    let h1 = hash21(vec2f(k * 12.9898 + P.emitSeed, 7.233));
+    let h2 = hash21(vec2f(k * 78.233 + P.emitSeed, 3.001));
+    let r2 = clamp(((h1 - 0.5) * (h1 - 0.5) + (h2 - 0.5) * (h2 - 0.5)) * 4.0, 0.0, 1.0);
+    // Laminar Poiseuille core velocity with minimal radial scatter so the jet stays coherent.
+    let vy = -260.0 * (1.08 - 0.24 * r2);
+    velBuf[i] = vec4f((hash11(k + 31.7 + P.emitSeed) - 0.5) * 16.0, vy, (hash11(k + 77.3 + P.emitSeed) - 0.5) * 16.0, 0.0);
   } else {
     velBuf[i] = vec4f(vec3f(0.0), 0.0);
   }
@@ -2005,25 +2101,28 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
       }
     }
   }
-  let I_k = clamp(spd * spd / 1.1e6, 0.0, 1.0);
-  let I_ta = clamp(1.0 - f32(n) / 14.0, 0.0, 1.0) * clamp(vRel / (200.0 + spd), 0.0, 1.0);
-  let I_wc = clamp(length(curlV[i].xyz) / 100.0, 0.0, 1.0) * step(5.0, f32(n)) * step(f32(n), 22.0);
+  let I_k = clamp(spd * spd / 9.0e5, 0.0, 1.0);
+  let I_ta = clamp(1.0 - f32(n) / 16.0, 0.0, 1.0) * clamp(vRel / (160.0 + spd), 0.0, 1.0);
+  let I_wc = clamp(length(curlV[i].xyz) / 85.0, 0.0, 1.0) * step(5.0, f32(n)) * step(f32(n), 24.0);
   let dTap = length(xi.xz - vec2f(P.tapX, P.tapZ));
-  let I_tap = (1.0 - smoothstep(8.0, 28.0, dTap)) * step(P.maxY - 55.0, xi.y) * 0.58;
-  let I = 0.32 * I_ta + 0.34 * I_wc + 0.28 * I_k + I_tap;
-  if (I < 0.10) { return; }
+  let emitting = f32((P.mode & MODE_TAP_APERTURE) != 0u);
+  let tapPlunge = emitting * (1.0 - smoothstep(6.0, 32.0, dTap)) * clamp((-vi.y - 45.0) / 180.0, 0.0, 1.0) * step(6.0, f32(n));
+  let I_tap = emitting * (1.0 - smoothstep(8.0, 28.0, dTap)) * step(P.maxY - 55.0, xi.y) * 0.58 + tapPlunge * 0.72;
+  let I = 0.34 * I_ta + 0.34 * I_wc + 0.28 * I_k + I_tap;
+  if (I < 0.14) { return; }
   let h = hash21(vec2f(f32(i) * 0.017 + WP.seed, WP.seed * 0.31));
-  if (h > I * WP.dt * WP.scale * 38.0) { return; }
+  if (h > I * WP.dt * WP.scale * 24.0) { return; }
   let spawned = atomicAdd(&counters[8], 1u);
   if (spawned >= MAX_WW_SPAWN) { return; }
   let slot = atomicAdd(&counters[9], 1u) % min(WP.cap, CAPWW);
   if (ww[slot * 2u].w > 0.02) { return; }
   var typ = 2.0;
-  if (n < 6u || I_k > 0.55) { typ = 1.0; }
-  else if (n > 18u || I_ta > 0.45) { typ = 3.0; }
-  let jitter = vec3f(h - 0.5, hash21(vec2f(WP.seed, f32(i))) - 0.5, hash11(f32(i) + WP.seed) - 0.5) * 7.0;
-  ww[slot * 2u] = vec4f(xi + jitter, 0.5 + I * 0.85);
-  ww[slot * 2u + 1u] = vec4f(vi * 0.82 + jitter * 6.0, typ);
+  if (tapPlunge > 0.25 || n > 14u || I_ta > 0.45 || (I_ta > 0.30 && vi.y < -35.0)) { typ = 3.0; }
+  else if (n < 5u || I_k > 0.55) { typ = 1.0; }
+  let jitter = vec3f(h - 0.5, hash21(vec2f(WP.seed, f32(i))) - 0.5, hash11(f32(i) + WP.seed) - 0.5) * 7.5;
+  let life0 = select(0.55 + I * 0.85, 1.25 + I * 1.15, typ > 2.5);
+  ww[slot * 2u] = vec4f(xi + jitter, life0);
+  ww[slot * 2u + 1u] = vec4f(vi * 0.78 + jitter * 6.0, typ);
 }
 `;
 
@@ -2137,21 +2236,32 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
     typ = 2.0;
   }
   if (typ < 1.5) {
-    vel.y -= P.grav * WP.dt;
+    var gravity = vec3f(0.0, -1.0, 0.0);
+    if ((P.mode & MODE_GRAV_SPHERE) != 0u) {
+      let offset = 0.5 * vec3f(P.minX+P.maxX, P.minY+P.maxY, P.minZ+P.maxZ) - xi;
+      gravity = 0.85 * offset / max(length(offset), 6.0);
+    } else if ((P.mode & MODE_GRAV_ZERO) != 0u) { gravity = vec3f(0.0); }
+    else if ((P.mode & MODE_GRAV_INVERT) != 0u) { gravity.y = 1.0; }
+    else if ((P.mode & MODE_GRAV_TILT) != 0u) { gravity = vec3f(0.55, -0.84, 0.0); }
+    vel += gravity * P.grav * WP.dt;
     vel *= 0.992;
   } else if (typ < 2.5) {
-    vel = mix(vel, vec3f(vF.x, vel.y, vF.z), vec3f(0.82));
-    vel.y *= 0.22;
+    vel = mix(vel, vF, 0.82);
     vel *= 0.992;
   } else {
-    vel = mix(vel, vF, vec3f(0.62));
-    vel.y += 380.0 * WP.dt;
-    vel *= 0.98;
+    vel = mix(vel, vF, vec3f(0.54));
+    let sz = hash11(f32(i) * 0.731 + 1.9);
+    let phase = xi.y * 0.08 + f32(i) * 2.37;
+    // Buoyant helical rising wobble for realistic underwater air bubbles.
+    vel.y += 380.0 * (0.62 + 0.75 * sz) * WP.dt;
+    vel.x += sin(phase) * (65.0 + 45.0 * sz) * WP.dt;
+    vel.z += cos(phase * 1.13) * (65.0 + 45.0 * sz) * WP.dt;
+    vel *= 0.975;
   }
   let sp = length(vel);
   if (sp > 1800.0) { vel *= 1800.0 / sp; }
   rec = vec4f(xi + vel * WP.dt, rec.w);
-  var decay = select(select(0.28, 0.12, typ < 2.5), 1.8, typ < 1.5);
+  var decay = select(select(0.16, 0.12, typ < 2.5), 1.8, typ < 1.5);
   rec.w -= WP.dt * decay;
   if (rec.y < P.minY - 40.0 || rec.y > P.maxY + 80.0) { rec.w = 0.0; }
   ww[i * 2u] = rec;

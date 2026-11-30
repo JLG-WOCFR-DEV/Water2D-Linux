@@ -289,7 +289,7 @@ fn fs(in: VSOut) -> FOut {
   return o;
 }`;
 
-/** Whitewater 2D : sprites additifs r=foam g=spray b=bubble. */
+/** Whitewater 2D : sprites additifs r=foam g=spray b=bubble rim a=bubble specular. */
 export const wwProgram = /* wgsl */`
 ${PARAMS}
 struct VSOut {
@@ -297,6 +297,8 @@ struct VSOut {
   @location(0) uv   : vec2f,
   @location(1) kind : f32,
   @location(2) life : f32,
+  @location(3) @interpolate(flat) seed : f32,
+  @location(4) @interpolate(flat) phase : f32,
 };
 @group(0) @binding(0) var<storage, read> ww : array<vec4f>;
 @group(0) @binding(1) var<uniform> P : Params;
@@ -307,6 +309,7 @@ fn corner(i: u32) -> vec2f {
   if (i == 3u)            { return vec2f( 1.0,  1.0); }
   return vec2f(-1.0, -1.0);
 }
+fn wwHash1(n: f32) -> f32 { return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
 
 @vertex
 fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VSOut {
@@ -317,8 +320,14 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VSOut
     return o;
   }
   let q = corner(vi);
-  let rad = select(select(P.ptR * 0.55, P.ptR * 0.38, rec.z > 2.5), P.ptR * 0.22, rec.z < 1.5);
-  let w = rec.xy + q * rad;
+  let seed = wwHash1(f32(ii) * 0.731);
+  let bubbleScale = 0.18 + 0.30 * seed * seed;
+  let foamScale = 0.24 + 0.18 * seed;
+  let sprayScale = 0.14 + 0.14 * seed;
+  let rad = select(select(P.ptR * foamScale, P.ptR * bubbleScale, rec.z > 2.5), P.ptR * sprayScale, rec.z < 1.5);
+  // Subtle oblate wobble on rising air bubbles.
+  let wob = select(1.0, 1.0 + 0.12 * sin(P.time * 9.0 + seed * 24.0), rec.z > 2.5);
+  let w = rec.xy + vec2f(q.x * wob, q.y / wob) * rad;
   let zw = vec2f((w.x - P.viewCx) * P.viewZoom + P.viewCx + P.panX,
                  (w.y - P.viewCy) * P.viewZoom + P.viewCy + P.panY);
   let clip = vec2f(zw.x / P.cssSize.x * 2.0 - 1.0, zw.y / P.cssSize.y * 2.0 - 1.0);
@@ -326,6 +335,8 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VSOut
   o.uv = q;
   o.kind = rec.z;
   o.life = rec.w;
+  o.seed = seed * 6.2831853;
+  o.phase = P.time;
   return o;
 }
 struct FOut { @location(0) col : vec4f };
@@ -333,11 +344,35 @@ struct FOut { @location(0) col : vec4f };
 fn fs(in: VSOut) -> FOut {
   let r2 = dot(in.uv, in.uv);
   if (r2 > 1.0) { discard; }
-  let g = exp(-r2 * 3.2) * clamp(in.life, 0.0, 1.2);
+  let r = sqrt(r2);
+  let fade = clamp(in.life, 0.0, 1.2);
   var o : FOut;
-  if (in.kind < 1.5) { o.col = vec4f(0.0, g, 0.0, 0.0); }
-  else if (in.kind < 2.5) { o.col = vec4f(g, 0.0, 0.0, 0.0); }
-  else { o.col = vec4f(0.0, 0.0, g, 0.0); }
+  if (in.kind < 1.5) {
+    // Crisp airborne droplet with small specular core.
+    let drop = exp(-r2 * 4.4) * fade;
+    let glint = exp(-dot(in.uv - vec2f(-0.22, -0.24), in.uv - vec2f(-0.22, -0.24)) * 18.0) * fade;
+    o.col = vec4f(0.0, drop, 0.0, glint * 0.55);
+  } else if (in.kind < 2.5) {
+    // Cellular aerated foam web instead of uniform blurry circles.
+    let ca = cos(in.seed); let sa = sin(in.seed);
+    let rotUv = vec2f(ca * in.uv.x - sa * in.uv.y, sa * in.uv.x + ca * in.uv.y);
+    let q = rotUv * 2.6 + vec2f(in.seed, in.phase * 0.65);
+    let cell = fract(q) - 0.5;
+    let web = smoothstep(0.46, 0.14, length(cell)) * 0.45 + 0.55;
+    let ring = smoothstep(1.0, 0.25, r) * (0.65 + 0.35 * sin(rotUv.x * 9.0 + in.phase * 3.0) * cos(rotUv.y * 9.0 - in.phase * 2.4));
+    let foam = clamp(ring * web, 0.0, 1.0) * fade * 0.42;
+    o.col = vec4f(foam, 0.0, 0.0, 0.0);
+  } else {
+    // Hollow refractive air bubble: bright Fresnel rim + crisp specular highlight + bottom bounce.
+    let edgeSoft = smoothstep(1.0, 0.80, r);
+    let rim = pow(clamp(r, 0.0, 1.0), 2.8) * edgeSoft;
+    let specD = in.uv - vec2f(-0.34, -0.36);
+    let spec = exp(-dot(specD, specD) * 20.0) * edgeSoft;
+    let bounceD = in.uv - vec2f(0.24, 0.34);
+    let bounce = exp(-dot(bounceD, bounceD) * 9.0) * 0.30 * edgeSoft;
+    let body = (0.14 + 0.86 * rim + bounce) * fade;
+    o.col = vec4f(0.0, 0.0, body, spec * fade * 1.15);
+  }
   return o;
 }`;
 
@@ -1130,21 +1165,35 @@ fn fs(in: FSQOut) -> FOut {
 
   let foam  = smoothstep(FX.foamT, FX.foamT * 3.0, spd) * surface
             * mix(1.0, exp(-depthT * 1.5), FX.foamDepth)
-            + wakeFoam2(p) * 0.55 * surface
+            + wakeFoam2(p) * 0.62 * surface
             + wallMeniscus2(p) * 0.16 * surface;
-  let fnz   = vnoise(p * 0.35 + P.time * 0.5) * 0.6
-            + vnoise(p * 0.95 - P.time * 0.8) * 0.4;
+  // Dual-phase flow-advected cellular foam so foam visibly boils & travels with waves.
+  let flowDir = vec2f(-n.y, n.x) * clamp(spd * 0.06, 0.0, 26.0) + vec2f(0.0, -4.5);
+  let ph0 = fract(P.time * 0.42);
+  let ph1 = fract(P.time * 0.42 + 0.5);
+  let blendPh = abs(2.0 * ph0 - 1.0);
+  let pA = p * 0.14 - flowDir * ph0 * 1.8;
+  let pB = p * 0.14 - flowDir * ph1 * 1.8;
+  let warpA = vec2f(vnoise(pA * 1.3 + vec2f(3.1, 7.4)), vnoise(pA * 1.3 + vec2f(11.7, 2.3))) * 1.35;
+  let warpB = vec2f(vnoise(pB * 1.3 + vec2f(3.1, 7.4)), vnoise(pB * 1.3 + vec2f(11.7, 2.3))) * 1.35;
+  let laceA = vnoise(pA * 2.4 + warpA) * 0.55 + vnoise(pA * 5.6 - warpA * 0.7) * 0.45;
+  let laceB = vnoise(pB * 2.4 + warpB) * 0.55 + vnoise(pB * 5.6 - warpB * 0.7) * 0.45;
+  let fnz = mix(laceA, laceB, blendPh);
   // L'écume et le whitewater sont diffus blancs : ils réfléchissent la lumière
   // reçue, ils n'émettent pas. Sans ce facteur ils luisent dans une scène de nuit.
   let foamLit = mix(0.10, 1.0, clamp(li * 0.85, 0.0, 1.0));
-  col = mix(col, vec3f(0.93, 0.97, 1.00) * 1.1 * foamLit,
-            foam * smoothstep(0.32, 0.85, fnz) * FX.foamGain);
+  let foamMask = clamp(foam * smoothstep(0.30, 0.78, fnz) * FX.foamGain, 0.0, 1.0);
+  col = mix(col, vec3f(0.94, 0.98, 1.00) * 1.12 * foamLit, foamMask);
 
   let ww = textureSampleLevel(wtex, fsamp, in.uv, 0.0);
   let wwK = max(FX.wwAmt, 0.0);
-  col = mix(col, vec3f(0.93, 0.97, 1.00) * foamLit, clamp(ww.r * 1.35 * wwK, 0.0, 1.0));
-  col += vec3f(0.95, 0.98, 1.0) * ww.g * 0.85 * wwK * foamLit;
-  col = mix(col, vec3f(0.62, 0.82, 0.98) * foamLit, clamp(ww.b * 0.9 * wwK, 0.0, 0.65) * max(surface, 0.25));
+  let inLiquid = smoothstep(P.iso - 0.15, P.iso + 0.20, Dt);
+  col = mix(col, vec3f(0.95, 0.98, 1.00) * foamLit, clamp(ww.r * 1.35 * wwK, 0.0, 1.0));
+  col += vec3f(0.96, 0.99, 1.0) * ww.g * 0.88 * wwK * foamLit;
+  // Crisp hollow underwater air bubbles: bright Fresnel rim + specular glint visible inside bulk water.
+  let bubbleRim = clamp(ww.b * 1.15 * wwK, 0.0, 0.88) * inLiquid;
+  col = mix(col, vec3f(0.84, 0.95, 1.00) * (0.45 + 0.75 * foamLit), bubbleRim);
+  col += vec3f(1.0, 1.0, 1.0) * clamp(ww.a * 1.15 * wwK, 0.0, 1.4) * (0.35 + 0.85 * foamLit) * max(inLiquid, clamp(ww.g, 0.0, 1.0));
 
   let glitT = hash21(floor(p * 0.9) + vec2f(floor(P.time * 9.0), 7.0));
   let glit  = pow(max(dot(n, Hv), 0.0), 60.0)

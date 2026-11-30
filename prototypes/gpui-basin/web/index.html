@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Water2D · Bassin Rust</title>
+<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#162b32;color:white;font:16px system-ui}body>canvas:not(#water-viewport){position:fixed;inset:0}#loading{padding:20px}</style>
+<div id="loading">Chargement du bassin…</div>
+<script type="module">
+const status = document.querySelector('#loading');
+// GPUI derives its logical canvas bounds from the observer's physical size
+// and the browser DPR. Some fractional Wayland configurations report physical
+// pixels at a different scale. Fall back to CSS dimensions in that case.
+const BrowserResizeObserver = window.ResizeObserver;
+if (BrowserResizeObserver) {
+  window.ResizeObserver = class extends BrowserResizeObserver {
+    constructor(callback) {
+      super((entries, observer) => callback(entries.map(entry => {
+        const physical = entry.devicePixelContentBoxSize?.[0];
+        if (!(entry.target instanceof HTMLCanvasElement) || entry.target.id || !physical) return entry;
+        const css = entry.contentBoxSize?.[0];
+        if (!css || (
+          Math.abs(physical.inlineSize - css.inlineSize * devicePixelRatio) <= 1 &&
+          Math.abs(physical.blockSize - css.blockSize * devicePixelRatio) <= 1
+        )) return entry;
+
+        return new Proxy(entry, {
+          get(target, key) {
+            if (key === 'devicePixelContentBoxSize') return [{
+              inlineSize: Math.round(css.inlineSize * devicePixelRatio),
+              blockSize: Math.round(css.blockSize * devicePixelRatio),
+            }];
+            return Reflect.get(target, key, target);
+          },
+        });
+      }), observer));
+    }
+  };
+}
+
+try {
+  if (!navigator.gpu) throw new Error("WebGPU est indisponible dans ce navigateur.");
+  const { default: init, launch } = await import('./pkg/water_basin.js');
+  await init();
+  status.remove();
+  launch();
+} catch (error) {
+  document.body.append(status);
+  status.textContent = String(error);
+  console.error(error);
+}
+</script></html>

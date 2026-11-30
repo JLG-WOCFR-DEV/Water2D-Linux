@@ -46,7 +46,7 @@ describe('audit WGSL 3D (Q1/Q4)', () => {
     expect(kWwEmit3).toContain('I_k > 0.55');
     expect(kWwEmit3).toContain('I_ta > 0.45');
     expect(kWwEmit3).toContain('ww[slot * 2u].w > 0.02');
-    expect(kWwStep3).toContain('vel.y *= 0.22');
+    expect(kWwStep3).toContain('vel = mix(vel, vF, 0.82)');
     expect(kWwStep3).toContain('0.12');
   });
 });

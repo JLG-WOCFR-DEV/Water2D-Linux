@@ -49,9 +49,19 @@ export const ENV3_SLOT = {
   waterY: 27,
 } as const;
 
+export const ENV3_EXTRA_SLOT = {
+  /** 0 = aquarium verre, 1 = aquarium invisible (studio pur), 2 = sphère d'eau. */
+  containerMode: 28,
+  /** 1 = carte caustique forward-projected active (texCaustic). */
+  causticMapOn: 29,
+  /** 0 = Terre ↓, 1 = Zéro-G, 2 = Inversée ↑, 3 = Sphère centrale, 4 = Inclinée. */
+  gravityMode: 30,
+  reserved: 31,
+} as const;
+
 export type Env3Slot = (typeof ENV3_SLOT)[keyof typeof ENV3_SLOT];
 
-/** Struct WGSL alignée sur ENV3_SLOT. Unique copie textuelle du layout GPU. */
+/** Struct WGSL alignée sur ENV3_SLOT + 4 floats d'extension dans les 128 octets. */
 export const ENV3_WGSL = `struct Env {
   tap    : vec4f,
   bmin   : vec4f,
@@ -60,6 +70,7 @@ export const ENV3_WGSL = `struct Env {
   light  : vec4f,
   counts : vec4f,
   hf     : vec4f,
+  extra  : vec4f,
 };`;
 
 export interface Env3Fields {
@@ -177,5 +188,5 @@ export function writeEnv3(out: Float32Array, fields: Env3Fields): void {
 }
 
 export function env3WgslFieldOrder(): string[] {
-  return ['tap', 'bmin', 'bmax', 'sun', 'light', 'counts', 'hf'];
+  return ['tap', 'bmin', 'bmax', 'sun', 'light', 'counts', 'hf', 'extra'];
 }

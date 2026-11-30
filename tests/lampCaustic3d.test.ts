@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lampCausticRgb3D, type LampCausticInput3D } from '../src/lampCaustic3d';
+import { lampCausticRgb3D, lampRefractedCausticRgb3D, type LampSurfaceField3D, type LampCausticInput3D } from '../src/lampCaustic3d';
 import { shade3Program } from '../src/wgsl3d';
 
 const cyan: LampCausticInput3D = {
@@ -41,5 +41,50 @@ describe('caustiques de lampes teintées', () => {
     expect(shade3Program).toContain('return wet * irradiance * cau * lampCaustics(hp)');
     expect(shade3Program).toContain('fn fillDir');
     expect(shade3Program).toContain('c += vec3f(0.50, 0.60, 0.78) * max(dot(n, fillDir()), 0.0) * fillI()');
+  });
+});
+
+describe('support des caustiques réfractées', () => {
+  const white: LampCausticInput3D = { ...cyan, x: 8, r: 1, g: 1, b: 1, kind: 'point' };
+  const flat: LampSurfaceField3D = {
+    bounds: { minX: -64, maxX: 64, minZ: -64, maxZ: 64 },
+    waterY: 40, cellSize: 4, heightAt: () => 0, normalAt: () => [0, 1, 0],
+  };
+  it('utilise la référence plane de chaque indice à incidence oblique', () => {
+    for (const ior of [1.01, 1.333, 2.5]) {
+      const [r,g,b] = lampRefractedCausticRgb3D([32,0,8], [white], { ...flat, ior });
+      expect(r).toBeGreaterThan(1);
+      expect([r,b]).toEqual([g,g]);
+    }
+  });
+
+  it('revient au foyer direct sans lire la nappe hors du bac ou du stencil des normales', () => {
+    const inaccessible = () => { throw new Error('Lecture HF hors support'); };
+    const field = { ...flat, heightAt: inaccessible, normalAt: inaccessible };
+    for (const [x,z] of [[65,0], [-65,0], [0,65], [0,-65], [57,0], [-57,0], [0,57], [0,-57]]) {
+      const hp = [x,0,z] as const;
+      // An outside receiver can have an interior entry. The four interior
+      // edge cases have an in-bounds Jacobian endpoint but its normal reaches outside.
+      const lamp = Math.max(Math.abs(x),Math.abs(z)) > 64 ? white : { ...white, x, z };
+      expect(lampRefractedCausticRgb3D(hp, [lamp], field)).toEqual(lampCausticRgb3D(hp,[lamp]));
+    }
+    let reads = 0;
+    const boundary = { ...flat, heightAt: () => { reads++; return 0; } };
+    lampRefractedCausticRgb3D([56,0,0], [{ ...white,x:56,z:0 }], boundary);
+    expect(reads).toBeGreaterThan(0);
+  });
+
+  it('garde le canal vert aux LOD économes et la dispersion sur une vague', () => {
+    const field: LampSurfaceField3D = {
+      ...flat,
+      normalAt: (x,z) => {
+        const nx = x * 0.012, nz = z * 0.020, len = Math.hypot(nx,1,nz);
+        return [nx/len,1/len,nz/len];
+      },
+    };
+    const rgb = lampRefractedCausticRgb3D([12,0,4],[white],field);
+    expect(Math.abs(rgb[2] - rgb[0])).toBeGreaterThan(1e-3);
+    expect(lampRefractedCausticRgb3D([12,0,4],[white],{ ...field, renderLod: 0.5 }))
+      .toEqual([rgb[1],rgb[1],rgb[1]]);
   });
 });

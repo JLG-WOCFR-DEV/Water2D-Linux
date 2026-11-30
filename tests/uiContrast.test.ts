@@ -29,13 +29,13 @@ function token(html: string, name: string): string {
 }
 
 describe('contraste des tokens UI A17-2b', () => {
-  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const panel = token(html, 'ui-panel');
-  const surface = token(html, 'ui-surface');
-  const text = token(html, 'ui-text');
-  const muted = token(html, 'ui-muted');
-  const accent = token(html, 'ui-accent');
-  const error = token(html, 'ui-error');
+  const css = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
+  const panel = token(css, 'ui-panel');
+  const surface = token(css, 'ui-surface');
+  const text = token(css, 'ui-text');
+  const muted = token(css, 'ui-muted');
+  const accent = token(css, 'ui-accent');
+  const error = token(css, 'ui-error');
 
   it('texte, muet, accent et erreur passent 4,5:1 sur panneau et surface', () => {
     expect(contrastRatio(text, panel)).toBeGreaterThanOrEqual(4.5);
@@ -44,5 +44,7 @@ describe('contraste des tokens UI A17-2b', () => {
     expect(contrastRatio(error, panel)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(text, surface)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(muted, surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(accent, surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(error, surface)).toBeGreaterThanOrEqual(4.5);
   });
 });

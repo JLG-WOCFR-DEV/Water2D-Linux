@@ -1,0 +1,55 @@
+calm, écart RMS avec la vue WebGPU : 0 (0)
+surface-linux, écart RMS avec la vue WebGPU : 1.37766 (2.10218e-05)
+Pixels modifiés par le remous au-delà de 3 % : 6063
+underwater-linux, écart RMS avec la vue WebGPU : 14.2056 (0.000216763)
+GPU Vulkan NVIDIA GeForce GTX 1070
+viewport 680x580
+commande Pick(false) sélection=false vagues=2 orbite=0 pause=false révision=1
+commande Pick(true) sélection=true vagues=2 orbite=0 pause=false révision=2
+commande Waves(1) sélection=true vagues=3 orbite=0 pause=false révision=3
+commande Orbit(-1) sélection=true vagues=3 orbite=23 pause=false révision=4
+commande TogglePause sélection=true vagues=3 orbite=23 pause=true révision=5
+present revision=5 reset=0 steps=58 underwater=false settled=false
+commande ResetWater sélection=true vagues=3 orbite=23 pause=true révision=6
+present revision=6 reset=1 steps=0 underwater=false settled=false
+commande SingleStep sélection=true vagues=3 orbite=23 pause=true révision=7
+present revision=7 reset=1 steps=2 underwater=false settled=false
+commande SingleStep sélection=true vagues=3 orbite=23 pause=true révision=8
+present revision=8 reset=1 steps=4 underwater=false settled=false
+commande SingleStep sélection=true vagues=3 orbite=23 pause=true révision=9
+present revision=9 reset=1 steps=6 underwater=false settled=false
+commande SingleStep sélection=true vagues=3 orbite=23 pause=true révision=10
+present revision=10 reset=1 steps=8 underwater=false settled=false
+present revision=10 reset=1 steps=8 underwater=false settled=true
+present revision=10 reset=1 steps=8 underwater=false settled=true
+commande ResetWater sélection=true vagues=3 orbite=23 pause=true révision=11
+present revision=11 reset=2 steps=0 underwater=false settled=false
+present revision=11 reset=2 steps=0 underwater=false settled=true
+present revision=11 reset=2 steps=0 underwater=false settled=true
+commande Splash sélection=true vagues=3 orbite=23 pause=true révision=12
+present revision=12 reset=2 steps=0 underwater=false settled=false
+commande SingleStep sélection=true vagues=3 orbite=23 pause=true révision=13
+present revision=13 reset=2 steps=2 underwater=false settled=false
+commande SingleStep sélection=true vagues=3 orbite=23 pause=true révision=14
+present revision=14 reset=2 steps=4 underwater=false settled=false
+commande SingleStep sélection=true vagues=3 orbite=23 pause=true révision=15
+present revision=15 reset=2 steps=6 underwater=false settled=false
+commande SingleStep sélection=true vagues=3 orbite=23 pause=true révision=16
+present revision=16 reset=2 steps=8 underwater=false settled=false
+present revision=16 reset=2 steps=8 underwater=false settled=true
+present revision=16 reset=2 steps=8 underwater=false settled=true
+commande Dive sélection=true vagues=3 orbite=23 pause=true révision=17
+present revision=17 reset=2 steps=8 underwater=true settled=false
+present revision=17 reset=2 steps=8 underwater=true settled=true
+commande Dive sélection=true vagues=3 orbite=23 pause=true révision=18
+present revision=18 reset=2 steps=8 underwater=false settled=false
+present revision=18 reset=2 steps=8 underwater=false settled=true
+present revision=18 reset=2 steps=8 underwater=false settled=true
+commande Pick(false) sélection=false vagues=3 orbite=23 pause=true révision=19
+present revision=19 reset=2 steps=8 underwater=false settled=false
+present revision=19 reset=2 steps=8 underwater=false settled=true
+commande Pick(true) sélection=true vagues=3 orbite=23 pause=true révision=20
+present revision=20 reset=2 steps=8 underwater=false settled=false
+present revision=20 reset=2 steps=8 underwater=false settled=true
+present revision=20 reset=2 steps=8 underwater=false settled=true
+commande TogglePause sélection=true vagues=3 orbite=23 pause=false révision=21

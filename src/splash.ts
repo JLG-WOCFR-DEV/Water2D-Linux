@@ -2,6 +2,7 @@ export interface SplashImpulse {
   center: readonly number[];
   radius: number;
   strength: number;
+  axis?: readonly number[];
 }
 
 /** Smooth, bounded velocity impulse; creates no particles and uses no wall clock. */
@@ -11,6 +12,13 @@ export function splashVelocity(position: readonly number[], impulse: SplashImpul
   const r2 = delta.reduce((sum, d) => sum + d * d, 0);
   if (!(impulse.radius > 0) || !Number.isFinite(impulse.strength) || !Number.isFinite(r2) || r2 >= 1) return position.map(() => 0);
   const gain = Math.min(900, Math.max(0, impulse.strength)) * (1 - r2) ** 2;
+  if (dim === 3 && impulse.axis) {
+    const axis = impulse.axis;
+    const axial = delta.reduce((v, d, i) => v + d * axis[i], 0);
+    const tangent = delta.map((d, i) => d - axial * axis[i]);
+    const lift = 0.3 + 4 * Math.hypot(...tangent) * (1 + 0.6 * tangent[0]);
+    return tangent.map((t, i) => gain * (axis[i] * lift + t * 1.1));
+  }
   return delta.map((d, i) => gain * (i === 1 ? (dim === 2 ? -1 : 1) : d * 0.35));
 }
 
@@ -34,6 +42,13 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
   let r2 = dot(d,d);
   if (r2 >= 1.0) { return; }
   let gain = P.strength.x * (1.0-r2) * (1.0-r2);
+  ${dim === 3 ? `if (dot(P.strength.yzw, P.strength.yzw) > 0.5) {
+    let axis = P.strength.yzw;
+    let tangent = d - dot(d, axis) * axis;
+    let lift = 0.3 + 4.0 * length(tangent) * (1.0 + 0.6 * tangent.x);
+    vel[i] = vec4f(vel[i].xyz + gain * (axis * lift + 1.1 * tangent), vel[i].w);
+    return;
+  }` : ''}
   ${dim === 2 ? 'pv[i] = vec4f(pv[i].xy, pv[i].zw + gain * vec2f(d.x * 0.35, -1.0));' : 'vel[i] = vec4f(vel[i].xyz + gain * vec3f(d.x * 0.35, 1.0, d.z * 0.35), vel[i].w);'}
 }`;
     this.pipeline = device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code }), entryPoint: 'main' } });
@@ -44,6 +59,7 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     const data = new Float32Array(12);
     data.set(impulse.center.slice(0, this.dim)); data[3] = impulse.radius;
     data[4] = Math.min(900, Math.max(0, impulse.strength));
+    if (this.dim === 3 && impulse.axis) data.set(impulse.axis.slice(0, 3), 5);
     new Uint32Array(data.buffer)[8] = count;
     this.device.queue.writeBuffer(this.params, 0, data);
     const buffers = [this.params, positions, alive, ...(this.dim === 3 ? [velocities!] : [])];

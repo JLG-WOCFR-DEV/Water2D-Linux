@@ -12,6 +12,7 @@ import { WATER_MEDIUM_WGSL } from '../../waterMedium3d';
 import { HYBRID_SHEET_WGSL } from '../../hybridSheet3d';
 import { LOCAL_LIGHTS_3D_WGSL } from '../../localLights3d';
 import { HEIGHTFIELD_GUIDE_WGSL } from './heightfieldGuide';
+import { WATER_MATERIAL_OPTICS_WGSL } from '../../ssfrOptics3d';
 
 export const shade3Program = /* wgsl */`
 // src/shaders/3d/shade.wgsl
@@ -60,6 +61,7 @@ struct Ssfr {
 @group(0) @binding(16) var iblIrr  : texture_2d<f32>;
 @group(0) @binding(17) var<storage, read> waveState : array<vec2f>;
 @group(0) @binding(18) var texBack : texture_2d<f32>;
+@group(0) @binding(19) var texCaustic : texture_2d<f32>;
 ${HEIGHTFIELD_GUIDE_WGSL}
 ${ENV_SKY_WGSL}
 ${CAUSTIC_SUN_FADE_WGSL}
@@ -67,6 +69,7 @@ ${SHEET_SOLAR_SPEC_WGSL}
 ${TAP_ASSET_WGSL}
 ${BODY_SDF_WGSL}
 ${WATER_CONTACT_WGSL}
+${WATER_MATERIAL_OPTICS_WGSL}
 
 struct VSOut {
   @builtin(position) pos : vec4f,
@@ -234,8 +237,36 @@ fn tankContactAo(p : vec3f) -> f32 {
   let contact = mix(0.54, 1.0, smoothstep(4.0, 78.0, outsideDistance));
   return select(contact, 1.0, insideFootprint);
 }
+fn invisibleTank() -> bool { return ENV.extra.x > 0.5; }
+fn waterBallStudio() -> bool { return ENV.extra.x > 1.5; }
+fn forwardCausticActive() -> bool { return ENV.extra.y > 0.5 && hfAvailable() && S.wCaustics > 0.001; }
+
 fn floorCol(p : vec3f) -> vec3f {
-  let material = select(0, 1, p.x < ENV.bmin.x || p.x > ENV.bmax.x || p.z < ENV.bmin.z || p.z > ENV.bmax.z);
+  let outsideTank = p.x < ENV.bmin.x || p.x > ENV.bmax.x || p.z < ENV.bmin.z || p.z > ENV.bmax.z;
+  if (invisibleTank()) {
+    // Clean minimalist studio cyclorama floor (Particles4All / waterball style) with projected caustics.
+    let L = sunDir();
+    let fade = exp(-length(p.xz) * 0.00095);
+    var baseAlb = mix(vec3f(0.46, 0.51, 0.57), vec3f(0.84, 0.88, 0.92), fade);
+    if (waterBallStudio()) { baseAlb *= vec3f(0.052, 0.083, 0.13); }
+    let irr = (0.28 * keyI() + 0.34 * fillI() + 0.28 * max(L.y, 0.15) * keyI()) * max(dot(vec3f(0.0, 1.0, 0.0), L) * 0.5 + 0.5, 0.2);
+    var lit = baseAlb * max(irr, 0.06) + baseAlb * lampDiffuse(p, vec3f(0.0, 1.0, 0.0)) * 0.28;
+    // Soft contact occlusion under the floating water block.
+    let dx = max(max(ENV.bmin.x - p.x, 0.0), p.x - ENV.bmax.x);
+    let dz = max(max(ENV.bmin.z - p.z, 0.0), p.z - ENV.bmax.z);
+    let underShadow = mix(0.80, 1.0, smoothstep(0.0, 95.0, length(vec2f(dx, dz))));
+    lit *= underShadow;
+    if (!outsideTank) {
+      if (forwardCausticActive()) { lit *= sampleForwardCausticRgb(p); }
+      else { lit *= tankCaustics(p); }
+    }
+    lit *= objectCaustic(p) * lampCaustics(p);
+    let toFloor = p - R.camPos.xyz;
+    let horizonDir = normalize(vec3f(toFloor.x, max(toFloor.y, -0.02 * length(toFloor.xz)), toFloor.z));
+    let fog = (1.0 - exp(-length(toFloor) * 0.0011)) * 0.72;
+    return mix(lit, envSkyRough(horizonDir, 0.75) * select(1.0, 0.12, waterBallStudio()), clamp(fog, 0.0, 0.78));
+  }
+  let material = select(0, 1, outsideTank);
   let scanned = sceneTileMaps(p, R.camPos.xyz, material);
   let albS = vec4f(scanned.color, scanned.roughness);
   var N = scanned.normal;
@@ -257,10 +288,14 @@ fn floorCol(p : vec3f) -> vec3f {
   let ld = lampDiffuse(p, N);
   var lit = (amb + diff * (ld * 1.15) + spec * NoL * 2.2 + lampSpec(p, N, -V)) * (0.35 + 0.65 * fade);
   lit *= objectCaustic(p);
-  lit *= tankCaustics(p);
+  if (forwardCausticActive() && !outsideTank) {
+    lit *= sampleForwardCausticRgb(p);
+  } else {
+    lit *= tankCaustics(p);
+    lit *= tankCausticsChroma(p);
+  }
   lit *= lampCaustics(p);
   lit *= tankContactAo(p) * mix(0.6, 1.0, scanned.ao);
-  let outsideTank = p.x < ENV.bmin.x || p.x > ENV.bmax.x || p.z < ENV.bmin.z || p.z > ENV.bmax.z;
   if (outsideTank) {
     let toFloor = p - R.camPos.xyz;
     let horizonDir = normalize(vec3f(toFloor.x, max(toFloor.y, -0.03 * length(toFloor.xz)), toFloor.z));
@@ -297,11 +332,89 @@ fn objectCaustic(hp : vec3f) -> f32 {
   return clamp((1.0 - block * 0.58) * (1.0 + ring * 0.70), 0.32, 1.9);
 }
 
-/** Foyer coloré des lampes sur le plan du hit. Identité sans lampe. */
+fn solveFermatEntry(lampPos : vec3f, hp : vec3f, waterY : f32, ior : f32) -> vec2f {
+  let hAir = max(lampPos.y - waterY, 1e-4);
+  let hWater = max(waterY - hp.y, 1e-4);
+  let d = hp.xz - lampPos.xz;
+  let rHoriz = length(d);
+  if (rHoriz < 1e-4) { return hp.xz; }
+  var u = rHoriz * (hAir / (hAir + hWater));
+  for (var it = 0u; it < 3u; it++) {
+    let d1 = sqrt(u * u + hAir * hAir);
+    let v = rHoriz - u;
+    let d2 = sqrt(v * v + hWater * hWater);
+    let f = u / d1 - (ior * v) / d2;
+    let df = (hAir * hAir) / max(d1 * d1 * d1, 1e-8)
+      + (ior * hWater * hWater) / max(d2 * d2 * d2, 1e-8);
+    if (df <= 1e-8) { break; }
+    u = clamp(u - f / df, 0.0, rHoriz);
+  }
+  return lampPos.xz + d * (u / rHoriz);
+}
+
+fn jacobianFocus2d(pPosX : vec2f, pNegX : vec2f, pPosZ : vec2f, pNegZ : vec2f, delta : f32, lo : f32, hi : f32) -> f32 {
+  let oldArea = 4.0 * delta * delta;
+  let ex = pPosX - pNegX;
+  let ez = pPosZ - pNegZ;
+  let newArea = abs(ex.x * ez.y - ex.y * ez.x);
+  return clamp(oldArea / max(newArea, oldArea * 0.12), lo, hi);
+}
+
+fn refractToPlaneXZ(sxz : vec2f, sy : f32, inc : vec3f, n : vec3f, floorY : f32, eta : f32) -> vec2f {
+  let rd = refract(inc, n, eta);
+  if (dot(rd, rd) < 1e-6 || rd.y >= -0.06) { return sxz; }
+  let t = max(0.0, (sy - floorY) / (-rd.y));
+  return sxz + rd.xz * t;
+}
+
+fn lampWaveFocusRgb(
+  lampPos : vec3f, sxz : vec2f, waterY : f32, floorY : f32, cell : f32,
+  etaR : f32, etaG : f32, etaB : f32
+) -> vec3f {
+  var flatX : array<vec2f, 3>; var flatZ : array<vec2f, 3>;
+  var waveX : array<vec2f, 3>; var waveZ : array<vec2f, 3>;
+  let eta = vec3f(etaR, etaG, etaB);
+  let chromatic = S.renderLod < 0.5;
+  let first = select(1u, 0u, chromatic);
+  let end = select(2u, 3u, chromatic);
+  for (var k = 0u; k < 4u; k++) {
+    let sgn = select(-1.0, 1.0, (k & 1u) == 0u);
+    let isX = k < 2u;
+    let s = sxz + select(vec2f(0.0, sgn * cell), vec2f(sgn * cell, 0.0), isX);
+    let flatInc = normalize(vec3f(s.x - lampPos.x, waterY - lampPos.y, s.y - lampPos.z));
+    let sy = waterY + hfHeightAt(s);
+    let n = hfNormalAt(s);
+    let inc = normalize(vec3f(s.x - lampPos.x, sy - lampPos.y, s.y - lampPos.z));
+    for (var c = first; c < end; c++) {
+      let flat = refractToPlaneXZ(s, waterY, flatInc, vec3f(0.0, 1.0, 0.0), floorY, eta[c]);
+      let wave = refractToPlaneXZ(s, sy, inc, n, floorY, eta[c]);
+      if (isX) { flatX[c] += flat * sgn; waveX[c] += wave * sgn; }
+      else { flatZ[c] += flat * sgn; waveZ[c] += wave * sgn; }
+    }
+  }
+  var focus = vec3f(1.0);
+  for (var c = first; c < end; c++) {
+    let flatArea = abs(flatX[c].x * flatZ[c].y - flatX[c].y * flatZ[c].x);
+    let waveArea = abs(waveX[c].x * waveZ[c].y - waveX[c].y * waveZ[c].x);
+    if (flatArea > 1e-6) {
+      focus[c] = clamp(flatArea / max(waveArea, flatArea * 0.12), 0.45, 3.0);
+    }
+  }
+  return select(vec3f(focus.g), focus, chromatic);
+}
+
+/** Foyer coloré des lampes sur le plan du hit : réfraction surface + Jacobien 2×2 + occlusion (AQ25-2). */
 fn lampCaustics(hp : vec3f) -> vec3f {
   var acc = vec3f(1.0);
   let nL = lampN();
   if (nL == 0u) { return acc; }
+  let hasSheet = hfAvailable();
+  let waterY = ENV.hf.y;
+  let iorG = clamp(S.ior, 1.01, 2.5);
+  let iorR = max(iorG - 0.0040, 1.005);
+  let iorB = iorG + 0.0055;
+  let nGrid = max(ENV.hf.x, 2.0);
+  let cell = max((ENV.bmax.x - ENV.bmin.x) / (nGrid - 1.0), 1.0);
   var add = vec3f(0.0);
   for (var i = 0u; i < nL; i++) {
     let a = lamps[i * 3u];
@@ -314,6 +427,29 @@ fn lampCaustics(hp : vec3f) -> vec3f {
     if (dot(aim, aim) < 1e-6) { aim = vec3f(0.0, -1.0, 0.0); }
     else { aim = normalize(aim); }
     if (aim.y > -0.04) { continue; }
+    if (hasSheet && a.y > waterY + 1.0 && hp.y < waterY - 0.5 && inTankXZ(hp, ENV.bmin.xyz, ENV.bmax.xyz)) {
+      let sxz = solveFermatEntry(a.xyz, hp, waterY, iorG);
+      // Four Jacobian taps each use hfNormalAt's centered +/-cell stencil.
+      let margin = vec2f(2.0 * cell);
+      if (all(sxz - margin >= ENV.bmin.xz) && all(sxz + margin <= ENV.bmax.xz)) {
+        let entry = vec3f(sxz.x, waterY + hfHeightAt(sxz), sxz.y);
+        var spot = 1.0;
+        if (a.w < 1.5) {
+          let toEntry = normalize(entry - a.xyz);
+          let ang = degrees(acos(clamp(dot(toEntry, aim), -1.0, 1.0)));
+          spot = 1.0 - smoothstep(col.x * 0.55, col.x, ang);
+        }
+        if (spot <= 0.001) { continue; }
+        let occAir = lampBlocked(entry, normalize(a.xyz - entry));
+        let occWater = lampBlocked(hp, normalize(entry - hp));
+        let vis = 1.0 - max(occAir, occWater) * 0.85;
+        let focusRgb = lampWaveFocusRgb(a.xyz, sxz, waterY, hp.y, cell, 1.0 / iorR, 1.0 / iorG, 1.0 / iorB);
+        let dist = length(a.xyz - entry) + length(entry - hp);
+        let att = b.x / (1.0 + (dist / 140.0) * (dist / 140.0));
+        add += col.yzw * focusRgb * (att * spot * vis * 1.15);
+        continue;
+      }
+    }
     let tLand = height / max(-aim.y, 0.04);
     let land = a.xyz + aim * tLand;
     let d2 = dot(land.xz - hp.xz, land.xz - hp.xz);
@@ -339,43 +475,108 @@ fn projectToFloor(wpos : vec3f, floorY : f32) -> vec2f {
   return land.xz;
 }
 
-/** Caustiques corrélées à la nappe : photons solaires réfractés (aire projetée). */
-fn sheetCaustics(hp : vec3f) -> f32 {
+fn solarSurfaceEntryXZ(hp : vec3f, L : vec3f, eta : f32) -> vec2f {
+  let flatRd = refract(-L, vec3f(0.0, 1.0, 0.0), eta);
+  let depth0 = max(ENV.hf.y - hp.y, 0.0);
+  var entry = hp.xz - flatRd.xz * (depth0 / max(-flatRd.y, 0.10));
+  if (inTankXZ(vec3f(entry.x, hp.y, entry.y), ENV.bmin.xyz, ENV.bmax.xyz)) {
+    let depth1 = max(ENV.hf.y + hfHeightAt(entry) - hp.y, 0.0);
+    entry = hp.xz - flatRd.xz * (depth1 / max(-flatRd.y, 0.10));
+  }
+  return entry;
+}
+
+/** Caustiques solaires par rétro-projection Snell + Jacobien 2×2 (Wallace 2010). */
+fn sheetCausticsForIor(hp : vec3f, ior : f32) -> f32 {
   if (!hfAvailable()) { return 1.0; }
   let L = sunDir();
-  let eta = 1.0 / max(S.ior, 1.01);
+  if (L.y < 0.03 || hp.y >= ENV.hf.y - 0.5) { return 1.0; }
+  let eta = 1.0 / max(ior, 1.01);
+  let entry = solarSurfaceEntryXZ(hp, L, eta);
+  if (!inTankXZ(vec3f(entry.x, hp.y, entry.y), ENV.bmin.xyz, ENV.bmax.xyz)) { return 1.0; }
   let nGrid = max(ENV.hf.x, 2.0);
   let cell = max((ENV.bmax.x - ENV.bmin.x) / (nGrid - 1.0), 1.0);
-  let radius2 = max(cell * cell * 5.8, 1.0);
-  var acc = 0.16;
-  var wsum = 0.16;
-  let radius = select(1, 0, S.renderLod > 0.5);
-  for (var iz = -1; iz <= 1; iz++) {
-    for (var ix = -1; ix <= 1; ix++) {
-      if (abs(ix) > radius || abs(iz) > radius) { continue; }
-      let xz = hp.xz + vec2f(f32(ix), f32(iz)) * cell * 1.8;
-      if (!inTankXZ(vec3f(xz.x, hp.y, xz.y), ENV.bmin.xyz, ENV.bmax.xyz)) { continue; }
-      let n = hfNormalAt(xz);
-      let y = ENV.hf.y + hfHeightAt(xz);
-      let ndl = max(dot(n, L), 0.0);
-      if (ndl < 0.02) { continue; }
-      let rd = refract(-L, n, eta);
-      if (dot(rd, rd) < 1e-6) { continue; }
-      let t = (y - hp.y) / max(-rd.y, 0.08);
-      if (t <= 0.0) { continue; }
-      let land = vec3f(xz.x, y, xz.y) + rd * t;
-      let d2 = dot(land.xz - hp.xz, land.xz - hp.xz);
-      let w = exp(-d2 / radius2);
-      let focus = ndl / max(abs(rd.y), 0.10);
-      acc += w * focus;
-      wsum += w;
-    }
+  var ex = vec2f(0.0); var ez = vec2f(0.0);
+  for (var k = 0u; k < 4u; k++) {
+    let sgn = select(-1.0, 1.0, (k & 1u) == 0u);
+    let isX = k < 2u;
+    let sxz = entry + select(vec2f(0.0, sgn * cell), vec2f(sgn * cell, 0.0), isX);
+    let sy = ENV.hf.y + hfHeightAt(sxz);
+    let n = hfNormalAt(sxz);
+    let pt = refractToPlaneXZ(sxz, sy, -L, n, hp.y, eta);
+    if (isX) { ex += pt * sgn; } else { ez += pt * sgn; }
   }
-  return clamp(acc / max(wsum, 1e-4), 0.38, 2.6);
+  return jacobianFocus2d(ex, vec2f(0.0), ez, vec2f(0.0), cell, 0.38, 2.6);
+}
+
+/** Caustiques corrélées à la nappe (canal vert / luminance). */
+fn sheetCaustics(hp : vec3f) -> f32 {
+  return sheetCausticsForIor(hp, S.ior);
 }
 
 fn tankCaustics(hp : vec3f) -> f32 {
   return tankCausticFromSheet(sheetCaustics(hp), S.wCaustics, causticSunFadeFrom(ENV.sun.y, ENV.light.x));
+}
+
+/** Dispersion chromatique spectrale Cauchy RGB autour de tankCaustics (1.0 sur eau plane/nuit). */
+fn tankCausticsChroma(hp : vec3f) -> vec3f {
+  let fade = causticSunFadeFrom(ENV.sun.y, ENV.light.x);
+  if (!hfAvailable() || S.wCaustics <= 0.0 || fade <= 0.001 || S.renderLod > 0.5) {
+    return vec3f(1.0);
+  }
+  let L = sunDir();
+  if (L.y < 0.03 || hp.y >= ENV.hf.y - 0.5) { return vec3f(1.0); }
+  let iorG = max(S.ior, 1.01);
+  let etaG = 1.0 / iorG;
+  let etaR = 1.0 / max(iorG - 0.0040, 1.005);
+  let etaB = 1.0 / (iorG + 0.0055);
+  let entry = solarSurfaceEntryXZ(hp, L, etaG);
+  if (!inTankXZ(vec3f(entry.x, hp.y, entry.y), ENV.bmin.xyz, ENV.bmax.xyz)) { return vec3f(1.0); }
+  let nGrid = max(ENV.hf.x, 2.0);
+  let cell = max((ENV.bmax.x - ENV.bmin.x) / (nGrid - 1.0), 1.0);
+  var exG = vec2f(0.0); var ezG = vec2f(0.0);
+  var exR = vec2f(0.0); var ezR = vec2f(0.0);
+  var exB = vec2f(0.0); var ezB = vec2f(0.0);
+  for (var k = 0u; k < 4u; k++) {
+    let sgn = select(-1.0, 1.0, (k & 1u) == 0u);
+    let isX = k < 2u;
+    let sxz = entry + select(vec2f(0.0, sgn * cell), vec2f(sgn * cell, 0.0), isX);
+    let sy = ENV.hf.y + hfHeightAt(sxz);
+    let n = hfNormalAt(sxz);
+    let pG = refractToPlaneXZ(sxz, sy, -L, n, hp.y, etaG);
+    let pR = refractToPlaneXZ(sxz, sy, -L, n, hp.y, etaR);
+    let pB = refractToPlaneXZ(sxz, sy, -L, n, hp.y, etaB);
+    if (isX) { exG += pG * sgn; exR += pR * sgn; exB += pB * sgn; }
+    else     { ezG += pG * sgn; ezR += pR * sgn; ezB += pB * sgn; }
+  }
+  let fG = jacobianFocus2d(exG, vec2f(0.0), ezG, vec2f(0.0), cell, 0.38, 2.6);
+  let fR = jacobianFocus2d(exR, vec2f(0.0), ezR, vec2f(0.0), cell, 0.38, 2.6);
+  let fB = jacobianFocus2d(exB, vec2f(0.0), ezB, vec2f(0.0), cell, 0.38, 2.6);
+  let cG = max(tankCausticFromSheet(fG, S.wCaustics, fade), 0.25);
+  let cR = tankCausticFromSheet(fR, S.wCaustics, fade);
+  let cB = tankCausticFromSheet(fB, S.wCaustics, fade);
+  return clamp(vec3f(cR / cG, 1.0, cB / cG), vec3f(0.72), vec3f(1.35));
+}
+
+/** Lecture de la carte caustique forward-projected (filaments additifs RGB style threejs-water). */
+fn sampleForwardCausticRgb(hp : vec3f) -> vec3f {
+  let fade = causticSunFadeFrom(ENV.sun.y, ENV.light.x);
+  if (!forwardCausticActive() || fade <= 0.001 || hp.y >= ENV.hf.y - 0.5) {
+    return vec3f(1.0);
+  }
+  let L = sunDir();
+  if (L.y < 0.04) { return vec3f(1.0); }
+  let eta = 1.0 / max(S.ior, 1.01);
+  let entry = solarSurfaceEntryXZ(hp, L, eta);
+  let span = max(ENV.bmax.xz - ENV.bmin.xz, vec2f(1.0));
+  let uv = (entry - ENV.bmin.xz) / span;
+  if (any(uv < vec2f(0.0)) || any(uv > vec2f(1.0))) { return vec3f(1.0); }
+  let raw = textureSampleLevel(texCaustic, samp, uv, 0.0).rgb;
+  let edge = smoothstep(0.0, 0.04, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
+  let amt = clamp(S.wCaustics, 0.0, 3.0) * fade * edge;
+  // Center around 1.0 so flat water is neutral while focused filaments shine brightly.
+  let focused = clamp(mix(vec3f(1.0), raw, clamp(amt * 0.72, 0.0, 1.45)), vec3f(0.32), vec3f(3.6));
+  return focused;
 }
 
 /** SSFR : nappe heightfield si présente, jamais du vnoise ni du laplacien écran. */
@@ -903,15 +1104,20 @@ fn applyGlass(ro : vec3f, rd : vec3f, bmin : vec3f, bmax : vec3f, tGlass : f32, 
   let secondaryF0 = mix(select(0.04, 0.0036, wetPane), 0.04, cameraWetBlend);
   let secondaryF = secondaryF0 + (1.0 - secondaryF0) * pow(1.0 - cosI, 5.0);
   let F = clamp(1.0 - (1.0 - primaryF) * (1.0 - secondaryF), 0.0, 0.88);
-  let tint = mix(
-    vec3f(0.972, 0.986, 0.991),
-    vec3f(0.982, 0.992, 0.994),
-    max(select(0.0, 1.0, wetPane), cameraWetBlend)
+  // Épaisseur physique du verre flotté (n=1.52, Beer-Lambert) + arêtes/tranche émeraude.
+  let topRim = 1.0 - smoothstep(0.5, 4.0, abs(hp.y - bmax.y));
+  let cornerDist = max(
+    min(abs(hp.x - (bmin.x - WALL)), abs(hp.x - (bmax.x + WALL))),
+    min(abs(hp.z - (bmin.z - WALL)), abs(hp.z - (bmax.z + WALL)))
   );
+  let cornerEdge = 1.0 - smoothstep(1.0, WALL * 1.15, cornerDist);
+  let edgeFactor = max(topRim, cornerEdge * 0.65);
+  let tint = glassSlabTransmittance(cosI, WALL, edgeFactor);
   let trans = colIn * tint;
   let glass = mix(trans, envMap(reflect(rd, n)), F);
   let spec = pow(max(dot(reflect(rd, n), sunDir()), 0.0), 96.0);
-  return glass + vec3f(0.10, 0.13, 0.15) * spec * primaryF;
+  let rimGlow = vec3f(0.05, 0.18, 0.15) * edgeFactor * (0.30 + 0.70 * primaryF) * max(keyI(), 0.25);
+  return glass + vec3f(0.10, 0.13, 0.15) * spec * primaryF + rimGlow;
 }
 
 fn selBody(i : u32) -> bool { return abs(ENV.sun.w - (f32(i) + 1.0)) < 0.45; }
@@ -1260,7 +1466,7 @@ fn depthNormal(tex: texture_2d<f32>, uvFb : vec2f, depth : f32, rd : vec3f) -> v
   let texel = 1.25 / max(dim, vec2f(1.0));
   let limN = max(S.range, 0.5);
   let center = sampleSurfaceField(tex, uvFb, limN);
-  let isolation = center.y;
+
   let r = sampleSurfaceField(tex, uvFb + vec2f(texel.x, 0.0), limN);
   let l = sampleSurfaceField(tex, uvFb - vec2f(texel.x, 0.0), limN);
   let u = sampleSurfaceField(tex, uvFb + vec2f(0.0, texel.y), limN);
@@ -1269,9 +1475,10 @@ fn depthNormal(tex: texture_2d<f32>, uvFb : vec2f, depth : f32, rd : vec3f) -> v
   let dL = select(0.0,l.x,l.z == center.z);
   let dU = select(0.0,u.x,u.z == center.z);
   let dD = select(0.0,d.x,d.z == center.z);
-  let lim = max(S.range, 0.5) * 2.5;
+  // An isolated drop cannot span a depth jump larger than its diameter.
+  let lim = mix(max(S.range, 0.5) * 2.5, max(S.ptR * 2.0, 1.0), center.y);
   var dx : vec3f;
-  if (dR > 0.4 && abs(dR - depth) < lim) {
+  if (dR > 0.4 && abs(dR - depth) < lim && (dL <= 0.4 || abs(dR-depth) <= abs(dL-depth))) {
     dx = posFromDepth(uvFb + vec2f(texel.x, 0.0), dR) - posFromDepth(uvFb, depth);
   } else if (dL > 0.4 && abs(dL - depth) < lim) {
     dx = posFromDepth(uvFb, depth) - posFromDepth(uvFb - vec2f(texel.x, 0.0), dL);
@@ -1279,7 +1486,7 @@ fn depthNormal(tex: texture_2d<f32>, uvFb : vec2f, depth : f32, rd : vec3f) -> v
     dx = R.right.xyz * (texel.x * max(depth, 1.0) * R.camPos.w * R.right.w * 2.0);
   }
   var dy : vec3f;
-  if (dU > 0.4 && abs(dU - depth) < lim) {
+  if (dU > 0.4 && abs(dU - depth) < lim && (dD <= 0.4 || abs(dU-depth) <= abs(dD-depth))) {
     dy = posFromDepth(uvFb + vec2f(0.0, texel.y), dU) - posFromDepth(uvFb, depth);
   } else if (dD > 0.4 && abs(dD - depth) < lim) {
     dy = posFromDepth(uvFb, depth) - posFromDepth(uvFb - vec2f(0.0, texel.y), dD);
@@ -1290,7 +1497,7 @@ fn depthNormal(tex: texture_2d<f32>, uvFb : vec2f, depth : f32, rd : vec3f) -> v
   if (dot(c, c) < 1e-10) { return -rd; }
   var n = normalize(c);
   if (dot(n, -rd) < 0.0) { n = -n; }
-  return normalize(mix(n, -rd, isolation));
+  return n;
 }
 
 fn F0FromIor(ior : f32) -> f32 {
@@ -1303,25 +1510,25 @@ fn termFresnel(n : vec3f, V : vec3f) -> f32 {
 }
 /** Fresnel conscient du milieu : TIR eau→air (water-optics / Snell). */
 fn termFresnelSide(n : vec3f, V : vec3f, waterToAir : bool, kSnell : f32) -> f32 {
-  if (waterToAir && kSnell <= 0.0) { return 1.0; }
-  var F = termFresnel(n, V);
-  if (waterToAir) { F = mix(F, 1.0, 1.0 - smoothstep(0.0, 0.08, kSnell)); }
-  return F;
+  if (!waterToAir) { return termFresnel(n, V); }
+  if (kSnell <= 0.0) { return 1.0; }
+  let eta = max(S.ior, 1.01);
+  let ci = clamp(dot(n, V), 0.0, 1.0);
+  let ct = sqrt(kSnell);
+  let rs = (eta * ci - ct) / (eta * ci + ct);
+  let rp = (ci - eta * ct) / (ci + eta * ct);
+  return 0.5 * (rs * rs + rp * rp);
 }
 /** Éteint le scintillement des bandes non résolues (fwidth, water-optics). */
 fn filterNormal(n : vec3f, rd : vec3f) -> vec3f {
   let sparkle = clamp(length(fwidth(n)) * 2.4, 0.0, 1.0);
   return normalize(mix(n, -rd, sparkle * 0.68));
 }
-fn ACES(x : vec3f) -> vec3f {
-  return clamp((x * (2.51 * x + vec3f(0.03))) / (x * (2.43 * x + vec3f(0.59)) + vec3f(0.14)), vec3f(0.0), vec3f(1.0));
-}
-/** Tonemap + bloom HDR local (pré-ACES), puis sRGB. */
+/** Tonemap AgX (sans bascule cyan→violet sur les hautes lumières d'eau) + bloom HDR local. */
 fn filmicOut(hdr : vec3f) -> vec3f {
   let lum = dot(hdr, vec3f(0.2126, 0.7152, 0.0722));
   let glow = max(lum - 1.05, 0.0) * max(ENV.light.w, 0.0);
-  let mapped = ACES(hdr * (1.0 + glow * 0.30));
-  return pow(mapped, vec3f(1.0 / 2.2));
+  return agxTonemap(hdr * (1.0 + glow * 0.30));
 }
 
 fn opticalDepth(th : f32, geometric : bool) -> f32 {
@@ -1372,7 +1579,7 @@ fn wallTileUV(hp : vec3f, wn : vec3f) -> vec2f {
 fn wallCausticCol(hp : vec3f, wn : vec3f) -> vec3f {
   let albS = textureSampleLevel(scenePbrColor, scenePbrSampler, wallTileUV(hp, wn), 0, clamp(log2(max(length(hp - R.camPos.xyz) * 0.006, 1.0)), 0.0, 10.0));
   let wet = mix(albS.rgb, vec3f(0.38, 0.54, 0.62), 0.58);
-  let cau = termCaustics(hp, wn) * objectCaustic(hp);
+  let cau = select(vec3f(termCaustics(hp, wn)), sampleForwardCausticRgb(hp), forwardCausticActive()) * objectCaustic(hp);
   // Une caustique module la lumière reçue, pas l'albedo seul. La paroi vue
   // par réfraction restait auparavant aussi claire de nuit que de jour.
   // Même éclairage diffus/environnement que le fond, dans l'espace linéaire.
@@ -1421,44 +1628,51 @@ fn sceneHitCol(world : vec3f, rdir : vec3f, bmin : vec3f, bmax : vec3f, uv : vec
       col = pbrMaterialView(hp, n, rcol, mix(0.82, 0.34, wetR), 0.0, -rdir);
     }
   }
+  var hitKind = 0u;
+  var hitP = vec3f(0.0);
+  var hitN = vec3f(0.0, 1.0, 0.0);
   if (inWater && abs(rdir.y) > 1e-4) {
     let t = (bmin.y - world.y) / rdir.y;
     if (t > 0.02 && t < best) {
       let hp = world + rdir * t;
       if (inTankXZ(hp, bmin, bmax)) {
-        best = t;
-        col = floorCol(hp);
+        best = t; hitKind = 1u; hitP = hp;
       }
     }
   }
-  if (inWater && abs(rdir.x) > 1e-4) {
+  if (inWater && !invisibleTank() && abs(rdir.x) > 1e-4) {
     let tx = (bmax.x - world.x) / rdir.x;
     let hpx = world + rdir * tx;
     if (tx > 0.02 && tx < best && hpx.y >= bmin.y && hpx.y <= bmax.y && hpx.z >= bmin.z && hpx.z <= bmax.z) {
-      best = tx; col = wallCausticCol(hpx, vec3f(-1.0, 0.0, 0.0));
+      best = tx; hitKind = 2u; hitP = hpx; hitN = vec3f(-1.0, 0.0, 0.0);
     }
     let txn = (bmin.x - world.x) / rdir.x;
     let hpxn = world + rdir * txn;
     if (txn > 0.02 && txn < best && hpxn.y >= bmin.y && hpxn.y <= bmax.y && hpxn.z >= bmin.z && hpxn.z <= bmax.z) {
-      best = txn; col = wallCausticCol(hpxn, vec3f(1.0, 0.0, 0.0));
+      best = txn; hitKind = 2u; hitP = hpxn; hitN = vec3f(1.0, 0.0, 0.0);
     }
   }
-  if (inWater && abs(rdir.z) > 1e-4) {
+  if (inWater && !invisibleTank() && abs(rdir.z) > 1e-4) {
     let tz = (bmax.z - world.z) / rdir.z;
     let hpz = world + rdir * tz;
     if (tz > 0.02 && tz < best && hpz.y >= bmin.y && hpz.y <= bmax.y && hpz.x >= bmin.x && hpz.x <= bmax.x) {
-      best = tz; col = wallCausticCol(hpz, vec3f(0.0, 0.0, -1.0));
+      best = tz; hitKind = 2u; hitP = hpz; hitN = vec3f(0.0, 0.0, -1.0);
     }
     let tzn = (bmin.z - world.z) / rdir.z;
     let hpzn = world + rdir * tzn;
     if (tzn > 0.02 && tzn < best && hpzn.y >= bmin.y && hpzn.y <= bmax.y && hpzn.x >= bmin.x && hpzn.x <= bmax.x) {
-      best = tzn; col = wallCausticCol(hpzn, vec3f(0.0, 0.0, 1.0));
+      best = tzn; hitKind = 2u; hitP = hpzn; hitN = vec3f(0.0, 0.0, 1.0);
     }
   }
   let refractedTap = sceneAssetSurface(world, rdir, best);
   if (refractedTap.distance > 0.04) {
     best = refractedTap.distance;
+    hitKind = 0u;
     col = sceneAssetMaterial(refractedTap, rdir, sunDir(), keyI(), fillI());
+  } else if (hitKind == 1u) {
+    col = floorCol(hitP);
+  } else if (hitKind == 2u) {
+    col = wallCausticCol(hitP, hitN);
   }
   if (best < 1e6) {
     let path = immersedPathLength(world, world + rdir * best, bmin, waterLevelY(bmin, bmax), bmax);
@@ -1485,27 +1699,23 @@ fn termRefract(world : vec3f, n : vec3f, rd : vec3f, bmin : vec3f, bmax : vec3f,
 }
 fn termRefractResolved(world: vec3f, optical: WaterInterface, rd: vec3f, bmin: vec3f, bmax: vec3f, uv: vec2f) -> vec3f {
   let fromBelow = optical.waterToAir;
-  let n = optical.normal;
-  let k = optical.k;
   let rdir = optical.direction;
   if (fromBelow) {
-    // Fenêtre de Snell : ciel transmis au centre, TIR (sol + caustiques) autour.
-    let window = smoothstep(0.0, 0.08, k);
-    var trans = sky(rdir);
-    let edge = 1.0 - abs(window * 2.0 - 1.0);
-    trans.r = mix(trans.r, sky(normalize(rdir + R.right.xyz * 0.018)).r, edge * 0.55);
-    trans.b = mix(trans.b, sky(normalize(rdir - R.right.xyz * 0.018)).b, edge * 0.55);
-    trans *= vec3f(1.08, 1.02, 0.90);
-    // Lobe solaire transmis dans la fenêtre de Snell (énergie conservée).
-    trans += vec3f(1.0, 0.95, 0.82) * pow(max(dot(normalize(rdir), sunDir()), 0.0), 72.0) * 0.72 * keyI() * window;
-    if (k > 0.0) { trans = sceneHitCol(world + rdir * 0.05, rdir, bmin, bmax, uv, false, trans); }
-    let bounce = reflect(rd, n);
-    let tir = interiorHitCol(world, bounce, bmin, bmax, uv);
-    var mixed = mix(tir, trans, window);
-    // Anneau TIR : concentration au voisinage de l'angle critique (k≈0).
-    let tirRing = exp(-k * k * 90.0);
-    mixed += (tir * 0.22 + trans * window * 0.10) * tirRing;
-    return mixed;
+    // The compositor weights reflection once. A transmitted ray exists
+    // only inside Snell's window and carries only the air-side radiance.
+    if (optical.k <= 0.0) { return vec3f(0.0); }
+    var trans = sky(rdir) * vec3f(1.08, 1.02, 0.90);
+    if (S.renderLod < 0.5 && optical.k < 0.35) {
+      // Analytical Snell dispersion derivative dT/dEta near Snell's window rim.
+      let dT = snellDispersionShift(rd, optical.normal, optical.eta, optical.cosI, optical.k);
+      let rim = exp(-optical.k * 14.0) * 0.55;
+      let rR = normalize(rdir - dT * 0.0040);
+      let rB = normalize(rdir + dT * 0.0055);
+      trans.r = mix(trans.r, sky(rR).r * 1.08, rim);
+      trans.b = mix(trans.b, sky(rB).b * 0.90, rim);
+    }
+    trans += vec3f(1.0, 0.95, 0.82) * pow(max(dot(rdir, sunDir()), 0.0), 72.0) * 0.72 * keyI();
+    return sceneHitCol(world + rdir * 0.05, rdir, bmin, bmax, uv, false, trans);
   }
   return interiorHitCol(world, rdir, bmin, bmax, uv);
 }
@@ -1560,7 +1770,7 @@ fn fs(in: VSOut) -> FOut {
   let bmax = ENV.bmax.xyz;
 
   var tHit = 1e7;
-  var col = hdrEnv(rd);
+  var col = hdrEnv(rd) * select(1.0, 0.12, waterBallStudio());
   let underBlend = cameraWaterBlend(ro, bmin, bmax);
   let under = camUnderwater(ro, bmin, bmax);
 
@@ -1583,7 +1793,7 @@ fn fs(in: VSOut) -> FOut {
     col = mix(sky(rd), vec3f(0.45, 0.62, 0.68), 0.07);
   }
 
-  if (!fromBelow) {
+  if (!fromBelow && !invisibleTank()) {
     let pad = 44.0;
     let tApr = rayBox(ro, rd, vec3f(bmin.x - pad, -20.0, bmin.z - pad), vec3f(bmax.x + pad, -0.5, bmax.z + pad));
     if (tApr > 0.02 && tApr < tHit) {
@@ -1603,7 +1813,7 @@ fn fs(in: VSOut) -> FOut {
     }
   }
 
-  let tGlass = tankWall(ro, rd, bmin, bmax);
+  let tGlass = select(tankWall(ro, rd, bmin, bmax), -1.0, invisibleTank());
 
   // Opaques d'abord : l'eau les composite ensuite (on les voit à travers / ils émergent).
   var contactBodyDepth = 1e7;
@@ -1630,7 +1840,7 @@ fn fs(in: VSOut) -> FOut {
       contactBodyDepth = t;
       contactBodyMask = contactLine;
       albedo = mix(albedo, albedo * vec3f(0.32, 0.48, 0.55), max(wet * 0.68, contactLine * 0.78));
-      albedo *= mix(vec3f(1.0), vec3f(termCaustics(hp, n)), wet * 0.58);
+      albedo *= mix(vec3f(1.0), select(vec3f(termCaustics(hp, n)), sampleForwardCausticRgb(hp), forwardCausticActive()), wet * 0.62);
       if (selBody(i)) { albedo = mix(albedo, vec3f(0.45, 0.92, 1.0), 0.22); }
       let bodyRoughness = mix(surface.roughness, 0.12, wet * 0.72);
       col = pbrMaterial(hp, n, albedo, bodyRoughness, 0.02) + selRim(n, rd, selBody(i));
@@ -1675,23 +1885,28 @@ fn fs(in: VSOut) -> FOut {
       rcol = mix(rcol, vec3f(0.18, 0.28, 0.14), moss * 0.45);
       let wetR = 1.0 - smoothstep(rk.y + rk.w * 0.05, rk.y + rk.w * 0.55, hp.y);
       rcol = mix(rcol, rcol * vec3f(0.45, 0.55, 0.58), wetR * 0.5);
-      rcol *= mix(vec3f(1.0), vec3f(termCaustics(hp, n)), wetR * 0.42);
+      rcol *= mix(vec3f(1.0), select(vec3f(termCaustics(hp, n)), sampleForwardCausticRgb(hp), forwardCausticActive()), wetR * 0.52);
       if (selRock(i)) { rcol = mix(rcol, vec3f(0.45, 0.92, 1.0), 0.20); }
       col = pbrMaterial(hp, n, rcol, mix(0.82, 0.34, wetR), 0.0) + selRim(n, rd, selRock(i));
       tHit = t;
     }
   }
 
-  let frameHit = tankAssetSurface(ro, rd, tHit);
-  if (frameHit.distance > 0.02) {
-    col = sceneAssetMaterial(frameHit, rd, sunDir(), keyI(), fillI());
-    tHit = frameHit.distance;
-  }
-
-  let tapHit = tapSurface(ro, rd, tHit);
-  if (tapHit.distance > 0.02) {
-    col = tapMaterial(tapHit, rd, sunDir(), keyI(), fillI());
-    tHit = tapHit.distance;
+  if (!invisibleTank() || ENV.extra.z < 0.5) {
+    if (!invisibleTank()) {
+      let frameHit = tankAssetSurface(ro, rd, tHit);
+      if (frameHit.distance > 0.02) {
+        col = sceneAssetMaterial(frameHit, rd, sunDir(), keyI(), fillI());
+        tHit = frameHit.distance;
+      }
+    }
+    if (!invisibleTank() || ENV.tap.w > 0.5) {
+      let tapHit = tapSurface(ro, rd, tHit);
+      if (tapHit.distance > 0.02) {
+        col = tapMaterial(tapHit, rd, sunDir(), keyI(), fillI());
+        tHit = tapHit.distance;
+      }
+    }
   }
 
   // L4 : pas de sphère émissive monde (rayon 8, glow 1.2+intensité).
@@ -1757,8 +1972,14 @@ fn fs(in: VSOut) -> FOut {
   if (isWater) {
     var world = ro + rd * surfaceDepth;
     var n = nWater;
+    var microExtraRoughness = 0.0;
     if (sheetWeight > 0.01) {
       var nH = hfNormalAt(world.xz);
+      if (S.view == 0u && S.renderLod < 0.5) {
+        let cap = capillaryMicroSlope(world.xz, ENV.bmax.w, surfaceDepth);
+        nH = normalize(nH + vec3f(-cap.x, 0.0, -cap.y));
+        microExtraRoughness = cap.z * sheetWeight;
+      }
       if (dot(nH, -rd) < 0.0) { nH = -nH; }
       n = normalize(mix(n, nH, sheetWeight));
     }
@@ -1809,21 +2030,30 @@ fn fs(in: VSOut) -> FOut {
     n = optical.normal;
     let waterToAir = optical.waterToAir;
     let kSnell = optical.k;
-    let F2 = termFresnelSide(n, V, waterToAir, kSnell) * S.wFresnel;
+    let totalInternalReflection = waterToAir && kSnell <= 0.0;
+    let F2 = select(termFresnelSide(n, V, waterToAir, kSnell) * S.wFresnel, 1.0, totalInternalReflection);
     let spec2 = termSpecular(n, V);
     let refr2 = termRefractResolved(world, optical, rd, bmin, bmax, uv) * mix(1.0, ssfrNormalFocus(n), 1.0 - sheetWeight);
     let opaqueOverlap = select(0.0, 1.0, tOpaque < 1e6 && surfaceDepth >= tOpaque - 0.5);
     let bodyShade = occluderShadow(world);
     let wrap = (0.52 + 0.48 * clamp(dot(lampDiffuse(world, n), vec3f(0.33)), 0.0, 1.6)) * (1.0 - 0.42 * bodyShade);
     let refl = reflect(rd, n);
-    let reflectionRoughness = select(clamp(0.055 + foam * 0.28, 0.04, 0.36), 0.055, surface.simpleSheet);
-    var ssr = ssrScene(
-      world + n * 0.85,
-      refl,
-      select(min(240.0, select(240.0, tOpaque, tOpaque < 1e6)), 240.0, surface.simpleSheet),
-      reflectionRoughness
+    let reflectionRoughness = select(
+      clamp(0.055 + foam * 0.28 + microExtraRoughness, 0.04, 0.36),
+      clamp(0.055 + microExtraRoughness, 0.04, 0.24),
+      surface.simpleSheet
     );
-    if (waterToAir) { ssr = interiorHitCol(world + n * select(0.05, 0.4, under && surface.simpleSheet), refl, bmin, bmax, uv); }
+    var ssr: vec3f;
+    if (waterToAir) {
+      ssr = interiorHitCol(world + n * select(0.05, 0.4, under && surface.simpleSheet), refl, bmin, bmax, uv);
+    } else {
+      ssr = ssrScene(
+        world + n * 0.85,
+        refl,
+        select(min(240.0, select(240.0, tOpaque, tOpaque < 1e6)), 240.0, surface.simpleSheet),
+        reflectionRoughness
+      );
+    }
     if (S.view == 21u) { return FOut(vec4f(ssr, 1.0)); }
     if (S.view == 22u) {
       return FOut(vec4f(viewBeer(surfaceDepth) + motes(ro, rd, min(surfaceDepth, 380.0)), 1.0));
@@ -1859,13 +2089,14 @@ fn fs(in: VSOut) -> FOut {
       // Ligne d'eau sombre issue de la même SDF que l'objet visible. Elle
       // subsiste au repos, contrairement à l'écume de sillage.
       wcol = mix(wcol, wcol * vec3f(0.50, 0.68, 0.73), bodyContact * 0.38);
-      // Preserve the established guide-only/underwater radiance contract:
-      // outgoing transmission/reflection, then ONE incident-volume integral.
-      // SSFR thickness, near-opaque blend and crest albedo do not belong here.
-      if (surface.simpleSheet) { wcol = mix(refr2, ssr, Fcl) + spec2 * Fcl; }
-      let pathW = immersedPathLength(ro, world, bmin, waterLevelY(bmin, bmax), bmax);
+      // The guide composes outgoing rays before the incident-volume integral.
+      // TIR also takes this path so screen-space transmission and foam cannot
+      // replace any of the reflected radiance past the critical angle.
+      if (surface.simpleSheet || totalInternalReflection) { wcol = mix(refr2, ssr, Fcl) + spec2 * Fcl; }
+      let useTankBoxVol = !invisibleTank() && ENV.extra.z < 0.5;
+      let pathW = select(0.0, immersedPathLength(ro, world, bmin, waterLevelY(bmin, bmax), bmax), useTankBoxVol);
       wcol = waterRadianceLinear(wcol, pathW);
-      if (under && pathW > 0.02) {
+      if (under && useTankBoxVol && pathW > 0.02) {
           wcol += underwaterVolumeVariation(ro, rd, pathW) * underBlend;
           wcol += sunShafts(ro, rd, min(pathW, 380.0)) * underBlend;
           wcol += lampShafts(ro, rd, min(pathW, 380.0)) * underBlend;
@@ -1880,7 +2111,8 @@ fn fs(in: VSOut) -> FOut {
   if (S.view != 0u && !isWater) {
     return FOut(vec4f(0.03, 0.03, 0.04, 1.0));
   }
-  if (S.view == 0u && !surfaceComposed) {
+  let useBoxFinal = !invisibleTank() && ENV.extra.z < 0.5;
+  if (S.view == 0u && !surfaceComposed && useBoxFinal) {
     let hitP = ro + rd * min(tHit, 1e6);
     let path = immersedPathLength(ro, hitP, bmin, waterLevelY(bmin, bmax), bmax);
     if (path > 0.02) {
@@ -1889,7 +2121,7 @@ fn fs(in: VSOut) -> FOut {
   }
   if (under && S.view == 0u && !surfaceComposed) {
     let hitP = ro + rd * min(tHit, 1e6);
-    let farPath = immersedPathLength(ro, hitP, bmin, waterLevelY(bmin, bmax), bmax);
+    let farPath = select(0.0, immersedPathLength(ro, hitP, bmin, waterLevelY(bmin, bmax), bmax), useBoxFinal);
     if (farPath > 0.02) {
       let far = min(farPath, 420.0);
       col += underwaterVolumeVariation(ro, rd, far) * underBlend;

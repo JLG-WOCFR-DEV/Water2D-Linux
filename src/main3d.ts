@@ -33,7 +33,8 @@ import { applyCameraCommand3D } from './cameraCommands3d';
 import { isButtonLikeKeyboardTarget, isEditableKeyboardTarget, isSceneShortcutSuppressed } from './keyboardTarget';
 import { resolveKeyboardAction } from './keyboardMap';
 import { hasExplicitScene3D, parseFlags3D } from './flags3d';
-import { ENV3_SLOT, estimateWaterLevel3, writeEnv3 } from './envUniform3d';
+import { ENV3_EXTRA_SLOT, ENV3_SLOT, estimateWaterLevel3, writeEnv3 } from './envUniform3d';
+import { gravityModeToCode3D, type GravityMode3D } from './gpuParams';
 import { S3 } from './shaders/3d/head';
 import { cycleSsfrViewValue, formatDebugHud3D, formatGpuErrorOverlay } from './debugHud3d';
 import { runBisect3D } from './bisect3d';
@@ -141,6 +142,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const resources = new ResourceScope();
   const canvas = (document.getElementById('c') as HTMLCanvasElement);
   const qs = new URLSearchParams(location.search);
+  const waterBall = qs.get('scene') === 'waterball';
   const flags = parseFlags3D(qs);
   const selftest = flags.selftest;
   const requestedVisualSequenceFrames = flags.visualSequence;
@@ -307,6 +309,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     });
     signal?.throwIfAborted();
     _sim = rr;
+    rr.waterBallSeed = waterBall;
     rr.optimizeJacobiPingPong = flags.pingpongJacobi && !flags.legacyJacobiApply;
     rr.adaptiveIterations = flags.adaptiveIters;
     if (Number.isFinite(requestedDensityTargetScale)) {
@@ -339,7 +342,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       _heightfield.disturbWorld({ x: 75, z: 50, radius: 18, strength: -20, source: 'scripted' });
     }
     bindFluidRenderer3D(_ren, {
-      particles: rr.smoothBuf ?? rr.outBuf,
+      particles: _ren.kind === 'billboard' ? rr.outBuf : rr.smoothBuf ?? rr.outBuf,
       anisotropy: rr.gBuf,
       surfaceIndices: rr.renderIndexBuf,
       surfaceIndirect: rr.renderIndirectBuf,
@@ -368,6 +371,11 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   }
   // références runtime non-null
   const sim = _sim!;
+  const studioLink = document.getElementById('waterBallStudio');
+  if (studioLink) {
+    studioLink.hidden = !waterBall;
+    signal?.addEventListener('abort', () => { studioLink.hidden = true; }, { once: true });
+  }
   const withMaterialLease = async <T>(kind: string, run: (lease: GpuLease3D) => T | Promise<T>): Promise<T> => {
     const lease = await gpuGate.acquire(kind, { signal: session.signal });
     try {
@@ -400,6 +408,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     ren.dist = 610;
     ren.pitch = -0.52;
     ren.target = [0, 135, 0];
+  }
+  if (waterBall && flags.cameraAngle === 'default') {
+    ren.target = [0, (sim.boxMin[1] + sim.boxMax[1]) * 0.5, 0];
+    ren.dist = 470;
+    ren.pitch = -0.16;
+    ren.yaw = 0.85;
   }
   if (flags.cameraAngle === 'front'){
     ren.yaw = 0;
@@ -464,8 +478,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }
     return heightfield;
   };
-  const rendererBindings = () => ({
-    particles: sim.smoothBuf ?? sim.outBuf,
+  const rendererBindings = (kind: FluidRendererKind3D) => ({
+    particles: kind === 'billboard' ? sim.outBuf : sim.smoothBuf ?? sim.outBuf,
     anisotropy: sim.gBuf,
     surfaceIndices: sim.renderIndexBuf,
     surfaceIndirect: sim.renderIndirectBuf,
@@ -482,7 +496,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       assertSessionAlive();
       const result = await sim.growCapacity(requested, session.signal, next =>
         prepareFluidRendererParticleCapacity3D(ren, {
-          particles: next.smooth ?? next.out,
+          particles: ren.kind === 'billboard' ? next.out : next.smooth ?? next.out,
           anisotropy: next.anisotropy,
           surfaceIndices: next.renderIndex,
           surfaceIndirect: sim.renderIndirectBuf,
@@ -515,7 +529,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       const cssWidth = previous.cssW || innerWidth;
       const cssHeight = previous.cssH || innerHeight;
       const effectiveDpr = previous.cssW > 0 ? previous.bw / previous.cssW : (devicePixelRatio || 1);
-      const next = await replaceFluidRenderer3D(previous, kind, rendererBindings(), {
+      const next = await replaceFluidRenderer3D(previous, kind, rendererBindings(kind), {
         cssWidth,
         cssHeight,
         dpr: effectiveDpr,
@@ -788,6 +802,34 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   bindOpt('o_caustics', 'v_caustics', v => { ren.ssfr.wCaustics = v; }, v => v.toFixed(1));
   bindOpt('o_bloom', 'v_bloom', v => { bloom3 = v; ren.bloomAmt = v; }, v => v.toFixed(1));
   const cutEl = document.getElementById('o_cutaway') as HTMLInputElement | null;
+  const containerEl = document.getElementById('o_container3') as HTMLSelectElement | null;
+  const gravModeEl = document.getElementById('o_gravMode3') as HTMLSelectElement | null;
+  let containerMode = 0;
+  let gravityMode: GravityMode3D = 'earth';
+  const applyContainerMode = () => {
+    containerMode = containerEl?.value === 'invisible' ? 1 : 0;
+    markRenderDirty();
+  };
+  const applyGravityMode = () => {
+    const raw = gravModeEl?.value;
+    gravityMode = (raw === 'sphere' || raw === 'zero' || raw === 'invert' || raw === 'tilt') ? raw : 'earth';
+    sim.gravityMode = gravityMode;
+    markRenderDirty();
+  };
+  containerEl?.addEventListener('change', applyContainerMode, so);
+  gravModeEl?.addEventListener('change', applyGravityMode, so);
+  if (containerEl) {
+    const reqContainer = qs.get('container');
+    if (reqContainer === 'invisible' || reqContainer === 'glass') containerEl.value = reqContainer;
+    applyContainerMode();
+  }
+  if (gravModeEl) {
+    const reqGrav = qs.get('gravity');
+    if (reqGrav === 'sphere' || reqGrav === 'zero' || reqGrav === 'invert' || reqGrav === 'tilt' || reqGrav === 'earth') {
+      gravModeEl.value = reqGrav;
+    }
+    applyGravityMode();
+  }
   if (cutEl){
     const openCutaway = flags.cutaway === 'open';
     cutEl.checked = !openCutaway;
@@ -2310,9 +2352,10 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         markCameraDirty();
       } else {
         const k = 0.85 * (ren.dist / 900);
-        ren.target[0] -= cam.right[0] * dx * k - cam.up[0] * dy * k;
-        ren.target[1] -= cam.right[1] * dx * k - cam.up[1] * dy * k;
-        ren.target[2] -= cam.right[2] * dx * k - cam.up[2] * dy * k;
+        const pad = 120;
+        ren.target[0] = Math.min(sim.boxMax[0] + pad, Math.max(sim.boxMin[0] - pad, ren.target[0] - (cam.right[0] * dx * k - cam.up[0] * dy * k)));
+        ren.target[1] = Math.min(sim.boxMax[1] + pad, Math.max(sim.boxMin[1] - 40, ren.target[1] - (cam.right[1] * dx * k - cam.up[1] * dy * k)));
+        ren.target[2] = Math.min(sim.boxMax[2] + pad, Math.max(sim.boxMin[2] - pad, ren.target[2] - (cam.right[2] * dx * k - cam.up[2] * dy * k)));
       }
       if (spaceHeld) spaceUsedAsHand = true;
       lastX = e.clientX; lastY = e.clientY;
@@ -2743,7 +2786,16 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
             const level = sim.measuredWaterLevel ?? estimateWaterLevel3(sim.aliveN || sim.N, S3, sim.boxMin, sim.boxMax);
             const radius = Math.min(90, (sim.boxMax[0] - sim.boxMin[0]) * 0.2);
             const x = (sim.boxMin[0] + sim.boxMax[0]) * 0.5, z = (sim.boxMin[2] + sim.boxMax[2]) * 0.5;
-            splashGpu.apply(sim.N, sim.pvBuf, sim.aliveBuf, { center: [x, level - radius * 0.1, z], radius, strength: 650 }, sim.velBuf);
+            const ballImpact = waterBall && sim.gravityMode === 'sphere';
+            const axis = ballImpact ? [0, 0.6, 0.8] : [0, 1, 0];
+            const ballRadius = S3 * Math.cbrt(3 * sim.aliveN / (4 * Math.PI));
+            // A slightly wider aquarium impulse lifts a fuller sheet at the same peak strength.
+            const reach = ballImpact ? Math.min(radius, ballRadius * 0.78) : radius * 1.1;
+            const shell = Math.max(0, ballRadius - 0.32 * reach);
+            const center = ballImpact
+              ? [x, (sim.boxMin[1] + sim.boxMax[1]) * 0.5 + axis[1]*shell, z + axis[2]*shell]
+              : [x, level - reach * 0.15, z];
+            splashGpu.apply(sim.N, sim.pvBuf, sim.aliveBuf, { center, radius: reach, strength: 880, axis }, sim.velBuf);
             heightfield?.disturbWorld({ x, z, radius: radius * 0.5, strength: 45, source: 'pointer' });
             frameSplash += 42;
             syncFluidControls();
@@ -2816,6 +2868,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       solids: solver === 'flex' ? Math.min(MAX_SOLID, sim.bodies.length * SOLID_PER_BODY) : 0,
       waterY: sim.measuredWaterLevel ?? estimateWaterLevel3(sim.aliveN || sim.N, S3, sim.boxMin, sim.boxMax),
     });
+    env[ENV3_EXTRA_SLOT.containerMode] = waterBall && containerMode === 1 ? 2 : containerMode;
+    env[ENV3_EXTRA_SLOT.gravityMode] = gravityModeToCode3D(gravityMode);
     ren.setLights(lights3, lightN3);
     ren.setSurfaceSelectionCounts(sim.renderSelectedN, sim.renderSurfaceN, sim.renderInteriorStride);
     ren.updateMeshWaterline?.(sim.bodies, heightfield?.waterLevel ?? sim.measuredWaterLevel ?? 150);
@@ -3628,7 +3682,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     urlOwnedControls.add('o_keyI3');
     urlOwnedControls.add('o_fillI3');
   }
-  attachPersist('pbody', solver, undefined, signal, urlOwnedControls);
+  if (qs.get('container')) urlOwnedControls.add('o_container3');
+  if (qs.get('gravity')) urlOwnedControls.add('o_gravMode3');
+  attachPersist('pbody', solver, () => {
+    applyContainerMode();
+    applyGravityMode();
+  }, signal, urlOwnedControls);
   // La restauration locale intervient tard et pouvait écraser une vue debug
   // explicitement demandée dans l'URL. Les liens d'audit doivent rester
   // reproductibles, comme les angles de caméra nommés.
@@ -3702,7 +3761,14 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       ren.yaw = doc.camera.yaw;
       ren.pitch = doc.camera.pitch;
       ren.dist = doc.camera.dist;
-      ren.target = [doc.camera.tx, doc.camera.ty, doc.camera.tz];
+      const pad = 140;
+      const outOfBounds =
+        doc.camera.tx < sim.boxMin[0] - pad || doc.camera.tx > sim.boxMax[0] + pad
+        || doc.camera.ty < sim.boxMin[1] - 60 || doc.camera.ty > sim.boxMax[1] + pad
+        || doc.camera.tz < sim.boxMin[2] - pad || doc.camera.tz > sim.boxMax[2] + pad;
+      ren.target = (!doc.camera.fly && outOfBounds)
+        ? tankCenter()
+        : [doc.camera.tx, doc.camera.ty, doc.camera.tz];
       ren.flyEye = doc.camera.fly ? clampFlyEye([doc.camera.fx, doc.camera.fy, doc.camera.fz]) : null;
       noteVoluntaryCamera();
       hud.textContent = helpHud();
@@ -3716,7 +3782,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   };
   let skipViewRestore = false;
   if (selftest === null){
-    if (!hasExplicitScene3D(flags)) {
+    if (!waterBall && !hasExplicitScene3D(flags)) {
       const persist = attachSceneDocumentPersist(
         solver,
         captureSceneDocument,
@@ -3730,6 +3796,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         explicitScene: false,
         savedScene: localSceneKeyPresent(solver) ? {} : null,
       })) {
+        if (cameraFramingFollow === 'overview' && !ren.flyEye) {
+          const rect = canvas.getBoundingClientRect();
+          const pose = cameraPoseOf();
+          recenterCamera3D(pose, tank(), cssAspect3D(rect.width || innerWidth, rect.height || innerHeight));
+          applyCameraPose(pose);
+        }
         const pose = defaultDuckPose3D(sim.boxMin, sim.boxMax);
         sim.dropBody(1, pose.x, pose.y, pose.z);
         scheduleScene();
@@ -3797,7 +3869,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     }, signal);
     // Les vues nommées sont des plans de contrôle : elles ne doivent ni lire
     // ni écraser la caméra personnelle enregistrée pour la vue libre.
-    if (flags.cameraAngle === 'default') {
+    if (!waterBall && flags.cameraAngle === 'default') {
       scheduleView = attachView3Persist(solver, () => ({
         yaw: ren.yaw,
         pitch: ren.pitch,
@@ -3812,7 +3884,12 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         ren.yaw = v.yaw;
         ren.pitch = v.pitch;
         ren.dist = v.dist;
-        ren.target = [v.tx, v.ty, v.tz];
+        const pad = 140;
+        const outOfBounds =
+          v.tx < sim.boxMin[0] - pad || v.tx > sim.boxMax[0] + pad
+          || v.ty < sim.boxMin[1] - 60 || v.ty > sim.boxMax[1] + pad
+          || v.tz < sim.boxMin[2] - pad || v.tz > sim.boxMax[2] + pad;
+        ren.target = (!v.fly && outOfBounds) ? tankCenter() : [v.tx, v.ty, v.tz];
         ren.flyEye = v.fly ? clampFlyEye([v.fx, v.fy, v.fz]) : null;
         noteVoluntaryCamera();
         hud.textContent = helpHud();

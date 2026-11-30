@@ -119,6 +119,10 @@ function revealApp(): void {
   panelWired = true;
   wirePanelChrome();
   const go = (mode: BootMode) => {
+    if (new URLSearchParams(location.search).get('scene') === 'waterball') {
+      location.assign(location.pathname + '?mode=' + mode);
+      return;
+    }
     if (current?.mode === mode) return;
     void startMode(mode);
   };

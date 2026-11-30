@@ -158,6 +158,14 @@ describe('fluid renderer 3D contract', () => {
     expect(heightfieldSurfaceProgram).toContain('envFilmic(heightfieldWaterRadiance(color, heightfieldCameraWaterPath(hit)))');
   });
 
+  it('applique AgX aux couleurs de scène échantillonnées et à la sortie directe', () => {
+    expect(heightfieldSurfaceProgram).toMatch(/fn envFilmic\(hdr : vec3f\) -> vec3f \{\s*return agxTonemap\(hdr\);/);
+    expect(heightfieldSurfaceProgram).not.toContain('envAces');
+    expect(heightfieldSurfaceProgram).toContain('let refraction = refractedScene;');
+    expect(heightfieldSurfaceProgram).toContain('let reflectedDisplay = envFilmic(reflection + solar + localSpecular);');
+    expect(heightfieldSurfaceProgram).toContain('mix(refraction, reflectedDisplay, fresnel)');
+  });
+
   it('normalise les impacts monde dans le domaine sans laisser passer NaN', () => {
     expect(normalizeHeightfieldDisturbance3D({
       x: 0, z: 220, radius: 22, strength: Number.NaN, source: 'body',

@@ -72,13 +72,38 @@ export const SIM3D_U32 = {
 export const SIM3D_MODE_IPBF_INTERIOR = 1;
 /** Bit 1 : puits du plafond ouvert (robinet ou verseau). */
 export const SIM3D_MODE_TAP_APERTURE = 2;
+/** Bit 2 : apesanteur (microgravité g = 0). */
+export const SIM3D_MODE_GRAV_ZERO = 4;
+/** Bit 3 : gravité inversée (vers le haut). */
+export const SIM3D_MODE_GRAV_INVERT = 8;
+/** Bit 4 : gravité centrale radiale (Water Sphere / Waterball). */
+export const SIM3D_MODE_GRAV_SPHERE = 16;
+/** Bit 5 : gravité inclinée (vagues latérales). */
+export const SIM3D_MODE_GRAV_TILT = 32;
+
+export type GravityMode3D = 'earth' | 'zero' | 'invert' | 'sphere' | 'tilt';
+
+export function gravityModeToCode3D(mode: GravityMode3D): number {
+  if (mode === 'zero') return 1;
+  if (mode === 'invert') return 2;
+  if (mode === 'sphere') return 3;
+  if (mode === 'tilt') return 4;
+  return 0;
+}
 
 export function packSim3DModeFlags(options: {
   ipbfInteriorTension?: boolean;
   tapAperture?: boolean;
+  gravityMode?: GravityMode3D;
 }): number {
+  let gravBits = 0;
+  if (options.gravityMode === 'zero') gravBits = SIM3D_MODE_GRAV_ZERO;
+  else if (options.gravityMode === 'invert') gravBits = SIM3D_MODE_GRAV_INVERT;
+  else if (options.gravityMode === 'sphere') gravBits = SIM3D_MODE_GRAV_SPHERE;
+  else if (options.gravityMode === 'tilt') gravBits = SIM3D_MODE_GRAV_TILT;
   return (options.ipbfInteriorTension ? SIM3D_MODE_IPBF_INTERIOR : 0)
-    | (options.tapAperture ? SIM3D_MODE_TAP_APERTURE : 0);
+    | (options.tapAperture ? SIM3D_MODE_TAP_APERTURE : 0)
+    | gravBits;
 }
 
 export function writeSim3DU32(
@@ -95,7 +120,7 @@ export function writeSim3DU32(
 ): void {
   target[SIM3D_U32.particleCount] = uint(particleCount, CAP3D_MAX);
   target[SIM3D_U32.emittedCount] = uint(emittedCount, CAP3D_MAX);
-  target[SIM3D_U32.viewMode] = uint(viewMode, 4);
+  target[SIM3D_U32.viewMode] = uint(viewMode, 0x7f);
   target[SIM3D_U32.gridWidth] = clampInt(gridWidth, 1, GRID_CELL_MAX);
   target[SIM3D_U32.gridHeight] = clampInt(gridHeight, 1, GRID_CELL_MAX);
   target[SIM3D_U32.gridDepth] = clampInt(gridDepth, 1, GRID_CELL_MAX);

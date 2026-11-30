@@ -8,7 +8,7 @@ export {
   CORNERS_PER_PARTICLE,
 } from './shaders/3d/head';
 export {
-  kGridCount, kGridScan, kGridScanSubgroup, kGridScanAdd, kGridScanFinalize, kGridScatter,
+  kGridCount, kGridCountSubgroup, kGridScan, kGridScanSubgroup, kGridScanAdd, kGridScanFinalize, kGridScatter,
   kGridOrder, kGridReorderA, kGridReorderB,
   kPredict, kLambda, kDensityAudit, kDeltaCalc, kDeltaApply,
   kIpbfConstraint, kIpbfNewton, kIpbfApply,

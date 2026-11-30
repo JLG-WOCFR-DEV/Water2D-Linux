@@ -68,6 +68,10 @@ const MAXSPD  : f32 = ${F(MAXSPD3)};
 const COH_NORM : f32 = ${F(COH_NORM3)};
 const MODE_IPBF_INTERIOR : u32 = 1u;
 const MODE_TAP_APERTURE : u32 = 2u;
+const MODE_GRAV_ZERO : u32 = 4u;
+const MODE_GRAV_INVERT : u32 = 8u;
+const MODE_GRAV_SPHERE : u32 = 16u;
+const MODE_GRAV_TILT : u32 = 32u;
 const MAX_OBSTC : u32 = ${MAX_ROCKS}u;
 const MAX_BODYC : u32 = ${MAX_BODIES_3}u;
 const JACOBI_MOMENTUM_BETA : f32 = ${F(JACOBI_MOMENTUM_BETA)};
@@ -191,6 +195,7 @@ struct SimParams {
   rhoScale  : f32,
   surfaceY  : f32,
   surfaceValid : f32,
+  basinSheet    : f32,
 };
 `;
 

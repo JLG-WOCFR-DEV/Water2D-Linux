@@ -1,0 +1,95 @@
+{
+  "date": "2026-11-25",
+  "host": "Linux · XWayland/Vulkan natif · Chromium 155.0.8059.84 Wayland/WebGPU · NVIDIA GeForce GTX 1070",
+  "portly": {
+    "native_baseline_volume": "tmp_ce801a4d",
+    "build_native_tests_and_web": "tmp_05369b83",
+    "native_ui_and_pixel_comparison": "tmp_55c15f8c"
+  },
+  "particle_count": 6600,
+  "scene_pixels": [
+    680,
+    580
+  ],
+  "pose": "orbite 23, remous 3/5, huit sous-pas après reset pour les captures",
+  "native_sustained_steps_per_run": 600,
+  "native_sustained_runs": [
+    "calm",
+    "stirred"
+  ],
+  "browser_sustained_steps": 600,
+  "position_parity_at_step_8": {
+    "calm": {
+      "max": 1.79781444549764e-07,
+      "rms": 4.990633599532444e-09,
+      "particles": 6600
+    },
+    "stirred": {
+      "max": 1.918723416664585e-06,
+      "rms": 1.3425206306535737e-07,
+      "particles": 6600
+    }
+  },
+  "optics": {
+    "restOptics": {
+      "covered": 258,
+      "predicted": 258,
+      "maxAngleDegrees": 0.00040631956653669477
+    },
+    "optics": {
+      "covered": 261,
+      "predicted": 261,
+      "maxAngleDegrees": 0.002937045879662037
+    }
+  },
+  "viewport_mae_rgb8": {
+    "changed_web_pixels": 7453,
+    "calm_mae": 0.0,
+    "stirred_mae": 2.8735632440657355e-05,
+    "underwater_mae": 0.0007834685384295881,
+    "stirred_mae_active": 0.00022362360323313624,
+    "stirred_vs_calm_mae_active": 18.744667053222656,
+    "calm_mae_active": 0.0,
+    "calm_vs_stirred_mae_active": 18.744531631469727
+  },
+  "frame_comparison": [
+    "calm, écart RMS avec la vue WebGPU : 0 (0)",
+    "surface-linux, écart RMS avec la vue WebGPU : 1.37766 (2.10218e-05)",
+    "Pixels modifiés par le remous au-delà de 3 % : 6063",
+    "underwater-linux, écart RMS avec la vue WebGPU : 14.2056 (0.000216763)"
+  ],
+  "wasm_sha256_served_and_local": "7809afdb254a2d3965db296cd2625dcca0e2eb7b9bc2cbb12309361bc5f8bbc2",
+  "snapshot_sha256": {
+    "native-8.bin": "4374fefad8119a650f8dd62b66c3565642f344b6d66eb4e562a565037126afa0",
+    "native-8.stirred.bin": "f103c7a99132503d0e12464cb7dc597b8c82eb40693a0a5a8d3bf930c898e020"
+  },
+  "files": {
+    "Cargo.lock": "6eae64fe303d554b0523bd2dd55d6c083a123656453ff993fb8178d8d2a32193",
+    "Cargo.toml": "7593ab0ec37369070aeb2a2454aae57601d30d1252b5e4fa65f5aed6471017b3",
+    "build-web.sh": "3a2c2239fbc8a144b22434cc3d0e9e4c55ddd0a0cef10c9c1973a8f9fb1784c9",
+    "evidence/calm-linux.png": "7e986c4dc725ac3e003a9dc061374d652881c8196bd51c2f2451cdc7561d72ab",
+    "evidence/calm-web.png": "b7121ca60e9fb9fa89461d42d90774de76bebe12fda11c12876361b43ed527f1",
+    "evidence/chromium.png": "38c76b8e7181d47ebd597260279358bc6de878558b7ba9ef5c5a26fa4e58efb9",
+    "evidence/linux.png": "5121c413e0f01e54c687bbc14c41e0733d49d9a07d085d3e83a18446a088b3cd",
+    "evidence/native.txt": "a8abbc6058c083f85afed6e0675d37e0967e2c641feb36bd44b75c33818ff2b0",
+    "evidence/solver.txt": "07d685148eb309d3e9e9e1a8084bd5381beb50893046240dfb731b04d3d04336",
+    "evidence/underwater-linux.png": "c60db94bd8286b60da36db458c4379ffd6c48e08084fffcac97042982d8e90fb",
+    "evidence/underwater-web.png": "15fe3e37aebb48710b756e083abeb422053129f88d9a060072ca3ebbd6e4ce9e",
+    "evidence/web.txt": "77ec0200780f2e84d0c23dff19837b0cc726a3839ebd53611af77f0f4c38aa75",
+    "src/basin.wgsl": "03523ff2a22b6dc956f2d49c6d2af4bc84b0055e4351753cd292f87b315c6ac5",
+    "src/gpu.rs": "0c74f9d873d99511591ec62abc20add63483f818bb83db54cdc431c5db6714eb",
+    "src/host.rs": "45c27918ab9f358c2c5c807535b88767ab20a6377f49d35161a13ad7784b2bf8",
+    "src/lib.rs": "d1ea4fee9957c569ce0f41c8e32ced9b907a7a016916c721ed73d67a427ba557",
+    "src/main.rs": "2f76fe66b8085eb1f020383dbcf62650e05be01495ebc27b3e7d73dc81e1eb9a",
+    "src/physics.rs": "c7300a473d75abf10da5909bf643f17120520ac3c8a993c4ac50159749d3f05d",
+    "src/physics.wgsl": "2deb21f21f04c0a16b51e493dd243541ba637f54c7c0155bd134a8024e2be817",
+    "src/scene.rs": "7392469c31c05dd0c07c0d975274d896372a7f92d1f933fb4a7f6ff1d3e6e6f2",
+    "src/water_bvh.rs": "b8398e9ef2d103aea334d7e846bfb951eb8c0de1227400b85f306a16cdef395b",
+    "src/water_surface.wgsl": "d96b8102f0bd3883a926d66dc59204f31c2062e241e5fa04fac556cdd15445ed",
+    "verify-fluid.mjs": "7b105372591e19be0f342e35c18ea3692ed3f6780530f7b9566f74a13ec50bbf",
+    "verify-native.sh": "9561220dcadde51d7c2292940ed527f241aeb78311198f938d7716d77039b74d",
+    "verify-optics.mjs": "bda55e61c44d05c57db4d038bed7b3f5b89dfbc5f1b4ee6fd4bd2cc1cab7bc75",
+    "verify-web.mjs": "a32e9ae713f399aa7b14c52998aa08574fd06427dcb72e01c5b42dda2466e791",
+    "evidence/volume.json": "be081af17cf8a6f5747631abd013d517128f7209cc5fa82573bf4424afd389c5"
+  }
+}
