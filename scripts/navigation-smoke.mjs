@@ -4,15 +4,15 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { assertNavigationHealth, assertProductionResources } from './navigationSmokeCore.mjs';
+import { hardwareAdapterProblem, webgpuLaunchOptions } from './webgpuLaunch.mjs';
 
 const args = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
 const base = (args[0] || 'http://127.0.0.1:8000').replace(/\/$/, '');
-const executablePath = args[1] || (process.platform === 'darwin' ? undefined : '/usr/bin/chromium');
-// Linux/NVIDIA: headed Chromium only reaches the hardware adapter through
-// XWayland + Vulkan; without these flags it falls back to SwiftShader. macOS
-// keeps the default Metal backend, where these flags would be wrong.
-const browserArgs = ['--enable-unsafe-webgpu', '--no-sandbox', '--ignore-gpu-blocklist'];
-if (process.platform === 'linux') browserArgs.push('--ozone-platform=x11', '--enable-features=Vulkan', '--use-angle=vulkan');
+// Linux: Playwright's headless shell with the full Vulkan feature set (see
+// webgpuLaunch.mjs). macOS: headed Chromium on the default Metal backend.
+const launch = webgpuLaunchOptions({ executablePath: args[1] || undefined });
+const executablePath = launch.executablePath;
+const browserArgs = launch.args;
 const outputPrefix = args[2] || '/tmp/water-navigation-smoke';
 const production = process.argv.includes('--production');
 const picking = production || process.argv.includes('--picking');
@@ -101,11 +101,11 @@ async function checkPicking(page, id, health) {
 }
 
 const pageErrors = [], reports = [];
-const report = { ok: false, startedAt: new Date().toISOString(), base, chromium: executablePath, production, reports, errors: pageErrors };
+const report = { ok: false, startedAt: new Date().toISOString(), base, chromium: executablePath ?? '(playwright)', production, reports, errors: pageErrors };
 let browser, currentPage;
 
 try {
-  browser = await chromium.launch({ executablePath, headless: false, args: browserArgs });
+  browser = await chromium.launch({ executablePath, headless: launch.headless, args: browserArgs });
   report.browserArgs = browserArgs;
   report.browserVersion = browser.version();
 
@@ -128,9 +128,17 @@ try {
     });
     await page.goto(`${base}${scene.path}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => {
+      // A software fallback adapter never gets the app ready: stop at once.
+      if (window.__gpuAdapter?.info?.isFallbackAdapter) return true;
       const h = window.__gpuHealth?.();
       return h?.fatalGpuError || h?.rendererError || h?.simulationError || (h?.ready && h.frameCount >= 6);
     }, null, { timeout: 60_000 });
+    const adapterProblem = hardwareAdapterProblem(await page.evaluate(() => {
+      const info = window.__gpuAdapter?.info;
+      return info ? { vendor: info.vendor, architecture: info.architecture, device: info.device,
+        description: info.description, isFallbackAdapter: info.isFallbackAdapter } : null;
+    }));
+    if (adapterProblem) throw new Error(`${scene.id}: ${adapterProblem} ; drapeaux ${browserArgs.join(' ')}`);
     const health = async options => {
       if (!options?.idle) return assertNavigationHealth(await page.evaluate(() => window.__gpuHealth?.()), options);
 
