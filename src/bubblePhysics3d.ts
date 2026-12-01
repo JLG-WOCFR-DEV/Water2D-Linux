@@ -158,6 +158,12 @@ fn crownDropRadius(tag : f32) -> f32 {
   let size = clamp((16.0 * tag - 1.0) / 5.0, 0.0, 1.0);
   return 0.65 + 3.85 * size * size;
 }
+// Drawn size of a crown drop. Smaller than its drag radius above, so the
+// largest drops read as water beads next to a board, not as soap bubbles.
+fn crownDropDrawRadius(tag : f32) -> f32 {
+  let size = clamp((16.0 * tag - 1.0) / 5.0, 0.0, 1.0);
+  return 0.5 + 1.7 * size * size;
+}
 fn bubbleIsSurface(typ : f32) -> bool { return typ > 2.04 && typ < 2.5; }
 fn bubbleEncode(base : f32, radius : f32) -> f32 {
   return base + BUBBLE_TYPE_SPAN * clamp((radius - BUBBLE_R_MIN) / (BUBBLE_R_MAX - BUBBLE_R_MIN), 0.0, 1.0);

@@ -101,7 +101,7 @@ fn crownDropOffset(q : vec2f, velocity : vec3f, radius : f32) -> vec3f {
   let screenVelocity = vec2f(dot(velocity, R.right.xyz), dot(velocity, R.up.xyz));
   let speed = length(screenVelocity);
   let axis = screenVelocity / max(speed, 1e-4);
-  let stretch = 1.0 + 0.25 * smoothstep(60.0, 300.0, speed);
+  let stretch = 1.0 + smoothstep(60.0, 400.0, speed);
   let uv = (q + axis * dot(q, axis) * (stretch - 1.0)) / sqrt(stretch);
   return radius * (R.right.xyz * uv.x + R.up.xyz * uv.y);
 }
@@ -140,7 +140,7 @@ ${ssfr ? '' : `  if ((WW_LAYER == 1u && typ <= 2.5) || (WW_LAYER == 2u && typ > 
   var rad = select(select(8.5 + 4.5 * hSize, drawnBubble, bubble), 1.8 + 2.2 * hSize, typ < 1.5);
   if (typ == BOARD_WAKE) { rad = (7.5 + 2.5 * hSize) * (1.0 + 0.35 * (1.0 - clamp(rec.w, 0.0, 1.0))); }
   if (typ == IMPACT_FOAM) { rad = 2.5 + 1.8 * hSize; }
-  if (isCrownDrop(typ)) { rad = crownDropRadius(typ); }
+  if (isCrownDrop(typ)) { rad = crownDropDrawRadius(typ); }
   var wp = rec.xyz;
 ${surface ? `  // The simulation classifies bubbles against its particle surface, which the
   // displayed waves do not follow exactly. Keep underwater bubbles under the
@@ -164,17 +164,25 @@ ${surface ? `  // The simulation classifies bubbles against its particle surface
       let u = 0.5 + 0.5 * q.x;
       let intact = smoothstep(0.38, 0.412, rec.w);
       let span = mix(0.32, 1.0, intact);
-      wp = mix(rec.xyz, neighbour.xyz, u * span);
+      // Each rim vertex is averaged with the next one, so isolated teeth
+      // soften while broad lobes keep their height. Both sectors sharing a
+      // vertex compute the same average, so the rim stays closed.
+      let after = crownNext(neighbourMotion.w);
+      let afterLive = ww[after * 2u].w > 0.02 && ww[after * 2u + 1u].w < 0.0;
+      let lipA = 0.5 * (rec.xyz + neighbour.xyz);
+      let lipB = select(neighbour.xyz, 0.5 * (neighbour.xyz + ww[after * 2u].xyz), afterLive);
+      wp = mix(lipA, lipB, u * span);
       let flow = mix(motion.xyz, neighbourMotion.xyz, u * span);
       let foot = 0.5 - 0.5 * q.y;
       let baseY = mix(crownLevel(typ), crownLevel(neighbourMotion.w), u * span);
       // Leave the foot on the contact plane while the lip rises and spreads.
+      // Torn pieces keep only their upper fifth, a short ligament at the lip.
       let depth = max(0.0, wp.y - baseY);
       let trail = min(0.033, depth * 0.003);
-      wp -= vec3f(flow.x * trail, depth, flow.z * trail) * foot;
+      wp -= vec3f(flow.x * trail, depth * mix(0.22, 1.0, intact), flow.z * trail) * foot;
     } else {
       drawKind = crownDropTag(typ);
-      rad = crownDropRadius(drawKind);
+      rad = crownDropDrawRadius(drawKind);
       wp += crownDropOffset(q, motion.xyz, rad);
     }
   } else if (isCrownDrop(typ)) {
@@ -268,6 +276,13 @@ ${ssfr ? `  // La fraction encode le jitter TAA ; l'occlusion WW utilise la tail
     let seam = abs(in.uv.x) * 0.65 + (1.0 - height) * 0.48 + cells * 0.34;
     let film = 1.0 - smoothstep(0.77, 0.99, seam * thinning);
     density = film * smoothstep(0.0, 0.24, height) * (0.40 + 0.85 * cells + lip * 1.4);
+    // A soft, uneven top edge instead of a straight cut between sectors.
+    let edge = 1.0 - smoothstep(0.80 + 0.12 * cells, 1.0, height);
+    // Torn pieces read as ligaments with rounded ends, not rectangles.
+    let intact = smoothstep(0.38, 0.412, in.life);
+    let capsule = length(vec2f(max(abs(in.uv.x) - 0.45, 0.0) / 0.55, in.uv.y));
+    let piece = 1.0 - smoothstep(0.80, 1.0, capsule);
+    density *= mix(piece, edge, intact);
   } else if (bubbleIsSurface(in.kind)) {
     // Floating bubble: a clear dome whose thin wall shows only at the rim,
     // with a sky highlight near the top.
@@ -278,12 +293,12 @@ ${ssfr ? `  // La fraction encode le jitter TAA ; l'occlusion WW utilise la tail
     rgb = mix(vec3f(0.80, 0.90, 0.97), vec3f(1.0), clamp(specDot + rim * 0.5, 0.0, 1.0));
     density = (0.06 * edgeSoft + 0.95 * rim + 1.4 * specDot) * in.cover;
   } else if (isCrownDrop(in.kind)) {
-    // Clear beads retain the water colour at the centre with a bright sun glint.
-    let rim = smoothstep(0.52, 0.89, r2);
+    // A water bead: denser through its middle, a sun glint and no bright
+    // ring, which made the larger drops read as soap bubbles.
+    let nz = sqrt(max(1.0 - r2, 0.0));
     let glint = exp(-23.0 * dot(in.uv - vec2f(-0.3, 0.4), in.uv - vec2f(-0.3, 0.4)));
-    let bounce = exp(-12.0 * dot(in.uv - vec2f(0.18, -0.48), in.uv - vec2f(0.18, -0.48)));
-    rgb = mix(vec3f(0.39, 0.60, 0.68), vec3f(1.0), clamp(1.4 * glint + 0.95 * bounce + (0.50 - in.uv.x * 0.30) * rim, 0.0, 1.0));
-    density = (0.76 + 0.55 * rim + 2.6 * glint + bounce) * (1.0 - smoothstep(0.78, 1.0, r2)) * smoothstep(0.02, 0.14, in.life);
+    rgb = mix(vec3f(0.40, 0.62, 0.70) * (0.80 + 0.30 * nz), vec3f(1.0), clamp(1.5 * glint, 0.0, 1.0));
+    density = (0.9 + 1.2 * nz + 2.4 * glint) * (1.0 - smoothstep(0.80, 1.0, r2)) * smoothstep(0.02, 0.14, in.life);
   } else if (in.kind < 1.5) {
     // Spray droplet: crisp specular rim + bright core
     let nz = sqrt(max(1.0 - r2, 0.0));

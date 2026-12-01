@@ -122,6 +122,18 @@ Typecheck, lint, 1 315 tests (un ignoré) et compilation réussis. Autotest GPU 
 
 **Critères :** rayon dessiné ≤ 2,2 unités ; au moins quatre tailles de gouttes par impact, comme aujourd'hui ; images fixes avant/après à +50 ms et +150 ms du lâcher de référence, pour le ballon et la planche. **Le jugement final est visuel et revient à l'utilisateur.**
 
+### Résultat du lot 3 — fait le 1er décembre, jugement visuel à faire
+
+Dessin seulement (`src/shaders/3d/ssfrPass.ts`, `src/bubblePhysics3d.ts`) : la simulation des gouttes et de la couronne ne change pas.
+
+- **Gouttes :** nouveau rayon de dessin `crownDropDrawRadius`, de 0,5 à 2,2 unités en six tailles, au lieu de 0,65 à 4,5. Le rayon de freinage de la simulation ne change pas. Les gouttes s'étirent jusqu'à ×2 le long de leur vitesse (×1,25 avant). Elles sont dessinées comme des perles d'eau, plus denses au centre, avec un reflet de soleil et sans l'anneau clair qui les faisait passer pour des bulles de savon.
+- **Couronne :** chaque point du bord est moyenné avec le suivant. Les dents isolées s'adoucissent, les grands lobes restent, et le bord reste fermé. Son sommet s'estompe de façon irrégulière au lieu d'une coupe droite. Les morceaux déchirés gardent un cinquième de leur hauteur, aux extrémités arrondies, au lieu de lamelles rectangulaires.
+- **Conséquence :** le lissage abaisse un peu les pointes de la couronne. L'irrégularité des hauteurs demandée le 30 novembre est conservée, mais atténuée.
+
+![Planche et ballon, avant et après, à +50 et +150 ms](docs/reviews/2026-12-01-planche-bulles/couronne-gouttes-avant-apres.jpg)
+
+Typecheck, lint, 1 318 tests (un ignoré) et compilation réussis. Autotest GPU 3/3, navigation sur quatre scènes et smoke de la nappe réussis.
+
 ## Lot 4 — Smoke de la planche, note et bilan
 
 - `scripts/board-drop-smoke.mjs`, sur le modèle de `scripts/sheet-breakup-smoke.mjs`, avec `scripts/webgpuLaunch.mjs` et refus d'un adaptateur logiciel. Il rejoue le lâcher de référence et vérifie :

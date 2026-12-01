@@ -137,6 +137,39 @@ describe('air under a plunging board rail', () => {
   });
 });
 
+describe('crown drops and film drawing', () => {
+  // Mirror of crownDropDrawRadius for the six thickness classes (tags 1/16..6/16).
+  const drawRadius = (tag: number) => {
+    const size = Math.min(1, Math.max(0, (16 * tag - 1) / 5));
+    return 0.5 + 1.7 * size * size;
+  };
+
+  it('draws drops at 0.5 to 2.2 units in six sizes, apart from their drag radius', () => {
+    expect(BUBBLE_WGSL).toContain('return 0.5 + 1.7 * size * size;');
+    expect(BUBBLE_WGSL).toContain('return 0.65 + 3.85 * size * size;');
+    const radii = [1, 2, 3, 4, 5, 6].map(k => drawRadius(k / 16));
+    expect(radii[0]).toBeCloseTo(0.5, 10);
+    expect(radii[5]).toBeCloseTo(2.2, 10);
+    expect(new Set(radii.map(r => r.toFixed(3))).size).toBe(6);
+    expect(wwBillboardProgram).toContain('rad = crownDropDrawRadius(typ);');
+    expect(wwBillboardProgram).toContain('rad = crownDropDrawRadius(drawKind);');
+    expect(wwBillboardProgram).not.toContain('rad = crownDropRadius(');
+  });
+
+  it('stretches fast drops up to twice their length and shades them as water beads', () => {
+    expect(wwBillboardProgram).toContain('let stretch = 1.0 + smoothstep(60.0, 400.0, speed);');
+    expect(wwBillboardProgram).toContain('density = (0.9 + 1.2 * nz + 2.4 * glint) * (1.0 - smoothstep(0.80, 1.0, r2))');
+  });
+
+  it('softens the crown rim and rounds its torn pieces', () => {
+    expect(wwBillboardProgram).toContain('let lipA = 0.5 * (rec.xyz + neighbour.xyz);');
+    expect(wwBillboardProgram).toContain('let lipB = select(neighbour.xyz, 0.5 * (neighbour.xyz + ww[after * 2u].xyz), afterLive);');
+    expect(wwBillboardProgram).toContain('depth * mix(0.22, 1.0, intact)');
+    expect(wwBillboardProgram).toContain('let edge = 1.0 - smoothstep(0.80 + 0.12 * cells, 1.0, height);');
+    expect(wwBillboardProgram).toContain('density *= mix(piece, edge, intact);');
+  });
+});
+
 describe('bubble WGSL wiring', () => {
   it('keeps every whitewater slot addressable by a 12-bit crown link', () => {
     expect(CAP_WW_MAX - 1).toBeLessThanOrEqual(0xfff);
