@@ -528,6 +528,7 @@ async function profileKernels(device: GPUDevice, count: number) {
         return new Proxy(pass, { get(p, key) {
           if (key === 'dispatchWorkgroups' || key === 'dispatchWorkgroupsIndirect') return (...values: number[]) => {
             commands.dispatches++; if (key === 'dispatchWorkgroupsIndirect') commands.indirectDispatches++;
+            // oxlint-disable-next-line prefer-spread -- the call must keep the proxied GPU object as `this`
             return (p[key] as (...args: number[]) => void).apply(p, values);
           };
           const value = Reflect.get(p, key); return typeof value === 'function' ? value.bind(p) : value;
@@ -535,6 +536,7 @@ async function profileKernels(device: GPUDevice, count: number) {
       };
       if (name === 'copyBufferToBuffer' || name === 'clearBuffer') return (...args: unknown[]) => {
         if (name === 'copyBufferToBuffer') commands.copies++; else commands.clears++;
+        // oxlint-disable-next-line prefer-spread -- the call must keep the proxied GPU object as `this`
         return (target[name] as (...args: unknown[]) => void).apply(target, args);
       };
       const value = Reflect.get(target, name); return typeof value === 'function' ? value.bind(target) : value;
