@@ -2224,6 +2224,35 @@ fn rimOutward(dir: vec3f, extents: vec3f, q: vec4f, slope: vec2f, board: bool) -
   return side / max(length(side), 1e-6);
 }
 
+// Bubbles per second shed by a rail that keeps sinking at a steep tilt.
+const RAIL_BUBBLE_RATE : f32 = 1500.0;
+
+// Air entrained below a plunging board rail. Samples the low arc along the
+// rail (or across the nose on a pitched entry) and starts each bubble below
+// the lowest support point, so bubbles start deeper as the rail sinks.
+fn emitRailBubbles(count : u32, seedBase : f32, bd : vec4f, q : vec4f, normal : vec3f, extents : vec3f,
+                   lowArm : vec3f, waterNormal : vec3f, v : vec3f, omega : vec3f, carry : f32) {
+  let cap = min(WP.cap, CAPWW);
+  let edge = normalize(cross(normal, vec3f(0, 1, 0)));
+  for (var k = 0u; k < count; k++) {
+    let seed = seedBase + 13.71 * f32(k);
+    let offset = 0.7 * ((f32(k) + hash11(seed)) / f32(count) - 0.5);
+    let arm = qRotate(q, (edge * offset - normal * sqrt(1.0 - offset*offset)) * extents);
+    let radius = bubbleSampleRadius(hash11(seed + 11.3), 0.65, 1.8);
+    let clearance = radius + 3.0 + 4.0 * hash11(seed + 7.9);
+    // Stay below the lowest support plane even on a steep entry.
+    let pos = bd.xyz + arm - waterNormal * (dot(arm - lowArm, waterNormal) + clearance);
+    if (any(pos < vec3f(P.minX, P.minY, P.minZ) + radius) ||
+        any(pos > vec3f(P.maxX, P.maxY, P.maxZ) - radius)) { continue; }
+    if (atomicAdd(&counters[8], 1u) >= MAX_WW_SPAWN) { break; }
+    let slot = atomicAdd(&counters[9], 1u) % cap;
+    if (ww[slot * 2u].w > 0.02 && ww[slot * 2u + 1u].w < 0.0) { continue; }
+    let motion = v + cross(omega, arm);
+    ww[slot * 2u] = vec4f(pos, 1.2);
+    ww[slot * 2u + 1u] = vec4f(carry * motion, bubbleEncode(BUBBLE_TYPE_UNDERWATER, radius));
+  }
+}
+
 @compute @workgroup_size(8)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
   let b = gid.x;
@@ -2302,6 +2331,18 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
         ww[slot * 2u + 1u] = vec4f(drift.x, 0.0, drift.y, BOARD_WAKE);
       }
     }
+    let waterNormal = normalize(vec3f(-slope.x, 1.0, -slope.y));
+    let tilt = length(cross(qRotate(q, vec3f(0, 1, 0)), waterNormal));
+    // After the first contact, a tilted rail that keeps sinking keeps
+    // entraining air, at a rate set by its tilt and its sinking speed.
+    if (board && !entering && tilt > 0.09 && penetration > 0.0) {
+      let expected = RAIL_BUBBLE_RATE * smoothstep(0.09, 0.55, tilt) * smoothstep(25.0, 200.0, impact)
+                   * WP.dt * clamp(WP.scale, 0.0, 2.0);
+      let count = u32(min(floor(expected + hash11(h * 71.3 + 5.0)), 12.0));
+      if (count > 0u) {
+        emitRailBubbles(count, h * 517.0, bd, q, normal, extents, lowArm, waterNormal, v, omega, 0.6);
+      }
+    }
     // A descending rim crosses this level once. Reserve an entire closed loop
     // so pool pressure cannot leave half a crown at birth. A negative tag
     // points to the next rim vertex, including the closing edge across wrap.
@@ -2344,31 +2385,11 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
         ww[slot * 2u] = vec4f(pos, 0.466 + 0.080 * lobe + 0.023 * grain);
         ww[slot * 2u + 1u] = vec4f(lateral.x, speed * (0.35 + 0.52 * finger * finger), lateral.y, crownTag(next, pos.y - 1.5, thickness));
       }
-      // A plunging edge briefly entrains air below the hull. Sample the low
-      // arc along the rail (or across the nose on a pitched entry).
-      let waterNormal = normalize(vec3f(-slope.x, 1.0, -slope.y));
-      let tilt = length(cross(qRotate(q, vec3f(0, 1, 0)), waterNormal));
+      // The first contact of a tilted rail releases a small burst of air.
       if (board && tilt > 0.09) {
-        let edge = normalize(cross(normal, vec3f(0, 1, 0)));
         let amount = smoothstep(0.09, 0.55, tilt) * smoothstep(60.0, 260.0, impact);
         let bubbles = u32(round(clamp((2.0 + 5.0 * amount) * WP.scale, 0.0, 9.0)));
-        for (var k = 0u; k < bubbles; k++) {
-          let seed = h * 293.0 + 13.71 * f32(k);
-          let offset = 0.7 * ((f32(k) + hash11(seed)) / f32(bubbles) - 0.5);
-          let arm = qRotate(q, (edge * offset - normal * sqrt(1.0 - offset*offset)) * extents);
-          let radius = bubbleSampleRadius(hash11(seed + 11.3), 0.65, 1.8);
-          let clearance = radius + 3.0 + 4.0 * hash11(seed + 7.9);
-          // Stay below the lowest support plane even on a steep entry.
-          let pos = bd.xyz + arm - waterNormal * (dot(arm - lowArm, waterNormal) + clearance);
-          if (any(pos < vec3f(P.minX, P.minY, P.minZ) + radius) ||
-              any(pos > vec3f(P.maxX, P.maxY, P.maxZ) - radius)) { continue; }
-          if (atomicAdd(&counters[8], 1u) >= MAX_WW_SPAWN) { break; }
-          let slot = atomicAdd(&counters[9], 1u) % cap;
-          if (ww[slot * 2u].w > 0.02 && ww[slot * 2u + 1u].w < 0.0) { continue; }
-          let motion = v + cross(omega, arm);
-          ww[slot * 2u] = vec4f(pos, 1.2);
-          ww[slot * 2u + 1u] = vec4f(0.22 * motion, bubbleEncode(BUBBLE_TYPE_UNDERWATER, radius));
-        }
+        emitRailBubbles(bubbles, h * 293.0, bd, q, normal, extents, lowArm, waterNormal, v, omega, 0.22);
       }
       return;
     }

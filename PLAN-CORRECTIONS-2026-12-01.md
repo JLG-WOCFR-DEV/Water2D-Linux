@@ -87,6 +87,31 @@ Ne pas ralentir la remontée pour tricher : la durée sous l'eau doit venir de l
 
 Livrer le film à vitesse réelle du même lâcher, avant et après.
 
+### Résultat du lot 2 — fait le 1er décembre
+
+**Règle livrée** (`kWwBody3`, branche planche) : après le premier contact, tant que le bord bas incliné (plus de 5°) est sous l'eau, il libère des bulles. Le débit vaut 1 500/s, pondéré par l'inclinaison et par la vitesse d'enfoncement (25 à 200 unités/s), avec 12 bulles au plus par pas. Chaque bulle naît sous le point d'appui le plus bas, donc plus profond à mesure que le bord s'enfonce, et garde 60 % de la vitesse du bord. Le burst du premier contact ne change pas. L'émission est factorisée dans `emitRailBubbles`. La vitesse de remontée ne change pas.
+
+Le bord ne s'enfonce que pendant environ 2 pas après le contact, puis la planche se met à plat : c'est ce qui limite le total.
+
+Mesures GPU (GTX 1070, hybride, 6 000 particules, lâcher de référence, graines 1 à 3) :
+
+| Mesure | Avant | Après | Cible |
+|---|---:|---:|---:|
+| Bulles émises par plongée, roulis +25° (repos 65 ticks, x = 0) | 5 à 8 | 17 à 28 | 20 à 40 |
+| Même chose, roulis −25° | 7 à 9 | 28 à 43 | 20 à 40 |
+| Bulles encore sous l'eau 150 ms après le contact | 0 à 4 | 10 à 35 | ≥ 5 — tenue |
+| Durée médiane sous l'eau | 0,10 à 0,15 s | 0,15 à 0,22 s | ≥ 0,12 s — tenue |
+| Entrée à plat (roulis 0°) | 0, 0, 4 | 0, 0, 4 | 0 — **manquée sur une graine** |
+| Planche posée immobile | 0, 0, 2 | 0, 0, 1 | 0 — **manquée sur une graine** |
+
+Sur 24 lâchers (repos de 65 ou 95 ticks, x = −40, 0 ou +40), le total va de 16 à 46 bulles. Il est dans la fourchette 20 à 40 pour 14 lâchers sur 24. La moyenne vaut 29 à +25° et 34 à −25°, soit 19 % d'écart, dans les ±30 % du plan. Le côté qui produit le plus dépend de la position dans le bac (à x = +40, c'est +25° : 43 contre 23), pas du côté du bord.
+
+Les bulles de l'entrée à plat et de la planche immobile viennent du burst du premier contact, inchangé par ce lot : le bain bouge encore, et la pente de l'eau donne au bord une inclinaison relative de plus de 5°.
+
+Film : [`~/Videos/Water2D/planche-bulles-avant-apres-vitesse-reelle.mp4`](/home/legoussejerome/Videos/Water2D/planche-bulles-avant-apres-vitesse-reelle.mp4). À 150 ms, une grappe d'environ 25 bulles reste visible sous le bord, contre aucune avant.
+
+Typecheck, lint, 1 315 tests (un ignoré) et compilation réussis. Autotest GPU 3/3, navigation sur quatre scènes et smoke de la nappe réussis.
+
 ## Lot 3 — Gouttes et couronne crédibles
 
 **Fichiers :** `src/bubblePhysics3d.ts` (`crownDropRadius`), `src/shaders/3d/ssfrPass.ts` (dessin des gouttes et de la nappe).

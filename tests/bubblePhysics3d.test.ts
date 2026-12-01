@@ -117,6 +117,26 @@ describe('bubbles at the free surface', () => {
   });
 });
 
+describe('air under a plunging board rail', () => {
+  it('keeps shedding bubbles while a tilted rail sinks, after the first contact', () => {
+    expect(kWwBody3).toContain('const RAIL_BUBBLE_RATE : f32 = 1500.0;');
+    expect(kWwBody3).toContain('fn emitRailBubbles(count : u32, seedBase : f32,');
+    expect(kWwBody3).toContain('if (board && !entering && tilt > 0.09 && penetration > 0.0) {');
+    expect(kWwBody3).toContain('RAIL_BUBBLE_RATE * smoothstep(0.09, 0.55, tilt) * smoothstep(25.0, 200.0, impact)');
+    expect(kWwBody3).toContain('let count = u32(min(floor(expected + hash11(h * 71.3 + 5.0)), 12.0));');
+    expect(kWwBody3).toContain('emitRailBubbles(count, h * 517.0, bd, q, normal, extents, lowArm, waterNormal, v, omega, 0.6);');
+  });
+
+  it('keeps the first-contact burst and starts every bubble below the lowest support point', () => {
+    expect(kWwBody3).toContain('let bubbles = u32(round(clamp((2.0 + 5.0 * amount) * WP.scale, 0.0, 9.0)));');
+    expect(kWwBody3).toContain('emitRailBubbles(bubbles, h * 293.0, bd, q, normal, extents, lowArm, waterNormal, v, omega, 0.22);');
+    expect(kWwBody3).toContain('let pos = bd.xyz + arm - waterNormal * (dot(arm - lowArm, waterNormal) + clearance);');
+    expect(kWwBody3).toContain('ww[slot * 2u + 1u] = vec4f(carry * motion, bubbleEncode(BUBBLE_TYPE_UNDERWATER, radius));');
+    // Only the board branch sheds rail bubbles; the call sites are the two above.
+    expect(kWwBody3.match(/emitRailBubbles\(/g)).toHaveLength(3);
+  });
+});
+
 describe('bubble WGSL wiring', () => {
   it('keeps every whitewater slot addressable by a 12-bit crown link', () => {
     expect(CAP_WW_MAX - 1).toBeLessThanOrEqual(0xfff);
