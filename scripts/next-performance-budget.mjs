@@ -13,7 +13,9 @@ function option(name) {
 
 try {
   if (args.includes('--help')) {
-    process.stdout.write('Usage: node scripts/next-performance-budget.mjs --profile profile.json --budgets budgets.json [--output report.json] [--gate]\n');
+    process.stdout.write(
+      'Usage: node scripts/next-performance-budget.mjs --profile profile.json --budgets budgets.json [--output report.json] [--gate]\n',
+    );
     process.exit(0);
   }
   const profile = JSON.parse(await readFile(option('--profile'), 'utf8'));

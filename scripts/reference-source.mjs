@@ -12,11 +12,18 @@ if (!revision || !dir || !path.normalize(dir).startsWith(`output${path.sep}`)) {
   console.error('Usage: node scripts/reference-source.mjs <revision> output/<dir>');
   process.exit(2);
 }
-const commit = execFileSync('git', ['rev-parse', '--verify', `${revision}^{commit}`], { encoding: 'utf8' }).trim();
+const commit = execFileSync('git', ['rev-parse', '--verify', `${revision}^{commit}`], {
+  encoding: 'utf8',
+}).trim();
 const target = path.join(dir, 'reference-source');
 if (existsSync(target)) rmSync(target, { recursive: true });
 mkdirSync(target, { recursive: true });
 const archive = execFileSync('git', ['archive', '--format=tar', commit, 'src'], { maxBuffer: 1 << 30 });
 execFileSync('tar', ['-x', '-C', target], { input: archive });
 writeFileSync(path.join(target, 'REVISION'), `${commit}\n`);
-console.log(JSON.stringify({ revision: commit, referenceModule: `/${target.split(path.sep).join('/')}/src/next/liquid/apic/ApicSim3d.ts` }));
+console.log(
+  JSON.stringify({
+    revision: commit,
+    referenceModule: `/${target.split(path.sep).join('/')}/src/next/liquid/apic/ApicSim3d.ts`,
+  }),
+);

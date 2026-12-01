@@ -23,8 +23,10 @@ export interface ComputePipelineCacheStats {
 
 type CompilerDevice = Pick<GPUDevice, 'createShaderModule' | 'createComputePipelineAsync' | 'lost'>;
 type Prepared = { readonly key: string; readonly request: ComputePipelineRequest };
-const errorDetail = (error: unknown): string => error && typeof error === 'object' && 'message' in error
-  && typeof error.message === 'string' ? error.message : String(error);
+const errorDetail = (error: unknown): string =>
+  error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
+    ? error.message
+    : String(error);
 
 /** One cache per device. Explicit layouts use object identity; keys are lossless, not hashes.
  * This owns pipeline references only, not buffers, error-scope stacks or GPU submissions.
@@ -43,8 +45,14 @@ export class ComputePipelineCache {
   private totalCompileMilliseconds = 0;
   private terminalWaiters = new Set<(result: Result<never>) => void>();
 
-  constructor(private readonly device: CompilerDevice, private readonly now: () => number = () => performance.now()) {
-    void device.lost.then(() => this.close('device-lost'), () => this.close('device-lost'));
+  constructor(
+    private readonly device: CompilerDevice,
+    private readonly now: () => number = () => performance.now(),
+  ) {
+    void device.lost.then(
+      () => this.close('device-lost'),
+      () => this.close('device-lost'),
+    );
   }
 
   get(request: ComputePipelineRequest): Promise<Result<GPUComputePipeline>> {
@@ -54,7 +62,10 @@ export class ComputePipelineCache {
     if (!prepared.ok) return Promise.resolve(prepared);
     const { key, request: snapshot } = prepared.value;
     const existing = this.entries.get(key);
-    if (existing) { this.cacheHits++; return existing; }
+    if (existing) {
+      this.cacheHits++;
+      return existing;
+    }
 
     // Defer the GPU calls until the shared promise is installed, including synchronous failures.
     const compilation = Promise.resolve().then(async (): Promise<Result<GPUComputePipeline>> => {
@@ -65,7 +76,8 @@ export class ComputePipelineCache {
       try {
         const module = this.device.createShaderModule({ code: snapshot.source, label: snapshot.label });
         const pipeline = await this.device.createComputePipelineAsync({
-          label: snapshot.label, layout: snapshot.layout ?? 'auto',
+          label: snapshot.label,
+          layout: snapshot.layout ?? 'auto',
           compute: { module, entryPoint: snapshot.entryPoint, constants: snapshot.constants },
         });
         if (this.state !== 'open') return refusal(this.state, 'Compilation completed after cache closure');
@@ -81,15 +93,15 @@ export class ComputePipelineCache {
       }
     });
     // A lost device may leave the driver's compilation promise unresolved. Callers still finish.
-    const raced = new Promise<Result<GPUComputePipeline>>(resolve => {
+    const raced = new Promise<Result<GPUComputePipeline>>((resolve) => {
       const notify = (result: Result<never>) => resolve(result);
       this.terminalWaiters.add(notify);
-      void compilation.then(value => {
+      void compilation.then((value) => {
         this.terminalWaiters.delete(notify);
         resolve(value);
       });
     });
-    const result = raced.then(value => {
+    const result = raced.then((value) => {
       if (this.state !== 'open') value = refusal(this.state, 'Pipeline cache is terminal');
       if (!value.ok && this.entries.get(key) === result) this.entries.delete(key);
       return value;
@@ -99,24 +111,33 @@ export class ComputePipelineCache {
   }
 
   /** Compile bounded batches, yielding to the host between them. Stops on the first refused batch. */
-  async warm(requests: readonly ComputePipelineRequest[], options: {
-    readonly batchSize?: number;
-    readonly yieldToHost?: () => Promise<void>;
-  } = {}): Promise<Result<readonly GPUComputePipeline[]>> {
+  async warm(
+    requests: readonly ComputePipelineRequest[],
+    options: {
+      readonly batchSize?: number;
+      readonly yieldToHost?: () => Promise<void>;
+    } = {},
+  ): Promise<Result<readonly GPUComputePipeline[]>> {
     const batchSize = options.batchSize ?? 1;
-    if (!Number.isSafeInteger(batchSize) || batchSize < 1) return refusal('invalid-input', 'Invalid warmup batch size');
+    if (!Number.isSafeInteger(batchSize) || batchSize < 1)
+      return refusal('invalid-input', 'Invalid warmup batch size');
     if (this.state !== 'open') return refusal(this.state, 'Pipeline cache is terminal');
     const output: GPUComputePipeline[] = [];
-    const yieldToHost = options.yieldToHost ?? (() => new Promise<void>(resolve => setTimeout(resolve, 0)));
+    const yieldToHost = options.yieldToHost ?? (() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
     for (let index = 0; index < requests.length; index += batchSize) {
-      const batch = await Promise.all(requests.slice(index, index + batchSize).map(request => this.get(request)));
+      const batch = await Promise.all(
+        requests.slice(index, index + batchSize).map((request) => this.get(request)),
+      );
       for (const result of batch) {
         if (!result.ok) return result;
         output.push(result.value);
       }
       if (index + batchSize < requests.length) {
-        try { await yieldToHost(); }
-        catch (error) { return refusal('faulted', errorDetail(error)); }
+        try {
+          await yieldToHost();
+        } catch (error) {
+          return refusal('faulted', errorDetail(error));
+        }
       }
     }
     if (this.state !== 'open') return refusal(this.state, 'Pipeline cache is terminal');
@@ -124,12 +145,21 @@ export class ComputePipelineCache {
   }
 
   stats(): ComputePipelineCacheStats {
-    return Object.freeze({ state: this.state, requests: this.requests, cacheHits: this.cacheHits,
-      compilations: this.compilations, failures: this.failures, pending: this.pending, ready: this.ready.size,
-      totalCompileMilliseconds: this.totalCompileMilliseconds });
+    return Object.freeze({
+      state: this.state,
+      requests: this.requests,
+      cacheHits: this.cacheHits,
+      compilations: this.compilations,
+      failures: this.failures,
+      pending: this.pending,
+      ready: this.ready.size,
+      totalCompileMilliseconds: this.totalCompileMilliseconds,
+    });
   }
 
-  dispose(): void { this.close('disposed'); }
+  dispose(): void {
+    this.close('disposed');
+  }
 
   private close(reason: 'disposed' | 'device-lost'): void {
     if (this.state !== 'open') return;
@@ -142,16 +172,24 @@ export class ComputePipelineCache {
   }
 
   private prepare(request: ComputePipelineRequest): Result<Prepared> {
-    if (!request || typeof request.source !== 'string' || !request.source.trim()
-      || typeof request.entryPoint !== 'string' || !request.entryPoint.trim()
-      || (request.label !== undefined && typeof request.label !== 'string')) {
+    if (
+      !request ||
+      typeof request.source !== 'string' ||
+      !request.source.trim() ||
+      typeof request.entryPoint !== 'string' ||
+      !request.entryPoint.trim() ||
+      (request.label !== undefined && typeof request.label !== 'string')
+    ) {
       return refusal('invalid-input', 'Source and entry point must be nonempty strings');
     }
     const constants = request.constants;
-    if (constants !== undefined && (!constants || typeof constants !== 'object' || Array.isArray(constants))) {
+    if (
+      constants !== undefined &&
+      (!constants || typeof constants !== 'object' || Array.isArray(constants))
+    ) {
       return refusal('invalid-input', 'Pipeline constants must be a record');
     }
-    const overrides = Object.entries(constants ?? {}).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+    const overrides = Object.entries(constants ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     if (overrides.some(([name, value]) => !name || typeof value !== 'number' || !Number.isFinite(value))) {
       return refusal('invalid-input', 'Pipeline constants must be finite numbers');
     }
@@ -164,9 +202,21 @@ export class ComputePipelineCache {
       if (existing === undefined) this.layouts.set(layout, layoutId);
     }
     // JSON alone would collapse -0 into 0. Preserve the exact numeric override value.
-    const key = JSON.stringify([request.source, request.entryPoint, layoutId,
-      overrides.map(([name, value]) => [name, Object.is(value, -0) ? '-0' : String(value)])]);
-    return success({ key, request: { source: request.source, entryPoint: request.entryPoint,
-      layout, constants: Object.freeze(Object.fromEntries(overrides)), label: request.label } });
+    const key = JSON.stringify([
+      request.source,
+      request.entryPoint,
+      layoutId,
+      overrides.map(([name, value]) => [name, Object.is(value, -0) ? '-0' : String(value)]),
+    ]);
+    return success({
+      key,
+      request: {
+        source: request.source,
+        entryPoint: request.entryPoint,
+        layout,
+        constants: Object.freeze(Object.fromEntries(overrides)),
+        label: request.label,
+      },
+    });
   }
 }

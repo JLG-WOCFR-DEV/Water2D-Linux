@@ -41,7 +41,11 @@ const clean = (value) =>
             .map(([k, v]) => [k, clean(v)]),
         )
       : value;
-const complete = r => ['done','fail'].includes(r.result?.status) && !r.result?.error && !(r.errors?.length) && !(r.result?.errors?.length);
+const complete = (r) =>
+  ['done', 'fail'].includes(r.result?.status) &&
+  !r.result?.error &&
+  !r.errors?.length &&
+  !r.result?.errors?.length;
 if (mode === 'compare') {
   const rows = cases.map((name) => {
     const read = (dir) => clean(JSON.parse(readFileSync(`${root}/${dir}/${name}.json`, 'utf8')));
@@ -65,9 +69,8 @@ if (mode === 'compare') {
   mkdirSync(`${root}/${mode}`, { recursive: true });
   for (const name of cases) {
     const out = `${root}/${mode}/${name}.json`;
-    if (existsSync(out) && complete(JSON.parse(readFileSync(out, 'utf8'))))
-      continue;
-    if(existsSync(out)) renameSync(out,`${root}/${mode}/${name}-rejected-${Date.now()}.json`);
+    if (existsSync(out) && complete(JSON.parse(readFileSync(out, 'utf8')))) continue;
+    if (existsSync(out)) renameSync(out, `${root}/${mode}/${name}-rejected-${Date.now()}.json`);
     const query =
       name === 'suite'
         ? 'counts=65536&rest=10&densities=300,600,900,2700&radii=0.03,0.015'

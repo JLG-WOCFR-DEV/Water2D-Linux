@@ -7,19 +7,10 @@
   "env": {
     "builtin": true
   },
-  "ignorePatterns": [
-    "node_modules/",
-    "dist/",
-    ".tmp/",
-    ".claude/",
-    "output/"
-  ],
+  "ignorePatterns": ["node_modules/", "dist/", ".tmp/", ".claude/", "output/"],
   "overrides": [
     {
-      "files": [
-        "src/**/*.ts",
-        "tests/**/*.ts"
-      ],
+      "files": ["src/**/*.ts", "tests/**/*.ts"],
       "rules": {
         "constructor-super": "off",
         "getter-return": "off",
@@ -74,9 +65,7 @@
           }
         ]
       },
-      "plugins": [
-        "typescript"
-      ]
+      "plugins": ["typescript"]
     }
   ]
 }

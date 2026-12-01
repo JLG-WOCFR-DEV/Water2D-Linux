@@ -12,40 +12,62 @@ import type { ApicLayout } from './layout';
  * device and extraction system using hydrostatic pressing, 2024. No interfacial tension model is implied here.
  */
 export const MATERIAL_IDS = ['eau', 'eau-salee', 'miel', 'huile-tournesol'] as const;
-export const MATERIALS = MATERIAL_IDS.map(id => {
-  const m = liquids.liquids.find(m => m.id === id)!;
+export const MATERIALS = MATERIAL_IDS.map((id) => {
+  const m = liquids.liquids.find((m) => m.id === id)!;
   return { id, density: m.densityKgPerM3.value, viscosity: m.viscosityPaSeconds.value };
 });
-export const materialCode = (id: string): number => MATERIAL_IDS.indexOf(id as typeof MATERIAL_IDS[number]) + 1;
-export const particleLitres = (dx: number): number => dx ** 3 / 8 * 1000;
+export const materialCode = (id: string): number =>
+  MATERIAL_IDS.indexOf(id as (typeof MATERIAL_IDS)[number]) + 1;
+export const particleLitres = (dx: number): number => (dx ** 3 / 8) * 1000;
 export const particleCapacity = (seed: number, tier: number): number => seed + Math.floor(tier / 2);
 /** Symmetric strain at the 3D Nyquist mode: lambda(A)=1+24a, point diagonal=1+8a.
  * Plain Jacobi reaches spectral radius 1 at a=1/8. Half weighting keeps its eigenvalues inside the unit disk.
  * This changes convergence, not mu or the backward-Euler equation.
  */
-export function viscosityRelaxation(alpha: number): number { return alpha < 1 / 8 ? 1 : 0.5; }
+export function viscosityRelaxation(alpha: number): number {
+  return alpha < 1 / 8 ? 1 : 0.5;
+}
 /** Quantisation is tied to the emitter's start tick. The error is always less than one particle volume. */
 export function emittedParticles(rate: number, elapsedTicks: number, dx: number): number {
-  return Math.floor(rate * elapsedTicks / (120 * particleLitres(dx)) + 1e-9);
+  return Math.floor((rate * elapsedTicks) / (120 * particleLitres(dx)) + 1e-9);
 }
 export const crossedRim = (y: number, rim: number, margin: number): boolean => y > rim + margin;
 
-export function seedMaterialCodes(scene: SceneDoc4, layout: ApicLayout, seed: Float32Array, capacity: number): Uint32Array {
+export function seedMaterialCodes(
+  scene: SceneDoc4,
+  layout: ApicLayout,
+  seed: Float32Array,
+  capacity: number,
+): Uint32Array {
   const codes = new Uint32Array(capacity);
   for (let i = 0; i < seed.length / 3; i++) {
-    const point = [0, 1, 2].map(a => layout.originMetres[a] + seed[i * 3 + a] * layout.dxMetres);
-    const region = scene.initialFluidRegions?.find(r => point.every((p, a) => p >= r.bounds.min[a] && p < r.bounds.max[a]));
+    const point = [0, 1, 2].map((a) => layout.originMetres[a] + seed[i * 3 + a] * layout.dxMetres);
+    const region = scene.initialFluidRegions?.find((r) =>
+      point.every((p, a) => p >= r.bounds.min[a] && p < r.bounds.max[a]),
+    );
     codes[i] = materialCode(region?.fluidMaterialId ?? scene.fluidMaterials[0]?.id ?? 'eau') || 1;
   }
   return codes;
 }
 
-export interface PourEmitter extends PourRequest { readonly id: string; readonly startTick: number; readonly startIndex: number; emitted: number }
+export interface PourEmitter extends PourRequest {
+  readonly id: string;
+  readonly startTick: number;
+  readonly startIndex: number;
+  emitted: number;
+}
 /** Stable nozzle/tap description in SI. The default tap retains the P7 one-centimetre nozzle fall. */
 export function jetDescriptor(id: string, request: PourRequest, active = true): JetDescriptor {
-  const velocity = request.velocityMPerSecond ?? [0, -Math.sqrt(2 * 9.81 * 0.01), 0], speed = Math.hypot(...velocity);
-  return { id, positionMetres: [...request.positionMetres], direction: velocity.map(v => v / speed) as unknown as Vec3,
-    velocityMPerSecond: [...velocity] as Vec3, radiusMetres: Math.sqrt(request.rateLitresPerSecond / (1000 * Math.PI * speed)), active };
+  const velocity = request.velocityMPerSecond ?? [0, -Math.sqrt(2 * 9.81 * 0.01), 0],
+    speed = Math.hypot(...velocity);
+  return {
+    id,
+    positionMetres: [...request.positionMetres],
+    direction: velocity.map((v) => v / speed) as unknown as Vec3,
+    velocityMPerSecond: [...velocity] as Vec3,
+    radiusMetres: Math.sqrt(request.rateLitresPerSecond / (1000 * Math.PI * speed)),
+    active,
+  };
 }
 /** Most particles one emitter may ask of the drains in a tick (0.5 L/s at the finest grid stays far below). */
 export const PUMP_TICK_LIMIT = 256;
@@ -54,30 +76,60 @@ export const PUMP_TICK_LIMIT = 256;
  * then a rank among the particles found in the drains at that tick, and the reservoir is never touched. */
 export class PourClock {
   emitters: PourEmitter[] = [];
-  get emitter(): PourEmitter | null { return this.emitters[0] ?? null; }
+  get emitter(): PourEmitter | null {
+    return this.emitters[0] ?? null;
+  }
   serial = 0;
-  constructor(readonly capacity: number, readonly dx: number, public highWater: number, readonly recirculating = false) {}
+  constructor(
+    readonly capacity: number,
+    readonly dx: number,
+    public highWater: number,
+    readonly recirculating = false,
+  ) {}
   start(request: PourRequest, tick: number, tank: ApicLayout['tank']): Result<string> {
-    const valid = checkPour(request); if (!valid.ok) return valid;
+    const valid = checkPour(request);
+    if (!valid.ok) return valid;
     if (!materialCode(request.materialId)) return refusal('unsupported', 'Unknown APIC material');
-    if (request.positionMetres.some((p, a) => p <= tank.min[a] || p >= tank.max[a])) return refusal('invalid-input', 'Tap must be inside the tank');
+    if (request.positionMetres.some((p, a) => p <= tank.min[a] || p >= tank.max[a]))
+      return refusal('invalid-input', 'Tap must be inside the tank');
     if (request.velocityMPerSecond) {
-      const speed = Math.hypot(...request.velocityMPerSecond), radius = Math.sqrt(request.rateLitresPerSecond / (1000 * Math.PI * speed));
-      const extent = request.velocityMPerSecond.map(v => radius * Math.sqrt(Math.max(0, 1 - (v / speed) ** 2)));
-      if (!Number.isFinite(radius) || extent.some((r, a) => request.positionMetres[a] - r <= tank.min[a] || request.positionMetres[a] + r >= tank.max[a])) {
+      const speed = Math.hypot(...request.velocityMPerSecond),
+        radius = Math.sqrt(request.rateLitresPerSecond / (1000 * Math.PI * speed));
+      const extent = request.velocityMPerSecond.map(
+        (v) => radius * Math.sqrt(Math.max(0, 1 - (v / speed) ** 2)),
+      );
+      if (
+        !Number.isFinite(radius) ||
+        extent.some(
+          (r, a) =>
+            request.positionMetres[a] - r <= tank.min[a] || request.positionMetres[a] + r >= tank.max[a],
+        )
+      ) {
         return refusal('invalid-input', 'Directed nozzle disk must fit inside the tank');
       }
     }
-    if (this.emitters.length >= LIQUID_LIMITS.pour.maxEmitters) return refusal('busy', 'At most four active emitters');
-    if (!this.recirculating && this.highWater >= this.capacity) return refusal('budget', 'Particle reservoir exhausted');
+    if (this.emitters.length >= LIQUID_LIMITS.pour.maxEmitters)
+      return refusal('busy', 'At most four active emitters');
+    if (!this.recirculating && this.highWater >= this.capacity)
+      return refusal('budget', 'Particle reservoir exhausted');
     const id = `pour-${++this.serial}`;
-    this.emitters.push(structuredClone({ ...request, positionMetres: [...request.positionMetres], id, startTick: tick, startIndex: this.highWater, emitted: 0 }));
+    this.emitters.push(
+      structuredClone({
+        ...request,
+        positionMetres: [...request.positionMetres],
+        id,
+        startTick: tick,
+        startIndex: this.highWater,
+        emitted: 0,
+      }),
+    );
     return success(id);
   }
   stop(id: string): Result<void> {
-    const index = this.emitters.findIndex(emitter => emitter.id === id);
+    const index = this.emitters.findIndex((emitter) => emitter.id === id);
     if (index < 0) return refusal('invalid-input', 'Unknown tap');
-    this.emitters.splice(index, 1); return success(undefined);
+    this.emitters.splice(index, 1);
+    return success(undefined);
   }
   next(tick: number): { first: number; count: number; emitter: PourEmitter } | null {
     return this.nextAll(tick)[0] ?? null;
@@ -90,19 +142,28 @@ export class PourClock {
         const desired = emittedParticles(emitter.rateLitresPerSecond, tick + 1 - emitter.startTick, this.dx);
         const count = Math.min(PUMP_TICK_LIMIT, Math.max(0, desired - emitter.emitted));
         emitter.emitted = desired; // a starved or capped tick is not made up later
-        result.push({ first: rank, count, emitter }); rank += count;
+        result.push({ first: rank, count, emitter });
+        rank += count;
       }
       return result;
     }
     for (const emitter of this.emitters) {
       const desired = emittedParticles(emitter.rateLitresPerSecond, tick + 1 - emitter.startTick, this.dx);
-      const first = this.highWater, count = Math.min(this.capacity - first, Math.max(0, desired - emitter.emitted));
-      this.highWater += count; emitter.emitted += count;
+      const first = this.highWater,
+        count = Math.min(this.capacity - first, Math.max(0, desired - emitter.emitted));
+      this.highWater += count;
+      emitter.emitted += count;
       result.push({ first, count, emitter });
     }
     if (this.highWater === this.capacity) this.emitters = [];
     return result;
   }
-  save() { return structuredClone({ highWater: this.highWater, serial: this.serial, emitters: this.emitters }); }
-  restore(state: ReturnType<PourClock['save']>): void { this.highWater = state.highWater; this.serial = state.serial; this.emitters = structuredClone(state.emitters); }
+  save() {
+    return structuredClone({ highWater: this.highWater, serial: this.serial, emitters: this.emitters });
+  }
+  restore(state: ReturnType<PourClock['save']>): void {
+    this.highWater = state.highWater;
+    this.serial = state.serial;
+    this.emitters = structuredClone(state.emitters);
+  }
 }

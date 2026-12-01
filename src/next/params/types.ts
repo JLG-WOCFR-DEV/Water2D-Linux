@@ -15,12 +15,21 @@ export interface ParamBase {
   readonly urlFlag?: string;
   readonly requires?: string;
 }
-interface Numeric { readonly min: number; readonly max: number; readonly step: number }
-export type ParamDef = ParamBase & (
-  | (Numeric & { readonly kind: 'number'; readonly default: number })
-  | (Numeric & { readonly kind: 'vec'; readonly components: number; readonly default: readonly number[] })
-  | { readonly kind: 'enum'; readonly default: string; readonly options: readonly { readonly value: string; readonly label: I18n }[] }
-  | { readonly kind: 'bool'; readonly default: boolean }
-  | { readonly kind: 'color'; readonly default: string }
-);
+interface Numeric {
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+}
+export type ParamDef = ParamBase &
+  (
+    | (Numeric & { readonly kind: 'number'; readonly default: number })
+    | (Numeric & { readonly kind: 'vec'; readonly components: number; readonly default: readonly number[] })
+    | {
+        readonly kind: 'enum';
+        readonly default: string;
+        readonly options: readonly { readonly value: string; readonly label: I18n }[];
+      }
+    | { readonly kind: 'bool'; readonly default: boolean }
+    | { readonly kind: 'color'; readonly default: string }
+  );
 export type ParamValues = Readonly<Record<string, ParamValue>>;

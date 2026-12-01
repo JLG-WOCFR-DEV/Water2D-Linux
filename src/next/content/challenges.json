@@ -18,25 +18,13 @@
         "parameters": {
           "materialId": null,
           "regionMetres": {
-            "min": [
-              -0.3,
-              0,
-              -0.2
-            ],
-            "max": [
-              0.3,
-              0.4,
-              0.2
-            ]
+            "min": [-0.3, 0, -0.2],
+            "max": [0.3, 0.4, 0.2]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.22,
-        0.245,
-        0.26
-      ]
+      "stars": [0.22, 0.245, 0.26]
     },
     {
       "id": "calme-eau-en-air",
@@ -54,25 +42,13 @@
         "parameters": {
           "materialId": "eau",
           "regionMetres": {
-            "min": [
-              -0.3,
-              0.2,
-              -0.2
-            ],
-            "max": [
-              0.3,
-              0.4,
-              0.2
-            ]
+            "min": [-0.3, 0.2, -0.2],
+            "max": [0.3, 0.4, 0.2]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.15,
-        0.35,
-        0.6
-      ]
+      "stars": [0.15, 0.35, 0.6]
     },
     {
       "id": "vagues-crete",
@@ -90,25 +66,13 @@
         "parameters": {
           "materialId": null,
           "regionMetres": {
-            "min": [
-              0.2,
-              0,
-              -0.2
-            ],
-            "max": [
-              0.3,
-              0.4,
-              0.2
-            ]
+            "min": [0.2, 0, -0.2],
+            "max": [0.3, 0.4, 0.2]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.205,
-        0.28,
-        0.35
-      ]
+      "stars": [0.205, 0.28, 0.35]
     },
     {
       "id": "vagues-centre",
@@ -126,25 +90,13 @@
         "parameters": {
           "materialId": null,
           "regionMetres": {
-            "min": [
-              -0.08,
-              0,
-              -0.2
-            ],
-            "max": [
-              0.08,
-              0.4,
-              0.2
-            ]
+            "min": [-0.08, 0, -0.2],
+            "max": [0.08, 0.4, 0.2]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.21,
-        0.24,
-        0.255
-      ]
+      "stars": [0.21, 0.24, 0.255]
     },
     {
       "id": "lacher-balle-crete",
@@ -162,25 +114,13 @@
         "parameters": {
           "materialId": null,
           "regionMetres": {
-            "min": [
-              -0.3,
-              0,
-              -0.2
-            ],
-            "max": [
-              0.3,
-              0.4,
-              0.2
-            ]
+            "min": [-0.3, 0, -0.2],
+            "max": [0.3, 0.4, 0.2]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.24,
-        0.25,
-        0.26
-      ]
+      "stars": [0.24, 0.25, 0.26]
     },
     {
       "id": "bois-pierre-crete",
@@ -198,25 +138,13 @@
         "parameters": {
           "materialId": null,
           "regionMetres": {
-            "min": [
-              -0.3,
-              0,
-              -0.2
-            ],
-            "max": [
-              0.3,
-              0.4,
-              0.2
-            ]
+            "min": [-0.3, 0, -0.2],
+            "max": [0.3, 0.4, 0.2]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.25,
-        0.28,
-        0.32
-      ]
+      "stars": [0.25, 0.28, 0.32]
     },
     {
       "id": "grand-splash-crete",
@@ -234,25 +162,13 @@
         "parameters": {
           "materialId": "eau",
           "regionMetres": {
-            "min": [
-              -0.3,
-              0.25,
-              -0.2
-            ],
-            "max": [
-              0.3,
-              0.4,
-              0.2
-            ]
+            "min": [-0.3, 0.25, -0.2],
+            "max": [0.3, 0.4, 0.2]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.065,
-        0.08,
-        0.095
-      ]
+      "stars": [0.065, 0.08, 0.095]
     },
     {
       "id": "gravite-lunaire-crete",
@@ -270,25 +186,13 @@
         "parameters": {
           "materialId": null,
           "regionMetres": {
-            "min": [
-              -0.3,
-              0,
-              -0.2
-            ],
-            "max": [
-              0.3,
-              0.4,
-              0.2
-            ]
+            "min": [-0.3, 0, -0.2],
+            "max": [0.3, 0.4, 0.2]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.29,
-        0.34,
-        0.38
-      ]
+      "stars": [0.29, 0.34, 0.38]
     },
     {
       "id": "gravite-inversee-crete",
@@ -306,25 +210,13 @@
         "parameters": {
           "materialId": "eau",
           "regionMetres": {
-            "min": [
-              0.08,
-              0.1,
-              -0.2
-            ],
-            "max": [
-              0.3,
-              0.4,
-              0.2
-            ]
+            "min": [0.08, 0.1, -0.2],
+            "max": [0.3, 0.4, 0.2]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        16.5,
-        21,
-        24
-      ]
+      "stars": [16.5, 21, 24]
     },
     {
       "id": "planete-eau-balle-au-centre",
@@ -342,25 +234,13 @@
         "parameters": {
           "materialId": "eau",
           "regionMetres": {
-            "min": [
-              0.18,
-              0,
-              -0.2
-            ],
-            "max": [
-              0.3,
-              0.4,
-              0.2
-            ]
+            "min": [0.18, 0, -0.2],
+            "max": [0.3, 0.4, 0.2]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        2,
-        8,
-        14
-      ]
+      "stars": [2, 8, 14]
     },
     {
       "id": "seau-newton-crete",
@@ -378,25 +258,13 @@
         "parameters": {
           "materialId": "eau",
           "regionMetres": {
-            "min": [
-              0.2,
-              0.28,
-              -0.2
-            ],
-            "max": [
-              0.3,
-              0.4,
-              0.2
-            ]
+            "min": [0.2, 0.28, -0.2],
+            "max": [0.3, 0.4, 0.2]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.02,
-        0.04,
-        0.06
-      ]
+      "stars": [0.02, 0.04, 0.06]
     },
     {
       "id": "ondes-faraday-crete",
@@ -414,25 +282,13 @@
         "parameters": {
           "materialId": "eau",
           "regionMetres": {
-            "min": [
-              -0.3,
-              0.25,
-              -0.2
-            ],
-            "max": [
-              0.3,
-              0.4,
-              0.2
-            ]
+            "min": [-0.3, 0.25, -0.2],
+            "max": [0.3, 0.4, 0.2]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.02,
-        0.04,
-        0.06
-      ]
+      "stars": [0.02, 0.04, 0.06]
     },
     {
       "id": "tour-densite-plus-huile",
@@ -450,25 +306,13 @@
         "parameters": {
           "materialId": "huile-tournesol",
           "regionMetres": {
-            "min": [
-              -0.3,
-              0,
-              -0.2
-            ],
-            "max": [
-              0.3,
-              0.4,
-              0.2
-            ]
+            "min": [-0.3, 0, -0.2],
+            "max": [0.3, 0.4, 0.2]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        10,
-        10.2,
-        10.4
-      ]
+      "stars": [10, 10.2, 10.4]
     },
     {
       "id": "eureka-debordement",
@@ -486,25 +330,13 @@
         "parameters": {
           "materialId": null,
           "tankBoundsMetres": {
-            "min": [
-              -0.0375,
-              0,
-              -0.0375
-            ],
-            "max": [
-              0.0375,
-              0.075,
-              0.0375
-            ]
+            "min": [-0.0375, 0, -0.0375],
+            "max": [0.0375, 0.075, 0.0375]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.1,
-        0.105,
-        0.11
-      ]
+      "stars": [0.1, 0.105, 0.11]
     },
     {
       "id": "vague-solitaire-crete",
@@ -522,25 +354,13 @@
         "parameters": {
           "materialId": null,
           "regionMetres": {
-            "min": [
-              0.3,
-              0,
-              -0.02
-            ],
-            "max": [
-              0.6,
-              0.12,
-              0.02
-            ]
+            "min": [0.3, 0, -0.02],
+            "max": [0.6, 0.12, 0.02]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.09,
-        0.115,
-        0.118
-      ]
+      "stars": [0.09, 0.115, 0.118]
     },
     {
       "id": "resonance-bac-crete",
@@ -558,25 +378,13 @@
         "parameters": {
           "materialId": "eau",
           "regionMetres": {
-            "min": [
-              0.52,
-              0.12,
-              -0.03
-            ],
-            "max": [
-              0.6,
-              0.16,
-              0.03
-            ]
+            "min": [0.52, 0.12, -0.03],
+            "max": [0.6, 0.16, 0.03]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.08,
-        0.1,
-        0.12
-      ]
+      "stars": [0.08, 0.1, 0.12]
     },
     {
       "id": "fontaines-croisees-crete",
@@ -594,25 +402,13 @@
         "parameters": {
           "materialId": "eau",
           "regionMetres": {
-            "min": [
-              -0.04,
-              0.11,
-              -0.04
-            ],
-            "max": [
-              0.04,
-              0.16,
-              0.04
-            ]
+            "min": [-0.04, 0.11, -0.04],
+            "max": [0.04, 0.16, 0.04]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.006,
-        0.008,
-        0.012
-      ]
+      "stars": [0.006, 0.008, 0.012]
     },
     {
       "id": "satellite-autre-cote",
@@ -630,25 +426,13 @@
         "parameters": {
           "materialId": "eau",
           "regionMetres": {
-            "min": [
-              -0.15,
-              0.24,
-              -0.15
-            ],
-            "max": [
-              0.15,
-              0.3,
-              0.15
-            ]
+            "min": [-0.15, 0.24, -0.15],
+            "max": [0.15, 0.3, 0.15]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.1,
-        0.75,
-        1.4
-      ]
+      "stars": [0.1, 0.75, 1.4]
     },
     {
       "id": "barrage-rive",
@@ -666,25 +450,13 @@
         "parameters": {
           "materialId": null,
           "regionMetres": {
-            "min": [
-              0.12,
-              0.18,
-              -0.05
-            ],
-            "max": [
-              0.3,
-              0.36,
-              0.05
-            ]
+            "min": [0.12, 0.18, -0.05],
+            "max": [0.3, 0.36, 0.05]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.36,
-        0.6,
-        0.9
-      ]
+      "stars": [0.36, 0.6, 0.9]
     },
     {
       "id": "courant-autre-rive",
@@ -702,25 +474,13 @@
         "parameters": {
           "materialId": "eau-salee",
           "regionMetres": {
-            "min": [
-              0.24,
-              0,
-              -0.04
-            ],
-            "max": [
-              0.4,
-              0.2,
-              0.04
-            ]
+            "min": [0.24, 0, -0.04],
+            "max": [0.4, 0.2, 0.04]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        1.4,
-        1.7,
-        2
-      ]
+      "stars": [1.4, 1.7, 2]
     },
     {
       "id": "the-au-centre",
@@ -738,25 +498,13 @@
         "parameters": {
           "materialId": null,
           "regionMetres": {
-            "min": [
-              -0.05,
-              0.1,
-              -0.05
-            ],
-            "max": [
-              0.05,
-              0.2,
-              0.05
-            ]
+            "min": [-0.05, 0.1, -0.05],
+            "max": [0.05, 0.2, 0.05]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.1,
-        0.22,
-        0.35
-      ]
+      "stars": [0.1, 0.22, 0.35]
     },
     {
       "id": "maree-haute",
@@ -774,25 +522,13 @@
         "parameters": {
           "materialId": null,
           "regionMetres": {
-            "min": [
-              -0.12,
-              0.3,
-              -0.12
-            ],
-            "max": [
-              0.12,
-              0.5,
-              0.12
-            ]
+            "min": [-0.12, 0.3, -0.12],
+            "max": [0.12, 0.5, 0.12]
           }
         }
       },
       "comparison": "at-least",
-      "stars": [
-        0.325,
-        0.3325,
-        0.34
-      ]
+      "stars": [0.325, 0.3325, 0.34]
     },
     {
       "id": "plage-ligne",

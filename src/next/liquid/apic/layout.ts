@@ -51,9 +51,22 @@ export interface ApicTier {
 // it does not hold real time on the M4 (measured 13 frames/s, half speed); the default stays at 64 k until decided.
 // S4 (journal/S4.md): implicit density projection once per quantum. FLIP 0.7 / 0.5 kept by the user on 2026-10-18; 0.85
 // was measured (livelier sloshing, spheres within 5 %, baked shapes less settled after 8 s).
-export const DEFAULT_TIER: ApicTier = { targetParticles: 65_536, substepsPerQuantum: 2, pressureSweeps: 40, flipRatio: 0.7, surfaceFlipRatio: 0.5,
-  bodyForceModel: 'surface', transfer: 'tiled', pressureSolver: 'mgpcg', multigridCycles: 4, pcgTolerance: 1e-3, multigridCoarsening: 'fraction',
-  densityCorrection: true, fusedCg: true, unitFineWeights: true };
+export const DEFAULT_TIER: ApicTier = {
+  targetParticles: 65_536,
+  substepsPerQuantum: 2,
+  pressureSweeps: 40,
+  flipRatio: 0.7,
+  surfaceFlipRatio: 0.5,
+  bodyForceModel: 'surface',
+  transfer: 'tiled',
+  pressureSolver: 'mgpcg',
+  multigridCycles: 4,
+  pcgTolerance: 1e-3,
+  multigridCoarsening: 'fraction',
+  densityCorrection: true,
+  fusedCg: true,
+  unitFineWeights: true,
+};
 /** Capacity only: all three budgets retain the measured M2 integration and transport. */
 export const TIERS = Object.freeze({
   low: Object.freeze({ ...DEFAULT_TIER, targetParticles: 32_768 }),
@@ -72,34 +85,49 @@ export interface ApicLayout {
   readonly tank: Aabb;
 }
 
-const volume = (box: Aabb) => (box.max[0] - box.min[0]) * (box.max[1] - box.min[1]) * (box.max[2] - box.min[2]);
+const volume = (box: Aabb) =>
+  (box.max[0] - box.min[0]) * (box.max[1] - box.min[1]) * (box.max[2] - box.min[2]);
 function intersect(a: Aabb, b: Aabb): Aabb | null {
-  const min = [0, 1, 2].map(i => Math.max(a.min[i], b.min[i])) as unknown as Vec3;
-  const max = [0, 1, 2].map(i => Math.min(a.max[i], b.max[i])) as unknown as Vec3;
+  const min = [0, 1, 2].map((i) => Math.max(a.min[i], b.min[i])) as unknown as Vec3;
+  const max = [0, 1, 2].map((i) => Math.min(a.max[i], b.max[i])) as unknown as Vec3;
   return min.every((value, i) => value < max[i]) ? { min, max } : null;
 }
 
 /** Fluid boxes of the scene, clipped to the tank. */
 export function fluidBoxes(scene: SceneDoc4): Aabb[] {
-  return (scene.initialFluidRegions ?? []).map(region => intersect(region.bounds, scene.tank.bounds)).filter((box): box is Aabb => box !== null);
+  return (scene.initialFluidRegions ?? [])
+    .map((region) => intersect(region.bounds, scene.tank.bounds))
+    .filter((box): box is Aabb => box !== null);
 }
 
-export function apicLayout(scene: SceneDoc4, tier: ApicTier, freeFluidVolumeMetres3?: number): Result<ApicLayout> {
+export function apicLayout(
+  scene: SceneDoc4,
+  tier: ApicTier,
+  freeFluidVolumeMetres3?: number,
+): Result<ApicLayout> {
   if (scene.dimension !== 3) return refusal('unsupported', 'The APIC backend is 3D');
-  if (!Number.isSafeInteger(tier.targetParticles) || tier.targetParticles < APIC_LIMITS.minParticles || tier.targetParticles > APIC_LIMITS.maxParticles) {
-    return refusal('invalid-input', `Particle budget must be within ${APIC_LIMITS.minParticles}–${APIC_LIMITS.maxParticles}`);
+  if (
+    !Number.isSafeInteger(tier.targetParticles) ||
+    tier.targetParticles < APIC_LIMITS.minParticles ||
+    tier.targetParticles > APIC_LIMITS.maxParticles
+  ) {
+    return refusal(
+      'invalid-input',
+      `Particle budget must be within ${APIC_LIMITS.minParticles}–${APIC_LIMITS.maxParticles}`,
+    );
   }
   const boxes = fluidBoxes(scene);
   const fluidVolume = freeFluidVolumeMetres3 ?? boxes.reduce((sum, box) => sum + volume(box), 0);
   if (!(fluidVolume > 0)) return refusal('invalid-input', 'The scene has no initial fluid inside the tank');
-  const dx = Math.cbrt(fluidVolume * PARTICLES_PER_CELL / tier.targetParticles);
+  const dx = Math.cbrt((fluidVolume * PARTICLES_PER_CELL) / tier.targetParticles);
   const tank = scene.tank.bounds;
-  const cells = [0, 1, 2].map(i => (tank.max[i] - tank.min[i]) / dx);
-  const dims = cells.map(c => Math.ceil(c) + 2 * GUARD_CELLS) as unknown as [number, number, number];
-  if (dims.some(d => d > APIC_LIMITS.maxCellsPerAxis)) return refusal('budget', 'Grid exceeds the per-axis cell limit');
+  const cells = [0, 1, 2].map((i) => (tank.max[i] - tank.min[i]) / dx);
+  const dims = cells.map((c) => Math.ceil(c) + 2 * GUARD_CELLS) as unknown as [number, number, number];
+  if (dims.some((d) => d > APIC_LIMITS.maxCellsPerAxis))
+    return refusal('budget', 'Grid exceeds the per-axis cell limit');
   const lo: Vec3 = [GUARD_CELLS, GUARD_CELLS, GUARD_CELLS];
-  const hi = cells.map(c => GUARD_CELLS + c) as unknown as Vec3;
-  const originMetres = tank.min.map(m => m - GUARD_CELLS * dx) as unknown as Vec3;
+  const hi = cells.map((c) => GUARD_CELLS + c) as unknown as Vec3;
+  const originMetres = tank.min.map((m) => m - GUARD_CELLS * dx) as unknown as Vec3;
   return success({ dxMetres: dx, dims, lo, hi, originMetres, tank });
 }
 
@@ -107,48 +135,77 @@ export function apicLayout(scene: SceneDoc4, tier: ApicTier, freeFluidVolumeMetr
 export function seedParticles(scene: SceneDoc4, layout: ApicLayout): Float32Array {
   const out: number[] = [];
   let state = (0x9e3779b9 ^ (scene.seed >>> 0)) >>> 0 || 1;
-  const random = () => { state ^= state << 13; state >>>= 0; state ^= state >>> 17; state ^= state << 5; state >>>= 0; return (state % 1_000_000) / 1_000_000; };
+  const random = () => {
+    state ^= state << 13;
+    state >>>= 0;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    state >>>= 0;
+    return (state % 1_000_000) / 1_000_000;
+  };
   const { dxMetres: dx, originMetres: origin } = layout;
   for (const box of fluidBoxes(scene)) {
-    const first = [0, 1, 2].map(i => Math.floor((box.min[i] - origin[i]) / dx));
-    const last = [0, 1, 2].map(i => Math.ceil((box.max[i] - origin[i]) / dx));
-    for (let k = first[2]; k < last[2]; k++) for (let j = first[1]; j < last[1]; j++) for (let i = first[0]; i < last[0]; i++) {
-      for (let s = 0; s < PARTICLES_PER_CELL; s++) {
-        const local = [(s & 1) * 0.5 + 0.1 + 0.3 * random(), ((s >> 1) & 1) * 0.5 + 0.1 + 0.3 * random(), ((s >> 2) & 1) * 0.5 + 0.1 + 0.3 * random()];
-        const cell = [i + local[0], j + local[1], k + local[2]];
-        const si = cell.map((c, a) => origin[a] + c * dx);
-        if (si.some((value, a) => value < box.min[a] || value >= box.max[a])) continue;
-        out.push(cell[0], cell[1], cell[2]);
-      }
-    }
+    const first = [0, 1, 2].map((i) => Math.floor((box.min[i] - origin[i]) / dx));
+    const last = [0, 1, 2].map((i) => Math.ceil((box.max[i] - origin[i]) / dx));
+    for (let k = first[2]; k < last[2]; k++)
+      for (let j = first[1]; j < last[1]; j++)
+        for (let i = first[0]; i < last[0]; i++) {
+          for (let s = 0; s < PARTICLES_PER_CELL; s++) {
+            const local = [
+              (s & 1) * 0.5 + 0.1 + 0.3 * random(),
+              ((s >> 1) & 1) * 0.5 + 0.1 + 0.3 * random(),
+              ((s >> 2) & 1) * 0.5 + 0.1 + 0.3 * random(),
+            ];
+            const cell = [i + local[0], j + local[1], k + local[2]];
+            const si = cell.map((c, a) => origin[a] + c * dx);
+            if (si.some((value, a) => value < box.min[a] || value >= box.max[a])) continue;
+            out.push(cell[0], cell[1], cell[2]);
+          }
+        }
   }
   const filledBox = fluidBoxes(scene);
-  if (scene.world.overflow && filledBox.length === 1 && [0, 1, 2].every(a => filledBox[0].min[a] === layout.tank.min[a] && filledBox[0].max[a] === layout.tank.max[a])) {
+  if (
+    scene.world.overflow &&
+    filledBox.length === 1 &&
+    [0, 1, 2].every(
+      (a) => filledBox[0].min[a] === layout.tank.min[a] && filledBox[0].max[a] === layout.tank.max[a],
+    )
+  ) {
     // A full-to-the-rim volumetric experiment cannot inherit the jittered boundary's ~1% volume rounding:
     // the displaced 3 cm sphere is smaller than that error. Carry exactly the authored volume in equal-volume samples.
     const desired = Math.round(volume(filledBox[0]) / (dx ** 3 / PARTICLES_PER_CELL));
     if (out.length / 3 > desired) {
-      const keep = Array.from({ length: out.length / 3 }, (_, i) => i).sort((a, b) => out[a * 3 + 1] - out[b * 3 + 1] || a - b).slice(0, desired).sort((a, b) => a - b);
-      return new Float32Array(keep.flatMap(i => out.slice(i * 3, i * 3 + 3)));
+      const keep = Array.from({ length: out.length / 3 }, (_, i) => i)
+        .sort((a, b) => out[a * 3 + 1] - out[b * 3 + 1] || a - b)
+        .slice(0, desired)
+        .sort((a, b) => a - b);
+      return new Float32Array(keep.flatMap((i) => out.slice(i * 3, i * 3 + 3)));
     }
     const missing = desired - out.length / 3;
     for (let i = 0; i < missing; i++) {
-      const x = ((i + 0.5) * 0.6180339887498949) % 1, z = ((i + 0.5) * 0.7548776662466927) % 1;
-      out.push(layout.lo[0] + x * (layout.hi[0] - layout.lo[0]), layout.hi[1] - 0.15 - 0.15 * ((i * 0.569840290998) % 1), layout.lo[2] + z * (layout.hi[2] - layout.lo[2]));
+      const x = ((i + 0.5) * 0.6180339887498949) % 1,
+        z = ((i + 0.5) * 0.7548776662466927) % 1;
+      out.push(
+        layout.lo[0] + x * (layout.hi[0] - layout.lo[0]),
+        layout.hi[1] - 0.15 - 0.15 * ((i * 0.569840290998) % 1),
+        layout.lo[2] + z * (layout.hi[2] - layout.lo[2]),
+      );
     }
   }
   return new Float32Array(out);
 }
 
-export const toCells = (layout: ApicLayout, metres: Vec3): Vec3 => metres.map((m, i) => (m - layout.originMetres[i]) / layout.dxMetres) as unknown as Vec3;
-export const toMetres = (layout: ApicLayout, cells: Vec3): Vec3 => cells.map((c, i) => layout.originMetres[i] + c * layout.dxMetres) as unknown as Vec3;
+export const toCells = (layout: ApicLayout, metres: Vec3): Vec3 =>
+  metres.map((m, i) => (m - layout.originMetres[i]) / layout.dxMetres) as unknown as Vec3;
+export const toMetres = (layout: ApicLayout, cells: Vec3): Vec3 =>
+  cells.map((c, i) => layout.originMetres[i] + c * layout.dxMetres) as unknown as Vec3;
 
 const MG_MAX_LEVELS = 8;
 /** Pressure multigrid hierarchy (P2): each coarse level halves every axis (ceil) until an axis reaches 4 cells. */
 export function multigridLevels(dims: readonly [number, number, number]): [number, number, number][] {
   const levels: [number, number, number][] = [[dims[0], dims[1], dims[2]]];
   while (Math.min(...levels[levels.length - 1]) > 4 && levels.length < MG_MAX_LEVELS) {
-    levels.push(levels[levels.length - 1].map(d => Math.ceil(d / 2)) as [number, number, number]);
+    levels.push(levels[levels.length - 1].map((d) => Math.ceil(d / 2)) as [number, number, number]);
   }
   return levels;
 }

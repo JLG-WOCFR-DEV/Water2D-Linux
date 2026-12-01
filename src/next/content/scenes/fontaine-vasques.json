@@ -10,70 +10,33 @@
   "extrusionDepthMetres": null,
   "tank": {
     "bounds": {
-      "min": [
-        -0.1512,
-        0,
-        -0.1008
-      ],
-      "max": [
-        0.1512,
-        0.2592,
-        0.1224
-      ]
+      "min": [-0.1512, 0, -0.1008],
+      "max": [0.1512, 0.2592, 0.1224]
     },
     "wallThicknessMetres": 0.005
   },
   "world": {
     "bounds": {
-      "min": [
-        -0.1512,
-        0,
-        -0.1008
-      ],
-      "max": [
-        0.1512,
-        0.2592,
-        0.1224
-      ]
+      "min": [-0.1512, 0, -0.1008],
+      "max": [0.1512, 0.2592, 0.1224]
     },
     "boundary": "closed",
     "tankTopBoundary": "closed",
     "exteriorColliderIds": []
   },
-  "gravityMPerSecond2": [
-    0,
-    -9.81,
-    0
-  ],
+  "gravityMPerSecond2": [0, -9.81, 0],
   "gravityFields": [],
   "colliders": [
     {
       "id": "vasque-haute-fond",
       "shape": {
         "kind": "box",
-        "halfExtentMetres": [
-          0.0506,
-          0.0074,
-          0.0361
-        ]
+        "halfExtentMetres": [0.0506, 0.0074, 0.0361]
       },
       "transform": {
-        "position": [
-          0,
-          0.1368,
-          -0.0647
-        ],
-        "orientation": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
+        "position": [0, 0.1368, -0.0647],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
       },
       "friction": 0
     },
@@ -81,29 +44,12 @@
       "id": "vasque-haute-gauche",
       "shape": {
         "kind": "box",
-        "halfExtentMetres": [
-          0.0074,
-          0.029,
-          0.0361
-        ]
+        "halfExtentMetres": [0.0074, 0.029, 0.0361]
       },
       "transform": {
-        "position": [
-          -0.0432,
-          0.1584,
-          -0.0647
-        ],
-        "orientation": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
+        "position": [-0.0432, 0.1584, -0.0647],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
       },
       "friction": 0
     },
@@ -111,29 +57,12 @@
       "id": "vasque-haute-droite",
       "shape": {
         "kind": "box",
-        "halfExtentMetres": [
-          0.0074,
-          0.029,
-          0.0361
-        ]
+        "halfExtentMetres": [0.0074, 0.029, 0.0361]
       },
       "transform": {
-        "position": [
-          0.0432,
-          0.1584,
-          -0.0647
-        ],
-        "orientation": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
+        "position": [0.0432, 0.1584, -0.0647],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
       },
       "friction": 0
     },
@@ -141,29 +70,12 @@
       "id": "vasque-haute-levre",
       "shape": {
         "kind": "box",
-        "halfExtentMetres": [
-          0.0506,
-          0.0218,
-          0.0074
-        ]
+        "halfExtentMetres": [0.0506, 0.0218, 0.0074]
       },
       "transform": {
-        "position": [
-          0,
-          0.1512,
-          -0.036
-        ],
-        "orientation": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
+        "position": [0, 0.1512, -0.036],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
       },
       "friction": 0
     },
@@ -171,29 +83,12 @@
       "id": "vasque-basse-fond",
       "shape": {
         "kind": "box",
-        "halfExtentMetres": [
-          0.065,
-          0.0074,
-          0.0685
-        ]
+        "halfExtentMetres": [0.065, 0.0074, 0.0685]
       },
       "transform": {
-        "position": [
-          0,
-          0.0648,
-          -0.0323
-        ],
-        "orientation": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
+        "position": [0, 0.0648, -0.0323],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
       },
       "friction": 0
     },
@@ -201,29 +96,12 @@
       "id": "vasque-basse-gauche",
       "shape": {
         "kind": "box",
-        "halfExtentMetres": [
-          0.0074,
-          0.029,
-          0.0685
-        ]
+        "halfExtentMetres": [0.0074, 0.029, 0.0685]
       },
       "transform": {
-        "position": [
-          -0.0576,
-          0.0864,
-          -0.0323
-        ],
-        "orientation": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
+        "position": [-0.0576, 0.0864, -0.0323],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
       },
       "friction": 0
     },
@@ -231,29 +109,12 @@
       "id": "vasque-basse-droite",
       "shape": {
         "kind": "box",
-        "halfExtentMetres": [
-          0.0074,
-          0.029,
-          0.0685
-        ]
+        "halfExtentMetres": [0.0074, 0.029, 0.0685]
       },
       "transform": {
-        "position": [
-          0.0576,
-          0.0864,
-          -0.0323
-        ],
-        "orientation": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
+        "position": [0.0576, 0.0864, -0.0323],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
       },
       "friction": 0
     },
@@ -261,29 +122,12 @@
       "id": "vasque-basse-levre",
       "shape": {
         "kind": "box",
-        "halfExtentMetres": [
-          0.065,
-          0.0218,
-          0.0074
-        ]
+        "halfExtentMetres": [0.065, 0.0218, 0.0074]
       },
       "transform": {
-        "position": [
-          0,
-          0.0792,
-          0.0288
-        ],
-        "orientation": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
+        "position": [0, 0.0792, 0.0288],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
       },
       "friction": 0
     }
@@ -293,31 +137,14 @@
     {
       "id": "bec",
       "bounds": {
-        "min": [
-          -0.001,
-          0.225,
-          -0.0938
-        ],
-        "max": [
-          0.001,
-          0.227,
-          -0.0918
-        ]
+        "min": [-0.001, 0.225, -0.0938],
+        "max": [0.001, 0.227, -0.0918]
       },
       "fluidMaterialId": "eau",
       "massKgPerSecond": 0.09982,
-      "velocityMPerSecond": [
-        0,
-        -0.25,
-        0.4
-      ],
+      "velocityMPerSecond": [0, -0.25, 0.4],
       "dyeConcentration": 0,
-      "colorLinear": [
-        0,
-        0,
-        0,
-        0
-      ],
+      "colorLinear": [0, 0, 0, 0],
       "enabled": true
     }
   ],
@@ -325,16 +152,8 @@
     {
       "id": "bonde",
       "bounds": {
-        "min": [
-          -0.04,
-          0,
-          -0.1008
-        ],
-        "max": [
-          0.04,
-          0.02,
-          -0.06
-        ]
+        "min": [-0.04, 0, -0.1008],
+        "max": [0.04, 0.02, -0.06]
       },
       "enabled": true
     }
@@ -344,45 +163,19 @@
       "id": "sun",
       "kind": "directional",
       "transform": {
-        "position": [
-          0.4,
-          1.2,
-          0.6
-        ],
-        "orientation": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
+        "position": [0.4, 1.2, 0.6],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
       },
-      "colorLinear": [
-        1,
-        0.98,
-        0.94
-      ],
+      "colorLinear": [1, 0.98, 0.94],
       "illuminanceLux": 1000
     }
   ],
   "cameras": [
     {
       "id": "camera",
-      "position": [
-        0.55,
-        0.45,
-        0.8
-      ],
-      "orientation": [
-        0,
-        0,
-        0,
-        1
-      ],
+      "position": [0.55, 0.45, 0.8],
+      "orientation": [0, 0, 0, 1],
       "verticalFovRadians": 0.7853981633974483,
       "nearMetres": 0.01,
       "farMetres": 20
@@ -399,11 +192,7 @@
       "viscosityPaSeconds": 0.001002,
       "surfaceTensionNewtonsPerMetre": 0.07274,
       "ior": 1.333,
-      "absorptionPerMetre": [
-        0.34,
-        0.057,
-        0.0092
-      ],
+      "absorptionPerMetre": [0.34, 0.057, 0.0092],
       "dyeDiffusivityM2PerSecond": 0
     }
   ],
@@ -419,86 +208,35 @@
     {
       "id": "bassin",
       "bounds": {
-        "min": [
-          -0.1512,
-          0,
-          -0.1008
-        ],
-        "max": [
-          0.1512,
-          0.038407893305171525,
-          0.1224
-        ]
+        "min": [-0.1512, 0, -0.1008],
+        "max": [0.1512, 0.038407893305171525, 0.1224]
       },
       "fluidMaterialId": "eau",
-      "velocityMPerSecond": [
-        0,
-        0,
-        0
-      ],
+      "velocityMPerSecond": [0, 0, 0],
       "dyeConcentration": 0,
-      "colorLinear": [
-        0,
-        0,
-        0,
-        0
-      ]
+      "colorLinear": [0, 0, 0, 0]
     },
     {
       "id": "vasque-haute-eau",
       "bounds": {
-        "min": [
-          -0.0357,
-          0.1443,
-          -0.1008
-        ],
-        "max": [
-          0.0357,
-          0.1728,
-          -0.0435
-        ]
+        "min": [-0.0357, 0.1443, -0.1008],
+        "max": [0.0357, 0.1728, -0.0435]
       },
       "fluidMaterialId": "eau",
-      "velocityMPerSecond": [
-        0,
-        0,
-        0
-      ],
+      "velocityMPerSecond": [0, 0, 0],
       "dyeConcentration": 0,
-      "colorLinear": [
-        0,
-        0,
-        0,
-        0
-      ]
+      "colorLinear": [0, 0, 0, 0]
     },
     {
       "id": "vasque-basse-eau",
       "bounds": {
-        "min": [
-          -0.0501,
-          0.0723,
-          -0.1008
-        ],
-        "max": [
-          0.0501,
-          0.1008,
-          0.0213
-        ]
+        "min": [-0.0501, 0.0723, -0.1008],
+        "max": [0.0501, 0.1008, 0.0213]
       },
       "fluidMaterialId": "eau",
-      "velocityMPerSecond": [
-        0,
-        0,
-        0
-      ],
+      "velocityMPerSecond": [0, 0, 0],
       "dyeConcentration": 0,
-      "colorLinear": [
-        0,
-        0,
-        0,
-        0
-      ]
+      "colorLinear": [0, 0, 0, 0]
     }
   ]
 }

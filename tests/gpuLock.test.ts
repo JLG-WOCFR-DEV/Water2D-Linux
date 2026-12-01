@@ -30,8 +30,12 @@ describe('gpu-lock', () => {
     const file = lockPath();
     const start = new Date('2026-10-13T08:00:00.000Z');
     expect(acquire(file, 'V2-02', { ttlMinutes: 1, now: start }).action).toBe('acquired');
-    expect(acquire(file, 'V2-02', { ttlMinutes: 3, now: new Date('2026-10-13T08:00:30.000Z') }).action).toBe('renewed');
-    expect(acquire(file, 'V2-03', { stealExpired: true, now: new Date('2026-10-13T08:02:00.000Z') }).ok).toBe(false);
+    expect(acquire(file, 'V2-02', { ttlMinutes: 3, now: new Date('2026-10-13T08:00:30.000Z') }).action).toBe(
+      'renewed',
+    );
+    expect(acquire(file, 'V2-03', { stealExpired: true, now: new Date('2026-10-13T08:02:00.000Z') }).ok).toBe(
+      false,
+    );
     const stolen = acquire(file, 'V2-03', { stealExpired: true, now: new Date('2026-10-13T08:04:00.000Z') });
     expect(stolen).toMatchObject({ ok: true, action: 'stolen' });
     expect(readLock(file)?.mission).toBe('V2-03');

@@ -6,7 +6,11 @@
 export type Bubble = 'tour' | 'reserve' | 'pace' | 'hint';
 
 export function bubbleFor(state: {
-  readonly ready: boolean; readonly tour: boolean; readonly reserveDry: boolean; readonly paceOffer: boolean; readonly hintPending: boolean;
+  readonly ready: boolean;
+  readonly tour: boolean;
+  readonly reserveDry: boolean;
+  readonly paceOffer: boolean;
+  readonly hintPending: boolean;
 }): Bubble | null {
   if (!state.ready) return null;
   if (state.tour) return 'tour';

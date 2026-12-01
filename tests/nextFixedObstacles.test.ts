@@ -111,11 +111,25 @@ it('shares exact planar face cuts with cell volumes and keeps fractions bounded'
   expect([...cuts].every((v) => Number.isFinite(v) && v >= 0 && v <= 1)).toBe(true);
 });
 it('subtracts submerged union volume once, including overlapping boxes and rotated cuts', () => {
-  const base=productBaseScene(), bounds=layout.tank;
-  const scene={...base,tank:{...base.tank,bounds},initialFluidRegions:[{...base.initialFluidRegions![0],bounds}]};
-  const boxes=fixedBoxes([box],layout); if(!boxes.ok) throw new Error(boxes.detail);
-  expect(fixedFluidVolume(scene,boxes.value,layout)).toBeCloseTo(0.04,12);
-  expect(fixedFluidVolume(scene,[...boxes.value,...boxes.value],layout)).toBeCloseTo(0.04,12);
-  const rotated={center:[0,0,0] as const,half:[20,20,20] as const,axes:[[Math.SQRT1_2,Math.SQRT1_2,0],[-Math.SQRT1_2,Math.SQRT1_2,0],[0,0,1]] as const};
-  expect(fixedFluidVolume(scene,[rotated],layout)).toBeCloseTo(0,12);
+  const base = productBaseScene(),
+    bounds = layout.tank;
+  const scene = {
+    ...base,
+    tank: { ...base.tank, bounds },
+    initialFluidRegions: [{ ...base.initialFluidRegions![0], bounds }],
+  };
+  const boxes = fixedBoxes([box], layout);
+  if (!boxes.ok) throw new Error(boxes.detail);
+  expect(fixedFluidVolume(scene, boxes.value, layout)).toBeCloseTo(0.04, 12);
+  expect(fixedFluidVolume(scene, [...boxes.value, ...boxes.value], layout)).toBeCloseTo(0.04, 12);
+  const rotated = {
+    center: [0, 0, 0] as const,
+    half: [20, 20, 20] as const,
+    axes: [
+      [Math.SQRT1_2, Math.SQRT1_2, 0],
+      [-Math.SQRT1_2, Math.SQRT1_2, 0],
+      [0, 0, 1],
+    ] as const,
+  };
+  expect(fixedFluidVolume(scene, [rotated], layout)).toBeCloseTo(0, 12);
 });

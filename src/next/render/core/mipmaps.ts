@@ -48,13 +48,18 @@ const pipelines = new WeakMap<GPUDevice, Map<string, GPURenderPipeline>>();
 
 function pipeline(device: GPUDevice, format: GPUTextureFormat, filter: MipFilter): GPURenderPipeline {
   let cache = pipelines.get(device);
-  if (!cache) pipelines.set(device, cache = new Map());
+  if (!cache) pipelines.set(device, (cache = new Map()));
   const key = `${format} ${filter}`;
   let found = cache.get(key);
   if (!found) {
     const module = device.createShaderModule({ label: 'mipmaps', code: MIP_SHADER });
-    found = device.createRenderPipeline({ label: `mipmaps ${key}`, layout: 'auto', vertex: { module, entryPoint: 'fullscreenVs' },
-      fragment: { module, entryPoint: filter, targets: [{ format }] }, primitive: { topology: 'triangle-list' } });
+    found = device.createRenderPipeline({
+      label: `mipmaps ${key}`,
+      layout: 'auto',
+      vertex: { module, entryPoint: 'fullscreenVs' },
+      fragment: { module, entryPoint: filter, targets: [{ format }] },
+      primitive: { topology: 'triangle-list' },
+    });
     cache.set(key, found);
   }
   return found;
@@ -65,11 +70,26 @@ export function generateMipmaps(device: GPUDevice, texture: GPUTexture, filter: 
   const level = pipeline(device, texture.format, filter);
   const encoder = device.createCommandEncoder({ label: `mipmaps ${texture.label}` });
   for (let target = 1; target < texture.mipLevelCount; target++) {
-    const pass = encoder.beginRenderPass({ label: `mip ${target}`,
-      colorAttachments: [{ view: texture.createView({ baseMipLevel: target, mipLevelCount: 1 }), loadOp: 'clear', storeOp: 'store' }] });
+    const pass = encoder.beginRenderPass({
+      label: `mip ${target}`,
+      colorAttachments: [
+        {
+          view: texture.createView({ baseMipLevel: target, mipLevelCount: 1 }),
+          loadOp: 'clear',
+          storeOp: 'store',
+        },
+      ],
+    });
     pass.setPipeline(level);
-    pass.setBindGroup(0, device.createBindGroup({ layout: level.getBindGroupLayout(0),
-      entries: [{ binding: 0, resource: texture.createView({ baseMipLevel: target - 1, mipLevelCount: 1 }) }] }));
+    pass.setBindGroup(
+      0,
+      device.createBindGroup({
+        layout: level.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: texture.createView({ baseMipLevel: target - 1, mipLevelCount: 1 }) },
+        ],
+      }),
+    );
     pass.draw(3);
     pass.end();
   }

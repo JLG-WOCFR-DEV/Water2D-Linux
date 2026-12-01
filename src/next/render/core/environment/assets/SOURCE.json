@@ -13,5 +13,8 @@
       "wood_table_001_arm_2k.jpg": "b6bad8a52cc95a5b9cca64ab78c37da5"
     }
   },
-  "table_surface.jpg": { "sameAs": "table_albedo.jpg", "channels": "R, G normal x, y (OpenGL); B perceptual roughness" }
+  "table_surface.jpg": {
+    "sameAs": "table_albedo.jpg",
+    "channels": "R, G normal x, y (OpenGL); B perceptual roughness"
+  }
 }

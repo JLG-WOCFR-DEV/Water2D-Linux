@@ -7,28 +7,53 @@ import type { LiquidRuntime } from '../liquid/runtime';
  * P18 Plage: where the challenge counts the water, outlined on the canvas (the face of its region towards the viewer),
  * so that « la ligne sur la plage » is seen. A mark, not a control; it follows the view every frame.
  */
-export function RegionMark({ runtime, ready, region }: { runtime: LiquidRuntime | null; ready: boolean; region: Aabb }) {
-  const svg = useRef<SVGSVGElement>(null), shape = useRef<SVGPolygonElement>(null);
+export function RegionMark({
+  runtime,
+  ready,
+  region,
+}: {
+  runtime: LiquidRuntime | null;
+  ready: boolean;
+  region: Aabb;
+}) {
+  const svg = useRef<SVGSVGElement>(null),
+    shape = useRef<SVGPolygonElement>(null);
   useEffect(() => {
     if (!runtime || !ready) return;
     let frame = 0;
     const loop = () => {
-      const canvas = svg.current?.closest('main')?.querySelector('canvas'), main = canvas?.closest('main');
+      const canvas = svg.current?.closest('main')?.querySelector('canvas'),
+        main = canvas?.closest('main');
       if (canvas && main && svg.current && shape.current) {
-        const rect = canvas.getBoundingClientRect(), origin = main.getBoundingClientRect();
+        const rect = canvas.getBoundingClientRect(),
+          origin = main.getBoundingClientRect();
         svg.current.style.transform = `translate(${rect.left - origin.left}px, ${rect.top - origin.top}px)`;
-        svg.current.setAttribute('width', String(rect.width)); svg.current.setAttribute('height', String(rect.height));
+        svg.current.setAttribute('width', String(rect.width));
+        svg.current.setAttribute('height', String(rect.height));
         // The face nearest the eye along z: the viewer looks at the channel from its side.
-        const z = runtime.camera.eye[2] >= (region.min[2] + region.max[2]) / 2 ? region.max[2] : region.min[2];
-        const corners = ([[region.min[0], region.min[1]], [region.max[0], region.min[1]], [region.max[0], region.max[1]], [region.min[0], region.max[1]]] as const)
-          .map(([x, y]) => runtime.screenPoint([x, y, z] as Vec3));
-        if (corners.every(Boolean)) { shape.current.setAttribute('points', corners.map(p => `${p![0]},${p![1]}`).join(' ')); svg.current.style.visibility = ''; }
-        else svg.current.style.visibility = 'hidden';
+        const z =
+          runtime.camera.eye[2] >= (region.min[2] + region.max[2]) / 2 ? region.max[2] : region.min[2];
+        const corners = (
+          [
+            [region.min[0], region.min[1]],
+            [region.max[0], region.min[1]],
+            [region.max[0], region.max[1]],
+            [region.min[0], region.max[1]],
+          ] as const
+        ).map(([x, y]) => runtime.screenPoint([x, y, z] as Vec3));
+        if (corners.every(Boolean)) {
+          shape.current.setAttribute('points', corners.map((p) => `${p![0]},${p![1]}`).join(' '));
+          svg.current.style.visibility = '';
+        } else svg.current.style.visibility = 'hidden';
       }
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
   }, [runtime, ready, region]);
-  return h('svg', { ref: svg, class: 'liquid-region-mark', 'aria-hidden': true }, h('polygon', { ref: shape }));
+  return h(
+    'svg',
+    { ref: svg, class: 'liquid-region-mark', 'aria-hidden': true },
+    h('polygon', { ref: shape }),
+  );
 }

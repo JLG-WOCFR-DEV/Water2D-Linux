@@ -3,7 +3,11 @@ import type { Vec3 } from '../../../contracts/common';
 export interface SceneEnvironment {
   readonly glass: { readonly ior: number; readonly thicknessMetres: number; readonly bevelMetres: number };
   readonly frame: { readonly widthMetres: number; readonly colorLinear: Vec3; readonly specular: number };
-  readonly floor: { readonly tileSizeMetres: number; readonly groutFraction: number; readonly groutContrast: number };
+  readonly floor: {
+    readonly tileSizeMetres: number;
+    readonly groutFraction: number;
+    readonly groutContrast: number;
+  };
 }
 
 /**
@@ -21,10 +25,30 @@ export const DEFAULT_SCENE = {
  * WebGL Water, Evan Wallace 2011), on which caustics show best.
  */
 export const FLOOR_STYLES = {
-  atelier: { tileSizeMetres: DEFAULT_SCENE.floor.tileSizeMetres, groutFraction: DEFAULT_SCENE.floor.groutFraction, groutContrast: DEFAULT_SCENE.floor.groutContrast,
-    tileLinear: [0.82, 0.84, 0.85], groutLinear: null },
-  pool: { tileSizeMetres: 0.025, groutFraction: 0.05, groutContrast: 0, tileLinear: [0.06, 0.25, 0.36], groutLinear: 0.62 },
-} as const satisfies Record<string, { tileSizeMetres: number; groutFraction: number; groutContrast: number; tileLinear: Vec3; groutLinear: number | null }>;
+  atelier: {
+    tileSizeMetres: DEFAULT_SCENE.floor.tileSizeMetres,
+    groutFraction: DEFAULT_SCENE.floor.groutFraction,
+    groutContrast: DEFAULT_SCENE.floor.groutContrast,
+    tileLinear: [0.82, 0.84, 0.85],
+    groutLinear: null,
+  },
+  pool: {
+    tileSizeMetres: 0.025,
+    groutFraction: 0.05,
+    groutContrast: 0,
+    tileLinear: [0.06, 0.25, 0.36],
+    groutLinear: 0.62,
+  },
+} as const satisfies Record<
+  string,
+  {
+    tileSizeMetres: number;
+    groutFraction: number;
+    groutContrast: number;
+    tileLinear: Vec3;
+    groutLinear: number | null;
+  }
+>;
 export type FloorStyle = keyof typeof FLOOR_STYLES;
 /** Scenes laid on the pool floor; every other scene keeps the atelier's. */
 export const POOL_FLOOR_SCENES: ReadonlySet<string> = new Set(['piscine']);

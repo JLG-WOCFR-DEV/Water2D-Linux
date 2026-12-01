@@ -31,8 +31,13 @@ export const damBreakScene = dam as unknown as SceneDoc4;
 // Free slip: NETL / US DOE, MFiX Verification and Validation Manual, MMS05 (undated),
 // https://mfix.netl.doe.gov/doc/vvuq-manual/main/html/mms/mms-05.html (accessed 2026-10-23).
 export const densityCurrentScene = current as unknown as SceneDoc4;
-export function densityCurrentSpeed(depthMetres: number, freshDensity = 998.2, saltDensity = 1024.9, gravity = 9.81) {
-  return .5 * Math.sqrt(gravity * (saltDensity - freshDensity) / freshDensity * depthMetres);
+export function densityCurrentSpeed(
+  depthMetres: number,
+  freshDensity = 998.2,
+  saltDensity = 1024.9,
+  gravity = 9.81,
+) {
+  return 0.5 * Math.sqrt(((gravity * (saltDensity - freshDensity)) / freshDensity) * depthMetres);
 }
 
 // Einstein, Die Ursache der Mäanderbildung der Flußläufe und des sogenannten Baerschen Gesetzes,
@@ -57,22 +62,43 @@ export const teaLeavesScene = tea as unknown as SceneDoc4;
 // Tank .4×.5×.4m, moon y=.55m in the larger scene world: the solver grid remains the tank, not that world.
 export const tidesScene = tides as unknown as SceneDoc4;
 export function softenedTidalReference(radiusMetres: number) {
-  const central = tidesScene.gravityFields[0], moon = tidesScene.gravityFields[1];
-  const separation = Math.hypot(...moon.centerMetres.map((v,a) => v - central.centerMetres[a]));
-  if (!(Number.isFinite(radiusMetres) && radiusMetres > central.softeningMetres && radiusMetres < central.rangeMetres
-    && separation - radiusMetres > moon.softeningMetres && separation + radiusMetres < moon.rangeMetres)) throw new Error('Tidal expansion requires water outside both soft cores and inside both ranges');
-  const u = 1 - separation / moon.rangeMetres, A = moon.maxAccelerationMPerSecond2;
-  const parallel = 2 * A / moon.rangeMetres * u, transverse = -A * u * u / separation;
-  const centralAcceleration = central.maxAccelerationMPerSecond2 * (1 - radiusMetres / central.rangeMetres) ** 2;
-  const potentialDifference = .5 * (parallel - transverse) * radiusMetres ** 2;
-  return { radiusMetres, separationMetres: separation, parallelPerSecond2: parallel, transversePerSecond2: transverse,
-    centralAccelerationMPerSecond2: centralAcceleration, potentialDifferenceM2PerSecond2: potentialDifference,
-    polarBulgeMetres: radiusMetres ** 2 * (parallel - transverse) / (3 * centralAcceleration),
-    ellipticity: potentialDifference / (centralAcceleration * radiusMetres) };
+  const central = tidesScene.gravityFields[0],
+    moon = tidesScene.gravityFields[1];
+  const separation = Math.hypot(...moon.centerMetres.map((v, a) => v - central.centerMetres[a]));
+  if (!(
+    Number.isFinite(radiusMetres) &&
+    radiusMetres > central.softeningMetres &&
+    radiusMetres < central.rangeMetres &&
+    separation - radiusMetres > moon.softeningMetres &&
+    separation + radiusMetres < moon.rangeMetres
+  ))
+    throw new Error('Tidal expansion requires water outside both soft cores and inside both ranges');
+  const u = 1 - separation / moon.rangeMetres,
+    A = moon.maxAccelerationMPerSecond2;
+  const parallel = ((2 * A) / moon.rangeMetres) * u,
+    transverse = (-A * u * u) / separation;
+  const centralAcceleration =
+    central.maxAccelerationMPerSecond2 * (1 - radiusMetres / central.rangeMetres) ** 2;
+  const potentialDifference = 0.5 * (parallel - transverse) * radiusMetres ** 2;
+  return {
+    radiusMetres,
+    separationMetres: separation,
+    parallelPerSecond2: parallel,
+    transversePerSecond2: transverse,
+    centralAccelerationMPerSecond2: centralAcceleration,
+    potentialDifferenceM2PerSecond2: potentialDifference,
+    polarBulgeMetres: (radiusMetres ** 2 * (parallel - transverse)) / (3 * centralAcceleration),
+    ellipticity: potentialDifference / (centralAcceleration * radiusMetres),
+  };
 }
 /** Keep the planet's accelerating frame when moving the moon; two existing API commands, no solver extension. */
 export function balancedMoonGravity(centerMetres: Vec3): Vec3 {
   const [central, moon] = tidesScene.gravityFields;
-  const a = referenceGravityFieldAcceleration({ ...moon, centerMetres }, tidesScene, central.centerMetres, 'fluid');
-  return a.map(v => -v) as unknown as Vec3;
+  const a = referenceGravityFieldAcceleration(
+    { ...moon, centerMetres },
+    tidesScene,
+    central.centerMetres,
+    'fluid',
+  );
+  return a.map((v) => -v) as unknown as Vec3;
 }

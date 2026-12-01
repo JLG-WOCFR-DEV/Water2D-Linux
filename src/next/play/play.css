@@ -1,93 +1,444 @@
-.play-home { max-width: 1160px; margin: 0 auto; padding: 48px 32px 80px; }
-.play-header { max-width: 56ch; margin-bottom: 40px; }
-.play-header h1 { margin-bottom: 10px; }
-.play-header p, .play-summary, .play-tools, .play-soon-explanation, .play-science { color: var(--ui-muted); }
-.play-section + .play-section { margin-top: 44px; }
-.play-section > h2 { margin-bottom: 16px; }
-.play-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.play-card { display: flex; min-width: 0; min-height: 220px; flex-direction: column; gap: 14px; padding: 20px; background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-panel); box-shadow: var(--ui-shadow); }
-.play-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.play-card-heading h3 { font-size: 16px; }
-.play-summary { min-height: 40px; }
-.play-tools { font-size: 13px; }
-.play-tools strong { color: var(--ui-text); }
-.play-action { align-self: flex-start; min-height: 44px; margin-top: auto; }
-.play-badge { display: inline-flex; min-height: 24px; align-items: center; padding: 2px 8px; border-radius: 999px; color: var(--ui-accent); background: var(--ui-wash); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.play-soon-explanation { margin-top: auto; font-size: 13px; }
-.play-science { margin-top: auto; border-top: 1px solid var(--ui-line); padding-top: 12px; font-size: 13px; }
-.play-science summary { min-height: 44px; display: flex; align-items: center; color: var(--ui-text); cursor: pointer; }
-.play-science p { margin: 8px 0 16px; }
-.play-science h4 { margin-bottom: 6px; font-size: 13px; color: var(--ui-text); }
-.play-science ul { margin: 0; padding-left: 20px; }
-.play-experience-banner { position: fixed; z-index: 2; top: max(12px, env(safe-area-inset-top)); left: 50%; display: flex; max-width: calc(100vw - 24px); align-items: center; gap: 12px; padding: 6px 10px; transform: translateX(-50%); background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-panel); box-shadow: var(--ui-shadow); }
-.play-experience-banner { left: max(12px, env(safe-area-inset-left)); transform: none; }
-.play-drawer-trigger { display: inline-flex; gap: 6px; min-height: 44px; align-items: center; white-space: nowrap; }
-.play-drawer-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.play-drawer-list button { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 12px; row-gap: 2px; align-items: start; width: 100%; min-height: 44px; padding: 8px; text-align: left; color: var(--ui-text); border: 0; border-radius: var(--ui-radius-control); background: transparent; }
-.play-drawer-list .play-thumbnail { grid-row: 1 / 3; width: 96px; height: 60px; object-fit: cover; border-radius: 6px; background: var(--ui-wash); }
-.play-card-thumbnail { width: calc(100% + 40px); height: auto; aspect-ratio: 16 / 10; margin: -20px -20px 0; object-fit: cover; border-radius: var(--ui-radius-panel) var(--ui-radius-panel) 0 0; background: var(--ui-wash); }
-.play-drawer-list button[aria-current=page] { background: var(--ui-wash); }
-.play-drawer-list span { font-size: 13px; color: var(--ui-muted); }
-.play-drawer-all { display: inline-flex; min-height: 44px; align-items: center; margin-top: 8px; }
-.play-drawer-heading { margin: 12px 0 4px; padding-top: 12px; font-size: 13px; font-weight: 600; color: var(--ui-muted); border-top: 1px solid var(--ui-line); }
-.play-drawer-theme { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ui-line); font-size: 13px; color: var(--ui-muted); }
-.play-drawer-theme button { min-height: 32px; padding: 0 12px; color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: 999px; background: var(--ui-surface); }
-.play-drawer-theme button[aria-pressed=true] { border-color: var(--ui-accent); background: var(--ui-wash); font-weight: 600; }
-@media (hover: hover) and (pointer: fine) { .play-drawer-list button:hover { background: var(--ui-wash); } }
-.play-experience-banner strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.play-home {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 48px 32px 80px;
+}
+.play-header {
+  max-width: 56ch;
+  margin-bottom: 40px;
+}
+.play-header h1 {
+  margin-bottom: 10px;
+}
+.play-header p,
+.play-summary,
+.play-tools,
+.play-soon-explanation,
+.play-science {
+  color: var(--ui-muted);
+}
+.play-section + .play-section {
+  margin-top: 44px;
+}
+.play-section > h2 {
+  margin-bottom: 16px;
+}
+.play-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.play-card {
+  display: flex;
+  min-width: 0;
+  min-height: 220px;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-panel);
+  box-shadow: var(--ui-shadow);
+}
+.play-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.play-card-heading h3 {
+  font-size: 16px;
+}
+.play-summary {
+  min-height: 40px;
+}
+.play-tools {
+  font-size: 13px;
+}
+.play-tools strong {
+  color: var(--ui-text);
+}
+.play-action {
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: auto;
+}
+.play-badge {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--ui-accent);
+  background: var(--ui-wash);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.play-soon-explanation {
+  margin-top: auto;
+  font-size: 13px;
+}
+.play-science {
+  margin-top: auto;
+  border-top: 1px solid var(--ui-line);
+  padding-top: 12px;
+  font-size: 13px;
+}
+.play-science summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--ui-text);
+  cursor: pointer;
+}
+.play-science p {
+  margin: 8px 0 16px;
+}
+.play-science h4 {
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--ui-text);
+}
+.play-science ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.play-experience-banner {
+  position: fixed;
+  z-index: 2;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  display: flex;
+  max-width: calc(100vw - 24px);
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  transform: translateX(-50%);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-panel);
+  box-shadow: var(--ui-shadow);
+}
+.play-experience-banner {
+  left: max(12px, env(safe-area-inset-left));
+  transform: none;
+}
+.play-drawer-trigger {
+  display: inline-flex;
+  gap: 6px;
+  min-height: 44px;
+  align-items: center;
+  white-space: nowrap;
+}
+.play-drawer-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.play-drawer-list button {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: start;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  text-align: left;
+  color: var(--ui-text);
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+}
+.play-drawer-list .play-thumbnail {
+  grid-row: 1 / 3;
+  width: 96px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--ui-wash);
+}
+.play-card-thumbnail {
+  width: calc(100% + 40px);
+  height: auto;
+  aspect-ratio: 16 / 10;
+  margin: -20px -20px 0;
+  object-fit: cover;
+  border-radius: var(--ui-radius-panel) var(--ui-radius-panel) 0 0;
+  background: var(--ui-wash);
+}
+.play-drawer-list button[aria-current='page'] {
+  background: var(--ui-wash);
+}
+.play-drawer-list span {
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+.play-drawer-all {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin-top: 8px;
+}
+.play-drawer-heading {
+  margin: 12px 0 4px;
+  padding-top: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-muted);
+  border-top: 1px solid var(--ui-line);
+}
+.play-drawer-theme {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-line);
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+.play-drawer-theme button {
+  min-height: 32px;
+  padding: 0 12px;
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  background: var(--ui-surface);
+}
+.play-drawer-theme button[aria-pressed='true'] {
+  border-color: var(--ui-accent);
+  background: var(--ui-wash);
+  font-weight: 600;
+}
+@media (hover: hover) and (pointer: fine) {
+  .play-drawer-list button:hover {
+    background: var(--ui-wash);
+  }
+}
+.play-experience-banner strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* « Libre | Défi »: the two modes of an experience with a challenge, tabs at the end of the banner. The selected one
    carries the accent and a line under its name; both keep the same weight, so nothing shifts when they swap. */
-.play-experience-banner strong { min-width: 0; }
-.play-mode-tabs { display: flex; flex: none; gap: 2px; margin-left: 2px; padding-left: 10px; border-left: 1px solid var(--ui-line); }
-.play-mode-tabs button { position: relative; display: inline-flex; gap: 5px; align-items: center; min-height: 44px; padding: 0 10px; font-size: 14px; font-weight: 600; color: var(--ui-muted); border: 0; border-radius: var(--ui-radius-control); background: transparent; white-space: nowrap; }
-.play-mode-tabs button[aria-selected=true] { color: var(--ui-accent); }
-.play-mode-tabs button[aria-selected=true]::after { content: ''; position: absolute; right: 10px; bottom: 5px; left: 10px; height: 2px; border-radius: 1px; background: currentColor; }
-.play-mode-tabs .ui-icon { width: 16px; height: 16px; }
-@media (hover: hover) and (pointer: fine) { .play-mode-tabs button:not([aria-selected=true]):hover { color: var(--ui-text); background: var(--ui-wash); } }
+.play-experience-banner strong {
+  min-width: 0;
+}
+.play-mode-tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-left: 2px;
+  padding-left: 10px;
+  border-left: 1px solid var(--ui-line);
+}
+.play-mode-tabs button {
+  position: relative;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-muted);
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+  white-space: nowrap;
+}
+.play-mode-tabs button[aria-selected='true'] {
+  color: var(--ui-accent);
+}
+.play-mode-tabs button[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  right: 10px;
+  bottom: 5px;
+  left: 10px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.play-mode-tabs .ui-icon {
+  width: 16px;
+  height: 16px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .play-mode-tabs button:not([aria-selected='true']):hover {
+    color: var(--ui-text);
+    background: var(--ui-wash);
+  }
+}
 /* On a phone the tabs take the place of the button's word: its symbol (and its name for screen readers) remains. */
 @media (max-width: 520px) {
-  .play-experience-banner:has(.play-mode-tabs) { gap: 6px; padding-inline: 6px; }
-  .play-experience-banner:has(.play-mode-tabs) .play-drawer-label { display: none; }
-  .play-experience-banner:has(.play-mode-tabs) .play-drawer-trigger { padding-inline: 10px; }
-  .play-mode-tabs { padding-left: 6px; }
-  .play-mode-tabs button { padding-inline: 8px; }
-  .play-mode-tabs button[aria-selected=true]::after { right: 8px; left: 8px; }
+  .play-experience-banner:has(.play-mode-tabs) {
+    gap: 6px;
+    padding-inline: 6px;
+  }
+  .play-experience-banner:has(.play-mode-tabs) .play-drawer-label {
+    display: none;
+  }
+  .play-experience-banner:has(.play-mode-tabs) .play-drawer-trigger {
+    padding-inline: 10px;
+  }
+  .play-mode-tabs {
+    padding-left: 6px;
+  }
+  .play-mode-tabs button {
+    padding-inline: 8px;
+  }
+  .play-mode-tabs button[aria-selected='true']::after {
+    right: 8px;
+    left: 8px;
+  }
 }
-@media (max-width: 999px) { .play-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 599px) { .play-home { padding: 32px 16px 64px; } .play-grid { grid-template-columns: minmax(0, 1fr); } .play-card { min-height: 0; } }
-.play-card-link { color: inherit; text-decoration: none; }
-.play-card-link:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; border-radius: 4px; }
+@media (max-width: 999px) {
+  .play-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 599px) {
+  .play-home {
+    padding: 32px 16px 64px;
+  }
+  .play-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .play-card {
+    min-height: 0;
+  }
+}
+.play-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+.play-card-link:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 /* A2: on a phone the catalogue is a list like the drawer: a row per experience (thumbnail, title, summary), the title's
    link stretched over the row; tools and the « Jouer » button give way, the science stays folded under the summary. */
 @media (max-width: 599px) {
-  .play-header { margin-bottom: 24px; }
-  .play-section + .play-section { margin-top: 28px; }
-  .play-section > h2 { margin-bottom: 8px; font-size: 15px; }
-  .play-grid { gap: 8px; }
-  .play-card { position: relative; display: grid; grid-template-columns: 104px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: start; padding: 10px; }
-  .play-card-thumbnail { grid-row: 1 / 4; width: 104px; height: 65px; margin: 0; border-radius: 6px; aspect-ratio: auto; }
-  .play-card-heading h3 { font-size: 15px; }
-  .play-card-link::after { content: ''; position: absolute; inset: 0; border-radius: var(--ui-radius-panel); }
-  .play-summary { min-height: 0; font-size: 13px; }
-  .play-tools, .play-card-playable .play-action { display: none; }
-  .play-science { position: relative; z-index: 1; grid-column: 2; margin-top: 0; padding-top: 0; border-top: 0; }
-  .play-science summary { min-height: 44px; font-size: 12px; color: var(--ui-muted); }
+  .play-header {
+    margin-bottom: 24px;
+  }
+  .play-section + .play-section {
+    margin-top: 28px;
+  }
+  .play-section > h2 {
+    margin-bottom: 8px;
+    font-size: 15px;
+  }
+  .play-grid {
+    gap: 8px;
+  }
+  .play-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 2px;
+    align-items: start;
+    padding: 10px;
+  }
+  .play-card-thumbnail {
+    grid-row: 1 / 4;
+    width: 104px;
+    height: 65px;
+    margin: 0;
+    border-radius: 6px;
+    aspect-ratio: auto;
+  }
+  .play-card-heading h3 {
+    font-size: 15px;
+  }
+  .play-card-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--ui-radius-panel);
+  }
+  .play-summary {
+    min-height: 0;
+    font-size: 13px;
+  }
+  .play-tools,
+  .play-card-playable .play-action {
+    display: none;
+  }
+  .play-science {
+    position: relative;
+    z-index: 1;
+    grid-column: 2;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .play-science summary {
+    min-height: 44px;
+    font-size: 12px;
+    color: var(--ui-muted);
+  }
 }
-.play-drawer-tag { display: inline-flex; gap: 4px; align-items: center; margin-left: 8px; padding: 1px 6px; font-size: 11px; font-weight: 600; color: var(--ui-accent); border: 1px solid currentColor; border-radius: 999px; vertical-align: middle; }
-.play-drawer-tag .ui-icon { width: 12px; height: 12px; }
+.play-drawer-tag {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  margin-left: 8px;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ui-accent);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  vertical-align: middle;
+}
+.play-drawer-tag .ui-icon {
+  width: 12px;
+  height: 12px;
+}
 /* A2: on a wide screen the drawer of experiments is two columns wide, its six groups each a two-column list, so that
    the 33 experiments fit in about three screens of the sheet (one column and 37 rows before). */
 @media (min-width: 900px) {
-  .ui-sheet:has(.play-drawer-list) { width: min(880px, 100vw); }
-  .play-drawer-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
+  .ui-sheet:has(.play-drawer-list) {
+    width: min(880px, 100vw);
+  }
+  .play-drawer-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 8px;
+  }
 }
-@media (min-width: 1100px) { .play-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1100px) {
+  .play-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 @media (min-width: 1200px) {
-  .ui-sheet:has(.play-drawer-list) { width: min(1120px, calc(100vw - 48px)); }
-  .play-drawer-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ui-sheet:has(.play-drawer-list) {
+    width: min(1120px, calc(100vw - 48px));
+  }
+  .play-drawer-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 @media (min-width: 900px) {
-  .ui-sheet:has(.play-drawer-list) { max-height: 88dvh; }
-  .play-drawer-list button { padding: 6px; }
-  .play-drawer-heading { margin-top: 8px; padding-top: 10px; }
+  .ui-sheet:has(.play-drawer-list) {
+    max-height: 88dvh;
+  }
+  .play-drawer-list button {
+    padding: 6px;
+  }
+  .play-drawer-heading {
+    margin-top: 8px;
+    padding-top: 10px;
+  }
 }

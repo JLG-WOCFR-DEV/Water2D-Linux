@@ -4,7 +4,7 @@
  * this browser (`localStorage`; a private window simply shows it again).
  */
 export const TOUR_STEPS = ['stir', 'object', 'force'] as const;
-export type TourStep = typeof TOUR_STEPS[number];
+export type TourStep = (typeof TOUR_STEPS)[number];
 export const TOUR_STORAGE_KEY = 'water2d.tour';
 
 export interface TourFacts {
@@ -35,5 +35,17 @@ export function advanceTour(facts: TourFacts, done: readonly TourStep[]): TourSt
   }
   return next;
 }
-export function readTourDone(): boolean { try { return localStorage.getItem(TOUR_STORAGE_KEY) === 'done'; } catch { return false; } }
-export function writeTourDone(): void { try { localStorage.setItem(TOUR_STORAGE_KEY, 'done'); } catch { /* private mode: the tour returns next time */ } }
+export function readTourDone(): boolean {
+  try {
+    return localStorage.getItem(TOUR_STORAGE_KEY) === 'done';
+  } catch {
+    return false;
+  }
+}
+export function writeTourDone(): void {
+  try {
+    localStorage.setItem(TOUR_STORAGE_KEY, 'done');
+  } catch {
+    /* private mode: the tour returns next time */
+  }
+}

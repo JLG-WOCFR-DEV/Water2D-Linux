@@ -3,8 +3,13 @@ import { params } from '../src/next/params';
 import { legacyControls, legacyMigration } from '../src/next/params/migrations/legacy-controls';
 import { legacyFlagDecisions } from '../src/next/params/migrations/legacy-flags';
 const cell = (value: unknown) => String(value).replace(/\|/g, '\\|').replace(/\n/g, ' ');
-const rows = params.defs.map(def => {
-  const domain = def.kind === 'number' || def.kind === 'vec' ? `${def.min}…${def.max}; pas ${def.step}` : def.kind === 'enum' ? def.options.map(option => option.value).join(', ') : def.kind;
+const rows = params.defs.map((def) => {
+  const domain =
+    def.kind === 'number' || def.kind === 'vec'
+      ? `${def.min}…${def.max}; pas ${def.step}`
+      : def.kind === 'enum'
+        ? def.options.map((option) => option.value).join(', ')
+        : def.kind;
   return `| ${[def.id, `${def.label.fr} / ${def.label.en}`, def.kind, def.unit || '—', JSON.stringify(params.defaults[def.id]), domain, def.tier, def.owner, def.urlFlag ?? 'interne', def.requires ?? '—'].map(cell).join(' | ')} |`;
 });
 const text = `# Paramètres — registre next
@@ -35,7 +40,7 @@ Valeur source conservée dans l'inventaire. Le moteur historique reste inchangé
 
 | ID | Demandé dans index.html | Appliqué par next |
 | --- | --- | --- |
-${params.adjustedDefaults.map(value => `| ${value.id} | ${JSON.stringify(value.requested)} | ${JSON.stringify(value.applied)} |`).join('\n')}
+${params.adjustedDefaults.map((value) => `| ${value.id} | ${JSON.stringify(value.requested)} | ${JSON.stringify(value.applied)} |`).join('\n')}
 
 ## Correspondance exhaustive des contrôles
 
@@ -52,10 +57,12 @@ Aliases renderer : waves/water→heightfield, compose→hybrid, particles→bill
 
 | Flag | Décision | Cible |
 | --- | --- | --- |
-${legacyFlagDecisions.map(entry => `| ${entry.flag} | ${cell(entry.decision)} | ${cell(entry.target)} |`).join('\n')}
+${legacyFlagDecisions.map((entry) => `| ${entry.flag} | ${cell(entry.decision)} | ${cell(entry.target)} |`).join('\n')}
 `;
 const file = 'docs/params.md';
 if (process.argv.includes('--check')) {
   if (readFileSync(file, 'utf8') !== text) throw new Error('docs/params.md is stale; run params:generate');
 } else writeFileSync(file, text);
-console.log(`${params.defs.length} definitions, ${legacyMigration.length} controls; documentation ${process.argv.includes('--check') ? 'exact' : 'generated'}`);
+console.log(
+  `${params.defs.length} definitions, ${legacyMigration.length} controls; documentation ${process.argv.includes('--check') ? 'exact' : 'generated'}`,
+);

@@ -25,34 +25,81 @@ export interface TrayObject {
 
 const solids = solidsDocument.solids as readonly SolidDef[];
 const solid = (id: string) => {
-  const found = solids.find(item => item.id === id);
+  const found = solids.find((item) => item.id === id);
   if (!found) throw new Error(`Missing solid ${id}`);
   return found;
 };
 export { srgbToLinear };
 
-const duckBody = canardScene.bodies[0], duckMaterial = canardScene.pbrMaterials[0];
+const duckBody = canardScene.bodies[0],
+  duckMaterial = canardScene.pbrMaterials[0];
 const duckRadius = duckBody.shape.radiusMetres;
 
 /** The shape a tray object is drawn as: `drawnAs`, else the one its material names (bodies/visuals.ts). */
-export const trayKind = (object: TrayObject): BodyKind => object.drawnAs ?? BODY_KINDS[visualForMaterial(object.materialId)];
+export const trayKind = (object: TrayObject): BodyKind =>
+  object.drawnAs ?? BODY_KINDS[visualForMaterial(object.materialId)];
 
 export const TRAY_OBJECTS: readonly TrayObject[] = Object.freeze([
-  { id: 'ball', label: { fr: 'Balle', en: 'Ball' }, materialId: 'pin', densityKgPerM3: solid('pin').densityKgPerM3.value,
-    sizeMetres: 0.025, colourLinear: srgbToLinear(solid('pin').colorSrgb) },
+  {
+    id: 'ball',
+    label: { fr: 'Balle', en: 'Ball' },
+    materialId: 'pin',
+    densityKgPerM3: solid('pin').densityKgPerM3.value,
+    sizeMetres: 0.025,
+    colourLinear: srgbToLinear(solid('pin').colorSrgb),
+  },
   // The duck keeps the authored scene's mass and colour: a hollow rubber toy, not solid rubber.
-  { id: 'duck', label: { fr: 'Canard', en: 'Duck' }, materialId: 'canard', densityKgPerM3: duckBody.massKg / (4 / 3 * Math.PI * duckRadius ** 3),
-    sizeMetres: duckRadius, colourLinear: duckMaterial.baseColorLinear.slice(0, 3) as unknown as Vec3 },
-  { id: 'cube', label: { fr: 'Cube de chêne', en: 'Oak cube' }, materialId: 'chene', densityKgPerM3: solid('chene').densityKgPerM3.value,
-    sizeMetres: 0.03, colourLinear: srgbToLinear(solid('chene').colorSrgb) },
-  { id: 'pebble', label: { fr: 'Galet', en: 'Pebble' }, materialId: 'granite', densityKgPerM3: solid('granite').densityKgPerM3.value,
-    sizeMetres: 0.03, colourLinear: srgbToLinear(solid('granite').colorSrgb) },
+  {
+    id: 'duck',
+    label: { fr: 'Canard', en: 'Duck' },
+    materialId: 'canard',
+    densityKgPerM3: duckBody.massKg / ((4 / 3) * Math.PI * duckRadius ** 3),
+    sizeMetres: duckRadius,
+    colourLinear: duckMaterial.baseColorLinear.slice(0, 3) as unknown as Vec3,
+  },
+  {
+    id: 'cube',
+    label: { fr: 'Cube de chêne', en: 'Oak cube' },
+    materialId: 'chene',
+    densityKgPerM3: solid('chene').densityKgPerM3.value,
+    sizeMetres: 0.03,
+    colourLinear: srgbToLinear(solid('chene').colorSrgb),
+  },
+  {
+    id: 'pebble',
+    label: { fr: 'Galet', en: 'Pebble' },
+    materialId: 'granite',
+    densityKgPerM3: solid('granite').densityKgPerM3.value,
+    sizeMetres: 0.03,
+    colourLinear: srgbToLinear(solid('granite').colorSrgb),
+  },
   // P7 Eurêka: a granite sphere of known volume (drawn as a ball, so the solver keeps the sphere).
-  { id: 'stone', label: { fr: 'Bille de granit', en: 'Granite ball' }, materialId: 'granite', drawnAs: 'ball', densityKgPerM3: solid('granite').densityKgPerM3.value,
-    sizeMetres: 0.03, colourLinear: srgbToLinear(solid('granite').colorSrgb) },
+  {
+    id: 'stone',
+    label: { fr: 'Bille de granit', en: 'Granite ball' },
+    materialId: 'granite',
+    drawnAs: 'ball',
+    densityKgPerM3: solid('granite').densityKgPerM3.value,
+    sizeMetres: 0.03,
+    colourLinear: srgbToLinear(solid('granite').colorSrgb),
+  },
   // M4: objects of metal, recognisable as such: a steel can that sinks, an aluminium cube (the oak cube's shape).
-  { id: 'steel-cylinder', label: { fr: 'Cylindre d’acier', en: 'Steel cylinder' }, materialId: 'acier', drawnAs: 'cylinder',
-    densityKgPerM3: solid('acier').densityKgPerM3.value, sizeMetres: 0.025, colourLinear: srgbToLinear(solid('acier').colorSrgb) },
-  { id: 'aluminium-cube', label: { fr: 'Cube d’aluminium', en: 'Aluminium cube' }, materialId: 'aluminium', drawnAs: 'cube',
-    densityKgPerM3: solid('aluminium').densityKgPerM3.value, sizeMetres: 0.025, colourLinear: srgbToLinear(solid('aluminium').colorSrgb) },
+  {
+    id: 'steel-cylinder',
+    label: { fr: 'Cylindre d’acier', en: 'Steel cylinder' },
+    materialId: 'acier',
+    drawnAs: 'cylinder',
+    densityKgPerM3: solid('acier').densityKgPerM3.value,
+    sizeMetres: 0.025,
+    colourLinear: srgbToLinear(solid('acier').colorSrgb),
+  },
+  {
+    id: 'aluminium-cube',
+    label: { fr: 'Cube d’aluminium', en: 'Aluminium cube' },
+    materialId: 'aluminium',
+    drawnAs: 'cube',
+    densityKgPerM3: solid('aluminium').densityKgPerM3.value,
+    sizeMetres: 0.025,
+    colourLinear: srgbToLinear(solid('aluminium').colorSrgb),
+  },
 ]);

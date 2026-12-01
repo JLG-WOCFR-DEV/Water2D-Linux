@@ -10,53 +10,128 @@ import { mkdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { acquire, defaultLockPath, release } from './gpu-lock.mjs';
 
-const args = process.argv.slice(2), option = (name, fallback) => args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
-const base = option('--base', 'http://127.0.0.1:4186'), only = option('--only', null)?.split(',');
+const args = process.argv.slice(2),
+  option = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
+const base = option('--base', 'http://127.0.0.1:4186'),
+  only = option('--only', null)?.split(',');
 // Simulated seconds: splashes caught in flight, openings while they move, calm scenes once settled.
 const SHOTS = [
-  ['atelier', 1.4], ['calme', 3], ['lacher-balle', 1.6], ['bois-pierre', 1.5], ['vagues', 1.4], ['grand-splash', 2.2], ['canard', 1.6],
-  ['gravite-lunaire', 3], ['gravite-inversee', 3], ['planete-eau', 6], ['seau-newton', 6], ['ondes-faraday', 14],
-  ['soleil-caustiques', 2.3], ['fenetre-snell', 2], ['encre', 3], ['doigts-rayleigh', 8], ['ecume-bulles', 1.2], ['miel', 10], ['vinaigrette', 1.2], ['tour-densite', 3], ['eureka', 3],
-  ['goutte-apesanteur', 3], ['fontaine-colladon', 4],
-  ['atelier-boule', 6], ['atelier-vagues', 8], ['atelier-jet', 4], // P10 workshop vignettes (#/atelier/…)
-  ['resonance-bac', 10], ['fontaines-croisees', 3], ['satellite', 6], ['vague-solitaire', 1.8], // P11 T5 « Forces »
-  ['rupture-barrage', 0.7], ['courant-densite', 5], ['feuilles-the', 3], ['marees', 4], // P17 T6 « Écoulements »
-  ['plage', 2], ['ile', 1.4], ['piscine', 3],
+  ['atelier', 1.4],
+  ['calme', 3],
+  ['lacher-balle', 1.6],
+  ['bois-pierre', 1.5],
+  ['vagues', 1.4],
+  ['grand-splash', 2.2],
+  ['canard', 1.6],
+  ['gravite-lunaire', 3],
+  ['gravite-inversee', 3],
+  ['planete-eau', 6],
+  ['seau-newton', 6],
+  ['ondes-faraday', 14],
+  ['soleil-caustiques', 2.3],
+  ['fenetre-snell', 2],
+  ['encre', 3],
+  ['doigts-rayleigh', 8],
+  ['ecume-bulles', 1.2],
+  ['miel', 10],
+  ['vinaigrette', 1.2],
+  ['tour-densite', 3],
+  ['eureka', 3],
+  ['goutte-apesanteur', 3],
+  ['fontaine-colladon', 4],
+  ['atelier-boule', 6],
+  ['atelier-vagues', 8],
+  ['atelier-jet', 4], // P10 workshop vignettes (#/atelier/…)
+  ['resonance-bac', 10],
+  ['fontaines-croisees', 3],
+  ['satellite', 6],
+  ['vague-solitaire', 1.8], // P11 T5 « Forces »
+  ['rupture-barrage', 0.7],
+  ['courant-densite', 5],
+  ['feuilles-the', 3],
+  ['marees', 4], // P17 T6 « Écoulements »
+  ['plage', 2],
+  ['ile', 1.4],
+  ['piscine', 3],
   ['fontaine-vasques', 8], // Fontaine: both basins spilling, the pool stirred
   ['bocal-rond', 2], // Bocal rond: the bowl at rest, the table seen through the water
 ];
-const urlOf = route => route === 'atelier' ? `${base}/#/atelier` : route.startsWith('atelier-') ? `${base}/#/atelier/${route.slice('atelier-'.length)}` : `${base}/#/play/${route}`;
-const ready = () => !!document.querySelector('canvas.liquid-workshop-canvas') && !document.querySelector('.loading-view')
-  && !!document.querySelector('.liquid-workshop .time-bar-rate:not(:disabled)');
-const out = path.resolve('src/next/content/thumbnails'), work = path.resolve('output/thumbnails');
-mkdirSync(out, { recursive: true }); mkdirSync(work, { recursive: true });
+const urlOf = (route) =>
+  route === 'atelier'
+    ? `${base}/#/atelier`
+    : route.startsWith('atelier-')
+      ? `${base}/#/atelier/${route.slice('atelier-'.length)}`
+      : `${base}/#/play/${route}`;
+const ready = () =>
+  !!document.querySelector('canvas.liquid-workshop-canvas') &&
+  !document.querySelector('.loading-view') &&
+  !!document.querySelector('.liquid-workshop .time-bar-rate:not(:disabled)');
+const out = path.resolve('src/next/content/thumbnails'),
+  work = path.resolve('output/thumbnails');
+mkdirSync(out, { recursive: true });
+mkdirSync(work, { recursive: true });
 
 const mission = `capture-thumbnails:${process.pid}`;
 let lock = acquire(defaultLockPath(), mission, { ttlMinutes: 120 });
-while (!lock.ok) { await new Promise(resolve => setTimeout(resolve, 20_000)); lock = acquire(defaultLockPath(), mission, { ttlMinutes: 120 }); }
+while (!lock.ok) {
+  await new Promise((resolve) => setTimeout(resolve, 20_000));
+  lock = acquire(defaultLockPath(), mission, { ttlMinutes: 120 });
+}
 const browser = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgpu'] });
 try {
   for (const [route, seconds] of SHOTS) {
     if (only && !only.includes(route)) continue;
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
-    await context.addInitScript(() => { try { localStorage.setItem('water2d.tour', 'done'); localStorage.setItem('water2d.gestureHintSeen', '1'); } catch { /* no storage */ } });
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      deviceScaleFactor: 1,
+    });
+    await context.addInitScript(() => {
+      try {
+        localStorage.setItem('water2d.tour', 'done');
+        localStorage.setItem('water2d.gestureHintSeen', '1');
+      } catch {
+        /* no storage */
+      }
+    });
     const page = await context.newPage();
     // No hot reload while a worktree edits watched files (as liquid-pace.mjs does).
-    await page.route('**/@vite/client', r => r.fulfill({ contentType: 'application/javascript', body: `export function createHotContext() { return { data: {}, accept(){}, dispose(){}, prune(){}, invalidate(){}, on(){}, off(){}, send(){} }; }
-      export function updateStyle(id, css) { const s = document.createElement('style'); s.textContent = css; document.head.append(s); } export function removeStyle() {} export function injectQuery(url, query) { return url + (url.includes('?') ? '&' : '?') + query; }` }));
+    await page.route('**/@vite/client', (r) =>
+      r.fulfill({
+        contentType: 'application/javascript',
+        body: `export function createHotContext() { return { data: {}, accept(){}, dispose(){}, prune(){}, invalidate(){}, on(){}, off(){}, send(){} }; }
+      export function updateStyle(id, css) { const s = document.createElement('style'); s.textContent = css; document.head.append(s); } export function removeStyle() {} export function injectQuery(url, query) { return url + (url.includes('?') ? '&' : '?') + query; }`,
+      }),
+    );
     try {
       await page.bringToFront();
       await page.goto(urlOf(route), { waitUntil: 'domcontentloaded', timeout: 180_000 });
       await page.waitForFunction(ready, undefined, { timeout: 300_000 });
-      await page.waitForFunction(at => globalThis.__water2dDev.runtime.status().simSeconds >= at, seconds, { timeout: 600_000, polling: 40 });
+      await page.waitForFunction((at) => globalThis.__water2dDev.runtime.status().simSeconds >= at, seconds, {
+        timeout: 600_000,
+        polling: 40,
+      });
       await page.evaluate(() => globalThis.__water2dDev.runtime.setTime({ paused: true }));
       await page.waitForTimeout(800); // the paused frame keeps rendering: TAA settles on it
-      await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas.liquid-workshop-canvas { visibility: visible !important; }' });
-      const png = path.join(work, `${route}.png`), jpg = path.join(out, `${route}.jpg`);
-      await page.screenshot({ path: png, clip: await page.locator('canvas.liquid-workshop-canvas').boundingBox() });
-      execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '72', '-z', '200', '320', png, '--out', jpg], { stdio: 'ignore' });
+      await page.addStyleTag({
+        content:
+          'body * { visibility: hidden !important; } canvas.liquid-workshop-canvas { visibility: visible !important; }',
+      });
+      const png = path.join(work, `${route}.png`),
+        jpg = path.join(out, `${route}.jpg`);
+      await page.screenshot({
+        path: png,
+        clip: await page.locator('canvas.liquid-workshop-canvas').boundingBox(),
+      });
+      execFileSync(
+        'sips',
+        ['-s', 'format', 'jpeg', '-s', 'formatOptions', '72', '-z', '200', '320', png, '--out', jpg],
+        { stdio: 'ignore' },
+      );
       console.log(`${route}: ${jpg} (${statSync(jpg).size} B)`);
-    } catch (error) { console.error(`${route}: ${error.message}`); process.exitCode = 1; }
+    } catch (error) {
+      console.error(`${route}: ${error.message}`);
+      process.exitCode = 1;
+    }
     await context.close();
   }
 } finally {

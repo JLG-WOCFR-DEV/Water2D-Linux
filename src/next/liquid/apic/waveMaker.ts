@@ -1,4 +1,12 @@
-import { checkWaveMaker, checkWaveMakerPulse, LIQUID_LIMITS, SIM_QUANTUM_SECONDS, type WaveMakerSpec, type WaveMakerPulseSpec, type WaveMakerStatus } from '../api';
+import {
+  checkWaveMaker,
+  checkWaveMakerPulse,
+  LIQUID_LIMITS,
+  SIM_QUANTUM_SECONDS,
+  type WaveMakerSpec,
+  type WaveMakerPulseSpec,
+  type WaveMakerStatus,
+} from '../api';
 import { refusal, success, type Result } from '../../contracts/common';
 import type { ApicLayout } from './layout';
 
@@ -6,17 +14,26 @@ import type { ApicLayout } from './layout';
 export const WAVE_MAKER_THICKNESS_METRES = 0.004;
 export const WAVE_MAKER_BYTES = 16;
 // Keep the legacy state shape byte-for-byte when no pulse is played (rewind controls hashes).
-export type WaveMakerState = { readonly spec: WaveMakerSpec; readonly epochTick: number; readonly kind?: never }
-  | { readonly kind: 'pulse'; readonly spec: WaveMakerPulseSpec; readonly epochTick: number;
-    readonly returnTick?: number };
+export type WaveMakerState =
+  | { readonly spec: WaveMakerSpec; readonly epochTick: number; readonly kind?: never }
+  | {
+      readonly kind: 'pulse';
+      readonly spec: WaveMakerPulseSpec;
+      readonly epochTick: number;
+      readonly returnTick?: number;
+    };
 
 /** Prescribed motion in tank coordinates, evaluated from simulated ticks alone. */
 export class WaveMakerClock {
   private state: WaveMakerState | null = null;
-  get active(): boolean { return this.state !== null; }
+  get active(): boolean {
+    return this.state !== null;
+  }
   checkSet(spec: WaveMakerSpec | null, tick: number): Result<WaveMakerSpec | null> {
-    const checked = checkWaveMaker(spec); if (!checked.ok) return checked;
-    if (spec && this.state?.kind === 'pulse' && this.at(tick)?.phase !== 'parked') return refusal('busy', 'Return the pulse piston before changing motion');
+    const checked = checkWaveMaker(spec);
+    if (!checked.ok) return checked;
+    if (spec && this.state?.kind === 'pulse' && this.at(tick)?.phase !== 'parked')
+      return refusal('busy', 'Return the pulse piston before changing motion');
     return checked;
   }
   set(spec: WaveMakerSpec | null, tick: number): Result<WaveMakerSpec | null> {
@@ -24,14 +41,21 @@ export class WaveMakerClock {
     if (!checked.ok) return checked;
     if (spec === null && this.state?.kind === 'pulse') {
       // A request during advance waits for its zero-speed endpoint. Repeated stops never restart the ramp.
-      this.state = { ...this.state, returnTick: this.state.returnTick ?? Math.max(tick,
-        this.state.epochTick + this.state.spec.durationSeconds / SIM_QUANTUM_SECONDS) };
+      this.state = {
+        ...this.state,
+        returnTick:
+          this.state.returnTick ??
+          Math.max(tick, this.state.epochTick + this.state.spec.durationSeconds / SIM_QUANTUM_SECONDS),
+      };
     } else this.state = spec === null ? null : { spec: structuredClone(spec), epochTick: tick };
     return checked;
   }
   checkPulse(spec: WaveMakerPulseSpec, tick: number): Result<WaveMakerPulseSpec> {
-    const checked = checkWaveMakerPulse(spec); if (!checked.ok) return checked;
-    return this.state && this.at(tick)?.phase !== 'parked' ? refusal('busy', 'Piston must be parked at the wall before a pulse') : checked;
+    const checked = checkWaveMakerPulse(spec);
+    if (!checked.ok) return checked;
+    return this.state && this.at(tick)?.phase !== 'parked'
+      ? refusal('busy', 'Piston must be parked at the wall before a pulse')
+      : checked;
   }
   /** x=S(1-cos(pi*t/T))/2, then hold. Reverse half-cosine for the return.
    * Harmonic law: OpenStax / Rice University, University Physics Vol.1, 2016, §15.1, eq.15.2,
@@ -40,37 +64,74 @@ export class WaveMakerClock {
    * Position and velocity are continuous; acceleration need not be continuous at the joins.
    */
   pulse(spec: WaveMakerPulseSpec, tick: number): Result<void> {
-    const checked = this.checkPulse(spec, tick); if (!checked.ok) return checked;
-    this.state = { kind: 'pulse', spec: structuredClone(spec), epochTick: tick }; return success(undefined);
+    const checked = this.checkPulse(spec, tick);
+    if (!checked.ok) return checked;
+    this.state = { kind: 'pulse', spec: structuredClone(spec), epochTick: tick };
+    return success(undefined);
   }
-  save(): WaveMakerState | null { return structuredClone(this.state); }
-  restore(state: WaveMakerState | null): void { this.state = structuredClone(state); }
+  save(): WaveMakerState | null {
+    return structuredClone(this.state);
+  }
+  restore(state: WaveMakerState | null): void {
+    this.state = structuredClone(state);
+  }
   at(tick: number): WaveMakerStatus | null {
     if (!this.state) return null;
     if (this.state.kind === 'pulse') {
       const { spec, epochTick, returnTick } = this.state;
       const returning = returnTick !== undefined && tick >= returnTick;
       const duration = returning ? LIQUID_LIMITS.waveMaker.returnSeconds : spec.durationSeconds;
-      const u = Math.max(0, Math.min(1, (tick - (returning ? returnTick : epochTick)) * SIM_QUANTUM_SECONDS / duration));
-      const phase = returning ? u === 1 ? 'parked' : 'returning' : u === 1 ? 'held' : 'advancing';
-      const distance = spec.strokeMetres * (1 - Math.cos(Math.PI * u)) / 2;
-      return { ...spec, mode: 'pulse', phase, positionMetres: returning ? spec.strokeMetres - distance : distance,
-        velocityMPerSecond: u === 0 || u === 1 ? 0 : (returning ? -1 : 1) * spec.strokeMetres * Math.PI / (2 * duration) * Math.sin(Math.PI * u),
-        phaseRadians: Math.PI * (returning ? 1 + u : u), thicknessMetres: WAVE_MAKER_THICKNESS_METRES };
+      const u = Math.max(
+        0,
+        Math.min(1, ((tick - (returning ? returnTick : epochTick)) * SIM_QUANTUM_SECONDS) / duration),
+      );
+      const phase = returning ? (u === 1 ? 'parked' : 'returning') : u === 1 ? 'held' : 'advancing';
+      const distance = (spec.strokeMetres * (1 - Math.cos(Math.PI * u))) / 2;
+      return {
+        ...spec,
+        mode: 'pulse',
+        phase,
+        positionMetres: returning ? spec.strokeMetres - distance : distance,
+        velocityMPerSecond:
+          u === 0 || u === 1
+            ? 0
+            : (((returning ? -1 : 1) * spec.strokeMetres * Math.PI) / (2 * duration)) * Math.sin(Math.PI * u),
+        phaseRadians: Math.PI * (returning ? 1 + u : u),
+        thicknessMetres: WAVE_MAKER_THICKNESS_METRES,
+      };
     }
-    const { spec, epochTick } = this.state, omega = 2 * Math.PI * spec.frequencyHz;
+    const { spec, epochTick } = this.state,
+      omega = 2 * Math.PI * spec.frequencyHz;
     const phase = omega * (tick - epochTick) * SIM_QUANTUM_SECONDS;
-    return { ...spec, positionMetres: spec.amplitudeMetres * (1 - Math.cos(phase)),
-      velocityMPerSecond: spec.amplitudeMetres * omega * Math.sin(phase), phaseRadians: ((phase % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI),
-      thicknessMetres: WAVE_MAKER_THICKNESS_METRES };
+    return {
+      ...spec,
+      positionMetres: spec.amplitudeMetres * (1 - Math.cos(phase)),
+      velocityMPerSecond: spec.amplitudeMetres * omega * Math.sin(phase),
+      phaseRadians: ((phase % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI),
+      thicknessMetres: WAVE_MAKER_THICKNESS_METRES,
+    };
   }
 }
 
 /** Midpoint geometry, exact swept distance / dt for the imposed wall flux, endpoint for particle contact. */
-export function encodeWaveMaker(clock: WaveMakerClock, layout: ApicLayout, tick: number, substep: number, substeps: number): Float32Array {
-  const start = tick + substep / substeps, end = tick + (substep + 1) / substeps, dx = layout.dxMetres;
-  const p0 = clock.at(start)!.positionMetres, p1 = clock.at(end)!.positionMetres;
-  return new Float32Array([layout.lo[0] + (p0 + p1) / (2 * dx), (p1 - p0) / (SIM_QUANTUM_SECONDS / substeps * dx), layout.lo[0] + p1 / dx, layout.lo[0] + p0 / dx]);
+export function encodeWaveMaker(
+  clock: WaveMakerClock,
+  layout: ApicLayout,
+  tick: number,
+  substep: number,
+  substeps: number,
+): Float32Array {
+  const start = tick + substep / substeps,
+    end = tick + (substep + 1) / substeps,
+    dx = layout.dxMetres;
+  const p0 = clock.at(start)!.positionMetres,
+    p1 = clock.at(end)!.positionMetres;
+  return new Float32Array([
+    layout.lo[0] + (p0 + p1) / (2 * dx),
+    (p1 - p0) / ((SIM_QUANTUM_SECONDS / substeps) * dx),
+    layout.lo[0] + p1 / dx,
+    layout.lo[0] + p0 / dx,
+  ]);
 }
 
 /** Dean & Dalrymple, Water Wave Mechanics for Engineers and Scientists, World Scientific, 1991, ch.6.
@@ -84,14 +145,20 @@ export function pistonHeightToStroke(kh: number): number {
   if (!Number.isFinite(kh) || kh < 0) throw new Error('kh must be finite and non-negative');
   if (kh < 1e-4) return kh; // shallow-water limit; avoids cancellation of cosh(2kh)-1
   if (kh > 20) return 2; // deep-water limit, avoids hyperbolic overflow
-  return 2 * (Math.cosh(2 * kh) - 1) / (Math.sinh(2 * kh) + 2 * kh);
+  return (2 * (Math.cosh(2 * kh) - 1)) / (Math.sinh(2 * kh) + 2 * kh);
 }
 /** Unique positive root of omega²=g k tanh(kh), in SI units. */
 export function waveNumber(frequencyHz: number, depthMetres: number, gravity = 9.81): number {
-  if (![frequencyHz, depthMetres, gravity].every(v => Number.isFinite(v) && v > 0)) throw new Error('Positive finite frequency, depth and gravity required');
+  if (![frequencyHz, depthMetres, gravity].every((v) => Number.isFinite(v) && v > 0))
+    throw new Error('Positive finite frequency, depth and gravity required');
   const omega2 = (2 * Math.PI * frequencyHz) ** 2;
-  let lo = 0, hi = Math.max(omega2 / gravity, Math.sqrt(omega2 / (gravity * depthMetres))) * 2;
+  let lo = 0,
+    hi = Math.max(omega2 / gravity, Math.sqrt(omega2 / (gravity * depthMetres))) * 2;
   while (gravity * hi * Math.tanh(hi * depthMetres) < omega2) hi *= 2;
-  for (let i = 0; i < 64; i++) { const mid = (lo + hi) / 2; if (gravity * mid * Math.tanh(mid * depthMetres) < omega2) lo = mid; else hi = mid; }
+  for (let i = 0; i < 64; i++) {
+    const mid = (lo + hi) / 2;
+    if (gravity * mid * Math.tanh(mid * depthMetres) < omega2) lo = mid;
+    else hi = mid;
+  }
   return (lo + hi) / 2;
 }

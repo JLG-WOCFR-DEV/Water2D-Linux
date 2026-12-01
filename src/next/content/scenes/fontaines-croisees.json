@@ -10,41 +10,21 @@
   "extrusionDepthMetres": null,
   "tank": {
     "bounds": {
-      "min": [
-        -0.11866344627929686,
-        0,
-        -0.11866344627929686
-      ],
-      "max": [
-        0.11866344627929686,
-        0.16,
-        0.11866344627929686
-      ]
+      "min": [-0.11866344627929686, 0, -0.11866344627929686],
+      "max": [0.11866344627929686, 0.16, 0.11866344627929686]
     },
     "wallThicknessMetres": 0.004
   },
   "world": {
     "bounds": {
-      "min": [
-        -0.11866344627929686,
-        0,
-        -0.11866344627929686
-      ],
-      "max": [
-        0.11866344627929686,
-        0.16,
-        0.11866344627929686
-      ]
+      "min": [-0.11866344627929686, 0, -0.11866344627929686],
+      "max": [0.11866344627929686, 0.16, 0.11866344627929686]
     },
     "boundary": "closed",
     "tankTopBoundary": "closed",
     "exteriorColliderIds": []
   },
-  "gravityMPerSecond2": [
-    0,
-    -9.81,
-    0
-  ],
+  "gravityMPerSecond2": [0, -9.81, 0],
   "gravityFields": [],
   "colliders": [],
   "bodies": [],
@@ -52,121 +32,53 @@
     {
       "id": "buse-ouest",
       "bounds": {
-        "min": [
-          -0.1105,
-          0.0795,
-          -0.0005
-        ],
-        "max": [
-          -0.1095,
-          0.0805,
-          0.0005
-        ]
+        "min": [-0.1105, 0.0795, -0.0005],
+        "max": [-0.1095, 0.0805, 0.0005]
       },
       "fluidMaterialId": "eau",
       "massKgPerSecond": 0.04991,
-      "velocityMPerSecond": [
-        1.2,
-        0.449625,
-        0
-      ],
+      "velocityMPerSecond": [1.2, 0.449625, 0],
       "dyeConcentration": 0,
-      "colorLinear": [
-        0,
-        0,
-        0,
-        0
-      ],
+      "colorLinear": [0, 0, 0, 0],
       "enabled": true
     },
     {
       "id": "buse-est",
       "bounds": {
-        "min": [
-          0.1095,
-          0.0795,
-          -0.0005
-        ],
-        "max": [
-          0.1105,
-          0.0805,
-          0.0005
-        ]
+        "min": [0.1095, 0.0795, -0.0005],
+        "max": [0.1105, 0.0805, 0.0005]
       },
       "fluidMaterialId": "eau",
       "massKgPerSecond": 0.04991,
-      "velocityMPerSecond": [
-        -1.2,
-        0.449625,
-        0
-      ],
+      "velocityMPerSecond": [-1.2, 0.449625, 0],
       "dyeConcentration": 0,
-      "colorLinear": [
-        0,
-        0,
-        0,
-        0
-      ],
+      "colorLinear": [0, 0, 0, 0],
       "enabled": true
     },
     {
       "id": "buse-nord",
       "bounds": {
-        "min": [
-          -0.0005,
-          0.0795,
-          -0.1105
-        ],
-        "max": [
-          0.0005,
-          0.0805,
-          -0.1095
-        ]
+        "min": [-0.0005, 0.0795, -0.1105],
+        "max": [0.0005, 0.0805, -0.1095]
       },
       "fluidMaterialId": "eau",
       "massKgPerSecond": 0.04991,
-      "velocityMPerSecond": [
-        0,
-        0.449625,
-        1.2
-      ],
+      "velocityMPerSecond": [0, 0.449625, 1.2],
       "dyeConcentration": 0,
-      "colorLinear": [
-        0,
-        0,
-        0,
-        0
-      ],
+      "colorLinear": [0, 0, 0, 0],
       "enabled": true
     },
     {
       "id": "buse-sud",
       "bounds": {
-        "min": [
-          -0.0005,
-          0.0795,
-          0.1095
-        ],
-        "max": [
-          0.0005,
-          0.0805,
-          0.1105
-        ]
+        "min": [-0.0005, 0.0795, 0.1095],
+        "max": [0.0005, 0.0805, 0.1105]
       },
       "fluidMaterialId": "eau",
       "massKgPerSecond": 0.04991,
-      "velocityMPerSecond": [
-        0,
-        0.449625,
-        -1.2
-      ],
+      "velocityMPerSecond": [0, 0.449625, -1.2],
       "dyeConcentration": 0,
-      "colorLinear": [
-        0,
-        0,
-        0,
-        0
-      ],
+      "colorLinear": [0, 0, 0, 0],
       "enabled": true
     }
   ],
@@ -174,64 +86,32 @@
     {
       "id": "bonde-so",
       "bounds": {
-        "min": [
-          -0.075,
-          0,
-          -0.075
-        ],
-        "max": [
-          -0.045,
-          0.015,
-          -0.045
-        ]
+        "min": [-0.075, 0, -0.075],
+        "max": [-0.045, 0.015, -0.045]
       },
       "enabled": true
     },
     {
       "id": "bonde-se",
       "bounds": {
-        "min": [
-          0.045,
-          0,
-          -0.075
-        ],
-        "max": [
-          0.075,
-          0.015,
-          -0.045
-        ]
+        "min": [0.045, 0, -0.075],
+        "max": [0.075, 0.015, -0.045]
       },
       "enabled": true
     },
     {
       "id": "bonde-no",
       "bounds": {
-        "min": [
-          -0.075,
-          0,
-          0.045
-        ],
-        "max": [
-          -0.045,
-          0.015,
-          0.075
-        ]
+        "min": [-0.075, 0, 0.045],
+        "max": [-0.045, 0.015, 0.075]
       },
       "enabled": true
     },
     {
       "id": "bonde-ne",
       "bounds": {
-        "min": [
-          0.045,
-          0,
-          0.045
-        ],
-        "max": [
-          0.075,
-          0.015,
-          0.075
-        ]
+        "min": [0.045, 0, 0.045],
+        "max": [0.075, 0.015, 0.075]
       },
       "enabled": true
     }
@@ -241,45 +121,19 @@
       "id": "sun",
       "kind": "directional",
       "transform": {
-        "position": [
-          0.4,
-          1.2,
-          0.6
-        ],
-        "orientation": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "scale": [
-          1,
-          1,
-          1
-        ]
+        "position": [0.4, 1.2, 0.6],
+        "orientation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
       },
-      "colorLinear": [
-        1,
-        0.98,
-        0.94
-      ],
+      "colorLinear": [1, 0.98, 0.94],
       "illuminanceLux": 1000
     }
   ],
   "cameras": [
     {
       "id": "camera",
-      "position": [
-        0.55,
-        0.42,
-        0.75
-      ],
-      "orientation": [
-        0,
-        0,
-        0,
-        1
-      ],
+      "position": [0.55, 0.42, 0.75],
+      "orientation": [0, 0, 0, 1],
       "verticalFovRadians": 0.7853981633974483,
       "nearMetres": 0.01,
       "farMetres": 20
@@ -296,11 +150,7 @@
       "viscosityPaSeconds": 0.001002,
       "surfaceTensionNewtonsPerMetre": 0.07274,
       "ior": 1.333,
-      "absorptionPerMetre": [
-        0.34,
-        0.057,
-        0.0092
-      ],
+      "absorptionPerMetre": [0.34, 0.057, 0.0092],
       "dyeDiffusivityM2PerSecond": 0
     }
   ],
@@ -316,30 +166,13 @@
     {
       "id": "water-initial",
       "bounds": {
-        "min": [
-          -0.11866344627929686,
-          0,
-          -0.11866344627929686
-        ],
-        "max": [
-          0.11866344627929686,
-          0.02,
-          0.11866344627929686
-        ]
+        "min": [-0.11866344627929686, 0, -0.11866344627929686],
+        "max": [0.11866344627929686, 0.02, 0.11866344627929686]
       },
       "fluidMaterialId": "eau",
-      "velocityMPerSecond": [
-        0,
-        0,
-        0
-      ],
+      "velocityMPerSecond": [0, 0, 0],
       "dyeConcentration": 0,
-      "colorLinear": [
-        0,
-        0,
-        0,
-        0
-      ]
+      "colorLinear": [0, 0, 0, 0]
     }
   ]
 }

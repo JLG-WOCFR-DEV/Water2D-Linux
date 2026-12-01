@@ -17,13 +17,24 @@ import type { LiquidTier } from '../liquid/tier';
  * - Bocal rond: its spherical wall is qualified at 65 k only (16 cells of radius; journal/bocal.md).
  */
 export const FULL_QUALITY_EXPERIENCES: ReadonlySet<string> = new Set([
-  'lacher-balle', 'bois-pierre', 'canard',
-  'doigts-rayleigh', 'vinaigrette', 'goutte-apesanteur', 'resonance-bac', 'seau-newton',
-  'vagues', 'gravite-lunaire', 'tour-densite', 'eureka', 'vague-solitaire',
+  'lacher-balle',
+  'bois-pierre',
+  'canard',
+  'doigts-rayleigh',
+  'vinaigrette',
+  'goutte-apesanteur',
+  'resonance-bac',
+  'seau-newton',
+  'vagues',
+  'gravite-lunaire',
+  'tour-densite',
+  'eureka',
+  'vague-solitaire',
   'courant-densite',
   'feuilles-the',
   'fontaine-vasques',
   'bocal-rond',
 ]);
 /** The lowest tier an experience may run at; null for any. */
-export const minimumTierFor = (experienceId: string): LiquidTier | null => FULL_QUALITY_EXPERIENCES.has(experienceId) ? 'default' : null;
+export const minimumTierFor = (experienceId: string): LiquidTier | null =>
+  FULL_QUALITY_EXPERIENCES.has(experienceId) ? 'default' : null;

@@ -15,13 +15,33 @@ export interface SourceRef {
   readonly year: number;
   readonly url: string;
 }
-export interface Sourced<T> { readonly value: T; readonly source: SourceRef }
+export interface Sourced<T> {
+  readonly value: T;
+  readonly source: SourceRef;
+}
 
-export const EXPERIENCE_TOOLS = ['stir', 'grab', 'orbit', 'ball', 'waves', 'gravity', 'light', 'dive', 'time', 'shake', 'spin', 'pour', 'matter', 'layers', 'sound', 'forces'] as const;
-export type ExperienceTool = typeof EXPERIENCE_TOOLS[number];
+export const EXPERIENCE_TOOLS = [
+  'stir',
+  'grab',
+  'orbit',
+  'ball',
+  'waves',
+  'gravity',
+  'light',
+  'dive',
+  'time',
+  'shake',
+  'spin',
+  'pour',
+  'matter',
+  'layers',
+  'sound',
+  'forces',
+] as const;
+export type ExperienceTool = (typeof EXPERIENCE_TOOLS)[number];
 /** T5: Forces (phase 11); T6: Flows (phase 17). */
 export const TRANCHES = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6'] as const;
-export type Tranche = typeof TRANCHES[number];
+export type Tranche = (typeof TRANCHES)[number];
 
 export interface ExperienceDef {
   readonly id: string;
@@ -50,7 +70,7 @@ export interface LiquidDef {
 
 /** Painted pattern of a solid (render/core/bodies/looks.ts). */
 export const SOLID_PATTERNS = ['plain', 'pine', 'oak', 'balsa', 'cork', 'granite', 'ice'] as const;
-export type SolidPattern = typeof SOLID_PATTERNS[number];
+export type SolidPattern = (typeof SOLID_PATTERNS)[number];
 /**
  * How a solid looks (M1). `colorSrgb` is its albedo, or its reflectance at normal incidence (F0) for a metal, or the
  * tint of 3 cm of it for a transparent one. Roughness and porosity (how much water darkens it) are visual choices;
@@ -93,7 +113,9 @@ const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const COLOR = /^#[0-9a-f]{6}$/;
 
 class Invalid extends Error {}
-const fail = (path: string, message: string): never => { throw new Invalid(`${path}: ${message}`); };
+const fail = (path: string, message: string): never => {
+  throw new Invalid(`${path}: ${message}`);
+};
 function object(value: unknown, path: string, keys: readonly string[]): Obj {
   if (!value || typeof value !== 'object' || Array.isArray(value)) fail(path, 'expected an object');
   const record = value as Obj;
@@ -112,14 +134,17 @@ function i18n(value: unknown, path: string, max: number): I18n {
   const record = object(value, path, ['fr', 'en']);
   return { fr: text(record.fr, `${path}.fr`, max), en: text(record.en, `${path}.en`, max) };
 }
-function words(value: string): number { return value.split(/\s+/).filter(Boolean).length; }
+function words(value: string): number {
+  return value.split(/\s+/).filter(Boolean).length;
+}
 function id(value: unknown, path: string): string {
   const string = text(value, path, 64);
   if (!ID.test(string)) fail(path, 'expected a kebab-case identifier');
   return string;
 }
 function finite(value: unknown, path: string, min: number, max: number): number {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) fail(path, `expected a number within ${min}–${max}`);
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max)
+    fail(path, `expected a number within ${min}–${max}`);
   return value as number;
 }
 function list<T>(value: unknown, path: string, each: (item: unknown, path: string) => T, minLength = 0): T[] {
@@ -145,7 +170,11 @@ export function parseSource(value: unknown, path = 'source'): SourceRef {
   const record = object(value, path, ['title', 'publisher', 'year', 'url']);
   const url = text(record.url, `${path}.url`, 300);
   let parsed: URL | null = null;
-  try { parsed = new URL(url); } catch { /* reported below */ }
+  try {
+    parsed = new URL(url);
+  } catch {
+    /* reported below */
+  }
   if (!parsed || parsed.protocol !== 'https:') fail(`${path}.url`, 'expected an https URL');
   return {
     title: text(record.title, `${path}.title`, 200),
@@ -156,7 +185,10 @@ export function parseSource(value: unknown, path = 'source'): SourceRef {
 }
 function sourced(value: unknown, path: string, min: number, max: number): Sourced<number> {
   const record = object(value, path, ['value', 'source']);
-  return { value: finite(record.value, `${path}.value`, min, max), source: parseSource(record.source, `${path}.source`) };
+  return {
+    value: finite(record.value, `${path}.value`, min, max),
+    source: parseSource(record.source, `${path}.source`),
+  };
 }
 function member<T extends string>(allowed: readonly T[], value: unknown, path: string): T {
   if (!(allowed as readonly unknown[]).includes(value)) fail(path, `expected one of ${allowed.join(', ')}`);
@@ -164,11 +196,26 @@ function member<T extends string>(allowed: readonly T[], value: unknown, path: s
 }
 
 function parseExperience(value: unknown, path: string): ExperienceDef {
-  const record = object(value, path, ['id', 'tranche', 'title', 'summary', 'scene', 'tools', 'requires', 'science']);
-  const tools = list(record.tools, `${path}.tools`, (item, itemPath) => member(EXPERIENCE_TOOLS, item, itemPath), 1);
+  const record = object(value, path, [
+    'id',
+    'tranche',
+    'title',
+    'summary',
+    'scene',
+    'tools',
+    'requires',
+    'science',
+  ]);
+  const tools = list(
+    record.tools,
+    `${path}.tools`,
+    (item, itemPath) => member(EXPERIENCE_TOOLS, item, itemPath),
+    1,
+  );
   unique(tools, `${path}.tools`);
   const requires = list(record.requires, `${path}.requires`, (item, itemPath) => {
-    if (!isLiquidCapability(item)) fail(itemPath, `unknown capability; allowed: ${LIQUID_CAPABILITIES.join(', ')}`);
+    if (!isLiquidCapability(item))
+      fail(itemPath, `unknown capability; allowed: ${LIQUID_CAPABILITIES.join(', ')}`);
     return item as LiquidCapability;
   });
   unique(requires, `${path}.requires`);
@@ -176,8 +223,13 @@ function parseExperience(value: unknown, path: string): ExperienceDef {
   if (record.science !== null) {
     const scienceRecord = object(record.science, `${path}.science`, ['text', 'sources']);
     const scienceText = i18n(scienceRecord.text, `${path}.science.text`, 2000);
-    for (const locale of ['fr', 'en'] as const) if (words(scienceText[locale]) > TEXT_LIMITS.scienceWords) fail(`${path}.science.text.${locale}`, `more than ${TEXT_LIMITS.scienceWords} words`);
-    science = { text: scienceText, sources: list(scienceRecord.sources, `${path}.science.sources`, parseSource, 1) };
+    for (const locale of ['fr', 'en'] as const)
+      if (words(scienceText[locale]) > TEXT_LIMITS.scienceWords)
+        fail(`${path}.science.text.${locale}`, `more than ${TEXT_LIMITS.scienceWords} words`);
+    science = {
+      text: scienceText,
+      sources: list(scienceRecord.sources, `${path}.science.sources`, parseSource, 1),
+    };
   }
   return {
     id: id(record.id, `${path}.id`),
@@ -185,21 +237,42 @@ function parseExperience(value: unknown, path: string): ExperienceDef {
     title: i18n(record.title, `${path}.title`, TEXT_LIMITS.title),
     summary: i18n(record.summary, `${path}.summary`, TEXT_LIMITS.summary),
     scene: record.scene === null ? null : id(record.scene, `${path}.scene`),
-    tools, requires, science,
+    tools,
+    requires,
+    science,
   };
 }
 
 function parseLiquid(value: unknown, path: string): LiquidDef {
-  const record = object(value, path, ['id', 'name', 'referenceTemperatureCelsius', 'densityKgPerM3', 'viscosityPaSeconds',
-    'surfaceTensionNewtonsPerMetre', 'refractiveIndex', 'miscibleWithWater', 'colorSrgb']);
+  const record = object(value, path, [
+    'id',
+    'name',
+    'referenceTemperatureCelsius',
+    'densityKgPerM3',
+    'viscosityPaSeconds',
+    'surfaceTensionNewtonsPerMetre',
+    'refractiveIndex',
+    'miscibleWithWater',
+    'colorSrgb',
+  ]);
   if (typeof record.miscibleWithWater !== 'boolean') fail(`${path}.miscibleWithWater`, 'expected a boolean');
   return {
     id: id(record.id, `${path}.id`),
     name: i18n(record.name, `${path}.name`, TEXT_LIMITS.title),
-    referenceTemperatureCelsius: finite(record.referenceTemperatureCelsius, `${path}.referenceTemperatureCelsius`, -50, 150),
+    referenceTemperatureCelsius: finite(
+      record.referenceTemperatureCelsius,
+      `${path}.referenceTemperatureCelsius`,
+      -50,
+      150,
+    ),
     densityKgPerM3: sourced(record.densityKgPerM3, `${path}.densityKgPerM3`, 500, 3000),
     viscosityPaSeconds: sourced(record.viscosityPaSeconds, `${path}.viscosityPaSeconds`, 1e-5, 1e4),
-    surfaceTensionNewtonsPerMetre: sourced(record.surfaceTensionNewtonsPerMetre, `${path}.surfaceTensionNewtonsPerMetre`, 0.001, 0.5),
+    surfaceTensionNewtonsPerMetre: sourced(
+      record.surfaceTensionNewtonsPerMetre,
+      `${path}.surfaceTensionNewtonsPerMetre`,
+      0.001,
+      0.5,
+    ),
     refractiveIndex: sourced(record.refractiveIndex, `${path}.refractiveIndex`, 1, 2),
     miscibleWithWater: record.miscibleWithWater as boolean,
     colorSrgb: color(record.colorSrgb, `${path}.colorSrgb`),
@@ -217,7 +290,15 @@ function parseSolid(value: unknown, path: string): SolidDef {
   };
 }
 function parseAppearance(value: unknown, path: string): SolidAppearance {
-  const record = object(value, path, ['roughness', 'metallic', 'ior', 'transmission', 'pattern', 'porosity', 'source']);
+  const record = object(value, path, [
+    'roughness',
+    'metallic',
+    'ior',
+    'transmission',
+    'pattern',
+    'porosity',
+    'source',
+  ]);
   return {
     roughness: finite(record.roughness, `${path}.roughness`, 0, 1),
     metallic: finite(record.metallic, `${path}.metallic`, 0, 1),
@@ -235,10 +316,19 @@ function parseChallenge(value: unknown, path: string): ChallengeDef {
   if (!checked.ok) fail(`${path}.objective`, checked.detail);
   const comparison = member(['at-least', 'at-most'] as const, record.comparison, `${path}.comparison`);
   const stars = list(record.stars, `${path}.stars`, (item, itemPath) => finite(item, itemPath, -1e6, 1e6));
-  if (stars.length !== 3 || !(comparison === 'at-least' ? stars[0] < stars[1] && stars[1] < stars[2] : stars[0] > stars[1] && stars[1] > stars[2])) {
+  if (
+    stars.length !== 3 ||
+    !(comparison === 'at-least'
+      ? stars[0] < stars[1] && stars[1] < stars[2]
+      : stars[0] > stars[1] && stars[1] > stars[2])
+  ) {
     fail(`${path}.stars`, 'expected three strictly ordered thresholds matching comparison');
   }
-  if (checked.ok && checked.value.kind !== 'max-height' && stars.some(value => value < 0 || (checked.value.kind === 'body-in-region' && value > 1))) {
+  if (
+    checked.ok &&
+    checked.value.kind !== 'max-height' &&
+    stars.some((value) => value < 0 || (checked.value.kind === 'body-in-region' && value > 1))
+  ) {
     fail(`${path}.stars`, 'expected non-negative litres or binary presence thresholds in [0, 1]');
   }
   return {
@@ -246,22 +336,37 @@ function parseChallenge(value: unknown, path: string): ChallengeDef {
     title: i18n(record.title, `${path}.title`, TEXT_LIMITS.title),
     brief: i18n(record.brief, `${path}.brief`, TEXT_LIMITS.summary),
     scene: id(record.scene, `${path}.scene`),
-    objective: checked.ok ? structuredClone(checked.value) : fail(`${path}.objective`, 'invalid objective'), comparison,
+    objective: checked.ok ? structuredClone(checked.value) : fail(`${path}.objective`, 'invalid objective'),
+    comparison,
     stars: [stars[0], stars[1], stars[2]],
   };
 }
 
-function collection<T extends { readonly id: string }>(value: unknown, schema: string, key: string, each: (item: unknown, path: string) => T): Result<readonly T[]> {
+function collection<T extends { readonly id: string }>(
+  value: unknown,
+  schema: string,
+  key: string,
+  each: (item: unknown, path: string) => T,
+): Result<readonly T[]> {
   try {
     const record = object(value, '$', ['schema', 'version', key]);
     if (record.schema !== schema) fail('$.schema', `expected "${schema}"`);
     // Existing v1 experience/liquid/solid catalogs have unchanged payloads; migration is performed on read.
     // Provisional challenges had no region or comparison: neither can be inferred safely.
-    if (record.version !== CONTENT_SCHEMA_VERSION && !(record.version === 1 && schema !== 'water2d.challenges')) {
-      fail('$.version', `expected ${CONTENT_SCHEMA_VERSION}${schema === 'water2d.challenges' ? '; provisional v1 challenges need explicit regions and comparison' : ' or compatible v1 catalog'}`);
+    if (
+      record.version !== CONTENT_SCHEMA_VERSION &&
+      !(record.version === 1 && schema !== 'water2d.challenges')
+    ) {
+      fail(
+        '$.version',
+        `expected ${CONTENT_SCHEMA_VERSION}${schema === 'water2d.challenges' ? '; provisional v1 challenges need explicit regions and comparison' : ' or compatible v1 catalog'}`,
+      );
     }
     const items = list(record[key], `$.${key}`, each, 1);
-    unique(items.map(item => item.id), `$.${key}`);
+    unique(
+      items.map((item) => item.id),
+      `$.${key}`,
+    );
     return success(items);
   } catch (error) {
     if (error instanceof Invalid) return refusal('invalid-input', error.message);
@@ -270,24 +375,33 @@ function collection<T extends { readonly id: string }>(value: unknown, schema: s
 }
 
 /** v2 canonical document; existing v1 catalogs are migrated on read without mutating the input. */
-export const validateExperiences = (value: unknown) => collection(value, 'water2d.experiences', 'experiences', parseExperience);
+export const validateExperiences = (value: unknown) =>
+  collection(value, 'water2d.experiences', 'experiences', parseExperience);
 /** v2, with compatible v1 catalogs. */
-export const validateLiquids = (value: unknown) => collection(value, 'water2d.liquids', 'liquids', parseLiquid);
+export const validateLiquids = (value: unknown) =>
+  collection(value, 'water2d.liquids', 'liquids', parseLiquid);
 /** v2, with compatible v1 catalogs. */
 export const validateSolids = (value: unknown) => collection(value, 'water2d.solids', 'solids', parseSolid);
 /** v2 only: typed regions, units and score direction replace provisional v1 challenges. */
-export const validateChallenges = (value: unknown) => collection(value, 'water2d.challenges', 'challenges', parseChallenge);
+export const validateChallenges = (value: unknown) =>
+  collection(value, 'water2d.challenges', 'challenges', parseChallenge);
 
 /** Validated canonical v2 copy for persistence/export; the shipped legacy JSON remains byte-identical. */
 export function migrateContentDocument(value: unknown): Result<unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return refusal('invalid-input', 'Expected content document');
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    return refusal('invalid-input', 'Expected content document');
   const document = value as Obj;
   const parsers = {
-    'water2d.experiences': ['experiences', validateExperiences], 'water2d.liquids': ['liquids', validateLiquids],
-    'water2d.solids': ['solids', validateSolids], 'water2d.challenges': ['challenges', validateChallenges],
+    'water2d.experiences': ['experiences', validateExperiences],
+    'water2d.liquids': ['liquids', validateLiquids],
+    'water2d.solids': ['solids', validateSolids],
+    'water2d.challenges': ['challenges', validateChallenges],
   } as const;
-  if (typeof document.schema !== 'string' || !Object.hasOwn(parsers, document.schema)) return refusal('invalid-input', 'Unknown content schema');
+  if (typeof document.schema !== 'string' || !Object.hasOwn(parsers, document.schema))
+    return refusal('invalid-input', 'Unknown content schema');
   const parser = parsers[document.schema as keyof typeof parsers];
   const parsed = parser[1](value);
-  return parsed.ok ? success({ schema: document.schema, version: CONTENT_SCHEMA_VERSION, [parser[0]]: parsed.value }) : parsed;
+  return parsed.ok
+    ? success({ schema: document.schema, version: CONTENT_SCHEMA_VERSION, [parser[0]]: parsed.value })
+    : parsed;
 }

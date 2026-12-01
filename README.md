@@ -9,14 +9,14 @@ Simulation 3D APIC sur grille MAC avec projection de pression, rendu de surface 
 
 ## Code
 
-| Dossier | Rôle |
-| --- | --- |
-| `src/next/liquid/` | Solveur APIC (`apic/ApicSim3d.ts`, `apic/apic3d.wgsl`), runtime et API de l'atelier |
-| `src/next/render/core/` | Rendu de l'eau, du bac et du décor (`water.wgsl`) ; prototype de surface monde (`world/`) |
-| `src/next/ui/`, `src/next/play/` | Accueil, atelier, inspecteur, barre de temps ; textes FR/EN dans `ui/copy/` |
-| `src/next/content/` | Expériences, scènes et matières sourcées (JSON) |
-| `src/next/contracts/`, `src/next/scene-v2/` | Types partagés et format de scène |
-| `src/next/dev/apicCheck.*` | Banc de la suite liquide de référence |
+| Dossier                                     | Rôle                                                                                      |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `src/next/liquid/`                          | Solveur APIC (`apic/ApicSim3d.ts`, `apic/apic3d.wgsl`), runtime et API de l'atelier       |
+| `src/next/render/core/`                     | Rendu de l'eau, du bac et du décor (`water.wgsl`) ; prototype de surface monde (`world/`) |
+| `src/next/ui/`, `src/next/play/`            | Accueil, atelier, inspecteur, barre de temps ; textes FR/EN dans `ui/copy/`               |
+| `src/next/content/`                         | Expériences, scènes et matières sourcées (JSON)                                           |
+| `src/next/contracts/`, `src/next/scene-v2/` | Types partagés et format de scène                                                         |
+| `src/next/dev/apicCheck.*`                  | Banc de la suite liquide de référence                                                     |
 
 ## Commandes
 
@@ -26,9 +26,9 @@ Tout passe par Portly (voir [AGENTS.md](AGENTS.md)) ; le serveur de développeme
 portly temp 'npm run verify' --path /Volumes/Dev/Code/Water2D-Linux --timeout 30m
 ```
 
-| Script | Effet |
-| --- | --- |
-| `npm run verify` | Lint, typage, tests, build |
-| `npm run liquid:suite` | Suite liquide de référence sur GPU (repos, flottaison, déterminisme), sous verrou GPU |
+| Script                 | Effet                                                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------- |
+| `npm run verify`       | Lint, typage, tests, build                                                              |
+| `npm run liquid:suite` | Suite liquide de référence sur GPU (repos, flottaison, déterminisme), sous verrou GPU   |
 | `npm run liquid:smoke` | Ouvre trois expériences, vérifie l'absence d'erreur et capture l'image, sous verrou GPU |
-| `npm run docs:check` | Liens de la documentation |
+| `npm run docs:check`   | Liens de la documentation                                                               |

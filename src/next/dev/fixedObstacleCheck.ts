@@ -4,9 +4,13 @@ import type { ApicTier } from '../liquid/apic/layout';
 import { fixedBoxes, fixedDistance, fixedFractions } from '../liquid/apic/fixedObstacles';
 import type { SceneDoc4 } from '../scene-v2/types';
 import { advance, fingerprints, fullParticleHash, take } from './timeCheck';
-declare global { interface Window { __liquidWaitForIdleGpu?: (label:string)=>Promise<void> } }
+declare global {
+  interface Window {
+    __liquidWaitForIdleGpu?: (label: string) => Promise<void>;
+  }
+}
 
-export function fixedSlopeScene(depthMetres=0.15): SceneDoc4 {
+export function fixedSlopeScene(depthMetres = 0.15): SceneDoc4 {
   const base = productBaseScene(),
     theta = Math.atan(0.25),
     normal = [-Math.sin(theta), Math.cos(theta), 0];
@@ -37,7 +41,7 @@ export function fixedSlopeScene(depthMetres=0.15): SceneDoc4 {
 }
 
 export async function fixedObstacleCheck(device: GPUDevice, tier: ApicTier) {
-  const scene = fixedSlopeScene(Number(new URLSearchParams(location.search).get('depth')??0.15)),
+  const scene = fixedSlopeScene(Number(new URLSearchParams(location.search).get('depth') ?? 0.15)),
     sim = take(await ApicSim3d.create(device, scene, tier)),
     samples = [];
   const dx = sim.layout.dxMetres,
@@ -56,13 +60,17 @@ export async function fixedObstacleCheck(device: GPUDevice, tier: ApicTier) {
       if (tick) await advance(device, sim, 1);
       const state = await sim.snapshot(),
         p = new Float32Array(state.particles);
-      let maxSpeed = 0, fastest=0;
+      let maxSpeed = 0,
+        fastest = 0;
       for (let i = 0; i < sim.count; i++) {
         const d = fixedDistance(boxes, p.subarray(i * 20, i * 20 + 3)) * dx;
         minDistance = Math.min(minDistance, d);
         if (d < -1e-7) penetrations++;
-        const speed=Math.hypot(...p.subarray(i * 20 + 4, i * 20 + 7))*dx;
-        if(speed>maxSpeed) {maxSpeed=speed;fastest=i;}
+        const speed = Math.hypot(...p.subarray(i * 20 + 4, i * 20 + 7)) * dx;
+        if (speed > maxSpeed) {
+          maxSpeed = speed;
+          fastest = i;
+        }
       }
       for (const buffer of [state.particles, state.pressure])
         for (const v of new Float32Array(buffer)) if (!Number.isFinite(v)) nonFinite++;
@@ -75,12 +83,18 @@ export async function fixedObstacleCheck(device: GPUDevice, tier: ApicTier) {
         const [nx, ny, nz] = sim.layout.dims,
           fx = nx + 1,
           fy = ny + 1;
-        let reconstructedVolumeM3=0;
-        for(let z=0;z<nz;z++) for(let y=0;y<ny;y++) for(let x=0;x<nx;x++) {
-          const fraction=[x,y,z].reduce((s,c,a)=>s*Math.max(0,Math.min(c+1,sim.layout.hi[a])-Math.max(c,sim.layout.lo[a])),1);
-          const liquid=Math.max(0,Math.min(1,0.5-phi[x+nx*(y+ny*z)]));
-          reconstructedVolumeM3+=fraction*liquid*cuts[(x+fx*(y+fy*z))*4+3]*dx**3;
-        }
+        let reconstructedVolumeM3 = 0;
+        for (let z = 0; z < nz; z++)
+          for (let y = 0; y < ny; y++)
+            for (let x = 0; x < nx; x++) {
+              const fraction = [x, y, z].reduce(
+                (s, c, a) =>
+                  s * Math.max(0, Math.min(c + 1, sim.layout.hi[a]) - Math.max(c, sim.layout.lo[a])),
+                1,
+              );
+              const liquid = Math.max(0, Math.min(1, 0.5 - phi[x + nx * (y + ny * z)]));
+              reconstructedVolumeM3 += fraction * liquid * cuts[(x + fx * (y + fy * z)) * 4 + 3] * dx ** 3;
+            }
         for (let z = 0; z < nz; z++)
           for (let x = 0; x < nx; x++) {
             const siX = sim.layout.originMetres[0] + (x + 0.5) * dx,
@@ -100,9 +114,9 @@ export async function fixedObstacleCheck(device: GPUDevice, tier: ApicTier) {
           tick,
           seconds: tick * QUANTUM_SECONDS,
           maxSpeedMPerSecond: maxSpeed,
-          pressure:await sim.readPcgStatus(),
-          fastestPositionMetres:[0,1,2].map(a=>sim.layout.originMetres[a]+p[fastest*20+a]*dx),
-          fastestVelocityMPerSecond:[0,1,2].map(a=>p[fastest*20+4+a]*dx),
+          pressure: await sim.readPcgStatus(),
+          fastestPositionMetres: [0, 1, 2].map((a) => sim.layout.originMetres[a] + p[fastest * 20 + a] * dx),
+          fastestVelocityMPerSecond: [0, 1, 2].map((a) => p[fastest * 20 + 4 + a] * dx),
           meanHeightMetres: heights.reduce((s, v) => s + v, 0) / heights.length,
           surfaceRangeMetres: Math.max(...heights) - Math.min(...heights),
           probeVolumeM3: volume,
@@ -126,21 +140,32 @@ export async function fixedObstacleCheck(device: GPUDevice, tier: ApicTier) {
     // Density repeats content/solids.json's granite fixture: Wikipedia, Granite, 2026,
     // https://en.wikipedia.org/wiki/Granite (catalogue consulted 2026-10-23).
     // Radius/launch are authored contact tests; 4 m/s is the solver's existing transport safety limit.
-    const sphere={centerMetres:[0.65,0.27,0] as const,radiusMetres:0.02,densityKgPerM3:2700,colourLinear:[0.5,0.5,0.5] as const,velocityMPerSecond:[0,-4,0] as const};
-    const overlapRefused=!sim.addBody({...sphere,centerMetres:[0.8,0.05,0]}).ok;
-    const slot=take(sim.addBody(sphere)); let bodyPenetrations=0,minimumBodyGap=Infinity;
-    for(let tick=0;tick<300;tick++) {
-      if(tick===180) take(await sim.updateBody(slot,{grabMetres:[1.1,0.02,0]}));
-      await advance(device,sim,1);
-      const body=(await sim.readBodies())[0],cells=body.centerMetres.map((v,a)=>(v-sim.layout.originMetres[a])/dx);
-      const gap=fixedDistance(boxes,cells)*dx-body.radiusMetres;
-      minimumBodyGap=Math.min(minimumBodyGap,gap); if(gap< -1e-6) bodyPenetrations++;
+    const sphere = {
+      centerMetres: [0.65, 0.27, 0] as const,
+      radiusMetres: 0.02,
+      densityKgPerM3: 2700,
+      colourLinear: [0.5, 0.5, 0.5] as const,
+      velocityMPerSecond: [0, -4, 0] as const,
+    };
+    const overlapRefused = !sim.addBody({ ...sphere, centerMetres: [0.8, 0.05, 0] }).ok;
+    const slot = take(sim.addBody(sphere));
+    let bodyPenetrations = 0,
+      minimumBodyGap = Infinity;
+    for (let tick = 0; tick < 300; tick++) {
+      if (tick === 180) take(await sim.updateBody(slot, { grabMetres: [1.1, 0.02, 0] }));
+      await advance(device, sim, 1);
+      const body = (await sim.readBodies())[0],
+        cells = body.centerMetres.map((v, a) => (v - sim.layout.originMetres[a]) / dx);
+      const gap = fixedDistance(boxes, cells) * dx - body.radiusMetres;
+      minimumBodyGap = Math.min(minimumBodyGap, gap);
+      if (gap < -1e-6) bodyPenetrations++;
     }
     const settled = samples.filter((s) => s.tick >= 960),
       maxRange = Math.max(...settled.map((s) => s.surfaceRangeMetres));
     const volumes = settled.map((s) => s.probeVolumeM3),
       volumeDrift = volumes.length ? Math.max(...volumes) / Math.min(...volumes) - 1 : Infinity;
-    const fullVolumes=samples.filter(s=>s.tick>0).map(s=>s.reconstructedVolumeM3), fullVolumeDrift=Math.max(...fullVolumes)/Math.min(...fullVolumes)-1;
+    const fullVolumes = samples.filter((s) => s.tick > 0).map((s) => s.reconstructedVolumeM3),
+      fullVolumeDrift = Math.max(...fullVolumes) / Math.min(...fullVolumes) - 1;
     return {
       passed:
         penetrations === 0 &&
@@ -148,8 +173,9 @@ export async function fixedObstacleCheck(device: GPUDevice, tier: ApicTier) {
         maxRestSpeed <= 0.005 &&
         maxRange <= dx * 0.5 &&
         volumeDrift <= 0.01 &&
-        fullVolumeDrift<=0.01 &&
-        overlapRefused && bodyPenetrations===0 &&
+        fullVolumeDrift <= 0.01 &&
+        overlapRefused &&
+        bodyPenetrations === 0 &&
         JSON.stringify(before) === JSON.stringify(after),
       ticks,
       dxMetres: dx,
@@ -161,11 +187,11 @@ export async function fixedObstacleCheck(device: GPUDevice, tier: ApicTier) {
       maxRestSpeedMPerSecond: maxRestSpeed,
       maxSurfaceRangeMetres: maxRange,
       probeVolumeRelativeDrift: volumeDrift,
-      reconstructedVolumeRelativeDrift:fullVolumeDrift,
+      reconstructedVolumeRelativeDrift: fullVolumeDrift,
       tolerance: { restSpeedMPerSecond: 0.005, surfaceRangeCells: 0.5, probeVolumeRelativeDrift: 0.01 },
       samples,
       rewind: { before, after, exact: JSON.stringify(before) === JSON.stringify(after) },
-      bodies:{overlapRefused,bodyPenetrations,minimumBodyGapMetres:minimumBodyGap,ticks:300},
+      bodies: { overlapRefused, bodyPenetrations, minimumBodyGapMetres: minimumBodyGap, ticks: 300 },
     };
   } finally {
     sim.dispose();
@@ -179,11 +205,21 @@ export async function fixedObstacleCheck(device: GPUDevice, tier: ApicTier) {
  * `node scripts/reference-source.mjs <revision> output/<dir>` prints the URL to pass (P18 used 367012d, P10 14ff6ce).
  */
 export async function referenceSolver(url = new URLSearchParams(location.search).get('referenceModule')) {
-  const how = 'run node scripts/reference-source.mjs <revision> output/<dir> and pass the referenceModule it prints';
+  const how =
+    'run node scripts/reference-source.mjs <revision> output/<dir> and pass the referenceModule it prints';
   if (!url) throw new Error(`referenceModule required: ${how}`);
-  if (url.includes('..') || !/^\/output\/[\w.-]+(\/[\w.-]+)*\/reference-source\/src\/next\/liquid\/apic\/ApicSim3d\.ts$/.test(url)) throw new Error(`referenceModule must be /output/<dir>/reference-source/src/next/liquid/apic/ApicSim3d.ts, not ${url}`);
-  try { return (await import(/* @vite-ignore */ url)) as { ApicSim3d: typeof ApicSim3d }; }
-  catch (cause) { throw new Error(`Reference solver missing at ${url}: ${how}`, { cause }); }
+  if (
+    url.includes('..') ||
+    !/^\/output\/[\w.-]+(\/[\w.-]+)*\/reference-source\/src\/next\/liquid\/apic\/ApicSim3d\.ts$/.test(url)
+  )
+    throw new Error(
+      `referenceModule must be /output/<dir>/reference-source/src/next/liquid/apic/ApicSim3d.ts, not ${url}`,
+    );
+  try {
+    return (await import(/* @vite-ignore */ url)) as { ApicSim3d: typeof ApicSim3d };
+  } catch (cause) {
+    throw new Error(`Reference solver missing at ${url}: ${how}`, { cause });
+  }
 }
 
 /** Paired old/new kernels on the same device. Reference source is a git archive, never the other worktree. */
@@ -224,9 +260,10 @@ export async function fixedObstacleCost(device: GPUDevice, tier: ApicTier) {
       take(sim.impulse([0.15, 0.1, 0], 0.12, [0.5, 0.2, 0]));
       await advance(device, sim, 240);
     }
-    if(!window.__liquidWaitForIdleGpu) throw new Error('P18 cost qualification requires liquid-spike --gpu-idle');
+    if (!window.__liquidWaitForIdleGpu)
+      throw new Error('P18 cost qualification requires liquid-spike --gpu-idle');
     await window.__liquidWaitForIdleGpu('P18 resident old/new/slope: immediately before timing');
-    for(const sim of sims) await advance(device,sim,60);
+    for (const sim of sims) await advance(device, sim, 60);
     for (let repeat = 0; repeat < 9; repeat++)
       for (let k = 0; k < 3; k++) {
         const i = (k + repeat) % 3,
@@ -241,10 +278,13 @@ export async function fixedObstacleCost(device: GPUDevice, tier: ApicTier) {
       runs,
       medianMsPerQuantum: [...runs].sort((a, b) => a - b)[4],
     }));
-    const oldHash=await fullParticleHash(device,sims[0]),newHash=await fullParticleHash(device,sims[1]);
+    const oldHash = await fullParticleHash(device, sims[0]),
+      newHash = await fullParticleHash(device, sims[1]);
     return {
-      passed: oldHash===newHash,
-      identicalTimedControls:oldHash===newHash,oldHash,newHash,
+      passed: oldHash === newHash,
+      identicalTimedControls: oldHash === newHash,
+      oldHash,
+      newHash,
       rows,
       withoutObstacleRelativeChange: rows[1].medianMsPerQuantum / rows[0].medianMsPerQuantum - 1,
     };

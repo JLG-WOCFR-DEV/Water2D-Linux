@@ -1,119 +1,620 @@
-.liquid-workshop-canvas { touch-action: none; user-select: none; cursor: grab; }
-.liquid-workshop-canvas[data-gesture=stir] { cursor: crosshair; }
-.liquid-workshop-canvas[data-gesture=grab], .liquid-workshop-canvas[data-gesture=orbit] { cursor: grabbing; }
+.liquid-workshop-canvas {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.liquid-workshop-canvas[data-gesture='stir'] {
+  cursor: crosshair;
+}
+.liquid-workshop-canvas[data-gesture='grab'],
+.liquid-workshop-canvas[data-gesture='orbit'] {
+  cursor: grabbing;
+}
 /* Phase 3: one short bar — Add, Waves, Gravity | time | Restart — labelled on desktop, icons only on phones. */
-.liquid-workshop-dock { display: grid; justify-items: center; width: max-content; max-width: calc(100vw - 24px); }
+.liquid-workshop-dock {
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+}
 /* An open menu of the bar comes over the hint and the cards (the bar's transform makes it its own stacking context). */
-.liquid-workshop-dock:has(.liquid-menu[open]) { z-index: 4; }
-.liquid-workshop-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; padding: 4px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-panel); background: var(--ui-surface); box-shadow: var(--ui-shadow); }
-.liquid-workshop-toolbar > button, .liquid-menu-trigger { display: inline-flex; gap: 6px; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 4px 10px; color: var(--ui-text); border: 0; border-radius: var(--ui-radius-control); background: transparent; cursor: pointer; }
-.liquid-workshop-toolbar button { flex-direction: row; min-height: 44px; color: var(--ui-text); }
-.liquid-workshop-toolbar .ui-tool-label { display: inline; font-size: 13px; }
-.liquid-workshop-toolbar .ui-icon { width: 18px; height: 18px; }
-.liquid-workshop-toolbar > .time-bar { padding-inline: 6px; border-inline: 1px solid var(--ui-line); }
-.liquid-menu { position: relative; }
-.liquid-menu-trigger { list-style: none; }
-.liquid-menu-trigger::-webkit-details-marker { display: none; }
-.liquid-menu[open] > .liquid-menu-trigger { color: var(--ui-accent); background: var(--ui-wash); }
+.liquid-workshop-dock:has(.liquid-menu[open]) {
+  z-index: 4;
+}
+.liquid-workshop-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+}
+.liquid-workshop-toolbar > button,
+.liquid-menu-trigger {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 10px;
+  color: var(--ui-text);
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+  cursor: pointer;
+}
+.liquid-workshop-toolbar button {
+  flex-direction: row;
+  min-height: 44px;
+  color: var(--ui-text);
+}
+.liquid-workshop-toolbar .ui-tool-label {
+  display: inline;
+  font-size: 13px;
+}
+.liquid-workshop-toolbar .ui-icon {
+  width: 18px;
+  height: 18px;
+}
+.liquid-workshop-toolbar > .time-bar {
+  padding-inline: 6px;
+  border-inline: 1px solid var(--ui-line);
+}
+.liquid-menu {
+  position: relative;
+}
+.liquid-menu-trigger {
+  list-style: none;
+}
+.liquid-menu-trigger::-webkit-details-marker {
+  display: none;
+}
+.liquid-menu[open] > .liquid-menu-trigger {
+  color: var(--ui-accent);
+  background: var(--ui-wash);
+}
 /* `--menu-shift` is set by LiquidWorkshop when a panel opens: it slides the panel back inside the screen. */
-.liquid-menu-options { position: absolute; z-index: 3; bottom: calc(100% + 10px); left: 0; translate: var(--menu-shift, 0px) 0; display: grid; min-width: 200px; padding: 6px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-panel); background: var(--ui-surface); box-shadow: var(--ui-shadow); }
-.liquid-menu-options button { display: grid; grid-template-columns: 24px 1fr; gap: 8px; min-height: 44px; align-items: center; padding: 8px 10px; text-align: left; color: var(--ui-text); border: 0; border-radius: var(--ui-radius-control); background: transparent; }
+.liquid-menu-options {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + 10px);
+  left: 0;
+  translate: var(--menu-shift, 0px) 0;
+  display: grid;
+  min-width: 200px;
+  padding: 6px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+}
+.liquid-menu-options button {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 8px;
+  min-height: 44px;
+  align-items: center;
+  padding: 8px 10px;
+  text-align: left;
+  color: var(--ui-text);
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+}
 /* Light: presets in two rows, then live sliders (value read on the right of each label). */
-.liquid-light-panel { width: 300px; gap: 6px; padding: 10px; }
-.liquid-light-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-.liquid-light-presets button { display: block; min-height: 40px; padding: 6px 8px; text-align: center; font-size: 13px; border: 1px solid var(--ui-line); }
-.liquid-light-presets button[aria-checked=true] { color: var(--ui-on-accent); background: var(--ui-accent); border-color: var(--ui-accent); }
-.liquid-light-slider { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; padding: 2px 4px; font-size: 13px; }
-.liquid-light-slider output { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
-.liquid-light-slider input[type=range] { grid-column: 1 / -1; width: 100%; min-height: 36px; margin: 0; accent-color: var(--ui-accent); }
-@media (max-width: 520px) { .liquid-menu-options.liquid-light-panel { position: fixed; top: auto; bottom: calc(100% + 10px); left: 0; right: 0; width: auto; } }
-.liquid-tray-swatch { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
-.liquid-tray-ball { background: #d9b97f; }
-.liquid-tray-duck { background: #f4c542; border-radius: 50% 50% 45% 45%; }
-.liquid-tray-cube { background: #a5764a; border-radius: 3px; }
-.liquid-tray-pebble { background: #7a7672; border-radius: 50% / 40%; }
-.liquid-tray-stone { background: #6f6b67; }
-.liquid-tray-steel-cylinder { background: linear-gradient(90deg, #8d8a86, #e4e0da 45%, #8d8a86); border-radius: 2px; }
-.liquid-tray-aluminium-cube { background: linear-gradient(135deg, #f5f6f6, #b9bcbe); border-radius: 3px; }
-.liquid-readout { padding-inline: 10px; font-size: 13px; color: var(--ui-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.liquid-tray-limit { margin: 4px 8px 8px; font-size: 12px; color: var(--ui-muted); }
-.liquid-tray button { touch-action: none; }
-.liquid-drag-ghost { position: fixed; z-index: 20; top: -16px; left: -16px; display: grid; place-items: center; width: 32px; height: 32px; pointer-events: none; }
-.liquid-drag-ghost .liquid-tray-swatch { width: 28px; height: 28px; box-shadow: var(--ui-shadow), inset 0 0 0 1px rgb(0 0 0 / 0.15); }
-.liquid-gesture-hint { position: absolute; z-index: 2; left: 50%; bottom: var(--liquid-dock-clear, 96px); display: grid; gap: 8px; justify-items: center; width: min(460px, calc(100vw - 32px)); padding: 12px 16px; transform: translateX(-50%); text-align: center; font-size: 14px; color: var(--ui-text); border-radius: var(--ui-radius-panel); background: var(--ui-surface); box-shadow: var(--ui-shadow); }
-.liquid-gesture-hint p { margin: 0; }
-/* U5: invisible keyboard targets over the objects (the canvas keeps every pointer gesture), and the callout beside the
-   selected object; both are moved by LiquidWorkshop each frame with transforms. */
-.liquid-objects { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.liquid-object { position: absolute; top: 0; left: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; pointer-events: none; will-change: transform; }
-.liquid-object:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 4px; box-shadow: 0 0 0 6px color-mix(in oklch, var(--ui-surface) 55%, transparent); }
-.liquid-callout { --tail-x: 50%; position: absolute; top: 0; left: 0; z-index: 2; width: 264px; padding: 12px 14px 14px; color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-panel); background: var(--ui-surface); box-shadow: var(--ui-shadow); will-change: transform; }
-.liquid-callout[data-placed=false] { visibility: hidden; }
-/* While an object is carried, its settings step aside: the hand and the water are what matters then. */
-.liquid-callout[data-moving=true] { visibility: hidden; }
-.liquid-callout[data-placed=true] { animation: liquid-callout-in 160ms var(--ui-spring); }
-.liquid-callout-tail { position: absolute; left: calc(var(--tail-x) - 7px); width: 14px; height: 14px; border: 1px solid var(--ui-line); background: var(--ui-surface); transform: rotate(45deg); }
-.liquid-callout[data-side=above] .liquid-callout-tail { bottom: -8px; border-top: 0; border-left: 0; }
-.liquid-callout[data-side=below] .liquid-callout-tail { top: -8px; border-bottom: 0; border-right: 0; }
-.liquid-callout[data-side=beside] .liquid-callout-tail { display: none; }
-.liquid-callout h2 { font-size: 15px; }
-/* `--callout-room` (LiquidWorkshop) is the height free between the header and the dock; the 8 px keep the focus rings
-   of the controls (and the close button's outdent) inside the scrolling box, which never scrolls sideways. */
-.liquid-callout > .body-inspector { max-height: calc(var(--callout-room, 100dvh) - 12px); margin: -8px; padding: 8px; overflow: hidden auto; overscroll-behavior: contain; }
-@keyframes liquid-callout-in { from { opacity: 0; } to { opacity: 1; } }
-.liquid-workshop > .loading-view { position: absolute; z-index: 1; inset: 0; }
-@media (hover: hover) and (pointer: fine) {
-  .liquid-workshop-toolbar > button:not(:disabled):hover, .liquid-menu-trigger:hover, .liquid-menu-options button:not(:disabled):hover { color: var(--ui-accent); background: var(--ui-wash); }
+.liquid-light-panel {
+  width: 300px;
+  gap: 6px;
+  padding: 10px;
+}
+.liquid-light-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.liquid-light-presets button {
+  display: block;
+  min-height: 40px;
+  padding: 6px 8px;
+  text-align: center;
+  font-size: 13px;
+  border: 1px solid var(--ui-line);
+}
+.liquid-light-presets button[aria-checked='true'] {
+  color: var(--ui-on-accent);
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+}
+.liquid-light-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 8px;
+  padding: 2px 4px;
+  font-size: 13px;
+}
+.liquid-light-slider output {
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+.liquid-light-slider input[type='range'] {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 36px;
+  margin: 0;
+  accent-color: var(--ui-accent);
 }
 @media (max-width: 520px) {
-  .liquid-workshop-dock { bottom: max(8px, env(safe-area-inset-bottom)); max-width: calc(100vw - 16px); }
-  .liquid-workshop .ui-tool-label { display: none; }
-  .liquid-workshop-toolbar > button, .liquid-menu-trigger { padding-inline: 8px; }
+  .liquid-menu-options.liquid-light-panel {
+    position: fixed;
+    top: auto;
+    bottom: calc(100% + 10px);
+    left: 0;
+    right: 0;
+    width: auto;
+  }
+}
+.liquid-tray-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
+}
+.liquid-tray-ball {
+  background: #d9b97f;
+}
+.liquid-tray-duck {
+  background: #f4c542;
+  border-radius: 50% 50% 45% 45%;
+}
+.liquid-tray-cube {
+  background: #a5764a;
+  border-radius: 3px;
+}
+.liquid-tray-pebble {
+  background: #7a7672;
+  border-radius: 50% / 40%;
+}
+.liquid-tray-stone {
+  background: #6f6b67;
+}
+.liquid-tray-steel-cylinder {
+  background: linear-gradient(90deg, #8d8a86, #e4e0da 45%, #8d8a86);
+  border-radius: 2px;
+}
+.liquid-tray-aluminium-cube {
+  background: linear-gradient(135deg, #f5f6f6, #b9bcbe);
+  border-radius: 3px;
+}
+.liquid-readout {
+  padding-inline: 10px;
+  font-size: 13px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.liquid-tray-limit {
+  margin: 4px 8px 8px;
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+.liquid-tray button {
+  touch-action: none;
+}
+.liquid-drag-ghost {
+  position: fixed;
+  z-index: 20;
+  top: -16px;
+  left: -16px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  pointer-events: none;
+}
+.liquid-drag-ghost .liquid-tray-swatch {
+  width: 28px;
+  height: 28px;
+  box-shadow:
+    var(--ui-shadow),
+    inset 0 0 0 1px rgb(0 0 0 / 0.15);
+}
+.liquid-gesture-hint {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: var(--liquid-dock-clear, 96px);
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  width: min(460px, calc(100vw - 32px));
+  padding: 12px 16px;
+  transform: translateX(-50%);
+  text-align: center;
+  font-size: 14px;
+  color: var(--ui-text);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+}
+.liquid-gesture-hint p {
+  margin: 0;
+}
+/* U5: invisible keyboard targets over the objects (the canvas keeps every pointer gesture), and the callout beside the
+   selected object; both are moved by LiquidWorkshop each frame with transforms. */
+.liquid-objects {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.liquid-object {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: none;
+  will-change: transform;
+}
+.liquid-object:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 6px color-mix(in oklch, var(--ui-surface) 55%, transparent);
+}
+.liquid-callout {
+  --tail-x: 50%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 264px;
+  padding: 12px 14px 14px;
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+  will-change: transform;
+}
+.liquid-callout[data-placed='false'] {
+  visibility: hidden;
+}
+/* While an object is carried, its settings step aside: the hand and the water are what matters then. */
+.liquid-callout[data-moving='true'] {
+  visibility: hidden;
+}
+.liquid-callout[data-placed='true'] {
+  animation: liquid-callout-in 160ms var(--ui-spring);
+}
+.liquid-callout-tail {
+  position: absolute;
+  left: calc(var(--tail-x) - 7px);
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  transform: rotate(45deg);
+}
+.liquid-callout[data-side='above'] .liquid-callout-tail {
+  bottom: -8px;
+  border-top: 0;
+  border-left: 0;
+}
+.liquid-callout[data-side='below'] .liquid-callout-tail {
+  top: -8px;
+  border-bottom: 0;
+  border-right: 0;
+}
+.liquid-callout[data-side='beside'] .liquid-callout-tail {
+  display: none;
+}
+.liquid-callout h2 {
+  font-size: 15px;
+}
+/* `--callout-room` (LiquidWorkshop) is the height free between the header and the dock; the 8 px keep the focus rings
+   of the controls (and the close button's outdent) inside the scrolling box, which never scrolls sideways. */
+.liquid-callout > .body-inspector {
+  max-height: calc(var(--callout-room, 100dvh) - 12px);
+  margin: -8px;
+  padding: 8px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+@keyframes liquid-callout-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.liquid-workshop > .loading-view {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .liquid-workshop-toolbar > button:not(:disabled):hover,
+  .liquid-menu-trigger:hover,
+  .liquid-menu-options button:not(:disabled):hover {
+    color: var(--ui-accent);
+    background: var(--ui-wash);
+  }
+}
+@media (max-width: 520px) {
+  .liquid-workshop-dock {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    max-width: calc(100vw - 16px);
+  }
+  .liquid-workshop .ui-tool-label {
+    display: none;
+  }
+  .liquid-workshop-toolbar > button,
+  .liquid-menu-trigger {
+    padding-inline: 8px;
+  }
 }
 /* P14 « Partager »: three actions, then the link itself, selectable when the clipboard is refused. */
-.liquid-share-panel { right: 0; left: auto; min-width: 220px; }
-.liquid-share-link { width: 100%; min-height: 36px; margin-top: 4px; padding: 6px 8px; font-size: 12px; color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-control); background: var(--ui-surface); }
-@media (max-width: 520px) { .liquid-menu-options.liquid-share-panel { position: fixed; top: auto; bottom: calc(100% + 10px); left: 0; right: 0; width: auto; } }
+.liquid-share-panel {
+  right: 0;
+  left: auto;
+  min-width: 220px;
+}
+.liquid-share-link {
+  width: 100%;
+  min-height: 36px;
+  margin-top: 4px;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+}
+@media (max-width: 520px) {
+  .liquid-menu-options.liquid-share-panel {
+    position: fixed;
+    top: auto;
+    bottom: calc(100% + 10px);
+    left: 0;
+    right: 0;
+    width: auto;
+  }
+}
 /* P13 « Défi »: a compact card near the water, top right, under the title bar; the gauge fills towards the third star. */
-.liquid-challenge { position: absolute; z-index: 2; top: 72px; right: 16px; display: grid; gap: 6px; width: min(300px, calc(100vw - 32px)); padding: 10px 12px 12px; color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-panel); background: var(--ui-surface); box-shadow: var(--ui-shadow); }
-.liquid-challenge-head { display: flex; align-items: center; justify-content: space-between; }
-.liquid-challenge-kicker { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; color: var(--ui-accent); text-transform: uppercase; letter-spacing: 0.04em; }
-.liquid-challenge-kicker .ui-icon { width: 16px; height: 16px; }
-.liquid-challenge-close { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; color: var(--ui-muted); border: 0; border-radius: var(--ui-radius-control); background: transparent; }
-.liquid-challenge h2 { margin: 0; font-size: 16px; line-height: 1.25; }
-.liquid-challenge-brief { margin: 0; font-size: 13px; line-height: 1.35; color: var(--ui-muted); }
-.liquid-challenge-choice { display: flex; flex-wrap: wrap; gap: 4px; }
-.liquid-challenge-choice button { padding: 4px 8px; font-size: 12px; color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: 999px; background: transparent; }
-.liquid-challenge-choice button[aria-checked=true] { color: var(--ui-on-accent); background: var(--ui-accent); border-color: var(--ui-accent); }
-.liquid-challenge-gauge { position: relative; height: 8px; margin: 4px 0; border-radius: 4px; background: var(--ui-wash); overflow: visible; }
-.liquid-challenge-fill { position: absolute; inset: 0; border-radius: 4px; background: var(--ui-accent); transform-origin: left; transition: transform 160ms var(--ui-spring); }
-.liquid-challenge-mark { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: var(--ui-muted); }
-.liquid-challenge-mark[data-on=true] { background: var(--ui-text); }
-.liquid-challenge-reading { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
-.liquid-challenge-stars { font-size: 16px; letter-spacing: 1px; color: #e0a526; }
-.liquid-challenge-wait { color: var(--ui-muted); }
-@media (max-width: 520px) { .liquid-challenge { top: 76px; right: 8px; left: 8px; width: auto; } }
+.liquid-challenge {
+  position: absolute;
+  z-index: 2;
+  top: 72px;
+  right: 16px;
+  display: grid;
+  gap: 6px;
+  width: min(300px, calc(100vw - 32px));
+  padding: 10px 12px 12px;
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+}
+.liquid-challenge-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.liquid-challenge-kicker {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.liquid-challenge-kicker .ui-icon {
+  width: 16px;
+  height: 16px;
+}
+.liquid-challenge-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--ui-muted);
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+}
+.liquid-challenge h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.25;
+}
+.liquid-challenge-brief {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ui-muted);
+}
+.liquid-challenge-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.liquid-challenge-choice button {
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  background: transparent;
+}
+.liquid-challenge-choice button[aria-checked='true'] {
+  color: var(--ui-on-accent);
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+}
+.liquid-challenge-gauge {
+  position: relative;
+  height: 8px;
+  margin: 4px 0;
+  border-radius: 4px;
+  background: var(--ui-wash);
+  overflow: visible;
+}
+.liquid-challenge-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: var(--ui-accent);
+  transform-origin: left;
+  transition: transform 160ms var(--ui-spring);
+}
+.liquid-challenge-mark {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ui-muted);
+}
+.liquid-challenge-mark[data-on='true'] {
+  background: var(--ui-text);
+}
+.liquid-challenge-reading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.liquid-challenge-stars {
+  font-size: 16px;
+  letter-spacing: 1px;
+  color: #e0a526;
+}
+.liquid-challenge-wait {
+  color: var(--ui-muted);
+}
+@media (max-width: 520px) {
+  .liquid-challenge {
+    top: 76px;
+    right: 8px;
+    left: 8px;
+    width: auto;
+  }
+}
 /* A tall panel of the bar (forces, light) that would cover the card hides it while it is open (LiquidWorkshop). */
-.liquid-challenge[data-covered] { visibility: hidden; }
+.liquid-challenge[data-covered] {
+  visibility: hidden;
+}
 /* A3: the folded card, one line under the banner on a narrow screen: the whole line opens it. */
-.liquid-challenge-head { gap: 2px; }
-.liquid-challenge-head .liquid-challenge-kicker { margin-right: auto; }
-.liquid-challenge-fold .ui-icon { transform: rotate(180deg); }
-.liquid-challenge-folded { gap: 2px; padding: 4px 8px 8px; }
-.liquid-challenge-unfold { display: flex; gap: 8px; align-items: center; width: 100%; min-height: 44px; padding: 0 4px; color: var(--ui-text); text-align: left; border: 0; border-radius: var(--ui-radius-control); background: transparent; }
-.liquid-challenge-unfold .ui-icon { flex: none; width: 16px; height: 16px; color: var(--ui-accent); }
-.liquid-challenge-unfold h2 { flex: 1; min-width: 0; overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
-.liquid-challenge-folded .liquid-challenge-gauge { margin: 0 4px 2px; height: 6px; }
+.liquid-challenge-head {
+  gap: 2px;
+}
+.liquid-challenge-head .liquid-challenge-kicker {
+  margin-right: auto;
+}
+.liquid-challenge-fold .ui-icon {
+  transform: rotate(180deg);
+}
+.liquid-challenge-folded {
+  gap: 2px;
+  padding: 4px 8px 8px;
+}
+.liquid-challenge-unfold {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--ui-text);
+  text-align: left;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+}
+.liquid-challenge-unfold .ui-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ui-accent);
+}
+.liquid-challenge-unfold h2 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.liquid-challenge-folded .liquid-challenge-gauge {
+  margin: 0 4px 2px;
+  height: 6px;
+}
 /* P15 first launch: the hint card with three dots, the current one wide, the done ones filled. */
-.liquid-tour-count { display: flex; gap: 6px; justify-content: center; }
-.liquid-tour-dot { width: 8px; height: 8px; border-radius: 4px; background: var(--ui-line); transition: width 160ms var(--ui-spring), background 160ms var(--ui-spring); }
-.liquid-tour-dot[data-done=true] { background: var(--ui-accent); }
-.liquid-tour-dot[data-current=true] { width: 20px; background: var(--ui-accent); }
-.liquid-tour-actions { display: flex; gap: 8px; justify-content: center; }
-@media (prefers-reduced-motion: reduce) { .liquid-tour-dot, .liquid-challenge-fill { transition: none; } }
+.liquid-tour-count {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.liquid-tour-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--ui-line);
+  transition:
+    width 160ms var(--ui-spring),
+    background 160ms var(--ui-spring);
+}
+.liquid-tour-dot[data-done='true'] {
+  background: var(--ui-accent);
+}
+.liquid-tour-dot[data-current='true'] {
+  width: 20px;
+  background: var(--ui-accent);
+}
+.liquid-tour-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .liquid-tour-dot,
+  .liquid-challenge-fill {
+    transition: none;
+  }
+}
 /* A3: on a phone the bar's tools keep a short name under their icon (icons alone did not say what they do); the time
    bar and the share and restart buttons stay icons, their place and symbol being familiar. */
 @media (max-width: 520px) {
-  .liquid-workshop-toolbar > button:not(.liquid-restart), .liquid-workshop-toolbar > .liquid-menu:not(.liquid-share-menu) > .liquid-menu-trigger { flex-direction: column; gap: 1px; padding: 2px 6px; min-width: 52px; }
-  .liquid-workshop-toolbar > button:not(.liquid-restart) .ui-tool-label, .liquid-workshop-toolbar > .liquid-menu:not(.liquid-share-menu) > .liquid-menu-trigger .ui-tool-label { display: block; font-size: 10px; line-height: 1.1; white-space: nowrap; }
+  .liquid-workshop-toolbar > button:not(.liquid-restart),
+  .liquid-workshop-toolbar > .liquid-menu:not(.liquid-share-menu) > .liquid-menu-trigger {
+    flex-direction: column;
+    gap: 1px;
+    padding: 2px 6px;
+    min-width: 52px;
+  }
+  .liquid-workshop-toolbar > button:not(.liquid-restart) .ui-tool-label,
+  .liquid-workshop-toolbar > .liquid-menu:not(.liquid-share-menu) > .liquid-menu-trigger .ui-tool-label {
+    display: block;
+    font-size: 10px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
 }

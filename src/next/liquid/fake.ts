@@ -6,13 +6,50 @@ import { solidById } from './solidLooks';
 import { TankMotionClock } from './apic/tankMotion';
 import { WaveMakerClock } from './apic/waveMaker';
 import { jetDescriptor } from './apic/materials';
-import { checkObjective, checkObjectiveFixture, checkGridFixture, gridComponents, isGridField, measureObjectiveFixture,
-  type GridFixture, type ObjectiveFixture, type ObjectiveSpec, type ObjectiveReading } from './objectives/model';
 import {
-  DEFAULT_LIGHT, LIQUID_API_VERSION, LIQUID_LIMITS, LOAD_STAGES, SIM_QUANTUM_SECONDS, bodyVolumeM3, checkBodyRequest, checkDensity,
-  checkFields, checkShake, checkLight, checkPour, checkDye, type PourRequest, type DyeRequest, type LiquidEvent, type PassTiming,
-  isPlaybackRate, type AddBodyRequest, type BodyInfo, type LiquidCapability, type LiquidRuntimeHandle, type LiquidStatus,
-  type LiquidTool, type LoadProgress, type LoadStage, type PlaybackRate, type TimeControl, type FieldSpec, type ShakeSpec, type LightSpec,
+  checkObjective,
+  checkObjectiveFixture,
+  checkGridFixture,
+  gridComponents,
+  isGridField,
+  measureObjectiveFixture,
+  type GridFixture,
+  type ObjectiveFixture,
+  type ObjectiveSpec,
+  type ObjectiveReading,
+} from './objectives/model';
+import {
+  DEFAULT_LIGHT,
+  LIQUID_API_VERSION,
+  LIQUID_LIMITS,
+  LOAD_STAGES,
+  SIM_QUANTUM_SECONDS,
+  bodyVolumeM3,
+  checkBodyRequest,
+  checkDensity,
+  checkFields,
+  checkShake,
+  checkLight,
+  checkPour,
+  checkDye,
+  type PourRequest,
+  type DyeRequest,
+  type LiquidEvent,
+  type PassTiming,
+  isPlaybackRate,
+  type AddBodyRequest,
+  type BodyInfo,
+  type LiquidCapability,
+  type LiquidRuntimeHandle,
+  type LiquidStatus,
+  type LiquidTool,
+  type LoadProgress,
+  type LoadStage,
+  type PlaybackRate,
+  type TimeControl,
+  type FieldSpec,
+  type ShakeSpec,
+  type LightSpec,
 } from './api';
 
 export interface LiquidRuntimeFakeOptions {
@@ -31,7 +68,8 @@ export interface LiquidRuntimeFakeOptions {
   readonly passTimingFixture?: readonly PassTiming[];
 }
 
-export type FakeEvent = { readonly kind: 'pointer'; readonly tool: LiquidTool; readonly phase: ToolPointerEvent['phase'] }
+export type FakeEvent =
+  | { readonly kind: 'pointer'; readonly tool: LiquidTool; readonly phase: ToolPointerEvent['phase'] }
   | { readonly kind: 'command'; readonly command: SimCommand['kind'] };
 
 export interface LiquidRuntimeFake extends LiquidRuntimeHandle {
@@ -49,89 +87,156 @@ export interface LiquidRuntimeFake extends LiquidRuntimeHandle {
 const DEFAULT_CAPABILITIES: readonly LiquidCapability[] = ['bodies', 'waves', 'rewind'];
 let nextGridOwner = 1;
 /** Constant 2×2 RGBA PNG, colour [24, 96, 144, 255]; no canvas or GPU dependency. */
-const FAKE_PNG = Uint8Array.from('89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001149444154789c63904898f01f8419600c004344081d7b856b660000000049454e44ae426082'.match(/../g)!, byte => parseInt(byte, 16));
+const FAKE_PNG = Uint8Array.from(
+  '89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001149444154789c63904898f01f8419600c004344081d7b856b660000000049454e44ae426082'.match(
+    /../g,
+  )!,
+  (byte) => parseInt(byte, 16),
+);
 
 /** CPU-only, deterministic stand-in for the GPU runtime. No physics: it tracks state and contracts. */
 export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}): LiquidRuntimeFake {
   const tankClock = new TankMotionClock();
   const waveMakerClock = new WaveMakerClock();
   const fixture = structuredClone<ObjectiveFixture>(options.objectiveFixture ?? { fluidRegions: [] });
-  const grid = structuredClone<GridFixture>(options.gridFixture ?? { boundsMetres: { min: [0, 0, 0], max: [1, 1, 1] }, dimensions: [2, 2, 2], fields: {} });
-  const checkedFixture = checkObjectiveFixture(fixture), checkedGrid = checkGridFixture(grid);
+  const grid = structuredClone<GridFixture>(
+    options.gridFixture ?? {
+      boundsMetres: { min: [0, 0, 0], max: [1, 1, 1] },
+      dimensions: [2, 2, 2],
+      fields: {},
+    },
+  );
+  const checkedFixture = checkObjectiveFixture(fixture),
+    checkedGrid = checkGridFixture(grid);
   if (!checkedFixture.ok) throw new Error(checkedFixture.detail);
   if (!checkedGrid.ok) throw new Error(checkedGrid.detail);
   const timestampQuery = options.timestampQuery === undefined ? false : options.timestampQuery;
   const timingInput = options.passTimingFixture === undefined ? [] : options.passTimingFixture;
-  if (typeof timestampQuery !== 'boolean' || !Array.isArray(timingInput)) throw new Error('Invalid pass timing fixture');
+  if (typeof timestampQuery !== 'boolean' || !Array.isArray(timingInput))
+    throw new Error('Invalid pass timing fixture');
   const timings: PassTiming[] = [];
   for (const timing of timingInput) {
-    if (!timing || typeof timing.name !== 'string' || !timing.name.trim() || !Number.isFinite(timing.ms) || timing.ms < 0) {
+    if (
+      !timing ||
+      typeof timing.name !== 'string' ||
+      !timing.name.trim() ||
+      !Number.isFinite(timing.ms) ||
+      timing.ms < 0
+    ) {
       throw new Error('Invalid pass timing fixture');
     }
     timings.push({ name: timing.name, ms: timing.ms });
   }
   const gridOwner = `liquid-fake-grid-${nextGridOwner++}`;
-  let gridRevision = 0, rotation = 0;
-  const objectiveListeners = new Set<{ objective: ObjectiveSpec; listener: (reading: ObjectiveReading) => void }>();
+  let gridRevision = 0,
+    rotation = 0;
+  const objectiveListeners = new Set<{
+    objective: ObjectiveSpec;
+    listener: (reading: ObjectiveReading) => void;
+  }>();
   const schedule = options.schedule ?? queueMicrotask;
   const listeners = new Set<(status: LiquidStatus) => void>();
   const progressListeners = new Set<(progress: LoadProgress) => void>();
   const eventListeners = new Set<(events: readonly LiquidEvent[]) => void>();
   let pendingEvents: LiquidEvent[] = [];
-  const emitters = new Map<string, { request: PourRequest; startTick: number; bubbles: number; emitted: number }>();
-  const seededParticles = options.particles ?? 65536, capacity = seededParticles + Math.floor(seededParticles / 2);
+  const emitters = new Map<
+    string,
+    { request: PourRequest; startTick: number; bubbles: number; emitted: number }
+  >();
+  const seededParticles = options.particles ?? 65536,
+    capacity = seededParticles + Math.floor(seededParticles / 2);
   let highWater = seededParticles;
   // Synthetic fixture volume only, with the same finite/shared-reservoir semantics as APIC; no fluid simulation.
-  const fixtureParticleLitres = 0.6 * 0.4 * 0.18 * 1000 / Math.max(1, seededParticles);
+  const fixtureParticleLitres = (0.6 * 0.4 * 0.18 * 1000) / Math.max(1, seededParticles);
   const dyePaints: DyeRequest[] = [];
-  const materialIds = new Set(liquidCatalog.liquids.map(liquid => liquid.id));
-  if (fixture.fluidRegions.some(region => !materialIds.has(region.materialId))) throw new Error('Unknown liquid material in authored objective fixture');
+  const materialIds = new Set(liquidCatalog.liquids.map((liquid) => liquid.id));
+  if (fixture.fluidRegions.some((region) => !materialIds.has(region.materialId)))
+    throw new Error('Unknown liquid material in authored objective fixture');
   let nextEmitter = 1;
   const events: FakeEvent[] = [];
   const bodies = new Map<string, BodyInfo>();
   const positions = new Map<string, Vec3>();
-  let fields: readonly FieldSpec[] = [], shake: ShakeSpec | null = null, light: LightSpec = structuredClone(DEFAULT_LIGHT);
-  let selection: string | null = null, zoom = 1;
+  let fields: readonly FieldSpec[] = [],
+    shake: ShakeSpec | null = null,
+    light: LightSpec = structuredClone(DEFAULT_LIGHT);
+  let selection: string | null = null,
+    zoom = 1;
   const liquidDensity = options.liquidDensityKgPerM3 ?? 1000;
-  let nextBody = 1, disposed = false, debt = 0, tick = 0, oldestTick = 0;
+  let nextBody = 1,
+    disposed = false,
+    debt = 0,
+    tick = 0,
+    oldestTick = 0;
   let progress: LoadProgress = { stage: 'adapter', fraction: 0 };
   let time: TimeControl = { paused: false, rate: 1, rewindAvailableSeconds: 0 };
   let status: LiquidStatus = {
-    phase: 'loading', backend: 'fake', particles: 0, bodies: [], simSeconds: 0, tick: 0,
-    capabilities: [...(options.capabilities ?? DEFAULT_CAPABILITIES)], liquidDensityKgPerM3: liquidDensity,
+    phase: 'loading',
+    backend: 'fake',
+    particles: 0,
+    bodies: [],
+    simSeconds: 0,
+    tick: 0,
+    capabilities: [...(options.capabilities ?? DEFAULT_CAPABILITIES)],
+    liquidDensityKgPerM3: liquidDensity,
   };
   const has = (capability: LiquidCapability) => status.capabilities.includes(capability);
   let lastJet: LiquidStatus['jet'] = null;
   let overflowOpen = false;
-  const rewindWindow = () => has('rewind') ? Math.min(LIQUID_LIMITS.rewindMaxSeconds, (tick - oldestTick) * SIM_QUANTUM_SECONDS) : 0;
+  const rewindWindow = () =>
+    has('rewind') ? Math.min(LIQUID_LIMITS.rewindMaxSeconds, (tick - oldestTick) * SIM_QUANTUM_SECONDS) : 0;
   const publish = (patch: Partial<LiquidStatus>) => {
     if (disposed) return;
     if (lastJet) lastJet = { ...lastJet, active: emitters.has(lastJet.id) };
-    status = { ...status, ...patch, bodies: [...bodies.values()], simSeconds: tick * SIM_QUANTUM_SECONDS, tick,
-      jet: lastJet, jets: [...emitters].map(([id, e]) => jetDescriptor(id, e.request)), waveMaker: waveMakerClock.at(tick), overflowOpen,
-      pour: { activeEmitterId: emitters.keys().next().value ?? null, remainingParticles: capacity - highWater, capacity },
-      ...(status.phase === 'ready' || patch.phase === 'ready' ? { particles: highWater } : {}) };
+    status = {
+      ...status,
+      ...patch,
+      bodies: [...bodies.values()],
+      simSeconds: tick * SIM_QUANTUM_SECONDS,
+      tick,
+      jet: lastJet,
+      jets: [...emitters].map(([id, e]) => jetDescriptor(id, e.request)),
+      waveMaker: waveMakerClock.at(tick),
+      overflowOpen,
+      pour: {
+        activeEmitterId: emitters.keys().next().value ?? null,
+        remainingParticles: capacity - highWater,
+        capacity,
+      },
+      ...(status.phase === 'ready' || patch.phase === 'ready' ? { particles: highWater } : {}),
+    };
     time = { ...time, rewindAvailableSeconds: rewindWindow() };
     gridRevision++;
     for (const listener of [...listeners]) listener(status);
-    if (!disposed && status.phase === 'ready') for (const subscription of [...objectiveListeners]) {
-      if (disposed) break;
-      if (objectiveListeners.has(subscription)) subscription.listener(readObjective(subscription.objective));
-    }
+    if (!disposed && status.phase === 'ready')
+      for (const subscription of [...objectiveListeners]) {
+        if (disposed) break;
+        if (objectiveListeners.has(subscription))
+          subscription.listener(readObjective(subscription.objective));
+      }
   };
   const emitProgress = (next: LoadProgress) => {
     progress = next;
     for (const listener of [...progressListeners]) listener(progress);
   };
-  const ready = (): Result<void> => disposed ? refusal('disposed', 'Runtime disposed')
-    : status.phase !== 'ready' ? refusal('busy', `Runtime is ${status.phase}`) : success(undefined);
-  const readObjective = (objective: ObjectiveSpec) => measureObjectiveFixture(objective, fixture,
-    [...positions].map(([id, positionMetres]) => ({ id, positionMetres })), { tick, simSeconds: tick * SIM_QUANTUM_SECONDS });
+  const ready = (): Result<void> =>
+    disposed
+      ? refusal('disposed', 'Runtime disposed')
+      : status.phase !== 'ready'
+        ? refusal('busy', `Runtime is ${status.phase}`)
+        : success(undefined);
+  const readObjective = (objective: ObjectiveSpec) =>
+    measureObjectiveFixture(
+      objective,
+      fixture,
+      [...positions].map(([id, positionMetres]) => ({ id, positionMetres })),
+      { tick, simSeconds: tick * SIM_QUANTUM_SECONDS },
+    );
   const validObjective = (objective: ObjectiveSpec): Result<ObjectiveSpec> => {
     const checked = checkObjective(objective);
     if (!checked.ok) return checked;
     const p = checked.value.parameters;
-    if ('materialId' in p && p.materialId !== null && !materialIds.has(p.materialId)) return refusal('invalid-input', 'Unknown liquid material');
+    if ('materialId' in p && p.materialId !== null && !materialIds.has(p.materialId))
+      return refusal('invalid-input', 'Unknown liquid material');
     return checked;
   };
   const queueEvent = (event: LiquidEvent) => {
@@ -148,17 +253,30 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
   };
   const advanceTicks = (count: number) => {
     tick += count;
-    oldestTick = Math.max(oldestTick, tick - Math.round(LIQUID_LIMITS.rewindMaxSeconds / SIM_QUANTUM_SECONDS));
+    oldestTick = Math.max(
+      oldestTick,
+      tick - Math.round(LIQUID_LIMITS.rewindMaxSeconds / SIM_QUANTUM_SECONDS),
+    );
     for (const emitter of emitters.values()) {
-      const desired = Math.floor((tick - emitter.startTick) * emitter.request.rateLitresPerSecond * SIM_QUANTUM_SECONDS / fixtureParticleLitres + 1e-9);
-      const emitted = Math.min(capacity - highWater, desired - emitter.emitted); highWater += emitted; emitter.emitted += emitted;
+      const desired = Math.floor(
+        ((tick - emitter.startTick) * emitter.request.rateLitresPerSecond * SIM_QUANTUM_SECONDS) /
+          fixtureParticleLitres +
+          1e-9,
+      );
+      const emitted = Math.min(capacity - highWater, desired - emitter.emitted);
+      highWater += emitted;
+      emitter.emitted += emitted;
       const litresPerTick = emitter.request.rateLitresPerSecond * SIM_QUANTUM_SECONDS;
       // Count from absolute fixed ticks, never by accumulating display-frame volumes.
-      const bubbles = Math.floor((tick - emitter.startTick) * litresPerTick / 0.1 + 1e-9);
+      const bubbles = Math.floor(((tick - emitter.startTick) * litresPerTick) / 0.1 + 1e-9);
       if (has('audio-events') && eventListeners.size) {
         for (let number = emitter.bubbles + 1; number <= bubbles; number++) {
-          queueEvent({ kind: 'bubble', tick: emitter.startTick + Math.ceil(number * 0.1 / litresPerTick - 1e-9),
-            radiusMetres: 0.003, positionMetres: [...emitter.request.positionMetres] }); // Authored CPU fixture, no bubble physics.
+          queueEvent({
+            kind: 'bubble',
+            tick: emitter.startTick + Math.ceil((number * 0.1) / litresPerTick - 1e-9),
+            radiusMetres: 0.003,
+            positionMetres: [...emitter.request.positionMetres],
+          }); // Authored CPU fixture, no bubble physics.
         }
       }
       emitter.bubbles = bubbles;
@@ -186,27 +304,47 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
 
   const handle: LiquidRuntimeFake = {
     apiVersion: LIQUID_API_VERSION,
-    get events() { return events; },
-    get fields() { return structuredClone(fields); },
-    get shake() { return structuredClone(shake); },
-    get selection() { return selection; },
-    get pours() { return [...emitters].map(([id, emitter]) => ({ id, ...structuredClone(emitter.request) })); },
-    get dyePaints() { return structuredClone(dyePaints); },
-    get rotationRadiansPerSecond() { return rotation; },
+    get events() {
+      return events;
+    },
+    get fields() {
+      return structuredClone(fields);
+    },
+    get shake() {
+      return structuredClone(shake);
+    },
+    get selection() {
+      return selection;
+    },
+    get pours() {
+      return [...emitters].map(([id, emitter]) => ({ id, ...structuredClone(emitter.request) }));
+    },
+    get dyePaints() {
+      return structuredClone(dyePaints);
+    },
+    get rotationRadiansPerSecond() {
+      return rotation;
+    },
     status: () => status,
     subscribe(listener) {
       listeners.add(listener);
-      return () => { listeners.delete(listener); };
+      return () => {
+        listeners.delete(listener);
+      };
     },
     onProgress(listener) {
       progressListeners.add(listener);
       listener(progress);
-      return () => { progressListeners.delete(listener); };
+      return () => {
+        progressListeners.delete(listener);
+      };
     },
     onEvents(listener) {
       if (disposed || !has('audio-events')) return () => {};
       eventListeners.add(listener);
-      return () => { eventListeners.delete(listener); };
+      return () => {
+        eventListeners.delete(listener);
+      };
     },
     evaluate(objective) {
       const state = ready();
@@ -222,29 +360,49 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       const subscription = { objective: structuredClone(checked.value), listener };
       objectiveListeners.add(subscription);
       if (status.phase === 'ready') listener(readObjective(subscription.objective));
-      return () => { objectiveListeners.delete(subscription); };
+      return () => {
+        objectiveListeners.delete(subscription);
+      };
     },
     acquireGrid(field) {
       const state = ready();
       if (!state.ok) return state;
       if (!isGridField(field)) return refusal('invalid-input', 'Unknown grid field');
-      const components = gridComponents(field), revision = gridRevision;
-      const values = Float32Array.from(grid.fields[field] ?? Array(grid.dimensions.reduce((a, b) => a * b, 1) * components).fill(0));
+      const components = gridComponents(field),
+        revision = gridRevision;
+      const values = Float32Array.from(
+        grid.fields[field] ?? Array(grid.dimensions.reduce((a, b) => a * b, 1) * components).fill(0),
+      );
       let released = false;
       return success({
-        field, tick, boundsMetres: structuredClone(grid.boundsMetres), dimensions: [...grid.dimensions] as [number, number, number],
-        components, format: components === 4 ? 'rgba32float' : 'r32float',
-        unit: field === 'velocity' ? 'm/s' : field === 'vorticity' ? '1/s' : field === 'pressure' ? 'Pa' : 'kg/m³',
+        field,
+        tick,
+        boundsMetres: structuredClone(grid.boundsMetres),
+        dimensions: [...grid.dimensions] as [number, number, number],
+        components,
+        format: components === 4 ? 'rgba32float' : 'r32float',
+        unit:
+          field === 'velocity'
+            ? 'm/s'
+            : field === 'vorticity'
+              ? '1/s'
+              : field === 'pressure'
+                ? 'Pa'
+                : 'kg/m³',
         revision: { ownerId: gridOwner, deviceGeneration: 0, epoch: 0, revision, allocationGeneration: 0 },
         read() {
           if (disposed) return refusal('disposed', 'Runtime disposed');
-          if (released || revision !== gridRevision) return refusal('stale', 'Grid lease released or superseded');
+          if (released || revision !== gridRevision)
+            return refusal('stale', 'Grid lease released or superseded');
           return success({ kind: 'cpu' as const, values: new Float32Array(values) });
         },
-        release() { released = true; },
+        release() {
+          released = true;
+        },
       });
     },
-    passTimings: () => !disposed && status.phase === 'ready' && timestampQuery ? timings.map(timing => ({ ...timing })) : [],
+    passTimings: () =>
+      !disposed && status.phase === 'ready' && timestampQuery ? timings.map((timing) => ({ ...timing })) : [],
     setRotation(radiansPerSecond) {
       const state = ready();
       if (!state.ok) return state;
@@ -271,8 +429,10 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
     command(command) {
       const state = ready();
       if (!state.ok) return state;
-      if (command.kind === 'dye' && !has('dye')) return refusal('unsupported', 'Dye is not supported by this runtime');
-      if (command.kind === 'grab' && !bodies.has(command.bodyId)) return refusal('invalid-input', 'Unknown body');
+      if (command.kind === 'dye' && !has('dye'))
+        return refusal('unsupported', 'Dye is not supported by this runtime');
+      if (command.kind === 'grab' && !bodies.has(command.bodyId))
+        return refusal('invalid-input', 'Unknown body');
       events.push({ kind: 'command', command: command.kind });
       return success(undefined);
     },
@@ -280,13 +440,21 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       const state = ready();
       if (!state.ok) return state;
       if (!has('bodies')) return refusal('unsupported', 'Bodies are not supported by this runtime');
-      if (bodies.size >= LIQUID_LIMITS.maxBodies) return refusal('budget', `At most ${LIQUID_LIMITS.maxBodies} bodies`);
+      if (bodies.size >= LIQUID_LIMITS.maxBodies)
+        return refusal('budget', `At most ${LIQUID_LIMITS.maxBodies} bodies`);
       const checked = checkBodyRequest(request);
       if (!checked.ok) return checked;
       const id = `body-${nextBody++}`;
       const massKg = request.densityKgPerM3 * bodyVolumeM3(request.shape, request.sizeMetres);
-      bodies.set(id, { id, shape: request.shape, sizeMetres: request.sizeMetres, massKg, densityKgPerM3: request.densityKgPerM3, held: false,
-        ...(request.materialId ? { materialId: request.materialId } : {}) });
+      bodies.set(id, {
+        id,
+        shape: request.shape,
+        sizeMetres: request.sizeMetres,
+        massKg,
+        densityKgPerM3: request.densityKgPerM3,
+        held: false,
+        ...(request.materialId ? { materialId: request.materialId } : {}),
+      });
       positions.set(id, [...(request.positionMetres ?? [0, 0.18, 0])]);
       publish({});
       return success(id);
@@ -303,7 +471,12 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (requested === undefined) return success(undefined);
       const density = checkDensity(requested);
       if (!density.ok) return density;
-      bodies.set(id, { ...body, densityKgPerM3: density.value, massKg: density.value * bodyVolumeM3(body.shape, body.sizeMetres), ...(solid ? { materialId: solid.id } : {}) });
+      bodies.set(id, {
+        ...body,
+        densityKgPerM3: density.value,
+        massKg: density.value * bodyVolumeM3(body.shape, body.sizeMetres),
+        ...(solid ? { materialId: solid.id } : {}),
+      });
       publish({});
       return success(undefined);
     },
@@ -327,37 +500,53 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       const state = ready();
       if (!state.ok) return state;
       if (!has('waves')) return refusal('unsupported', 'Waves are not supported by this runtime');
-      if (!Number.isFinite(strength) || strength < 0 || strength > 1) return refusal('invalid-input', 'Wave strength must be within 0–1');
+      if (!Number.isFinite(strength) || strength < 0 || strength > 1)
+        return refusal('invalid-input', 'Wave strength must be within 0–1');
       events.push({ kind: 'command', command: 'impulse' });
       return success(undefined);
     },
     setGravity(gravity) {
       const state = ready();
       if (!state.ok) return state;
-      if (!has('gravity-vector')) return refusal('unsupported', 'Gravity changes are not supported by this runtime');
-      if (!gravity.every(Number.isFinite) || Math.hypot(...gravity) > 100) return refusal('invalid-input', 'Gravity must be finite and at most 100 m/s²');
+      if (!has('gravity-vector'))
+        return refusal('unsupported', 'Gravity changes are not supported by this runtime');
+      if (!gravity.every(Number.isFinite) || Math.hypot(...gravity) > 100)
+        return refusal('invalid-input', 'Gravity must be finite and at most 100 m/s²');
       return success(undefined);
     },
     // Fictitious top-down 600×400 CSS viewport: x/z span 0.6/0.4 m, resting water y = 0.18 m.
     // Zoom scales distance from [300, 200]; this is a UI fixture, not a physical camera.
     pickWorld(css) {
-      if (!ready().ok || !finiteVec(css, 2) || css[0] < 0 || css[0] > 600 || css[1] < 0 || css[1] > 400) return null;
-      const x = (css[0] - 300) * zoom / 1000, z = (css[1] - 200) * zoom / 1000;
+      if (!ready().ok || !finiteVec(css, 2) || css[0] < 0 || css[0] > 600 || css[1] < 0 || css[1] > 400)
+        return null;
+      const x = ((css[0] - 300) * zoom) / 1000,
+        z = ((css[1] - 200) * zoom) / 1000;
       return Math.abs(x) <= 0.3 && Math.abs(z) <= 0.2 ? [x, 0.18, z] : null;
     },
     bodyAt(css) {
       const point = handle.pickWorld(css);
       if (!point) return null;
       // The highest body wins; ties retain insertion order.
-      let hit: string | null = null, height = -Infinity;
+      let hit: string | null = null,
+        height = -Infinity;
       for (const body of bodies.values()) {
         const p = positions.get(body.id)!;
-        if (Math.hypot(point[0] - p[0], point[2] - p[2]) <= body.sizeMetres && p[1] > height) { hit = body.id; height = p[1]; }
+        if (Math.hypot(point[0] - p[0], point[2] - p[2]) <= body.sizeMetres && p[1] > height) {
+          hit = body.id;
+          height = p[1];
+        }
       }
       return hit;
     },
     zoom(factor) {
-      if (ready().ok && Number.isFinite(factor) && factor > 0 && Number.isFinite(zoom * factor) && zoom * factor > 0) zoom *= factor;
+      if (
+        ready().ok &&
+        Number.isFinite(factor) &&
+        factor > 0 &&
+        Number.isFinite(zoom * factor) &&
+        zoom * factor > 0
+      )
+        zoom *= factor;
     },
     setSelection(id) {
       const state = ready();
@@ -378,27 +567,40 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       return success(undefined);
     },
     moveField(id, centerMetres) {
-      const state = ready(); if (!state.ok) return state;
+      const state = ready();
+      if (!state.ok) return state;
       if (!has('gravity-fields')) return refusal('unsupported', 'Fields require gravity-fields');
-      if (!fields.some(f => f.id === id) || !finiteVec(centerMetres, 3)) return refusal('invalid-input', 'Unknown field or invalid centre');
-      fields = fields.map(f => f.id === id ? { ...f, centerMetres: [...centerMetres] } : f); publish({}); return success(undefined);
+      if (!fields.some((f) => f.id === id) || !finiteVec(centerMetres, 3))
+        return refusal('invalid-input', 'Unknown field or invalid centre');
+      fields = fields.map((f) => (f.id === id ? { ...f, centerMetres: [...centerMetres] } : f));
+      publish({});
+      return success(undefined);
     },
     setWaveMaker(value) {
-      const state = ready(); if (!state.ok) return state;
+      const state = ready();
+      if (!state.ok) return state;
       if (!has('wave-maker')) return refusal('unsupported', 'Piston requires wave-maker');
-      const result = waveMakerClock.set(value, tick); if (!result.ok) return result;
-      publish({}); return success(undefined);
+      const result = waveMakerClock.set(value, tick);
+      if (!result.ok) return result;
+      publish({});
+      return success(undefined);
     },
     pulseWaveMaker(value) {
-      const state = ready(); if (!state.ok) return state;
+      const state = ready();
+      if (!state.ok) return state;
       if (!has('wave-maker')) return refusal('unsupported', 'Piston requires wave-maker');
-      const result = waveMakerClock.pulse(value, tick); if (!result.ok) return result;
-      publish({}); return success(undefined);
+      const result = waveMakerClock.pulse(value, tick);
+      if (!result.ok) return result;
+      publish({});
+      return success(undefined);
     },
     setOverflow(open) {
-      const state = ready(); if (!state.ok) return state;
+      const state = ready();
+      if (!state.ok) return state;
       if (!has('overflow')) return refusal('unsupported', 'An open rim requires overflow');
-      overflowOpen = open; publish({}); return success(undefined);
+      overflowOpen = open;
+      publish({});
+      return success(undefined);
     },
     setShake(value) {
       const state = ready();
@@ -433,13 +635,19 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       const checked = checkPour(request);
       if (!checked.ok) return checked;
       if (!materialIds.has(request.materialId)) return refusal('invalid-input', 'Unknown liquid material');
-      if (emitters.size >= LIQUID_LIMITS.pour.maxEmitters) return refusal('busy', 'At most four active emitters');
+      if (emitters.size >= LIQUID_LIMITS.pour.maxEmitters)
+        return refusal('busy', 'At most four active emitters');
       if (highWater === capacity) return refusal('budget', 'Particle reservoir exhausted');
       const id = `pour-${nextEmitter++}`;
       const copy = structuredClone(checked.value);
       emitters.set(id, { request: copy, startTick: tick, bubbles: 0, emitted: 0 });
       if (copy.velocityMPerSecond) lastJet = jetDescriptor(id, copy);
-      queueEvent({ kind: 'pour', tick, rateLitresPerSecond: copy.rateLitresPerSecond, positionMetres: [...copy.positionMetres] });
+      queueEvent({
+        kind: 'pour',
+        tick,
+        rateLitresPerSecond: copy.rateLitresPerSecond,
+        positionMetres: [...copy.positionMetres],
+      });
       publish({});
       return success(id);
     },
@@ -449,7 +657,12 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       const emitter = emitters.get(id);
       if (!emitter) return refusal('invalid-input', 'Unknown pour emitter');
       emitters.delete(id);
-      queueEvent({ kind: 'pour', tick, rateLitresPerSecond: 0, positionMetres: [...emitter.request.positionMetres] });
+      queueEvent({
+        kind: 'pour',
+        tick,
+        rateLitresPerSecond: 0,
+        positionMetres: [...emitter.request.positionMetres],
+      });
       publish({});
       return success(undefined);
     },
@@ -467,9 +680,15 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
     setTime(patch) {
       const state = ready();
       if (!state.ok) return state;
-      if (patch.rate !== undefined && !isPlaybackRate(patch.rate)) return refusal('invalid-input', 'Unsupported playback rate');
-      if (patch.paused !== undefined && typeof patch.paused !== 'boolean') return refusal('invalid-input', 'paused must be boolean');
-      time = { ...time, ...(patch.paused === undefined ? {} : { paused: patch.paused }), ...(patch.rate === undefined ? {} : { rate: patch.rate as PlaybackRate }) };
+      if (patch.rate !== undefined && !isPlaybackRate(patch.rate))
+        return refusal('invalid-input', 'Unsupported playback rate');
+      if (patch.paused !== undefined && typeof patch.paused !== 'boolean')
+        return refusal('invalid-input', 'paused must be boolean');
+      time = {
+        ...time,
+        ...(patch.paused === undefined ? {} : { paused: patch.paused }),
+        ...(patch.rate === undefined ? {} : { rate: patch.rate as PlaybackRate }),
+      };
       publish({});
       return success(undefined);
     },
@@ -487,7 +706,8 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       if (!state.ok) return state;
       if (!has('rewind')) return refusal('unsupported', 'Rewind is not supported by this runtime');
       if (emitters.size) return refusal('unsupported', 'Rewind of active fake pour emitters is unavailable');
-      if (!Number.isFinite(seconds) || seconds <= 0) return refusal('invalid-input', 'Rewind duration must be positive');
+      if (!Number.isFinite(seconds) || seconds <= 0)
+        return refusal('invalid-input', 'Rewind duration must be positive');
       const ticks = Math.round(seconds / SIM_QUANTUM_SECONDS);
       if (tick - ticks < oldestTick) return refusal('budget', 'Not enough history');
       tick -= ticks;
@@ -495,13 +715,20 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       return success(undefined);
     },
     advance(displaySeconds) {
-      if (disposed || status.phase !== 'ready' || !Number.isFinite(displaySeconds) || displaySeconds < 0) return;
-      if (time.paused || displaySeconds === 0) { flushEvents(); return; }
+      if (disposed || status.phase !== 'ready' || !Number.isFinite(displaySeconds) || displaySeconds < 0)
+        return;
+      if (time.paused || displaySeconds === 0) {
+        flushEvents();
+        return;
+      }
       const nextDebt = debt + displaySeconds * time.rate;
       const ticks = Math.floor(nextDebt / SIM_QUANTUM_SECONDS + 1e-9);
       if (!Number.isSafeInteger(ticks) || !Number.isSafeInteger(tick + ticks)) return;
       debt = nextDebt;
-      if (!ticks) { flushEvents(); return; }
+      if (!ticks) {
+        flushEvents();
+        return;
+      }
       debt -= ticks * SIM_QUANTUM_SECONDS;
       advanceTicks(ticks);
       publish({});
@@ -511,7 +738,10 @@ export function createLiquidRuntimeFake(options: LiquidRuntimeFakeOptions = {}):
       disposed = true;
       listeners.clear();
       progressListeners.clear();
-      eventListeners.clear(); pendingEvents = []; emitters.clear(); dyePaints.length = 0;
+      eventListeners.clear();
+      pendingEvents = [];
+      emitters.clear();
+      dyePaints.length = 0;
       objectiveListeners.clear();
     },
   };

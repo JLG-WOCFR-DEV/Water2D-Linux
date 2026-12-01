@@ -9,7 +9,12 @@
   "seed": 1,
   "extrusionDepthMetres": null,
   "tank": { "bounds": { "min": [-0.3, 0, -0.2], "max": [0.3, 0.4, 0.2] }, "wallThicknessMetres": 0.008 },
-  "world": { "bounds": { "min": [-0.3, 0, -0.2], "max": [0.3, 0.4, 0.2] }, "boundary": "closed", "tankTopBoundary": "open", "exteriorColliderIds": [] },
+  "world": {
+    "bounds": { "min": [-0.3, 0, -0.2], "max": [0.3, 0.4, 0.2] },
+    "boundary": "closed",
+    "tankTopBoundary": "open",
+    "exteriorColliderIds": []
+  },
   "gravityMPerSecond2": [0, -9.81, 0],
   "gravityFields": [],
   "colliders": [],

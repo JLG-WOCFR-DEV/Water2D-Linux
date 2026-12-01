@@ -1,23 +1,38 @@
 import { describe, expect, it } from 'vitest';
 import experiences from '../src/next/content/experiences.json';
-import { OPENINGS, STILL_ON_PURPOSE, openingEnd, openingFor, planBatch, type OpeningAction } from '../src/next/play/openings';
+import {
+  OPENINGS,
+  STILL_ON_PURPOSE,
+  openingEnd,
+  openingFor,
+  planBatch,
+  type OpeningAction,
+} from '../src/next/play/openings';
 import { EXPERIENCE_VIEWS } from '../src/next/play/views';
 
-const ids = new Set((experiences as { experiences: { id: string }[] }).experiences.map(e => e.id));
+const ids = new Set((experiences as { experiences: { id: string }[] }).experiences.map((e) => e.id));
 
 describe('A1 openings', () => {
   it('belong to an experience or to the free workshop, and none to an experience kept still on purpose', () => {
     for (const key of Object.keys(OPENINGS)) expect(key === 'atelier' || ids.has(key), key).toBe(true);
-    for (const key of Object.keys(STILL_ON_PURPOSE)) { expect(ids.has(key), key).toBe(true); expect(OPENINGS[key], key).toBeUndefined(); }
+    for (const key of Object.keys(STILL_ON_PURPOSE)) {
+      expect(ids.has(key), key).toBe(true);
+      expect(OPENINGS[key], key).toBeUndefined();
+    }
   });
 
   it('are solver ticks, aligned on the six-tick batches of the challenge check, and over within two seconds', () => {
     for (const [key, actions] of Object.entries(OPENINGS)) {
       expect(actions.length, key).toBeGreaterThan(0);
       for (const action of actions) {
-        expect(Number.isInteger(action.tick) && action.tick > 0 && action.tick % 6 === 0, `${key} ${action.tick}`).toBe(true);
+        expect(
+          Number.isInteger(action.tick) && action.tick > 0 && action.tick % 6 === 0,
+          `${key} ${action.tick}`,
+        ).toBe(true);
         expect(action.radiusMetres, key).toBeGreaterThan(0);
-        expect([...action.centerMetres, ...action.deltaVelocityMPerSecond].every(Number.isFinite), key).toBe(true);
+        expect([...action.centerMetres, ...action.deltaVelocityMPerSecond].every(Number.isFinite), key).toBe(
+          true,
+        );
       }
       expect(openingEnd(actions), key).toBeLessThanOrEqual(240);
     }
@@ -37,32 +52,54 @@ describe('A1 openings', () => {
 });
 
 describe('A1 opening batches', () => {
-  const at = (tick: number): OpeningAction => ({ tick, kind: 'impulse', centerMetres: [0, 0.1, 0], radiusMetres: 0.05, deltaVelocityMPerSecond: [0, 0, 0] });
+  const at = (tick: number): OpeningAction => ({
+    tick,
+    kind: 'impulse',
+    centerMetres: [0, 0.1, 0],
+    radiusMetres: 0.05,
+    deltaVelocityMPerSecond: [0, 0, 0],
+  });
   const replay = (completed: number, quanta: number, pending: readonly OpeningAction[]) => {
     const applied: { action: number; at: number }[] = [];
     let tick = completed;
     const plan = planBatch(completed, quanta, pending);
-    for (const part of plan.parts) { tick += part.quanta; for (const action of part.actions) applied.push({ action: action.tick, at: tick }); }
+    for (const part of plan.parts) {
+      tick += part.quanta;
+      for (const action of part.actions) applied.push({ action: action.tick, at: tick });
+    }
     return { applied, total: tick - completed, rest: plan.rest };
   };
 
   it('applies each action at its own tick whatever the batch size', () => {
     for (const batch of [1, 2, 3, 7, 50, 200]) {
-      let completed = 0, pending = [at(24), at(24), at(60), at(96)];
+      let completed = 0,
+        pending = [at(24), at(24), at(60), at(96)];
       const applied: { action: number; at: number }[] = [];
       while (completed < 120) {
-        const quanta = Math.min(batch, 120 - completed), run = replay(completed, quanta, pending);
+        const quanta = Math.min(batch, 120 - completed),
+          run = replay(completed, quanta, pending);
         expect(run.total).toBe(quanta);
-        applied.push(...run.applied); completed += quanta; pending = [...run.rest];
+        applied.push(...run.applied);
+        completed += quanta;
+        pending = [...run.rest];
       }
-      expect(applied, `batch ${batch}`).toEqual([{ action: 24, at: 24 }, { action: 24, at: 24 }, { action: 60, at: 60 }, { action: 96, at: 96 }]);
+      expect(applied, `batch ${batch}`).toEqual([
+        { action: 24, at: 24 },
+        { action: 24, at: 24 },
+        { action: 60, at: 60 },
+        { action: 96, at: 96 },
+      ]);
     }
   });
 
   it('applies at once an action whose tick has passed, and leaves later ones for the next frame', () => {
     const late = replay(30, 4, [at(24), at(40)]);
-    expect(late.applied).toEqual([{ action: 24, at: 30 }]); expect(late.total).toBe(4); expect(late.rest.map(a => a.tick)).toEqual([40]);
+    expect(late.applied).toEqual([{ action: 24, at: 30 }]);
+    expect(late.total).toBe(4);
+    expect(late.rest.map((a) => a.tick)).toEqual([40]);
     const early = replay(30, 10, [at(40)]);
-    expect(early.applied).toEqual([]); expect(early.total).toBe(10); expect(early.rest.map(a => a.tick)).toEqual([40]);
+    expect(early.applied).toEqual([]);
+    expect(early.total).toBe(10);
+    expect(early.rest.map((a) => a.tick)).toEqual([40]);
   });
 });

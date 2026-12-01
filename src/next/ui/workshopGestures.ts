@@ -24,11 +24,20 @@ export function gestureFor(input: GestureInput): Gesture {
  * Two fingers: the change of their spacing zooms (factor applied to the camera distance, below 1 when spreading),
  * the move of their midpoint turns the view. Degenerate spacings leave the zoom unchanged.
  */
-export function pinchStep(previous: readonly [Vec2, Vec2], next: readonly [Vec2, Vec2]): { readonly zoom: number; readonly pan: Vec2 } {
-  const spacing = (pair: readonly [Vec2, Vec2]) => Math.hypot(pair[0][0] - pair[1][0], pair[0][1] - pair[1][1]);
-  const middle = (pair: readonly [Vec2, Vec2]): Vec2 => [(pair[0][0] + pair[1][0]) / 2, (pair[0][1] + pair[1][1]) / 2];
-  const before = spacing(previous), after = spacing(next);
+export function pinchStep(
+  previous: readonly [Vec2, Vec2],
+  next: readonly [Vec2, Vec2],
+): { readonly zoom: number; readonly pan: Vec2 } {
+  const spacing = (pair: readonly [Vec2, Vec2]) =>
+    Math.hypot(pair[0][0] - pair[1][0], pair[0][1] - pair[1][1]);
+  const middle = (pair: readonly [Vec2, Vec2]): Vec2 => [
+    (pair[0][0] + pair[1][0]) / 2,
+    (pair[0][1] + pair[1][1]) / 2,
+  ];
+  const before = spacing(previous),
+    after = spacing(next);
   const zoom = before > 4 && after > 4 ? Math.min(1.5, Math.max(0.67, before / after)) : 1;
-  const [x0, y0] = middle(previous), [x1, y1] = middle(next);
+  const [x0, y0] = middle(previous),
+    [x1, y1] = middle(next);
   return { zoom, pan: [x1 - x0, y1 - y0] };
 }

@@ -26,12 +26,18 @@ export class PaceGovernor {
   private recoveredSince: number | null = null;
   private value: LiquidPace;
 
-  constructor(tier: LiquidTier) { this.value = { tier, realTimeRatio: null, framesPerSecond: null, suggestedTier: null }; }
-  status(): LiquidPace { return this.value; }
+  constructor(tier: LiquidTier) {
+    this.value = { tier, realTimeRatio: null, framesPerSecond: null, suggestedTier: null };
+  }
+  status(): LiquidPace {
+    return this.value;
+  }
 
   /** Reset a measurement epoch on visibility/time controls/rewind; an existing offer survives a pause. */
   reset(): LiquidPace {
-    this.previous = null; this.segments = []; this.slowSince = this.recoveredSince = null;
+    this.previous = null;
+    this.segments = [];
+    this.slowSince = this.recoveredSince = null;
     if (this.value.realTimeRatio !== null || this.value.framesPerSecond !== null)
       this.value = { ...this.value, realTimeRatio: null, framesPerSecond: null };
     return this.value;
@@ -39,35 +45,52 @@ export class PaceGovernor {
 
   sample(input: PaceSample): LiquidPace {
     const previous = this.previous;
-    if (!input.visible || input.paused || !Number.isFinite(input.nowMs) || !Number.isFinite(input.simSeconds)) return this.reset();
-    if (!previous || previous.rate !== input.rate || input.nowMs <= previous.nowMs || input.simSeconds < previous.simSeconds) {
-      this.reset(); this.previous = input; return this.value;
+    if (!input.visible || input.paused || !Number.isFinite(input.nowMs) || !Number.isFinite(input.simSeconds))
+      return this.reset();
+    if (
+      !previous ||
+      previous.rate !== input.rate ||
+      input.nowMs <= previous.nowMs ||
+      input.simSeconds < previous.simSeconds
+    ) {
+      this.reset();
+      this.previous = input;
+      return this.value;
     }
     this.previous = input;
-    this.segments.push({ from: previous.nowMs, to: input.nowMs, simulated: input.simSeconds - previous.simSeconds, frames: 1 });
+    this.segments.push({
+      from: previous.nowMs,
+      to: input.nowMs,
+      simulated: input.simSeconds - previous.simSeconds,
+      frames: 1,
+    });
     const cutoff = input.nowMs - PACE_WINDOW_MS;
     while (this.segments.length && this.segments[0].to <= cutoff) this.segments.shift();
     const first = this.segments[0];
     if (first.from < cutoff) {
       const fraction = (first.to - cutoff) / (first.to - first.from);
-      first.simulated *= fraction; first.frames *= fraction; first.from = cutoff;
+      first.simulated *= fraction;
+      first.frames *= fraction;
+      first.from = cutoff;
     }
     const wallMs = input.nowMs - first.from;
     if (wallMs < PACE_WINDOW_MS) return this.value;
-    const ratio = this.segments.reduce((sum, s) => sum + s.simulated, 0) * 1000 / wallMs;
-    const fps = this.segments.reduce((sum, s) => sum + s.frames, 0) * 1000 / wallMs;
+    const ratio = (this.segments.reduce((sum, s) => sum + s.simulated, 0) * 1000) / wallMs;
+    const fps = (this.segments.reduce((sum, s) => sum + s.frames, 0) * 1000) / wallMs;
     let suggested = this.value.suggestedTier;
     // Chosen slow motion is reported truthfully, but cannot raise or withdraw an offer.
     if (input.rate !== 1) this.slowSince = this.recoveredSince = null;
     else if (suggested) {
       // Hysteresis: only five healthy seconds at >= 0.9 withdraw an existing offer.
-      this.recoveredSince = ratio >= 0.9 - 1e-9 ? this.recoveredSince ?? input.nowMs : null;
+      this.recoveredSince = ratio >= 0.9 - 1e-9 ? (this.recoveredSince ?? input.nowMs) : null;
       if (this.recoveredSince !== null && input.nowMs - this.recoveredSince >= PACE_SUSTAIN_MS) {
-        suggested = null; this.recoveredSince = this.slowSince = null;
+        suggested = null;
+        this.recoveredSince = this.slowSince = null;
       }
     } else {
-      this.slowSince = ratio < 0.8 - 1e-9 ? this.slowSince ?? input.nowMs : null;
-      if (this.slowSince !== null && input.nowMs - this.slowSince >= PACE_SUSTAIN_MS) suggested = LOWER_TIER[this.value.tier];
+      this.slowSince = ratio < 0.8 - 1e-9 ? (this.slowSince ?? input.nowMs) : null;
+      if (this.slowSince !== null && input.nowMs - this.slowSince >= PACE_SUSTAIN_MS)
+        suggested = LOWER_TIER[this.value.tier];
     }
     this.value = { ...this.value, realTimeRatio: ratio, framesPerSecond: fps, suggestedTier: suggested };
     return this.value;

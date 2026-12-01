@@ -1,8 +1,53 @@
-.loading-view { display: grid; place-items: center; min-height: 100dvh; padding: var(--ui-space-6); background-color: var(--ui-bg); background-position: center; background-size: cover; }
-.loading-panel { display: grid; gap: var(--ui-space-4); width: min(100%, 440px); padding: var(--ui-space-8); border: 1px solid var(--ui-line); border-radius: var(--ui-radius-dialog); background: var(--ui-surface); box-shadow: var(--ui-shadow); }
-.loading-stage { color: var(--ui-muted); min-height: 21px; }
-.loading-progress { position: relative; height: 12px; overflow: hidden; border-radius: 999px; background: var(--ui-wash); }
-.loading-progress-fill { display: block; width: 100%; height: 100%; transform-origin: left; background: var(--ui-accent); transition: transform 180ms ease-out; }
-.loading-percent { color: var(--ui-muted); font-variant-numeric: tabular-nums; text-align: end; }
-.loading-actions { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); }
-@media (prefers-reduced-motion: reduce) { .loading-progress-fill { transition: none; } }
+.loading-view {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--ui-space-6);
+  background-color: var(--ui-bg);
+  background-position: center;
+  background-size: cover;
+}
+.loading-panel {
+  display: grid;
+  gap: var(--ui-space-4);
+  width: min(100%, 440px);
+  padding: var(--ui-space-8);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-dialog);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+}
+.loading-stage {
+  color: var(--ui-muted);
+  min-height: 21px;
+}
+.loading-progress {
+  position: relative;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ui-wash);
+}
+.loading-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left;
+  background: var(--ui-accent);
+  transition: transform 180ms ease-out;
+}
+.loading-percent {
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.loading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-progress-fill {
+    transition: none;
+  }
+}

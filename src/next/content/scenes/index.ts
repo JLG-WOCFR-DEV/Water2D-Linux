@@ -50,12 +50,13 @@ export const GATE_SCENE_IDS = [
   'canard',
 ] as const;
 
-export type GateSceneId = typeof GATE_SCENE_IDS[number];
+export type GateSceneId = (typeof GATE_SCENE_IDS)[number];
 
 function validatedScene(id: string, value: unknown, tranche: Tranche = 'T1'): SceneDoc4 {
   const result = validateSceneDoc4(value, params);
   if (!result.ok) throw new Error(`Invalid ${tranche} scene "${id}": ${result.detail}`);
-  if (result.value.id !== id) throw new Error(`Invalid ${tranche} scene "${id}": document id is "${result.value.id}"`);
+  if (result.value.id !== id)
+    throw new Error(`Invalid ${tranche} scene "${id}": document id is "${result.value.id}"`);
   return result.value;
 }
 
@@ -69,8 +70,16 @@ export const T1_SCENES: Readonly<Record<GateSceneId, SceneDoc4>> = Object.freeze
   canard: validatedScene('canard', canardJson),
 });
 
-export const T2_SCENE_IDS = ['gravite-lunaire', 'gravite-inversee', 'planete-eau', 'ondes-faraday', 'soleil-caustiques', 'fenetre-snell', 'piscine'] as const;
-export type T2SceneId = typeof T2_SCENE_IDS[number];
+export const T2_SCENE_IDS = [
+  'gravite-lunaire',
+  'gravite-inversee',
+  'planete-eau',
+  'ondes-faraday',
+  'soleil-caustiques',
+  'fenetre-snell',
+  'piscine',
+] as const;
+export type T2SceneId = (typeof T2_SCENE_IDS)[number];
 export const T2_SCENES: Readonly<Record<T2SceneId, SceneDoc4>> = Object.freeze({
   'gravite-lunaire': validatedScene('gravite-lunaire', graviteLunaireJson, 'T2'),
   'gravite-inversee': validatedScene('gravite-inversee', graviteInverseeJson, 'T2'),
@@ -82,8 +91,12 @@ export const T2_SCENES: Readonly<Record<T2SceneId, SceneDoc4>> = Object.freeze({
   // R3: the calm tank on the pool floor with a floating polyethylene ball, after WebGL Water (Evan Wallace, 2011).
   piscine: validatedScene('piscine', piscineJson, 'T2'),
 });
-export const T4_SCENES = Object.freeze({ 'seau-newton': validatedScene('seau-newton', bucketJson, 'T4'), eureka: validatedScene('eureka', eurekaScene, 'T4'),
-  'goutte-apesanteur': validatedScene('goutte-apesanteur', dropScene, 'T4'), 'fontaine-colladon': validatedScene('fontaine-colladon', fountainScene, 'T4') });
+export const T4_SCENES = Object.freeze({
+  'seau-newton': validatedScene('seau-newton', bucketJson, 'T4'),
+  eureka: validatedScene('eureka', eurekaScene, 'T4'),
+  'goutte-apesanteur': validatedScene('goutte-apesanteur', dropScene, 'T4'),
+  'fontaine-colladon': validatedScene('fontaine-colladon', fountainScene, 'T4'),
+});
 export const T5_SCENES = Object.freeze({
   'resonance-bac': validatedScene('resonance-bac', resonanceScene, 'T5'),
   'fontaines-croisees': validatedScene('fontaines-croisees', crossedFountainsScene, 'T5'),
@@ -100,9 +113,14 @@ export const T6_SCENES = Object.freeze({
   'fontaine-vasques': validatedScene('fontaine-vasques', fontaineScene, 'T6'),
   'bocal-rond': validatedScene('bocal-rond', bocalScene, 'T6'),
 });
-export const T3_SCENES = Object.freeze({ encre: validatedScene('encre', inkJson, 'T3'), 'doigts-rayleigh': validatedScene('doigts-rayleigh', rayleighJson, 'T3'),
+export const T3_SCENES = Object.freeze({
+  encre: validatedScene('encre', inkJson, 'T3'),
+  'doigts-rayleigh': validatedScene('doigts-rayleigh', rayleighJson, 'T3'),
   'ecume-bulles': validatedScene('ecume-bulles', foamJson, 'T3'), // P7: the waves tank; foam and bubbles come from stirring
-  miel: validatedScene('miel', honeyScene, 'T3'), vinaigrette: validatedScene('vinaigrette', vinaigretteScene, 'T3'), 'tour-densite': validatedScene('tour-densite', densityTowerScene, 'T3') });
+  miel: validatedScene('miel', honeyScene, 'T3'),
+  vinaigrette: validatedScene('vinaigrette', vinaigretteScene, 'T3'),
+  'tour-densite': validatedScene('tour-densite', densityTowerScene, 'T3'),
+});
 
 /** Authored scene lookup only; the caller owns the fallback for unknown experience scenes. */
 export function sceneById(id: string): SceneDoc4 | undefined {

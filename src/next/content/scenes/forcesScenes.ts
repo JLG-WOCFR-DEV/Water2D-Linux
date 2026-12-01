@@ -13,7 +13,8 @@ import solitary from './vague-solitaire.json';
 // Abramson (ed.), The Dynamic Behavior of Liquids in Moving Containers, NASA SP-106, 1966, §2.2,
 // https://ntrs.nasa.gov/citations/19670006555 (consulted 2026-10-20).
 export function firstSloshFrequencyHz(lengthMetres: number, depthMetres: number, gravity = 9.81): number {
-  if (![lengthMetres, depthMetres, gravity].every(v => Number.isFinite(v) && v > 0)) throw new Error('Positive finite length, depth and gravity required');
+  if (![lengthMetres, depthMetres, gravity].every((v) => Number.isFinite(v) && v > 0))
+    throw new Error('Positive finite length, depth and gravity required');
   const k = Math.PI / lengthMetres;
   return Math.sqrt(gravity * k * Math.tanh(k * depthMetres)) / (2 * Math.PI);
 }

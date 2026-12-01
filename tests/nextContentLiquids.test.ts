@@ -4,7 +4,7 @@ import { validateLiquids } from '../src/next/content/schema';
 
 const result = validateLiquids(catalog);
 if (!result.ok) throw new Error(result.detail);
-const liquids = new Map(result.value.map(liquid => [liquid.id, liquid]));
+const liquids = new Map(result.value.map((liquid) => [liquid.id, liquid]));
 const get = (id: string) => {
   const liquid = liquids.get(id);
   if (!liquid) throw new Error(`Missing liquid: ${id}`);
@@ -14,8 +14,15 @@ const get = (id: string) => {
 describe('sourced liquid catalog (M14 / V2-3A)', () => {
   it('ships all nine requested materials through the frozen content validator', () => {
     expect([...liquids.keys()].sort()).toEqual([
-      'eau', 'eau-salee', 'ethanol', 'glycerine', 'huile-olive',
-      'huile-tournesol', 'miel', 'saumure', 'sirop',
+      'eau',
+      'eau-salee',
+      'ethanol',
+      'glycerine',
+      'huile-olive',
+      'huile-tournesol',
+      'miel',
+      'saumure',
+      'sirop',
     ]);
     expect(result.value).toHaveLength(9);
   });
@@ -58,8 +65,12 @@ describe('sourced liquid catalog (M14 / V2-3A)', () => {
   });
 
   it('distinguishes aqueous mixtures from the two water-immiscible oils', () => {
-    expect(result.value.filter(liquid => !liquid.miscibleWithWater).map(liquid => liquid.id).sort())
-      .toEqual(['huile-olive', 'huile-tournesol']);
+    expect(
+      result.value
+        .filter((liquid) => !liquid.miscibleWithWater)
+        .map((liquid) => liquid.id)
+        .sort(),
+    ).toEqual(['huile-olive', 'huile-tournesol']);
     expect(get('eau').densityKgPerM3.value).toBeLessThan(get('eau-salee').densityKgPerM3.value);
     expect(get('eau-salee').densityKgPerM3.value).toBeLessThan(get('saumure').densityKgPerM3.value);
     for (const id of ['huile-olive', 'huile-tournesol']) {

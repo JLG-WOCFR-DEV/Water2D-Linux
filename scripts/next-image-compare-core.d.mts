@@ -21,5 +21,12 @@ export function compareRgbaImages(input: {
   mask?: ArrayLike<number>;
   background?: [number, number, number];
   tolerance?: ImageTolerance;
-}): { status: 'pass' | 'fail'; metrics: ImageMetrics; failures: string[] }
-  | { status: 'unassessed'; reason: string; metrics?: ImageMetrics; includedPixels?: number; totalPixels?: number };
+}):
+  | { status: 'pass' | 'fail'; metrics: ImageMetrics; failures: string[] }
+  | {
+      status: 'unassessed';
+      reason: string;
+      metrics?: ImageMetrics;
+      includedPixels?: number;
+      totalPixels?: number;
+    };

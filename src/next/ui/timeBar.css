@@ -1,14 +1,82 @@
 /* Phase 3: the time controls sit inside the workshop's single short bar. */
-.time-bar { display: flex; align-items: center; color: var(--ui-text); }
-.time-bar-main, .time-bar-actions { display: flex; align-items: center; gap: 2px; }
-.time-bar button { display: inline-flex; gap: var(--ui-space-1); align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 4px 8px; color: var(--ui-text); background: transparent; border: 0; border-radius: var(--ui-radius-control); }
-.time-bar .ui-icon { flex: 0 0 18px; width: 18px; height: 18px; }
-.time-bar-label { font-size: 12px; }
-.time-bar-rate { min-width: 48px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.time-bar-clock, .time-bar-offset { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.time-bar-clock { min-width: 52px; padding-inline: 6px; font-size: 12px; color: var(--ui-muted); text-align: right; }
-.time-bar-rewind { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ui-space-2); align-items: center; }
-.time-bar-rewind input { width: 100%; margin: 0; padding: 0; accent-color: var(--ui-accent); border: 0; background: transparent; }
-.time-bar-offset { min-width: 68px; padding-inline-end: var(--ui-space-1); text-align: right; color: var(--ui-muted); }
-@media (hover: hover) and (pointer: fine) { .time-bar button:not(:disabled):hover { color: var(--ui-accent); background: var(--ui-wash); } }
-@media (max-width: 520px) { .time-bar-label, .time-bar-clock { display: none; } }
+.time-bar {
+  display: flex;
+  align-items: center;
+  color: var(--ui-text);
+}
+.time-bar-main,
+.time-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.time-bar button {
+  display: inline-flex;
+  gap: var(--ui-space-1);
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 8px;
+  color: var(--ui-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+}
+.time-bar .ui-icon {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+}
+.time-bar-label {
+  font-size: 12px;
+}
+.time-bar-rate {
+  min-width: 48px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.time-bar-clock,
+.time-bar-offset {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.time-bar-clock {
+  min-width: 52px;
+  padding-inline: 6px;
+  font-size: 12px;
+  color: var(--ui-muted);
+  text-align: right;
+}
+.time-bar-rewind {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--ui-space-2);
+  align-items: center;
+}
+.time-bar-rewind input {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--ui-accent);
+  border: 0;
+  background: transparent;
+}
+.time-bar-offset {
+  min-width: 68px;
+  padding-inline-end: var(--ui-space-1);
+  text-align: right;
+  color: var(--ui-muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .time-bar button:not(:disabled):hover {
+    color: var(--ui-accent);
+    background: var(--ui-wash);
+  }
+}
+@media (max-width: 520px) {
+  .time-bar-label,
+  .time-bar-clock {
+    display: none;
+  }
+}

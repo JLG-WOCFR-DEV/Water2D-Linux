@@ -3,7 +3,11 @@ import { prepareShader, shaderLocation } from '../src/next/shaders/preprocess';
 const config = { DIM: 2 as const, WORKGROUP: 256, HAS_SUBGROUPS: false };
 
 it('expands relative includes and maps the compiler line back to the included source', () => {
-  const shader = prepareShader('scan/main.wgsl', { 'scan/main.wgsl': '#include "../common.wgsl"\nfn main() {}', 'common.wgsl': 'const X = 7u;' }, config);
+  const shader = prepareShader(
+    'scan/main.wgsl',
+    { 'scan/main.wgsl': '#include "../common.wgsl"\nfn main() {}', 'common.wgsl': 'const X = 7u;' },
+    config,
+  );
   expect(shader.code).toContain('const DIM: u32 = 2u;');
   expect(shaderLocation(shader, 4)).toEqual({ file: 'common.wgsl', line: 1 });
   expect(shaderLocation(shader, 5)).toEqual({ file: 'scan/main.wgsl', line: 2 });
@@ -11,7 +15,11 @@ it('expands relative includes and maps the compiler line back to the included so
   expect(shader.dependencies).toEqual(['scan/main.wgsl', 'common.wgsl']);
 });
 it('preserves directives inside nested WGSL comments without trying to load them', () => {
-  const shader = prepareShader('main', { main: '/* outer\n/* nested */\n#include "absent"\n*/\n// /* ignored\nfn main() {}' }, config);
+  const shader = prepareShader(
+    'main',
+    { main: '/* outer\n/* nested */\n#include "absent"\n*/\n// /* ignored\nfn main() {}' },
+    config,
+  );
   expect(shader.dependencies).toEqual(['main']);
   expect(shader.code).toContain('#include "absent"');
 });
@@ -25,7 +33,9 @@ it('refuses escape paths, malformed directives and missing files', () => {
 });
 it('refuses unclosed comments and bounded recursion exhaustion', () => {
   expect(() => prepareShader('main', { main: '/* never closed' }, config)).toThrow('Unclosed');
-  const sources = Object.fromEntries(Array.from({ length: 33 }, (_, i) => [String(i), `#include "${i + 1}"`]));
+  const sources = Object.fromEntries(
+    Array.from({ length: 33 }, (_, i) => [String(i), `#include "${i + 1}"`]),
+  );
   expect(() => prepareShader('0', sources, config)).toThrow('depth');
 });
 it('requires a supported dimension and power-of-two workgroup before shader creation', () => {

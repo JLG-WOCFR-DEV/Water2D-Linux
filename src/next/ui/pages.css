@@ -1,45 +1,228 @@
-.ui-guide { max-width: 1160px; margin: 0 auto; padding: 40px 32px 80px; }
-.ui-guide-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 24px; padding-bottom: 32px; }
-.ui-guide-header h1 { margin: 12px 0 8px; }
-.ui-guide-header p { color: var(--ui-muted); max-width: 46ch; }
-.ui-brand { color: var(--ui-text); font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
-.ui-preferences { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
-.ui-specimen { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; padding: 28px 0; border-top: 1px solid var(--ui-line); }
-.ui-specimen-lead p { color: var(--ui-muted); margin-top: 8px; max-width: 28ch; }
-.ui-specimen-body { min-width: 0; }
-.ui-palette { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
-.ui-palette li { display: grid; gap: 8px; font-size: 12px; color: var(--ui-muted); }
-.ui-swatch { width: 100%; height: 48px; border: 1px solid var(--ui-line); border-radius: 6px; }
-.ui-controls-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
-.ui-small-demo { max-width: 340px; }
-.ui-audit { border-top: 1px solid var(--ui-line); padding-top: 24px; }
-.ui-audit pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ui-muted); font-size: 12px; }
-.ui-workshop { position: fixed; inset: 0; overflow: hidden; overflow: clip; background: #142c39; }
-.ui-water-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-.ui-water-canvas:focus-visible { outline-offset: -4px; }
-.ui-water-state { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); display: grid; gap: 16px; width: min(420px, calc(100vw - 32px)); padding: 24px; color: var(--ui-text); background: var(--ui-surface); border-radius: var(--ui-radius-panel); box-shadow: var(--ui-shadow); }
-.ui-scene-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.ui-scene-controls { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 4px; padding: 4px 8px; max-width: calc(100vw - 32px); background: var(--ui-surface); color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: 10px; box-shadow: var(--ui-shadow); }
-.ui-scene-controls strong { margin: 0 12px 0 8px; font-weight: 600; white-space: nowrap; }
-.ui-scene-controls .ui-select-field { display: none; }
-.ui-workshop-dock { position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); max-width: calc(100vw - 24px); }
-.ui-prototype-note { position: absolute; bottom: 96px; left: 50%; transform: translateX(-50%); text-align: center; font-size: 12px; padding: 6px 10px; background: #142c39; color: #d2e1e8; max-width: calc(100vw - 24px); white-space: nowrap; border-radius: 6px; }
-.ui-workshop .ui-inspector { position: absolute; top: 16px; right: 16px; max-height: calc(100dvh - 120px); overflow-y: auto; }
-.ui-footer { padding-top: 32px; color: var(--ui-muted); }
-@media (min-width: 1000px) { .ui-scene-controls .ui-select-field { display: grid; } }
+.ui-guide {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 40px 32px 80px;
+}
+.ui-guide-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding-bottom: 32px;
+}
+.ui-guide-header h1 {
+  margin: 12px 0 8px;
+}
+.ui-guide-header p {
+  color: var(--ui-muted);
+  max-width: 46ch;
+}
+.ui-brand {
+  color: var(--ui-text);
+  font-size: 14px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ui-preferences {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+.ui-specimen {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 32px;
+  padding: 28px 0;
+  border-top: 1px solid var(--ui-line);
+}
+.ui-specimen-lead p {
+  color: var(--ui-muted);
+  margin-top: 8px;
+  max-width: 28ch;
+}
+.ui-specimen-body {
+  min-width: 0;
+}
+.ui-palette {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ui-palette li {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+.ui-swatch {
+  width: 100%;
+  height: 48px;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+}
+.ui-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+.ui-small-demo {
+  max-width: 340px;
+}
+.ui-audit {
+  border-top: 1px solid var(--ui-line);
+  padding-top: 24px;
+}
+.ui-audit pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+.ui-workshop {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+  background: #142c39;
+}
+.ui-water-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.ui-water-canvas:focus-visible {
+  outline-offset: -4px;
+}
+.ui-water-state {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 16px;
+  width: min(420px, calc(100vw - 32px));
+  padding: 24px;
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border-radius: var(--ui-radius-panel);
+  box-shadow: var(--ui-shadow);
+}
+.ui-scene-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ui-scene-controls {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  max-width: calc(100vw - 32px);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  box-shadow: var(--ui-shadow);
+}
+.ui-scene-controls strong {
+  margin: 0 12px 0 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ui-scene-controls .ui-select-field {
+  display: none;
+}
+.ui-workshop-dock {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 24px);
+}
+.ui-prototype-note {
+  position: absolute;
+  bottom: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  font-size: 12px;
+  padding: 6px 10px;
+  background: #142c39;
+  color: #d2e1e8;
+  max-width: calc(100vw - 24px);
+  white-space: nowrap;
+  border-radius: 6px;
+}
+.ui-workshop .ui-inspector {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
+}
+.ui-footer {
+  padding-top: 32px;
+  color: var(--ui-muted);
+}
+@media (min-width: 1000px) {
+  .ui-scene-controls .ui-select-field {
+    display: grid;
+  }
+}
 @media (max-width: 760px) {
-  .ui-guide { padding: 24px 16px 64px; }
-  .ui-specimen { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .ui-specimen-lead p { max-width: 50ch; }
-  .ui-controls-grid { gap: 24px; }
+  .ui-guide {
+    padding: 24px 16px 64px;
+  }
+  .ui-specimen {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .ui-specimen-lead p {
+    max-width: 50ch;
+  }
+  .ui-controls-grid {
+    gap: 24px;
+  }
 }
 @media (max-width: 480px) {
-  .ui-controls-grid { grid-template-columns: minmax(0, 1fr); }
-  .ui-guide-header { gap: 20px; }
-  .ui-preferences { width: 100%; }
-  .ui-preferences .ui-select-field { flex: 1; }
-  .ui-palette { gap: 6px; }
-  .ui-scene-controls { left: 12px; top: 12px; }
-  .ui-scene-controls strong { font-size: 13px; margin-right: 0; }
-  .ui-prototype-note { bottom: 84px; }
+  .ui-controls-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ui-guide-header {
+    gap: 20px;
+  }
+  .ui-preferences {
+    width: 100%;
+  }
+  .ui-preferences .ui-select-field {
+    flex: 1;
+  }
+  .ui-palette {
+    gap: 6px;
+  }
+  .ui-scene-controls {
+    left: 12px;
+    top: 12px;
+  }
+  .ui-scene-controls strong {
+    font-size: 13px;
+    margin-right: 0;
+  }
+  .ui-prototype-note {
+    bottom: 84px;
+  }
 }

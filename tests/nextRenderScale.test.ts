@@ -32,8 +32,11 @@ describe('F1 render scale', () => {
     const up = Array.from({ length: 16 }, (_, i) => taaJitter(i, true));
     expect(full.slice(8)).toEqual(full.slice(0, 8));
     expect(up.slice(0, 8)).toEqual(full.slice(0, 8));
-    expect(new Set(up.map(point => point.join())).size).toBe(16);
-    for (const [x, y] of up) { expect(Math.abs(x)).toBeLessThan(0.5); expect(Math.abs(y)).toBeLessThan(0.5); }
+    expect(new Set(up.map((point) => point.join())).size).toBe(16);
+    for (const [x, y] of up) {
+      expect(Math.abs(x)).toBeLessThan(0.5);
+      expect(Math.abs(y)).toBeLessThan(0.5);
+    }
     expect(taaJitter(0, false)).toEqual([0, 1 / 3 - 0.5]);
   });
 });

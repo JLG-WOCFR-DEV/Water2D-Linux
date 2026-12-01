@@ -18,9 +18,19 @@ import tap from './12-tap.wgsl?raw';
  * keeps diagnostic line numbers readable (`waterShaderLocation`).
  */
 export const WATER_SHADER_SECTIONS = Object.freeze([
-  ['00-bindings.wgsl', bindings], ['01-density.wgsl', density], ['02-environment.wgsl', environment], ['03-geometry.wgsl', geometry],
-  ['04-bodies.wgsl', bodies], ['05-field.wgsl', field], ['06-shading.wgsl', shading], ['07-ripples.wgsl', ripples],
-  ['08-splashes.wgsl', splashes], ['09-foam.wgsl', foam], ['10-cloud.wgsl', cloud], ['11-jets.wgsl', jets], ['12-tap.wgsl', tap],
+  ['00-bindings.wgsl', bindings],
+  ['01-density.wgsl', density],
+  ['02-environment.wgsl', environment],
+  ['03-geometry.wgsl', geometry],
+  ['04-bodies.wgsl', bodies],
+  ['05-field.wgsl', field],
+  ['06-shading.wgsl', shading],
+  ['07-ripples.wgsl', ripples],
+  ['08-splashes.wgsl', splashes],
+  ['09-foam.wgsl', foam],
+  ['10-cloud.wgsl', cloud],
+  ['11-jets.wgsl', jets],
+  ['12-tap.wgsl', tap],
 ] as const);
 
 export const WATER_SHADER = WATER_SHADER_SECTIONS.map(([, source]) => source).join('');

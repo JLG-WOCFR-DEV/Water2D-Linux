@@ -14,7 +14,8 @@ export const PACK_MAGIC = 'W2PK';
 export const PACK_RGBE = 1;
 export const PACK_SDF = 2;
 
-const ascii = (bytes: Uint8Array, from: number, length: number) => String.fromCharCode(...bytes.subarray(from, from + length));
+const ascii = (bytes: Uint8Array, from: number, length: number) =>
+  String.fromCharCode(...bytes.subarray(from, from + length));
 
 export function isPacked(bytes: Uint8Array): boolean {
   return bytes.length >= 5 && ascii(bytes, 0, 4) === PACK_MAGIC;
@@ -22,17 +23,24 @@ export function isPacked(bytes: Uint8Array): boolean {
 
 function container(kind: number, payload: Uint8Array): Uint8Array {
   const out = new Uint8Array(5 + payload.length);
-  out.set([...PACK_MAGIC].map(c => c.charCodeAt(0)), 0); out[4] = kind; out.set(payload, 5);
+  out.set(
+    [...PACK_MAGIC].map((c) => c.charCodeAt(0)),
+    0,
+  );
+  out[4] = kind;
+  out.set(payload, 5);
   return out;
 }
 
 /** Header of a Radiance file up to and including its resolution line, and the size it gives. */
 function rgbeHeader(bytes: Uint8Array): { end: number; width: number; height: number } {
-  let offset = 0, blank = false;
+  let offset = 0,
+    blank = false;
   while (!blank) {
     const end = bytes.indexOf(0x0a, offset);
     if (end < 0) throw new Error('Truncated HDR header');
-    blank = end === offset && offset > 0; offset = end + 1;
+    blank = end === offset && offset > 0;
+    offset = end + 1;
   }
   const end = bytes.indexOf(0x0a, offset);
   const size = /^-Y (\d+) \+X (\d+)$/.exec(ascii(bytes, offset, end - offset).trim());
@@ -46,19 +54,30 @@ function rgbePixels(bytes: Uint8Array, start: number, width: number, height: num
   let offset = start;
   for (let y = 0; y < height; y++) {
     const row = y * width * 4;
-    if (width >= 8 && width < 32768 && bytes[offset] === 2 && bytes[offset + 1] === 2 && (bytes[offset + 2] << 8 | bytes[offset + 3]) === width) {
+    if (
+      width >= 8 &&
+      width < 32768 &&
+      bytes[offset] === 2 &&
+      bytes[offset + 1] === 2 &&
+      ((bytes[offset + 2] << 8) | bytes[offset + 3]) === width
+    ) {
       offset += 4;
       for (let channel = 0; channel < 4; channel++) {
         for (let x = 0; x < width;) {
           let count = bytes[offset++];
           // A truncated file or an empty run would never advance x.
-          if (offset >= bytes.length || count === 0 || x + (count > 128 ? count - 128 : count) > width) throw new Error('Invalid HDR run');
-          if (count > 128) { count -= 128; const value = bytes[offset++]; for (let k = 0; k < count; k++) pixels[row + (x++) * 4 + channel] = value; }
-          else for (let k = 0; k < count; k++) pixels[row + (x++) * 4 + channel] = bytes[offset++];
+          if (offset >= bytes.length || count === 0 || x + (count > 128 ? count - 128 : count) > width)
+            throw new Error('Invalid HDR run');
+          if (count > 128) {
+            count -= 128;
+            const value = bytes[offset++];
+            for (let k = 0; k < count; k++) pixels[row + x++ * 4 + channel] = value;
+          } else for (let k = 0; k < count; k++) pixels[row + x++ * 4 + channel] = bytes[offset++];
         }
       }
     } else {
-      pixels.set(bytes.subarray(offset, offset + width * 4), row); offset += width * 4;
+      pixels.set(bytes.subarray(offset, offset + width * 4), row);
+      offset += width * 4;
     }
     if (offset > bytes.length) throw new Error('Truncated HDR data');
   }
@@ -66,71 +85,89 @@ function rgbePixels(bytes: Uint8Array, start: number, width: number, height: num
 }
 
 export function packRgbe(file: Uint8Array): Uint8Array {
-  const { end, width, height } = rgbeHeader(file), pixels = rgbePixels(file, end, width, height);
+  const { end, width, height } = rgbeHeader(file),
+    pixels = rgbePixels(file, end, width, height);
   // A flat scanline whose first pixel reads as a run-length marker would decode differently: refuse, keep the source.
   for (let y = 0; y < height; y++) {
     const p = y * width * 4;
-    if (pixels[p] === 2 && pixels[p + 1] === 2 && (pixels[p + 2] << 8 | pixels[p + 3]) === width) throw new Error('Scanline starts like a run-length marker');
+    if (pixels[p] === 2 && pixels[p + 1] === 2 && ((pixels[p + 2] << 8) | pixels[p + 3]) === width)
+      throw new Error('Scanline starts like a run-length marker');
   }
-  const payload = new Uint8Array(4 + end + width * height * 4), view = new DataView(payload.buffer);
-  view.setUint32(0, end, true); payload.set(file.subarray(0, end), 4);
+  const payload = new Uint8Array(4 + end + width * height * 4),
+    view = new DataView(payload.buffer);
+  view.setUint32(0, end, true);
+  payload.set(file.subarray(0, end), 4);
   const planes = 4 + end;
-  for (let channel = 0; channel < 4; channel++) for (let y = 0; y < height; y++) {
-    let previous = 0;
-    for (let x = 0; x < width; x++) {
-      const value = pixels[(y * width + x) * 4 + channel];
-      payload[planes + (channel * height + y) * width + x] = (value - previous) & 255; previous = value;
+  for (let channel = 0; channel < 4; channel++)
+    for (let y = 0; y < height; y++) {
+      let previous = 0;
+      for (let x = 0; x < width; x++) {
+        const value = pixels[(y * width + x) * 4 + channel];
+        payload[planes + (channel * height + y) * width + x] = (value - previous) & 255;
+        previous = value;
+      }
     }
-  }
   return container(PACK_RGBE, payload);
 }
 
 function unpackRgbe(payload: Uint8Array): Uint8Array {
-  const headerLength = new DataView(payload.buffer, payload.byteOffset).getUint32(0, true), header = payload.subarray(4, 4 + headerLength);
-  const { width, height } = rgbeHeader(header), planes = 4 + headerLength;
+  const headerLength = new DataView(payload.buffer, payload.byteOffset).getUint32(0, true),
+    header = payload.subarray(4, 4 + headerLength);
+  const { width, height } = rgbeHeader(header),
+    planes = 4 + headerLength;
   if (payload.length !== planes + width * height * 4) throw new Error('Invalid packed HDR');
   const file = new Uint8Array(headerLength + width * height * 4);
   file.set(header, 0);
-  for (let channel = 0; channel < 4; channel++) for (let y = 0; y < height; y++) {
-    let value = 0;
-    for (let x = 0; x < width; x++) {
-      value = (value + payload[planes + (channel * height + y) * width + x]) & 255;
-      file[headerLength + (y * width + x) * 4 + channel] = value;
+  for (let channel = 0; channel < 4; channel++)
+    for (let y = 0; y < height; y++) {
+      let value = 0;
+      for (let x = 0; x < width; x++) {
+        value = (value + payload[planes + (channel * height + y) * width + x]) & 255;
+        file[headerLength + (y * width + x) * 4 + channel] = value;
+      }
     }
-  }
   return file;
 }
 
 /** SDF2 layout (render/core/bodies/visuals.ts parseBakedBodies): 20-byte header, n³·count u16 distances, then the rest. */
 function sdfCells(file: Uint8Array): { n: number; cells: number } {
   if (file.length < 20 || ascii(file, 0, 4) !== 'SDF2') throw new Error('Not a baked body file');
-  const view = new DataView(file.buffer, file.byteOffset, file.byteLength), n = view.getUint32(4, true), count = view.getUint32(8, true);
+  const view = new DataView(file.buffer, file.byteOffset, file.byteLength),
+    n = view.getUint32(4, true),
+    count = view.getUint32(8, true);
   const cells = n ** 3 * count;
-  if (!(n >= 4 && n <= 256 && count >= 1 && count <= 16) || file.length < 20 + cells * 2) throw new Error('Invalid baked body file');
+  if (!(n >= 4 && n <= 256 && count >= 1 && count <= 16) || file.length < 20 + cells * 2)
+    throw new Error('Invalid baked body file');
   return { n, cells };
 }
 
 export function packSdf(file: Uint8Array): Uint8Array {
-  const { n, cells } = sdfCells(file), view = new DataView(file.buffer, file.byteOffset, file.byteLength);
+  const { n, cells } = sdfCells(file),
+    view = new DataView(file.buffer, file.byteOffset, file.byteLength);
   const out = new Uint8Array(file.length);
   out.set(file.subarray(0, 20), 0);
   let previous = 0;
   for (let i = 0; i < cells; i++) {
     if (i % n === 0) previous = 0;
-    const value = view.getUint16(20 + 2 * i, true), delta = (value - previous) & 0xffff; previous = value;
-    out[20 + i] = delta & 255; out[20 + cells + i] = delta >> 8;
+    const value = view.getUint16(20 + 2 * i, true),
+      delta = (value - previous) & 0xffff;
+    previous = value;
+    out[20 + i] = delta & 255;
+    out[20 + cells + i] = delta >> 8;
   }
   out.set(file.subarray(20 + 2 * cells), 20 + 2 * cells);
   return container(PACK_SDF, out);
 }
 
 function unpackSdf(payload: Uint8Array): Uint8Array {
-  const { n, cells } = sdfCells(payload), file = new Uint8Array(payload.length), view = new DataView(file.buffer);
+  const { n, cells } = sdfCells(payload),
+    file = new Uint8Array(payload.length),
+    view = new DataView(file.buffer);
   file.set(payload.subarray(0, 20), 0);
   let value = 0;
   for (let i = 0; i < cells; i++) {
     if (i % n === 0) value = 0;
-    value = (value + (payload[20 + i] | payload[20 + cells + i] << 8)) & 0xffff;
+    value = (value + (payload[20 + i] | (payload[20 + cells + i] << 8))) & 0xffff;
     view.setUint16(20 + 2 * i, value, true);
   }
   file.set(payload.subarray(20 + 2 * cells), 20 + 2 * cells);

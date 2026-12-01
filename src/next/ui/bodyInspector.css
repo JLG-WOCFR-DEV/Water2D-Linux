@@ -1,39 +1,153 @@
 /* U5: compact object settings, shown in the callout next to the object (desktop) or in the bottom sheet (phones). */
 /* One column that never grows past its panel: without the explicit track, the widest line (the densities, a long
    material name) set the column's width and every control below followed it out of the callout. */
-.body-inspector { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-3); }
-.body-inspector-header h2 { min-width: 0; overflow-wrap: anywhere; }
-.body-inspector-header { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-2); min-height: 32px; }
-.body-inspector-header .ui-icon-button { min-width: 32px; min-height: 32px; margin: -6px -8px -6px 0; }
+.body-inspector {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-space-3);
+}
+.body-inspector-header h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.body-inspector-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+  min-height: 32px;
+}
+.body-inspector-header .ui-icon-button {
+  min-width: 32px;
+  min-height: 32px;
+  margin: -6px -8px -6px 0;
+}
 
 /* The verdict, and under it the two densities: two short lines hold in the callout's 236 px whatever the material. */
-.body-prediction { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; column-gap: var(--ui-space-2); margin: 0; padding: 6px 10px; border-radius: var(--ui-radius-control); background: var(--ui-wash); }
-.body-prediction-icon { grid-row: 1 / span 2; display: inline-grid; place-items: center; width: 24px; height: 24px; font-size: 16px; font-weight: 600; color: var(--ui-accent); }
-.body-prediction-sinks { background: color-mix(in oklch, var(--ui-text) 7%, var(--ui-surface)); }
-.body-prediction-sinks .body-prediction-icon { color: var(--ui-text); }
-.body-prediction-detail { grid-column: 2; font-size: 12px; line-height: 16px; color: var(--ui-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.body-prediction {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--ui-space-2);
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-wash);
+}
+.body-prediction-icon {
+  grid-row: 1 / span 2;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ui-accent);
+}
+.body-prediction-sinks {
+  background: color-mix(in oklch, var(--ui-text) 7%, var(--ui-surface));
+}
+.body-prediction-sinks .body-prediction-icon {
+  color: var(--ui-text);
+}
+.body-prediction-detail {
+  grid-column: 2;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
 
-.body-inspector .ui-select-field { display: grid; gap: var(--ui-space-1); }
-.body-inspector .ui-select-field > label { color: var(--ui-muted); font-size: 12px; }
-.body-inspector select { width: 100%; }
+.body-inspector .ui-select-field {
+  display: grid;
+  gap: var(--ui-space-1);
+}
+.body-inspector .ui-select-field > label {
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+.body-inspector select {
+  width: 100%;
+}
 
-.body-inspector-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-2); }
-.body-inspector-actions > .ui-button { min-height: 40px; padding-inline: var(--ui-space-2); }
-.body-inspector-actions-single { grid-template-columns: minmax(0, 1fr); }
-.body-inspector-actions > .ui-button:last-child { color: var(--ui-error); }
+.body-inspector-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ui-space-2);
+}
+.body-inspector-actions > .ui-button {
+  min-height: 40px;
+  padding-inline: var(--ui-space-2);
+}
+.body-inspector-actions-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.body-inspector-actions > .ui-button:last-child {
+  color: var(--ui-error);
+}
 
-.body-inspector-more { border-top: 1px solid var(--ui-line); padding-top: var(--ui-space-2); }
-.body-inspector-more > summary { min-height: 32px; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ui-muted); cursor: pointer; list-style: none; }
-.body-inspector-more > summary::-webkit-details-marker { display: none; }
-.body-inspector-more > summary::before { content: '▸'; font-size: 11px; transition: transform 120ms ease; }
-.body-inspector-more[open] > summary::before { transform: rotate(90deg); }
-.body-inspector-more[open] > summary { margin-bottom: var(--ui-space-2); }
-.body-density { display: grid; gap: var(--ui-space-1); }
-.body-density > label { color: var(--ui-muted); font-size: 12px; }
-.body-density-input { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--ui-space-2); }
-.body-density-input input { width: 100%; min-height: 40px; }
-.body-density-input span { color: var(--ui-muted); white-space: nowrap; font-size: 13px; }
-.body-density-input .ui-button { min-height: 40px; padding-inline: var(--ui-space-3); }
-.body-properties { margin-top: var(--ui-space-2); }
+.body-inspector-more {
+  border-top: 1px solid var(--ui-line);
+  padding-top: var(--ui-space-2);
+}
+.body-inspector-more > summary {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ui-muted);
+  cursor: pointer;
+  list-style: none;
+}
+.body-inspector-more > summary::-webkit-details-marker {
+  display: none;
+}
+.body-inspector-more > summary::before {
+  content: '▸';
+  font-size: 11px;
+  transition: transform 120ms ease;
+}
+.body-inspector-more[open] > summary::before {
+  transform: rotate(90deg);
+}
+.body-inspector-more[open] > summary {
+  margin-bottom: var(--ui-space-2);
+}
+.body-density {
+  display: grid;
+  gap: var(--ui-space-1);
+}
+.body-density > label {
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+.body-density-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+.body-density-input input {
+  width: 100%;
+  min-height: 40px;
+}
+.body-density-input span {
+  color: var(--ui-muted);
+  white-space: nowrap;
+  font-size: 13px;
+}
+.body-density-input .ui-button {
+  min-height: 40px;
+  padding-inline: var(--ui-space-3);
+}
+.body-properties {
+  margin-top: var(--ui-space-2);
+}
 
-@media (hover: hover) and (pointer: fine) { .body-inspector-more > summary:hover { color: var(--ui-text); } }
+@media (hover: hover) and (pointer: fine) {
+  .body-inspector-more > summary:hover {
+    color: var(--ui-text);
+  }
+}

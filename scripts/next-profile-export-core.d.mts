@@ -9,11 +9,14 @@ export interface ExportedPassProfile {
   source: string;
   note: string;
 }
-export function exportPassProfile(report: {
-  passed?: boolean;
-  device?: { vendor?: string; architecture?: string; fallback?: boolean };
-  rounds?: { profile?: { status?: string; timings?: { name: string; ms: number }[] | null } }[];
-  pageErrors?: string[];
-  consoleErrors?: string[];
-  gpuErrors?: string[];
-}, expectedPasses: readonly string[]): ExportedPassProfile;
+export function exportPassProfile(
+  report: {
+    passed?: boolean;
+    device?: { vendor?: string; architecture?: string; fallback?: boolean };
+    rounds?: { profile?: { status?: string; timings?: { name: string; ms: number }[] | null } }[];
+    pageErrors?: string[];
+    consoleErrors?: string[];
+    gpuErrors?: string[];
+  },
+  expectedPasses: readonly string[],
+): ExportedPassProfile;

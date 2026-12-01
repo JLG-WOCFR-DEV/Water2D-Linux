@@ -6,9 +6,14 @@ import type { OrbitCamera, V3 } from '../render/core/math';
  * A1: the runtime then fits the distance and centres the target to the screen (`framing.ts`); the authored distance
  * only stays in force with `?frame=0`.
  */
-export interface ExperienceView { readonly yaw: number; readonly pitch: number; readonly distance: number; readonly target?: V3;
+export interface ExperienceView {
+  readonly yaw: number;
+  readonly pitch: number;
+  readonly distance: number;
+  readonly target?: V3;
   /** A3: the angle in portrait, where a long tank seen from the side is a thin strip. */
-  readonly portrait?: { readonly yaw: number; readonly pitch: number } }
+  readonly portrait?: { readonly yaw: number; readonly pitch: number };
+}
 export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
   // The whole channel, the column on the left and the far shore on the right.
   'rupture-barrage': { yaw: 0.12, pitch: 0.24, distance: 0.95, portrait: { yaw: 0.85, pitch: 0.42 } },
@@ -17,20 +22,28 @@ export const EXPERIENCE_VIEWS: Readonly<Record<string, ExperienceView>> = {
   // From above: the ink on the floor and where it gathers.
   'feuilles-the': { yaw: 0.35, pitch: 1.2, distance: 0.74, target: [0, 0.05, 0] },
   // From the side, the planet and the moon above it in one frame.
-  'marees': { yaw: 0, pitch: 0.1, distance: 1.0, target: [0, 0.36, 0] },
+  marees: { yaw: 0, pitch: 0.1, distance: 1.0, target: [0, 0.36, 0] },
   // P18 From the side: piston, wave and beach in one frame, the line on the beach on the right.
-  'plage': { yaw: 0.06, pitch: 0.14, distance: 1.35, target: [0.8, 0.1, 0], portrait: { yaw: 0.85, pitch: 0.42 } },
+  plage: {
+    yaw: 0.06,
+    pitch: 0.14,
+    distance: 1.35,
+    target: [0.8, 0.1, 0],
+    portrait: { yaw: 0.85, pitch: 0.42 },
+  },
   // Three-quarter view from above, like the diorama it comes from: the island and the waves wrapping round it.
-  'ile': { yaw: 0.785, pitch: 0.62, distance: 0.56, target: [0, 0.035, 0] },
+  ile: { yaw: 0.785, pitch: 0.62, distance: 0.56, target: [0, 0.035, 0] },
   // A1 Low and from the side (O1 review): 6 cm of clear water over a white floor cannot be seen from above.
   'ondes-faraday': { yaw: 0.3, pitch: 0.18, distance: 0.75, target: [0, 0.05, 0] },
   // Fontaine: nearly facing the back wall, a little from the right and above: spout, both basins and the pool.
   'fontaine-vasques': { yaw: 0.42, pitch: 0.3, distance: 0.9 },
   // R3 From above at three quarters, as in WebGL Water: the tiles, the ball and the light on the bottom.
-  'piscine': { yaw: 0.6, pitch: 0.75, distance: 0.95, target: [0, 0.08, 0] },
+  piscine: { yaw: 0.6, pitch: 0.75, distance: 0.95, target: [0, 0.08, 0] },
 };
 export function applyView(camera: OrbitCamera, view: ExperienceView | undefined): void {
   if (!view) return;
-  camera.yaw = view.yaw; camera.pitch = view.pitch; camera.distance = view.distance;
+  camera.yaw = view.yaw;
+  camera.pitch = view.pitch;
+  camera.distance = view.distance;
   if (view.target) camera.target = [...view.target] as unknown as V3;
 }

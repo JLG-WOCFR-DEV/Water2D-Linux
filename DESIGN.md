@@ -36,15 +36,15 @@ Trois niveaux : valeurs primitives → rôles sémantiques → composants. Le re
 de paramètres reste distinct des jetons de design. Les valeurs finales seront
 vérifiées sur les composants et contrastes calculés en W1.
 
-| Rôle | Clair | Sombre |
-| --- | --- | --- |
-| Fond de chrome | `oklch(0.97 0.007 225)` | `oklch(0.23 0.027 230)` |
-| Surface d'outil | `oklch(1 0 0)` | `oklch(0.29 0.035 230)` |
-| Texte | `oklch(0.24 0.02 230)` | `oklch(0.95 0.015 225)` |
-| Texte secondaire | `oklch(0.46 0.025 230)` | `oklch(0.78 0.025 225)` |
-| Action/focus | `oklch(0.46 0.085 225)` | `oklch(0.80 0.11 220)` |
+| Rôle                | Clair                   | Sombre                  |
+| ------------------- | ----------------------- | ----------------------- |
+| Fond de chrome      | `oklch(0.97 0.007 225)` | `oklch(0.23 0.027 230)` |
+| Surface d'outil     | `oklch(1 0 0)`          | `oklch(0.29 0.035 230)` |
+| Texte               | `oklch(0.24 0.02 230)`  | `oklch(0.95 0.015 225)` |
+| Texte secondaire    | `oklch(0.46 0.025 230)` | `oklch(0.78 0.025 225)` |
+| Action/focus        | `oklch(0.46 0.085 225)` | `oklch(0.80 0.11 220)`  |
 | Trait de séparation | `oklch(0.81 0.015 230)` | `oklch(0.48 0.035 230)` |
-| Erreur | `oklch(0.46 0.15 25)` | `oklch(0.80 0.10 25)` |
+| Erreur              | `oklch(0.46 0.15 25)`   | `oklch(0.80 0.10 25)`   |
 
 L'accent sert aux actions et au focus. Ni dégradés décoratifs, ni halo néon,
 ni cartes répétées pour structurer les réglages. Le verre physique est un
@@ -76,12 +76,12 @@ puis restitué au déclencheur ; toast annoncé une fois et lisible sans son.
 Pas de raccourci du canvas dans un champ ou une modale. Bibliothèque vide,
 stockage refusé, chargement, GPU perdu et capture annulée ont leurs états propres.
 
-| Avant, dans le produit actuel | Après, proposé | Raison |
-| --- | --- | --- |
-| Deux rangées de groupes de poids similaire | Six outils + inspecteur contextuel | Le geste principal reste visible |
-| Plusieurs pilules de messages et statut | Un état de lecture, un message contextualisé | Éviter le recouvrement du bac |
-| Réglages moteur au premier niveau | Simple/Lab dérivés du registre | Garder la précision sans encombrer |
-| Ambiance du bac et shell sombre liés visuellement | Thème du shell distinct de midi/nuit | Lisibilité stable autour du rendu |
+| Avant, dans le produit actuel                     | Après, proposé                               | Raison                             |
+| ------------------------------------------------- | -------------------------------------------- | ---------------------------------- |
+| Deux rangées de groupes de poids similaire        | Six outils + inspecteur contextuel           | Le geste principal reste visible   |
+| Plusieurs pilules de messages et statut           | Un état de lecture, un message contextualisé | Éviter le recouvrement du bac      |
+| Réglages moteur au premier niveau                 | Simple/Lab dérivés du registre               | Garder la précision sans encombrer |
+| Ambiance du bac et shell sombre liés visuellement | Thème du shell distinct de midi/nuit         | Lisibilité stable autour du rendu  |
 
 ## Vérification prévue
 

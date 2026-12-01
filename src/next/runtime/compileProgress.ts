@@ -11,8 +11,9 @@ const EXPECTED_SHARE = 0.92;
 
 /** Monotonic in `resolved`, 0 at 0, EXPECTED_SHARE at `expected`, below 1 for any count. */
 export function compileFraction(resolved: number, expected: number): number {
-  const n = Math.max(0, resolved), e = Math.max(1, expected);
-  return n <= e ? EXPECTED_SHARE * n / e : EXPECTED_SHARE + (1 - EXPECTED_SHARE) * (1 - e / n);
+  const n = Math.max(0, resolved),
+    e = Math.max(1, expected);
+  return n <= e ? (EXPECTED_SHARE * n) / e : EXPECTED_SHARE + (1 - EXPECTED_SHARE) * (1 - e / n);
 }
 
 type PipelineFactory = 'createComputePipelineAsync' | 'createRenderPipelineAsync';
@@ -30,19 +31,26 @@ export interface CompileTracker {
  * shadowed on the instance only and restored by `stop`; descriptors and results pass through unchanged.
  */
 export function trackCompilation(device: GPUDevice, onResolved: (resolved: number) => void): CompileTracker {
-  let resolved = 0, stopped = false;
+  let resolved = 0,
+    stopped = false;
   const target = device as unknown as Record<PipelineFactory, (descriptor: never) => Promise<unknown>>;
-  const owned = FACTORIES.filter(name => Object.hasOwn(target, name));
-  const originals = FACTORIES.map(name => target[name]);
+  const owned = FACTORIES.filter((name) => Object.hasOwn(target, name));
+  const originals = FACTORIES.map((name) => target[name]);
   FACTORIES.forEach((name, index) => {
     const original = originals[index];
-    target[name] = (descriptor: never) => original.call(device, descriptor).then(pipeline => {
-      if (!stopped) { resolved++; onResolved(resolved); }
-      return pipeline;
-    });
+    target[name] = (descriptor: never) =>
+      original.call(device, descriptor).then((pipeline) => {
+        if (!stopped) {
+          resolved++;
+          onResolved(resolved);
+        }
+        return pipeline;
+      });
   });
   return {
-    get resolved() { return resolved; },
+    get resolved() {
+      return resolved;
+    },
     stop() {
       if (stopped) return;
       stopped = true;
@@ -56,17 +64,36 @@ export function trackCompilation(device: GPUDevice, onResolved: (resolved: numbe
 
 const storageKey = (sceneId: string, tier: string) => `water2d.pipelines.${tier}.${sceneId}`;
 
-export function readPipelineCount(storage: Pick<Storage, 'getItem'> | null, sceneId: string, tier: string): number {
+export function readPipelineCount(
+  storage: Pick<Storage, 'getItem'> | null,
+  sceneId: string,
+  tier: string,
+): number {
   try {
     const value = Number(storage?.getItem(storageKey(sceneId, tier)));
     return Number.isInteger(value) && value > 0 && value < 10_000 ? value : DEFAULT_PIPELINE_COUNT;
-  } catch { return DEFAULT_PIPELINE_COUNT; }
+  } catch {
+    return DEFAULT_PIPELINE_COUNT;
+  }
 }
 
-export function writePipelineCount(storage: Pick<Storage, 'setItem'> | null, sceneId: string, tier: string, count: number): void {
-  try { if (count > 0) storage?.setItem(storageKey(sceneId, tier), String(count)); } catch { /* private window, blocked storage */ }
+export function writePipelineCount(
+  storage: Pick<Storage, 'setItem'> | null,
+  sceneId: string,
+  tier: string,
+  count: number,
+): void {
+  try {
+    if (count > 0) storage?.setItem(storageKey(sceneId, tier), String(count));
+  } catch {
+    /* private window, blocked storage */
+  }
 }
 
 export function browserStorage(): Storage | null {
-  try { return globalThis.localStorage ?? null; } catch { return null; }
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
 }

@@ -9,7 +9,14 @@ export type { LiquidFaultCode } from './gpu';
 export type { LiquidTier } from './tier';
 export { saveTierPreference, TIER_STORAGE_KEY } from './tier';
 export { checkObjective, GRID_FIELDS, isGridField } from './objectives/model';
-export type { GridField, GridPayload, GridView, ObjectiveKind, ObjectiveReading, ObjectiveSpec } from './objectives/model';
+export type {
+  GridField,
+  GridPayload,
+  GridView,
+  ObjectiveKind,
+  ObjectiveReading,
+  ObjectiveSpec,
+} from './objectives/model';
 
 /**
  * UI-facing liquid runtime API (plan V2, V2-01). Consumers (UI, tools, play) depend on this
@@ -19,24 +26,43 @@ export type { GridField, GridPayload, GridView, ObjectiveKind, ObjectiveReading,
 export const LIQUID_API_VERSION = 10 as const; // v10: the rim opened or closed during the run (setOverflow); v9: piston, four emitters, movable fields (P10)
 
 export const LOAD_STAGES = ['adapter', 'pipelines', 'scene', 'first-frame', 'ready'] as const;
-export type LoadStage = typeof LOAD_STAGES[number];
+export type LoadStage = (typeof LOAD_STAGES)[number];
 /** `fraction` is in [0, 1] and never decreases within one load; `ready` always reports 1. */
-export interface LoadProgress { readonly stage: LoadStage; readonly fraction: number }
+export interface LoadProgress {
+  readonly stage: LoadStage;
+  readonly fraction: number;
+}
 
 /** Closed list used by content `requires`; a runtime advertises what it really supports. */
 export const LIQUID_CAPABILITIES = [
-  'bodies', 'waves', 'wave-maker', 'rewind', 'gravity-vector', 'gravity-fields', 'shake', 'rotation',
-  'caustics', 'underwater', 'dye', 'salinity', 'surface-tension', 'viscosity', 'oil',
-  'diffuse', 'audio-events', 'overflow', 'objectives',
+  'bodies',
+  'waves',
+  'wave-maker',
+  'rewind',
+  'gravity-vector',
+  'gravity-fields',
+  'shake',
+  'rotation',
+  'caustics',
+  'underwater',
+  'dye',
+  'salinity',
+  'surface-tension',
+  'viscosity',
+  'oil',
+  'diffuse',
+  'audio-events',
+  'overflow',
+  'objectives',
 ] as const;
-export type LiquidCapability = typeof LIQUID_CAPABILITIES[number];
+export type LiquidCapability = (typeof LIQUID_CAPABILITIES)[number];
 
 export type LiquidPhase = 'loading' | 'ready' | 'fault';
 export type LiquidBackendKind = 'mpm' | 'pbf' | 'fake';
 export type BodyShape = 'sphere' | 'box' | 'capsule';
 export type LiquidTool = 'stir' | 'grab' | 'orbit';
 export const PLAYBACK_RATES = [1, 0.5, 0.25, 0.1] as const;
-export type PlaybackRate = typeof PLAYBACK_RATES[number];
+export type PlaybackRate = (typeof PLAYBACK_RATES)[number];
 
 export interface BodyInfo {
   readonly id: string;
@@ -53,7 +79,7 @@ export interface BodyInfo {
 }
 /** Drawn shapes, in the order of bodies/visuals.ts BODY_VISUAL. */
 export const BODY_KINDS = ['ball', 'duck', 'cube', 'pebble', 'cylinder'] as const;
-export type BodyKind = typeof BODY_KINDS[number];
+export type BodyKind = (typeof BODY_KINDS)[number];
 
 export interface LiquidStatus {
   readonly phase: LiquidPhase;
@@ -63,14 +89,26 @@ export interface LiquidStatus {
   readonly overflowedLitres?: Readonly<Record<string, number>>;
   /** CPU command state, also published in pause; lets the interface stop an authored tap and show exhaustion. */
   /** `recirculating`: the scene's drains feed its taps and nozzles (Fontaine); the reservoir is then never used. */
-  readonly pour?: { readonly activeEmitterId: string | null; readonly remainingParticles: number; readonly capacity: number; readonly recirculating?: boolean };
+  readonly pour?: {
+    readonly activeEmitterId: string | null;
+    readonly remainingParticles: number;
+    readonly capacity: number;
+    readonly recirculating?: boolean;
+  };
   readonly jet?: JetDescriptor | null;
   /** Active taps and directed nozzles, in start order; at most four, sharing one particle reservoir. */
   readonly jets?: readonly JetDescriptor[];
   readonly waveMaker?: WaveMakerStatus | null;
   /** Water going over the rim leaves the tank (`overflowedLitres` counts it); the scene's choice until `setOverflow`. */
   readonly overflowOpen?: boolean;
-  readonly rewind?: { readonly gpuBytes: number; readonly gpuMaxBytes: number; readonly gpuBudgetBytes: number; readonly journalBytes: number; readonly journalBudgetBytes: number; readonly snapshotIntervalSeconds: number };
+  readonly rewind?: {
+    readonly gpuBytes: number;
+    readonly gpuMaxBytes: number;
+    readonly gpuBudgetBytes: number;
+    readonly journalBytes: number;
+    readonly journalBudgetBytes: number;
+    readonly snapshotIntervalSeconds: number;
+  };
   readonly bodies: readonly BodyInfo[];
   /** Completed simulated time; independent of display frame rate. */
   readonly simSeconds: number;
@@ -110,7 +148,10 @@ export interface AddBodyRequest {
   readonly colourLinear?: Vec3;
 }
 /** A body's density, or its catalogue material (solids.json: density, colour and look together). */
-export interface BodyPatch { readonly densityKgPerM3?: number; readonly materialId?: string }
+export interface BodyPatch {
+  readonly densityKgPerM3?: number;
+  readonly materialId?: string;
+}
 
 export interface FieldSpec {
   readonly id: string;
@@ -142,17 +183,37 @@ interface WaveMakerKinematics {
   /** Draw the plate behind its wet face, towards tank.min.x; prescribed solid fills the space behind it. */
   readonly thicknessMetres: number;
 }
-export type WaveMakerStatus = WaveMakerKinematics & (WaveMakerSpec & {
-  readonly mode?: 'oscillation'; readonly phase?: never;
-} | WaveMakerPulseSpec & {
-  readonly mode: 'pulse'; readonly phase: 'advancing' | 'held' | 'returning' | 'parked';
-  readonly amplitudeMetres?: never; readonly frequencyHz?: never;
-});
+export type WaveMakerStatus = WaveMakerKinematics &
+  (
+    | (WaveMakerSpec & {
+        readonly mode?: 'oscillation';
+        readonly phase?: never;
+      })
+    | (WaveMakerPulseSpec & {
+        readonly mode: 'pulse';
+        readonly phase: 'advancing' | 'held' | 'returning' | 'parked';
+        readonly amplitudeMetres?: never;
+        readonly frequencyHz?: never;
+      })
+  );
 /** Tank frame → presentation world: rotate about tank centre on +Y, then translate. Fluid/body data stay tank-local. */
-export interface TankMotion { readonly offsetMetres: Vec3; readonly angleRadians: number }
+export interface TankMotion {
+  readonly offsetMetres: Vec3;
+  readonly angleRadians: number;
+}
 export interface LightSpec {
-  readonly sun: { readonly azimuthDeg: number; readonly elevationDeg: number; readonly colorTemperatureK: number; readonly intensity: number };
-  readonly spot: null | { readonly positionMetres: Vec3; readonly targetMetres: Vec3; readonly coneDeg: number; readonly intensity: number };
+  readonly sun: {
+    readonly azimuthDeg: number;
+    readonly elevationDeg: number;
+    readonly colorTemperatureK: number;
+    readonly intensity: number;
+  };
+  readonly spot: null | {
+    readonly positionMetres: Vec3;
+    readonly targetMetres: Vec3;
+    readonly coneDeg: number;
+    readonly intensity: number;
+  };
 }
 
 export interface PourRequest {
@@ -177,13 +238,29 @@ export interface DyeRequest {
   readonly amount: number;
 }
 export type LiquidEvent =
-  | { readonly kind: 'bubble'; readonly tick: number; readonly radiusMetres: number; readonly positionMetres: Vec3 }
-  | { readonly kind: 'impact'; readonly tick: number; readonly energyJoules: number; readonly positionMetres: Vec3 }
-  | { readonly kind: 'pour'; readonly tick: number; readonly rateLitresPerSecond: number; readonly positionMetres: Vec3 };
+  | {
+      readonly kind: 'bubble';
+      readonly tick: number;
+      readonly radiusMetres: number;
+      readonly positionMetres: Vec3;
+    }
+  | {
+      readonly kind: 'impact';
+      readonly tick: number;
+      readonly energyJoules: number;
+      readonly positionMetres: Vec3;
+    }
+  | {
+      readonly kind: 'pour';
+      readonly tick: number;
+      readonly rateLitresPerSecond: number;
+      readonly positionMetres: Vec3;
+    };
 
 /** Authored v4 lighting default (roadmap §5.1), not a measured physical material property. */
 export const DEFAULT_LIGHT: LightSpec = Object.freeze({
-  sun: Object.freeze({ azimuthDeg: 35, elevationDeg: 55, colorTemperatureK: 5600, intensity: 1 }), spot: null,
+  sun: Object.freeze({ azimuthDeg: 35, elevationDeg: 55, colorTemperatureK: 5600, intensity: 1 }),
+  spot: null,
 });
 
 export interface LiquidRuntimeHandle {
@@ -279,42 +356,71 @@ export const LIQUID_LIMITS = {
   rewindJournalBudgetBytes: 4 * 1024 ** 2,
   fields: { max: 4, rangeMetres: { min: 0.02, max: 0.5 }, strength: { min: 0, max: 30 } },
   shake: { amplitudeMetres: { min: 0, max: 0.02 }, frequencyHz: { min: 0.2, max: 20 } },
-  waveMaker: { amplitudeMetres: { min: 0, max: 0.03 }, frequencyHz: { min: 0.2, max: 3 },
-    strokeMetres: { min: 0, max: 0.06 }, durationSeconds: { min: 0.2, max: 3 }, returnSeconds: 3 },
+  waveMaker: {
+    amplitudeMetres: { min: 0, max: 0.03 },
+    frequencyHz: { min: 0.2, max: 3 },
+    strokeMetres: { min: 0, max: 0.06 },
+    durationSeconds: { min: 0.2, max: 3 },
+    returnSeconds: 3,
+  },
   rotation: { radiansPerSecond: { min: -2 * Math.PI, max: 2 * Math.PI } },
-  light: { elevationDeg: { min: 5, max: 90 }, colorTemperatureK: { min: 2000, max: 10000 }, intensity: { min: 0, max: 2 } },
+  light: {
+    elevationDeg: { min: 5, max: 90 },
+    colorTemperatureK: { min: 2000, max: 10000 },
+    intensity: { min: 0, max: 2 },
+  },
   pour: { maxEmitters: 4, rateLitresPerSecond: { min: 0.01, max: 0.5 } },
   dye: { radiusMetres: { min: 0.01, max: 0.1 }, amount: { min: 0, max: 1 } },
 } as const;
 
 export const SIM_QUANTUM_SECONDS = 1 / 120;
 
-const within = (value: number, bounds: { readonly min: number; readonly max: number }) => Number.isFinite(value) && value >= bounds.min && value <= bounds.max;
+const within = (value: number, bounds: { readonly min: number; readonly max: number }) =>
+  Number.isFinite(value) && value >= bounds.min && value <= bounds.max;
 
 /** Shape/units only; each runtime also checks material availability. */
 export function checkPour(request: PourRequest): Result<PourRequest> {
-  return request && typeof request.materialId === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(request.materialId)
-    && request.materialId.length <= 64 && finiteVec(request.positionMetres, 3)
-    && within(request.rateLitresPerSecond, LIQUID_LIMITS.pour.rateLitresPerSecond)
-    && (request.velocityMPerSecond === undefined || finiteVec(request.velocityMPerSecond, 3) && Math.hypot(...request.velocityMPerSecond) > 0 && Math.hypot(...request.velocityMPerSecond) <= 4)
-    ? success(request) : refusal('invalid-input', 'Invalid material, position or pour rate');
+  return request &&
+    typeof request.materialId === 'string' &&
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(request.materialId) &&
+    request.materialId.length <= 64 &&
+    finiteVec(request.positionMetres, 3) &&
+    within(request.rateLitresPerSecond, LIQUID_LIMITS.pour.rateLitresPerSecond) &&
+    (request.velocityMPerSecond === undefined ||
+      (finiteVec(request.velocityMPerSecond, 3) &&
+        Math.hypot(...request.velocityMPerSecond) > 0 &&
+        Math.hypot(...request.velocityMPerSecond) <= 4))
+    ? success(request)
+    : refusal('invalid-input', 'Invalid material, position or pour rate');
 }
 
 export function checkDye(request: DyeRequest): Result<DyeRequest> {
-  return request && finiteVec(request.positionMetres, 3) && within(request.radiusMetres, LIQUID_LIMITS.dye.radiusMetres)
-    && ['cyan', 'magenta', 'yellow'].includes(request.pigment) && within(request.amount, LIQUID_LIMITS.dye.amount)
-    ? success(request) : refusal('invalid-input', 'Invalid dye position, radius, pigment or amount');
+  return request &&
+    finiteVec(request.positionMetres, 3) &&
+    within(request.radiusMetres, LIQUID_LIMITS.dye.radiusMetres) &&
+    ['cyan', 'magenta', 'yellow'].includes(request.pigment) &&
+    within(request.amount, LIQUID_LIMITS.dye.amount)
+    ? success(request)
+    : refusal('invalid-input', 'Invalid dye position, radius, pigment or amount');
 }
 
 /** Input bounds only; the runtime also checks the scene codec's id and world constraints. */
 export function checkFields(fields: readonly FieldSpec[]): Result<readonly FieldSpec[]> {
   const limits = LIQUID_LIMITS.fields;
-  if (!Array.isArray(fields) || fields.length > limits.max) return refusal('invalid-input', `At most ${limits.max} fields`);
+  if (!Array.isArray(fields) || fields.length > limits.max)
+    return refusal('invalid-input', `At most ${limits.max} fields`);
   const ids = new Set<string>();
   for (const field of fields) {
-    if (!field || typeof field.id !== 'string' || !field.id.trim() || ids.has(field.id)
-      || !['attractor', 'repulsor'].includes(field.kind) || !finiteVec(field.centerMetres, 3)
-      || !within(field.rangeMetres, limits.rangeMetres) || !within(field.strengthMPerSecond2, limits.strength)) {
+    if (
+      !field ||
+      typeof field.id !== 'string' ||
+      !field.id.trim() ||
+      ids.has(field.id) ||
+      !['attractor', 'repulsor'].includes(field.kind) ||
+      !finiteVec(field.centerMetres, 3) ||
+      !within(field.rangeMetres, limits.rangeMetres) ||
+      !within(field.strengthMPerSecond2, limits.strength)
+    ) {
       return refusal('invalid-input', 'Invalid field id, kind, position, range or strength');
     }
     ids.add(field.id);
@@ -324,34 +430,56 @@ export function checkFields(fields: readonly FieldSpec[]): Result<readonly Field
 
 export function checkShake(shake: ShakeSpec | null): Result<ShakeSpec | null> {
   if (shake === null) return success(null);
-  return shake && ['x', 'y'].includes(shake.axis) && within(shake.amplitudeMetres, LIQUID_LIMITS.shake.amplitudeMetres)
-    && within(shake.frequencyHz, LIQUID_LIMITS.shake.frequencyHz) ? success(shake)
+  return shake &&
+    ['x', 'y'].includes(shake.axis) &&
+    within(shake.amplitudeMetres, LIQUID_LIMITS.shake.amplitudeMetres) &&
+    within(shake.frequencyHz, LIQUID_LIMITS.shake.frequencyHz)
+    ? success(shake)
     : refusal('invalid-input', 'Invalid shake axis, amplitude or frequency');
 }
 
 export function checkWaveMaker(waveMaker: WaveMakerSpec | null): Result<WaveMakerSpec | null> {
   if (waveMaker === null) return success(null);
-  return waveMaker && within(waveMaker.amplitudeMetres, LIQUID_LIMITS.waveMaker.amplitudeMetres)
-    && within(waveMaker.frequencyHz, LIQUID_LIMITS.waveMaker.frequencyHz) ? success(waveMaker)
+  return waveMaker &&
+    within(waveMaker.amplitudeMetres, LIQUID_LIMITS.waveMaker.amplitudeMetres) &&
+    within(waveMaker.frequencyHz, LIQUID_LIMITS.waveMaker.frequencyHz)
+    ? success(waveMaker)
     : refusal('invalid-input', 'Invalid piston amplitude or frequency');
 }
 
 export function checkWaveMakerPulse(pulse: WaveMakerPulseSpec): Result<WaveMakerPulseSpec> {
-  return pulse && within(pulse.strokeMetres, LIQUID_LIMITS.waveMaker.strokeMetres)
-    && within(pulse.durationSeconds, LIQUID_LIMITS.waveMaker.durationSeconds) ? success(pulse)
+  return pulse &&
+    within(pulse.strokeMetres, LIQUID_LIMITS.waveMaker.strokeMetres) &&
+    within(pulse.durationSeconds, LIQUID_LIMITS.waveMaker.durationSeconds)
+    ? success(pulse)
     : refusal('invalid-input', 'Invalid piston stroke or duration');
 }
 
 export function checkLight(light: LightSpec): Result<LightSpec> {
-  const sun = light?.sun, spot = light?.spot, limits = LIQUID_LIMITS.light;
-  if (!sun || !Number.isFinite(sun.azimuthDeg) || !within(sun.elevationDeg, limits.elevationDeg)
-    || !within(sun.colorTemperatureK, limits.colorTemperatureK) || !within(sun.intensity, limits.intensity)) {
+  const sun = light?.sun,
+    spot = light?.spot,
+    limits = LIQUID_LIMITS.light;
+  if (
+    !sun ||
+    !Number.isFinite(sun.azimuthDeg) ||
+    !within(sun.elevationDeg, limits.elevationDeg) ||
+    !within(sun.colorTemperatureK, limits.colorTemperatureK) ||
+    !within(sun.intensity, limits.intensity)
+  ) {
     return refusal('invalid-input', 'Invalid sun direction, temperature or intensity');
   }
   // Azimuth is periodic; a spot cone is an angle strictly between 0 and 180 degrees.
-  if (spot !== null && (!spot || !finiteVec(spot.positionMetres, 3) || !finiteVec(spot.targetMetres, 3)
-    || spot.positionMetres.every((value, index) => value === spot.targetMetres[index])
-    || !Number.isFinite(spot.coneDeg) || spot.coneDeg <= 0 || spot.coneDeg >= 180 || !within(spot.intensity, limits.intensity))) {
+  if (
+    spot !== null &&
+    (!spot ||
+      !finiteVec(spot.positionMetres, 3) ||
+      !finiteVec(spot.targetMetres, 3) ||
+      spot.positionMetres.every((value, index) => value === spot.targetMetres[index]) ||
+      !Number.isFinite(spot.coneDeg) ||
+      spot.coneDeg <= 0 ||
+      spot.coneDeg >= 180 ||
+      !within(spot.intensity, limits.intensity))
+  ) {
     return refusal('invalid-input', 'Invalid spot position, target, cone or intensity');
   }
   return success(light);
@@ -359,27 +487,32 @@ export function checkLight(light: LightSpec): Result<LightSpec> {
 
 export function checkDensity(value: number): Result<number> {
   const { min, max } = LIQUID_LIMITS.densityKgPerM3;
-  return Number.isFinite(value) && value >= min && value <= max ? success(value)
+  return Number.isFinite(value) && value >= min && value <= max
+    ? success(value)
     : refusal('invalid-input', `Density must be within ${min}–${max} kg/m³`);
 }
 
 export function checkBodyRequest(request: AddBodyRequest): Result<AddBodyRequest> {
   const { min, max } = LIQUID_LIMITS.bodySizeMetres;
-  if (!['sphere', 'box', 'capsule'].includes(request.shape)) return refusal('invalid-input', 'Unknown body shape');
-  if (!Number.isFinite(request.sizeMetres) || request.sizeMetres < min || request.sizeMetres > max) return refusal('invalid-input', `Body size must be within ${min}–${max} m`);
+  if (!['sphere', 'box', 'capsule'].includes(request.shape))
+    return refusal('invalid-input', 'Unknown body shape');
+  if (!Number.isFinite(request.sizeMetres) || request.sizeMetres < min || request.sizeMetres > max)
+    return refusal('invalid-input', `Body size must be within ${min}–${max} m`);
   const density = checkDensity(request.densityKgPerM3);
   if (!density.ok) return density;
-  if (request.positionMetres && !request.positionMetres.every(Number.isFinite)) return refusal('invalid-input', 'Body position must be finite');
-  if (request.drawnAs !== undefined && !(BODY_KINDS as readonly string[]).includes(request.drawnAs)) return refusal('invalid-input', 'Unknown drawn shape');
+  if (request.positionMetres && !request.positionMetres.every(Number.isFinite))
+    return refusal('invalid-input', 'Body position must be finite');
+  if (request.drawnAs !== undefined && !(BODY_KINDS as readonly string[]).includes(request.drawnAs))
+    return refusal('invalid-input', 'Unknown drawn shape');
   return success(request);
 }
 
 /** Volume used for the reported mass; a capsule is a sphere-capped cylinder of height 2r. */
 export function bodyVolumeM3(shape: BodyShape, sizeMetres: number): number {
   const r = sizeMetres;
-  if (shape === 'sphere') return 4 / 3 * Math.PI * r ** 3;
+  if (shape === 'sphere') return (4 / 3) * Math.PI * r ** 3;
   if (shape === 'box') return (2 * r) ** 3;
-  return 4 / 3 * Math.PI * r ** 3 + Math.PI * r * r * 2 * r;
+  return (4 / 3) * Math.PI * r ** 3 + Math.PI * r * r * 2 * r;
 }
 
 /** UI hint only; the solver decides. Tolerance is the ±5 % buoyancy criterion of the plan. */

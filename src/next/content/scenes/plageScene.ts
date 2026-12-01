@@ -12,12 +12,18 @@ import scene from './plage.json';
 // Slip boundary, friction=0: NETL / US DOE, MFiX V&V Manual, MMS05, undated,
 // https://mfix.netl.doe.gov/doc/vvuq-manual/main/html/mms/mms-05.html (accessed 2026-10-23).
 export const plageScene = scene as unknown as SceneDoc4;
-export const PLAGE_PROFILE = Object.freeze({ depthMetres: .08, slope: .25, toeXMetres: .85,
-  lengthMetres: 1.6, widthMetres: .04, gaugeXMetres: .45 });
+export const PLAGE_PROFILE = Object.freeze({
+  depthMetres: 0.08,
+  slope: 0.25,
+  toeXMetres: 0.85,
+  lengthMetres: 1.6,
+  widthMetres: 0.04,
+  gaugeXMetres: 0.45,
+});
 /** Manual pulses only; no display-driven timer or automatic command is part of the scene. */
 export const PLAGE_PULSES = Object.freeze({
-  minimal: Object.freeze({ strokeMetres: .03, durationSeconds: .8 }),
-  reference: Object.freeze({ strokeMetres: .045, durationSeconds: .8 }),
-  medium: Object.freeze({ strokeMetres: .0525, durationSeconds: .5 }),
-  strong: Object.freeze({ strokeMetres: .06, durationSeconds: .3 }),
+  minimal: Object.freeze({ strokeMetres: 0.03, durationSeconds: 0.8 }),
+  reference: Object.freeze({ strokeMetres: 0.045, durationSeconds: 0.8 }),
+  medium: Object.freeze({ strokeMetres: 0.0525, durationSeconds: 0.5 }),
+  strong: Object.freeze({ strokeMetres: 0.06, durationSeconds: 0.3 }),
 });

@@ -39,38 +39,63 @@ export const RIPPLE = {
   slopeGain: 5,
 } as const;
 
-export interface RippleGrid { readonly originMetres: readonly [number, number]; readonly texelMetres: number; readonly dims: readonly [number, number] }
+export interface RippleGrid {
+  readonly originMetres: readonly [number, number];
+  readonly texelMetres: number;
+  readonly dims: readonly [number, number];
+}
 
 /** Texels covering the tank interior in x and z, at the target size unless the tank is too long for `maxTexels`. */
 export function rippleGrid(tank: Aabb): RippleGrid {
-  const width = tank.max[0] - tank.min[0], depth = tank.max[2] - tank.min[2];
+  const width = tank.max[0] - tank.min[0],
+    depth = tank.max[2] - tank.min[2];
   const texel = Math.max(RIPPLE.texelMetres, Math.max(width, depth) / RIPPLE.maxTexels);
-  return { originMetres: [tank.min[0], tank.min[2]], texelMetres: texel,
-    dims: [Math.max(2, Math.ceil(width / texel)), Math.max(2, Math.ceil(depth / texel))] };
+  return {
+    originMetres: [tank.min[0], tank.min[2]],
+    texelMetres: texel,
+    dims: [Math.max(2, Math.ceil(width / texel)), Math.max(2, Math.ceil(depth / texel))],
+  };
 }
 
 /** Substeps for `stepSeconds` of simulated time within the Courant limit; past `maxSubsteps` the ripples lag behind. */
-export function rippleSubsteps(stepSeconds: number, texelMetres: number): { count: number; dtSeconds: number } {
+export function rippleSubsteps(
+  stepSeconds: number,
+  texelMetres: number,
+): { count: number; dtSeconds: number } {
   if (!(stepSeconds > 0) || !(texelMetres > 0)) return { count: 0, dtSeconds: 0 };
-  const limit = RIPPLE.courant * texelMetres / RIPPLE.speedMPerSecond;
+  const limit = (RIPPLE.courant * texelMetres) / RIPPLE.speedMPerSecond;
   const count = Math.min(RIPPLE.maxSubsteps, Math.ceil(stepSeconds / limit - 1e-9));
   return { count, dtSeconds: Math.min(stepSeconds / count, limit) };
 }
 
 /** A dent of `depthMm` at the centre with a raised rim, back to zero at `radiusMetres` (water/*.wgsl splatRippleDrops). */
-export interface RippleDrop { readonly xMetres: number; readonly zMetres: number; readonly radiusMetres: number; readonly depthMm: number }
+export interface RippleDrop {
+  readonly xMetres: number;
+  readonly zMetres: number;
+  readonly radiusMetres: number;
+  readonly depthMm: number;
+}
 
 /**
  * The pointer stirring the water from `from` to `to` (tank frame x, z): dents every 6 mm along the stroke, deeper with
  * its speed (m/s), at most eight per stroke; a press without motion (`from` null) makes one drop.
  */
-export function pointerDrops(from: readonly [number, number] | null, to: readonly [number, number], speedMPerSecond: number): RippleDrop[] {
+export function pointerDrops(
+  from: readonly [number, number] | null,
+  to: readonly [number, number],
+  speedMPerSecond: number,
+): RippleDrop[] {
   const depthMm = -(1.5 + 1.5 * Math.min(1, Math.max(0, speedMPerSecond) / 1.0));
   if (!from) return [{ xMetres: to[0], zMetres: to[1], radiusMetres: 0.01, depthMm: -3 }];
   const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
   const count = Math.min(8, Math.max(1, Math.round(length / 0.006)));
   return Array.from({ length: count }, (_, i) => {
     const t = (i + 1) / count;
-    return { xMetres: from[0] + (to[0] - from[0]) * t, zMetres: from[1] + (to[1] - from[1]) * t, radiusMetres: 0.008, depthMm: depthMm / Math.sqrt(count) };
+    return {
+      xMetres: from[0] + (to[0] - from[0]) * t,
+      zMetres: from[1] + (to[1] - from[1]) * t,
+      radiusMetres: 0.008,
+      depthMm: depthMm / Math.sqrt(count),
+    };
   });
 }

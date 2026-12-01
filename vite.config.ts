@@ -10,7 +10,11 @@ import { decodeRgbe } from './src/next/render/core/environment/hdr.ts';
  * DecompressionStream (fetchBinary.ts), so its parsers read the source bytes. JPEG is already compressed, left alone.
  */
 export const GZIP_ASSETS = /\.(hdr|sdf|glb)$/;
-const sameBytes = (a: ArrayBufferView, b: ArrayBufferView) => Buffer.compare(Buffer.from(a.buffer, a.byteOffset, a.byteLength), Buffer.from(b.buffer, b.byteOffset, b.byteLength)) === 0;
+const sameBytes = (a: ArrayBufferView, b: ArrayBufferView) =>
+  Buffer.compare(
+    Buffer.from(a.buffer, a.byteOffset, a.byteLength),
+    Buffer.from(b.buffer, b.byteOffset, b.byteLength),
+  ) === 0;
 export function packBinaryAsset(fileName: string, raw: Uint8Array): Uint8Array {
   let packed: Uint8Array | null = null;
   try {
@@ -21,7 +25,9 @@ export function packBinaryAsset(fileName: string, raw: Uint8Array): Uint8Array {
       const candidate = packSdf(raw);
       if (sameBytes(unpackAsset(candidate), raw)) packed = candidate;
     }
-  } catch { packed = null; }
+  } catch {
+    packed = null;
+  }
   return gzipSync(packed ?? raw, { level: 9 });
 }
 function packBinaryAssets(): Plugin {

@@ -216,4 +216,3 @@ export function parseGlb(data: ArrayBuffer): MeshTriangle[] {
   if (!triangles.length) throw new Error('GLB: empty mesh');
   return triangles;
 }
-

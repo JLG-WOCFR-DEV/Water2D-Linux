@@ -19,8 +19,13 @@ const sub = (a: readonly number[], b: readonly number[]) => a.map((v, i) => v - 
 /** Scene geometry is SI, right-handed Y-up, quaternion xyzw, scale along the box's local axes.
  * Free-slip only: no friction closure has been qualified for this feature.
  */
-export function fixedBoxes(colliders: readonly Collider[], layout: ApicLayout, checkThickness = true): Result<readonly FixedBox[]> {
-  if (colliders.length > MAX_FIXED_BOXES) return refusal('unsupported', `APIC supports at most ${MAX_FIXED_BOXES} fixed box colliders`);
+export function fixedBoxes(
+  colliders: readonly Collider[],
+  layout: ApicLayout,
+  checkThickness = true,
+): Result<readonly FixedBox[]> {
+  if (colliders.length > MAX_FIXED_BOXES)
+    return refusal('unsupported', `APIC supports at most ${MAX_FIXED_BOXES} fixed box colliders`);
   const boxes: FixedBox[] = [];
   for (const c of colliders) {
     if (c.shape.kind !== 'box')
@@ -65,29 +70,54 @@ export function fixedBoxes(colliders: readonly Collider[], layout: ApicLayout, c
  * The initial water must be a level fill (each region spans the sphere sideways and from below): its volume is then a
  * spherical cap, exact, and the particle tier is kept.
  */
-export function fixedGeometry(scene: SceneDoc4, layout: ApicLayout, checkThickness = true): Result<readonly FixedBox[]> {
+export function fixedGeometry(
+  scene: SceneDoc4,
+  layout: ApicLayout,
+  checkThickness = true,
+): Result<readonly FixedBox[]> {
   const boxes = fixedBoxes(scene.colliders, layout, checkThickness);
   if (!boxes.ok || scene.world.tankShape !== 'sphere') return boxes;
   if (boxes.value.length) return refusal('unsupported', 'A spherical tank takes no fixed box collider');
-  const { min, max } = scene.tank.bounds, size = max.map((v, a) => v - min[a]);
-  if (size.some(v => Math.abs(v - size[0]) > 1e-9)) return refusal('invalid-input', 'A spherical tank needs cubic bounds');
-  const radius = size[0] / 2, centre = min.map(v => v + radius);
+  const { min, max } = scene.tank.bounds,
+    size = max.map((v, a) => v - min[a]);
+  if (size.some((v) => Math.abs(v - size[0]) > 1e-9))
+    return refusal('invalid-input', 'A spherical tank needs cubic bounds');
+  const radius = size[0] / 2,
+    centre = min.map((v) => v + radius);
   for (const box of fluidBoxes(scene)) {
-    if ([0, 1, 2].some(a => box.min[a] > centre[a] - radius + 1e-9) || [0, 2].some(a => box.max[a] < centre[a] + radius - 1e-9)) {
-      return refusal('unsupported', 'In a spherical tank the initial water is a level fill across the whole sphere');
+    if (
+      [0, 1, 2].some((a) => box.min[a] > centre[a] - radius + 1e-9) ||
+      [0, 2].some((a) => box.max[a] < centre[a] + radius - 1e-9)
+    ) {
+      return refusal(
+        'unsupported',
+        'In a spherical tank the initial water is a level fill across the whole sphere',
+      );
     }
   }
-  if (scene.drains.some(drain => drain.enabled) || scene.emitters.length) return refusal('unsupported', 'A spherical tank has no emitter or drain');
-  return success([{ center: centre.map((v, a) => (v - layout.originMetres[a]) / layout.dxMetres) as unknown as Vec3,
-    half: [radius / layout.dxMetres, radius / layout.dxMetres, radius / layout.dxMetres], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], cavity: true }]);
+  if (scene.drains.some((drain) => drain.enabled) || scene.emitters.length)
+    return refusal('unsupported', 'A spherical tank has no emitter or drain');
+  return success([
+    {
+      center: centre.map((v, a) => (v - layout.originMetres[a]) / layout.dxMetres) as unknown as Vec3,
+      half: [radius / layout.dxMetres, radius / layout.dxMetres, radius / layout.dxMetres],
+      axes: [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ],
+      cavity: true,
+    },
+  ]);
 }
 /** Volume (m³) of a level fill of a sphere up to `height` above its lowest point: the spherical cap, pi h² (3R - h) / 3. */
 export const sphericalCapVolume = (radius: number, height: number): number => {
   const h = Math.min(Math.max(height, 0), 2 * radius);
-  return Math.PI * h * h * (3 * radius - h) / 3;
+  return (Math.PI * h * h * (3 * radius - h)) / 3;
 };
 export function boxDistance(box: FixedBox, p: ArrayLike<number>): number {
-  if (box.cavity) return box.half[0] - Math.hypot(p[0] - box.center[0], p[1] - box.center[1], p[2] - box.center[2]);
+  if (box.cavity)
+    return box.half[0] - Math.hypot(p[0] - box.center[0], p[1] - box.center[1], p[2] - box.center[2]);
   const d = box.center.map((v, i) => p[i] - v),
     q = box.axes.map((a, i) => Math.abs(dot(a, d)) - box.half[i]);
   return Math.hypot(...q.map((v) => Math.max(v, 0))) + Math.min(Math.max(...q), 0);
@@ -99,47 +129,84 @@ export const fixedDistance = (boxes: readonly FixedBox[], p: ArrayLike<number>) 
  * This keeps the requested particle tier after removing submerged solid volume. It never runs without a collider.
  */
 export function fixedFluidVolume(scene: SceneDoc4, boxes: readonly FixedBox[], layout: ApicLayout): number {
-  const cavity = boxes.find(box => box.cavity);
-  if (cavity) { // fixedGeometry checked that every region is a level fill of the sphere, and that it stands alone
-    const radius = cavity.half[0] * layout.dxMetres, bottom = layout.originMetres[1] + cavity.center[1] * layout.dxMetres - radius;
+  const cavity = boxes.find((box) => box.cavity);
+  if (cavity) {
+    // fixedGeometry checked that every region is a level fill of the sphere, and that it stands alone
+    const radius = cavity.half[0] * layout.dxMetres,
+      bottom = layout.originMetres[1] + cavity.center[1] * layout.dxMetres - radius;
     return fluidBoxes(scene).reduce((sum, box) => sum + sphericalCapVolume(radius, box.max[1] - bottom), 0);
   }
-  let total=0;
+  let total = 0;
   for (const bounds of fluidBoxes(scene)) {
-    const corners=Array.from({length:8},(_,i)=>[0,1,2].map(a=>((i&(1<<a)?bounds.max[a]:bounds.min[a])-layout.originMetres[a])/layout.dxMetres));
-    const initial=[[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]].map(f=>f.map(i=>corners[i]));
-    for(let mask=0;mask<(1<<boxes.length);mask++) {
-      let faces=initial, parity=1;
-      for(let b=0;b<boxes.length&&faces.length;b++) if(mask&(1<<b)) {
-        parity=-parity;
-        for(let a=0;a<3&&faces.length;a++) for(const sign of [-1,1]) {
-          const box=boxes[b], normal=box.axes[a].map(v=>sign*v), limit=dot(box.center,normal)+box.half[a];
-          const hits:number[][]=[], next:number[][][]=[];
-          for(const face of faces) {
-            const polygon:number[][]=[];
-            for(let k=0;k<face.length;k++) {
-              const p=face[k],q=face[(k+1)%face.length],d=limit-dot(p,normal),e=limit-dot(q,normal);
-              if(d>=0) polygon.push(p);
-              if((d<0)!==(e<0)) {const t=d/(d-e),v=p.map((x,i)=>x+t*(q[i]-x)); polygon.push(v);hits.push(v);}
+    const corners = Array.from({ length: 8 }, (_, i) =>
+      [0, 1, 2].map(
+        (a) => ((i & (1 << a) ? bounds.max[a] : bounds.min[a]) - layout.originMetres[a]) / layout.dxMetres,
+      ),
+    );
+    const initial = [
+      [0, 2, 3, 1],
+      [4, 5, 7, 6],
+      [0, 1, 5, 4],
+      [2, 6, 7, 3],
+      [0, 4, 6, 2],
+      [1, 3, 7, 5],
+    ].map((f) => f.map((i) => corners[i]));
+    for (let mask = 0; mask < 1 << boxes.length; mask++) {
+      let faces = initial,
+        parity = 1;
+      for (let b = 0; b < boxes.length && faces.length; b++)
+        if (mask & (1 << b)) {
+          parity = -parity;
+          for (let a = 0; a < 3 && faces.length; a++)
+            for (const sign of [-1, 1]) {
+              const box = boxes[b],
+                normal = box.axes[a].map((v) => sign * v),
+                limit = dot(box.center, normal) + box.half[a];
+              const hits: number[][] = [],
+                next: number[][][] = [];
+              for (const face of faces) {
+                const polygon: number[][] = [];
+                for (let k = 0; k < face.length; k++) {
+                  const p = face[k],
+                    q = face[(k + 1) % face.length],
+                    d = limit - dot(p, normal),
+                    e = limit - dot(q, normal);
+                  if (d >= 0) polygon.push(p);
+                  if (d < 0 !== e < 0) {
+                    const t = d / (d - e),
+                      v = p.map((x, i) => x + t * (q[i] - x));
+                    polygon.push(v);
+                    hits.push(v);
+                  }
+                }
+                if (polygon.length >= 3) next.push(polygon);
+              }
+              const cap = hits.filter((p, i) => hits.findIndex((q) => Math.hypot(...sub(p, q)) < 1e-9) === i);
+              if (cap.length >= 3) {
+                const center = cap[0].map((_, i) => cap.reduce((s, p) => s + p[i], 0) / cap.length),
+                  u = sub(cap[0], center),
+                  v = cross(normal, u);
+                cap.sort(
+                  (p, q) =>
+                    Math.atan2(dot(sub(p, center), v), dot(sub(p, center), u)) -
+                    Math.atan2(dot(sub(q, center), v), dot(sub(q, center), u)),
+                );
+                next.push(cap);
+              }
+              faces = next;
             }
-            if(polygon.length>=3) next.push(polygon);
-          }
-          const cap=hits.filter((p,i)=>hits.findIndex(q=>Math.hypot(...sub(p,q))<1e-9)===i);
-          if(cap.length>=3) {
-            const center=cap[0].map((_,i)=>cap.reduce((s,p)=>s+p[i],0)/cap.length), u=sub(cap[0],center),v=cross(normal,u);
-            cap.sort((p,q)=>Math.atan2(dot(sub(p,center),v),dot(sub(p,center),u))-Math.atan2(dot(sub(q,center),v),dot(sub(q,center),u)));next.push(cap);
-          }
-          faces=next;
         }
-      }
-      if(!faces.length) continue;
-      const points=faces.flat(),center=points[0].map((_,a)=>points.reduce((s,p)=>s+p[a],0)/points.length);
-      let volume=0;
-      for(const f of faces) for(let k=1;k+1<f.length;k++) volume+=Math.abs(dot(sub(f[0],center),cross(sub(f[k],center),sub(f[k+1],center))))/6;
-      total+=parity*volume*layout.dxMetres**3;
+      if (!faces.length) continue;
+      const points = faces.flat(),
+        center = points[0].map((_, a) => points.reduce((s, p) => s + p[a], 0) / points.length);
+      let volume = 0;
+      for (const f of faces)
+        for (let k = 1; k + 1 < f.length; k++)
+          volume += Math.abs(dot(sub(f[0], center), cross(sub(f[k], center), sub(f[k + 1], center)))) / 6;
+      total += parity * volume * layout.dxMetres ** 3;
     }
   }
-  return Math.max(0,total);
+  return Math.max(0, total);
 }
 export function encodeFixedBoxes(boxes: readonly FixedBox[]): ArrayBuffer {
   const out = new ArrayBuffer(FIXED_BOX_BYTES),

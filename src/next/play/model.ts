@@ -6,7 +6,10 @@ import { productBaseScene } from '../liquid/productTank';
 import { sceneById } from '../content/scenes';
 import type { SceneDoc4 } from '../scene-v2/types';
 
-export type PlayRoute = { readonly kind: 'home' } | { readonly kind: 'experience'; readonly id: string } | { readonly kind: 'other' };
+export type PlayRoute =
+  | { readonly kind: 'home' }
+  | { readonly kind: 'experience'; readonly id: string }
+  | { readonly kind: 'other' };
 export interface ExperienceSections {
   readonly playable: readonly ExperienceDef[];
   readonly soon: readonly ExperienceDef[];
@@ -25,7 +28,10 @@ export function experienceRuntime(definition: ExperienceDef): 'apic' | null {
   return runtimeFor(definition.requires);
 }
 
-export function experienceState(definition: ExperienceDef, _available?: readonly LiquidCapability[]): 'playable' | 'soon' {
+export function experienceState(
+  definition: ExperienceDef,
+  _available?: readonly LiquidCapability[],
+): 'playable' | 'soon' {
   return experienceRuntime(definition) === null ? 'soon' : 'playable';
 }
 
@@ -34,7 +40,7 @@ export function experienceScene(definition: ExperienceDef): SceneDoc4 {
   return (sceneId && sceneById(sceneId)) || productBaseScene();
 }
 
-const experienceIds = new Set(loadExperiences().map(definition => definition.id));
+const experienceIds = new Set(loadExperiences().map((definition) => definition.id));
 const playExperience = /^#\/play\/([a-z0-9]+(?:-[a-z0-9]+)*)$/;
 
 export function routeOf(hash: string): PlayRoute {
@@ -44,28 +50,39 @@ export function routeOf(hash: string): PlayRoute {
   return { kind: 'other' };
 }
 
-export function orderedSections(definitions: readonly ExperienceDef[], available: readonly LiquidCapability[]): ExperienceSections {
-  const playable = definitions.filter(definition => experienceState(definition, available) === 'playable');
+export function orderedSections(
+  definitions: readonly ExperienceDef[],
+  available: readonly LiquidCapability[],
+): ExperienceSections {
+  const playable = definitions.filter((definition) => experienceState(definition, available) === 'playable');
   const trancheIndex = (tranche: Tranche) => TRANCHES.indexOf(tranche);
   const soon = definitions
     .map((definition, index) => ({ definition, index }))
     .filter(({ definition }) => experienceState(definition, available) === 'soon')
-    .sort((left, right) => trancheIndex(left.definition.tranche) - trancheIndex(right.definition.tranche) || left.index - right.index)
+    .sort(
+      (left, right) =>
+        trancheIndex(left.definition.tranche) - trancheIndex(right.definition.tranche) ||
+        left.index - right.index,
+    )
     .map(({ definition }) => definition);
   return { playable, soon };
 }
 
 /** A2: experiences grouped by tranche, in the tranches' order and the authored order inside each; empty groups left out. */
-export function byTranche(definitions: readonly ExperienceDef[]): readonly { readonly tranche: Tranche; readonly definitions: readonly ExperienceDef[] }[] {
-  return TRANCHES.map(tranche => ({ tranche, definitions: definitions.filter(definition => definition.tranche === tranche) }))
-    .filter(group => group.definitions.length > 0);
+export function byTranche(
+  definitions: readonly ExperienceDef[],
+): readonly { readonly tranche: Tranche; readonly definitions: readonly ExperienceDef[] }[] {
+  return TRANCHES.map((tranche) => ({
+    tranche,
+    definitions: definitions.filter((definition) => definition.tranche === tranche),
+  })).filter((group) => group.definitions.length > 0);
 }
 
 /** A2: the browser tab's title for a route (the experience's name first, so tabs and history tell them apart). */
 export function pageTitle(hash: string, locale: 'fr' | 'en', workshop: string): string {
   const route = routeOf(hash);
   if (route.kind === 'experience') {
-    const definition = loadExperiences().find(item => item.id === route.id);
+    const definition = loadExperiences().find((item) => item.id === route.id);
     if (definition) return `${definition.title[locale]} · Water2D`;
   }
   if (hash === '#/styleguide') return locale === 'en' ? 'Components · Water2D' : 'Composants · Water2D';

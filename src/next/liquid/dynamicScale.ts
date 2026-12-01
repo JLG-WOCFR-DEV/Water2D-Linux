@@ -37,28 +37,47 @@ export class DynamicRenderScale {
   /** Windows to skip after a change: the frames already queued were traced at the previous scale. */
   private settle = 0;
 
-  constructor(private ceiling: number) { this.value = ceiling; }
+  constructor(private ceiling: number) {
+    this.value = ceiling;
+  }
 
-  get scale(): number { return this.value; }
-  get floor(): number { return Math.min(DYNAMIC_SCALE_FLOOR, this.ceiling); }
+  get scale(): number {
+    return this.value;
+  }
+  get floor(): number {
+    return Math.min(DYNAMIC_SCALE_FLOOR, this.ceiling);
+  }
 
   /** A new ceiling (resize, DPR change) starts over at it. */
   reset(ceiling = this.ceiling): void {
-    this.ceiling = ceiling; this.value = ceiling; this.frames = [];
-    this.healthyWindows = this.holdWindows = this.stuck = this.settle = this.probation = 0; this.raiseHold = RAISE_AFTER_WINDOWS;
-    this.raisedFrom = null; this.ceilingSlow = { ms: 0, windows: 0 };
+    this.ceiling = ceiling;
+    this.value = ceiling;
+    this.frames = [];
+    this.healthyWindows = this.holdWindows = this.stuck = this.settle = this.probation = 0;
+    this.raiseHold = RAISE_AFTER_WINDOWS;
+    this.raisedFrom = null;
+    this.ceilingSlow = { ms: 0, windows: 0 };
   }
 
   /** One display interval in milliseconds; returns the scale for the next frame. */
   sample(intervalMs: number): number {
-    if (!(intervalMs > 0) || intervalMs > GAP_MS) { this.frames = []; return this.value; }
+    if (!(intervalMs > 0) || intervalMs > GAP_MS) {
+      this.frames = [];
+      return this.value;
+    }
     this.frames.push(intervalMs);
     if (this.frames.length < WINDOW_FRAMES) return this.value;
     const mean = this.frames.reduce((sum, ms) => sum + ms, 0) / this.frames.length;
-    const late = this.frames.filter(ms => ms > LATE_MS).length;
+    const late = this.frames.filter((ms) => ms > LATE_MS).length;
     this.frames = [];
-    if (this.settle > 0) { this.settle--; return this.value; }
-    if (this.holdWindows > 0) { this.holdWindows--; return this.value; }
+    if (this.settle > 0) {
+      this.settle--;
+      return this.value;
+    }
+    if (this.holdWindows > 0) {
+      this.holdWindows--;
+      return this.value;
+    }
     const before = this.value;
     if (mean > SLOW_MS) this.slow(mean);
     else if (mean <= HEALTHY_MS && late <= 1) this.healthy();
@@ -71,26 +90,41 @@ export class DynamicRenderScale {
     this.healthyWindows = 0;
     if (this.raisedFrom !== null) {
       // The last raise cost the budget: back down, and wait twice as long before trying again.
-      this.value = this.raisedFrom; this.raisedFrom = null;
+      this.value = this.raisedFrom;
+      this.raisedFrom = null;
       this.raiseHold = Math.min(2 * this.raiseHold, MAX_HOLD_WINDOWS);
       return;
     }
-    if (this.value >= this.ceiling) { this.ceilingSlow.ms += mean; this.ceilingSlow.windows++; }
-    if (this.value > this.floor + 1e-9) { this.value = round(Math.max(this.floor, this.value - DYNAMIC_SCALE_STEP)); return; }
+    if (this.value >= this.ceiling) {
+      this.ceilingSlow.ms += mean;
+      this.ceilingSlow.windows++;
+    }
+    if (this.value > this.floor + 1e-9) {
+      this.value = round(Math.max(this.floor, this.value - DYNAMIC_SCALE_STEP));
+      return;
+    }
     // At the floor and still slow, window after window, no faster than at the ceiling: the pixels were not the cost.
     const reference = this.ceilingSlow.windows ? this.ceilingSlow.ms / this.ceilingSlow.windows : Infinity;
     this.stuck = mean >= 0.95 * reference ? this.stuck + 1 : 0;
     if (this.stuck >= STUCK_WINDOWS) {
-      this.value = this.ceiling; this.stuck = 0; this.ceilingSlow = { ms: 0, windows: 0 }; this.holdWindows = MAX_HOLD_WINDOWS;
+      this.value = this.ceiling;
+      this.stuck = 0;
+      this.ceilingSlow = { ms: 0, windows: 0 };
+      this.holdWindows = MAX_HOLD_WINDOWS;
     }
   }
 
   private healthy(): void {
     this.stuck = 0;
     // A raise is confirmed by PROBATION_WINDOWS healthy windows; only then does the hold go back to its shortest.
-    if (this.raisedFrom !== null && --this.probation <= 0) { this.raisedFrom = null; this.raiseHold = RAISE_AFTER_WINDOWS; }
+    if (this.raisedFrom !== null && --this.probation <= 0) {
+      this.raisedFrom = null;
+      this.raiseHold = RAISE_AFTER_WINDOWS;
+    }
     if (this.value >= this.ceiling || ++this.healthyWindows < this.raiseHold) return;
-    this.healthyWindows = 0; this.raisedFrom = this.value; this.probation = PROBATION_WINDOWS;
+    this.healthyWindows = 0;
+    this.raisedFrom = this.value;
+    this.probation = PROBATION_WINDOWS;
     this.value = round(Math.min(this.ceiling, this.value + DYNAMIC_SCALE_STEP));
   }
 }

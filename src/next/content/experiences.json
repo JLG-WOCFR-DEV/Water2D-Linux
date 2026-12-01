@@ -14,10 +14,7 @@
         "en": "Watch the water sit still, then touch it."
       },
       "scene": "calme",
-      "tools": [
-        "stir",
-        "orbit"
-      ],
+      "tools": ["stir", "orbit"],
       "requires": [],
       "science": null
     },
@@ -33,13 +30,8 @@
         "en": "Let go: does it plunge, rise, or sink?"
       },
       "scene": "lacher-balle",
-      "tools": [
-        "grab",
-        "ball"
-      ],
-      "requires": [
-        "bodies"
-      ],
+      "tools": ["grab", "ball"],
+      "requires": ["bodies"],
       "science": {
         "text": {
           "fr": "Une balle plonge, puis remonte si elle est moins dense que l'eau. La poussée d'Archimède, égale au poids du liquide déplacé, grandit avec le volume immergé. Elle équilibre le poids avant l'immersion complète : la balle flotte. Si elle est plus dense, la poussée reste plus faible que le poids et la balle coule.",
@@ -73,13 +65,8 @@
         "en": "Wood floats, stone sinks. Guess before you try."
       },
       "scene": "bois-pierre",
-      "tools": [
-        "grab",
-        "orbit"
-      ],
-      "requires": [
-        "bodies"
-      ],
+      "tools": ["grab", "orbit"],
+      "requires": ["bodies"],
       "science": {
         "text": {
           "fr": "À volume égal, le bois est moins dense que l'eau et la pierre l'est davantage. La poussée d'Archimède ne dépend que du volume immergé et de la masse volumique du liquide, pas de la matière de l'objet. Pour le bois, elle atteint le poids alors qu'une partie reste hors de l'eau. Pour la pierre, même entièrement immergée, elle ne suffit pas.",
@@ -113,13 +100,8 @@
         "en": "Push the water: the wave crosses the tank and returns."
       },
       "scene": "vagues",
-      "tools": [
-        "waves",
-        "stir"
-      ],
-      "requires": [
-        "waves"
-      ],
+      "tools": ["waves", "stir"],
+      "requires": ["waves"],
       "science": {
         "text": {
           "fr": "Dans un bac, une vague se réfléchit sur les parois. Si l'aller et le retour s'accordent, l'eau oscille d'un bord à l'autre : c'est une seiche, une vague stationnaire du bassin. Sur l'eau assez profonde, les vagues longues voyagent plus vite que les courtes : cette dispersion étire un paquet de vagues.",
@@ -153,13 +135,8 @@
         "en": "One impact, a crown, then flying drops."
       },
       "scene": "grand-splash",
-      "tools": [
-        "ball",
-        "grab"
-      ],
-      "requires": [
-        "bodies"
-      ],
+      "tools": ["ball", "grab"],
+      "requires": ["bodies"],
       "science": {
         "text": {
           "fr": "Quand un objet frappe la surface, il creuse une cavité. Les bords se relèvent en une couronne qui se brise en gouttes. La cavité se referme et peut lancer un jet vers le haut. Vitesse et taille de l'objet changent la forme de cet éclaboussement.",
@@ -187,12 +164,8 @@
         "en": "Set the duck down: it sits high on the water."
       },
       "scene": "canard",
-      "tools": [
-        "grab"
-      ],
-      "requires": [
-        "bodies"
-      ],
+      "tools": ["grab"],
+      "requires": ["bodies"],
       "science": {
         "text": {
           "fr": "Le canard flotte parce que sa masse volumique moyenne, air intérieur compris, est plus faible que celle de l'eau. Il s'enfonce jusqu'à ce que le poids de l'eau déplacée égale son poids. Le reste du corps reste à l'air.",
@@ -226,15 +199,8 @@
         "en": "Water gathers into a ball around a pull."
       },
       "scene": "planete-eau",
-      "tools": [
-        "gravity",
-        "orbit",
-        "ball"
-      ],
-      "requires": [
-        "gravity-fields",
-        "bodies"
-      ],
+      "tools": ["gravity", "orbit", "ball"],
+      "requires": ["gravity-fields", "bodies"],
       "science": {
         "text": {
           "fr": "Un attracteur sphérique tire l'eau vers un centre, comme la gravité d'une planète tire vers son centre. L'eau s'y rassemble en boule. La gravité de surface est l'accélération ressentie à la surface de ce corps. Ici le champ est imposé par l'attracteur : ce n'est pas l'eau qui s'attire elle-même.",
@@ -262,15 +228,8 @@
         "en": "Everything falls in a slow drift, as on the Moon."
       },
       "scene": "gravite-lunaire",
-      "tools": [
-        "gravity",
-        "ball",
-        "grab"
-      ],
-      "requires": [
-        "gravity-vector",
-        "bodies"
-      ],
+      "tools": ["gravity", "ball", "grab"],
+      "requires": ["gravity-vector", "bodies"],
       "science": {
         "text": {
           "fr": "Sur la Lune, la gravité de surface vaut environ un sixième de celle de la Terre. Dans le bac, on baisse l'intensité du poids sans changer le temps. Lâchée de la même hauteur, une balle met plus longtemps à arriver. Lancée à la même vitesse, elle monte plus haut.",
@@ -298,13 +257,8 @@
         "en": "Up is down: the water falls to the ceiling."
       },
       "scene": "gravite-inversee",
-      "tools": [
-        "gravity",
-        "grab"
-      ],
-      "requires": [
-        "gravity-vector"
-      ],
+      "tools": ["gravity", "grab"],
+      "requires": ["gravity-vector"],
       "science": {
         "text": {
           "fr": "La gravité de surface désigne l'accélération qui définit le bas, vers le centre d'un astre en temps normal. En l'inversant dans le bac, ce bas passe au plafond. L'eau suit cette accélération et quitte le fond.",
@@ -332,12 +286,8 @@
         "en": "Shake the tank upward: patterns appear on top."
       },
       "scene": "ondes-faraday",
-      "tools": [
-        "shake"
-      ],
-      "requires": [
-        "shake"
-      ],
+      "tools": ["shake"],
+      "requires": ["shake"],
       "science": {
         "text": {
           "fr": "Si l'on secoue un liquide de haut en bas, assez fort et à la bonne cadence, sa surface se couvre de vagues stationnaires : les ondes de Faraday. Elles oscillent en général à la moitié de la cadence du secouage. Selon l'amplitude et la fréquence, les motifs forment des lignes, des carrés ou des hexagones.",
@@ -365,15 +315,8 @@
         "en": "Move the light: bright sheets dance in the tank."
       },
       "scene": "soleil-caustiques",
-      "tools": [
-        "light",
-        "waves",
-        "stir",
-        "orbit"
-      ],
-      "requires": [
-        "caustics"
-      ],
+      "tools": ["light", "waves", "stir", "orbit"],
+      "requires": ["caustics"],
       "science": {
         "text": {
           "fr": "Une caustique est l'enveloppe des rayons lumineux qu'une surface courbe concentre. Ici les vagues jouent le rôle de lentilles mouvantes : elles rassemblent la lumière du soleil en nappes brillantes sur le fond. Déplacer la lampe change l'angle des rayons et donc le dessin.",
@@ -401,14 +344,8 @@
         "en": "Go under: the outside world fits in a disk."
       },
       "scene": "fenetre-snell",
-      "tools": [
-        "dive",
-        "stir",
-        "orbit"
-      ],
-      "requires": [
-        "underwater"
-      ],
+      "tools": ["dive", "stir", "orbit"],
+      "requires": ["underwater"],
       "science": {
         "text": {
           "fr": "Sous l'eau, en regardant vers le haut, tout l'hémisphère aérien se comprime dans un disque : la fenêtre de Snell. Son bord correspond à l'angle critique, près de 49 degrés pour l'eau. Au-delà, les rayons venus d'en bas ne sortent plus : la surface les renvoie par réflexion totale, comme un miroir.",
@@ -442,16 +379,8 @@
         "en": "Touch the water: ripples run and light dances on the tiles."
       },
       "scene": "piscine",
-      "tools": [
-        "stir",
-        "grab",
-        "light",
-        "orbit",
-        "time"
-      ],
-      "requires": [
-        "caustics"
-      ],
+      "tools": ["stir", "grab", "light", "orbit", "time"],
+      "requires": ["caustics"],
       "science": {
         "text": {
           "fr": "Une goutte fait naître des rides qui s'éloignent à environ 23 cm/s : c'est la plus petite vitesse des ondes à la surface de l'eau, atteinte pour une longueur d'onde de 1,7 cm, là où la pesanteur et la tension de surface pèsent autant. Chaque ride est une petite lentille : même haute d'un dixième de millimètre, elle concentre la lumière du soleil en filets brillants sur le fond. Scène en hommage à WebGL Water d'Evan Wallace (2011). Sources consultées le 26 octobre 2026.",
@@ -485,13 +414,8 @@
         "en": "Add two colors: they spread, then blend."
       },
       "scene": "encre",
-      "tools": [
-        "matter",
-        "stir"
-      ],
-      "requires": [
-        "dye"
-      ],
+      "tools": ["matter", "stir"],
+      "requires": ["dye"],
       "science": {
         "text": {
           "fr": "L'encre s'étale d'abord sans qu'on la pousse : les colorants diffusent, des zones concentrées vers l'eau claire. Si l'on agite, le mouvement accélère le mélange. Deux encres transparentes se combinent par synthèse soustractive : chacune retire une partie de la lumière, et le mélange en retire davantage. Il est plus sombre que chaque encre seule.",
@@ -525,13 +449,8 @@
         "en": "Salt, water, oil: pour without mixing the layers."
       },
       "scene": "tour-densite",
-      "tools": [
-        "pour"
-      ],
-      "requires": [
-        "salinity",
-        "oil"
-      ],
+      "tools": ["pour"],
+      "requires": ["salinity", "oil"],
       "science": {
         "text": {
           "fr": "L'eau salée est plus dense que l'eau douce. Versée doucement au fond, elle y reste : la zone de transition est une halocline. L'huile ne se mélange pas à l'eau. Si elle est moins dense, elle forme la couche du haut. Sans geste brusque, les couches restent empilées.",
@@ -565,15 +484,8 @@
         "en": "Shake oil and water, then watch them separate."
       },
       "scene": "vinaigrette",
-      "tools": [
-        "shake",
-        "pour",
-        "stir"
-      ],
-      "requires": [
-        "oil",
-        "shake"
-      ],
+      "tools": ["shake", "pour", "stir"],
+      "requires": ["oil", "shake"],
       "science": {
         "text": {
           "fr": "L'huile et l'eau ne sont pas miscibles : laissées au calme, elles se séparent, l'huile au-dessus si elle est moins dense. Les agiter casse l'huile en gouttelettes dispersées dans l'eau : c'est une émulsion. Sans liant, les gouttes se rejoignent et les deux liquides se séparent à nouveau.",
@@ -607,13 +519,8 @@
         "en": "Pour the honey: it ropes, where water would splash."
       },
       "scene": "miel",
-      "tools": [
-        "pour",
-        "stir"
-      ],
-      "requires": [
-        "viscosity"
-      ],
+      "tools": ["pour", "stir"],
+      "requires": ["viscosity"],
       "science": {
         "text": {
           "fr": "La viscosité mesure la résistance d'un liquide à l'écoulement. Le miel, très visqueux, se déforme lentement : versé, il forme un fil plutôt qu'une éclaboussure. L'eau, peu visqueuse, répond tout de suite. Agiter le miel demande plus d'effort et le mouvement s'éteint plus vite.",
@@ -641,16 +548,8 @@
         "en": "Make foam: the bubbles sing as they rise."
       },
       "scene": "ecume-bulles",
-      "tools": [
-        "sound",
-        "stir",
-        "waves",
-        "orbit"
-      ],
-      "requires": [
-        "diffuse",
-        "audio-events"
-      ],
+      "tools": ["sound", "stir", "waves", "orbit"],
+      "requires": ["diffuse", "audio-events"],
       "science": {
         "text": {
           "fr": "Une bulle d'air dans l'eau vibre à une fréquence d'autant plus basse que son rayon est grand : c'est la résonance de Minnaert, qui donne aux bulles leur son. À la surface, les bulles coincées forment de l'écume. En mer, des substances dissoutes ralentissent leur éclatement.",
@@ -684,14 +583,8 @@
         "en": "Salt water set on top pushes through in fingers."
       },
       "scene": "doigts-rayleigh",
-      "tools": [
-        "layers",
-        "stir",
-        "orbit"
-      ],
-      "requires": [
-        "salinity"
-      ],
+      "tools": ["layers", "stir", "orbit"],
+      "requires": ["salinity"],
       "science": {
         "text": {
           "fr": "Une halocline stable a l'eau salée, plus dense, en dessous de l'eau douce. Si l'on renverse cet ordre, l'interface devient instable : c'est l'instabilité de Rayleigh–Taylor. Le liquide lourd descend en doigts, le léger monte entre eux, et les deux finissent par échanger leur place.",
@@ -725,14 +618,8 @@
         "en": "Lower an object: the water it pushes aside spills."
       },
       "scene": "eureka",
-      "tools": [
-        "ball",
-        "grab"
-      ],
-      "requires": [
-        "overflow",
-        "bodies"
-      ],
+      "tools": ["ball", "grab"],
+      "requires": ["overflow", "bodies"],
       "science": {
         "text": {
           "fr": "Entrer dans un bain déjà plein fait déborder un volume d'eau égal au volume immergé du corps. C'est ainsi, dit la légende, qu'Archimède put comparer le volume d'une couronne. La poussée qui porte un objet est le poids de ce liquide déplacé, pas le volume lui-même.",
@@ -766,14 +653,8 @@
         "en": "Spin the tank: the water hollows into a well."
       },
       "scene": "seau-newton",
-      "tools": [
-        "spin",
-        "stir",
-        "orbit"
-      ],
-      "requires": [
-        "rotation"
-      ],
+      "tools": ["spin", "stir", "orbit"],
+      "requires": ["rotation"],
       "science": {
         "text": {
           "fr": "Au début, le seau tourne et l'eau reste plate. Peu à peu l'eau est entraînée, et sa surface devient un creux : un paraboloïde, bas au centre et haut au bord. Newton voyait dans ce creux la marque d'une rotation absolue, même quand l'eau et le seau tournent ensemble et sont donc immobiles l'un par rapport à l'autre.",
@@ -801,13 +682,8 @@
         "en": "A water jet guides the light along its curve."
       },
       "scene": "fontaine-colladon",
-      "tools": [
-        "light",
-        "pour"
-      ],
-      "requires": [
-        "overflow"
-      ],
+      "tools": ["light", "pour"],
+      "requires": ["overflow"],
       "science": {
         "text": {
           "fr": "Jean-Daniel Colladon a montré qu'un jet d'eau courbe peut emporter un faisceau de lumière. Dans le jet, un rayon qui arrive sur la frontière avec l'air au-delà de l'angle critique ne la traverse pas : la réflexion totale le renvoie vers l'intérieur, et il suit la courbe.",
@@ -841,14 +717,8 @@
         "en": "Cut gravity: the drop pulls itself into a bead."
       },
       "scene": "goutte-apesanteur",
-      "tools": [
-        "gravity",
-        "pour"
-      ],
-      "requires": [
-        "gravity-vector",
-        "surface-tension"
-      ],
+      "tools": ["gravity", "pour"],
+      "requires": ["gravity-vector", "surface-tension"],
       "science": {
         "text": {
           "fr": "En chute libre, rien ne pèse : l'apesanteur du bac, gravité réglée à zéro, imite cet état. Sans poids pour l'aplatir, une goutte libre prend la forme qui offre le moins de surface pour son volume. La tension de surface la rend sphérique, comme une bille.",
@@ -882,15 +752,8 @@
         "en": "At the right rhythm, every stroke builds the wave."
       },
       "scene": "resonance-bac",
-      "tools": [
-        "forces",
-        "time",
-        "orbit"
-      ],
-      "requires": [
-        "wave-maker",
-        "waves"
-      ],
+      "tools": ["forces", "time", "orbit"],
+      "requires": ["wave-maker", "waves"],
       "science": {
         "text": {
           "fr": "Un bac a ses rythmes propres. Ici le piston bat au premier mode de ballottement : f = √(gk tanh(kh)) / (2π), avec k = π/L. Comparez ce rythme à 0,2 Hz en gardant la même course. Le niveau près de la paroi opposée mesure la réponse du bac.",
@@ -918,14 +781,8 @@
         "en": "Four jets meet in the middle of the tank."
       },
       "scene": "fontaines-croisees",
-      "tools": [
-        "forces",
-        "time",
-        "orbit"
-      ],
-      "requires": [
-        "overflow"
-      ],
+      "tools": ["forces", "time", "orbit"],
+      "requires": ["overflow"],
       "science": {
         "text": {
           "fr": "Quatre buses versent chacune 0,05 litre par seconde. Elles visent légèrement vers le haut pour compenser la chute pendant le trajet vers le centre. Quatre bondes au fond, entre le centre et les coins, reprennent la même eau et la renvoient aux buses : le niveau ne monte pas et les jets ne s’arrêtent pas.",
@@ -953,18 +810,8 @@
         "en": "A ball orbits the water sphere."
       },
       "scene": "satellite",
-      "tools": [
-        "forces",
-        "grab",
-        "ball",
-        "time",
-        "orbit"
-      ],
-      "requires": [
-        "gravity-vector",
-        "gravity-fields",
-        "bodies"
-      ],
+      "tools": ["forces", "grab", "ball", "time", "orbit"],
+      "requires": ["gravity-vector", "gravity-fields", "bodies"],
       "science": {
         "text": {
           "fr": "Sans gravité uniforme, un attracteur prescrit rassemble l’eau au centre. La balle part tangentiellement à v = √(ar), où a est l’accélération du champ à son rayon. Le champ est adouci et s’annule à sa portée : ce n’est pas la gravitation en inverse du carré de la distance. Le rayon choisi est dans sa zone d’orbites circulaires stables.",
@@ -992,15 +839,8 @@
         "en": "One piston stroke: a single wave travels down the canal."
       },
       "scene": "vague-solitaire",
-      "tools": [
-        "forces",
-        "time",
-        "orbit"
-      ],
-      "requires": [
-        "wave-maker",
-        "waves"
-      ],
+      "tools": ["forces", "time", "orbit"],
+      "requires": ["wave-maker", "waves"],
       "science": {
         "text": {
           "fr": "Russell décrit en 1844 une élévation d’eau qui voyage seule. En eau peu profonde, sa vitesse est voisine de √(g(h + H)), h étant la profondeur (6 cm ici) et H la hauteur de la crête. « Un coup » pousse le batteur de 36 ou 60 mm en une demi-seconde, puis le maintient : la crête mesurée va à 6 à 13 % près de cette vitesse.",
@@ -1034,16 +874,8 @@
         "en": "A column collapses: follow the front, then drive water to the far shore."
       },
       "scene": "rupture-barrage",
-      "tools": [
-        "stir",
-        "orbit",
-        "time"
-      ],
-      "requires": [
-        "waves",
-        "rewind",
-        "objectives"
-      ],
+      "tools": ["stir", "orbit", "time"],
+      "requires": ["waves", "rewind", "objectives"],
       "science": {
         "text": {
           "fr": "Une colonne initialement immobile s’effondre sous son poids. Le front se compare en Z = x/a et T = t √(2g/a) à Martin et Moyce (1952). Ici la hauteur initiale vaut 2a ; les films minces et la rupture du diaphragme ne sont pas résolus. Sources consultées le 23 octobre 2026.",
@@ -1071,21 +903,8 @@
         "en": "Salt water sinks below fresh water: follow its bottom current."
       },
       "scene": "courant-densite",
-      "tools": [
-        "stir",
-        "gravity",
-        "matter",
-        "orbit",
-        "time"
-      ],
-      "requires": [
-        "salinity",
-        "dye",
-        "gravity-vector",
-        "rewind",
-        "objectives",
-        "wave-maker"
-      ],
+      "tools": ["stir", "gravity", "matter", "orbit", "time"],
+      "requires": ["salinity", "dye", "gravity-vector", "rewind", "objectives", "wave-maker"],
       "science": {
         "text": {
           "fr": "À même hauteur, l’eau salée est plus dense que l’eau douce. Au retrait de la séparation initiale, elle avance au fond tandis que l’eau douce revient en haut. Pour cet échange de pleine profondeur H, U ≈ 0,5 √(g′H), où g′ = g Δρ/ρ. Le modèle de Boussinesq P6 garde une inertie de référence constante. Sources consultées le 23 octobre 2026.",
@@ -1119,19 +938,8 @@
         "en": "Stop the spinning tank: bottom ink returns toward the centre."
       },
       "scene": "feuilles-the",
-      "tools": [
-        "spin",
-        "matter",
-        "stir",
-        "orbit",
-        "time"
-      ],
-      "requires": [
-        "rotation",
-        "dye",
-        "rewind",
-        "objectives"
-      ],
+      "tools": ["spin", "matter", "stir", "orbit", "time"],
+      "requires": ["rotation", "dye", "rewind", "objectives"],
       "science": {
         "text": {
           "fr": "Einstein décrit le rassemblement des feuilles de thé au centre par un écoulement secondaire : le fond ralentit la rotation. À cette maille, l’expérience suit de l’encre au fond, sans prétendre résoudre des feuilles ou des galets. Le moteur P4 représente la couche de paroi par une fermeture numérique sur deux cellules ; ce n’est pas une couche d’Ekman moléculaire résolue. Compare avant et après l’arrêt. Sources consultées le 23 octobre 2026.",
@@ -1159,16 +967,8 @@
         "en": "Move the moon: two bulges stretch a water planet."
       },
       "scene": "marees",
-      "tools": [
-        "orbit",
-        "time"
-      ],
-      "requires": [
-        "gravity-fields",
-        "gravity-vector",
-        "rewind",
-        "objectives"
-      ],
+      "tools": ["orbit", "time"],
+      "requires": ["gravity-fields", "gravity-vector", "rewind", "objectives"],
       "science": {
         "text": {
           "fr": "La différence d’attraction entre les côtés proche et lointain produit deux renflements. Ici deux champs prescrits S6, adoucis et de portée finie, remplacent la gravité newtonienne. Une accélération uniforme compense celle de la lune au centre de la planète. Le banc compare l’ellipticité à l’ordre de grandeur déduit du gradient de ce champ, sans prétendre reproduire les marées terrestres. Sources consultées le 23 octobre 2026.",
@@ -1201,8 +1001,18 @@
           "en": "A piston drives a wave onto a 1:4 slip beach. Without breaking during runup, Synolakis relates R to H/d: R/d = 2.831 √(cot β) (H/d)^(5/4). Still-water depth d is 8 cm. The slope is steeper than his 1:19.85 laboratory beach: its small waves would be too thin at this resolution. Our acceptance tolerance (±40%) is numerical. Strong strokes illustrate breaking qualitatively; H/h ≈ 0.78 is an indicator, not a precise prediction here. Sources accessed 23 October 2026."
         },
         "sources": [
-          { "title": "Synolakis, The runup of solitary waves, pp.523–545", "publisher": "Cambridge University Press, Journal of Fluid Mechanics 185", "year": 1987, "url": "https://doi.org/10.1017/S002211208700329X" },
-          { "title": "McCowan, On the solitary wave, pp.45–58", "publisher": "The London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science 32(194)", "year": 1891, "url": "https://doi.org/10.1080/14786449108621390" }
+          {
+            "title": "Synolakis, The runup of solitary waves, pp.523–545",
+            "publisher": "Cambridge University Press, Journal of Fluid Mechanics 185",
+            "year": 1987,
+            "url": "https://doi.org/10.1017/S002211208700329X"
+          },
+          {
+            "title": "McCowan, On the solitary wave, pp.45–58",
+            "publisher": "The London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science 32(194)",
+            "year": 1891,
+            "url": "https://doi.org/10.1080/14786449108621390"
+          }
         ]
       }
     },
@@ -1223,8 +1033,18 @@
           "en": "Reaching the shallows, a wave slows, shortens and steepens: this is shoaling. Further on it bends round the island and closes up behind it, like light passing the edge of an obstacle: this is diffraction. The island is four fixed, slip boxes; the scene illustrates these effects, it does not measure them. Sources accessed 25 October 2026."
         },
         "sources": [
-          { "title": "Wikipedia — Wave shoaling", "publisher": "Wikipedia", "year": 2026, "url": "https://en.wikipedia.org/wiki/Wave_shoaling" },
-          { "title": "Wikipedia — Diffraction", "publisher": "Wikipedia", "year": 2026, "url": "https://en.wikipedia.org/wiki/Diffraction" }
+          {
+            "title": "Wikipedia — Wave shoaling",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Wave_shoaling"
+          },
+          {
+            "title": "Wikipedia — Diffraction",
+            "publisher": "Wikipedia",
+            "year": 2026,
+            "url": "https://en.wikipedia.org/wiki/Diffraction"
+          }
         ]
       }
     },
@@ -1240,16 +1060,8 @@
         "en": "Water falls from basin to basin, then a pump lifts it back to the spout."
       },
       "scene": "fontaine-vasques",
-      "tools": [
-        "forces",
-        "stir",
-        "time",
-        "orbit"
-      ],
-      "requires": [
-        "waves",
-        "rewind"
-      ],
+      "tools": ["forces", "stir", "time", "orbit"],
+      "requires": ["waves", "rewind"],
       "science": {
         "text": {
           "fr": "Le bec verse 0,1 litre par seconde dans la vasque du haut. Quand elle est pleine, l’eau passe par-dessus sa lèvre, tombe dans la vasque du dessous, puis dans le bassin. Une bonde au fond du bassin reprend la même quantité d’eau et la renvoie au bec : rien n’est ajouté, rien n’est perdu. Sur chaque lèvre, la lame d’eau fait 5 à 6 mm d’épaisseur.",
@@ -1283,15 +1095,8 @@
         "en": "A glass bowl, half full: drag it sideways, the water sloshes, then settles."
       },
       "scene": "bocal-rond",
-      "tools": [
-        "forces",
-        "time",
-        "orbit"
-      ],
-      "requires": [
-        "waves",
-        "rewind"
-      ],
+      "tools": ["forces", "time", "orbit"],
+      "requires": ["waves", "rewind"],
       "science": {
         "text": {
           "fr": "Dans un bocal rond, l’eau qui ballotte ne tape pas contre un mur droit : elle monte le long du verre courbe et redescend, comme une bille dans un bol. Le va-et-vient a son propre rythme, qui ne dépend que de la taille du bocal, de son remplissage et de la pesanteur : un grand bocal ballotte lentement, un petit vite. Tirez le bocal de côté, lâchez-le, et comptez les allers-retours.",

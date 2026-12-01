@@ -13,15 +13,27 @@ export interface Deferred<P> {
 }
 
 export function deferred<P extends object>(load: () => Promise<ComponentType<P>>): Deferred<P> {
-  let loaded: ComponentType<P> | null = null, pending: Promise<ComponentType<P> | null> | null = null;
-  const preload = () => pending ??= load().then(component => (loaded = component), () => { pending = null; return null; });
+  let loaded: ComponentType<P> | null = null,
+    pending: Promise<ComponentType<P> | null> | null = null;
+  const preload = () =>
+    (pending ??= load().then(
+      (component) => (loaded = component),
+      () => {
+        pending = null;
+        return null;
+      },
+    ));
   function DeferredPart(props: P & { readonly active: boolean }): VNode | null {
     const [component, setComponent] = useState<ComponentType<P> | null>(() => loaded);
     useEffect(() => {
       if (component || !props.active) return;
       let mounted = true;
-      void preload().then(value => { if (mounted && value) setComponent(() => value); });
-      return () => { mounted = false; };
+      void preload().then((value) => {
+        if (mounted && value) setComponent(() => value);
+      });
+      return () => {
+        mounted = false;
+      };
     }, [props.active, component]);
     if (!component) return null;
     const { active: _active, ...rest } = props;

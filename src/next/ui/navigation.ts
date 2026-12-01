@@ -12,5 +12,6 @@ export function parseNumberDraft(draft: string, locale: 'fr' | 'en'): number | n
   // No partial parse, blank-to-zero, infinity, hex or locale grouping guesses.
   const canonical = locale === 'fr' ? text.replace(',', '.') : text;
   if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(canonical)) return null;
-  const number = Number(canonical); return Number.isFinite(number) ? number : null;
+  const number = Number(canonical);
+  return Number.isFinite(number) ? number : null;
 }

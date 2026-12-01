@@ -1,6 +1,14 @@
 import { expect, it } from 'vitest';
 import { TIERS, DEFAULT_TIER } from '../src/next/liquid/apic/layout';
-import { chooseTier, readTierPreference, saveTierPreference, TIER_STORAGE_KEY, TIER_STORAGE_THRESHOLD_BYTES, type TierAdapterInfo, type TierLimits } from '../src/next/liquid/tier';
+import {
+  chooseTier,
+  readTierPreference,
+  saveTierPreference,
+  TIER_STORAGE_KEY,
+  TIER_STORAGE_THRESHOLD_BYTES,
+  type TierAdapterInfo,
+  type TierLimits,
+} from '../src/next/liquid/tier';
 
 const nativeFake: TierAdapterInfo = Object.freeze({ isFallbackAdapter: false });
 const fallbackFake: TierAdapterInfo = Object.freeze({ isFallbackAdapter: true });
@@ -9,7 +17,7 @@ const smallFake: TierLimits = Object.freeze({ maxStorageBufferBindingSize: 64 * 
 
 it('publishes three particle budgets with the same integration, pressure and transport settings', () => {
   expect(Object.keys(TIERS)).toEqual(['low', 'default', 'high']);
-  expect(Object.values(TIERS).map(tier => tier.targetParticles)).toEqual([32768, 65536, 262144]);
+  expect(Object.values(TIERS).map((tier) => tier.targetParticles)).toEqual([32768, 65536, 262144]);
   for (const tier of Object.values(TIERS)) {
     expect({ ...tier, targetParticles: 65536 }).toEqual(DEFAULT_TIER);
     expect(Object.isFrozen(tier)).toBe(true);
@@ -18,25 +26,47 @@ it('publishes three particle budgets with the same integration, pressure and tra
 });
 it('loads only an accepted preference, with the valid query always taking priority', () => {
   const values = new Map<string, string>();
-  const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+  };
   expect(readTierPreference(storage)).toBeNull();
   expect(saveTierPreference('low', storage)).toBe(true);
   expect(values.get(TIER_STORAGE_KEY)).toBe('low');
   expect(chooseTier(nativeFake, largeFake, null, readTierPreference(storage))).toBe('low');
   expect(chooseTier(nativeFake, largeFake, 'high', readTierPreference(storage))).toBe('high');
   expect(chooseTier(nativeFake, largeFake, 'invalid', readTierPreference(storage))).toBe('low');
-  values.set(TIER_STORAGE_KEY, 'invalid'); expect(readTierPreference(storage)).toBeNull();
+  values.set(TIER_STORAGE_KEY, 'invalid');
+  expect(readTierPreference(storage)).toBeNull();
   expect(chooseTier(nativeFake, largeFake, null, readTierPreference(storage))).toBe('default');
 });
 it('continues without persistence when the browser denies storage', () => {
-  expect(readTierPreference({ getItem() { throw new Error('SecurityError'); } })).toBeNull();
-  expect(saveTierPreference('low', { setItem() { throw new Error('QuotaExceededError'); } })).toBe(false);
+  expect(
+    readTierPreference({
+      getItem() {
+        throw new Error('SecurityError');
+      },
+    }),
+  ).toBeNull();
+  expect(
+    saveTierPreference('low', {
+      setItem() {
+        throw new Error('QuotaExceededError');
+      },
+    }),
+  ).toBe(false);
 });
 it('uses fallback status and the exact 128 MiB boundary, never vendor names or timings', () => {
   expect(chooseTier(nativeFake, smallFake)).toBe('low');
   expect(chooseTier(fallbackFake, largeFake)).toBe('low');
-  expect(chooseTier(nativeFake, { maxStorageBufferBindingSize: TIER_STORAGE_THRESHOLD_BYTES - 1 })).toBe('low');
-  expect(chooseTier(nativeFake, { maxStorageBufferBindingSize: TIER_STORAGE_THRESHOLD_BYTES })).toBe('default');
+  expect(chooseTier(nativeFake, { maxStorageBufferBindingSize: TIER_STORAGE_THRESHOLD_BYTES - 1 })).toBe(
+    'low',
+  );
+  expect(chooseTier(nativeFake, { maxStorageBufferBindingSize: TIER_STORAGE_THRESHOLD_BYTES })).toBe(
+    'default',
+  );
   expect(chooseTier(nativeFake, largeFake)).toBe('default');
 });
 it('gives every valid URL override priority, even on fake fallback or limited hardware', () => {
@@ -46,8 +76,13 @@ it('gives every valid URL override priority, even on fake fallback or limited ha
   }
 });
 it('handles invalid overrides and malformed limits conservatively and without mutating inputs', () => {
-  for (const override of [undefined, null, '', 'HIGH', 'other']) expect(chooseTier(nativeFake, smallFake, override)).toBe('low');
-  for (const bytes of [NaN, Infinity, -1]) expect(chooseTier(nativeFake, { maxStorageBufferBindingSize: bytes })).toBe('low');
-  expect(Array.from({ length: 10 }, () => chooseTier(nativeFake, largeFake))).toEqual(Array(10).fill('default'));
-  expect(nativeFake).toEqual({ isFallbackAdapter: false }); expect(largeFake.maxStorageBufferBindingSize).toBe(268435456);
+  for (const override of [undefined, null, '', 'HIGH', 'other'])
+    expect(chooseTier(nativeFake, smallFake, override)).toBe('low');
+  for (const bytes of [NaN, Infinity, -1])
+    expect(chooseTier(nativeFake, { maxStorageBufferBindingSize: bytes })).toBe('low');
+  expect(Array.from({ length: 10 }, () => chooseTier(nativeFake, largeFake))).toEqual(
+    Array(10).fill('default'),
+  );
+  expect(nativeFake).toEqual({ isFallbackAdapter: false });
+  expect(largeFake.maxStorageBufferBindingSize).toBe(268435456);
 });

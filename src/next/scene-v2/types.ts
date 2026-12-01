@@ -72,6 +72,12 @@ export interface SceneDoc4 extends Omit<SceneDoc3, 'version' | 'contractVersion'
   /** Absent in existing v4 files; no initial fluid is implied. */
   readonly initialFluidRegions?: readonly InitialFluidRegion[];
   /** Initial tank-frame motion. Zero relative velocity means initial solid rotation in the inertial frame. */
-  readonly tankMotion?: { readonly shake: { readonly axis: 'x' | 'y'; readonly amplitudeMetres: number; readonly frequencyHz: number } | null;
-    readonly rotationRadiansPerSecond: number };
+  readonly tankMotion?: {
+    readonly shake: {
+      readonly axis: 'x' | 'y';
+      readonly amplitudeMetres: number;
+      readonly frequencyHz: number;
+    } | null;
+    readonly rotationRadiansPerSecond: number;
+  };
 }

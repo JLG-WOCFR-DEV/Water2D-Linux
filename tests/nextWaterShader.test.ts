@@ -8,7 +8,8 @@ describe('O2 water shader sections', () => {
       expect(source.endsWith('\n'), file).toBe(true);
       if (file !== '00-bindings.wgsl') expect(source.startsWith('// ----------'), file).toBe(true);
     }
-    for (const entry of ['fullscreenVs', 'compositeFs', 'spriteFs', 'dropletVs', 'diffuseVs']) expect(WATER_SHADER).toContain(`fn ${entry}(`);
+    for (const entry of ['fullscreenVs', 'compositeFs', 'spriteFs', 'dropletVs', 'diffuseVs'])
+      expect(WATER_SHADER).toContain(`fn ${entry}(`);
   });
   it('maps a line of the joined shader back to its section file', () => {
     const lines = WATER_SHADER.split('\n');

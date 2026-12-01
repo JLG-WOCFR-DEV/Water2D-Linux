@@ -14,7 +14,7 @@ describe('R1 ripples', () => {
   });
 
   it('steps simulated time within the Courant limit, frozen at zero, lagging past the substep cap', () => {
-    const limit = RIPPLE.courant * RIPPLE.texelMetres / RIPPLE.speedMPerSecond;
+    const limit = (RIPPLE.courant * RIPPLE.texelMetres) / RIPPLE.speedMPerSecond;
     const frame = rippleSubsteps(1 / 30, RIPPLE.texelMetres);
     expect(frame.count).toBe(Math.ceil(1 / 30 / limit));
     expect(frame.count * frame.dtSeconds).toBeCloseTo(1 / 30, 12);
@@ -27,7 +27,9 @@ describe('R1 ripples', () => {
   });
 
   it('dips once on a press and dents along a stroke, deeper with speed, at most eight per stroke', () => {
-    expect(pointerDrops(null, [0.1, 0.02], 0)).toEqual([{ xMetres: 0.1, zMetres: 0.02, radiusMetres: 0.01, depthMm: -3 }]);
+    expect(pointerDrops(null, [0.1, 0.02], 0)).toEqual([
+      { xMetres: 0.1, zMetres: 0.02, radiusMetres: 0.01, depthMm: -3 },
+    ]);
     const stroke = pointerDrops([0, 0], [0.03, 0], 0.5);
     expect(stroke).toHaveLength(5);
     expect(stroke.at(-1)).toMatchObject({ xMetres: 0.03, zMetres: 0 });
