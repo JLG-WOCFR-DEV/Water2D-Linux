@@ -151,3 +151,10 @@ Typecheck, lint, 1 318 tests (un ignoré) et compilation réussis. Autotest GPU 
 - Une seule campagne GPU à la fois.
 - Les assertions numériques existantes sont conservées. Un test n'est modifié que si le comportement change volontairement, et le rapport le dit.
 - Fin de lot : typecheck, lint, tests et compilation réussis, mesures avant/après rapportées, y compris celles qui manquent la cible.
+
+## Résultat du lot 4 — fait le 1er décembre
+
+- `scripts/board-drop-smoke.mjs` (`npm run bench:board-drop`) passe sur l'arbre actuel. Il échoue sur la compilation d'avant les corrections (`0381e672`) : 5 à 9 bulles sous le bord, bulles flottantes à +9,6 de l'eau, 5,0 % de bulles immergées qui dépassent.
+- Note : [docs/reviews/2026-12-01-planche-bulles/README.md](docs/reviews/2026-12-01-planche-bulles/README.md), avec les seuils, les mesures qui les ont fixés, et les limites.
+- `BILAN-2026-11-30.md` : les flotteurs sont notés comme branchés.
+

@@ -33,6 +33,14 @@ describe('WebGPU smoke launch options', () => {
     expect(hardwareAdapterProblem(null)).toMatch(/absent/);
   });
 
+  it('is used by the board drop smoke, which refuses software adapters', () => {
+    const board = readFileSync(new URL('../scripts/board-drop-smoke.mjs', import.meta.url), 'utf8');
+    expect(board).toContain("import { hardwareAdapterProblem, webgpuLaunchOptions } from './webgpuLaunch.mjs';");
+    expect(board).toContain('if (problem) throw new Error(problem);');
+    expect(board).toContain('assert.equal(d.crown?.points, 32');
+    expect(board).toContain('assert(tap.poking <= 0.01');
+  });
+
   it('is used by the navigation smoke and the GPU selftest', () => {
     const navigation = readFileSync(new URL('../scripts/navigation-smoke.mjs', import.meta.url), 'utf8');
     const selftest = readFileSync(new URL('../scripts/gpu-selftest.mjs', import.meta.url), 'utf8');

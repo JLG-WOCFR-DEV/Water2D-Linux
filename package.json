@@ -28,6 +28,7 @@
     "bench:production-smoke": "node scripts/navigation-smoke.mjs --production",
     "bench:production-lifecycle": "node scripts/production-lifecycle-smoke.mjs",
     "bench:hybrid-sheet": "node scripts/hybrid-sheet-smoke.mjs",
+    "bench:board-drop": "node scripts/board-drop-smoke.mjs",
     "bench:gpu-compat": "node scripts/gpu-compatibility.mjs",
     "bench:gpu-pack": "node scripts/gpu-qualification-pack.mjs",
     "bench:gpu-stress": "node scripts/gpu-stress.mjs",
