@@ -43,6 +43,30 @@ Les règles à zéro voisin (éclatement) et la transformation de l'écume en bu
 
 Vérifier aussi sans erreur les gravités inversée, inclinée et nulle, et la boule d'eau.
 
+### Résultat du lot 1 — fait le 1er décembre
+
+**Règle livrée** (`kWwStep3`, `src/bubblePhysics3d.ts`) : la surface locale est le voisin le plus haut le long de `up`, abaissé par une calotte sphérique de rayon 40 selon son écart horizontal, plus `0,5 × S`. Une bulle immergée devient flottante quand son sommet atteint cette surface (et qu'elle a au plus 22 voisins). Une bulle flottante est rappelée vers elle à 12 s⁻¹, au plus 60 unités/s, et suit le courant. Sans gravité, l'ancienne règle des voisins reste en place. Le sillage de la planche garde le voisin le plus haut sans calotte, donc son comportement ne change pas.
+
+**Les critères d'origine mesuraient en partie la forme de l'eau.** Le niveau de référence est une médiane sur tout le bac. Pendant l'essai, le robinet remplit le bac (98,6 → 109,8) et soulève l'eau sous le jet, là où sont les bulles. Mesurée à la verticale de chaque bulle (particule la plus haute à moins de 12 unités horizontalement, plus un demi-espacement), l'eau y est à +4,4 à +6 unités au-dessus de ce niveau médian, avec ou sans correctif. Une bulle posée sur l'eau ne peut donc pas tenir le critère de ±3 autour du niveau global. Le voisin le plus haut surestimait aussi la surface locale de +2,5 unités en médiane, et de +6,5 au 90ᵉ centile sur les pentes. Parmi les calottes de 28 à 80, celle de 40 est la moins biaisée : −0,5 en médiane, +1,8 au 90ᵉ centile.
+
+Mesures GPU (GTX 1070, SSFR, 6 000 particules, 90 ticks de repos, robinet 210 ticks puis fermé 90 ticks, relevé tous les cinq ticks) :
+
+| Mesure | Avant (HEAD `0381e672`) | Après | Cible d'origine |
+|---|---:|---:|---:|
+| Bulles flottantes − niveau médian global, médiane | +13,9 | +4,4 | ±3 — **manquée** |
+| Même mesure, 90ᵉ centile absolu | 18,8 | 9,2 | ≤ 6 — **manquée** |
+| Immergées dont le sommet dépasse le niveau global de plus de 4 | 7,6 % | 1,6 % | ≤ 1 % — **manquée** |
+| Bulles flottantes − surface locale, médiane | +9,4 | −0,6 | — |
+| Même mesure, 10ᵉ / 90ᵉ centile | −0,6 / +13,1 | −2,1 / +2,4 | — |
+| Même mesure, 90ᵉ centile absolu | 13,5 | 3,8 | — |
+| Immergées dont le sommet dépasse la surface locale de plus de 4 | 4,4 % | 0,19 % | — |
+| Durée de flottaison médiane | 0,63 s | 0,65 s | 0,3 à 0,8 s — tenue |
+| Valeurs non finies, bulles hors du bac, erreurs | 0, 44 hors du bac, 0 | 0, 0, 0 | 0 — tenue |
+
+Gravités inversée, inclinée, nulle et boule d'eau (`&gravity=…`, `&scene=waterball`) : aucune valeur non finie, aucune bulle hors du bac, aucune erreur. À l'image, en SSFR et en hybride, les bulles flottantes forment maintenant un radeau d'écume posé sur l'eau au lieu d'un nuage de points au-dessus.
+
+Typecheck, lint, 1 313 tests (un ignoré) et compilation réussis. Autotest GPU 3/3, navigation sur quatre scènes et smoke de la nappe réussis (14,25 et 0,75, inchangés).
+
 ## Lot 2 — Des bulles pendant toute la plongée du bord
 
 **Fichier :** `src/shaders/3d/kernels.ts`, branche planche du noyau des corps (émission actuelle : « A plunging edge briefly entrains air below the hull »).

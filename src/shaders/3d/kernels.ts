@@ -2489,9 +2489,19 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let czi = ci / (gx * gy);
   let cyi = (ci - czi * gx * gy) / gx;
   let cxi = ci - czi * gx * gy - cyi * gx;
+  let gravity = wwGravity(xi);
+  let gRatio = length(gravity);
+  // Buoyancy points against gravity; without gravity there is no rise.
+  let hasUp = gRatio > 1e-3;
+  let up = select(vec3f(0.0, 1.0, 0.0), -gravity / max(gRatio, 1e-4), hasUp);
   var n = 0u;
   var vF = vec3f(0.0);
+  // Highest liquid neighbour centre along up (with standard gravity, its y).
   var localTop = -1e6;
+  // Same, lowered by a spherical cap of radius BUBBLE_SURFACE_CAP over the
+  // neighbour's horizontal offset, so a higher neighbour on a nearby slope does
+  // not lift the surface estimate at the bubble.
+  var capTop = -1e6;
   for (var dz = max(czi - 1, 0); dz <= min(czi + 1, i32(P.gz) - 1); dz++) {
     for (var dy = max(cyi - 1, 0); dy <= min(cyi + 1, gy - 1); dy++) {
       for (var dx = max(cxi - 1, 0); dx <= min(cxi + 1, gx - 1); dx++) {
@@ -2502,16 +2512,19 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
           if (dot(dxyz, dxyz) >= HR2) { continue; }
           n++;
           vF += flowVel[j].xyz;
-          if (typ == BOARD_WAKE) { localTop = max(localTop, pv[j].y); }
+          let rise = dot(pv[j].xyz, up);
+          localTop = max(localTop, rise);
+          let across2 = max(dot(dxyz, dxyz) - dot(dxyz, up) * dot(dxyz, up), 0.0);
+          capTop = max(capTop, rise - bubbleSurfaceCapDrop(across2));
         }
       }
     }
   }
   if (n > 0u) { vF /= f32(n); }
-  let gravity = wwGravity(xi);
-  let gRatio = length(gravity);
-  // Buoyancy points against gravity; without gravity there is no rise.
-  let up = select(vec3f(0.0, 1.0, 0.0), -gravity / max(gRatio, 1e-4), gRatio > 1e-3);
+  // Local free surface along up. Below about HRAD of liquid the highest
+  // neighbour is not the surface, but it is then well above the bubble.
+  let surfUp = bubbleLocalSurface(capTop, S);
+  let heightUp = dot(xi, up);
   let e1 = normalize(cross(up, select(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), abs(up.x) > 0.9)));
   let e2 = cross(up, e1);
   let bubbleHash = hash11(f32(i) * 0.731 + 1.9);
@@ -2542,8 +2555,9 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
     }
   } else if (n == 0u || (wwBasinSurface() && xi.y > P.surfaceY + 2.0 * S)) {
     popRadius = bubbleRadius(typ);
-  } else if (n < 8u) {
-    // At the free surface the bubble floats as a dome until its film drains.
+  } else if (select(n < 8u, n <= 22u && bubbleReachesSurface(heightUp, bubbleRadius(typ), surfUp), hasUp)) {
+    // At the free surface (its top reaches the local surface; without gravity,
+    // at the liquid's edge) the bubble floats as a dome until its film drains.
     // Tap-water films last from a fraction of a second to about two seconds,
     // longer for small bubbles.
     let size = bubbleRadius(typ);
@@ -2577,9 +2591,9 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
       vel *= 0.992;
     }
   } else if (bubbleIsSurface(typ)) {
-    // A floating bubble drifts with the surface flow. Buoyancy holds it at the
-    // skin: too few liquid neighbours pushes it down, too many lifts it.
-    vel = vF + up * clamp(f32(n) - 5.0, -3.0, 3.0) * 10.0;
+    // A floating bubble drifts with the surface flow and buoyancy holds its
+    // centre at the local surface. Without gravity nothing holds it.
+    vel = vF + up * select(0.0, bubbleFloatLift(heightUp, surfUp), hasUp);
   } else if (typ == BOARD_WAKE) {
     let level = select(P.surfaceY, min(localTop + 0.5 * S, P.surfaceY + S), n > 0u);
     let drift = mix(vel.xz, vF.xz, 1.0 - exp(-2.8 * WP.dt));
@@ -2613,8 +2627,8 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let sp = length(vel);
   if (sp > 1800.0) { vel *= 1800.0 / sp; }
   var next = xi + vel * WP.dt;
-  if (typ > 2.5) {
-    // Underwater bubbles stay inside the tank walls and floor.
+  if (typ > 2.5 || bubbleIsSurface(typ)) {
+    // Bubbles, underwater or floating, stay inside the tank walls and floor.
     let size = bubbleRadius(typ);
     next = clamp(next, vec3f(P.minX, P.minY, P.minZ) + size, vec3f(P.maxX, P.maxY, P.maxZ) - size);
   }

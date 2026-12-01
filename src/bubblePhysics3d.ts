@@ -87,6 +87,48 @@ export function bubbleJetHeight(radius: number): number {
   return Math.min(60, 45 / Math.max(radius, 0.25));
 }
 
+/**
+ * Floating bubbles relax toward the local free surface at this rate (1/s),
+ * with at most BUBBLE_FLOAT_SPEED units/s along the vertical.
+ */
+export const BUBBLE_FLOAT_GAIN = 12;
+export const BUBBLE_FLOAT_SPEED = 60;
+
+/**
+ * Local free-surface height along `up`: the highest liquid neighbour centre plus
+ * half the particle spacing, the same offset as the measured water level.
+ */
+export function bubbleLocalSurface(highestNeighbourUp: number, spacing: number): number {
+  return highestNeighbourUp + 0.5 * spacing;
+}
+
+/**
+ * Radius (units) of the spherical cap that discounts a neighbour by its
+ * horizontal offset in the local surface estimate. Against the highest
+ * particle within 12 units horizontally (+ half a spacing), sampled on GPU
+ * snapshots of a filling, sloshing bath, 40 was the least biased of 28-80
+ * (median -0.5, 90th percentile +1.8 units on a surface grid), where the
+ * plain highest neighbour read +2.5 and +6.5.
+ */
+export const BUBBLE_SURFACE_CAP = 40;
+
+/** Height a neighbour loses at squared horizontal offset `across2`. */
+export function bubbleSurfaceCapDrop(across2: number): number {
+  const r = BUBBLE_SURFACE_CAP;
+  return r - Math.sqrt(Math.max(r * r - across2, 0));
+}
+
+/** An underwater bubble starts to float once its top reaches the local surface. */
+export function bubbleReachesSurface(centreUp: number, radius: number, surfaceUp: number): boolean {
+  return centreUp + radius >= surfaceUp;
+}
+
+/** Vertical velocity that holds a floating bubble's centre at the local surface. */
+export function bubbleFloatLift(centreUp: number, surfaceUp: number): number {
+  const v = (surfaceUp - centreUp) * BUBBLE_FLOAT_GAIN;
+  return Math.min(BUBBLE_FLOAT_SPEED, Math.max(-BUBBLE_FLOAT_SPEED, v));
+}
+
 const f = (x: number) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
 
 /** WGSL helpers shared by the whitewater kernels and the billboard renderer. */
@@ -145,4 +187,12 @@ fn bubbleAspect(radius : f32, gravityRatio : f32) -> f32 {
 }
 fn bubbleWobbleAmplitude(radius : f32) -> f32 { return 0.35 * smoothstep(1.6, 2.6, 2.0 * radius); }
 fn bubbleJetHeight(radius : f32) -> f32 { return min(60.0, 45.0 / max(radius, 0.25)); }
+fn bubbleLocalSurface(highestNeighbourUp : f32, spacing : f32) -> f32 { return highestNeighbourUp + 0.5 * spacing; }
+fn bubbleSurfaceCapDrop(across2 : f32) -> f32 {
+  return ${f(BUBBLE_SURFACE_CAP)} - sqrt(max(${f(BUBBLE_SURFACE_CAP * BUBBLE_SURFACE_CAP)} - across2, 0.0));
+}
+fn bubbleReachesSurface(centreUp : f32, radius : f32, surfaceUp : f32) -> bool { return centreUp + radius >= surfaceUp; }
+fn bubbleFloatLift(centreUp : f32, surfaceUp : f32) -> f32 {
+  return clamp((surfaceUp - centreUp) * ${f(BUBBLE_FLOAT_GAIN)}, ${f(-BUBBLE_FLOAT_SPEED)}, ${f(BUBBLE_FLOAT_SPEED)});
+}
 `;

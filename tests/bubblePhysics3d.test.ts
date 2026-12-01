@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BUBBLE_R_MAX, BUBBLE_R_MIN, BUBBLE_TYPE_SURFACE, BUBBLE_TYPE_UNDERWATER, BUBBLE_WGSL,
-  bubbleAspect, bubbleJetHeight, bubbleRiseSpeedReal, bubbleRiseSpeedSim, bubbleTimeScale,
+  BUBBLE_FLOAT_SPEED, BUBBLE_R_MAX, BUBBLE_R_MIN, BUBBLE_SURFACE_CAP, BUBBLE_TYPE_SURFACE,
+  BUBBLE_TYPE_UNDERWATER, BUBBLE_WGSL,
+  bubbleAspect, bubbleFloatLift, bubbleJetHeight, bubbleLocalSurface, bubbleReachesSurface,
+  bubbleRiseSpeedReal, bubbleRiseSpeedSim, bubbleSurfaceCapDrop, bubbleTimeScale,
   bubbleWobbleAmplitude, decodeBubbleRadius, encodeBubble, sampleBubbleRadius,
 } from '../src/bubblePhysics3d';
 import { CAP_WW_MAX } from '../src/renderSafety';
@@ -73,6 +75,45 @@ describe('bubble sizes', () => {
       expect(decodeBubbleRadius(under)).toBeCloseTo(r, 5);
       expect(decodeBubbleRadius(surface)).toBeCloseTo(r, 5);
     }
+  });
+});
+
+describe('bubbles at the free surface', () => {
+  it('places the local surface half a spacing above the top neighbour, like the measured level', () => {
+    expect(bubbleLocalSurface(90, 16)).toBe(98);
+  });
+
+  it('discounts neighbours by their horizontal offset with a spherical cap', () => {
+    expect(BUBBLE_SURFACE_CAP).toBe(40);
+    expect(bubbleSurfaceCapDrop(0)).toBe(0);
+    // A top-layer neighbour half a grid diagonal away costs under 2 units.
+    expect(bubbleSurfaceCapDrop(11.3 ** 2)).toBeGreaterThan(1.5);
+    expect(bubbleSurfaceCapDrop(11.3 ** 2)).toBeLessThan(1.7);
+    // One 28 units away (the kernel radius) costs about 11.4 units.
+    expect(bubbleSurfaceCapDrop(28 ** 2)).toBeCloseTo(40 - Math.sqrt(40 ** 2 - 28 ** 2), 10);
+    expect(bubbleSurfaceCapDrop(50 ** 2)).toBe(40);
+    for (let d = 1; d < 40; d++) expect(bubbleSurfaceCapDrop(d * d)).toBeGreaterThan(bubbleSurfaceCapDrop((d - 1) ** 2));
+  });
+
+  it('floats a bubble once its top reaches the surface and holds its centre there', () => {
+    expect(bubbleReachesSurface(95, 2, 98)).toBe(false);
+    expect(bubbleReachesSurface(96, 2, 98)).toBe(true);
+    expect(bubbleFloatLift(98, 98)).toBe(0);
+    expect(bubbleFloatLift(97, 98)).toBeGreaterThan(0);
+    expect(bubbleFloatLift(100, 98)).toBeLessThan(0);
+    expect(bubbleFloatLift(0, 98)).toBe(BUBBLE_FLOAT_SPEED);
+    expect(bubbleFloatLift(200, 98)).toBe(-BUBBLE_FLOAT_SPEED);
+  });
+
+  it('uses the capped estimate for bubbles and keeps the plain top for the board wake', () => {
+    expect(BUBBLE_WGSL).toContain('fn bubbleSurfaceCapDrop(across2 : f32) -> f32');
+    expect(BUBBLE_WGSL).toContain('return 40.0 - sqrt(max(1600.0 - across2, 0.0));');
+    expect(kWwStep3).toContain('capTop = max(capTop, rise - bubbleSurfaceCapDrop(across2));');
+    expect(kWwStep3).toContain('let surfUp = bubbleLocalSurface(capTop, S);');
+    expect(kWwStep3).toContain('bubbleReachesSurface(heightUp, bubbleRadius(typ), surfUp)');
+    expect(kWwStep3).toContain('vel = vF + up * select(0.0, bubbleFloatLift(heightUp, surfUp), hasUp);');
+    expect(kWwStep3).not.toContain('clamp(f32(n) - 5.0, -3.0, 3.0)');
+    expect(kWwStep3).toContain('min(localTop + 0.5 * S, P.surfaceY + S)');
   });
 });
 
