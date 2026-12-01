@@ -123,7 +123,7 @@ describe('fluid renderer 3D contract', () => {
     expect(heightfieldSurfaceProgram).not.toContain('vec3f(0.0080, 0.0036, 0.0015)');
     expect(heightfieldSurfaceProgram).toContain('return heightfieldWaterRadiance(color, distance);');
     expect(heightfieldSurfaceProgram).toContain('fn bodyAxesHf');
-    expect(heightfieldSurfaceProgram).toContain('bodySurfaceLocal(localRo, localRd, abs(body.w), body.w > 0.0)');
+    expect(heightfieldSurfaceProgram).toContain('bodySurfaceLocal(localRo, localRd, abs(body.w), body.w > 0.0, bodies[index * 4u + 1u].w < 0.0)');
     expect(heightfieldSurfaceProgram).toContain('fn heightfieldBodyWake');
     expect(heightfieldSurfaceProgram).toContain('fn heightfieldBodyContact');
     expect(heightfieldSurfaceProgram).toContain('bodies[i * 4u + 1u].xyz');

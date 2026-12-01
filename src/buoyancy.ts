@@ -20,7 +20,7 @@ export const BODY_CONTACT_MARGIN_3D = 3;
  * est considérée creuse, comme un jouet de bassin, et non en caoutchouc plein.
  */
 export const DEFAULT_DUCK_DISPLACEMENT_RATIO_3D = 0.34;
-export const DEFAULT_BALL_DISPLACEMENT_RATIO_3D = 0.58;
+export const DEFAULT_BALL_DISPLACEMENT_RATIO_3D = 0.10;
 
 export function buoyancySampleRadius(radius: number, spacing: number): number {
   const r = Math.max(Number.isFinite(radius) ? radius : 0, 8);

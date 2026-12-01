@@ -1,3 +1,4 @@
+import { SURFBOARD_TYPE } from './floatingBodies3d';
 import catalog from './sceneAssets.json' with { type: 'json' };
 import { CAP2D_MAX, CAP3D_MAX, MAX_BODIES, MAX_LIGHTS, MAX_ROCKS } from './renderSafety';
 import { normalizeQuaternion } from './shapeMatch';
@@ -21,7 +22,19 @@ export const SCENE_EXPORT_RESTORES = {
 } as const;
 
 export type SceneMode = '2d' | '3d' | 'flex';
-export type SceneBodyKind = 'ball' | 'duck';
+export type SceneBodyKind = 'ball' | 'duck' | 'surfboard';
+
+export function isSceneBodyKind(kind: unknown): kind is SceneBodyKind {
+  return kind === 'ball' || kind === 'duck' || kind === 'surfboard';
+}
+
+export function sceneBodyType(kind: SceneBodyKind): number {
+  return kind === 'surfboard' ? SURFBOARD_TYPE : kind === 'duck' ? 1 : 0;
+}
+
+export function sceneBodyKind(type: number, mode: SceneMode): SceneBodyKind {
+  return mode !== '2d' && type === SURFBOARD_TYPE ? 'surfboard' : type >= 0.5 ? 'duck' : 'ball';
+}
 export type SceneObjectKind = SceneBodyKind | 'rock' | 'light';
 export type Vec2 = readonly [number, number];
 export type Vec3 = readonly [number, number, number];
@@ -71,7 +84,7 @@ export type SceneSimulation = {
 export type SceneBodyObject = {
   kind: SceneBodyKind;
   id: string;
-  asset?: 'duck';
+  asset?: 'duck' | 'surfboard';
   position: Vec2 | Vec3;
   radius: number;
   ratio: number;
@@ -98,6 +111,10 @@ export type SceneLightObject = {
 };
 
 export type SceneObject = SceneBodyObject | SceneRockObject | SceneLightObject;
+
+export function isSceneBody(object: SceneObject): object is SceneBodyObject {
+  return isSceneBodyKind(object.kind);
+}
 
 export type SceneDocument = {
   schema: typeof SCENE_SCHEMA;
@@ -198,10 +215,10 @@ export function documentToLegacyScene(doc: SceneDocument): SceneState {
   const rocks = [];
   const lights = [];
   for (const object of doc.objects) {
-    if (object.kind === 'ball' || object.kind === 'duck') {
+    if (isSceneBody(object)) {
       const [x, y, z] = paddedPosition(object.position);
       bodies.push({
-        type: object.kind === 'duck' ? 1 : 0,
+        type: sceneBodyType(object.kind),
         r: object.radius,
         x,
         y,
@@ -344,11 +361,11 @@ function migrateLegacyRecord(raw: Record<string, unknown>, mode: SceneMode): Rec
     if (!body || typeof body !== 'object') continue;
     bodyN++;
     const b = body as Record<string, unknown>;
-    const kind: SceneBodyKind = finiteNumber(b.type) >= 0.5 ? 'duck' : 'ball';
+    const kind: SceneBodyKind = sceneBodyKind(finiteNumber(b.type), mode);
     objects.push({
       kind,
       id: `body-${bodyN}`,
-      ...(kind === 'duck' ? { asset: 'duck' } : {}),
+      ...(kind !== 'ball' ? { asset: kind } : {}),
       position: vecFromLegacy(b, dim),
       radius: finiteNumber(b.r, 22),
       ratio: finiteNumber(b.ratio, 0.75),
@@ -418,7 +435,7 @@ function parseObjects(
     if (ids.has(record.id)) return fail('duplicate-id', record.id);
     ids.add(record.id);
     const kind = record.kind;
-    if (kind === 'ball' || kind === 'duck') {
+    if (isSceneBodyKind(kind)) {
       bodies++;
       if (bodies > MAX_BODIES) return fail('too-many-objects', 'corps');
       const parsed = parseBody(record, kind, mode, dim, known);
@@ -458,11 +475,12 @@ function parseBody(
   if (!radius.ok) return radius;
   const ratio = parseFinite(record.ratio, 'ratio');
   if (!ratio.ok) return ratio;
-  const asset = kind === 'duck' ? 'duck' : undefined;
-  if (kind === 'duck' && record.asset !== undefined && record.asset !== 'duck') {
-    return fail('missing-asset', String(record.asset));
+  if (kind === 'surfboard') {
+    if (mode === '2d') return fail('invalid-json', 'planche 3D uniquement');
+    if (radius.value <= 0) return fail('invalid-json', 'rayon de planche positif attendu');
   }
-  if (kind === 'ball' && record.asset !== undefined) return fail('missing-asset', String(record.asset));
+  const asset = kind === 'ball' ? undefined : kind;
+  if (record.asset !== undefined && record.asset !== asset) return fail('missing-asset', String(record.asset));
   if (asset && !known.has(asset)) return fail('missing-asset', asset);
   const object: SceneBodyObject = {
     kind,
@@ -684,7 +702,7 @@ function canonicalizeDocument(doc: SceneDocument): SceneDocument {
   return {
     ...doc,
     objects: doc.objects.map(object => {
-      if ((object.kind === 'ball' || object.kind === 'duck') && object.quaternion) {
+      if (isSceneBody(object) && object.quaternion) {
         return { ...object, quaternion: canonicalizeQuaternion(object.quaternion) };
       }
       return object;

@@ -91,12 +91,12 @@ describe('repro A17-1a : 0,34 modèle vs 0,35 range', () => {
 });
 
 describe('plage d’édition par mode', () => {
-  it('3D commence à 0,34, 2D reste à 0,35, flex suit la 3D', () => {
+  it('3D commence à 0,10, 2D reste à 0,35, flex suit la 3D', () => {
     expect(ratioEditModeOf('2d')).toBe('2d');
     expect(ratioEditModeOf('3d')).toBe('3d');
     expect(ratioEditModeOf('flex')).toBe('3d');
     expect(ratioEditModeOf('pbf')).toBe('3d');
-    expect(ratioEditRange('3d')).toEqual({ min: 0.34, max: 1.15, step: 0.01 });
+    expect(ratioEditRange('3d')).toEqual({ min: 0.10, max: 1.15, step: 0.01 });
     expect(ratioEditRange('2d')).toEqual({ min: 0.35, max: 1.15, step: 0.01 });
   });
 
@@ -109,7 +109,7 @@ describe('plage d’édition par mode', () => {
   it('configure le contrôle puis rétablit la plage 2D', () => {
     const el = mockRange();
     configureRatioControl(el, '3d');
-    expect(el.min).toBe('0.34');
+    expect(el.min).toBe('0.1');
     expect(el.max).toBe('1.15');
     expect(el.step).toBe('0.01');
     configureRatioControl(el, '2d');
@@ -125,19 +125,19 @@ describe('modèle → UI sans écrire la scène', () => {
     const preserved = syncRatioControl(el, label, body.ratio, '3d');
     expect(preserved).toBe(false);
     expect(label.textContent).toBe('0.34');
-    expect(el.min).toBe('0.34');
+    expect(el.min).toBe('0.1');
     expect(el.value).toBe('0.34');
     expect(Number(el.value)).toBe(0.34);
     expect(body.ratio).toBe(0.34);
     expect(el.classes.has('ratio-preserved')).toBe(false);
   });
 
-  it('balle 3D 0,58 et canard 2D 0,68 restent propres au mode', () => {
+  it('ballon 3D 0,10 et canard 2D 0,68 restent propres au mode', () => {
     const el = mockRange();
     const label = { textContent: '' };
     syncRatioControl(el, label, DEFAULT_BALL_DISPLACEMENT_RATIO_3D, '3d');
-    expect(label.textContent).toBe('0.58');
-    expect(el.value).toBe('0.58');
+    expect(label.textContent).toBe('0.10');
+    expect(Number(el.value)).toBe(0.10);
     syncRatioControl(el, label, 0.68, '2d');
     expect(el.min).toBe('0.35');
     expect(label.textContent).toBe('0.68');
@@ -193,7 +193,7 @@ describe('édition d’un seul champ', () => {
     expect(body.ratio).toBe(0.34);
     expect(body.r).toBe(30);
     expect(Number.isFinite(body.ratio)).toBe(true);
-    expect(commitRatioEdit('0.20', 0.34, '3d')).toBeNull();
+    expect(commitRatioEdit('0.02', 0.34, '3d')).toBeNull();
     expect(commitRatioEdit('9', 0.34, '2d')).toBeNull();
     expect(commitSizeEdit('not-a-number', 30)).toBeNull();
   });

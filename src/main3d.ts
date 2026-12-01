@@ -1,3 +1,4 @@
+import { SURFBOARD_TYPE, surfboardExtent } from './floatingBodies3d';
 import { installStirControls } from './stirControls';
 import { WaterPiston, installPistonControls } from './waterPiston';
 import { lampCapabilityMessage, paintLampCapability } from './lampCapability';
@@ -5,7 +6,7 @@ import { RenderInvalidation, shouldRenderWhilePaused, watchRenderControls } from
 import { setPlaybackAction } from './actionIcons';
 import { installFluidControls } from './fluidControls';
 import { GpuSplash } from './splash';
-import { pickTapMesh, pickDuckMesh } from './tapAsset3d';
+import { pickTapMesh, pickDuckMesh, pickSurfboardMesh } from './tapAsset3d';
 import { pickScene3D, PICK_LIGHT_RADIUS, pointerMayDisturbHeightfield3D } from './pick3d';
 import { ResourceScope } from './resourceScope';
 import { createClockAudit3D } from './clockAudit3d';
@@ -25,7 +26,7 @@ import {
   type CameraFramingFollow3D, type CameraMode3D, type CameraPose3D, type CameraTank3D,
 } from './navigation3d';
 import {
-  capturePointer3D, isTrackedPointer3D, releasePointer3D,
+  BodyThrow3D, capturePointer3D, isTrackedPointer3D, releasePointer3D,
   spaceResetsFluid3D, VIEW3_DIST_MAX, VIEW3_DIST_MIN,
   type PointerGesture3D, type PointerGestureReason3D,
 } from './cameraInput3d';
@@ -74,7 +75,7 @@ import {
   writeLocalSceneDocument,
   type LiveSceneCapture,
 } from './scenePersist';
-import { reconcileSelection, type SceneDocument, type SceneObject } from './sceneDocument';
+import { isSceneBody, reconcileSelection, type SceneDocument, type SceneObject } from './sceneDocument';
 import { EditHistory } from './editHistory';
 import {
   duplicateObjectInScene, type EditCommand, type SceneVec,
@@ -564,10 +565,14 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   if (flags.drain) sim.floorOn = 0;
   if (flags.rock) sim.randomRocks(6);
 
+  const bodyExtentDown = (type: number, down: number[], radius: number) => {
+    if (type === SURFBOARD_TYPE) return surfboardExtent(down, radius);
+    return type === 1 ? duckProxyExtent(down, radius) : radius;
+  };
   const snapshotBodyStates = () => sim.bodies.map(body => {
     const quaternion = [body.qx, body.qy, body.qz, body.qw];
     const localDown = qRotate([-body.qx, -body.qy, -body.qz, body.qw], [0, -1, 0]);
-    const floorExtent = body.type === 1 ? duckProxyExtent(localDown, body.r) : body.r;
+    const floorExtent = bodyExtentDown(body.type, localDown, body.r);
     return {
       type: body.type,
       radius: body.r,
@@ -1198,6 +1203,8 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   let dragging = false, lastX = 0, lastY = 0, lastMX: number | null = null, lastMY: number | null = null;
   let cameraDrag: CameraPointerMode3D = null;
   let grabbed = -1, grabDist = 0;
+  let bodyThrow: BodyThrow3D | null = null;
+  let grabOffset = [0, 0, 0];
   let dragRock = -1;
   let dragLight = -1;
   let dragTap = false;
@@ -1389,6 +1396,11 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     syncCursor();
     if (grabbed >= 0){
       const b = sim.bodies[grabbed];
+      if (bodyThrow && commit && !paused) {
+        [b.vx, b.vy, b.vz] = bodyThrow.release(performance.now());
+        sim._bodyDirty = true;
+      }
+      bodyThrow = null;
       b.tx = b.ty = b.tz = null;
       grabbed = -1;
     }
@@ -1443,7 +1455,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   swimPad?.addEventListener('pointercancel', releasePadPointer, so);
   swimPad?.addEventListener('lostpointercapture', releasePadPointer, so);
   syncCameraChrome();
-  type Tool3 = 'select' | 'interact' | 'pour' | 'rock' | 'duck' | 'ball' | 'erase' | 'light';
+  type Tool3 = 'surfboard' | 'select' | 'interact' | 'pour' | 'rock' | 'duck' | 'ball' | 'erase' | 'light';
   // Défaut « agiter » : le HUD promet « glisser : agiter » ; avec l'ancien
   // défaut « select » un glisser gauche dans l'eau ne faisait rien.
   let tool: Tool3 = 'interact';
@@ -1511,10 +1523,11 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
   const placeLightFromAim = (eye: number[], rd: number[]) => (
     placeLightFromRay(eye, rd, lightBox(), { waterLevel: lightWaterY() })
   );
+  const bodyName = (type: number | undefined) => type === SURFBOARD_TYPE ? 'Planche' : type === 1 ? 'Canard' : 'Ballon';
   const selName = (s: Selection) => s.kind === 'rock' ? 'Rocher'
     : s.kind === 'tap' ? 'Robinet'
     : s.kind === 'light' ? 'Lampe'
-    : (sim.bodies[s.index]?.type === 1 ? 'Canard' : 'Balle');
+    : bodyName(sim.bodies[s.index]?.type);
   const publishScene = () => {
     const selected = sel ? selName(sel) : null;
     publishSceneDescription(sceneDescription({
@@ -1875,7 +1888,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       applyFloatReadout(floatRoot, floatMark, floatText, floatReadout({
         ratio: body.ratio,
         centerY: body.y,
-        radius: body.r,
+        radius: body.type === SURFBOARD_TYPE
+          ? surfboardExtent(qRotate([-body.qx, -body.qy, -body.qz, body.qw], [0, -1, 0]), body.r)
+          : body.r,
         waterY: lightWaterY(),
         yDown: false,
         maxDisplacement: displacementCeiling('3d', body.type === 1, DUCK_PROXY_VOLUME_RATIO),
@@ -1885,7 +1900,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     const sceneItems = () => {
       const items: { sel: Selection; label: string }[] = [];
       for (let i = 0; i < sim.bodies.length; i++){
-        items.push({ sel: { kind: 'body', index: i }, label: (sim.bodies[i].type === 1 ? 'Canard ' : 'Balle ') + (i + 1) });
+        items.push({ sel: { kind: 'body', index: i }, label: bodyName(sim.bodies[i].type) + ' ' + (i + 1) });
       }
       for (let i = 0; i < sim.rockN; i++) items.push({ sel: { kind: 'rock', index: i }, label: 'Rocher ' + (i + 1) });
       for (let i = 0; i < lightN3; i++) items.push({ sel: { kind: 'light', index: i }, label: 'Lampe ' + (i + 1) });
@@ -2131,6 +2146,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       tapAnchor: sim.holeCenter3(),
       viewportHeight: ren.cssH || innerHeight,
       pickDuckMesh,
+      pickSurfboardMesh,
       pickTapMesh: (e, d, anchor) => pickTapMesh(e as number[], d as number[], anchor),
     });
     return hit ? { kind: hit.kind, index: hit.index, t: hit.t } : null;
@@ -2228,11 +2244,11 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       beginObjectDrag(lightIds[i] ?? null);
       return;
     }
-    if (tool === 'duck' || tool === 'ball'){
+    if (tool === 'duck' || tool === 'ball' || tool === 'surfboard'){
       const y = sim.boxMin[1] + (sim.boxMax[1] - sim.boxMin[1]) * 0.58;
       const plane = hitPlaneY(eye, rd, y);
       const p = plane ? { x: plane[0], y: plane[1], z: plane[2] } : pourPoint(eye, rd);
-      sim.dropBody(tool === 'duck' ? 1 : 0, p.x, y, p.z);
+      sim.dropBody(tool === 'surfboard' ? SURFBOARD_TYPE : tool === 'duck' ? 1 : 0, p.x, y, p.z);
       scheduleScene();
       selectObj({ kind: 'body', index: sim.bodies.length - 1 });
       noteUserAddBody();
@@ -2248,9 +2264,10 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         if (hit.kind === 'body'){
           grabbed = hit.index; grabDist = hit.t;
           const b = sim.bodies[hit.index];
-          b.tx = eye[0] + rd[0] * hit.t;
-          b.ty = eye[1] + rd[1] * hit.t;
-          b.tz = eye[2] + rd[2] * hit.t;
+          grabOffset = [b.x, b.y, b.z].map((v, axis) => v - eye[axis] - rd[axis] * hit.t);
+          b.tx = b.x; b.ty = b.y; b.tz = b.z;
+          bodyThrow = b.type === 0 || b.type === SURFBOARD_TYPE ? new BodyThrow3D() : null;
+          bodyThrow?.sample(b.x, b.y, b.z, performance.now());
           beginObjectDrag(ensureBodyId(b));
         } else if (hit.kind === 'rock'){
           dragRock = hit.index;
@@ -2370,10 +2387,11 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
     if (grabbed >= 0){
       const b = sim.bodies[grabbed];
       const m = b.r + 8;
-      b.tx = Math.min(sim.boxMax[0] - m, Math.max(sim.boxMin[0] + m, eye[0] + rd[0] * grabDist));
-      b.ty = Math.min(sim.boxMax[1] - m, Math.max(sim.boxMin[1] + m, eye[1] + rd[1] * grabDist));
-      b.tz = Math.min(sim.boxMax[2] - m, Math.max(sim.boxMin[2] + m, eye[2] + rd[2] * grabDist));
+      b.tx = Math.min(sim.boxMax[0] - m, Math.max(sim.boxMin[0] + m, eye[0] + rd[0] * grabDist + grabOffset[0]));
+      b.ty = Math.min(sim.boxMax[1] - m, Math.max(sim.boxMin[1] + m, eye[1] + rd[1] * grabDist + grabOffset[1]));
+      b.tz = Math.min(sim.boxMax[2] - m, Math.max(sim.boxMin[2] + m, eye[2] + rd[2] * grabDist + grabOffset[2]));
       b.x = b.tx; b.y = b.ty; b.z = b.tz;
+      bodyThrow?.sample(b.x, b.y, b.z, performance.now());
       sim._bodyDirty = true;
       sim._solidDirty = true;
     }
@@ -2651,9 +2669,9 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       }
       fillInsp3();
       scheduleScene();
-      if (id && before && (before.kind === 'ball' || before.kind === 'duck')) {
+      if (id && before && isSceneBody(before)) {
         const after = sceneObject(id);
-        if (after && (after.kind === 'ball' || after.kind === 'duck') && after.quaternion && before.quaternion) {
+        if (after && isSceneBody(after) && after.quaternion && before.quaternion) {
           editHistory.beginCoalesce(`rotate:${id}`);
           pushAndSync({ type: 'rotate', id, from: before.quaternion, to: after.quaternion });
         }
@@ -2744,7 +2762,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
       // pendant le flottement. Si l'objet est ressorti entièrement de l'eau,
       // un futur lâcher pourra naturellement créer une nouvelle onde.
       const localDown = qRotate([-body.qx, -body.qy, -body.qz, body.qw], [0, -1, 0]);
-      const bottomExtent = body.type === 1 ? duckProxyExtent(localDown, body.r) : body.r;
+      const bottomExtent = bodyExtentDown(body.type, localDown, body.r);
       const clearOfSurface = body.y - bottomExtent > heightfield.waterLevel;
       const wasClear = heightfieldBodyWasClear.get(body);
       heightfieldBodyWasClear.set(body, clearOfSurface);
@@ -3102,7 +3120,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         camera: ren._camBasis(), tanF: Math.tan(50 * Math.PI / 360),
         waterLevel: surface.waterLevel,
         bounds: { minX: surface.minX, maxX: surface.maxX, minZ: surface.minZ, maxZ: surface.maxZ },
-        body: { type: pack[3] > 0 ? 'duck' : 'ball', radius: Math.abs(pack[3]),
+        body: { type: pack[7] < 0 ? 'surfboard' : pack[3] > 0 ? 'duck' : 'ball', radius: Math.abs(pack[3]),
           position: pack.slice(0, 3), quaternion: pack.slice(12, 16) },
       };
     } finally {
@@ -3126,7 +3144,7 @@ export async function boot3D(dbg: (t: string) => void, signal?: AbortSignal, sol
         const bodies = sim.bodies.map(body => {
           const quaternion = [body.qx, body.qy, body.qz, body.qw];
           const down = qRotate([-body.qx, -body.qy, -body.qz, body.qw], [0, -1, 0]);
-          const extent = body.type === 1 ? duckProxyExtent(down, body.r) : body.r;
+          const extent = bodyExtentDown(body.type, down, body.r);
           const state = {
             type: body.type, position: [body.x, body.y, body.z],
             speed: Math.hypot(body.vx, body.vy, body.vz),

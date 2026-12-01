@@ -1,3 +1,4 @@
+import { SURFBOARD_TYPE } from './floatingBodies3d';
 import { raySphere } from './gizmo';
 import { normalizeQuaternion, qRotate } from './shapeMatch';
 
@@ -64,6 +65,7 @@ export type PickSceneInput3D = {
   minPickPixels?: number;
   fovDeg?: number;
   pickDuckMesh?: (localEye: number[], localRay: number[], radius: number) => number;
+  pickSurfboardMesh?: PickSceneInput3D['pickDuckMesh'];
   pickTapMesh?: (eye: readonly number[], rd: readonly number[], anchor: ArrayLike<number>) => number;
 };
 
@@ -110,7 +112,7 @@ export function pickScene3D(input: PickSceneInput3D): PickHit3D | null {
     }));
   }
   for (const [index, body] of (input.bodies ?? []).entries()) {
-    consider(hitBody(eye, rd, body, index, height, minPx, fov, input.pickDuckMesh));
+    consider(hitBody(eye, rd, body, index, height, minPx, fov, input.pickDuckMesh, input.pickSurfboardMesh));
   }
   for (const [index, rock] of (input.rocks ?? []).entries()) {
     consider(hitSphere(eye, rd, rock.x, rock.y, rock.z, rock.radius ?? 20, height, minPx, fov, {
@@ -133,17 +135,20 @@ function hitBody(
   minPx: number,
   fov: number,
   pickDuckMesh?: PickSceneInput3D['pickDuckMesh'],
+  pickSurfboardMesh?: PickSceneInput3D['pickSurfboardMesh'],
 ): PickHit3D | null {
   const sphere = hitSphere(eye, rd, body.x, body.y, body.z, body.r, height, minPx, fov, {
     kind: 'body', index,
   });
-  if (body.type !== 1 || !pickDuckMesh) return sphere;
+  const board = body.type === SURFBOARD_TYPE;
+  const pickMesh = board ? pickSurfboardMesh : body.type === 1 ? pickDuckMesh : undefined;
+  if (!pickMesh) return board ? null : sphere;
   const q = normalizeQuaternion([-body.qx, -body.qy, -body.qz, body.qw]);
   const localEye = qRotate(q, [eye[0] - body.x, eye[1] - body.y, eye[2] - body.z]);
   const localRay = qRotate(q, [rd[0], rd[1], rd[2]]);
-  const meshT = pickDuckMesh(localEye, localRay, body.r);
+  const meshT = pickMesh(localEye, localRay, body.r);
   if (meshT > 0) return { kind: 'body', index, t: meshT, via: 'mesh' };
-  return sphere;
+  return board ? null : sphere;
 }
 
 function hitSphere(

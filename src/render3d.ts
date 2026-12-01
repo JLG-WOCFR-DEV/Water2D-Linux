@@ -1,3 +1,4 @@
+import { shadeProgramWithTargets } from './shaders/3d/shade';
 import { MaterialError } from './fluidMaterial';
 import { InkProxyError3D, type InkProxyFrameRequest3D, type InkProxyFrameInputs3D, type InkProxyPublication3D } from './inkProxyProducer3d';
 import type { InkNativeFrontFrameRequest3D, InkNativeFrontPublication3D, InkNativeFrontRendererTargets3D } from './inkNativeFrontGpu3d';
@@ -9,7 +10,6 @@ import {
   gaussProgram,
   curvatureFlowProgram,
   thickProgram,
-  shade3Program,
   wwBillboardProgram,
   ellipsoidProgram,
   bloomBright3Program,
@@ -332,7 +332,7 @@ export class Render3D {
   bgCaustic?: GPUBindGroup;
   causticTex?: GPUTexture;
   causticView?: GPUTextureView;
-  bgWw?: GPUBindGroup;
+  bgWw?: GPUBindGroup[];
   wwBuf?: GPUBuffer;
   dummyWw!: GPUBuffer;
   sampler!: GPUSampler;
@@ -457,7 +457,7 @@ export class Render3D {
       blur: d.createShaderModule({ label: 'ssfr.blur', code: blurDProgram(this.aniso ? 16 : 12) }),
       gauss: d.createShaderModule({ label: 'ssfr.gauss', code: gaussProgram(8) }),
       cf: d.createShaderModule({ label: 'ssfr.curvatureFlow', code: curvatureFlowProgram }),
-      shade: d.createShaderModule({ label: 'ssfr.shade', code: shade3Program }),
+      shade: d.createShaderModule({ label: 'ssfr.shade', code: shadeProgramWithTargets(true) }),
       ww: d.createShaderModule({ label: 'ssfr.whitewater', code: wwBillboardProgram }),
       bloomBright: d.createShaderModule({ label: 'ssfr.bloomBright', code: bloomBright3Program }),
       bloomBlur: d.createShaderModule({ label: 'ssfr.bloomBlur', code: bloomBlur3Program }),
@@ -640,7 +640,9 @@ export class Render3D {
       label: 'ssfr.shade',
       layout: d.createPipelineLayout({ bindGroupLayouts: [L_shade, this.sceneAsset.layout] }),
       vertex: { module: mods.shade, entryPoint: 'vs' },
-      fragment: { module: mods.shade, entryPoint: 'fs', targets: [{ format: FIELD_FORMAT }] },
+      fragment: { module: mods.shade, entryPoint: 'fs', targets: [
+        { format: FIELD_FORMAT }, { format: FIELD_FORMAT },
+      ] },
       primitive: { topology: 'triangle-strip' }
     });
 
@@ -650,7 +652,8 @@ export class Render3D {
         { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
         { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
         { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: {} },
-        { binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: {} }
+        { binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 5, visibility: GPUShaderStage.FRAGMENT, texture: {} }
       ]
     });
     const pipeWw = d.createRenderPipeline({
@@ -1017,17 +1020,18 @@ export class Render3D {
 
   _rebuildWwBg(){
     this.assertProxyMutable();
-    if (!this.L_ww || !this.fieldA || !this.fieldBack) return;
-    this.bgWw = this.device.createBindGroup({
+    if (!this.L_ww || !this.fieldA || !this.fieldBack || !this.historyColor) return;
+    this.bgWw = this.historyColor.map(texture => this.device.createBindGroup({
       layout: this.L_ww,
       entries: [
         { binding: 0, resource: { buffer: this.r3pBuf } },
         { binding: 1, resource: { buffer: this.wwBuf ?? this.dummyWw } },
         { binding: 2, resource: this.sampler },
         { binding: 3, resource: this.fieldA.createView() },
-        { binding: 4, resource: this.fieldBack.createView() }
+        { binding: 4, resource: this.fieldBack.createView() },
+        { binding: 5, resource: texture.createView() }
       ]
-    });
+    }));
   }
 
   attachSolids(buf: GPUBuffer): void {
@@ -1635,11 +1639,19 @@ export class Render3D {
       this.frameColorTex = outputTex;
       const outputView = outputTex.createView();
       const cv = this.viewScene;
+      // The temporal destination is scratch until resolve overwrites it. Keep
+      // the exact opaque hit from shade for the intervening whitewater pass.
+      const dst = 1 - this.temporalIndex;
+      const whitewater = this.bgWw?.[dst];
+      const drawWhitewater = whitewater && this.wwBuf && this.ssfr.view === SSFR_VIEW.final;
       const p = beginPass('shade', {
         colorAttachments: [{
           view: cv,
           clearValue: { r: 0.02, g: 0.03, b: 0.05, a: 1 },
           loadOp: 'clear', storeOp: 'store'
+        }, {
+          view: this.historyColor[dst].createView(), loadOp: 'clear',
+          clearValue: { r: 65504, g: 0, b: 0, a: 0 }, storeOp: drawWhitewater ? 'store' : 'discard',
         }]
       });
       p.setPipeline(this.pipeShade);
@@ -1648,7 +1660,7 @@ export class Render3D {
       p.draw(4);
       p.end();
       // SSFR-6 whitewater : uniquement le composite final
-      if (this.bgWw && this.wwBuf && this.ssfr.view === SSFR_VIEW.final){
+      if (drawWhitewater){
         const pw = beginPass('whitewater', {
           colorAttachments: [{
             view: cv,
@@ -1656,7 +1668,7 @@ export class Render3D {
           }]
         });
         pw.setPipeline(this.pipeWw);
-        pw.setBindGroup(0, this.bgWw);
+        pw.setBindGroup(0, whitewater);
         pw.draw(6, CAP_WW_MAX);
         pw.end();
       }
@@ -1752,7 +1764,6 @@ export class Render3D {
       }
       if (++pi <= maxPass) {
         const src = this.temporalIndex;
-        const dst = 1 - src;
         const bgTemporal = d.createBindGroup({
           layout: this.L_temporal,
           entries: [

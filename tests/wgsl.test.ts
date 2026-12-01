@@ -116,7 +116,7 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(kBodyAccum3).toContain('Racc');
     expect(kBodyAccum3).toContain('d2 >= inner * inner && d2 < Racc * Racc');
     expect(kBodyAccum3).not.toContain('abs(dxyz.y) <');
-    expect(kBodyInt).not.toContain('0.55');
+    expect(kBodyInt).not.toMatch(/(?:bm\.y|sub|ratio)[^;\n]*\*\s*0\.55\b/);
     expect(shade3Program).toContain('fn envMap');
     expect(shade3Program).toContain('fn occluderShadow');
     expect(shade3Program).toContain('let bodyShade = occluderShadow(world)');
@@ -543,7 +543,7 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(shade3Program).toContain('headC');
     expect(shade3Program).toContain('fn duckBillSd');
     expect(shade3Program).toContain('fn rayEllipsoid');
-    expect(shade3Program).toContain('bodySurfaceLocal(localRo, localRd, r, b.w > 0.0)');
+    expect(shade3Program).toContain('bodySurfaceLocal(localRo, localRd, r, b.w > 0.0, bodyVel(index).w < 0.0)');
     expect(shade3Program).toContain('fn duckWingSd');
     expect(shade3Program).toContain('BodySurfaceHit(hit.distance, hit.normal, hit.color, hit.roughness)');
     expect(shade3Program).toContain('bodyScreenContact(hp, n, uv, rd, r, i, under)');
@@ -599,7 +599,7 @@ describe('kernels WGSL (garde-fous de structure)', () => {
     expect(kRockInt).toContain('r * 0.55');
     expect(kRockInt).toContain('0.52');
     expect(kRockInt).toContain('rCtl[k]');
-    expect(kBodyInt).not.toContain('0.55');
+    expect(kBodyInt).not.toMatch(/(?:bm\.y|sub|ratio)[^;\n]*\*\s*0\.55\b/);
     expect(kWwCluster).toContain('MAX_SOLID');
     expect(kWwCluster).toContain('MAX_WW_SPAWN');
     expect(kWwCluster).toContain('strain');

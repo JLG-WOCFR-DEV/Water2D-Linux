@@ -59,6 +59,7 @@ struct R3P {
 ${ssfr ? `@group(0) @binding(2) var samp : sampler;
 @group(0) @binding(3) var texSm : texture_2d<f32>;
 @group(0) @binding(4) var texBack : texture_2d<f32>;
+@group(0) @binding(5) var texOpaque : texture_2d<f32>;
 ` : `override WW_LAYER : u32 = 0u;
 `}${surface ? `/** Heightfield renderer params: grid = (n, base level, minX, maxX), domain = (minZ, maxZ, ...). */
 struct WwSurface { grid : vec4f, domain : vec4f };
@@ -83,17 +84,26 @@ fn wwDisplayedSurfaceY(xz : vec2f) -> f32 {
 ` : ''}struct VSOut {
   @builtin(position) pos : vec4f,
   @location(0) uv : vec2f,
-  @location(1) kind : f32,
+  @location(1) @interpolate(flat) kind : f32,
   @location(2) life : f32,
   @location(3) dist : f32,
   @location(4) @interpolate(flat) seed : f32,
   @location(5) @interpolate(flat) cover : f32,
+  @location(6) filmXZ : vec2f,
 };
 fn corner(i: u32) -> vec2f {
   if (i == 1u || i == 4u) { return vec2f( 1.0, -1.0); }
   if (i == 2u || i == 5u) { return vec2f(-1.0,  1.0); }
   if (i == 3u)            { return vec2f( 1.0,  1.0); }
   return vec2f(-1.0, -1.0);
+}
+fn crownDropOffset(q : vec2f, velocity : vec3f, radius : f32) -> vec3f {
+  let screenVelocity = vec2f(dot(velocity, R.right.xyz), dot(velocity, R.up.xyz));
+  let speed = length(screenVelocity);
+  let axis = screenVelocity / max(speed, 1e-4);
+  let stretch = 1.0 + 0.25 * smoothstep(60.0, 300.0, speed);
+  let uv = (q + axis * dot(q, axis) * (stretch - 1.0)) / sqrt(stretch);
+  return radius * (R.right.xyz * uv.x + R.up.xyz * uv.y);
 }
 fn wwHash32(seed : u32) -> u32 {
   let state = seed * 747796405u + 2891336453u;
@@ -127,7 +137,10 @@ ${ssfr ? '' : `  if ((WW_LAYER == 1u && typ <= 2.5) || (WW_LAYER == 2u && typ > 
   let bubbleRad = bubbleRadius(typ);
   let drawnBubble = max(bubbleRad, 1.3);
   o.cover = select(1.0, min(1.0, (bubbleRad * bubbleRad) / (drawnBubble * drawnBubble)), bubble);
-  let rad = select(select(8.5 + 4.5 * hSize, drawnBubble, bubble), 1.8 + 2.2 * hSize, typ < 1.5);
+  var rad = select(select(8.5 + 4.5 * hSize, drawnBubble, bubble), 1.8 + 2.2 * hSize, typ < 1.5);
+  if (typ == BOARD_WAKE) { rad = (7.5 + 2.5 * hSize) * (1.0 + 0.35 * (1.0 - clamp(rec.w, 0.0, 1.0))); }
+  if (typ == IMPACT_FOAM) { rad = 2.5 + 1.8 * hSize; }
+  if (isCrownDrop(typ)) { rad = crownDropRadius(typ); }
   var wp = rec.xyz;
 ${surface ? `  // The simulation classifies bubbles against its particle surface, which the
   // displayed waves do not follow exactly. Keep underwater bubbles under the
@@ -140,7 +153,33 @@ ${surface ? `  // The simulation classifies bubbles against its particle surface
   } else if (surfaceBubble || (foam && abs(motion.y) < 150.0 && wp.y < surfY + 12.0)) {
     wp.y = surfY + 0.6;
   }
-` : ''}  if (foam) {
+` : ''}  var drawKind = typ;
+  if (typ < 0.0) {
+    let next = crownNext(typ);
+    let neighbour = ww[next * 2u];
+    let neighbourMotion = ww[next * 2u + 1u];
+    if (neighbour.w > 0.02 && neighbourMotion.w < 0.0) {
+      // Adjacent sectors share both lip and foot endpoints. As the film
+      // thins, its first gaps open around the shortest-lived lobes.
+      let u = 0.5 + 0.5 * q.x;
+      let intact = smoothstep(0.38, 0.412, rec.w);
+      let span = mix(0.32, 1.0, intact);
+      wp = mix(rec.xyz, neighbour.xyz, u * span);
+      let flow = mix(motion.xyz, neighbourMotion.xyz, u * span);
+      let foot = 0.5 - 0.5 * q.y;
+      let baseY = mix(crownLevel(typ), crownLevel(neighbourMotion.w), u * span);
+      // Leave the foot on the contact plane while the lip rises and spreads.
+      let depth = max(0.0, wp.y - baseY);
+      let trail = min(0.033, depth * 0.003);
+      wp -= vec3f(flow.x * trail, depth, flow.z * trail) * foot;
+    } else {
+      drawKind = crownDropTag(typ);
+      rad = crownDropRadius(drawKind);
+      wp += crownDropOffset(q, motion.xyz, rad);
+    }
+  } else if (isCrownDrop(typ)) {
+    wp += crownDropOffset(q, motion.xyz, rad);
+  } else if (foam) {
     // Foam lies flat on the water skin. Foam carried by a falling jet faces
     // the camera instead, so a side view does not see it edge-on as streaks.
     let flat = vec3f(q.x, 0.04, q.y) * rad;
@@ -162,7 +201,8 @@ ${surface ? `  // The simulation classifies bubbles against its particle surface
   }
   o.pos = R.vp * vec4f(wp, 1.0);
   o.uv = q;
-  o.kind = typ;
+  o.filmXZ = wp.xz;
+  o.kind = drawKind;
   o.life = rec.w;
   o.dist = length(wp - R.camPos.xyz);
   o.seed = wwHashUnit(ii) * 6.2831853;
@@ -191,11 +231,13 @@ struct FOut { @location(0) col : vec4f };
 @fragment
 fn fs(in: VSOut) -> FOut {
   let r2 = dot(in.uv, in.uv);
-  if (r2 > 1.0) { discard; }
+  if (in.kind >= 0.0 && r2 > 1.0) { discard; }
 ${ssfr ? `  // La fraction encode le jitter TAA ; l'occlusion WW utilise la taille réelle.
   let fw = max(round(R.up.w), 1.0);
   let fh = max(round(R.fwd.w), 1.0);
   let uv = vec2f(in.pos.x / fw, in.pos.y / fh);
+  let opaque = textureLoad(texOpaque, vec2i(in.pos.xy), 0).r;
+  if (in.dist > opaque + 0.25) { discard; }
   let wd = textureSampleLevel(texSm, samp, uv, 0.0).r;
   // Spray & surface foam stay occluded behind front water; underwater air bubbles
   // remain visible inside the water volume with Beer-Lambert depth attenuation.
@@ -217,7 +259,16 @@ ${ssfr ? `  // La fraction encode le jitter TAA ; l'occlusion WW utilise la tail
   let lifeClamp = clamp(in.life, 0.0, 1.2);
   var density = radial * lifeClamp * 1.15;
   var rgb = vec3f(0.93, 0.97, 1.0);
-  if (bubbleIsSurface(in.kind)) {
+  if (in.kind < 0.0) {
+    let height = 0.5 + 0.5 * in.uv.y;
+    let lip = smoothstep(0.68, 0.93, height);
+    let cells = wwCellular(in.filmXZ * 0.55);
+    rgb = mix(vec3f(0.60, 0.82, 0.85), vec3f(0.97, 1.0, 1.0), lip);
+    let thinning = 1.0 - smoothstep(0.38, 0.425, in.life);
+    let seam = abs(in.uv.x) * 0.65 + (1.0 - height) * 0.48 + cells * 0.34;
+    let film = 1.0 - smoothstep(0.77, 0.99, seam * thinning);
+    density = film * smoothstep(0.0, 0.24, height) * (0.40 + 0.85 * cells + lip * 1.4);
+  } else if (bubbleIsSurface(in.kind)) {
     // Floating bubble: a clear dome whose thin wall shows only at the rim,
     // with a sky highlight near the top.
     let r = sqrt(r2);
@@ -226,6 +277,13 @@ ${ssfr ? `  // La fraction encode le jitter TAA ; l'occlusion WW utilise la tail
     let specDot = exp(-dot(in.uv - vec2f(-0.30, 0.42), in.uv - vec2f(-0.30, 0.42)) * 26.0) * edgeSoft;
     rgb = mix(vec3f(0.80, 0.90, 0.97), vec3f(1.0), clamp(specDot + rim * 0.5, 0.0, 1.0));
     density = (0.06 * edgeSoft + 0.95 * rim + 1.4 * specDot) * in.cover;
+  } else if (isCrownDrop(in.kind)) {
+    // Clear beads retain the water colour at the centre with a bright sun glint.
+    let rim = smoothstep(0.52, 0.89, r2);
+    let glint = exp(-23.0 * dot(in.uv - vec2f(-0.3, 0.4), in.uv - vec2f(-0.3, 0.4)));
+    let bounce = exp(-12.0 * dot(in.uv - vec2f(0.18, -0.48), in.uv - vec2f(0.18, -0.48)));
+    rgb = mix(vec3f(0.39, 0.60, 0.68), vec3f(1.0), clamp(1.4 * glint + 0.95 * bounce + (0.50 - in.uv.x * 0.30) * rim, 0.0, 1.0));
+    density = (0.76 + 0.55 * rim + 2.6 * glint + bounce) * (1.0 - smoothstep(0.78, 1.0, r2)) * smoothstep(0.02, 0.14, in.life);
   } else if (in.kind < 1.5) {
     // Spray droplet: crisp specular rim + bright core
     let nz = sqrt(max(1.0 - r2, 0.0));
@@ -245,13 +303,20 @@ ${ssfr ? `  // La fraction encode le jitter TAA ; l'occlusion WW utilise la tail
     rgb = baseBubble * waterAtt;
     density = (0.14 * edgeSoft + 0.95 * rim + 1.35 * specDot + 0.45 * bounce) * lifeClamp * exp(-subDepth * 0.0018) * in.cover;
   } else {
-    // Surface foam: lacy Worley cellular web modulated by particle age
-    let cellCoarse = wwCellular(rotUv * 2.6 + vec2f(in.seed, in.seed * 0.61));
-    let cellFine = wwCellular(rotUv * 5.2 - vec2f(in.seed * 0.37, in.seed));
+    // Wake deposits share a surface-space pattern where their fringes overlap.
+    let wake = in.kind == BOARD_WAKE;
+    let coarseUv = select(rotUv * 2.6 + vec2f(in.seed, in.seed * 0.61), in.filmXZ * 0.30, wake);
+    let fineUv = select(rotUv * 5.2 - vec2f(in.seed * 0.37, in.seed), in.filmXZ * 0.61, wake);
+    let cellCoarse = wwCellular(coarseUv);
+    let cellFine = wwCellular(fineUv);
     let web = smoothstep(0.18, 0.74, cellCoarse * 0.68 + cellFine * 0.32);
     let shade = 0.82 + 0.18 * (1.0 - r2) + 0.12 * web;
     rgb = vec3f(0.92, 0.96, 0.99) * shade;
     density = radial * mix(0.42, 1.32, web) * lifeClamp * 1.18;
+    if (wake) {
+      let coverage = smoothstep(0.45 - 0.35 * lifeClamp, 0.78 - 0.35 * lifeClamp, web);
+      density = (1.0 - smoothstep(0.04, 1.0, r2)) * (0.13 * lifeClamp + coverage * 0.67) * lifeClamp;
+    }
   }
   // Convert optical density to bounded transmittance for premultiplied compositing.
   let g = 1.0 - exp(-max(density, 0.0));

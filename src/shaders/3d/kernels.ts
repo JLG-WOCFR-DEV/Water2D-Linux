@@ -1,3 +1,4 @@
+import { BODY_WATER_HEIGHT_WGSL, BODY_SURFACE_COLUMNS_WGSL, SURFBOARD_GEOMETRY_WGSL, VOLUMETRIC_BUOYANCY_WGSL } from '../../floatingBodies3d';
 import { HEAD, NBR_BODY, WW_P, CORNERS_PER_PARTICLE, MAX_BODIES_3 } from './head';
 import { BUBBLE_WGSL } from '../../bubblePhysics3d';
 import { MAX_ROCKS } from '../../renderSafety';
@@ -1342,12 +1343,13 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
 // ---- corps flottants 3D ----
 // ---- accumulation flotte/particules (parallèle, atomique, somme bornée) ----
 // bacc par corps = 8 i32 : cnt, vx,vy,vz, tx,ty,tz, pad ; virgule fixe 1/256, ≤2048
-export const kBodyAccum = HEAD + `
+export const kBodyAccum = HEAD + BODY_SURFACE_COLUMNS_WGSL + SURFBOARD_GEOMETRY_WGSL + `
 @group(0) @binding(1) var<storage, read>       pv     : array<vec4f>;
 @group(0) @binding(2) var<storage, read>       velBuf : array<vec4f>;
 @group(0) @binding(3) var<storage, read>       alive  : array<u32>;
 @group(0) @binding(4) var<storage, read>       bState : array<vec4f>;
 @group(0) @binding(5) var<storage, read_write> bacc   : array<atomic<i32>>;
+@group(0) @binding(6) var<storage, read_write> bodyColumns : array<atomic<u32>>;
 const FXP : f32 = 256.0;
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
@@ -1355,6 +1357,9 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   if (i >= P.N || alive[i] == 0u) { return; }
   let p = pv[i].xyz;
   let v = velBuf[i].xyz;
+  let cell = vec2u(bodyColumnUv(p.xz) * ${WATER_LEVEL_GRID_3D}.0);
+  let h = u32(clamp(p.y - P.minY, 0.0, P.maxY - P.minY) * ${WATER_LEVEL_SCALE_3D}.0) + 1u;
+  atomicMax(&bodyColumns[cell.y * ${WATER_LEVEL_GRID_3D}u + cell.x], h);
   for (var b = 0u; b < min(P.bodyN3, MAX_BODYC); b++) {
     let bd = bState[b * 4u];
     let r = max(abs(bd.w), 8.0);
@@ -1364,31 +1369,45 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
     let Racc = r + BODY_SAMPLE_PAD;
     let inner = r + BODY_CONTACT_MARGIN;
     let d2 = dot(dxyz, dxyz);
-    if (d2 >= inner * inner && d2 < Racc * Racc) {
+    var inShell = d2 >= inner * inner && d2 < Racc * Racc;
+    if (bState[b * 4u + 1u].w < 0.0) {
+      inShell = false;
+      if (d2 < (r * SURFBOARD_EXTENTS.z + BODY_SAMPLE_PAD) * (r * SURFBOARD_EXTENTS.z + BODY_SAMPLE_PAD)) {
+        let q = safeNormalizeQuat(bState[b * 4u + 3u]);
+        let distance = surfboardSd(qRotate(vec4f(-q.xyz, q.w), dxyz), r);
+        inShell = distance >= BODY_CONTACT_MARGIN && distance < BODY_SAMPLE_PAD;
+      }
+    }
+    if (inShell) {
       let slot = atomicAdd(&bacc[b * 8u], 1i);
       if (slot < 2048) {
         atomicAdd(&bacc[b * 8u + 1u], i32(clamp(v.x, -2600.0, 2600.0) * FXP));
         atomicAdd(&bacc[b * 8u + 2u], i32(clamp(v.y, -2600.0, 2600.0) * FXP));
         atomicAdd(&bacc[b * 8u + 3u], i32(clamp(v.z, -2600.0, 2600.0) * FXP));
-        let bv = bState[b * 4u + 1u].xyz;
-        let tau = cross(dxyz, v - bv);
-        atomicAdd(&bacc[b * 8u + 4u], i32(clamp(tau.x, -8000.0, 8000.0) * FXP));
-        atomicAdd(&bacc[b * 8u + 5u], i32(clamp(tau.y, -8000.0, 8000.0) * FXP));
-        atomicAdd(&bacc[b * 8u + 6u], i32(clamp(tau.z, -8000.0, 8000.0) * FXP));
+        if (bd.w > 0.0) {
+          let bv = bState[b * 4u + 1u].xyz;
+          let tau = cross(dxyz, v - bv);
+          atomicAdd(&bacc[b * 8u + 4u], i32(clamp(tau.x, -8000.0, 8000.0) * FXP));
+          atomicAdd(&bacc[b * 8u + 5u], i32(clamp(tau.y, -8000.0, 8000.0) * FXP));
+          atomicAdd(&bacc[b * 8u + 6u], i32(clamp(tau.z, -8000.0, 8000.0) * FXP));
+        }
       }
     }
   }
 }`;
 
-// bState[b*4]=[x,y,z,r], [vx,vy,vz,ratio], [wx,wy,wz,yaw], quat
-export const kBodyInt = HEAD + DUCK_PROXY_GEOMETRY_WGSL + DUCK_PROXY_VOLUME_WGSL + `
+// bState[b*4]=[x,y,z,signed r], [vx,vy,vz,signed ratio], [wx,wy,wz,yaw], quat.
+// Positive radius identifies the duck, negative ratio the surfboard.
+export const kBodyInt = HEAD + DUCK_PROXY_GEOMETRY_WGSL + DUCK_PROXY_VOLUME_WGSL + SURFBOARD_GEOMETRY_WGSL + VOLUMETRIC_BUOYANCY_WGSL + `
 @group(0) @binding(1) var<storage, read>       bAcc   : array<vec4u>;
 @group(0) @binding(2) var<storage, read_write> bState : array<vec4f>;
 @group(0) @binding(3) var<storage, read>       bCtl   : array<vec4f>;
 const FXP : f32 = 256.0;
-fn bodyExtent(q: vec4f, direction: vec3f, radius: f32, duck: bool) -> f32 {
-  if (!duck) { return radius; }
-  return duckProxyExtent(qRotate(vec4f(-q.xyz, q.w), direction), radius);
+fn bodyExtent(q: vec4f, direction: vec3f, radius: f32, duck: bool, board: bool) -> f32 {
+  if (!duck && !board) { return radius; }
+  let local = qRotate(vec4f(-q.xyz, q.w), direction);
+  if (board) { return length(local * SURFBOARD_EXTENTS) * radius; }
+  return duckProxyExtent(local, radius);
 }
 @compute @workgroup_size(1)
 fn main() {
@@ -1400,7 +1419,10 @@ fn main() {
     var bo = bState[b * 4u + 2u];
     var bq = safeNormalizeQuat(bState[b * 4u + 3u]);
     let r = max(abs(bd.w), 8.0);
-    let ratio = max(bm.w, 0.08);
+    let ratio = max(abs(bm.w), 0.08);
+    let board = bm.w < 0.0;
+    let duck = bd.w > 0.0;
+    let initialVelocity = bm.xyz;
     if (ctl.w > 0.5) {
       bm = vec4f(clamp((ctl.xyz - bd.xyz) * 10.0, vec3f(-2600.0), vec3f(2600.0)), bm.w);
     } else {
@@ -1410,12 +1432,17 @@ fn main() {
     let tw = bAcc[b * 2u + 1u];
     let cnt = a.x;
     var sub = 0.0;
+    var flow = vec3f(0.0);
     if (cnt > 0u) {
-      let fc = f32(cnt);
-      let fv = vec3f(
+      let fc = f32(min(cnt, 2048u));
+      flow = vec3f(
         f32(bitcast<i32>(a.y)) / FXP / fc,
         f32(bitcast<i32>(a.z)) / FXP / fc,
         f32(bitcast<i32>(a.w)) / FXP / fc);
+    }
+    if (duck && cnt > 0u) {
+      let fc = f32(cnt);
+      let fv = flow * (f32(min(cnt, 2048u)) / fc);
       let inner = r + BODY_CONTACT_MARGIN;
       let outer = r + BODY_SAMPLE_PAD;
       let shellVolume = 4.1887902 * max(outer * outer * outer - inner * inner * inner, 1.0);
@@ -1444,7 +1471,13 @@ fn main() {
       let localUp = qRotate(vec4f(-bq.xyz, bq.w), vec3f(0.0, 1.0, 0.0));
       sub = duckProxyDisplacement((P.surfaceY - bd.y) / r, localUp);
     }
-    if (ctl.w < 0.5) {
+    if (!duck && ctl.w < 0.5) {
+      let hydro = bodyHydrodynamics(bd.xyz, bq, initialVelocity, bo.xyz, flow, r, ratio, board);
+      sub = hydro.sub;
+      bm = vec4f(bm.xyz + hydro.linear * P.dt, bm.w);
+      bo = vec4f(bo.xyz + hydro.angular * P.dt, bo.w);
+    }
+    if (duck && ctl.w < 0.5) {
       bm.y += P.grav * BODY_G * (sub / ratio) * P.dt;
       if (sub > 0.10) {
         let dxz = exp(-2.2 * sub * P.dt);
@@ -1457,13 +1490,13 @@ fn main() {
         bo = vec4f(bo.xyz + righting * (5.5 * sub * P.dt), bo.w);
       }
     }
-    let angularDamping = 0.35 + sub * select(1.35, 2.4, bd.w > 0.0);
+    let angularDamping = 0.35 + select(0.0, sub * 2.4, duck);
     bo = vec4f(bo.xyz * exp(-angularDamping * P.dt), bo.w);
     if (ctl.w < 0.5) {
       let speedXZ = length(bm.xz);
       let follow = smoothstep(4.0, 70.0, speedXZ);
       // atan2(0,0) is undefined; IEEE NaN * 0 stays NaN and poisons wy forever.
-      if (follow > 0.0 && speedXZ > 1e-3) {
+      if (!board && follow > 0.0 && speedXZ > 1e-3) {
         let want = atan2(bm.x, bm.z);
         let forward = qRotate(bq, vec3f(0.0, 0.0, 1.0));
         let heading = atan2(forward.x, forward.z);
@@ -1479,12 +1512,12 @@ fn main() {
     bo.w = atan2(forward.x, forward.z);
     bd = vec4f(bd.xyz + bm.xyz * P.dt, bd.w);
     var rest = 0.3;
-    let ex0 = bodyExtent(bq, vec3f(-1.0, 0.0, 0.0), r, bd.w > 0.0);
-    let ex1 = bodyExtent(bq, vec3f(1.0, 0.0, 0.0), r, bd.w > 0.0);
-    let ez0 = bodyExtent(bq, vec3f(0.0, 0.0, -1.0), r, bd.w > 0.0);
-    let ez1 = bodyExtent(bq, vec3f(0.0, 0.0, 1.0), r, bd.w > 0.0);
-    let ey0 = bodyExtent(bq, vec3f(0.0, -1.0, 0.0), r, bd.w > 0.0);
-    let ey1 = bodyExtent(bq, vec3f(0.0, 1.0, 0.0), r, bd.w > 0.0);
+    let ex0 = bodyExtent(bq, vec3f(-1.0, 0.0, 0.0), r, duck, board);
+    let ex1 = bodyExtent(bq, vec3f(1.0, 0.0, 0.0), r, duck, board);
+    let ez0 = bodyExtent(bq, vec3f(0.0, 0.0, -1.0), r, duck, board);
+    let ez1 = bodyExtent(bq, vec3f(0.0, 0.0, 1.0), r, duck, board);
+    let ey0 = bodyExtent(bq, vec3f(0.0, -1.0, 0.0), r, duck, board);
+    let ey1 = bodyExtent(bq, vec3f(0.0, 1.0, 0.0), r, duck, board);
     if (bd.x - ex0 < P.minX) { bd.x = P.minX + ex0; bm.x = abs(bm.x) * rest; bo.z *= 0.4; }
     if (bd.x + ex1 > P.maxX) { bd.x = P.maxX - ex1; bm.x = -abs(bm.x) * rest; bo.z *= 0.4; }
     if (bd.z - ez0 < P.minZ) { bd.z = P.minZ + ez0; bm.z = abs(bm.z) * rest; bo.x *= 0.4; }
@@ -1495,8 +1528,12 @@ fn main() {
       let mu = select(0.12, FLEX_MU, P.tension > 0.5);
       bm.x *= (1.0 - mu); bm.z *= (1.0 - mu);
       bo.y *= (1.0 - mu * 0.6);
-      bo.x = mix(bo.x, -bm.z / r, 0.25);
-      bo.z = mix(bo.z, bm.x / r, 0.25);
+      if (!board) {
+        bo.x = mix(bo.x, -bm.z / r, 0.25);
+        bo.z = mix(bo.z, bm.x / r, 0.25);
+      } else {
+        bo = vec4f(bo.xyz * 0.6, bo.w);
+      }
     }
     bState[b * 4u] = bd;
     bState[b * 4u + 1u] = bm;
@@ -1517,8 +1554,8 @@ fn main() {
       let d = cd.xyz - bd.xyz;
       let dist = length(d);
       let separationAxis = d / max(dist, 1e-6);
-      let minD = bodyExtent(safeNormalizeQuat(bState[b * 4u + 3u]), separationAxis, r, bd.w > 0.0)
-        + bodyExtent(safeNormalizeQuat(bState[c * 4u + 3u]), -separationAxis, rc, cd.w > 0.0) + 2.0;
+      let minD = bodyExtent(safeNormalizeQuat(bState[b * 4u + 3u]), separationAxis, r, bd.w > 0.0, bm.w < 0.0)
+        + bodyExtent(safeNormalizeQuat(bState[c * 4u + 3u]), -separationAxis, rc, cd.w > 0.0, cm.w < 0.0) + 2.0;
       if (dist < minD && dist > 1e-3) {
         let n = d / dist;
         let pen = minD - dist;
@@ -1546,7 +1583,7 @@ fn main() {
 }`;
 
 // ---- répulsion particules par les corps + Coulomb Flex ----
-export const kBodyPush = HEAD + DUCK_PROXY_GEOMETRY_WGSL + `
+export const kBodyPush = HEAD + DUCK_PROXY_GEOMETRY_WGSL + SURFBOARD_GEOMETRY_WGSL + `
 @group(0) @binding(1) var<storage, read_write> pv     : array<vec4f>;
 @group(0) @binding(2) var<storage, read_write> velBuf : array<vec4f>;
 @group(0) @binding(3) var<storage, read>       alive  : array<u32>;
@@ -1565,7 +1602,20 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
     let d2 = dot(dxyz, dxyz);
     var touched = false;
     var n = vec3f(0.0, 1.0, 0.0);
-    if (bd.w > 0.0 && d2 < rr * rr * 2.56) {
+    if (bState[b * 4u + 1u].w < 0.0) {
+      if (d2 < rr * rr * 2.56) {
+        let q = safeNormalizeQuat(bState[b * 4u + 3u]);
+        let local = qRotate(vec4f(-q.xyz, q.w), dxyz);
+        let axes = SURFBOARD_EXTENTS * (rr - 3.0) + vec3f(3.0);
+        let radial = length(local / axes);
+        if (radial < 1.0) {
+          let contact = select(vec3f(0.0, axes.y, 0.0), local / max(radial, 1e-6), radial > 1e-6);
+          pos = bd.xyz + qRotate(q, contact);
+          n = qRotate(q, normalize(contact / (axes * axes)));
+          touched = true;
+        }
+      }
+    } else if (bd.w > 0.0 && d2 < rr * rr * 2.56) {
       let q = safeNormalizeQuat(bState[b * 4u + 3u]);
       let local = qRotate(vec4f(-q.xyz, q.w), dxyz);
       let contact = duckProxyProject(local, rr - 3.0, 3.0);
@@ -1840,7 +1890,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   }
 }`;
 
-export const kRockInt = HEAD + `
+export const kRockInt = HEAD + SURFBOARD_GEOMETRY_WGSL + `
 @group(0) @binding(1) var<storage, read>       rAcc   : array<vec4u>;
 @group(0) @binding(2) var<storage, read_write> obst   : array<vec4f>;
 @group(0) @binding(3) var<storage, read_write> rVel   : array<vec4f>;
@@ -1936,9 +1986,14 @@ fn main() {
     }
     for (var b = 0u; b < min(P.bodyN3, MAX_BODYC); b++) {
       let bd = bState[b * 4u];
-      let br = max(abs(bd.w), 8.0);
+      var br = max(abs(bd.w), 8.0);
       let d = o.xyz - bd.xyz;
       let dist = length(d);
+      if (bState[b * 4u + 1u].w < 0.0 && dist > 1e-3) {
+        let q = safeNormalizeQuat(bState[b * 4u + 3u]);
+        let local = qRotate(vec4f(-q.xyz, q.w), d / dist);
+        br *= length(local * SURFBOARD_EXTENTS);
+      }
       let minD = r + br + 2.0;
       if (dist < minD && dist > 1e-3) {
         let n = d / dist;
@@ -1971,6 +2026,8 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let bd = bState[b * 4u];
   let bv = bState[b * 4u + 1u].xyz;
   let qv = bState[b * 4u + 3u];
+  // The ball's waterline emitter owns its spray, including in Flex.
+  if (bd.w < 0.0 && bState[b * 4u + 1u].w >= 0.0) { return; }
   let goal = bd.xyz + qRotate(qv, rest[i].xyz);
   let strain = length(p.xyz - goal);
   let v = mix(svel[i].xyz, bv, vec3f(0.45));
@@ -2150,11 +2207,23 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
 `;
 
 
-export const kWwBody3 = HEAD + WW_P + BUBBLE_WGSL + WW_SURFACE + `
+export const kWwBody3 = HEAD + SURFBOARD_GEOMETRY_WGSL + WW_P + BUBBLE_WGSL + BODY_WATER_HEIGHT_WGSL + WW_SURFACE + `
 @group(0) @binding(1) var<storage, read>       bState : array<vec4f>;
 @group(0) @binding(2) var<storage, read_write> ww     : array<vec4f>;
 @group(0) @binding(3) var<storage, read_write> counters: array<atomic<u32>>;
 @group(0) @binding(4) var<uniform> WP : WwP;
+@group(0) @binding(5) var<storage, read> bodyColumns: array<u32>;
+// The ellipse radius points toward the tips on a long board. Its outward
+// normal follows the rail, including when the water plane or hull is tilted.
+fn rimOutward(dir: vec3f, extents: vec3f, q: vec4f, slope: vec2f, board: bool) -> vec2f {
+  var side = qRotate(q, dir * extents).xz;
+  if (board) {
+    let gradient = qRotate(q, dir / extents);
+    side = gradient.xz + gradient.y * slope;
+  }
+  return side / max(length(side), 1e-6);
+}
+
 @compute @workgroup_size(8)
 fn main(@builtin(global_invocation_id) gid : vec3u) {
   let b = gid.x;
@@ -2164,9 +2233,168 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   if (abs(bd.w) < 0.5) { return; }
   let v = bm.xyz;
   let spd = length(v);
-  if (spd < 42.0) { return; }
+  let board = bd.w < 0.0 && bm.w < 0.0;
+  let omega = bState[b * 4u + 2u].xyz;
+  let tipSpeed = select(0.0, abs(bd.w) * SURFBOARD_EXTENTS.z * length(omega), board);
+  if (spd + tipSpeed < 42.0) { return; }
   let I = clamp(spd / 260.0, 0.0, 1.0);
   let h = hash21(vec2f(f32(b) * 1.7 + WP.seed, WP.seed * 0.41));
+  let r = max(abs(bd.w), 8.0);
+  if (bd.w < 0.0) {
+    if (!wwBasinSurface()) { return; }
+    let q = safeNormalizeQuat(bState[b * 4u + 3u]);
+    let extents = r * select(vec3f(1.0), SURFBOARD_EXTENTS, board);
+    let forward = qRotate(q, vec3f(0, 0, 1)).xz;
+    var along = vec2f(0, 1);
+    if (board && length(forward) > 1e-3) { along = normalize(forward); }
+    let span = extents.xz + select(BODY_CONTACT_MARGIN, S, board);
+    let plane = bodyRimPlane(bd.xz, along, span);
+    var slope = plane.xy;
+    var waterY = plane.z;
+    if (waterY < -1e5) { waterY = bodyWaterHeight(bd.xz); slope = vec2f(0); }
+
+    // Transform the water plane to the unit sphere: its circular section maps
+    // back to the actual waterline ellipse, even when the board lands rail-first.
+    let localPlane = qRotate(vec4f(-q.xyz, q.w), vec3f(-slope.x, 1, -slope.y)) * extents;
+    let planeExtent = length(localPlane);
+    let depth = waterY - bd.y;
+    let normal = localPlane / planeExtent;
+    let lowArm = qRotate(q, -normal * extents);
+    let entryVelocity = v + select(vec3f(0), cross(omega, lowArm), board);
+    let impact = max(0.0, -entryVelocity.y + dot(slope, entryVelocity.xz));
+    let penetration = depth + planeExtent;
+    // A thin board can pass through the whole waterline between samples.
+    let entering = impact > 60.0 && penetration > 0.0 && penetration <= impact * WP.dt;
+    if (abs(depth) >= planeExtent && !entering) { return; }
+    let d = select(depth / planeExtent, min(depth / planeExtent, -0.35), entering);
+    let tangent = normalize(cross(normal, select(vec3f(1,0,0), vec3f(0,0,1), abs(normal.x) > 0.9)));
+    let bitangent = cross(normal, tangent);
+    let sectionRadius = sqrt(max(0.0, 1.0 - d*d));
+    let strength = clamp(max(impact, length(v.xz) * 0.45) / 220.0, 0.0, 1.0);
+    // Deposit by distance travelled so adjacent patches overlap even as the
+    // board slows. Crossings along the dominant axis work in either direction.
+    let glide = length(v.xz);
+    if (board && !entering && glide > 38.0) {
+      let axis = select(vec2f(0, sign(v.z)), vec2f(sign(v.x), 0), abs(v.x) > abs(v.z));
+      let axisSpeed = dot(v.xz, axis);
+      let spacing = 5.0 / clamp(WP.scale, 0.01, 2.0);
+      let distance = dot(bd.xz, axis);
+      // Resolve both endpoints on the same side of an exact grid crossing
+      // when the f32 timestep is a fraction wider than one deposit interval.
+      let phase = distance / spacing + 1e-5;
+      let mark = floor(phase);
+      let crossings = u32(mark - floor(phase - axisSpeed * WP.dt / spacing));
+      let aft = qRotate(vec4f(-q.xyz, q.w), vec3f(-v.x, 0.0, -v.z)) * extents;
+      let stern = atan2(dot(aft, bitangent), dot(aft, tangent));
+      for (var k = 0u; k < 2u * min(crossings, 4u); k++) {
+        let backtrack = max(0.0, distance - (mark - f32(k / 2u)) * spacing) / axisSpeed;
+        let jitter = hash11(WP.seed + 27.1 * f32(k));
+        let angle = stern + select(-1.0, 1.0, (k & 1u) == 1u) * (0.84 + 0.20 * jitter);
+        let dir = cos(angle) * tangent + sin(angle) * bitangent;
+        let arm = qRotate(q, (normal * d + dir * sectionRadius) * extents);
+        let outward = rimOutward(dir, extents, q, slope, true);
+        if (atomicAdd(&counters[8], 1u) >= MAX_WW_SPAWN) { break; }
+        let slot = atomicAdd(&counters[9], 1u) % min(WP.cap, CAPWW);
+        if (ww[slot * 2u].w > 0.02) { continue; }
+        let xz = bd.xz - v.xz * backtrack + arm.xz + outward * 2.0;
+        let drift = v.xz * 0.10 + outward * (4.0 + 0.12 * glide);
+        ww[slot * 2u] = vec4f(xz.x, waterY + dot(slope, xz - bd.xz) + 1.0, xz.y, 0.83 + 0.37 * jitter);
+        ww[slot * 2u + 1u] = vec4f(drift.x, 0.0, drift.y, BOARD_WAKE);
+      }
+    }
+    // A descending rim crosses this level once. Reserve an entire closed loop
+    // so pool pressure cannot leave half a crown at birth. A negative tag
+    // points to the next rim vertex, including the closing edge across wrap.
+    if (impact > 60.0) {
+      if (!entering) { return; }
+      let count = 32u;
+      let cap = min(WP.cap, CAPWW);
+      if (cap < count || atomicAdd(&counters[8], count) + count > MAX_WW_SPAWN) { return; }
+      let base = atomicAdd(&counters[9], count) % cap;
+      for (var k = 0u; k < count; k++) {
+        let rec = ((base + k) % cap) * 2u;
+        // A board impact can displace old particles, but never cut another live sheet.
+        if (ww[rec].w > 0.02 && (!board || ww[rec + 1u].w < 0.0)) { return; }
+      }
+      for (var k = 0u; k < count; k++) {
+        let grain = hash11(f32(k) * 13.71 + h * 293.0);
+        let u = (f32(k) + 0.58 * (grain - 0.5)) / f32(count);
+        let angle = 6.2831853 * (u + h);
+        let dir = cos(angle) * tangent + sin(angle) * bitangent;
+        let arm = qRotate(q, (normal * d + dir * sectionRadius) * extents);
+        let radial = rimOutward(dir, extents, q, slope, board);
+        let speed = clamp(impact, 60.0, 440.0);
+        // Periodic noise keeps neighbouring parts of the rim together across
+        // the closing seam. Each impact has a different set of broad lobes.
+        let cell = fract(u + h) * 7.0;
+        let knot = floor(cell);
+        let seed = h * 351.1;
+        let lobe = mix(hash11(seed + knot * 9.71), hash11(seed + ((knot+1.0) % 7.0) * 9.71),
+                       smoothstep(0.0, 1.0, fract(cell)));
+        let pointVelocity = v + cross(omega, arm);
+        let front = dot(pointVelocity.xz, radial) / max(select(spd, length(pointVelocity), board), 1.0);
+        let finger = clamp(0.55 * lobe + 0.45 * grain + 0.27 * front, 0.0, 1.0);
+        let thickness = clamp(0.81 * grain + 0.45 * lobe + 0.16 * front - 0.12, 0.0, 1.0);
+        let spread = select(0.84, 0.53, board) * (0.66 + 0.60 * lobe + 0.20 * grain + 0.18 * front);
+        let lateral = radial * speed * spread + v.xz * 0.62;
+        let xz = bd.xz + arm.xz + radial;
+        let pos = vec3f(xz.x, waterY + dot(slope, xz - bd.xz) + 1.5, xz.y);
+        let slot = (base + k) % cap;
+        let next = (base + ((k + 1u) % count)) % cap;
+        ww[slot * 2u] = vec4f(pos, 0.466 + 0.080 * lobe + 0.023 * grain);
+        ww[slot * 2u + 1u] = vec4f(lateral.x, speed * (0.35 + 0.52 * finger * finger), lateral.y, crownTag(next, pos.y - 1.5, thickness));
+      }
+      // A plunging edge briefly entrains air below the hull. Sample the low
+      // arc along the rail (or across the nose on a pitched entry).
+      let waterNormal = normalize(vec3f(-slope.x, 1.0, -slope.y));
+      let tilt = length(cross(qRotate(q, vec3f(0, 1, 0)), waterNormal));
+      if (board && tilt > 0.09) {
+        let edge = normalize(cross(normal, vec3f(0, 1, 0)));
+        let amount = smoothstep(0.09, 0.55, tilt) * smoothstep(60.0, 260.0, impact);
+        let bubbles = u32(round(clamp((2.0 + 5.0 * amount) * WP.scale, 0.0, 9.0)));
+        for (var k = 0u; k < bubbles; k++) {
+          let seed = h * 293.0 + 13.71 * f32(k);
+          let offset = 0.7 * ((f32(k) + hash11(seed)) / f32(bubbles) - 0.5);
+          let arm = qRotate(q, (edge * offset - normal * sqrt(1.0 - offset*offset)) * extents);
+          let radius = bubbleSampleRadius(hash11(seed + 11.3), 0.65, 1.8);
+          let clearance = radius + 3.0 + 4.0 * hash11(seed + 7.9);
+          // Stay below the lowest support plane even on a steep entry.
+          let pos = bd.xyz + arm - waterNormal * (dot(arm - lowArm, waterNormal) + clearance);
+          if (any(pos < vec3f(P.minX, P.minY, P.minZ) + radius) ||
+              any(pos > vec3f(P.maxX, P.maxY, P.maxZ) - radius)) { continue; }
+          if (atomicAdd(&counters[8], 1u) >= MAX_WW_SPAWN) { break; }
+          let slot = atomicAdd(&counters[9], 1u) % cap;
+          if (ww[slot * 2u].w > 0.02 && ww[slot * 2u + 1u].w < 0.0) { continue; }
+          let motion = v + cross(omega, arm);
+          ww[slot * 2u] = vec4f(pos, 1.2);
+          ww[slot * 2u + 1u] = vec4f(0.22 * motion, bubbleEncode(BUBBLE_TYPE_UNDERWATER, radius));
+        }
+      }
+      return;
+    }
+    if (h > strength * WP.dt * WP.scale * 90.0) { return; }
+    for (var k = 0u; k < 8u; k++) {
+      let jitter = hash11(WP.seed + f32(k)*17.3);
+      let theta = 6.2831853 * (f32(k)/8.0 + h + jitter*0.04);
+      let sectionDir = cos(theta) * tangent + sin(theta) * bitangent;
+      let unit = normal * d + sectionDir * sectionRadius;
+      let arm = qRotate(q, unit * extents);
+      let radial = rimOutward(sectionDir, extents, q, slope, board);
+      let pointVelocity = v + cross(omega, arm);
+      let drive = max(0.0, -pointVelocity.y + dot(slope, pointVelocity.xz))
+               + 0.45 * max(0.0, dot(radial, pointVelocity.xz));
+      if (drive < 32.0) { continue; }
+      if (atomicAdd(&counters[8], 1u) >= MAX_WW_SPAWN) { break; }
+      let slot = atomicAdd(&counters[9], 1u) % min(WP.cap, CAPWW);
+      if (ww[slot * 2u].w > 0.02) { continue; }
+      let rimSpeed = impact * clamp(-d / max(sectionRadius, 0.2), 0.0, 1.8);
+      let outward = radial * (rimSpeed + drive * (0.42 + 0.2*jitter)) + pointVelocity.xz*0.25;
+      let xz = bd.xz + arm.xz + radial * (1.0 + jitter);
+      ww[slot * 2u] = vec4f(xz.x, bd.y + arm.y + 1.0, xz.y, 0.44 + strength*0.22);
+      ww[slot * 2u + 1u] = vec4f(outward.x, drive*(0.16 + 0.12*jitter), outward.y, IMPACT_SPRAY);
+    }
+    return;
+  }
   if (h > I * WP.dt * WP.scale * 28.0) { return; }
   let spawned = atomicAdd(&counters[8], 1u);
   if (spawned >= MAX_WW_SPAWN) { return; }
@@ -2174,7 +2402,6 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   if (ww[slot * 2u].w > 0.02) { return; }
   let n = select(vec3f(0.0, 1.0, 0.0), v / spd, spd > 1.0);
   let jitter = vec3f(h - 0.5, hash11(f32(b) + 4.2) - 0.5, hash11(WP.seed + f32(b)) - 0.5) * 8.0;
-  let r = max(abs(bd.w), 8.0);
   let entry = wwSurfaceEntry(bd.y, r);
   if (entry > 1.5) { return; }
   if (entry > 0.5) {
@@ -2264,6 +2491,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   let cxi = ci - czi * gx * gy - cyi * gx;
   var n = 0u;
   var vF = vec3f(0.0);
+  var localTop = -1e6;
   for (var dz = max(czi - 1, 0); dz <= min(czi + 1, i32(P.gz) - 1); dz++) {
     for (var dy = max(cyi - 1, 0); dy <= min(cyi + 1, gy - 1); dy++) {
       for (var dx = max(cxi - 1, 0); dx <= min(cxi + 1, gx - 1); dx++) {
@@ -2274,6 +2502,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
           if (dot(dxyz, dxyz) >= HR2) { continue; }
           n++;
           vF += flowVel[j].xyz;
+          if (typ == BOARD_WAKE) { localTop = max(localTop, pv[j].y); }
         }
       }
     }
@@ -2290,7 +2519,14 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   var popRadius = 0.0;
   // Ihmsen 2012 : le type naît à l'émission. On ne change que les
   // transitions nettes, pour que l'écume reste collée à la crête.
-  if (typ < 1.5) {
+  if (typ == BOARD_WAKE) {
+    if (!wwBasinSurface()) { life = 0.0; }
+  } else if (typ < 0.0) {
+    // Thinning rim sectors detach at staggered ages, retaining their momentum.
+    if (life <= 0.38) { typ = crownDropTag(typ); }
+  } else if (typ == IMPACT_SPRAY || isCrownDrop(typ)) {
+    if (vel.y <= 0.0 && n > 1u) { typ = IMPACT_FOAM; }
+  } else if (typ < 1.5) {
     if (n > 8u) { typ = 2.0; }
   } else if (typ < 2.5) {
     let surfaceBubble = bubbleIsSurface(typ);
@@ -2302,7 +2538,7 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
     } else if (surfaceBubble && (n < 2u || life <= WP.dt + 0.02)) {
       popRadius = bubbleRadius(typ);
     } else if (n < 2u) {
-      typ = 1.0;
+      typ = select(1.0, IMPACT_SPRAY, typ == IMPACT_FOAM);
     }
   } else if (n == 0u || (wwBasinSurface() && xi.y > P.surfaceY + 2.0 * S)) {
     popRadius = bubbleRadius(typ);
@@ -2335,11 +2571,22 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
     }
   } else if (typ < 1.5) {
     vel += gravity * P.grav * WP.dt;
-    vel *= 0.992;
+    if (isCrownDrop(typ)) {
+      vel *= exp(-1.8 * WP.dt / crownDropRadius(typ));
+    } else {
+      vel *= 0.992;
+    }
   } else if (bubbleIsSurface(typ)) {
     // A floating bubble drifts with the surface flow. Buoyancy holds it at the
     // skin: too few liquid neighbours pushes it down, too many lifts it.
     vel = vF + up * clamp(f32(n) - 5.0, -3.0, 3.0) * 10.0;
+  } else if (typ == BOARD_WAKE) {
+    let level = select(P.surfaceY, min(localTop + 0.5 * S, P.surfaceY + S), n > 0u);
+    let drift = mix(vel.xz, vF.xz, 1.0 - exp(-2.8 * WP.dt));
+    vel = vec3f(drift.x, clamp((level + 1.0 - xi.y) * 9.0, -80.0, 80.0), drift.y);
+  } else if (typ == IMPACT_FOAM) {
+    let drift = mix(vF.xz, vel.xz, exp(-6.0 * WP.dt));
+    vel = vec3f(drift.x, vF.y, drift.y);
   } else if (typ < 2.5) {
     vel = mix(vel, vF, 0.82);
     vel *= 0.992;
@@ -2375,6 +2622,9 @@ fn main(@builtin(global_invocation_id) gid : vec3u) {
   // ones are timed by their film.
   var decay = 0.03 + 0.25 * exp(-2.0 * (bubbleRadius(typ) - BUBBLE_R_MIN));
   if (typ < 1.5) { decay = 1.8; } else if (bubbleIsSurface(typ)) { decay = 1.0; } else if (typ < 2.5) { decay = 0.12; }
+  if (typ < 0.0) { decay = 1.0; }
+  if (typ == IMPACT_FOAM) { decay = 0.9; }
+  if (typ == BOARD_WAKE) { decay = 0.64; }
   rec = vec4f(next, life - WP.dt * decay);
   if (rec.y < P.minY - 40.0 || rec.y > P.maxY + 80.0) { rec.w = 0.0; }
   ww[i * 2u] = rec;

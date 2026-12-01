@@ -1,4 +1,4 @@
-import { SceneAsset3D, TAP_ASSET_WGSL, duckUnitTriangles } from './tapAsset3d';
+import { SceneAsset3D, TAP_ASSET_WGSL, duckUnitTriangles, surfboardUnitTriangles } from './tapAsset3d';
 import { perspectiveViewProjection3D } from './camera3d';
 import { ENV_SKY_WGSL } from './env3d';
 import type { FluidRenderer3D } from './fluidRenderer3d';
@@ -209,7 +209,7 @@ fn heightfieldPlanarContact(world: vec3f, index: u32) -> f32 {
   if (r <= 0.01) { return 0.0; }
   let planar = vec3f(world.x, params.grid.y, world.z);
   let pixelWorld = contactPixelWorld(planar);
-  if (body.w > 0.0) {
+  if (body.w > 0.0 || bodies[index * 4u + 1u].w < 0.0) {
     return bodyContactIsoPx(meshWaterlineDistance(world, index), pixelWorld);
   }
   let axes = bodyAxesHf(index);
@@ -234,7 +234,7 @@ fn bodySurfaceWorldHf(ro: vec3f, rd: vec3f, index: u32) -> BodySurfaceHit {
   let delta = ro - body.xyz;
   let localRo = vec3f(dot(delta, axes[0]), dot(delta, axes[1]), dot(delta, axes[2]));
   let localRd = normalize(vec3f(dot(rd, axes[0]), dot(rd, axes[1]), dot(rd, axes[2])));
-  let surface = bodySurfaceLocal(localRo, localRd, abs(body.w), body.w > 0.0);
+  let surface = bodySurfaceLocal(localRo, localRd, abs(body.w), body.w > 0.0, bodies[index * 4u + 1u].w < 0.0);
   let n = surface.normal;
   return BodySurfaceHit(surface.distance, normalize(axes[0] * n.x + axes[1] * n.y + axes[2] * n.z), surface.albedo, surface.roughness);
 }
@@ -675,7 +675,7 @@ struct BodyVertex {
   let body = bodies[instanceIndex * 4u];
   let corner = vec2f(quadCorner(vertexIndex)) * 2.0 - 1.0;
   let radius = abs(body.w);
-  let scale = select(1.0, 1.62, body.w > 0.0);
+  let scale = select(1.0, 1.62, body.w > 0.0 || bodies[instanceIndex * 4u + 1u].w < 0.0);
   let world = body.xyz + (camera.rightAspect.xyz * corner.x + camera.upCanvasW.xyz * corner.y) * radius * scale;
   var out: BodyVertex;
   out.position = camera.vp * vec4f(world, 1.0);
@@ -1194,7 +1194,7 @@ export class HeightfieldRenderer3D implements FluidRenderer3D {
   attachBodies(buffer: GPUBuffer): void { this.bodyBuffer = buffer; this.rebuildBindGroup(); }
   updateMeshWaterline(bodies: WaterlineBody[], waterLevel: number): void {
     if (!this.waterlineBuffer) return;
-    const packed = packMeshWaterlineBuffer(bodies, waterLevel, duckUnitTriangles());
+    const packed = packMeshWaterlineBuffer(bodies, waterLevel, duckUnitTriangles(), surfboardUnitTriangles());
     this.device.queue.writeBuffer(this.waterlineBuffer, 0, packed.buffer, packed.byteOffset, packed.byteLength);
   }
   attachWhitewater(buffer: GPUBuffer): void {

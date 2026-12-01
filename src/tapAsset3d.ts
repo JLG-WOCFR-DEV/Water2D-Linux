@@ -1,3 +1,5 @@
+import { FLOATING_BODY_TEXTURE_SIZE, loadFloatingBodyAsset } from './floatingBodyAssets3d';
+import { checkedRenderTargetAllocation3D } from './renderTargetAllocation3d';
 import { ResourceScope } from './resourceScope';
 import { PbrTextures3D, PBR_TEXTURES_WGSL } from './pbrTextures3d';
 import { cacheCompleted, loadAsset, sceneAsset } from './assetLoading';
@@ -21,24 +23,40 @@ export function pickTapMesh(eye: number[], rd: number[], anchor: ArrayLike<numbe
 }
 let duckMesh: MeshBvh | undefined;
 let duckUnitTriangleCache: number[][][] | undefined;
+let surfboardMesh: MeshBvh | undefined;
+let surfboardTriangleCache: number[][][] | undefined;
 export function pickDuckMesh(localEye: number[], localRay: number[], radius: number): number {
-  if (!duckMesh || radius <= 0) return -1;
+  return pickScaledMesh(duckMesh, localEye, localRay, radius);
+}
+export function pickSurfboardMesh(localEye: number[], localRay: number[], scale: number): number {
+  return pickScaledMesh(surfboardMesh, localEye, localRay, scale);
+}
+function pickScaledMesh(model: MeshBvh | undefined, localEye: number[], localRay: number[], radius: number): number {
+  if (!model || radius <= 0) return -1;
   const t = intersectMesh(
-    duckMesh,
+    model,
     localEye.map((v) => v / radius),
     localRay,
   );
   return t < 0 ? -1 : t * radius;
 }
 const loadSceneMeshes = cacheCompleted(async signal => {
-  const meshes = await Promise.all([loadTapMesh(signal), loadMesh('tank', signal), loadMesh('duck', signal)]);
+  const [tap, tank, duck, ball, surfboard] = await Promise.all([
+    loadTapMesh(signal), loadMesh('tank', signal), loadMesh('duck', signal),
+    loadFloatingBodyAsset('beach-ball', 0, signal), loadFloatingBodyAsset('surfboard', 1, signal),
+  ]);
   signal?.throwIfAborted();
-  duckMesh = meshes[2];
-  duckUnitTriangleCache = meshBvhTrianglePositions(meshes[2]);
-  return meshes;
+  duckMesh = duck;
+  duckUnitTriangleCache = meshBvhTrianglePositions(duck);
+  surfboardMesh = surfboard.mesh;
+  surfboardTriangleCache = meshBvhTrianglePositions(surfboard.mesh);
+  return { meshes: [tap, tank, duck, ball.mesh, surfboard.mesh], layers: [ball.mips, surfboard.mips] };
 });
 export function duckUnitTriangles(): number[][][] | null {
   return duckUnitTriangleCache ?? null;
+}
+export function surfboardUnitTriangles(): number[][][] | null {
+  return surfboardTriangleCache ?? null;
 }
 
 const gpuSceneByDevice = new WeakMap<GPUDevice, SceneAsset3D>();
@@ -50,7 +68,8 @@ export class SceneAsset3D {
   private readonly nodes: GPUBuffer;
   private readonly triangles: GPUBuffer;
   private readonly params: GPUBuffer;
-  private readonly data = new Float32Array(24);
+  private readonly bodyAlbedo: GPUTexture;
+  private readonly data = new Float32Array(28);
   readonly triangleCount: number;
   private readonly ranges: [number, number][];
   private refs = 0;
@@ -69,13 +88,16 @@ export class SceneAsset3D {
   }
 
   static async create(device: GPUDevice, signal?: AbortSignal): Promise<SceneAsset3D> {
-    const meshes = await loadSceneMeshes(signal);
+    const { meshes, layers } = await loadSceneMeshes(signal);
     const pbr = await PbrTextures3D.create(device, signal);
+    let candidate: SceneAsset3D | undefined;
     try {
-      signal?.throwIfAborted();
-      return new SceneAsset3D(device, meshes, pbr);
+      return await checkedRenderTargetAllocation3D(device, () => {
+        candidate = new SceneAsset3D(device, meshes, layers, pbr);
+        return candidate;
+      }, () => candidate?.release(), signal);
     } catch (e) {
-      pbr.destroy();
+      if (!candidate) pbr.destroy();
       throw e;
     }
   }
@@ -83,6 +105,7 @@ export class SceneAsset3D {
   private constructor(
     private readonly device: GPUDevice,
     meshes: MeshBvh[],
+    layers: Awaited<ReturnType<typeof loadFloatingBodyAsset>>['mips'][],
     private readonly pbr: PbrTextures3D,
   ) {
     const resources = new ResourceScope();
@@ -103,8 +126,21 @@ export class SceneAsset3D {
       this.triangles = buffer('tap.triangles', mesh.triangles.buffer);
       this.params = resources.own(device.createBuffer({
         label: 'tap.transform',
-        size: 96,
+        size: this.data.byteLength,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+      }));
+      this.bodyAlbedo = resources.own(device.createTexture({
+        label: 'scene.bodyAlbedo',
+        size: [FLOATING_BODY_TEXTURE_SIZE, FLOATING_BODY_TEXTURE_SIZE, layers.length],
+        format: 'rgba8unorm',
+        mipLevelCount: layers[0].length,
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+      }));
+      layers.forEach((mips, layer) => mips.forEach(({ size, data }, level) => {
+        device.queue.writeTexture(
+          { texture: this.bodyAlbedo, mipLevel: level, origin: [0, 0, layer] },
+          data, { bytesPerRow: size * 4 }, [size, size],
+        );
       }));
       this.layout = device.createBindGroupLayout({
         entries: [
@@ -118,6 +154,7 @@ export class SceneAsset3D {
           { binding: 3, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
           { binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: { viewDimension: '2d-array' } },
           { binding: 5, visibility: GPUShaderStage.FRAGMENT, texture: { viewDimension: '2d-array' } },
+          { binding: 6, visibility: GPUShaderStage.FRAGMENT, texture: { viewDimension: '2d-array' } },
         ],
       });
       this.bindGroup = device.createBindGroup({
@@ -129,6 +166,7 @@ export class SceneAsset3D {
           { binding: 3, resource: this.pbr.sampler },
           { binding: 4, resource: this.pbr.color.createView({ dimension: '2d-array' }) },
           { binding: 5, resource: this.pbr.normal.createView({ dimension: '2d-array' }) },
+          { binding: 6, resource: this.bodyAlbedo.createView({ dimension: '2d-array' }) },
         ],
       });
     } catch (error) { resources.dispose(); throw error; }
@@ -161,6 +199,7 @@ export class SceneAsset3D {
     this.nodes.destroy();
     this.triangles.destroy();
     this.params.destroy();
+    this.bodyAlbedo.destroy();
     this.pbr.destroy();
   }
 
@@ -175,10 +214,11 @@ export const TapAsset3D = SceneAsset3D;
 export const TAP_ASSET_WGSL = /* wgsl */ `
 struct TapNode { lo: vec3f, first: u32, hi: vec3f, count: u32 }
 struct TapTriangle { a: vec4f, b: vec4f, c: vec4f, na: vec4f, nb: vec4f, nc: vec4f, colorRough: vec4f, metal: vec4f }
-struct TapParams { originScale: vec4f, flags: vec4f, tankOrigin: vec4f, tankScale: vec4f, ranges: vec4f, duckRange: vec4f }
+struct TapParams { originScale: vec4f, flags: vec4f, tankOrigin: vec4f, tankScale: vec4f, ranges: vec4f, duckRange: vec4f, surfboardRange: vec4f }
 @group(1) @binding(0) var<storage, read> tapNodes: array<TapNode>;
 @group(1) @binding(1) var<storage, read> tapTriangles: array<TapTriangle>;
 @group(1) @binding(2) var<uniform> tapParams: TapParams;
+@group(1) @binding(6) var sceneBodyAlbedo: texture_2d_array<f32>;
 struct TapHit { distance: f32, normal: vec3f, color: vec3f, roughness: f32, metallic: f32, selected: f32 }
 fn tapBoxHit(ro: vec3f, rd: vec3f, lo: vec3f, hi: vec3f, limit: f32) -> bool {
   var near = 0.0; var far = limit;
@@ -188,9 +228,10 @@ fn tapBoxHit(ro: vec3f, rd: vec3f, lo: vec3f, hi: vec3f, limit: f32) -> bool {
   }
   return far >= near;
 }
-fn sceneMeshSurface(ro: vec3f, rd: vec3f, maxDistance: f32, first: u32, end: u32) -> TapHit {
+fn sceneMeshSurface(ro: vec3f, rd: vec3f, maxDistance: f32, first: u32, end: u32, lod: f32) -> TapHit {
   var result = TapHit(-1.0,vec3f(0.0,1.0,0.0),vec3f(0.0),0.2,1.0,0.0);
   var nearest=maxDistance; var at=first;
+  var triangle = 0u; var barycentric = vec2f(0.0);
   while (at<end) {
     let node=tapNodes[at];
     if (!tapBoxHit(ro,rd,node.lo,node.hi,nearest)) {
@@ -204,11 +245,19 @@ fn sceneMeshSurface(ro: vec3f, rd: vec3f, maxDistance: f32, first: u32, end: u32
       if (abs(det)<1e-15) { continue; }
       let d=ro-tri.a.xyz; let u=dot(d,p)/det; let q=cross(d,e1); let v=dot(rd,q)/det; let t=dot(e2,q)/det;
       if (u<0.0 || v<0.0 || u+v>1.0 || t<=0.00001 || t>=nearest) { continue; }
-      nearest=t;
+      nearest=t; triangle=i; barycentric=vec2f(u,v);
       let normal=normalize(tri.na.xyz*(1.0-u-v)+tri.nb.xyz*u+tri.nc.xyz*v);
       result=TapHit(t,normal,tri.colorRough.xyz,clamp(tri.colorRough.w,0.06,1.0),tri.metal.x,0.0);
     }
     at++;
+  }
+  if (result.distance > 0.0) {
+    let tri = tapTriangles[triangle];
+    if (tri.metal.y >= 1.0 && lod >= 0.0) {
+      let uv = vec2f(tri.a.w, tri.b.w) * (1.0 - barycentric.x - barycentric.y)
+        + vec2f(tri.c.w, tri.na.w) * barycentric.x + vec2f(tri.nb.w, tri.nc.w) * barycentric.y;
+      result.color *= textureSampleLevel(sceneBodyAlbedo, scenePbrSampler, uv, i32(tri.metal.y) - 1, lod).rgb;
+    }
   }
   return result;
 }
@@ -219,7 +268,7 @@ fn tapSurface(worldRo: vec3f, worldRd: vec3f, maxDistance: f32) -> TapHit {
   let delta=(worldRo-tapParams.originScale.xyz)/scale;
   let ro=vec3f(-delta.z,delta.y,delta.x);
   let rd=vec3f(-worldRd.z,worldRd.y,worldRd.x)/scale;
-  var hit=sceneMeshSurface(ro,rd,maxDistance,u32(tapParams.ranges.x),u32(tapParams.ranges.y));
+  var hit=sceneMeshSurface(ro,rd,maxDistance,u32(tapParams.ranges.x),u32(tapParams.ranges.y),0.0);
   hit.normal=vec3f(hit.normal.z,hit.normal.y,-hit.normal.x);
   hit.selected=tapParams.flags.y;
   if (dot(hit.normal,worldRd)>0.0) { hit.normal=-hit.normal; }
@@ -229,13 +278,18 @@ fn tankAssetSurface(ro: vec3f, rd: vec3f, maxDistance: f32) -> TapHit {
   var miss=TapHit(-1.0,vec3f(0.0,1.0,0.0),vec3f(0.0),0.3,0.0,0.0);
   if (tapParams.tankOrigin.w < 0.5) { return miss; }
   let scale=max(tapParams.tankScale.xyz,vec3f(0.001));
-  var hit=sceneMeshSurface((ro-tapParams.tankOrigin.xyz)/scale,rd/scale,maxDistance,u32(tapParams.ranges.z),u32(tapParams.ranges.w));
+  var hit=sceneMeshSurface((ro-tapParams.tankOrigin.xyz)/scale,rd/scale,maxDistance,u32(tapParams.ranges.z),u32(tapParams.ranges.w),0.0);
   hit.normal=normalize(hit.normal/scale);
   if (dot(hit.normal,rd)>0.0) { hit.normal=-hit.normal; }
   return hit;
 }
 fn duckAssetSurface(ro: vec3f, rd: vec3f, radius: f32) -> TapHit {
-  return sceneMeshSurface(ro/radius,rd/radius,1e6,u32(tapParams.duckRange.x),u32(tapParams.duckRange.y));
+  return sceneMeshSurface(ro/radius,rd/radius,1e6,u32(tapParams.duckRange.x),u32(tapParams.duckRange.y),0.0);
+}
+fn floatingBodyAssetSurface(ro: vec3f, rd: vec3f, scale: f32, board: bool, textured: bool) -> TapHit {
+  let range = select(tapParams.duckRange.zw, tapParams.surfboardRange.xy, board);
+  let lod = clamp(log2(max(length(ro) * 0.12 / scale, 1.0)), 0.0, 8.0);
+  return sceneMeshSurface(ro/scale,rd/scale,1e6,u32(range.x),u32(range.y),select(-1.0, lod, textured));
 }
 fn sceneAssetSurface(ro: vec3f, rd: vec3f, maxDistance: f32) -> TapHit {
   var hit=tapSurface(ro,rd,maxDistance);

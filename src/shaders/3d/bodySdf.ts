@@ -1,3 +1,4 @@
+import { SURFBOARD_GEOMETRY_WGSL } from '../../floatingBodies3d';
 /**
  * Surface Blender commune aux rendus, orientée par le quaternion du corps.
  * Le SDF historique sert aux bandes de contact ; le proxy physique est indépendant.
@@ -11,7 +12,7 @@ export const duckEyeDirection = (side: number): number[] => {
   return direction.map(value => value / length);
 };
 
-export const BODY_SDF_WGSL = /* wgsl */`
+export const BODY_SDF_WGSL = SURFBOARD_GEOMETRY_WGSL + /* wgsl */ `
 fn bodySmoothMin(a: f32, b: f32, radius: f32) -> f32 {
   let k = max(radius, 1e-4);
   let h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
@@ -180,13 +181,14 @@ fn bodyAlbedoLocal(q: vec3f, r: f32, duck: bool) -> vec3f {
   return vec3f(0.94, 0.82, 0.22);
 }
 struct BodySurfaceHit { distance: f32, normal: vec3f, albedo: vec3f, roughness: f32 }
-fn bodySurfaceLocal(ro: vec3f, rd: vec3f, r: f32, duck: bool) -> BodySurfaceHit {
-  if (duck) {
-    let hit = duckAssetSurface(ro, rd, r);
-    return BodySurfaceHit(hit.distance, hit.normal, hit.color, hit.roughness);
-  }
-  let t = bodySphereTraceLocal(ro, rd, vec3f(0.0), r);
-  let point = ro + rd * t;
-  return BodySurfaceHit(t, normalize(point), bodyAlbedoLocal(point, r, false), 0.30);
+fn bodySurfaceLocal(ro: vec3f, rd: vec3f, r: f32, duck: bool, board: bool) -> BodySurfaceHit {
+  var hit: TapHit;
+  if (duck) { hit = duckAssetSurface(ro, rd, r); }
+  else { hit = floatingBodyAssetSurface(ro, rd, r, board, true); }
+  return BodySurfaceHit(hit.distance, hit.normal, hit.color, hit.roughness);
+}
+fn bodyTraceLocal(ro: vec3f, rd: vec3f, r: f32, duck: bool, board: bool) -> f32 {
+  if (duck) { return duckTraceLocal(ro, rd, r); }
+  return floatingBodyAssetSurface(ro, rd, r, board, false).distance;
 }
 `;

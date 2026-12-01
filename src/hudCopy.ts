@@ -23,6 +23,7 @@ const PLACE: Record<string, string> = {
   interact: HUD_STIR,
   duck: 'Cliquez dans le bassin pour poser un canard.',
   ball: 'Cliquez dans le bassin pour poser une balle.',
+  surfboard: 'Cliquez dans le bassin pour poser une planche.',
   rock: 'Cliquez pour poser un rocher.',
   light: 'Cliquez dans le bassin pour placer une lumière.',
   pour: 'Maintenez le clic pour verser.',
@@ -35,6 +36,7 @@ export function toolHudMessage(tool: string): string {
 
 /** Nage recouvre l’agitation (O3), pas un outil de pose (L4b). */
 export function contextHud3D(input: { swim: boolean; tool: string }): string {
+  if (input.tool === 'ball') return 'Cliquez dans le bassin pour poser un ballon.';
   if (input.tool !== 'interact') return toolHudMessage(input.tool);
   return input.swim ? HUD_SWIM : HUD_STIR;
 }

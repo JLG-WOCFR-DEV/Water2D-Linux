@@ -4,7 +4,9 @@
 - `bassin/bassin_frame.glb` : margelle céramique arrondie, joints silicone et cadre aluminium. La géométrie suit les dimensions du bassin ; les parois en verre restent rendues par les shaders optiques.
 - `canard/canard_vinyle.glb` : canard Blender, corps fusionné, ailes, bec en deux parties, sourire, narines et yeux laqués. Le maillage visible, les reflets, la réfraction et la sélection partagent la même géométrie. Le proxy physique existant est conservé.
 
-Les trois GLB sont regroupés dans deux buffers GPU via des BVH indépendants. Aucun moteur 3D ni paquet runtime supplémentaire. Sources éditables : `artifacts/robinet/robinet_chrome.blend` et `artifacts/scene-assets/bassin_canard.blend`.
+- `floating-bodies/beach-ball.glb` et `floating-bodies/surfboard.glb` contiennent leurs textures de couleur. Les deux modèles sont générés par `artifacts/scene-assets/create_floaters.py`.
+
+Les GLB sont regroupés dans deux buffers GPU via des BVH indépendants. Aucun moteur 3D ni paquet runtime supplémentaire. Sources éditables : `artifacts/robinet/robinet_chrome.blend` et `artifacts/scene-assets/bassin_canard.blend`.
 
 ## Textures PBR
 
@@ -20,7 +22,7 @@ SSFR et hybride affichent les deux sols. Heightfield utilise le même fond PBR e
 
 ## Package de production
 
-`src/sceneAssets.json` fixe les neuf fichiers nécessaires, leurs tailles,
+`src/sceneAssets.json` fixe les onze fichiers nécessaires, leurs tailles,
 SHA-256 et licences. `npm run build` vérifie ces empreintes et distribue
 uniquement cette liste, `assets/manifest.json`, `ASSET-NOTICES.md` et la licence
 MIT du projet. Les sources `.blend` et l’alternative `marble_tiles` restent

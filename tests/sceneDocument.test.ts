@@ -61,6 +61,23 @@ describe('parse / serialize', () => {
     expect(quaternionNorm(q ?? [])).toBeCloseTo(1, 12);
   });
 
+  it('préserve une planche 3D et son type au chargement', () => {
+    const board = {
+      kind: 'surfboard', id: 'body-1', asset: 'surfboard',
+      position: [30, 106, -42], quaternion: [0.5, 0, 0, Math.sqrt(0.75)],
+      radius: 24, ratio: 0.34,
+    } as const;
+    const text = serializeSceneDocument({ ...emptySceneDocument('3d'), objects: [board] });
+    const roundTrip = parseSceneDocument(text, { expectedMode: '3d' });
+    expect(roundTrip).toMatchObject({ ok: true, document: { objects: [board] } });
+    if (roundTrip.ok) expect(documentToLegacyScene(roundTrip.document).bodies[0].type).toBe(2);
+
+    const flat = { ...board, position: [30, 106] as const };
+    expect(parseSceneDocument(serializeSceneDocument({
+      ...emptySceneDocument('2d'), objects: [flat],
+    }))).toMatchObject({ ok: false });
+  });
+
   it('ramène la double couverture quaternion à w ≥ 0', () => {
     const q = canonicalizeQuaternion([0, -0.3826834323650898, 0, -0.9238795325112867]);
     expect(q[3]).toBeGreaterThanOrEqual(0);

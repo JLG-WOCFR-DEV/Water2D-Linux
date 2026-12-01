@@ -1,4 +1,4 @@
-import { DEFAULT_DUCK_DISPLACEMENT_RATIO_3D } from './buoyancy';
+import { DEFAULT_BALL_DISPLACEMENT_RATIO_3D } from './buoyancy';
 
 /** Plage d’édition UI, distincte du contrat de fichier (ratio fini quelconque). */
 export type RatioEditMode = '2d' | '3d';
@@ -6,7 +6,7 @@ export type RatioEditMode = '2d' | '3d';
 export const RATIO_EDIT_MAX = 1.15;
 export const RATIO_EDIT_STEP = 0.01;
 export const RATIO_EDIT_MIN_2D = 0.35;
-export const RATIO_EDIT_MIN_3D = DEFAULT_DUCK_DISPLACEMENT_RATIO_3D;
+export const RATIO_EDIT_MIN_3D = DEFAULT_BALL_DISPLACEMENT_RATIO_3D;
 export const BODY_SIZE_MIN = 10;
 export const BODY_SIZE_MAX = 56;
 export const RATIO_HINT_DEFAULT = 'Plus bas = plus ça flotte.';

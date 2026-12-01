@@ -1,3 +1,4 @@
+import { SURFBOARD_TYPE } from './floatingBodies3d';
 import { bodyContactIso, BODY_CONTACT_ISO_OUTER } from './waterContact3d';
 
 export const WATERLINE_BODY_SLOTS = 8;
@@ -102,7 +103,7 @@ export function waterlineSegmentsForBody(
   waterLevel: number,
   unitTriangles: number[][][],
 ): WaterlineSegment[] {
-  if (body.type !== 1 || !(body.r > 0) || !unitTriangles.length) return [];
+  if ((body.type !== 1 && body.type !== SURFBOARD_TYPE) || !(body.r > 0) || !unitTriangles.length) return [];
   const world = transformUnitTriangles(
     unitTriangles, [body.x, body.y, body.z], [body.qx, body.qy, body.qz, body.qw], body.r,
   );
@@ -114,13 +115,15 @@ export function packMeshWaterlineBuffer(
   bodies: WaterlineBody[],
   waterLevel: number,
   unitTriangles: number[][][] | null,
+  surfboardTriangles: number[][][] | null = null,
 ): Float32Array {
   const data = new Float32Array(WATERLINE_BUFFER_FLOATS);
-  if (!unitTriangles?.length) return data;
   let cursor = WATERLINE_BODY_SLOTS;
   const n = Math.min(bodies.length, WATERLINE_BODY_SLOTS);
   for (let i = 0; i < n; i++) {
-    const segs = waterlineSegmentsForBody(bodies[i], waterLevel, unitTriangles);
+    const mesh = bodies[i].type === SURFBOARD_TYPE ? surfboardTriangles : unitTriangles;
+    if (!mesh?.length) continue;
+    const segs = waterlineSegmentsForBody(bodies[i], waterLevel, mesh);
     const count = Math.min(segs.length, WATERLINE_MAX_SEGMENTS - (cursor - WATERLINE_BODY_SLOTS));
     data[i * 4] = cursor;
     data[i * 4 + 1] = count;

@@ -9,7 +9,7 @@ import {
 } from './workshopDialog';
 import {
   Bird, Circle, Eraser, GlassWater, Layers, Lightbulb, Mountain, MousePointer2, Plus,
-  PanelLeftClose, SlidersHorizontal, Waves, createIcons
+  PanelLeftClose, RectangleHorizontal, SlidersHorizontal, Waves, createIcons
 } from 'lucide';
 
 /** DialKit-style chrome: accordion already in HTML, reset per folder and global. */
@@ -275,7 +275,7 @@ export function isVolumePanel(mode: PanelMode): boolean {
   return mode !== '2d';
 }
 
-const PLACE_TOOLS = ['duck', 'ball', 'rock', 'light', 'pour'] as const;
+const PLACE_TOOLS = ['duck', 'ball', 'surfboard', 'rock', 'light', 'pour'] as const;
 
 export function isPlaceTool(tool: string | null | undefined): boolean {
   return !!tool && (PLACE_TOOLS as readonly string[]).includes(tool);
@@ -286,7 +286,8 @@ export function toolChromeLabel(tool: string): string {
     case 'select': return 'Sélectionner';
     case 'interact': return 'Agiter';
     case 'duck': return 'Canard';
-    case 'ball': return 'Balle';
+    case 'ball': return typeof document !== 'undefined' && document.body.classList.contains('mode3d') ? 'Ballon' : 'Balle';
+    case 'surfboard': return 'Planche';
     case 'rock': return 'Rocher';
     case 'light': return 'Lumière';
     case 'pour': return 'Verser';
@@ -384,6 +385,14 @@ export function setPanelMode(mode: PanelMode): void {
   document.body.classList.toggle('modeflex', mode === 'flex');
   const tools = document.getElementById('tools');
   if (tools) tools.hidden = false;
+  const ball = tools?.querySelector<HTMLButtonElement>('button[data-tool="ball"]');
+  if (ball) {
+    const name = is3 ? 'Ballon' : 'Balle';
+    ball.title = is3 ? 'Poser un ballon' : 'Poser une balle';
+    ball.setAttribute('aria-label', ball.title);
+    const label = ball.querySelector('.tool-lab');
+    if (label) label.textContent = name;
+  }
   const insp = document.getElementById('insp');
   if (insp) insp.hidden = false;
   const camSwitch = document.getElementById('camSwitch');
@@ -621,7 +630,7 @@ export function wirePanelChrome(): void {
   createIcons({
     icons: {
       Bird, Circle, Eraser, GlassWater, Layers, Lightbulb, Mountain, MousePointer2, Plus,
-      PanelLeftClose, SlidersHorizontal, Waves
+      PanelLeftClose, RectangleHorizontal, SlidersHorizontal, Waves
     },
     attrs: { 'stroke-width': 1.8, 'aria-hidden': 'true', focusable: 'false' }
   });

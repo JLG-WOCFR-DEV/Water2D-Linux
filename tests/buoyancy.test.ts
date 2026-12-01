@@ -17,8 +17,8 @@ import {
 describe('flottabilité par coque échantillonnée', () => {
   it('calibre les jouets 3D sur leur volume visuel et leur coque creuse', () => {
     expect(DEFAULT_DUCK_DISPLACEMENT_RATIO_3D).toBeCloseTo(0.34);
-    expect(DEFAULT_BALL_DISPLACEMENT_RATIO_3D).toBeCloseTo(0.58);
-    expect(DEFAULT_DUCK_DISPLACEMENT_RATIO_3D).toBeLessThan(DEFAULT_BALL_DISPLACEMENT_RATIO_3D);
+    expect(DEFAULT_BALL_DISPLACEMENT_RATIO_3D).toBeCloseTo(0.10);
+    expect(DEFAULT_DUCK_DISPLACEMENT_RATIO_3D).toBeGreaterThan(DEFAULT_BALL_DISPLACEMENT_RATIO_3D);
   });
 
   it('convertit une occupation 2D en fraction immergée bornée au volume du corps', () => {

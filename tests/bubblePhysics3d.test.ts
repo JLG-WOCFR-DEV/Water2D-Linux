@@ -4,6 +4,7 @@ import {
   bubbleAspect, bubbleJetHeight, bubbleRiseSpeedReal, bubbleRiseSpeedSim, bubbleTimeScale,
   bubbleWobbleAmplitude, decodeBubbleRadius, encodeBubble, sampleBubbleRadius,
 } from '../src/bubblePhysics3d';
+import { CAP_WW_MAX } from '../src/renderSafety';
 import { kWwBody3, kWwEmit3, kWwRock3, kWwStep3 } from '../src/wgsl3d';
 import { whitewaterBillboardProgram as whitewaterBillboardProgramSync, wwBillboardProgram } from '../src/shaders/3d/ssfrPass';
 
@@ -76,6 +77,10 @@ describe('bubble sizes', () => {
 });
 
 describe('bubble WGSL wiring', () => {
+  it('keeps every whitewater slot addressable by a 12-bit crown link', () => {
+    expect(CAP_WW_MAX - 1).toBeLessThanOrEqual(0xfff);
+  });
+
   it('shares one model between the kernels and the renderer', () => {
     for (const code of [kWwEmit3, kWwBody3, kWwRock3, kWwStep3, wwBillboardProgram]) {
       expect(code).toContain(BUBBLE_WGSL);

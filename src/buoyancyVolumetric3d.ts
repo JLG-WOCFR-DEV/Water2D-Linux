@@ -8,6 +8,9 @@
  * heightfield `waterHeightAt(x, z)` and fluid velocity `waterVelocityAt(x, z)`.
  */
 
+import { DEFAULT_BALL_DISPLACEMENT_RATIO_3D } from './buoyancy';
+
+
 export type Vec3 = readonly [number, number, number];
 export type Quat = readonly [number, number, number, number]; // [x, y, z, w]
 
@@ -29,6 +32,8 @@ export interface RigidBodyProfile3D {
   /** Principal moments of inertia divided by fluid density (local frame). */
   inertiaDiag: Vec3;
   /** Linear & quadratic drag coefficients. */
+  /** Heave damping as a fraction of critical damping at the current waterline. */
+  waterlineDamping: number;
   linearDrag: number;
   quadraticDrag: number;
   angularDrag: number;
@@ -116,9 +121,9 @@ export function sphericalCapCentroidOffsetY(cy: number, r: number, waterY: numbe
   if (h <= 0) return -r;
   if (h >= 2 * r) return 0;
   // Centroid of spherical cap of height h measured from sphere center (pointing downward):
-  // y_c = -r + h * (4r - h) / (4 * (3r - h))
+  // y_c = -r + h * (8r - 3h) / (4 * (3r - h))
   const denom = Math.max(4 * (3 * r - h), 1e-8);
-  return -r + (h * (4 * r - h)) / denom;
+  return -r + (h * (8 * r - 3 * h)) / denom;
 }
 
 /** Builds a calibrated multi-point buoyancy profile for a ball, surfboard, or duck. */
@@ -130,7 +135,7 @@ export function createBodyBuoyancyProfile(
   const s = Math.max(4, Number.isFinite(scale) ? scale : 30);
   if (kind === 'ball') {
     const vol = (4 / 3) * Math.PI * s * s * s;
-    const rho = densityRatio ?? 0.45;
+    const rho = densityRatio ?? DEFAULT_BALL_DISPLACEMENT_RATIO_3D;
     const mass = vol * rho;
     const I = 0.4 * mass * s * s;
     return {
@@ -138,6 +143,7 @@ export function createBodyBuoyancyProfile(
       volume: vol,
       densityRatio: rho,
       inertiaDiag: [I, I, I],
+      waterlineDamping: 0.30,
       linearDrag: 1.8,
       quadraticDrag: 0.47,
       angularDrag: 2.4,
@@ -184,6 +190,7 @@ export function createBodyBuoyancyProfile(
       volume: vol,
       densityRatio: rho,
       inertiaDiag: [Ix, Iy, Iz],
+      waterlineDamping: 0.27,
       linearDrag: 2.2,
       quadraticDrag: 0.72,
       angularDrag: 3.6,
@@ -219,6 +226,7 @@ export function createBodyBuoyancyProfile(
     volume: vol,
     densityRatio: rho,
     inertiaDiag: [I, I * 0.9, I * 0.85],
+    waterlineDamping: 0,
     linearDrag: 2.0,
     quadraticDrag: 0.55,
     angularDrag: 3.2,
@@ -236,6 +244,7 @@ export function computeVolumetricBuoyancyWrench(
   fluid: FluidFieldSample3D,
   gravity: number,
   fluidDensity = 1.0,
+  dt = 0,
 ): BuoyancyWrench3D {
   const g = Math.max(0, Number.isFinite(gravity) ? gravity : 0);
   const rhoW = Math.max(1e-6, Number.isFinite(fluidDensity) ? fluidDensity : 1);
@@ -291,7 +300,16 @@ export function computeVolumetricBuoyancyWrench(
       (vSub / Math.max(profile.volume, 1e-6)) *
       mass;
     const dragX = -relVel[0] * dragFactor;
-    const dragY = -relVel[1] * dragFactor;
+    // d(Vsub/V)/d(depth) gives the waterplane stiffness per unit weight.
+    // Apply the damping at the same lever as buoyancy to damp pitch and roll too.
+    const u = Math.min(2, Math.max(0, (waterY - wy + vox.radius) / vox.radius));
+    const stiffness = g * 0.75 * u * (2 - u) / (profile.densityRatio * vox.radius);
+    const criticalRate = 2 * profile.waterlineDamping * Math.sqrt(stiffness);
+    const momentArm = rotateByQuatInverse(state.quaternion, [-lever[2], 0, lever[0]]);
+    const inverseEffectiveMass = 1 + momentArm.reduce((sum, arm, axis) =>
+      sum + arm * arm * profile.volume * profile.densityRatio / profile.inertiaDiag[axis], 0);
+    const waterlineRate = Math.min(criticalRate, 1 / Math.max(dt * inverseEffectiveMass, 1e-6));
+    const dragY = -relVel[1] * dragFactor - pointVel[1] * mass * vox.volume / profile.volume * waterlineRate;
     const dragZ = -relVel[2] * dragFactor;
 
     const elemF: [number, number, number] = [dragX, buoyY + dragY, dragZ];
@@ -343,7 +361,7 @@ export function stepVolumetricBuoyancy(
   dt: number,
   fluidDensity = 1.0,
 ): BuoyancyWrench3D {
-  const wrench = computeVolumetricBuoyancyWrench(profile, state, fluid, gravity, fluidDensity);
+  const wrench = computeVolumetricBuoyancyWrench(profile, state, fluid, gravity, fluidDensity, dt);
   if (!(dt > 0) || !Number.isFinite(dt)) return wrench;
 
   const mass = Math.max(1e-6, profile.volume * profile.densityRatio * fluidDensity);

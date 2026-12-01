@@ -5,7 +5,7 @@ import { SceneAsset3D } from '../src/tapAsset3d';
 afterEach(() => vi.restoreAllMocks());
 
 function stubAsset(device: GPUDevice) {
-  const destroyed = { nodes: 0, triangles: 0, params: 0, pbr: 0 };
+  const destroyed = { nodes: 0, triangles: 0, params: 0, pbr: 0, albedo: 0 };
   const asset = Object.create(SceneAsset3D.prototype) as SceneAsset3D & { destroyed: typeof destroyed };
   Object.assign(asset, {
     device,
@@ -14,6 +14,7 @@ function stubAsset(device: GPUDevice) {
     nodes: { destroy: () => { destroyed.nodes += 1; } },
     triangles: { destroy: () => { destroyed.triangles += 1; } },
     params: { destroy: () => { destroyed.params += 1; } },
+    bodyAlbedo: { destroy: () => { destroyed.albedo += 1; } },
     pbr: { destroy: () => { destroyed.pbr += 1; } },
     destroyed,
   });
@@ -35,8 +36,10 @@ describe('atlas GPU de scène partagé', () => {
     expect(second).toBe(first);
     first.release();
     expect(created[0].destroyed.pbr).toBe(0);
+    expect(created[0].destroyed.albedo).toBe(0);
     second.release();
     expect(created[0].destroyed.pbr).toBe(1);
+    expect(created[0].destroyed.albedo).toBe(1);
     await SceneAsset3D.acquire(device);
     expect(created).toHaveLength(2);
   });

@@ -14,7 +14,8 @@ import { LOCAL_LIGHTS_3D_WGSL } from '../../localLights3d';
 import { HEIGHTFIELD_GUIDE_WGSL } from './heightfieldGuide';
 import { WATER_MATERIAL_OPTICS_WGSL } from '../../ssfrOptics3d';
 
-export const shade3Program = /* wgsl */`
+export function shadeProgramWithTargets(writeOpaqueDistance: boolean): string {
+  return /* wgsl */`
 // src/shaders/3d/shade.wgsl
 struct R3P {
   vp     : mat4x4f,
@@ -794,7 +795,7 @@ fn bodySurfaceWorld(ro: vec3f, rd: vec3f, index: u32, r: f32) -> BodySurfaceHit 
   let delta = ro - b.xyz;
   let localRo = vec3f(dot(delta, axes[0]), dot(delta, axes[1]), dot(delta, axes[2]));
   let localRd = normalize(vec3f(dot(rd, axes[0]), dot(rd, axes[1]), dot(rd, axes[2])));
-  let surface = bodySurfaceLocal(localRo, localRd, r, b.w > 0.0);
+  let surface = bodySurfaceLocal(localRo, localRd, r, b.w > 0.0, bodyVel(index).w < 0.0);
   let n = surface.normal;
   return BodySurfaceHit(surface.distance, normalize(axes[0] * n.x + axes[1] * n.y + axes[2] * n.z), surface.albedo, surface.roughness);
 }
@@ -896,7 +897,9 @@ fn bodyWaterContact(world : vec3f) -> f32 {
     if (dot(delta, delta) > r * r * 3.24) { continue; }
     let axes = bodyAxes(i);
     let local = vec3f(dot(delta, axes[0]), dot(delta, axes[1]), dot(delta, axes[2]));
-    let distance = bodyVisualSdLocal(local, r, b.w > 0.0);
+    let board = bodyVel(i).w < 0.0;
+    var distance = bodyVisualSdLocal(local, r, b.w > 0.0);
+    if (board) { distance = surfboardSd(local, r); }
     // Même iso-contour pixel que heightfield : la bande monde allumait un
     // anneau SDF. La tolérance sdfWidth reste pour l’auto-occlusion mesh/SDF.
     let sdfWidth = max(max(1.0, r * 0.055), pixelWorld * 0.65);
@@ -906,6 +909,7 @@ fn bodyWaterContact(world : vec3f) -> f32 {
     // arrière cachée dessine un halo détaché au-delà de la silhouette du corps.
     var localNormal = normalize(local);
     if (b.w > 0.0) { localNormal = duckNormalLocal(local, r); }
+    if (board) { localNormal = surfboardNormal(local); }
     let normal = axes[0] * localNormal.x + axes[1] * localNormal.y + axes[2] * localNormal.z;
     let facing = smoothstep(0.0, 0.20, dot(normal, normalize(R.camPos.xyz - world)));
     if (facing <= 0.001) { continue; }
@@ -923,7 +927,7 @@ fn bodyWaterContact(world : vec3f) -> f32 {
     let originDelta = R.camPos.xyz - b.xyz;
     let localOrigin = vec3f(dot(originDelta, axes[0]), dot(originDelta, axes[1]), dot(originDelta, axes[2]));
     let localRay = vec3f(dot(closestRay, axes[0]), dot(closestRay, axes[1]), dot(closestRay, axes[2]));
-    let visibleSurface = bodySurfaceLocal(localOrigin, localRay, r, b.w > 0.0);
+    let visibleSurface = bodySurfaceLocal(localOrigin, localRay, r, b.w > 0.0, board);
     let visibleDepth = visibleSurface.distance;
     if (visibleDepth <= 0.02 || abs(visibleDepth - closestDepth) > sdfWidth * 2.0) { continue; }
     let visible = R.camPos.xyz + closestRay * visibleDepth;
@@ -933,9 +937,7 @@ fn bodyWaterContact(world : vec3f) -> f32 {
       / (forward * R.camPos.w) + taaJitterNdc();
     let closestUv = vec2f(ndc.x + 1.0, 1.0 - ndc.y) * 0.5;
     if (any(closestUv < vec2f(0.0)) || any(closestUv > vec2f(1.0))) { continue; }
-    let visibleLocal = localOrigin + localRay * visibleDepth;
-    var visibleNormal = normalize(visibleLocal);
-    if (b.w > 0.0) { visibleNormal = visibleSurface.normal; }
+    let visibleNormal = visibleSurface.normal;
     let worldNormal = axes[0] * visibleNormal.x + axes[1] * visibleNormal.y + axes[2] * visibleNormal.z;
     let surfaceContact = bodyScreenContact(visible, worldNormal, closestUv, closestRay, r, i, false).y;
     contact = max(contact, contour * facing * surfaceContact);
@@ -973,6 +975,7 @@ fn bodyScreenContact(hp: vec3f, normal: vec3f, uv: vec2f, rd: vec3f, r: f32, ind
   let axes = bodyAxes(index);
   let localOriginDelta = R.camPos.xyz - body.xyz;
   let localOrigin = vec3f(dot(localOriginDelta, axes[0]), dot(localOriginDelta, axes[1]), dot(localOriginDelta, axes[2]));
+  let board = bodyVel(index).w < 0.0;
   let pixel = 1.5 / max(round(vec2f(R.up.w, R.fwd.w)), vec2f(1.0));
   let diagonal = pixel * 0.70710678;
   let offsets = array<vec2f, 8>(
@@ -986,11 +989,8 @@ fn bodyScreenContact(hp: vec3f, normal: vec3f, uv: vec2f, rd: vec3f, r: f32, ind
     if (neighborWater <= 0.4) { continue; }
     // A tangent-plane rejection is not conservative near a concave silhouette.
     // Use the first visible surface for both sides of the crossing.
-    var exactBody = raySphere(R.camPos.xyz, neighborRay, body.xyz, r);
-    if (body.w > 0.0) {
-      let localRay = vec3f(dot(neighborRay, axes[0]), dot(neighborRay, axes[1]), dot(neighborRay, axes[2]));
-      exactBody = duckTraceLocal(localOrigin, localRay, r);
-    }
+    let localNeighbor = vec3f(dot(neighborRay, axes[0]), dot(neighborRay, axes[1]), dot(neighborRay, axes[2]));
+    let exactBody = bodyTraceLocal(localOrigin, localNeighbor, r, body.w > 0.0, board);
     if (exactBody <= 0.02) { continue; }
     let neighborGap = neighborWater - exactBody;
     if (gap * neighborGap > 0.0) { continue; }
@@ -1005,11 +1005,8 @@ fn bodyScreenContact(hp: vec3f, normal: vec3f, uv: vec2f, rd: vec3f, r: f32, ind
       let mid = (lo + hi) * 0.5;
       let midRay = rdOf(ndcOf(mid));
       let midWater = contactWaterDepth(mid);
-      var midBody = raySphere(R.camPos.xyz, midRay, body.xyz, r);
-      if (body.w > 0.0) {
-        let localRay = vec3f(dot(midRay, axes[0]), dot(midRay, axes[1]), dot(midRay, axes[2]));
-        midBody = duckTraceLocal(localOrigin, localRay, r);
-      }
+      let localMid = vec3f(dot(midRay, axes[0]), dot(midRay, axes[1]), dot(midRay, axes[2]));
+      let midBody = bodyTraceLocal(localOrigin, localMid, r, body.w > 0.0, board);
       if (midWater <= 0.4 || midBody <= 0.02) { valid = false; break; }
       let midGap = midWater - midBody;
       if ((midGap < 0.0) == (loGap < 0.0)) { lo = mid; loGap = midGap; }
@@ -1759,9 +1756,11 @@ fn isolateView(
   return vec3f(0.0);
 }
 
-struct FOut { @location(0) col : vec4f };
-@fragment
-fn fs(in: VSOut) -> FOut {
+struct FOut { @location(0) col: vec4f, ${writeOpaqueDistance ? '@location(1) opaqueDistance: vec4f,' : ''} };
+fn shadeColor(distance: f32, color: vec4f) -> FOut {
+  return FOut(color${writeOpaqueDistance ? ', vec4f(min(distance, 65504.0), 0, 0, 0)' : ''});
+}
+@fragment fn fs(in: VSOut) -> FOut {
   let ndc = in.uv * 2.0 - 1.0;
   let rd = rdOf(ndc);
   let ro = R.camPos.xyz;
@@ -1944,11 +1943,11 @@ fn fs(in: VSOut) -> FOut {
   let sheetWeight = surface.sheetWeight;
   let splash = surface.splash;
   if (S.view == 24u) {
-    return FOut(vec4f(heatDepth(depthBack), 1.0));
+    return shadeColor(tOpaque, vec4f(heatDepth(depthBack), 1.0));
   }
   if (S.view == 12u) {
     let opaque = select(vec3f(0.0), heatDepth(tOpaque), tOpaque < 1e6);
-    return FOut(vec4f(opaque, 1.0));
+    return shadeColor(tOpaque, vec4f(opaque, 1.0));
   }
   if (S.view == 25u || S.view == 26u) {
     // Isoler exactement les termes visibles utilisés par les matériaux du
@@ -1956,8 +1955,8 @@ fn fs(in: VSOut) -> FOut {
     let bodyContact = select(0.0, contactBodyMask, contactBodyDepth == tOpaque);
     var waterContact = 0.0;
     if (isWater && surfaceDepth < tOpaque && contactBodyDepth != tOpaque) { waterContact = bodyWaterContact(worldW); }
-    if (S.view == 26u) { return FOut(vec4f(bodyContact, waterContact, 0.0, 1.0)); }
-    return FOut(vec4f(vec3f(max(bodyContact, waterContact)), 1.0));
+    if (S.view == 26u) { return shadeColor(tOpaque, vec4f(bodyContact, waterContact, 0.0, 1.0)); }
+    return shadeColor(tOpaque, vec4f(vec3f(max(bodyContact, waterContact)), 1.0));
   }
   // Match the normal's depth/owner source; derivatives stay in uniform flow.
   var nSrc = -rd;
@@ -2054,15 +2053,15 @@ fn fs(in: VSOut) -> FOut {
         reflectionRoughness
       );
     }
-    if (S.view == 21u) { return FOut(vec4f(ssr, 1.0)); }
+    if (S.view == 21u) { return shadeColor(tOpaque, vec4f(ssr, 1.0)); }
     if (S.view == 22u) {
-      return FOut(vec4f(viewBeer(surfaceDepth) + motes(ro, rd, min(surfaceDepth, 380.0)), 1.0));
+      return shadeColor(tOpaque, vec4f(viewBeer(surfaceDepth) + motes(ro, rd, min(surfaceDepth, 380.0)), 1.0));
     }
     if (S.view == 23u) {
-      return FOut(vec4f(sheetWeight, splash, clamp(wallSheet, 0.0, 1.0), 1.0));
+      return shadeColor(tOpaque, vec4f(sheetWeight, splash, clamp(wallSheet, 0.0, 1.0), 1.0));
     }
     if (S.view != 0u) {
-      return FOut(vec4f(isolateView(
+      return shadeColor(tOpaque, vec4f(isolateView(
         depthRaw, depthSm, th * S.wThick, n, F2, beer,
         spec2, refr2 * S.wRefr, absorb, foam,
         foamSilhouette, foamCrest, foamWake, foamMeniscus, foamCutPlane, foamTap,
@@ -2109,7 +2108,7 @@ fn fs(in: VSOut) -> FOut {
   }
   // Keep the final-volume continuation independent of the surface branch.
   if (S.view != 0u && !isWater) {
-    return FOut(vec4f(0.03, 0.03, 0.04, 1.0));
+    return shadeColor(tOpaque, vec4f(0.03, 0.03, 0.04, 1.0));
   }
   let useBoxFinal = !invisibleTank() && ENV.extra.z < 0.5;
   if (S.view == 0u && !surfaceComposed && useBoxFinal) {
@@ -2134,5 +2133,8 @@ fn fs(in: VSOut) -> FOut {
   col = applyGlass(ro, rd, bmin, bmax, tGlass, tHit, col);
   if (S.view == 0u) { col = filmicOut(col); }
 
-  return FOut(vec4f(col, 1.0));
+  return shadeColor(tOpaque, vec4f(col, 1.0));
 }`;
+}
+
+export const shade3Program = shadeProgramWithTargets(false);

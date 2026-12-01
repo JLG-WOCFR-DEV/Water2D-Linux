@@ -96,6 +96,26 @@ const BUBBLE_R_MAX : f32 = ${f(BUBBLE_R_MAX)};
 const BUBBLE_TYPE_UNDERWATER : f32 = ${f(BUBBLE_TYPE_UNDERWATER)};
 const BUBBLE_TYPE_SURFACE : f32 = ${f(BUBBLE_TYPE_SURFACE)};
 const BUBBLE_TYPE_SPAN : f32 = ${f(BUBBLE_TYPE_SPAN)};
+// Distinct spray and foam records keep water-entry momentum through landing.
+const IMPACT_SPRAY : f32 = 0.75;
+const IMPACT_FOAM : f32 = 1.75;
+const BOARD_WAKE : f32 = 1.625;
+// A crown record shares the whitewater pool. Its negative, finite tag stores
+// a 12-bit neighbour slot, half-float launch height and six rim thicknesses.
+// High nibbles 9..14 are all normal, negative f32 values.
+fn crownTag(next : u32, level : f32, thickness : f32) -> f32 {
+  let sizeClass = u32(round(5.0 * clamp(thickness, 0.0, 1.0)));
+  return bitcast<f32>(((9u + sizeClass) << 28u) | (next << 16u) | pack2x16float(vec2f(level, 0.0)));
+}
+fn crownNext(tag : f32) -> u32 { return (bitcast<u32>(tag) >> 16u) & 0xfffu; }
+fn crownLevel(tag : f32) -> f32 { return unpack2x16float(bitcast<u32>(tag)).x; }
+// Detached crown drops occupy positive spray tags 1/16 through 6/16.
+fn crownDropTag(film : f32) -> f32 { return f32((bitcast<u32>(film) >> 28u) - 8u) / 16.0; }
+fn isCrownDrop(tag : f32) -> bool { return tag > 0.0 && tag <= 0.375; }
+fn crownDropRadius(tag : f32) -> f32 {
+  let size = clamp((16.0 * tag - 1.0) / 5.0, 0.0, 1.0);
+  return 0.65 + 3.85 * size * size;
+}
 fn bubbleIsSurface(typ : f32) -> bool { return typ > 2.04 && typ < 2.5; }
 fn bubbleEncode(base : f32, radius : f32) -> f32 {
   return base + BUBBLE_TYPE_SPAN * clamp((radius - BUBBLE_R_MIN) / (BUBBLE_R_MAX - BUBBLE_R_MIN), 0.0, 1.0);

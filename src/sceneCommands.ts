@@ -1,5 +1,7 @@
 import { MAX_BODIES, MAX_LIGHTS, MAX_ROCKS } from './renderSafety';
 import {
+  isSceneBody,
+  isSceneBodyKind,
   canonicalizeQuaternion,
   isValidObjectId,
   objectIds,
@@ -53,7 +55,7 @@ export class SceneCommandError extends Error {
 }
 
 export function idPrefix(kind: SceneObjectKind): 'body' | 'rock' | 'light' {
-  if (kind === 'ball' || kind === 'duck') return 'body';
+  if (isSceneBodyKind(kind)) return 'body';
   return kind;
 }
 
@@ -110,7 +112,7 @@ function insertObject(doc: SceneDocument, object: SceneObject): SceneDocument {
   if (!isValidObjectId(object.id)) throw new SceneCommandError('invalid-id');
   if (objectIds(doc).has(object.id)) throw new SceneCommandError('duplicate-id');
   if (countKind(doc, object.kind) >= kindCap(object.kind)) throw new SceneCommandError('too-many-objects');
-  if ((object.kind === 'ball' || object.kind === 'duck') && object.quaternion) {
+  if (isSceneBody(object) && object.quaternion) {
     return { ...doc, objects: [...doc.objects, { ...object, quaternion: canonicalizeQuaternion(object.quaternion) }] };
   }
   return { ...doc, objects: [...doc.objects, object] };
@@ -134,14 +136,14 @@ function patchObject(doc: SceneDocument, id: string, fn: (object: SceneObject) =
 
 function modifyObject(object: SceneObject, patch: Partial<SceneObject>): SceneObject {
   const next = { ...object, ...patch, id: object.id, kind: object.kind } as SceneObject;
-  if ((next.kind === 'ball' || next.kind === 'duck') && next.quaternion) {
+  if (isSceneBody(next) && next.quaternion) {
     return { ...next, quaternion: canonicalizeQuaternion(next.quaternion) };
   }
   return next;
 }
 
 function rotateObject(object: SceneObject, to: number | Quat): SceneObject {
-  if (object.kind !== 'ball' && object.kind !== 'duck') throw new SceneCommandError('rotation hors corps');
+  if (!isSceneBody(object)) throw new SceneCommandError('rotation hors corps');
   if (typeof to === 'number') return { ...object, angle: to };
   return { ...object, quaternion: canonicalizeQuaternion(to) };
 }
@@ -158,7 +160,7 @@ function kindCap(kind: SceneObjectKind): number {
 
 function countKind(doc: SceneDocument, kind: SceneObjectKind): number {
   if (kind === 'rock' || kind === 'light') return doc.objects.filter(object => object.kind === kind).length;
-  return doc.objects.filter(object => object.kind === 'ball' || object.kind === 'duck').length;
+  return doc.objects.filter(object => isSceneBody(object)).length;
 }
 
 export function sampleBody(kind: 'ball' | 'duck', mode: SceneDocument['mode'], id: string): SceneBodyObject {

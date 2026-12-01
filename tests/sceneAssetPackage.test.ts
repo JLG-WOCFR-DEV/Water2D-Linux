@@ -7,9 +7,9 @@ import { collectSceneAssets } from '../scripts/sceneAssetPackage.mjs';
 import catalog from '../src/sceneAssets.json' with { type: 'json' };
 
 describe('production asset package', () => {
-  it('ships the nine pinned assets, excluding Blender sources and unused textures', () => {
+  it('ships the eleven pinned assets, excluding Blender sources and unused textures', () => {
     const files = collectSceneAssets(process.cwd(), catalog);
-    expect(files).toHaveLength(9);
+    expect(files).toHaveLength(11);
     expect(files.every(f => !/marble|\.blend/.test(f.fileName))).toBe(true);
   });
   it('fails on missing, corrupted, duplicate and out-of-package files', () => {

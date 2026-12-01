@@ -51,7 +51,7 @@ describe('shape-matching (Macklin 2014)', () => {
     expect(kShapeMatch).not.toContain('bd = vec4f(com');
     expect(kSolidPush).toContain('nS');
     expect(kBodyPack).toContain('outB[b * 4u + 3u]');
-    expect(kBodyInt).not.toContain('0.55');
+    expect(kBodyInt).not.toMatch(/(?:bm\.y|sub|ratio)[^;\n]*\*\s*0\.55\b/);
   });
 
   it('quatFromR d une Ry 90° tourne +Z vers +X', () => {

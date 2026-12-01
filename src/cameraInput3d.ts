@@ -7,6 +7,25 @@ export type PointerGestureReason3D =
   | 'blur'
   | 'hidden';
 
+/** World-space drag samples for a throw. Holding still before release lets the object drop. */
+export class BodyThrow3D {
+  private samples: { x: number; y: number; z: number; time: number }[] = [];
+
+  sample(x: number, y: number, z: number, time: number): void {
+    this.samples = this.samples.filter(p => time - p.time <= 100 && p.time < time);
+    this.samples.push({ x, y, z, time });
+  }
+
+  release(time: number): [number, number, number] {
+    const first = this.samples.find(p => time - p.time <= 100);
+    const last = this.samples.at(-1);
+    if (!first || !last || first === last) return [0, 0, 0];
+    const dx = last.x - first.x, dy = last.y - first.y, dz = last.z - first.z;
+    const factor = Math.min(1000 / Math.max(12, time - first.time), 350 / Math.max(1, Math.hypot(dx, dy, dz)));
+    return [dx * factor, dy * factor, dz * factor];
+  }
+}
+
 export interface PointerGesture3D {
   pointerId: number | null;
 }

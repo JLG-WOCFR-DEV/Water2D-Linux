@@ -94,5 +94,25 @@
     "licenseUrl": "https://polyhaven.com/license",
     "bytes": 477964,
     "sha256": "f6bc98a79c33010b54759c5dba5f915179a74b78d46f7b0d03ecf4feb6347c0e"
+  },
+  {
+    "id": "beach-ball",
+    "path": "assets/floating-bodies/beach-ball.glb",
+    "label": "ballon de plage",
+    "kind": "glb",
+    "license": "MIT",
+    "source": "Modèle et texture originaux Water2D ; générateur dans artifacts/scene-assets/",
+    "bytes": 28728,
+    "sha256": "8f2e377260a2018f6062e483750f8b9b15fc8ddb580c21b93bffdf4804496909"
+  },
+  {
+    "id": "surfboard",
+    "path": "assets/floating-bodies/surfboard.glb",
+    "label": "planche",
+    "kind": "glb",
+    "license": "MIT",
+    "source": "Modèle et texture originaux Water2D ; générateur dans artifacts/scene-assets/",
+    "bytes": 32388,
+    "sha256": "b2a5c5fc7607efb1c114341a8cc33a729d399a83ab188a878d44f3b9a22feba3"
   }
 ]

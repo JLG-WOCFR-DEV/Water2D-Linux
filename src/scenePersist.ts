@@ -1,4 +1,7 @@
 import {
+  isSceneBody,
+  sceneBodyKind,
+  sceneBodyType,
   MAX_SCENE_BYTES,
   MAX_SCENE_TITLE,
   SCENE_SCHEMA,
@@ -259,13 +262,13 @@ export function buildSceneDocument(live: LiveSceneCapture): SceneDocument {
   const objects: SceneObject[] = [];
   const dim = live.mode === '2d' ? 2 : 3;
   for (const body of live.bodies) {
-    const kind = body.type >= 0.5 ? 'duck' : 'ball';
+    const kind = sceneBodyKind(body.type, live.mode);
     const id = takeId('body', body.id, used);
     body.id = id;
     const object: SceneObject = {
       kind,
       id,
-      ...(kind === 'duck' ? { asset: 'duck' as const } : {}),
+      ...(kind !== 'ball' ? { asset: kind } : {}),
       position: dim === 2 ? [body.x, body.y] : [body.x, body.y, body.z ?? 0],
       radius: body.r,
       ratio: body.ratio,
@@ -322,11 +325,11 @@ export function documentToLiveCapture(doc: SceneDocument): LiveSceneCapture {
   const rocks: LiveRockCapture[] = [];
   const lights: LiveLightCapture[] = [];
   for (const object of doc.objects) {
-    if (object.kind === 'ball' || object.kind === 'duck') {
+    if (isSceneBody(object)) {
       const [x, y, z] = pad3(object.position);
       bodies.push({
         id: object.id,
-        type: object.kind === 'duck' ? 1 : 0,
+        type: sceneBodyType(object.kind),
         r: object.radius,
         x,
         y,

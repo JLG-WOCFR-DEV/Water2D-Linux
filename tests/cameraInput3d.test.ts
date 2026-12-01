@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { FLY_BOUNDS } from '../src/camera3d';
 import {
-  capturePointer3D, clampViewDist3, clampViewTarget3, isTrackedPointer3D,
+  BodyThrow3D, capturePointer3D, clampViewDist3, clampViewTarget3, isTrackedPointer3D,
   releasePointer3D, spaceResetsFluid3D,
   VIEW3_DIST_MAX, type PointerGesture3D,
 } from '../src/cameraInput3d';
@@ -26,6 +26,24 @@ describe('capture et libération de pointeur', () => {
     expect(gesture.pointerId).toBeNull();
     expect(held).toEqual([]);
     expect(isTrackedPointer3D(gesture, 8)).toBe(true);
+  });
+});
+
+describe('lancer au relâchement', () => {
+  it('uses the recent world-space gesture and releases at rest after a pause', () => {
+    const gesture = new BodyThrow3D();
+    gesture.sample(200, 0, 0, 10);
+    gesture.sample(3, 10, -2, 200);
+    gesture.sample(8, 9, -4, 250);
+    expect(gesture.release(250)).toEqual([100, -20, -40]);
+    expect(gesture.release(370)).toEqual([0, 0, 0]);
+  });
+
+  it('limits speed without changing the direction of the throw', () => {
+    const gesture = new BodyThrow3D();
+    gesture.sample(0, 0, 0, 0);
+    gesture.sample(-30, 0, 40, 16);
+    expect(gesture.release(16)).toEqual([-210, 0, 280]);
   });
 });
 

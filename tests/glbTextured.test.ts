@@ -1,6 +1,22 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { intersectMesh } from '../src/glbMesh';
 import { parseTexturedGlb } from '../src/glbTextured';
+
+it.each([
+  ['beach-ball', [1, 1, 1]],
+  ['surfboard', [0.55, 0.12, 1.6]],
+] as const)('ships an opaque textured GLB for %s', (name, halfExtents) => {
+  const bytes = readFileSync(new URL(`../public/assets/floating-bodies/${name}.glb`, import.meta.url));
+  const asset = parseTexturedGlb(Uint8Array.from(bytes).buffer);
+  expect(asset.materials[0]).toMatchObject({ alphaMode: 'OPAQUE', baseColorTextureImage: 0 });
+  expect(asset.images[0].mimeType).toBe('image/png');
+  expect(new Set(asset.uvBuffer).size).toBeGreaterThan(20);
+  halfExtents.forEach((extent, axis) => {
+    expect(asset.bvh.bounds.max[axis]).toBeCloseTo(extent, 5);
+    expect(asset.bvh.bounds.min[axis]).toBeCloseTo(-extent, 5);
+  });
+});
 
 function buildTexturedGlbFixture(
   mutate?: (gltf: Record<string, unknown>) => void,

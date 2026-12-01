@@ -1,3 +1,4 @@
+import { SURFBOARD_SCALE, SURFBOARD_TYPE, SURFBOARD_HALF_EXTENTS, surfboardProfile } from './floatingBodies3d';
 import { seedWaterBall } from './waterBallVolume';
 import { tapAnchorOnRim } from './tapPlacement3d';
 import {
@@ -511,6 +512,7 @@ export class Sim3D {
 
   _stageA!: GPUBuffer; _stageB!: GPUBuffer;
   surfaceColumnsBuf!: GPUBuffer;
+  bodyColumnsBuf!: GPUBuffer;
   measuredWaterLevel: number | null = null;
   _gpuProfiler: GpuPassProfiler;
   _bgCache!: Map<string, GPUBindGroup>;
@@ -659,6 +661,7 @@ export class Sim3D {
       const particles = allocateParticleCapacityGpuSet(device, this.CAP, this.aniso, created);
       const statsBuf = make(64);
       const surfaceColumnsBuf = make(WATER_LEVEL_CELLS_3D * 4);
+      const bodyColumnsBuf = make(WATER_LEVEL_CELLS_3D * 4);
       const paramsBuf = make(SIMPARAMS3_SIZE, uniform);
       const mouseBuf = make(48, uniform);
       const bStateBuf = make(MAX_BODIES_3 * 4 * 16);
@@ -687,7 +690,7 @@ export class Sim3D {
       device.queue.writeBuffer(renderStatsBuf, 0, new Uint32Array(4));
       device.queue.writeBuffer(statsBuf, 0, new Uint32Array(16));
       return {
-        particles, statsBuf, surfaceColumnsBuf, paramsBuf, mouseBuf,
+        particles, statsBuf, surfaceColumnsBuf, bodyColumnsBuf, paramsBuf, mouseBuf,
         bStateBuf, bCtlBuf, bOutBuf, bAccBuf, obstBuf, rockVelBuf, rAccBuf, rCtlBuf,
         solidBuf, solidVelBuf, solidRestBuf, wwBuf, wwPrmBuf,
         indirectBuf, renderStatsBuf, renderIndirectBuf, stageB,
@@ -698,6 +701,7 @@ export class Sim3D {
     this.adoptParticleCapacity(owned.particles);
     this.statsBuf = owned.statsBuf;
     this.surfaceColumnsBuf = owned.surfaceColumnsBuf;
+    this.bodyColumnsBuf = owned.bodyColumnsBuf;
     this.paramsBuf = owned.paramsBuf;
     this.mouseBuf = owned.mouseBuf;
     this.bStateBuf = owned.bStateBuf;
@@ -901,13 +905,13 @@ export class Sim3D {
     this.kFillIndirect= await mkPipe('fillIndirect', kFillIndirect,['u','w','w']);
     this.kRenderSelect = await mkPipe('renderSelect', kRenderSelect, ['u','r','r','r','w','w']);
     this.kFillRenderIndirect = await mkPipe('fillRenderIndirect', kFillRenderIndirect, ['u','w','w']);
-    this.kBodyAccum   = await mkPipe('bodyAccum', kBodyAccum,   ['u','r','r','r','r','w']);
-    this.kBodyInt     = await mkPipe('bodyInt', kBodyInt,     ['u','r','w','r']);
+    this.kBodyAccum   = await mkPipe('bodyAccum', kBodyAccum,   ['u','r','r','r','r','w','w']);
+    this.kBodyInt     = await mkPipe('bodyInt', kBodyInt,     ['u','r','w','r','r']);
     this.kBodyPush    = await mkPipe('bodyPush', kBodyPush,    ['u','w','w','r','r']);
     this.kBodyPack    = await mkPipe('bodyPack', kBodyPack,    ['u','r','w']);
     this.kRockAccum    = await mkPipe('rockAccum', kRockAccum,    ['u','r','r','r','r','w']);
     this.kRockInt      = await mkPipe('rockInt', kRockInt,      ['u','r','w','w','r','r']);
-    this.kWwBody       = await mkPipe('wwBody', kWwBody3,       ['u','r','w','w','u']);
+    this.kWwBody       = await mkPipe('wwBody', kWwBody3,       ['u','r','w','w','u','r']);
     this.kWwRock       = await mkPipe('wwRock', kWwRock3,       ['u','r','r','w','w','u']);
     if (this.flex){
       this.kSolidPredict = await mkPipe('solidPredict', kSolidPredict, ['u','w','w','r']);
@@ -959,8 +963,8 @@ export class Sim3D {
       fillIndirect:[this.paramsBuf, this.statsBuf, this.indirectBuf],
       renderSelect:[this.paramsBuf, this.aliveBuf, this.gBuf ?? this.outBuf, this.pvBuf, this.renderIndexBuf, this.renderStatsBuf],
       fillRenderIndirect:[this.paramsBuf, this.renderStatsBuf, this.renderIndirectBuf],
-      bodyAccum:  [this.paramsBuf, this.pvBuf, this.velBuf, this.aliveBuf, this.bStateBuf, this.bAccBuf],
-      bodyInt:    [this.paramsBuf, this.bAccBuf, this.bStateBuf, this.bCtlBuf],
+      bodyAccum:  [this.paramsBuf, this.pvBuf, this.velBuf, this.aliveBuf, this.bStateBuf, this.bAccBuf, this.bodyColumnsBuf],
+      bodyInt:    [this.paramsBuf, this.bAccBuf, this.bStateBuf, this.bCtlBuf, this.bodyColumnsBuf],
       bodyPush:   [this.paramsBuf, this.pvBuf, this.velBuf, this.aliveBuf, this.bStateBuf],
       bodyPack:   [this.paramsBuf, this.bStateBuf, this.bOutBuf],
       wwEmit:     [this.paramsBuf, this.pvBuf, this.velBuf, this.aliveBuf, this._gstart, this.sidxBuf, this.curlVBuf, this.wwBuf, this.statsBuf, this.wwPrmBuf],
@@ -1013,7 +1017,7 @@ export class Sim3D {
       e.rockInt   = [this.paramsBuf, this.rAccBuf, this.obstBuf, this.rockVelBuf, this.rCtlBuf, this.bStateBuf];
     }
     if (this.kWwBody){
-      e.wwBody = [this.paramsBuf, this.bStateBuf, this.wwBuf, this.statsBuf, this.wwPrmBuf];
+      e.wwBody = [this.paramsBuf, this.bStateBuf, this.wwBuf, this.statsBuf, this.wwPrmBuf, this.bodyColumnsBuf];
     }
     if (this.kWwRock && this.rockVelBuf){
       e.wwRock = [this.paramsBuf, this.obstBuf, this.rockVelBuf, this.wwBuf, this.statsBuf, this.wwPrmBuf];
@@ -1483,19 +1487,22 @@ export class Sim3D {
 
   dropBody(type: number, x?: number, y?: number, z?: number): Body3D {
     if (this.bodies.length >= MAX_BODIES_3) this.bodies.shift();
-    const r = type === 1 ? 30 : 22;
-    const m = r + 8;
+    const board = type === SURFBOARD_TYPE;
+    const r = board ? SURFBOARD_SCALE : type === 1 ? 30 : 22;
+    const m = (board ? SURFBOARD_HALF_EXTENTS[0] : 1) * r + 8;
+    const depthMargin = board ? SURFBOARD_HALF_EXTENTS[2] * r + 8 : m;
+    const verticalExtent = board ? SURFBOARD_HALF_EXTENTS[1] * r : r;
     const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
     const b: Body3D = {
       type,
       r,
       x: clamp(x ?? (Math.random() - 0.5) * 200, this.boxMin[0] + m, this.boxMax[0] - m),
-      y: clamp(y ?? this.boxMin[1] + (this.boxMax[1] - this.boxMin[1]) * 0.58, this.boxMin[1] + r, this.boxMax[1] - r),
-      z: clamp(z ?? (Math.random() - 0.5) * 200, this.boxMin[2] + m, this.boxMax[2] - m),
+      y: clamp(y ?? this.boxMin[1] + (this.boxMax[1] - this.boxMin[1]) * 0.58, this.boxMin[1] + verticalExtent, this.boxMax[1] - verticalExtent),
+      z: clamp(z ?? (Math.random() - 0.5) * 200, this.boxMin[2] + depthMargin, this.boxMax[2] - depthMargin),
       vx: 0, vy: 0, vz: 0,
       wx: 0, wy: 0, wz: 0, yaw: 0,
       qx: 0, qy: 0, qz: 0, qw: 1,
-      ratio: type === 1
+      ratio: board ? surfboardProfile.densityRatio : type === 1
         ? DEFAULT_DUCK_DISPLACEMENT_RATIO_3D
         : DEFAULT_BALL_DISPLACEMENT_RATIO_3D,
       tx: null, ty: null, tz: null
@@ -1564,8 +1571,9 @@ export class Sim3D {
     bd.fill(0);
     for (let i = 0; i < this.bodies.length && i < MAX_BODIES_3; i++){
       const b = this.bodies[i], o = i * 16;
+      const board = b.type === SURFBOARD_TYPE;
       bd[o]   = b.x; bd[o+1] = b.y; bd[o+2] = b.z; bd[o+3] = b.type === 1 ? b.r : -b.r;
-      bd[o+4] = b.vx; bd[o+5] = b.vy; bd[o+6] = b.vz; bd[o+7] = b.ratio;
+      bd[o+4] = b.vx; bd[o+5] = b.vy; bd[o+6] = b.vz; bd[o+7] = board ? -Math.max(b.ratio, 0.08) : Math.max(b.ratio, 0);
       bd[o+8] = b.wx; bd[o+9] = b.wy; bd[o+10] = b.wz; bd[o+11] = b.yaw;
       bd[o+12] = b.qx; bd[o+13] = b.qy; bd[o+14] = b.qz; bd[o+15] = b.qw;
     }
@@ -1581,6 +1589,7 @@ export class Sim3D {
     const vel = new Float32Array(MAX_SOLID * 4);
     for (let i = 0; i < this.bodies.length && i < MAX_BODIES_3; i++){
       const b = this.bodies[i];
+      if (b.type === SURFBOARD_TYPE) continue; // The thin board is rigid in Flex too.
       const offs = restOffsets(b.r);
       const qBody = normalizeQuaternion([b.qx, b.qy, b.qz, b.qw]);
       for (let k = 0; k < SOLID_PER_BODY; k++){
@@ -1788,6 +1797,7 @@ export class Sim3D {
     q.writeBuffer(this.bAccBuf, 0, this._zeroBAcc);
 
     const enc = this.device.createCommandEncoder();
+    if (this.bodies.length > 0) enc.clearBuffer(this.bodyColumnsBuf);
     this.ink?.encodeInjections(enc);
     this.ink?.encodeBeginStep();
     this._gpuProfiler.beginFrame();
@@ -1887,10 +1897,12 @@ export class Sim3D {
     wwP[3] = performance.now() % 1000;
     new Uint32Array(wwP.buffer)[2] = CAP_WW_MAX;
     q.writeBuffer(this.wwPrmBuf, 0, wwP);
-    pass('wwEmit', this.kWwEmit, nSim);
+    if (this.bodies.length) pass('bodyAccum', this.kBodyAccum, nSim);
+    // Give a one-step water entry access to the shared budget before ambient spray.
     if (this.kWwBody && this.bodies.length > 0){
       pass('wwBody', this.kWwBody, MAX_BODIES_3);
     }
+    pass('wwEmit', this.kWwEmit, nSim);
     if (this.kWwRock && this.rockN > 0){
       pass('wwRock', this.kWwRock, MAX_ROCKS);
     }
@@ -1905,7 +1917,6 @@ export class Sim3D {
       pass1('rockInt', this.kRockInt);
     }
     if (this.bodies.length > 0){
-      pass('bodyAccum', this.kBodyAccum, nSim);
       pass1('bodyInt', this.kBodyInt);
       if (this.flex && this.kSolidPredict && this.kSolidCollide && this.kShapeMatch && this.kSolidPush){
         pass('solidPredict', this.kSolidPredict, MAX_SOLID);
