@@ -1,0 +1,92 @@
+# Plan de corrections — bulles, planche et couronne (1er décembre 2026)
+
+Ce plan corrige les défauts relevés sur le lâcher de la planche à 25° filmé à vitesse réelle : [film](/home/legoussejerome/Videos/Water2D/planche-inclinee-bulles-vitesse-reelle.mp4). Les lots s'enchaînent dans l'ordre, un seul à la fois, parce qu'ils touchent les mêmes noyaux et que les campagnes GPU sont séquentielles.
+
+## Constat de départ
+
+Mesuré sur le lâcher de référence : 6 000 particules, bain stabilisé 65 ticks, rendu hybride, planche (type 2) lâchée à 37 unités au-dessus de l'eau, `vy = −160`, `vz = 138`, roulis de 25°, GTX 1070.
+
+| Défaut | Mesure | Origine |
+|---|---|---|
+| Les bulles sous le bord sortent de l'eau presque aussitôt | 0 à 100 ms sous l'eau (0 à 6 images) ; nées de 3,4 unités sous l'eau à 0,4 au-dessus | Émission unique au premier contact, à 3 à 7 unités sous le point le plus bas, dans le noyau des corps |
+| Les bulles flottent en l'air | 11,6 à 17,0 unités au-dessus du niveau mesuré | `kWwStep3` : passage en bulle flottante quand il reste moins de 8 voisins dans un rayon de 28, puis maintien à 5 voisins. Lot bulles du 30 novembre |
+| Les gouttes de la couronne ressemblent à des bulles de savon | Rayon jusqu'à 4,5 unités pour une planche de 77 unités ; visibles de 120 à 220 ms | `crownDropRadius` et le shader des gouttes |
+| La couronne ressemble à du papier déchiré | Éclats anguleux, quelques images à vitesse réelle | Quads droits entre 32 points de bord |
+| Aucun contrôle automatique ne protège la planche | — | Pas de smoke |
+| Travail non commité, sans note de revue | 37 fichiers modifiés, 6 nouveaux | — |
+
+Le niveau mesuré (`sim.measuredWaterLevel`) vaut la hauteur des centres des particules du dessus plus un demi-espacement (8 unités). C'est la surface physique de l'eau.
+
+## Lot 0 — Base propre
+
+Commiter tel quel le travail du 30 novembre et du 1er décembre (flotteurs, couronne, sillage, mousse latérale, bulles sous le bord). Vérifié avant commit : typecheck, lint, 1 309 tests (un ignoré), compilation, autotest GPU 3/3, navigation sur quatre scènes, smoke de la nappe.
+
+## Lot 1 — Les bulles s'arrêtent à la vraie surface
+
+**Fichier :** `src/shaders/3d/kernels.ts`, noyau `kWwStep3`.
+
+**Changement :** estimer la surface locale à partir des voisins, le long de la verticale `up` : hauteur du voisin le plus haut plus `0,5 × S`. S'en servir pour deux décisions qui reposent aujourd'hui sur le nombre de voisins :
+- une bulle sous l'eau devient flottante quand son sommet atteint cette surface ;
+- une bulle flottante est rappelée vers cette surface, au lieu d'être maintenue à 5 voisins.
+
+Les règles à zéro voisin (éclatement) et la transformation de l'écume en bulle ne changent pas. La vitesse de remontée, validée contre Clift, ne change pas.
+
+**Critères, mesurés sur GPU** (robinet ouvert puis fermé, relevé tous les cinq ticks, comme le 30 novembre) :
+
+| Mesure | Avant | Cible |
+|---|---:|---:|
+| Hauteur des bulles flottantes par rapport au niveau mesuré, médiane | +11 à +15 | entre −3 et +3 |
+| Même mesure, 90ᵉ centile en valeur absolue | 14,4 | ≤ 6 |
+| Bulles classées sous l'eau dont le sommet dépasse le niveau de plus de 4 unités | 8 % | ≤ 1 % |
+| Durée de flottaison médiane avant éclatement | 0,53 s | entre 0,3 et 0,8 s |
+| Valeurs non finies, bulles hors du bac, erreurs GPU ou console | 0 | 0 |
+
+Vérifier aussi sans erreur les gravités inversée, inclinée et nulle, et la boule d'eau.
+
+## Lot 2 — Des bulles pendant toute la plongée du bord
+
+**Fichier :** `src/shaders/3d/kernels.ts`, branche planche du noyau des corps (émission actuelle : « A plunging edge briefly entrains air below the hull »).
+
+**Changement :** émettre tant que le bord bas est sous l'eau et descend, et plus seulement au premier contact. Le débit suit la vitesse de descente et la longueur de bord immergée. Les bulles naissent le long du bord immergé, à sa profondeur, avec l'essentiel de sa vitesse. Le total par plongée passe de 6 à une fourchette de 20 à 40, sous les plafonds existants du réservoir (`MAX_WW_SPAWN`, capacité).
+
+Ne pas ralentir la remontée pour tricher : la durée sous l'eau doit venir de la profondeur de naissance et de l'entraînement par l'eau.
+
+**Critères, sur le lâcher de référence :**
+
+| Mesure | Avant | Cible |
+|---|---:|---:|
+| Bulles émises par plongée | 5 à 6 | 20 à 40 |
+| Bulles encore sous l'eau 150 ms après le premier contact | 0 | ≥ 5 |
+| Durée médiane sous l'eau | 66 ms | ≥ 120 ms |
+| Entrée à plat (roulis 0°) ou planche immobile | 0 bulle | 0 bulle |
+| Roulis de −25° | — | Bulles du côté opposé, même nombre à ±30 % |
+
+Livrer le film à vitesse réelle du même lâcher, avant et après.
+
+## Lot 3 — Gouttes et couronne crédibles
+
+**Fichiers :** `src/bubblePhysics3d.ts` (`crownDropRadius`), `src/shaders/3d/ssfrPass.ts` (dessin des gouttes et de la nappe).
+
+**Changements :**
+- gouttes : rayon de 0,5 à 2,2 unités au lieu de 0,65 à 4,5 ; étirement le long de la vitesse jusqu'à ×2 ; teinte d'eau plus dense au centre, pour ne plus lire une bulle de savon ;
+- couronne : bord supérieur arrondi entre les secteurs, sans segments droits ni pointes.
+
+**Critères :** rayon dessiné ≤ 2,2 unités ; au moins quatre tailles de gouttes par impact, comme aujourd'hui ; images fixes avant/après à +50 ms et +150 ms du lâcher de référence, pour le ballon et la planche. **Le jugement final est visuel et revient à l'utilisateur.**
+
+## Lot 4 — Smoke de la planche, note et bilan
+
+- `scripts/board-drop-smoke.mjs`, sur le modèle de `scripts/sheet-breakup-smoke.mjs`, avec `scripts/webgpuLaunch.mjs` et refus d'un adaptateur logiciel. Il rejoue le lâcher de référence et vérifie :
+  - la flottaison au repos après 2 s (hauteur, assiette, vitesse résiduelle) ;
+  - la couronne au contact et la part de mousse partant de côté ;
+  - les critères des lots 1 et 2.
+- Les seuils viennent des valeurs mesurées, avec leurs marges. La note dit lesquelles et précise qu'ils ont été choisis en connaissant les résultats.
+- Note `docs/reviews/2026-12-01-planche-bulles/README.md` : mesures, images, limites.
+- Mise à jour de `BILAN-2026-11-30.md` : les flotteurs sont branchés.
+
+## Règles pour chaque lot
+
+- Portly pour tout : `portly temp '<commande>' --path <dossier> --timeout 30m`, puis `portly wait <id>`. Le serveur `Water2D/lan` (port 4484) sert `dist/` : recompiler avant chaque mesure GPU.
+- Chromium sans fenêtre uniquement, sur le GPU matériel, avec les options de `scripts/webgpuLaunch.mjs`.
+- Une seule campagne GPU à la fois.
+- Les assertions numériques existantes sont conservées. Un test n'est modifié que si le comportement change volontairement, et le rapport le dit.
+- Fin de lot : typecheck, lint, tests et compilation réussis, mesures avant/après rapportées, y compris celles qui manquent la cible.
